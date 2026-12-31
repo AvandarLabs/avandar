@@ -410,3 +410,31 @@ fn lost_close_prompt_recovers_on_repeated_request_and_post_snapshot_without_live
     };
     assert!(id2 > id1);
 }
+
+#[test]
+fn restart_dispatch_uses_the_single_instance_cleanup_request() {
+    let source = std::fs::read_to_string(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/window/runtime/handlers.rs"),
+    )
+    .expect("handlers");
+    let handler = source
+        .split("fn execute_single_close")
+        .nth(1)
+        .expect("close handler")
+        .split("fn start_bounded_shutdown")
+        .next()
+        .expect("close body");
+    let wired = |text: &str| {
+        text.contains("CloseExitMode::RequestRestart => {\n            app.request_restart();")
+    };
+    assert!(wired(handler));
+    assert!(!wired(&handler.replace("app.request_restart();", "")));
+    assert_eq!(
+        avandar_desktop::window::exit_mode_for_reason(CloseReason::Restart),
+        avandar_desktop::window::CloseExitMode::RequestRestart
+    );
+    assert_eq!(
+        avandar_desktop::window::exit_mode_for_reason(CloseReason::Update),
+        avandar_desktop::window::CloseExitMode::RequestRestart
+    );
+}

@@ -67,6 +67,10 @@ function _getHandshakeReasonFromCode(options: {
     payload_too_large: "manual",
     part_not_retryable: "manual",
     close_reply_unknown: "manual",
+    profile_in_use: "manual",
+    storage_unavailable: "manual",
+    insufficient_space: "manual",
+    profile_lease_lost: "manual",
     internal_error: "manual",
   } as const);
 }

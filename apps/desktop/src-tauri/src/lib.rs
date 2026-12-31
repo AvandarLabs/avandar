@@ -1,14 +1,20 @@
 #![forbid(unsafe_code)]
 
+pub mod files;
 pub mod host;
+pub mod profile;
+pub mod settings;
+pub mod signals;
 pub mod spike;
 pub mod window;
 
 use std::sync::Arc;
 
-use tauri::Manager;
+use tauri::{Emitter, EventTarget, Manager};
 
 fn setup_app(app: &tauri::App) {
+    signals::app_signals().record_now(signals::SignalKind::Start);
+    app.manage(profile::ProfileRoot::from_app(app.handle()));
     let app_name = app.config().product_name.as_deref().unwrap_or("Avandar");
     let initial_labels = window::default_bootstrap_menu_labels(app_name);
     if let Ok(initial_menu) = window::build_tauri_menu(app.handle(), &initial_labels) {
@@ -23,6 +29,7 @@ fn setup_app(app: &tauri::App) {
     window::restore_main_window(app.handle(), geometry_path.as_deref());
     let window_state = window::ManagedWindowState::new(geometry_path);
     app.manage(window_state);
+    app.manage(signals::SystemSignals::start());
 
     let policy = host::policy_from_config(app.config());
     let mut host_state = window::build_host_state(Arc::new(window::DefaultPartLauncher), policy);
@@ -35,7 +42,19 @@ fn setup_app(app: &tauri::App) {
         window::apply_close_reply(&close_app_handle, id, allow)
     });
 
-    app.manage(host::ManagedHost::new(host_state));
+    let event_app = app.handle().clone();
+    app.manage(host::ManagedHost::with_event_sink(
+        host_state,
+        move |event| {
+            event_app
+                .emit_to(
+                    EventTarget::webview(host::MAIN_WEBVIEW_LABEL),
+                    host::HOST_EVENT_CHANNEL,
+                    event,
+                )
+                .map_err(|_| host::HostError::internal())
+        },
+    ));
 }
 
 /// Runs the Avandar desktop application with its Tauri configuration.
@@ -66,6 +85,8 @@ pub fn run() -> tauri::Result<()> {
         ])
         .build(tauri::generate_context!())?;
 
+    #[cfg(target_os = "macos")]
+    let _wake_monitor = signals::attach_wake_monitor();
     app.run(|app_handle, event| {
         window::handle_run_event(app_handle, &event);
     });

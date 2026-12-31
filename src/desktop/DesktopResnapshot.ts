@@ -114,17 +114,25 @@ function _collectSnapshotConfirmableParts(options: AppliedSnapshotContext): {
     }
   });
   session.pendingRetryConfirmations.forEach((confirmation, part) => {
-    if (nextSnapshot.parts[part] !== "failed") {
-      session.pendingRetryConfirmations.delete(part);
-    } else if (
-      fetchGeneration > confirmation.ackSnapshotGeneration &&
-      fetchedSeq > confirmation.startLastSeq
-    ) {
-      confirmableParts.add(part);
-      session.pendingRetryConfirmations.delete(part);
-    } else {
-      confirmableParts.delete(part);
-    }
+    match(nextSnapshot.parts[part])
+      .with("starting", () => {
+        confirmableParts.delete(part);
+      })
+      .with("ready", "inactive", () => {
+        session.pendingRetryConfirmations.delete(part);
+      })
+      .with("failed", () => {
+        if (
+          fetchGeneration > confirmation.ackSnapshotGeneration &&
+          fetchedSeq > confirmation.startLastSeq
+        ) {
+          confirmableParts.add(part);
+          session.pendingRetryConfirmations.delete(part);
+        } else {
+          confirmableParts.delete(part);
+        }
+      })
+      .exhaustive();
   });
   return { confirmableParts, hasPartChanges: changedParts.length > 0 };
 }

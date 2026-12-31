@@ -42,7 +42,11 @@ fn shared_valid_samples_match_rust_wire_contract() {
     }
     for sample in &samples.valid.errors {
         let json = serde_json::to_string(sample).expect("sample must serialize");
-        parse_error_json(&json).expect("valid error sample must parse");
+        let parsed = parse_error_json(&json).expect("valid error sample must parse");
+        assert_eq!(
+            serde_json::to_value(parsed).expect("error round trip"),
+            *sample
+        );
     }
     for sample in &samples.valid.retry_requests {
         let json = serde_json::to_string(sample).expect("sample must serialize");

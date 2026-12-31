@@ -2980,6 +2980,10 @@ msgstr "Ative para valores que significam que nenhuma resposta foi registrada, "
 msgid "Let's save your results now"
 msgstr "Vamos salvar seus resultados agora"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Local storage status is unconfirmed"
+msgstr "O estado do armazenamento local não foi confirmado"
+
 #: src/components/caseStatuses/StatusColorPicker/StatusColorPicker.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
@@ -7341,6 +7345,10 @@ msgstr "Colapsar"
 #: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
 msgid "\"{displayName}\" could not be parsed."
 msgstr "\"{displayName}\" não pôde ser analisado."
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Local query status is unconfirmed"
+msgstr "O estado das consultas locais não foi confirmado"
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Cap reached"
@@ -11798,6 +11806,10 @@ msgstr "{crosswalkName} foi excluído."
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/DirectionSwitch.tsx
 msgid "Source → Target"
 msgstr "Origem → Destino"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Account session status is unconfirmed"
+msgstr "O estado da sessão da conta não foi confirmado"
 
 #: src/routes/_auth/$workspaceSlug/individual-manager/$conceptId/$individualId.tsx
 #: src/routes/_auth/$workspaceSlug/individual-manager/$conceptId/route.tsx

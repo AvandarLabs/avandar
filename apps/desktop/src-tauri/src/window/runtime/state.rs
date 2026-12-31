@@ -2,6 +2,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 use crate::host::{CloseReason, HostError, HostEvent, ManagedHost, MenuAction};
@@ -10,6 +11,10 @@ use super::super::bounds::{DEFAULT_GEOMETRY_DEBOUNCE, DebouncedGeometryWriter, R
 use super::super::shutdown::{
     CloseAction, DEFAULT_CLEANUP_TIMEOUT, PendingClose, ShutdownCoordinator,
 };
+
+mod close_tasks;
+
+use close_tasks::CloseTask;
 
 /// Readiness state for forwarding native About menu events to the renderer.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -83,8 +88,10 @@ pub const fn exit_mode_for_reason(reason: CloseReason) -> CloseExitMode {
     }
 }
 
-/// Tauri-managed runtime state coordinating window geometry, menus, and safe shutdown.
+/// Shared shutdown and readiness state retained by the native host.
 pub struct ManagedWindowState {
+    close_tasks: Mutex<Vec<CloseTask>>,
+    cleanup_finished: AtomicBool,
     coordinator: Mutex<ShutdownCoordinator>,
     work_state: Mutex<WindowWorkState>,
     geometry_writer: Option<DebouncedGeometryWriter>,
@@ -102,6 +109,8 @@ impl ManagedWindowState {
     #[must_use]
     pub fn with_debounce(geometry_path: Option<PathBuf>, debounce: Duration) -> Self {
         Self {
+            close_tasks: Mutex::new(Vec::new()),
+            cleanup_finished: AtomicBool::new(false),
             coordinator: Mutex::new(ShutdownCoordinator::new()),
             work_state: Mutex::new(WindowWorkState {
                 dirty: false,

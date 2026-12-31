@@ -18,6 +18,10 @@ use tempfile::TempDir;
 
 use super::support::main_frame;
 
+mod settlement;
+
+use settlement::settled_host;
+
 struct InjectedPartLauncher {
     failing_part: Part,
     retry_results: Mutex<Vec<PartTransition>>,
@@ -66,27 +70,15 @@ fn forced_part_launch_failure_via_injected_doubles_recovers_independently() {
             vec![PartTransition::from_state(PartState::Ready)],
         ));
         let initial_parts = bootstrap_host_parts(temporary_double.as_ref());
-        let expected_initial = HostParts {
-            session: if failing_part == Part::Session {
-                PartState::Failed
-            } else {
-                PartState::Ready
-            },
-            database: if failing_part == Part::Database {
-                PartState::Failed
-            } else {
-                PartState::Ready
-            },
-            query: if failing_part == Part::Query {
-                PartState::Failed
-            } else {
-                PartState::Ready
-            },
-        };
+        let expected_initial = one_failed_part(failing_part);
         assert_eq!(initial_parts, expected_initial);
 
         let policy = TrustedOriginPolicy::for_runtime(None, false, true);
-        let mut host = build_host_state(Arc::clone(&temporary_double), policy.clone());
+        let host = settled_host(
+            Arc::clone(&temporary_double),
+            policy.clone(),
+            expected_initial,
+        );
         assert_eq!(host.snapshot().parts, expected_initial);
         assert_eq!(
             host.snapshot().part_errors.get(&failing_part),
@@ -117,7 +109,7 @@ fn forced_part_launch_failure_via_injected_doubles_recovers_independently() {
                 false,
             ))],
         ));
-        let mut action_host = build_host_state(escalating_double, policy);
+        let action_host = settled_host(escalating_double, policy, expected_initial);
         action_host
             .dispatch(
                 &main_frame(),
@@ -241,7 +233,7 @@ fn action_required_launch_failure_refuses_retry_and_keeps_other_parts_ready() {
     let expected_error = HostError::simple(HostErrorCode::InternalError, false);
     for failing_part in [Part::Session, Part::Database, Part::Query] {
         let launcher = Arc::new(ActionRequiredPartLauncher { failing_part });
-        let mut host = build_host_state(launcher, policy.clone());
+        let host = settled_host(launcher, policy.clone(), one_failed_part(failing_part));
         let initial = host.snapshot();
         assert_eq!(
             initial.part_errors.get(&failing_part),
@@ -362,7 +354,15 @@ fn part_launcher_preserves_custom_error_code_details_and_starting_state() {
         database_error: custom_error.clone(),
     });
     let policy = TrustedOriginPolicy::for_runtime(None, false, true);
-    let host = build_host_state(launcher, policy);
+    let host = settled_host(
+        launcher,
+        policy,
+        HostParts {
+            session: PartState::Ready,
+            database: PartState::Failed,
+            query: PartState::Starting,
+        },
+    );
     let snapshot = host.snapshot();
 
     assert_eq!(snapshot.parts.session, PartState::Ready);
@@ -373,4 +373,89 @@ fn part_launcher_preserves_custom_error_code_details_and_starting_state() {
         Some(&custom_error)
     );
     assert_eq!(snapshot.part_errors.len(), 1);
+}
+
+fn handler_body<'a>(source: &'a str, name: &str) -> &'a str {
+    let start = source.find(name).expect("handler exists");
+    let body = &source[start..];
+    let open = body.find('{').expect("handler body");
+    let mut depth = 0;
+    for (index, byte) in body[open..].bytes().enumerate() {
+        match byte {
+            b'{' => depth += 1,
+            b'}' => depth -= 1,
+            _ => {}
+        }
+        if depth == 0 {
+            return &body[open..=open + index];
+        }
+    }
+    panic!("balanced handler body");
+}
+
+#[test]
+fn exit_arm_flushes_geometry_without_an_exit_request() {
+    let source = fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/window/runtime/handlers.rs"),
+    )
+    .expect("handlers");
+    let body = handler_body(&source, "pub fn handle_run_event");
+    let arm = handler_body(body, "RunEvent::Exit =>");
+    let wired = |text: &str| text.contains("window_state.flush_geometry();");
+    assert!(wired(arm));
+    assert!(
+        !wired(&arm.replace("window_state.flush_geometry();", "")),
+        "isolated missing-flush mutation must fail"
+    );
+}
+
+#[test]
+fn page_load_reset_requires_main_webview_window_and_started_event() {
+    let source = fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/window/runtime/handlers.rs"),
+    )
+    .expect("handlers");
+    let body = handler_body(&source, "pub fn handle_page_load");
+    let wired = |text: &str| {
+        let Some(call) = text.find("handle_main_document_load_start(") else {
+            return false;
+        };
+        let guard = &text[..call];
+        guard.contains("webview.label() != MAIN_WEBVIEW_LABEL")
+            && guard.contains("webview.window().label() != MAIN_WINDOW_LABEL")
+            && guard.contains("!matches!(payload.event(), PageLoadEvent::Started)")
+            && guard.contains("return;")
+    };
+    assert!(wired(body));
+    for removed in [
+        "webview.label() != MAIN_WEBVIEW_LABEL",
+        "webview.window().label() != MAIN_WINDOW_LABEL",
+        "!matches!(payload.event(), PageLoadEvent::Started)",
+        "handle_main_document_load_start(",
+    ] {
+        assert!(
+            !wired(&body.replace(removed, "")),
+            "isolated missing-guard mutation must fail"
+        );
+    }
+}
+
+fn one_failed_part(failing_part: Part) -> HostParts {
+    HostParts {
+        session: if failing_part == Part::Session {
+            PartState::Failed
+        } else {
+            PartState::Ready
+        },
+        database: if failing_part == Part::Database {
+            PartState::Failed
+        } else {
+            PartState::Ready
+        },
+        query: if failing_part == Part::Query {
+            PartState::Failed
+        } else {
+            PartState::Ready
+        },
+    }
 }

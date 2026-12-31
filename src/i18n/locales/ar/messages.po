@@ -2928,6 +2928,10 @@ msgstr "فعّل هذا الخيار للقيم التي تعني أنه لم ت
 msgid "Let's save your results now"
 msgstr "لنحفظ نتائجك الآن"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Local storage status is unconfirmed"
+msgstr "لم يتم تأكيد حالة التخزين المحلي"
+
 #: src/components/caseStatuses/StatusColorPicker/StatusColorPicker.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
@@ -7210,6 +7214,10 @@ msgstr "طي"
 #: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
 msgid "\"{displayName}\" could not be parsed."
 msgstr "\"{displayName}\" لم يتمكن من التحليل."
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Local query status is unconfirmed"
+msgstr "لم يتم تأكيد حالة الاستعلامات المحلية"
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Cap reached"
@@ -11603,6 +11611,10 @@ msgstr "تم حذف {crosswalkName}."
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/DirectionSwitch.tsx
 msgid "Source → Target"
 msgstr "المصدر → الهدف"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Account session status is unconfirmed"
+msgstr "لم يتم تأكيد حالة جلسة الحساب"
 
 #: src/routes/_auth/$workspaceSlug/individual-manager/$conceptId/$individualId.tsx
 #: src/routes/_auth/$workspaceSlug/individual-manager/$conceptId/route.tsx

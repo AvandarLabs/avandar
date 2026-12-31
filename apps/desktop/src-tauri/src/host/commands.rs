@@ -1,73 +1,23 @@
 //! Thin Tauri command handlers, managed host state, and navigation/window guard plugin.
 
 use std::io::{self, Write};
-use std::sync::Mutex;
 
-use tauri::{Emitter, EventTarget, Manager, Url};
+use tauri::{Manager, Url};
 
 use super::error::HostError;
 use super::policy::{CallerContext, OriginTuple, TrustedOriginPolicy};
-use super::protocol::{
-    HOST_EVENT_CHANNEL, HostEvent, HostSnapshot, MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL,
-    MAX_PAYLOAD_BYTES,
-};
-use super::state::{HostResponse, HostState};
+use super::protocol::{HostSnapshot, MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL, MAX_PAYLOAD_BYTES};
+use super::state::HostResponse;
 
-/// Thread-safe Tauri-managed wrapper around [`HostState`].
-pub struct ManagedHost {
-    state: Mutex<HostState>,
-}
+mod managed_host;
 
-impl ManagedHost {
-    /// Creates a managed host instance wrapping `state`.
-    #[must_use]
-    pub const fn new(state: HostState) -> Self {
-        Self {
-            state: Mutex::new(state),
-        }
-    }
-
-    /// Executes `operation` against the locked [`HostState`].
-    ///
-    /// # Errors
-    ///
-    /// Returns [`super::HostErrorCode::InternalError`] if the mutex is poisoned.
-    pub fn with_state<T, F>(&self, operation: F) -> Result<T, HostError>
-    where
-        F: FnOnce(&mut HostState) -> Result<T, HostError>,
-    {
-        let mut guard = self.state.lock().map_err(|_| HostError::internal())?;
-        operation(&mut guard)
-    }
-
-    /// Drains queued events and emits them synchronously in strict monotonic order while serialized.
-    ///
-    /// Records a redacted diagnostic entry on [`HostState`] for each emission error without
-    /// releasing the lock across `.await` points.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`super::HostErrorCode::InternalError`] if the mutex is poisoned.
-    pub fn flush_events_with<E, F>(&self, mut emit: F) -> Result<(), HostError>
-    where
-        F: FnMut(&HostEvent) -> Result<(), E>,
-    {
-        self.with_state(|state| {
-            let events = state.drain_events();
-            for event in &events {
-                if emit(event).is_err() {
-                    state.record_emit_failure(event.seq);
-                }
-            }
-            Ok(())
-        })
-    }
-}
+pub use managed_host::ManagedHost;
 
 /// Native caller identity and unparsed IPC body extracted from a Tauri command invocation.
 ///
 /// Body validation and bounded serialization happen only after caller authorization inside
-/// [`HostState::dispatch_invoke_body`], so unauthorized callers always receive caller-denial errors.
+/// [`crate::host::HostState::dispatch_invoke_body`], so unauthorized callers
+/// always receive caller-denial errors.
 pub struct HostCommandInput {
     caller: CallerContext,
     body: tauri::ipc::InvokeBody,
@@ -261,35 +211,25 @@ pub fn host_snapshot(input: HostCommandInput) -> Result<HostSnapshot, HostError>
     Ok(snapshot)
 }
 
-/// Tauri command retrying one failed native subsystem and emitting an ordered `parts` event.
+/// Retries one failed subsystem, emitting ordered events and acknowledging
+/// after settlement.
+/// Waiting for native work does not retain the host mutex or delay other IPC
+/// and close.
 ///
 /// # Errors
 ///
 /// Returns a redacted [`HostError`] when caller verification, payload validation, or part state fails.
 #[tauri::command]
-pub fn host_retry(input: HostCommandInput) -> Result<(), HostError> {
+pub async fn host_retry(input: HostCommandInput) -> Result<(), HostError> {
     let HostCommandInput {
         caller,
         body,
         app_handle,
     } = input;
-    app_handle.state::<ManagedHost>().with_state(|state| {
-        let _ = state.dispatch_invoke_body(&caller, "host_retry", &body)?;
-        let events = state.drain_events();
-        for event in &events {
-            if app_handle
-                .emit_to(
-                    EventTarget::webview(MAIN_WEBVIEW_LABEL),
-                    HOST_EVENT_CHANNEL,
-                    event,
-                )
-                .is_err()
-            {
-                state.record_emit_failure(event.seq);
-            }
-        }
-        Ok(())
-    })
+    app_handle
+        .state::<ManagedHost>()
+        .retry(&caller, &body)
+        .await
 }
 
 /// Tauri command updating localized native menu labels.
@@ -312,7 +252,7 @@ pub fn host_set_menu(input: HostCommandInput) -> Result<(), HostError> {
 
 /// Tauri command answering an active close confirmation request.
 ///
-/// Starts bounded shutdown only after [`HostState`] clears `pending_close_id` and
+/// Starts bounded shutdown after [`crate::host::HostState`] clears `pending_close_id` and
 /// releases the [`ManagedHost`] lock.
 ///
 /// # Errors

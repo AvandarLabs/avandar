@@ -50,6 +50,7 @@ import {
   expectUnconfirmedRetryUsesCheckStatus,
 } from "./bootstrap.races.fixtures";
 import {
+  expectChangedDetailsRetryFailureReconciles,
   expectChangedDetailsPreRetrySnapshotDoesNotBlockHealthyRejection,
   expectChangedDetailsPreRetrySnapshotKeepsCheckStatus,
   expectNotRetryableHealthyPartReconciles,
@@ -60,6 +61,11 @@ import {
   expectPreRetryGapSnapshotDoesNotMaskLostRetry,
   expectStaleThenAdvancingPostAckSnapshot,
 } from "./bootstrap.races.overlap.fixtures";
+import {
+  expectBackgroundChangeRequiresRetrySnapshot,
+  expectStartingBeforeAckKeepsCheckStatus,
+  expectStartingBeforeAckReconcilesLostCompletion,
+} from "./bootstrap.races.starting.fixtures";
 
 const mockHost = vi.hoisted(() => {
   return { invoke: vi.fn(), listen: vi.fn() };
@@ -101,6 +107,12 @@ beforeEach(() => {
 afterEach(tearDownBootstrapHarness);
 
 describe("desktop retryability races and diagnostic integrity", () => {
+  it("reconciles one lost completion after Starting arrives before retry ACK", async () => {
+    await expectStartingBeforeAckReconcilesLostCompletion(hostController);
+  });
+  it("offers Check status without polling when Starting remains unconfirmed after ACK", async () => {
+    await expectStartingBeforeAckKeepsCheckStatus(hostController);
+  });
   it("applies non-retryable rejection even when menu or close arrives mid-retry", async () => {
     const pendingRetry = makeDeferred<undefined>();
     hostController.setSnapshotHandler(async () => {
@@ -373,6 +385,13 @@ describe("desktop retryability races and diagnostic integrity", () => {
     await expectChangedDetailsPreRetrySnapshotDoesNotBlockHealthyRejection(
       hostController,
     );
+  });
+  it("reconciles a rejected retry after a changed pre-retry snapshot", async () => {
+    await expectChangedDetailsRetryFailureReconciles(hostController);
+  });
+
+  it("reads one snapshot for a lost retry result after a background error change", async () => {
+    await expectBackgroundChangeRequiresRetrySnapshot(hostController);
   });
 
   it("confirms follow-up failure copy when a post-ack snapshot is overtaken by a newer unrelated parts event", async () => {

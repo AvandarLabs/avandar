@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import {
   makeLeakActionsFromMarker,
+  PROFILE_ERROR_CODES,
   SAMPLES,
   SECRET_MARKERS,
 } from "$/platform/ipc/contracts/__tests__/HostContracts.fixtures.ts";
@@ -293,4 +294,29 @@ describe("HostContracts sequence reconciliation", () => {
       HostContracts.getSequenceAction({ lastSeq: 7, incomingSeq: 3 }),
     ).toBe("ignore");
   });
+});
+
+describe("profile recovery failures", () => {
+  it.each(PROFILE_ERROR_CODES)(
+    "preserves %s and rejects private reason strings",
+    (code) => {
+      const error = {
+        code,
+        retryable: code !== "profile_lease_lost",
+        details: {},
+      };
+      expect(HostContracts.parseError(error)).toEqual(error);
+      SECRET_MARKERS.forEach((marker) => {
+        _expectRedactedFailure({
+          marker,
+          action: () => {
+            return HostContracts.parseError({
+              ...error,
+              details: { reason: marker },
+            });
+          },
+        });
+      });
+    },
+  );
 });

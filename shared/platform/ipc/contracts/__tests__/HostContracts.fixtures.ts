@@ -173,3 +173,12 @@ export function makeLeakActionsFromMarker(
     ..._makePartErrorLeakActions(marker),
   ];
 }
+
+/** Stable native storage failures checked independently of JSON sample
+ * order. */
+export const PROFILE_ERROR_CODES = [
+  "profile_in_use",
+  "storage_unavailable",
+  "insufficient_space",
+  "profile_lease_lost",
+] as const;

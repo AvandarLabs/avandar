@@ -324,3 +324,35 @@ fn failed_menu_sync_does_not_block_about_or_guarded_close() {
     };
     assert!(next_id > close_id);
 }
+
+#[test]
+fn renderer_readiness_is_finished_after_snapshot_lock_and_never_by_menu_sync() {
+    let source = std::fs::read_to_string(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/host/commands.rs"),
+    )
+    .expect("commands");
+    let snapshot = source
+        .split("pub fn host_snapshot(")
+        .nth(1)
+        .expect("snapshot handler")
+        .split("#[tauri::command]")
+        .next()
+        .expect("snapshot body");
+    let menu = source
+        .split("pub fn host_set_menu(")
+        .nth(1)
+        .expect("menu handler")
+        .split("#[tauri::command]")
+        .next()
+        .expect("menu body");
+    let wired = |text: &str| {
+        text.contains("};\n    crate::window::finish_renderer_snapshot(&app_handle, snapshot.seq);")
+    };
+    assert!(wired(snapshot));
+    assert!(!wired(&snapshot.replace(
+        "crate::window::finish_renderer_snapshot(&app_handle, snapshot.seq);",
+        ""
+    )));
+    assert!(!menu.contains("finish_menu_sync("));
+    assert!(!menu.contains("finish_renderer_snapshot("));
+}

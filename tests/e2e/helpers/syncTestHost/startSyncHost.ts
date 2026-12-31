@@ -1,0 +1,339 @@
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { SYNC_TEST_HOST_GLOBAL_KEY } from "$/RdbCrudClient/createRdbCrudClient";
+import { getSyncPendingOutcomesFromStatusPayload } from "../../../../packages/shared/sync/src/bindCrud/bindCrud";
+import { installBrowserSyncHost } from "./installBrowserSyncHost/installBrowserSyncHost";
+import { SyncTestHostBuild } from "./SyncTestHostBuild/SyncTestHostBuild";
+import { SyncTestHostClient } from "./SyncTestHostClient/SyncTestHostClient";
+import type {
+  Operation,
+  Read,
+  SyncRow,
+} from "../../../../packages/shared/sync/src/bindCrud/bindCrud";
+import type {
+  BrowserSyncHostConfig,
+  OfflineGateContextLike,
+  OfflineGateRouteLike,
+  OfflineSupabaseGate,
+  RunningSyncHostProcess,
+  StartSyncHostOptions,
+  SyncHostCoreStatus,
+  SyncHostProcessConfig,
+  SyncHostStatusResponse,
+  SyncOperationRecord,
+  SyncTestHostPageLike,
+  SyncTestHostRequestErrorOptions,
+  TestHost,
+} from "./syncTestHost.types";
+
+export type {
+  BrowserSyncHostConfig,
+  OfflineGateContextLike,
+  OfflineGateRouteLike,
+  OfflineSupabaseGate,
+  StartSyncHostOptions,
+  SyncHostCoreStatus,
+  SyncHostStatusResponse,
+  SyncOperationRecord,
+  SyncTestHostPageLike,
+  SyncTestHostRequestErrorOptions,
+  TestHost,
+};
+
+const DEFAULT_POLL_INTERVAL_MS = 500;
+const DEFAULT_BOUND_TABLES = ["comments"] as const;
+
+type MutableHostState = {
+  config: SyncHostProcessConfig;
+  boundPort: number;
+  boundUrl: string;
+  isDisconnected: boolean;
+  running: RunningSyncHostProcess | undefined;
+};
+
+function _buildHostProcessConfig(
+  options: Readonly<StartSyncHostOptions>,
+): SyncHostProcessConfig {
+  const { repoRoot, binaryPath } =
+    SyncTestHostBuild.makeSyncTestHostPathsFromConfig();
+  if (!existsSync(binaryPath)) {
+    throw new Error(`Missing sync-test-host binary at ${binaryPath}.`);
+  }
+  const tempDir = mkdtempSync(join(tmpdir(), "avandar-sync-host-"));
+  try {
+    return {
+      binaryPath,
+      dbUrl: options.databaseUrl
+        ? SyncTestHostClient.assertLoopbackDbUrl(options.databaseUrl)
+        : SyncTestHostClient.getLocalDatabaseUrlFromRepo(repoRoot),
+      tempDir,
+      dbPath: join(tempDir, "workspace.sqlite"),
+      workspaceId: options.workspaceId,
+      personId: options.personId,
+      pageToken: randomBytes(32).toString("hex"),
+      controlToken: randomBytes(32).toString("hex"),
+      allowedOrigin: options.allowedOrigin,
+      pollIntervalMs: options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS,
+    };
+  } catch (error) {
+    rmSync(tempDir, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+function _requireRunningHost(
+  state: Readonly<MutableHostState>,
+): RunningSyncHostProcess {
+  if (!state.running) {
+    throw new Error("sync-test-host is not running.");
+  }
+  return state.running;
+}
+
+function _sendControlRequest<T>(options: {
+  state: Readonly<MutableHostState>;
+  method: "GET" | "POST";
+  path: string;
+  body?: unknown;
+}): Promise<T> {
+  return SyncTestHostClient.fetchSyncHostJson<T>({
+    url: `${_requireRunningHost(options.state).url}${options.path}`,
+    method: options.method,
+    tokenHeader: "X-Sync-Control-Token",
+    token: options.state.config.controlToken,
+    body: options.body,
+  });
+}
+
+function _createHostConnectionMethods(
+  state: MutableHostState,
+): Pick<TestHost, "disconnect" | "disconnectAfterApply" | "reconnect"> {
+  return {
+    disconnect: async () => {
+      await _sendControlRequest({
+        state,
+        method: "POST",
+        path: "/control/disconnect",
+        body: {},
+      });
+      state.isDisconnected = true;
+    },
+    disconnectAfterApply: async () => {
+      await _sendControlRequest({
+        state,
+        method: "POST",
+        path: "/control/disconnect-after-apply",
+        body: {},
+      });
+    },
+    reconnect: async () => {
+      await _sendControlRequest({
+        state,
+        method: "POST",
+        path: "/control/reconnect",
+        body: {},
+      });
+      state.isDisconnected = false;
+    },
+  };
+}
+
+function _createHostControlMethods(
+  state: Readonly<MutableHostState>,
+): Pick<TestHost, "sync" | "sendNext" | "pull" | "status" | "operations"> {
+  return {
+    sync: () => {
+      return _sendControlRequest({
+        state,
+        method: "POST",
+        path: "/control/sync",
+        body: {},
+      });
+    },
+    sendNext: () => {
+      return _sendControlRequest({
+        state,
+        method: "POST",
+        path: "/control/send-next",
+        body: {},
+      });
+    },
+    pull: () => {
+      return _sendControlRequest({
+        state,
+        method: "POST",
+        path: "/control/pull",
+        body: {},
+      });
+    },
+    status: () => {
+      return _sendControlRequest({
+        state,
+        method: "GET",
+        path: "/control/status",
+      });
+    },
+    operations: () => {
+      return _sendControlRequest({
+        state,
+        method: "GET",
+        path: "/control/operations",
+      });
+    },
+  };
+}
+
+function _createHostLifecycleMethods(
+  state: MutableHostState,
+): Pick<TestHost, "kill" | "restart" | "dispose"> {
+  const killNow = async () => {
+    if (!state.running) {
+      return;
+    }
+    const { child } = state.running;
+    state.running = undefined;
+    child.kill("SIGKILL");
+    await SyncTestHostClient.waitForSyncHostExit(child);
+  };
+  return {
+    kill: killNow,
+    restart: async (options) => {
+      await killNow();
+      state.running = await SyncTestHostClient.spawnSyncHostProcess({
+        config: state.config,
+        port: state.boundPort,
+        startDisconnected: state.isDisconnected,
+        barrier: options?.barrier,
+      });
+    },
+    dispose: async () => {
+      if (state.running) {
+        const active = state.running;
+        state.running = undefined;
+        await SyncTestHostClient.fetchSyncHostJson({
+          url: `${active.url}/control/shutdown`,
+          method: "POST",
+          tokenHeader: "X-Sync-Control-Token",
+          token: state.config.controlToken,
+          body: {},
+        }).catch(() => {
+          active.child.kill("SIGKILL");
+        });
+        await SyncTestHostClient.waitForSyncHostExit(active.child);
+      }
+      rmSync(state.config.tempDir, { recursive: true, force: true });
+    },
+  };
+}
+
+function _createHostRequestMethods(
+  state: Readonly<MutableHostState>,
+): Pick<TestHost, "request" | "read" | "asSyncHost"> {
+  const sendPageRequest = (op: Read | Operation): Promise<unknown> => {
+    return SyncTestHostClient.fetchSyncHostJson<unknown>({
+      url: `${_requireRunningHost(state).url}/request`,
+      method: "POST",
+      tokenHeader: "X-Sync-Host-Token",
+      token: state.config.pageToken,
+      body: op,
+    });
+  };
+  return {
+    request: sendPageRequest,
+    read: (query) => {
+      return sendPageRequest(query) as Promise<readonly SyncRow[]>;
+    },
+    asSyncHost: () => {
+      return {
+        request: sendPageRequest,
+        observe: () => {
+          return () => {};
+        },
+      };
+    },
+  };
+}
+
+function _createHostPageMethods(
+  state: Readonly<MutableHostState>,
+): Pick<
+  TestHost,
+  "buildBrowserConfig" | "installInPage" | "getPendingOutcomes"
+> {
+  const buildBrowserConfig = (
+    tables: readonly string[] = DEFAULT_BOUND_TABLES,
+  ): BrowserSyncHostConfig => {
+    return {
+      url: state.boundUrl,
+      pageToken: state.config.pageToken,
+      tables: [...tables],
+      globalKey: SYNC_TEST_HOST_GLOBAL_KEY,
+    };
+  };
+  return {
+    buildBrowserConfig,
+    getPendingOutcomes: async () => {
+      const payload = await SyncTestHostClient.fetchSyncHostJson<unknown>({
+        url: `${_requireRunningHost(state).url}/status`,
+        method: "GET",
+        tokenHeader: "X-Sync-Host-Token",
+        token: state.config.pageToken,
+      });
+      return getSyncPendingOutcomesFromStatusPayload(payload);
+    },
+    installInPage: async (page, installOptions) => {
+      await page.addInitScript(
+        installBrowserSyncHost,
+        buildBrowserConfig(installOptions?.tables),
+      );
+    },
+  };
+}
+
+/**
+ * Starts an isolated local loopback `sync-test-host` process backed by its own
+ * temporary SQLite file and verified against this worktree's local Supabase.
+ *
+ * Use it in Playwright E2E and integration tests to exercise offline writes,
+ * hard process kills, restarts, and reconnection against local Supabase.
+ */
+export async function startSyncHost(
+  options: Readonly<StartSyncHostOptions>,
+): Promise<TestHost> {
+  const config = _buildHostProcessConfig(options);
+  const isDisconnected = options.startDisconnected ?? false;
+  let running: RunningSyncHostProcess;
+  try {
+    running = await SyncTestHostClient.spawnSyncHostProcess({
+      config,
+      port: 0,
+      startDisconnected: isDisconnected,
+      barrier: options.barrier,
+    });
+  } catch (error) {
+    rmSync(config.tempDir, { recursive: true, force: true });
+    throw error;
+  }
+  const state: MutableHostState = {
+    config,
+    boundPort: running.port,
+    boundUrl: running.url,
+    isDisconnected,
+    running,
+  };
+  return {
+    url: state.boundUrl,
+    port: state.boundPort,
+    pageToken: config.pageToken,
+    dbPath: config.dbPath,
+    workspaceId: config.workspaceId,
+    personId: config.personId,
+    ..._createHostConnectionMethods(state),
+    ..._createHostControlMethods(state),
+    ..._createHostLifecycleMethods(state),
+    ..._createHostRequestMethods(state),
+    ..._createHostPageMethods(state),
+  };
+}

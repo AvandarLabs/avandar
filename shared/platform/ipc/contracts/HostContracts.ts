@@ -85,6 +85,10 @@ export const HOST_ERROR_CODES = [
   "payload_too_large",
   "part_not_retryable",
   "close_reply_unknown",
+  "profile_in_use",
+  "storage_unavailable",
+  "insufficient_space",
+  "profile_lease_lost",
   "internal_error",
 ] as const;
 

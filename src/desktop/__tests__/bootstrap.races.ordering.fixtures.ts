@@ -321,3 +321,36 @@ export async function expectNotRetryableHealthyPartReconciles(
   });
   expect(hostController.snapshotCalls).toBe(2);
 }
+
+/** Verifies a changed pre-retry snapshot cannot hide a rejected retry. */
+export async function expectChangedDetailsRetryFailureReconciles(
+  hostController: MockDesktopHost,
+): Promise<void> {
+  const { preRetryGapSnap, pendingRetry } =
+    await _startDbFailureWithDeferredGapAndRetry({
+      hostController,
+      onPostAckSnapshot: () => {
+        return Promise.resolve(
+          _makeRetryableDbSnapshot({ seq: 4, details: { attempt: 1 } }),
+        );
+      },
+    });
+  await settleSnapshotInAct({
+    deferred: preRetryGapSnap,
+    snapshot: _makeRetryableDbSnapshot({ seq: 3, details: { attempt: 1 } }),
+  });
+  await act(async () => {
+    pendingRetry.reject({
+      code: "internal_error",
+      retryable: true,
+      details: {},
+    });
+  });
+  await waitFor(() => {
+    expect(findAlertForPart("database")).toHaveTextContent(
+      /Local storage still could not open on the last attempt/i,
+    );
+  });
+  expect(hostController.snapshotCalls).toBe(3);
+  expectNoVisibleErrorCodes(findAlertForPart("database"));
+}

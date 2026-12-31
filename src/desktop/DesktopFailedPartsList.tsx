@@ -18,8 +18,8 @@ type Props = {
 };
 
 /**
- * Lists one recovery alert per failed native subsystem, or renders nothing
- * when every subsystem is healthy. Rendered by `DesktopStart`.
+ * Lists recovery alerts for failed or unconfirmed native subsystems.
+ * Rendered by `DesktopStart` to offer retry and explicit status checks.
  */
 export function DesktopFailedPartsList({
   snapshot,
@@ -28,16 +28,19 @@ export function DesktopFailedPartsList({
   onRetryPart,
   onRefreshPartStatus,
 }: Props): ReactNode {
-  const failedParts = PARTS.filter((part) => {
-    return snapshot.parts[part] === "failed";
+  const partsNeedingRecovery = PARTS.filter((part) => {
+    return (
+      snapshot.parts[part] === "failed" ||
+      partRetryStates?.[part]?.isStatusUnconfirmed === true
+    );
   });
-  if (failedParts.length === 0) {
+  if (partsNeedingRecovery.length === 0) {
     return null;
   }
 
   return (
     <Stack gap="sm">
-      {failedParts.map((part) => {
+      {partsNeedingRecovery.map((part) => {
         const retryState = partRetryStates?.[part];
         const isStatusUnconfirmed = Boolean(retryState?.isStatusUnconfirmed);
         const canRetry = HostEventReconciler.isPartRetryable({
@@ -52,6 +55,7 @@ export function DesktopFailedPartsList({
             canRetry={canRetry}
             hasFailedRetryAttempt={Boolean(retryState?.hasFailedAttempt)}
             isStatusUnconfirmed={isStatusUnconfirmed}
+            isPartStarting={snapshot.parts[part] === "starting"}
             isRetrying={Boolean(retryingParts[part])}
             onRetry={onRetryPart}
             onRefreshStatus={onRefreshPartStatus}
