@@ -7,7 +7,7 @@ import {
   TextInput,
   useCombobox,
 } from "@mantine/core";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import { useSetupDatasets } from "@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets";
 import { FieldOption, getFieldKey } from "./FieldOption";
@@ -68,6 +68,15 @@ export function FieldPicker({
   const [search, setSearch] = useState("");
   const combobox = useCombobox({ opened: true });
   const { fields, names } = _usePageFields(sources);
+  const searchBox = useRef<HTMLInputElement>(null);
+  const hasSearch = fields.length > FIELDS_WITHOUT_SEARCH;
+  // The fields can arrive after the list opens. The search box then replaces
+  // what had focus, which would leave the keyboard nowhere.
+  useLayoutEffect(() => {
+    if (hasSearch && document.activeElement === document.body) {
+      searchBox.current?.focus({ preventScroll: true });
+    }
+  }, [hasSearch]);
   const needle = search.toLowerCase();
   const found = fields.filter((field) => {
     return field.label.toLowerCase().includes(needle);
@@ -112,8 +121,9 @@ export function FieldPicker({
           {heading}
         </Text>
         <Combobox.EventsTarget>
-          {fields.length > FIELDS_WITHOUT_SEARCH ? (
+          {hasSearch ? (
             <TextInput
+              ref={searchBox}
               data-autofocus
               aria-label={t`Search fields`}
               placeholder={t`Search`}

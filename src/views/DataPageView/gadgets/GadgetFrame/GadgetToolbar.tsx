@@ -2,7 +2,9 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Button, Popover } from "@mantine/core";
 import { useLayoutEffect, useRef, useState } from "react";
+import { AnimationTheme } from "@/config/Theme";
 import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
+import { getRoomierSide } from "@/views/DataPageView/page/filters/getRoomierSide/getRoomierSide";
 import css from "./GadgetToolbar.module.css";
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
 
@@ -33,11 +35,8 @@ function _useRoomierSide(
 ): "bottom-end" | "top-end" {
   const [side, setSide] = useState<"bottom-end" | "top-end">("bottom-end");
   useLayoutEffect(() => {
-    const rect = opened ? button.current?.getBoundingClientRect() : undefined;
-    if (rect) {
-      setSide(
-        window.innerHeight - rect.bottom >= rect.top ? "bottom-end" : "top-end",
-      );
+    if (opened && button.current) {
+      setSide(`${getRoomierSide(button.current)}-end`);
     }
   }, [button, opened]);
   return side;
@@ -68,6 +67,12 @@ export function GadgetToolbar({
         width={340}
         shadow="md"
         returnFocus
+        // It only fades: moving into place would leave a transform behind,
+        // which keeps a list opened from in here inside this box.
+        transitionProps={{
+          ...AnimationTheme.mantine.popover,
+          transition: "fade",
+        }}
         // Limits the settings to the room the window has for them.
         middlewares={{ flip: true, shift: true, size: { padding: 16 } }}
       >

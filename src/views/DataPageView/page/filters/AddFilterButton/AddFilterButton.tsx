@@ -7,6 +7,7 @@ import { uuid } from "$/lib/uuid";
 import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { FilterPopoverShell } from "@/views/DataPageView/page/filters/FilterEditors/FilterPopoverShell";
+import { getRoomierSide } from "@/views/DataPageView/page/filters/getRoomierSide/getRoomierSide";
 import { Logger } from "@/utils/Logger";
 import { FieldPicker } from "./FieldPicker";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -64,6 +65,7 @@ export function AddFilterButton({
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const [isOpen, setIsOpen] = useState(false);
+  const [side, setSide] = useState<"bottom" | "top">("bottom");
   const button = useRef<HTMLButtonElement>(null);
   const buttonRef = useMergedRef(ref, button);
   // Names the field being added, until it is added or the list is closed.
@@ -72,6 +74,9 @@ export function AddFilterButton({
   const changeOpen = (next: boolean) => {
     if (!next) {
       pending.current = undefined;
+    } else if (isForBlock && button.current) {
+      // A block can be anywhere in the window, unlike the page's filters.
+      setSide(getRoomierSide(button.current));
     }
     setIsOpen(next);
   };
@@ -103,6 +108,7 @@ export function AddFilterButton({
       }}
       label={heading}
       withinPortal={!isForBlock}
+      position={`${side}-start`}
       target={
         <Button
           ref={buttonRef}

@@ -13,9 +13,12 @@ type Props = {
   target: ReactElement;
   /**
    * False inside another popover, which would take a press on this one as a
-   * press outside itself.
+   * press outside itself. It is then placed against the window, so that a
+   * popover that scrolls does not cut it off.
    */
   withinPortal?: boolean;
+  /** The side of the button it opens on, unless that one has no room. */
+  position?: "bottom-start" | "top-start";
   children: ReactNode;
 };
 
@@ -27,14 +30,16 @@ export function FilterPopoverShell({
   label,
   target,
   withinPortal = true,
+  position = "bottom-start",
   children,
 }: Readonly<Props>): ReactNode {
   return (
     <Popover
       opened={isOpen}
       withinPortal={withinPortal}
+      floatingStrategy={withinPortal ? "absolute" : "fixed"}
       onChange={onOpenChange}
-      position="bottom-start"
+      position={position}
       width="var(--filter-popover-width)"
       middlewares={{ flip: true, shift: { padding: 16 } }}
       trapFocus

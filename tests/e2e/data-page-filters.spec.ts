@@ -42,9 +42,15 @@ const BED_ROWS = [
   { county: "Alpine", beds: 5 },
   { county: "Kern", beds: 50 },
 ];
+/** Fields enough that their list is as tall as it gets. */
+const CLINIC_DETAILS = Object.fromEntries(
+  Array.from({ length: 10 }, (_, index) => {
+    return [`detail_${index + 1}`, "none"];
+  }),
+);
 const CLINIC_ROWS = [
-  { clinic: "North", doses: 7 },
-  { clinic: "South", doses: 9 },
+  { clinic: "North", doses: 7, ...CLINIC_DETAILS },
+  { clinic: "South", doses: 9, ...CLINIC_DETAILS },
 ];
 const CASES_FILE = "cases.csv";
 const BEDS_FILE = "hospital-beds.csv";
@@ -715,6 +721,10 @@ test.describe("page filters", () => {
         await expect(
           page.getByRole("option", { name: /^county/ }).first(),
         ).toBeVisible();
+        // Keys reach the list only once focus has moved into it.
+        await expect(
+          page.getByRole("combobox", { name: "البحث في الحقول" }),
+        ).toBeFocused();
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("Enter");
         const search = page.getByRole("combobox", { name: /county/ });
@@ -969,6 +979,44 @@ test.describe("page filters", () => {
             );
           }, sentence).toPass({ timeout: MEDIUM_WAIT });
         }
+      },
+    });
+  });
+
+  test("the fields for one block's filter are all in sight from its settings", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await _withPage({
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      run: async (page) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        // With motion, as most people have it: a popover that has moved into
+        // place can hold on to what is inside it.
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        const doses = _block(page, "doses");
+        await doses.evaluate((element) => {
+          element.scrollIntoView({ block: "center" });
+        });
+        await doses.getByRole("button", { name: "Edit chart" }).click();
+        await page
+          .getByRole("button", { name: "Only for this block" })
+          .click();
+        const fields = page.getByRole("dialog", {
+          name: "Filter this block by",
+        });
+        await expect(
+          fields.getByRole("option", { name: /^clinic/ }),
+        ).toBeVisible();
+        // Counts what a box that scrolls around the list would cut off.
+        await expect(fields).toBeInViewport({ ratio: 0.99 });
+        await fields.getByRole("option", { name: /^clinic/ }).click();
+        await expect(
+          page.getByRole("combobox", { name: "Search clinic" }),
+        ).toBeFocused();
       },
     });
   });
