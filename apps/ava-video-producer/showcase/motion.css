@@ -1786,7 +1786,7 @@ p {
   }
 }
 
-@media (width <= 520px) {
+@media (width <= 800px) {
   :root {
     --header: calc(var(--atlas-size-64) + var(--atlas-size-32));
   }
@@ -1795,11 +1795,17 @@ p {
     display: grid;
     gap: var(--atlas-space-8) var(--atlas-space-15);
     grid-template-columns: 1fr auto;
-    padding: var(--atlas-space-8) var(--atlas-space-16);
+    padding-block: var(--atlas-space-8);
   }
 
   .header-theme {
     grid-column: 1 / -1;
+  }
+}
+
+@media (width <= 520px) {
+  .site-header {
+    padding-inline: var(--atlas-space-16);
   }
 
   .brand-divider {

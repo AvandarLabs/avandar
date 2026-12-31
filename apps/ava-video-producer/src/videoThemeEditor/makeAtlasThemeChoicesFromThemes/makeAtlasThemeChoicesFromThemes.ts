@@ -6,10 +6,10 @@ import {
 import type { ThemeSummary } from "../ThemeApi/ThemeApi";
 
 /** Lists the bundled, custom and selected legacy themes for ThemePicker. */
-export function getAtlasThemeChoices(
+export function makeAtlasThemeChoicesFromThemes(
   themes: readonly ThemeSummary[],
   themeId: string,
-): readonly ThemeSummary[] {
+): ThemeSummary[] {
   const choices: ThemeSummary[] = ATLAS_PRESET_THEME_IDS.map((id) => {
     const document = BUILT_IN_VIDEO_THEMES.get(id)!;
     return { id, label: document.label, builtIn: true };

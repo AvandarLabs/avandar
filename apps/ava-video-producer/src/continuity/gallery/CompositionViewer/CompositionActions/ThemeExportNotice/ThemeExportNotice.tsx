@@ -30,7 +30,7 @@ const REFUSAL_COPY: Record<ThemeRefusalReason, string> = {
   "text-fit-failed":
     "Text overflows or uses unsupported characters in this draft. Fix the fit diagnostic in the Design tokens tab to download.",
   "font-load-failed":
-    "Required local fonts failed to load in the preview. Retry or check the showcase terminal.",
+    "Required local fonts failed to load in the preview. Check the showcase terminal, then close and reopen this preview to retry.",
 };
 
 /**

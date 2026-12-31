@@ -8,7 +8,9 @@ import { continuityAppearanceSchema } from "../continuity/continuityAppearance/c
 import { useFilmControl, type AppliedThemeRequest } from "./useFilmControl";
 
 test("parent theme and appearance messages follow the film's capabilities", async (t) => {
-  const { window } = new JSDOM("<div id='root'></div>", { url: "https://gallery.example/live.html" });
+  const { window } = new JSDOM("<div id='root'></div>", {
+    url: "https://gallery.example/live.html",
+  });
   const parent = { postMessage: t.mock.fn() };
   Object.defineProperty(window, "parent", { value: parent });
   const previous = {
@@ -65,11 +67,19 @@ test("parent theme and appearance messages follow the film's capabilities", asyn
         ["theme", { themeId: "avandar-night", documents: [], patches: [] }],
       ];
       messages.forEach(([action, value]) => {
-        window.dispatchEvent(new window.MessageEvent("message", {
-          source: window.parent,
-          origin: window.location.origin,
-          data: { type: "film-control", id, action, value, requestKey: "current" },
-        }));
+        window.dispatchEvent(
+          new window.MessageEvent("message", {
+            source: window.parent,
+            origin: window.location.origin,
+            data: {
+              type: "film-control",
+              id,
+              action,
+              value,
+              requestKey: "current",
+            },
+          }),
+        );
       });
       assert.equal(onAppearance.mock.callCount(), Number(isContinuity));
       assert.equal(applied.length, Number(acceptsTheme));

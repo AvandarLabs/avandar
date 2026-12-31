@@ -331,9 +331,45 @@ function _registerHeaderThemePick(): void {
   });
 }
 
+function _registerHeaderThemeLabelFit(): void {
+  [521, 761].forEach((width) => {
+    test(`the Atlas header shows the full theme name at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/motion.html");
+      const picker = page.getByRole("banner").getByRole("combobox", {
+        name: "Atlas theme",
+        exact: true,
+      });
+      await expect(picker).toHaveValue("Avandar Daylight (built-in)");
+      const { availableWidth, labelWidth } = await picker.evaluate(
+        async (input) => {
+          await document.fonts.ready;
+          const context = document.createElement("canvas").getContext("2d");
+          if (!(input instanceof HTMLInputElement) || !context) {
+            throw new Error("Cannot measure the Atlas theme input.");
+          }
+          const style = window.getComputedStyle(input);
+          context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          return {
+            availableWidth:
+              input.clientWidth -
+              Number.parseFloat(style.paddingLeft) -
+              Number.parseFloat(style.paddingRight),
+            labelWidth: context.measureText(input.value).width,
+          };
+        },
+      );
+      expect(availableWidth).toBeGreaterThanOrEqual(labelWidth);
+    });
+  });
+}
+
 /** Registers the theme navigation scenarios after the base navigation tests. */
 export function registerMotionThemeNavigationTests(): void {
   _registerHeaderThemePick();
+  _registerHeaderThemeLabelFit();
   ["compositions", "films", "helpers"].forEach((section) => {
     ["classic", "warm", undefined].forEach((theme) => {
       _registerSectionTheme({ section, theme });

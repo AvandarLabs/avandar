@@ -1,7 +1,7 @@
 import { Badge, Group } from "@mantine/core";
 import { AtlasSelect } from "../../gallery/AtlasSelect/AtlasSelect";
 import { ATLAS_PRESET_THEME_IDS } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { getAtlasThemeChoices } from "../getAtlasThemeChoices/getAtlasThemeChoices";
+import { makeAtlasThemeChoicesFromThemes } from "../makeAtlasThemeChoicesFromThemes/makeAtlasThemeChoicesFromThemes";
 import type { ThemeSummary } from "../ThemeApi/ThemeApi";
 import type { ReactNode } from "react";
 
@@ -28,7 +28,7 @@ export function ThemePicker({
       <AtlasSelect
         aria-label={pickerLabel === undefined ? "Theme" : undefined}
         label={pickerLabel}
-        data={getAtlasThemeChoices(themes, themeId).map(
+        data={makeAtlasThemeChoicesFromThemes(themes, themeId).map(
           ({ id, label, builtIn }) => {
             const isPreset = (
               ATLAS_PRESET_THEME_IDS as readonly string[]

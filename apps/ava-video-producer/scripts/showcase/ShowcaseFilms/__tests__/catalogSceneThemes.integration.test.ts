@@ -1,12 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CONTINUITY_CATALOG, isSceneEntry } from "../../../../src/continuity/isSceneEntry";
+import {
+  CONTINUITY_CATALOG,
+  isSceneEntry,
+} from "../../../../src/continuity/isSceneEntry";
 import { FilmThemeMessages } from "../../../../src/showcase/FilmThemeMessages/FilmThemeMessages";
 import {
   ATLAS_PRESET_THEME_IDS,
   BUILT_IN_VIDEO_THEMES,
 } from "../../../../src/videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { EMPTY_THEME_DRAFT, ThemeDrafts } from "../../../../src/videoThemeEditor/ThemeDrafts/ThemeDrafts";
+import { VideoThemeSnapshots } from "../../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import {
+  EMPTY_THEME_DRAFT,
+  ThemeDrafts,
+} from "../../../../src/videoThemeEditor/ThemeDrafts/ThemeDrafts";
 import { getDeliveryThemeFromFilm } from "../../getDeliveryThemeFromFilm/getDeliveryThemeFromFilm";
 import { ShowcaseFilms } from "../ShowcaseFilms";
 
@@ -51,11 +58,13 @@ test("a scene's unsaved patch reaches both preview and delivery", async () => {
     themeId: "avandar-daylight",
     itemId: id,
     draft: {
-      patch: { other: { video: { atomic: { swatch: { ground: "#123456" } } } } },
+      patch: {
+        other: { video: { atomic: { swatch: { ground: "#123456" } } } },
+      },
       overrides: {},
     },
   };
-  const { message } = FilmThemeMessages.makeAcknowledgementFromTheme({
+  const { message, snapshot } = FilmThemeMessages.makeAcknowledgementFromTheme({
     id,
     value: ThemeDrafts.toSnapshot(target),
     requestKey: "edited",
@@ -66,6 +75,16 @@ test("a scene's unsaved patch reaches both preview and delivery", async () => {
   });
   const delivery = getDeliveryThemeFromFilm(film);
   assert.equal(message.type, "film-theme");
+  const previewTheme = VideoThemeSnapshots.toResolvedTheme({
+    snapshot,
+    overrideIds: [id],
+  });
+  const deliveryTheme = VideoThemeSnapshots.toResolvedTheme({
+    snapshot: film.theme,
+    overrideIds: [id],
+  });
+  assert.equal(previewTheme.atomic.swatch.ground, "#123456");
+  assert.equal(deliveryTheme.atomic.swatch.ground, "#123456");
   assert.equal(message.hash, delivery.themeHash);
   assert.equal(delivery.themeDraft, true);
 });

@@ -71,8 +71,7 @@ export function makeCompositionThemeStateFromReplies(
   });
   const hasValidFrame = replies.lastValidRevision !== undefined;
   const isPreviewStale =
-    hasValidFrame &&
-    (hasDraftIssues || exportState.kind !== "ready");
+    hasValidFrame && (hasDraftIssues || exportState.kind !== "ready");
   return {
     exportState,
     usedTokens: replies.paths,
