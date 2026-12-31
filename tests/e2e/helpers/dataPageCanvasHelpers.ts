@@ -38,6 +38,29 @@ export const AREA = {
   ],
 } satisfies DataPageDocument.CanvasBlock;
 
+/** Narrows the window until an area stacks its items. */
+export async function narrowCanvasPage(options: {
+  page: Page;
+  area: Locator;
+}): Promise<void> {
+  const { page, area } = options;
+  await page.setViewportSize({ width: 500, height: 900 });
+  // The app's sidebar folds away after the window narrows, and moves the
+  // page. Measure once the area has arrived and come to rest.
+  let previousX: number | undefined;
+  await expect
+    .poll(
+      async () => {
+        const { x } = (await area.boundingBox())!;
+        const hasArrived = x < 80 && x === previousX;
+        previousX = x;
+        return hasArrived;
+      },
+      { intervals: [200] },
+    )
+    .toBe(true);
+}
+
 /** Builds a paragraph for a canvas test fixture. */
 export function makeLine(options: {
   id: string;

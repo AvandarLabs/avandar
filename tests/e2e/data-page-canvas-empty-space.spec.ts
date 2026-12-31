@@ -4,15 +4,39 @@ import {
   AREA,
   createCanvasPage,
   makeLine,
+  narrowCanvasPage,
 } from "./helpers/dataPageCanvasHelpers";
-import {
-  getPointIn,
-  makeSampleGadgets,
-} from "./helpers/dataPageLayoutHelpers";
+import { getPointIn, makeSampleGadgets } from "./helpers/dataPageLayoutHelpers";
 import { openDevDataPage } from "./helpers/openDevDataPage";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { DevDataPage } from "./helpers/openDevDataPage";
+import type { Page } from "@playwright/test";
 
 type CanvasItem = DataPageDocument.CanvasItem;
+
+/** Opens a page that starts with an area of two maps, one above the other. */
+async function _openTwoMapArea(
+  options: Parameters<typeof openDevDataPage>[1] & { page: Page },
+): Promise<DevDataPage> {
+  const { page, ...pageOptions } = options;
+  const [first, second] = makeSampleGadgets(["map", "other"]);
+  const box = { x: 24, width: 400, height: 160 };
+  return await openDevDataPage(page, {
+    ...pageOptions,
+    blocks: [
+      {
+        type: "canvas",
+        id: "area",
+        height: 400,
+        items: [
+          { ...box, id: "top", y: 24, blocks: [first!] },
+          { ...box, id: "low", y: 200, blocks: [second!] },
+        ],
+      },
+      makeLine({ id: "below", text: "Below" }),
+    ],
+  });
+}
 
 test.describe("Data page: empty space of a canvas area", () => {
   const [map, number] = makeSampleGadgets(["map", "number"]);
@@ -101,5 +125,43 @@ test.describe("Data page: empty space of a canvas area", () => {
     await expect(menu).toBeHidden();
     await expect(temporary).toHaveCount(0);
     expect((await devPage.read()).blocks).toEqual(stored);
+  });
+
+  [
+    { name: "its empty space", isStacked: false },
+    { name: "the gap between its stacked items", isStacked: true },
+  ].forEach(({ name, isStacked }) => {
+    test(`a press on ${name} after the plus of a selected area keeps the area selected`, async ({
+      page,
+      e2eWorkerDb,
+    }) => {
+      const devPage = await _openTwoMapArea({ page, e2eWorkerDb });
+      const canvas = createCanvasPage({ page, devPage });
+      const area = canvas.getBlock("area");
+      const corner = await getPointIn(area, { x: 0.95, y: 0.05 });
+      await canvas.selectByEdge("top");
+      await page.keyboard.press("Escape");
+      await expect(area).toHaveClass(/ProseMirror-selectednode/);
+      await page.mouse.move(corner.x, corner.y);
+      await page.getByRole("button", { name: "Add below" }).click();
+      await expect(page.getByRole("listbox")).toBeVisible();
+      // A narrow page has no plus, so the menu opens before the items stack.
+      if (isStacked) {
+        await narrowCanvasPage({ page, area });
+        await expect(page.getByRole("listbox")).toBeVisible();
+      }
+      const top = (await canvas.getBlock("top").boundingBox())!;
+      const low = (await canvas.getBlock("low").boundingBox())!;
+      const empty = isStacked
+        ? { x: top.x + top.width * 0.2, y: (top.y + top.height + low.y) / 2 }
+        : corner;
+
+      await page.mouse.click(empty.x, empty.y);
+
+      await expect(page.getByRole("listbox")).toBeHidden();
+      await expect(area).toHaveClass(/ProseMirror-selectednode/);
+      await page.keyboard.press("Delete");
+      expect(await canvas.getItems()).toEqual([]);
+    });
   });
 });

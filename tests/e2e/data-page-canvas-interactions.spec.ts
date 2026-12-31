@@ -4,6 +4,7 @@ import {
   AREA,
   createCanvasPage,
   makeLine,
+  narrowCanvasPage,
 } from "./helpers/dataPageCanvasHelpers";
 import {
   dragBlock,
@@ -13,35 +14,11 @@ import {
 } from "./helpers/dataPageLayoutHelpers";
 import { openDevDataPage } from "./helpers/openDevDataPage";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { Locator, Page } from "@playwright/test";
 
 type KnownBlock = Exclude<
   DataPageDocument.Block,
   DataPageDocument.UnknownBlock
 >;
-
-/** Narrows the window until an area stacks its items. */
-async function _narrowPage(options: {
-  page: Page;
-  area: Locator;
-}): Promise<void> {
-  const { page, area } = options;
-  await page.setViewportSize({ width: 500, height: 900 });
-  // The app's sidebar folds away after the window narrows, and moves the
-  // page. Measure once the area has arrived and come to rest.
-  let previousX: number | undefined;
-  await expect
-    .poll(
-      async () => {
-        const { x } = (await area.boundingBox())!;
-        const hasArrived = x < 80 && x === previousX;
-        previousX = x;
-        return hasArrived;
-      },
-      { intervals: [200] },
-    )
-    .toBe(true);
-}
 
 test.describe("Data page: canvas areas", () => {
   test("the keyboard adds, moves, resizes, reorders, copies, takes off, and deletes items", async ({
@@ -157,7 +134,7 @@ test.describe("Data page: canvas areas", () => {
     });
     const canvas = createCanvasPage({ page, devPage });
 
-    await _narrowPage({ page, area: canvas.getBlock("area") });
+    await narrowCanvasPage({ page, area: canvas.getBlock("area") });
 
     const note = await getPointIn(canvas.getBlock("note"), { x: 0, y: 1 });
     const chart = await getPointIn(canvas.getBlock("chart"), { x: 0, y: 0 });
@@ -209,7 +186,7 @@ test.describe("Data page: canvas areas", () => {
       expect(await canvas.getItems()).toHaveLength(items.length + 1);
       await page.keyboard.press("ControlOrMeta+z");
 
-      await _narrowPage({ page, area });
+      await narrowCanvasPage({ page, area });
       await dropOnArea({ id: "last", y: 0.25 });
       expect(await getIds()).toEqual(["first", "last", "area"]);
       await page.keyboard.press("ControlOrMeta+z");
@@ -328,7 +305,7 @@ test.describe("Data page: canvas areas", () => {
     });
     const canvas = createCanvasPage({ page, devPage });
     const area = canvas.getBlock("area");
-    await _narrowPage({ page, area });
+    await narrowCanvasPage({ page, area });
     const stored = (await devPage.read()).blocks[1];
     const top = (await canvas.getBlock("top").boundingBox())!;
     const low = (await canvas.getBlock("low").boundingBox())!;

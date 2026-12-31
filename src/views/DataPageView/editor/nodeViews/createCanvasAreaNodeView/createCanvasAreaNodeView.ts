@@ -63,6 +63,26 @@ function _createControls(
   };
 }
 
+/**
+ * Closes an open add menu. When the selection it goes back to is inside an
+ * item, the whole area is selected instead, so that nothing typed or deleted
+ * changes only that item.
+ */
+function _closeAddMenu(
+  options: Pick<NodeViewRendererProps, "view" | "getPos">,
+): void {
+  const { view, getPos } = options;
+  const position = AddLine.close({ view }) && getPos();
+  if (position === undefined) {
+    return;
+  }
+  const area = view.state.doc.nodeAt(position);
+  const { from } = view.state.selection;
+  if (area && position < from && from < position + area.nodeSize) {
+    selectDataPageBlock(view, position);
+  }
+}
+
 /** What an area without anything on it says, while it can be edited. */
 function _createHint(options: { view: EditorView; itemCount: number }): {
   element: HTMLElement;
@@ -112,7 +132,7 @@ export function createCanvasAreaNodeView(
     dom.addEventListener("mousedown", (event) => {
       if (emptySpace.has(event.target)) {
         event.preventDefault();
-        AddLine.close({ view });
+        _closeAddMenu({ view, getPos });
       }
     });
     return {
