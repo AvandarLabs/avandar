@@ -32,6 +32,11 @@
   text-align: center;
 }
 
+/* Under the items, so that the corner of one that reaches the bottom wins. */
+.canvasArea > [data-height-handle] {
+  z-index: -1;
+}
+
 /* In the corner, and gone while the pointer is on something in the area. */
 .canvasAreaBar {
   background: var(--ava-surface-raised);

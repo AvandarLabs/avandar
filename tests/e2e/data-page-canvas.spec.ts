@@ -503,6 +503,42 @@ test.describe("Data page: canvas areas", () => {
     expect(itemAtPoint).toBe("top");
   });
 
+  test("the corner of an item at the bottom of its area changes the item", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const [note] = AREA.items;
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      // It ends where the area ends, and well before the area's end edge.
+      blocks: [{ ...AREA, items: [{ ...note!, y: 300 }] }],
+    });
+    const canvas = _createCanvasPage({ page, devPage });
+
+    await test.step("the corner changes the item's size", async () => {
+      const corner = await getPointIn(canvas.getBlock("note"), { x: 1, y: 1 });
+      await dragMouse(page, {
+        from: { x: corner.x + 4, y: corner.y + 4 },
+        to: { x: corner.x + 48, y: corner.y - 26 },
+      });
+      expect(await canvas.getItem("note")).toMatchObject({
+        width: 460,
+        height: 70,
+      });
+      expect((await devPage.read()).blocks[0]).toMatchObject({ height: 400 });
+    });
+
+    await test.step("beside the item the area still grows", async () => {
+      const edge = await getPointIn(canvas.getBlock("area"), { x: 0.8, y: 1 });
+      await dragMouse(page, {
+        from: { x: edge.x, y: edge.y + 6 },
+        to: { x: edge.x, y: edge.y + 46 },
+      });
+      const [area] = (await devPage.read()).blocks;
+      expect(area?.type === "canvas" && area.height).toBeGreaterThan(400);
+    });
+  });
+
   test("text selected across two items cannot be dragged apart", async ({
     page,
     e2eWorkerDb,
