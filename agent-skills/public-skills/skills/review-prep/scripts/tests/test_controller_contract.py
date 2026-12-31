@@ -17,7 +17,7 @@ from pathlib import Path
 SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 SKILL_DIR = SCRIPTS_DIR.parent
 DISPATCH_RECORD_DIR = SCRIPTS_DIR / "dispatch-record"
-CONTRACT = SKILL_DIR / "contracts" / "orchestration.md"
+CONTRACT = SKILL_DIR / "contracts" / "subagents.md"
 INDEPENDENT_READERS = ("background", "clarity", "content-review", "style")
 # The order one round can start every role in, each after its predecessor.
 ROUND_ORDER = ("author", "background", "clarity", "reviser", "content-review", "open-questions", "style", "thread-writer")
@@ -163,10 +163,10 @@ class BoundaryTests(unittest.TestCase):
     def test_walkthrough_rounds_point_at_the_contract_and_inline_modes_do_not(self) -> None:
         for name in ("prepare.md", "walkthrough.md"):
             with self.subTest(mode=name):
-                self.assertIn("contracts/orchestration.md", (SKILL_DIR / "modes" / name).read_text(encoding="utf-8"))
+                self.assertIn("contracts/subagents.md", (SKILL_DIR / "modes" / name).read_text(encoding="utf-8"))
         for name in ("guide.md", "summary.md", "cleanup.md"):
             with self.subTest(mode=name):
-                self.assertNotIn("orchestration.md", (SKILL_DIR / "modes" / name).read_text(encoding="utf-8"))
+                self.assertNotIn("subagents.md", (SKILL_DIR / "modes" / name).read_text(encoding="utf-8"))
 
     def test_the_controller_reads_the_contract_not_the_authoring_contracts(self) -> None:
         rows = table_rows(section((SKILL_DIR / "SKILL.md").read_text(encoding="utf-8"), "Read the files for the mode"))
@@ -174,7 +174,7 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(len(controller_rows), 2, rows)
         for row in controller_rows:
             with self.subTest(mode=row[0]):
-                self.assertIn("contracts/orchestration.md", row[1])
+                self.assertIn("contracts/subagents.md", row[1])
                 for authoring_contract in ("contracts/guide.md", "contracts/explainers.md", "contracts/prose.md"):
                     self.assertNotIn(authoring_contract, row[1])
 

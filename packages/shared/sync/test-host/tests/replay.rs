@@ -1,5 +1,8 @@
 #![forbid(unsafe_code)]
 
+#[path = "replay/connections.rs"]
+mod connections;
+
 #[path = "replay/public_rpc.rs"]
 mod public_rpc;
 

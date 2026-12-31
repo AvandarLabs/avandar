@@ -432,7 +432,7 @@ The [form](../../src/views/WorkspaceSettingsPage/WorkspaceUsersForm/useWorkspace
 
 ### Publishing a dashboard
 
-Edits to the dashboard sync like any record. Publishing is prepared with the version the person saw. After reconnecting, the app shows the audience and the data that would become public, waits for missing files, and runs the [existing publish steps](../../src/clients/dashboards/DashboardClient/publishDashboard.ts). If they stop halfway, the last public version stays up.
+Edits to the dashboard sync like any record. Publishing is prepared with the version the person saw and the columns and rows they chose for each dataset. New choices stay on this computer until the person says yes to publishing. Offline, the app uses the last known choices and shows their age. If it never fetched them for this dashboard, it asks for a connection. After reconnecting, the app shows the audience and the data that would become public, waits for missing files, and runs the [existing publish steps](../../src/clients/dashboards/DashboardClient/publishDashboard.ts). If they stop halfway, the last public version stays up.
 
 ## The web, upgrades and later schema changes
 
@@ -941,10 +941,10 @@ S06 and S07 both touch shared clients. S06 changes how records are edited, S07 h
 
 - **Outcome:** Publishing can be prepared offline. Jobs can be requested offline, and their last results stay available.
 - **Depends on:** S16, S17. Shell: Files.
-- **Scope:** Publish, unpublish and the address check for the current dashboards. Requests for finding locations and remote imports, their progress, and the question before using a paid allowance.
+- **Scope:** Publish, with the chosen columns and rows, unpublish and the address check for the current dashboards. Requests for finding locations and remote imports, their progress, and the question before using a paid allowance.
 - **Out of scope:** Data Pages. New kinds of jobs.
 - **Done when:**
-  1. A dashboard prepared offline publishes once after a yes, with exactly the version and data shown.
+  1. A dashboard prepared offline publishes once after a yes, with exactly the version, columns, rows and data shown. If any of them changed, the app shows it again and asks again.
   2. Publishing waits for a missing file and names it. A stop halfway leaves the last public version up.
   3. A job requested offline starts once. Restarting or reloading does not start another.
   4. Nothing is sent to an outside service before the consent that the web asks for today.
