@@ -1,4 +1,5 @@
 import { EditorContent } from "@tiptap/react";
+import { useLayoutEffect, useRef } from "react";
 import { focusDataPage } from "@/views/DataPageView/editor/focusDataPage";
 import { BlankPageChoices } from "@/views/DataPageView/page/BlankPageChoices/BlankPageChoices";
 import { BlockHandles } from "@/views/DataPageView/page/BlockHandles/BlockHandles";
@@ -33,10 +34,16 @@ function _writeAtEnd(editor: Editor): void {
  */
 export function PageBody(): ReactNode {
   const { editor, isReadOnly } = useDataPageEditorSession();
+  const body = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const area = body.current;
+    return area ? editor.storage.pictureFiles?.listenForBodyFileDrops?.(area) : undefined;
+  }, [editor]);
   const { line, inner, onPointerMove, onPointerLeave, onHandlesFocusChange } =
     useBlockHandles(editor);
   return (
     <div
+      ref={body}
       className={css.pageBody}
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}

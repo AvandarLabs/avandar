@@ -200,9 +200,12 @@ it('does not insert a dropped file after the document changes during inspection'
   const event = new Event('drop', { bubbles: true, cancelable: true });
   Object.defineProperties(event, { dataTransfer: { value: { types: ['Files'], files: [file], dropEffect: '' } }, clientX: { value: 5 }, clientY: { value: 9 } });
   editor.view.dom.dispatchEvent(event);
+  const uploads = editor.storage.pictureFiles.uploads;
+  expect(uploads.getWorkingCount()).toBe(1);
   editor.view.dispatch(editor.state.tr.insertText('!', 1));
   release(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).buffer);
   await bytes;
+  await uploads.waitUntilIdle();
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(start).not.toHaveBeenCalled();
   expect(editor.state.doc.textContent).toBe('!First');
@@ -269,9 +272,9 @@ it('draws a line and adds beside a filled picture using the page layout', async 
   const file = pictureFile('next.png');
   dragFiles(filled, 'dragover', [file], 440, 50);
   expect(filled.hasAttribute('data-drop-on-spot')).toBe(false);
-  expect(editor.view.dom.querySelector('[data-drop-line]')).toBeTruthy();
+  expect(document.querySelector('[data-drop-line]')).toBeTruthy();
   filled.dispatchEvent(new Event('dragleave', { bubbles: true }));
-  expect(editor.view.dom.querySelector('[data-drop-line]')).toBeNull();
+  expect(document.querySelector('[data-drop-line]')).toBeNull();
   dragFiles(filled, 'drop', [file], 440, 50);
   await waitFor(() => expect(start).toHaveBeenCalledOnce());
   const row = editor.state.doc.firstChild!;
@@ -279,6 +282,30 @@ it('draws a line and adds beside a filled picture using the page layout', async 
   expect(row.child(0).firstChild?.attrs).toMatchObject({ id: 'filled', picture: { fileId: 'original' } });
   expect(row.child(1).firstChild?.attrs.id).toBe(start.mock.calls[0]?.[0].key);
   editor.destroy();
+});
+
+it('keeps the first block in place while advertising its drop boundary', async () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const editor = new Editor({ element: host, extensions: [...createDataPageNodes(), PictureFilesExtension], content: '<p>First</p><p>Second</p>' });
+  editor.storage.pictureFiles.dataPageId = 'page' as DataPage.Id;
+  const start = vi.spyOn(editor.storage.pictureFiles.uploads, 'start').mockImplementation(() => {});
+  const [first, second] = [...editor.view.dom.querySelectorAll('p')];
+  vi.spyOn(first!, 'getBoundingClientRect').mockImplementation(() => ({ left: 0, top: first!.matches(':first-child') ? 0 : 10, width: 400, height: 24 }) as DOMRect);
+  vi.spyOn(second!, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 40, width: 400, height: 24 } as DOMRect);
+  const file = pictureFile('image.png');
+  dragFiles(first!, 'dragover', [file], 200, 18);
+  expect(editor.view.dom.firstElementChild).toBe(first);
+  const line = document.querySelector<HTMLElement>('[data-drop-line]');
+  expect(line?.style.top).toBe('30.5px');
+  dragFiles(first!, 'dragover', [file], 200, 18);
+  expect(document.querySelector<HTMLElement>('[data-drop-line]')?.style.top).toBe('30.5px');
+  dragFiles(first!, 'drop', [file], 200, 18);
+  await waitFor(() => expect(start).toHaveBeenCalledOnce());
+  expect(editor.state.doc.children.map((node) => node.textContent || node.type.name)).toEqual(['First', 'image', 'Second']);
+  expect(document.querySelector('[data-drop-line]')).toBeNull();
+  editor.destroy();
+  host.remove();
 });
 
 it('refuses five unsupported clipboard files once and keeps the open add line', async () => {
@@ -292,7 +319,11 @@ it('refuses five unsupported clipboard files once and keeps the open add line', 
   const event = new Event('paste', { bubbles: true, cancelable: true });
   Object.defineProperty(event, 'clipboardData', { value: { files, getData: () => '' } });
   editor.view.dom.dispatchEvent(event);
+  const uploads = editor.storage.pictureFiles.uploads;
+  expect(uploads.getWorkingCount()).toBe(5);
   await waitFor(() => expect(notifyError).toHaveBeenCalledExactlyOnceWith('Use a PNG, JPEG or WebP picture'));
+  await uploads.waitUntilIdle();
+  expect(uploads.getWorkingCount()).toBe(0);
   expect(start).not.toHaveBeenCalled();
   expect(editor.state.doc.textContent).toBe('Hello/he');
   expect(AddLine.cancel(editor.view)).toBe(true);

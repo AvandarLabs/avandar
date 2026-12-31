@@ -12,6 +12,8 @@ export type PictureUpload =
 export type StoredPicture = { fileId: string; width: number; height: number };
 type StartOptions = { key: string; file: Blob; dataPageId: DataPage.Id; expectedAccountId?: User.Id; onStored: (picture: StoredPicture) => void };
 export type PictureUploads = {
+  /** Counts files while the editor checks them, until the returned release is called. */
+  beginPreparation: (fileCount: number) => () => void;
   start: (options: StartOptions) => void;
   tryAgain: (key: string) => void;
   discard: (key: string, onStored?: StartOptions["onStored"]) => void;
@@ -28,11 +30,16 @@ export function createPictureUploads(): PictureUploads {
   const entries = new Map<string, Entry>();
   const listeners = new Set<() => void>();
   const idleListeners = new Set<() => void>();
+  const preparing = new Map<symbol, number>();
   let chain = Promise.resolve();
   let destroyed = false;
+  const getWorkingCount = () => {
+    const queued = [...entries.values()].filter(({ state }) => state.status === "working").length;
+    return [...preparing.values()].reduce((count, files) => count + files, queued);
+  };
   const notify = () => {
     listeners.forEach((listener) => listener());
-    if (![...entries.values()].some(({ state }) => state.status === "working")) {
+    if (getWorkingCount() === 0) {
       idleListeners.forEach((resolve) => resolve());
       idleListeners.clear();
     }
@@ -86,6 +93,13 @@ export function createPictureUploads(): PictureUploads {
     entries.set(options.key, entry); notify(); enqueue(entry);
   };
   return {
+    beginPreparation: (fileCount) => {
+      if (destroyed || fileCount <= 0) return () => {};
+      const key = Symbol();
+      preparing.set(key, fileCount);
+      notify();
+      return () => { if (preparing.delete(key)) notify(); };
+    },
     start,
     tryAgain: (key) => {
       const entry = entries.get(key);
@@ -102,13 +116,13 @@ export function createPictureUploads(): PictureUploads {
     },
     get: (key) => entries.get(key)?.state,
     subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    getWorkingCount: () => [...entries.values()].filter(({ state }) => state.status === "working").length,
+    getWorkingCount,
     waitUntilIdle: () => {
-      if (![...entries.values()].some(({ state }) => state.status === "working")) return Promise.resolve();
+      if (getWorkingCount() === 0) return Promise.resolve();
       return new Promise<void>((resolve) => idleListeners.add(resolve));
     },
     destroy: () => {
-      destroyed = true; entries.forEach(revoke); entries.clear(); notify(); listeners.clear();
+      destroyed = true; entries.forEach(revoke); entries.clear(); preparing.clear(); notify(); listeners.clear();
     },
   };
 }

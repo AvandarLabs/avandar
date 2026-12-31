@@ -144,6 +144,29 @@ it("settles idle when the last pending upload is discarded and ignores its resul
   uploads.destroy();
 });
 
+it("includes every preparing file in the working count and settles idle on destruction", async () => {
+  const uploads = createPictureUploads();
+  const listener = vi.fn();
+  uploads.subscribe(listener);
+  const finishFirst = uploads.beginPreparation(2);
+  const finishSecond = uploads.beginPreparation(1);
+  const idle = vi.fn();
+  const done = uploads.waitUntilIdle().then(idle);
+  expect(uploads.getWorkingCount()).toBe(3);
+  finishFirst();
+  finishFirst();
+  expect(uploads.getWorkingCount()).toBe(1);
+  await Promise.resolve();
+  expect(idle).not.toHaveBeenCalled();
+  expect(listener).toHaveBeenCalledTimes(3);
+  uploads.destroy();
+  await done;
+  expect(idle).toHaveBeenCalledOnce();
+  expect(uploads.getWorkingCount()).toBe(0);
+  finishSecond();
+  expect(listener).toHaveBeenCalledTimes(4);
+});
+
 it.each([{ status: "refused", reason: "wrong_type" }, { status: "failed" }] as const)("discards a $status entry and prevents retry", async (result) => {
   upload.mockResolvedValueOnce(result);
   const uploads = createPictureUploads();

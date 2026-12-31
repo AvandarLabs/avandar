@@ -38,6 +38,7 @@ type PictureFilesStorage = {
   dataPageId: DataPage.Id | undefined;
   expectedAccountId: User.Id | undefined;
   getSavingStatus?: () => DataPageSaving["status"];
+  listenForBodyFileDrops?: (body: HTMLElement) => () => void;
   pendingAdditions: Set<string>;
 };
 
@@ -52,7 +53,7 @@ type FileDrop = { kind: "spot"; spot: Spot } | ({ kind: "line" } & BlockDrop);
 type Insertion =
   | { kind: "paste"; position: number; range: Range | undefined }
   | { kind: "spot"; spot: Spot }
-  | { kind: "drop"; target: BlockDropTarget };
+  | { kind: "drop"; target: BlockDropTarget; useBlankEnd?: boolean };
 type Destination = {
   dataPageId: DataPage.Id;
   expectedAccountId: User.Id | undefined;
@@ -108,13 +109,16 @@ function _canPlacePicture(doc: ProseMirrorNode, target: BlockDropTarget): boolea
   return BlockFit.fitBlock({ node: nodeAfter, parent: column, origin: parent }) !== undefined;
 }
 
-function _findDrop(view: EditorView, event: DragEvent, uploads: PictureUploads): FileDrop | null {
-  const spot = _getEmptySpot(view, event, uploads);
+function _findDrop(view: EditorView, event: DragEvent, uploads: PictureUploads, atEnd: boolean): FileDrop | null {
+  const spot = atEnd ? undefined : _getEmptySpot(view, event, uploads);
   if (spot) return { kind: "spot", spot };
+  const page = PageMeasure.measurePage(view);
+  const last = page.lines.at(-1);
+  const y = atEnd && last ? last.rect.top + last.rect.height + 1 : event.clientY;
   const drop = findDropTarget({
-    page: PageMeasure.measurePage(view),
+    page,
     direction: PageMeasure.getPageDirection(view),
-    pointer: { x: event.clientX, y: event.clientY },
+    pointer: { x: event.clientX, y },
     checkMove: (target) => _canPlacePicture(view.state.doc, target) ? "ok" : "impossible",
   });
   return drop ? { kind: "line", ...drop } : null;
@@ -126,24 +130,24 @@ function _setDrop(view: EditorView, drop: FileDrop | null): void {
 
 function _dropDecorations(state: EditorState): DecorationSet | null {
   const drop = dropKey.getState(state);
-  if (!drop) return null;
-  if (drop.kind === "spot") {
-    const { position } = drop.spot;
-    const node = state.doc.nodeAt(position);
-    return node ? DecorationSet.create(state.doc, [
-      Decoration.node(position, position + node.nodeSize, { "data-drop-on-spot": "" }, { isPictureDropTarget: true }),
-    ]) : null;
+  if (drop?.kind !== "spot") return null;
+  const { position } = drop.spot;
+  const node = state.doc.nodeAt(position);
+  return node ? DecorationSet.create(state.doc, [
+    Decoration.node(position, position + node.nodeSize, { "data-drop-on-spot": "" }, { isPictureDropTarget: true }),
+  ]) : null;
+}
+
+/** Draws the insertion line in viewport coordinates without changing the page's block layout. */
+function _updateDropLine(view: EditorView, element: HTMLElement): void {
+  const drop = dropKey.getState(view.state);
+  if (drop?.kind !== "line") {
+    element.remove();
+    return;
   }
   const { left, top, width, height } = drop.indicator;
-  const line = Decoration.widget(0, (view) => {
-    const element = view.dom.ownerDocument.createElement("div");
-    element.className = overlayCss.pageOverlaysLine ?? "";
-    element.setAttribute("data-drop-line", "");
-    element.setAttribute("aria-hidden", "true");
-    Object.assign(element.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
-    return element;
-  }, { key: `${left},${top},${width},${height}`, ignoreSelection: true });
-  return DecorationSet.create(state.doc, [line]);
+  Object.assign(element.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+  if (!element.isConnected) view.dom.ownerDocument.body.append(element);
 }
 
 function _capturePaste(state: EditorState): Insertion {
@@ -180,7 +184,7 @@ function _rebaseInsertion(destination: Destination, doc: ProseMirrorNode): Inser
     const mapped = _findUnchangedBlock(doc, anchor);
     if (mapped === undefined) return undefined;
     return {
-      kind: "drop",
+      ...insertion,
       target: target.type === "besideColumn"
         ? { ...target, rowPosition: mapped }
         : { ...target, position: mapped + (nodeAfter ? 0 : anchor.nodeSize) },
@@ -209,14 +213,18 @@ function _prepareInsertion(view: EditorView, insertion: Insertion): Insertion {
     return { kind: "spot", spot: { ...insertion.spot, position: mapping.map(insertion.spot.position) } };
   }
   const { target } = insertion;
-  if (target.type === "besideColumn") return { kind: "drop", target: { ...target, rowPosition: mapping.map(target.rowPosition) } };
+  if (target.type === "besideColumn") return { ...insertion, target: { ...target, rowPosition: mapping.map(target.rowPosition) } };
   const result = mapping.mapResult(target.position);
-  return { kind: "drop", target: result.deleted ? { type: "insert", position: result.pos } : { ...target, position: result.pos } };
+  return { ...insertion, target: result.deleted ? { type: "insert", position: result.pos } : { ...target, position: result.pos } };
 }
 
 function _insertPictures(tr: Transaction, insertion: Insertion, files: readonly File[]): Addition[] {
   const added: Addition[] = [];
   let position = insertion.kind === "paste" ? insertion.position : undefined;
+  const last = tr.doc.lastChild;
+  if (insertion.kind === "drop" && insertion.useBlankEnd && insertion.target.type === "insert" && insertion.target.position === tr.doc.content.size && last?.type.name === "paragraph" && last.content.size === 0) {
+    position = tr.doc.content.size - last.nodeSize;
+  }
   for (const file of files) {
     if (added.length === 0 && insertion.kind === "spot") {
       const { id, position: spotPosition } = insertion.spot;
@@ -316,8 +324,7 @@ export const PictureFilesExtension = Extension.create<never, PictureFilesStorage
         storage.uploads.start({ key: id, file, dataPageId, expectedAccountId, onStored });
       }
     };
-    const addFiles = async (files: File[], destination: Destination) => {
-      const supported = await Promise.all(files.map(_hasSupportedType));
+    const insertSupportedFiles = (files: File[], supported: boolean[], destination: Destination) => {
       const { dataPageId, expectedAccountId } = destination;
       if (editor.isDestroyed || !canAdd(editor.view) || !isOpeningPage(destination)) return;
       if (supported.includes(false)) notifyError(i18n._(msg`Use a PNG, JPEG or WebP picture`));
@@ -337,45 +344,58 @@ export const PictureFilesExtension = Extension.create<never, PictureFilesStorage
       for (const { token, id, file } of added) intents.set(token, { id, file, dataPageId, expectedAccountId });
       view.dispatch(closeHistory(tr).scrollIntoView());
     };
+    const addFiles = async (files: File[], destination: Destination) => {
+      const release = storage.uploads.beginPreparation(files.length);
+      try {
+        const supported = await Promise.all(files.map(_hasSupportedType));
+        insertSupportedFiles(files, supported, destination);
+      } finally {
+        release();
+      }
+    };
     const capture = (view: EditorView, insertion: Insertion): Destination | undefined => {
       const { dataPageId, expectedAccountId } = storage;
       const { doc, selection } = view.state;
       return dataPageId === undefined ? undefined : { dataPageId, expectedAccountId, doc, selection, insertion };
     };
-    const listenForFileDrops = (view: EditorView): (() => void) => {
+    const listenForFileDrops = (view: EditorView, area: HTMLElement): (() => void) => {
       const listeners = new AbortController();
+      const atEnd = area !== view.dom;
+      const handles = (event: Event) => !atEnd || !(event.target instanceof Node) || !view.dom.contains(event.target);
       // Catch native file drops before a gadget or another node view can consume the event.
       const options = { capture: true, signal: listeners.signal };
-      view.dom.addEventListener("dragover", (event) => {
-        if (!event.dataTransfer?.types.includes("Files")) return;
+      area.addEventListener("dragover", (event) => {
+        if (!handles(event) || !event.dataTransfer?.types.includes("Files")) return;
         event.preventDefault();
-        const drop = canAdd(view) ? _findDrop(view, event, storage.uploads) : null;
+        const drop = canAdd(view) ? _findDrop(view, event, storage.uploads, atEnd) : null;
         event.dataTransfer.dropEffect = drop ? "copy" : "none";
         _setDrop(view, drop);
       }, options);
-      view.dom.addEventListener("dragleave", (event) => {
-        if (!(event.relatedTarget instanceof Node) || !view.dom.contains(event.relatedTarget)) _setDrop(view, null);
+      area.addEventListener("dragleave", (event) => {
+        if (!(event.relatedTarget instanceof Node) || !area.contains(event.relatedTarget)) _setDrop(view, null);
       }, options);
-      view.dom.addEventListener("dragend", () => { _setDrop(view, null); }, options);
-      view.dom.addEventListener("drop", (event) => {
+      area.addEventListener("dragend", () => { _setDrop(view, null); }, options);
+      area.addEventListener("drop", (event) => {
         const { dataTransfer } = event;
-        if (!dataTransfer?.types.includes("Files")) return;
+        if (!handles(event) || !dataTransfer?.types.includes("Files")) return;
         event.preventDefault();
         _setDrop(view, null);
         if (!canAdd(view)) {
           dataTransfer.dropEffect = "none";
           return;
         }
-        const drop = _findDrop(view, event, storage.uploads);
+        // Focusing the editor can synchronously commit an inline picture description.
+        view.focus();
+        const drop = canAdd(view) ? _findDrop(view, event, storage.uploads, atEnd) : null;
         const files = Array.from(dataTransfer.files);
         if (drop && files.length > 0) {
-          const destination = capture(view, drop.kind === "spot" ? drop : { kind: "drop", target: drop.target });
+          const destination = capture(view, drop.kind === "spot" ? drop : { kind: "drop", target: drop.target, useBlankEnd: atEnd });
           if (destination) void addFiles(files, destination);
         }
-        view.focus();
       }, options);
       return () => { listeners.abort(); };
     };
+    storage.listenForBodyFileDrops = (body) => listenForFileDrops(editor.view, body);
     return [new Plugin<FileDrop | null>({
       key: dropKey,
       state: {
@@ -385,12 +405,20 @@ export const PictureFilesExtension = Extension.create<never, PictureFilesStorage
           return next !== undefined ? next : tr.docChanged ? null : current;
         },
       },
-      view: (editorView) => ({
-        destroy: listenForFileDrops(editorView),
-        update: (view, previous) => {
-          if (view.state.doc !== previous.doc) syncUploads(view);
-        },
-      }),
+      view: (editorView) => {
+        const stopListening = listenForFileDrops(editorView, editorView.dom);
+        const line = editorView.dom.ownerDocument.createElement("div");
+        line.className = overlayCss.pageOverlaysLine ?? "";
+        line.setAttribute("data-drop-line", "");
+        line.setAttribute("aria-hidden", "true");
+        return {
+          destroy: () => { stopListening(); line.remove(); },
+          update: (view, previous) => {
+            _updateDropLine(view, line);
+            if (view.state.doc !== previous.doc) syncUploads(view);
+          },
+        };
+      },
       props: {
         decorations: _dropDecorations,
         handleDOMEvents: {
