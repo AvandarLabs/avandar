@@ -369,7 +369,7 @@ export const CoverageSource = {
   binding: _binding,
   /** Gives equivalent dotted and statically indexed paths the same identity. */
   path: _path,
-  /** Gives non-route calls a canonical target when none of the alternatives resolve. */
+  /** Canonical non-route target when no alternative resolves. */
   callTargets: (
     context: Readonly<CoverageContext>,
     { arguments: [expression] }: ts.CallExpression,

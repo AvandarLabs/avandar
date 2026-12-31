@@ -1,7 +1,7 @@
 import { relative } from "node:path";
-import ts from "typescript";
 import { CoverageSource } from "$/sync/CoverageSource.ts";
 import type { CoverageContext } from "$/sync/CoverageSource.ts";
+import type ts from "typescript";
 
 const WRITES = new Set([
   "insert",
@@ -115,13 +115,15 @@ function _databaseChain(options: {
       });
 }
 
-function _database(options: {
+type DatabaseOptions = {
   context: Readonly<CoverageContext>;
   node: ts.CallExpression;
   selected?: readonly ts.CallExpression[];
   chain: readonly ts.CallExpression[];
   stored: boolean;
-}): void {
+};
+
+function _database(options: DatabaseOptions): void {
   const { context, node, selected, chain, stored } = options;
   const source = _access(context, node).receiver;
   const receiver = source ? CoverageSource.path(context, source) : "";

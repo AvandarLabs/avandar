@@ -75,30 +75,33 @@ describe("factory discovery", () => {
     ["() => ({read})", ""],
     ["function () { return {read}; }", ""],
     ["getQueries", "function getQueries() { return {read}; }"],
-  ])("keeps named operations from a query factory declared as %s", (queries, declarations) => {
-    const root = _fixture({
-      "src/Client.ts": `${NAMED} const TABLE = "notes";
+  ])(
+    "keeps named operations from a query factory declared as %s",
+    (queries, declarations) => {
+      const root = _fixture({
+        "src/Client.ts": `${NAMED} const TABLE = "notes";
         ${declarations}
         export const client = wrap(make({tableName: TABLE, queries: ${queries}}));`,
-      "shared/Types.ts": `import type * as Crud from "${FACTORY}";
+        "shared/Types.ts": `import type * as Crud from "${FACTORY}";
         import {type createRdbCrudClient as make} from "${FACTORY}";`,
-    });
-    expect(findClientModules(root)).toEqual([
-      { path: join(root, "src/Client.ts"), factories: 1 },
-    ]);
-    expect(inventory(root)).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          target: "notes",
-          kind: "registered",
-          transport: "client",
-        }),
-        expect.objectContaining({
-          target: "notes",
-          symbol: "read",
-          method: "custom-query",
-        }),
-      ]),
-    );
-  });
+      });
+      expect(findClientModules(root)).toEqual([
+        { path: join(root, "src/Client.ts"), factories: 1 },
+      ]);
+      expect(inventory(root)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            target: "notes",
+            kind: "registered",
+            transport: "client",
+          }),
+          expect.objectContaining({
+            target: "notes",
+            symbol: "read",
+            method: "custom-query",
+          }),
+        ]),
+      );
+    },
+  );
 });

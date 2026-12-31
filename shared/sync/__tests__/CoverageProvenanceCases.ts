@@ -119,7 +119,12 @@ describe("transport provenance", () => {
   ])("records the storage download from %s", (receiver) => {
     const sites = _sites(`${receiver}.storage.from('avatars').download('x');`);
     expect(sites).toMatchObject([
-      { method: "download", target: "avatars", kind: "live", transport: "storage" },
+      {
+        method: "download",
+        target: "avatars",
+        kind: "live",
+        transport: "storage",
+      },
     ]);
   });
 
@@ -129,7 +134,9 @@ describe("transport provenance", () => {
       expect(_sites(`${receiver}.auth.getUser();`)).toMatchObject([
         { method: "getUser", kind: "live", transport: "supabase" },
       ]);
-      expect(_sites(`${receiver}.functions.invoke('operation');`)).toMatchObject([
+      expect(
+        _sites(`${receiver}.functions.invoke('operation');`),
+      ).toMatchObject([
         { method: "invoke", kind: "live", transport: "supabase" },
       ]);
       expect(_sites(`${receiver}.channel('updates');`)).toMatchObject([
@@ -140,7 +147,10 @@ describe("transport provenance", () => {
 
   it.each([
     ["deps.dbClient.auth.getUser()", "getUser"],
-    ["const client = deps.dbClient; client.functions.invoke('operation')", "invoke"],
+    [
+      "const client = deps.dbClient; client.functions.invoke('operation')",
+      "invoke",
+    ],
     ["deps.supabase.channel('updates')", "channel"],
     ["getDeps().dbClient.auth.getUser()", "getUser"],
     [
@@ -154,33 +164,36 @@ describe("transport provenance", () => {
     ]);
   });
 
-  it.each(["globalThis", "self"])("records browser storage on %s", (receiver) => {
-    const body = `
+  it.each(["globalThis", "self"])(
+    "records browser storage on %s",
+    (receiver) => {
+      const body = `
       ${receiver}.localStorage.setItem('key', 'value');
       ${receiver}.sessionStorage.setItem('key', 'value');
       ${receiver}.indexedDB.open('test');
     `;
-    expect(_sites(body)).toMatchObject([
-      {
-        method: "setItem",
-        kind: "local",
-        transport: "dexie",
-        target: `${receiver}.localStorage.setItem`,
-      },
-      {
-        method: "setItem",
-        kind: "local",
-        transport: "dexie",
-        target: `${receiver}.sessionStorage.setItem`,
-      },
-      {
-        method: "open",
-        kind: "local",
-        transport: "dexie",
-        target: `${receiver}.indexedDB.open`,
-      },
-    ]);
-  });
+      expect(_sites(body)).toMatchObject([
+        {
+          method: "setItem",
+          kind: "local",
+          transport: "dexie",
+          target: `${receiver}.localStorage.setItem`,
+        },
+        {
+          method: "setItem",
+          kind: "local",
+          transport: "dexie",
+          target: `${receiver}.sessionStorage.setItem`,
+        },
+        {
+          method: "open",
+          kind: "local",
+          transport: "dexie",
+          target: `${receiver}.indexedDB.open`,
+        },
+      ]);
+    },
+  );
 
   it.each([
     "buildDexieLabel()",
@@ -329,18 +342,26 @@ describe("transport provenance", () => {
       const updated = _sites(changed);
 
       expect(baseline).toHaveLength(1);
-      expect.soft(() => {
-        checkCoverage(rewrapped, baseline);
-      }).not.toThrow();
-      expect.soft(() => {
-        checkExceptionGrowth(rewrapped, baseline);
-      }).not.toThrow();
-      expect.soft(() => {
-        checkCoverage(updated, baseline);
-      }).toThrow(/unclassified/);
-      expect.soft(() => {
-        checkExceptionGrowth(updated, baseline);
-      }).toThrow(/growth/);
+      expect
+        .soft(() => {
+          checkCoverage(rewrapped, baseline);
+        })
+        .not.toThrow();
+      expect
+        .soft(() => {
+          checkExceptionGrowth(rewrapped, baseline);
+        })
+        .not.toThrow();
+      expect
+        .soft(() => {
+          checkCoverage(updated, baseline);
+        })
+        .toThrow(/unclassified/);
+      expect
+        .soft(() => {
+          checkExceptionGrowth(updated, baseline);
+        })
+        .toThrow(/growth/);
     },
   );
 
