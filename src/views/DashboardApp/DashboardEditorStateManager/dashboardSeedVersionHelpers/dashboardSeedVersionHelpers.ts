@@ -38,7 +38,8 @@ export function areDashboardSeedVersionsEqual(
 }
 
 function _getEditedFields(version: DashboardEditorSeedVersion): unknown {
-  // Publishing keeps its own settings beside these fields in `config`.
+  // Only these fields are the document. Any other key in `config` is not an
+  // edit.
   const { root, content, zones } = version.config as AvaPageData;
   return [version.name, root, content, zones ?? {}];
 }
