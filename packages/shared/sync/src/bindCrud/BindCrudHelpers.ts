@@ -284,10 +284,12 @@ function _makeInsertChangeFromRow(options: {
   };
 }
 
-async function _sendHostRequest(options: {
-  ctx: Readonly<SyncBindingContext>;
-  request: Read | Operation;
-}): Promise<unknown> {
+async function _sendHostRequest(
+  options: Readonly<{
+    ctx: Readonly<SyncBindingContext>;
+    request: Readonly<Read | Operation>;
+  }>,
+): Promise<unknown> {
   const { ctx, request } = options;
   try {
     return await ctx.host.request(request);

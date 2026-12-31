@@ -1,12 +1,14 @@
-import { makeObjectFromEntries } from "@avandar/utils";
+import { makeObjectFromEntries, prop } from "@avandar/utils";
 import type { SyncRow } from "@sync/src/bindCrud/bindCrud.ts";
 import type {
   Catalog,
   CatalogTable,
 } from "@sync/src/register/register.types.ts";
 
+const PULL_SCOPES = ["account", "workspace"] as const;
+
 /** The store a pull fills: one for the account, one for the workspace. */
-export type PullScope = "account" | "workspace";
+export type PullScope = (typeof PULL_SCOPES)[number];
 
 /** Answers the pulls of the standard cases from the rows a test names. */
 export type ScriptedServer = {
@@ -19,24 +21,29 @@ export type ScriptedServer = {
   ) => unknown[];
 };
 
+type HeldRows = {
+  makeEntriesFromRows: (
+    rows: readonly SyncRow[],
+  ) => Array<{ key: string; version: string; row: SyncRow }>;
+  takeGone: (options: {
+    name: string;
+    entries: ReadonlyArray<{ key: string }>;
+  }) => string[];
+};
+
 /** Remembers the rows each store holds and the last version it handed out. */
-function _makeHeldRows() {
-  const heldKeys = new Map<string, readonly string[]>();
+function _makeHeldRows(): HeldRows {
+  const heldKeys = new Map<string, string[]>();
   let version = 0;
   return {
-    toEntries: (rows: readonly SyncRow[]) => {
+    makeEntriesFromRows: (rows) => {
       return rows.map((row) => {
         version += 1;
         return { key: String(row.id), version: String(version), row };
       });
     },
-    takeGone: (options: {
-      name: string;
-      entries: ReadonlyArray<{ key: string }>;
-    }): string[] => {
-      const current = options.entries.map(({ key }) => {
-        return key;
-      });
+    takeGone: (options) => {
+      const current = options.entries.map(prop("key"));
       const missing = (heldKeys.get(options.name) ?? []).filter((key) => {
         return !current.includes(key);
       });
@@ -50,7 +57,9 @@ function _makeHeldRows() {
  * Remembers which rows each store holds, so that it can answer a pull with
  * the differences from the rows a test wants the person to see.
  */
-export function makeScriptedServer(catalog: Catalog): ScriptedServer {
+export function makeScriptedServer(
+  catalog: Readonly<Catalog>,
+): ScriptedServer {
   const serverId = crypto.randomUUID();
   const knownScopes = new Set<PullScope>();
   const held = _makeHeldRows();
@@ -70,16 +79,14 @@ export function makeScriptedServer(catalog: Catalog): ScriptedServer {
     complete: false,
   };
   return {
-    scopes: (["account", "workspace"] as const).filter((scope) => {
+    scopes: PULL_SCOPES.filter((scope) => {
       return tablesByScope[scope].length > 0;
     }),
     replies: (scope, rows) => {
-      const names = tablesByScope[scope].map(({ name }) => {
-        return name;
-      });
+      const names = tablesByScope[scope].map(prop("name"));
       const changes = makeObjectFromEntries(
         names.map((name) => {
-          return [name, held.toEntries(rows[name] ?? [])];
+          return [name, held.makeEntriesFromRows(rows[name] ?? [])];
         }),
       );
       const gone = makeObjectFromEntries(

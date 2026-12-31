@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type * as PullEvents from "@sync/src/pullEvents.ts";
+import type * as PullEvents from "@sync/src/pullEvents/pullEvents.ts";
 
 /** Loads the module with no event received yet, as a new page does. */
 async function _loadPullEvents(): Promise<typeof PullEvents> {
   vi.resetModules();
-  return import("@sync/src/pullEvents.ts");
+  return import("@sync/src/pullEvents/pullEvents.ts");
 }
 
 describe("refreshTables", () => {

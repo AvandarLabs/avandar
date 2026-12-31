@@ -153,11 +153,11 @@ export async function runStandardCase({
   controls,
   table,
   name,
-}: {
+}: Readonly<{
   controls: StandardHostControls;
   table: CatalogTable;
   name: ClientCaseName;
-}): Promise<void> {
+}>): Promise<void> {
   const api = controls.client(table.name);
   const row = await controls.seed(table);
   const context = {

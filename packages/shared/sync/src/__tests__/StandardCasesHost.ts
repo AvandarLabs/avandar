@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { prop } from "@avandar/utils";
 import { makeScriptedServer } from "@sync/src/__tests__/makeScriptedServer.ts";
 import { openStandardHostChannel } from "@sync/src/__tests__/openStandardHostChannel/openStandardHostChannel.ts";
 import { runStandardCase } from "@sync/src/__tests__/runStandardCase.ts";
@@ -183,9 +184,7 @@ async function _snapshot(options: {
       results.find(({ error }) => {
         return error !== null;
       })?.error ?? null,
-    requests: results.flatMap(({ requests }) => {
-      return requests;
-    }),
+    requests: results.flatMap(prop("requests")),
   };
 }
 async function _accept(command: Command): Promise<DispatchResult> {
