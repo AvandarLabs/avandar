@@ -24,6 +24,7 @@ import { $, $$, browser } from "@wdio/globals";
 import { DRIVER_RUN_ENV } from "../scripts/driver/driverEvidenceHelpers";
 import { makeIsolatedUserHomeEnv } from "../scripts/driver/driverIsolationHelpers";
 import { getIncumbentPidFromExecutablePath } from "../scripts/driver/driverRunHelpers";
+import { isRelayUpstreamUrl } from "../scripts/driver/makeDriverServiceEnv";
 import {
   CONTINUE_SELECTOR,
   DesktopStartupChecks,
@@ -277,6 +278,10 @@ describe("packaged native session", () => {
     assert.ok(
       UPSTREAM_URL && SEED_EMAIL && SEED_PASSWORD,
       "Set AVANDAR_DRIVER_UPSTREAM_URL and the seed user of the local stack",
+    );
+    assert.ok(
+      isRelayUpstreamUrl(UPSTREAM_URL),
+      "AVANDAR_DRIVER_UPSTREAM_URL must be on this computer, with a port",
     );
     relay = await _openRelay();
   });

@@ -47,6 +47,19 @@ function _isLoopbackServiceUrl(value: string): boolean {
   );
 }
 
+/**
+ * Returns true when the relay of a spec may forward to `value`: an address on
+ * this computer with an explicit port. `[::1]` is refused, because
+ * `net.connect` takes no brackets.
+ */
+export function isRelayUpstreamUrl(value: string): boolean {
+  if (!_isLoopbackServiceUrl(value)) {
+    return false;
+  }
+  const { hostname, port } = new URL(value);
+  return hostname !== "[::1]" && port !== "";
+}
+
 const LOOPBACK_URL_RULE = {
   expected: "an http or https address on this computer without a path",
   isValid: _isLoopbackServiceUrl,

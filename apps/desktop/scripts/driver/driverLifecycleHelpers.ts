@@ -21,7 +21,10 @@ import {
   stripLeadingTruncatedFragment,
 } from "./driverLogCaptureHelpers";
 import { makeDriverServiceEnv } from "./makeDriverServiceEnv";
-import { makeStandinProcessEnv } from "./makeStandinProcessEnv";
+import {
+  DRIVER_RUN_ONLY_ENV_KEYS,
+  makeStandinProcessEnv,
+} from "./makeStandinProcessEnv";
 import type { DriverInspectOptions } from "./driverCliHelpers";
 import type {
   DriverRunEvidence,
@@ -317,6 +320,17 @@ export async function createIsolatedRunDirs(): Promise<IsolatedRunDirs> {
   return { isolatedRootDir, userDataDir, wdioLogDir };
 }
 
+function _buildRunOnlyEnvEntries(
+  baseEnv: Readonly<NodeJS.ProcessEnv>,
+): Record<string, string> {
+  return Object.fromEntries(
+    DRIVER_RUN_ONLY_ENV_KEYS.flatMap((key) => {
+      const value = baseEnv[key];
+      return value === undefined ? [] : [[key, value]];
+    }),
+  );
+}
+
 /** Constructs the sanitized per-run environment passed to the WDIO process. */
 export function makeRunnerEnvFromOptions(
   options: Readonly<RunnerEnvOptions>,
@@ -324,6 +338,7 @@ export function makeRunnerEnvFromOptions(
   return makeStandinProcessEnv(
     {
       ...makeDriverServiceEnv(options.services),
+      ..._buildRunOnlyEnvEntries(options.baseEnv),
       [DRIVER_RUN_ENV.binaryPath]: options.binaryPath,
       [DRIVER_RUN_ENV.port]: String(options.port),
       [DRIVER_RUN_ENV.specPath]: options.absoluteSpecPath,

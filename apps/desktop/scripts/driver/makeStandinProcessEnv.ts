@@ -15,7 +15,15 @@ export const DRIVER_FRONTEND_STANDIN_ENV: Readonly<Record<string, string>> = {
 
 const STRIPPED_AMBIENT_ENV_PREFIXES = ["VITE_", "AVANDAR_DESKTOP_"] as const;
 
-const STRIPPED_AMBIENT_ENV_KEYS = new Set([
+/** Inputs that a driver run passes to its spec and no build may see. */
+export const DRIVER_RUN_ONLY_ENV_KEYS = [
+  "AVANDAR_DRIVER_SEED_EMAIL",
+  "AVANDAR_DRIVER_SEED_PASSWORD",
+  "AVANDAR_DRIVER_UPSTREAM_URL",
+] as const;
+
+const STRIPPED_AMBIENT_ENV_KEYS = new Set<string>([
+  ...DRIVER_RUN_ONLY_ENV_KEYS,
   "TAURI_CONFIG",
   "TAURI_WEBDRIVER_PORT",
   "WDIO_EMBEDDED_SERVER",
