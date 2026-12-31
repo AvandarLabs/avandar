@@ -134,7 +134,6 @@ test("a nested preset font override keeps the root hash but makes a new composit
   const currentKey = `${id}:r${overriddenRevisionState.revision}:${hash}:0`;
   const stateFor = (requestKey: string) => {
     return ThemeExportState.getThemeExportState({
-      isScene: false,
       hasDraftIssues: false,
       expectedHash: hash,
       expectedRequestKey: currentKey,

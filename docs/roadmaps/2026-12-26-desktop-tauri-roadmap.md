@@ -224,7 +224,8 @@ These IDs are not used again.
   window never receives a token.
 - **Web changes come only from the offline design.** T milestones do not change
   what the web app does. Some S milestones do, on purpose: edits name the record
-  they change, conflicts keep both versions, and dataset files have versions.
+  they change, conflicts keep both versions, dataset files have versions, and
+  the privacy log shows only the signed-in person's entries.
   Every milestone runs the web tests of what it touches.
 - **No production changes.** Milestones may add server code and migrations on
   `feat/tauri`. They only add. None reaches staging or production before the
@@ -818,8 +819,10 @@ are separate from the owner's decisions above.
   - The web's own SQL check, so that a person, the AI or a plugin can run what the web accepts.
   - Named operations for product code that builds temporary tables.
   - Stopping the in-browser DuckDB and the service worker.
+  - Reopening the Explorer's last query and chart after a restart.
 - **Out of scope:** The Add data screens (T11). Offline copies of dashboards and other records
-  (S09 and later). Drafts, chats and other small records (S10). Map backgrounds offline (T24).
+  (S09 and later). Drafts, chats and other small records (S10), except the Explorer's last
+  query. Map backgrounds offline (T24).
 - **Acceptance criteria:**
   - The app's existing query tests pass against both engines, and every intended
     difference is written down.
@@ -831,6 +834,8 @@ are separate from the owner's decisions above.
     Explorer keeps running it. Adding a saved map block runs no SQL.
   - After a restart, with file downloads blocked, a dashboard, an explorer table and a map that
     were opened before show the same data from disk.
+  - After a restart, the Explorer reopens the last query and chart of the same person in the same
+    workspace. After **Reset**, or when the dataset can no longer be read, it opens empty.
   - A query for a public page cannot read a private file with the same dataset ID.
   - Clearing browser storage loses no dataset.
   - A dataset larger than the web app can open is queried successfully, with memory
