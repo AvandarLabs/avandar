@@ -40,6 +40,52 @@ function _runsAcrossItems({ selection }: EditorState): boolean {
   return _getItemAround(selection.$from) !== _getItemAround(selection.$to);
 }
 
+/**
+ * What a slice would put down. A block around all of the dragged text, such as
+ * the area or row that the text is in, stays behind.
+ */
+function _getCarried({ content, openStart, openEnd }: Slice): Fragment {
+  const only = content.childCount === 1 ? content.firstChild! : undefined;
+  return only?.childCount === 1 && openStart > 0 && openEnd > 0
+    ? _getCarried(new Slice(only.content, openStart - 1, openEnd - 1))
+    : content;
+}
+
+/** Whether a slice brings a block that no item of a canvas area can hold. */
+function _holdsWideBlock(slice: Slice): boolean {
+  let found = false;
+  _getCarried(slice).descendants((node) => {
+    if (["row", "canvasArea"].includes(node.type.name)) {
+      found = true;
+    }
+  });
+  return found;
+}
+
+/** Where the canvas area starts that a position is inside, or undefined. */
+function _getAreaAround($position: ResolvedPos): number | undefined {
+  // An area can be inside a box, so it is not always right below the page.
+  for (let { depth } = $position; depth > 0; depth -= 1) {
+    if ($position.node(depth).type.name === "canvasArea") {
+      return $position.before(depth);
+    }
+  }
+  return undefined;
+}
+
+/** Whether something let go of here would land in a canvas area. */
+function _isDropInArea(options: {
+  view: EditorView;
+  event: DragEvent;
+}): boolean {
+  const { view, event } = options;
+  const target = view.posAtCoords({ left: event.clientX, top: event.clientY });
+  return (
+    target !== null &&
+    _getAreaAround(view.state.doc.resolve(target.pos)) !== undefined
+  );
+}
+
 /** Where the canvas area starts that is selected or being worked in. */
 function _getAreaPosition({ selection }: EditorState): number | undefined {
   const { $from, from } = selection;
@@ -49,13 +95,7 @@ function _getAreaPosition({ selection }: EditorState): number | undefined {
   ) {
     return from;
   }
-  // An area can be inside a box, so it is not always right below the page.
-  for (let { depth } = $from; depth > 0; depth -= 1) {
-    if ($from.node(depth).type.name === "canvasArea") {
-      return $from.before(depth);
-    }
-  }
-  return undefined;
+  return _getAreaAround($from);
 }
 
 /** Adds copies of items to an area and selects the last one. */
@@ -102,7 +142,9 @@ function _handleItemPaste(options: {
  * Pastes items of a canvas area. On an area they lie beside what they were
  * copied from. Anywhere else the page gets what they hold. An item is never
  * dropped as text is: it moves by its edge and grip. For the same reason,
- * selected text that runs across the edge of an item cannot be dragged.
+ * selected text that runs across the edge of an item cannot be dragged. Text
+ * that holds a whole row or area cannot be dropped into an area, which would
+ * be split around it.
  */
 export const CanvasPaste = Extension.create({
   name: "canvasPaste",
@@ -122,9 +164,12 @@ export const CanvasPaste = Extension.create({
           handlePaste: (view, event, slice) => {
             return _handleItemPaste({ view, event, slice });
           },
-          // Outside an area, the editor would make a new one around it.
-          handleDrop: (_view, _event, slice) => {
-            return slice.content.content.some(CanvasItems.isItem);
+          handleDrop: (view, event, slice) => {
+            // Outside an area, the editor would make a new one around an item.
+            return (
+              slice.content.content.some(CanvasItems.isItem) ||
+              (_holdsWideBlock(slice) && _isDropInArea({ view, event }))
+            );
           },
           handleDOMEvents: {
             dragstart: (view, event) => {

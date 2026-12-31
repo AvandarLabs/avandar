@@ -177,15 +177,12 @@ describe("CanvasPaste", () => {
   });
 });
 
-/**
- * Selects from the line with one id to the line with another, and starts to
- * drag what is selected. Returns whether the drag was refused.
- */
-function _dragText(options: {
+/** Opens a page and selects from the line with one id to another's. */
+function _openAndSelectText(options: {
   parts: readonly LayoutPart[];
   from: string;
   to: string;
-}): boolean {
+}): Editor {
   const { parts, from, to } = options;
   const editor = new Editor({
     element: document.createElement("div"),
@@ -199,7 +196,22 @@ function _dragText(options: {
   editor.view.dispatch(
     tr.setSelection(TextSelection.create(doc, anchor, head)),
   );
-  const line = editor.view.nodeDOM(LayoutPages.find(doc, from)) as HTMLElement;
+  return editor;
+}
+
+/**
+ * Starts to drag the text from the line with one id to the line with another.
+ * Returns whether the drag was refused.
+ */
+function _dragText(options: {
+  parts: readonly LayoutPart[];
+  from: string;
+  to: string;
+}): boolean {
+  const editor = _openAndSelectText(options);
+  const line = editor.view.nodeDOM(
+    LayoutPages.find(editor.state.doc, options.from),
+  ) as HTMLElement;
   const event = new DragEvent("dragstart", {
     bubbles: true,
     cancelable: true,
@@ -207,6 +219,26 @@ function _dragText(options: {
   Object.defineProperty(event, "dataTransfer", { value: new DataTransfer() });
   line.dispatchEvent(event);
   return event.defaultPrevented;
+}
+
+/** Drags selected text and lets go of it at a position of the page. */
+function _dropText(options: {
+  parts: readonly LayoutPart[];
+  from: string;
+  to: string;
+  getTarget: (doc: Editor["state"]["doc"]) => number;
+}): LayoutPart[] {
+  const editor = _openAndSelectText(options);
+  const { view } = editor;
+  view.dragging = { slice: view.state.selection.content(), move: true };
+  vi.spyOn(view, "posAtCoords").mockReturnValue({
+    pos: options.getTarget(view.state.doc),
+    inside: -1,
+  });
+  const event = new DragEvent("drop", { cancelable: true });
+  Object.defineProperty(event, "dataTransfer", { value: new DataTransfer() });
+  view.dom.dispatchEvent(event);
+  return LayoutPages.describe(editor.state.doc);
 }
 
 describe("dragging selected text", () => {
@@ -229,5 +261,80 @@ describe("dragging selected text", () => {
     { where: "holds a whole area", from: "above", to: "below" },
   ])("starts when it $where", ({ from, to }) => {
     expect(_dragText({ parts, from, to })).toBe(false);
+  });
+
+  const wide: Array<{ block: string; part: LayoutPart }> = [
+    { block: "a canvas area", part: { canvas: [["one"]] } },
+    { block: "a row", part: { row: [["one"], ["two"]] } },
+  ];
+
+  it.each(wide)(
+    "leaves the page as it is when $block is dropped into an item",
+    ({ part }) => {
+      const page: LayoutPart[] = [
+        "above",
+        part,
+        "below",
+        { canvas: [["other"], ["last"]] },
+      ];
+
+      const dropped = _dropText({
+        parts: page,
+        from: "above",
+        to: "below",
+        getTarget: (doc) => {
+          return LayoutPages.find(doc, "other") + 3;
+        },
+      });
+
+      expect(dropped).toEqual(page);
+    },
+  );
+
+  it.each(wide)(
+    "leaves the page as it is when $block is dropped between items",
+    ({ part }) => {
+      const page: LayoutPart[] = [
+        "above",
+        part,
+        "below",
+        { canvas: [["other"], ["last"]] },
+      ];
+
+      const dropped = _dropText({
+        parts: page,
+        from: "above",
+        to: "below",
+        getTarget: (doc) => {
+          return LayoutPages.find(doc, "item-page-3-1");
+        },
+      });
+
+      expect(dropped).toEqual(page);
+    },
+  );
+
+  it.each([
+    {
+      place: "one item",
+      part: { canvas: [["one"], ["other"]] },
+      expected: [{ canvas: [["ne"], ["oother"]] }],
+    },
+    {
+      place: "a column",
+      part: [{ row: [["one"], ["two"]] }, { canvas: [["other"]] }],
+      expected: [{ row: [["ne"], ["two"]] }, { canvas: [["oother"]] }],
+    },
+  ])("moves text dragged out of $place into an item", ({ part, expected }) => {
+    const dropped = _dropText({
+      parts: [part].flat(),
+      from: "one",
+      to: "one",
+      getTarget: (doc) => {
+        return LayoutPages.find(doc, "other") + 1;
+      },
+    });
+
+    expect(dropped).toEqual(expected);
   });
 });
