@@ -173,6 +173,95 @@ describe("DataPagePictureClient.upload", () => {
 });
 
 describe("DataPagePictureClient.copyAll", () => {
+  it("sends the first copy with the initiating token and skips the next file after an account change", async () => {
+    const started = Promise.withResolvers<void>();
+    const finished = Promise.withResolvers<void>();
+    bucket.copy.mockImplementationOnce(async () => {
+      started.resolve();
+      await finished.promise;
+      return { data: { path: PNG_ID }, error: null };
+    });
+
+    const copy = DataPagePictureClient.copyAll({
+      from: PAGE_ID,
+      to: OTHER_PAGE_ID,
+      fileIds: [PNG_ID, JPEG_ID],
+    });
+    await started.promise;
+    getCurrentSession.mockResolvedValue(OTHER_SESSION);
+    finished.resolve();
+
+    await expect(copy).resolves.toEqual([JPEG_ID]);
+    expect(bucket.setHeader).toHaveBeenCalledExactlyOnceWith(
+      "Authorization",
+      "Bearer owner-token",
+    );
+    expect(bucket.copy).toHaveBeenCalledExactlyOnceWith(
+      `${PAGE_ID}/${PNG_ID}`,
+      `${OTHER_PAGE_ID}/${PNG_ID}`,
+    );
+  });
+
+  it("reports a failed and an unattempted picture when the account changes before any retry", async () => {
+    const started = Promise.withResolvers<void>();
+    const finished = Promise.withResolvers<never>();
+    bucket.copy.mockImplementationOnce(() => {
+      started.resolve();
+      return finished.promise;
+    });
+
+    const copy = DataPagePictureClient.copyAll({
+      from: PAGE_ID,
+      to: OTHER_PAGE_ID,
+      fileIds: [PNG_ID, JPEG_ID],
+      expectedAccountId: ACCOUNT_ID,
+    });
+    await started.promise;
+    getCurrentSession.mockResolvedValue(OTHER_SESSION);
+    finished.reject(new TypeError("Failed to fetch"));
+
+    await expect(copy).resolves.toEqual([PNG_ID, JPEG_ID]);
+    expect(bucket.copy).toHaveBeenCalledTimes(1);
+    expect(bucket.exists).not.toHaveBeenCalled();
+  });
+
+  it("skips the destination lookup if the account changes during a conflicting retry", async () => {
+    const started = Promise.withResolvers<void>();
+    const finished = Promise.withResolvers<never>();
+    bucket.copy
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockImplementationOnce(() => {
+        started.resolve();
+        return finished.promise;
+      });
+    bucket.exists.mockResolvedValue({ data: true, error: null });
+
+    const copy = DataPagePictureClient.copyAll({
+      from: PAGE_ID,
+      to: OTHER_PAGE_ID,
+      fileIds: [PNG_ID],
+      expectedAccountId: ACCOUNT_ID,
+    });
+    await started.promise;
+    getCurrentSession.mockResolvedValue(OTHER_SESSION);
+    finished.reject(new StorageApiError("Resource already exists", 409, "409"));
+
+    await expect(copy).resolves.toEqual([PNG_ID]);
+    expect(bucket.exists).not.toHaveBeenCalled();
+  });
+
+  it("reports all pictures missing if the expected account has already changed", async () => {
+    getCurrentSession.mockResolvedValue(OTHER_SESSION);
+
+    await expect(DataPagePictureClient.copyAll({
+      from: PAGE_ID,
+      to: OTHER_PAGE_ID,
+      fileIds: [PNG_ID, JPEG_ID],
+      expectedAccountId: ACCOUNT_ID,
+    })).resolves.toEqual([PNG_ID, JPEG_ID]);
+    expect(storageFrom).not.toHaveBeenCalled();
+  });
+
   it("retries failures after the first pass and returns only the names that fail twice", async () => {
     bucket.copy
       .mockRejectedValueOnce(new Error("Temporary failure"))
@@ -388,6 +477,7 @@ describe("DataPagePictureClient.deleteAll", () => {
 
     await DataPagePictureClient.deleteAll({ dataPageId: PAGE_ID });
 
+    expect(getCurrentSession).not.toHaveBeenCalled();
     expect(bucket.list.mock.calls).toEqual(
       [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000].map((offset) => {
         return [PAGE_ID, { offset, limit: 100, sortBy: { column: "name", order: "asc" } }];

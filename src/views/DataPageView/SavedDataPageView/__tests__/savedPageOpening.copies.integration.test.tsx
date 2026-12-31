@@ -18,6 +18,7 @@ import {
   preloadSavedPageLists,
   causeSavedPageConflict,
   DATA_PAGE_ID,
+  USER_ID,
   DataPageDraftClient,
   DataPageDocument,
 } from "./savedPageOpeningFixture";
@@ -373,6 +374,7 @@ it.each([
       from: DATA_PAGE_ID,
       to: COPY_ID,
       fileIds,
+      expectedAccountId: USER_ID,
     });
   },
 );

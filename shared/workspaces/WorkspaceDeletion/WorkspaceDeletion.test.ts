@@ -32,6 +32,7 @@ type FakeStore = {
   filesByBucket: Record<string, string[]>;
   failingListBucket: string | undefined;
   failingRemoveBucket: string | undefined;
+  failingRemovePath: string | undefined;
   calls: string[];
 };
 
@@ -42,6 +43,7 @@ function _createStore(overrides: Partial<FakeStore> = {}): FakeStore {
     filesByBucket: {},
     failingListBucket: undefined,
     failingRemoveBucket: undefined,
+    failingRemovePath: undefined,
     calls: [],
     ...overrides,
   };
@@ -100,7 +102,11 @@ function _createFakeStorage(store: FakeStore) {
         },
         remove: async (paths: string[]) => {
           store.calls.push(`remove:${bucket}:${paths.length}`);
-          if (store.failingRemoveBucket === bucket) {
+          if (
+            store.failingRemoveBucket === bucket ||
+            (store.failingRemovePath !== undefined &&
+              paths.includes(store.failingRemovePath))
+          ) {
             return { data: null, error: { message: "storage is down" } };
           }
           const removedPaths = new Set(paths);
@@ -427,6 +433,41 @@ describe("WorkspaceDeletion.deleteWorkspace", () => {
       expect(store.calls.at(-1)).toBe("delete:workspaces");
     },
   );
+
+  it("counts the completed picture batch and published files when a later picture batch fails", async () => {
+    const removedPictures = Array.from({ length: 1000 }, (_, index) => {
+      return `${DATA_PAGE_ID}/picture-${String(index).padStart(4, "0")}.png`;
+    });
+    const remainingPicture = `${DATA_PAGE_ID}/picture-1000.png`;
+    const store = _createStore({
+      failingRemovePath: remainingPicture,
+      dataPageIds: [DATA_PAGE_ID],
+      filesByBucket: {
+        published: [`data-pages/${DATA_PAGE_ID}/snapshot.json`],
+        "published-private": [`data-pages/${DATA_PAGE_ID}/snapshot.json`],
+        [PICTURE_BUCKET]: [...removedPictures, remainingPicture],
+      },
+    });
+    const failures: WorkspaceCleanupFailure[] = [];
+
+    const result = await WorkspaceDeletion.deleteWorkspace({
+      supabaseAdminClient: _createFakeClient(store),
+      workspaceId: WORKSPACE_ID,
+      revokePolarSubscription: _createRevoker(store),
+      onCleanupFailure: (failure) => {
+        failures.push(failure);
+      },
+    });
+
+    expect(result.removedFileCount).toBe(1002);
+    expect(store.filesByBucket).toEqual({
+      published: [],
+      "published-private": [],
+      [PICTURE_BUCKET]: [remainingPicture],
+    });
+    expect(failures).toMatchObject([{ step: "dataPagePictures" }]);
+    expect(store.calls.at(-1)).toBe("delete:workspaces");
+  });
 
   it.each(PICTURE_FAILURES)(
     "preserves the workspace row when $operation draft pictures fails without a failure handler",

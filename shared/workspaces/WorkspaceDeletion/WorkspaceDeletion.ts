@@ -185,20 +185,23 @@ async function _removeFiles(
   options: Readonly<{
     supabaseAdminClient: AvaSupabaseDBClient;
     fileLists: readonly WorkspaceFileList[];
+    onBatchRemoved?: (count: number) => void;
   }>,
 ): Promise<number> {
-  const { supabaseAdminClient, fileLists } = options;
+  const { supabaseAdminClient, fileLists, onBatchRemoved } = options;
   // Sequential so a failure stops the removal at a known point.
   for (const { bucket, paths } of fileLists) {
     for (let start = 0; start < paths.length; start += STORAGE_REMOVE_LIMIT) {
+      const batch = paths.slice(start, start + STORAGE_REMOVE_LIMIT);
       const { error } = await supabaseAdminClient.storage
         .from(bucket)
-        .remove(paths.slice(start, start + STORAGE_REMOVE_LIMIT));
+        .remove(batch);
       if (error) {
         throw new Error(
           `Removing files from ${bucket} failed: ${error.message}`,
         );
       }
+      onBatchRemoved?.(batch.length);
     }
   }
   return fileLists.reduce((total, fileList) => {
@@ -251,26 +254,38 @@ async function _deleteDataPageFiles(
     },
   });
   const { snapshots, pictures } = _getDataPageFolders(dataPageIds);
-  const steps = [
-    { step: "dataPageSnapshots", folders: snapshots },
-    { step: "dataPagePictures", folders: pictures },
-  ] as const;
-  let removedFileCount = 0;
-  for (const { step, folders } of steps) {
-    removedFileCount += await _runCleanup({
-      step,
-      deleteOptions: options,
-      fallback: 0,
-      run: async () => {
-        const fileLists = await _listFilesInFolders({
-          supabaseAdminClient,
-          folders,
-        });
-        return _removeFiles({ supabaseAdminClient, fileLists });
-      },
-    });
-  }
-  return removedFileCount;
+  const removedSnapshotCount = await _runCleanup({
+    step: "dataPageSnapshots",
+    deleteOptions: options,
+    fallback: 0,
+    run: async () => {
+      const fileLists = await _listFilesInFolders({
+        supabaseAdminClient,
+        folders: snapshots,
+      });
+      return _removeFiles({ supabaseAdminClient, fileLists });
+    },
+  });
+  let removedPictureCount = 0;
+  await _runCleanup({
+    step: "dataPagePictures",
+    deleteOptions: options,
+    fallback: undefined,
+    run: async () => {
+      const fileLists = await _listFilesInFolders({
+        supabaseAdminClient,
+        folders: pictures,
+      });
+      await _removeFiles({
+        supabaseAdminClient,
+        fileLists,
+        onBatchRemoved: (count) => {
+          removedPictureCount += count;
+        },
+      });
+    },
+  });
+  return removedSnapshotCount + removedPictureCount;
 }
 
 /** Revokes and deletes the workspace's subscription. False when it has none. */

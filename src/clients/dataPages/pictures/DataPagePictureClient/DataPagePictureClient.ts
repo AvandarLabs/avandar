@@ -92,23 +92,56 @@ async function _copyAll(
     from: DataPage.Id;
     to: DataPage.Id;
     fileIds: readonly string[];
+    expectedAccountId?: User.Id;
   }>,
 ): Promise<string[]> {
-  if (isDesktop()) {
+  const { from, to, fileIds, expectedAccountId } = options;
+  if (isDesktop() || fileIds.length === 0) {
     return [];
   }
-  const { from, to, fileIds } = options;
+  const getSession = () => {
+    return AuthClient.getCurrentSession().catch(() => {
+      return undefined;
+    });
+  };
+  const session = await getSession();
+  if (
+    session === undefined ||
+    (expectedAccountId !== undefined && session.user.id !== expectedAccountId)
+  ) {
+    return [...fileIds];
+  }
+  const accountId = session.user.id;
+  let bucket: PictureBucket;
+  try {
+    // The shared SDK client may change sessions while a copy is in flight.
+    bucket = _getBucket().setHeader(
+      "Authorization",
+      `Bearer ${session.access_token}`,
+    );
+  } catch {
+    return [...fileIds];
+  }
+  let stillSignedIn = true;
+  const isCurrentAccount = async () => {
+    if (stillSignedIn) {
+      stillSignedIn = (await getSession())?.user.id === accountId;
+    }
+    return stillSignedIn;
+  };
   const copy = async (options: Readonly<{ fileId: string; isRetry: boolean }>) => {
     const { fileId, isRetry } = options;
     try {
+      if (!(await isCurrentAccount())) {
+        return fileId;
+      }
       const fromPath = DataPagePictures.getDraftPath({
         dataPageId: from,
         fileId,
       });
       const toPath = DataPagePictures.getDraftPath({ dataPageId: to, fileId });
-      const bucket = _getBucket();
       await bucket.copy(fromPath, toPath).catch(async (error: unknown) => {
-        if (!isRetry || !_isCopyConflict(error)) {
+        if (!isRetry || !_isCopyConflict(error) || !(await isCurrentAccount())) {
           throw error;
         }
         // The first copy may have stored the immutable destination before
@@ -281,7 +314,7 @@ export const DataPagePictureClient = {
   /** Downloads a draft picture for display or publication. */
   download: _download,
 
-  /** Copies a page's pictures, returning the names that failed both attempts. */
+  /** Copies a page's pictures for the initiating account and returns the missing names. */
   copyAll: (options: Parameters<typeof _copyAll>[0]) => {
     return UploadsInProgress.track(_copyAll(options));
   },
