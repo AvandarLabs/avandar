@@ -157,7 +157,8 @@ function _createPlatformCrudFunctions<M extends AnySupabaseCrudModelSpec>(
 
 /**
  * Registers the specification for createRdbCrudClient during discovery.
- * Returns a sentinel that rejects runtime property access in that build.
+ * Returns a sentinel whose methods can be read, for example to wrap them at
+ * module load, but throw when called in that build.
  */
 function _createCollectionClient<
   M extends AnySupabaseCrudModelSpec,
@@ -167,9 +168,11 @@ function _createCollectionClient<
   register(spec);
   return new Proxy({} as SupabaseCrudClient<M, Q, W>, {
     get: (_target, property) => {
-      throw new Error(
-        `Cannot call ${String(property)} during client collection`,
-      );
+      return () => {
+        throw new Error(
+          `Cannot call ${String(property)} during client collection`,
+        );
+      };
     },
   });
 }
