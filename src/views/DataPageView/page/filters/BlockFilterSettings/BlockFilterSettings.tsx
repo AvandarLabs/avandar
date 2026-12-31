@@ -1,5 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { Stack, Text } from "@mantine/core";
+import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import { doesSqlShowShares } from "$/models/DataPage/filters/doesSqlShowShares/doesSqlShowShares";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
 import { AddFilterButton } from "@/views/DataPageView/page/filters/AddFilterButton/AddFilterButton";
@@ -60,8 +61,13 @@ export function BlockFilterSettings({
             return opened.sources;
           }}
           onAdd={(filter) => {
-            onChange({ ownFilters: [...(block.ownFilters ?? []), filter] });
-            onAdded?.(filter.id);
+            const filters = block.ownFilters ?? [];
+            const [target] = filter.targets;
+            const kept = DataPageFilters.findByTarget({ filters, target });
+            if (!kept) {
+              onChange({ ownFilters: [...filters, filter] });
+            }
+            onAdded?.((kept ?? filter).id);
           }}
         />
       ) : null}

@@ -14,6 +14,8 @@ type Props = {
 
   /** The page's filters and the block's own. */
   filters: readonly DataPageDocument.Filter[];
+  /** Those of `filters` that are the block's own, a scope of their own. */
+  ownFilters?: readonly DataPageDocument.Filter[];
   onChangeFilter: (filter: DataPageDocument.Filter) => void;
 };
 
@@ -22,6 +24,7 @@ export function LinkFilterButtons({
   skipped,
   unlinked,
   filters,
+  ownFilters = [],
   onChangeFilter,
 }: Readonly<Props>): ReactNode {
   const isSingle = skipped.length === 1;
@@ -29,20 +32,27 @@ export function LinkFilterButtons({
     const filter = filters.find(({ id }) => {
       return id === filterId;
     });
-    return filter ? (
+    const peers = filters.filter((other) => {
+      return ownFilters.includes(other) === ownFilters.includes(filter!);
+    });
+    const linked =
+      filter &&
+      DataPageFilters.addDataset({
+        filter,
+        datasetId: unlinked.datasetId,
+        columnNames: unlinked.columnNames.filter((columnName) => {
+          const target = { datasetId: unlinked.datasetId, columnName };
+          return !DataPageFilters.findByTarget({ filters: peers, target });
+        }),
+      });
+    return linked && linked.targets.length > filter.targets.length ? (
       <Button
         key={filterId}
         variant="default"
         size="compact-xs"
         onClick={(event) => {
           focusBlock(event.currentTarget);
-          onChangeFilter(
-            DataPageFilters.addDataset({
-              filter,
-              datasetId: unlinked.datasetId,
-              columnNames: unlinked.columnNames,
-            }),
-          );
+          onChangeFilter(linked);
         }}
       >
         {isSingle ? (

@@ -72,7 +72,9 @@ stay.
 
 `PageFilterBar` reads and writes the page. `FilterBar` takes plain values and has
 no editor import. Adding a filter is two steps in one popover: choose a field,
-then choose values. The bar sticks to the top, and publishes its height so that a
+then choose values. The page's filters, and each block's own, have at most one
+filter for a field: picking a field that has one opens its chip instead. The bar
+sticks to the top, and publishes its height so that a
 block scrolled into view is not hidden under it.
 
 A block says what it did:
@@ -81,7 +83,7 @@ A block says what it did:
 | --- | --- |
 | It follows | The period or value line names the choice. A period of single days stands for a date filter on its own field |
 | Its data has no such field | "Not filtered by County. This data has no County." |
-| Another dataset has a field of that name | "isn't linked yet", with "Filter this too" |
+| Another dataset has a field of that name | "isn't linked yet", with "Filter this too" unless another filter in the same list already has the field |
 | It opted out | "It is turned off for this block.", with "Turn on" |
 | It only has totals, or it is a map | A sentence for each |
 | Nothing is left | "Nothing for Alpine.", with a button that clears |

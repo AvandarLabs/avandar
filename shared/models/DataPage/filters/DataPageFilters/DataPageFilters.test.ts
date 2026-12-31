@@ -95,6 +95,24 @@ describe("DataPageFilters", () => {
     ).toEqual(added.targets);
   });
 
+  it("finds the filter already on a field, whichever of its data", () => {
+    const filter = DataPageFilters.addDataset({
+      filter: make({ dataType: "varchar" }),
+      datasetId: B,
+      columnNames: ["County"],
+    });
+    const find = (datasetId: string) => {
+      return DataPageFilters.findByTarget({
+        filters: [filter],
+        target: { datasetId, columnName: "County" },
+      });
+    };
+
+    expect(find(B)).toBe(filter);
+    // The first dataset's field is "county".
+    expect(find(A)).toBeUndefined();
+  });
+
   it("offers dates for a date field, text for a field with many values", () => {
     expect(make({ dataType: "date" }).mode).toBe("date_range");
     expect(make({ dataType: "timestamp" }).mode).toBe("date_range");

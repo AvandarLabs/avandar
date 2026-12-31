@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import { AddFilterButton } from "@/views/DataPageView/page/filters/AddFilterButton/AddFilterButton";
 import { FilterBarChips } from "./FilterBarChips";
 import { ResetFiltersButton } from "./ResetFiltersButton";
@@ -41,8 +42,13 @@ export function FilterBarItems({
           data={data}
           getSources={editing.getSources}
           onAdd={(filter) => {
-            editing.onAdd(filter);
-            setOpenId(filter.id);
+            const [target] = filter.targets;
+            const { filters } = props;
+            const kept = DataPageFilters.findByTarget({ filters, target });
+            if (!kept) {
+              editing.onAdd(filter);
+            }
+            setOpenId((kept ?? filter).id);
           }}
         />
       ) : null}

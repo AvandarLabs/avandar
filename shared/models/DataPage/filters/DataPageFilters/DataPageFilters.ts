@@ -31,6 +31,19 @@ export const DataPageFilters = {
   /** A text field with more different values than this is searched by text. */
   MAX_LISTED_VALUES,
 
+  /** The filter already on a field, among the page's or one block's own. */
+  findByTarget: (options: {
+    filters: readonly DataPageDocument.Filter[];
+    target: Readonly<DataPageDocument.FieldTarget> | undefined;
+  }): DataPageDocument.Filter | undefined => {
+    const key = JSON.stringify(options.target);
+    return options.filters.find(({ targets }) => {
+      return targets.some((target) => {
+        return JSON.stringify(target) === key;
+      });
+    });
+  },
+
   /** What "Filter this page by" lists, most used on the page first. */
   getFilterableFields: (options: {
     datasets: ReadonlyArray<Readonly<FilterableDataset>>;

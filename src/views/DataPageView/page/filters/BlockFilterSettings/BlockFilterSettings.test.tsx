@@ -84,12 +84,21 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+const PAGE_COUNTY: DataPageDocument.Filter = {
+  ...MONTH,
+  id: "county",
+  label: "County",
+  targets: [{ datasetId: A, columnName: "county" }],
+};
+
 function _renderSettings({
   block,
   filters = [MONTH],
+  onAdded,
 }: {
   block: DataPageDocument.GadgetBlock;
   filters?: DataPageDocument.Filter[];
+  onAdded?: (filterId: string) => void;
 }) {
   const client = new QueryClient();
   function Wrapper({ children }: { children: ReactNode }) {
@@ -103,6 +112,7 @@ function _renderSettings({
       filters={filters}
       data={data}
       onChange={onChange}
+      onAdded={onAdded}
     />,
     { wrapper: Wrapper },
   );
@@ -123,6 +133,32 @@ it("adds a filter for this block alone, and leaves the page's filters as they ar
         defaults: [],
       }),
     ],
+  });
+});
+
+async function _pickCounty(): Promise<void> {
+  fireEvent.click(screen.getByRole("button", { name: "Only for this block" }));
+  fireEvent.click(await screen.findByRole("option", { name: /^county/ }));
+}
+
+it("opens the block's own filter on a field instead of adding another", async () => {
+  const onAdded = vi.fn();
+  const own = { ...PAGE_COUNTY, id: "own", label: "Area" };
+  _renderSettings({ block: { ...CHART, ownFilters: [own] }, onAdded });
+  await _pickCounty();
+  await waitFor(() => {
+    expect(onAdded).toHaveBeenCalledWith("own");
+  });
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it("adds the block's own filter on a field that only the page filters", async () => {
+  _renderSettings({ block: CHART, filters: [PAGE_COUNTY] });
+  await _pickCounty();
+  await waitFor(() => {
+    expect(onChange).toHaveBeenCalledWith({
+      ownFilters: [expect.objectContaining({ label: "county" })],
+    });
   });
 });
 

@@ -16,7 +16,7 @@ import {
   openChip,
   openFieldPicker,
 } from "./FilterBar.fixtures";
-import { datasetColumns } from "./FilterBar.mocks.fixtures";
+import { DATASET_ID, datasetColumns } from "./FilterBar.mocks.fixtures";
 import { renderStatefulBar } from "./FilterBar.statefulBar.fixtures";
 import { FilterBarTestWrapper } from "./FilterBarTestWrapper";
 
@@ -31,7 +31,7 @@ vi.mock("@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets", () => {
 beforeEach(resetFilterBarFixtures);
 
 it("adds a filter by choosing a field, with values from the data", async () => {
-  renderFilterBar();
+  renderFilterBar({ filters: [] });
   fireEvent.click(screen.getByRole("button", { name: "Add page filter" }));
   expect(await screen.findByText("Filter this page by")).toBeInTheDocument();
   expect(screen.getByText("Cases")).toBeInTheDocument();
@@ -103,6 +103,16 @@ it("keeps focus in the popover as settings open and close", async () => {
   expect(screen.getByRole("button", { name: "Filter settings" })).toHaveFocus();
 });
 
+it("opens the filter a field already has, and adds no other", async () => {
+  // The fixture's county filter is renamed to "County" and shows everything.
+  renderFilterBar();
+  fireEvent.click(await openFieldPicker());
+  expect(
+    await screen.findByRole("dialog", { name: "County" }),
+  ).toBeInTheDocument();
+  expect(onAdd).not.toHaveBeenCalled();
+});
+
 /** Makes the next count of a field's values wait until it is answered. */
 function _holdTheCount(): () => Promise<void> {
   const answers: Array<() => void> = [];
@@ -125,7 +135,7 @@ function _holdTheCount(): () => Promise<void> {
 
 it("adds one filter however often its field is chosen", async () => {
   const answer = _holdTheCount();
-  renderFilterBar();
+  renderFilterBar({ filters: [] });
   const county = await openFieldPicker();
   fireEvent.click(county);
   fireEvent.click(county);
@@ -144,7 +154,12 @@ it("adds no filter once the field list is closed", async () => {
 });
 
 it("opens the chip of a new filter, even past the lines shown", async () => {
-  renderStatefulBar({ initialFilters: NINE_FILTERS, maxLines: 2 });
+  // Nine filters on other fields, so that county has none yet.
+  const initialFilters = NINE_FILTERS.map((filter) => {
+    const target = { datasetId: DATASET_ID, columnName: filter.id };
+    return { ...filter, targets: [target] };
+  });
+  renderStatefulBar({ initialFilters, maxLines: 2 });
   fireEvent.click(await openFieldPicker());
   expect(
     await screen.findByRole("dialog", { name: "county" }),
@@ -158,7 +173,7 @@ it("searches by text a field with more than 500 values", async () => {
   vi.mocked(data.getFieldValues).mockImplementation(async ({ limit }) => {
     return { values: COUNTIES.slice(0, 3), hasMore: limit === 500 };
   });
-  renderFilterBar();
+  renderFilterBar({ filters: [] });
   fireEvent.click(await openFieldPicker());
   await waitFor(() => {
     return expect(onAdd).toHaveBeenCalledWith(
@@ -168,7 +183,7 @@ it("searches by text a field with more than 500 values", async () => {
 });
 
 it("chooses a field with Space", async () => {
-  renderFilterBar();
+  renderFilterBar({ filters: [] });
   await openFieldPicker();
   const list = document.querySelector('[tabindex="0"][aria-label="Fields"]')!;
   fireEvent.keyDown(list, { key: "ArrowDown", code: "ArrowDown" });

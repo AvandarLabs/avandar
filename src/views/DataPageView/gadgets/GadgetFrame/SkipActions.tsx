@@ -44,6 +44,7 @@ export function SkipActions({
       skipped={skipped}
       unlinked={unlinked}
       filters={[...filters, ...(currentBlock.ownFilters ?? [])]}
+      ownFilters={currentBlock.ownFilters}
       onChangeFilter={onChangeFilter}
     />
   );
