@@ -52,7 +52,10 @@ export function HeaderPicture({ part, mode }: Props): ReactNode {
     if (current && editor.isEditable && !sessionRef.current.isReadOnly && current.alt !== alt) _setHeaderPicture(editor, part, { ...current, alt });
   };
   const remove = () => {
-    if (editor.isEditable && !sessionRef.current.isReadOnly) _setHeaderPicture(editor, part, undefined);
+    if (editor.isEditable && !sessionRef.current.isReadOnly) {
+      uploads?.discard(`header-${part}`);
+      _setHeaderPicture(editor, part, undefined);
+    }
     setOpened(false);
   };
   const label = part === "cover" ? t`Add a cover picture` : t`Add a logo`;

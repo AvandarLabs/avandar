@@ -99,3 +99,59 @@ describe("PictureUploads", () => {
     expect(onStored).not.toHaveBeenCalled();
   });
 });
+
+it("discards an in-flight upload without affecting another key or its callback", async () => {
+  const pending = Promise.withResolvers<typeof stored>();
+  upload.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(stored);
+  const revoke = vi.spyOn(URL, "revokeObjectURL");
+  const uploads = createPictureUploads();
+  const removed = vi.fn();
+  const kept = vi.fn();
+  const listener = vi.fn();
+  uploads.subscribe(listener);
+  uploads.start({ key: "a", file: first, dataPageId: page, onStored: removed });
+  await vi.waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
+  const preview = uploads.get("a");
+  uploads.start({ key: "b", file: second, dataPageId: page, onStored: kept });
+  const notified = listener.mock.calls.length;
+  uploads.discard("a");
+  expect(listener).toHaveBeenCalledTimes(notified + 1);
+  expect(uploads.get("a")).toBeUndefined();
+  expect(uploads.getWorkingCount()).toBe(1);
+  expect(revoke).toHaveBeenCalledWith(preview?.status === "working" ? preview.previewAddress : "");
+  pending.resolve(stored);
+  await uploads.waitUntilIdle();
+  expect(removed).not.toHaveBeenCalled();
+  expect(kept).toHaveBeenCalledOnce();
+  uploads.destroy();
+  revoke.mockRestore();
+});
+
+it("settles idle when the last pending upload is discarded and ignores its result", async () => {
+  const pending = Promise.withResolvers<typeof stored>();
+  upload.mockReturnValueOnce(pending.promise);
+  const uploads = createPictureUploads();
+  const onStored = vi.fn();
+  uploads.start({ key: "a", file: first, dataPageId: page, onStored });
+  await vi.waitFor(() => expect(upload).toHaveBeenCalledOnce());
+  const idle = uploads.waitUntilIdle();
+  uploads.discard("a");
+  await idle;
+  expect(uploads.getWorkingCount()).toBe(0);
+  pending.resolve(stored);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(onStored).not.toHaveBeenCalled();
+  uploads.destroy();
+});
+
+it.each([{ status: "refused", reason: "wrong_type" }, { status: "failed" }] as const)("discards a $status entry and prevents retry", async (result) => {
+  upload.mockResolvedValueOnce(result);
+  const uploads = createPictureUploads();
+  uploads.start({ key: "a", file: first, dataPageId: page, onStored: vi.fn() });
+  await uploads.waitUntilIdle();
+  uploads.discard("a");
+  expect(uploads.get("a")).toBeUndefined();
+  uploads.tryAgain("a");
+  expect(upload).toHaveBeenCalledOnce();
+  uploads.destroy();
+});

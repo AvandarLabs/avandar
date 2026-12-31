@@ -155,3 +155,25 @@ it.each(["cover", "logo"] as const)("does not suggest dropping onto a %s spot", 
   const { view } = _setup({ title: "Title", [part]: { picture: null, alt: "" } });
   expect(view.queryByText("or drop one here")).toBeNull();
 });
+
+it.each([
+  ["cover", "failed"], ["cover", "refused"],
+  ["logo", "failed"], ["logo", "refused"],
+] as const)("removes a %s after a %s replacement and restores its add action", async (part, outcome) => {
+  const { DataPagePictureClient } = await import("@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient");
+  const upload = vi.spyOn(DataPagePictureClient, "upload");
+  if (outcome === "failed") upload.mockRejectedValue(new Error("offline"));
+  else upload.mockResolvedValue({ status: "refused", reason: "wrong_type" });
+  const { editor, storage, start, view } = _setup({ title: "Title", [part]: { picture: { fileId: "old" }, alt: "A view" } });
+  start.mockRestore();
+  const input = view.container.querySelector<HTMLInputElement>(`input[data-header-picture-input="${part}"]`)!;
+  fireEvent.change(input, { target: { files: [new File(["x"], "x.png", { type: "image/png" })] } });
+  await act(async () => { await storage.uploads.waitUntilIdle(); });
+  expect(storage.uploads.get(`header-${part}`)?.status).toBe(outcome);
+  fireEvent.click(view.getByRole("button", { name: "Change this picture" }));
+  fireEvent.click((await view.findAllByText("Remove")).at(-1)!);
+  expect(getDataPageAttribute(editor.state, "header")[part]).toBeUndefined();
+  expect(storage.uploads.get(`header-${part}`)).toBeUndefined();
+  expect(view.getByRole("button", { name: part === "cover" ? "Add a cover picture" : "Add a logo" })).toBeTruthy();
+  upload.mockRestore();
+});
