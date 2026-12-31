@@ -8,6 +8,15 @@ export const WORKSPACE_ID = "11111111-1111-4111-8111-111111111111";
 /** Page with private draft pictures and no publication. */
 export const DRAFT_ONLY_PAGE_ID = "33333333-3333-4333-8333-333333333333";
 
+/** A stored data page in the workspace under test. */
+export const DATA_PAGE_ID = "22222222-2222-4222-8222-222222222222";
+
+/** A second page in the workspace under test. */
+export const ANOTHER_DATA_PAGE_ID = "44444444-4444-4444-8444-444444444444";
+
+/** Bucket containing private draft pictures. */
+export const PICTURE_BUCKET = "data-page-pictures";
+
 /** The most rows PostgREST returns for one request, its `max_rows` setting. */
 export const POSTGREST_MAX_ROWS = 1000;
 

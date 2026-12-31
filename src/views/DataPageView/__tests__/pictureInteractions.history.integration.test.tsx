@@ -16,6 +16,8 @@ import {
 } from "./pictureInteractions.fixtures";
 import type { Editor } from "@tiptap/core";
 
+type UploadResult = Awaited<ReturnType<typeof DataPagePictureClient.upload>>;
+
 afterEach(() => {
   document.body.replaceChildren();
 });
@@ -305,8 +307,7 @@ it("keeps the restored picture when a retry finishes after undo", async () => {
     content: [image({ fileId: "old.png" }), paragraph],
   });
   const upload = vi.spyOn(DataPagePictureClient, "upload");
-  const retry =
-    Promise.withResolvers<Awaited<ReturnType<typeof DataPagePictureClient.upload>>>();
+  const retry = Promise.withResolvers<UploadResult>();
   const queue = editor.storage.pictureFiles.uploads;
   try {
     act(() => {

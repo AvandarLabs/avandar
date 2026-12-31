@@ -16,7 +16,10 @@ type BlockFileChoice = {
   file: File;
   onStored: (stored: StoredPicture, token: PictureUploadToken) => void;
 };
-type ChosenUpload = Pick<PictureFilesStorage, "dataPageId" | "expectedAccountId"> & {
+type ChosenUpload = Pick<
+  PictureFilesStorage,
+  "dataPageId" | "expectedAccountId"
+> & {
   token: PictureUploadToken;
   picture: DataPageDocument.Picture | null;
   onStored: Parameters<PictureUploads["start"]>[0]["onStored"];
@@ -28,6 +31,10 @@ type Options = {
   canAdd: (view: EditorView) => boolean;
 };
 type Context = Options & { chosen: Map<string, ChosenUpload> };
+type ChosenPictureUploads = {
+  choose: (choice: BlockFileChoice) => void;
+  sync: () => void;
+};
 
 function _stillTargetsPicture(options: {
   context: Context;
@@ -39,8 +46,9 @@ function _stillTargetsPicture(options: {
     return false;
   }
   const position = findPictureBlock(editor.state.doc, id);
-  const attrs =
-    position === undefined ? undefined : editor.state.doc.nodeAt(position)?.attrs;
+  const attrs = position === undefined
+    ? undefined
+    : editor.state.doc.nodeAt(position)?.attrs;
   return (
     attrs?.pictureUploadToken === upload.token &&
     attrs.picture === upload.picture &&
@@ -54,7 +62,8 @@ function _tagPictureBlock({ editor, id }: { editor: Editor; id: string }) {
   if (position === undefined) {
     return;
   }
-  const picture: DataPageDocument.Picture | null = editor.state.doc.nodeAt(position)!.attrs.picture;
+  const picture: DataPageDocument.Picture | null =
+    editor.state.doc.nodeAt(position)!.attrs.picture;
   const token = { id: uuid() };
   const tr = setBlockAttributes(editor.state.tr, {
     position,
@@ -67,7 +76,10 @@ function _tagPictureBlock({ editor, id }: { editor: Editor; id: string }) {
   return { picture, token };
 }
 
-function _chooseForBlock(options: { context: Context; choice: BlockFileChoice }): void {
+function _chooseForBlock(options: {
+  context: Context;
+  choice: BlockFileChoice;
+}): void {
   const { context, choice } = options;
   const { editor, storage, canAdd, chosen } = context;
   const { id, file, onStored: apply } = choice;
@@ -107,13 +119,15 @@ function _chooseForBlock(options: { context: Context; choice: BlockFileChoice })
  * Binds chooser uploads to the picture history of their block for
  * createPictureFileUploads. A retry keeps the same target as its first try.
  */
-export function createChosenPictureUploads(options: Options) {
+export function createChosenPictureUploads(
+  options: Options,
+): ChosenPictureUploads {
   const context: Context = { ...options, chosen: new Map() };
   return {
-    choose: (choice: BlockFileChoice) => {
+    choose: (choice: BlockFileChoice): void => {
       _chooseForBlock({ context, choice });
     },
-    sync: () => {
+    sync: (): void => {
       context.chosen.forEach((upload, id) => {
         if (!_stillTargetsPicture({ context, id, upload })) {
           // Undo must end the attempt even if redo restores the same token.

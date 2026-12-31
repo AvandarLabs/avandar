@@ -23,19 +23,16 @@ type PictureBlockUpload = {
   onRetry: () => void;
 };
 
-function _applyStoredPicture({
-  editor,
-  id,
-  session,
-  stored,
-  token,
-}: {
+type ApplyStoredPictureOptions = {
   editor: Editor;
   id: string;
   session: DataPageEditorSession | undefined;
   stored: StoredPicture;
   token: PictureUploadToken;
-}): boolean {
+};
+
+function _applyStoredPicture(options: ApplyStoredPictureOptions): boolean {
+  const { editor, id, session, stored, token } = options;
   const status = session?.saving?.getSnapshot().status;
   if (session?.isReadOnly || status === "stale" || status === "refused") {
     return false;
@@ -57,6 +54,36 @@ function _applyStoredPicture({
   return applied;
 }
 
+type ChooseBlockFileOptions = {
+  editor: Editor;
+  id: string;
+  file: File;
+  sessionRef: RefObject<DataPageEditorSession | undefined>;
+  setAdded: (value: boolean) => void;
+};
+
+function _chooseBlockFile(options: ChooseBlockFileOptions): void {
+  const { editor, id, file, sessionRef, setAdded } = options;
+  setAdded(false);
+  editor.storage.pictureFiles.chooseForBlock?.({
+    id,
+    file,
+    onStored: (stored, token) => {
+      if (
+        _applyStoredPicture({
+          editor,
+          id,
+          session: sessionRef.current,
+          stored,
+          token,
+        })
+      ) {
+        setAdded(true);
+      }
+    },
+  });
+}
+
 /** Connects PictureBlockView's file input and preview to its upload queue. */
 export function usePictureBlockUpload(options: {
   editor: Editor;
@@ -68,8 +95,7 @@ export function usePictureBlockUpload(options: {
   sessionRef.current = session;
   const inputRef = useRef<HTMLInputElement>(null);
   const [added, setAdded] = useState(false);
-  const { uploads, dataPageId, chooseForBlock } =
-    editor.storage.pictureFiles;
+  const { uploads, dataPageId } = editor.storage.pictureFiles;
   const upload = usePictureUpload({ uploads, key: id });
   const unavailable = isDesktop()
     ? "desktop"
@@ -87,24 +113,7 @@ export function usePictureBlockUpload(options: {
     },
     onFile: (file) => {
       if (!unavailable) {
-        setAdded(false);
-        chooseForBlock?.({
-          id,
-          file,
-          onStored: (stored, token) => {
-            if (
-              _applyStoredPicture({
-                editor,
-                id,
-                session: sessionRef.current,
-                stored,
-                token,
-              })
-            ) {
-              setAdded(true);
-            }
-          },
-        });
+        _chooseBlockFile({ editor, id, file, sessionRef, setAdded });
       }
     },
     onRetry: () => {
