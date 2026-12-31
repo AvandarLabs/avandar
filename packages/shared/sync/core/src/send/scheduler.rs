@@ -65,7 +65,6 @@ impl SendLine {
 
     /// Plans the next attempt after `error` kept an edit from being settled.
     pub fn postpone(&mut self, seq: i64, error: &SyncError, now: Instant) {
-        self.note_full_disk(error);
         let retry_after = match error {
             SyncError::UpdateRequired => {
                 self.pause = Some(PauseReason::UpdateRequired);

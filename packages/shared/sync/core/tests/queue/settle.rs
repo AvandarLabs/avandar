@@ -16,6 +16,13 @@ fn accepted(operation: Uuid) -> Vec<u8> {
         .into_bytes()
 }
 
+fn refused(operation: Uuid, change: u32) -> Vec<u8> {
+    json!({"operationId": operation, "status": "refused", "reason": "forbidden",
+        "change": change})
+    .to_string()
+    .into_bytes()
+}
+
 fn rolled_back() -> DeliveryError {
     DeliveryError::from_database_code("40001", "another save met this one")
 }
@@ -145,6 +152,22 @@ fn a_rolled_back_save_is_sent_unchanged_until_it_settles_once() {
 }
 
 #[test]
+fn a_rollback_after_a_restart_does_not_tell_what_became_of_the_first_send() {
+    let (mut core, computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    let now = Instant::now();
+    let attempt = claimed(&mut core, now);
+    let lost = Err(DeliveryError::unknown("reply lost"));
+    settle(&mut core, attempt, lost, now).expect_err("the reply is lost");
+    drop(core);
+
+    let mut core = computer.open();
+    let attempt = claimed(&mut core, now);
+    settle(&mut core, attempt, Err(rolled_back()), now).expect_err("rolled back");
+    assert_eq!(states(&core), [Sending]);
+}
+
+#[test]
 fn a_reply_that_does_not_name_the_result_of_the_edit_is_asked_for_again() {
     let bytes = |reply: Value| reply.to_string().into_bytes();
     for reply in [
@@ -179,6 +202,24 @@ fn a_refusal_keeps_its_reason_and_the_refused_change() {
     assert_eq!(refused.refusal_reason.as_deref(), Some("unavailable"));
     assert_eq!(refused.refused_change, Some(0));
     assert_eq!(operations[1].refused_change, None);
+}
+
+#[test]
+fn a_refusal_names_the_change_that_the_server_refused() {
+    let (mut core, _computer) = downloaded_core();
+    let changes = ["first", "second"]
+        .map(|title| Change::update("notes", NOTE, object(json!({"title": title}))));
+    core.submit(Operation::new(
+        COMMENT_OPERATION,
+        WORKSPACE,
+        changes.to_vec(),
+    ))
+    .expect("save");
+    let now = Instant::now();
+    let attempt = claimed(&mut core, now);
+    settle(&mut core, attempt, Ok(refused(COMMENT_OPERATION, 1)), now).expect("settle");
+    let operations = core.operations().expect("operations");
+    assert_eq!(operations[0].refused_change, Some(1));
 }
 
 fn pause(core: &Core) -> Option<PauseReason> {
@@ -247,6 +288,41 @@ fn a_settlement_that_cannot_be_stored_leads_to_the_same_bytes_again() {
     assert_eq!(attempt.request_bytes(), bytes);
     settle(&mut core, attempt, Ok(accepted(COMMENT_OPERATION)), next).expect("settle");
     assert_eq!(states(&core), [Accepted]);
+}
+
+#[test]
+fn a_failure_that_cannot_be_stored_counts_only_if_the_server_may_have_answered() {
+    let (mut core, computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    // A claim clears the last error and stays possible.
+    Connection::open(&computer.path)
+        .expect("open the store")
+        .execute_batch(
+            "CREATE TRIGGER stop BEFORE UPDATE ON operations WHEN NEW.last_error IS NOT NULL
+             BEGIN SELECT RAISE(ABORT, 'no'); END",
+        )
+        .expect("stop the settlement of every failure");
+    let now = Instant::now();
+    let fail = |core: &mut Core, error: DeliveryError| {
+        let attempt = claimed(core, now);
+        let result = settle(core, attempt, Err(error), now);
+        assert!(matches!(result, Err(SyncError::Storage(_))), "{result:?}");
+    };
+
+    for _ in 0..5 {
+        fail(&mut core, DeliveryError::never_sent("offline"));
+        assert_eq!(next_send_at(&core), None);
+    }
+    assert_eq!(problems(&core), [false]);
+
+    for _ in 0..5 {
+        fail(&mut core, DeliveryError::unknown("timeout"));
+        retry_now(&mut core);
+    }
+    assert_eq!(problems(&core), [true]);
+    let hour = Duration::from_hours(1);
+    fail(&mut core, rolled_back().with_retry_after(hour));
+    assert_eq!(next_send_at(&core), Some(now + hour));
 }
 
 #[test]
@@ -334,6 +410,30 @@ fn the_fifth_failure_marks_the_edit_until_it_settles() {
     let now = Instant::now();
     let attempt = claimed(&mut core, now);
     settle(&mut core, attempt, Ok(accepted(COMMENT_OPERATION)), now).expect("settle");
+    fail_next(&mut core, rolled_back());
+    assert_eq!(problems(&core), [false, false], "the count starts over");
+}
+
+#[test]
+fn a_refusal_ends_the_pause_and_the_count_of_failures() {
+    let (mut core, _computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    core.submit(edit_title(NOTE, "later")).expect("save");
+    for _ in 0..4 {
+        fail_next(&mut core, DeliveryError::unknown("timeout"));
+    }
+    let now = Instant::now();
+    let attempt = claimed(&mut core, now);
+    let outdated = json!({"operationId": COMMENT_OPERATION, "status": "update_required"});
+    let outdated = Ok(outdated.to_string().into_bytes());
+    settle(&mut core, attempt, outdated, now).expect_err("the app is outdated");
+    assert_eq!(pause(&core), Some(PauseReason::UpdateRequired));
+
+    retry_now(&mut core);
+    let attempt = claimed(&mut core, now);
+    settle(&mut core, attempt, Ok(refused(COMMENT_OPERATION, 0)), now).expect("settle");
+    assert_eq!(pause(&core), None);
+    assert_eq!(next_send_at(&core), None);
     fail_next(&mut core, rolled_back());
     assert_eq!(problems(&core), [false, false], "the count starts over");
 }

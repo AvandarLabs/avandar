@@ -1,6 +1,9 @@
-use OperationState::{Blocked, Refused, Waiting};
+use OperationState::{Accepted, Blocked, Refused, Waiting};
+use sync_core::SyncError;
 
 use super::*;
+
+const TASK: Uuid = id(50);
 
 #[test]
 fn a_refused_comment_blocks_its_reaction_and_nothing_else() {
@@ -86,8 +89,105 @@ fn a_save_that_uses_a_refused_or_blocked_record_is_blocked_at_once() {
 }
 
 #[test]
-fn a_blocked_edit_of_an_existing_record_leaves_its_other_edits_visible() {
-    let moved = table(
+fn an_edit_of_a_refused_or_blocked_record_is_kept_and_stays_hidden() {
+    let (mut core, computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    core.submit(insert_reaction(REACTION, COMMENT))
+        .expect("save");
+    refuse_next(&mut core, "forbidden");
+
+    let edits = [
+        update("comments", COMMENT, json!({"body_text": "Called twice"})),
+        update("comments", COMMENT, json!({"individual_id": null})),
+        update("comment_reactions", REACTION, json!({"kind": "love"})),
+    ];
+    let saved = edits.map(|edit| core.submit(edit).expect("keep the edit").rows);
+
+    // Each receipt has the record with every edit up to its own.
+    let texts = [&saved[0][0]["body_text"], &saved[1][0]["body_text"]];
+    assert_eq!(texts, ["Called twice", "Called twice"]);
+    assert_eq!(saved[0][0]["individual_id"], json!(OTHER));
+    assert_eq!(saved[1][0]["individual_id"], Value::Null);
+    assert_eq!(saved[2][0]["kind"], "love");
+    assert_eq!(saved[2][0]["comment_id"], json!(COMMENT));
+
+    drop(core);
+    let core = computer.open();
+    assert_eq!(states(&core), [Refused, Blocked, Blocked, Blocked, Blocked]);
+    let comment = Some(COMMENT_OPERATION);
+    assert_eq!(blockers(&core), [None, comment, comment, comment, comment]);
+    assert_eq!(row(&core, "comments", COMMENT), None);
+    assert_eq!(row(&core, "comment_reactions", REACTION), None);
+}
+
+#[test]
+fn a_blocked_edit_of_a_record_that_does_not_exist_is_not_kept() {
+    let (mut core, _computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    refuse_next(&mut core, "forbidden");
+    let edit = update(
+        "comment_reactions",
+        REACTION,
+        json!({"comment_id": COMMENT}),
+    );
+    let result = core.submit(edit);
+    assert!(
+        matches!(result, Err(SyncError::RowNotFound { .. })),
+        "{result:?}"
+    );
+    assert_eq!(states(&core), [Refused]);
+}
+
+#[test]
+fn a_repeated_save_that_is_blocked_returns_the_same_rows_and_stays_hidden() {
+    const SHOWN: Uuid = id(41);
+    let (mut core, _computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    refuse_next(&mut core, "forbidden");
+    let shown = json!({"kind": "like"});
+    core.submit(insert(Uuid::new_v4(), "comment_reactions", SHOWN, shown))
+        .expect("save");
+
+    let saves = [
+        insert_reaction(REACTION, COMMENT),
+        update("comments", COMMENT, json!({"body_text": "Called twice"})),
+        update("comments", COMMENT, json!({"body_text": "Called again"})),
+        update("comment_reactions", SHOWN, json!({"comment_id": COMMENT})),
+    ];
+    let first = saves
+        .clone()
+        .map(|save| core.submit(save).expect("keep the edit"));
+    let change_seq = core.change_seq();
+    for (save, first) in saves.into_iter().zip(first) {
+        let repeated = core.submit(save).expect("the same edit again");
+        assert_eq!(first.state, Blocked);
+        assert_eq!(first.rows.len(), 1);
+        assert_eq!((repeated.state, repeated.rows), (Blocked, first.rows));
+    }
+    assert_eq!(core.change_seq(), change_seq);
+
+    assert_eq!(row(&core, "comments", COMMENT), None);
+    assert_eq!(row(&core, "comment_reactions", REACTION), None);
+    let shown = row(&core, "comment_reactions", SHOWN).expect("a visible reaction");
+    assert_eq!(shown["comment_id"], Value::Null);
+}
+
+#[test]
+fn another_create_of_a_refused_record_is_blocked() {
+    let (mut core, _computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    refuse_next(&mut core, "forbidden");
+    let again = json!({"body_text": "Called again"});
+    core.submit(insert(Uuid::new_v4(), "comments", COMMENT, again))
+        .expect("keep the edit");
+    assert_eq!(states(&core), [Refused, Blocked]);
+    assert_eq!(blockers(&core), [None, Some(COMMENT_OPERATION)]);
+    assert_eq!(row(&core, "comments", COMMENT), None);
+}
+
+/// Tasks can belong to a comment.
+fn catalog_with_tasks() -> Catalog {
+    let tasks = table(
         "tasks",
         &[foreign_key(&["comment_id"], "comments", &["id"])],
         vec![
@@ -95,21 +195,56 @@ fn a_blocked_edit_of_an_existing_record_leaves_its_other_edits_visible() {
             column("title", "text", "insert_optional_updatable"),
         ],
     );
-    let task = id(50);
-    let computer = Computer::new(catalog_with(vec![moved]));
+    catalog_with(vec![tasks])
+}
+
+#[test]
+fn a_refusal_blocks_the_edit_that_links_a_record_and_not_its_other_edits() {
+    let computer = Computer::new(catalog_with_tasks());
     let mut core = computer.download();
-    let create = insert(id(102), "tasks", task, json!({"title": "Visit"}));
+    let create = insert(id(102), "tasks", TASK, json!({"title": "Visit"}));
+    core.submit(insert_comment(COMMENT)).expect("save");
+    core.submit(create).expect("save");
+    core.submit(update("tasks", TASK, json!({"comment_id": COMMENT})))
+        .expect("save");
+    core.submit(update("tasks", TASK, json!({"title": "Visit again"})))
+        .expect("save");
+
+    refuse_next(&mut core, "forbidden");
+
+    assert_eq!(states(&core), [Refused, Waiting, Blocked, Waiting]);
+    let shown = row(&core, "tasks", TASK).expect("a visible task");
+    assert_eq!(shown["title"], "Visit again");
+    assert_eq!(shown["comment_id"], Value::Null);
+}
+
+#[test]
+fn a_blocked_edit_of_an_existing_record_leaves_its_other_edits_visible() {
+    let computer = Computer::new(catalog_with_tasks());
+    let mut core = computer.download();
+    let create = insert(id(102), "tasks", TASK, json!({"title": "Visit"}));
     core.submit(insert_comment(COMMENT)).expect("save");
     core.submit(create).expect("save");
     refuse_next(&mut core, "forbidden");
 
-    core.submit(update("tasks", task, json!({"comment_id": COMMENT})))
+    accept_next(&mut core);
+    core.submit(update("tasks", TASK, json!({"title": "refused"})))
+        .expect("save");
+    refuse_next(&mut core, "forbidden");
+
+    let link = core
+        .submit(update("tasks", TASK, json!({"comment_id": COMMENT})))
         .expect("keep the edit");
-    core.submit(update("tasks", task, json!({"title": "Visit again"})))
+    core.submit(update("tasks", TASK, json!({"title": "Visit again"})))
         .expect("save");
 
-    assert_eq!(states(&core), [Refused, Waiting, Blocked, Waiting]);
-    let shown = row(&core, "tasks", task).expect("a visible task");
+    assert_eq!(link.rows[0]["comment_id"], json!(COMMENT));
+    assert_eq!(link.rows[0]["title"], "Visit");
+    assert_eq!(
+        states(&core),
+        [Refused, Accepted, Refused, Blocked, Waiting]
+    );
+    let shown = row(&core, "tasks", TASK).expect("a visible task");
     assert_eq!(shown["title"], "Visit again");
     assert_eq!(shown["comment_id"], Value::Null);
 }

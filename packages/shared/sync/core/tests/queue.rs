@@ -177,6 +177,13 @@ impl<F: Fn(&Value) -> Result<Value, DeliveryError>> Transport for Answers<F> {
     }
 }
 
+fn accept_next(core: &mut Core) {
+    let server = Answers(|request: &Value| {
+        Ok(json!({"operationId": request["operationId"], "status": "accepted", "rows": {}}))
+    });
+    send_next(core, &server).expect("settle the edit");
+}
+
 fn refuse_next(core: &mut Core, reason: &str) {
     let server = Answers(|request: &Value| {
         Ok(

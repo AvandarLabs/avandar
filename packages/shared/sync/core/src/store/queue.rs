@@ -7,9 +7,10 @@ use serde_json::Value;
 use uuid::Uuid;
 
 use super::{
-    Catalog, ChangeEvent, Core, OperationRecord, OperationState, SyncError, ValidatedChange,
-    ValidatedOperation, bump_state_change_seq, is_downloaded, parse_uuid, replay_operations,
-    restore_visible_row_from_base,
+    Catalog, ChangeEvent, Core, OperationRecord, OperationState, Row, SyncError, TableSpec,
+    ValidatedChange, ValidatedOperation, bump_state_change_seq, is_downloaded,
+    load_rows_for_changes, parse_uuid, replay_edits, replay_operations,
+    restore_visible_row_from_base, snapshot_base_row_if_absent,
 };
 use crate::ports::{DeliveryError, HostStatus};
 use crate::send::Outcome;
@@ -23,6 +24,9 @@ const SELECT_OPERATIONS: &str = "
 
 /// Table name and key of a record, as the queue stores them.
 type RecordKey = (String, String);
+
+/// Request bytes and submission time of a saved operation.
+pub(super) type SavedEdit = (Vec<u8>, String);
 
 /// An operation whose state in the store is `sending`.
 #[derive(Debug)]
@@ -315,13 +319,40 @@ fn load_dependent_seqs(tx: &Transaction<'_>, seq: i64) -> Result<Vec<i64>, SyncE
     Ok(dependents)
 }
 
-/// Takes the changes of an operation that is not shown off the visible rows.
-pub(super) fn hide_operation(
+/// Returns the changed rows of a blocked operation as it leaves them. Reads do
+/// not show them, before or after this call.
+pub(super) fn load_rows_of_blocked(
     tx: &Transaction<'_>,
     catalog: &Catalog,
+    changes: &[ValidatedChange],
+    seq: i64,
+) -> Result<Vec<Row>, SyncError> {
+    for change in changes {
+        let table_spec = catalog
+            .table(&change.table)
+            .ok_or_else(|| SyncError::UnknownTable {
+                table: change.table.clone(),
+            })?;
+        show_hidden_edits(tx, catalog, table_spec, change.key, seq)?;
+    }
+    let rows = load_rows_for_changes(tx, catalog, changes)?;
+    show_remaining_edits(tx, catalog, &load_changed_records(tx, seq)?)?;
+    Ok(rows)
+}
+
+/// Makes a visible row what the edits up to `seq` leave, with those that reads
+/// do not show. The caller takes them off again before the commit.
+pub(super) fn show_hidden_edits(
+    tx: &Transaction<'_>,
+    catalog: &Catalog,
+    table_spec: &TableSpec,
+    key: Uuid,
     seq: i64,
 ) -> Result<(), SyncError> {
-    show_remaining_edits(tx, catalog, &load_changed_records(tx, seq)?)
+    snapshot_base_row_if_absent(tx, table_spec, key)?;
+    restore_visible_row_from_base(tx, table_spec, key)?;
+    let edits = load_edits_with_hidden(tx, &table_spec.name, key, seq)?;
+    replay_edits(tx, catalog, table_spec, key, &edits)
 }
 
 /// Makes each record the server's version with the edits that still cover it.
@@ -462,11 +493,12 @@ fn load_later_waiting_seqs(tx: &Transaction<'_>, after_seq: i64) -> Result<Vec<i
     rows.collect::<Result<_, _>>().map_err(SyncError::from)
 }
 
-pub(super) fn load_active_ops_for_key(
+/// Edits of a row that reads show, in queue order.
+pub(super) fn load_active_edits(
     tx: &Transaction<'_>,
     table_name: &str,
-    row_key: &str,
-) -> Result<Vec<(Vec<u8>, String)>, SyncError> {
+    key: Uuid,
+) -> Result<Vec<SavedEdit>, SyncError> {
     let mut stmt = tx.prepare(
         "SELECT DISTINCT o.seq, o.request_bytes, o.submitted_at
          FROM operations o
@@ -476,7 +508,34 @@ pub(super) fn load_active_ops_for_key(
            AND o.state IN ('sending', 'accepted', 'waiting')
          ORDER BY o.seq ASC",
     )?;
-    let rows = stmt.query_map((table_name, row_key), |row| Ok((row.get(1)?, row.get(2)?)))?;
+    let rows = stmt.query_map((table_name, key.to_string()), |row| {
+        Ok((row.get(1)?, row.get(2)?))
+    })?;
+    rows.collect::<Result<_, _>>().map_err(SyncError::from)
+}
+
+/// Edits of a row up to `seq`, in queue order, with the blocked ones and the
+/// refused one that creates it. A refused edit of an existing row has no part
+/// in what follows it.
+fn load_edits_with_hidden(
+    tx: &Transaction<'_>,
+    table_name: &str,
+    key: Uuid,
+    seq: i64,
+) -> Result<Vec<SavedEdit>, SyncError> {
+    let mut stmt = tx.prepare(
+        "SELECT DISTINCT o.seq, o.request_bytes, o.submitted_at
+         FROM operations o
+         INNER JOIN operation_keys k ON k.operation_seq = o.seq
+         WHERE k.table_name = ?1
+           AND k.row_key = ?2
+           AND o.seq <= ?3
+           AND (o.state != 'refused' OR k.change_kind = 'insert')
+         ORDER BY o.seq ASC",
+    )?;
+    let rows = stmt.query_map((table_name, key.to_string(), seq), |row| {
+        Ok((row.get(1)?, row.get(2)?))
+    })?;
     rows.collect::<Result<_, _>>().map_err(SyncError::from)
 }
 

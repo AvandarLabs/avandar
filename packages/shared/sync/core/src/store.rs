@@ -27,7 +27,10 @@ mod queue;
 mod timestamps;
 
 pub(crate) use queue::{ClaimedOperation, in_flight_operation_id};
-use queue::{enqueue, hide_operation, load_active_ops_for_key, load_operation_by_id};
+use queue::{
+    SavedEdit, enqueue, load_active_edits, load_operation_by_id, load_rows_of_blocked,
+    show_hidden_edits,
+};
 use timestamps::{compare_rfc3339_utc, format_rfc3339_utc_micros, parse_rfc3339_utc_nanos};
 
 const MAX_RETAINED_CHANGE_EVENTS: usize = 256;
@@ -205,9 +208,8 @@ pub struct Receipt {
     pub state: OperationState,
     /// Current local change sequence when the receipt is returned.
     pub change_seq: u64,
-    /// Current rows for the keys affected by the operation. A new operation that
-    /// is blocked at once returns the rows as it leaves them, although reads do
-    /// not show them.
+    /// Current rows for the keys affected by the operation. A blocked operation
+    /// returns the rows as it leaves them, although reads do not show them.
     pub rows: Vec<Row>,
 }
 
@@ -665,7 +667,11 @@ impl Core {
                     operation_id: validated.operation_id,
                 });
             }
-            let rows = load_rows_for_changes(&tx, catalog, &validated.changes)?;
+            let rows = if existing.state == OperationState::Blocked {
+                load_rows_of_blocked(&tx, catalog, &validated.changes, existing.seq)?
+            } else {
+                load_rows_for_changes(&tx, catalog, &validated.changes)?
+            };
             let change_seq = read_state_change_seq(&tx)?;
             tx.commit()?;
             return Ok(Receipt {
@@ -680,6 +686,7 @@ impl Core {
         let submitted_at = next_submitted_at(&tx)?;
 
         let (seq, state) = enqueue(&tx, catalog, &validated, &submitted_at)?;
+        let is_blocked = state == OperationState::Blocked;
 
         let mut affected_tables = BTreeSet::new();
         for change in &validated.changes {
@@ -691,14 +698,19 @@ impl Core {
                     })?;
 
             snapshot_base_row_if_absent(&tx, table_spec, change.key)?;
+            if is_blocked && change.kind == ChangeKind::Update {
+                // The edited record can be one that reads do not show.
+                show_hidden_edits(&tx, catalog, table_spec, change.key, seq)?;
+            }
             apply_change_strict(&tx, table_spec, catalog, change, &submitted_at)?;
             affected_tables.insert(change.table.clone());
         }
 
-        let rows = load_rows_for_changes(&tx, catalog, &validated.changes)?;
-        if state == OperationState::Blocked {
-            hide_operation(&tx, catalog, seq)?;
-        }
+        let rows = if is_blocked {
+            load_rows_of_blocked(&tx, catalog, &validated.changes, seq)?
+        } else {
+            load_rows_for_changes(&tx, catalog, &validated.changes)?
+        };
         let change_seq = bump_state_change_seq(&tx)?;
         tx.commit()?;
 
@@ -1998,9 +2010,21 @@ pub(crate) fn replay_operations(
     table_spec: &TableSpec,
     key: Uuid,
 ) -> Result<bool, SyncError> {
+    let edits = load_active_edits(tx, &table_spec.name, key)?;
+    replay_edits(tx, catalog, table_spec, key, &edits)?;
+    Ok(!edits.is_empty())
+}
+
+/// Applies the changes that the given edits make to a row, in their order.
+fn replay_edits(
+    tx: &Transaction<'_>,
+    catalog: &Catalog,
+    table_spec: &TableSpec,
+    key: Uuid,
+    edits: &[SavedEdit],
+) -> Result<(), SyncError> {
     let key_text = key.to_string();
-    let operations = load_active_ops_for_key(tx, &table_spec.name, &key_text)?;
-    for (request_bytes, submitted_at) in &operations {
+    for (request_bytes, submitted_at) in edits {
         let wire: WireApplyRequest = serde_json::from_slice(request_bytes)?;
         for change in &wire.changes {
             if change.table == table_spec.name && change.key == key_text {
@@ -2016,7 +2040,7 @@ pub(crate) fn replay_operations(
             }
         }
     }
-    Ok(!operations.is_empty())
+    Ok(())
 }
 
 fn load_rows_for_changes(

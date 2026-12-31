@@ -185,19 +185,31 @@ pub fn settle(
     }
 
     let outcome = Outcome::from_result(operation.operation_id, result);
-    let error = match core.settle_operation(&operation, &outcome) {
-        Ok(()) => match outcome {
-            Outcome::Accepted | Outcome::Refused { .. } => {
-                core.send_line.reset();
-                return Ok(());
-            }
-            Outcome::NothingStored(error) | Outcome::Unknown(error) => error,
-        },
-        Err(error @ (SyncError::StoreRemoved | SyncError::SendSuperseded)) => return Err(error),
-        Err(error) => error,
+    let stored = core.settle_operation(&operation, &outcome);
+    if let Err(error @ (SyncError::StoreRemoved | SyncError::SendSuperseded)) = stored {
+        return Err(error);
+    }
+    let failure = match outcome {
+        Outcome::Accepted | Outcome::Refused { .. } => None,
+        Outcome::NothingStored(error) | Outcome::Unknown(error) => Some(error),
     };
-    core.send_line.postpone(operation.seq, &error, now);
-    Err(error)
+    let line = &mut core.send_line;
+    match (stored, failure) {
+        (Ok(()), None) => {
+            line.reset();
+            Ok(())
+        }
+        (Ok(()), Some(error)) => {
+            line.postpone(operation.seq, &error, now);
+            Err(error)
+        }
+        (Err(error), failure) => {
+            // What the server did decides the wait, not the failed write.
+            line.postpone(operation.seq, failure.as_ref().unwrap_or(&error), now);
+            line.note_full_disk(&error);
+            Err(error)
+        }
+    }
 }
 
 /// Returns when the wait after a failure ends, or `None` if nothing delays the
