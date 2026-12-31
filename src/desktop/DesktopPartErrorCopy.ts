@@ -1,4 +1,3 @@
-import { matchLiteral } from "@avandar/utils";
 import { msg } from "@lingui/core/macro";
 import type {
   HostErrorCode,
@@ -64,7 +63,7 @@ const SESSION_NOT_CONFIGURED: DesktopPartErrorCopy = {
 export function getDesktopPartErrorCopyFromCode(
   options: Readonly<{ code: HostErrorCode; part: Part }>,
 ): DesktopPartErrorCopy | undefined {
-  return matchLiteral(options.code, {
+  const copyByCode: Record<HostErrorCode, DesktopPartErrorCopy | undefined> = {
     profile_in_use: PROFILE_IN_USE,
     storage_unavailable:
       options.part === "session"
@@ -84,5 +83,6 @@ export function getDesktopPartErrorCopyFromCode(
     part_not_retryable: undefined,
     close_reply_unknown: undefined,
     internal_error: undefined,
-  });
+  };
+  return copyByCode[options.code];
 }

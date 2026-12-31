@@ -1229,7 +1229,7 @@ msgstr "等宽标题"
 msgid "Only show features inside"
 msgstr "仅显示内部的要素"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSessionReadAlert.tsx
 msgid "Avandar did not get an answer from its desktop services. Select Retry to "
 "check again, or restart Avandar if this keeps happening."
 msgstr "Avandar 未收到其桌面服务的响应。请选择“重试”再次检查；如果问题仍然存在，请重启 Avandar。"
@@ -4601,7 +4601,7 @@ msgstr "降序"
 msgid "Lowest valid value"
 msgstr "最低有效值"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnconfirmedSignOutAlert.tsx
 msgid "Could not confirm that you are signed out"
 msgstr "无法确认你已注销"
 
@@ -5163,7 +5163,7 @@ msgstr "正在列出表..."
 msgid "Datasets with the same columns are mapped once, together."
 msgstr "具有相同列的数据集将一起映射一次。"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
 msgid "Avandar could not remove your saved sign-in from your computer's "
 "password storage. Follow the steps below to allow access and restart "
 "Avandar. If you are still signed in, sign out again."
@@ -5355,7 +5355,7 @@ msgstr "注释文本："
 msgid "and is also equal to..."
 msgstr "并且也等于..."
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSessionEndedNotice.tsx
 msgid "Sign in again to open your workspaces."
 msgstr "请重新登录以打开你的工作区。"
 
@@ -5710,7 +5710,7 @@ msgstr "{moreCount, plural, one {{shown} 和另外 # 个} other {{shown} 和另�
 msgid "Received a non-string value for a text field"
 msgstr "收到非字符串值的文本字段"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
 msgid "Could not finish signing you out"
 msgstr "无法完成注销"
 
@@ -6126,7 +6126,7 @@ msgstr "需要处理"
 msgid "Create dashboard & save"
 msgstr "创建仪表板并保存"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignedInPerson.tsx
 msgid "Sign out"
 msgstr "注销"
 
@@ -8925,7 +8925,7 @@ msgstr "按 {groupByColumn} 统计 {datasetName} 中的行数"
 msgid "SQL was not applied. Sign in to approve filter values."
 msgstr "未应用 SQL。请登录以批准筛选值。"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignedInPerson.tsx
 msgid "You are signed in"
 msgstr "你已登录"
 
@@ -9555,7 +9555,7 @@ msgstr "什么是系列？"
 msgid "Latitude or longitude is not a number"
 msgstr "纬度或经度不是数字"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
 msgid "Avandar could not remove your saved sign-in from your computer's "
 "password storage. Unlock that storage or allow access to it, then select "
 "Retry below to finish signing out."
@@ -10429,7 +10429,7 @@ msgstr "重命名图层"
 msgid "Request a feature"
 msgstr "请求功能"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSessionReadAlert.tsx
 msgid "Could not check whether you are signed in"
 msgstr "无法检查你是否已登录"
 
@@ -12078,7 +12078,7 @@ msgid "A linked dataset reads this dataset, so converting it here would convert 
 "twice. Change the linked dataset instead."
 msgstr "链接的数据集会读取此数据集，因此在此处转换会导致重复转换。请改为转换链接的数据集。"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnconfirmedSignOutAlert.tsx
 msgid "Avandar did not get an answer from its desktop services. Select Sign out "
 "to try again, or restart Avandar if this keeps happening."
 msgstr "Avandar 未收到其桌面服务的响应。请选择“注销”再试一次；如果问题仍然存在，请重启 Avandar。"
@@ -13737,7 +13737,7 @@ msgstr "编辑者"
 msgid "Open chart settings"
 msgstr "打开图表设置"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignedInPerson.tsx
 msgid "Signed in as {personName}"
 msgstr "已登录为 {personName}"
 
@@ -13778,7 +13778,7 @@ msgstr "数据尚未就绪"
 msgid "The map's saved view"
 msgstr "地图的已保存视图"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignInCheckNotice.tsx
 msgid "Checking your sign-in"
 msgstr "正在检查你的登录状态"
 
@@ -15529,7 +15529,7 @@ msgstr "未导入"
 msgid "Invalid email address"
 msgstr "无效的电子邮件地址"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSessionEndedNotice.tsx
 msgid "Your session has ended"
 msgstr "你的会话已结束"
 
@@ -16218,7 +16218,7 @@ msgid "WHERE clause uses BETWEEN on \"{columnName}\" with a value that the form 
 "cannot represent."
 msgstr "WHERE 子句对“{columnName}”使用了 BETWEEN，但其值无法由表单表示。"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignedInPerson.tsx
 msgid "Avandar cannot reach its server right now. It will reconnect on its own."
 msgstr "Avandar 目前无法连接到服务器。它会自动重新连接。"
 

@@ -178,6 +178,29 @@ export async function expectSessionReadLeavesEventOrderAlone(
   expect(hostController.snapshotCalls).toBe(hostCalls);
 }
 
+/** Makes the next retry open the store and read the signed-in person. */
+function unlockStoreOnRetry(hostController: MockDesktopHost): void {
+  hostController.setRetryHandler(async () => {
+    serveSession({ hostController, seq: 4, state: "online" });
+    hostController.emitHostEvent({
+      seq: 2,
+      kind: "parts",
+      payload: { ...READY_HOST_PARTS, session: "starting" },
+    });
+    hostController.emitHostEvent({
+      seq: 3,
+      kind: "session",
+      payload: { state: "online" },
+    });
+    hostController.emitHostEvent({
+      seq: 4,
+      kind: "parts",
+      payload: READY_HOST_PARTS,
+    });
+    return undefined;
+  });
+}
+
 /** Never offers a sign-in while nobody knows whether a person is signed in. */
 export async function expectLockedStoreIsNotSignedOut(
   hostController: MockDesktopHost,
@@ -204,25 +227,7 @@ export async function expectLockedStoreIsNotSignedOut(
     screen.queryByRole("button", { name: "Continue in your browser" }),
   ).toBeNull();
 
-  hostController.setRetryHandler(async () => {
-    serveSession({ hostController, seq: 4, state: "online" });
-    hostController.emitHostEvent({
-      seq: 2,
-      kind: "parts",
-      payload: { ...READY_HOST_PARTS, session: "starting" },
-    });
-    hostController.emitHostEvent({
-      seq: 3,
-      kind: "session",
-      payload: { state: "online" },
-    });
-    hostController.emitHostEvent({
-      seq: 4,
-      kind: "parts",
-      payload: READY_HOST_PARTS,
-    });
-    return undefined;
-  });
+  unlockStoreOnRetry(hostController);
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   await waitFor(expectPersonShown);
   expect(screen.queryByRole("alert")).toBeNull();

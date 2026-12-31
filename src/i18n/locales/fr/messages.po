@@ -1307,7 +1307,7 @@ msgstr "Titres en monospace"
 msgid "Only show features inside"
 msgstr "Afficher uniquement les entités à l’intérieur de"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSessionReadAlert.tsx
 msgid "Avandar did not get an answer from its desktop services. Select Retry to "
 "check again, or restart Avandar if this keeps happening."
 msgstr "Avandar n'a pas reçu de réponse de ses services de bureau. Sélectionnez "
@@ -4906,7 +4906,7 @@ msgstr "Descendant"
 msgid "Lowest valid value"
 msgstr "Valeur valide la plus basse"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnconfirmedSignOutAlert.tsx
 msgid "Could not confirm that you are signed out"
 msgstr "Impossible de confirmer votre déconnexion"
 
@@ -5498,7 +5498,7 @@ msgid "Datasets with the same columns are mapped once, together."
 msgstr "Les jeux de données comportant les mêmes colonnes sont mis en "
 "correspondance une seule fois, ensemble."
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
 msgid "Avandar could not remove your saved sign-in from your computer's "
 "password storage. Follow the steps below to allow access and restart "
 "Avandar. If you are still signed in, sign out again."
@@ -5702,7 +5702,7 @@ msgstr "Texte de l'annotation :"
 msgid "and is also equal to..."
 msgstr "et est également égal à..."
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSessionEndedNotice.tsx
 msgid "Sign in again to open your workspaces."
 msgstr "Reconnectez-vous pour ouvrir vos espaces de travail."
 
@@ -6089,7 +6089,7 @@ msgstr "{moreCount, plural, one {{shown} et # autre} other {{shown} et # "
 msgid "Received a non-string value for a text field"
 msgstr "Valeur non chaîne reçue pour un champ de texte"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
 msgid "Could not finish signing you out"
 msgstr "Impossible de terminer votre déconnexion"
 
@@ -6527,7 +6527,7 @@ msgstr "Nécessite votre attention"
 msgid "Create dashboard & save"
 msgstr "Créer un tableau de bord et enregistrer"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignedInPerson.tsx
 msgid "Sign out"
 msgstr "Se déconnecter"
 
@@ -9494,7 +9494,7 @@ msgid "SQL was not applied. Sign in to approve filter values."
 msgstr "SQL n’a pas été appliqué. Connectez-vous pour approuver les valeurs des "
 "filtres."
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignedInPerson.tsx
 msgid "You are signed in"
 msgstr "Vous êtes connecté"
 
@@ -10162,7 +10162,7 @@ msgstr "Qu'est-ce qu'une série ?"
 msgid "Latitude or longitude is not a number"
 msgstr "La latitude ou la longitude n’est pas un nombre"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
 msgid "Avandar could not remove your saved sign-in from your computer's "
 "password storage. Unlock that storage or allow access to it, then select "
 "Retry below to finish signing out."
@@ -11091,7 +11091,7 @@ msgstr "Renommer la couche"
 msgid "Request a feature"
 msgstr "Demander une fonctionnalité"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSessionReadAlert.tsx
 msgid "Could not check whether you are signed in"
 msgstr "Impossible de vérifier si vous êtes connecté"
 
@@ -12842,7 +12842,7 @@ msgstr "Un jeu de données lié lit ce jeu de données. Le convertir ici "
 "entraînerait donc une double conversion. Modifiez plutôt le jeu de "
 "données lié."
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnconfirmedSignOutAlert.tsx
 msgid "Avandar did not get an answer from its desktop services. Select Sign out "
 "to try again, or restart Avandar if this keeps happening."
 msgstr "Avandar n'a pas reçu de réponse de ses services de bureau. Sélectionnez "
@@ -14601,7 +14601,7 @@ msgstr "Éditeur"
 msgid "Open chart settings"
 msgstr "Ouvrir les paramètres du graphique"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignedInPerson.tsx
 msgid "Signed in as {personName}"
 msgstr "Connecté en tant que {personName}"
 
@@ -14642,7 +14642,7 @@ msgstr "Données non prêtes"
 msgid "The map's saved view"
 msgstr "La vue enregistrée de la carte"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignInCheckNotice.tsx
 msgid "Checking your sign-in"
 msgstr "Vérification de votre connexion"
 
@@ -16507,7 +16507,7 @@ msgstr "Non importé"
 msgid "Invalid email address"
 msgstr "Adresse e-mail invalide"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSessionEndedNotice.tsx
 msgid "Your session has ended"
 msgstr "Votre session a pris fin"
 
@@ -17244,7 +17244,7 @@ msgid "WHERE clause uses BETWEEN on \"{columnName}\" with a value that the form 
 msgstr "La clause WHERE utilise BETWEEN sur « {columnName} » avec une valeur "
 "que le formulaire ne peut pas représenter."
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignedInPerson.tsx
 msgid "Avandar cannot reach its server right now. It will reconnect on its own."
 msgstr "Avandar ne peut pas joindre son serveur pour le moment. La reconnexion "
 "se fera automatiquement."

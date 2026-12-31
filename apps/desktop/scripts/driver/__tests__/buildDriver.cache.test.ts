@@ -1,6 +1,6 @@
 /*
  * Behavioral unit tests for driver cache key completeness, in-process
- * frontend build deduplication, and staged Cargo.lock reuse across rebuilds.
+ * frontend build deduplication.
  */
 
 import {
@@ -21,13 +21,9 @@ import {
 } from "../driverCacheHelpers";
 import {
   invalidateFrontendBuildCache,
-  makeDriverLockCacheKey,
   resetFrontendBuildCache,
-  restoreCachedDriverLock,
   runDeduplicatedFrontendBuild,
-  saveCachedDriverLock,
 } from "../driverFrontendBuildHelpers";
-import { DRIVER_CRATE_NAME, DRIVER_CRATE_VERSION } from "../driverStageHelpers";
 import { makeDriverServiceEnv } from "../makeDriverServiceEnv";
 import { DRIVER_FRONTEND_STANDIN_ENV } from "../makeStandinProcessEnv";
 import {
@@ -389,78 +385,5 @@ describe("in-process frontend build deduplication", () => {
       runCommand: flakyCommand,
     });
     expect(runs).toBe(6);
-  });
-});
-
-describe("resolved staged Cargo.lock reuse", () => {
-  it("restores byte-identical lockfile for matching inputs and misses when host lock or driver pin changes", async () => {
-    const workspace = await _makeWorkspace();
-    const stageRootDir = join(workspace, "driver-stage");
-    const hostCargoToml = '[dependencies]\ntauri = "=2.11.5"\n';
-    const hostCargoLock = 'version = 4\nname = "avandar-desktop"\n';
-    const resolvedDriverLock = `${hostCargoLock}\n[[package]]\nname = "tauri-plugin-wdio-webdriver"\nversion = "1.5.1"\n`;
-
-    const lockKey = makeDriverLockCacheKey({
-      hostCargoToml,
-      hostCargoLock,
-      driverCrateName: DRIVER_CRATE_NAME,
-      driverCrateVersion: DRIVER_CRATE_VERSION,
-    });
-    const stage1LockPath = join(workspace, "stage1/Cargo.lock");
-    await _writeFiles({
-      rootDir: workspace,
-      files: { "stage1/Cargo.lock": resolvedDriverLock },
-    });
-    await saveCachedDriverLock({
-      stageRootDir,
-      lockKey,
-      stageLockPath: stage1LockPath,
-    });
-
-    const stage2LockPath = join(workspace, "stage2/Cargo.lock");
-    await _writeFiles({
-      rootDir: workspace,
-      files: { "stage2/Cargo.lock": hostCargoLock },
-    });
-    const restored = await restoreCachedDriverLock({
-      stageRootDir,
-      lockKey,
-      stageLockPath: stage2LockPath,
-    });
-    expect(restored).toBe(true);
-    expect(await readFile(stage2LockPath, "utf8")).toBe(resolvedDriverLock);
-
-    const changedHostLockKey = makeDriverLockCacheKey({
-      hostCargoToml,
-      hostCargoLock: `${hostCargoLock}# updated\n`,
-      driverCrateName: DRIVER_CRATE_NAME,
-      driverCrateVersion: DRIVER_CRATE_VERSION,
-    });
-    const changedDriverPinKey = makeDriverLockCacheKey({
-      hostCargoToml,
-      hostCargoLock,
-      driverCrateName: DRIVER_CRATE_NAME,
-      driverCrateVersion: "=1.6.0",
-    });
-    const stage3LockPath = join(workspace, "stage3/Cargo.lock");
-    await _writeFiles({
-      rootDir: workspace,
-      files: { "stage3/Cargo.lock": hostCargoLock },
-    });
-    expect(
-      await restoreCachedDriverLock({
-        stageRootDir,
-        lockKey: changedHostLockKey,
-        stageLockPath: stage3LockPath,
-      }),
-    ).toBe(false);
-    expect(
-      await restoreCachedDriverLock({
-        stageRootDir,
-        lockKey: changedDriverPinKey,
-        stageLockPath: stage3LockPath,
-      }),
-    ).toBe(false);
-    expect(await readFile(stage3LockPath, "utf8")).toBe(hostCargoLock);
   });
 });

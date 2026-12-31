@@ -1388,10 +1388,7 @@
       },
       {
         "name": "positional_array",
-        "value": [
-          4,
-          "online"
-        ]
+        "value": [4, "online"]
       }
     ],
     "retryRequests": [

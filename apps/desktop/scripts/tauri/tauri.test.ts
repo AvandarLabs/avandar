@@ -121,12 +121,13 @@ function _readForwardedConfig(
 }
 
 function _runEntry(
-  command: string,
   options: Readonly<{
+    command: string;
     envFiles?: Readonly<Record<string, string>>;
     env?: Readonly<Record<string, string>>;
-  }> = {},
+  }>,
 ): EntryRun {
+  const { command } = options;
   const repoRoot = mkdtempSync(join(tmpdir(), "avandar-tauri-entry-"));
   tempDirs.push(repoRoot);
   const directory = join(repoRoot, "apps/desktop");
@@ -160,17 +161,19 @@ function _runEntry(
 
 describe("Tauri package entry", () => {
   it("gives normal development its own application identifier", () => {
-    expect(_runEntry("dev").identifier).toBe("com.avandarlabs.desktop.dev");
+    expect(_runEntry({ command: "dev" }).identifier).toBe(
+      "com.avandarlabs.desktop.dev",
+    );
   });
 
   it("keeps installed builds on the production application identifier", () => {
-    const result = _runEntry("build --debug");
+    const result = _runEntry({ command: "build --debug" });
     expect(result.identifier).toBe("com.avandarlabs.desktop");
     expect(result.args).toEqual(["build", "--debug"]);
   });
 
   it("applies development config before forwarding application arguments", () => {
-    const result = _runEntry("-v dev -- --example");
+    const result = _runEntry({ command: "-v dev -- --example" });
     expect(result.identifier).toBe("com.avandarlabs.desktop.dev");
     expect(result.args.slice(-2)).toEqual(["--", "--example"]);
   });
@@ -209,7 +212,7 @@ describe("Tauri package environment", () => {
   ])(
     "gives $command the values of its own mode without printing them",
     ({ command, apiUrl, clientId }) => {
-      const { cliEnv, printed } = _runEntry(command, { envFiles });
+      const { cliEnv, printed } = _runEntry({ command, envFiles });
       expect(cliEnv.VITE_SUPABASE_API_URL).toBe(apiUrl);
       expect(cliEnv.AVANDAR_DESKTOP_OAUTH_CLIENT_ID).toBe(clientId);
       expect(cliEnv.VITE_APP_URL).toBe("https://shared.example.invalid");
@@ -220,7 +223,8 @@ describe("Tauri package environment", () => {
   );
 
   it("lets a value that is already in the environment win", () => {
-    const { cliEnv, printed } = _runEntry("build", {
+    const { cliEnv, printed } = _runEntry({
+      command: "build",
       envFiles,
       env: { AVANDAR_DESKTOP_OAUTH_CLIENT_ID: "made-up-ambient-id" },
     });

@@ -159,7 +159,7 @@ describe("WDIO hooks, CLI reporting, and log/SQL sanitization", () => {
   });
 
   it("hands the service flags of driver:run to the run", async () => {
-    const services: Array<unknown> = [];
+    const services: unknown[] = [];
     const workspace = await _makeWorkspace();
     await runAppCli(
       [

@@ -1268,7 +1268,7 @@ msgstr "عناوين أحادية المسافة"
 msgid "Only show features inside"
 msgstr "عرض المعالم الموجودة داخل"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSessionReadAlert.tsx
 msgid "Avandar did not get an answer from its desktop services. Select Retry to "
 "check again, or restart Avandar if this keeps happening."
 msgstr "لم يتلقَّ Avandar ردًا من خدمات سطح المكتب الخاصة به. اختر إعادة "
@@ -4762,7 +4762,7 @@ msgstr "تنازلي"
 msgid "Lowest valid value"
 msgstr "أدنى قيمة صالحة"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnconfirmedSignOutAlert.tsx
 msgid "Could not confirm that you are signed out"
 msgstr "تعذّر تأكيد تسجيل خروجك"
 
@@ -5341,7 +5341,7 @@ msgstr "جارٍ إدراج الجداول..."
 msgid "Datasets with the same columns are mapped once, together."
 msgstr "تُعيَّن مجموعات البيانات ذات الأعمدة نفسها مرة واحدة معًا."
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
 msgid "Avandar could not remove your saved sign-in from your computer's "
 "password storage. Follow the steps below to allow access and restart "
 "Avandar. If you are still signed in, sign out again."
@@ -5541,7 +5541,7 @@ msgstr "نص التعليق:"
 msgid "and is also equal to..."
 msgstr "ويساوي أيضًا..."
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSessionEndedNotice.tsx
 msgid "Sign in again to open your workspaces."
 msgstr "سجّل الدخول مجددًا لفتح مساحات العمل الخاصة بك."
 
@@ -5913,7 +5913,7 @@ msgstr "{moreCount, plural, one {{shown} و# إضافية} other {{shown} و# إ
 msgid "Received a non-string value for a text field"
 msgstr "تم استلام قيمة غير نصية لحقل نصي"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
 msgid "Could not finish signing you out"
 msgstr "تعذّر إكمال تسجيل خروجك"
 
@@ -6342,7 +6342,7 @@ msgstr "يتطلب الانتباه"
 msgid "Create dashboard & save"
 msgstr "إنشاء لوحة & حفظ"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignedInPerson.tsx
 msgid "Sign out"
 msgstr "تسجيل الخروج"
 
@@ -9232,7 +9232,7 @@ msgstr "عدّ الصفوف في {datasetName} حسب {groupByColumn}"
 msgid "SQL was not applied. Sign in to approve filter values."
 msgstr "لم يتم تطبيق SQL. سجّل الدخول للموافقة على قيم عامل التصفية."
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignedInPerson.tsx
 msgid "You are signed in"
 msgstr "أنت مسجّل الدخول"
 
@@ -9880,7 +9880,7 @@ msgstr "ما هي السلسلة؟"
 msgid "Latitude or longitude is not a number"
 msgstr "خط العرض أو خط الطول ليس رقمًا"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
 msgid "Avandar could not remove your saved sign-in from your computer's "
 "password storage. Unlock that storage or allow access to it, then select "
 "Retry below to finish signing out."
@@ -10783,7 +10783,7 @@ msgstr "إعادة تسمية الطبقة"
 msgid "Request a feature"
 msgstr "طلب ميزة"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSessionReadAlert.tsx
 msgid "Could not check whether you are signed in"
 msgstr "تعذّر التحقق مما إذا كنت مسجّل الدخول"
 
@@ -12477,7 +12477,7 @@ msgid "A linked dataset reads this dataset, so converting it here would convert 
 msgstr "تقرأ مجموعة بيانات مرتبطة مجموعة البيانات هذه، لذا سيؤدي تحويلها هنا "
 "إلى التحويل مرتين. غيّر مجموعة البيانات المرتبطة بدلًا من ذلك."
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnconfirmedSignOutAlert.tsx
 msgid "Avandar did not get an answer from its desktop services. Select Sign out "
 "to try again, or restart Avandar if this keeps happening."
 msgstr "لم يتلقَّ Avandar ردًا من خدمات سطح المكتب الخاصة به. اختر تسجيل الخروج "
@@ -14192,7 +14192,7 @@ msgstr "محرر"
 msgid "Open chart settings"
 msgstr "فتح إعدادات المخطط"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignedInPerson.tsx
 msgid "Signed in as {personName}"
 msgstr "تم تسجيل الدخول باسم {personName}"
 
@@ -14233,7 +14233,7 @@ msgstr "البيانات غير جاهزة"
 msgid "The map's saved view"
 msgstr "العرض المحفوظ للخريطة"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignInCheckNotice.tsx
 msgid "Checking your sign-in"
 msgstr "جارٍ التحقق من تسجيل دخولك"
 
@@ -16052,7 +16052,7 @@ msgstr "لم يتم استيرادها"
 msgid "Invalid email address"
 msgstr "عنوان البريد الإلكتروني غير صالح"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSessionEndedNotice.tsx
 msgid "Your session has ended"
 msgstr "انتهت جلستك"
 
@@ -16765,7 +16765,7 @@ msgid "WHERE clause uses BETWEEN on \"{columnName}\" with a value that the form 
 msgstr "يستخدم شرط WHERE العامل BETWEEN مع \"{columnName}\" وقيمة لا يمكن "
 "للنموذج تمثيلها."
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignedInPerson.tsx
 msgid "Avandar cannot reach its server right now. It will reconnect on its own."
 msgstr "لا يستطيع Avandar الوصول إلى خادمه الآن. سيعيد الاتصال تلقائيًا."
 

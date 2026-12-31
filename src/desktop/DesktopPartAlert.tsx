@@ -61,13 +61,17 @@ const PART_FAILURE_COPY: Record<Part, PartFailureCopy> = {
 /** Follows a cause and its steps, which a person may already have tried. */
 const FAILED_RETRY_NOTE = msg`The last try did not work. If it fails again after these steps, restart your computer. If that does not help, contact support.`;
 
-function _getPartFailureDescription(options: {
+type GetPartFailureDescriptionOptions = {
   copy: PartFailureCopy;
   errorCopy?: DesktopPartErrorCopy;
   canRetry: boolean;
   hasFailedRetryAttempt: boolean;
   isStatusUnconfirmed: boolean;
-}): MessageDescriptor {
+};
+
+function _getPartFailureDescription(
+  options: GetPartFailureDescriptionOptions,
+): MessageDescriptor {
   if (options.isStatusUnconfirmed) {
     return options.copy.unconfirmedDescription;
   }
@@ -83,26 +87,61 @@ function _getPartFailureDescription(options: {
     : options.copy.retryableDescription;
 }
 
-/**
- * Displays an independent recovery alert for one failed native desktop part,
- * explaining the cause that its error code names, also after a failed retry. It
- * offers a scoped Retry button for temporary failures, Check status when a retry
- * outcome could not be confirmed, and manual next steps otherwise.
- *
- * Rendered by `DesktopFailedPartsList` once per failing subsystem.
- */
-export function DesktopPartAlert({
+type GetPartAlertActionOptions = Pick<
+  Props,
+  "part" | "canRetry" | "onRetry" | "onRefreshStatus"
+> & { isStatusUnconfirmed: boolean };
+
+/** Picks what the alert button does, or nothing when the alert has none. */
+function _getPartAlertAction({
   part,
-  errorCode,
-  canRetry: isRetryAllowed,
-  hasFailedRetryAttempt = false,
-  isStatusUnconfirmed = false,
-  isPartStarting = false,
-  isRetrying,
+  canRetry,
   onRetry,
   onRefreshStatus,
-}: Props): ReactNode {
-  const { i18n } = useLingui();
+  isStatusUnconfirmed,
+}: GetPartAlertActionOptions): (() => void) | undefined {
+  if (isStatusUnconfirmed) {
+    return onRefreshStatus
+      ? () => {
+          onRefreshStatus(part);
+        }
+      : undefined;
+  }
+  return canRetry
+    ? () => {
+        onRetry(part);
+      }
+    : undefined;
+}
+
+/** Whether steps a person may already have tried need a follow-up note. */
+function _hasFailedRetryNote(
+  options: Omit<GetPartFailureDescriptionOptions, "copy">,
+): boolean {
+  return (
+    options.errorCopy !== undefined &&
+    options.canRetry &&
+    options.hasFailedRetryAttempt &&
+    !options.isStatusUnconfirmed
+  );
+}
+
+type GetPartAlertContentOptions = Pick<Props, "part" | "errorCode"> & {
+  isRetryAllowed: boolean;
+  hasFailedRetryAttempt: boolean;
+  isStatusUnconfirmed: boolean;
+  isPartStarting: boolean;
+};
+
+/** Picks what the alert says and whether its part can be retried. */
+function _getPartAlertContent({
+  part,
+  errorCode,
+  isRetryAllowed,
+  hasFailedRetryAttempt,
+  isStatusUnconfirmed,
+  isPartStarting,
+}: GetPartAlertContentOptions) {
   const copy = PART_FAILURE_COPY[part];
   const errorCopy = errorCode
     ? getDesktopPartErrorCopyFromCode({ code: errorCode, part })
@@ -118,24 +157,51 @@ export function DesktopPartAlert({
     hasFailedRetryAttempt,
     isStatusUnconfirmed,
   });
-  const hasFailedRetryNote =
-    errorCopy !== undefined &&
-    canRetry &&
-    hasFailedRetryAttempt &&
-    !isStatusUnconfirmed;
-  const onRetryClick = () => {
-    onRetry(part);
-  };
-  const onRefreshClick = () => {
-    onRefreshStatus?.(part);
-  };
-  const onAction = isStatusUnconfirmed
-    ? onRefreshStatus
-      ? onRefreshClick
-      : undefined
-    : canRetry
-      ? onRetryClick
-      : undefined;
+  const hasFailedRetryNote = _hasFailedRetryNote({
+    errorCopy,
+    canRetry,
+    hasFailedRetryAttempt,
+    isStatusUnconfirmed,
+  });
+  return { canRetry, title, description, hasFailedRetryNote };
+}
+
+/**
+ * Displays an independent recovery alert for one failed native desktop part,
+ * explaining the cause that its error code names, also after a failed retry. It
+ * offers a scoped Retry button for temporary failures, Check status when a
+ * retry outcome could not be confirmed, and manual next steps otherwise.
+ *
+ * Rendered by `DesktopFailedPartsList` once per failing subsystem.
+ */
+export function DesktopPartAlert({
+  part,
+  errorCode,
+  canRetry: isRetryAllowed,
+  hasFailedRetryAttempt = false,
+  isStatusUnconfirmed = false,
+  isPartStarting = false,
+  isRetrying,
+  onRetry,
+  onRefreshStatus,
+}: Props): ReactNode {
+  const { i18n } = useLingui();
+  const { canRetry, title, description, hasFailedRetryNote } =
+    _getPartAlertContent({
+      part,
+      errorCode,
+      isRetryAllowed,
+      hasFailedRetryAttempt,
+      isStatusUnconfirmed,
+      isPartStarting,
+    });
+  const onAction = _getPartAlertAction({
+    part,
+    canRetry,
+    isStatusUnconfirmed,
+    onRetry,
+    onRefreshStatus,
+  });
 
   return (
     <DesktopAlertCard

@@ -7,12 +7,12 @@ import {
 } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseBuildDriverCliArgs } from "./driverBuildCliHelpers";
 import {
   assertLipoArchsMatchTarget,
   cacheKey,
   collectDriverCacheInputs,
   getMacArchFromTarget,
-  parseBuildDriverCliArgs,
   verifyExecutableLipoArch,
 } from "./driverCacheHelpers";
 import {

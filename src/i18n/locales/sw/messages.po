@@ -1293,7 +1293,7 @@ msgstr "Vichwa vya monospace"
 msgid "Only show features inside"
 msgstr "Onyesha tu vipengele vilivyo ndani ya"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSessionReadAlert.tsx
 msgid "Avandar did not get an answer from its desktop services. Select Retry to "
 "check again, or restart Avandar if this keeps happening."
 msgstr "Avandar haikupata jibu kutoka kwa huduma zake za kompyuta. Chagua "
@@ -4840,7 +4840,7 @@ msgstr "Kushuka"
 msgid "Lowest valid value"
 msgstr "Thamani ya chini kabisa halali"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnconfirmedSignOutAlert.tsx
 msgid "Could not confirm that you are signed out"
 msgstr "Haikuweza kuthibitisha kuwa umetoka"
 
@@ -5426,7 +5426,7 @@ msgid "Datasets with the same columns are mapped once, together."
 msgstr "Seti za data zilizo na safu wima zilezile hupangiliwa mara moja, "
 "pamoja."
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
 msgid "Avandar could not remove your saved sign-in from your computer's "
 "password storage. Follow the steps below to allow access and restart "
 "Avandar. If you are still signed in, sign out again."
@@ -5629,7 +5629,7 @@ msgstr "Maandishi ya maelezo:"
 msgid "and is also equal to..."
 msgstr "na pia ni sawa na..."
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSessionEndedNotice.tsx
 msgid "Sign in again to open your workspaces."
 msgstr "Ingia tena ili kufungua nafasi zako za kazi."
 
@@ -6010,7 +6010,7 @@ msgstr "{moreCount, plural, one {{shown} na # zaidi} other {{shown} na # "
 msgid "Received a non-string value for a text field"
 msgstr "Kupokea thamani isiyo ya maandiko kwa uwanja wa maandiko"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
 msgid "Could not finish signing you out"
 msgstr "Haikuweza kukamilisha kukutoa"
 
@@ -6439,7 +6439,7 @@ msgstr "Inahitaji uangalizi"
 msgid "Create dashboard & save"
 msgstr "Unda dashibodi & hifadhi"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignedInPerson.tsx
 msgid "Sign out"
 msgstr "Toka"
 
@@ -9363,7 +9363,7 @@ msgstr "Hesabu safu katika {datasetName} kwa {groupByColumn}"
 msgid "SQL was not applied. Sign in to approve filter values."
 msgstr "SQL haikutumika. Ingia ili kuidhinisha thamani za kichujio."
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignedInPerson.tsx
 msgid "You are signed in"
 msgstr "Umeingia"
 
@@ -10020,7 +10020,7 @@ msgstr "Nini maana ya series?"
 msgid "Latitude or longitude is not a number"
 msgstr "Latitudo au longitudo si nambari"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
 msgid "Avandar could not remove your saved sign-in from your computer's "
 "password storage. Unlock that storage or allow access to it, then select "
 "Retry below to finish signing out."
@@ -10938,7 +10938,7 @@ msgstr "Badilisha jina la safu"
 msgid "Request a feature"
 msgstr "Omba kipengele"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSessionReadAlert.tsx
 msgid "Could not check whether you are signed in"
 msgstr "Haikuweza kuangalia kama umeingia"
 
@@ -12665,7 +12665,7 @@ msgstr "Seti data iliyounganishwa inasoma seti hii ya data, kwa hivyo "
 "kuibadilisha hapa kungeibadilisha mara mbili. Badilisha seti ya data "
 "iliyounganishwa badala yake."
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopUnconfirmedSignOutAlert.tsx
 msgid "Avandar did not get an answer from its desktop services. Select Sign out "
 "to try again, or restart Avandar if this keeps happening."
 msgstr "Avandar haikupata jibu kutoka kwa huduma zake za kompyuta. Chagua Toka "
@@ -14399,7 +14399,7 @@ msgstr "Mhariri"
 msgid "Open chart settings"
 msgstr "Fungua mipangilio ya chati"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignedInPerson.tsx
 msgid "Signed in as {personName}"
 msgstr "Umeingia kama {personName}"
 
@@ -14440,7 +14440,7 @@ msgstr "Data haiko tayari"
 msgid "The map's saved view"
 msgstr "Mwonekano uliohifadhiwa wa ramani"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignInCheckNotice.tsx
 msgid "Checking your sign-in"
 msgstr "Inaangalia kuingia kwako"
 
@@ -16279,7 +16279,7 @@ msgstr "Haijaingizwa"
 msgid "Invalid email address"
 msgstr "Anwani ya barua pepe isiyo sahihi"
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSessionEndedNotice.tsx
 msgid "Your session has ended"
 msgstr "Kipindi chako kimeisha"
 
@@ -17003,7 +17003,7 @@ msgid "WHERE clause uses BETWEEN on \"{columnName}\" with a value that the form 
 msgstr "Kifungu cha WHERE kinatumia BETWEEN kwenye \"{columnName}\" chenye "
 "thamani ambayo fomu haiwezi kuwakilisha."
 
-#: src/desktop/DesktopAccountSection.tsx
+#: src/desktop/DesktopSignedInPerson.tsx
 msgid "Avandar cannot reach its server right now. It will reconnect on its own."
 msgstr "Avandar haiwezi kufikia seva yake kwa sasa. Itaunganishwa tena yenyewe."
 

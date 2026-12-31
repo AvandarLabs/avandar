@@ -5,6 +5,7 @@
 
 import { SessionContracts } from "$/platform/ipc/contracts/SessionContracts";
 
+/** Counts and answers the session commands that the window sends. */
 export type MockSessionHost = {
   readCount: number;
   signOutCount: number;
@@ -25,6 +26,7 @@ async function _acknowledge(): Promise<unknown> {
   return undefined;
 }
 
+/** Makes a session host where nobody is signed in. */
 export function makeMockSessionHost(): MockSessionHost {
   const { snapshot, signOut } = SessionContracts;
   const host: MockSessionHost = {
