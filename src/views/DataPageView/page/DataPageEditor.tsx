@@ -30,7 +30,7 @@ export function DataPageEditor({
   isReadOnly = false,
 }: Props): ReactNode {
   const { t } = useLingui();
-  const { editor, widgetHosts } = useDataPageEditor({
+  const { editor, widgetHosts, interactions } = useDataPageEditor({
     document: pageDocument,
     ariaLabel: t`Page content`,
     isReadOnly,
@@ -40,8 +40,8 @@ export function DataPageEditor({
   });
   const saving = useDataPageSaving({ editor, store, revision, isReadOnly });
   const session = useMemo(() => {
-    return { editor, widgetHosts, saving, isReadOnly };
-  }, [editor, widgetHosts, saving, isReadOnly]);
+    return { editor, widgetHosts, interactions, saving, isReadOnly };
+  }, [editor, widgetHosts, interactions, saving, isReadOnly]);
   return (
     <DataPageEditorSessionContext.Provider value={session}>
       <AppSlate
