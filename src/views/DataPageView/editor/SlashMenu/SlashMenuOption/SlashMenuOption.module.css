@@ -5,6 +5,12 @@
   min-block-size: 36px;
 }
 
+.slashMenuOptionDescription {
+  color: var(--mantine-color-dimmed);
+  display: block;
+  font-size: var(--mantine-font-size-xs);
+}
+
 .slashMenuOptionTyped {
   color: var(--mantine-color-dimmed);
   font-size: var(--mantine-font-size-xs);

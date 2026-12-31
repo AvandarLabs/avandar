@@ -7,6 +7,7 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { limitListDepth } from "@/views/DataPageView/editor/limitListDepth/limitListDepth";
 import { splitDataPageBlock } from "@/views/DataPageView/editor/splitDataPageBlock";
 import { toggleDataPageList } from "@/views/DataPageView/editor/toggleDataPageList/toggleDataPageList";
+import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 
@@ -169,6 +170,8 @@ function _repair(options: {
   const { tr } = newState;
   _dropUsedHints({ tr, oldDoc: oldState.doc, mapping });
   limitListDepth(tr);
+  PageRows.normalize(tr);
+  mapping.appendMapping(tr.mapping);
   const newNodes = _getNodesWithIds(tr.doc);
   const nodeAt = new Map(
     newNodes.map(({ node, position }) => {
@@ -195,9 +198,9 @@ function _repair(options: {
 
 /**
  * Keeps a page storable after every edit, however it was made: typing,
- * splitting, or pasting. Every block and every filter has an id of its own, and
- * a hint goes once someone writes in its place. The repairs join the edit's
- * undo step.
+ * splitting, moving, or pasting. Every block and every filter has an id of its
+ * own, a row has two columns or more that fill it, and a hint goes once someone
+ * writes in its place. The repairs join the edit's undo step.
  */
 export const DataPageUpkeep = Extension.create({
   name: "dataPageUpkeep",

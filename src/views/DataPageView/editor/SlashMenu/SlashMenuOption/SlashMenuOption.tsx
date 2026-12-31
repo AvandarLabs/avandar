@@ -25,7 +25,7 @@ export function SlashMenuOption({ id, item, isHighlighted }: Props): ReactNode {
     },
     [isHighlighted],
   );
-  const { label, typed, icon: Icon } = item;
+  const { label, description, typed, icon: Icon } = item;
   return (
     <Combobox.Option
       ref={ref}
@@ -36,7 +36,14 @@ export function SlashMenuOption({ id, item, isHighlighted }: Props): ReactNode {
       aria-selected={isHighlighted}
     >
       <Icon size={18} stroke={1.75} aria-hidden />
-      {i18n._(label)}
+      <span>
+        {i18n._(label)}
+        {description ? (
+          <span className={css.slashMenuOptionDescription}>
+            {i18n._(description)}
+          </span>
+        ) : null}
+      </span>
       {typed ? (
         <span className={css.slashMenuOptionTyped} aria-hidden>
           {typed}

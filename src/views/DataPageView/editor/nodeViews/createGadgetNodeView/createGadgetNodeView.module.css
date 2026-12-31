@@ -5,7 +5,7 @@
 }
 
 .gadget {
-  block-size: var(--block-height, auto);
+  block-size: var(--block-height, var(--usual-height, auto));
   position: relative;
 }
 
@@ -42,6 +42,12 @@
 
 .gadget[class~="ProseMirror-selectednode"] > .gadgetBorder {
   border-color: var(--selected-border, var(--ava-border-focus));
+}
+
+/* On a canvas area the item around a gadget has these instead. */
+[data-lone-drawing] > * > .gadget > .gadgetBorder,
+[data-lone-drawing] > * > .gadget > [data-height-handle] {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

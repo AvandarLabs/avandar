@@ -14,13 +14,6 @@ vi.mock("@/views/DataPageView/blocks/PictureBlock", () => {
     },
   };
 });
-vi.mock("@/views/DataPageView/blocks/CanvasArea", () => {
-  return {
-    CanvasArea: () => {
-      return <span>canvas</span>;
-    },
-  };
-});
 vi.mock(
   "@/views/DataPageView/editor/nodeViews/LockedBlockView/LockedBlockView",
   () => {
@@ -34,7 +27,6 @@ vi.mock(
 
 it.each([
   ["image", "picture"],
-  ["canvas", "canvas"],
   ["container", "locked"],
 ])("draws the %s block with its view", (type, expected) => {
   const editor = new Editor({

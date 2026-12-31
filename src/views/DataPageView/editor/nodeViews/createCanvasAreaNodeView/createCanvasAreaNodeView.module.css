@@ -1,0 +1,111 @@
+/* The area itself only shows while someone works on it. */
+.canvasArea {
+  border-radius: var(--mantine-radius-sm);
+  outline: 1px solid transparent;
+  outline-offset: 6px;
+  transition: var(--ava-transition-colors);
+}
+
+.canvasArea:hover {
+  outline-color: var(--ava-border-default);
+}
+
+.canvasArea:has(> .canvasAreaHint:not([hidden])) {
+  outline: 1px dashed var(--ava-border-strong);
+}
+
+/* The second selector outranks the frame of an empty area. */
+.canvasArea[class~="ProseMirror-selectednode"],
+.canvasArea[class~="ProseMirror-selectednode"]:has(
+    > .canvasAreaHint:not([hidden])
+  ) {
+  outline: 1px solid var(--selected-border, var(--ava-border-focus));
+}
+
+.canvasAreaHint {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  inset-block-start: calc(50% - 12px);
+  inset-inline: var(--mantine-spacing-xl);
+  pointer-events: none;
+  position: absolute;
+  text-align: center;
+}
+
+/* Under the items, so that the corner of one that reaches the bottom wins. */
+.canvasArea > [data-height-handle] {
+  z-index: -1;
+}
+
+/* In the corner, and gone while the pointer is on something in the area. */
+.canvasAreaBar {
+  background: var(--ava-surface-raised);
+  border: 1px solid var(--ava-border-default);
+  border-radius: var(--mantine-radius-sm);
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  opacity: 0;
+  padding: 2px;
+  pointer-events: none;
+  position: absolute;
+  transition: opacity 140ms ease-out;
+  z-index: 1;
+}
+
+.canvasAreaBar:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/*
+ * Shown while the area is selected, even under the pointer. A page nobody is in
+ * does not show them.
+ */
+.canvasArea[class~="ProseMirror-selectednode"] > .canvasAreaBar {
+  opacity: var(--selected-handle-opacity, 1);
+  pointer-events: auto;
+}
+
+.canvasArea:has(> .canvasAreaHint:not([hidden])) > .canvasAreaBar,
+.canvasArea:hover:not(:has([data-page-canvas-item]:hover)) > .canvasAreaBar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/*
+ * Shown too while an item that is a gadget or a picture is selected, as such an
+ * item may cover the whole area. A page that lost focus does not show them.
+ */
+[class~="ProseMirror-focused"]
+  .canvasArea:has(
+    [data-page-canvas-item][data-lone-drawing][class~="ProseMirror-selectednode"]
+  )
+  > .canvasAreaBar {
+  opacity: var(--selected-handle-opacity, 1);
+  pointer-events: auto;
+}
+
+@container page (width < 600px) {
+  .canvasAreaBar {
+    inline-size: fit-content;
+    inset: auto;
+    margin-block-start: var(--mantine-spacing-xs);
+    position: static;
+  }
+
+  .canvasAreaHint {
+    margin-block: var(--mantine-spacing-md);
+    position: static;
+  }
+
+  .canvasArea > [data-height-handle] {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvasArea,
+  .canvasAreaBar {
+    transition: none;
+  }
+}
