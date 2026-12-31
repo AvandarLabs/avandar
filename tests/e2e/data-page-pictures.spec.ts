@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { DataPagePictures } from "$/models/DataPage/DataPagePictures/DataPagePictures";
 import { expect, test as viewerTest } from "./fixtures/e2eWithGlobalViewerMembership.fixture";
@@ -10,6 +11,7 @@ import { signInToDataPageWorkspace } from "./helpers/signInToDataPageWorkspace";
 import {
   createE2ESupabaseViewerClient,
   getSupabaseAnonKeyFromEnv,
+  getSupabaseUrlFromEnv,
 } from "./helpers/supabase";
 import {
   createSupabaseAdminClient,
@@ -23,7 +25,7 @@ import {
 import { ensureAuthUserExists } from "./setup/ensureAuthUser";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { E2EWorkerCredentials } from "./fixtures/e2e.fixture";
-import type { Locator, Page, Route } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 const PAGE_TITLE = "Field report pictures";
 const FIELD_NOTES = "Field notes stay here.";
@@ -336,7 +338,7 @@ test("cover and logo added and described with the keyboard survive reload", asyn
   await expect(page.getByRole("img", { name: logoAlt, exact: true })).toHaveJSProperty("naturalWidth", 29, { timeout: MEDIUM_WAIT });
 });
 
-test("a saved draft shows descriptions for uncached pictures after going offline", async ({
+test("a saved draft opened offline shows descriptions for uncached pictures", async ({
   page,
   context,
   pictureDraft,
@@ -356,27 +358,39 @@ test("a saved draft shows descriptions for uncached pictures after going offline
     await bucket.upload(DataPagePictures.getDraftPath({ dataPageId, fileId }), file.buffer, { contentType: file.mimeType });
   }));
 
-  // Load the draft online without letting its picture bytes enter the cache.
   const downloads = new Set<string>();
   const release = Promise.withResolvers<void>();
   const pictureRequests = new RegExp(`/storage/v1/object/(?:authenticated/)?${DataPagePictures.BUCKET}/${dataPageId}/`);
-  const onDownload = async (route: Route): Promise<void> => {
-    downloads.add(route.request().url());
-    await release.promise;
-    await route.fallback();
-  };
-  await page.route(pictureRequests, onDownload);
+  let offline = false;
   try {
+    const finishCapturingDraftReads = await _capturePictureDraftReads({ page, dataPageId });
+    // Leave the online picture requests pending so their bytes never enter the cache.
+    await page.route(pictureRequests, async (route) => {
+      if (!offline) {
+        downloads.add(route.request().url());
+        await release.promise;
+      }
+      await route.fallback();
+    });
     await pictureDraft.open(dataPageId);
     await expect.poll(() => downloads.size, { timeout: MEDIUM_WAIT }).toBe(2);
     const content = page.getByLabel("Page content");
     await expect(
       content.locator('[data-page-picture-placeholder][aria-busy="true"]'),
     ).toHaveCount(2);
+    await _openDashboards(page);
+    await expect(content).toHaveCount(0);
+    const cachedReads = await finishCapturingDraftReads();
     await context.setOffline(true);
     await page.waitForFunction(() => !navigator.onLine);
+    offline = true;
+    const readReplayedDraftSelects = await _replayPictureDraftReadsOffline({ page, cachedReads });
 
-    await expect(page.getByLabel("Page title")).toHaveValue(PAGE_TITLE);
+    await _openPictureDraft({ page, dataPageId });
+    expect(await readReplayedDraftSelects()).toEqual([
+      "data_page_id",
+      "data_page_id,document,revision,updated_at,updated_by",
+    ]);
     await expect(content.getByRole("img", { name: alt, exact: true })).toHaveText(alt);
     const missing = "Picture without a description";
     await expect(content.getByRole("img", { name: missing, exact: true })).toHaveText(missing);
@@ -387,6 +401,101 @@ test("a saved draft shows descriptions for uncached pictures after going offline
     await context.setOffline(false);
   }
 });
+
+type CachedPictureDraftRead = {
+  bearerDigest: string;
+  body: string;
+  contentType: string;
+  status: number;
+};
+
+async function _capturePictureDraftReads({ page, dataPageId }: Readonly<{
+  page: Page;
+  dataPageId: DataPage.Id;
+}>): Promise<() => Promise<ReadonlyMap<string, CachedPictureDraftRead>>> {
+  const supabaseOrigin = new URL(getSupabaseUrlFromEnv()).origin;
+  const pageFilter = `eq.${dataPageId}`;
+  const cachedReads = new Map<string, CachedPictureDraftRead>();
+  const isFixtureRead = (url: URL) => {
+    const isPage = url.pathname === "/rest/v1/data_pages" &&
+      url.searchParams.get("id") === pageFilter;
+    const isDraft = url.pathname === "/rest/v1/data_pages__drafts" &&
+      url.searchParams.get("data_page_id") === pageFilter;
+    return url.origin === supabaseOrigin && (isPage || isDraft);
+  };
+  await page.route(isFixtureRead, async (route) => {
+    const request = route.request();
+    const authorization = await request.headerValue("authorization");
+    if (request.method() !== "GET" || !authorization?.startsWith("Bearer ")) {
+      await route.fallback();
+      return;
+    }
+    const response = await route.fetch();
+    if (response.ok()) {
+      cachedReads.set(request.url(), {
+        bearerDigest: createHash("sha256").update(authorization).digest("hex"),
+        body: await response.text(),
+        contentType: response.headers()["content-type"] ?? "application/json",
+        status: response.status(),
+      });
+    }
+    await route.fulfill({ response });
+  });
+  return async () => {
+    await page.unroute(isFixtureRead);
+    return cachedReads;
+  };
+}
+
+type PictureDraftReplayWindow = Window & { replayedPictureDraftSelects?: Set<string> };
+
+async function _replayPictureDraftReadsOffline({ page, cachedReads }: Readonly<{
+  page: Page;
+  cachedReads: ReadonlyMap<string, CachedPictureDraftRead>;
+}>): Promise<() => Promise<string[]>> {
+  // Vite does not run Workbox in development. Serve this page's cached reads
+  // before the browser needs a network connection to make the request.
+  await page.evaluate((reads) => {
+    const browser: PictureDraftReplayWindow = window;
+    const fetchFromNetwork = browser.fetch.bind(browser);
+    const cached = new Map(reads);
+    const replayedDraftSelects = new Set<string>();
+    browser.replayedPictureDraftSelects = replayedDraftSelects;
+
+    browser.fetch = async (input, init) => {
+      const request = input instanceof Request ? input : undefined;
+      const url = new URL(request?.url ?? String(input), location.href);
+      const method = init?.method ?? request?.method ?? "GET";
+      const response = cached.get(url.href);
+      if (navigator.onLine || method.toUpperCase() !== "GET" || response === undefined) {
+        return fetchFromNetwork(input, init);
+      }
+      const headers = new Headers(init?.headers ?? request?.headers);
+      const authorization = headers.get("authorization");
+      if (!authorization?.startsWith("Bearer ")) {
+        return fetchFromNetwork(input, init);
+      }
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(authorization));
+      const bearerDigest = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      if (bearerDigest !== response.bearerDigest) {
+        return fetchFromNetwork(input, init);
+      }
+      const select = url.searchParams.get("select");
+      if (url.pathname === "/rest/v1/data_pages__drafts" && select !== null) {
+        replayedDraftSelects.add(select);
+      }
+      return new Response(response.body, {
+        status: response.status,
+        headers: { "Content-Type": response.contentType },
+      });
+    };
+  }, [...cachedReads]);
+
+  return () => page.evaluate(() => {
+    const browser: PictureDraftReplayWindow = window;
+    return [...(browser.replayedPictureDraftSelects ?? [])].sort();
+  });
+}
 
 async function _openDashboards(page: Page): Promise<void> {
   await page.getByRole("link", { name: "Dashboards", exact: true }).click();
