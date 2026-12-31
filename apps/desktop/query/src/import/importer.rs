@@ -22,6 +22,8 @@ use crate::{
 
 /// The start of a chosen file.
 pub struct Preview {
+    /// Empty when the sheet of a workbook has no row to import. Its details
+    /// still name the other sheets.
     pub columns: Vec<Column>,
     /// The first rows in the order of the file.
     pub rows: Vec<ArrowPage>,
@@ -138,9 +140,14 @@ impl Importer {
         self.with_source(file, options, job, |source| {
             let session = Session::open(self, scope, source, job)?;
             let imported = session.import(ImportAction::Inspect, options)?;
+            let rows = if imported.columns.is_empty() {
+                Vec::new()
+            } else {
+                session.read_table(PREVIEW_TABLE)?
+            };
             Ok(Preview {
                 columns: imported.columns,
-                rows: session.read_table(PREVIEW_TABLE)?,
+                rows,
                 details: imported.details,
             })
         })

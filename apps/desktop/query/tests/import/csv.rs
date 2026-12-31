@@ -1,212 +1,20 @@
 //! What a CSV file becomes. `tests/data/native-import/expected.json` says it
 //! for every sample, and the web app is tested against the same file.
 
-use std::fmt::Write;
-
-use arrow::{
-    array::Array, datatypes::TimestampMicrosecondType, util::display::array_value_to_string,
-};
 use avandar_query::{Column, CsvDetails};
-use serde::Deserialize;
 
-use super::*;
+use super::{
+    samples::{self, Sample, assert_samples_match, cells, lines, read_sample, samples, texts_of},
+    *,
+};
 
-/// How many rows `expected.json` lists before it has a digest instead.
-const MOST_LISTED_ROWS: usize = 100;
-
-const PREVIEW_ROWS: usize = 200;
-
-#[derive(Deserialize)]
-struct Sample {
-    name: String,
-    file: PathBuf,
-    #[serde(default)]
-    options: CsvOptions,
-    web: Expected,
-    desktop: Option<Expected>,
-}
-
-impl Sample {
-    fn desktop_or_web(&self) -> &Expected {
-        self.desktop.as_ref().unwrap_or(&self.web)
-    }
-}
-
-#[derive(Debug, Deserialize, PartialEq)]
-struct Expected {
-    table: Outcome,
-    /// Left out when the preview has the columns and the first rows of the
-    /// table.
-    preview: Option<Outcome>,
-}
-
-#[derive(Debug, Deserialize, PartialEq)]
-#[serde(untagged)]
-enum Outcome {
-    Refused {
-        error: String,
-    },
-    #[serde(rename_all = "camelCase")]
-    Read {
-        columns: Vec<(String, String)>,
-        row_count: usize,
-        /// Every value as the text of the engine.
-        rows: Option<Vec<Vec<Option<String>>>>,
-        rows_sha256: Option<String>,
-    },
-}
-
-fn repository() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
-}
-
-fn samples(format: &str) -> Vec<Sample> {
-    let text = fs::read(repository().join("tests/data/native-import/expected.json")).unwrap();
-    let mut samples: serde_json::Value = serde_json::from_slice(&text).unwrap();
-    serde_json::from_value(samples[format].take()).unwrap()
-}
-
-fn sample(name: &str) -> Sample {
-    let mut samples = samples("csv").into_iter();
-    samples.find(|sample| sample.name == name).unwrap()
-}
-
-fn refused(error: ImportError) -> Outcome {
-    Outcome::Refused {
-        error: format!("{error:?}"),
-    }
-}
-
-fn owned_columns(columns: &[Column]) -> Vec<(String, String)> {
-    let columns = columns.iter().cloned();
-    columns
-        .map(|column| (column.name, column.data_type))
-        .collect()
-}
-
-/// Every row of the staged file as JSON, with each value as the engine's text.
-/// Moments are in UTC.
-fn lines(importer: &Fixture, staged: &StagedDataset) -> Vec<String> {
-    let texts: Vec<_> = columns(staged.columns())
-        .into_iter()
-        .map(|(name, data_type)| {
-            let name = format!("\"{}\"", name.replace('"', "\"\""));
-            if data_type == "TIMESTAMP WITH TIME ZONE" {
-                format!("({name} AT TIME ZONE 'UTC')::VARCHAR")
-            } else {
-                format!("{name}::VARCHAR")
-            }
-        })
-        .collect();
-    let select = format!(
-        "SELECT to_json([{}])::VARCHAR FROM staged",
-        texts.join(", ")
-    );
-    texts_of(&read_staged(importer, staged, &select))
-}
-
-/// The first column, which is text without empty values.
-fn texts_of(batches: &[RecordBatch]) -> Vec<String> {
-    batches
-        .iter()
-        .flat_map(|batch| batch.column(0).as_string::<i32>().iter())
-        .map(|text| text.unwrap().to_owned())
-        .collect()
-}
-
-fn hex_digest(text: &str) -> String {
-    let mut hex = String::new();
-    for byte in Sha256::digest(text) {
-        write!(hex, "{byte:02x}").unwrap();
-    }
-    hex
-}
-
-/// The values of a result in its order. A moment is a number, so the zone that
-/// a session shows it in makes no difference.
-fn cells(batches: &[RecordBatch]) -> Vec<Vec<Option<String>>> {
-    let rows = batches
-        .iter()
-        .flat_map(|batch| (0..batch.num_rows()).map(move |row| (batch, row)));
-    rows.map(|(batch, row)| {
-        let columns = batch.columns().iter();
-        columns
-            .map(|column| {
-                column.is_valid(row).then(|| {
-                    column
-                        .as_primitive_opt::<TimestampMicrosecondType>()
-                        .map_or_else(
-                            || array_value_to_string(column, row).unwrap(),
-                            |moments| moments.value(row).to_string(),
-                        )
-                })
-            })
-            .collect()
-    })
-    .collect()
-}
-
-/// Imports and previews a sample with its options.
-fn imported(importer: &Fixture, sample: &Sample) -> Expected {
-    let path = importer.files().join(format!("{}.csv", sample.name));
-    fs::copy(repository().join(&sample.file), &path).unwrap();
-    let file = importer.admit(&path).unwrap();
-    let options = ImportOptions::Csv(sample.options.clone());
-    let job = ImportJob::default();
-    let staged = importer.convert(scope("a"), file, &options, &job);
-    let preview = importer.inspect(scope("a"), file, &options, &job);
-
-    let first_rows = staged.as_ref().ok().map(|staged| {
-        let select = format!("SELECT * FROM staged LIMIT {PREVIEW_ROWS}");
-        (
-            owned_columns(staged.columns()),
-            cells(&read_staged(importer, staged, &select)),
-        )
-    });
-    let table = staged.map_or_else(refused, |staged| {
-        let lines = lines(importer, &staged);
-        assert_eq!(staged.rows(), lines.len() as u64, "{}", sample.name);
-        let is_listed = lines.len() <= MOST_LISTED_ROWS;
-        Outcome::Read {
-            columns: owned_columns(staged.columns()),
-            row_count: lines.len(),
-            rows: is_listed.then(|| {
-                let rows = lines.iter();
-                rows.map(|row| serde_json::from_str(row).unwrap()).collect()
-            }),
-            rows_sha256: (!is_listed).then(|| hex_digest(&lines.join("\n"))),
-        }
-    });
-    let preview = match preview {
-        Err(error) => Some(refused(error)),
-        Ok(preview) => {
-            let columns = owned_columns(&preview.columns);
-            let rows = cells(&preview_batches(preview));
-            let row_count = rows.len();
-            let shown = (columns, rows);
-            (first_rows.as_ref() != Some(&shown)).then_some(Outcome::Read {
-                columns: shown.0,
-                row_count,
-                rows: None,
-                rows_sha256: None,
-            })
-        }
-    };
-    Expected { table, preview }
+fn sample(name: &str) -> Sample<CsvOptions> {
+    samples::sample("csv", name)
 }
 
 #[test]
 fn every_csv_sample_gives_the_recorded_columns_types_and_rows() {
-    let importer = importer();
-    for sample in samples("csv") {
-        assert_eq!(
-            &imported(&importer, &sample),
-            sample.desktop_or_web(),
-            "{}",
-            sample.name
-        );
-    }
-    importer.assert_nothing_left();
+    assert_samples_match(&samples("csv"), ImportOptions::Csv);
 }
 
 fn admit_csv(importer: &Fixture, contents: impl AsRef<[u8]>) -> FileHandle {
@@ -370,10 +178,7 @@ fn cancelling_while_a_file_is_decoded_leaves_no_file() {
 fn rejected(sample_name: &str) -> (Vec<String>, Vec<Vec<Option<String>>>) {
     let importer = importer();
     let sample = sample(sample_name);
-    let file = admit_csv(
-        &importer,
-        fs::read(repository().join(&sample.file)).unwrap(),
-    );
+    let file = admit_csv(&importer, read_sample(&sample));
     let staged = convert_csv(&importer, file, sample.options).unwrap();
     let pages = csv_details(&staged).rejected_rows.clone();
     let batches: Vec<_> = pages.into_iter().flat_map(batches).collect();
@@ -468,10 +273,7 @@ fn the_dialect_has_what_was_chosen_and_what_was_detected() {
     let importer = importer();
     let dialect_of = |name| {
         let sample = sample(name);
-        let file = admit_csv(
-            &importer,
-            fs::read(repository().join(&sample.file)).unwrap(),
-        );
+        let file = admit_csv(&importer, read_sample(&sample));
         let staged = convert_csv(&importer, file, sample.options).unwrap();
         csv_details(&staged).dialect.clone()
     };

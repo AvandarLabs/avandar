@@ -4,11 +4,17 @@
 #[path = "../common/mod.rs"]
 mod common;
 mod csv;
+mod helper;
 mod jobs;
 #[cfg(target_os = "macos")]
 mod memory_use;
 mod parquet;
+mod samples;
 mod sources;
+mod workbook;
+mod workbook_files;
+mod workbook_refusals;
+mod workbook_steps;
 
 use std::{
     fs,
@@ -26,8 +32,10 @@ use arrow::{
 use avandar_query::{
     Broker, CsvOptions, Details, FileHandle, HelperProgram, ImportError, ImportJob, ImportOptions,
     ImportStep, Importer, Limits, Preview, QueryError, SourceFormat, StagedDataset,
+    WorkbookOptions,
 };
 use common::{batches, scope, sql_literal_from_path, wait_until};
+use helper::Helper;
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 
@@ -179,7 +187,8 @@ fn inspect(importer: &Importer, file: FileHandle) -> Result<Preview, ImportError
 fn options_for(importer: &Importer, file: FileHandle) -> ImportOptions {
     match importer.source(file).map(|source| source.format) {
         Ok(SourceFormat::Csv) => ImportOptions::Csv(CsvOptions::default()),
-        _ => ImportOptions::Parquet,
+        Ok(SourceFormat::Workbook) => ImportOptions::Workbook(WorkbookOptions::default()),
+        Ok(SourceFormat::Parquet) | Err(_) => ImportOptions::Parquet,
     }
 }
 

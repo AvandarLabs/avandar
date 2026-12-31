@@ -17,9 +17,12 @@ use arrow::{
     datatypes::DataType,
     ipc::reader::StreamReader,
 };
-#[cfg(target_os = "macos")]
-use avandar_query::Limits;
-use avandar_query::{ApprovedFile, ArrowPage, Broker, QueryError, QueryRequest, Scope, SessionId};
+use avandar_query::{
+    ApprovedFile, ArrowPage, Broker, HelperProgram, Limits, QueryError, QueryRequest, Scope,
+    SessionId,
+    sandbox::{self, Access, Confined},
+    wire::{Reply, Request, receive_reply, send},
+};
 #[cfg(target_os = "macos")]
 use libproc::libproc::pid_rusage::{RUsageInfoV0, pidrusage};
 use sha2::{Digest, Sha256};
@@ -65,6 +68,32 @@ pub fn request(sql: &str) -> QueryRequest {
     QueryRequest {
         sql: sql.to_owned(),
     }
+}
+
+/// Starts a helper that can read `files` and works in `scratch`, and opens its
+/// session, so a test can take the place of the broker.
+pub fn open_helper(
+    scratch: &Path,
+    files: Vec<PathBuf>,
+    limits: Limits,
+    time_zone: Option<&str>,
+) -> Confined {
+    let access = Access {
+        files,
+        scratch: fs::canonicalize(scratch).unwrap(),
+    };
+    let program = HelperProgram::new(env!("CARGO_BIN_EXE_avandar-query-helper")).unwrap();
+    let mut helper = sandbox::launch(&program, &[], &access, limits.helper_memory_bytes).unwrap();
+    let open = Request::Open {
+        files: access.files,
+        scratch: access.scratch,
+        limits,
+        time_zone: time_zone.map(str::to_owned),
+    };
+    send(&mut helper.pipes.input, &open).unwrap();
+    let opened = receive_reply(&mut helper.pipes.output);
+    assert!(matches!(opened, Ok(Reply::Ready)));
+    helper
 }
 
 /// The batches of one page, which is a whole Arrow stream.

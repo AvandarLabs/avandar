@@ -34,7 +34,6 @@ use arrow::{
 use avandar_query::{
     ApprovedFile, ArrowPage, Broker, HelperProgram, Limits, MAX_PAGE_BYTES, MAX_WAITING,
     QueryError, QueryId, SessionId,
-    sandbox::{self, Access, Confined},
     wire::{Reply, Request, receive_reply, send},
 };
 #[cfg(unix)]
@@ -244,25 +243,4 @@ fn wait_until_deleted(path: &Path) {
 
 fn holds_spilled_data(scratch: &Path) -> bool {
     fs::read_dir(scratch).is_ok_and(|mut entries| entries.next().is_some())
-}
-
-/// Starts a helper that works in `scratch` and opens its session, so a test can
-/// take the place of the broker.
-fn open_helper(scratch: &TempDir, limits: Limits, time_zone: Option<&str>) -> Confined {
-    let access = Access {
-        files: Vec::new(),
-        scratch: fs::canonicalize(scratch.path()).unwrap(),
-    };
-    let program = HelperProgram::new(HELPER).unwrap();
-    let mut helper = sandbox::launch(&program, &[], &access, limits.helper_memory_bytes).unwrap();
-    let open = Request::Open {
-        files: access.files,
-        scratch: access.scratch,
-        limits,
-        time_zone: time_zone.map(str::to_owned),
-    };
-    send(&mut helper.pipes.input, &open).unwrap();
-    let opened = receive_reply(&mut helper.pipes.output);
-    assert!(matches!(opened, Ok(Reply::Ready)));
-    helper
 }

@@ -3,7 +3,10 @@
 
 use std::time::{Duration, Instant};
 
-use super::*;
+use super::{
+    workbook_files::{numbers, workbook},
+    *,
+};
 
 /// Converts `file` and cancels as soon as `is_time` says so. Returns the result
 /// and how long the import went on after that.
@@ -97,17 +100,28 @@ type Call<'a> = dyn Fn(&ImportJob) -> (Result<(), ImportError>, Instant) + Sync 
 #[test]
 fn cancelling_at_any_moment_returns_only_cancelled() {
     let importer = importer();
-    let file = importer.admit_parquet(
+    let parquet = importer.admit_parquet(
         "medium.parquet",
         "SELECT md5(i::VARCHAR) AS label FROM range(300000) numbers(i)",
     );
+    let workbook = workbook(&[numbers(20_000, 4)]);
+    let workbook = importer
+        .admit(&importer.store("medium.xlsx", &workbook))
+        .unwrap();
+    for file in [parquet, workbook] {
+        cancel_at_many_moments(&importer, file);
+    }
+}
+
+fn cancel_at_many_moments(importer: &Fixture, file: FileHandle) {
+    let options = options_for(importer, file);
     let convert = |job: &ImportJob| {
-        let staged = convert_with(&importer, file, job);
+        let staged = convert_with(importer, file, job);
         let returned = Instant::now();
         (staged.map(drop), returned)
     };
     let inspect = |job: &ImportJob| {
-        let preview = importer.inspect(scope("a"), file, &ImportOptions::Parquet, job);
+        let preview = importer.inspect(scope("a"), file, &options, job);
         let returned = Instant::now();
         (preview.map(drop), returned)
     };

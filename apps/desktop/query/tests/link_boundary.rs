@@ -131,7 +131,8 @@ fn the_broker_alone_depends_on_nothing_that_reads_a_file() {
     let library = "Cargo.toml";
     let host = "tests/fixtures/broker_host/Cargo.toml";
 
-    assert!(crates_of(library, &[]).contains("libduckdb-sys"));
+    let with_helper = crates_of(library, &[]);
+    assert!(READERS.iter().all(|reader| with_helper.contains(*reader)));
     for (manifest, features) in [(library, ["--no-default-features"].as_slice()), (host, &[])] {
         let crates = crates_of(manifest, features);
         assert!(crates.contains("avandar-query"), "{manifest}");

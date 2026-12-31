@@ -666,7 +666,10 @@ are separate from the owner's decisions above.
 - **Out of scope:** The Add data screens and PDF tables (T11).
 - **Acceptance criteria:**
   - A shared set of sample files gives the same columns, types and rows as the web
-    app. Every intended difference is written down.
+    app. Excel columns follow the types of `AVA-356`. Every intended difference is
+    written down. The desktop also reads CSV files in UTF-16, refuses a CSV with
+    invalid characters or a broken quotation mark instead of dropping rows, and
+    opens larger workbooks.
   - The samples include accented text, several encodings, empty cells, several
     sheets, dates from both Excel date systems, and broken files.
   - A 1 GB CSV imports with a bounded, recorded amount of memory.
@@ -848,7 +851,8 @@ are separate from the owner's decisions above.
 - **Acceptance criteria:**
   - Each file type is imported through the screens in the packaged app, by choosing and
     by dropping. With the network off, everything up to saving works.
-  - Preview, final dataset and web result match for the shared sample files.
+  - Preview, final dataset and web result match for the shared sample files, apart
+    from the differences that T07 wrote down.
   - PDF table selection works offline. Online assistance uses the exact region
     text approved by the current person in this workspace, along with figures
     already extracted. Declining sends nothing. The PDF stays on the computer.

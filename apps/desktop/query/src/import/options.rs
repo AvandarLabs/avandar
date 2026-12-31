@@ -39,8 +39,28 @@ pub struct CsvOptions {
 }
 
 /// How to read an Excel workbook.
-#[derive(Clone, Default, Deserialize, Eq, PartialEq, Serialize)]
-pub struct WorkbookOptions {}
+#[derive(Clone, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default)]
+pub struct WorkbookOptions {
+    /// The name of the sheet to read. It is the first one by default.
+    pub sheet: Option<String>,
+    /// Whether the first row of the table names the columns. It does by
+    /// default. Otherwise the letters of the columns are their names.
+    pub has_header: bool,
+    /// How many rows to leave out, counted from the first row that has cells. A
+    /// cell with a format and no value counts.
+    pub skip_rows: u32,
+}
+
+impl Default for WorkbookOptions {
+    fn default() -> Self {
+        Self {
+            sheet: None,
+            has_header: true,
+            skip_rows: 0,
+        }
+    }
+}
 
 /// How to read a chosen file. The variant has to match the file's format.
 #[derive(Clone, Deserialize, Eq, PartialEq, Serialize)]
@@ -94,7 +114,17 @@ pub struct CsvDetails {
 
 /// What reading a workbook found out about it.
 #[derive(Clone, Default, Deserialize, Eq, PartialEq, Serialize)]
-pub struct WorkbookDetails {}
+pub struct WorkbookDetails {
+    /// The names of all sheets in the order of the workbook, hidden ones
+    /// included.
+    pub sheets: Vec<String>,
+    /// The name of the sheet that was read.
+    pub sheet: String,
+    /// How many whole numbers of the table are too long to be kept exactly, so
+    /// their last digits can differ from what the file shows. A preview counts
+    /// the whole table too.
+    pub rounded_numbers: u64,
+}
 
 /// What an import found out about its file besides columns and rows.
 #[derive(Clone, Deserialize, Eq, PartialEq, Serialize)]

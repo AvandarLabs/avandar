@@ -4,10 +4,18 @@
 //! The engine's messages contain the path of the file and can quote its cells,
 //! so they are sorted into reasons here and go no further.
 
+mod archive;
+mod column_names;
+mod column_type;
 mod csv;
 mod csv_dialect;
+mod excel_moment;
+mod number_format;
 mod parquet;
+mod sheet_cells;
+mod sheet_table;
 mod utf8_text;
+mod workbook;
 
 use std::{fs::File, path::PathBuf};
 
@@ -38,7 +46,9 @@ pub fn import(
     };
     match &task.options {
         ImportOptions::Csv(options) => csv::import(&reader, task, options),
-        ImportOptions::Workbook(_) => Err(ImportError::UnsupportedFormat),
+        ImportOptions::Workbook(options) => {
+            workbook::import(&reader, task, options).map_err(|failure| failure.sorted(reason))
+        }
         ImportOptions::Parquet => {
             parquet::import(&reader, task).map_err(|failure| failure.sorted(reason))
         }

@@ -15,7 +15,15 @@ nursery = "warn"
 default = ["helper"]
 # Builds the confined helper. An app that only needs the broker turns this off
 # and links neither DuckDB nor the libraries that come with it.
-helper = ["dep:arrow", "dep:duckdb", "dep:encoding_rs"]
+helper = [
+  "dep:arrow",
+  "dep:calamine",
+  "dep:chrono",
+  "dep:duckdb",
+  "dep:encoding_rs",
+  "dep:flate2",
+  "dep:zip",
+]
 
 [[bin]]
 name = "avandar-query-helper"
@@ -28,9 +36,19 @@ test = false
 arrow = { version = "=58.4.2", default-features = false, features = [
   "ipc",
 ], optional = true }
+# Reads Excel workbooks.
+calamine = { version = "=0.38.0", optional = true }
+# The days and moments of a workbook. The version that arrow uses.
+chrono = { version = "=0.4.46", default-features = false, features = [
+  "alloc",
+], optional = true }
 duckdb = { version = "=1.10505.0", default-features = false, optional = true }
 # Decodes UTF-16.
 encoding_rs = { version = "=0.8.35", optional = true }
+# Unpacks the parts of a workbook. The version that zip uses.
+flate2 = { version = "=1.2.0", default-features = false, features = [
+  "zlib-rs",
+], optional = true }
 # Ranges, because an app that uses the broker has versions of its own.
 iana-time-zone = "0.1.65"
 serde = { version = "1.0.228", features = ["derive"] }
@@ -38,6 +56,10 @@ serde_json = "=1.0.145"
 sha2 = "=0.10.9"
 thiserror = "=2.0.20"
 uuid = { version = "=1.24.0", features = ["serde", "v4"] }
+# Lists the parts of a workbook. The version that calamine uses.
+zip = { version = "=9.7.3", default-features = false, features = [
+  "deflate",
+], optional = true }
 
 # Deletes folders without following links. This is a range too.
 [target.'cfg(unix)'.dependencies]
@@ -62,6 +84,8 @@ sha2 = "=0.10.9"
 [dev-dependencies]
 arrow = { version = "=58.4.2", default-features = false, features = ["ipc"] }
 tempfile = "=3.27.0"
+# Writes the workbooks of the tests.
+zip = { version = "=9.7.3", default-features = false, features = ["deflate"] }
 
 [target.'cfg(unix)'.dev-dependencies]
 nix = { version = "=0.31.3", default-features = false, features = [
@@ -79,4 +103,21 @@ sysinfo = { version = "=0.38.4", default-features = false, features = [
 
 # Hashing dominates kit validation and session start in unoptimized builds.
 [profile.dev.package.sha2]
+opt-level = 3
+
+# These read every byte of a workbook, which an unoptimized build does very
+# slowly.
+[profile.dev.package.calamine]
+opt-level = 3
+
+[profile.dev.package.crc32fast]
+opt-level = 3
+
+[profile.dev.package.quick-xml]
+opt-level = 3
+
+[profile.dev.package.zlib-rs]
+opt-level = 3
+
+[profile.dev.package.zip]
 opt-level = 3

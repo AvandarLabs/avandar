@@ -29,7 +29,8 @@ pub const MAX_PAGE_BYTES: usize = 4 * 1024 * 1024;
 /// The name of an import's result in the scratch folder.
 pub const STAGED_FILE: &str = "staged.parquet";
 
-/// The temporary table that keeps the first rows of an inspected file.
+/// The temporary table that keeps the first rows of an inspected file. It is
+/// missing when the file has no columns.
 pub const PREVIEW_TABLE: &str = "import_preview";
 
 /// The temporary table that keeps the lines of a converted CSV file that did

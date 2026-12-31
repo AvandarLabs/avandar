@@ -715,5 +715,2299 @@
         "preview": {"columns": [["id", "DATE"], ["note", "BIGINT"]], "rowCount": 0}
       }
     }
+  ],
+  "workbook": [
+    {
+      "name": "california-covid-sample",
+      "file": "tests/data/california-covid-sample/california-covid-sample.xlsx",
+      "sheets": ["Sheet1"],
+      "sheet": "Sheet1",
+      "web": {
+        "table": {
+          "columns": [
+            ["Province_State", "VARCHAR"],
+            ["Admin2", "VARCHAR"],
+            ["Lat", "DOUBLE"],
+            ["Long_", "DOUBLE"],
+            ["date", "BIGINT"],
+            ["daily_new_cases", "BIGINT"]
+          ],
+          "rowCount": 14700,
+          "rowsSha256": "8333b2bbfc3f032253b13ec565d886af0bb74540126488f1edce4fc87b73a0f2"
+        }
+      }
+    },
+    {
+      "name": "small-california-covid-sample",
+      "file": "tests/data/small-california-covid-sample/small-california-covid-sample.xlsx",
+      "sheets": ["Sheet1"],
+      "sheet": "Sheet1",
+      "web": {
+        "table": {
+          "columns": [
+            ["Province_State", "VARCHAR"],
+            ["Admin2", "VARCHAR"],
+            ["Lat", "DOUBLE"],
+            ["Long_", "DOUBLE"],
+            ["date", "BIGINT"],
+            ["daily_new_cases", "BIGINT"]
+          ],
+          "rowCount": 100,
+          "rows": [
+            [
+              "California",
+              "Alameda",
+              "37.64629437",
+              "-121.8929271",
+              "1588291200000",
+              "31"
+            ],
+            [
+              "California",
+              "Alpine",
+              "38.59678594",
+              "-119.8223594",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Amador",
+              "38.44583082",
+              "-120.65696",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Butte",
+              "39.66727762",
+              "-121.6005252",
+              "1588291200000",
+              "1"
+            ],
+            [
+              "California",
+              "Calaveras",
+              "38.20537103",
+              "-120.552913",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Colusa",
+              "39.17881957",
+              "-122.2331726",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Contra Costa",
+              "37.91923498",
+              "-121.9289527",
+              "1588291200000",
+              "15"
+            ],
+            [
+              "California",
+              "Del Norte",
+              "41.74228275",
+              "-123.8974063",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "El Dorado",
+              "38.77965956",
+              "-120.5233166",
+              "1588291200000",
+              "3"
+            ],
+            [
+              "California",
+              "Fresno",
+              "36.75733899",
+              "-119.6466953",
+              "1588291200000",
+              "58"
+            ],
+            [
+              "California",
+              "Glenn",
+              "39.59875897",
+              "-122.3938452",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Humboldt",
+              "40.69923009",
+              "-123.876044",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Imperial",
+              "33.0393082",
+              "-115.3669042",
+              "1588291200000",
+              "15"
+            ],
+            [
+              "California",
+              "Inyo",
+              "36.51112084",
+              "-117.41119779999998",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Kern",
+              "35.34329425",
+              "-118.7277796",
+              "1588291200000",
+              "46"
+            ],
+            [
+              "California",
+              "Kings",
+              "36.07409056",
+              "-119.8159973",
+              "1588291200000",
+              "25"
+            ],
+            [
+              "California",
+              "Lake",
+              "39.10124298",
+              "-122.7536244",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Lassen",
+              "40.67311306",
+              "-120.59350990000002",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Los Angeles",
+              "34.30828379",
+              "-118.2282411",
+              "1588291200000",
+              "1042"
+            ],
+            [
+              "California",
+              "Madera",
+              "37.21513971",
+              "-119.76655890000002",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Marin",
+              "38.07122463",
+              "-122.7210631",
+              "1588291200000",
+              "2"
+            ],
+            [
+              "California",
+              "Mariposa",
+              "37.57978556",
+              "-119.9073334",
+              "1588291200000",
+              "10"
+            ],
+            [
+              "California",
+              "Mendocino",
+              "39.4381191",
+              "-123.3911313",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Merced",
+              "37.18922369",
+              "-120.7209035",
+              "1588291200000",
+              "9"
+            ],
+            [
+              "California",
+              "Modoc",
+              "41.58965602",
+              "-120.7244817",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Mono",
+              "37.93899289",
+              "-118.8872409",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Monterey",
+              "36.21862405",
+              "-121.2413397",
+              "1588291200000",
+              "9"
+            ],
+            [
+              "California",
+              "Napa",
+              "38.50735751",
+              "-122.332839",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Nevada",
+              "39.30394768",
+              "-120.7627281",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Orange",
+              "33.70147516",
+              "-117.76459979999998",
+              "1588291200000",
+              "107"
+            ],
+            ["California", "Out of CA", "0.0", "0.0", "1588291200000", "0"],
+            [
+              "California",
+              "Placer",
+              "39.06167234",
+              "-120.7240569",
+              "1588291200000",
+              "1"
+            ],
+            [
+              "California",
+              "Plumas",
+              "40.00355989",
+              "-120.8395236",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Riverside",
+              "33.74314981",
+              "-115.9933578",
+              "1588291200000",
+              "74"
+            ],
+            [
+              "California",
+              "Sacramento",
+              "38.45106826",
+              "-121.3425374",
+              "1588291200000",
+              "10"
+            ],
+            [
+              "California",
+              "San Benito",
+              "36.60308176",
+              "-121.069975",
+              "1588291200000",
+              "1"
+            ],
+            [
+              "California",
+              "San Bernardino",
+              "34.84060306",
+              "-116.1774685",
+              "1588291200000",
+              "64"
+            ],
+            [
+              "California",
+              "San Diego",
+              "33.03484597",
+              "-116.7365326",
+              "1588291200000",
+              "147"
+            ],
+            [
+              "California",
+              "San Francisco",
+              "37.75215114",
+              "-122.4385672",
+              "1588291200000",
+              "34"
+            ],
+            [
+              "California",
+              "San Joaquin",
+              "37.93433732",
+              "-121.2730061",
+              "1588291200000",
+              "6"
+            ],
+            [
+              "California",
+              "San Luis Obispo",
+              "35.38822029",
+              "-120.4039028",
+              "1588291200000",
+              "4"
+            ],
+            [
+              "California",
+              "San Mateo",
+              "37.4228808",
+              "-122.32755459999998",
+              "1588291200000",
+              "28"
+            ],
+            [
+              "California",
+              "Santa Barbara",
+              "34.65329488",
+              "-120.0188492",
+              "1588291200000",
+              "9"
+            ],
+            [
+              "California",
+              "Santa Clara",
+              "37.23104908",
+              "-121.6970462",
+              "1588291200000",
+              "4"
+            ],
+            [
+              "California",
+              "Santa Cruz",
+              "37.05580291",
+              "-122.0066524",
+              "1588291200000",
+              "1"
+            ],
+            [
+              "California",
+              "Shasta",
+              "40.76391419",
+              "-122.0396884",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Sierra",
+              "39.57713498",
+              "-120.52007009999998",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Siskiyou",
+              "41.59198861",
+              "-122.5407434",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Solano",
+              "38.26827353",
+              "-121.9357113",
+              "1588291200000",
+              "4"
+            ],
+            [
+              "California",
+              "Sonoma",
+              "38.52746429",
+              "-122.8862506",
+              "1588291200000",
+              "9"
+            ],
+            [
+              "California",
+              "Stanislaus",
+              "37.55862499",
+              "-120.9970722",
+              "1588291200000",
+              "6"
+            ],
+            [
+              "California",
+              "Sutter",
+              "39.03417539",
+              "-121.6945899",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Tehama",
+              "40.12570935",
+              "-122.2370171",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Trinity",
+              "40.64917670000001",
+              "-123.114713",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Tulare",
+              "36.22026558",
+              "-118.8020203",
+              "1588291200000",
+              "48"
+            ],
+            [
+              "California",
+              "Tuolumne",
+              "38.02644018",
+              "-119.9525093",
+              "1588291200000",
+              "0"
+            ],
+            ["California", "Unassigned", "0.0", "0.0", "1588291200000", "0"],
+            [
+              "California",
+              "Ventura",
+              "34.44465746",
+              "-119.0910613",
+              "1588291200000",
+              "9"
+            ],
+            [
+              "California",
+              "Yolo",
+              "38.68278902",
+              "-121.9018288",
+              "1588291200000",
+              "1"
+            ],
+            [
+              "California",
+              "Yuba",
+              "39.26255932",
+              "-121.3535644",
+              "1588291200000",
+              "1"
+            ],
+            [
+              "California",
+              "Alameda",
+              "37.64629437",
+              "-121.8929271",
+              "1588377600000",
+              "48"
+            ],
+            [
+              "California",
+              "Alpine",
+              "38.59678594",
+              "-119.8223594",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Amador",
+              "38.44583082",
+              "-120.65696",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Butte",
+              "39.66727762",
+              "-121.6005252",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Calaveras",
+              "38.20537103",
+              "-120.552913",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Colusa",
+              "39.17881957",
+              "-122.2331726",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Contra Costa",
+              "37.91923498",
+              "-121.9289527",
+              "1588377600000",
+              "14"
+            ],
+            [
+              "California",
+              "Del Norte",
+              "41.74228275",
+              "-123.8974063",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "El Dorado",
+              "38.77965956",
+              "-120.5233166",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Fresno",
+              "36.75733899",
+              "-119.6466953",
+              "1588377600000",
+              "12"
+            ],
+            [
+              "California",
+              "Glenn",
+              "39.59875897",
+              "-122.3938452",
+              "1588377600000",
+              "1"
+            ],
+            [
+              "California",
+              "Humboldt",
+              "40.69923009",
+              "-123.876044",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Imperial",
+              "33.0393082",
+              "-115.3669042",
+              "1588377600000",
+              "8"
+            ],
+            [
+              "California",
+              "Inyo",
+              "36.51112084",
+              "-117.41119779999998",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Kern",
+              "35.34329425",
+              "-118.7277796",
+              "1588377600000",
+              "30"
+            ],
+            [
+              "California",
+              "Kings",
+              "36.07409056",
+              "-119.8159973",
+              "1588377600000",
+              "8"
+            ],
+            [
+              "California",
+              "Lake",
+              "39.10124298",
+              "-122.7536244",
+              "1588377600000",
+              "1"
+            ],
+            [
+              "California",
+              "Lassen",
+              "40.67311306",
+              "-120.59350990000002",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Los Angeles",
+              "34.30828379",
+              "-118.2282411",
+              "1588377600000",
+              "632"
+            ],
+            [
+              "California",
+              "Madera",
+              "37.21513971",
+              "-119.76655890000002",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Marin",
+              "38.07122463",
+              "-122.7210631",
+              "1588377600000",
+              "1"
+            ],
+            [
+              "California",
+              "Mariposa",
+              "37.57978556",
+              "-119.9073334",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Mendocino",
+              "39.4381191",
+              "-123.3911313",
+              "1588377600000",
+              "-1"
+            ],
+            [
+              "California",
+              "Merced",
+              "37.18922369",
+              "-120.7209035",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Modoc",
+              "41.58965602",
+              "-120.7244817",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Mono",
+              "37.93899289",
+              "-118.8872409",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Monterey",
+              "36.21862405",
+              "-121.2413397",
+              "1588377600000",
+              "3"
+            ],
+            [
+              "California",
+              "Napa",
+              "38.50735751",
+              "-122.332839",
+              "1588377600000",
+              "2"
+            ],
+            [
+              "California",
+              "Nevada",
+              "39.30394768",
+              "-120.7627281",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Orange",
+              "33.70147516",
+              "-117.76459979999998",
+              "1588377600000",
+              "55"
+            ],
+            ["California", "Out of CA", "0.0", "0.0", "1588377600000", "0"],
+            [
+              "California",
+              "Placer",
+              "39.06167234",
+              "-120.7240569",
+              "1588377600000",
+              "1"
+            ],
+            [
+              "California",
+              "Plumas",
+              "40.00355989",
+              "-120.8395236",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Riverside",
+              "33.74314981",
+              "-115.9933578",
+              "1588377600000",
+              "104"
+            ],
+            [
+              "California",
+              "Sacramento",
+              "38.45106826",
+              "-121.3425374",
+              "1588377600000",
+              "16"
+            ],
+            [
+              "California",
+              "San Benito",
+              "36.60308176",
+              "-121.069975",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "San Bernardino",
+              "34.84060306",
+              "-116.1774685",
+              "1588377600000",
+              "40"
+            ],
+            [
+              "California",
+              "San Diego",
+              "33.03484597",
+              "-116.7365326",
+              "1588377600000",
+              "131"
+            ],
+            [
+              "California",
+              "San Francisco",
+              "37.75215114",
+              "-122.4385672",
+              "1588377600000",
+              "80"
+            ],
+            [
+              "California",
+              "San Joaquin",
+              "37.93433732",
+              "-121.2730061",
+              "1588377600000",
+              "5"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "multi-sheet-regions",
+      "file": "tests/data/multi-sheet-regions/multi-sheet-regions.xlsx",
+      "sheets": ["North", "South", "West"],
+      "sheet": "North",
+      "web": {
+        "table": {
+          "columns": [["city", "VARCHAR"], ["cases", "BIGINT"]],
+          "rowCount": 1,
+          "rows": [["Northport", "101"]]
+        }
+      }
+    },
+    {
+      "name": "multi-sheet-regions-south",
+      "file": "tests/data/multi-sheet-regions/multi-sheet-regions.xlsx",
+      "options": {"sheet": "South"},
+      "sheets": ["North", "South", "West"],
+      "sheet": "South",
+      "web": {
+        "table": {
+          "columns": [["city", "VARCHAR"], ["cases", "BIGINT"]],
+          "rowCount": 2,
+          "rows": [["Southbank", "202"], ["Southfield", "203"]]
+        }
+      }
+    },
+    {
+      "name": "google-sheet-late-prose",
+      "file": "tests/data/google-sheet-late-prose/google-sheet-late-prose.xlsx",
+      "sheets": ["Series", "Country"],
+      "sheet": "Series",
+      "web": {
+        "table": {
+          "columns": [
+            ["series_code", "VARCHAR"],
+            ["indicator_value", "VARCHAR"]
+          ],
+          "rowCount": 701,
+          "rowsSha256": "5bbd415f7b583e4857fe26ec5c3069b373f009c8cc00b9687d206a6f9e83ab97"
+        }
+      }
+    },
+    {
+      "name": "fake_cholera_nyc_linelist_geocoded",
+      "file": "tests/data/fake_cholera_nyc_linelist_geocoded/fake_cholera_nyc_linelist_geocoded.xlsx",
+      "sheets": ["fake_cholera_nyc_linelist_geoco"],
+      "sheet": "fake_cholera_nyc_linelist_geoco",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["latitude", "DOUBLE"],
+            ["longitude", "DOUBLE"],
+            ["address", "VARCHAR"],
+            ["number_of_cases", "BIGINT"]
+          ],
+          "rowCount": 17367,
+          "rowsSha256": "283e6b6c92001c9f71e185bd7d6d5cc3c52aaa0b523a9ce012110830e99ae20d"
+        }
+      }
+    },
+    {
+      "name": "small-fake_cholera_nyc_linelist_geocoded",
+      "file": "tests/data/small-fake_cholera_nyc_linelist_geocoded/small-fake_cholera_nyc_linelist_geocoded.xlsx",
+      "sheets": ["fake_cholera_nyc_linelist_geoco"],
+      "sheet": "fake_cholera_nyc_linelist_geoco",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["latitude", "DOUBLE"],
+            ["longitude", "DOUBLE"],
+            ["address", "VARCHAR"],
+            ["number_of_cases", "BIGINT"]
+          ],
+          "rowCount": 100,
+          "rows": [
+            [
+              "1",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "2",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "3",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "4",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "5",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "6",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "7",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "8",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "9",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "10",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "11",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "12",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "13",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "14",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "15",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "16",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "17",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "18",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "19",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "20",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "21",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "22",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "23",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "24",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "25",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "26",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "27",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "28",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "29",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "30",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "31",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "32",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "33",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "34",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "35",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "36",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "37",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "38",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "39",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "40",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "41",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "42",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "43",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "44",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "45",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "46",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "47",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "48",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "49",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "50",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "51",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "52",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "53",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "54",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "55",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "56",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "57",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "58",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "59",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "60",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "61",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "62",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "63",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "64",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "65",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "66",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "67",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "68",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "69",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "70",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "71",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "72",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "73",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "74",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "75",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "76",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "77",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "78",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "79",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "80",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "81",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "82",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "83",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "84",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "85",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "86",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "87",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "88",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "89",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "90",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "91",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "92",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "93",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "94",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "95",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "96",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "97",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "98",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "99",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "100",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "dates-1900",
+      "file": "tests/data/native-import/dates-1900.xlsx",
+      "sheets": ["Dates"],
+      "sheet": "Dates",
+      "web": {
+        "table": {
+          "columns": [
+            ["day", "DATE"],
+            ["moment", "TIMESTAMP"],
+            ["typed", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["2026-06-21", "2026-06-21 12:00:00", "21/06/2026"],
+            ["2000-02-29", "2000-02-29 00:15:00.25", "29/02/2000"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "dates-1904",
+      "file": "tests/data/native-import/dates-1904.xlsx",
+      "sheets": ["Dates"],
+      "sheet": "Dates",
+      "web": {
+        "table": {
+          "columns": [
+            ["day", "DATE"],
+            ["moment", "TIMESTAMP"],
+            ["typed", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["2026-06-21", "2026-06-21 12:00:00", "21/06/2026"],
+            ["2000-02-29", "2000-02-29 00:15:00.25", "29/02/2000"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "first-days-1900",
+      "file": "tests/data/native-import/first-days-1900.xlsx",
+      "sheets": ["Dates"],
+      "sheet": "Dates",
+      "web": {
+        "table": {
+          "columns": [
+            ["days", "DATE"],
+            ["with_day_60", "VARCHAR"],
+            ["only_day_60", "BIGINT"],
+            ["before_day_1", "DOUBLE"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            ["1900-01-01", "1900-02-28", "60", "0.0"],
+            ["1900-02-28", "60", "60", "0.5"],
+            ["1900-03-01", "1900-03-01", "60", "0.0"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "mixed-codes",
+      "file": "tests/data/native-import/mixed-codes.xlsx",
+      "sheets": ["Codes"],
+      "sheet": "Codes",
+      "web": {
+        "table": {
+          "columns": [["code", "VARCHAR"]],
+          "rowCount": 3,
+          "rows": [["0012"], ["2.5"], ["2026-01-05"]]
+        }
+      }
+    },
+    {
+      "name": "mixed-columns",
+      "file": "tests/data/native-import/mixed-columns.xlsx",
+      "sheets": ["Mixed"],
+      "sheet": "Mixed",
+      "web": {
+        "table": {
+          "columns": [
+            ["true_and_number", "VARCHAR"],
+            ["true_and_gap", "BOOLEAN"],
+            ["true_and_text", "VARCHAR"],
+            ["day_and_moment", "TIMESTAMP"],
+            ["text_and_moment", "VARCHAR"],
+            ["whole_and_part", "DOUBLE"],
+            ["nothing", "VARCHAR"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            [
+              "true",
+              "true",
+              "false",
+              "2026-01-05 00:00:00",
+              "2026-01-05 06:00:00.000",
+              "1.0",
+              null
+            ],
+            ["1", null, "yes", "2026-01-05 06:00:00", "unknown", "2.5", null],
+            [
+              "false",
+              "false",
+              null,
+              "2026-01-05 12:00:00",
+              "2026-01-05",
+              "3.0",
+              null
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "formulas",
+      "file": "tests/data/native-import/formulas.xlsx",
+      "sheets": ["Results"],
+      "sheet": "Results",
+      "web": {
+        "table": {
+          "columns": [
+            ["sum", "BIGINT"],
+            ["label", "VARCHAR"],
+            ["empty", "BIGINT"],
+            ["is_open", "BOOLEAN"],
+            ["failed", "VARCHAR"],
+            ["day", "DATE"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["2", "07", null, "true", "#DIV/0!", "2026-01-05"],
+            ["3", "a&b", "7", "false", "4", "2026-01-06"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "errors",
+      "file": "tests/data/native-import/errors.xlsx",
+      "sheets": ["Errors"],
+      "sheet": "Errors",
+      "web": {
+        "table": {
+          "columns": [["rate", "VARCHAR"]],
+          "rowCount": 8,
+          "rows": [
+            ["1.5"],
+            ["#DIV/0!"],
+            ["#N/A"],
+            ["#NAME?"],
+            ["#NULL!"],
+            ["#NUM!"],
+            ["#REF!"],
+            ["#VALUE!"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "headers",
+      "file": "tests/data/native-import/headers.xlsx",
+      "sheets": ["Headers"],
+      "sheet": "Headers",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["column_2_2", "BIGINT"],
+            ["ID_3", "BIGINT"],
+            ["id_2", "BIGINT"],
+            ["column_2", "BIGINT"],
+            ["Niños", "BIGINT"],
+            ["NIÑOS_2", "BIGINT"],
+            ["2026", "BIGINT"],
+            ["2.5", "BIGINT"],
+            ["2026-01-05", "BIGINT"],
+            ["2026-01-05 06:00:00.000", "BIGINT"],
+            ["true", "BIGINT"],
+            ["#N/A", "BIGINT"],
+            [" say \"hi\" ", "BIGINT"],
+            ["column_15", "BIGINT"],
+            ["column_16", "VARCHAR"],
+            ["column_17", "BIGINT"]
+          ],
+          "rowCount": 1,
+          "rows": [
+            [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14",
+              "15",
+              null,
+              "17"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "headers-skipped",
+      "file": "tests/data/native-import/headers.xlsx",
+      "options": {"has_header": false, "skip_rows": 1},
+      "sheets": ["Headers"],
+      "sheet": "Headers",
+      "web": {
+        "table": {
+          "columns": [
+            ["A", "BIGINT"],
+            ["B", "BIGINT"],
+            ["C", "BIGINT"],
+            ["D", "BIGINT"],
+            ["E", "BIGINT"],
+            ["F", "BIGINT"],
+            ["G", "BIGINT"],
+            ["H", "BIGINT"],
+            ["I", "BIGINT"],
+            ["J", "BIGINT"],
+            ["K", "BIGINT"],
+            ["L", "BIGINT"],
+            ["M", "BIGINT"],
+            ["N", "BIGINT"],
+            ["O", "BIGINT"],
+            ["P", "VARCHAR"],
+            ["Q", "BIGINT"]
+          ],
+          "rowCount": 1,
+          "rows": [
+            [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14",
+              "15",
+              null,
+              "17"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "blank-row",
+      "file": "tests/data/native-import/blank-row.xlsx",
+      "sheets": ["Two tables", "Missing row"],
+      "sheet": "Two tables",
+      "web": {
+        "table": {
+          "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],
+          "rowCount": 2,
+          "rows": [["1", "Ana"], [null, "Luz"]]
+        }
+      }
+    },
+    {
+      "name": "missing-row",
+      "file": "tests/data/native-import/blank-row.xlsx",
+      "options": {"sheet": "Missing row"},
+      "sheets": ["Two tables", "Missing row"],
+      "sheet": "Missing row",
+      "web": {
+        "table": {
+          "columns": [["id", "BIGINT"]],
+          "rowCount": 1,
+          "rows": [["1"]]
+        }
+      }
+    },
+    {
+      "name": "long-numbers",
+      "file": "tests/data/native-import/long-numbers.xlsx",
+      "sheets": ["Numbers"],
+      "sheet": "Numbers",
+      "web": {
+        "table": {
+          "columns": [
+            ["safe", "BIGINT"],
+            ["too_long", "DOUBLE"],
+            ["negative", "DOUBLE"],
+            ["beside_text", "VARCHAR"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            [
+              "9007199254740991",
+              "1.2345678901234568e+17",
+              "-9007199254740992.0",
+              "0012"
+            ],
+            ["-9007199254740991", "5.0", "-1.0", "1.2345678901234568e+17"],
+            ["0", "1e+20", "0.0", "1e+20"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "number-forms",
+      "file": "tests/data/native-import/number-forms.xlsx",
+      "sheets": ["Forms"],
+      "sheet": "Forms",
+      "web": {
+        "table": {
+          "columns": [
+            ["whole", "BIGINT"],
+            ["decimal", "DOUBLE"],
+            ["beside_text", "VARCHAR"]
+          ],
+          "rowCount": 8,
+          "rows": [
+            ["250", "0.1", "0.1"],
+            ["1000", "1e-07", "1e-07"],
+            ["-4", "-33.93911", "-33.93911"],
+            ["0", "1.7976931348623157e+308", "1.7976931348623157e+308"],
+            ["2000000000000000", "67.709953", "67.709953"],
+            ["7", "0.30000000000000004", "0.30000000000000004"],
+            ["100000", "1234567890123456.8", "1234567890123456.8"],
+            ["1", "1.0", "text"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "codes-beside-numbers",
+      "file": "tests/data/native-import/codes-beside-numbers.xlsx",
+      "sheets": ["Codes"],
+      "sheet": "Codes",
+      "web": {
+        "table": {
+          "columns": [
+            ["code", "VARCHAR"],
+            ["zip", "BIGINT"],
+            ["amount", "DOUBLE"]
+          ],
+          "rowCount": 4,
+          "rows": [
+            ["12", "501", "12.5"],
+            ["0012", "10001", "3.0"],
+            ["12.5", "2134", "4.0"],
+            ["12.50", "94110", "5.0"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "dates-beside-numbers",
+      "file": "tests/data/native-import/dates-beside-numbers.xlsx",
+      "sheets": ["Dates"],
+      "sheet": "Dates",
+      "web": {
+        "table": {
+          "columns": [
+            ["plain", "DATE"],
+            ["own_format", "VARCHAR"],
+            ["late", "DATE"],
+            ["part_of_a_day", "TIMESTAMP"],
+            ["general", "DATE"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            [
+              "2026-01-05",
+              "2026-01-05",
+              "2026-01-05",
+              "2026-01-05 00:00:00",
+              "2026-01-05"
+            ],
+            [
+              "2026-01-06",
+              "12.5",
+              "2026-01-06",
+              "2026-01-05 06:00:00",
+              "2026-01-06"
+            ],
+            ["1900-01-12", "3", "2026-01-07", null, "2026-01-07"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "times",
+      "file": "tests/data/native-import/times.xlsx",
+      "sheets": ["Times"],
+      "sheet": "Times",
+      "web": {
+        "table": {
+          "columns": [
+            ["clock", "DOUBLE"],
+            ["duration", "DOUBLE"],
+            ["seconds", "DOUBLE"],
+            ["beside_text", "VARCHAR"],
+            ["beside_day", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["0.25", "1.5", "0.001", "0.25", "0.25"],
+            ["0.75", "46027.0", "0.002", "noon", "2026-01-05"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "number-formats",
+      "file": "tests/data/native-import/number-formats.xlsx",
+      "sheets": ["Formats"],
+      "sheet": "Formats",
+      "web": {
+        "table": {
+          "columns": [
+            ["quoted", "BIGINT"],
+            ["escaped", "BIGINT"],
+            ["color", "BIGINT"],
+            ["padded", "BIGINT"],
+            ["region", "DATE"],
+            ["half_days", "TIMESTAMP"],
+            ["second_part", "BIGINT"],
+            ["built_in_17", "DATE"],
+            ["built_in_22", "TIMESTAMP"],
+            ["built_in_27", "DATE"],
+            ["built_in_45", "BIGINT"],
+            ["built_in_49", "BIGINT"]
+          ],
+          "rowCount": 1,
+          "rows": [
+            [
+              "46027",
+              "46027",
+              "46027",
+              "46027",
+              "2026-01-05",
+              "2026-01-05 00:00:00",
+              "46027",
+              "2026-01-05",
+              "2026-01-05 00:00:00",
+              "2026-01-05",
+              "46027",
+              "46027"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "iso-dates",
+      "file": "tests/data/native-import/iso-dates.xlsx",
+      "sheets": ["ISO"],
+      "sheet": "ISO",
+      "web": {
+        "table": {
+          "columns": [
+            ["day", "DATE"],
+            ["midnight", "DATE"],
+            ["moment", "TIMESTAMP"],
+            ["no_such_day", "VARCHAR"],
+            ["with_format", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            [
+              "2026-01-05",
+              "2026-01-05",
+              "2026-01-05 06:00:00.123456",
+              "2026-02-30",
+              "2026-01-05 00:00:00.000"
+            ],
+            [
+              "2024-02-29",
+              "2026-01-06",
+              "2026-01-05 06:00:00",
+              "2026-01-05 06:00:00.500",
+              "2026-01-05T23:59:60"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "starts-at-c4",
+      "file": "tests/data/native-import/starts-at-c4.xlsx",
+      "options": {"skip_rows": 2},
+      "sheets": ["Report"],
+      "sheet": "Report",
+      "web": {
+        "table": {
+          "columns": [["cases", "BIGINT"], ["rate", "DOUBLE"]],
+          "rowCount": 2,
+          "rows": [["1", "2.5"], ["2", null]]
+        }
+      }
+    },
+    {
+      "name": "starts-at-c4-not-skipped",
+      "file": "tests/data/native-import/starts-at-c4.xlsx",
+      "sheets": ["Report"],
+      "sheet": "Report",
+      "web": {
+        "table": {
+          "error": "NoRows"
+        },
+        "preview": {
+          "columns": [],
+          "rowCount": 0
+        }
+      }
+    },
+    {
+      "name": "no-header",
+      "file": "tests/data/native-import/no-header.xlsx",
+      "options": {"has_header": false},
+      "sheets": ["Rows"],
+      "sheet": "Rows",
+      "web": {
+        "table": {
+          "columns": [["Z", "BIGINT"], ["AA", "VARCHAR"], ["AB", "VARCHAR"]],
+          "rowCount": 2,
+          "rows": [["1", null, "a"], ["2", null, "b"]]
+        }
+      }
+    },
+    {
+      "name": "only-header",
+      "file": "tests/data/native-import/only-header.xlsx",
+      "sheets": ["Header", "Nothing"],
+      "sheet": "Header",
+      "web": {
+        "table": {
+          "error": "NoRows"
+        },
+        "preview": {
+          "columns": [],
+          "rowCount": 0
+        }
+      }
+    },
+    {
+      "name": "empty-sheet",
+      "file": "tests/data/native-import/only-header.xlsx",
+      "options": {"sheet": "Nothing"},
+      "sheets": ["Header", "Nothing"],
+      "sheet": "Nothing",
+      "web": {
+        "table": {
+          "error": "NoRows"
+        },
+        "preview": {
+          "columns": [],
+          "rowCount": 0
+        }
+      }
+    },
+    {
+      "name": "hidden-sheet",
+      "file": "tests/data/native-import/sheet-names.xlsx",
+      "sheets": ["Oculta", "Año 2026", "R&D <1>"],
+      "sheet": "Oculta",
+      "web": {
+        "table": {
+          "columns": [["id", "BIGINT"]],
+          "rowCount": 1,
+          "rows": [["1"]]
+        }
+      }
+    },
+    {
+      "name": "sheet-with-accents",
+      "file": "tests/data/native-import/sheet-names.xlsx",
+      "options": {"sheet": "Año 2026"},
+      "sheets": ["Oculta", "Año 2026", "R&D <1>"],
+      "sheet": "Año 2026",
+      "web": {
+        "table": {
+          "columns": [["ciudad", "VARCHAR"]],
+          "rowCount": 2,
+          "rows": [["Łódź"], ["القاهرة 🦠"]]
+        }
+      }
+    },
+    {
+      "name": "sheet-with-signs",
+      "file": "tests/data/native-import/sheet-names.xlsx",
+      "options": {"sheet": "R&D <1>"},
+      "sheets": ["Oculta", "Año 2026", "R&D <1>"],
+      "sheet": "R&D <1>",
+      "web": {
+        "table": {
+          "columns": [["id", "BIGINT"]],
+          "rowCount": 1,
+          "rows": [["3"]]
+        }
+      }
+    },
+    {
+      "name": "unknown-sheet",
+      "file": "tests/data/native-import/sheet-names.xlsx",
+      "options": {"sheet": "Año 2025"},
+      "web": {
+        "table": {
+          "error": "SheetMissing"
+        },
+        "preview": {
+          "error": "SheetMissing"
+        }
+      }
+    },
+    {
+      "name": "text-forms",
+      "file": "tests/data/native-import/text-forms.xlsx",
+      "sheets": ["Texts"],
+      "sheet": "Texts",
+      "web": {
+        "table": {
+          "columns": [["text", "VARCHAR"]],
+          "rowCount": 5,
+          "rows": [
+            ["two\nlines"],
+            ["  kept  "],
+            ["inline & short"],
+            ["two runs"],
+            ["return\rhere"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty-texts",
+      "file": "tests/data/native-import/empty-texts.xlsx",
+      "sheets": ["Texts"],
+      "sheet": "Texts",
+      "web": {
+        "table": {
+          "columns": [["text", "VARCHAR"]],
+          "rowCount": 3,
+          "rows": [["1"], [""], ["3"]]
+        }
+      }
+    },
+    {
+      "name": "unusual-texts",
+      "file": "tests/data/native-import/unusual-texts.xlsx",
+      "sheets": ["Texts"],
+      "sheet": "Texts",
+      "web": {
+        "table": {
+          "columns": [
+            ["escaped", "VARCHAR"],
+            ["padded", "VARCHAR"],
+            ["empty_inline", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["_x0041_ and _x005F_x0041_", " padded ", "1"],
+            ["plain", "plain", ""]
+          ]
+        }
+      },
+      "desktop": {
+        "reason": "The desktop reads every escape like Excel, drops spaces at the ends that the file does not ask to keep, and takes a text without characters for an empty cell.",
+        "table": {
+          "columns": [
+            ["escaped", "VARCHAR"],
+            ["padded", "VARCHAR"],
+            ["empty_inline", "BIGINT"]
+          ],
+          "rowCount": 2,
+          "rows": [["A and _x0041_", "padded", "1"], ["plain", "plain", null]]
+        }
+      }
+    }
   ]
 }
