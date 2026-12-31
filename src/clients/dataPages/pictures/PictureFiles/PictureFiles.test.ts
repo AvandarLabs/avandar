@@ -71,11 +71,12 @@ describe("PictureFiles.prepare", () => {
     await PictureFiles.prepare(file);
 
     const [decodeBlob] = createObjectURL.mock.lastCall ?? [];
-    expect(decodeBlob?.type).toBe("image/png");
-    const decodeBytes = await decodeBlob?.arrayBuffer();
-    expect(decodeBytes && new Uint8Array(decodeBytes)).toEqual(
-      new Uint8Array(await file.arrayBuffer()),
-    );
+    if (!(decodeBlob instanceof Blob)) {
+      throw new Error("Expected the decoder object URL to be created from a Blob");
+    }
+    expect(decodeBlob.type).toBe("image/png");
+    const decodeBytes = new Uint8Array(await decodeBlob.arrayBuffer());
+    expect(decodeBytes).toEqual(new Uint8Array(await file.arrayBuffer()));
   });
 
   it("refuses a 51 MiB picture before reading or decoding it", async () => {
