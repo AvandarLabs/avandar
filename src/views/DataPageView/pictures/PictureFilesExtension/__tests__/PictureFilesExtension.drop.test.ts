@@ -1,0 +1,371 @@
+// @vitest-environment happy-dom
+/** Checks file drop placement, feedback and undo in the page editor. */
+import { waitFor } from "@testing-library/react";
+import { Editor } from "@tiptap/core";
+import { redo, undo } from "@tiptap/pm/history";
+import { expect, it, vi } from "vitest";
+import * as notifications from "@/utils/notifications/notify";
+import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
+import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
+import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
+import { createSlashMenuExtension } from "@/views/DataPageView/editor/SlashMenu/createSlashMenuExtension";
+import { PictureFilesExtension } from "../PictureFilesExtension";
+import { dragFiles, pictureFile } from "./PictureFilesExtension.fixtures";
+import type { DataPage } from "$/models/DataPage/DataPage";
+
+it("drops two files between paragraphs in order, focuses, and undoes them together", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const editor = new Editor({
+    element: host,
+    extensions: [...createDataPageNodes(), PictureFilesExtension],
+    content: {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "First" }] },
+        { type: "paragraph", content: [{ type: "text", text: "Second" }] },
+      ],
+    },
+  });
+  editor.storage.pictureFiles.dataPageId = "page" as DataPage.Id;
+  const start = vi
+    .spyOn(editor.storage.pictureFiles.uploads, "start")
+    .mockImplementation(() => {});
+  vi.spyOn(editor.view, "posAtCoords").mockReturnValue({ pos: 2, inside: 0 });
+  const block = document.createElement("p");
+  vi.spyOn(block, "getBoundingClientRect").mockReturnValue({
+    top: 0,
+    height: 10,
+  } as DOMRect);
+  vi.spyOn(editor.view, "nodeDOM").mockReturnValue(block);
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const files = [new File([png], "first.png"), new File([png], "second.png")];
+  const event = dragFiles({ target: editor.view.dom, name: "drop", files, x: 5, y: 9 });
+  expect(event.defaultPrevented).toBe(true);
+  await waitFor(() => {
+    return expect(start).toHaveBeenCalledTimes(2);
+  });
+  expect(
+    start.mock.calls.map(([options]) => {
+      return options.file;
+    }),
+  ).toEqual(files);
+  expect(
+    Array.from({ length: editor.state.doc.childCount }, (_, i) => {
+      return editor.state.doc.child(i).type.name;
+    }),
+  ).toEqual(["paragraph", "image", "image", "paragraph"]);
+  expect(document.activeElement).toBe(editor.view.dom);
+  expect(undo(editor.state, editor.view.dispatch)).toBe(true);
+  expect(editor.state.doc.childCount).toBe(2);
+  editor.destroy();
+  host.remove();
+});
+
+it("does not insert a dropped file after the document changes during inspection", async () => {
+  const editor = new Editor({
+    element: document.createElement("div"),
+    extensions: [...createDataPageNodes(), PictureFilesExtension],
+    content: {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "First" }] },
+      ],
+    },
+  });
+  editor.storage.pictureFiles.dataPageId = "page" as DataPage.Id;
+  const start = vi
+    .spyOn(editor.storage.pictureFiles.uploads, "start")
+    .mockImplementation(() => {});
+  vi.spyOn(editor.view, "posAtCoords").mockReturnValue({ pos: 2, inside: 0 });
+  let release!: (value: ArrayBuffer) => void;
+  const bytes = new Promise<ArrayBuffer>((resolve) => {
+    release = resolve;
+  });
+  const file = new File(["x"], "x.png");
+  vi.spyOn(file, "slice").mockReturnValue({
+    arrayBuffer: () => {
+      return bytes;
+    },
+  } as Blob);
+  dragFiles({ target: editor.view.dom, name: "drop", files: [file], x: 5, y: 9 });
+  const uploads = editor.storage.pictureFiles.uploads;
+  expect(uploads.getWorkingCount()).toBe(1);
+  editor.view.dispatch(editor.state.tr.insertText("!", 1));
+  release(
+    new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).buffer,
+  );
+  await bytes;
+  await uploads.waitUntilIdle();
+  await new Promise((resolve) => {
+    return setTimeout(resolve, 0);
+  });
+  expect(start).not.toHaveBeenCalled();
+  expect(editor.state.doc.textContent).toBe("!First");
+  editor.destroy();
+});
+
+it("fills a highlighted spot and groups its stored picture with the rest of the drop", async () => {
+  const editor = new Editor({
+    element: document.createElement("div"),
+    extensions: [...createDataPageNodes(), PictureFilesExtension],
+    content: {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { id: "text" },
+          content: [{ type: "text", text: "Before" }],
+        },
+        {
+          type: "image",
+          attrs: {
+            id: "spot",
+            picture: null,
+            alt: "Description",
+            isPictureLeftBehind: true,
+          },
+        },
+        {
+          type: "paragraph",
+          attrs: { id: "after" },
+          content: [{ type: "text", text: "After" }],
+        },
+      ],
+    },
+  });
+  editor.storage.pictureFiles.dataPageId = "page" as DataPage.Id;
+  const start = vi
+    .spyOn(editor.storage.pictureFiles.uploads, "start")
+    .mockImplementation(() => {});
+  editor.view.dispatch(editor.state.tr.insertText("!", 7));
+  const spot = editor.view.dom.querySelector('[data-tile-id="spot"]')!;
+  vi.spyOn(editor.view, "posAtCoords").mockReturnValue({ pos: 9, inside: 9 });
+  const files = [pictureFile("spot.png"), pictureFile("below.png")];
+  const hover = dragFiles({ target: spot, name: "dragover", files, x: 100, y: 40 });
+  expect(hover.defaultPrevented).toBe(true);
+  expect(spot.hasAttribute("data-drop-on-spot")).toBe(true);
+  expect(editor.view.dom.querySelector("[data-drop-line]")).toBeNull();
+  const drop = dragFiles({ target: spot, name: "drop", files, x: 100, y: 40 });
+  expect(drop.defaultPrevented).toBe(true);
+  await waitFor(() => {
+    return expect(start).toHaveBeenCalledTimes(2);
+  });
+  expect(spot.hasAttribute("data-drop-on-spot")).toBe(false);
+  expect(start.mock.calls[0]?.[0]).toMatchObject({
+    key: "spot",
+    file: files[0],
+  });
+  expect(start.mock.calls[1]?.[0]).toMatchObject({ file: files[1] });
+  start.mock.calls[0]?.[0].onStored({
+    fileId: "existing-spot-file",
+    width: 100,
+    height: 50,
+  });
+  start.mock.calls[1]?.[0].onStored({
+    fileId: "new-spot-file",
+    width: 200,
+    height: 100,
+  });
+  expect(editor.state.doc.child(1).attrs).toMatchObject({
+    id: "spot",
+    picture: { fileId: "existing-spot-file" },
+    alt: "Description",
+    pictureWidth: 100,
+    isPictureLeftBehind: false,
+  });
+  expect(editor.state.doc.child(2).attrs.picture).toEqual({
+    fileId: "new-spot-file",
+  });
+  expect(editor.state.doc.child(3).textContent).toBe("After");
+  expect(undo(editor.state, editor.view.dispatch)).toBe(true);
+  expect(editor.state.doc.childCount).toBe(3);
+  expect(editor.state.doc.child(1).attrs).toMatchObject({
+    id: "spot",
+    picture: null,
+    alt: "Description",
+    pictureWidth: null,
+    isPictureLeftBehind: true,
+  });
+  expect(redo(editor.state, editor.view.dispatch)).toBe(true);
+  expect(editor.state.doc.child(1).attrs.picture).toEqual({
+    fileId: "existing-spot-file",
+  });
+  expect(editor.state.doc.child(2).attrs.picture).toEqual({
+    fileId: "new-spot-file",
+  });
+  expect(undo(editor.state, editor.view.dispatch)).toBe(true);
+  expect(undo(editor.state, editor.view.dispatch)).toBe(true);
+  expect(editor.state.doc.child(0).textContent).toBe("Before");
+  editor.destroy();
+});
+
+it("draws a line and adds beside a filled picture using the page layout", async () => {
+  const editor = new Editor({
+    element: document.createElement("div"),
+    extensions: [...createDataPageNodes(), PictureFilesExtension],
+    content: {
+      type: "doc",
+      content: [
+        {
+          type: "image",
+          attrs: { id: "filled", picture: { fileId: "original" }, alt: "" },
+        },
+      ],
+    },
+  });
+  editor.storage.pictureFiles.dataPageId = "page" as DataPage.Id;
+  const start = vi
+    .spyOn(editor.storage.pictureFiles.uploads, "start")
+    .mockImplementation(() => {});
+  const filled = editor.view.dom.querySelector('[data-tile-id="filled"]')!;
+  vi.spyOn(filled, "getBoundingClientRect").mockReturnValue({
+    left: 50,
+    top: 20,
+    width: 400,
+    height: 100,
+  } as DOMRect);
+  const file = pictureFile("next.png");
+  dragFiles({ target: filled, name: "dragover", files: [file], x: 440, y: 50 });
+  expect(filled.hasAttribute("data-drop-on-spot")).toBe(false);
+  expect(document.querySelector("[data-drop-line]")).toBeTruthy();
+  filled.dispatchEvent(new Event("dragleave", { bubbles: true }));
+  expect(document.querySelector("[data-drop-line]")).toBeNull();
+  dragFiles({ target: filled, name: "drop", files: [file], x: 440, y: 50 });
+  await waitFor(() => {
+    return expect(start).toHaveBeenCalledOnce();
+  });
+  const row = editor.state.doc.firstChild!;
+  expect(row.type.name).toBe("row");
+  expect(row.child(0).firstChild?.attrs).toMatchObject({
+    id: "filled",
+    picture: { fileId: "original" },
+  });
+  expect(row.child(1).firstChild?.attrs.id).toBe(start.mock.calls[0]?.[0].key);
+  editor.destroy();
+});
+
+it("keeps the first block in place while advertising its drop boundary", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const editor = new Editor({
+    element: host,
+    extensions: [...createDataPageNodes(), PictureFilesExtension],
+    content: "<p>First</p><p>Second</p>",
+  });
+  editor.storage.pictureFiles.dataPageId = "page" as DataPage.Id;
+  const start = vi
+    .spyOn(editor.storage.pictureFiles.uploads, "start")
+    .mockImplementation(() => {});
+  const [first, second] = [...editor.view.dom.querySelectorAll("p")];
+  vi.spyOn(first!, "getBoundingClientRect").mockImplementation(() => {
+    return {
+      left: 0,
+      top: first!.matches(":first-child") ? 0 : 10,
+      width: 400,
+      height: 24,
+    } as DOMRect;
+  });
+  vi.spyOn(second!, "getBoundingClientRect").mockReturnValue({
+    left: 0,
+    top: 40,
+    width: 400,
+    height: 24,
+  } as DOMRect);
+  const file = pictureFile("image.png");
+  dragFiles({ target: first!, name: "dragover", files: [file], x: 200, y: 18 });
+  expect(editor.view.dom.firstElementChild).toBe(first);
+  const line = document.querySelector<HTMLElement>("[data-drop-line]");
+  expect(line?.style.top).toBe("30.5px");
+  dragFiles({ target: first!, name: "dragover", files: [file], x: 200, y: 18 });
+  expect(
+    document.querySelector<HTMLElement>("[data-drop-line]")?.style.top,
+  ).toBe("30.5px");
+  dragFiles({ target: first!, name: "drop", files: [file], x: 200, y: 18 });
+  await waitFor(() => {
+    return expect(start).toHaveBeenCalledOnce();
+  });
+  expect(
+    editor.state.doc.children.map((node) => {
+      return node.textContent || node.type.name;
+    }),
+  ).toEqual(["First", "image", "Second"]);
+  expect(document.querySelector("[data-drop-line]")).toBeNull();
+  editor.destroy();
+  host.remove();
+});
+
+it("keeps a typed add line on an unsupported drop and consumes it after a supported drop", async () => {
+  const editor = new Editor({
+    element: document.createElement("div"),
+    extensions: [
+      ...createDataPageNodes(),
+      PictureFilesExtension,
+      DataPageUpkeep,
+      createSlashMenuExtension(),
+    ],
+    content: "<p>Hello</p><p>After</p>",
+  });
+  editor.storage.pictureFiles.dataPageId = "page" as DataPage.Id;
+  const start = vi
+    .spyOn(editor.storage.pictureFiles.uploads, "start")
+    .mockImplementation(() => {});
+  const notifyError = vi
+    .spyOn(notifications, "notifyError")
+    .mockImplementation(() => {});
+  AddLine.open(editor.view, 0);
+  editor.view.dispatch(editor.state.tr.insertText("he"));
+  const [before, addLine, after] = [...editor.view.dom.querySelectorAll("p")];
+  vi.spyOn(before!, "getBoundingClientRect").mockReturnValue({
+    left: 0,
+    top: 0,
+    width: 400,
+    height: 20,
+  } as DOMRect);
+  vi.spyOn(addLine!, "getBoundingClientRect").mockReturnValue({
+    left: 0,
+    top: 20,
+    width: 400,
+    height: 20,
+  } as DOMRect);
+  vi.spyOn(after!, "getBoundingClientRect").mockReturnValue({
+    left: 0,
+    top: 40,
+    width: 400,
+    height: 20,
+  } as DOMRect);
+  dragFiles({
+    target: addLine!,
+    name: "drop",
+    files: [new File(["text"], "notes.txt")],
+    x: 200,
+    y: 30,
+  });
+  await waitFor(() => {
+    return expect(notifyError).toHaveBeenCalledOnce();
+  });
+  expect(editor.state.doc.child(1).textContent).toBe("/he");
+  dragFiles({
+    target: addLine!,
+    name: "drop",
+    files: [pictureFile("drop.png")],
+    x: 200,
+    y: 30,
+  });
+  await waitFor(() => {
+    return expect(start).toHaveBeenCalledOnce();
+  });
+  expect(
+    editor.state.doc.children.map((node) => {
+      return node.textContent || node.type.name;
+    }),
+  ).toEqual(["Hello", "image", "After"]);
+  expect(undo(editor.state, editor.view.dispatch)).toBe(true);
+  expect(
+    editor.state.doc.children.map((node) => {
+      return node.textContent;
+    }),
+  ).toEqual(["Hello", "After"]);
+  editor.destroy();
+  notifyError.mockRestore();
+});

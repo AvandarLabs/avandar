@@ -7,6 +7,28 @@ import type { PictureUploadToken } from "@/views/DataPageView/document/blockAdap
 import type { Editor } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
+type PictureBlockChanges = Partial<
+  Pick<
+    DataPageDocument.ImageBlock,
+    "picture" | "alt" | "caption" | "width" | "height"
+  >
+>;
+
+function _getPictureAttributes(
+  changes: PictureBlockChanges,
+): Readonly<Record<string, unknown>> {
+  return {
+    ...Object.fromEntries(
+      objectKeys(changes).map((name) => {
+        return [PICTURE_ATTRIBUTES[name], changes[name] ?? null];
+      }),
+    ),
+    ...(changes.picture
+      ? { isPictureLeftBehind: false, pictureUploadToken: null }
+      : {}),
+  };
+}
+
 /**
  * Finds where a picture with this id starts, including inside rows and boxes.
  */
@@ -31,12 +53,7 @@ export function updatePictureBlock(
   editor: Editor,
   options: {
     id: string;
-    changes: Partial<
-      Pick<
-        DataPageDocument.ImageBlock,
-        "picture" | "alt" | "caption" | "width" | "height"
-      >
-    >;
+    changes: PictureBlockChanges;
     isPartOfAdding?: boolean;
     pictureUploadToken?: PictureUploadToken;
   },
@@ -58,16 +75,7 @@ export function updatePictureBlock(
   const { tr } = editor.state;
   setBlockAttributes(tr, {
     position,
-    attributes: {
-      ...Object.fromEntries(
-        objectKeys(options.changes).map((name) => {
-          return [PICTURE_ATTRIBUTES[name], options.changes[name] ?? null];
-        }),
-      ),
-      ...(options.changes.picture
-        ? { isPictureLeftBehind: false, pictureUploadToken: null }
-        : {}),
-    },
+    attributes: _getPictureAttributes(options.changes),
   });
   editor.view.dispatch(
     options.isPartOfAdding
