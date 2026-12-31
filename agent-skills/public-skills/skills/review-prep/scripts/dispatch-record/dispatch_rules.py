@@ -1,4 +1,4 @@
-"""The limits the orchestration contract puts on which dispatch a walkthrough
+"""The limits the subagent contract puts on which dispatch a walkthrough
 round may start next.
 
 `start` calls `check_can_start` before it opens a dispatch, and takes the
@@ -51,7 +51,7 @@ _PREDECESSORS: dict[str, tuple[str, str | None]] = {
 
 
 class RefusalError(Exception):
-    """A dispatch the orchestration contract forbids, or an unreadable
+    """A dispatch the subagent contract forbids, or an unreadable
     record. `main` prints the message and its `remedy`, then exits 1.
     """
 

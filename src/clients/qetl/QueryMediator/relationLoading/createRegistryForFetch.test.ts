@@ -19,6 +19,7 @@ vi.mock("@/clients/qetl/wrappers/createDefaultRegistry", () => {
 });
 
 const SHEET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
+const VIRTUAL_ID = "33333333-3333-4333-8333-333333333333" as Dataset.Id;
 
 /**
  * A `runQuery` double that resolves every parquet query with the blob that
@@ -68,6 +69,7 @@ describe("createRegistryForFetch runParquetQuery", () => {
     });
 
     const result = await _getRunParquetQuery({ runQuery })({
+      datasetId: VIRTUAL_ID,
       rawSql: `SELECT * FROM "${SHEET_ID}"`,
     });
 
@@ -80,6 +82,7 @@ describe("createRegistryForFetch runParquetQuery", () => {
     });
 
     const result = await _getRunParquetQuery({ runQuery })({
+      datasetId: VIRTUAL_ID,
       rawSql: "garbage ((",
     });
 
@@ -96,6 +99,7 @@ describe("createRegistryForFetch runParquetQuery", () => {
       runQuery,
       onRelationFetched,
     })({
+      datasetId: VIRTUAL_ID,
       rawSql: `SELECT * FROM "${SHEET_ID}"`,
     });
 

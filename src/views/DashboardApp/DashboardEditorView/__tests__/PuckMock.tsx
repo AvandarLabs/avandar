@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { createTestHeadingBlock } from "./PuckMock.helpers";
+import { createTestHeadingBlock, puckState } from "./PuckMock.helpers";
 import type { ReactElement } from "react";
 
 type PuckMockData = {
@@ -15,6 +15,7 @@ type Props = {
 
 /** Lightweight Puck stand-in for DashboardEditorView unit tests. */
 export function PuckMock({ data, onChange, overrides }: Props): ReactElement {
+  puckState.appState.data = data;
   useEffect(() => {
     onChange({
       ...data,
