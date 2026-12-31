@@ -1,7 +1,6 @@
 /** Covers workspace deletion and its best-effort storage cleanup. */
 import { describe, expect, it } from "vitest";
 import { OLD_SNAPSHOT_FOLDER } from "$/models/DataPage/translateStoredNames/translateStoredNames.ts";
-import { WorkspaceDeletion } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletion.ts";
 import {
   createFakeClient,
   createRevoker,
@@ -10,6 +9,7 @@ import {
   POSTGREST_MAX_ROWS,
   WORKSPACE_ID,
 } from "$/workspaces/WorkspaceDeletion/__tests__/WorkspaceDeletion.fixtures.ts";
+import { WorkspaceDeletion } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletion.ts";
 import type { WorkspaceCleanupFailure } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletion.ts";
 
 const DATA_PAGE_ID = "22222222-2222-4222-8222-222222222222";
