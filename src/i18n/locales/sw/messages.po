@@ -215,6 +215,10 @@ msgstr "Ukubwa wa seli (mita)"
 msgid "Could not remove the records for {slotTitle}"
 msgstr "Haikuwezekana kuondoa rekodi za {slotTitle}"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/SqlFieldError.tsx
+msgid "This couldn't run. Check your SQL and try again."
+msgstr "Imeshindwa kutekelezwa. Kagua SQL yako kisha ujaribu tena."
+
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 #: src/views/DataExplorerApp/OpenDatasetDrawer/OpenDatasetModalHeader.tsx
 msgid "Open dataset"
@@ -414,6 +418,10 @@ msgstr "HERUFI KUBWA"
 msgid "Skip to map tools"
 msgstr "Ruka hadi zana za ramani"
 
+#: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
+msgid "Redo {redoKeys}"
+msgstr "Rudia {redoKeys}"
+
 #: src/routes/_auth/$workspaceSlug/data-manager/$datasetId.tsx
 msgid "The dataset failed to load. Please try again later or reach out to "
 "support."
@@ -456,6 +464,10 @@ msgstr "ya hivi karibuni zaidi"
 msgid "PII detected:"
 msgstr "PII kugunduliwa:"
 
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
+msgid "Mixed"
+msgstr "Mchanganyiko"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/useRunUninstall/useRunUninstall.ts
 msgid "Something went wrong while uninstalling. Try again."
 msgstr "Hitilafu imetokea wakati wa kuondoa. Jaribu tena."
@@ -480,6 +492,10 @@ msgstr "Uliza Avandar"
 msgid "Choose an X axis and at least one series to draw it."
 msgstr "Chagua mhimili wa X na mfululizo angalau mmoja ili kuuchora."
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "steps order"
+msgstr "hatua mpangilio"
+
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "Let the map use a dataset that holds only what may be public, take it "
 "off this dashboard, or change what you publish from \"{datasetName}\"."
@@ -494,6 +510,10 @@ msgstr "Thamani chanzo ni nini?"
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "An error occurred while loading the file"
 msgstr "Kosa lilitokea wakati wa kupakia faili"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
+msgid "Choose other data"
+msgstr "Chagua data nyingine"
 
 #: src/components/DatasetPreviewBlock/DatasetPreviewColumnsSection.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnTypeSelect.tsx
@@ -580,6 +600,10 @@ msgstr "Unahitaji ufikiaji wa mhariri wa Aina za Kesi ili kubadilisha hali "
 msgid "Identifier: unique to each row, such as a case number"
 msgstr "Kitambulisho: cha kipekee kwa kila safu mlalo, kama vile nambari ya "
 "kesi"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Saved in this browser"
+msgstr "Imehifadhiwa katika kivinjari hiki"
 
 #: src/components/caseStatuses/StatusSetEditor/StatusDragHandle.tsx
 msgid "Reorder {statusName}"
@@ -958,6 +982,7 @@ msgstr "Kataa"
 
 #: src/components/RichText/Gadget/GadgetCard/GadgetCardHeader.tsx
 #: src/views/DataExplorerApp/DataExplorerResetAndOpenButtons.tsx
+#: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeCard.tsx
 msgid "Open"
 msgstr "Fungua"
@@ -1127,9 +1152,17 @@ msgstr "Export PDF iliyo na maelezo"
 msgid "+ Group"
 msgstr "+ Kikundi"
 
+#: src/views/DataPageView/gadgets/ChartGadget/MoreChartTypesButton.tsx
+msgid "More"
+msgstr "Zaidi"
+
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftIdentityFields.tsx
 msgid "The column that names each case in the UI"
 msgstr "Safu inayotaja kila kesi kwenye kiolesura"
+
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionSplit.tsx
+msgid "Split into colors by"
+msgstr "Tenganisha kwa rangi kulingana na"
 
 #. placeholder {0}: options.failure.limit ?? 64
 #: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
@@ -1281,6 +1314,7 @@ msgid "Only show features inside"
 msgstr "Onyesha tu vipengele vilivyo ndani ya"
 
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
 msgid "Quarter"
 msgstr "Robo mwaka"
 
@@ -1424,6 +1458,15 @@ msgstr "Onyesha shughuli za awali"
 msgid "Choose a default status from this list."
 msgstr "Chagua hali chaguo-msingi kutoka kwenye orodha hii."
 
+#: src/views/DataPageView/gadgets/GadgetSetup/SqlField.tsx
+msgid "Run"
+msgstr "Tekeleza"
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
+msgid "Large heading"
+msgstr "Kichwa kikubwa"
+
 #: src/views/GisApp/useGisAppLayerActions.tsx
 msgid "Layer name"
 msgstr "Jina la safu"
@@ -1448,6 +1491,7 @@ msgstr "{otherCount, plural, one {# ulinganifu mwingine} other {# miunganiko "
 "mingine}}"
 
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
 msgid "Year"
 msgstr "Mwaka"
 
@@ -1534,6 +1578,10 @@ msgstr "Chagua safu ya latitudo na longitudo. Safu moja pekee hupanga kila "
 msgid "Open data"
 msgstr "Fungua data"
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "title section h2"
+msgstr "kichwa sehemu h2"
+
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "All fields"
 msgstr "Sehemu zote"
@@ -1596,6 +1644,14 @@ msgstr "Dashibodi ipi?"
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 msgid "Cases"
 msgstr "Kesi"
+
+#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetView.ts
+msgid "Edit chart"
+msgstr "Hariri chati"
+
+#: src/views/DataPageView/page/TextToolbar/LinkField.tsx
+msgid "Remove link"
+msgstr "Ondoa kiungo"
 
 #: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/VisibilityAlert.tsx
 msgid "This dashboard is <0>public</0>. Anyone with the link can view it."
@@ -1672,10 +1728,11 @@ msgid "The sheet has a header row"
 msgstr "Karatasi ina safu ya kichwa"
 
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageMapPreview.tsx
+#: src/components/maps/MapSelect/MapSelect.tsx
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 #: src/config/AppLinks/AppLinks.tsx
 #: src/views/DataPagesApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
-#: src/views/DataPagesApp/AvaPage/pfields/MapPickerPField/MapPickerPField.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapGadgetView.ts
 msgid "Map"
 msgstr "Ramani"
 
@@ -1684,6 +1741,7 @@ msgstr "Ramani"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionShapeSelect.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
 msgid "Table"
 msgstr "Jedwali"
 
@@ -1706,6 +1764,14 @@ msgstr "Inahusu"
 #: src/components/permissions/ShareResourceModal/copy/makePrivateConfirmCopy/makePrivateConfirmCopy.ts
 msgid "{shareClause} will lose access."
 msgstr "{shareClause} hatapata tena idhini ya kufikia."
+
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetTitleSwitch.tsx
+msgid "Show title"
+msgstr "Onyesha kichwa"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
+msgid "This couldn't load."
+msgstr "Imeshindwa kupakiwa."
 
 #: src/components/caseStatuses/useStatusColorLabels.ts
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx
@@ -1863,6 +1929,10 @@ msgstr "Inasasisha nenosiri kwa {0}"
 msgid "is after"
 msgstr "iko baada ya"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetQuerySummary.tsx
+msgid "Choose data instead"
+msgstr "Chagua data badala yake"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/useSaveApply.ts
 msgid "Removed the dictionaries from {datasetName}. The data is unchanged."
 msgstr "Imeondoa kamusi kwenye {datasetName}. Data haijabadilika."
@@ -1895,6 +1965,10 @@ msgstr "Chagua kiasi gani cha kila seti ya data kuchapisha. Chaguo la msingi: "
 "Panua wigo ikiwa umeongeza vichujio vinavyoweza kuhaririwa na "
 "watazamaji na unataka watazamaji waweze kuchuja zaidi ya chaguo zako za "
 "msingi."
+
+#: src/views/DataPageView/gadgets/GadgetSetup/QuestionInputForm.tsx
+msgid "Your question"
+msgstr "Swali lako"
 
 #: src/components/dataDictionaries/CodeListPopover/CodeListPairLabel.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ColumnValueMeaningCell.tsx
@@ -2377,6 +2451,10 @@ msgstr "Usemi wa kawaida"
 msgid "edited {editedDate}"
 msgstr "imehaririwa {editedDate}"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
+msgid "{name} by quarter"
+msgstr "{name} kwa robo mwaka"
+
 #: src/components/Nux/NuxTour/NuxTourJoyride.tsx
 msgid "Skip"
 msgstr "Ruka"
@@ -2401,6 +2479,12 @@ msgstr "Nakili kiungo cha maoni"
 msgid "Measure distance and area"
 msgstr "Pima umbali na eneo"
 
+#: src/views/DataPageView/page/DataPageEditor.tsx
+#: src/views/DataPageView/page/DataPageMessage.tsx
+#: src/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton.tsx
+msgid "Page"
+msgstr "Ukurasa"
+
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbar.tsx
 msgid "Filter data"
 msgstr "Chuja data"
@@ -2420,6 +2504,10 @@ msgstr "Jina la Eneo la Kazi"
 #: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/PublishDataPageStatus.tsx
 msgid "Your dashboard is published at:"
 msgstr "Dashibodi yako imechapishwa kwenye:"
+
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
+msgid "{name} by {field}"
+msgstr "{name} kwa {field}"
 
 #: src/components/DatasetPreviewSection/DatasetPreviewSection.tsx
 msgid "This preview shows only the first {numRows} rows of the dataset."
@@ -2555,6 +2643,10 @@ msgstr "Hakiki uhamishaji"
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Hide title"
 msgstr "Ficha kichwa"
+
+#: src/views/DataPageView/page/TextToolbar/useLinkField.ts
+msgid "Use a web address or an email address"
+msgstr "Tumia anwani ya tovuti au barua pepe"
 
 #. placeholder {0}: vizTypeLabel(vizType)
 #: src/components/VisualizationContainer/useVizDataLimit/useVizDataLimit.ts
@@ -2821,6 +2913,10 @@ msgstr "Liberty"
 msgid "Nothing picked yet"
 msgstr "Bado hakuna kilichochaguliwa"
 
+#: src/views/DataPageView/gadgets/MapGadget/MapDisplaySwitches.tsx
+msgid "Readers can move it"
+msgstr "Wasomaji wanaweza kuisogeza"
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "SQL is empty."
 msgstr "SQL iko tupu."
@@ -2871,6 +2967,10 @@ msgstr "Mshale wa kaskazini"
 msgid "Converted as it loads · follows the dictionary"
 msgstr "Inabadilishwa inapopakiwa · inafuata kamusi"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/RestrictedDataMessage.tsx
+msgid "You don't have access to this map. Ask its owner to share it with you."
+msgstr "Huna ruhusa ya kufikia ramani hii. Mwombe mmiliki akushirikishe."
+
 #: src/components/ChatPanel/OfflineModeControl/useOfflineModelActions.ts
 msgid "The offline models did not download"
 msgstr "Modeli za nje ya mtandao hazikupakuliwa"
@@ -2905,6 +3005,7 @@ msgstr "Ni baadhi tu ya watu wanaoweza kufungua kigae hiki cha dashibodi. "
 "\"Haipatikani\"."
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
+#: src/views/DataPageView/page/TextToolbar/LinkField.tsx
 msgid "Link address"
 msgstr "Anwani ya kiungo"
 
@@ -2963,6 +3064,7 @@ msgstr "Muda wa alama za mhimili wa Y"
 msgid "No records have these statuses"
 msgstr "Hakuna rekodi zilizo na hali hizi"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
 #: src/views/GisApp/panels/FeatureListDrawer/FeatureListTableRow.tsx
 msgid "Show"
 msgstr "Onyesha"
@@ -3065,6 +3167,10 @@ msgstr "{0, plural, one {Onyesha thamani #} other {Onyesha thamani zote #}}"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SourceColumnSelect.tsx
 msgid "For example: {example}"
 msgstr "Kwa mfano: {example}"
+
+#: src/views/DataPageView/page/DataPageEditor.tsx
+msgid "Page content"
+msgstr "Maudhui ya ukurasa"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Remove member"
@@ -3266,6 +3372,7 @@ msgstr "Kanusho la mpaka (Hujumuishwa kila wakati)"
 
 #: src/views/DataExplorerApp/notifyDerivedColumnsAdded/notifyDerivedColumnsAdded.tsx
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotationToolbar.tsx
+#: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
 msgid "Undo"
 msgstr "Futa"
 
@@ -3299,6 +3406,10 @@ msgstr "Hakuna sehemu za aina hii"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/MultiplyControl.tsx
 msgid "Multiply by"
 msgstr "Zidisha kwa"
+
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
+msgid "How many rows, by {field}"
+msgstr "Idadi ya safu mlalo kwa {field}"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetDetailField.tsx
 msgid "I understand this changes {datasetName} for the whole workspace"
@@ -3654,6 +3765,7 @@ msgid "What are source and target values?"
 msgstr "Thamani chanzo na lengwa ni nini?"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberUnitSettings.tsx
 #: src/views/GisApp/shell/MapToolCluster/BufferMapTool/BufferDistanceFields.tsx
 msgid "Unit"
 msgstr "Kipimo"
@@ -3718,6 +3830,10 @@ msgstr "Andika fomula, au chagua njia nyingine ya kujaza safu hii."
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ConvertControl.tsx
 msgid "Read as a date"
 msgstr "Soma kama tarehe"
+
+#: src/views/DataPageView/gadgets/ChartGadget/ChartCutNote.tsx
+msgid "Showing the top {shown} of {total}"
+msgstr "Inaonyesha {shown} za kwanza kati ya {total}"
 
 #: src/views/DataPagesApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Default value (optional)"
@@ -3845,6 +3961,10 @@ msgstr "Je, uko tayari kuendelea na hatua hii? Hii haiwezi kubadilishwa."
 #: src/views/DataManagerApp/CrosswalkView/layoutLabel/useLayoutNamer.ts
 msgid "No datasets left"
 msgstr "Hakuna seti za data zilizosalia"
+
+#: src/views/DataPageView/gadgets/ChartGadget/MoreChartTypesSelect.tsx
+msgid "More chart types"
+msgstr "Aina zaidi za chati"
 
 #: src/components/forms/CreateWorkspaceForm/CreateWorkspaceForm.tsx
 msgid "This is the unique ID of your organization used in URLs."
@@ -4057,6 +4177,10 @@ msgstr "thamani {rowNumber}"
 msgid "Scale"
 msgstr "Mizani"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSuggestions.tsx
+msgid "Suggested answers"
+msgstr "Majibu yaliyopendekezwa"
+
 #: src/components/Nux/NuxCompletionModal/NuxCompletionModal.tsx
 msgid "You shared your first dashboard with your workspace. Anyone there can "
 "open it whenever they need it."
@@ -4130,6 +4254,7 @@ msgstr "Hakuna thamani zilizorejeshwa kutoka {column}. Eleza unachohitaji "
 "badala yake."
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
+#: src/views/DataPageView/gadgets/MapGadget/MapGadgetSettings/MapGadgetSettings.tsx
 msgid "Open map"
 msgstr "Fungua ramani"
 
@@ -4454,6 +4579,13 @@ msgstr "Tumia Mchambuzi wa Data kuchambua seti zako za data, kuunda picha, na "
 msgid "Case"
 msgstr "Kesi"
 
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+msgid "This page can't be opened because its saved copy can't be read. Nothing "
+"in it was changed. Email {SUPPORT_EMAIL} for help with it."
+msgstr "Ukurasa huu hauwezi kufunguliwa kwa sababu nakala yake iliyohifadhiwa "
+"haiwezi kusomeka. Hakuna kilichobadilishwa ndani yake. Tuma barua pepe "
+"kwa {SUPPORT_EMAIL} ili kupata usaidizi kuhusu suala hili."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
 msgid "Roles & Permissions"
@@ -4509,6 +4641,11 @@ msgstr "Haikuweza kupata seti ya data inayojulikana inayolingana na "
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryLoadFailed.tsx
 msgid "Dictionary failed to load"
 msgstr "Kamusi imeshindwa kupakiwa"
+
+#. placeholder {0}: map.name
+#: src/views/DataPageView/gadgets/MapGadget/MapSetupChoices.tsx
+msgid "{0} added"
+msgstr "{0} imeongezwa"
 
 #: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/useDataVizPBlockConfig.tsx
 msgid "Data Visualization"
@@ -4570,6 +4707,10 @@ msgstr "Haikuweza kuunda mkusanyiko wa data wa maeneo."
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCalloutBlockConfig.tsx
 msgid "Info"
 msgstr "Maelezo"
+
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
+msgid "{name} by {field}, largest first"
+msgstr "{name} kwa {field}, kuanzia kubwa zaidi"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Writing query…"
@@ -4638,6 +4779,10 @@ msgstr "Crosswalk imefutwa"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Step"
 msgstr "Hatua"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/DataFrame.tsx
+msgid "Block"
+msgstr "Kizuizi"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/PreviewDrawer/PreviewDrawerBody.tsx
 msgid "Avandar could not read this dataset's first rows. Saving still works."
@@ -4825,6 +4970,10 @@ msgstr "Buni query ili kuunda picha hii."
 msgid "Select a column"
 msgstr "Chagua safu"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
+msgid "Every"
+msgstr "Kila"
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetaHeader.tsx
 msgid "{numColumns} columns"
 msgstr "{numColumns} safu wima"
@@ -4999,6 +5148,10 @@ msgstr "{convertedCount, plural, one {# imebadilishwa} other {# "
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ConvertControl.tsx
 msgid "No change"
 msgstr "Hakuna mabadiliko"
+
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
+msgid "{name} by week"
+msgstr "{name} kwa wiki"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedMeasureSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationMeasureSelect.tsx
@@ -5232,6 +5385,11 @@ msgstr "Chora kisanduku kuzunguka jedwali, chati, ramani au kipande cha "
 msgid "Listing tables..."
 msgstr "Inaorodhesha majedwali..."
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
+msgid "Total {name}"
+msgstr "Jumla ya {name}"
+
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/NoDatasetsYet.tsx
 msgid "Datasets with the same columns are mapped once, together."
 msgstr "Seti za data zilizo na safu wima zilezile hupangiliwa mara moja, "
@@ -5396,6 +5554,7 @@ msgstr "Chagua dataset"
 #: src/components/Nux/NuxTour/NuxTooltip/NuxTooltipFooter.tsx
 #: src/components/Nux/NuxTour/NuxTourJoyride.tsx
 #: src/components/permissions/ShareResourceModal/ShareResourceModalFooter.tsx
+#: src/views/DataPageView/page/TextToolbar/LinkField.tsx
 #: src/views/GisApp/shell/MapToolCluster/BufferMapTool/BufferFilterDoneButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/InstallWizardPrimaryButton.tsx
 msgid "Done"
@@ -5426,6 +5585,10 @@ msgstr "Inalingana na {percent} ya safu wima katika seti nyingine za data."
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/usePdfAnnotationCanvasState.ts
 msgid "Annotation text:"
 msgstr "Maandishi ya maelezo:"
+
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSuggestions.tsx
+msgid "{label} added"
+msgstr "{label} imeongezwa"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
 msgid "and is also equal to..."
@@ -5619,6 +5782,10 @@ msgstr "{listCount, plural, one {{doneCount} kati ya # imekamilika} other "
 msgid "The offline models are on this computer."
 msgstr "Modeli za nje ya mtandao ziko kwenye kompyuta hii."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/DataFrameSetup.tsx
+msgid "Set up this block."
+msgstr "Sanidi kizuizi hiki."
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 msgid "{pluginName} stops reading them until someone chooses records again."
 msgstr "{pluginName} itaacha kuzisoma hadi mtu achague rekodi tena."
@@ -5734,6 +5901,11 @@ msgstr "Mkusanyiko huu wa data umewekewa faharasa katika {serviceName}, lakini "
 #: src/views/ProfileView/PasswordSection.tsx
 msgid "You'll be asked to confirm your current password."
 msgstr "Utatazamiwa kuthibitisha nenosiri lako la sasa."
+
+#. placeholder {0}: query.question
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetQuerySummary.tsx
+msgid "Set by your question: ''{0}''"
+msgstr "Imewekwa na swali lako: “{0}”"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlChoice/FileUrlChoice.tsx
 msgid "Which file should Avandar import?"
@@ -5851,6 +6023,7 @@ msgstr "Tafadhali tumia anwani ya barua pepe ya kudumu. Huduma za barua pepe za 
 
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DatasetSelect.tsx
 msgid "From"
 msgstr "Kutoka"
 
@@ -5897,9 +6070,18 @@ msgstr "Wasimamizi wa nafasi ya kazi pekee ndio wanaoweza kuongeza seti za "
 msgid "Type a value"
 msgstr "Andika thamani"
 
-#: src/views/DataPagesApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
+#: src/components/maps/MapOpeningViewSelect/MapOpeningViewSelect.tsx
 msgid "Opens on"
 msgstr "Hufunguka"
+
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
+msgid "Every row, as a table"
+msgstr "Safu mlalo zote katika jedwali"
+
+#: src/views/DataPageView/gadgets/NumberGadget/NumberUnitSettings.tsx
+msgid "Before"
+msgstr "Kabla"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
 msgid "Column 11"
@@ -6011,6 +6193,12 @@ msgstr "Utambulisho"
 msgid "Installed"
 msgstr "Imesakinishwa"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/QuestionInputForm.tsx
+msgid "We couldn't turn this into a chart. Try other words, or choose data "
+"instead."
+msgstr "Imeshindikana kuunda chati kutokana na swali hili. Tumia maneno mengine "
+"au uchague data."
+
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataPageBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 msgid "Could not verify access to this map right now. Check your connection and "
@@ -6092,6 +6280,7 @@ msgstr "{0, plural, one {safu wima #} other {safu wima #}}"
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCodeBlockConfig.tsx
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
 msgid "Code"
 msgstr "Msimbo"
 
@@ -6146,6 +6335,10 @@ msgstr "Seti za data {0} zimeunganishwa"
 msgid "Ownership reassigned."
 msgstr "Umiliki umehamishwa."
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "title section h1"
+msgstr "kichwa sehemu h1"
+
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow/GoogleSheetsConnectorRow.tsx
 msgid "Google authentication error"
 msgstr "Kosa la uthibitisho la Google"
@@ -6158,6 +6351,15 @@ msgstr "hailingani na muundo (wa zamani)"
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarGroups.tsx
 msgid "Derived"
 msgstr "Imepatikana"
+
+#: src/views/DataPageView/gadgets/GadgetSetup/QuestionSubmitButton.tsx
+msgid "Ask"
+msgstr "Uliza"
+
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
+msgid "How many rows"
+msgstr "Idadi ya safu mlalo"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
 msgid "text"
@@ -6333,6 +6535,10 @@ msgstr "Viunganishi vipya huongezwa kila mwezi. Ikiwa kuna hifadhidata au "
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
 msgid "Global Admin"
 msgstr "Msimamizi wa Kimataifa"
+
+#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard/NumberSetupCard.tsx
+msgid "Which number?"
+msgstr "Namba gani?"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
 msgid "Comma (,)"
@@ -6611,6 +6817,10 @@ msgstr "Inatafuta safu zenye maana sawa"
 msgid "The exposure must end after it starts."
 msgstr "Muda wa kukabiliwa lazima uishe baada ya kuanza."
 
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionBy.tsx
+msgid "By"
+msgstr "Kwa"
+
 #: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSelectionList.tsx
 msgid "Add a Filter block to the dashboard to enable global filtering for this "
 "visualization."
@@ -6661,6 +6871,11 @@ msgstr "Kifungu cha WHERE kinatumia \"{operator}\" kwenye \"{columnName}\" "
 #: src/stores/OfflineChatEngineStore/OfflineChatEngineStore.ts
 msgid "Preparing offline models"
 msgstr "Inaandaa modeli za nje ya mtandao"
+
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
+msgid "Lowest {name}"
+msgstr "Thamani ya chini zaidi ya {name}"
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapFields.tsx
 msgid "URL template"
@@ -7064,6 +7279,10 @@ msgstr "Hakuna mipango inapatikana."
 msgid "Dataset not deleted"
 msgstr "Seti ya data haijafutwa"
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "program monospace"
+msgstr "programu herufi nafasi sawa"
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is on or after"
 msgstr "ni baada ya au tarehe hiyo"
@@ -7123,6 +7342,10 @@ msgstr "Mwanachama huyu anamiliki rasilimali {privateTotal} za faragha. Hawezi "
 "kwa wasimamizi wa nafasi ya kazi, kwa hivyo hamishia umiliki kutoka "
 "kwenye kumbukumbu ya faragha."
 
+#: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
+msgid "Redo"
+msgstr "Rudia"
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Only you can access this {resource}. Everyone else loses access, "
 "including workspace admins."
@@ -7156,6 +7379,7 @@ msgid "Re-apply {dictionaryName}?"
 msgstr "Tumia tena {dictionaryName}?"
 
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
 msgid "Day"
 msgstr "Siku"
 
@@ -7182,6 +7406,7 @@ msgid "Unavailable layer"
 msgstr "Safu haipatikani"
 
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
 msgid "Month"
 msgstr "Mwezi"
 
@@ -7217,6 +7442,10 @@ msgstr "Umbali hadi iliyo karibu zaidi na {sourceName}"
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is any of"
 msgstr "ni mojawapo ya"
+
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionOrder.tsx
+msgid "Smallest first"
+msgstr "Ndogo zaidi kwanza"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineStep.tsx
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkStaleBanner/CrosswalkStaleBanner.tsx
@@ -7354,6 +7583,10 @@ msgstr "Matokeo hayapatikani"
 msgid "We could not check whether this plugin imported datasets."
 msgstr "Hatukuweza kuangalia kama plugin hii iliingiza seti za data."
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "line rule separator"
+msgstr "mstari kitenganishi"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SuggestionActions.tsx
 msgid "Reject the suggestion for {columnName}"
 msgstr "Kataa pendekezo la {columnName}"
@@ -7375,6 +7608,8 @@ msgid "Next: map values"
 msgstr "Inayofuata: pangilia thamani"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSettingsData.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/DataSection.tsx
 msgid "Data"
 msgstr "Data"
@@ -7382,6 +7617,10 @@ msgstr "Data"
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "You can restart it anytime from Profile."
 msgstr "Unaweza kuyaanzisha upya wakati wowote kutoka kwenye Wasifu."
+
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard/GadgetSetupCard.tsx
+msgid "Chart added"
+msgstr "Chati imeongezwa"
 
 #. placeholder {0}: ColumnProfile.MAX_LISTED_VALUES
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/SuggestionsOffNote.tsx
@@ -7450,6 +7689,10 @@ msgstr "{0, plural, one {# zana ambayo Ask Avandar inaweza kutumia} other {# "
 msgid "Sized"
 msgstr "Yenye ukubwa"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/QuestionField.tsx
+msgid "Ask in your own words"
+msgstr "Uliza kwa maneno yako mwenyewe"
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveAsMenuItems.tsx
 #: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageListFooter.tsx
 #: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageModal.tsx
@@ -7475,6 +7718,7 @@ msgstr "Aina ya lebo"
 msgid "Displace within"
 msgstr "Sambaza ndani ya"
 
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "Pakia upya"
@@ -7486,6 +7730,7 @@ msgstr "Crosswalk haikuweza kufutwa. Tafadhali jaribu tena au wasiliana na "
 "usaidizi."
 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
+#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetView.ts
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Number"
 msgstr "Nambari"
@@ -7626,6 +7871,10 @@ msgstr "Mstari mmoja kwa kila nambari"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Number: a measurement or a count"
 msgstr "Nambari: kipimo au hesabu"
+
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
+msgid "Pictures"
+msgstr "Picha"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/NothingToDescribe.tsx
 msgid "Nothing to describe"
@@ -7770,6 +8019,10 @@ msgstr "db.example.org"
 msgid "Add the datasets to combine first."
 msgstr "Ongeza kwanza seti za data za kuunganisha."
 
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard/GadgetSetupCard.tsx
+msgid "What should this chart show?"
+msgstr "Chati hii ionyeshe nini?"
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "GROUP BY uses a non-column expression."
 msgstr "GROUP BY inatumia usemi ambao si safu."
@@ -7910,6 +8163,11 @@ msgstr "URL maalum haiwezi kuwa na nafasi"
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerTrigger.tsx
 msgid "You can attach up to {MAX_ATTACHED_GADGETS} items."
 msgstr "Unaweza kuambatisha hadi vipengee {MAX_ATTACHED_GADGETS}."
+
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+msgid "This page was made with a newer version of Avandar. Reload to edit it."
+msgstr "Ukurasa huu uliundwa kwa toleo jipya zaidi la Avandar. Pakia upya ili "
+"kuuhariri."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ConvertingSaveStep.tsx
 msgid "{convertedCount, plural, one {Change # column} other {Change # columns}}"
@@ -8245,6 +8503,10 @@ msgstr "Imesasishwa"
 msgid "A column"
 msgstr "Safu"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionBy.tsx
+msgid "Nothing, one total"
+msgstr "Bila kugawa, jumla moja"
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/SaveErrorCallout.tsx
 msgid "Records can only move to a status in this list."
 msgstr "Rekodi zinaweza kuhamishwa tu hadi kwenye hali iliyo katika orodha hii."
@@ -8453,6 +8715,10 @@ msgstr "Haiwezekani kupakia dashibodi"
 #: src/views/DataManagerApp/DataImportView/DataImportTabs/DataImportTabs.tsx
 msgid "Connectors"
 msgstr "Viunganishi"
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "paragraph write plain"
+msgstr "aya andika maandishi"
 
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy.ts
 msgid "Rows from this graphic"
@@ -8666,7 +8932,7 @@ msgstr "Fungua kigae cha dashibodi"
 msgid "Per month"
 msgstr "Kwa mwezi"
 
-#: src/views/DataPagesApp/AvaPage/pfields/MapPickerPField/MapPickerPField.tsx
+#: src/components/maps/MapSelect/MapSelect.tsx
 msgid "No maps match"
 msgstr "Hakuna ramani zinazolingana"
 
@@ -8700,6 +8966,10 @@ msgstr "Imeunganishwa"
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Make dataset offline-only?"
 msgstr "Fanya dataset iwe ya mtandaoni pekee?"
+
+#: src/views/DataPageView/gadgets/GadgetSetup/SqlField.tsx
+msgid "Use a single statement that reads data, then try again."
+msgstr "Tumia kauli moja inayosoma data, kisha ujaribu tena."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/useCodeListHint.ts
 msgid "{names} hold the same values, so they share this one list. Map it once."
@@ -8817,6 +9087,10 @@ msgstr "Imetumwa barua ya kuweka upya nenosiri"
 msgid "Aggregation"
 msgstr "Ujumlishaji"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetQuerySummary.tsx
+msgid "Set in Advanced"
+msgstr "Imewekwa katika mipangilio ya kina"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/LetterCaseControl.tsx
 msgid "Letter case"
 msgstr "Umbo la herufi"
@@ -8893,6 +9167,8 @@ msgstr "Unda Mahali pa Kazi"
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9018,6 +9294,7 @@ msgstr "Kutoka {dictionaryName} › {entryName}. Imeambatishwa kama rejeleo. "
 "Thamani katika data hazijabadilishwa."
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
 msgid "Bold"
 msgstr "Nene"
 
@@ -9194,6 +9471,10 @@ msgstr "CSV, Excel, au PDF. Faili moja kwa wakati mmoja."
 msgid "Delete workspace"
 msgstr "Futa workspace"
 
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
+msgid "Draw as"
+msgstr "Onyesha kama"
+
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "I applied the query in the Data Explorer."
 msgstr "Nimetumia hoja katika Mchambuzi wa Data."
@@ -9208,6 +9489,10 @@ msgstr "Muundo wa rejeleo una seti za data pekee ambazo huwezi kuzifungua, kwa "
 msgid " Not published yet."
 msgstr " Bado haijachapishwa."
 
+#: src/views/DataPageView/page/BlockHandles/BlockHandles.tsx
+msgid "Add below"
+msgstr "Ongeza chini"
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/useCrosswalkFacts.ts
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
@@ -9217,6 +9502,11 @@ msgstr "{datasetCount, plural, one {# seti ya data} other {# seti za data}}"
 #: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/PublishedUrlEditorActions.tsx
 msgid "Cancel URL change"
 msgstr "Ghairi mabadiliko ya URL"
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
+msgid "Small heading"
+msgstr "Kichwa kidogo"
 
 #: src/views/GisApp/shell/MapToolCluster/AreaMapTool.tsx
 msgid "Draw an area to filter by"
@@ -9270,6 +9560,10 @@ msgstr "Futa safu ya hali ya Zinazobishaniwa"
 msgid "Yes"
 msgstr "Ndio"
 
+#: src/views/DataPageView/editor/BlockGuards/BlockGuards.ts
+msgid "Copied. It stays here until you delete it."
+msgstr "Imenakiliwa. Inabaki hapa hadi uifute."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
 msgid "{columns} in {originDatasetName} became {entries}."
 msgstr "{columns} katika {originDatasetName} zikawa {entries}."
@@ -9304,6 +9598,10 @@ msgid "The source value {code} is added twice to {listName}. Change one of them 
 "on Unmatched values."
 msgstr "Thamani ya chanzo {code} imeongezwa mara mbili kwenye {listName}. "
 "Badilisha mojawapo kwenye Thamani zisizolingana."
+
+#: src/views/DataPageView/gadgets/NumberGadget/NumberUnitSettings.tsx
+msgid "Unit position"
+msgstr "Nafasi ya kipimo"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupEditorModal.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
@@ -9500,7 +9798,7 @@ msgstr "Hifadhi za pamoja"
 msgid "H3"
 msgstr "H3"
 
-#: src/views/DataPagesApp/AvaPage/pfields/MapPickerPField/MapPickerPField.tsx
+#: src/components/maps/MapSelect/MapSelect.tsx
 msgid "Pick a map"
 msgstr "Chagua ramani"
 
@@ -9512,6 +9810,10 @@ msgstr "Thamani yoyote"
 #: src/views/RegisterView/useRegistrationForm.ts
 msgid "Passwords do not match"
 msgstr "Nywila hazifanani"
+
+#: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
+msgid "Undo {undoKeys}"
+msgstr "Futa {undoKeys}"
 
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesHeader.tsx
 msgid "Each series is a numeric column plotted on the radial value. Values are "
@@ -9589,6 +9891,10 @@ msgstr "Ufikiaji"
 msgid "Number of rows to skip"
 msgstr "Idadi ya safu za kupuuzia"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
+msgid "{name} by day"
+msgstr "{name} kwa siku"
+
 #: src/components/badges/SourceBadge.tsx
 msgid "From CSV"
 msgstr "Kutoka CSV"
@@ -9614,6 +9920,10 @@ msgstr "Hakuna mwelekeo bado. Kumbukumbu inajaza kadri mazungumzo yanavyouliza "
 #: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
 msgid "An unexpected error occurred"
 msgstr "Hitilafu isiyotarajiwa imetokea"
+
+#: src/lib/ui/viz/BarChart/BarChart.tsx
+msgid "{category}, {series}: {value}"
+msgstr "{category}, {series}: {value}"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/AssigneeLoading.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeControl.tsx
@@ -9705,6 +10015,8 @@ msgstr "Kujibu maswali ya data kunahitaji ufikiaji wa Data Explorer katika "
 "nafasi hii ya kazi."
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
 msgid "Numbered list"
 msgstr "Orodha yenye nambari"
 
@@ -9752,6 +10064,10 @@ msgstr "{periodCount, plural, one {Onyesha robo mwaka #} other {Onyesha robo "
 #: src/views/GisApp/shell/MapToolCluster/EraseMapTool.tsx
 msgid "Erase annotations"
 msgstr "Futa madondoo"
+
+#: src/views/DataPageView/page/TextToolbar/TextToolbarPanel/TextToolbarPanel.tsx
+msgid "Text formatting"
+msgstr "Muundo wa maandishi"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlChoice/FileUrlChoice.tsx
 msgid "Use a different link"
@@ -9851,6 +10167,7 @@ msgstr "Uliza kuhusu data yako..."
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCalloutBlockConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCardConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetTitleLine.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendTextControls.tsx
 msgid "Title"
@@ -9880,6 +10197,10 @@ msgid "You are not connected to the internet, so chat runs on this computer "
 msgstr "Hujaunganishwa kwenye intaneti, kwa hiyo mazungumzo yanaendeshwa kwenye "
 "kompyuta hii kwa kutumia modeli za nje ya mtandao."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
+msgid "Edit block"
+msgstr "Hariri kizuizi"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "What does this case type represent?"
 msgstr "Aina hii ya kesi inawakilisha nini?"
@@ -9888,6 +10209,10 @@ msgstr "Aina hii ya kesi inawakilisha nini?"
 msgid "{publisher} · version {version}"
 msgstr "{publisher} · toleo {version}"
 
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
+msgid "Nothing called \"{query}\""
+msgstr "Hakuna kinachoitwa \"{query}\""
+
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarEmpty.tsx
 msgid "Nothing matches your filter"
 msgstr "Hakuna kinacholingana na kichujio chako"
@@ -9895,6 +10220,10 @@ msgstr "Hakuna kinacholingana na kichujio chako"
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
 msgid "Column 4"
 msgstr "Safu wima ya 4"
+
+#: src/views/DataPageView/gadgets/MapGadget/MapSetupCard/MapSetupCard.tsx
+msgid "Which map?"
+msgstr "Ramani gani?"
 
 #: src/views/DataPagesApp/DataPageViewerView/DataPageLoadingState.tsx
 msgid "Preparing data for the visualizations…"
@@ -9912,6 +10241,10 @@ msgstr "Imepokea thamani isiyo ya maandiko kwa uwanja wa kuchagua"
 msgid "Left span"
 msgstr "Upana wa kushoto"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/RestrictedDataMessage.tsx
+msgid "You don't have access to this data. Ask its owner to share it with you."
+msgstr "Huna ruhusa ya kufikia data hii. Mwombe mmiliki akushirikishe."
+
 #: src/views/GisApp/panels/LayerInspector/FilterSection/FilterSection.tsx
 msgid "{filterCount} filters"
 msgstr "Vichujio {filterCount}"
@@ -9924,6 +10257,15 @@ msgstr "Wakati wa kujibu"
 msgid "Create linked dataset"
 msgstr "Unda seti ya data iliyounganishwa"
 
+#: src/views/DataPageView/gadgets/MapGadget/MapGadgetView.ts
+msgid "Edit map"
+msgstr "Hariri ramani"
+
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
+msgid "Highest {name}"
+msgstr "Thamani ya juu zaidi ya {name}"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingCell.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 msgid "No match"
@@ -9934,6 +10276,7 @@ msgid "Maximum"
 msgstr "Upeo wa juu"
 
 #: shared/copy/vizSettingGroupLabel.ts
+#: src/views/DataPageView/gadgets/MapGadget/MapDisplaySwitches.tsx
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendSection.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegend.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/MapLegendGroup.tsx
@@ -9973,6 +10316,10 @@ msgstr "Chagua safu ili kuainisha kategoria."
 msgid "{pluginName} reads these records when someone runs one of its tools."
 msgstr "{pluginName} inasoma rekodi hizi mtu anapoendesha mojawapo ya zana "
 "zake."
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "title section h3"
+msgstr "kichwa sehemu h3"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/useToggleReaction.ts
 msgid "Your reaction could not be saved. Try again."
@@ -10078,6 +10425,10 @@ msgid "This is a Google Sheet. Add it from Connectors so it stays connected."
 msgstr "Hii ni Google Sheet. Iongeze kutoka kwenye Viunganishi ili ibaki "
 "imeunganishwa."
 
+#: src/views/DataPageView/gadgets/GadgetSetup/DatasetSelect.tsx
+msgid "Other data"
+msgstr "Data nyingine"
+
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogTable.tsx
 msgid "Detected"
 msgstr "Imetambuliwa"
@@ -10161,6 +10512,7 @@ msgstr "Hakuna wanachama au vikundi vya watumiaji bado. Karibisha wanachama au "
 "unda vikundi vya watumiaji kwenye mipangilio ya Eneo la Kazi."
 
 #: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/NLQueryPField.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/SqlField.tsx
 msgid "SQL"
 msgstr "SQL"
 
@@ -10198,6 +10550,10 @@ msgstr "Geuza"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis label"
 msgstr "Lebo ya mhimili wa X"
+
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
+msgid "Add to the page"
+msgstr "Ongeza kwenye ukurasa"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
 msgid "Offline-only"
@@ -10308,6 +10664,10 @@ msgstr "Hatuwezi kubaini ni safu wima zipi chati zinahitaji kutoka kwenye seti "
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 msgid "Class {0}: {1} values"
 msgstr "Daraja {0}: thamani {1}"
+
+#: src/views/DataPageView/gadgets/NumberGadget/NumberUnitSettings.tsx
+msgid "After"
+msgstr "Baada"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/TranslateCodesControl.tsx
 msgid "Translate values with"
@@ -10425,6 +10785,10 @@ msgstr "Mchoro"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/DictionaryEntryPane.tsx
 msgid "What this column means, so teammates read it the same way"
 msgstr "Maana ya safu hii, ili washiriki wa timu waielewe kwa njia ileile"
+
+#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetView.ts
+msgid "Edit number"
+msgstr "Hariri namba"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
 msgid "Column 1"
@@ -10546,6 +10910,10 @@ msgstr "Haijaunganishwa"
 msgid "Running offline"
 msgstr "Inaendeshwa bila mtandao"
 
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+msgid "This page couldn't be loaded."
+msgstr "Ukurasa huu haukuweza kupakiwa."
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributeRow.tsx
 msgid "Field name"
 msgstr "Jina la sehemu"
@@ -10606,6 +10974,7 @@ msgid "Description"
 msgstr "Maelezo"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
+#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetView.ts
 msgid "Chart"
 msgstr "Chati"
 
@@ -10629,6 +10998,10 @@ msgstr "Baadhi ya seti za data bado hazijasawazishwa mtandaoni au zimeshindwa "
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy.ts
 msgid "Rows from this chart"
 msgstr "Mistari kutoka kwenye chati hii"
+
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
+msgid "{name} by year"
+msgstr "{name} kwa mwaka"
 
 #: src/components/RichText/UserMention/UserMentionChip.tsx
 msgid "member"
@@ -10703,6 +11076,7 @@ msgstr "Ficha mwandishi"
 msgid "Welcome back, {0}"
 msgstr "Karibu tena, {0}"
 
+#: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
 #: src/views/ProfileView/EmailSection.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRowActions.tsx
 msgid "Change"
@@ -10859,6 +11233,10 @@ msgstr "Kiwango"
 msgid "Manage offline models"
 msgstr "Dhibiti modeli za nje ya mtandao"
 
+#: src/views/DataPageView/page/TextToolbar/LinkField.tsx
+msgid "Paste or type a link"
+msgstr "Bandika au andika kiungo"
+
 #: src/views/DataExplorerApp/copy/queryFilterValidationLabel.ts
 msgid "\"{operator}\" is not an operator this form understands."
 msgstr "\"{operator}\" si opereta ambayo fomu hii inaweza kuelewa."
@@ -10893,12 +11271,17 @@ msgid "Reset"
 msgstr "Rekebisha"
 
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesCardRenderAsControl.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
 msgid "Area"
 msgstr "Eneo"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
 msgid "Search is taking longer than usual…"
 msgstr "Utafutaji unachukua muda mrefu kuliko kawaida…"
+
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionOrder.tsx
+msgid "A to Z"
+msgstr "A hadi Z"
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistMilestoneRow/NuxChecklistMilestoneRow.tsx
 msgid "Mark not done"
@@ -10954,6 +11337,16 @@ msgid "Avandar could not reach that host and port. Check the address and that "
 "the server allows connections from Avandar."
 msgstr "Avandar haikuweza kufikia mwenyeji na lango hilo. Kagua anwani na "
 "uhakikishe kuwa seva inaruhusu miunganisho kutoka Avandar."
+
+#: src/views/DataPageView/gadgets/GadgetFrame/DataFrame.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/PrivateGadgetMessage.tsx
+msgid "Not available"
+msgstr "Haipatikani"
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
+msgid "Medium heading"
+msgstr "Kichwa cha wastani"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnTransferButtons.tsx
 msgid "Add column as a field"
@@ -11697,6 +12090,7 @@ msgid "Production date (Always included)"
 msgstr "Tarehe ya utayarishaji (Hujumuishwa kila wakati)"
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
 msgid "Italic"
 msgstr "Italiki"
 
@@ -11725,6 +12119,10 @@ msgstr "Sasisha sasa"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "Mean"
 msgstr "Kati"
+
+#: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
+msgid "Write, or press / to add something"
+msgstr "Andika, au bonyeza / kuongeza kitu"
 
 #: src/views/DataExplorerApp/SaveToDataPageModal/useSaveToDataPageModal.tsx
 msgid "Created \"{dataPageName}\""
@@ -12161,6 +12559,13 @@ msgstr "Njano"
 msgid "You can't edit any dataset in this workspace"
 msgstr "Huwezi kuhariri seti yoyote ya data katika nafasi hii ya kazi"
 
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Not saved. This page was changed somewhere else. Copy anything you want "
+"to keep, then reload. Reloading loses your unsaved changes."
+msgstr "Haijahifadhiwa. Ukurasa huu umebadilishwa mahali pengine. Nakili "
+"chochote unachotaka kuhifadhi, kisha pakia upya. Kupakia upya "
+"kutapoteza mabadiliko yako ambayo hayajahifadhiwa."
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"
 msgstr "Mtu yeyote aliye na kiungo"
@@ -12250,6 +12655,7 @@ msgstr "Wakati umewezeshwa, wanachama wa kundi hili wanapata ufikiaji tu ikiwa "
 
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDividerBlockConfig.tsx
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
 msgid "Divider"
 msgstr "Kitenganishi"
 
@@ -12326,6 +12732,7 @@ msgstr "Hatukuweza kupakia seti za data ambazo plugin hii iliziingiza."
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/LayoutsTable.tsx
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/useDataPagePuckConfig.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 msgid "Layout"
 msgstr "Mpangilio"
 
@@ -12402,6 +12809,10 @@ msgstr "Rekebisha nenosiri"
 msgid "Boundary match report"
 msgstr "Ripoti ya ulinganishaji wa mipaka"
 
+#: src/views/DataPageView/page/BlockHandles/BlockHandles.tsx
+msgid "Select"
+msgstr "Chagua"
+
 #: src/views/DataExplorerApp/SaveAsNewDatasetForm/SaveAsNewDatasetForm.tsx
 msgid "Dataset Name"
 msgstr "Jina la Seti ya Data"
@@ -12472,6 +12883,7 @@ msgid "Manual breaks"
 msgstr "Mipaka ya mwongozo"
 
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesCardRenderAsControl.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/GeometryColumnControls/GeometryFamilySelect.tsx
 msgid "Line"
 msgstr "Mstari"
@@ -12619,6 +13031,10 @@ msgstr "Seti ya data ya mipaka"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/useFillSummary.ts
 msgid "Padded with zeros to {length}"
 msgstr "Imeongezewa sufuri hadi {length}"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Not saved. Trying again"
+msgstr "Haijahifadhiwa. Inajaribu tena"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/OpenCrosswalkLink.tsx
 msgid "Open crosswalk {crosswalkName}"
@@ -12858,6 +13274,10 @@ msgstr "Tunapaswa kuunganisha data katika {conceptName} sawa wakati..."
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Pay What You Want"
 msgstr "Lipa Unachotaka"
+
+#: src/views/DataPageView/gadgets/ChartGadget/ChartResultPeriod.tsx
+msgid "{first} to {last}"
+msgstr "{first} hadi {last}"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
 msgid "Regions read"
@@ -13217,6 +13637,10 @@ msgid "For data that writes the same values another way, such as M and F "
 msgstr "Kwa data inayoandika thamani zilezile kwa njia nyingine, kama M na F "
 "badala ya 1 na 2."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
+msgid "The data behind this was deleted."
+msgstr "Data iliyotumika hapa imefutwa."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestAllConfirmDropdown.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestEntryConfirmDropdown.tsx
 msgid "Suggest and rewrite"
@@ -13245,6 +13669,10 @@ msgstr "Baadhi ya safu wima tayari zina maelezo. Zilizowekewa tiki zinaweza "
 "kuandikwa upya kwa kutumia uliyoandika. Ondoa tiki kwenye zozote "
 "unazotaka zibaki kama zilivyo."
 
+#: src/views/DataPageView/gadgets/GadgetSetup/AdvancedSql.tsx
+msgid "Advanced"
+msgstr "Mipangilio ya kina"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogInvalidNotice/DataCatalogInvalidNotice.tsx
 msgid "The source no longer has this dataset."
 msgstr "Chanzo hakina tena mkusanyiko huu wa data."
@@ -13261,6 +13689,7 @@ msgid "First"
 msgstr "Kwanza"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
+#: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Remove"
@@ -13320,6 +13749,11 @@ msgstr "Uliza swali kuhusu data yako. Andika @ ili kunielekeza kwenye "
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
 msgid "Original kept"
 msgstr "Asili imehifadhiwa"
+
+#: src/views/DataPageView/editor/nodeViews/LockedBlockView/LockedBlockView.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/DataFrameBody.tsx
+msgid "This part can't be changed here. It's kept as it is."
+msgstr "Sehemu hii haiwezi kubadilishwa hapa. Inahifadhiwa kama ilivyo."
 
 #: src/views/GisApp/shell/MapToolCluster/MeasureReadout.tsx
 msgid "{lengthValue} km"
@@ -13650,7 +14084,7 @@ msgstr "Workspace hii haipo tena au umeondolewa kwenye ufikiaji wake. Ikiwa "
 msgid "We could not load what reads this dataset."
 msgstr "Hatukuweza kupakia kinachosoma seti hii ya data."
 
-#: src/views/DataPagesApp/AvaPage/pfields/MapPickerPField/MapPickerPField.tsx
+#: src/components/maps/MapSelect/MapSelect.tsx
 msgid "Loading maps"
 msgstr "Inapakia ramani"
 
@@ -13989,13 +14423,21 @@ msgstr "Tarehe"
 msgid "Column 2"
 msgstr "Safu wima ya 2"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
+msgid "{name} by month"
+msgstr "{name} kwa mwezi"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useRequestCatalogParquetCopy.ts
 msgid "Data not ready"
 msgstr "Data haiko tayari"
 
-#: src/views/DataPagesApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
+#: src/components/maps/MapOpeningViewSelect/MapOpeningViewSelect.tsx
 msgid "The map's saved view"
 msgstr "Mwonekano uliohifadhiwa wa ramani"
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "points bullets"
+msgstr "vitone orodha"
 
 #: src/views/DataPagesApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Text contains"
@@ -14013,6 +14455,10 @@ msgstr "Inahifadhi"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "Zilizopangwa: viwango vilivyo na mpangilio, kama chini hadi juu"
+
+#: src/views/DataPageView/gadgets/ChartGadget/ChartExtraSettings.tsx
+msgid "Colors and labels"
+msgstr "Rangi na lebo"
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Role for new share"
@@ -14050,6 +14496,10 @@ msgstr "Soma kama tarehe ({format})"
 msgid "Loading dataset"
 msgstr "Inapakia seti ya data"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionOrder.tsx
+msgid "Largest first"
+msgstr "Kubwa zaidi kwanza"
+
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "The username or password was not accepted. Check the credentials and try "
 "again."
@@ -14083,6 +14533,10 @@ msgstr "Hifadhi chati hiyo mahali ambapo unaweza kuirudia."
 #: src/components/DataManagerEmptyState.tsx
 msgid "Bring in your first dataset"
 msgstr "Leta mkusanyiko wako wa kwanza wa data"
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "said citation"
+msgstr "maneno nukuu"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createHeadingBlockConfig.tsx
@@ -14331,6 +14785,7 @@ msgid "No boundary layer on this map to look up a P-code."
 msgstr "Hakuna safu ya mipaka kwenye ramani hii ya kutafuta P-code."
 
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionOrder.tsx
 msgid "Order"
 msgstr "Panga"
 
@@ -14357,6 +14812,10 @@ msgstr "Kichupo hicho hakipo tena kwenye lahajedwali hili. Huenda kimepewa jina 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDetails/PluginDetailsToggle.tsx
 msgid "See more"
 msgstr "Onyesha zaidi"
+
+#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard/NumberSetupCard.tsx
+msgid "Number added"
+msgstr "Namba imeongezwa"
 
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "Try again."
@@ -14483,6 +14942,10 @@ msgstr "Maana ya hali hii"
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
 msgid "Every column will be published"
 msgstr "Kila safu wima itachapishwa"
+
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
+msgid "Smallest heading"
+msgstr "Kichwa kidogo zaidi"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupFieldSelect.tsx
@@ -15005,6 +15468,10 @@ msgstr "Dashibodi"
 msgid "Dictionary saved"
 msgstr "Kamusi imehifadhiwa"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
+msgid "No rows to show."
+msgstr "Hakuna safu mlalo za kuonyesha."
+
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFactsGroup/RecordFactsGroup.tsx
 msgid "Record"
 msgstr "Rekodi"
@@ -15257,6 +15724,7 @@ msgid "Details:"
 msgstr "Maelezo:"
 
 #: src/components/providers/AvandarAppProvider.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetWidget/NumberGadgetWidget.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldPeriodTable/RecordFieldPeriodTable.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldValue.tsx
 msgid "No value"
@@ -15714,6 +16182,9 @@ msgstr "Pengo la pau"
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createHeadingBlockConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createListBlockConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createParagraphBlockConfig.tsx
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Text"
@@ -15792,6 +16263,7 @@ msgid "In your workspace"
 msgstr "Kwenye workspace yako"
 
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerGroups.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DatasetSelect.tsx
 msgid "On this page"
 msgstr "Kwenye ukurasa huu"
 
@@ -15988,6 +16460,13 @@ msgstr "Huenda mabadiliko yako hayajahifadhiwa. Baada ya muda mfupi, jaribu "
 "kuchagua {saveMenuItem} kutoka kwenye menyu ya Hifadhi tena. Hii "
 "husasisha mkusanyiko huo huo wa data, kwa hivyo haitaunda nakala."
 
+#: src/views/DataPageView/gadgets/NumberGadget/NumberQueryOptions.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard/NumberSetupCard.tsx
+msgid "We couldn't turn this into a number. Try other words, or choose data "
+"instead."
+msgstr "Imeshindikana kupata namba kutokana na swali hili. Tumia maneno mengine "
+"au uchague data."
+
 #: src/components/dataDictionaries/ReapplyButton/ReapplyButton.tsx
 msgid "Re-apply"
 msgstr "Tumia tena"
@@ -15995,6 +16474,10 @@ msgstr "Tumia tena"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Used by"
 msgstr "Inatumiwa na"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Saving..."
+msgstr "Inahifadhi..."
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Choose a value column to draw this chart."
@@ -16264,6 +16747,10 @@ msgstr "Thamani uliyoongeza tayari iko kwenye orodha yake ya misimbo, huenda "
 msgid "Search failed. Try again."
 msgstr "Utafutaji umeshindwa. Jaribu tena."
 
+#: src/views/DataPageView/gadgets/GadgetSetup/QuestionSubmitButton.tsx
+msgid "Stop"
+msgstr "Simamisha"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useInsertCatalogListing.ts
 msgid "This catalog listing has no column metadata. It cannot be imported yet."
 msgstr "Orodha hii ya katalogi haina metadata ya safu wima. Bado haiwezi "
@@ -16305,6 +16792,10 @@ msgid "Please take a look at the data and make sure it is correct. Once you "
 "confirm, the dataset will be synced with this data."
 msgstr "Tafadhali angalia data na uhakikishe ni sahihi. Mara tu "
 "unapothibitisha, dataset itasawazishwa na data hii."
+
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
+msgid "Bars"
+msgstr "Pau"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisCalibration.tsx
 msgid "Calibrate manually"
@@ -16400,6 +16891,11 @@ msgstr "Kila safu wima ya \"{datasetName}\" itachapishwa, si zile "
 "zinazoonyeshwa na chati pekee. Ili kuchapisha chache, zichague chini ya "
 "\"Chaguo za kina\"."
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
+msgid "Bulleted list"
+msgstr "Orodha yenye vitone"
+
 #: src/components/DataManagerEmptyState.tsx
 msgid "Upload a CSV, Excel, or PDF file, connect a Google Sheet, or browse the "
 "open data catalog. Everything else in Avandar builds on what you import "
@@ -16438,6 +16934,11 @@ msgstr "{0} (mpaka)"
 msgid "Choose a name column and at least one series to draw it."
 msgstr "Chagua safu wima ya jina na mfululizo angalau mmoja ili kuuchora."
 
+#: src/views/DataPageView/page/BlankPageChoices/BlankPageChoices.tsx
+msgid "Start with"
+msgstr "Anza na"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
 msgid "Loading"
@@ -16477,6 +16978,11 @@ msgstr "Kikomo"
 msgid "Fix these issues before saving"
 msgstr "Tengeneza masuala haya kabla ya kuhifadhi"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
+msgid "Average {name}"
+msgstr "Wastani wa {name}"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetClearButton.tsx
 msgid "Clear {label}"
 msgstr "Futa {label}"
@@ -16490,6 +16996,10 @@ msgid "This dashboard changed after you opened this window. Close this window, "
 "open it again, and review what will be published."
 msgstr "Dashibodi hii imebadilika baada ya kufungua dirisha hili. Funga dirisha "
 "hili, lifungue tena, kisha kagua kitakachochapishwa."
+
+#: src/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton.tsx
+msgid "Loading the page"
+msgstr "Inapakia ukurasa"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "District, name or code"
@@ -16590,6 +17100,10 @@ msgstr "Futa yote"
 msgid "is greater than"
 msgstr "ni kubwa kuliko"
 
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
+msgid "Underline"
+msgstr "Piga mstari chini"
+
 #: src/components/Nux/NuxTour/NuxTooltip/NuxTooltipFooter.tsx
 #: src/components/Nux/NuxTour/NuxTourJoyride.tsx
 #: src/lib/plugins/makePluginApi/makePluginApi.tsx
@@ -16604,6 +17118,7 @@ msgid "Close"
 msgstr "Funga"
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
 msgid "Link"
 msgstr "Kiungo"
 
@@ -16769,6 +17284,7 @@ msgid "Bottom left"
 msgstr "Chini kushoto"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
+#: src/views/DataPageView/page/PageHeader/PageTitle/PageTitle.tsx
 msgid "Page title"
 msgstr "Kichwa cha ukurasa"
 
@@ -16812,6 +17328,7 @@ msgstr "Thamani, zilizotengwa kwa koma"
 
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createHeadingBlockConfig.tsx
+#: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
 msgid "Heading"
 msgstr "Kichwa"
 
@@ -16822,6 +17339,9 @@ msgstr "Ongeza mfululizo angalau mmoja wenye safu wima za X na Y ili kuuchora."
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createQuoteBlockConfig.tsx
+#: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
 msgid "Quote"
 msgstr "Nukuu"
 
@@ -16865,6 +17385,10 @@ msgid "Only the first {MAX_DESCRIBED_MENTIONS} mentions are described to the "
 "assistant."
 msgstr "Ni mitajo {MAX_DESCRIBED_MENTIONS} ya kwanza tu inayoelezwa kwa "
 "msaidizi."
+
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
+msgid "Pie"
+msgstr "Duara"
 
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsForm.tsx
 msgid "Loading chart settings"
@@ -17064,6 +17588,7 @@ msgid "Past year"
 msgstr "Mwaka uliopita"
 
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
 msgid "Week"
 msgstr "Wiki"
 

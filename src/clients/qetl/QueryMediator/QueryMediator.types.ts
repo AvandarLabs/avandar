@@ -214,6 +214,8 @@ export type RunQetlQueryOptions = {
   returnType?: "parquet" | "js";
   datasetDuckDbLease?: DatasetDuckDbLease;
   signal?: AbortSignal;
+  /** Requests native diagnostics for the author's final statement only. */
+  includeStatementDiagnostics?: boolean;
   /**
    * The columns each dataset must hold, when the caller already knows them.
    *
@@ -272,6 +274,7 @@ export type RunLeasedQueryOptions = {
   rawSql: string;
   returnType: "parquet" | "js";
   signal?: AbortSignal;
+  includeStatementDiagnostics?: boolean;
   /** The caller's stated column sets, overriding inference per dataset. */
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
   /** Builds virtual datasets from their SQL, never from earlier rows. */

@@ -1,0 +1,330 @@
+/** Exercises chart settings and SQL edits against executed result schemas. */
+import { expect, it, vi } from "vitest";
+import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
+import { QueryResult } from "$/models/queries/QueryResult/QueryResult";
+import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
+import { fireEvent, screen, waitFor } from "@/test-utils";
+import { bindChartColumns } from "../ChartGadget/bindChartColumns/bindChartColumns";
+import {
+  applyDataQuestion,
+  emptyChartSettings,
+} from "../ChartGadget/chartQuestionHelpers/chartQuestionHelpers";
+import { GadgetSettingsContext } from "../GadgetSettingsContext";
+import {
+  columns,
+  makeSavedChartSettings,
+  sql,
+} from "./chartColumnEdits.fixtures";
+import {
+  drawChartSettings,
+  run,
+  runChartSql,
+} from "./chartColumnEdits.testUtils";
+import type { ChartGadgetSettings as Settings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
+
+const { ChartGadgetSettings } =
+  await import("../ChartGadget/ChartGadgetSettings");
+
+it.each([
+  ["aggregation", sql, sql.replace("sum", "avg")],
+  [
+    "JOIN",
+    "SELECT a.county, sum(a.cases) AS cases FROM a JOIN b ON a.id = b.id GROUP BY 1",
+    "SELECT a.county, sum(a.cases) AS cases FROM a JOIN b ON a.id = b.id GROUP BY 1 LIMIT 5",
+  ],
+  [
+    "WITH",
+    "WITH c AS (SELECT * FROM a) SELECT county, sum(cases) AS cases FROM c GROUP BY 1",
+    "WITH c AS (SELECT * FROM a) SELECT county, sum(cases) AS cases FROM c GROUP BY 1 LIMIT 5",
+  ],
+  [
+    "GROUP BY ALL",
+    "SELECT county, sum(cases) AS cases FROM a GROUP BY ALL",
+    "SELECT county, sum(cases) AS cases FROM a GROUP BY ALL LIMIT 5",
+  ],
+])(
+  "retains styled series and drafts after a confirmed %s edit",
+  async (_kind, before, after) => {
+    const changed = vi.fn();
+    run.mockResolvedValueOnce({
+      id: "result",
+      columns,
+      data: [{ county: "Current", cases: 2 }],
+      numRows: 1,
+    });
+    drawChartSettings(
+      <ChartGadgetSettings
+        settings={makeSavedChartSettings({ query: before })}
+        onChange={changed}
+      />,
+    );
+    await runChartSql(after);
+    await waitFor(() => {
+      return expect(changed).toHaveBeenCalledOnce();
+    });
+    const saved = changed.mock.lastCall![0] as Settings;
+    const bound = bindChartColumns({ blockId: "b", settings: saved, columns });
+    expect(
+      AvaVizConfigs.toUiVizConfig({
+        config: bound.vizConfig,
+        columns: bound.columns,
+      }).config,
+    ).toMatchObject({ xAxisKey: "county", series: [{ key: "cases" }] });
+    expect(saved.columns.vizConfig).toMatchObject({
+      series: [
+        { label: "Cases!", color: "#123456" },
+        {
+          key: undefined,
+          renderAs: "line",
+          label: "Still choosing",
+          color: "#654321",
+        },
+      ],
+    });
+    expect(
+      saved.columns.keyedBy === "columnId" && saved.columns.registry.sqlKey,
+    ).toBe(after);
+  },
+);
+
+it("holds a series with duplicate result names without dropping its styling or draft", async () => {
+  const changed = vi.fn();
+  const initial = makeSavedChartSettings();
+  run.mockResolvedValueOnce({
+    id: "result",
+    columns: [columns[0]!, columns[1]!, columns[1]!],
+    data: [],
+    numRows: 0,
+  });
+  drawChartSettings(
+    <ChartGadgetSettings settings={initial} onChange={changed} />,
+  );
+  await runChartSql(`${sql} LIMIT 5`);
+  await waitFor(() => {
+    return expect(changed).toHaveBeenCalledOnce();
+  });
+  const saved = changed.mock.lastCall![0] as Settings;
+  expect(saved.columns.vizConfig).toMatchObject({
+    series:
+      "series" in initial.columns.vizConfig
+        ? initial.columns.vizConfig.series
+        : [],
+  });
+  const bound = bindChartColumns({
+    blockId: "b",
+    settings: saved,
+    columns: [columns[0]!, columns[1]!, columns[1]!],
+  });
+  expect(
+    AvaVizConfigs.isSatisfiedByColumns({
+      config: bound.vizConfig,
+      columns: bound.columns,
+    }),
+  ).toBe(false);
+  expect(
+    screen.getByRole("button", { name: "Colors and labels" }),
+  ).toBeTruthy();
+});
+
+it("saves a drawing against the current question registry while the context shows old rows", () => {
+  const question = {
+    datasetId: "a",
+    show: { type: "rows" as const },
+    by: { columnName: "county" },
+  };
+  const oldColumns: QueryResult.Column[] = [
+    { name: "county", dataType: "varchar" },
+    { name: "rows", dataType: "bigint" },
+  ];
+  const initial = applyDataQuestion({ settings: emptyChartSettings, question });
+  const first = bindChartColumns({
+    blockId: "b",
+    settings: initial,
+    columns: oldColumns,
+  });
+  const settings = applyDataQuestion({
+    settings: {
+      ...initial,
+      columns: {
+        keyedBy: "columnId",
+        vizConfig: first.vizConfig,
+        registry: { ...first.registry, columns: [...first.registry.columns] },
+      },
+    },
+    question: { ...question, by: { columnName: "district" } },
+  });
+  const changed = vi.fn();
+  drawChartSettings(
+    <GadgetSettingsContext.Provider
+      value={{
+        blockId: "b",
+        result: {
+          ...QueryResult.makeEmpty(),
+          columns: oldColumns,
+          data: [{ county: "Old", rows: 2 }],
+          numRows: 1,
+        },
+        isPlaceholderData: true,
+      }}
+    >
+      <ChartGadgetSettings settings={settings} onChange={changed} />
+    </GadgetSettingsContext.Provider>,
+  );
+  expect(changed).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Line" }));
+  const saved = changed.mock.lastCall![0] as Settings;
+  expect(
+    saved.columns.keyedBy === "columnId" &&
+      saved.columns.registry.columns.map((column) => {
+        return column.name;
+      }),
+  ).toEqual(["district", "rows"]);
+  const bound = bindChartColumns({
+    blockId: "b",
+    settings: saved,
+    columns: [{ name: "district", dataType: "varchar" }, oldColumns[1]!],
+  });
+  expect(
+    AvaVizConfigs.toUiVizConfig({
+      config: bound.vizConfig,
+      columns: bound.columns,
+    }).config,
+  ).toMatchObject({ vizType: "line", xAxisKey: "district" });
+});
+
+it("projects a drawing saved while the context shows old rows", () => {
+  const patient = "Zelda Quimby";
+  const oldSql = [
+    "SELECT county AS obsolete_county, sum(cases) AS obsolete_cases FROM a",
+    `WHERE patient = '${patient}' GROUP BY ALL`,
+  ].join(" ");
+  const oldColumns: QueryResult.Column[] = [
+    { name: "obsolete_county", dataType: "varchar" },
+    { name: "obsolete_cases", dataType: "double" },
+  ];
+  const settings = makeSavedChartSettings({
+    query: oldSql,
+    resultColumns: oldColumns,
+  });
+  const editedSettings = {
+    ...settings,
+    query: {
+      sql: "SELECT 'current' AS district, sum(2) AS cases GROUP BY ALL",
+    },
+  };
+  const changed = vi.fn();
+  drawChartSettings(
+    <GadgetSettingsContext.Provider
+      value={{
+        blockId: "b",
+        result: { ...QueryResult.makeEmpty(), columns: oldColumns },
+        isPlaceholderData: true,
+      }}
+    >
+      <ChartGadgetSettings settings={editedSettings} onChange={changed} />
+    </GadgetSettingsContext.Provider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Line" }));
+  const saved = changed.mock.lastCall![0] as Settings;
+  expect(
+    saved.columns.keyedBy === "columnId" && saved.columns.registry.sqlKey,
+  ).toBe(oldSql);
+  const published = GadgetDescriptors.openBlock({
+    kind: "chart",
+    settings: saved,
+  })?.toPublished();
+  const serialized = JSON.stringify(published);
+  expect(serialized).not.toContain(patient);
+  expect(serialized).not.toContain(oldSql);
+  expect(serialized).not.toContain("obsolete_county");
+  expect(serialized).not.toContain("obsolete_cases");
+  expect(published).toMatchObject({
+    query: { sql: editedSettings.query.sql },
+  });
+});
+
+it("saves only executed columns after a successful SQL replacement", async () => {
+  const changed = vi.fn();
+  const currentColumns: QueryResult.Column[] = [
+    { name: "district", dataType: "varchar" },
+    columns[1]!,
+  ];
+  const after = "SELECT 'current' AS district, sum(2) AS cases GROUP BY ALL";
+  run.mockResolvedValueOnce({
+    ...QueryResult.makeEmpty(),
+    columns: currentColumns,
+    data: [{ district: "current", cases: 2 }],
+    numRows: 1,
+  });
+  drawChartSettings(
+    <ChartGadgetSettings
+      settings={makeSavedChartSettings()}
+      onChange={changed}
+    />,
+  );
+  await runChartSql(after);
+  await waitFor(() => {
+    return expect(changed).toHaveBeenCalledOnce();
+  });
+  const saved = changed.mock.lastCall![0] as Settings;
+  expect(
+    saved.columns.keyedBy === "columnId" &&
+      saved.columns.registry.columns.map((column) => {
+        return column.name;
+      }),
+  ).toEqual(["district", "cases"]);
+  expect(
+    saved.columns.keyedBy === "columnId" && saved.columns.registry.sqlKey,
+  ).toBe(after);
+  const bound = bindChartColumns({
+    blockId: "b",
+    settings: saved,
+    columns: currentColumns,
+  });
+  expect(
+    AvaVizConfigs.toUiVizConfig({
+      config: bound.vizConfig,
+      columns: bound.columns,
+    }).config,
+  ).toMatchObject({ xAxisKey: "district", series: [{ key: "cases" }] });
+});
+
+it("lets the author restore unresolved slots through Colors and labels", async () => {
+  const saved = makeSavedChartSettings();
+  if (saved.columns.keyedBy !== "columnId") {
+    throw new Error("Expected ID-keyed settings");
+  }
+  const broken: Settings = {
+    ...saved,
+    columns: {
+      ...saved.columns,
+      registry: { ...saved.columns.registry, columns: [] },
+    },
+  };
+  const result = { ...QueryResult.makeEmpty(), columns };
+  const changed = vi.fn();
+  const view = drawChartSettings(
+    <GadgetSettingsContext.Provider value={{ blockId: "b", result }}>
+      <ChartGadgetSettings settings={broken} onChange={changed} />
+    </GadgetSettingsContext.Provider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Colors and labels" }));
+  fireEvent.click(screen.getAllByRole("combobox", { name: "Column" })[0]!);
+  fireEvent.click(await screen.findByRole("option", { name: "cases" }));
+  const withSeries = changed.mock.lastCall![0] as Settings;
+  view.rerender(
+    <GadgetSettingsContext.Provider value={{ blockId: "b", result }}>
+      <ChartGadgetSettings settings={withSeries} onChange={changed} />
+    </GadgetSettingsContext.Provider>,
+  );
+  fireEvent.click(screen.getByRole("combobox", { name: "X axis" }));
+  fireEvent.click(await screen.findByRole("option", { name: "county" }));
+  const repaired = changed.mock.lastCall![0] as Settings;
+  const bound = bindChartColumns({ blockId: "b", settings: repaired, columns });
+  expect(
+    AvaVizConfigs.toUiVizConfig({
+      config: bound.vizConfig,
+      columns: bound.columns,
+    }).config,
+  ).toMatchObject({ xAxisKey: "county", series: [{ key: "cases" }] });
+});

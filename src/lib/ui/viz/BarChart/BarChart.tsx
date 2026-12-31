@@ -1,5 +1,7 @@
 import { propEq } from "@avandar/utils";
+import { useLingui } from "@lingui/react/macro";
 import { BarChart as MantineBarChart } from "@mantine/charts";
+import { Rectangle } from "recharts";
 import { buildMantineAxisLabelProps } from "@/lib/ui/viz/axis/buildMantineAxisLabelProps";
 import { useBarChartStyleProps } from "@/lib/ui/viz/axis/useBarChartStyleProps";
 import { useDateAxisFormatters } from "@/lib/ui/viz/axis/useDateAxisFormatters";
@@ -8,7 +10,7 @@ import { renderXYComposite } from "@/lib/ui/viz/renderXYComposite";
 import type { BarSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { ChartStyleProps } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
 import type { XYChartProps } from "@/lib/ui/viz/ChartTypes";
-import type { BarProps } from "recharts";
+import type { BarProps, BarShapeProps } from "recharts";
 
 type Props = XYChartProps & {
   /**
@@ -79,10 +81,42 @@ function useBarChartSetup(props: Props): {
   return { allBars, tooltipProps, styleProps };
 }
 
+function useBarShapeProps({
+  props,
+  tooltipProps,
+}: {
+  props: Props;
+  tooltipProps: ReturnType<typeof useBarChartSetup>["tooltipProps"];
+}): (seriesItem: { name: string; label?: string }) => BarProps {
+  const { t } = useLingui();
+  const barSeries = props.series as readonly BarSeries[];
+  return (seriesItem) => {
+    return {
+      ..._getBarProps({ barSeries, seriesName: seriesItem.name }),
+      shape: (bar: BarShapeProps) => {
+        const row = props.data[bar.index];
+        const x = row?.[props.xAxisKey];
+        const category = tooltipProps?.labelFormatter(x) ?? String(x ?? "");
+        const series = seriesItem.label ?? seriesItem.name;
+        const value = String(row?.[seriesItem.name] ?? "");
+        return (
+          <Rectangle
+            {...bar}
+            role="img"
+            aria-label={t`${category}, ${series}: ${value}`}
+          />
+        );
+      },
+    };
+  };
+}
+
 /** Renders bar chart. */
 export function BarChart(props: Props): JSX.Element {
   const { height = 500, withLegend = false, layout = "group", barGap } = props;
   const { allBars, tooltipProps, styleProps } = useBarChartSetup(props);
+
+  const barProps = useBarShapeProps({ props, tooltipProps });
 
   if (!allBars) {
     return renderXYComposite({
@@ -111,9 +145,7 @@ export function BarChart(props: Props): JSX.Element {
       series={barSeries.map((s) => {
         return { name: s.key, label: s.label, color: s.color };
       })}
-      barProps={(s) => {
-        return _getBarProps({ barSeries, seriesName: s.name });
-      }}
+      barProps={barProps}
       barChartProps={{
         margin: chartMargin,
         ...(barGap === "none" ? { barCategoryGap: 0 } : {}),

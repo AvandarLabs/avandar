@@ -7,18 +7,21 @@ import type { UseMutationResultTuple } from "@avandar/query-hooks";
 
 type UseNLPQueryVariables = {
   prompt: string;
+  signal?: AbortSignal;
 };
 
 /** Provides nlp query to calling components. */
 export function useNLPQuery({
   workspaceId,
   onSuccess,
+  onError,
 }: {
   workspaceId: Workspace.Id;
+  onError?: (error: Error, mutationVars: UseNLPQueryVariables) => void;
   onSuccess: (sql: string, mutationVars: UseNLPQueryVariables) => void;
 }): UseMutationResultTuple<string, UseNLPQueryVariables> {
   return useMutation({
-    mutationFn: async ({ prompt }: UseNLPQueryVariables) => {
+    mutationFn: async ({ prompt, signal }: UseNLPQueryVariables) => {
       const datasets = await DatasetClient.getAll(
         where("workspace_id", "eq", workspaceId),
       );
@@ -27,7 +30,9 @@ export function useNLPQuery({
         throw new Error("No datasets found");
       }
 
+      signal?.throwIfAborted();
       const { sql } = await APIClient.get({
+        signal,
         route: "queries/:workspaceId/generate",
         pathParams: {
           workspaceId: workspaceId,
@@ -39,5 +44,6 @@ export function useNLPQuery({
       return sql;
     },
     onSuccess,
+    onError,
   });
 }

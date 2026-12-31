@@ -1,0 +1,17 @@
+.toolbar {
+  opacity: 0;
+  transition: opacity 140ms;
+}
+
+[class~="ProseMirror-selectednode"] .toolbar,
+.toolbar:focus-within,
+.toolbar:hover,
+[class~="ProseMirror-selectednode"]:hover .toolbar {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar {
+    transition: none;
+  }
+}

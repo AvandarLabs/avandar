@@ -26,6 +26,16 @@ export async function submitRegistrationForm(
   await page.getByRole("button", { name: "Register" }).click();
 }
 
+/** Submits the sign-in form on the current page. */
+export async function submitSignInForm(
+  page: Page,
+  options: Readonly<Pick<SignInOptions, "email" | "password">>,
+): Promise<void> {
+  await page.getByLabel("Email").fill(options.email);
+  await page.getByRole("textbox", { name: "Password" }).fill(options.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
 /**
  * Signs in via `/signin`, waits until the route leaves the sign-in page, then
  * navigates to the given workspace home.
@@ -35,9 +45,7 @@ export async function signInWithEmailPassword(
   options: SignInOptions,
 ): Promise<void> {
   await page.goto("/signin", { waitUntil: "domcontentloaded" });
-  await page.getByLabel("Email").fill(options.email);
-  await page.getByRole("textbox", { name: "Password" }).fill(options.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await submitSignInForm(page, options);
   await expect(page).not.toHaveURL(/\/signin/, { timeout: LONG_WAIT });
 
   await page.goto(`/${options.workspaceSlug}`, {

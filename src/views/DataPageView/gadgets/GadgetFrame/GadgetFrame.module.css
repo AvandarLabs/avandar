@@ -1,0 +1,39 @@
+.gadgetFrame {
+  --mantine-color-dimmed: var(--mantine-color-neutral-palette-7);
+
+  block-size: 100%;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.gadgetFrameTitle {
+  margin-block-end: var(--mantine-spacing-xxs);
+}
+
+.gadgetFrameBody {
+  flex: 1;
+  min-block-size: 0;
+}
+
+.drawing,
+.refreshing {
+  block-size: 100%;
+}
+
+.refreshing {
+  opacity: 0.5;
+}
+
+.live {
+  block-size: 1px;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  overflow: hidden;
+  position: absolute;
+}
+
+.gadgetFrame:hover :global([data-gadget-toolbar]) {
+  opacity: 1;
+}

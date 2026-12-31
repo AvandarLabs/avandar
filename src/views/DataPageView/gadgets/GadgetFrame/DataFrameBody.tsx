@@ -1,0 +1,58 @@
+import { Trans } from "@lingui/react/macro";
+import { DataFrameSetup } from "./DataFrameSetup";
+import css from "./GadgetFrame.module.css";
+import { GadgetStateMessage } from "./GadgetStateMessage";
+import type { Json } from "$/types/database.types";
+import type { GadgetFrameProps } from "./GadgetFrame.types";
+import type { GadgetFrameState } from "./makeGadgetFrameStateFromLoad/makeGadgetFrameStateFromLoad";
+import type { AnyGadgetView } from "@/views/DataPageView/gadgets/GadgetView.types";
+import type { ReactNode } from "react";
+
+type DataFrameBodyProps = Pick<
+  GadgetFrameProps,
+  "block" | "data" | "mode" | "scope"
+> & {
+  drawing?: Extract<AnyGadgetView["drawing"], { type: "data" }>;
+  state: GadgetFrameState;
+  retry: () => void;
+  saveSettings: (settings: Json) => void;
+  added: (message: string) => void;
+  chooseSettings: () => void;
+};
+
+/** Chooses the content for the data gadget's current state. */
+export function DataFrameBody({
+  block,
+  data,
+  mode,
+  scope,
+  drawing,
+  state,
+  retry,
+  saveSettings,
+  added,
+  chooseSettings,
+}: Readonly<DataFrameBodyProps>): ReactNode {
+  return state.kind === "locked" ? (
+    <Trans>This part can't be changed here. It's kept as it is.</Trans>
+  ) : state.kind === "not_set_up" ? (
+    <DataFrameSetup block={block} saveSettings={saveSettings} added={added} />
+  ) : state.kind === "ready" && drawing ? (
+    <div className={state.isRefreshing ? css.refreshing : css.drawing}>
+      {drawing.renderWidget({
+        block,
+        data,
+        filters: scope.applied,
+        mode,
+      })}
+    </div>
+  ) : (
+    <GadgetStateMessage
+      state={state}
+      mode={mode}
+      isMap={block.kind === "map"}
+      retry={retry}
+      choose={chooseSettings}
+    />
+  );
+}

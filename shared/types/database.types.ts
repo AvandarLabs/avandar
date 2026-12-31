@@ -5300,6 +5300,17 @@ export type Database = {
           used_this_month: number
         }[]
       }
+      rpc_workspaces__get_missing_source_reasons: {
+        Args: {
+          p_dataset_ids: string[]
+          p_map_ids: string[]
+          p_workspace_id: string
+        }
+        Returns: {
+          reason: string
+          source_id: string
+        }[]
+      }
       rpc_workspaces__is_slug_available: {
         Args: { p_workspace_slug: string }
         Returns: boolean

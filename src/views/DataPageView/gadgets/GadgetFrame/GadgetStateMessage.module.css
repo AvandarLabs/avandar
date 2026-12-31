@@ -1,0 +1,19 @@
+.message {
+  align-items: center;
+  block-size: 100%;
+  color: var(--mantine-color-dimmed);
+  display: flex;
+  font-size: 14px;
+  justify-content: center;
+  text-align: center;
+}
+
+.message > * {
+  max-inline-size: 44ch;
+}
+
+.skeleton {
+  background: var(--ava-surface-sunken);
+  block-size: 100%;
+  border-radius: var(--mantine-radius-sm);
+}

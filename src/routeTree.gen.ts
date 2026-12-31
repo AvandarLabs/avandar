@@ -21,6 +21,7 @@ import { Route as AuthnoWorkspaceIndexRouteImport } from "./routes/_auth/(no-wor
 import { Route as AuthWorkspaceSlugIndexRouteImport } from "./routes/_auth/$workspaceSlug/index";
 import { Route as AuthnoWorkspaceInvalidWorkspaceRouteImport } from "./routes/_auth/(no-workspace)/invalid-workspace";
 import { Route as AuthWorkspaceSlugProfileRouteImport } from "./routes/_auth/$workspaceSlug/profile";
+import { Route as AuthWorkspaceSlugPageEditorDevRouteImport } from "./routes/_auth/$workspaceSlug/page-editor-dev";
 import { Route as AuthWorkspaceSlugDataExplorerRouteImport } from "./routes/_auth/$workspaceSlug/data-explorer";
 import { Route as AuthWorkspaceSlugCheckoutRouteImport } from "./routes/_auth/$workspaceSlug/checkout";
 import { Route as AuthWorkspaceSlugAccessDeniedRouteImport } from "./routes/_auth/$workspaceSlug/access-denied";
@@ -114,6 +115,12 @@ const AuthWorkspaceSlugProfileRoute =
   AuthWorkspaceSlugProfileRouteImport.update({
     id: "/profile",
     path: "/profile",
+    getParentRoute: () => AuthWorkspaceSlugRouteRoute,
+  } as any);
+const AuthWorkspaceSlugPageEditorDevRoute =
+  AuthWorkspaceSlugPageEditorDevRouteImport.update({
+    id: "/page-editor-dev",
+    path: "/page-editor-dev",
     getParentRoute: () => AuthWorkspaceSlugRouteRoute,
   } as any);
 const AuthWorkspaceSlugDataExplorerRoute =
@@ -337,6 +344,7 @@ export interface FileRoutesByFullPath {
   "/$workspaceSlug/access-denied": typeof AuthWorkspaceSlugAccessDeniedRoute;
   "/$workspaceSlug/checkout": typeof AuthWorkspaceSlugCheckoutRoute;
   "/$workspaceSlug/data-explorer": typeof AuthWorkspaceSlugDataExplorerRoute;
+  "/$workspaceSlug/page-editor-dev": typeof AuthWorkspaceSlugPageEditorDevRoute;
   "/$workspaceSlug/profile": typeof AuthWorkspaceSlugProfileRoute;
   "/invalid-workspace": typeof AuthnoWorkspaceInvalidWorkspaceRoute;
   "/$workspaceSlug/": typeof AuthWorkspaceSlugIndexRoute;
@@ -377,6 +385,7 @@ export interface FileRoutesByTo {
   "/$workspaceSlug/access-denied": typeof AuthWorkspaceSlugAccessDeniedRoute;
   "/$workspaceSlug/checkout": typeof AuthWorkspaceSlugCheckoutRoute;
   "/$workspaceSlug/data-explorer": typeof AuthWorkspaceSlugDataExplorerRoute;
+  "/$workspaceSlug/page-editor-dev": typeof AuthWorkspaceSlugPageEditorDevRoute;
   "/$workspaceSlug/profile": typeof AuthWorkspaceSlugProfileRoute;
   "/invalid-workspace": typeof AuthnoWorkspaceInvalidWorkspaceRoute;
   "/$workspaceSlug": typeof AuthWorkspaceSlugIndexRoute;
@@ -424,6 +433,7 @@ export interface FileRoutesById {
   "/_auth/$workspaceSlug/access-denied": typeof AuthWorkspaceSlugAccessDeniedRoute;
   "/_auth/$workspaceSlug/checkout": typeof AuthWorkspaceSlugCheckoutRoute;
   "/_auth/$workspaceSlug/data-explorer": typeof AuthWorkspaceSlugDataExplorerRoute;
+  "/_auth/$workspaceSlug/page-editor-dev": typeof AuthWorkspaceSlugPageEditorDevRoute;
   "/_auth/$workspaceSlug/profile": typeof AuthWorkspaceSlugProfileRoute;
   "/_auth/(no-workspace)/invalid-workspace": typeof AuthnoWorkspaceInvalidWorkspaceRoute;
   "/_auth/$workspaceSlug/": typeof AuthWorkspaceSlugIndexRoute;
@@ -473,6 +483,7 @@ export interface FileRouteTypes {
     | "/$workspaceSlug/access-denied"
     | "/$workspaceSlug/checkout"
     | "/$workspaceSlug/data-explorer"
+    | "/$workspaceSlug/page-editor-dev"
     | "/$workspaceSlug/profile"
     | "/invalid-workspace"
     | "/$workspaceSlug/"
@@ -513,6 +524,7 @@ export interface FileRouteTypes {
     | "/$workspaceSlug/access-denied"
     | "/$workspaceSlug/checkout"
     | "/$workspaceSlug/data-explorer"
+    | "/$workspaceSlug/page-editor-dev"
     | "/$workspaceSlug/profile"
     | "/invalid-workspace"
     | "/$workspaceSlug"
@@ -559,6 +571,7 @@ export interface FileRouteTypes {
     | "/_auth/$workspaceSlug/access-denied"
     | "/_auth/$workspaceSlug/checkout"
     | "/_auth/$workspaceSlug/data-explorer"
+    | "/_auth/$workspaceSlug/page-editor-dev"
     | "/_auth/$workspaceSlug/profile"
     | "/_auth/(no-workspace)/invalid-workspace"
     | "/_auth/$workspaceSlug/"
@@ -685,6 +698,13 @@ declare module "@tanstack/react-router" {
       path: "/profile";
       fullPath: "/$workspaceSlug/profile";
       preLoaderRoute: typeof AuthWorkspaceSlugProfileRouteImport;
+      parentRoute: typeof AuthWorkspaceSlugRouteRoute;
+    };
+    "/_auth/$workspaceSlug/page-editor-dev": {
+      id: "/_auth/$workspaceSlug/page-editor-dev";
+      path: "/page-editor-dev";
+      fullPath: "/$workspaceSlug/page-editor-dev";
+      preLoaderRoute: typeof AuthWorkspaceSlugPageEditorDevRouteImport;
       parentRoute: typeof AuthWorkspaceSlugRouteRoute;
     };
     "/_auth/$workspaceSlug/data-explorer": {
@@ -1066,6 +1086,7 @@ interface AuthWorkspaceSlugRouteRouteChildren {
   AuthWorkspaceSlugAccessDeniedRoute: typeof AuthWorkspaceSlugAccessDeniedRoute;
   AuthWorkspaceSlugCheckoutRoute: typeof AuthWorkspaceSlugCheckoutRoute;
   AuthWorkspaceSlugDataExplorerRoute: typeof AuthWorkspaceSlugDataExplorerRoute;
+  AuthWorkspaceSlugPageEditorDevRoute: typeof AuthWorkspaceSlugPageEditorDevRoute;
   AuthWorkspaceSlugProfileRoute: typeof AuthWorkspaceSlugProfileRoute;
   AuthWorkspaceSlugIndexRoute: typeof AuthWorkspaceSlugIndexRoute;
   AuthWorkspaceSlugIndividualManagerConceptIdRouteRoute: typeof AuthWorkspaceSlugIndividualManagerConceptIdRouteRouteWithChildren;
@@ -1088,6 +1109,7 @@ const AuthWorkspaceSlugRouteRouteChildren: AuthWorkspaceSlugRouteRouteChildren =
     AuthWorkspaceSlugAccessDeniedRoute: AuthWorkspaceSlugAccessDeniedRoute,
     AuthWorkspaceSlugCheckoutRoute: AuthWorkspaceSlugCheckoutRoute,
     AuthWorkspaceSlugDataExplorerRoute: AuthWorkspaceSlugDataExplorerRoute,
+    AuthWorkspaceSlugPageEditorDevRoute: AuthWorkspaceSlugPageEditorDevRoute,
     AuthWorkspaceSlugProfileRoute: AuthWorkspaceSlugProfileRoute,
     AuthWorkspaceSlugIndexRoute: AuthWorkspaceSlugIndexRoute,
     AuthWorkspaceSlugIndividualManagerConceptIdRouteRoute:

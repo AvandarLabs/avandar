@@ -41,6 +41,9 @@ type Props = {
   withLabel?: boolean;
 
   className?: string;
+  /** Limits built-in choices when a host already shows the common types. */
+  builtInTypes?: readonly AvaVizConfig.BuiltInType[];
+  label?: string;
 };
 
 function _getSelectedValueFromVizConfig(
@@ -51,21 +54,28 @@ function _getSelectedValueFromVizConfig(
     : vizConfig.vizType;
 }
 
-function _makeSelectDataFromPluginVizOptions(options: {
+type MakeSelectDataFromPluginVizOptionsOptions = {
   selectedValue: string;
+  builtInTypes: readonly AvaVizConfig.BuiltInType[];
   pluginVizOptions: readonly PluginVizOption[];
   pluginsGroupLabel: string;
   unlistedPluginChartLabel: string;
-}): SelectData<string> {
+};
+
+function _makeSelectDataFromPluginVizOptions(
+  options: MakeSelectDataFromPluginVizOptionsOptions,
+): SelectData<string> {
   const {
     selectedValue,
     pluginVizOptions,
     pluginsGroupLabel,
     unlistedPluginChartLabel,
   } = options;
-  const builtInOptions = VizTypes.map((vizType): SelectOption<string> => {
-    return { label: vizTypeLabel(vizType), value: vizType };
-  });
+  const builtInOptions = options.builtInTypes.map(
+    (vizType): SelectOption<string> => {
+      return { label: vizTypeLabel(vizType), value: vizType };
+    },
+  );
   const pluginOptions = pluginVizOptions.map((option): SelectOption<string> => {
     return { label: option.label, value: option.value };
   });
@@ -126,6 +136,8 @@ export function VizTypeSelect({
   size,
   withLabel = true,
   className,
+  builtInTypes = VizTypes,
+  label,
 }: Props): ReactNode {
   const { t } = useLingui();
   const pluginVizOptions = usePluginVizOptions();
@@ -136,14 +148,15 @@ export function VizTypeSelect({
       allowDeselect={false}
       data={_makeSelectDataFromPluginVizOptions({
         selectedValue,
+        builtInTypes,
         pluginVizOptions,
         pluginsGroupLabel: t`Plugins`,
         unlistedPluginChartLabel: t`Plugin chart`,
       })}
       size={size}
       className={className}
-      label={withLabel ? t`Visualization Type` : undefined}
-      aria-label={t`Visualization Type`}
+      label={withLabel ? (label ?? t`Visualization Type`) : undefined}
+      aria-label={label ?? t`Visualization Type`}
       value={selectedValue}
       onChange={(optionValue) => {
         const target = _makeTargetFromOptionValue({

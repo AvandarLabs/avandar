@@ -90,6 +90,7 @@ About 17 more functions keep their name and mention dashboards inside. In total 
 | Onboarding key `first_dashboard`, steps `build_dashboard`, `share_dashboard` | `first_data_page`, `build_data_page`, `share_data_page` |
 | Chat tags `<dashboard_card>` and `<dashboard_maps>` | `<data_page_card>` and `<data_page_maps>`, **in M22**, with the new prompt version |
 | Chat tool `add_dashboard_block` | `add_data_page_block`, **in M22**, with the new prompt version |
+| Older chat tool on the server, `addDashboardBlock` | Keeps its name until it changes **in M22**, with `add_dashboard_block` |
 | Argument `dashboard` of that tool | Renamed **in M22**, with the tool |
 
 ## Saved data (M04)

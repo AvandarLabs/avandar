@@ -1,0 +1,13 @@
+.value {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  text-align: start;
+  unicode-bidi: isolate;
+}
+
+.unit {
+  font-size: 16px;
+  font-weight: 400;
+}

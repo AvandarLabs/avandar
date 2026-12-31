@@ -1,0 +1,56 @@
+.line {
+  align-items: baseline;
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  min-inline-size: 0;
+  position: relative;
+}
+
+.input {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.input textarea {
+  background: transparent;
+  border: 0;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  padding: 0;
+  resize: none;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.number {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.numberInput textarea {
+  font-size: 14px;
+}
+
+.input textarea:focus-visible {
+  outline: 2px solid var(--ava-border-focus);
+  outline-offset: -2px;
+}
+
+.input textarea::placeholder {
+  color: var(--mantine-color-dimmed);
+}
+
+@container (max-width: 319px) {
+  .line :global([data-gadget-toolbar]) {
+    inset-block-start: 100%;
+    inset-inline-end: 0;
+    position: absolute;
+    z-index: 1;
+  }
+}

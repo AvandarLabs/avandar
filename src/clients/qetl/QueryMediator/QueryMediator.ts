@@ -70,6 +70,7 @@ export type IQueryMediator = Module<
         rawSql: string;
         returnType?: "js";
         signal?: AbortSignal;
+        includeStatementDiagnostics?: boolean;
         neededColumnsByDatasetId?: NeededColumnsByDatasetId;
         conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
         rebuildVirtualDatasets?: boolean;

@@ -1,0 +1,162 @@
+import { Box, Stack } from "@mantine/core";
+import { VIZ_RENDER_LIMITS } from "$/config/GlobalVizConfig";
+import { DataQuestion } from "$/models/DataPage/gadgets/DataQuestion/DataQuestion";
+import { getDateColumns } from "@/components/VisualizationContainer/getDateColumns";
+import { useCategorySplitChartInput } from "@/components/VisualizationContainer/useCategorySplitChartInput/useCategorySplitChartInput";
+import { VisualizationContainer } from "@/components/VisualizationContainer/VisualizationContainer";
+import { bindChartColumns } from "@/views/DataPageView/gadgets/ChartGadget/bindChartColumns/bindChartColumns";
+import { ChartCutNote } from "@/views/DataPageView/gadgets/ChartGadget/ChartCutNote";
+import { cutToTopGroups } from "@/views/DataPageView/gadgets/ChartGadget/cutToTopGroups/cutToTopGroups";
+import { getResultPeriodFromRows } from "@/views/DataPageView/gadgets/ChartGadget/getResultPeriodFromRows/getResultPeriodFromRows";
+import { ChartResultPeriod } from "./ChartResultPeriod";
+import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
+import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
+import type { ReactNode } from "react";
+
+type ChartResultProps = Readonly<{
+  blockId: string;
+  settings: ChartGadgetSettings;
+  result: QueryResult.T;
+}>;
+
+type LimitPivotGroupsOptions = {
+  count: number | undefined;
+  groupColumn: string | undefined;
+  limit: number | undefined;
+  candidate: ReturnType<typeof cutToTopGroups>;
+  inputLength: number;
+};
+
+function _limitPivotGroups({
+  count,
+  groupColumn,
+  limit,
+  candidate,
+  inputLength,
+}: LimitPivotGroupsOptions): {
+  finalCount: number | undefined;
+  oversizedFirstGroup: boolean;
+} {
+  if (
+    count === undefined ||
+    groupColumn === undefined ||
+    limit === undefined ||
+    inputLength <= limit
+  ) {
+    return { finalCount: count, oversizedFirstGroup: false };
+  }
+  const sizes = new Map<unknown, number>();
+  candidate.rows.forEach((row) => {
+    const group = row[groupColumn];
+    sizes.set(group, (sizes.get(group) ?? 0) + 1);
+  });
+  let rowCount = 0;
+  const overLimit = [...sizes.values()].findIndex((size) => {
+    rowCount += size;
+    return rowCount > limit;
+  });
+  const groupCount = overLimit < 0 ? sizes.size : overLimit;
+  return {
+    finalCount: groupCount || 1,
+    oversizedFirstGroup: groupCount === 0,
+  };
+}
+
+function _getChartCutPlan({
+  settings,
+  result,
+  vizType,
+}: Pick<ChartResultProps, "settings" | "result"> & {
+  vizType: ReturnType<typeof bindChartColumns>["vizConfig"]["vizType"];
+}) {
+  const groupColumn = settings.query.form
+    ? DataQuestion.getResultColumnNames(settings.query.form).group
+    : undefined;
+  const dateColumns = getDateColumns(result.columns, result.data);
+  const form = settings.query.form;
+  const ranked = form?.order === "largest" || form?.order === "smallest";
+  const isDateGroup =
+    form?.by?.every !== undefined ||
+    (groupColumn !== undefined && dateColumns.has(groupColumn));
+  const limit =
+    vizType === "plugin" ? undefined : VIZ_RENDER_LIMITS[vizType]?.max;
+  const requested = ranked && !isDateGroup ? settings.topGroups : undefined;
+  const numTopGroups =
+    requested === undefined
+      ? undefined
+      : Math.min(requested, limit ?? requested);
+  return { groupColumn, dateColumns, limit, numTopGroups };
+}
+
+function useChartResult({ blockId, settings, result }: ChartResultProps) {
+  const bound = bindChartColumns({
+    blockId,
+    settings,
+    columns: result.columns,
+  });
+  const { groupColumn, dateColumns, limit, numTopGroups } = _getChartCutPlan({
+    settings,
+    result,
+    vizType: bound.vizConfig.vizType,
+  });
+  const candidate = cutToTopGroups({
+    rows: result.data,
+    groupColumn,
+    count: numTopGroups,
+  });
+  const candidateInput = useCategorySplitChartInput({
+    columns: bound.columns,
+    data: [...candidate.rows],
+    dateColumns,
+    vizConfig: bound.vizConfig,
+  });
+  const { finalCount, oversizedFirstGroup } = _limitPivotGroups({
+    count: numTopGroups,
+    groupColumn,
+    limit,
+    candidate,
+    inputLength: candidateInput.data.length,
+  });
+  const cut =
+    finalCount === numTopGroups
+      ? candidate
+      : cutToTopGroups({ rows: result.data, groupColumn, count: finalCount });
+  const period = getResultPeriodFromRows({ rows: result.data, dateColumns });
+  const input = useCategorySplitChartInput({
+    columns: bound.columns,
+    data: [...cut.rows],
+    dateColumns,
+    vizConfig: bound.vizConfig,
+  });
+  return { input, cut, period, oversizedFirstGroup };
+}
+
+/** Draws a loaded result for ChartGadgetWidget. */
+export function ChartResult({
+  blockId,
+  settings,
+  result,
+}: ChartResultProps): ReactNode {
+  const { input, cut, period, oversizedFirstGroup } = useChartResult({
+    blockId,
+    settings,
+    result,
+  });
+  return (
+    <Stack h="100%" gap="xs">
+      <ChartResultPeriod period={period} />
+      <Box flex={1} mih={0}>
+        <VisualizationContainer
+          columns={input.columns}
+          rawColumns={result.columns}
+          data={input.data}
+          dateColumns={input.dateColumns}
+          vizConfig={input.vizConfig}
+        />
+      </Box>
+      {oversizedFirstGroup ? null : (
+        <ChartCutNote shown={cut.shown} total={cut.total} />
+      )}
+    </Stack>
+  );
+}

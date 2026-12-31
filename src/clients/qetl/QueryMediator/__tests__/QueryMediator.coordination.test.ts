@@ -154,6 +154,34 @@ function _configureVirtualSiblingQueries(
 }
 
 describe("QueryMediator DuckDB coordination", () => {
+  it.each([undefined, true])(
+    "passes an author's statement diagnostics preference (%s) to the final query",
+    async (includeStatementDiagnostics) => {
+      runRawQueryMock.mockResolvedValue({ data: [{ value: "answer" }] });
+      const { QueryMediatorFactory } =
+        await import("@/clients/qetl/QueryMediator/QueryMediator");
+      const qetlClient = QueryMediatorFactory.create("QueryMediator", {
+        state: {
+          getQueryDependencies: async () => {
+            return [];
+          },
+          relationCache: fakeRelationCache,
+          principalKey: PRINCIPAL_KEY,
+        },
+      });
+      await expect(
+        qetlClient.runQuery({
+          rawSql: "SELECT 1",
+          includeStatementDiagnostics,
+        }),
+      ).resolves.toMatchObject({ data: [{ value: "answer" }] });
+      expect(
+        runRawQueryMock.mock.lastCall?.[1].includeStatementDiagnostics,
+      ).toBe(includeStatementDiagnostics);
+    },
+    15_000,
+  );
+
   it("finishes a dataset query before a later writer can replace its table", async () => {
     const queryStarted = createDeferred();
     const queryMayFinish = createDeferred();

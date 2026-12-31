@@ -1,0 +1,50 @@
+.card {
+  background: var(--ava-surface-sunken);
+  block-size: 100%;
+  border: 1px solid var(--ava-border-default);
+  border-radius: var(--mantine-radius-sm);
+  justify-content: safe center;
+  overflow: auto;
+}
+
+.wrapButton {
+  block-size: auto;
+  max-inline-size: 100%;
+  min-block-size: 2rem;
+  padding-block: var(--mantine-spacing-xs);
+}
+
+.wrapButton :global(.mantine-Button-label) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.tile {
+  border-radius: var(--mantine-radius-sm);
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  overflow-wrap: anywhere;
+  padding: 4px;
+  text-align: center;
+}
+
+.tile[aria-pressed="true"] {
+  background: var(--mantine-primary-color-light);
+  color: var(--mantine-primary-color-light-color);
+}
+
+.choiceMeasure {
+  display: flex;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  inline-size: max-content;
+  inset-block-start: 0;
+  max-block-size: 0;
+  overflow: hidden;
+  position: absolute;
+  visibility: hidden;
+}
+
+.choiceMeasure span {
+  padding-inline: var(--mantine-spacing-xs);
+}
