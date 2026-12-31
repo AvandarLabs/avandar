@@ -7,6 +7,11 @@
  * AVANDAR_DRIVER_UPSTREAM_URL to the local Supabase stack behind the relay, and
  * AVANDAR_DRIVER_SEED_EMAIL and AVANDAR_DRIVER_SEED_PASSWORD to its seed user.
  * Pass --timeout-ms 240000, because the app can take long to reconnect.
+ *
+ * The build also needs --supabase-api-url (the relay), --supabase-anon-key,
+ * --app-url and --oauth-client-id (a public client of the local stack that
+ * returns to avandar-test://auth). The log check looks for the password, so
+ * give the user one that no name or path of the app contains.
  */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
