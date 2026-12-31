@@ -52,9 +52,14 @@
   opacity: 1;
 }
 
+/* Stacked items can be selected by their edge, but not moved. */
 @container page (width < 600px) {
   .canvasItemCorner {
     display: none;
+  }
+
+  .canvasItemEdge {
+    cursor: default;
   }
 }
 

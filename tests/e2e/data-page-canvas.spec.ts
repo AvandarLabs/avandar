@@ -363,6 +363,9 @@ test.describe("Data page: canvas areas", () => {
     expect(chart.x).toBeCloseTo(note.x, 0);
 
     // There is nothing to move while they are stacked.
+    await expect(
+      canvas.getBlock("note").locator('[class*="canvasItemEdge"]'),
+    ).toHaveCSS("cursor", "default");
     await canvas.selectByEdge("note");
     await page.keyboard.press("ArrowDown");
     expect(await canvas.getItem("note")).toMatchObject({ x: 60, y: 40 });
