@@ -3,16 +3,18 @@ import { Transform } from "@tiptap/pm/transform";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { fillOpenSpot } from "@/views/DataPageView/layout/BlockMoves/fillOpenSpot";
+import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
 
-/** Selects a gadget as a whole, or puts the caret in the first line. */
+/** Puts the caret in the first line of a block, or selects one without any. */
 function _selectInserted(options: { tr: Transaction; position: number }): void {
   const { tr, position } = options;
-  const isAtom = tr.doc.nodeAt(position)?.isAtom ?? false;
+  const node = tr.doc.nodeAt(position)!;
+  const hasLines = node.isTextblock || node.childCount > 0;
   tr.setSelection(
-    isAtom
+    node.isAtom || !hasLines
       ? NodeSelection.create(tr.doc, position)
       : Selection.near(tr.doc.resolve(position), 1),
   );
@@ -108,7 +110,7 @@ function _hasLockedInsertionProblem(options: {
  * Adds a block to an open page, selects it, and returns where it landed. It
  * takes the place of a blank line that starts at `position`, and goes below
  * anything else. A block that a column or box cannot hold goes below the whole
- * row or box. The add menu, templates, and duplicating use it. Returns
+ * row or box. The add menu and the choices on a blank page use it. Returns
  * undefined if insertion would invalidate carried blocks.
  */
 export function insertDataPageBlock(
@@ -137,10 +139,18 @@ export function insertDataPageBlock(
   ) {
     return undefined;
   }
-  if (PageRows.isOpenSpot($position.parent)) {
-    fillOpenSpot(tr, { position, node, preserveHeight: true });
-  } else {
-    tr.replaceWith(start, end, node);
+  // Asked for text, a blank line is already there to write in.
+  const isAlreadyThere =
+    isBlank &&
+    node.content.size === 0 &&
+    current.hasMarkup(node.type, { ...node.attrs, id: current.attrs.id });
+  if (!isAlreadyThere) {
+    if (PageRows.isOpenSpot($position.parent)) {
+      fillOpenSpot(tr, { position, node, preserveHeight: true });
+    } else {
+      tr.replaceWith(start, end, node);
+    }
+    CanvasItems.makeRoomFor(tr, start);
   }
   _selectInserted({ tr, position: start });
   return start;

@@ -77,6 +77,11 @@ export const InsertItems = {
     return isSuggested === true;
   }).slice(0, 6),
 
+  /** The buttons of an open spot or a canvas area: text first, no layouts. */
+  forSpots: ALL_ITEMS.filter(({ id, group }) => {
+    return id === "text" || group === "data" || group === "media";
+  }),
+
   /** The items that answer a search, best first. All of them without one. */
   find: (
     options: Readonly<{ query: string; translate: Translate }>,

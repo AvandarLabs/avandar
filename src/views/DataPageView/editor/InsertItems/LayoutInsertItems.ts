@@ -1,6 +1,11 @@
 import { msg } from "@lingui/core/macro";
-import { IconAlertTriangle, IconInfoCircle } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconArtboard,
+  IconInfoCircle,
+} from "@tabler/icons-react";
 import { uuid } from "$/lib/uuid";
+import { RowTemplates } from "@/views/DataPageView/editor/InsertItems/RowTemplates";
 import type { InsertItem } from "@/views/DataPageView/editor/InsertItems/InsertItem.types";
 
 /** What people can add to arrange other blocks with. */
@@ -33,6 +38,17 @@ export const LayoutInsertItems: readonly InsertItem[] = [
         surface: "warning",
         blocks: [{ type: "paragraph", id: uuid(), content: [] }],
       };
+    },
+  },
+  ...RowTemplates,
+  {
+    id: "canvas",
+    group: "layout",
+    label: msg`Canvas area`,
+    icon: IconArtboard,
+    keywords: msg`free place anywhere overlap on top layers position`,
+    makeBlock: () => {
+      return { type: "canvas", id: uuid(), height: 380, items: [] };
     },
   },
 ];
