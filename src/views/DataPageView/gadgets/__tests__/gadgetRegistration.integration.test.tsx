@@ -4,12 +4,12 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { defineGadgetDescriptor } from "$/models/DataPage/gadgets/defineGadgetDescriptor/defineGadgetDescriptor";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
+import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { fireEvent, render, screen } from "@/test-utils";
 import { createLiveGadgetDataSource } from "../data/createLiveGadgetDataSource/createLiveGadgetDataSource";
 import { makeGadgetDataRequestFromBlock } from "../data/makeGadgetDataRequestFromBlock";
 import { defineGadgetView } from "../defineGadgetView/defineGadgetView";
 import { GadgetFrame } from "../GadgetFrame/GadgetFrame";
-import { EMPTY_FILTER_SCOPE } from "../GadgetFrame/GadgetFrame.constants";
 import { GadgetViews } from "../GadgetViews/GadgetViews";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -114,7 +114,7 @@ it("uses its own setup and toolbar through the registered view", async () => {
     <GadgetFrame
       block={block}
       data={source}
-      scope={EMPTY_FILTER_SCOPE}
+      scope={BlockFilterScope.empty}
       mode="edit"
     />,
   );
@@ -135,7 +135,7 @@ it("uses its own setup and toolbar through the registered view", async () => {
     <GadgetFrame
       block={{ ...block, settings: { query: { sql: "SELECT 1" } } }}
       data={source}
-      scope={EMPTY_FILTER_SCOPE}
+      scope={BlockFilterScope.empty}
       mode="edit"
     />,
   );

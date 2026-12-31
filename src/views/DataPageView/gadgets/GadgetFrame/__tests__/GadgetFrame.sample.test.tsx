@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
+import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { fireEvent, render, screen } from "@/test-utils";
 import { GadgetFrame } from "../GadgetFrame";
-import { EMPTY_FILTER_SCOPE } from "../GadgetFrame.constants";
 import type { GadgetDataSource } from "../../GadgetDataSource.types";
 
 vi.mock("@/views/DataPageView/gadgets/GadgetViews/GadgetViews", async () => {
@@ -39,7 +39,7 @@ it("preserves the real sample state while its title changes without loading data
       block={block}
       data={data}
       mode="edit"
-      scope={EMPTY_FILTER_SCOPE}
+      scope={BlockFilterScope.empty}
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Pressed 0 times" }));
@@ -48,7 +48,7 @@ it("preserves the real sample state while its title changes without loading data
       block={{ ...block, name: "Changed" }}
       data={data}
       mode="edit"
-      scope={EMPTY_FILTER_SCOPE}
+      scope={BlockFilterScope.empty}
     />,
   );
   expect(screen.getByRole("button", { name: "Pressed 1 times" })).toBeVisible();

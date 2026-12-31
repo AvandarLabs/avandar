@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
 import { GadgetFrame } from "../GadgetFrame";
-import { EMPTY_FILTER_SCOPE } from "../GadgetFrame.constants";
 import type { GadgetDataSource } from "../../GadgetDataSource.types";
 
 const mock = vi.hoisted(() => {
@@ -81,7 +81,7 @@ it.each(["read", "print"] as const)(
         block={block}
         data={data}
         mode={mode}
-        scope={EMPTY_FILTER_SCOPE}
+        scope={BlockFilterScope.empty}
       />,
     );
     expect(screen.getByText("Saved title")).toBeVisible();
@@ -90,7 +90,7 @@ it.each(["read", "print"] as const)(
         block={{ ...block, hideName: true }}
         data={data}
         mode={mode}
-        scope={EMPTY_FILTER_SCOPE}
+        scope={BlockFilterScope.empty}
       />,
     );
     expect(screen.queryByText("Saved title")).toBeNull();
@@ -107,7 +107,7 @@ it.each(["number", "sample"] as const)(
         block={current}
         data={data}
         mode="edit"
-        scope={EMPTY_FILTER_SCOPE}
+        scope={BlockFilterScope.empty}
       />,
     );
     expect(screen.getByText("This couldn't load.")).toBeVisible();
@@ -117,7 +117,7 @@ it.each(["number", "sample"] as const)(
         block={{ ...current, name: "Renamed" }}
         data={data}
         mode="edit"
-        scope={EMPTY_FILTER_SCOPE}
+        scope={BlockFilterScope.empty}
       />,
     );
     expect(
@@ -141,7 +141,7 @@ it("edits a plain sample title without loading data or offering settings", () =>
       block={{ ...block, kind: "sample", settings: {} }}
       data={data}
       mode="edit"
-      scope={EMPTY_FILTER_SCOPE}
+      scope={BlockFilterScope.empty}
       onChange={onChange}
     />,
   );
@@ -160,7 +160,7 @@ it("contains a settings failure while keeping the drawing available", async () =
       block={block}
       data={data}
       mode="edit"
-      scope={EMPTY_FILTER_SCOPE}
+      scope={BlockFilterScope.empty}
     />,
   );
   expect(screen.getByRole("button", { name: "Pressed 0 times" })).toBeVisible();

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { render, screen } from "@/test-utils";
 import { GadgetFrame } from "../GadgetFrame";
-import { EMPTY_FILTER_SCOPE } from "../GadgetFrame.constants";
 import type {
   GadgetDataSource,
   GadgetLoad,
@@ -77,7 +77,7 @@ describe.each(["edit", "read"] as const)("%s mode", (mode) => {
       <GadgetFrame
         block={block}
         data={data}
-        scope={EMPTY_FILTER_SCOPE}
+        scope={BlockFilterScope.empty}
         mode={mode}
       />,
     );
@@ -89,7 +89,7 @@ describe.each(["edit", "read"] as const)("%s mode", (mode) => {
       <GadgetFrame
         block={block}
         data={data}
-        scope={EMPTY_FILTER_SCOPE}
+        scope={BlockFilterScope.empty}
         mode={mode}
       />,
     );
@@ -101,7 +101,7 @@ describe.each(["edit", "read"] as const)("%s mode", (mode) => {
       <GadgetFrame
         block={block}
         data={data}
-        scope={EMPTY_FILTER_SCOPE}
+        scope={BlockFilterScope.empty}
         mode={mode}
       />,
     );
@@ -116,7 +116,7 @@ describe.each(["edit", "read"] as const)("%s mode", (mode) => {
       <GadgetFrame
         block={block}
         data={data}
-        scope={EMPTY_FILTER_SCOPE}
+        scope={BlockFilterScope.empty}
         mode={mode}
       />,
     );
@@ -133,7 +133,7 @@ describe.each(["edit", "read"] as const)("%s mode", (mode) => {
         <GadgetFrame
           block={block}
           data={data}
-          scope={EMPTY_FILTER_SCOPE}
+          scope={BlockFilterScope.empty}
           mode={mode}
         />,
       );
@@ -163,7 +163,7 @@ it.each(["edit", "read"] as const)(
       <GadgetFrame
         block={{ ...block, settings: {} }}
         data={data}
-        scope={EMPTY_FILTER_SCOPE}
+        scope={BlockFilterScope.empty}
         mode={mode}
       />,
     );

@@ -1,8 +1,8 @@
 import { memo, useMemo } from "react";
+import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { createLiveGadgetDataSource } from "@/views/DataPageView/gadgets/data/createLiveGadgetDataSource/createLiveGadgetDataSource";
 import { GadgetFrame } from "@/views/DataPageView/gadgets/GadgetFrame/GadgetFrame";
-import { EMPTY_FILTER_SCOPE } from "@/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.constants";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { GadgetBlockChanges } from "@/views/DataPageView/widgets/updateGadgetBlock";
 
@@ -24,7 +24,7 @@ export const EditorGadget = memo(function EditorGadget({
       block={block}
       data={data}
       mode="edit"
-      scope={EMPTY_FILTER_SCOPE}
+      scope={BlockFilterScope.empty}
       onChange={onChange}
     />
   );
