@@ -35,7 +35,7 @@ function open(content: object[], session?: { isReadOnly: boolean; saving: { getS
 }
 const paragraph = { type: 'paragraph', attrs: { id: 'text' }, content: [{ type: 'text', text: 'Hello' }] };
 const image = (picture: object | null) => ({ type: 'image', attrs: { id: 'image', picture, alt: '' } });
-function upload(container: HTMLElement, start: ReturnType<typeof vi.fn>) {
+function upload(container: HTMLElement, start: ReturnType<typeof open>["start"]) {
   fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [new File(['x'], 'x.png', { type: 'image/png' })] } });
   act(() => { start.mock.calls.at(-1)![0].onStored({ fileId: 'new.png', width: 100, height: 100 }); });
 }
