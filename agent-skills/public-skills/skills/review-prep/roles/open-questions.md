@@ -6,7 +6,7 @@ statement that there are none. It is the only writer of open questions and of
 that statement. It runs after the content review and before
 the style check, in either pass tier, at an effort set two steps above the
 controller's as far as the cap allows, per
-[Subagent model and effort](../contracts/orchestration.md#subagent-model-and-effort).
+[Subagent model and effort](../contracts/subagents.md#subagent-model-and-effort).
 
 **Read first,** each file whole, before writing anything:
 [`walkthrough/structure.md`](../walkthrough/structure.md), which holds
