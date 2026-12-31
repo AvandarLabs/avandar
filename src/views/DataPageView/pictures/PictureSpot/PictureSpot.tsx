@@ -23,6 +23,7 @@ export function PictureSpot(props: Props): ReactNode {
     return (
       <div
         className={css.preview}
+        data-picture-preview=""
         aria-busy="true"
         aria-label={t`Adding picture`}
       >
