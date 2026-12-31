@@ -9,7 +9,7 @@ where each kind lives, who owns it, and what clearing it does.
 | Part | Where | What it does |
 | --- | --- | --- |
 | `createLocalCrudClient` | `packages/shared/sync/src/createLocalCrudClient.ts` | Creates a client with the usual reads and writes. It has no transport, so a write reaches neither the change queue nor the server. |
-| `LocalStore` | Same file | The calls a store offers: `read`, `write`, `update`, `list`, `remove` and `removeAll`. Every call names a project, a person and optionally a workspace. A store that can answer without waiting also has `readNow`. |
+| `LocalStore` | `packages/shared/sync/src/LocalStore.types.ts` | The calls a store offers: `read`, `write`, `update`, `list`, `remove` and `removeAll`. Every call names a project, a person and optionally a workspace. A store that can answer without waiting also has `readNow`. |
 | `createDexieLocalStore` | `src/clients/localRecords/createDexieLocalStore.ts` | The store of the web app, over the Dexie tables. |
 | `LocalRecords` | `packages/shared/sync/core/src/local_records.rs` | The store for the desktop app, over the person's SQLite files. It offers the same calls. The desktop app does not call it yet. |
 | `createBrowserStorageLocalStore` | `src/clients/localRecords/createBrowserStorageLocalStore.ts` | The web app's store of chats and drafts, over the browser's local storage. It has `readNow`. |
@@ -234,12 +234,13 @@ The rest still call browser storage directly. Only the storage behind a declared
 
 1. Give the model a column that names the person, and add a Dexie table with an
    index on `userId`.
-2. Add the model to `createDexieLocalStore`.
+2. Add the model to `IS_SHARED_BY_KEY` in
+   `src/clients/localRecords/dexieLocalTables.ts`.
 3. Create the client with `createLocalCrudClient` and `getLocalStore()`.
 4. Add the client to `LocalRecordQueries` if screens read it through query
    hooks.
 5. Add the table to this document. A test fails while it is missing.
 
-A kind that a screen reads while it renders goes into `STORAGE_NAMES` of
-`createBrowserStorageLocalStore` instead. Read and change it through
-`LocalRecordCaches`.
+A kind that a screen reads while it renders goes into `STORAGE_NAMES` in
+`src/clients/localRecords/browserStorageNames.ts` instead. Read and change it
+through `LocalRecordCaches`.
