@@ -4,6 +4,7 @@ import { DataPagePictures } from "$/models/DataPage/DataPagePictures/DataPagePic
 import { isDesktop } from "$/platform/isDesktop";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { getDataPagePictureBucket } from "@/clients/dataPages/pictures/DataPagePictureClient/getDataPagePictureBucket";
+import { Logger } from "@/utils/Logger";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { PictureBucket } from "@/clients/dataPages/pictures/DataPagePictureClient/getDataPagePictureBucket";
@@ -22,7 +23,8 @@ type CopyPictureOptions = {
 };
 
 function _getCopySession(): ReturnType<typeof AuthClient.getCurrentSession> {
-  return AuthClient.getCurrentSession().catch(() => {
+  return AuthClient.getCurrentSession().catch((error: unknown) => {
+    Logger.error(error, { devMsg: "Picture copy session lookup failed" });
     return undefined;
   });
 }
@@ -45,7 +47,8 @@ async function _getCopyContext(
       "Authorization",
       `Bearer ${session.access_token}`,
     );
-  } catch {
+  } catch (error) {
+    Logger.error(error, { devMsg: "Picture copy storage could not be opened" });
     return undefined;
   }
   let stillSignedIn = true;
@@ -94,7 +97,8 @@ async function _copyPicture(
       }
     });
     return undefined;
-  } catch {
+  } catch (error) {
+    Logger.error(error, { devMsg: "A picture could not be copied" });
     return fileId;
   }
 }

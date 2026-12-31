@@ -5,6 +5,7 @@ import { Editor } from "@tiptap/core";
 import { undo } from "@tiptap/pm/history";
 import { Slice } from "@tiptap/pm/model";
 import { expect, it, vi } from "vitest";
+import { Logger } from "@/utils/Logger";
 import * as notifications from "@/utils/notifications/notify";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { BlockGuards } from "@/views/DataPageView/editor/BlockGuards/BlockGuards";
@@ -212,6 +213,41 @@ it("refuses five unsupported clipboard files once and keeps the open add line", 
   expect(AddLine.cancel(editor.view)).toBe(true);
   editor.destroy();
   notifyError.mockRestore();
+});
+
+it("logs the original clipboard file read error and shows the unsupported picture notice", async () => {
+  const editor = new Editor({
+    element: document.createElement("div"),
+    extensions: [...createDataPageNodes(), PictureFilesExtension],
+    content: "<p>Original</p>",
+  });
+  const storage = editor.storage.pictureFiles;
+  storage.dataPageId = "page" as DataPage.Id;
+  const start = vi.spyOn(storage.uploads, "start").mockImplementation(() => {});
+  const log = vi.spyOn(Logger, "error").mockImplementation(() => {});
+  const notifyError = vi
+    .spyOn(notifications, "notifyError")
+    .mockImplementation(() => {});
+  const error = new Error("Clipboard file read failed");
+  const file = pictureFile("clipboard.png");
+  const header = new Blob();
+  vi.spyOn(file, "slice").mockReturnValue(header);
+  vi.spyOn(header, "arrayBuffer").mockRejectedValue(error);
+  try {
+    const before = editor.getJSON();
+    expect(pasteFiles({ editor, files: [file] }).defaultPrevented).toBe(true);
+    await storage.uploads.waitUntilIdle();
+    expect(notifyError).toHaveBeenCalledExactlyOnceWith(
+      "Use a PNG, JPEG or WebP picture",
+    );
+    expect(start).not.toHaveBeenCalled();
+    expect(editor.getJSON()).toEqual(before);
+    expect(log.mock.calls[0]?.[0]).toBe(error);
+  } finally {
+    editor.destroy();
+    log.mockRestore();
+    notifyError.mockRestore();
+  }
 });
 
 it("pastes HTML text normally and replaces a blank line with a file from image-only HTML", async () => {

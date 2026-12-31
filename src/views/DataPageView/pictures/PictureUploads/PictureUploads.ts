@@ -186,7 +186,10 @@ function _start(options: { queue: UploadQueue; upload: StartOptions }): void {
             .then((session) => {
               return session?.user.id as User.Id | undefined;
             })
-            .catch(() => {
+            .catch((error: unknown) => {
+              Logger.error(error, {
+                devMsg: "Picture upload session lookup failed",
+              });
               return undefined;
             }),
     state: {

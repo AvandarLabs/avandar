@@ -3,6 +3,7 @@ import {
   DataPagePictures,
   type PictureFileType,
 } from "$/models/DataPage/DataPagePictures/DataPagePictures";
+import { Logger } from "@/utils/Logger";
 
 /**
  * A redrawn picture and the details used to name and display it after upload.
@@ -159,7 +160,8 @@ export const PictureFiles = {
       if (picture !== undefined) {
         return { status: "ready", picture };
       }
-    } catch {
+    } catch (error) {
+      Logger.error(error, { devMsg: "A picture could not be prepared" });
       return { status: "refused", reason: "unreadable" };
     }
     return { status: "refused", reason: "unreadable" };

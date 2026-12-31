@@ -1,6 +1,7 @@
 import { closeHistory } from "@tiptap/pm/history";
 import { isDesktop } from "$/platform/isDesktop";
 import { PictureFiles } from "@/clients/dataPages/pictures/PictureFiles/PictureFiles";
+import { Logger } from "@/utils/Logger";
 import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import { updatePictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
 import { createChosenPictureUploads } from "./createChosenPictureUploads";
@@ -211,7 +212,8 @@ async function _hasSupportedType(file: File): Promise<boolean> {
         new Uint8Array(await file.slice(0, 16).arrayBuffer()),
       ) !== undefined
     );
-  } catch {
+  } catch (error) {
+    Logger.error(error, { devMsg: "A picture file could not be read" });
     return false;
   }
 }
@@ -363,8 +365,7 @@ export function createPictureFileUploads(
     editor,
     storage,
     onUnsupported,
-    // The document and its history hold the token, so clearing them releases
-    // the file.
+    // The file is retained while the document or history holds its token.
     intents: new WeakMap(),
     completed: new WeakMap(),
     uploading: new Map(),

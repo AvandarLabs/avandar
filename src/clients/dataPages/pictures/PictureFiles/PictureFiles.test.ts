@@ -3,6 +3,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PictureFiles } from "@/clients/dataPages/pictures/PictureFiles/PictureFiles";
+import { Logger } from "@/utils/Logger";
 
 const PNG_HEADER = Uint8Array.of(
   0x89,
@@ -123,16 +124,19 @@ describe("PictureFiles.prepare", () => {
     expect(image.decode).not.toHaveBeenCalled();
   });
 
-  it("refuses a picture as unreadable when reading the header fails", async () => {
+  it("logs the original header read error when refusing an unreadable picture", async () => {
+    const error = new Error("Read failed");
+    const log = vi.spyOn(Logger, "error").mockImplementation(() => {});
     const file = new Blob([PNG_HEADER]);
     const header = new Blob([PNG_HEADER]);
     vi.spyOn(file, "slice").mockReturnValue(header);
-    vi.spyOn(header, "arrayBuffer").mockRejectedValue(new Error("Read failed"));
+    vi.spyOn(header, "arrayBuffer").mockRejectedValue(error);
 
     expect(await PictureFiles.prepare(file)).toEqual({
       status: "refused",
       reason: "unreadable",
     });
+    expect(log.mock.calls[0]?.[0]).toBe(error);
   });
 
   it("refuses a picture as unreadable and releases its URL when decoding fails", async () => {

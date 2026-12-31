@@ -1,5 +1,6 @@
 /** Covers the queue's ordering, replacement, retry and preview lifetime. */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Logger } from "@/utils/Logger";
 import { createPictureUploads } from "./PictureUploads";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
@@ -35,8 +36,29 @@ beforeEach(() => {
   vi.resetAllMocks();
   getCurrentSession.mockResolvedValue({ user: { id: "owner" } });
 });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("PictureUploads", () => {
+  it("logs the original session error and fails the queued upload before sending bytes", async () => {
+    const error = new Error("Session lookup failed");
+    const log = vi.spyOn(Logger, "error").mockImplementation(() => {});
+    getCurrentSession.mockRejectedValueOnce(error);
+    const uploads = createPictureUploads();
+    const onStored = vi.fn();
+    try {
+      uploads.start({ key: "a", file: first, dataPageId: page, onStored });
+      await uploads.waitUntilIdle();
+      expect(uploads.get("a")).toEqual({ status: "failed" });
+      expect(upload).not.toHaveBeenCalled();
+      expect(onStored).not.toHaveBeenCalled();
+      expect(log.mock.calls[0]?.[0]).toBe(error);
+    } finally {
+      uploads.destroy();
+    }
+  });
+
   it("serializes uploads and keeps the initiating account for queued work", async () => {
     const pending = Promise.withResolvers<typeof stored>();
     upload.mockReturnValueOnce(pending.promise).mockResolvedValue(stored);

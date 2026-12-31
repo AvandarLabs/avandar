@@ -1,7 +1,8 @@
 /** Covers upload and copy, including retries and account changes. */
 import { StorageApiError } from "@supabase/supabase-js";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
+import { Logger } from "@/utils/Logger";
 import {
   ACCOUNT_ID,
   CHOSEN,
@@ -22,6 +23,9 @@ import type { PictureFiles } from "@/clients/dataPages/pictures/PictureFiles/Pic
 const { bucket, storageFrom, prepare, getCurrentSession } = PictureStorageMocks;
 
 beforeEach(resetPictureStorageMocks);
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("DataPagePictureClient.upload", () => {
   it("does not send bytes when the account switches during preparation", async () => {
@@ -134,6 +138,60 @@ describe("DataPagePictureClient.upload", () => {
 });
 
 describe("DataPagePictureClient.copyAll", () => {
+  it("logs the original session error and reports all pictures missing", async () => {
+    const error = new Error("Session lookup failed");
+    const log = vi.spyOn(Logger, "error").mockImplementation(() => {});
+    getCurrentSession.mockRejectedValueOnce(error);
+
+    await expect(
+      DataPagePictureClient.copyAll({
+        from: PAGE_ID,
+        to: OTHER_PAGE_ID,
+        fileIds: [PNG_ID, JPEG_ID],
+      }),
+    ).resolves.toEqual([PNG_ID, JPEG_ID]);
+    expect(storageFrom).not.toHaveBeenCalled();
+    expect(log.mock.calls[0]?.[0]).toBe(error);
+  });
+
+  it("logs the original storage setup error and reports all pictures missing", async () => {
+    const error = new Error("Storage setup failed");
+    const log = vi.spyOn(Logger, "error").mockImplementation(() => {});
+    bucket.setHeader.mockImplementationOnce(() => {
+      throw error;
+    });
+
+    await expect(
+      DataPagePictureClient.copyAll({
+        from: PAGE_ID,
+        to: OTHER_PAGE_ID,
+        fileIds: [PNG_ID, JPEG_ID],
+      }),
+    ).resolves.toEqual([PNG_ID, JPEG_ID]);
+    expect(bucket.copy).not.toHaveBeenCalled();
+    expect(log.mock.calls[0]?.[0]).toBe(error);
+  });
+
+  it("logs the original errors from both attempts and reports the picture missing", async () => {
+    const firstError = new Error("Copy failed");
+    const retryError = new Error("Retry failed");
+    const log = vi.spyOn(Logger, "error").mockImplementation(() => {});
+    bucket.copy
+      .mockRejectedValueOnce(firstError)
+      .mockRejectedValueOnce(retryError);
+
+    await expect(
+      DataPagePictureClient.copyAll({
+        from: PAGE_ID,
+        to: OTHER_PAGE_ID,
+        fileIds: [PNG_ID],
+      }),
+    ).resolves.toEqual([PNG_ID]);
+    expect(bucket.copy).toHaveBeenCalledTimes(2);
+    expect(log.mock.calls[0]?.[0]).toBe(firstError);
+    expect(log.mock.calls[1]?.[0]).toBe(retryError);
+  });
+
   it("sends the first copy with the initiating token and skips the next file after an account change", async () => {
     const started = Promise.withResolvers<void>();
     const finished = Promise.withResolvers<void>();
