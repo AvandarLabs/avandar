@@ -58,7 +58,9 @@ values come from that pair. The typed title and the settings come from the block
 as it is now. A block's sentences name Kern only once Kern's numbers are there.
 A block's own filter chip is worded the same way, from the choices of what is on
 screen, also while the fields are still being read. The ticks in its list and its
-clear button answer at once.
+clear button answer at once. A result that is not already on screen, such as one
+another block just loaded with the same query, is not drawn while the block's
+fields are being read: the block shows that it is loading.
 
 Loads are keyed on what changes the result (the field and the choice), so
 renaming a filter does not load anything. A result on screen is not loaded again

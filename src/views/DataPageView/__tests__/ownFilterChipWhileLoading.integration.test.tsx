@@ -118,11 +118,14 @@ function _setup({
   block = makeChart({ id: "chartA", datasetId: A }),
   chosen = [],
   datasetId = A,
+  withPlainCopy = false,
 }: {
   block?: DataPageDocument.GadgetBlock;
   chosen?: string[];
   /** The data that the block's own filter targets. */
   datasetId?: string;
+  /** Puts the same block, with no filter of its own, above it. */
+  withPlainCopy?: boolean;
 } = {}): void {
   source.getFieldValues.mockResolvedValue({
     values: ["Alpine", "Kern"],
@@ -147,7 +150,10 @@ function _setup({
     }),
     content: DataPageEditorAdapter.toEditor({
       ...DataPageDocument.makeEmpty(),
-      blocks: [{ ...block, ownFilters: [own] }],
+      blocks: [
+        ...(withPlainCopy ? [{ ...block, id: "plain" }] : []),
+        { ...block, ownFilters: [own] },
+      ],
     }),
   });
   const client = new QueryClient({
@@ -320,6 +326,63 @@ it.each(["fields", "result"] as const)(
     _expectChip("County, Kern");
   },
 );
+
+function _getDrawings(): HTMLElement[] {
+  return screen.queryAllByText(/^Narrowed by/);
+}
+
+it("draws no unfiltered result beside a copied block's own choice", async () => {
+  source.load.mockResolvedValueOnce(READY);
+  const answerLoad = _holdFrom(source.load);
+  const answerFields = _holdFrom(source.getFields);
+  _setup({ chosen: ["Kern"], withPlainCopy: true });
+
+  // The block without a filter draws the result that both queries share.
+  await screen.findByText(UNNARROWED);
+  expect(_getDrawings()).toHaveLength(1);
+  _expectChip("County, Kern");
+
+  answerFields(FIELDS);
+  await waitFor(() => {
+    return expect(source.load).toHaveBeenCalledTimes(2);
+  });
+  expect(_getDrawings()).toHaveLength(1);
+  _expectChip("County, Kern");
+
+  answerLoad(READY);
+  expect(await screen.findByText(BY_KERN)).toBeInTheDocument();
+  expect(screen.getByText(UNNARROWED)).toBeInTheDocument();
+  _expectChip("County, Kern");
+});
+
+it("draws no unfiltered result beside the choice while trying again", async () => {
+  source.load.mockResolvedValueOnce(READY);
+  source.getFields.mockRejectedValueOnce(new Error("offline"));
+  _setup();
+  await screen.findByText(UNNARROWED);
+  const answerLoad = _holdFrom(source.load);
+  await _tick("County, All", "Kern");
+  await screen.findByText("This couldn't load.");
+  const answerFields = _holdFrom(source.getFields);
+
+  fireEvent.click(screen.getByText("Try again"));
+  await waitFor(() => {
+    return expect(source.getFields).toHaveBeenCalledTimes(2);
+  });
+  expect(_getDrawings()).toHaveLength(0);
+  _expectChip("County, Kern");
+
+  answerFields(FIELDS);
+  await waitFor(() => {
+    return expect(source.load).toHaveBeenCalledTimes(2);
+  });
+  expect(_getDrawings()).toHaveLength(0);
+  _expectChip("County, Kern");
+
+  answerLoad(READY);
+  expect(await screen.findByText(BY_KERN)).toBeInTheDocument();
+  _expectChip("County, Kern");
+});
 
 it("names the choice a page opens with before anything is drawn", async () => {
   source.load.mockReturnValue(new Promise(() => {}));

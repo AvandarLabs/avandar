@@ -34,7 +34,11 @@ export function useShownLoad({
   const saidChoices =
     isScopeLoading && onScreen ? onScreen.saidChoices : choices;
   const latest = { block, scope, saidChoices };
-  const current = load ? latest : undefined;
+  // A result that was not on screen is not drawn while the scope is being read
+  // or a newer one loads: the current choices have not narrowed it.
+  const isUnseen = !onScreen && (isScopeLoading || isPlaceholderData);
+  const shownLoad = isUnseen ? undefined : load;
+  const current = shownLoad ? latest : undefined;
   const nextFrame = isRemoved
     ? undefined
     : isPlaceholderData
@@ -49,6 +53,6 @@ export function useShownLoad({
   }
   return {
     shown: (isPlaceholderData && onScreen) || latest,
-    shownLoad: isPlaceholderData && !onScreen ? undefined : load,
+    shownLoad,
   };
 }
