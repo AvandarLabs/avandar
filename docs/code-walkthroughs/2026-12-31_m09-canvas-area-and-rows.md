@@ -95,11 +95,11 @@ land on one.
 
 | Check | Result |
 | --- | --- |
-| Unit tests of `src/views/DataPageView` | 1008 passed in 107 files |
+| Unit tests of `src/views/DataPageView` | 1010 passed |
 | `data-page-canvas*.spec.ts`, Chromium | 17 of 17 passed on the finished code |
 | `data-page-rows.spec.ts`, Chromium | 7 of 7 passed on the finished code |
 | Canvas and rows specs, Firefox and WebKit | Passed on an earlier version (10 and 6 tests), before later canvas fixes |
-| Data page specs for writing, keyboard, gadget blocks, gadgets, layout, layout controls, dense layout and imported layout, Chromium | Passed before the later fixes |
+| Data page specs for writing, keyboard, gadget blocks, gadgets, layout, layout controls, dense layout and imported layout, Chromium | 40 of 40 passed on the finished code |
 | Keyboard only, Chromium | Walked a canvas area and a two column row |
 | Real gadgets and a county map, Chromium | Looked at |
 | Screen reader | Only WebKit's accessibility tree and the status text were read. Selecting an area or an item says nothing |
