@@ -50,7 +50,7 @@ export function CompositionViewer({
         selected={selected}
         player={player}
         isTokenPanel={isTokenPanel}
-        isDraftStale={!isScene && hasIssues}
+        isDraftStale={hasIssues}
         onLoad={appearance.loaded}
       />
       <div className={css.compositionViewerDetails}>

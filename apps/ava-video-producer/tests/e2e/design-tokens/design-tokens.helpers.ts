@@ -28,7 +28,7 @@ export const GROUND_TOKEN = {
  * modal's dialog.
  */
 export async function openFirstMotionTokens(page: Page): Promise<Locator> {
-  await page.goto("/motion.html");
+  await page.goto("/motion.html?theme=classic");
   await page
     .getByRole("button", { name: /^Explore / })
     .first()
@@ -45,7 +45,7 @@ export async function openFirstMotionTokens(page: Page): Promise<Locator> {
 export async function openSharedObjectHandoffTokens(
   page: Page,
 ): Promise<Locator> {
-  await page.goto("/motion.html?section=compositions");
+  await page.goto("/motion.html?section=compositions&theme=classic");
   await page
     .getByRole("button", { name: "Explore Shared-object handoff" })
     .click();
