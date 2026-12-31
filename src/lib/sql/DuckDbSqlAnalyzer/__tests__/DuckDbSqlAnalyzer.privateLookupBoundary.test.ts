@@ -228,6 +228,19 @@ describe("DuckDbSqlAnalyzer: private lookup boundary hardening", () => {
         `SELECT * FROM range(1) aélimit, ${LOOKUP_TABLE}`,
       ],
       [
+        "WITH RECURSIVE using éunion",
+        `WITH RECURSIVE ${LOOKUP_TABLE} AS (SELECT éunion, t.* FROM (SELECT 1 AS éunion) r, ${LOOKUP_TABLE} t) SELECT * FROM ${LOOKUP_TABLE}`,
+      ],
+    ])("refuses %s as uninspectable-source", (_description, sql) => {
+      expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(sql)).toEqual({
+        kind: "unsafe",
+        reason: "uninspectable-source",
+        datasetIds: [],
+      });
+    });
+
+    it.each([
+      [
         "§where table alias in FROM",
         `SELECT * FROM range(1) §where, ${LOOKUP_TABLE}`,
       ],
@@ -238,10 +251,6 @@ describe("DuckDbSqlAnalyzer: private lookup boundary hardening", () => {
       [
         "\\u2028where table alias in FROM",
         `SELECT * FROM range(1) \u2028where, ${LOOKUP_TABLE}`,
-      ],
-      [
-        "WITH RECURSIVE using éunion",
-        `WITH RECURSIVE ${LOOKUP_TABLE} AS (SELECT éunion, t.* FROM (SELECT 1 AS éunion) r, ${LOOKUP_TABLE} t) SELECT * FROM ${LOOKUP_TABLE}`,
       ],
       [
         "WITH RECURSIVE using 😀union",

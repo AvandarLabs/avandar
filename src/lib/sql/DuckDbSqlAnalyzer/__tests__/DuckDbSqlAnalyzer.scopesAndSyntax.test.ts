@@ -227,4 +227,79 @@ describe("DuckDbSqlAnalyzer: CTE scopes and syntax", () => {
       });
     });
   });
+
+  describe("unquoted Unicode names and non-breaking spaces", () => {
+    it.each([
+      ["an accented column", `SELECT café FROM "${DATASET_ID}"`],
+      ["a CJK column", `SELECT 城市 FROM "${DATASET_ID}"`],
+      ["an accented alias", `SELECT id AS année FROM "${DATASET_ID}"`],
+      ["a non-breaking space", `SELECT\u00a0id FROM "${DATASET_ID}"`],
+      [
+        "a non-breaking space after quotes and comments",
+        `SELECT /* café */ 'it''s $1', "a$b" -- it's
+         \u00a0AS\u00a0ville FROM "${DATASET_ID}"`,
+      ],
+    ])("accepts %s as a valid dataset read", (_description, sql) => {
+      expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(sql)).toEqual({
+        kind: "read",
+        relations: [{ kind: "dataset", id: DATASET_ID }],
+        internalTableNames: [],
+      });
+      expect(DuckDbSqlAnalyzer.isSinglePlainQuery(sql)).toBe(true);
+    });
+
+    it.each([
+      ["ſelect", `SELECT ſelect FROM "${DATASET_ID}"`],
+      ["unıon", `SELECT unıon FROM "${DATASET_ID}"`],
+      ["inſert", `SELECT inſert FROM "${DATASET_ID}"`],
+    ])("does not fold %s to an ASCII SQL keyword", (_name, sql) => {
+      expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(sql)).toEqual({
+        kind: "read",
+        relations: [{ kind: "dataset", id: DATASET_ID }],
+        internalTableNames: [],
+      });
+    });
+
+    it("does not start a query with a word that only folds to SELECT", () => {
+      const sql = `ſelect id FROM "${DATASET_ID}"`;
+
+      expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(sql)).toMatchObject({
+        kind: "unsafe",
+        reason: "invalid-sql",
+      });
+      expect(DuckDbSqlAnalyzer.isSinglePlainQuery(sql)).toBe(false);
+    });
+
+    it.each([
+      ["U+2028", `SELECT id\u2028FROM "${DATASET_ID}"`],
+      ["U+2029", `SELECT id\u2029FROM "${DATASET_ID}"`],
+      ["U+FEFF", `\uFEFFSELECT id FROM "${DATASET_ID}"`],
+      ["U+3000", `SELECT id\u3000FROM "${DATASET_ID}"`],
+      ["a section sign", `SELECT § FROM "${DATASET_ID}"`],
+      ["an emoji", `SELECT 😀 FROM "${DATASET_ID}"`],
+      [
+        "an E string after an accented name",
+        `SELECT é, e'a' FROM "${DATASET_ID}"`,
+      ],
+      ["a final non-breaking space", `SELECT id FROM "${DATASET_ID}"\u00a0`],
+      [
+        "a non-breaking space after a quote in a block comment",
+        `SELECT /* it's */ id\u00a0AS ville FROM "${DATASET_ID}"`,
+      ],
+      [
+        "a non-breaking space after dashes in a block comment",
+        `SELECT /* a -- b */ id\u00a0AS ville FROM "${DATASET_ID}"`,
+      ],
+      [
+        "a non-breaking space after a dollar sign in a name",
+        `SELECT price$\u00a0AS prix FROM "${DATASET_ID}"`,
+      ],
+    ])("refuses %s as unsupported syntax", (_description, sql) => {
+      expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(sql)).toEqual({
+        kind: "unsafe",
+        reason: "unsupported-syntax",
+        datasetIds: [],
+      });
+    });
+  });
 });

@@ -143,17 +143,17 @@ const REFUSED_BOUNDARY_CASES: ReadonlyArray<[string, string, RegExp]> = [
   [
     "éwhere table alias in FROM before comma-joined lookup",
     `SELECT * FROM range(1) éwhere, ${LOCATION_LOOKUP_TABLE}`,
-    UNSUPPORTED_SYNTAX,
+    UNINSPECTABLE_SOURCE,
   ],
   [
     "éwhere column in JOIN ON before comma-joined lookup",
     `SELECT * FROM (SELECT 1 AS éwhere) r JOIN range(1) t ON éwhere = 1, ${LOCATION_LOOKUP_TABLE}`,
-    UNSUPPORTED_SYNTAX,
+    UNINSPECTABLE_SOURCE,
   ],
   [
     "aélimit table alias in FROM before comma-joined lookup",
     `SELECT * FROM range(1) aélimit, ${LOCATION_LOOKUP_TABLE}`,
-    UNSUPPORTED_SYNTAX,
+    UNINSPECTABLE_SOURCE,
   ],
   [
     "§where table alias in FROM before comma-joined lookup",
@@ -173,7 +173,7 @@ const REFUSED_BOUNDARY_CASES: ReadonlyArray<[string, string, RegExp]> = [
   [
     "WITH RECURSIVE using éunion",
     `WITH RECURSIVE ${LOCATION_LOOKUP_TABLE} AS (SELECT éunion, t.* FROM (SELECT 1 AS éunion) r, ${LOCATION_LOOKUP_TABLE} t) SELECT * FROM ${LOCATION_LOOKUP_TABLE}`,
-    UNSUPPORTED_SYNTAX,
+    UNINSPECTABLE_SOURCE,
   ],
   [
     "WITH RECURSIVE using 😀union",
