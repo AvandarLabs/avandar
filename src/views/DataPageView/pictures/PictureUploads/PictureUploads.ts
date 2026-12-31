@@ -19,9 +19,7 @@ type StartOptions = {
   expectedAccountId?: User.Id;
   onStored: (picture: StoredPicture) => void;
 };
-/**
- * Lets an editor queue picture files and lets its leave guard track pending work.
- */
+/** Queues editor uploads and lets the leave guard track pending work. */
 export type PictureUploads = {
   /**
    * Counts files while the editor checks them, until the returned release is

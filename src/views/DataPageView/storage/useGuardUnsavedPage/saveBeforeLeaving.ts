@@ -4,7 +4,7 @@ import type { DataPageSaving } from "@/views/DataPageView/storage/useDataPageSav
 const LEAVE_LIMIT_MS = 2000;
 type SaveResult = Awaited<ReturnType<DataPageSaving["saveNow"]>>;
 
-/** Allows useNavigationGuard to release an outstanding leave save on cleanup. */
+/** Lets useNavigationGuard release a pending leave save on cleanup. */
 export type LeaveSaveCancellation = { cancel?: () => void };
 
 type LeaveSaveState = {
@@ -69,6 +69,17 @@ async function _saveWhilePicturesArrive(
   return state.saved;
 }
 
+function _getSavedResult(options: Readonly<{
+  latest: GuardOptionsRef;
+  saved: SaveResult | undefined;
+}>): SaveResult | undefined {
+  const { latest, saved } = options;
+  return saved?.status === "saved" &&
+    latest.current.saving.getSnapshot().status === "saved"
+    ? saved
+    : undefined;
+}
+
 /**
  * Starts the text save for useNavigationGuard and shares its deadline with
  * pending pictures and any additional saves they trigger.
@@ -111,11 +122,5 @@ export async function saveBeforeLeaving(
   unsubscribe();
   state.wake?.();
   clearTimeout(timer);
-  return (
-    result ??
-    (state.saved?.status === "saved" &&
-    latest.current.saving.getSnapshot().status === "saved"
-      ? state.saved
-      : undefined)
-  );
+  return result ?? _getSavedResult({ latest, saved: state.saved });
 }

@@ -181,7 +181,8 @@ function useDraftPictureSource(
  * Give it a new key to open another page or to bind another signed-in account.
  */
 export function DataPageView(props: Readonly<Props>): ReactNode {
-  const { store, page, onReady, onOpenCopy, onCopiesSaved, startInTitle } = props;
+  const { store, page, onReady, onOpenCopy, onCopiesSaved, startInTitle } =
+    props;
   const user = useCurrentUser();
   const [accountId] = useState(user?.id);
   const dataPageId = page?.dataPageId;

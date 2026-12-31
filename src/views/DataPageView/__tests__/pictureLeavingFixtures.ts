@@ -2,7 +2,7 @@ import { conflictFixtureState } from "./savedPageConflictFixture";
 import type { User } from "$/models/User/User";
 import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
 
-/** Starts a controlled upload in the editor mounted by the picture leave tests. */
+/** Starts a controlled upload for the picture leave tests. */
 export function startPicture({
   key,
   onStored = () => {},

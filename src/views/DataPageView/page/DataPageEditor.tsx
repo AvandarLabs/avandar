@@ -206,7 +206,8 @@ type OpenEditorOptions = Pick<
 };
 
 function useOpenEditor(options: Readonly<OpenEditorOptions>) {
-  const { store, revision, isReadOnly, heldVersions, onGuardControls } = options;
+  const { store, revision, isReadOnly, heldVersions, onGuardControls } =
+    options;
   const { editor, widgetHosts, interactions } = useDataPageEditor({
     document: options.document,
     ariaLabel: options.ariaLabel,

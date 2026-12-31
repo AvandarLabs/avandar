@@ -146,9 +146,7 @@ type DialogActions = Pick<
   "onStay" | "onKeep" | "onDelete" | "onLeave"
 >;
 
-function _buildDialogActions(
-  options: Readonly<DialogOptions>,
-): DialogActions {
+function _buildDialogActions(options: Readonly<DialogOptions>): DialogActions {
   const { latest, questionState, copyChoices } = options;
   const { question, finish, setIsFinishing } = questionState;
   const { onKeep, working } = copyChoices;

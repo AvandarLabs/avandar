@@ -26,18 +26,17 @@ function useFinalizingFocus(
 }
 
 /** Renders the warning and choices inside LeavePageDialog. */
-export function LeavePageDialogContent({
-  held,
-  pictures,
-  isFinalizingPictures,
-  error,
-  onLeave,
-  ...actions
-}: Readonly<Props>): ReactNode {
+export function LeavePageDialogContent(props: Readonly<Props>): ReactNode {
+  const { held, pictures, isFinalizingPictures, error, onLeave, ...actions } =
+    props;
   const { t } = useLingui();
   const content = useFinalizingFocus(isFinalizingPictures);
   return (
-    <Stack ref={content} tabIndex={isFinalizingPictures ? 0 : undefined} gap="md">
+    <Stack
+      ref={content}
+      tabIndex={isFinalizingPictures ? 0 : undefined}
+      gap="md"
+    >
       <Text>
         {held ? (
           t`You changed this page, and someone else did too. Your version is not saved yet.`
