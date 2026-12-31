@@ -134,12 +134,13 @@ land on one.
 | Check | Result |
 | --- | --- |
 | Unit tests of `src/views/DataPageView` | 1026 passed |
-| `data-page-canvas*.spec.ts`, Chromium, Firefox and WebKit | 23 of 23 passed in each |
+| `data-page-canvas.spec.ts` and `data-page-canvas-layers.spec.ts`, Chromium, Firefox and WebKit | 13 of 13 passed in each |
+| `data-page-canvas-interactions.spec.ts` and `data-page-canvas-text.spec.ts`, Chromium, Firefox and WebKit | Passed, before the last two add bar changes |
 | `data-page-rows.spec.ts` and `data-page-row-templates.spec.ts`, WebKit | 10 of 10 passed |
 | `data-page-row-templates.spec.ts`, Chromium and Firefox | 6 of 6 passed in each |
 | `data-page-rows.spec.ts`, Firefox | 4 of 4 passed |
 | Layout controls, dense layout and imported layout specs, Chromium | 17 of 17 passed, before the later canvas fixes |
-| Data page specs for writing, keyboard, gadget blocks, gadgets and layout, Chromium | 23 of 23 passed before the column sizing above |
+| Data page specs for writing, keyboard, gadget blocks, gadgets and layout, Chromium | 23 of 23 passed |
 | Keyboard only, Chromium | Walked a canvas area and a two column row |
 | Real gadgets and a county map, Chromium | Looked at |
 | Screen reader | Only WebKit's accessibility tree and the status text were read. Selecting an area or an item says nothing |
