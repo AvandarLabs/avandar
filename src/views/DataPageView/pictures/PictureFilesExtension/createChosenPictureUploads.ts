@@ -2,6 +2,7 @@ import { uuid } from "$/lib/uuid";
 import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import { findPictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { CompletedPictureAddition } from "./createPictureFileUploads";
 import type { PictureFilesStorage } from "./PictureFilesExtension";
 import type { PictureUploadToken } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter";
 import type {
@@ -29,6 +30,7 @@ type Options = {
   editor: Editor;
   storage: PictureFilesStorage;
   canAdd: (view: EditorView) => boolean;
+  completed: WeakMap<PictureUploadToken, CompletedPictureAddition>;
 };
 type Context = Options & { chosen: Map<string, ChosenUpload> };
 type ChosenPictureUploads = {
@@ -106,7 +108,13 @@ function _chooseForBlock(options: {
       }
       chosen.delete(id);
       if (_stillTargetsPicture({ context, id, upload })) {
+        const adding = storage.pendingAdditions.has(id) && target.picture === null;
         apply(stored, target.token);
+        if (adding && !storage.pendingAdditions.has(id)) {
+          context.completed.set(target.token, {
+            id, dataPageId, expectedAccountId, stored,
+          });
+        }
       }
     },
   };

@@ -1,6 +1,7 @@
 import { closeHistory } from "@tiptap/pm/history";
 import { isDesktop } from "$/platform/isDesktop";
 import { PictureFiles } from "@/clients/dataPages/pictures/PictureFiles/PictureFiles";
+import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import { updatePictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
 import { createChosenPictureUploads } from "./createChosenPictureUploads";
 import { PictureFileInsertion } from "./PictureFileInsertion";
@@ -9,10 +10,10 @@ import type { User } from "$/models/User/User";
 import type { PictureInsertion } from "./PictureFileInsertion";
 import type { PictureFilesStorage } from "./PictureFilesExtension";
 import type { PictureUploadToken } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter";
-import type { PictureUploads } from "@/views/DataPageView/pictures/PictureUploads/PictureUploads";
+import type { StoredPicture } from "@/views/DataPageView/pictures/PictureUploads/PictureUploads";
 import type { Editor } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import type { Selection } from "@tiptap/pm/state";
+import type { EditorState, Selection, Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
 type OpeningPage = {
@@ -26,11 +27,17 @@ type Destination = OpeningPage & {
   onInserted?: () => void;
 };
 type UploadIntent = OpeningPage & { id: string; file: File };
-type UploadCompletion = Parameters<PictureUploads["start"]>[0]["onStored"];
+/** Stored file metadata for a picture addition that history can restore. */
+export type CompletedPictureAddition = OpeningPage & {
+  id: string;
+  stored: StoredPicture;
+};
+type UploadCompletion = Parameters<PictureFilesStorage["uploads"]["start"]>[0]["onStored"];
 type UploadContext = {
   editor: Editor;
   storage: PictureFilesStorage;
   intents: WeakMap<PictureUploadToken, UploadIntent>;
+  completed: WeakMap<PictureUploadToken, CompletedPictureAddition>;
   uploading: Map<
     string,
     { token: PictureUploadToken; onStored: UploadCompletion }
@@ -52,6 +59,7 @@ export type PictureFileUploads = {
   addFiles: (gesture: PictureFileGesture) => void;
   chooseForBlock: ReturnType<typeof createChosenPictureUploads>["choose"];
   sync: (view: EditorView) => void;
+  restoreCompleted: (state: EditorState) => Transaction | null;
 };
 
 function _canAdd({
@@ -123,10 +131,11 @@ function _startUpload({
   id: string;
   token: PictureUploadToken;
 }): void {
-  const { editor, storage, intents, uploading } = context;
+  const { editor, storage, intents, completed, uploading } = context;
   const intent = intents.get(token)!;
   const { file, dataPageId, expectedAccountId } = intent;
-  const onStored: UploadCompletion = ({ fileId, width, height }) => {
+  const onStored: UploadCompletion = (stored) => {
+    const { fileId, width, height } = stored;
     if (uploading.get(id)?.onStored !== onStored) {
       return;
     }
@@ -146,6 +155,7 @@ function _startUpload({
       pictureUploadToken: token,
     });
     if (applied) {
+      completed.set(token, { id, dataPageId, expectedAccountId, stored });
       storage.pendingAdditions.delete(id);
     }
   };
@@ -314,12 +324,14 @@ export function createPictureFileUploads({
     // The document and its history hold the token, so clearing them releases
     // the file.
     intents: new WeakMap(),
+    completed: new WeakMap(),
     uploading: new Map(),
     onUnsupported,
   };
   const chooser = createChosenPictureUploads({
     editor,
     storage,
+    completed: context.completed,
     canAdd: (view) => {
       return _canAdd({ storage, view });
     },
@@ -335,6 +347,31 @@ export function createPictureFileUploads({
       _addFiles({ context, gesture });
     },
     chooseForBlock: chooser.choose,
+    restoreCompleted: (state) => {
+      if (!_canAdd({ storage, view: editor.view })) {
+        return null;
+      }
+      const { tr } = state;
+      state.doc.descendants((node, position) => {
+        const token = node.attrs.pictureUploadToken as PictureUploadToken | null;
+        const addition = token && context.completed.get(token);
+        if (addition && addition.id === node.attrs.id &&
+          node.attrs.picture === null && _isOpeningPage({ storage, opening: addition })) {
+          const { fileId, width, height } = addition.stored;
+          setBlockAttributes(tr, {
+            position,
+            attributes: {
+              picture: { fileId },
+              pictureWidth: width,
+              pictureHeight: height,
+              isPictureLeftBehind: false,
+              pictureUploadToken: null,
+            },
+          });
+        }
+      });
+      return tr.docChanged ? tr.setMeta("addToHistory", false) : null;
+    },
     sync: (view) => {
       chooser.sync();
       _syncUploads({ context, view });

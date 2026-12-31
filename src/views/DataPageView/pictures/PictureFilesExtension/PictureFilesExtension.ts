@@ -208,6 +208,11 @@ export const PictureFilesExtension = Extension.create<
       new Plugin({
         key: PictureFileDrop.key,
         state: PictureFileDrop.state,
+        appendTransaction: (_transactions, previous, current) => {
+          return previous.doc === current.doc
+            ? null
+            : uploads.restoreCompleted(current);
+        },
         view: (view) => {
           return _createPluginView({ view, uploads });
         },

@@ -1,7 +1,13 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { closeHistory } from "@tiptap/pm/history";
 import { expect, it, vi } from "vitest";
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
+import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
 import bodyCss from "@/views/DataPageView/page/PageBody/PageBody.module.css";
+import {
+  pasteFiles,
+  pictureFile,
+} from "@/views/DataPageView/pictures/PictureFilesExtension/__tests__/PictureFilesExtension.fixtures";
 import {
   conflictFixtureState,
   openConflictEditor,
@@ -191,4 +197,69 @@ it("preserves a description committed by focusing the editor on a spot drop", as
     alt: "A line chart",
     picture: { fileId: "filled.png" },
   });
+});
+
+it("saves the uploaded picture and its size again after undoing a move", async () => {
+  const pending =
+    Promise.withResolvers<
+      Awaited<ReturnType<typeof DataPagePictureClient.upload>>
+    >();
+  const upload = vi
+    .spyOn(DataPagePictureClient, "upload")
+    .mockReturnValue(pending.promise);
+  vi.spyOn(DataPagePictureClient, "download").mockResolvedValue(
+    pictureFile("stored.png"),
+  );
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  let revision = 1;
+  const save = vi.fn<DataPageStore["save"]>(async () => {
+    revision += 1;
+    return { status: "saved", revision };
+  });
+  await openConflictEditor({ save });
+  const { editor, saving } = conflictFixtureState.session!;
+  act(() => {
+    editor.commands.insertContent("Line");
+    pasteFiles({ editor, files: [pictureFile("pasted.png")] });
+  });
+  await waitFor(() => {
+    expect(upload).toHaveBeenCalledOnce();
+  });
+  act(() => {
+    const tr = closeHistory(editor.state.tr);
+    expect(
+      BlockMoves.moveBlockVertically(tr, {
+        position: tr.doc.firstChild!.nodeSize,
+        offset: -1,
+      }),
+    ).toBe(true);
+    editor.view.dispatch(tr);
+  });
+  const fileId = "61616161-1234-4234-a000-000000000000.png";
+  await act(async () => {
+    pending.resolve({ status: "stored", fileId, width: 20, height: 30 });
+    await editor.storage.pictureFiles.uploads.waitUntilIdle();
+    await saving.saveNow();
+  });
+  expect(save.mock.calls[0]?.[0].blocks[0]).toMatchObject({
+    type: "image",
+    picture: { fileId },
+    width: 20,
+    height: 30,
+  });
+
+  act(() => {
+    expect(editor.commands.undo()).toBe(true);
+  });
+  await act(async () => {
+    await saving.saveNow();
+  });
+  expect(save.mock.calls[1]?.[0].blocks[1]).toMatchObject({
+    type: "image",
+    picture: { fileId },
+    width: 20,
+    height: 30,
+  });
+  expect(upload).toHaveBeenCalledOnce();
 });
