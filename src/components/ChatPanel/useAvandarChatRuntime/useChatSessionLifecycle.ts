@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { CaseDesignKickoff } from "@/components/ChatPanel/CaseDesignKickoff/CaseDesignKickoff";
+import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
 import {
   detachActiveChatSession,
   EMPTY_ACTIVE_SESSION_SNAPSHOT,
@@ -21,6 +22,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
+import type { StoredChatCards } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
 import type {
   ActiveSessionSnapshot,
   ChatRuntimeRefs,
@@ -38,6 +40,8 @@ type SessionLifecycleOptions = {
   user: User.T | undefined;
   sessions: ChatSessionActions | undefined;
   contextTray: ContextTrayRefs;
+  /** The cards that the panel shows. */
+  cards: StoredChatCards;
   chatPanelDispatch: ChatPanelDispatch;
 };
 
@@ -59,10 +63,15 @@ function _syncSessionPanel(options: Readonly<SyncSessionPanelOptions>): void {
   refs.contextTrayRef.current = snapshot.contextTray;
   refs.pendingClarificationRef.current = snapshot.pendingClarification;
   refs.pendingCaseTypeDraftRef.current = snapshot.pendingCaseTypeDraft;
+  refs.storedCardsRef.current = {
+    pendingClarification: snapshot.pendingClarification,
+    pendingCaseTypeDraft: snapshot.pendingCaseTypeDraft,
+  };
   if (options.sessionKind !== undefined) {
     refs.sessionKindRef.current = options.sessionKind;
   }
   refs.skipNextTrayPersistRef.current = true;
+  chatPanelDispatch.setOpenChat(getChatSessionOwner(snapshot));
   chatPanelDispatch.setContextTray(snapshot.contextTray);
   chatPanelDispatch.setPendingClarification(snapshot.pendingClarification);
   chatPanelDispatch.setPendingCaseTypeDraft(snapshot.pendingCaseTypeDraft);
@@ -183,7 +192,7 @@ function _persistCompletedRunThread(
 }
 
 function _switchSelectedSession(
-  options: Readonly<Omit<SessionLifecycleOptions, "contextTray">>,
+  options: Readonly<Omit<SessionLifecycleOptions, "contextTray" | "cards">>,
 ): void {
   const { runtime, refs, workspaceId, user, sessions, chatPanelDispatch } =
     options;
@@ -254,6 +263,39 @@ function usePersistContextTrayEffect(options: {
   );
 }
 
+/**
+ * Stores a card as soon as it changes in the panel. The thread is otherwise
+ * saved when a run ends, before React has rendered the cards of its reply,
+ * and when the chat is left.
+ */
+function usePersistCardsEffect(options: {
+  refs: ChatRuntimeRefs;
+  cards: StoredChatCards;
+}): void {
+  const { refs, cards } = options;
+  const { pendingClarification, pendingCaseTypeDraft } = cards;
+  useEffect(
+    function persistChangedCards() {
+      const snapshot = refs.activeSessionSnapshotRef.current;
+      const owner = getChatSessionOwner(snapshot);
+      // While a chat opens, the panel still holds the cards of the chat that
+      // was open before.
+      if (
+        !owner ||
+        snapshot.pendingClarification !== pendingClarification ||
+        snapshot.pendingCaseTypeDraft !== pendingCaseTypeDraft
+      ) {
+        return;
+      }
+      const from = refs.storedCardsRef.current;
+      const to = { pendingClarification, pendingCaseTypeDraft };
+      refs.storedCardsRef.current = to;
+      void ChatThreadStore.replaceCards({ ...owner, from, to });
+    },
+    [pendingCaseTypeDraft, pendingClarification, refs],
+  );
+}
+
 function usePersistOnRunEndEffect(options: {
   runtime: LocalRuntime;
   refs: ChatRuntimeRefs;
@@ -292,8 +334,9 @@ function usePersistOnRunEndEffect(options: {
 }
 
 /**
- * Manages switching sessions, persisting the context tray, and saving threads
- * plus requesting titles whenever a chat run completes.
+ * Manages switching sessions, persisting the context tray and the pending
+ * cards, and saving threads plus requesting titles whenever a chat run
+ * completes.
  */
 export function useChatSessionLifecycle(
   options: Readonly<SessionLifecycleOptions>,
@@ -327,5 +370,6 @@ export function useChatSessionLifecycle(
     user,
     workspaceId,
   });
+  usePersistCardsEffect({ refs, cards: options.cards });
   usePersistOnRunEndEffect({ runtime, refs });
 }

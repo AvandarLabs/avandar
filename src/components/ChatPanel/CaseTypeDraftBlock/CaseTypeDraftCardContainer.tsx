@@ -97,7 +97,10 @@ export function CaseTypeDraftCardContainer({
     proposedDraft: draft,
     dateColumnOptionsByDatasetId: catalog.dateColumnOptionsByDatasetId,
   });
-  const { isCreating, createCaseType } = useCaseTypeDraftCreation(workspace.id);
+  const { isCreating, createCaseType } = useCaseTypeDraftCreation({
+    workspaceId: workspace.id,
+    proposedDraft: draft,
+  });
   const canCreateCaseType = useHasPermission(
     "case_types__can_create_case_type",
   );

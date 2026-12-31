@@ -40,6 +40,8 @@ type HoistedHarness = {
   chatPanelState?: ChatPanelState;
   chatPanelDispatch?: ChatPanelDispatch;
   sessions?: ChatSessionActions;
+  /** Whether the thread shows the real card of a proposed case type. */
+  isDraftCardShown?: boolean;
 };
 
 type SignedInAccount = {
@@ -279,10 +281,12 @@ vi.mock(
 // where the runtime can be read.
 vi.mock("@/components/ChatPanel/ChatThread/ChatThread", async () => {
   const { useAssistantRuntime } = await import("@assistant-ui/react");
+  const { CaseTypeDraftBlock } =
+    await import("@/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftBlock");
   return {
     ChatThread: () => {
       hoistedHarness.runtime = useAssistantRuntime();
-      return null;
+      return hoistedHarness.isDraftCardShown ? <CaseTypeDraftBlock /> : null;
     },
   };
 });

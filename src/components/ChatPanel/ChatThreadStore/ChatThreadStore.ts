@@ -1,7 +1,8 @@
-import { prop } from "@avandar/utils";
+import { pick, prop } from "@avandar/utils";
 import { HostedUserMessage } from "$/agent/HostedUserMessage/HostedUserMessage";
 import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
+import { isSameStoredValue } from "@/components/ChatPanel/isSameStoredValue";
 import type {
   ChatClarifyRequest,
   ChatProposedCaseType,
@@ -37,6 +38,11 @@ export type StoredChatThread = {
   pendingClarification?: StoredPendingClarification;
   pendingCaseTypeDraft?: ChatProposedCaseType;
 };
+
+/** The cards of a chat that wait for the person to answer or decide. */
+export type StoredChatCards = Omit<StoredChatThread, "messages">;
+
+const CARD_FIELDS = ["pendingClarification", "pendingCaseTypeDraft"] as const;
 
 type StorableChatThread = Omit<StoredChatThread, "messages"> & {
   messages: readonly ThreadMessageLike[];
@@ -132,6 +138,29 @@ function _toStoredThread(
   };
 }
 
+/** Returns the stored record with its changed cards, if any may change. */
+function _replaceCards(
+  options: Readonly<{
+    current: unknown;
+    from: StoredChatCards;
+    to: StoredChatCards;
+  }>,
+): object | undefined {
+  const { current, from, to } = options;
+  if (!_isNonNullObject(current)) {
+    return undefined;
+  }
+  const changedFields = CARD_FIELDS.filter((field) => {
+    return (
+      !isSameStoredValue({ left: from[field], right: to[field] }) &&
+      isSameStoredValue({ left: from[field], right: current[field] })
+    );
+  });
+  return changedFields.length > 0
+    ? { ...current, ...pick(to, changedFields) }
+    : undefined;
+}
+
 /**
  * Persists the live chat thread on this device, keyed by workspace, user,
  * and optional session. Open the owner in `LocalRecordCaches` before reading:
@@ -198,6 +227,26 @@ export const ChatThreadStore = {
           ..._parseStoredThread(current),
           messages: options.messages,
         });
+      })
+    );
+  },
+
+  /**
+   * Changes the pending cards of a stored thread from `from` to `to` and
+   * leaves its messages alone. A card changes only while the thread still
+   * holds the one in `from`, so a newer card stays. Does nothing for a thread
+   * that is not stored, so a deleted chat does not come back.
+   */
+  replaceCards: async (
+    options: Readonly<
+      ChatThreadIdentity & { from: StoredChatCards; to: StoredChatCards }
+    >,
+  ): Promise<boolean> => {
+    const { from, to } = options;
+    return (
+      _hasIdentity(options) &&
+      LocalRecordCaches.update(_getAddress(options), (current) => {
+        return _replaceCards({ current, from, to });
       })
     );
   },

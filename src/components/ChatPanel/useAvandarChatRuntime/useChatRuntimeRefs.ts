@@ -6,7 +6,10 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatContextTrayStore } from "@/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
-import type { StoredChatThread } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
+import type {
+  StoredChatCards,
+  StoredChatThread,
+} from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { PendingHostedConsentEntry } from "@/components/ChatPanel/useAvandarChatRuntime/PendingHostedConsent";
 import type { TitleRequestCopy } from "@/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy";
@@ -76,6 +79,11 @@ export type ChatRuntimeRefs = {
   pendingCaseTypeDraftRef: MutableRefObject<
     StoredChatThread["pendingCaseTypeDraft"]
   >;
+  /**
+   * The open chat's cards as they were loaded, or as they were when they last
+   * changed in the panel. A later change is stored only over these.
+   */
+  storedCardsRef: MutableRefObject<StoredChatCards>;
   sessionsRef: MutableRefObject<ChatSessionActions | undefined>;
   sessionKindRef: MutableRefObject<ChatSessionKind>;
   titleMaskRef: MutableRefObject<((text: string) => string) | undefined>;
@@ -108,6 +116,7 @@ function _createInitialRefs(
     contextTrayRef: { current: deps.contextTray },
     pendingClarificationRef: { current: deps.pendingClarification },
     pendingCaseTypeDraftRef: { current: deps.pendingCaseTypeDraft },
+    storedCardsRef: { current: {} },
     sessionsRef: { current: deps.sessions },
     sessionKindRef: { current: "data" },
     titleMaskRef: { current: undefined },

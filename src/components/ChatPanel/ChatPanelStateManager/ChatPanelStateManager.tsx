@@ -1,11 +1,13 @@
 import { MAX_ATTACHED_GADGETS } from "$/agent/mentions/AgentGadgetContext";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
+import { isSameStoredValue } from "@/components/ChatPanel/isSameStoredValue";
 import { createAppStateManager } from "@/lib/utils/state/createAppStateManager/createAppStateManager";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type {
   ChatClarifyRequest,
   ChatProposedCaseType,
 } from "$/types/chat.types";
+import type { ChatSessionOwner } from "@/components/ChatPanel/useAvandarChatRuntime/chatSessionLifecycleHelpers";
 
 /** Clarification carrying an optional audit log row id so telemetry can
  *  link the "shown" event with the eventual answered/cancelled outcome. */
@@ -21,6 +23,10 @@ type ChatPanelState = {
    * aside column stays at its docked width so the page does not shrink.
    */
   layout: ChatPanelLayout;
+  /**
+   * The chat whose cards and attachments follow. Unset while none is loaded.
+   */
+  openChat?: ChatSessionOwner;
   /**
    * The clarification the LLM most recently asked for, awaiting a user
    * answer. Set when the chat runtime sees `response.clarification`; cleared
@@ -102,10 +108,17 @@ export const ChatPanelStateManager = createAppStateManager({
     clearChat: (state: Readonly<ChatPanelState>) => {
       return {
         ...state,
+        openChat: undefined,
         pendingClarification: undefined,
         pendingCaseTypeDraft: undefined,
         contextTray: initialState.contextTray,
       };
+    },
+    setOpenChat: (
+      state: Readonly<ChatPanelState>,
+      openChat: ChatSessionOwner | undefined,
+    ) => {
+      return { ...state, openChat };
     },
     setPendingClarification: (
       state: Readonly<ChatPanelState>,
@@ -118,6 +131,25 @@ export const ChatPanelStateManager = createAppStateManager({
       pendingCaseTypeDraft: ChatProposedCaseType | undefined,
     ) => {
       return { ...state, pendingCaseTypeDraft };
+    },
+    /**
+     * Takes a draft off the panel after its case type was created. Another
+     * chat can be open by then, or the same chat with another draft, and both
+     * keep theirs.
+     */
+    removeCreatedCaseTypeDraft: (
+      state: Readonly<ChatPanelState>,
+      created: Readonly<{
+        chat: ChatSessionOwner | undefined;
+        draft: ChatProposedCaseType;
+      }>,
+    ) => {
+      return isSameStoredValue({
+        left: [state.openChat, state.pendingCaseTypeDraft],
+        right: [created.chat, created.draft],
+      })
+        ? { ...state, pendingCaseTypeDraft: undefined }
+        : state;
     },
     addToContextTray: (state: Readonly<ChatPanelState>, ref: Gadget.Ref) => {
       const key = ChatMentionToken.buildRefKey(ref);

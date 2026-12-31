@@ -72,6 +72,14 @@ answer. `LocalRecordCaches` therefore keeps one cache per person and workspace.
 return one chat: its messages, its open question or case type, and what was
 attached. The owner names the project, person, workspace, chat and composer.
 
+- The open question and the proposed case type are stored as soon as they change
+  in the panel. `ChatThreadStore.replaceCards` changes only these two, only in a
+  chat that is already stored, and only while the chat still holds the value
+  that is being replaced. A newer one from another tab stays.
+- Creating a proposed case type belongs to the person and the chat where it
+  started. When it succeeds, the proposal goes from that chat, whichever chat is
+  open and whoever is signed in by then. A different proposal stays, and so does
+  the proposal when creating it fails.
 - A clarification answer keeps the text that was sent. The label that the person
   chose is beside it, in the message's `metadata.custom`, for display only.
 - A consent decision keeps its outcome and the approved wording. Anything else

@@ -22,12 +22,14 @@ import type { PermissionKey } from "$/models/Permissions/Permissions";
 const {
   applyCreatedCaseTypesMock,
   hasPermissionMock,
+  removeCreatedCaseTypeDraftMock,
   setPendingCaseTypeDraftMock,
   useChatPanelStateMock,
 } = vi.hoisted(() => {
   return {
     applyCreatedCaseTypesMock: vi.fn().mockResolvedValue(undefined),
     hasPermissionMock: vi.fn<(permissionKey: PermissionKey) => boolean>(),
+    removeCreatedCaseTypeDraftMock: vi.fn(),
     setPendingCaseTypeDraftMock: vi.fn(),
     useChatPanelStateMock: vi.fn(),
   };
@@ -46,7 +48,10 @@ vi.mock(
       ChatPanelStateManager: {
         useState: useChatPanelStateMock,
         useDispatch: () => {
-          return { setPendingCaseTypeDraft: setPendingCaseTypeDraftMock };
+          return {
+            setPendingCaseTypeDraft: setPendingCaseTypeDraftMock,
+            removeCreatedCaseTypeDraft: removeCreatedCaseTypeDraftMock,
+          };
         },
       },
     };
@@ -122,7 +127,7 @@ describe("CaseTypeDraftBlock statuses and permissions", () => {
     await waitFor(() => {
       expect(applyCreatedCaseTypesMock).toHaveBeenCalled();
     });
-    expect(setPendingCaseTypeDraftMock).not.toHaveBeenCalledWith(undefined);
+    expect(removeCreatedCaseTypeDraftMock).not.toHaveBeenCalled();
   });
 
   it("clears the draft when the user discards it", () => {

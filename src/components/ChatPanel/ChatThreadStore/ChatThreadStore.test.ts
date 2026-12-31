@@ -177,6 +177,65 @@ describe("ChatThreadStore", () => {
     ).toMatchObject({ pendingClarification, pendingCaseTypeDraft });
   });
 
+  it("replaces only a changed card that the thread still holds", async () => {
+    const thread = {
+      workspaceId: WORKSPACE_ID,
+      userId: USER_ID,
+      sessionId: "session-a",
+    };
+    const messages: ThreadMessageLike[] = [{ role: "user", content: "alpha" }];
+    const makeQuestion = (question: string) => {
+      return {
+        question,
+        responseShape: { kind: "free_text" as const },
+        turnNumber: 1 as const,
+      };
+    };
+    const [first, second, third] = ["1?", "2?", "3?"].map(makeQuestion);
+    ChatThreadStore.writeRecord({
+      ...thread,
+      messages,
+      pendingClarification: first,
+    });
+    const replace = async (from: typeof first, to: typeof first) => {
+      await ChatThreadStore.replaceCards({
+        ...thread,
+        from: { pendingClarification: from },
+        to: { pendingClarification: to },
+      });
+      return ChatThreadStore.readRecord(thread);
+    };
+
+    expect(await replace(first, second)).toEqual({
+      messages,
+      pendingClarification: second,
+    });
+    expect(await replace(first, third)).toEqual({
+      messages,
+      pendingClarification: second,
+    });
+    expect(await replace(second, undefined)).toEqual({ messages });
+  });
+
+  it("stores no card for a thread that is not stored", async () => {
+    await ChatThreadStore.replaceCards({
+      workspaceId: WORKSPACE_ID,
+      userId: USER_ID,
+      sessionId: "session-a",
+      from: {},
+      to: {
+        pendingCaseTypeDraft: {
+          name: "Measles",
+          allowManualCreation: false,
+          sourceDatasets: [],
+          attributes: [],
+          manualEntryAttributes: [],
+        },
+      },
+    });
+    expect(window.localStorage).toHaveLength(0);
+  });
+
   it("names a session's thread as this browser always has", () => {
     ChatThreadStore.writeRecord({
       workspaceId: WORKSPACE_ID,
