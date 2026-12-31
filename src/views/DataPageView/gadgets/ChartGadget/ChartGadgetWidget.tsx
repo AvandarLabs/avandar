@@ -23,6 +23,7 @@ export function ChartGadgetWidget({
       blockId={block.id}
       settings={settings}
       result={load.result.rows}
+      filters={filters}
     />
   );
 }

@@ -10,4 +10,5 @@ export const GadgetSettingsContext = createContext<{
   result?: QueryResult.T;
   isPlaceholderData?: boolean;
   showTitleControl?: ReactNode;
+  filterSettings?: ReactNode;
 }>({});

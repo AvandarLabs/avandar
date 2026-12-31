@@ -21,6 +21,8 @@ import type { KeyboardEvent, ReactNode } from "react";
 const FIELDS_WITHOUT_SEARCH = 8;
 
 type Props = {
+  /** What the list of fields is for. */
+  heading: string;
   data: GadgetDataSource;
   /** Lists a dataset once for each block that reads it. */
   sources: GadgetSources;
@@ -57,6 +59,7 @@ function _usePageFields(sources: GadgetSources) {
 
 /** The first step of adding a filter: which field to filter the page by. */
 export function FieldPicker({
+  heading,
   data,
   sources,
   onPick,
@@ -106,7 +109,7 @@ export function FieldPicker({
     <Combobox store={combobox} onOptionSubmit={pick}>
       <Stack gap="xs">
         <Text size="sm" fw={500}>
-          <Trans>Filter this page by</Trans>
+          {heading}
         </Text>
         <Combobox.EventsTarget>
           {fields.length > FIELDS_WITHOUT_SEARCH ? (

@@ -25,6 +25,8 @@ type Props = {
   };
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
+  /** 24px high, for a chip that belongs to one block. */
+  isCompact?: boolean;
 };
 
 /** One filter: its name, what it keeps, and a popover to choose. */
@@ -36,6 +38,7 @@ export function FilterChip({
   editing,
   isOpen,
   onOpenChange,
+  isCompact = false,
 }: Readonly<Props>): ReactNode {
   const { t, i18n } = useLingui();
   const chip = useRef<HTMLButtonElement>(null);
@@ -55,6 +58,7 @@ export function FilterChip({
     return (
       <Box
         className={css.staticChip}
+        data-compact={isCompact || undefined}
         data-filter-chip={filter.id}
         tabIndex={-1}
       >
@@ -67,7 +71,11 @@ export function FilterChip({
     chip.current?.focus();
   };
   return (
-    <Box className={css.chip} data-in-use={test ? true : undefined}>
+    <Box
+      className={css.chip}
+      data-compact={isCompact || undefined}
+      data-in-use={test ? true : undefined}
+    >
       <FilterPopoverShell
         isOpen={isOpen}
         onOpenChange={onOpenChange}
@@ -77,7 +85,8 @@ export function FilterChip({
           <Button
             ref={chip}
             variant="default"
-            size="sm"
+            size={isCompact ? "compact-xs" : "sm"}
+            h={isCompact ? 24 : undefined}
             className={css.chipButton}
             classNames={{ label: css.chipLabel }}
             aria-label={`${label}, ${value}`}
@@ -110,7 +119,7 @@ export function FilterChip({
         <ActionIcon
           variant="subtle"
           color="neutral"
-          size="sm"
+          size={isCompact ? "xs" : "sm"}
           className={css.clear}
           aria-label={t`Clear ${label}`}
           onClick={() => {

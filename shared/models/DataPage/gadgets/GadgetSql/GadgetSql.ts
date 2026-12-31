@@ -104,6 +104,14 @@ export const GadgetSql = {
   },
 
   /**
+   * The code of `sql` alone, at the same length: comments are blank, and texts
+   * and names are filled with `#`, so that a pattern finds only code.
+   */
+  maskSql(sql: string): string {
+    return _maskSql(sql);
+  },
+
+  /**
    * Splits SQL before its last statement, the one whose result is shown.
    * `lastStatement` has no trailing `;` or comment, so it can be put inside
    * parentheses. `earlierStatements` is empty when there is only one.

@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { Box, Stack } from "@mantine/core";
 import { VIZ_RENDER_LIMITS } from "$/config/GlobalVizConfig";
 import { DataQuestion } from "$/models/DataPage/gadgets/DataQuestion/DataQuestion";
@@ -8,7 +9,9 @@ import { bindChartColumns } from "@/views/DataPageView/gadgets/ChartGadget/bindC
 import { ChartCutNote } from "@/views/DataPageView/gadgets/ChartGadget/ChartCutNote";
 import { cutToTopGroups } from "@/views/DataPageView/gadgets/ChartGadget/cutToTopGroups/cutToTopGroups";
 import { getResultPeriodFromRows } from "@/views/DataPageView/gadgets/ChartGadget/getResultPeriodFromRows/getResultPeriodFromRows";
+import { describeAppliedValues } from "@/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues";
 import { ChartResultPeriod } from "./ChartResultPeriod";
+import type { AppliedFilter } from "$/models/DataPage/filters/AppliedFilter.types";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { ReactNode } from "react";
@@ -17,6 +20,9 @@ type ChartResultProps = Readonly<{
   blockId: string;
   settings: ChartGadgetSettings;
   result: QueryResult.T;
+
+  /** The filters that narrowed `result`. */
+  filters?: readonly AppliedFilter[];
 }>;
 
 type LimitPivotGroupsOptions = {
@@ -136,7 +142,9 @@ export function ChartResult({
   blockId,
   settings,
   result,
+  filters = [],
 }: ChartResultProps): ReactNode {
+  const { i18n } = useLingui();
   const { input, cut, period, oversizedFirstGroup } = useChartResult({
     blockId,
     settings,
@@ -144,7 +152,14 @@ export function ChartResult({
   });
   return (
     <Stack h="100%" gap="xs">
-      <ChartResultPeriod period={period} />
+      <ChartResultPeriod
+        period={period}
+        values={describeAppliedValues({ applied: filters, i18n }).map(
+          ({ value }) => {
+            return value;
+          },
+        )}
+      />
       <Box flex={1} mih={0}>
         <VisualizationContainer
           columns={input.columns}

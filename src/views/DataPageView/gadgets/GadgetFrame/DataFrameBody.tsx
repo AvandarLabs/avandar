@@ -2,6 +2,8 @@ import { Trans } from "@lingui/react/macro";
 import { DataFrameSetup } from "./DataFrameSetup";
 import css from "./GadgetFrame.module.css";
 import { GadgetStateMessage } from "./GadgetStateMessage";
+import { isNothingForChoice } from "./isNothingForChoice";
+import { NothingForChoice } from "./NothingForChoice";
 import type { Json } from "$/types/database.types";
 import type { GadgetFrameProps } from "./GadgetFrame.types";
 import type { GadgetFrameState } from "./makeGadgetFrameStateFromLoad/makeGadgetFrameStateFromLoad";
@@ -10,7 +12,7 @@ import type { ReactNode } from "react";
 
 type DataFrameBodyProps = Pick<
   GadgetFrameProps,
-  "block" | "data" | "mode"
+  "block" | "data" | "mode" | "onChoose"
 > & {
   /** The block and filters that the drawing on screen was loaded with. */
   shown: Pick<GadgetFrameProps, "block" | "scope">;
@@ -35,7 +37,13 @@ export function DataFrameBody({
   saveSettings,
   added,
   chooseSettings,
+  onChoose,
 }: Readonly<DataFrameBodyProps>): ReactNode {
+  if (isNothingForChoice({ state, ...shown })) {
+    return (
+      <NothingForChoice applied={shown.scope.applied} onChoose={onChoose} />
+    );
+  }
   return state.kind === "locked" ? (
     <Trans>This part can't be changed here. It's kept as it is.</Trans>
   ) : state.kind === "not_set_up" ? (

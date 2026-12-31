@@ -11,6 +11,11 @@ type Props = {
   label: string;
   /** The button that opens it. */
   target: ReactElement;
+  /**
+   * False inside another popover, which would take a press on this one as a
+   * press outside itself.
+   */
+  withinPortal?: boolean;
   children: ReactNode;
 };
 
@@ -21,11 +26,13 @@ export function FilterPopoverShell({
   onEscape,
   label,
   target,
+  withinPortal = true,
   children,
 }: Readonly<Props>): ReactNode {
   return (
     <Popover
       opened={isOpen}
+      withinPortal={withinPortal}
       onChange={onOpenChange}
       position="bottom-start"
       width="var(--filter-popover-width)"

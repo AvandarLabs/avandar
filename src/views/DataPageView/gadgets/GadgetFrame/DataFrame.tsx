@@ -9,6 +9,7 @@ import { DataFrameTitle } from "./DataFrameTitle";
 import { GadgetFilterLine } from "./GadgetFilterLine";
 import css from "./GadgetFrame.module.css";
 import { getSettingsBurst } from "./getSettingsBurst";
+import { isNothingForChoice } from "./isNothingForChoice";
 import { makeGadgetFrameStateFromLoad } from "./makeGadgetFrameStateFromLoad/makeGadgetFrameStateFromLoad";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { NumberGadgetSettings } from "$/models/DataPage/gadgets/NumberGadgetDescriptor/NumberGadgetDescriptor";
@@ -206,7 +207,18 @@ export function DataFrame({ mode, ...gadgetProps }: DataFrameProps): ReactNode {
       {privateUnavailable ? null : (
         <DataFrameTitle mode={mode} {...gadgetProps} {...frame} />
       )}
-      <GadgetFilterLine {...frame.shown} />
+      {privateUnavailable ? null : (
+        <GadgetFilterLine
+          {...gadgetProps}
+          {...frame.shown}
+          currentBlock={gadgetProps.block}
+          mode={mode}
+          isShowingResult={
+            state.kind === "ready" &&
+            !isNothingForChoice({ state, ...frame.shown })
+          }
+        />
+      )}
       <DataFrameContent
         mode={mode}
         {...gadgetProps}

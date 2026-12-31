@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Editor } from "@tiptap/core";
 import { afterEach, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
 import { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
@@ -55,6 +56,19 @@ vi.mock(
     };
   },
 );
+vi.mock("@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets", () => {
+  return {
+    useSetupDatasets: () => {
+      return [
+        {
+          id: "00000000-0000-4000-8000-000000000002",
+          name: "Hospital beds",
+          columns: [{ name: "County", detectedDataType: "VARCHAR" }],
+        },
+      ];
+    },
+  };
+});
 vi.mock("@/views/DataPageView/gadgets/GadgetViews/GadgetViews", () => {
   return {
     GadgetViews: {
@@ -291,4 +305,74 @@ it("reads the fields again when a filtered number is tried again", async () => {
   });
   expect(await screen.findByText("Drawing chartA")).toBeVisible();
   expect(source.load.mock.lastCall![1]).toEqual([]);
+});
+
+it("keeps a block's own choice with that block, not with the page", async () => {
+  source.load.mockResolvedValue(READY);
+  source.getFields.mockResolvedValue(FIELDS);
+  source.getFieldValues.mockResolvedValue({
+    values: ["Alpine", "Kern"],
+    hasMore: false,
+  });
+  _setup([
+    {
+      ..._chart("chartA", A),
+      ownFilters: [{ ...COUNTY, id: "own", defaults: ["Kern"] }],
+    },
+  ]);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "County, Kern" }),
+  );
+  fireEvent.click(await screen.findByRole("option", { name: "Alpine" }));
+  await waitFor(() => {
+    expect(editor.state.doc.lastChild!.attrs.ownFilters).toMatchObject([
+      { defaults: ["Kern", "Alpine"] },
+    ]);
+  });
+  expect(editor.state.doc.attrs.filters).toEqual([COUNTY]);
+});
+
+it("makes other data follow a filter in one undo step", async () => {
+  source.load.mockResolvedValue(READY);
+  source.getFields.mockResolvedValue({
+    datasets: { [A]: ["county"], [B]: ["County"] },
+    caseTypes: {},
+  });
+  _setup([_chart("chartB", B)]);
+  _choose(["Kern"]);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Filter this too" }),
+  );
+  expect(editor.state.doc.attrs.filters[0].targets).toEqual([
+    ...COUNTY.targets,
+    { datasetId: B, columnName: "County" },
+  ]);
+  act(() => {
+    editor.commands.undo();
+  });
+  expect(editor.state.doc.attrs.filters[0]).toEqual({
+    ...COUNTY,
+    defaults: ["Kern"],
+  });
+});
+
+it("gives a copied block's own filter an id and a choice of its own", () => {
+  source.load.mockResolvedValue(READY);
+  source.getFields.mockResolvedValue(FIELDS);
+  source.getFieldValues.mockResolvedValue({ values: [], hasMore: false });
+  _setup([
+    {
+      ..._chart("chartA", A),
+      ownFilters: [{ ...COUNTY, id: "own", defaults: ["Kern"] }],
+    },
+  ]);
+  act(() => {
+    editor.commands.insertContentAt(
+      editor.state.doc.content.size,
+      editor.getJSON().content!.at(-1)!,
+    );
+  });
+  const copied = DataPageEditorAdapter.fromEditor(editor.getJSON());
+  expect(DataPageDocument.getStorageProblems(copied)).toEqual([]);
+  expect(Object.keys(FilterChoices.fromDocument(copied))).toHaveLength(2);
 });

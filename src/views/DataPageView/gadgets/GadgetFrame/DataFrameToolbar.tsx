@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { BlockFilterSettings } from "@/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings";
 import { GadgetSettingsContext } from "@/views/DataPageView/gadgets/GadgetSettingsContext";
 import { GadgetSettingsContent } from "./GadgetSettingsContent";
 import { GadgetTitleSwitch } from "./GadgetTitleSwitch";
@@ -13,7 +14,7 @@ import type { ReactNode } from "react";
 /** Shares the settings toolbar inputs with DataFrameTitle. */
 export type DataFrameToolbarProps = Pick<
   GadgetFrameProps,
-  "block" | "onChange" | "mode"
+  "block" | "onChange" | "mode" | "data" | "filters"
 > & {
   drawing?: Extract<AnyGadgetView["drawing"], { type: "data" }>;
   state: GadgetFrameState;
@@ -42,6 +43,8 @@ export function DataFrameToolbar({
   settingsOpen,
   setSettingsOpen,
   saveSettings,
+  data,
+  filters = [],
 }: Readonly<DataFrameToolbarProps>): ReactNode {
   if (mode !== "edit" || !onChange || !drawing || !_canEditSettings(state)) {
     return null;
@@ -58,6 +61,9 @@ export function DataFrameToolbar({
           isPlaceholderData: state.kind === "ready" && state.isPlaceholderData,
           result: _getSettingsRows(state),
           showTitleControl: <GadgetTitleSwitch {...{ block, onChange }} />,
+          filterSettings: (
+            <BlockFilterSettings {...{ block, filters, data, onChange }} />
+          ),
         }}
       >
         <ResettableGadgetBoundary

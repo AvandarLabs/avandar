@@ -6,7 +6,6 @@ import { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterCho
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
-import { setDataPageAttribute } from "@/views/DataPageView/editor/dataPageAttributes";
 import { createLiveGadgetDataSource } from "@/views/DataPageView/gadgets/data/createLiveGadgetDataSource/createLiveGadgetDataSource";
 import { makeGadgetDataRequestFromBlock } from "@/views/DataPageView/gadgets/data/makeGadgetDataRequestFromBlock";
 import { makeGadgetResultQueryKey } from "@/views/DataPageView/gadgets/data/useGadgetResult/useGadgetResult";
@@ -16,10 +15,10 @@ import {
 } from "@/views/DataPageView/page/DataPageEditorSession";
 import { countUnfollowedBlocks } from "@/views/DataPageView/page/filters/countUnfollowedBlocks/countUnfollowedBlocks";
 import { FilterBar } from "@/views/DataPageView/page/filters/FilterBar/FilterBar";
+import { makePageFilterChanges } from "@/views/DataPageView/page/filters/makePageFilterChanges/makePageFilterChanges";
 import { ChartResultMatch } from "@/views/DataPageView/page/filters/useBlockFilterScope/ChartResultMatch";
 import { useSourceFields } from "@/views/DataPageView/page/filters/useSourceFields/useSourceFields";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types";
 import type {
   GadgetSources,
   SourceFields,
@@ -77,64 +76,6 @@ function _getPageSources(
   };
 }
 
-/** What the author can do with the page's filters. Each is an undo step. */
-function _makeFilterChanges(editor: Editor) {
-  const getFilters = (): DataPageDocument.Filter[] => {
-    return editor.state.doc.attrs.filters;
-  };
-  const save = (filters: DataPageDocument.Filter[], burst?: string) => {
-    setDataPageAttribute(editor, { name: "filters", value: filters, burst });
-  };
-  const replace = (filter: DataPageDocument.Filter, burst?: string) => {
-    save(
-      getFilters().map((current) => {
-        return current.id === filter.id ? filter : current;
-      }),
-      burst,
-    );
-  };
-  return {
-    choose: (filterId: string, test: FilterTest | undefined) => {
-      const filter = getFilters().find(({ id }) => {
-        return id === filterId;
-      });
-      if (!filter) {
-        return;
-      }
-      // Typing a word or a date is one step to undo.
-      const isTyped =
-        !!test && (filter.mode === "contains" || filter.mode === "date_range");
-      replace(
-        FilterChoices.toDefaults(filter, test),
-        isTyped ? `filter-choice-${filterId}` : undefined,
-      );
-    },
-    clearAll: () => {
-      save(
-        getFilters().map((filter) => {
-          return FilterChoices.toDefaults(filter, undefined);
-        }),
-      );
-    },
-    add: (filter: DataPageDocument.Filter) => {
-      save([...getFilters(), filter]);
-    },
-    change: (filter: DataPageDocument.Filter) => {
-      const isRenamed = getFilters().some((current) => {
-        return current.id === filter.id && current.label !== filter.label;
-      });
-      replace(filter, isRenamed ? `filter-name-${filter.id}` : undefined);
-    },
-    remove: (filterId: string) => {
-      save(
-        getFilters().filter(({ id }) => {
-          return id !== filterId;
-        }),
-      );
-    },
-  };
-}
-
 /** A block's result without filters, if something on screen holds it. */
 function _useHeldResult(
   data: GadgetDataSource,
@@ -174,7 +115,7 @@ export function PageFilterBar(): ReactNode {
     sources,
     isEnabled: filters.length > 0,
   });
-  const changes = _makeFilterChanges(editor);
+  const changes = makePageFilterChanges(editor);
   const getResult = _useHeldResult(data);
   const isFiltering = Object.keys(choices).length > 0;
 

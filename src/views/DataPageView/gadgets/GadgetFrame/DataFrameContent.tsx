@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 
 type DataFrameContentProps = Pick<
   GadgetFrameProps,
-  "block" | "data" | "mode"
+  "block" | "data" | "mode" | "onChoose"
 > & {
   /** The block and filters that the drawing on screen was loaded with. */
   shown: Pick<GadgetFrameProps, "block" | "scope">;

@@ -77,6 +77,12 @@
   padding-inline: 12px;
 }
 
+.staticChip[data-compact] {
+  font-size: var(--mantine-font-size-xs);
+  min-block-size: 24px;
+  padding-inline: 8px;
+}
+
 .label {
   color: var(--mantine-color-neutral-palette-7);
   flex: 0 1 auto;

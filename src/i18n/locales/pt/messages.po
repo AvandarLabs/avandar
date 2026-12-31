@@ -503,6 +503,10 @@ msgstr "Escolha um eixo X e pelo menos uma série para desenhar o gráfico."
 msgid "steps order"
 msgstr "etapas ordem"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "Not filtered by the page's {names}."
+msgstr ""
+
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "Let the map use a dataset that holds only what may be public, take it "
 "off this dashboard, or change what you publish from \"{datasetName}\"."
@@ -1707,6 +1711,10 @@ msgstr "Você pode escolher permitir que todos no seu espaço de trabalho vejam 
 "seu painel, apenas pessoas específicas ou somente você. É possível "
 "alterar essa configuração sempre que quiser."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "Filter this too"
+msgstr ""
+
 #: src/components/caseStatuses/StatusSetEditor/useStatusSetIssueMessages.ts
 #: src/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/SaveErrorCallout.tsx
 msgid "Add at least one status."
@@ -2410,6 +2418,10 @@ msgstr "CSV"
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/BuiltinRoleGroupsSection.tsx
 msgid "Preset"
 msgstr "Predefinição"
+
+#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
+msgid "Filter this block by"
+msgstr ""
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingColumns/DataCatalogColumnTypeNote.tsx
 msgid "Reading a sample of this dataset to confirm its columns and their types. "
@@ -3351,6 +3363,10 @@ msgstr "Lendo os valores de {datasetName} neste dispositivo"
 msgid "Buffer around a layer"
 msgstr "Buffer ao redor de uma camada"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "This block only has totals."
+msgstr ""
+
 #: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Publish every column, all rows. Maximum flexibility for viewers, maximum "
 "exposure."
@@ -4059,6 +4075,10 @@ msgstr "Aplicar um dicionário"
 msgid "Date column"
 msgstr "Coluna de data"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/NothingForChoice.tsx
+msgid "Nothing for {values}."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Are you sure you want to remove this user from the workspace?"
 msgstr "Você tem certeza de que deseja remover este usuário do espaço de "
@@ -4238,6 +4258,10 @@ msgstr "Editar status"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionaryStepLabels.ts
 msgid "Review columns"
 msgstr "Revisar colunas"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "This block has its own."
+msgstr ""
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesTable.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryIdentityFields.tsx
@@ -4495,6 +4519,10 @@ msgstr "Manual"
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Understanding your question…"
 msgstr "Entendendo sua pergunta…"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "The {names} in {dataName} isn't linked yet."
+msgstr ""
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard.tsx
 msgid "Your plan's dataset limit is reached, so a linked dataset can't be "
@@ -5027,6 +5055,7 @@ msgstr "Normal"
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogDetailOverlays.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogResultsHeader/DataCatalogResultsToolbar.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogView.tsx
+#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
 msgid "Filters"
 msgstr "Filtros"
 
@@ -6299,6 +6328,10 @@ msgstr "Traga uma planilha para o Avandar."
 msgid "Approximate country location"
 msgstr "Localização aproximada do país"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "Maps don't follow filters yet."
+msgstr ""
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataTabPanel.tsx
 msgid "description"
@@ -6482,6 +6515,10 @@ msgstr "Linhas destas {regionCount} regiões"
 msgid "Y axis maximum"
 msgstr "Máximo do eixo Y"
 
+#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
+msgid "Only for this block"
+msgstr ""
+
 #: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageCreateFooter.tsx
 msgid "Create dashboard & save"
 msgstr "Criar painel e salvar"
@@ -6537,6 +6574,10 @@ msgid "We couldn't load the data needed to check what this dashboard will "
 "publish."
 msgstr "Não foi possível carregar os dados necessários para verificar o que "
 "este dashboard publicará."
+
+#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
+msgid "Follow {label}"
+msgstr ""
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useOpenAfterCreate.ts
 msgid "Saved {dictionaryName} to Dictionaries. Now choose how to apply it."
@@ -7607,6 +7648,10 @@ msgstr "Nenhuma organização"
 msgid "Hide X axis"
 msgstr "Ocultar eixo X"
 
+#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
+msgid "Follow page filters"
+msgstr ""
+
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbar.tsx
 msgid "All data"
 msgstr "Todos os dados"
@@ -8296,6 +8341,10 @@ msgstr "Cores das classes"
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuFooter.tsx
 msgid "<0>Shift</0> <1>Enter</1> embed"
 msgstr "<0>Shift</0> <1>Enter</1> incorporar"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "Turn on"
+msgstr ""
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/JitterSensitivityControl.tsx
 msgid " m"
@@ -9022,6 +9071,10 @@ msgid "Parts of this SQL could not be represented in the Manual form. The form "
 "shows a best-effort approximation; the SQL is what actually runs."
 msgstr "Partes deste SQL não puderam ser representadas no formulário Manual. O "
 "formulário exibe uma aproximação; o SQL é o que realmente é executado."
+
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "This data has no {names}."
+msgstr ""
 
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
@@ -12103,7 +12156,6 @@ msgid "Click a point on the axis"
 msgstr "Clique em um ponto no eixo"
 
 #: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
 msgid "Filter this page by"
 msgstr ""
 
@@ -13946,6 +13998,10 @@ msgstr "Extra pequeno"
 msgid "People with access"
 msgstr "Pessoas com acesso"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "Not filtered by {names}."
+msgstr ""
+
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
 #: src/views/DataExplorerApp/QueryDataSourceSelect.tsx
@@ -14742,6 +14798,11 @@ msgstr "Aprende os valores e os significados das colunas usados pelos seus "
 msgid "Isochrone from a point"
 msgstr "Isochrone a partir de um ponto"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "{count, plural, one {It is turned off for this block.} other {They are "
+"turned off for this block.}}"
+msgstr ""
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileDropzone/FileDropzone.tsx
 msgid "Avandar can import CSV, Excel, and PDF files."
 msgstr "O Avandar pode importar arquivos CSV, Excel e PDF."
@@ -15008,6 +15069,10 @@ msgstr "Se houver múltiplos valores de {attributeName} para um {0}, então..."
 msgid "This dataset has no columns yet."
 msgstr "Este conjunto de dados ainda não tem colunas."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "Filter {label} too"
+msgstr ""
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "Unnamed column expression in SELECT; skipped."
 msgstr "Expressão de coluna sem nome no SELECT; ignorada."
@@ -15015,6 +15080,10 @@ msgstr "Expressão de coluna sem nome no SELECT; ignorada."
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Building match"
 msgstr "Correspondência de edifício"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "Turn on {label}"
+msgstr ""
 
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageStatusMessage.tsx
 msgid "Added to the dashboard."
@@ -15739,6 +15808,10 @@ msgid "Your current plan only lets you share or publish {maxAllowed, plural, "
 msgstr "Seu plano atual permite apenas compartilhar ou publicar {maxAllowed, "
 "plural, one {# dashboard} other {# dashboards}}. Faça upgrade para o "
 "plano Impact para compartilhar quantos dashboards quiser."
+
+#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
+msgid "Filtering changes what the shares are part of."
+msgstr ""
 
 #: src/components/badges/BetaBadge/BetaBadge.tsx
 msgid "Avandar is still in beta. Some features may not work as expected and "
@@ -17169,6 +17242,7 @@ msgid "Average {name}"
 msgstr "Média de {name}"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetClearButton.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/NothingForChoice.tsx
 #: src/views/DataPageView/page/filters/FilterBar/FilterChip.tsx
 msgid "Clear {label}"
 msgstr "Limpar {label}"

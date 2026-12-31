@@ -492,6 +492,10 @@ msgstr "Choose an X axis and at least one series to draw it."
 msgid "steps order"
 msgstr "steps order"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "Not filtered by the page's {names}."
+msgstr "Not filtered by the page's {names}."
+
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "Let the map use a dataset that holds only what may be public, take it "
 "off this dashboard, or change what you publish from \"{datasetName}\"."
@@ -1678,6 +1682,10 @@ msgstr "You can choose to let everyone in your workspace see your dashboard, or 
 "only specific people, or even just for yourself. You can always change "
 "this whenever you want."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "Filter this too"
+msgstr "Filter this too"
+
 #: src/components/caseStatuses/StatusSetEditor/useStatusSetIssueMessages.ts
 #: src/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/SaveErrorCallout.tsx
 msgid "Add at least one status."
@@ -2368,6 +2376,10 @@ msgstr "CSV"
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/BuiltinRoleGroupsSection.tsx
 msgid "Preset"
 msgstr "Preset"
+
+#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
+msgid "Filter this block by"
+msgstr "Filter this block by"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingColumns/DataCatalogColumnTypeNote.tsx
 msgid "Reading a sample of this dataset to confirm its columns and their types. "
@@ -3297,6 +3309,10 @@ msgstr "Reading the values of {datasetName} on this device"
 msgid "Buffer around a layer"
 msgstr "Buffer around a layer"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "This block only has totals."
+msgstr "This block only has totals."
+
 #: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Publish every column, all rows. Maximum flexibility for viewers, maximum "
 "exposure."
@@ -3992,6 +4008,10 @@ msgstr "Apply a dictionary"
 msgid "Date column"
 msgstr "Date column"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/NothingForChoice.tsx
+msgid "Nothing for {values}."
+msgstr "Nothing for {values}."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Are you sure you want to remove this user from the workspace?"
 msgstr "Are you sure you want to remove this user from the workspace?"
@@ -4166,6 +4186,10 @@ msgstr "Edit statuses"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionaryStepLabels.ts
 msgid "Review columns"
 msgstr "Review columns"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "This block has its own."
+msgstr "This block has its own."
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesTable.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryIdentityFields.tsx
@@ -4418,6 +4442,10 @@ msgstr "Manual"
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Understanding your question…"
 msgstr "Understanding your question…"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "The {names} in {dataName} isn't linked yet."
+msgstr "The {names} in {dataName} isn't linked yet."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard.tsx
 msgid "Your plan's dataset limit is reached, so a linked dataset can't be "
@@ -4943,6 +4971,7 @@ msgstr "Normal"
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogDetailOverlays.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogResultsHeader/DataCatalogResultsToolbar.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogView.tsx
+#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
 msgid "Filters"
 msgstr "Filters"
 
@@ -6194,6 +6223,10 @@ msgstr "Bring a spreadsheet into Avandar."
 msgid "Approximate country location"
 msgstr "Approximate country location"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "Maps don't follow filters yet."
+msgstr "Maps don't follow filters yet."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataTabPanel.tsx
 msgid "description"
@@ -6376,6 +6409,10 @@ msgstr "Rows from these {regionCount} regions"
 msgid "Y axis maximum"
 msgstr "Y axis maximum"
 
+#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
+msgid "Only for this block"
+msgstr "Only for this block"
+
 #: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageCreateFooter.tsx
 msgid "Create dashboard & save"
 msgstr "Create dashboard & save"
@@ -6431,6 +6468,10 @@ msgid "We couldn't load the data needed to check what this dashboard will "
 "publish."
 msgstr "We couldn't load the data needed to check what this dashboard will "
 "publish."
+
+#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
+msgid "Follow {label}"
+msgstr "Follow {label}"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useOpenAfterCreate.ts
 msgid "Saved {dictionaryName} to Dictionaries. Now choose how to apply it."
@@ -7485,6 +7526,10 @@ msgstr "No organizations"
 msgid "Hide X axis"
 msgstr "Hide X axis"
 
+#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
+msgid "Follow page filters"
+msgstr "Follow page filters"
+
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbar.tsx
 msgid "All data"
 msgstr "All data"
@@ -8168,6 +8213,10 @@ msgstr "Class colors"
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuFooter.tsx
 msgid "<0>Shift</0> <1>Enter</1> embed"
 msgstr "<0>Shift</0> <1>Enter</1> embed"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "Turn on"
+msgstr "Turn on"
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/JitterSensitivityControl.tsx
 msgid " m"
@@ -8881,6 +8930,10 @@ msgid "Parts of this SQL could not be represented in the Manual form. The form "
 "shows a best-effort approximation; the SQL is what actually runs."
 msgstr "Parts of this SQL could not be represented in the Manual form. The form "
 "shows a best-effort approximation; the SQL is what actually runs."
+
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "This data has no {names}."
+msgstr "This data has no {names}."
 
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
@@ -11924,7 +11977,6 @@ msgid "Click a point on the axis"
 msgstr "Click a point on the axis"
 
 #: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
 msgid "Filter this page by"
 msgstr "Filter this page by"
 
@@ -13741,6 +13793,10 @@ msgstr "Extra small"
 msgid "People with access"
 msgstr "People with access"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "Not filtered by {names}."
+msgstr "Not filtered by {names}."
+
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
 #: src/views/DataExplorerApp/QueryDataSourceSelect.tsx
@@ -14523,6 +14579,12 @@ msgstr "Learns the values and column meanings your datasets use"
 msgid "Isochrone from a point"
 msgstr "Isochrone from a point"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "{count, plural, one {It is turned off for this block.} other {They are "
+"turned off for this block.}}"
+msgstr "{count, plural, one {It is turned off for this block.} other {They are "
+"turned off for this block.}}"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileDropzone/FileDropzone.tsx
 msgid "Avandar can import CSV, Excel, and PDF files."
 msgstr "Avandar can import CSV, Excel, and PDF files."
@@ -14787,6 +14849,10 @@ msgstr "If there are multiple {attributeName} values for one {0}, then..."
 msgid "This dataset has no columns yet."
 msgstr "This dataset has no columns yet."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "Filter {label} too"
+msgstr "Filter {label} too"
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "Unnamed column expression in SELECT; skipped."
 msgstr "Unnamed column expression in SELECT; skipped."
@@ -14794,6 +14860,10 @@ msgstr "Unnamed column expression in SELECT; skipped."
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Building match"
 msgstr "Building match"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+msgid "Turn on {label}"
+msgstr "Turn on {label}"
 
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageStatusMessage.tsx
 msgid "Added to the dashboard."
@@ -15506,6 +15576,10 @@ msgid "Your current plan only lets you share or publish {maxAllowed, plural, "
 msgstr "Your current plan only lets you share or publish {maxAllowed, plural, "
 "one {# dashboard} other {# dashboards}}. Upgrade to our Impact plan to "
 "share as many dashboards as you like."
+
+#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
+msgid "Filtering changes what the shares are part of."
+msgstr "Filtering changes what the shares are part of."
 
 #: src/components/badges/BetaBadge/BetaBadge.tsx
 msgid "Avandar is still in beta. Some features may not work as expected and "
@@ -16917,6 +16991,7 @@ msgid "Average {name}"
 msgstr "Average {name}"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetClearButton.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/NothingForChoice.tsx
 #: src/views/DataPageView/page/filters/FilterBar/FilterChip.tsx
 msgid "Clear {label}"
 msgstr "Clear {label}"

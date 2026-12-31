@@ -3,9 +3,18 @@ import { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterCho
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { createLiveGadgetDataSource } from "@/views/DataPageView/gadgets/data/createLiveGadgetDataSource/createLiveGadgetDataSource";
 import { GadgetFrame } from "@/views/DataPageView/gadgets/GadgetFrame/GadgetFrame";
-import { useDataPageAttribute } from "@/views/DataPageView/page/DataPageEditorSession";
+import {
+  useDataPageAttribute,
+  useDataPageEditorSession,
+} from "@/views/DataPageView/page/DataPageEditorSession";
+import {
+  isFilterRenamed,
+  isTypedChoice,
+  makePageFilterChanges,
+} from "@/views/DataPageView/page/filters/makePageFilterChanges/makePageFilterChanges";
 import { useBlockFilterScope } from "@/views/DataPageView/page/filters/useBlockFilterScope/useBlockFilterScope";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { GadgetFrameProps } from "@/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.types";
 import type { GadgetBlockChanges } from "@/views/DataPageView/widgets/updateGadgetBlock";
 
 type Props = {
@@ -13,6 +22,56 @@ type Props = {
   /** Absent on a page that cannot be edited. */
   onChange?: (changes: GadgetBlockChanges, burst?: string) => void;
 };
+/**
+ * How a block changes filters: the page's through the page, and its own
+ * through itself. Nothing on a page that cannot be edited.
+ */
+function useEditorFilterChanges({
+  block,
+  onChange,
+}: Readonly<Props>): Pick<GadgetFrameProps, "onChoose" | "onChangeFilter"> {
+  const { editor } = useDataPageEditorSession();
+  if (!onChange) {
+    return {};
+  }
+  const ownFilters = block.ownFilters ?? [];
+  const findOwn = (filterId: string) => {
+    return ownFilters.find(({ id }) => {
+      return id === filterId;
+    });
+  };
+  const saveOwn = (filter: DataPageDocument.Filter, isBurst: boolean) => {
+    onChange(
+      {
+        ownFilters: ownFilters.map((current) => {
+          return current.id === filter.id ? filter : current;
+        }),
+      },
+      isBurst ? "ownFilters" : undefined,
+    );
+  };
+  return {
+    onChoose: (filterId, test) => {
+      const own = findOwn(filterId);
+      if (own) {
+        saveOwn(
+          FilterChoices.toDefaults(own, test),
+          isTypedChoice(own, test),
+        );
+      } else {
+        makePageFilterChanges(editor).choose(filterId, test);
+      }
+    },
+    onChangeFilter: (filter) => {
+      if (findOwn(filter.id)) {
+        saveOwn(filter, isFilterRenamed(ownFilters, filter));
+      } else {
+        makePageFilterChanges(editor).change(filter);
+      }
+    },
+  };
+}
+
 /** Keeps another block's changes from redrawing this gadget. */
 export const EditorGadget = memo(function EditorGadget({
   block,
@@ -35,6 +94,7 @@ export const EditorGadget = memo(function EditorGadget({
     filters,
     choices,
   });
+  const changes = useEditorFilterChanges({ block, onChange });
   return (
     <GadgetFrame
       block={block}
@@ -44,7 +104,10 @@ export const EditorGadget = memo(function EditorGadget({
       isScopeLoading={isLoading}
       hasScopeFailed={hasFailed}
       retryScope={retry}
+      filters={filters}
+      choices={choices}
       onChange={onChange}
+      {...changes}
     />
   );
 });

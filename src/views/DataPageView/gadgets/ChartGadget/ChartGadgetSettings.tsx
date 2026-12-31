@@ -27,9 +27,13 @@ function useBoundChartSettings({
   settings,
   onChange,
 }: ChartGadgetSettingsProps) {
-  const { blockId, result, isPlaceholderData, showTitleControl } = useContext(
-    GadgetSettingsContext,
-  );
+  const {
+    blockId,
+    result,
+    isPlaceholderData,
+    showTitleControl,
+    filterSettings,
+  } = useContext(GadgetSettingsContext);
   const bound = useMemo(() => {
     const registry =
       settings.columns.keyedBy === "columnId"
@@ -61,7 +65,14 @@ function useBoundChartSettings({
       }),
     );
   };
-  return { blockId, result, showTitleControl, bound, writeConfig };
+  return {
+    blockId,
+    result,
+    showTitleControl,
+    filterSettings,
+    bound,
+    writeConfig,
+  };
 }
 
 function _suggestFirstQuestion(dataset: Dataset.WithColumns): DataQuestion.T {
@@ -148,8 +159,14 @@ export function ChartGadgetSettings({
   settings,
   onChange,
 }: ChartGadgetSettingsProps): ReactNode {
-  const { blockId, result, showTitleControl, bound, writeConfig } =
-    useBoundChartSettings({ settings, onChange });
+  const {
+    blockId,
+    result,
+    showTitleControl,
+    filterSettings,
+    bound,
+    writeConfig,
+  } = useBoundChartSettings({ settings, onChange });
   const baseQueryKey = hashKey([blockId, settings.query]);
   const { chooseData, setChooseData, writeQuestion, writeQuery } =
     useChartQuerySettings({
@@ -172,6 +189,7 @@ export function ChartGadgetSettings({
       />
       <ChartDrawingSettings bound={bound} writeConfig={writeConfig} />
       {showTitleControl}
+      {filterSettings}
       <ChartExtraSettings
         blockId={blockId}
         baseQueryKey={baseQueryKey}

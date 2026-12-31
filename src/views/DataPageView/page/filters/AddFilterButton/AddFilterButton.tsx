@@ -20,6 +20,8 @@ type Props = {
   data: GadgetDataSource;
   getSources: () => GadgetSources;
   onAdd: (filter: DataPageDocument.Filter) => void;
+  /** The filter is one block's own, added from inside its settings. */
+  isForBlock?: boolean;
 };
 
 /**
@@ -49,12 +51,16 @@ async function _countValues({
   }
 }
 
-/** "Add page filter", which asks for the field to filter by. */
+/**
+ * "Add page filter", or "Only for this block", which asks for the field to
+ * filter by.
+ */
 export function AddFilterButton({
   ref,
   data,
   getSources,
   onAdd,
+  isForBlock = false,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const [isOpen, setIsOpen] = useState(false);
@@ -83,6 +89,10 @@ export function AddFilterButton({
     onAdd(DataPageFilters.makeForField({ id: uuid(), field, distinctCount }));
   };
 
+  const heading = isForBlock
+    ? t`Filter this block by`
+    : t`Filter this page by`;
+
   return (
     <FilterPopoverShell
       isOpen={isOpen}
@@ -91,7 +101,8 @@ export function AddFilterButton({
         changeOpen(false);
         button.current?.focus();
       }}
-      label={t`Filter this page by`}
+      label={heading}
+      withinPortal={!isForBlock}
       target={
         <Button
           ref={buttonRef}
@@ -102,11 +113,16 @@ export function AddFilterButton({
             changeOpen(!isOpen);
           }}
         >
-          <Trans>Add page filter</Trans>
+          {isForBlock ? (
+            <Trans>Only for this block</Trans>
+          ) : (
+            <Trans>Add page filter</Trans>
+          )}
         </Button>
       }
     >
       <FieldPicker
+        heading={heading}
         data={data}
         sources={getSources()}
         onPick={(field) => {

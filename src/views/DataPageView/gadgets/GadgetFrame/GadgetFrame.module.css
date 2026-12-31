@@ -17,6 +17,11 @@
   min-block-size: 0;
 }
 
+.filterLine {
+  color: var(--mantine-color-dimmed);
+  font-size: 13px;
+}
+
 .drawing,
 .refreshing {
   block-size: 100%;
