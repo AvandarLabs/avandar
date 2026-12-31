@@ -225,9 +225,12 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
+      # This job runs plain `node` and never enables corepack, so there is no
+      # pnpm for the default package manager cache to call.
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
       - uses: supabase/setup-cli@v1
         with:
           version: 2.114.0
