@@ -3,7 +3,7 @@
  * while the browser has the person, and what it says when a sign-in has ended.
  */
 
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import {
   afterEach,
   beforeAll,
@@ -35,14 +35,21 @@ import {
   expectWaitingScreen,
   FIRST_LOGIN_ID,
   openLoginOnStart,
+  SECOND_LOGIN_ID,
+  serveLogin,
 } from "./bootstrap.browserLogin.fixtures";
-import { makeMockDesktopHost } from "./bootstrap.fixtures";
+import { makeDeferred, makeMockDesktopHost } from "./bootstrap.fixtures";
 import {
   preloadDesktopUi,
   resetBootstrapHarness,
   tearDownBootstrapHarness,
 } from "./bootstrap.harness.fixtures";
-import { serveSession } from "./bootstrap.session.fixtures";
+import {
+  emitSession,
+  makeSessionSnapshot,
+  serveSession,
+} from "./bootstrap.session.fixtures";
+import type { SessionSnapshot } from "$/platform/ipc/contracts/SessionContracts/SessionContracts";
 
 const mockHost = vi.hoisted(() => {
   return { invoke: vi.fn(), listen: vi.fn() };
@@ -81,6 +88,26 @@ beforeEach(() => {
 });
 
 afterEach(tearDownBootstrapHarness);
+
+/**
+ * Selects a button that has the focus. The button is disabled until the host
+ * answers, and a browser then takes the focus away from it. jsdom does not, and
+ * it ignores `blur` on a disabled button, so the focus leaves over the region.
+ */
+function _selectFocusedButton(name: string): void {
+  const button = screen.getByRole("button", { name });
+  button.focus();
+  fireEvent.click(button);
+  expect(button).toBeDisabled();
+  const region = screen.getByRole("group", { name: "Sign in" });
+  region.focus();
+  region.blur();
+  expect(document.body).toHaveFocus();
+}
+
+function _expectSignInRegionFocused(): void {
+  expect(screen.getByRole("group", { name: "Sign in" })).toHaveFocus();
+}
 
 describe("desktop browser sign-in", () => {
   it("opens the browser only after a click", async () => {
@@ -198,11 +225,57 @@ describe("desktop browser sign-in", () => {
     await expectUnansweredCancelExplained(hostController);
   });
 
-  it("explains a Cancel that the password storage did not carry out", async () => {
+  it.each([
+    "credential_store_locked",
+    "credential_access_denied",
+    "storage_unavailable",
+  ] as const)(
+    "names the password storage when a Cancel ends with %s",
+    async (code) => {
+      await expectUnfinishedCancelExplained({ hostController, code });
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /check that your computer's password storage is unlocked/i,
+      );
+    },
+  );
+
+  it("names no cause for an unfinished Cancel that the host does not explain", async () => {
     await expectUnfinishedCancelExplained({
       hostController,
-      code: "credential_store_locked",
+      code: "internal_error",
     });
+    const alert = screen.getByRole("alert");
+    expect(alert).not.toHaveTextContent(/password storage/i);
+    expect(alert).toHaveTextContent(/after a restart, select Cancel there/i);
+  });
+
+  it("starts no second sign-in while the first one is not known yet", async () => {
+    await bootReadyWindow(hostController);
+    const earlierRead = makeDeferred<SessionSnapshot>();
+    hostController.session.onRead = () => {
+      return earlierRead.promise;
+    };
+    await emitSession({ hostController, seq: 2, state: "signedOut" });
+    hostController.session.onStartLogin = async () => {
+      return FIRST_LOGIN_ID;
+    };
+    await act(async () => {
+      clickButton("Continue in your browser");
+    });
+    const button = screen.getByRole("button", {
+      name: "Continue in your browser",
+    });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(hostController.session.startLoginCount).toBe(1);
+
+    // The read that ran already began before the start.
+    serveLogin({ hostController, seq: 3, status: "waiting" });
+    await act(async () => {
+      earlierRead.resolve(makeSessionSnapshot({ seq: 2, state: "signedOut" }));
+      await earlierRead.promise;
+    });
+    await waitFor(expectWaitingScreen);
   });
 
   it("replaces the ended-session notice with the sign-in that follows it", async () => {
@@ -242,6 +315,51 @@ describe("desktop browser sign-in", () => {
     clickButton("Cancel");
     await waitFor(expectNoLoginShown);
     expect(region).toHaveFocus();
+  });
+
+  it("keeps the keyboard focus beside the button of a start that failed", async () => {
+    await bootReadyWindow(hostController);
+    const answer = makeDeferred<string>();
+    hostController.session.onStartLogin = () => {
+      return answer.promise;
+    };
+    _selectFocusedButton("Continue in your browser");
+    answer.reject(new Error("MARKER transport failure"));
+    expect(await screen.findByRole("alert")).toBeVisible();
+    _expectSignInRegionFocused();
+  });
+
+  it("keeps the keyboard focus beside the controls of a Cancel that failed", async () => {
+    await bootWithLogin({ hostController, status: "waiting" });
+    const answer = makeDeferred<undefined>();
+    hostController.session.onCancelLogin = () => {
+      return answer.promise;
+    };
+    _selectFocusedButton("Cancel");
+    answer.reject(new Error("MARKER transport failure"));
+    expect(await screen.findByRole("alert")).toBeVisible();
+    _expectSignInRegionFocused();
+  });
+
+  it("keeps the keyboard focus beside the controls of the next sign-in", async () => {
+    await bootWithLogin({ hostController, status: "waiting" });
+    const answer = makeDeferred<string>();
+    hostController.session.onStartLogin = () => {
+      return answer.promise;
+    };
+    _selectFocusedButton("Try again");
+    // The next sign-in shows before the host has answered.
+    await changeLogin({
+      hostController,
+      seq: 2,
+      id: SECOND_LOGIN_ID,
+      status: "waiting",
+    });
+    await waitFor(_expectSignInRegionFocused);
+    answer.resolve(SECOND_LOGIN_ID);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+    });
   });
 
   it("shows the waiting screen in Arabic from right to left", async () => {

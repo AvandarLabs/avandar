@@ -67,6 +67,13 @@ bundles:
    pnpm install --frozen-lockfile
    ```
 
+8. **Playwright's headless browser (for the specs that sign in and for the
+   unit tests of that sign-in):**
+
+   ```sh
+   pnpm exec playwright install chromium
+   ```
+
 ## Core commands
 
 Run commands serially from the repository root. Close every running copy of
@@ -177,7 +184,9 @@ Prepare the run:
    | `AVANDAR_DRIVER_MAILBOX_URL` | The address of the local mailbox, with its port. Only `browser-login.spec.ts` needs it |
 
    The specs fail when an app log contains the password. The app prints its own
-   paths, so give the local seed user a password that is part of no path.
+   paths, so give the local seed user a password that is part of no path. A
+   failed step on a web page names only the step, because the error of the
+   browser repeats typed texts and whole addresses.
 
 Then run one spec at a time:
 
@@ -378,7 +387,8 @@ boundary fail-closed:
    permission, test bundle identifier, development/localhost address, missing
    evidence, or driver strings embedded in the binary (even if renamed or
    stripped). It also rejects a password field or a password sign-in request in
-   the web bundle or the binary, and a permission that names a password.
+   the web bundle or the binary, and a permission that names a password or
+   credentials.
 3. Launches the release binary in an isolated temporary user home (`HOME` and
    `CFFIXED_USER_HOME`) with `TAURI_WEBDRIVER_PORT` and
    `WDIO_EMBEDDED_SERVER=true` set and asserts that no TCP listener binds the
@@ -386,8 +396,9 @@ boundary fail-closed:
 
 A person signs in to the desktop app only in the browser. `buildDriver` applies
 the same password check to every driver build: to the web bundle and the
-permissions before the native build, and to the binary after it. A test build
-therefore cannot have a way to sign in that a release does not have.
+capabilities before the native build, and to the binary and the compiled
+permissions after it. A test build therefore cannot have a way to sign in that a
+release does not have.
 
 ## Windows cross-compilation check (compile only)
 
@@ -424,9 +435,9 @@ attempt to run a compiled `.exe` locally on macOS.
   `DOM` lib.
 
 `apps/desktop/vitest.config.ts` includes only `main/**/*.test.ts`,
-`preload/**/*.test.ts`, `sync/**/*.test.ts`, and `scripts/**/*.test.ts`
-(excluding `*.integration.test.ts`), keeping WebdriverIO `tests/*.spec.ts`
-files out of Vitest.
+`preload/**/*.test.ts`, `sync/**/*.test.ts`, `scripts/**/*.test.ts`, and
+`tests/driverSessionHelpers/*.test.ts` (excluding `*.integration.test.ts`),
+keeping WebdriverIO `tests/*.spec.ts` files out of Vitest.
 
 ## Headless web layer check
 

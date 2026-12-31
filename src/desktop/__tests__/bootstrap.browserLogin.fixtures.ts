@@ -30,7 +30,7 @@ import type { MockDesktopHost } from "./bootstrap.fixtures";
 export const FIRST_LOGIN_ID = "22222222-2222-4222-8222-222222222222";
 
 /** The sign-in that replaces the first one. */
-const SECOND_LOGIN_ID = "33333333-3333-4333-8333-333333333333";
+export const SECOND_LOGIN_ID = "33333333-3333-4333-8333-333333333333";
 
 type LoginOptions = {
   hostController: MockDesktopHost;
@@ -375,7 +375,6 @@ export async function expectUnfinishedCancelExplained(options: {
   clickButton("Cancel");
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent("Could not finish cancelling the sign-in");
-  expect(alert).toHaveTextContent(/password storage/i);
   expectNoVisibleErrorCodes(alert);
   expectNoLoginShown();
 }

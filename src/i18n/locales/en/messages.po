@@ -14779,6 +14779,14 @@ msgstr "No boundary layer on this map to look up a P-code."
 msgid "Order"
 msgstr "Order"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not confirm that the sign-in is gone from this computer. "
+"If Avandar waits for the browser again after a restart, select Cancel "
+"there."
+msgstr "Avandar could not confirm that the sign-in is gone from this computer. "
+"If Avandar waits for the browser again after a restart, select Cancel "
+"there."
+
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Add at least one series to draw this chart."
 msgstr "Add at least one series to draw this chart."

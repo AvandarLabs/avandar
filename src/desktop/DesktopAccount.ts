@@ -155,13 +155,7 @@ async function _tryRead(session: DesktopAccountSession): Promise<boolean> {
   }
 }
 
-async function _refresh(session: DesktopAccountSession): Promise<void> {
-  session.isAccountReadWanted = true;
-  // The running read may have begun too early, so its loop reads again.
-  if (session.isReadingAccount) {
-    return;
-  }
-  session.isReadingAccount = true;
+async function _readWhileWanted(session: DesktopAccountSession): Promise<void> {
   let failedReads = 0;
   while (session.isAccountReadWanted && !session.disposed) {
     session.isAccountReadWanted = false;
@@ -176,7 +170,15 @@ async function _refresh(session: DesktopAccountSession): Promise<void> {
       _update({ session, patch: { hasReadError: true } });
     }
   }
-  session.isReadingAccount = false;
+  // Before anything else can run, so that the next refresh starts new reads.
+  session.accountReads = undefined;
+}
+
+function _refresh(session: DesktopAccountSession): Promise<void> {
+  session.isAccountReadWanted = true;
+  // The running read may have begun too early, so its loop reads again.
+  session.accountReads ??= _readWhileWanted(session);
+  return session.accountReads;
 }
 
 function _applyEvent(
@@ -330,7 +332,8 @@ export const DesktopAccount = {
   applyEvent: _applyEvent,
   /**
    * Reads the session after everything that has happened so far, with a few
-   * retries. A failure stays visible in `account.hasReadError`.
+   * retries, and resolves when that is done. A failure stays visible in
+   * `account.hasReadError`.
    */
   refresh: _refresh,
   /**

@@ -74,7 +74,8 @@ export type DesktopAccountSession = {
   /** The host's parts as `DesktopAccount` reads them. Never changed there. */
   reconciler?: HostReconcilerState;
   account: DesktopAccountState;
-  isReadingAccount: boolean;
+  /** The running reads of the session. They end when no read is wanted. */
+  accountReads?: Promise<void>;
   isAccountReadWanted: boolean;
   renderStart?: () => void;
 };

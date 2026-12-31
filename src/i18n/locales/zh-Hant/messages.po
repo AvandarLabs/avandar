@@ -14269,6 +14269,12 @@ msgstr "此地圖上沒有可用來查詢 P-code 的邊界圖層。"
 msgid "Order"
 msgstr "順序"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not confirm that the sign-in is gone from this computer. "
+"If Avandar waits for the browser again after a restart, select Cancel "
+"there."
+msgstr "Avandar 無法確認這次登入已從這部電腦上移除。如果 Avandar 重新啟動後再次等待瀏覽器，請在那裡選擇「取消」。"
+
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Add at least one series to draw this chart."
 msgstr "至少新增一個資料序列以繪製此圖表。"

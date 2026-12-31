@@ -206,7 +206,12 @@ async function _compileStagedDriverBundle(
     target: options.target,
   });
   await verifyExecutableLipoArch({ target: options.target, executablePath });
-  await assertNoPasswordSignIn({ executablePath });
+  await assertNoPasswordSignIn({
+    executablePath,
+    // The native build writes here what it made of all permission files, also of
+    // those that belong to a plugin.
+    permissionsDir: join(options.paths.stageSrcTauriDir, "gen/schemas"),
+  });
   return executablePath;
 }
 
@@ -244,7 +249,7 @@ async function _prepareFrontendAndCacheKey(
   }
   await assertNoPasswordSignIn({
     frontendDistDir: stagedConfig.resolvedFrontendDist,
-    capabilitiesDir: join(options.paths.hostSrcTauriDir, "capabilities"),
+    permissionsDir: join(options.paths.hostSrcTauriDir, "capabilities"),
   });
   const cacheInputs = await collectDriverCacheInputs({
     repoRoot: options.repoRoot,

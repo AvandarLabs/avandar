@@ -5,15 +5,15 @@ import { browser } from "@wdio/globals";
 import { DRIVER_RUN_ENV } from "../scripts/driver/driverEvidenceHelpers";
 import { makeIsolatedUserHomeEnv } from "../scripts/driver/driverIsolationHelpers";
 import {
-  minimizeWindow,
-  waitForRestoredWindow,
-} from "./driverSessionHelpers/driverAppHelpers";
-import {
   DesktopStartupChecks,
   assertNoAlert,
   captureSessionScreenshot,
   recordSessionPhase,
 } from "./driverSessionHelpers/driverSessionHelpers";
+import {
+  minimizeWindow,
+  waitForRestoredWindow,
+} from "./driverSessionHelpers/driverWindowHelpers";
 
 async function _verifySecondLaunch(): Promise<void> {
   const userDir = process.env[DRIVER_RUN_ENV.userDir];

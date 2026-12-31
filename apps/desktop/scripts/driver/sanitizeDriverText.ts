@@ -17,7 +17,7 @@ const JWT_PATTERN =
 const CREDENTIALED_URL_PATTERN =
   /(\b(?:https?|wss?|postgres(?:ql)?|ftp):\/\/)[^/\s:@]+:[^/\s@]+@/gi;
 const SENSITIVE_QUERY_PATTERN =
-  /([?&](?:token|access_token|refresh_token|id_token|apikey|api_key|secret|password|passwd|code|key|client_secret)=)[^&\s"'#]+/gi;
+  /([?&](?:token|access_token|refresh_token|id_token|apikey|api_key|secret|password|passwd|code|key|client_secret|state)=)[^&\s"'#]+/gi;
 const SENSITIVE_KEY_LIST =
   "password|passwd|secret|client_secret|access_token|refresh_token|session_token|api_key|apikey|anon_key|service_role_key|token|cookie|set-cookie";
 const DOUBLE_QUOTED_SECRET_PATTERN = new RegExp(

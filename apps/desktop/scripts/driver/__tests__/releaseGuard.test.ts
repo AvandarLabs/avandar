@@ -15,6 +15,10 @@ import {
 } from "../releaseGuard";
 import { readConfinedBundleExecutable } from "../releasePlistHelpers";
 import {
+  FILES_WITHOUT_PASSWORD_SIGN_IN,
+  PASSWORD_SIGN_IN_CASES,
+} from "./passwordSignIn.fixtures";
+import {
   createMissingEvidenceCases,
   createPoisonedBundleCases,
   createSymlinkedBinaryBundle,
@@ -29,8 +33,6 @@ import {
   createHardeningRejectionCases,
   makeCargoMetadataWithKeyboardTypesJson,
   makeOptionalDriverCargoMetadataJson,
-  PASSWORD_SIGN_IN_CASES,
-  PASSWORD_TEXT_WITHOUT_FORM,
   writeConfigWithoutFrontendDist,
 } from "./releaseGuard.hardening.fixtures";
 import type { ReleaseRejectionCase } from "./releaseGuard.hardening.fixtures";
@@ -49,7 +51,7 @@ function _getDriverBuildFromBundle(
   return {
     executablePath: join(bundle, "Contents/MacOS/avandar-desktop"),
     frontendDistDir: join(bundle, "Contents/Resources/assets"),
-    capabilitiesDir: join(bundle, "Contents/Resources/capabilities"),
+    permissionsDir: join(bundle, "Contents/Resources/capabilities"),
   };
 }
 
@@ -141,7 +143,7 @@ describe("verifyRelease (release isolation guard)", () => {
   it("accepts text about passwords in a build without a password form", async () => {
     const dir = await _makeWorkspace();
     const bundle = await createSyntheticBundle(dir, {
-      extraFiles: PASSWORD_TEXT_WITHOUT_FORM,
+      extraFiles: FILES_WITHOUT_PASSWORD_SIGN_IN,
     });
     await expect(
       verifyRelease(bundle, makeCargoMetadataJson([])),

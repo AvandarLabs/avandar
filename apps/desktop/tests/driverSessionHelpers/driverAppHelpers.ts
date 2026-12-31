@@ -4,13 +4,12 @@
  */
 
 import assert from "node:assert/strict";
-import { execFile, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { connect, createServer } from "node:net";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
-import { promisify } from "node:util";
 import { $, $$, browser } from "@wdio/globals";
 import { DRIVER_RUN_ENV } from "../../scripts/driver/driverEvidenceHelpers";
 import { makeIsolatedUserHomeEnv } from "../../scripts/driver/driverIsolationHelpers";
@@ -61,8 +60,6 @@ const STARTED_APP_LOG = /^wdio-\d{4}-.*\.log$/;
 const PERSON_SELECTOR = '[role="status"] p';
 const SIGNED_IN = /^Signed in as \S/;
 const OFFLINE_TEXT = "Avandar cannot reach its server right now.";
-
-const execFileAsync = promisify(execFile);
 
 /** Reads what each app process printed that a spec started itself. */
 const _appOutputReaders: Array<() => Promise<string>> = [];
@@ -254,40 +251,6 @@ export async function getAppPid(): Promise<number> {
   });
   assert.ok(pid !== undefined);
   return pid;
-}
-
-/** Fails unless exactly one process of the app shows exactly one window. */
-export async function assertOneAppWindow(): Promise<void> {
-  const { stdout } = await execFileAsync("/bin/ps", ["-axwwo", "comm="]);
-  const processes = stdout.split("\n").filter((command) => {
-    return command === BINARY_PATH;
-  });
-  assert.equal(processes.length, 1, "Exactly one app process must run");
-  assert.equal((await browser.getWindowHandles()).length, 1);
-}
-
-/**
- * Minimizes the window. The run folder must be that of a spec for which the
- * native fixture watches the focus.
- */
-export async function minimizeWindow(): Promise<void> {
-  await writeFile(join(HOME_DIR, "request-minimize"), "");
-  await waitUntil({
-    isDone: () => {
-      return existsSync(join(HOME_DIR, "minimized"));
-    },
-    failure: "The window did not minimize",
-  });
-}
-
-/** Waits until the window that `minimizeWindow` minimized has the focus. */
-export async function waitForRestoredWindow(): Promise<void> {
-  await waitUntil({
-    isDone: () => {
-      return existsSync(join(HOME_DIR, "focused"));
-    },
-    failure: "The minimized window did not come forward",
-  });
 }
 
 function _isRunning(pid: number): boolean {

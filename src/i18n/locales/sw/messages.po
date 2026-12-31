@@ -14973,6 +14973,14 @@ msgstr "Hakuna safu ya mipaka kwenye ramani hii ya kutafuta P-code."
 msgid "Order"
 msgstr "Panga"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not confirm that the sign-in is gone from this computer. "
+"If Avandar waits for the browser again after a restart, select Cancel "
+"there."
+msgstr "Avandar haikuweza kuthibitisha kuwa kuingia huku kumeondolewa kwenye "
+"kompyuta hii. Ikiwa Avandar itasubiri kivinjari tena baada ya "
+"kuanzishwa upya, chagua Ghairi hapo."
+
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Add at least one series to draw this chart."
 msgstr "Ongeza mfululizo angalau mmoja ili kuchora chati hii."

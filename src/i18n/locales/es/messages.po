@@ -15052,6 +15052,14 @@ msgstr "No hay una capa de límites en este mapa para consultar un código P."
 msgid "Order"
 msgstr "Orden"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not confirm that the sign-in is gone from this computer. "
+"If Avandar waits for the browser again after a restart, select Cancel "
+"there."
+msgstr "Avandar no pudo confirmar que el inicio de sesión se haya eliminado de "
+"este equipo. Si Avandar vuelve a esperar al navegador después de "
+"reiniciarlo, selecciona Cancelar allí."
+
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Add at least one series to draw this chart."
 msgstr "Agregue al menos una serie para generar este gráfico."

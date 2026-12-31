@@ -103,6 +103,8 @@ export function BrowserLogin({
               )}
             </Text>
             {isWaiting ? (
+              // Dimmed text has too little contrast on this white card for a
+              // step the person may need.
               <Text size="sm" c="neutral.6">
                 <Trans>
                   If the browser does not bring you back, select Open Avandar on

@@ -29,22 +29,28 @@ export function DesktopSignedOutAction({
   const { t } = useLingui();
   const { session, loginRequest, loginFailure } = account;
   const login = session?.login;
+  const loginId = login?.id;
+  const status = login?.status;
+  const isRequesting = loginRequest !== undefined;
   const regionRef = useRef<HTMLDivElement>(null);
-  const shownStatusRef = useRef(login?.status);
+  const shownRef = useRef({ loginId, status, isRequesting });
 
   useEffect(
     function keepFocusWhenControlsChange() {
-      if (shownStatusRef.current === login?.status) {
-        return;
-      }
-      shownStatusRef.current = login?.status;
-      // The focused button is gone. The region takes the focus and not the next
-      // button, so that a key held down cannot press that one too.
-      if (document.activeElement === document.body) {
+      const shown = shownRef.current;
+      shownRef.current = { loginId, status, isRequesting };
+      const haveControlsChanged =
+        shown.loginId !== loginId ||
+        shown.status !== status ||
+        (shown.isRequesting && !isRequesting);
+      // The focused button is gone, or was disabled during the request. The
+      // region takes the focus and not the next button, so that a key held down
+      // cannot press that one too.
+      if (haveControlsChanged && document.activeElement === document.body) {
         regionRef.current?.focus();
       }
     },
-    [login?.status],
+    [loginId, status, isRequesting],
   );
 
   const onStart = () => {

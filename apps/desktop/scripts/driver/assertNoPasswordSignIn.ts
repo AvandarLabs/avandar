@@ -36,24 +36,25 @@ async function _inspectTextDir(
  * operation, so that a test build cannot have a way to sign in that a release
  * does not have. `verifyRelease` refuses the same in a release.
  *
- * `buildDriver` calls it for the web bundle and the permissions before the
- * native build, and for the executable after it.
+ * `buildDriver` calls it for the web bundle and the capabilities before the
+ * native build, and for the executable and the compiled permissions after it.
  */
 export async function assertNoPasswordSignIn(
   build: Readonly<{
     executablePath?: string;
     frontendDistDir?: string;
-    capabilitiesDir?: string;
+    /** Every file in it counts as a permission file. */
+    permissionsDir?: string;
   }>,
 ): Promise<void> {
-  const { executablePath, frontendDistDir, capabilitiesDir } = build;
+  const { executablePath, frontendDistDir, permissionsDir } = build;
   const violations = await Promise.all([
     frontendDistDir === undefined
       ? []
       : _inspectTextDir({ dirPath: frontendDistDir, isAclDir: false }),
-    capabilitiesDir === undefined
+    permissionsDir === undefined
       ? []
-      : _inspectTextDir({ dirPath: capabilitiesDir, isAclDir: true }),
+      : _inspectTextDir({ dirPath: permissionsDir, isAclDir: true }),
     executablePath === undefined
       ? []
       : inspectBinaryForPasswordSignIn({

@@ -3,7 +3,8 @@
  * headless browser, and back to the app with the link of the last page.
  *
  * The name and the password of the seed user stay in the process of the spec.
- * The app gets only the link.
+ * The app gets only the link. A failure of a step says only which step it was,
+ * because the driver saves its text as evidence.
  */
 
 import assert from "node:assert/strict";
@@ -44,6 +45,20 @@ function _readRequiredEnv(name: string): string {
   return value;
 }
 
+/**
+ * Runs a step in the browser and fails with `failure` alone. The original error
+ * repeats typed texts and whole addresses.
+ */
+async function _runWebStep<T>(
+  options: Readonly<{ failure: string; run: () => Promise<T> }>,
+): Promise<T> {
+  try {
+    return await options.run();
+  } catch {
+    throw new Error(options.failure);
+  }
+}
+
 async function _pollUntilDefined<T>(options: {
   read: () => Promise<T | undefined>;
   failure: string;
@@ -64,9 +79,7 @@ async function _pollUntilDefined<T>(options: {
  * the sign-in page. A driver build writes it to the run folder and opens
  * nothing.
  */
-export async function startSignIn(
-  driver: Readonly<DriverWindow>,
-): Promise<string> {
+async function _startSignIn(driver: Readonly<DriverWindow>): Promise<string> {
   const addressFile = join(
     _readRequiredEnv(DRIVER_RUN_ENV.userDir),
     "opened-address",
@@ -99,15 +112,32 @@ export async function closeSignInPage(page: Page): Promise<void> {
   await page.context().browser()?.close();
 }
 
+/** Starts a sign-in in the window and opens its page in the browser. */
+export async function openSignInFromApp(
+  options: Readonly<{ driver: Readonly<DriverWindow>; page: Page }>,
+): Promise<void> {
+  const { driver, page } = options;
+  const address = await _startSignIn(driver);
+  await _runWebStep({
+    failure: "The browser did not open the sign-in page",
+    run: () => {
+      return page.goto(address);
+    },
+  });
+}
+
 /** Signs in as the seed user on the web page that asks for it. */
 export async function signInAsSeedUser(page: Page): Promise<void> {
-  await page
-    .locator('input[name="email"]')
-    .fill(_readRequiredEnv("AVANDAR_DRIVER_SEED_EMAIL"));
-  await page
-    .locator('input[name="password"]')
-    .fill(_readRequiredEnv("AVANDAR_DRIVER_SEED_PASSWORD"));
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const email = _readRequiredEnv("AVANDAR_DRIVER_SEED_EMAIL");
+  const password = _readRequiredEnv("AVANDAR_DRIVER_SEED_PASSWORD");
+  await _runWebStep({
+    failure: "The web page did not sign the seed user in",
+    run: async () => {
+      await page.locator('input[name="email"]').fill(email);
+      await page.locator('input[name="password"]').fill(password);
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    },
+  });
 }
 
 /**
@@ -115,10 +145,15 @@ export async function signInAsSeedUser(page: Page): Promise<void> {
  * "Open Avandar". The link holds a one-time code, so print it nowhere.
  */
 export async function continueToApp(page: Page): Promise<string> {
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  const link = await page
-    .getByRole("link", { name: "Open Avandar" })
-    .getAttribute("href");
+  const link = await _runWebStep({
+    failure: "The web page did not continue to the app",
+    run: async () => {
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      return page
+        .getByRole("link", { name: "Open Avandar" })
+        .getAttribute("href");
+    },
+  });
   assert.ok(link, "The page must offer a link to the app");
   return link;
 }
@@ -127,15 +162,19 @@ export async function continueToApp(page: Page): Promise<string> {
 export async function signOutOnWeb(page: Page): Promise<void> {
   // The page asks the server for nothing before the person continues, so it
   // also names the account for a request that does not exist.
-  await page.goto(
-    new URL(
-      "/desktop-authorize?authorization_id=sign-out",
-      _readRequiredEnv("VITE_APP_URL"),
-    ).href,
+  const { href } = new URL(
+    "/desktop-authorize?authorization_id=sign-out",
+    _readRequiredEnv("VITE_APP_URL"),
   );
-  await page.getByRole("button", { name: "Use another account" }).click();
-  await page.waitForURL((address) => {
-    return address.pathname === "/signin";
+  await _runWebStep({
+    failure: "The web page did not sign the browser out",
+    run: async () => {
+      await page.goto(href);
+      await page.getByRole("button", { name: "Use another account" }).click();
+      await page.waitForURL((address) => {
+        return address.pathname === "/signin";
+      });
+    },
   });
 }
 
@@ -179,12 +218,17 @@ export async function resetPasswordOnWeb(options: {
   const { page, newPassword } = options;
   const email = _readRequiredEnv("AVANDAR_DRIVER_SEED_EMAIL");
   const earlierMailId = await _readNewestMailId(email);
-  await page.getByRole("link", { name: "Forgot your password?" }).click();
-  // The page before it has a field of the same name, so wait for the button.
-  const resetButton = page.getByRole("button", { name: "Reset password" });
-  await resetButton.waitFor();
-  await page.locator('input[name="email"]').fill(email);
-  await resetButton.click();
+  await _runWebStep({
+    failure: "The web page did not send the reset mail",
+    run: async () => {
+      await page.getByRole("link", { name: "Forgot your password?" }).click();
+      // The page before it has a field of the same name, so wait for the button.
+      const resetButton = page.getByRole("button", { name: "Reset password" });
+      await resetButton.waitFor();
+      await page.locator('input[name="email"]').fill(email);
+      await resetButton.click();
+    },
+  });
   const mailId = await _pollUntilDefined({
     read: async () => {
       const newestMailId = await _readNewestMailId(email);
@@ -197,18 +241,29 @@ export async function resetPasswordOnWeb(options: {
   )) as { Text: string };
   const resetLink = MAIL_LINK_PATTERN.exec(text)?.[0];
   assert.ok(resetLink, "The reset mail must hold a link");
-  await page.goto(resetLink);
-  await _submitNewPassword({ page, password: newPassword });
+  await _runWebStep({
+    failure: "The web page did not take the new password",
+    run: async () => {
+      await page.goto(resetLink);
+      await _submitNewPassword({ page, password: newPassword });
+    },
+  });
 }
 
 /** Gives the seed user the original password again, in a signed-in browser. */
 export async function restoreSeedPassword(page: Page): Promise<void> {
-  await page.goto(
-    new URL("/update-password", _readRequiredEnv("VITE_APP_URL")).href,
+  const { href } = new URL(
+    "/update-password",
+    _readRequiredEnv("VITE_APP_URL"),
   );
-  await _submitNewPassword({
-    page,
-    password: _readRequiredEnv("AVANDAR_DRIVER_SEED_PASSWORD"),
+  const password = _readRequiredEnv("AVANDAR_DRIVER_SEED_PASSWORD");
+  await _runWebStep({
+    failure:
+      "The web page did not restore the password of the seed user. Restore it by hand if signing in with it fails",
+    run: async () => {
+      await page.goto(href);
+      await _submitNewPassword({ page, password });
+    },
   });
 }
 
@@ -252,10 +307,9 @@ export async function deliverLink(
  * and a running web app: see `docs/rules/desktop-testing.md`.
  */
 export async function signIn(driver: Readonly<DriverWindow>): Promise<void> {
-  const address = await startSignIn(driver);
   const page = await openSignInPage();
   try {
-    await page.goto(address);
+    await openSignInFromApp({ driver, page });
     await signInAsSeedUser(page);
     await deliverLink({ link: await continueToApp(page) });
   } finally {

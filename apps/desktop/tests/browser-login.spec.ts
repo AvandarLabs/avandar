@@ -23,20 +23,18 @@ import {
   closeSignInPage,
   continueToApp,
   deliverLink,
+  openSignInFromApp,
   openSignInPage,
   resetPasswordOnWeb,
   restoreSeedPassword,
   signInAsSeedUser,
   signOutOnWeb,
-  startSignIn,
 } from "../scripts/driver/signIn";
 import {
   ATTEMPT_FILE,
   CREDENTIAL_FILE,
-  assertOneAppWindow,
   assertSignInServices,
   getAppPid,
-  minimizeWindow,
   openAppWithLink,
   openRelay,
   quitApp,
@@ -47,7 +45,6 @@ import {
   stopAppAfterSession,
   waitForPerson,
   waitForRenewal,
-  waitForRestoredWindow,
   waitForShownState,
   waitUntil,
 } from "./driverSessionHelpers/driverAppHelpers";
@@ -56,6 +53,12 @@ import {
   captureSessionScreenshot,
   recordSessionPhase,
 } from "./driverSessionHelpers/driverSessionHelpers";
+import {
+  assertOneAppWindow,
+  assertWindowNotMinimized,
+  minimizeWindow,
+  waitForRestoredWindow,
+} from "./driverSessionHelpers/driverWindowHelpers";
 import type { Relay, ShownState } from "./driverSessionHelpers/driverAppHelpers";
 import type { Page } from "@playwright/test";
 
@@ -65,11 +68,6 @@ const RESET_PASSWORD = `${SEED_PASSWORD}-after-reset`;
 
 /** How long a refused link gets to do harm. */
 const SETTLE_MS = 2000;
-
-/** Starts a sign-in in the window and opens its page in the browser. */
-async function _openSignInFromApp(page: Page): Promise<void> {
-  await page.goto(await startSignIn(browser));
-}
 
 /** Hands the link of the page's button to the app that is open. */
 async function _openAgain(link: string): Promise<ShownState> {
@@ -87,13 +85,19 @@ async function _restartDisconnected(relay: Relay): Promise<ShownState> {
 
 describe("packaged browser sign-in", () => {
   const links: string[] = [];
-  let page: Page;
+  let openedPage: Page | undefined;
   let relay: Relay | undefined;
-  let hasResetPassword = false;
+  let mayHaveResetPassword = false;
+
+  /** Returns the page of the browser that runs for all tests. */
+  const getPage = (): Page => {
+    assert.ok(openedPage, "The browser for the web pages must have started");
+    return openedPage;
+  };
 
   /** Continues on the web page and remembers the link for the log check. */
   const continueOnWeb = async (): Promise<string> => {
-    const link = await continueToApp(page);
+    const link = await continueToApp(getPage());
     links.push(link);
     return link;
   };
@@ -105,16 +109,27 @@ describe("packaged browser sign-in", () => {
       "AVANDAR_DRIVER_MAILBOX_URL must be the mailbox of the local stack, with a port",
     );
     relay = await openRelay();
-    page = await openSignInPage();
+    openedPage = await openSignInPage();
   });
 
   after(async () => {
-    if (hasResetPassword) {
-      await restoreSeedPassword(page);
+    try {
+      if (openedPage && mayHaveResetPassword) {
+        await restoreSeedPassword(openedPage);
+      }
+    } finally {
+      try {
+        if (openedPage) {
+          await closeSignInPage(openedPage);
+        }
+      } finally {
+        try {
+          await relay?.close();
+        } finally {
+          stopAppAfterSession();
+        }
+      }
     }
-    await closeSignInPage(page);
-    await relay?.close();
-    stopAppAfterSession();
   });
 
   it("A blocked first launch offers a working button", async () => {
@@ -122,9 +137,9 @@ describe("packaged browser sign-in", () => {
     assert.ok(!existsSync(CREDENTIAL_FILE), "A run must start signed out");
     await recordSessionPhase({ phase: "ready" });
     const pid = await getAppPid();
-    await _openSignInFromApp(page);
+    await openSignInFromApp({ driver: browser, page: getPage() });
     await recordSessionPhase({ phase: "interact" });
-    await signInAsSeedUser(page);
+    await signInAsSeedUser(getPage());
     const link = await continueOnWeb();
     assert.equal(await waitForShownState("waiting"), "waiting");
     await captureSessionScreenshot("browser-login-waiting.png");
@@ -140,7 +155,7 @@ describe("packaged browser sign-in", () => {
     const usedLink = links[0];
     assert.ok(usedLink, "The first test must have signed in");
     await signOutInApp();
-    await _openSignInFromApp(page);
+    await openSignInFromApp({ driver: browser, page: getPage() });
     await deliverLink({ link: usedLink });
     // The browser offers to continue without asking who the person is.
     const link = await continueOnWeb();
@@ -151,7 +166,7 @@ describe("packaged browser sign-in", () => {
 
   it("stays signed in after a sign-out in the browser, also after a restart", async () => {
     const { identity } = await readStoredSession();
-    await signOutOnWeb(page);
+    await signOutOnWeb(getPage());
     await quitApp();
     await reopenApp();
     await waitForRenewal(identity.lastCheck);
@@ -160,8 +175,8 @@ describe("packaged browser sign-in", () => {
 
   it("signs nobody in after a cancel", async () => {
     await signOutInApp();
-    await _openSignInFromApp(page);
-    await signInAsSeedUser(page);
+    await openSignInFromApp({ driver: browser, page: getPage() });
+    await signInAsSeedUser(getPage());
     const link = await continueOnWeb();
     await $(BROWSER_LOGIN_SELECTORS.cancel).click();
     assert.equal(await waitForShownState("signedOut"), "signedOut");
@@ -179,22 +194,27 @@ describe("packaged browser sign-in", () => {
   });
 
   it("opens the closed app with the link and signs in", async () => {
-    await _openSignInFromApp(page);
+    await openSignInFromApp({ driver: browser, page: getPage() });
     const link = await continueOnWeb();
     await quitApp();
     assert.ok(existsSync(ATTEMPT_FILE), "The sign-in must survive a quit");
     await openAppWithLink(link);
     assert.equal(await waitForShownState("online"), "online");
+    await assertWindowNotMinimized();
     await assertOneAppWindow();
     await captureSessionScreenshot("browser-login-cold-start.png");
   });
 
   it("After captcha and reset the app reopens offline", async () => {
     await signOutInApp();
-    await signOutOnWeb(page);
-    await _openSignInFromApp(page);
-    await resetPasswordOnWeb({ page, newPassword: RESET_PASSWORD });
-    hasResetPassword = true;
+    await signOutOnWeb(getPage());
+    await openSignInFromApp({ driver: browser, page: getPage() });
+    // A reset that fails half way can have changed the password too.
+    mayHaveResetPassword = true;
+    await resetPasswordOnWeb({
+      page: getPage(),
+      newPassword: RESET_PASSWORD,
+    });
     assert.equal(await _openAgain(await continueOnWeb()), "online");
     assert.ok(relay, "The app must have had a connection until now");
     assert.equal(await _restartDisconnected(relay), "offlineKnown");

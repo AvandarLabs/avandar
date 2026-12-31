@@ -33,6 +33,18 @@ function _getStartFailureCopy({
   return START_FAILURE_COPY[code] ?? UNKNOWN_START_FAILURE;
 }
 
+const UNKNOWN_CANCEL_FAILURE = msg`Avandar could not confirm that the sign-in is gone from this computer. If Avandar waits for the browser again after a restart, select Cancel there.`;
+
+const CANCEL_STORAGE_FAILURE = msg`Avandar could not remove it from this computer. Check that your computer's password storage is unlocked and that Avandar may use it. If Avandar waits for the browser again after a restart, select Cancel there.`;
+
+const CANCEL_FAILURE_COPY: Partial<
+  Record<DesktopLoginFailure["code"], MessageDescriptor>
+> = {
+  credential_store_locked: CANCEL_STORAGE_FAILURE,
+  credential_access_denied: CANCEL_STORAGE_FAILURE,
+  storage_unavailable: CANCEL_STORAGE_FAILURE,
+};
+
 /**
  * Says that a browser sign-in could not be started or cancelled, and what to do
  * next. It names the controls beside it and has none of its own.
@@ -65,14 +77,9 @@ export function DesktopLoginRequestAlert({
   ) : (
     <DesktopAlertCard
       title={<Trans>Could not finish cancelling the sign-in</Trans>}
-      description={
-        <Trans>
-          Avandar could not remove it from this computer. Check that your
-          computer's password storage is unlocked and that Avandar may use it.
-          If Avandar waits for the browser again after a restart, select Cancel
-          there.
-        </Trans>
-      }
+      description={i18n._(
+        CANCEL_FAILURE_COPY[failure.code] ?? UNKNOWN_CANCEL_FAILURE,
+      )}
     />
   );
 }

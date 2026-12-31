@@ -71,17 +71,25 @@ mod profile_driver {
         true
     }
 
+    /// Waits for a file that the spec writes to ask for something. The spec may
+    /// ask at any time while the app runs, so the wait has no limit.
+    fn wait_for_request(home: &Path, name: &str) {
+        while !home.join(name).exists() {
+            thread::sleep(Duration::from_millis(20));
+        }
+    }
+
     fn save(home: &Path, name: &str, bytes: impl AsRef<[u8]>) {
         let pending = home.join(format!(".{name}.pending"));
         fs::write(&pending, bytes).expect(OBSERVATION);
         fs::rename(pending, home.join(name)).expect(OBSERVATION);
     }
 
+    /// Minimizes the window when the spec asks for it, and says when it has the
+    /// focus again. The spec then removes the files.
     fn observe_focus(app: AppHandle, home: PathBuf) {
         let main = app.get_webview_window("main").expect("main window");
-        if !wait_for(|| home.join("request-minimize").exists()) {
-            return;
-        }
+        wait_for_request(&home, "request-minimize");
         main.minimize().expect("minimize original");
         if wait_for(|| {
             matches!(main.is_minimized(), Ok(true)) && matches!(main.is_focused(), Ok(false))
@@ -189,11 +197,9 @@ mod profile_driver {
     }
 
     /// Quits through the menu when the spec asks for it, so the app ends as it
-    /// does for a person. The spec may ask at any time while the app runs.
+    /// does for a person.
     fn quit_on_request(app: &AppHandle, home: &Path) {
-        while !home.join("request-quit").exists() {
-            thread::sleep(Duration::from_millis(20));
-        }
+        wait_for_request(home, "request-quit");
         window::handle_menu_event(app, "menu.quit");
     }
 

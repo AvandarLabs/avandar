@@ -9,18 +9,31 @@
  * the types of an input.
  */
 const FORBIDDEN_PASSWORD_TEXT_PATTERNS: readonly RegExp[] = [
-  /\btype\s*=\s*["']?password\b/i,
+  /\btype\s*=\s*["'`]?password\b/i,
   /\btype["']?\s*:\s*[^,;{}]{0,80}["'`]password["'`]/,
+  /\bsetAttribute\s*\(\s*["'`]type["'`]\s*,[^;(){}]{0,80}["'`]password["'`]/,
   /PasswordInput/,
   /sign[-_]?in[-_]?with[-_]?password/i,
-  /grant_type["']?\s*[:=]\s*["'`]?password/i,
+  // A password in the first object of the call, but not in an object inside it.
+  /\b(?:signUp|updateUser)\s*\(\s*\{(?:[^{}]|\{[^{}]*\})*?\bpassword\b/,
+  /grant_type["'`]?\s*[:=,]\s*["'`]?password/i,
+  /\/auth\/v1\/token\b/,
 ];
 
 /** Each command of the window has a permission, so its name shows up there. */
-const FORBIDDEN_PASSWORD_ACL_PATTERNS: readonly RegExp[] = [/password/i];
+const FORBIDDEN_PASSWORD_ACL_PATTERNS: readonly RegExp[] = [
+  /password/i,
+  /credential/i,
+];
 
-/** Text of a password sign-in that stays in a binary without symbols. */
+/**
+ * Text of a password sign-in that stays in a binary without symbols. The
+ * sign-in of the browser uses `/auth/v1/oauth/token`, so the plain token
+ * address belongs to a password sign-in, also when the rest of the request is
+ * put together from separate parts.
+ */
 const FORBIDDEN_PASSWORD_BINARY_MARKERS: readonly string[] = [
+  "/auth/v1/token",
   "grant_type=password",
   "sign_in_with_password",
   "signInWithPassword",

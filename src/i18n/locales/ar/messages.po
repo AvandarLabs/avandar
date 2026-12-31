@@ -14757,6 +14757,13 @@ msgstr "لا توجد طبقة حدود على هذه الخريطة للبحث 
 msgid "Order"
 msgstr "الترتيب"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not confirm that the sign-in is gone from this computer. "
+"If Avandar waits for the browser again after a restart, select Cancel "
+"there."
+msgstr "تعذّر على Avandar تأكيد إزالة تسجيل الدخول هذا من هذا الكمبيوتر. إذا "
+"عاد Avandar إلى انتظار المتصفح بعد إعادة التشغيل، فاختر إلغاء هناك."
+
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Add at least one series to draw this chart."
 msgstr "أضف سلسلة واحدة على الأقل لرسم هذا المخطط."
