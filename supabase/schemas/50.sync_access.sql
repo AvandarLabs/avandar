@@ -552,9 +552,10 @@ from
   service_role;
 
 /**
- * Stores proof for records about to be deleted and for every record their
- * foreign keys delete with them. Call it before the delete, in the same
- * transaction. If the delete fails, the proof rolls back with it.
+ * Stores proof for eligible records about to be deleted, including eligible
+ * foreign-key cascades. Each table needs a read rule and a single UUID key.
+ * Call before the delete in the same transaction so a failed delete rolls
+ * back its proof.
  *
  * A function that deletes synced records for a person calls this directly. A
  * step that deletes and rewrites records internally should not.
@@ -767,9 +768,8 @@ execute on function private.sync_before_delete (text, uuid) to authenticated;
 /**
  * Explains why a record is missing from the signed-in person's view.
  *
- * @returns `deleted` only when it no longer exists, they could read it when it
- *   was deleted and their access has not ended since. Otherwise `unavailable`,
- *   also for a record that still exists.
+ * @returns `deleted` for an absent record when the caller could read it at
+ *   deletion and passes the current access check. Otherwise `unavailable`.
  */
 create or replace function private.sync_missing_reason (table_id text, row_id uuid) returns text language plpgsql stable security definer
 set

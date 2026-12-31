@@ -626,10 +626,10 @@ select pg_temp.remove('comment_reactions', id) from seeded where name = 'reactio
 select pg_temp.move_to(name, 'Global Viewer') from people where name in ('single-share', 'grouped', 'no-role', 'editor');
 select is(pg_temp.reason_for('single-share', 'datasets', 'd7500002-0000-4000-8000-000000000002'), 'deleted',
   'a direct share proves the record after a move to another role group');
-select is(pg_temp.reason_for('grouped', 'datasets', 'd7500002-0000-4000-8000-000000000002'), 'deleted', 'so does a group share');
-select is(pg_temp.reason_for('no-role', 'maps', 'd7600002-0000-4000-8000-000000000002'), 'deleted', 'so does a workspace share');
-select is(pg_temp.reason_for('editor', 'datasets', 'd7500003-0000-4000-8000-000000000003'), 'deleted', 'so does owning the record');
-select is(pg_temp.reason_for('no-role', 'comment_reactions', id), 'deleted', 'so does membership alone')
+select is(pg_temp.reason_for('grouped', 'datasets', 'd7500002-0000-4000-8000-000000000002'), 'deleted', 'a group share still proves deletion after a role-group move');
+select is(pg_temp.reason_for('no-role', 'maps', 'd7600002-0000-4000-8000-000000000002'), 'deleted', 'a workspace share still proves deletion after a role-group move');
+select is(pg_temp.reason_for('editor', 'datasets', 'd7500003-0000-4000-8000-000000000003'), 'deleted', 'ownership still proves deletion after a role-group move');
+select is(pg_temp.reason_for('no-role', 'comment_reactions', id), 'deleted', 'workspace membership still proves deletion after a role-group move')
 from seeded where name = 'reaction';
 rollback to savepoint scenario;
 
@@ -874,7 +874,7 @@ set local session_replication_role = origin;
 delete from public.data_dictionaries where workspace_id = 'd7100001-0000-4000-8000-000000000001';
 delete from public.workspaces where id = 'd7100001-0000-4000-8000-000000000001';
 select is((select count(*) from private.sync_deletion_evidence), 0::bigint, 'removing a workspace removes its proof');
-select is((select count(*) from private.sync_deletion_roles), 0::bigint, 'and the roles stored with it');
+select is((select count(*) from private.sync_deletion_roles), 0::bigint, 'removing a workspace removes its stored deletion roles');
 select set_eq('select id from public.sync_replaced_versions', 'select id from elsewhere',
   'removing a workspace removes its kept versions and no others');
 rollback to savepoint scenario;

@@ -2,7 +2,6 @@
 
 //! Loopback-only local `PostgreSQL` transport for the sync test host.
 
-use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs::OpenOptions;
 use std::io::Write as _;
@@ -13,19 +12,16 @@ use std::sync::{Arc, Mutex};
 
 use postgres::config::Host as PgHost;
 use postgres::{Config, IsolationLevel, NoTls};
-use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::json;
 use sha2::{Digest, Sha256};
-use sync_core::{
-    DeliveryError, PullRequest, PullResponse, Route, Row, Session, SessionError, SessionState,
-    Transport,
-};
+use sync_core::{DeliveryError, Route, Session, SessionError, SessionState, Transport};
 use thiserror::Error;
 use url::Url;
 use uuid::Uuid;
 
-use crate::case_catalog::build_case_comment_catalog;
 use crate::crash_barrier::{BarrierHook, BarrierPoint};
+
+mod grouped_pull;
 
 /// Errors produced while configuring or verifying the local `PostgreSQL` transport.
 #[derive(Debug, Error)]
@@ -160,8 +156,8 @@ fn is_loopback_host(host: &str) -> bool {
     )
 }
 
-/// Local `PostgreSQL` transport executing `public.sync_apply` and `public.sync_pull`
-/// under a verified caller's transaction-scoped `authenticated` role and JWT claims.
+/// Local `PostgreSQL` transport for the public sync RPCs. Executes requests
+/// with the verified caller's transaction-scoped role and JWT claims.
 pub struct LocalPostgresTransport {
     db_config: Config,
     person_id: Uuid,
@@ -280,8 +276,8 @@ impl LocalPostgresTransport {
             .db_config
             .connect(NoTls)
             .map_err(|_| DeliveryError::never_sent("local postgres connection refused"))?;
-        // `sync_apply` refuses weaker isolation. PostgREST reads this setting from
-        // the function, but a direct caller has to begin the transaction with it.
+        // PostgREST uses the isolation set on `sync_apply`. Direct callers
+        // must set it when beginning the transaction.
         let transaction = match route {
             Route::Apply => client
                 .build_transaction()
@@ -316,26 +312,26 @@ impl LocalPostgresTransport {
 
         let response_text = if route == Route::Pull {
             let request = serde_json::from_str(payload_str)
-                .map_err(|_| DeliveryError::never_sent("invalid pull request"))?;
-            let snapshot = collect_grouped_pull(&request, self.person_id, |page| {
+                .map_err(|error| pull_codec_error("invalid pull request", &error))?;
+            let snapshot = grouped_pull::collect_grouped_pull(&request, self.person_id, |page| {
                 let row = tx
                     .query_one(
                         "SELECT public.sync_pull(($1::text)::jsonb)::text",
                         &[&page.to_string()],
                     )
-                    .map_err(|error| local_rpc_error(&error))?;
+                    .map_err(|error| delivery_error_from_postgres_error(&error))?;
                 let text: String = row.get(0);
                 serde_json::from_str(&text)
-                    .map_err(|_| DeliveryError::never_sent("invalid pull response"))
+                    .map_err(|error| pull_codec_error("invalid pull response", &error))
             })?;
             serde_json::to_string(&snapshot)
-                .map_err(|_| DeliveryError::never_sent("invalid pull snapshot"))?
+                .map_err(|error| pull_codec_error("invalid pull snapshot", &error))?
         } else {
             tx.query_one(
                 "SELECT public.sync_apply(($1::text)::jsonb)::text",
                 &[&payload_str],
             )
-            .map_err(|error| local_rpc_error(&error))?
+            .map_err(|error| delivery_error_from_postgres_error(&error))?
             .get::<_, String>(0)
         };
         if route == Route::Apply {
@@ -443,120 +439,16 @@ fn encode_hex(bytes: &[u8]) -> String {
     out
 }
 
-#[derive(Deserialize)]
-struct PullChange {
-    key: String,
-    version: String,
-    row: Row,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct PullPage {
-    server_id: Uuid,
-    changes: BTreeMap<String, Vec<PullChange>>,
-    gone: BTreeMap<String, Vec<String>>,
-    more: BTreeMap<String, Vec<u8>>,
-    complete: bool,
-}
-
-/// Stages the test host's case catalog in memory. Repeating all staged keys
-/// keeps this small fixture independent of the production digest cache.
-fn collect_grouped_pull(
-    request: &PullRequest,
-    person_id: Uuid,
-    mut call: impl FnMut(&Value) -> Result<PullPage, DeliveryError>,
-) -> Result<PullResponse, DeliveryError> {
-    let workspace = Uuid::parse_str(&request.workspace_id)
-        .map_err(|_| DeliveryError::never_sent("invalid pull workspace"))?;
-    let catalog = build_case_comment_catalog(workspace, person_id);
-    let groups: BTreeMap<_, _> = catalog
-        .tables
-        .iter()
-        .map(|table| {
-            let columns: Vec<_> = table.columns.iter().map(|column| &column.name).collect();
-            (
-                &table.name,
-                json!({
-                    "columns": columns,
-                    "scope": {"column": table.workspace_column},
-                    "digests": {},
-                }),
-            )
-        })
-        .collect();
-    let mut staged: BTreeMap<_, BTreeMap<String, PullChange>> = groups
-        .keys()
-        .map(|name| ((*name).clone(), BTreeMap::new()))
-        .collect();
-    let mut server_id = None;
-
-    for _ in 0..10 {
-        let keys: BTreeMap<_, _> = staged
-            .iter()
-            .map(|(table, entries)| {
-                let versions: BTreeMap<_, _> = entries
-                    .iter()
-                    .map(|(key, entry)| (key, &entry.version))
-                    .collect();
-                (table, versions)
-            })
-            .collect();
-        let page = call(&json!({
-            "contract": request.contract, "workspaceId": workspace,
-            "serverId": server_id, "groups": groups, "keys": keys,
-        }))?;
-        if server_id != Some(page.server_id) {
-            staged.values_mut().for_each(BTreeMap::clear);
-            server_id = Some(page.server_id);
-            continue;
-        }
-        if page.complete != page.more.is_empty()
-            || page.more.keys().any(|name| !staged.contains_key(name))
-        {
-            return Err(DeliveryError::never_sent("inconsistent pull continuation"));
-        }
-        for (table, changes) in page.changes {
-            let entries = staged
-                .get_mut(&table)
-                .ok_or_else(|| DeliveryError::never_sent("unexpected pull table"))?;
-            for change in changes {
-                if change.row.get("id").and_then(Value::as_str) != Some(&change.key) {
-                    return Err(DeliveryError::never_sent("inconsistent pull key"));
-                }
-                entries.insert(change.key.clone(), change);
-            }
-        }
-        for (table, gone) in page.gone {
-            let entries = staged
-                .get_mut(&table)
-                .ok_or_else(|| DeliveryError::never_sent("unexpected pull table"))?;
-            for key in gone {
-                entries.remove(&key);
-            }
-        }
-        if page.complete {
-            let rows = staged
-                .into_iter()
-                .map(|(table, entries)| {
-                    (
-                        table,
-                        entries.into_values().map(|entry| entry.row).collect(),
-                    )
-                })
-                .collect();
-            return Ok(PullResponse {
-                rows,
-                complete: true,
-            });
-        }
-    }
-    Err(DeliveryError::never_sent(
-        "pull comparison did not complete",
+fn pull_codec_error(stage: &str, error: &serde_json::Error) -> DeliveryError {
+    DeliveryError::never_sent(format!(
+        "{stage} ({:?} at line {}, column {})",
+        error.classify(),
+        error.line(),
+        error.column(),
     ))
 }
 
-fn local_rpc_error(error: &postgres::Error) -> DeliveryError {
+fn delivery_error_from_postgres_error(error: &postgres::Error) -> DeliveryError {
     error.as_db_error().map_or_else(
         || DeliveryError::unknown("upstream connection dropped during sync rpc"),
         |error| DeliveryError::never_sent(format!("postgres sqlstate {}", error.code().code())),

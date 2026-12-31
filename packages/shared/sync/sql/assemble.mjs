@@ -1,9 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-/**
- * Packages the generic invoker SQL and metadata declarations for installation.
- */
+/** Returns installable sync SQL from the repository at `root`. */
 export function assembleKit(root) {
   const contract = JSON.parse(
     readFileSync(new URL("./contract.json", import.meta.url), "utf8"),

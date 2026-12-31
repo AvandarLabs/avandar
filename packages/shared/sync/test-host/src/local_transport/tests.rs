@@ -45,7 +45,7 @@ fn request() -> PullRequest {
     }
 }
 
-fn page(value: &Value) -> super::PullPage {
+fn page(value: &Value) -> super::grouped_pull::PullPage {
     serde_json::from_value(value.clone()).expect("valid comparison page")
 }
 
@@ -118,7 +118,7 @@ fn grouped_pull_installs_only_complete_pages_and_keeps_empty_tables() {
     let [first, last] = case_pages(&request, &examples["pullIdentityResponse"]["serverId"]);
     let mut expected = Value::Null;
     let mut calls = 0;
-    let snapshot = super::collect_grouped_pull(&request, Uuid::new_v4(), |payload| {
+    let snapshot = super::grouped_pull::collect_grouped_pull(&request, Uuid::new_v4(), |payload| {
         calls += 1;
         match calls {
             1 => {
@@ -174,7 +174,7 @@ fn grouped_pull_discards_pages_after_a_server_identity_change() {
     let [first, _] = case_pages(&request, &examples["pullIdentityResponse"]["serverId"]);
     let new_server = Uuid::new_v4();
     let mut calls = 0;
-    let snapshot = super::collect_grouped_pull(&request, Uuid::new_v4(), |payload| {
+    let snapshot = super::grouped_pull::collect_grouped_pull(&request, Uuid::new_v4(), |payload| {
         calls += 1;
         match calls {
             1 => Ok(page(&examples["pullIdentityResponse"])),
@@ -207,7 +207,7 @@ fn grouped_pull_does_not_return_partial_rows_after_failure() {
     let request = request();
     let [first, _] = case_pages(&request, &examples["pullIdentityResponse"]["serverId"]);
     let mut calls = 0;
-    let result = super::collect_grouped_pull(&request, Uuid::new_v4(), |_| {
+    let result = super::grouped_pull::collect_grouped_pull(&request, Uuid::new_v4(), |_| {
         calls += 1;
         match calls {
             1 => Ok(page(&examples["pullIdentityResponse"])),
@@ -224,7 +224,7 @@ fn grouped_pull_rejects_contradictory_complete_flag() {
     let examples = examples();
     let request = request();
     let [first, _] = case_pages(&request, &examples["pullIdentityResponse"]["serverId"]);
-    let result = super::collect_grouped_pull(&request, Uuid::new_v4(), |payload| {
+    let result = super::grouped_pull::collect_grouped_pull(&request, Uuid::new_v4(), |payload| {
         if payload["serverId"].is_null() {
             return Ok(page(&examples["pullIdentityResponse"]));
         }

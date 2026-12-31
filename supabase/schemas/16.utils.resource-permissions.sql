@@ -179,7 +179,8 @@ from
  * take these facts as an argument, so they give the same answer for a live
  * resource and for the stored facts of one that was deleted.
  *
- * Facts about an earlier time also carry `past`, the `p_past` of the role rules.
+ * Facts about an earlier time carry `past`, which the role rules take as
+ * `p_past`.
  *
  * @returns JSONB object `{workspace_id, owner_id, is_restricted, is_public,
  *   is_draft, shares}`, or null when the resource does not exist.

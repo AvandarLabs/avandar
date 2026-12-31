@@ -57,8 +57,8 @@ select is(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100005-0000
 select is(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100001-0000-4000-8000-000000000001","kind":"update","data":{"label":"requires-changed"}}]',gen_random_uuid(),
  '{"requires":[{"table":"sync_apply_probe","key":"d2100004-0000-4000-8000-000000000004","from":{"label":"upsert"}}]}')->>'reason','changed','changed required input refuses derived output');
 select is((select label from public.sync_apply_probe where id='d2100001-0000-4000-8000-000000000001'),'second','required input refusal makes no change');
-select is(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100001-0000-4000-8000-000000000001","kind":"update","data":{"amount":"12345678901234567890.123456789"}}]')->>'status','accepted','typed numeric values preserve arbitrary precision');
-select is(jsonb_typeof(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100001-0000-4000-8000-000000000001","kind":"update","data":{"amount":"12345678901234567890.123456789"}}]')->'rows'->'sync_apply_probe'->0->'amount'),'string','apply replies preserve precise numerics as wire strings');
+select is(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100001-0000-4000-8000-000000000001","kind":"update","data":{"amount":"12345678901234567890.123456789"}}]')->>'status','accepted','a high-precision numeric update is accepted');
+select is(jsonb_typeof(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100001-0000-4000-8000-000000000001","kind":"update","data":{"amount":"12345678901234567890.123456789"}}]')->'rows'->'sync_apply_probe'->0->'amount'),'string','numeric values are returned as JSON strings');
 select is((select amount::text from public.sync_apply_probe where id='d2100001-0000-4000-8000-000000000001'),'12345678901234567890.123456789','numeric conversion does not round');
 select is(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100001-0000-4000-8000-000000000001","kind":"update","data":{"stamp":"infinity"}}]')->>'reason','invalid_data','non-finite timestamps are refused');
 select throws_ok($q$select private.sync_receipts__claim(gen_random_uuid(),repeat('a',64))$q$,'42501','Direct receipt helper access is not permitted','claim rejects direct calls with exact SQLSTATE');
@@ -103,14 +103,14 @@ select is((select count(*) from public.sync_replaced_versions),0::bigint,'losing
 select is(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100001-0000-4000-8000-000000000001","kind":"insert","data":{"label":"first"}}]',
   'd2900001-0000-4000-8000-000000000001')->'rows'->'sync_apply_probe','[]'::jsonb,'accepted replay respects current visibility');
 reset role;
-/** A real deferred constraint trigger verifies settlement waits for constraints. */
+/** Tests that settlement waits for a deferred constraint trigger. */
 create function pg_temp.refuse_deferred_probe() returns trigger language plpgsql as $$
 begin
  if new.label='deferred-trigger' then raise exception 'Deferred test constraint' using errcode='23514'; end if;
  return new;
 end;
 $$;
-create constraint trigger tr__probe_deferred after insert on public.sync_apply_probe
+create constraint trigger tr__sync_apply_probe__deferred after insert on public.sync_apply_probe
   deferrable initially deferred for each row execute function pg_temp.refuse_deferred_probe();
 set local role authenticated;
 set constraints all deferred;
@@ -134,7 +134,7 @@ begin
  return new;
 end;
 $$;
-create constraint trigger tr__probe_normalize_deferred after insert on public.sync_apply_probe
+create constraint trigger tr__sync_apply_probe__normalize_deferred after insert on public.sync_apply_probe
  deferrable initially deferred for each row execute function pg_temp.normalize_deferred_probe();
 set local role authenticated;
 set constraints all deferred;

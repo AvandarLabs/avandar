@@ -28,7 +28,10 @@ where
 
 alter table public.sync_replaced_versions enable row level security;
 
-/** Checks the caller's current ordinary read access to a retained row. */
+/**
+ * Checks whether ordinary reads allow the caller to see the live source row
+ * and the source data represented by the retained version.
+ */
 create or replace function private.sync_replaced_versions__readable (
   p_table_id text,
   p_row_id uuid,
@@ -114,7 +117,7 @@ select
 update,
 delete on public.sync_replaced_versions to service_role;
 
-/** Stamps the first review using the server clock and prevents retention edits. */
+/** Records the first review using the server clock and protects retention. */
 create or replace function private.sync_replaced_versions__review () returns trigger language plpgsql
 set
   search_path = '' as $$
@@ -188,10 +191,10 @@ execute on function private.sync_replaced_versions__record (
 ) to authenticated;
 
 /**
- * Removes only versions whose server-stamped review is at least thirty days old.
- * Every apply runs this, so saves of unrelated records must not meet here. It
- * skips versions another save is removing, and one removed after the snapshot
- * began leaves nothing to do.
+ * Removes versions reviewed at least thirty days ago by the server clock.
+ * Claiming a new receipt triggers cleanup. Cleanup skips versions another
+ * save is removing so edits to unrelated records can proceed. A version
+ * removed after the snapshot began leaves nothing to do.
  *
  * @returns How many versions this call removed.
  */

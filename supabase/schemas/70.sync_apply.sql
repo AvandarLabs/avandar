@@ -1,8 +1,8 @@
 /**
  * Applies a catalog-checked batch once with the caller's ordinary privileges.
- * Receipts contain only settlement metadata. Accepted replays read current rows.
+ * Receipts hold settlement metadata. Accepted replays read current rows.
  * A replay refused as `deleted` asks for proof again and stores nothing.
- * Transient failures escape the function and roll back the claim and all writes.
+ * Transient failures escape and roll back the claim and any writes.
  *
  * The whole operation works from one snapshot, so a save never removes
  * something newer than what it compared. PostgREST reads the isolation setting

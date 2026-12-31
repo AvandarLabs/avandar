@@ -403,7 +403,7 @@ erDiagram
 
 ### 5.0 Rules for sync
 
-`supabase/schemas/69.sync_access.sql` names a read rule for every synced
+`supabase/schemas/50.sync_access.sql` names a read rule for every synced
 table, built from the same `private.util__person_*` functions. Sync uses it to
 decide whether someone may be told that a missing record was deleted. When you
 change a SELECT policy, or add a table that signed-in people can read, update

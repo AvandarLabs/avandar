@@ -209,7 +209,9 @@ from
   authenticated,
   service_role;
 
-/** Whether the auth user has at least `p_min_role` on `p_app` in the workspace. */
+/**
+ * Whether the auth user has at least `p_min_role` on `p_app` in the workspace.
+ */
 create or replace function public.util__auth_user_meets_min_app_role (
   p_workspace_id uuid,
   p_app public.app_type,

@@ -10,7 +10,9 @@ create table private.sync_last_writers (
 
 alter table private.sync_last_writers enable row level security;
 
-/** Records a field writer and returns its predecessor to the apply transaction. */
+/**
+ * Records a field writer and returns its predecessor to the apply transaction.
+ */
 create or replace function private.sync_last_writers__record (
   p_table_id text,
   p_row_id uuid,

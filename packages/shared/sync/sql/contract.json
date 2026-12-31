@@ -60,9 +60,9 @@
   },
   "declarations": [
     "40.sync_state.sql",
-    "40.sync_receipts.sql",
     "40.sync_last_writers.sql",
     "40.sync_replaced_versions.sql",
+    "41.sync_receipts.sql",
     "70.sync_pull.sql",
     "70.sync_apply.sql"
   ]

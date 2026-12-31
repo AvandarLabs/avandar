@@ -6,10 +6,11 @@
  * Each key's first SHA-256 byte selects a group. The group digest hashes
  * key, space, version and newline for each row in UTF-8 byte order. Listed
  * keys override the digest for their group. Omitted groups start empty.
- * Clients stage changes until complete. A table is busy after three replies
- * that the size limits did not cut short. A cut reply names in `more` a group
- * that the request listed or left empty. Clients then list all keys without
- * digests to compare the entire table in one request.
+ * Clients stage changes until complete. To continue, list held keys for
+ * groups named in `more` and use digests for other groups. After three
+ * uncut replies, a busy table can be compared by listing all held keys
+ * without digests. The request must fit the 16 MiB `jsonb::text` limit and
+ * the response can still span multiple pages.
  */
 create or replace function public.sync_pull (p_request jsonb) returns jsonb language plpgsql stable security invoker
 set
