@@ -1,4 +1,3 @@
-import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 import { pick, prop } from "@avandar/utils";
 import { HostedUserMessage } from "$/agent/HostedUserMessage/HostedUserMessage";
 import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
@@ -8,6 +7,7 @@ import type {
   ChatClarifyRequest,
   ChatProposedCaseType,
 } from "$/types/chat.types";
+import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 import type { ThreadMessageLike } from "@assistant-ui/react";
 
 /**
@@ -151,7 +151,9 @@ function _replaceCards(
   if (!_isNonNullObject(current)) {
     return undefined;
   }
-  const changedFields = (["pendingClarification", "pendingCaseTypeDraft"] as const).filter((field) => {
+  const changedFields = (
+    ["pendingClarification", "pendingCaseTypeDraft"] as const
+  ).filter((field) => {
     return (
       !isSameStoredValue({ left: from[field], right: to[field] }) &&
       isSameStoredValue({ left: from[field], right: current[field] })

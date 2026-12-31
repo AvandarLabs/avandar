@@ -191,7 +191,10 @@ describe("chat persistence", () => {
     await signIn(ANA_CHAT);
 
     expect(await restoredCardIds()).toEqual([CARD_ID]);
-    const cards = { ...makeChatIdentityFromThreadOwner(ANA_CHAT), sessionId: CHAT };
+    const cards = {
+      ...makeChatIdentityFromThreadOwner(ANA_CHAT),
+      sessionId: CHAT,
+    };
     expect(app.AgentDashboardCardStore.listUnreported(cards)).toEqual([]);
   });
 
@@ -223,7 +226,10 @@ describe("chat persistence", () => {
         { type: "paragraph", content: [{ type: "text", text: "Unsent" }] },
       ],
     };
-    const cards = { ...makeChatIdentityFromThreadOwner(ANA_CHAT), sessionId: CHAT };
+    const cards = {
+      ...makeChatIdentityFromThreadOwner(ANA_CHAT),
+      sessionId: CHAT,
+    };
     await openChat(ANA_CHAT);
     await saveThread(ANA_CHAT, {
       messages: [makeUserMessage("hello")],

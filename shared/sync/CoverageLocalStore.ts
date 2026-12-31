@@ -1,4 +1,3 @@
-import { prop } from "@avandar/utils";
 import ts from "typescript";
 import { CoverageSource } from "$/sync/CoverageSource/CoverageSource.ts";
 
@@ -55,7 +54,9 @@ function _getImportedNames(node: ts.ImportDeclaration): string[] {
           .filter((binding) => {
             return !binding.isTypeOnly;
           })
-          .map(prop("name.text"))
+          .map((binding) => {
+            return binding.name.text;
+          })
       : [];
   const namespace =
     namedBindings && ts.isNamespaceImport(namedBindings)

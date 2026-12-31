@@ -1,11 +1,11 @@
-import { isSameStoredValue } from "@/components/ChatPanel/isSameStoredValue";
-import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 import {
   isRichTextDocument,
   richTextToPlainText,
 } from "$/models/RichTextDocument/RichTextDocument";
 import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
+import { isSameStoredValue } from "@/components/ChatPanel/isSameStoredValue";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
+import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 
 /**
  * Whose draft, for which case. Drafts are kept per member so two people
@@ -17,9 +17,7 @@ export type CaseActivityDraftScope = Readonly<{
   individualId: string;
 }>;
 
-function _getAddress(
-  scope: CaseActivityDraftScope,
-): LocalRecordAddress {
+function _getAddress(scope: CaseActivityDraftScope): LocalRecordAddress {
   const { userId, workspaceId, individualId } = scope;
   return {
     owner: { userId, workspaceId },

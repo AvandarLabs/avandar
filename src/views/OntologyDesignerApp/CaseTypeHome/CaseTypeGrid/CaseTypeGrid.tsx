@@ -1,6 +1,6 @@
 import { CaseTypeCard } from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeCard";
-import css from "./CaseTypeGrid.module.css";
 import { NewCaseTypeCard } from "@/views/OntologyDesignerApp/CaseTypeHome/NewCaseTypeCard";
+import css from "./CaseTypeGrid.module.css";
 import type { CaseTypeHomeItem } from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome";
 import type { ReactNode } from "react";
 

@@ -1,6 +1,6 @@
-import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 import { useMemo, useSyncExternalStore } from "react";
 import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
+import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 
 /** The workspace, user, and session a dashboard card belongs to. */
 export type AgentDashboardCardIdentity = Readonly<{
@@ -41,9 +41,7 @@ type StoredCards = Record<string, AgentDashboardCardStatus>;
 
 const listeners = new Set<() => void>();
 
-function _getAddress(
-  identity: AgentDashboardCardIdentity,
-): LocalRecordAddress {
+function _getAddress(identity: AgentDashboardCardIdentity): LocalRecordAddress {
   const { workspaceId, userId, sessionId } = identity;
   return {
     owner: { workspaceId, userId },

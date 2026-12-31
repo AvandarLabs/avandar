@@ -69,7 +69,6 @@ function _createTestRouter(initialPath: string) {
   });
 }
 
-/** The router the app is mounted under. */
 /** Returns the name in the browser of a chat's thread. */
 export function getThreadNameFromChat(
   chat: Readonly<{ workspaceId: string; userId: string; sessionId: string }>,
@@ -77,6 +76,7 @@ export function getThreadNameFromChat(
   return `ava.chat.thread.${chat.workspaceId}.${chat.userId}.${chat.sessionId}`;
 }
 
+/** The router the app is mounted under. */
 export type TestRouter = ReturnType<typeof _createTestRouter>;
 
 /** Mounts the app at `initialPath` and waits for the chat and explorer. */

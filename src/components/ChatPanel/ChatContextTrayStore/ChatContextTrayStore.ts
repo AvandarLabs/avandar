@@ -1,9 +1,9 @@
-import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 import { MAX_ATTACHED_GADGETS } from "$/agent/mentions/AgentGadgetContext";
 import { isChatMentionType } from "$/agent/mentions/ChatMentionToken";
 import { isGadgetRef } from "$/models/gadgets/Gadget/Gadget";
 import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
+import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 
 type ChatTrayIdentity = {
   workspaceId: string;
@@ -16,9 +16,7 @@ function _hasIdentity(options: Readonly<ChatTrayIdentity>): boolean {
   return options.workspaceId.length > 0 && options.userId.length > 0;
 }
 
-function _getAddress(
-  options: Readonly<ChatTrayIdentity>,
-): LocalRecordAddress {
+function _getAddress(options: Readonly<ChatTrayIdentity>): LocalRecordAddress {
   const { workspaceId, userId, project, sessionId } = options;
   return {
     owner: { workspaceId, userId, project },

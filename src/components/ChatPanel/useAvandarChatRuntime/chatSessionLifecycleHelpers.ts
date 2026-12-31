@@ -154,9 +154,7 @@ class ThreadNotSavedError extends Error {
   }
 }
 
-function _makeIdentityFromThreadOwner(
-  owner: Readonly<ThreadOwner>,
-): {
+function _makeIdentityFromThreadOwner(owner: Readonly<ThreadOwner>): {
   project: ThreadOwner["project"];
   userId: ThreadOwner["person"];
   workspaceId: ThreadOwner["workspace"];

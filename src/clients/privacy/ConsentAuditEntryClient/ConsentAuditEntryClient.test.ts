@@ -163,9 +163,11 @@ describe.each(LOCAL_STORE_HARNESSES)(
         _createEntry({ timestamp: NOW - 2 }),
       ]);
 
-      expect(
-        (await client.listConsentLog()).map(prop("timestamp")),
-      ).toEqual([NOW - 1, NOW - 2, NOW - 3]);
+      expect((await client.listConsentLog()).map(prop("timestamp"))).toEqual([
+        NOW - 1,
+        NOW - 2,
+        NOW - 3,
+      ]);
       expect(parserSpy).toHaveBeenCalledTimes(3);
     });
 

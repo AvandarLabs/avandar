@@ -1,5 +1,3 @@
-import { isSameStoredValue } from "@/components/ChatPanel/isSameStoredValue";
-import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { ChatContextTrayStore } from "@/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore";
@@ -11,6 +9,8 @@ import {
   parseChatSessionIndex,
 } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
+import { isSameStoredValue } from "@/components/ChatPanel/isSameStoredValue";
+import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 import type {
   ChatSessionIndex,
   ChatSessionKind,

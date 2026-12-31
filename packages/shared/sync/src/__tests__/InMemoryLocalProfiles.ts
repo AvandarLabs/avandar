@@ -239,9 +239,7 @@ function _openStore(options: {
   };
 }
 
-function _createProfiles(
-  workspaces: readonly string[],
-): InMemoryLocalProfiles {
+function _createProfiles(workspaces: readonly string[]): InMemoryLocalProfiles {
   const profiles = new Map<string, InMemoryProfile>();
   const allFiles = () => {
     return [...profiles.values()].flatMap((profile) => {

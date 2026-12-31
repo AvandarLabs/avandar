@@ -174,7 +174,9 @@ describe.each(LOCAL_STORE_HARNESSES)(
       ]);
 
       expect(
-        (await client.listClarificationLog("workspace-1")).map(prop("timestamp")),
+        (await client.listClarificationLog("workspace-1")).map(
+          prop("timestamp"),
+        ),
       ).toEqual([NOW - 1, NOW - 2, NOW - 3]);
       expect(parserSpy).toHaveBeenCalledTimes(3);
     });

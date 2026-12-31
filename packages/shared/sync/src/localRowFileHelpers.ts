@@ -1,4 +1,9 @@
-import { isNullish, isString, noop, promiseMapSequential } from "@avandar/utils";
+import {
+  isNullish,
+  isString,
+  noop,
+  promiseMapSequential,
+} from "@avandar/utils";
 import type { LocalQueue } from "@sync/src/createLocalQueue.ts";
 import type {
   LocalOwner,

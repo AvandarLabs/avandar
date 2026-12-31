@@ -92,7 +92,9 @@ export async function signInToChats(
   options: Readonly<{ app: ChatApp; owner: ThreadOwner }>,
 ): Promise<() => void> {
   const { app, owner } = options;
-  const close = app.LocalRecordCaches.open(makeChatIdentityFromThreadOwner(owner));
+  const close = app.LocalRecordCaches.open(
+    makeChatIdentityFromThreadOwner(owner),
+  );
   await app.LocalRecordCaches.load(makeChatIdentityFromThreadOwner(owner));
   return close;
 }

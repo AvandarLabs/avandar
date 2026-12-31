@@ -320,7 +320,10 @@ describe("storing a pending card while its chat is open", () => {
       messages: [STORED_MESSAGE],
       pendingClarification: NEXT_QUESTION,
     };
-    window.localStorage.setItem(getThreadNameFromChat(chat), JSON.stringify(stored));
+    window.localStorage.setItem(
+      getThreadNameFromChat(chat),
+      JSON.stringify(stored),
+    );
     _removeCard("pendingClarification");
     expect(_readFromBrowser(chat)).toEqual(stored);
   });

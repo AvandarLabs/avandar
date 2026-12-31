@@ -115,6 +115,8 @@ export function findRows(
     .where("userId")
     .equals(person)
     .filter((row) => {
-      return isRowInScope({ row, scope }) && String(row[keyPath]).startsWith(rowId);
+      return (
+        isRowInScope({ row, scope }) && String(row[keyPath]).startsWith(rowId)
+      );
     });
 }

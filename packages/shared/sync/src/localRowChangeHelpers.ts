@@ -76,11 +76,12 @@ async function _changeStoredRow(
   const usedFileIds = getFileIdsFromRow({ context, row: after });
   await removeUnusedFiles(context, {
     scope,
-    fileIds: [...newFileIds, ...getFileIdsFromRow({ context, row: before })].filter(
-      (fileId) => {
-        return !usedFileIds.includes(fileId);
-      },
-    ),
+    fileIds: [
+      ...newFileIds,
+      ...getFileIdsFromRow({ context, row: before }),
+    ].filter((fileId) => {
+      return !usedFileIds.includes(fileId);
+    }),
   });
   return after
     ? loadBytes(context, {

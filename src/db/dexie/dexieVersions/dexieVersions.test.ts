@@ -3,7 +3,10 @@ import "fake-indexeddb/auto";
 import { Dexie } from "dexie";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { createDexieLocalStore } from "@/clients/localRecords/createDexieLocalStore";
-import { readStoredKeyPath, readStoredTableNames } from "./dexieStoredSchemaHelpers";
+import {
+  readStoredKeyPath,
+  readStoredTableNames,
+} from "./dexieStoredSchemaHelpers";
 import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,
@@ -34,12 +37,10 @@ const v5Schemas = {
   },
 } as const;
 
-const v7Schemas = v5Schemas;
-
 // v8 drops `LocalPublicDataset` entirely and v9 recreates it with a compound
 // primary key, because IndexedDB cannot re-key a store in place.
 const v9Schemas = {
-  ...v7Schemas,
+  ...v5Schemas,
   LocalPublicDataset: {
     primaryKey: "[dashboardId+datasetId]",
     indexes: ["dashboardId"],
