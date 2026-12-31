@@ -1,7 +1,11 @@
-import { ModalsProvider } from "@mantine/modals";
 import { vi } from "vitest";
 import { ShareResourceModal } from "@/components/permissions/ShareResourceModal/ShareResourceModal";
 import { fireEvent, render, screen } from "@/test-utils";
+import { renderInManagedModal } from "@/test-utils/renderInManagedModal";
+import {
+  StatefulPublishingShareModal,
+  UNSAVED_CHOICE_LABEL,
+} from "./StatefulPublishingShareModal";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ComponentProps } from "react";
 
@@ -15,18 +19,13 @@ export function renderShareResourceModal(
   overrides: Readonly<Partial<ShareResourceModalProps>> = {},
 ): void {
   render(
-    // `ModalsProvider` is mounted here rather than in `TestProviders` because
-    // the app mounts it in the workspace layout. Without it the "Make private"
-    // confirmation opens into nothing and its assertions silently pass.
-    <ModalsProvider>
-      <ShareResourceModal
-        resourceName="Q3 Revenue"
-        resourceType="dashboard"
-        resourceId="dash-1"
-        onClose={vi.fn()}
-        {...overrides}
-      />
-    </ModalsProvider>,
+    <ShareResourceModal
+      resourceName="Q3 Revenue"
+      resourceType="dashboard"
+      resourceId="dash-1"
+      onClose={vi.fn()}
+      {...overrides}
+    />,
   );
 }
 
@@ -48,16 +47,18 @@ export function makeTestPublishing(
   };
 }
 
-/** Opens the General access dropdown and picks an option by its label. */
-export async function selectGeneralAccess(optionLabel: string): Promise<void> {
-  const combobox = await screen.findByRole("combobox", {
-    name: "General access",
+/**
+ * Opens a published dashboard's share modal through the modals manager, the
+ * way the app does, and types an unsaved publish choice into it.
+ */
+export async function openShareModalWithUnsavedChoice(
+  unsavedChoice: string,
+): Promise<void> {
+  renderInManagedModal({
+    title: "Share “Q3 Revenue”",
+    children: <StatefulPublishingShareModal />,
   });
-  fireEvent.click(combobox);
-  fireEvent.click(
-    await screen.findByRole("option", {
-      hidden: true,
-      name: optionLabel,
-    }),
-  );
+  fireEvent.change(await screen.findByLabelText(UNSAVED_CHOICE_LABEL), {
+    target: { value: unsavedChoice },
+  });
 }

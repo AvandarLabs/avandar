@@ -184,14 +184,24 @@ function _findWorkspaceShare(
   return sharingState?.shares.find(propEq("principalType", "workspace"));
 }
 
-function useShareModalRemoteData({
-  options,
+/** Reads the resource's sharing state, with the key that invalidates it. */
+function useSharingStateQuery({
   workspaceId,
-}: Readonly<{
-  options: UseShareModalOptions;
-  workspaceId: WorkspaceId;
-}>): ShareModalRemoteData {
-  const { resourceName, resourceType, resourceId, publishing } = options;
+  resourceType,
+  resourceId,
+}: Readonly<
+  { workspaceId: WorkspaceId } & Pick<
+    UseShareModalOptions,
+    "resourceType" | "resourceId"
+  >
+>): {
+  queryKey: ReturnType<
+    typeof ResourceShareClient.QueryKeys.getResourceSharingState
+  >;
+  sharingState: ResourceSharingState | undefined;
+  isLoadingState: boolean;
+  isSharingStateFetching: boolean;
+} {
   const queryKey = ResourceShareClient.QueryKeys.getResourceSharingState({
     workspaceId,
     resourceType,
@@ -204,6 +214,24 @@ function useShareModalRemoteData({
       resourceId,
       useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
     });
+  return {
+    queryKey,
+    sharingState,
+    isLoadingState,
+    isSharingStateFetching: sharingStateQuery.isFetching,
+  };
+}
+
+function useShareModalRemoteData({
+  options,
+  workspaceId,
+}: Readonly<{
+  options: UseShareModalOptions;
+  workspaceId: WorkspaceId;
+}>): ShareModalRemoteData {
+  const { resourceName, resourceType, resourceId, publishing } = options;
+  const { queryKey, sharingState, isLoadingState, isSharingStateFetching } =
+    useSharingStateQuery({ workspaceId, resourceType, resourceId });
   const workspaceShare = _findWorkspaceShare(sharingState);
   const mutations = useResourceShareMutations([queryKey]);
   const generalAccess = useGeneralAccessControl({
@@ -214,7 +242,7 @@ function useShareModalRemoteData({
     sharingState,
     workspaceShare,
     queryKey,
-    isSharingStateFetching: sharingStateQuery.isFetching,
+    isSharingStateFetching,
     upsertShare: mutations.upsertShare,
     deleteShare: mutations.deleteShare,
     setRestricted: mutations.setRestricted,
@@ -224,6 +252,9 @@ function useShareModalRemoteData({
     // public dashboard world-readable no matter what the dropdown now says.
     isPublicPublishTargeted: publishing?.targetVisibility === "public",
     isPubliclyPublished: publishing?.currentVisibility === "public",
+    // The dropdown moves the publish target and writes share state. It never
+    // writes visibility: the footer button does that.
+    onAccessChosen: publishing?.onGeneralAccessChange,
   });
   return {
     sharingState,

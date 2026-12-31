@@ -1,5 +1,6 @@
 import { Stack } from "@mantine/core";
 import { ShareAddMembersSection } from "./ShareAddMembersSection";
+import { ShareConfirmModal } from "./ShareConfirmModal/ShareConfirmModal";
 import { ShareGeneralAccess } from "./ShareGeneralAccess/ShareGeneralAccess";
 import { SharePrincipalList } from "./SharePrincipalList";
 import { ShareResourceModalFooter } from "./ShareResourceModalFooter";
@@ -16,21 +17,6 @@ type Props = {
   state: ShareResourceModalState;
   onClose: () => void;
 };
-
-function _makeOnGeneralAccessChange({
-  publishing,
-  onChange,
-}: Readonly<{
-  publishing: ShareResourcePublishing | undefined;
-  onChange: ShareResourceModalState["generalAccess"]["onChange"];
-}>): ShareResourceModalState["generalAccess"]["onChange"] {
-  return (value) => {
-    // The dropdown moves the publish target and writes share state; it
-    // never writes visibility. The footer button does that.
-    publishing?.onGeneralAccessChange(value);
-    onChange(value);
-  };
-}
 
 function _isAddPrincipalDisabled({
   generalAccess,
@@ -50,6 +36,8 @@ function _isAddPrincipalDisabled({
 export function ShareResourceModalContent(props: Readonly<Props>): ReactNode {
   const { resourceType, publishing, canManageShares, state, onClose } = props;
   const { generalAccess } = state;
+  const { copy, ...makePrivateConfirmation } =
+    generalAccess.makePrivateConfirmation;
 
   return (
     <Stack gap="md">
@@ -61,10 +49,7 @@ export function ShareResourceModalContent(props: Readonly<Props>): ReactNode {
         workspaceShareRole={state.workspaceShareRole}
         isPublicOptionAvailable={publishing !== undefined}
         publicOptionDisabledReason={publishing?.publicOptionDisabledReason}
-        onChange={_makeOnGeneralAccessChange({
-          publishing,
-          onChange: generalAccess.onChange,
-        })}
+        onChange={generalAccess.onChange}
         onWorkspaceRoleChange={generalAccess.onWorkspaceRoleChange}
       />
       <ShareAddMembersSection
@@ -88,6 +73,7 @@ export function ShareResourceModalContent(props: Readonly<Props>): ReactNode {
         publishingActions={publishing?.actions}
         onClose={onClose}
       />
+      <ShareConfirmModal {...copy} {...makePrivateConfirmation} />
     </Stack>
   );
 }

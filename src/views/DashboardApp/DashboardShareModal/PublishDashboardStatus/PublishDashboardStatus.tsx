@@ -14,6 +14,8 @@ type Props = {
   targetUrl: string;
   pathPrefix: string;
   vanitySlug?: VanitySlugFieldProps;
+  isEditingUrl: boolean;
+  onEditingUrlChange: (isEditingUrl: boolean) => void;
 };
 
 /**
@@ -28,9 +30,7 @@ export function PublishDashboardStatus({
   visibility,
   targetVisibility,
   isUsingVanity,
-  targetUrl,
-  pathPrefix,
-  vanitySlug,
+  ...urlProps
 }: Readonly<Props>): ReactNode {
   const isAlreadyPublished = visibility !== "draft";
   return (
@@ -47,11 +47,7 @@ export function PublishDashboardStatus({
             <Trans>Your dashboard will be published to:</Trans>
           )}
         </Text>
-        <PublishedTargetUrl
-          targetUrl={targetUrl}
-          pathPrefix={pathPrefix}
-          vanitySlug={vanitySlug}
-        />
+        <PublishedTargetUrl {...urlProps} />
         <Text size="xs" c="dimmed">
           {isUsingVanity ? (
             <Trans>Using your custom URL.</Trans>

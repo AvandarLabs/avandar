@@ -1,10 +1,12 @@
+import { useLingui } from "@lingui/react/macro";
 import { Code, Group } from "@mantine/core";
-import { useRef, useState } from "react";
+import { useDisclosure } from "@mantine/hooks";
+import { useRef } from "react";
+import { ShareConfirmModal } from "@/components/permissions/ShareResourceModal/ShareConfirmModal/ShareConfirmModal";
 import { ShareUrlActions } from "@/views/DashboardApp/DashboardShareModal/ShareUrlActions";
 import { VanitySlugField } from "@/views/DashboardApp/DashboardShareModal/VanitySlugField/VanitySlugField";
 import { ChangeUrlButton } from "./ChangeUrlButton";
 import { doesVanitySlugChangeInvalidatePreviousUrl } from "./doesVanitySlugChangeInvalidatePreviousUrl";
-import { openVanitySlugChangeConfirmModal } from "./openVanitySlugChangeConfirmModal";
 import css from "./PublishDashboardStatus.module.css";
 import { PublishedUrlEditorActions } from "./PublishedUrlEditorActions";
 import type { VanitySlugFieldProps } from "@/views/DashboardApp/DashboardShareModal/VanitySlugField/VanitySlugField";
@@ -13,39 +15,59 @@ import type { ReactNode } from "react";
 type Props = {
   targetUrl: string;
   pathPrefix: string;
-  vanitySlug: VanitySlugFieldProps | undefined;
+  vanitySlug?: VanitySlugFieldProps;
+  /**
+   * Whether the path is being edited. The caller holds this because the publish
+   * button has to wait until the edit is saved or cancelled.
+   */
+  isEditingUrl: boolean;
+  onEditingUrlChange: (isEditingUrl: boolean) => void;
 };
-
-function _saveEditedVanitySlug(
-  options: Readonly<{
-    previousSlug: string;
-    nextSlug: string;
-    onCommit: () => void;
-  }>,
-): void {
-  if (
-    doesVanitySlugChangeInvalidatePreviousUrl({
-      previousSlug: options.previousSlug,
-      nextSlug: options.nextSlug,
-    })
-  ) {
-    openVanitySlugChangeConfirmModal({ onConfirm: options.onCommit });
-    return;
-  }
-  options.onCommit();
-}
 
 type PublishedUrlEditState = {
   isEditingUrl: boolean;
   onStartEditing: () => void;
   onSaveEdit: () => void;
   onCancelEdit: () => void;
+  isConfirmingReplace: boolean;
+  onConfirmReplace: () => void;
+  onCancelReplace: () => void;
 };
 
+/** The open state of the confirmation shown before a URL is replaced. */
+function useReplaceUrlConfirmState(
+  onReplaced: () => void,
+): Pick<
+  PublishedUrlEditState,
+  "isConfirmingReplace" | "onConfirmReplace" | "onCancelReplace"
+> & { onAskToReplace: () => void } {
+  const [
+    isConfirmingReplace,
+    { open: onAskToReplace, close: onCancelReplace },
+  ] = useDisclosure(false);
+
+  const onConfirmReplace = (): void => {
+    onCancelReplace();
+    onReplaced();
+  };
+
+  return {
+    isConfirmingReplace,
+    onAskToReplace,
+    onConfirmReplace,
+    onCancelReplace,
+  };
+}
+
 function usePublishedUrlEditState(
-  vanitySlug: VanitySlugFieldProps | undefined,
+  props: Readonly<Props>,
 ): PublishedUrlEditState {
-  const [isEditingUrl, setIsEditingUrl] = useState(false);
+  const { vanitySlug, isEditingUrl, onEditingUrlChange } = props;
+  const { onAskToReplace, ...replaceConfirm } = useReplaceUrlConfirmState(
+    () => {
+      onEditingUrlChange(false);
+    },
+  );
   const slugAtEditStartRef = useRef(vanitySlug?.slugInput ?? "");
 
   const onStartEditing = (): void => {
@@ -53,28 +75,37 @@ function usePublishedUrlEditState(
       return;
     }
     slugAtEditStartRef.current = vanitySlug.slugInput;
-    setIsEditingUrl(true);
+    onEditingUrlChange(true);
   };
 
   const onSaveEdit = (): void => {
     if (!vanitySlug) {
       return;
     }
-    _saveEditedVanitySlug({
-      previousSlug: slugAtEditStartRef.current,
-      nextSlug: vanitySlug.slugInput,
-      onCommit: () => {
-        setIsEditingUrl(false);
-      },
-    });
+    if (
+      doesVanitySlugChangeInvalidatePreviousUrl({
+        previousSlug: slugAtEditStartRef.current,
+        nextSlug: vanitySlug.slugInput,
+      })
+    ) {
+      onAskToReplace();
+      return;
+    }
+    onEditingUrlChange(false);
   };
 
   const onCancelEdit = (): void => {
     vanitySlug?.onChange(slugAtEditStartRef.current);
-    setIsEditingUrl(false);
+    onEditingUrlChange(false);
   };
 
-  return { isEditingUrl, onStartEditing, onSaveEdit, onCancelEdit };
+  return {
+    isEditingUrl,
+    onStartEditing,
+    onSaveEdit,
+    onCancelEdit,
+    ...replaceConfirm,
+  };
 }
 
 /**
@@ -83,8 +114,9 @@ function usePublishedUrlEditState(
  * dialog.
  */
 export function PublishedTargetUrl(props: Readonly<Props>): ReactNode {
+  const { t } = useLingui();
   const { targetUrl, pathPrefix, vanitySlug } = props;
-  const edit = usePublishedUrlEditState(vanitySlug);
+  const edit = usePublishedUrlEditState(props);
 
   if (!vanitySlug) {
     return (
@@ -117,6 +149,14 @@ export function PublishedTargetUrl(props: Readonly<Props>): ReactNode {
         <ChangeUrlButton onClick={edit.onStartEditing} />
       )}
       <ShareUrlActions url={targetUrl} />
+      <ShareConfirmModal
+        isOpen={edit.isConfirmingReplace}
+        title={t`Change custom URL?`}
+        body={t`The previous URL will become invalid and unreachable. Anyone using the old link will no longer be able to reach this dashboard.`}
+        confirmLabel={t`Replace URL`}
+        onConfirm={edit.onConfirmReplace}
+        onCancel={edit.onCancelReplace}
+      />
     </Group>
   );
 }

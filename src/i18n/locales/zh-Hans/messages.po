@@ -405,7 +405,7 @@ msgstr "拖动以重新排序，或按住 Alt 并按向上或向下箭头键"
 msgid "Skip this step"
 msgstr "跳过此步骤"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/openVanitySlugChangeConfirmModal.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishedTargetUrl.tsx
 msgid "The previous URL will become invalid and unreachable. Anyone using the "
 "old link will no longer be able to reach this dashboard."
 msgstr "之前的 URL 将失效且无法访问。使用旧链接的任何人将无法再访问此仪表板。"
@@ -4920,7 +4920,7 @@ msgstr "几何功能正在下载。在网络较慢时可能需要稍等。"
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeDialog.tsx
 #: src/components/dataDictionaries/ReapplyButton/ReapplyButton.tsx
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
-#: src/components/permissions/ShareResourceModal/openMakePrivateConfirmModal.tsx
+#: src/components/permissions/ShareResourceModal/ShareConfirmModal/ShareConfirmModal.tsx
 #: src/components/privacy/ConsentModal/ConsentActions.tsx
 #: src/components/providers/AvandarAppProvider.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposerFooter.tsx
@@ -4929,7 +4929,6 @@ msgstr "几何功能正在下载。在网络较慢时可能需要稍等。"
 #: src/views/DashboardApp/DashboardEditorView/DeleteDashboardButton.tsx
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotatorFooter.tsx
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfExportChoice.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/openVanitySlugChangeConfirmModal.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishedUrlEditorActions.tsx
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
@@ -7776,6 +7775,10 @@ msgstr "列名"
 msgid "View details for {0}"
 msgstr "查看 {0} 的详细信息"
 
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "Save or cancel your custom URL change before publishing."
+msgstr "发布前请保存或取消自定义 URL 的更改。"
+
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Generating SQL…"
 msgstr "正在生成 SQL…"
@@ -7961,7 +7964,7 @@ msgstr "数字范围"
 msgid "Which way to convert"
 msgstr "转换方向"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/openVanitySlugChangeConfirmModal.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishedTargetUrl.tsx
 msgid "Replace URL"
 msgstr "替换 URL"
 
@@ -8310,7 +8313,7 @@ msgstr "{names} 包含相同的值，因此共用此列表。只需映射一次�
 msgid "Don't apply"
 msgstr "不应用"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/openVanitySlugChangeConfirmModal.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishedTargetUrl.tsx
 msgid "Change custom URL?"
 msgstr "要更改自定义 URL 吗？"
 

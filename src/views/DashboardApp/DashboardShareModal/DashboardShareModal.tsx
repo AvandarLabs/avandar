@@ -7,6 +7,7 @@ import { SharingSettingsLoading } from "@/components/permissions/ShareResourceMo
 import { useShareButtonState } from "@/components/permissions/useShareButtonState";
 import { useHasPermission } from "@/hooks/permissions/useHasPermission/useHasPermission";
 import { useOfflineGate } from "@/lib/hooks/browser/useOfflineGate/useOfflineGate";
+import { doesVanitySlugChangeInvalidatePreviousUrl } from "@/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/doesVanitySlugChangeInvalidatePreviousUrl";
 import { PublishingActions } from "@/views/DashboardApp/DashboardShareModal/PublishingActions/PublishingActions";
 import { PublishingSection } from "@/views/DashboardApp/DashboardShareModal/PublishingSection";
 import { ShareableLimitReachedModal } from "@/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/ShareableLimitReachedModal";
@@ -39,6 +40,7 @@ type PublishBlockedCopy = {
   publishBlocked: string;
   slugChecking: string;
   slugRejected: string;
+  unfinishedUrlChange: string;
   planLimit: string;
 };
 
@@ -59,6 +61,28 @@ type GetPublishBlockedReasonOptions = {
   publishing: PublishingControl;
   copy: PublishBlockedCopy;
 };
+
+/**
+ * Whether publishing now would retire the live custom URL because of an edit
+ * the user has neither saved nor cancelled. Always false for a draft: it has no
+ * live URL, and its URL field has no Save or Cancel button to finish the edit.
+ */
+function _hasUnfinishedUrlChange({
+  isEditingUrl,
+  slugInput,
+  currentDashboard,
+  targetVisibility,
+}: Readonly<PublishingControl>): boolean {
+  return (
+    isEditingUrl &&
+    targetVisibility !== "draft" &&
+    currentDashboard.visibility !== "draft" &&
+    doesVanitySlugChangeInvalidatePreviousUrl({
+      previousSlug: currentDashboard.slug ?? "",
+      nextSlug: slugInput,
+    })
+  );
+}
 
 /**
  * Why the primary publish action is unavailable, if it is.
@@ -107,6 +131,7 @@ function _getPublishBlockedReason(
     publishing.normalisedSlug && publishing.isSlugRejected
       ? copy.slugRejected
       : undefined,
+    _hasUnfinishedUrlChange(publishing) ? copy.unfinishedUrlChange : undefined,
   ].find(isDefined);
 
   const isBlockedByPlan = otherBlockedReason === undefined && isBlockedByLimit;
@@ -147,6 +172,7 @@ function usePublishBlockedReason(
       publishBlocked: t`Fix the problems above before publishing.`,
       slugChecking: t`Checking whether that custom URL is available.`,
       slugRejected: t`Fix the custom URL before publishing.`,
+      unfinishedUrlChange: t`Save or cancel your custom URL change before publishing.`,
       planLimit:
         maxAllowed === undefined
           ? t`Your plan does not allow sharing more dashboards.`

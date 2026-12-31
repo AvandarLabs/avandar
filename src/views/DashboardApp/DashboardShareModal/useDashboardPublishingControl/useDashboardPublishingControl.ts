@@ -29,6 +29,7 @@ type DashboardPublishingControl = SlugValidationState & {
   isBusy: boolean;
   shareUrls: ReturnType<typeof makeShareUrlsFromPublishTarget>;
   slugInput: string;
+  isEditingUrl: boolean;
   normalisedSlug: string;
   publishSettings: PublishSettings.T | undefined;
   settingsStatus: SettingsStatus;
@@ -42,6 +43,7 @@ type DashboardPublishingControl = SlugValidationState & {
   mapEditorColumnsStatus: PublishPlanPreview["mapEditorColumnsStatus"];
   onRetryMapEditorColumns: () => void;
   onSlugInputChange: (slugInput: string) => void;
+  onEditingUrlChange: (isEditingUrl: boolean) => void;
   onPublishSettingsChange: (settings: PublishSettings.T) => void;
   onGeneralAccessChange: (value: GeneralAccessValue) => void;
   onPrimaryAction: () => void;
@@ -54,6 +56,8 @@ type PublishingFormState = {
   setTargetVisibility: Dispatch<SetStateAction<Dashboard.Visibility>>;
   slugInput: string;
   setSlugInput: Dispatch<SetStateAction<string>>;
+  isEditingUrl: boolean;
+  setIsEditingUrl: Dispatch<SetStateAction<boolean>>;
   normalisedSlug: string;
 };
 
@@ -123,6 +127,7 @@ function usePublishingFormState(
       );
     });
   const [slugInput, setSlugInput] = useState(currentDashboard.slug ?? "");
+  const [isEditingUrl, setIsEditingUrl] = useState(false);
   const normalisedSlug = makeVanitySlugFromText(slugInput);
   return {
     currentDashboard,
@@ -131,6 +136,8 @@ function usePublishingFormState(
     setTargetVisibility,
     slugInput,
     setSlugInput,
+    isEditingUrl,
+    setIsEditingUrl,
     normalisedSlug,
   };
 }
@@ -190,6 +197,7 @@ function _assemblePublishingControl(
     isBusy: mutations.isBusy,
     shareUrls: options.shareUrls,
     slugInput: form.slugInput,
+    isEditingUrl: form.isEditingUrl,
     normalisedSlug: form.normalisedSlug,
     publishSettings: settingsState.settings,
     settingsStatus: settingsState.status,
@@ -203,6 +211,7 @@ function _assemblePublishingControl(
     mapEditorColumnsStatus: preview.mapEditorColumnsStatus,
     onRetryMapEditorColumns: preview.retryMapEditorColumns,
     onSlugInputChange: form.setSlugInput,
+    onEditingUrlChange: form.setIsEditingUrl,
     onPublishSettingsChange: settingsState.setEditedSettings,
     onGeneralAccessChange: (value) => {
       form.setTargetVisibility(

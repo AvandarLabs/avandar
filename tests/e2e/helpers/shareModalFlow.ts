@@ -20,7 +20,9 @@ export async function openShareModal(page: Page): Promise<void> {
   const moreActionsButton = page.getByRole("button", {
     name: "More dataset actions",
   });
-  const shareButton = page.getByRole("button", { name: "Share" });
+  // Exact, because a dataset's editable title is also a button, and its name
+  // may contain the word "share".
+  const shareButton = page.getByRole("button", { name: "Share", exact: true });
   await expect(moreActionsButton.or(shareButton)).toBeVisible({
     timeout: LONG_WAIT,
   });
@@ -85,6 +87,21 @@ export async function setGeneralAccess(
     .click();
 
   await expect(dialog).toContainText(/anyone with/i, { timeout: MEDIUM_WAIT });
+}
+
+/**
+ * Picks "Only me" in General access and waits for the confirmation it opens,
+ * leaving it open. Use it, for example, before a test confirms or dismisses
+ * that dialog.
+ */
+export async function chooseOnlyMe(page: Page): Promise<void> {
+  await shareDialog(page)
+    .getByRole("combobox", { name: "General access" })
+    .click();
+  await page.getByRole("option", { name: "Only me" }).click();
+  await expect(page.getByRole("dialog", { name: /private\?$/ })).toBeVisible({
+    timeout: MEDIUM_WAIT,
+  });
 }
 
 /**

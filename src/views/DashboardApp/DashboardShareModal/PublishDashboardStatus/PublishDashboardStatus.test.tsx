@@ -1,8 +1,7 @@
-import { ModalsProvider } from "@mantine/modals";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { DEFAULT_MODAL_PROPS } from "@/config/Theme";
-import { fireEvent, render, screen } from "@/test-utils";
+import { fireEvent, render, screen, waitFor } from "@/test-utils";
+import { renderInManagedModal } from "@/test-utils/renderInManagedModal";
 import { PublishDashboardStatus } from "@/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishDashboardStatus";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ReactElement } from "react";
@@ -33,56 +32,80 @@ function _makeVanitySlug(overrides: Partial<VanitySlug> = {}): VanitySlug {
   };
 }
 
-function renderStatus({
-  visibility,
-  targetVisibility,
-  isUsingVanity = false,
-  vanitySlug,
-}: {
+type Props = {
   visibility: Dashboard.Visibility;
   targetVisibility: Dashboard.Visibility;
   isUsingVanity?: boolean;
   vanitySlug?: VanitySlug;
-}): void {
-  render(
-    <PublishDashboardStatus
-      visibility={visibility}
-      targetVisibility={targetVisibility}
-      isUsingVanity={isUsingVanity}
-      targetUrl={`${PATH_PREFIX}dash-1`}
-      pathPrefix={PATH_PREFIX}
-      vanitySlug={vanitySlug}
-    />,
-  );
-}
 
-function renderPublishedWithLiveSlug(vanitySlug: VanitySlug): void {
-  function Harness(): ReactElement {
-    const [slugInput, setSlugInput] = useState(vanitySlug.slugInput);
-    return (
-      <PublishDashboardStatus
-        visibility="workspace"
-        targetVisibility="workspace"
-        isUsingVanity={slugInput !== ""}
-        targetUrl={`${PATH_PREFIX}${slugInput || "dash-1"}`}
-        pathPrefix={PATH_PREFIX}
-        vanitySlug={{
+  /** Keeps the typed slug in state, so the URL follows what is saved. */
+  isSlugLive?: boolean;
+};
+
+function Harness({
+  visibility,
+  targetVisibility,
+  isUsingVanity = false,
+  vanitySlug,
+  isSlugLive = false,
+}: Readonly<Props>): ReactElement {
+  const [slugInput, setSlugInput] = useState(vanitySlug?.slugInput ?? "");
+  const [isEditingUrl, setIsEditingUrl] = useState(false);
+  const liveVanitySlug =
+    isSlugLive && vanitySlug
+      ? {
           ...vanitySlug,
           slugInput,
           normalisedSlug: slugInput,
-          onChange: (nextSlug) => {
+          onChange: (nextSlug: string) => {
             vanitySlug.onChange(nextSlug);
             setSlugInput(nextSlug);
           },
-        }}
-      />
-    );
-  }
-  render(
-    <ModalsProvider modalProps={DEFAULT_MODAL_PROPS}>
-      <Harness />
-    </ModalsProvider>,
+        }
+      : undefined;
+  return (
+    <PublishDashboardStatus
+      visibility={visibility}
+      targetVisibility={targetVisibility}
+      isUsingVanity={liveVanitySlug ? slugInput !== "" : isUsingVanity}
+      targetUrl={`${PATH_PREFIX}${(liveVanitySlug && slugInput) || "dash-1"}`}
+      pathPrefix={PATH_PREFIX}
+      vanitySlug={liveVanitySlug ?? vanitySlug}
+      isEditingUrl={isEditingUrl}
+      onEditingUrlChange={setIsEditingUrl}
+    />
   );
+}
+
+function renderStatus(props: Readonly<Omit<Props, "isSlugLive">>): void {
+  render(<Harness {...props} />);
+}
+
+async function renderPublishedWithLiveSlug(
+  vanitySlug: Readonly<VanitySlug>,
+): Promise<void> {
+  // Opened through the modals manager, as the share modal is, so losing the
+  // edit to a second managed modal would fail these tests.
+  renderInManagedModal({
+    title: "Share",
+    children: (
+      <Harness
+        visibility="workspace"
+        targetVisibility="workspace"
+        vanitySlug={vanitySlug}
+        isSlugLive
+      />
+    ),
+  });
+  await screen.findByRole("button", { name: "Change URL" });
+}
+
+function _startReplacingSlug(nextSlug: string): void {
+  fireEvent.click(screen.getByRole("button", { name: "Change URL" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Custom URL path" }), {
+    target: { value: nextSlug },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save URL" }));
 }
 
 describe("PublishDashboardStatus", () => {
@@ -253,7 +276,7 @@ describe("PublishDashboardStatus", () => {
 
   it("keeps the typed slug when the URL change is saved", async () => {
     const onChange = vi.fn();
-    renderPublishedWithLiveSlug(_makeVanitySlug({ onChange }));
+    await renderPublishedWithLiveSlug(_makeVanitySlug({ onChange }));
 
     fireEvent.click(screen.getByRole("button", { name: "Change URL" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Custom URL path" }), {
@@ -286,8 +309,8 @@ describe("PublishDashboardStatus", () => {
     expect(screen.getByRole("button", { name: "Save URL" })).toBeDisabled();
   });
 
-  it("does not warn when saving a custom URL for the first time", () => {
-    renderPublishedWithLiveSlug(
+  it("does not warn when saving a custom URL for the first time", async () => {
+    await renderPublishedWithLiveSlug(
       _makeVanitySlug({ slugInput: "", normalisedSlug: "" }),
     );
 
@@ -297,14 +320,14 @@ describe("PublishDashboardStatus", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Save URL" }));
 
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Replace URL" })).toBeNull();
     expect(
       screen.queryByRole("textbox", { name: "Custom URL path" }),
     ).toBeNull();
   });
 
   it("warns before replacing an existing custom URL and waits for confirm", async () => {
-    renderPublishedWithLiveSlug(_makeVanitySlug());
+    await renderPublishedWithLiveSlug(_makeVanitySlug());
 
     fireEvent.click(screen.getByRole("button", { name: "Change URL" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Custom URL path" }), {
@@ -312,7 +335,9 @@ describe("PublishDashboardStatus", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Save URL" }));
 
-    const confirmDialog = await screen.findByRole("dialog");
+    const confirmDialog = await screen.findByRole("dialog", {
+      name: "Change custom URL?",
+    });
     expect(confirmDialog).toHaveTextContent(
       /previous URL will become invalid and unreachable/i,
     );
@@ -325,5 +350,30 @@ describe("PublishDashboardStatus", () => {
     expect(
       screen.queryByRole("textbox", { name: "Custom URL path" }),
     ).toBeNull();
+  });
+
+  it("keeps the typed slug in the field when replacing the URL is cancelled", async () => {
+    await renderPublishedWithLiveSlug(_makeVanitySlug());
+
+    _startReplacingSlug("second-dash");
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => {
+      expect(screen.queryByText(/previous URL will become invalid/)).toBeNull();
+    });
+    expect(
+      screen.getByRole("textbox", { name: "Custom URL path" }),
+    ).toHaveValue("second-dash");
+  });
+
+  it("shows the typed slug as the URL once replacing it is confirmed", async () => {
+    await renderPublishedWithLiveSlug(_makeVanitySlug());
+
+    _startReplacingSlug("second-dash");
+    fireEvent.click(await screen.findByRole("button", { name: "Replace URL" }));
+
+    expect(
+      await screen.findByText(`${PATH_PREFIX}second-dash`),
+    ).toBeInTheDocument();
   });
 });

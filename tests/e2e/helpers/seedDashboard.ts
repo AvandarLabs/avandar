@@ -75,6 +75,22 @@ export async function seedDashboard(
   });
 }
 
+/** Seeds a dashboard that is already published to the workspace. */
+export async function seedPublishedDashboard(
+  options: Readonly<{
+    admin: SupabaseClient;
+    workspaceId: string;
+    ownerEmail: string;
+    name: string;
+  }>,
+): Promise<string> {
+  return await seedDashboard({
+    ...options,
+    visibility: "workspace",
+    snapshotRevision: crypto.randomUUID(),
+  });
+}
+
 /**
  * Deletes dashboards by ID on a best-effort basis, for example during E2E
  * teardown of dashboards created by a test. Warns if deletion fails.
