@@ -18,6 +18,8 @@
  * the labels of a chart stay readable on top of something else.
  */
 .canvasItem {
+  /* A map's legend or buttons stay under whatever lies on the map. */
+  isolation: isolate;
   background: var(--ava-surface-raised);
   block-size: var(--canvas-item-height);
   border: 1px solid var(--ava-border-default);

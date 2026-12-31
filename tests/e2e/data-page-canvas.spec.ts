@@ -415,6 +415,40 @@ test.describe("Data page: canvas areas", () => {
     });
   }
 
+  test("nothing inside an item paints over an item that lies on it", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const [note] = AREA.items;
+    await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [
+        {
+          ...AREA,
+          items: [note!, { ...note!, id: "top", blocks: [_makeLine("up", "")] }],
+        },
+      ],
+    });
+    // Gadgets have layers of their own, as a map's legend and buttons do.
+    await page.addStyleTag({
+      content: '[data-tile-id="words"] { position: relative; z-index: 5; }',
+    });
+    const words = page.locator('[contenteditable] [data-tile-id="words"]');
+    const { x, y } = await getPointIn(words, { x: 0.1, y: 0.5 });
+
+    const itemAtPoint = await page.evaluate(
+      (point) => {
+        return document
+          .elementFromPoint(point.x, point.y)
+          ?.closest("[data-tile-id='note'], [data-tile-id='top']")
+          ?.getAttribute("data-tile-id");
+      },
+      { x, y },
+    );
+
+    expect(itemAtPoint).toBe("top");
+  });
+
   test("text selected across two items cannot be dragged apart", async ({
     page,
     e2eWorkerDb,
