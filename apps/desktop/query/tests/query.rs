@@ -902,8 +902,8 @@ const EXPECTED_VALUES: &[(&str, &str, &str)] = &[
     ("id", "Utf8", "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"),
 ];
 
-/// The day on which a moment falls depends on the zone. The comparison of values
-/// above leaves out the zone's name.
+/// The engine in the browser follows the computer's zone too, but without summer
+/// time and only in whole hours.
 #[cfg(target_os = "macos")]
 #[test]
 fn a_session_uses_the_time_zone_of_the_computer() {

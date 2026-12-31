@@ -642,7 +642,9 @@ are separate from the owner's decisions above.
   - Cancelling while a query starts or runs leaves no late result. Cleanup finishes
     before its connection is reused, and the next query runs normally.
   - Large whole numbers, decimals, dates, times, text and empty values match the
-    in-browser DuckDB.
+    in-browser DuckDB. One difference is intended. When a query turns a moment with a
+    time zone into a local date or time, the desktop uses the computer's real time zone.
+    The browser engine leaves out summer time and offsets that are not whole hours.
   - A file larger than the memory limit is sorted and grouped with bounded, recorded memory.
   - A long query can be cancelled. A query that exceeds a limit fails with a clear error, and one
     that crashes the helper leaves the app running and the next query working.
