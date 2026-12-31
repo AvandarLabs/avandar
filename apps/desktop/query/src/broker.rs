@@ -39,7 +39,7 @@ const START_LIMIT: Duration = Duration::from_secs(60);
 /// How long a helper may take to clean up a cancelled run.
 const CANCEL_LIMIT: Duration = Duration::from_secs(5);
 
-/// How often a session's scratch folder is measured during a run.
+/// How often a session's helper and scratch folder are measured during a run.
 const MEASURE_INTERVAL: Duration = Duration::from_millis(50);
 
 const HASH_BUFFER_BYTES: usize = 64 * 1024;
@@ -95,14 +95,18 @@ impl Broker {
     ///
     /// # Errors
     ///
-    /// Returns an error when a file does not match its record, the helper is
-    /// not fully confined, or the engine does not start.
+    /// Returns an error when the limits do not fit together, a file does not
+    /// match its record, the helper is not fully confined, or the engine does
+    /// not start.
     pub fn open(
         &self,
         scope: Scope,
         files: &[ApprovedFile],
         limits: Limits,
     ) -> Result<SessionId, QueryError> {
+        if limits.helper_memory_bytes <= limits.memory_bytes {
+            return Err(QueryError::InvalidLimits);
+        }
         let files = files
             .iter()
             .map(verified_path)
@@ -315,12 +319,12 @@ struct Launcher {
 struct Helper {
     number: u64,
     requests: Sender<Request>,
-    _process: Process,
+    process: Process,
     scratch: Scratch,
     is_ready: bool,
     /// When the broker gives up on what the helper is doing now.
     due: Option<Instant>,
-    /// When to measure the scratch folder again.
+    /// When to measure the helper and its scratch folder again.
     measure_at: Instant,
 }
 
@@ -526,8 +530,8 @@ impl Driver {
             }
             Ok(Reply::Page { run, page }) if is_awaited(run) => self.accept_page(page),
             Ok(Reply::Done { run, result }) if is_awaited(run) => {
-                if self.scratch_is_full() {
-                    self.stop_helper(QueryError::ScratchLimit);
+                if let Some(error) = self.passed_limit() {
+                    self.stop_helper(error);
                 } else {
                     self.finish(result);
                 }
@@ -573,21 +577,29 @@ impl Driver {
         if helper.due.is_some_and(|due| due <= now) {
             self.stop_helper(QueryError::TimeLimit);
         } else if self.active.is_some() && helper.measure_at <= now {
-            if self.scratch_is_full() {
-                self.stop_helper(QueryError::ScratchLimit);
+            if let Some(error) = self.passed_limit() {
+                self.stop_helper(error);
             } else if let Some(helper) = &mut self.helper {
                 helper.measure_at = Instant::now() + MEASURE_INTERVAL;
             }
         }
     }
 
-    /// The engine counts only its own temporary files, so this counts the whole
-    /// folder. One that cannot be measured is as good as full.
-    fn scratch_is_full(&self) -> bool {
-        self.helper.as_ref().is_some_and(|helper| {
-            size_of_folder(&helper.scratch.0)
-                .map_or(true, |bytes| bytes > self.launcher.limits.scratch_bytes)
-        })
+    /// Measures the whole scratch folder and the whole helper, and returns the
+    /// limit that one of them is above.
+    fn passed_limit(&self) -> Option<QueryError> {
+        let helper = self.helper.as_ref()?;
+        // A folder that cannot be measured is as good as full.
+        let is_full = size_of_folder(&helper.scratch.0)
+            .map_or(true, |bytes| bytes > self.launcher.limits.scratch_bytes);
+        if is_full {
+            return Some(QueryError::ScratchLimit);
+        }
+        match helper.process.exceeds_memory_limit() {
+            Ok(false) => None,
+            Ok(true) => Some(QueryError::MemoryLimit),
+            Err(_) => Some(QueryError::EngineUnavailable),
+        }
     }
 
     fn start_next_run(&mut self) {
@@ -635,13 +647,14 @@ impl Driver {
             scratch: scratch.0.clone(),
         };
         let Confined { pipes, process } =
-            sandbox::launch(program, &[], &access).map_err(|_| QueryError::ConfinementFailed)?;
+            sandbox::launch(program, &[], &access, limits.helper_memory_bytes)
+                .map_err(|_| QueryError::ConfinementFailed)?;
         self.helper_count += 1;
         let now = Instant::now();
         let helper = Helper {
             number: self.helper_count,
             requests: connect(pipes, self.helper_count, self.sender.clone())?,
-            _process: process,
+            process,
             scratch,
             is_ready: false,
             due: Some(now + START_LIMIT),

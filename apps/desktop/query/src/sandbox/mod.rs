@@ -70,6 +70,9 @@ pub type Output = BufReader<Box<dyn Read + Send>>;
 /// Starts `program` with only `access`, its own environment and a pipe in each
 /// direction. Inside the program, `take_pipes` returns its ends of the pipes.
 ///
+/// `memory_limit` is in bytes. The caller ends the program when
+/// [`Process::exceeds_memory_limit`] says so.
+///
 /// # Errors
 ///
 /// Returns an error when the program cannot be started with every restriction
@@ -78,8 +81,9 @@ pub fn launch(
     program: &HelperProgram,
     arguments: &[&str],
     access: &Access,
+    memory_limit: u64,
 ) -> io::Result<Confined> {
-    platform::launch(program.path(), arguments, access)
+    platform::launch(program.path(), arguments, access, memory_limit)
 }
 
 /// Confirms from inside a program that its restrictions are in force.

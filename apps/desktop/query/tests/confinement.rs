@@ -252,7 +252,13 @@ impl Sandbox {
             scratch: self.scratch(),
         };
         let program = HelperProgram::new(std::env::current_exe().unwrap()).unwrap();
-        let mut confined = sandbox::launch(&program, &only(test), &access).unwrap();
+        let mut confined = sandbox::launch(
+            &program,
+            &only(test),
+            &access,
+            Limits::default().helper_memory_bytes,
+        )
+        .unwrap();
         let pipes = &mut confined.pipes;
         pipes.input.write_all(input.as_bytes()).unwrap();
         verdict(&mut pipes.output)

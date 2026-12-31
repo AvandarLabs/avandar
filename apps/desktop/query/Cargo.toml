@@ -38,6 +38,10 @@ uuid = { version = "=1.24.0", features = ["v4"] }
 [target.'cfg(unix)'.dependencies]
 nix = { version = "=0.31.3", default-features = false, features = ["fs"], optional = true }
 
+# Reads how much memory the helper uses.
+[target.'cfg(target_os = "macos")'.dependencies]
+libproc = "=0.15.0"
+
 [target.'cfg(target_os = "windows")'.dependencies]
 win-custody = "=0.1.7"
 

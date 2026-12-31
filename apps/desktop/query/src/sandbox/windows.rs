@@ -42,6 +42,18 @@ pub struct Process {
     _grants: Grants,
 }
 
+impl Process {
+    /// Always reports that the program is within its memory limit, because the
+    /// job keeps it there.
+    ///
+    /// # Errors
+    ///
+    /// Returns no error on this system.
+    pub const fn exceeds_memory_limit(&self) -> io::Result<bool> {
+        Ok(false)
+    }
+}
+
 impl Drop for Process {
     fn drop(&mut self) {
         // Both calls fail only when the program has already ended.
@@ -164,7 +176,12 @@ impl Write for Messages {
     }
 }
 
-pub fn launch(program: &Path, arguments: &[&str], access: &Access) -> io::Result<Confined> {
+pub fn launch(
+    program: &Path,
+    arguments: &[&str],
+    access: &Access,
+    memory_limit: u64,
+) -> io::Result<Confined> {
     let mut grants = Grants::create()?;
     grants.allow(program, AppContainerAccess::ReadExecute)?;
     grants.allow(&access.scratch, AppContainerAccess::ReadWrite)?;
@@ -173,7 +190,10 @@ pub fn launch(program: &Path, arguments: &[&str], access: &Access) -> io::Result
     }
     let container = grants.container.as_ref().ok_or(io::ErrorKind::NotFound)?;
 
-    let limits = JobLimits::new().kill_on_close(true).active_processes(1);
+    let limits = JobLimits::new()
+        .kill_on_close(true)
+        .active_processes(1)
+        .process_memory(usize::try_from(memory_limit).map_err(io::Error::other)?);
     let job = Job::create(&limits)?;
     let input = Pipe::create(PipeDirection::Outbound, container)?;
     let output = Pipe::create(PipeDirection::Inbound, container)?;

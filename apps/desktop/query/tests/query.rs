@@ -3,16 +3,15 @@
 
 mod common;
 
+#[cfg(unix)]
+use std::process::{Command, Stdio};
+#[cfg(target_os = "macos")]
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::{
     fs,
     path::{Path, PathBuf},
     thread,
     time::{Duration, Instant},
-};
-#[cfg(unix)]
-use std::{
-    process::{Command, Stdio},
-    sync::atomic::{AtomicBool, Ordering},
 };
 
 use arrow::{
@@ -28,6 +27,8 @@ use avandar_query::{
     wire::{Reply, Request, receive_reply, send},
 };
 use common::{approve, batches, quoted, request, scope};
+#[cfg(target_os = "macos")]
+use libproc::libproc::pid_rusage::{RUsageInfoV0, pidrusage};
 use tempfile::TempDir;
 
 const HELPER: &str = env!("CARGO_BIN_EXE_avandar-query-helper");
@@ -456,6 +457,53 @@ fn a_query_that_needs_too_much_memory_returns_the_memory_limit() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn a_run_whose_helper_passes_its_memory_limit_returns_the_memory_limit() {
+    let fixture = Fixture::new();
+    let session = fixture.open(Limits {
+        helper_memory_bytes: 300 * 1024 * 1024,
+        ..memory(64)
+    });
+
+    // The first result takes about 1 GiB.
+    let outcome = session.run("SELECT repeat('x', 1000) FROM range(1000000); SELECT 1");
+
+    assert_eq!(outcome, Err(QueryError::MemoryLimit));
+    assert!(helpers_in(fixture.root.path()).is_empty());
+}
+
+#[test]
+fn several_small_reads_in_one_run_stay_within_the_limits() {
+    let fixture = Fixture::new();
+    let file = fixture.publish_parquet(
+        "rows.blob",
+        "SELECT i, md5(i::VARCHAR) AS label FROM range(200000) numbers(i)",
+    );
+    let session = fixture.open_with(std::slice::from_ref(&file), Limits::default());
+    let read = format!("SELECT * FROM read_parquet({}); ", quoted(&file.path));
+
+    let last = session.run(&format!("{}SELECT 'last'", read.repeat(5)));
+
+    assert_eq!(last, Ok(Some("last".into())));
+}
+
+#[test]
+fn a_session_needs_a_helper_limit_above_the_memory_of_its_engine() {
+    let fixture = Fixture::new();
+    let opened = |helper_memory_bytes| {
+        let limits = Limits {
+            helper_memory_bytes,
+            ..Limits::default()
+        };
+        fixture.broker.open(scope("a"), &[], limits).map(drop)
+    };
+    let engine_bytes = Limits::default().memory_bytes;
+
+    assert_eq!(opened(engine_bytes), Err(QueryError::InvalidLimits));
+    assert_eq!(opened(engine_bytes + 1), Ok(()));
+}
+
 #[test]
 fn a_run_that_takes_too_long_returns_the_time_limit() {
     let fixture = Fixture::new();
@@ -799,35 +847,36 @@ fn a_stored_file_gives_the_same_pages_after_a_restart() {
 }
 
 /// What a helper used while it worked on one query.
-#[cfg(unix)]
+#[cfg(target_os = "macos")]
 struct Usage {
+    peak_footprint_mebibytes: u64,
     peak_resident_mebibytes: u64,
     peak_scratch_mebibytes: u64,
     time: Duration,
 }
 
 /// Runs a query and measures its helper every few milliseconds.
-#[cfg(unix)]
+#[cfg(target_os = "macos")]
 fn measured(fixture: &Fixture, session: Session<'_>, sql: &str) -> (Option<String>, Usage) {
     let scratch = session.scratch();
     let helper = helpers_in(fixture.root.path()).remove(0);
+    let helper = helper.parse().unwrap();
     let is_done = AtomicBool::new(false);
     thread::scope(|threads| {
         let watcher = threads.spawn(|| {
-            let mut peaks = (0, 0);
+            let mut peaks = (0, 0, 0);
             while !is_done.load(Ordering::Relaxed) {
-                let resident = Command::new("/bin/ps")
-                    .args(["-o", "rss=", "-p", &helper])
-                    .output()
-                    .unwrap();
-                let resident = String::from_utf8(resident.stdout).unwrap();
-                let resident: u64 = resident.trim().parse().unwrap_or(0);
+                let memory: RUsageInfoV0 = pidrusage(helper).unwrap();
                 let files = fs::read_dir(&scratch).into_iter().flatten().flatten();
                 let spilled: u64 = files
                     .filter_map(|file| file.metadata().ok())
                     .map(|metadata| metadata.len())
                     .sum();
-                peaks = (peaks.0.max(resident), peaks.1.max(spilled));
+                peaks = (
+                    peaks.0.max(memory.ri_phys_footprint),
+                    peaks.1.max(memory.ri_resident_size),
+                    peaks.2.max(spilled),
+                );
                 thread::sleep(Duration::from_millis(10));
             }
             peaks
@@ -836,17 +885,18 @@ fn measured(fixture: &Fixture, session: Session<'_>, sql: &str) -> (Option<Strin
         let answer = session.run(sql);
         let time = started.elapsed();
         is_done.store(true, Ordering::Relaxed);
-        let (resident_kibibytes, scratch_bytes) = watcher.join().unwrap();
+        let (footprint, resident, scratch) = watcher.join().unwrap();
         let usage = Usage {
-            peak_resident_mebibytes: resident_kibibytes / 1024,
-            peak_scratch_mebibytes: scratch_bytes / 1024 / 1024,
+            peak_footprint_mebibytes: footprint / 1024 / 1024,
+            peak_resident_mebibytes: resident / 1024 / 1024,
+            peak_scratch_mebibytes: scratch / 1024 / 1024,
             time,
         };
         (answer.unwrap(), usage)
     })
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "macos")]
 #[test]
 fn a_file_larger_than_memory_is_sorted_and_grouped_in_bounded_memory() {
     const ROWS: u64 = 12_000_000;
@@ -875,6 +925,7 @@ fn a_file_larger_than_memory_is_sorted_and_grouped_in_bounded_memory() {
         std::slice::from_ref(&file),
         Limits {
             memory_bytes: 4 * 1024 * 1024 * 1024,
+            helper_memory_bytes: 8 * 1024 * 1024 * 1024,
             ..Limits::default()
         },
     );
@@ -889,16 +940,18 @@ fn a_file_larger_than_memory_is_sorted_and_grouped_in_bounded_memory() {
         let session = fixture.open_with(std::slice::from_ref(&file), limits);
         let (answer, usage) = measured(&fixture, session, sql);
         println!(
-            "{name}: file {} MiB, engine memory {} MiB, helper {} MiB resident, {} MiB scratch, {:?}",
+            "{name}: file {} MiB, engine memory {} MiB, helper {} MiB footprint and {} MiB resident, \
+             {} MiB scratch, {:?}",
             file.length / 1024 / 1024,
             limits.memory_bytes / 1024 / 1024,
+            usage.peak_footprint_mebibytes,
             usage.peak_resident_mebibytes,
             usage.peak_scratch_mebibytes,
             usage.time
         );
         assert_eq!(answer, expected, "{name}");
         assert!(usage.peak_scratch_mebibytes > 0, "{name}");
-        assert!(usage.peak_resident_mebibytes < 1024, "{name}");
+        assert!(usage.peak_footprint_mebibytes < 1024, "{name}");
         session.broker.close(session.id);
     }
 }
@@ -912,12 +965,13 @@ fn a_helper_ends_itself_when_its_broker_lets_a_run_go_on() {
         scratch: fs::canonicalize(folder.path()).unwrap(),
     };
     let helper = HelperProgram::new(HELPER).unwrap();
-    let mut helper = sandbox::launch(&helper, &[], &access).unwrap();
+    let limits = run_time(Duration::from_millis(100));
+    let mut helper = sandbox::launch(&helper, &[], &access, limits.helper_memory_bytes).unwrap();
     let pipes = &mut helper.pipes;
     let open = Request::Open {
         files: access.files,
         scratch: access.scratch,
-        limits: run_time(Duration::from_millis(100)),
+        limits,
         time_zone: None,
     };
     send(&mut pipes.input, &open).unwrap();

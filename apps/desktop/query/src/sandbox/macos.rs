@@ -11,6 +11,8 @@ use std::{
     time::Duration,
 };
 
+use libproc::libproc::pid_rusage::{RUsageInfoV0, pidrusage};
+
 use super::{Access, Confined, ENVIRONMENT, Pipes};
 
 const SANDBOX_EXEC: &str = "/usr/bin/sandbox-exec";
@@ -46,17 +48,41 @@ const TRANSLATION_RULES: &str = "";
 
 /// A confined program. Dropping it ends the program and waits for it.
 #[derive(Debug)]
-pub struct Process(Child);
+pub struct Process {
+    child: Child,
+    memory_limit: u64,
+}
+
+impl Process {
+    /// Reports whether the program uses more memory than its limit, including
+    /// memory that the system has compressed or moved to disk.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the system does not say how much the program uses.
+    /// That is no sign that the program has ended, because the system still
+    /// answers for an ended program until this value is dropped.
+    pub fn exceeds_memory_limit(&self) -> io::Result<bool> {
+        let id = i32::try_from(self.child.id()).map_err(io::Error::other)?;
+        let usage: RUsageInfoV0 = pidrusage(id).map_err(io::Error::other)?;
+        Ok(usage.ri_phys_footprint > self.memory_limit)
+    }
+}
 
 impl Drop for Process {
     fn drop(&mut self) {
         // Both calls fail only when the program has already ended.
-        let _ = self.0.kill();
-        let _ = self.0.wait();
+        let _ = self.child.kill();
+        let _ = self.child.wait();
     }
 }
 
-pub fn launch(program: &Path, arguments: &[&str], access: &Access) -> io::Result<Confined> {
+pub fn launch(
+    program: &Path,
+    arguments: &[&str],
+    access: &Access,
+    memory_limit: u64,
+) -> io::Result<Confined> {
     let mut profile = format!("{PROFILE}{TRANSLATION_RULES}");
     let mut command = Command::new(SANDBOX_EXEC);
     command
@@ -82,9 +108,12 @@ pub fn launch(program: &Path, arguments: &[&str], access: &Access) -> io::Result
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()?;
-    let mut process = Process(child);
-    let input = process.0.stdin.take().ok_or(ErrorKind::BrokenPipe)?;
-    let output = process.0.stdout.take().ok_or(ErrorKind::BrokenPipe)?;
+    let mut process = Process {
+        child,
+        memory_limit,
+    };
+    let input = process.child.stdin.take().ok_or(ErrorKind::BrokenPipe)?;
+    let output = process.child.stdout.take().ok_or(ErrorKind::BrokenPipe)?;
     let pipes = Pipes {
         input: Box::new(input),
         output: BufReader::new(Box::new(output)),

@@ -30,6 +30,10 @@ pub enum QueryError {
     /// The helper program is missing or its path is not absolute.
     #[error("the query helper is missing")]
     HelperMissing,
+    /// [`Limits::helper_memory_bytes`] is not larger than
+    /// [`Limits::memory_bytes`].
+    #[error("the memory limits do not fit together")]
+    InvalidLimits,
     /// The scratch folder cannot be created or resolved.
     #[error("the scratch folder is unavailable")]
     ScratchUnavailable,
@@ -67,7 +71,8 @@ pub enum QueryError {
     /// The engine rejected or could not complete the statement.
     #[error("the statement failed")]
     StatementFailed,
-    /// The query needs more than [`Limits::memory_bytes`].
+    /// The query needs more than [`Limits::memory_bytes`], or its helper used
+    /// more than [`Limits::helper_memory_bytes`].
     #[error("the query needs too much memory")]
     MemoryLimit,
     /// The session's scratch folder holds more than [`Limits::scratch_bytes`].
@@ -145,8 +150,11 @@ pub struct ApprovedFile {
 /// Budgets that are fixed for the life of a session.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct Limits {
-    /// The memory that the engine may use for its data.
+    /// The engine's budget for its data.
     pub memory_bytes: u64,
+    /// The limit for the memory of the whole helper, the engine included. A
+    /// session needs one that is larger than `memory_bytes`.
+    pub helper_memory_bytes: u64,
     pub threads: u32,
     /// The size of everything in the session's scratch folder.
     pub scratch_bytes: u64,
@@ -161,6 +169,7 @@ impl Default for Limits {
     fn default() -> Self {
         Self {
             memory_bytes: 512 * 1024 * 1024,
+            helper_memory_bytes: 2 * 1024 * 1024 * 1024,
             threads: 2,
             scratch_bytes: 2 * 1024 * 1024 * 1024,
             result_bytes: 128 * 1024 * 1024,
