@@ -110,8 +110,10 @@ it("aligns the caption with the start of the centered picture", () => {
     "src/views/DataPageView/blocks/ImageBlock/ImageBlock.module.css",
     "utf8",
   );
-  expect(css).toMatch(
-    /\.imageBlock\s*\{[^}]*margin:\s*0 auto;[^}]*inline-size:\s*min\(100%, var\(--picture-width, 100%\)\)/,
+  const rule = css.match(/\.imageBlock\s*\{([^}]*)\}/)?.[1];
+  expect(rule).toMatch(/margin:\s*0 auto;/);
+  expect(rule).toMatch(
+    /(?:^|[;\s])inline-size:\s*min\(100%, var\(--picture-width, 100%\)\)/,
   );
   expect(css).toMatch(/\.imageBlockCaption\s*\{[^}]*align-self:\s*start/);
 });
@@ -121,7 +123,9 @@ it("sizes an unsized picture and its caption as a centered unit", () => {
     "src/views/DataPageView/blocks/ImageBlock/ImageBlock.module.css",
     "utf8",
   );
-  expect(css).toMatch(
-    /\.imageBlock:has\(> :where\(img:not\(\[width\]\)\)\)\s*\{[^}]*inline-size:\s*fit-content;[^}]*max-inline-size:\s*100%/,
-  );
+  const rule = css.match(
+    /\.imageBlock:has\(> :where\(img:not\(\[width\]\)\)\)\s*\{([^}]*)\}/,
+  )?.[1];
+  expect(rule).toMatch(/(?:^|[;\s])inline-size:\s*fit-content;/);
+  expect(rule).toMatch(/max-inline-size:\s*100%/);
 });
