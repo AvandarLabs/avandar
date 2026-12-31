@@ -1,28 +1,7 @@
 import { expect } from "@playwright/test";
+import { tabTo } from "./helpers/tabTo";
 import { MEDIUM_WAIT } from "./helpers/timeouts";
-import type { Locator, Page } from "@playwright/test";
-
-async function _tabTo({
-  control,
-  tabKey,
-}: {
-  control: Locator;
-  tabKey: string;
-}): Promise<void> {
-  await expect(control).toBeVisible();
-  const page = control.page();
-  for (let step = 0; step < 40; step += 1) {
-    if (
-      await control.evaluate((element) => {
-        return element === document.activeElement;
-      })
-    ) {
-      return;
-    }
-    await page.keyboard.press(tabKey);
-  }
-  await expect(control).toBeFocused();
-}
+import type { Page } from "@playwright/test";
 
 async function _chooseChartWithPointer(page: Page): Promise<void> {
   await expect(page.getByRole("region", { name: "Total cases" })).toContainText(
@@ -64,22 +43,22 @@ async function _chooseChartWithKeyboard({
     process.platform === "darwin" && browserName === "webkit"
       ? "Alt+Tab"
       : "Tab";
-  await _tabTo({ control: from, tabKey });
+  await tabTo({ control: from, tabKey });
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   const suggestion = page.getByRole("button", { name: "cases by month" });
   await expect(suggestion).toBeVisible({ timeout: MEDIUM_WAIT });
-  await _tabTo({ control: suggestion, tabKey });
+  await tabTo({ control: suggestion, tabKey });
   await page.keyboard.press("Enter");
   const monthlyChart = page.getByRole("region", { name: /cases by month/i });
-  await _tabTo({
+  await tabTo({
     control: monthlyChart.getByRole("button", { name: "Edit chart" }),
     tabKey,
   });
   await page.keyboard.press("Enter");
   const by = page.getByRole("combobox", { name: "By", exact: true });
   await expect(by).toBeVisible();
-  await _tabTo({ control: by, tabKey });
+  await tabTo({ control: by, tabKey });
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");

@@ -41,8 +41,9 @@ const ALL_ITEMS: readonly InsertItem[] = [
 type Translate = (message: MessageDescriptor) => string;
 
 /**
- * How well an item answers a search: 0 when its name starts with it, 1 when a
- * later word of its name does, 2 when one of its other words does.
+ * How well an item answers a search: 0 when the search is its whole name, 1
+ * when its name starts with it, 2 when a later word of its name does, 3 when
+ * one of its other words does.
  */
 function _getRank(options: {
   item: InsertItem;
@@ -53,13 +54,16 @@ function _getRank(options: {
   const [label, keywords] = [item.label, item.keywords].map((message) => {
     return ` ${translate(message).toLocaleLowerCase()}`;
   });
-  if (label!.startsWith(` ${query}`)) {
+  if (label === ` ${query}`) {
     return 0;
   }
-  if (label!.includes(` ${query}`)) {
+  if (label!.startsWith(` ${query}`)) {
     return 1;
   }
-  return keywords!.includes(` ${query}`) ? 2 : undefined;
+  if (label!.includes(` ${query}`)) {
+    return 2;
+  }
+  return keywords!.includes(` ${query}`) ? 3 : undefined;
 }
 
 /**

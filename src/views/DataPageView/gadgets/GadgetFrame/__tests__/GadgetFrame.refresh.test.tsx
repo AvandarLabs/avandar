@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { expect, it, vi } from "vitest";
+import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { fireEvent, render, screen } from "@/test-utils";
 import { GadgetFrame } from "../GadgetFrame";
-import { EMPTY_FILTER_SCOPE } from "../GadgetFrame.constants";
 import type { GadgetDataSource } from "../../GadgetDataSource.types";
 import type { ReactNode } from "react";
 
@@ -101,7 +101,7 @@ it("retains the same drawing while new filters load", async () => {
       block={block}
       data={data}
       mode="read"
-      scope={EMPTY_FILTER_SCOPE}
+      scope={BlockFilterScope.empty}
     />,
     { wrapper },
   );
@@ -145,7 +145,7 @@ it("draws a plain sample without loading data", () => {
       }}
       data={data}
       mode="read"
-      scope={EMPTY_FILTER_SCOPE}
+      scope={BlockFilterScope.empty}
     />,
     { wrapper },
   );
@@ -172,7 +172,7 @@ it("does not load an unready block and announces and focuses after setup", async
         block={{ ...block, settings }}
         data={data}
         mode="edit"
-        scope={EMPTY_FILTER_SCOPE}
+        scope={BlockFilterScope.empty}
         onChange={(changes) => {
           return setSettings(changes.settings as typeof settings);
         }}

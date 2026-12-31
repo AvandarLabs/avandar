@@ -9,7 +9,8 @@ type Props = {
   mode: "edit" | "read" | "print";
   isMap: boolean;
   retry: () => void;
-  choose: () => void;
+  /** Absent when other data cannot be chosen. */
+  choose?: () => void;
 };
 
 /** Presents a data state without exposing source details to readers. */

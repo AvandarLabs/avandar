@@ -188,8 +188,12 @@ function _detach(options: {
     },
   });
   state.parkedIds.add(id);
-  _dropOldestParked({ state, maxParkedHosts });
-  _queueEmit(state);
+  // Counted once this work is done: a redraw of the page sets every gadget
+  // aside before it draws each of them again.
+  queueMicrotask(() => {
+    _dropOldestParked({ state, maxParkedHosts });
+    _queueEmit(state);
+  });
 }
 
 function _createState(): RegistryState {

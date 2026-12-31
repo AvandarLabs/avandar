@@ -1,7 +1,6 @@
-import { quoteSqlLiteral } from "@avandar/utils/sql";
+import { buildTrimmedTextSql, quoteSqlLiteral } from "@avandar/utils/sql";
 import { describe, expect, it } from "vitest";
-import { buildTrimmedTextSql } from "@/lib/sql/buildTrimmedTextSql/buildTrimmedTextSql";
-import { withDuckDb } from "../../../../tests/integration/queries/executedDuckDb";
+import { withDuckDb } from "./executedDuckDb";
 
 /** One past the largest Unicode code point. */
 const UNICODE_CODE_POINT_LIMIT = 0x110000;

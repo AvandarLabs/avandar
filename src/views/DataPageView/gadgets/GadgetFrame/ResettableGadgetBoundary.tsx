@@ -29,7 +29,6 @@ export function ResettableGadgetBoundary({
       mode={mode}
       isMap={kind === "map"}
       retry={tryAgain}
-      choose={() => {}}
     />
   );
   return (

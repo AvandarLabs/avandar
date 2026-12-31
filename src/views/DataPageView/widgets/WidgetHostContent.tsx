@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 type Props = { block: DataPageDocument.GadgetBlock };
 /** Supplies stable editing and page context to one gadget. */
 export function WidgetHostContent({ block }: Props): ReactNode {
-  const { editor } = useDataPageEditorSession();
+  const { editor, isReadOnly } = useDataPageEditorSession();
   const { id } = block;
   const onChange = useCallback(
     (changes: GadgetBlockChanges, burst?: string) => {
@@ -39,7 +39,10 @@ export function WidgetHostContent({ block }: Props): ReactNode {
   }, [editor]);
   return (
     <GadgetPageContext.Provider value={gadgetPage}>
-      <EditorGadget block={block} onChange={onChange} />
+      <EditorGadget
+        block={block}
+        onChange={isReadOnly ? undefined : onChange}
+      />
     </GadgetPageContext.Provider>
   );
 }

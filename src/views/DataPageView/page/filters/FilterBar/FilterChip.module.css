@@ -1,0 +1,40 @@
+.filterChipStatic {
+  --value-gap: 6px;
+  --value-room: 24px;
+
+  align-items: center;
+  border: 1px solid var(--ava-border-default);
+  border-radius: var(--mantine-radius-sm);
+  display: flex;
+  font-size: var(--mantine-font-size-sm);
+  gap: var(--value-gap);
+  max-inline-size: 280px;
+  min-block-size: 36px;
+  min-inline-size: 0;
+  padding-inline: 12px;
+}
+
+.filterChipStatic[data-compact] {
+  font-size: var(--mantine-font-size-xs);
+  min-block-size: 24px;
+  padding-inline: 8px;
+}
+
+.filterChipStatic:has([data-active-filter-value]) {
+  --value-room: 32px;
+}
+
+:global([data-page-filter-bar][data-limited]) .filterChipStatic {
+  max-inline-size: min(280px, calc(50% - 4px));
+}
+
+.filterChipName {
+  color: var(--mantine-color-neutral-palette-7);
+  flex: 0 0 auto;
+  font-weight: 400;
+  max-inline-size: calc(100% - var(--value-room) - var(--value-gap));
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

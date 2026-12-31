@@ -30,9 +30,12 @@ export function PlainFrame({
         hidden={block.hideName}
         mode={mode}
         isNumber={false}
-        onName={(name) => {
-          return onChange?.({ name: name || undefined }, "name");
-        }}
+        onName={
+          onChange &&
+          ((name) => {
+            return onChange({ name: name || undefined }, "name");
+          })
+        }
       />
       <div data-gadget-body="" className={css.gadgetFrameBody}>
         <ResettableGadgetBoundary

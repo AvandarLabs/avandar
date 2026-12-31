@@ -3,7 +3,6 @@
   display: flex;
   gap: var(--mantine-spacing-xs);
   min-inline-size: 0;
-  position: relative;
 }
 
 .input {
@@ -46,11 +45,23 @@
   color: var(--mantine-color-dimmed);
 }
 
+/*
+ * In a narrow block the toolbar stays on the title's line while the title keeps
+ * a readable width, and otherwise takes the next one. It never covers what is
+ * under the title.
+ */
 @container (max-width: 319px) {
+  .line {
+    flex-wrap: wrap;
+  }
+
+  .input,
+  .title,
+  .number {
+    flex: 1 1 10rem;
+  }
+
   .line :global([data-gadget-toolbar]) {
-    inset-block-start: 100%;
-    inset-inline-end: 0;
-    position: absolute;
-    z-index: 1;
+    margin-inline-start: auto;
   }
 }

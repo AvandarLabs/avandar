@@ -1,9 +1,9 @@
+import { buildTrimmedTextSql } from "@avandar/utils/sql";
 import { describe, expect, it } from "vitest";
 import {
   buildColumnCardinalitySql,
   MAX_CARDINALITY_COLUMNS,
 } from "@/clients/queries/ColumnDistinctValues/buildColumnCardinalitySql/buildColumnCardinalitySql";
-import { buildTrimmedTextSql } from "@/lib/sql/buildTrimmedTextSql/buildTrimmedTextSql";
 
 describe("buildColumnCardinalitySql", () => {
   it("emits non-blank distinct counts for each column on a table relation", () => {

@@ -18,6 +18,18 @@ vi.mock("@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets", () => {
     },
   };
 });
+// No filter is in use here, so no fields are read and no query client or
+// router is needed.
+vi.mock(
+  "@/views/DataPageView/page/filters/useSourceFields/useSourceFields",
+  () => {
+    return {
+      useSourceFields: () => {
+        return { fields: undefined, isLoading: false, hasFailed: false };
+      },
+    };
+  },
+);
 vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
   return {
     useCurrentWorkspace: () => {
