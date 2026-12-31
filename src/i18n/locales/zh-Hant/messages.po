@@ -10712,6 +10712,10 @@ msgstr "升序"
 msgid "Suggested"
 msgstr "建議"
 
+#: src/views/DataPageView/gadgets/MapGadget/MapSetupCard/MapSetupCard.tsx
+msgid "You don't have any maps yet."
+msgstr "您還沒有任何地圖。"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsSectionBody.tsx
 msgid "Pick datasets that use the same values. Avandar reads each column, finds "
 "the ones with a set of values, and merges columns that mean the same "
@@ -11368,6 +11372,10 @@ msgstr "{featureCount, plural, one {# 個區域} other {# 個區域}}"
 #: src/views/GisApp/shell/MapToolCluster/MapToolCluster.tsx
 msgid "Buffer of {sourceName}"
 msgstr "{sourceName} 的緩衝區"
+
+#: src/views/DataPageView/gadgets/MapGadget/MapSetupCard/MapSetupCard.tsx
+msgid "Make a map"
+msgstr "製作地圖"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ChangeDatasetCard.tsx
 msgid "{linkedDatasetName} reads this dataset, so converting it here would "

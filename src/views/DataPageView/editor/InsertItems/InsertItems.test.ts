@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { InsertItems } from "@/views/DataPageView/editor/InsertItems/InsertItems";
 
-function _find(query: string): string[] {
+function _find(
+  query: string,
+  translations: Readonly<Record<string, string>> = {},
+): string[] {
   return InsertItems.find({
     query,
-    translate: ({ message }) => {
-      return message ?? "";
+    translate: ({ message = "" }) => {
+      return translations[message] ?? message;
     },
   }).map(({ id }) => {
     return id;
@@ -43,6 +46,19 @@ describe("InsertItems", () => {
   it("puts names that start with the search first", () => {
     expect(_find("li")).toEqual(["bulletedList", "numberedList", "divider"]);
     expect(_find("quo")[0]).toBe("quote");
+  });
+
+  it("puts the item whose name is the search first", () => {
+    expect(_find("Number").slice(0, 2)).toEqual(["number", "numberedList"]);
+  });
+
+  it("matches a whole name in the reader's own language", () => {
+    const spanish = { Number: "Número", "Numbered list": "Número de pasos" };
+
+    expect(_find("número", spanish).slice(0, 2)).toEqual([
+      "number",
+      "numberedList",
+    ]);
   });
 
   it("finds a name by several of its words", () => {
