@@ -3,9 +3,13 @@ import rowCss from "@/views/DataPageView/blocks/RowBlock.module.css";
 import { DataPageEditability } from "@/views/DataPageView/editor/DataPageEditability";
 import { ColumnGap } from "@/views/DataPageView/editor/interactions/ColumnGap";
 import css from "@/views/DataPageView/editor/nodeViews/ColumnNodeView/ColumnNodeView.module.css";
+import { createNodeViewPart } from "@/views/DataPageView/editor/nodeViews/createNodeViewPart";
+import { OpenSpotButtons } from "@/views/DataPageView/editor/nodeViews/OpenSpotButtons";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
+import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
 import type { DataPageNodeViewContext } from "@/views/DataPageView/editor/nodeViews/DataPageNodeViewContext.types";
 import type { NodeViewRenderer, NodeViewRendererProps } from "@tiptap/core";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
 const columnGapDescribers = new WeakMap<Element, () => void>();
 
@@ -90,6 +94,43 @@ function _createGap(options: GapHandleOptions): HTMLElement {
   return gap;
 }
 
+/** Creates the buttons that show while a column has nothing in it. */
+function _createOpenSpot(
+  options: Pick<
+    NodeViewRendererProps,
+    "editor" | "view" | "getPos" | "node"
+  > & {
+    dom: HTMLElement;
+  },
+) {
+  const { editor, view, getPos, dom, node } = options;
+  const { element, setIsShown, destroy } = createNodeViewPart({
+    editor,
+    component: OpenSpotButtons,
+    props: { view, getColumnPosition: getPos },
+  });
+  dom.append(element);
+  let current: ProseMirrorNode = node;
+  const sync = () => {
+    const isOpen = view.editable && PageRows.isOpenSpot(current);
+    dom.toggleAttribute("data-open-spot", isOpen);
+    setIsShown(isOpen);
+  };
+  sync();
+  const stopWatching = DataPageEditability.subscribe({ view, onChange: sync });
+  return {
+    element,
+    update: (column: ProseMirrorNode) => {
+      current = column;
+      sync();
+    },
+    destroy: () => {
+      stopWatching();
+      destroy();
+    },
+  };
+}
+
 function _createColumnDom(options: { tileId: string; gap: HTMLElement }): {
   dom: HTMLElement;
   contentDOM: HTMLElement;
@@ -142,19 +183,14 @@ function _watchColumnEditability(options: {
   });
 }
 
-function _createColumnView(
-  options: Pick<NodeViewRendererProps, "node" | "view" | "getPos"> &
-    Pick<DataPageNodeViewContext, "interactions">,
-) {
-  const { node, view, getPos, interactions } = options;
-  const gap = _createGap({ view, getPos, interactions });
-  const { dom, contentDOM } = _createColumnDom({ tileId: node.attrs.id, gap });
+/** Keeps what a column says about its gap right until the column goes. */
+function _trackGap(
+  options: GapHandleOptions & { gap: HTMLElement; dom: HTMLElement },
+): { describe: () => void; stopTracking: () => void } {
+  const { view, gap, dom } = options;
   let isDestroyed = false;
   const describe = _createGapDescriber({
-    view,
-    getPos,
-    interactions,
-    gap,
+    ...options,
     isDestroyed: () => {
       return isDestroyed;
     },
@@ -162,6 +198,31 @@ function _createColumnView(
   columnGapDescribers.set(dom, describe);
   describe();
   const stopWatching = _watchColumnEditability({ view, gap, describe });
+  return {
+    describe,
+    stopTracking: () => {
+      isDestroyed = true;
+      columnGapDescribers.delete(dom);
+      stopWatching();
+    },
+  };
+}
+
+function _createColumnView(
+  options: Pick<NodeViewRendererProps, "node" | "view" | "getPos" | "editor"> &
+    Pick<DataPageNodeViewContext, "interactions">,
+) {
+  const { node, view, getPos, editor, interactions } = options;
+  const gap = _createGap({ view, getPos, interactions });
+  const { dom, contentDOM } = _createColumnDom({ tileId: node.attrs.id, gap });
+  const { describe, stopTracking } = _trackGap({
+    view,
+    getPos,
+    interactions,
+    gap,
+    dom,
+  });
+  const openSpot = _createOpenSpot({ editor, view, getPos, dom, node });
   return {
     dom,
     contentDOM,
@@ -172,18 +233,18 @@ function _createColumnView(
       dom.dataset.tileId = updated.attrs.id;
       _syncGapEditable({ gap, isEditable: view.editable });
       describe();
+      openSpot.update(updated);
       return true;
     },
     stopEvent: ({ target }: Event) => {
-      return target === gap;
+      return target === gap || openSpot.element.contains(target as Node);
     },
     ignoreMutation: ({ target, type }: { target: Node; type: string }) => {
       return type !== "selection" && !contentDOM.contains(target);
     },
     destroy: () => {
-      isDestroyed = true;
-      columnGapDescribers.delete(dom);
-      stopWatching();
+      stopTracking();
+      openSpot.destroy();
     },
   };
 }
@@ -195,16 +256,18 @@ function _createColumnView(
 export const ColumnNodeView = {
   /**
    * Draws a column of a row, with the gap before it, which changes its width
-   * against the column before. CSS hides the gap of the first column.
+   * against the column before. CSS hides the gap of the first column. A column
+   * with nothing in it shows buttons that fill it.
    */
   create: (
     context: Readonly<Pick<DataPageNodeViewContext, "interactions">>,
   ): NodeViewRenderer => {
-    return ({ node, view, getPos }) => {
+    return ({ node, view, getPos, editor }) => {
       return _createColumnView({
         node,
         view,
         getPos,
+        editor,
         interactions: context.interactions,
       });
     };

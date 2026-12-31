@@ -4,8 +4,10 @@ import { DOMSerializer } from "@tiptap/pm/model";
 import { Plugin } from "@tiptap/pm/state";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { BlockGuards } from "@/views/DataPageView/editor/BlockGuards/BlockGuards";
+import { CanvasPaste } from "@/views/DataPageView/editor/CanvasPaste/CanvasPaste";
 import { createArrangeKeys } from "@/views/DataPageView/editor/createArrangeKeys/createArrangeKeys";
 import { createBlockSelectionKeys } from "@/views/DataPageView/editor/createBlockSelectionKeys";
+import { createCanvasKeys } from "@/views/DataPageView/editor/createCanvasKeys/createCanvasKeys";
 import { createTitleKeys } from "@/views/DataPageView/editor/createTitleKeys";
 import { DataPageEditability } from "@/views/DataPageView/editor/DataPageEditability";
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
@@ -193,9 +195,11 @@ export function createDataPageExtensions(
     DataPageEditability.extension,
     DataPageUpkeep,
     BlockGuards,
+    CanvasPaste,
     KeptSelection,
     LayoutStyles.extension,
     createArrangeKeys(interactions),
+    createCanvasKeys({ interactions, onEnterGadget }),
     createBlockSelectionKeys({ onEnterGadget }),
     createTitleKeys({ onEnterTitle }),
     createSlashMenuExtension(),

@@ -1,0 +1,44 @@
+/*
+ * The bottom edge of a block, with a small bar in the middle to show it can be
+ * moved.
+ */
+.heightHandle {
+  block-size: 12px;
+  cursor: row-resize;
+  inset-block-end: -12px;
+  inset-inline: 0;
+  position: absolute;
+  touch-action: none;
+}
+
+[aria-readonly="true"] .heightHandle {
+  display: none;
+}
+
+.heightHandle::after {
+  background: var(--ava-border-strong);
+  block-size: 4px;
+  border-radius: 2px;
+  content: "";
+  inline-size: 40px;
+  inset-block-start: 4px;
+  inset-inline-start: calc(50% - 20px);
+  opacity: 0;
+  position: absolute;
+  transition: opacity 140ms ease-out;
+}
+
+.heightHandle:hover::after {
+  background: var(--ava-border-focus);
+}
+
+:hover > .heightHandle::after,
+[class~="ProseMirror-selectednode"] > .heightHandle::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heightHandle::after {
+    transition: none;
+  }
+}

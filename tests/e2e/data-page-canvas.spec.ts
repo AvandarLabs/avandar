@@ -1,0 +1,357 @@
+import { expect, test } from "./fixtures/e2e.fixture";
+import {
+  dragBlock,
+  dragMouse,
+  getPointIn,
+  makeSampleGadgets,
+} from "./helpers/dataPageLayoutHelpers";
+import { openDevDataPage } from "./helpers/openDevDataPage";
+import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { DevDataPage } from "./helpers/openDevDataPage";
+import type { Locator, Page } from "@playwright/test";
+
+type CanvasItem = DataPageDocument.CanvasItem;
+
+/** Two items that lie apart, the first a text and the second a gadget. */
+const AREA = {
+  type: "canvas",
+  id: "area",
+  height: 400,
+  items: [
+    {
+      id: "note",
+      x: 60,
+      y: 40,
+      width: 400,
+      height: 100,
+      blocks: [
+        {
+          type: "paragraph",
+          id: "words",
+          content: [{ type: "text", text: "Beds are full" }],
+        },
+      ],
+    },
+    {
+      id: "chart",
+      x: 600,
+      y: 120,
+      width: 480,
+      height: 200,
+      blocks: makeSampleGadgets(["a"]),
+    },
+  ],
+};
+
+/** The page under test, with what these tests do on it. */
+function _createCanvasPage(options: { page: Page; devPage: DevDataPage }) {
+  const { page, devPage } = options;
+  const menu = page.getByRole("menu", { name: "Block options" });
+  const getBlock = (id: string): Locator => {
+    return page.locator(`[contenteditable] [data-tile-id="${id}"]`);
+  };
+  const getItems = async (): Promise<readonly CanvasItem[]> => {
+    return (await devPage.read()).blocks.flatMap((block) => {
+      return block.type === "canvas" ? block.items : [];
+    });
+  };
+  return {
+    getBlock,
+    getItems,
+
+    /** The item with this id, as it is stored. */
+    getItem: async (id: string): Promise<CanvasItem | undefined> => {
+      return (await getItems()).find((item) => {
+        return item.id === id;
+      });
+    },
+
+    /** Selects a whole item by pressing its edge. */
+    selectByEdge: async (id: string): Promise<void> => {
+      const { x, y } = await getPointIn(getBlock(id), { x: 0.2, y: 0 });
+      await page.mouse.click(x, y - 3);
+      await expect(getBlock(id)).toHaveClass(/ProseMirror-selectednode/);
+    },
+
+    /** Chooses from the selected block's menu without the mouse. */
+    choose: async (names: readonly string[]): Promise<void> => {
+      await page.keyboard.press("Shift+F10");
+      // The menu takes the focus a moment after it opens.
+      await expect(menu.locator(":focus")).toHaveCount(1);
+      await names.reduce(async (previous, name) => {
+        await previous;
+        await menu.getByRole("menuitem", { name }).focus();
+        await page.keyboard.press("Enter");
+      }, Promise.resolve());
+    },
+  };
+}
+
+test.describe("Data page: canvas areas", () => {
+  test("a page with a canvas area is stored exactly as it was", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [AREA, { type: "paragraph", id: "after", content: [] }],
+    });
+    const canvas = _createCanvasPage({ page, devPage });
+    // Whatever lies on top of something else has to stay readable.
+    await Promise.all(
+      ["note", "chart"].map(async (id) => {
+        const item = canvas.getBlock(id);
+        await expect(item).toHaveCSS("border-top-width", "1px");
+        await expect(item).toHaveCSS("background-color", "rgb(255, 255, 255)");
+      }),
+    );
+
+    await canvas.getBlock("after").click();
+    await page.keyboard.type("After");
+
+    const { blocks } = await devPage.read();
+    expect(blocks[1]).toMatchObject({ content: [{ text: "After" }] });
+    expect(blocks[0]).toEqual(AREA);
+  });
+
+  test("items overlap, change size and order, and undo", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [AREA],
+    });
+    const canvas = _createCanvasPage({ page, devPage });
+    const note = canvas.getBlock("note");
+    const chart = canvas.getBlock("chart");
+
+    await test.step("the edge moves an item on top of another", async () => {
+      const from = await getPointIn(chart, { x: 0.5, y: 0 });
+      const area = await getPointIn(canvas.getBlock("area"), { x: 0, y: 0 });
+      await dragMouse(page, {
+        from: { x: from.x, y: from.y - 3 },
+        to: { x: from.x - 220, y: from.y - 63 },
+      });
+      const moved = await getPointIn(chart, { x: 0, y: 0 });
+      expect(moved.y - area.y).toBeCloseTo(60, 0);
+      expect(await canvas.getItem("chart")).toMatchObject({
+        x: 300,
+        y: 60,
+        width: 480,
+        height: 200,
+      });
+    });
+
+    await test.step("the corner changes its size", async () => {
+      const corner = await getPointIn(chart, { x: 1, y: 1 });
+      await dragMouse(page, {
+        from: { x: corner.x + 4, y: corner.y + 4 },
+        to: { x: corner.x + 48, y: corner.y + 34 },
+      });
+      expect(await canvas.getItem("chart")).toMatchObject({
+        x: 300,
+        y: 60,
+        width: 540,
+        height: 230,
+      });
+    });
+
+    await test.step("an item cannot leave its area", async () => {
+      const from = await getPointIn(note, { x: 0.5, y: 0 });
+      await dragMouse(page, {
+        from: { x: from.x, y: from.y - 3 },
+        to: { x: from.x - 200, y: from.y - 100 },
+      });
+      expect(await canvas.getItem("note")).toMatchObject({ x: 0, y: 0 });
+    });
+
+    await test.step("the lower one comes forward", async () => {
+      await page.keyboard.press("ControlOrMeta+z");
+      await canvas.choose(["Bring forward"]);
+      const ids = (await canvas.getItems()).map(({ id }) => {
+        return id;
+      });
+      expect(ids).toEqual(["chart", "note"]);
+    });
+
+    await test.step("each undo takes back one change", async () => {
+      await page.keyboard.press("ControlOrMeta+z");
+      await page.keyboard.press("ControlOrMeta+z");
+      expect(await canvas.getItem("chart")).toMatchObject({
+        x: 300,
+        width: 480,
+      });
+      await page.keyboard.press("ControlOrMeta+z");
+      expect((await devPage.read()).blocks[0]).toEqual(AREA);
+    });
+  });
+
+  test("a gadget goes onto an area and off it again, still running", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [AREA, ...makeSampleGadgets(["b"])],
+    });
+    const canvas = _createCanvasPage({ page, devPage });
+    const gadget = canvas.getBlock("b");
+    const button = gadget.getByRole("button");
+    await button.click();
+
+    await dragBlock(page, {
+      block: gadget,
+      getTarget: () => {
+        return getPointIn(canvas.getBlock("area"), { x: 0.3, y: 0.5 });
+      },
+    });
+    const items = await canvas.getItems();
+    expect(items).toHaveLength(3);
+    expect(items[2]?.blocks).toMatchObject([{ id: "b" }]);
+    await expect(button).toHaveText("Pressed 1 times");
+
+    await page.keyboard.press("ControlOrMeta+x");
+    await expect(
+      page.getByText("Copied. It stays here until you delete it."),
+    ).toBeVisible();
+    expect(await canvas.getItems()).toHaveLength(3);
+
+    await page.keyboard.press("ControlOrMeta+z");
+    expect(await canvas.getItems()).toHaveLength(2);
+    await expect(button).toHaveText("Pressed 1 times");
+  });
+
+  test("every action on a canvas area works without a mouse", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const devPage = await openDevDataPage(page, { e2eWorkerDb });
+    const canvas = _createCanvasPage({ page, devPage });
+    const bar = page.getByRole("toolbar", { name: "Add to this area" });
+    await page.getByLabel("Page content").focus();
+
+    await test.step("adding the area and two texts", async () => {
+      await page.keyboard.type("/canvas");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Tab");
+      await expect(bar.getByRole("button", { name: "Text" })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("First");
+      // The block, its area, and from there to the buttons again.
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Tab");
+      await expect(bar.getByRole("button", { name: "Text" })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Second");
+      expect(await canvas.getItems()).toMatchObject([
+        { x: 24, y: 24, blocks: [{ content: [{ text: "First" }] }] },
+        { x: 528, y: 24, blocks: [{ content: [{ text: "Second" }] }] },
+      ]);
+    });
+
+    await test.step("arrow keys move it, and Shift moves it further", async () => {
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Shift+ArrowDown");
+      expect((await canvas.getItems())[1]).toMatchObject({ x: 528, y: 80 });
+      const before = (await canvas.getItems())[1]!.x;
+      await page.keyboard.press("Shift+ArrowLeft");
+      expect((await canvas.getItems())[1]!.x).toBeLessThan(before);
+      await expect(
+        page.getByText(/^On the canvas area, .+ and 80 pixels down/),
+      ).toBeAttached();
+      // Keys pressed right after each other are one change.
+      await page.keyboard.press("ControlOrMeta+z");
+      expect((await canvas.getItems())[1]).toMatchObject({ x: 528, y: 24 });
+    });
+
+    await test.step("the menu changes its size and its order", async () => {
+      await canvas.choose(["Wider", "Taller", "Taller"]);
+      await page.keyboard.press("Escape");
+      expect((await canvas.getItems())[1]).toMatchObject({
+        width: 530,
+        height: 200,
+      });
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Shift+ArrowDown");
+      const [first] = await canvas.getItems();
+      expect(first).toMatchObject({
+        y: 64,
+        blocks: [{ content: [{ text: "First" }] }],
+      });
+      await canvas.choose(["Wider", "Bring forward"]);
+      expect((await canvas.getItems()).at(-1)).toMatchObject({
+        id: first!.id,
+      });
+    });
+
+    await test.step("copying, taking off and deleting", async () => {
+      await canvas.choose(["Duplicate"]);
+      expect(await canvas.getItems()).toHaveLength(3);
+      await canvas.choose(["Take off the canvas area"]);
+      expect(await canvas.getItems()).toHaveLength(2);
+      const { blocks } = await devPage.read();
+      expect(blocks[1]).toMatchObject({ content: [{ text: "First" }] });
+      await page.keyboard.press("ControlOrMeta+z");
+      await page.keyboard.press("Delete");
+      expect(await canvas.getItems()).toHaveLength(2);
+    });
+  });
+
+  test("Arabic mirrors moving and nudging", async ({ page, e2eWorkerDb }) => {
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [AREA],
+      language: "ar",
+    });
+    const canvas = _createCanvasPage({ page, devPage });
+    const from = await getPointIn(canvas.getBlock("note"), { x: 0.5, y: 0 });
+
+    // An area is as wide as the page's column, which is 1200 units.
+    const left = await getPointIn(canvas.getBlock("area"), { x: 0, y: 0 });
+    const right = await getPointIn(canvas.getBlock("area"), { x: 1, y: 0 });
+    const shift = (right.x - left.x) / 10;
+    await dragMouse(page, {
+      from: { x: from.x, y: from.y - 3 },
+      to: { x: from.x - shift, y: from.y - 3 },
+    });
+    expect(await canvas.getItem("note")).toMatchObject({ x: 180, y: 40 });
+
+    await page.keyboard.press("ArrowRight");
+    expect((await canvas.getItem("note"))!.x).toBeLessThan(180);
+  });
+
+  test("a narrow page stacks the items in reading order", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const [first, second] = AREA.items;
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      // On the page the chart lies in front, below the text.
+      blocks: [{ ...AREA, items: [second, first] }],
+    });
+    const canvas = _createCanvasPage({ page, devPage });
+
+    await page.setViewportSize({ width: 500, height: 900 });
+
+    // The app's sidebar folds away after the window narrows, and moves the
+    // page. Measure once the area has arrived.
+    await expect
+      .poll(async () => {
+        return (await canvas.getBlock("area").boundingBox())!.x;
+      })
+      .toBeLessThan(80);
+    const note = await getPointIn(canvas.getBlock("note"), { x: 0, y: 1 });
+    const chart = await getPointIn(canvas.getBlock("chart"), { x: 0, y: 0 });
+    expect(chart.y).toBeGreaterThan(note.y);
+    expect(chart.x).toBeCloseTo(note.x, 0);
+
+    // There is nothing to move while they are stacked.
+    await canvas.selectByEdge("note");
+    await page.keyboard.press("ArrowDown");
+    expect(await canvas.getItem("note")).toMatchObject({ x: 60, y: 40 });
+  });
+});

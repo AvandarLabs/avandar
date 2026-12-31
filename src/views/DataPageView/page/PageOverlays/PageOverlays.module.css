@@ -1,5 +1,6 @@
 .pageOverlaysSource,
 .pageOverlaysLine,
+.pageOverlaysPlace,
 .pageOverlaysBadge {
   pointer-events: none;
   position: fixed;
@@ -15,6 +16,12 @@
 .pageOverlaysLine {
   background: var(--mantine-color-primary-6);
   border-radius: 2px;
+}
+
+/* Where a block lands on a canvas area. */
+.pageOverlaysPlace {
+  border: 2px solid var(--mantine-color-primary-6);
+  border-radius: var(--mantine-radius-sm);
 }
 
 .pageOverlaysBadge {

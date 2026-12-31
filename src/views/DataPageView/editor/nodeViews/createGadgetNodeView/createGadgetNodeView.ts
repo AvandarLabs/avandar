@@ -1,8 +1,7 @@
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { DataPageEditability } from "@/views/DataPageView/editor/DataPageEditability";
-import { startHeightDrag } from "@/views/DataPageView/editor/interactions/startHeightDrag";
-import { createDragHandle } from "@/views/DataPageView/editor/nodeViews/createDragHandle";
 import css from "@/views/DataPageView/editor/nodeViews/createGadgetNodeView/createGadgetNodeView.module.css";
+import { createHeightHandle } from "@/views/DataPageView/editor/nodeViews/createHeightHandle/createHeightHandle";
 import { createSelectionMark } from "@/views/DataPageView/editor/nodeViews/createSelectionMark";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
 import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
@@ -27,28 +26,6 @@ type GadgetElements = {
   /** Holds the gadget's live widget. */
   slot: HTMLElement;
 };
-
-function _createHeightHandle(
-  options: Pick<GadgetNodeViewProps, "view" | "getPos"> &
-    Pick<DataPageNodeViewContext, "interactions">,
-): HTMLElement {
-  const { view, getPos, interactions } = options;
-  const heightHandle = createDragHandle({
-    className: css.gadgetHeightHandle,
-    onPress: (event) => {
-      if (!view.editable) {
-        return;
-      }
-      const position = getPos();
-      if (position !== undefined) {
-        interactions.closeMenu();
-        startHeightDrag({ view, position, event });
-      }
-    },
-  });
-  heightHandle.hidden = !view.editable;
-  return heightHandle;
-}
 
 /**
  * Builds the frame around a gadget, with a handle at the bottom that changes
@@ -85,7 +62,7 @@ function _createElements(
       onSelect();
     }
   });
-  const heightHandle = _createHeightHandle(options);
+  const heightHandle = createHeightHandle(options);
   dom.append(border, slot, heightHandle);
   return { dom, slot, heightHandle };
 }

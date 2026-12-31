@@ -1,4 +1,3 @@
-import { CanvasArea } from "@/views/DataPageView/blocks/CanvasArea";
 import { PictureBlock } from "@/views/DataPageView/blocks/PictureBlock";
 import { LockedBlockView } from "@/views/DataPageView/editor/nodeViews/LockedBlockView/LockedBlockView";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -10,7 +9,6 @@ const LOCKED_BLOCK_VIEWS: Partial<
   Record<DataPageDocument.Block["type"], ComponentType<ReactNodeViewProps>>
 > = {
   image: PictureBlock,
-  canvas: CanvasArea,
 };
 
 /** Chooses the locked block placeholder for the editor. */

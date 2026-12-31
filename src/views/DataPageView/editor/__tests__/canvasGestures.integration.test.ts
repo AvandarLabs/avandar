@@ -6,7 +6,6 @@ import { NodeSelection } from "@tiptap/pm/state";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { BlockActionRunner } from "@/views/DataPageView/editor/BlockActions/BlockActionRunner";
 import { BlockActions } from "@/views/DataPageView/editor/BlockActions/BlockActions";
-import { createCanvasKeys } from "@/views/DataPageView/editor/createCanvasKeys/createCanvasKeys";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
 import { ColumnGap } from "@/views/DataPageView/editor/interactions/ColumnGap";
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
@@ -49,21 +48,17 @@ function _open(parts: readonly LayoutPart[]) {
   const element = document.body.appendChild(document.createElement("div"));
   const interactions = createPageInteractions();
   const widgetHosts = createWidgetHostRegistry();
-  const onEnterGadget = () => {
-    return false;
-  };
   const editor = new Editor({
     element,
     content: LayoutPages.make(parts).toJSON(),
-    extensions: [
-      ...createDataPageExtensions({
-        interactions,
-        widgetHosts,
-        onEnterGadget,
-        onEnterTitle: () => {},
-      }),
-      createCanvasKeys({ interactions, onEnterGadget }),
-    ],
+    extensions: createDataPageExtensions({
+      interactions,
+      widgetHosts,
+      onEnterGadget: () => {
+        return false;
+      },
+      onEnterTitle: () => {},
+    }),
   });
   fixtures.push(() => {
     editor.destroy();
@@ -251,7 +246,7 @@ function _openArea(
   // What the page's CSS does. It outlasts the item being drawn again.
   const styles = document.head.appendChild(document.createElement("style"));
   styles.textContent = isStacked
-    ? "[data-page-canvas] { display: flex; }"
+    ? "[data-page-canvas] > :first-child { display: flex; }"
     : "[data-page-canvas-item] { position: absolute; }";
   fixtures.push(() => {
     styles.remove();

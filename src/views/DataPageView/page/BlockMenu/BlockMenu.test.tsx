@@ -228,8 +228,9 @@ it("closes the menu when the space handle is pressed", () => {
 
 it("offers no sizes for an item while its area is stacked", async () => {
   const { editor, view, select } = _open([{ canvas: [["#a"]] }, "end"]);
-  const area = editor.view.nodeDOM(0) as HTMLElement;
-  area.style.display = "flex";
+  // The element right around the items is the one a narrow page stacks them in.
+  const stack = editor.view.domAtPos(1).node as HTMLElement;
+  stack.style.display = "flex";
 
   select("item-page-0-0");
 

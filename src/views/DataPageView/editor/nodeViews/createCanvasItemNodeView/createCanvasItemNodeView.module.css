@@ -1,0 +1,70 @@
+/*
+ * The edge people grab, around the content and never over it. It is wider than
+ * its line, so that it can be hit.
+ */
+.canvasItemEdge {
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-sm);
+  cursor: grab;
+  inset: -6px;
+  outline: 6px solid transparent;
+  position: absolute;
+  touch-action: none;
+  transition: var(--ava-transition-colors);
+}
+
+.canvasItem:hover > .canvasItemEdge {
+  border-color: var(--ava-border-default);
+}
+
+.canvasItem[class~="ProseMirror-selectednode"] > .canvasItemEdge {
+  border-color: var(--selected-border, var(--ava-border-focus));
+}
+
+/* The edge and the padding move an item. This corner changes its size. */
+.canvasItemCorner {
+  block-size: 20px;
+  cursor: nwse-resize;
+  inline-size: 20px;
+  inset-block-end: -14px;
+  inset-inline-end: -14px;
+  opacity: 0;
+  position: absolute;
+  touch-action: none;
+  transition: opacity 140ms ease-out;
+}
+
+.canvasItemCorner:dir(rtl) {
+  cursor: nesw-resize;
+}
+
+.canvasItemCorner::after {
+  background: var(--ava-surface-raised);
+  border: 1px solid var(--ava-border-focus);
+  border-radius: 3px;
+  content: "";
+  inset: 5px;
+  position: absolute;
+}
+
+.canvasItem:hover > .canvasItemCorner,
+.canvasItem[class~="ProseMirror-selectednode"] > .canvasItemCorner {
+  opacity: 1;
+}
+
+@container page (width < 600px) {
+  .canvasItemCorner {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvasItemCorner,
+  .canvasItemEdge {
+    transition: none;
+  }
+}
+
+[aria-readonly="true"] :is(.canvasItemEdge, .canvasItemCorner) {
+  display: none;
+}

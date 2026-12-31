@@ -43,6 +43,13 @@
   display: none;
 }
 
+/* A column nobody has put anything in, with buttons that fill it. */
+[data-page-column][data-open-spot] {
+  border-radius: var(--mantine-radius-sm);
+  outline: 1px dashed var(--ava-border-strong);
+  outline-offset: 8px;
+}
+
 @container page (width < 600px) {
   .columnGap {
     display: none;

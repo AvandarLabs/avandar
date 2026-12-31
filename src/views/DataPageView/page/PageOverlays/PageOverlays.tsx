@@ -7,9 +7,9 @@ import type { ReactNode } from "react";
 
 /**
  * What is drawn over the page while blocks are arranged. A block being dragged
- * fades, and a line shows where it would land. A gap being dragged says how
- * wide the columns beside it are. Changes made without a mouse are said by
- * screen readers.
+ * fades, and a line or a frame shows where it would land. A gap being dragged
+ * says how wide the columns beside it are. Changes made without a mouse are
+ * said by screen readers.
  */
 export function PageOverlays(): ReactNode {
   const { interactions } = useDataPageEditorSession();
@@ -29,7 +29,9 @@ export function PageOverlays(): ReactNode {
         {drag?.line ? (
           <div
             data-drop-line=""
-            className={css.pageOverlaysLine}
+            className={
+              drag.isOnCanvas ? css.pageOverlaysPlace : css.pageOverlaysLine
+            }
             style={drag.line}
           />
         ) : null}

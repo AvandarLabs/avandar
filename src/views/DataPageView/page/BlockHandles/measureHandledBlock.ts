@@ -10,7 +10,7 @@ export type HandledBlock = {
   inlineStart: number;
   top: number;
 
-  /** A row or a box, whose first block has a grip of its own beside it. */
+  /** A row, a box or a canvas area: what is in it has a grip of its own. */
   hasBlocksInside: boolean;
 
   /** The height of its first line, which the handles are centered on. */
@@ -90,7 +90,8 @@ export function measureHandledBlock(
     position,
     inlineStart,
     top: top - page.top,
-    hasBlocksInside: node.type.name === "row" || BlockFit.isBox(node),
+    hasBlocksInside:
+      ["row", "canvasArea"].includes(node.type.name) || BlockFit.isBox(node),
     lineHeight: Number.isNaN(lineHeight) ? USUAL_LINE_HEIGHT_PX : lineHeight,
     gripWidth,
   };
