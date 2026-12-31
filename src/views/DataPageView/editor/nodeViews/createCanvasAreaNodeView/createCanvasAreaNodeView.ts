@@ -107,6 +107,11 @@ export function createCanvasAreaNodeView(
     const { interactions } = context;
     const controls = _createControls({ editor, view, getPos, interactions });
     dom.append(contentDOM, hint.element, ...controls.elements);
+    dom.addEventListener("mousedown", (event) => {
+      if (event.target === dom) {
+        event.preventDefault();
+      }
+    });
     return {
       dom,
       contentDOM,
@@ -116,7 +121,12 @@ export function createCanvasAreaNodeView(
         hint.setItemCount(updated.childCount);
         return updated.type === node.type;
       },
-      stopEvent: ({ target }) => {
+      stopEvent: ({ target, type }) => {
+        // A press on the area's empty space leaves the selection as it was, so
+        // that no cursor lands in an item and nothing typed goes into it.
+        if (type === "mousedown" && target === dom) {
+          return true;
+        }
         return target !== dom && !contentDOM.contains(target as Node);
       },
       ignoreMutation: ({ target, type }) => {

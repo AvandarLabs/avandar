@@ -1,4 +1,19 @@
 /*
+ * A cursor between blocks takes no room in an item, so that what is in the item
+ * stays where it is, even a drawing as tall as the item.
+ */
+[class~="ProseMirror-focused"]
+  .canvasItem
+  > *
+  > [class~="ProseMirror-gapcursor"] {
+  position: absolute;
+}
+
+.canvasItem > * > [class~="ProseMirror-gapcursor"]:first-child + * {
+  margin-block-start: 0;
+}
+
+/*
  * The edge people grab, around the content and never over it. It is wider than
  * its line, so that it can be hit.
  */
