@@ -1,14 +1,14 @@
-import { ColumnDetailsSql } from "@/lib/agent/dataAgent/columnDetails/ColumnDetailsSql/ColumnDetailsSql";
+import { ColumnDetailsSql } from "@/lib/agent/dataAgent/columnDetails/ColumnDetailsSql";
 import type { ColumnDetails } from "@/lib/agent/dataAgent/columnDetails/ColumnDetails";
 import type {
   ColumnDetailsRow,
   DetailedColumn,
-} from "@/lib/agent/dataAgent/columnDetails/ColumnDetailsSql/ColumnDetailsSql";
+} from "@/lib/agent/dataAgent/columnDetails/ColumnDetailsSql";
 
 /** Runs one read-only query on this device and returns its rows. */
 export type ColumnDetailsQueryRunner = (
   sql: string,
-) => Promise<readonly ColumnDetailsRow[]>;
+) => Promise<ReadonlyArray<Readonly<ColumnDetailsRow>>>;
 
 /**
  * Reads what a dataset's columns hold: how many rows are filled, how many
@@ -23,7 +23,7 @@ export type ColumnDetailsQueryRunner = (
 export async function readColumnDetails(
   options: Readonly<{
     tableName: string;
-    columns: readonly DetailedColumn[];
+    columns: ReadonlyArray<Readonly<DetailedColumn>>;
     includesLabels: boolean;
     runQuery: ColumnDetailsQueryRunner;
   }>,

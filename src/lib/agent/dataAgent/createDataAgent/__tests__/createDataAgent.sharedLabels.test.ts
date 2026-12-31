@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import {
   HOST,
@@ -128,9 +129,7 @@ describe("describe_columns in the agent", () => {
       options,
       [],
       createDataAgentRunState(),
-    ).map((tool) => {
-      return tool.name;
-    });
+    ).map(prop("name"));
 
     expect(names.includes("describe_columns")).toBe(isOffered);
   });

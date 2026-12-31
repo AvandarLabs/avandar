@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { propEq } from "@avandar/utils";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   MODEL,
@@ -9,7 +10,7 @@ import {
   toolCallMessage,
 } from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgent.fixtures";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
-import { REQUESTS_QUESTIONS } from "../../../requests/requestsQuestions";
+import { REQUESTS_QUESTIONS } from "../../../requests/requestsQuestions/requestsQuestions";
 import { REQUESTS_DATASETS } from "../../../requests/requestsWorkspace";
 import { EvalDatabase } from "../../../runtime/EvalDatabase";
 import { gradeEvalAnswer } from "../../../runtime/gradeEvalAnswer";
@@ -41,9 +42,7 @@ const PLACE_QUERY_CALL = toolCallMessage("run_query", {
 });
 
 function _getQuestion(id: string): EvalQuestion {
-  return REQUESTS_QUESTIONS.find((question) => {
-    return question.id === id;
-  })!;
+  return REQUESTS_QUESTIONS.find(propEq("id", id))!;
 }
 
 describe("the requests questions in the Pi harness", () => {

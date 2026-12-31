@@ -4,7 +4,7 @@ import {
   COLUMN_CARDINALITIES_QUERY_KEY,
   COLUMN_DISTINCT_VALUES_QUERY_KEY,
 } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.constants";
-import { COLUMN_DETAILS_QUERY_KEY } from "@/lib/agent/dataAgent/browser/readCachedColumnDetails/readCachedColumnDetails.constants";
+import { COLUMN_DETAILS_QUERY_KEY } from "@/lib/agent/dataAgent/browser/ColumnDetailsCache/ColumnDetailsCache.constants";
 import { isDataQueryKey } from "@/views/DataExplorerApp/useDataQuery/isDataQueryKey";
 import type { QueryClient } from "@tanstack/react-query";
 

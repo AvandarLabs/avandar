@@ -46,7 +46,7 @@ import { createPiHarness } from "./harnesses/pi/PiHarness";
 import { createPiLocalHarness } from "./harnesses/pi/PiLocalHarness";
 import { MEASLES_QUESTIONS } from "./measles/measlesQuestions";
 import { MEASLES_DATASETS } from "./measles/measlesWorkspace";
-import { REQUESTS_QUESTIONS } from "./requests/requestsQuestions";
+import { REQUESTS_QUESTIONS } from "./requests/requestsQuestions/requestsQuestions";
 import { REQUESTS_DATASETS } from "./requests/requestsWorkspace";
 import { EvalDatabase } from "./runtime/EvalDatabase";
 import { gradeEvalAnswer } from "./runtime/gradeEvalAnswer";

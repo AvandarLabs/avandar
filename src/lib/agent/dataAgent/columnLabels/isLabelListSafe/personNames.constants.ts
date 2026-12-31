@@ -1,6 +1,6 @@
 /*
  * Words `looksLikePersonName` tells names from ordinary labels with. All
- * are written as `getColumnNameWords` returns them: lower case, without
+ * are written as `makeWordsFromColumnName` returns them: lower case, without
  * accents.
  */
 

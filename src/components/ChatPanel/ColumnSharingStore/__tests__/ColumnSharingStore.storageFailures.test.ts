@@ -6,10 +6,8 @@ import {
   IDENTITY,
   shareTestColumns,
 } from "@/components/ChatPanel/ColumnSharingStore/__tests__/ColumnSharingStore.fixtures";
-import {
-  ColumnSharingStore,
-  useSharedDatasets,
-} from "@/components/ChatPanel/ColumnSharingStore/ColumnSharingStore";
+import { ColumnSharingStore } from "@/components/ChatPanel/ColumnSharingStore/ColumnSharingStore";
+import { useSharedDatasets } from "@/components/ChatPanel/ColumnSharingStore/useSharedDatasets";
 import { act, renderHook } from "@/test-utils";
 
 const AGREEMENTS_KEY = "ava.chat.sharedColumns.ws-1.user-1";

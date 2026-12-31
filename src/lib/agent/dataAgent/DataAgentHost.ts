@@ -1,6 +1,6 @@
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { ColumnDetails } from "@/lib/agent/dataAgent/columnDetails/ColumnDetails";
-import type { DetailedColumn } from "@/lib/agent/dataAgent/columnDetails/ColumnDetailsSql/ColumnDetailsSql";
+import type { DetailedColumn } from "@/lib/agent/dataAgent/columnDetails/ColumnDetailsSql";
 import type { ColumnLabelList } from "@/lib/agent/dataAgent/columnLabels/ColumnLabelList";
 
 /** How a query the agent ran for the user ended. */
@@ -39,23 +39,23 @@ export type DataAgentDashboardBlockOutcome =
   | { kind: "stale" };
 
 /** Which columns to read, and whether to list their labels. */
-export type ReadColumnDetailsRequest = Readonly<{
+export type ReadColumnDetailsRequest = {
   /** The dataset's table name in the SQL that runs. */
   tableName: string;
-  columns: readonly DetailedColumn[];
+  columns: ReadonlyArray<Readonly<DetailedColumn>>;
   includesLabels: boolean;
   /** Aborts when the user stops the run, to cancel the queries. */
   signal?: AbortSignal;
-}>;
+};
 
 /** The label lists of one dataset that need the user's agreement. */
-export type ApproveColumnLabelsRequest = Readonly<{
+export type ApproveColumnLabelsRequest = {
   datasetId: string;
   datasetName: string;
   lists: readonly ColumnLabelList[];
   /** Aborts when the user stops the run, to close the prompt. */
   signal?: AbortSignal;
-}>;
+};
 
 /**
  * Everything the data agent's tools need from the place they run: the browser
@@ -156,7 +156,7 @@ export type DataAgentHost = {
    * host that cannot describe columns.
    */
   readColumnDetails?: (
-    request: ReadColumnDetailsRequest,
+    request: Readonly<ReadColumnDetailsRequest>,
   ) => Promise<ColumnDetails | { error: string }>;
   /**
    * Returns the names of the columns whose labels may reach the model,
@@ -165,7 +165,7 @@ export type DataAgentHost = {
    * columns.
    */
   approveColumnLabels?: (
-    request: ApproveColumnLabelsRequest,
+    request: Readonly<ApproveColumnLabelsRequest>,
   ) => Promise<readonly string[]>;
   /**
    * Whether the user's agreement to share a column's labels still stands.

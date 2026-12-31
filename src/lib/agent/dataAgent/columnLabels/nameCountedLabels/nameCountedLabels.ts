@@ -1,4 +1,4 @@
-import type { CountedColumn } from "@/lib/agent/dataAgent/columnLabels/getCountedLabels/getCountedLabels";
+import type { CountedColumn } from "@/lib/agent/dataAgent/columnLabels/ColumnLabelCounts/ColumnLabelCounts";
 
 /** Chinese writes no spaces, so a label there has no word boundary. */
 const HAN_PATTERN = /\p{Script=Han}/u;

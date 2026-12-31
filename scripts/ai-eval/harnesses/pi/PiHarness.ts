@@ -11,7 +11,7 @@ import { ExplorerPluginResultStore } from "@/lib/plugins/ExplorerPluginResultSto
 import { COVID_DATASETS } from "../../covid/covidWorkspace";
 import { addEvalUsage } from "../EvalHarness";
 import { buildPiTurnInputs } from "./buildPiTurnInputs";
-import { createEvalColumnSharing } from "./evalColumnSharing";
+import { createEvalColumnSharing } from "./evalColumnSharingHelpers";
 import {
   getEvalPluginAiTools,
   publishFitRegressionResult,

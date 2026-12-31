@@ -3,9 +3,9 @@ import type { ColumnLabelList } from "@/lib/agent/dataAgent/columnLabels/ColumnL
 /** Which lists fit one request, by column name. */
 export type FittedLabelLists = {
   /** Lists to send whole, in the order they were given. */
-  kept: readonly ColumnLabelList[];
+  kept: ColumnLabelList[];
   /** Columns whose list fits only when it is asked for on its own. */
-  droppedColumnNames: readonly string[];
+  droppedColumnNames: string[];
 };
 
 /** About how many tokens of labels one request may send. */

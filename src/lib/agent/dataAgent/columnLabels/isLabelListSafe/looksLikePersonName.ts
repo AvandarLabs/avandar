@@ -6,7 +6,7 @@ import {
   NAME_TITLES,
   ORDINARY_LABEL_WORDS,
 } from "@/lib/agent/dataAgent/columnLabels/isLabelListSafe/personNames.constants";
-import { getColumnNameWords } from "@/lib/agent/dataAgent/getColumnNameWords/getColumnNameWords";
+import { makeWordsFromColumnName } from "@/lib/agent/dataAgent/makeWordsFromColumnName/makeWordsFromColumnName";
 
 /** A capitalized word, such as `Pérez` or `O'Brien`, or an initial. */
 const CAPITALIZED_WORD_PATTERN =
@@ -21,7 +21,7 @@ const ANNOTATION_START_PATTERN = /[,([{]|(?<=\s)\p{Pd}(?=\s)/gu;
 const NAME_WORD_COUNT = { min: 2, max: 5 };
 
 function _toPlainWord(word: string): string {
-  return getColumnNameWords(word).join("");
+  return makeWordsFromColumnName(word).join("");
 }
 
 /**
@@ -59,7 +59,7 @@ function _looksLikePersonName(options: {
   checkLabel: (label: string) => boolean;
 }): boolean {
   const { label, checkLabel } = options;
-  const hasGivenName = getColumnNameWords(label).some((word) => {
+  const hasGivenName = makeWordsFromColumnName(label).some((word) => {
     return GIVEN_NAMES.has(word) || CHINESE_GIVEN_NAMES.includes(word);
   });
   if (

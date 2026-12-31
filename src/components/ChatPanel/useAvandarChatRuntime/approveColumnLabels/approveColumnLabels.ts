@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { ConsentAuditEntryClient } from "@/clients/privacy/ConsentAuditEntryClient/ConsentAuditEntryClient";
 import { ColumnSharingStore } from "@/components/ChatPanel/ColumnSharingStore/ColumnSharingStore";
 import { decideIfDataCanCrossBoundary } from "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary";
@@ -19,7 +20,7 @@ function _getUndecidedLists({
   request,
 }: {
   scope: SharingScope;
-  request: ApproveColumnLabelsRequest;
+  request: Readonly<ApproveColumnLabelsRequest>;
 }): ColumnLabelList[] {
   const { datasetId, lists } = request;
   const refusal = ColumnSharingStore.getRefusal(scope, scope.conversationId);
@@ -66,7 +67,7 @@ async function _askToShare({
   request,
 }: {
   scope: SharingScope;
-  request: ApproveColumnLabelsRequest;
+  request: Readonly<ApproveColumnLabelsRequest>;
 }): Promise<void> {
   const lists = _getUndecidedLists({ scope, request });
   if (lists.length === 0) {
@@ -97,9 +98,7 @@ async function _askToShare({
     identity: scope,
     conversationId,
     datasetId,
-    columnNames: unticked.map((list) => {
-      return list.columnName;
-    }),
+    columnNames: unticked.map(prop("columnName")),
   });
   await _logTurnedDownLists({ scope, lists: unticked });
 }
@@ -116,7 +115,7 @@ async function _askToShare({
  */
 export async function approveColumnLabels(
   options: Readonly<{
-    request: ApproveColumnLabelsRequest;
+    request: Readonly<ApproveColumnLabelsRequest>;
     workspaceId: Workspace.Id;
     userId: string | undefined;
     conversationId: string;

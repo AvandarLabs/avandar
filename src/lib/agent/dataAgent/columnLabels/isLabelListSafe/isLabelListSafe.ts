@@ -6,7 +6,7 @@ import {
   PRIVATE_COLUMN_WORD_STARTS,
   PRIVATE_COLUMN_WORDS,
 } from "@/lib/agent/dataAgent/columnLabels/isLabelListSafe/privateColumnWords.constants";
-import { getColumnNameWords } from "@/lib/agent/dataAgent/getColumnNameWords/getColumnNameWords";
+import { makeWordsFromColumnName } from "@/lib/agent/dataAgent/makeWordsFromColumnName/makeWordsFromColumnName";
 import { isPersonalColumnName } from "@/lib/agent/dataAgent/pagePrivacy/isPersonalColumnName";
 
 /** The longest label that may be sent. */
@@ -34,12 +34,12 @@ const WEB_ADDRESS_PATTERN =
 
 const CONTROL_OR_LINE_BREAK_PATTERN = /[\p{Cc}\p{Zl}\p{Zp}]/u;
 
-const PRIVATE_TERMS: readonly string[] = PRIVATE_COLUMN_TERMS.map((term) => {
-  return getColumnNameWords(term).join("");
+const PRIVATE_TERMS = PRIVATE_COLUMN_TERMS.map((term) => {
+  return makeWordsFromColumnName(term).join("");
 });
 
 function _isPrivateColumnName(columnName: string): boolean {
-  const words = getColumnNameWords(columnName);
+  const words = makeWordsFromColumnName(columnName);
   const name = words.join("");
   return (
     isPersonalColumnName(columnName) ||

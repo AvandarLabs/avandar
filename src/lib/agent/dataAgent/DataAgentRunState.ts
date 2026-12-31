@@ -1,6 +1,6 @@
+import type { CountedColumn } from "@/lib/agent/dataAgent/columnLabels/ColumnLabelCounts/ColumnLabelCounts";
 import type { ColumnLabelList } from "@/lib/agent/dataAgent/columnLabels/ColumnLabelList";
-import type { CountedColumn } from "@/lib/agent/dataAgent/columnLabels/getCountedLabels/getCountedLabels";
-import type { ColumnDescription } from "@/lib/agent/dataAgent/createDataAgentTools/createDescribeColumnsTool/makeColumnDescriptionText/makeColumnDescriptionText";
+import type { ColumnDescription } from "@/lib/agent/dataAgent/createDataAgentTools/DescribeColumnsTool/makeColumnDescriptionText/makeColumnDescriptionText";
 import type { DataAgentQueryOutcome } from "@/lib/agent/dataAgent/DataAgentHost";
 
 /** One question card the agent showed, or a lookup it answered on its own. */

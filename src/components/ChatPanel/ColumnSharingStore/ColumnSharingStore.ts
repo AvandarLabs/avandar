@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { propEq } from "@avandar/utils";
 import { ColumnSharingStorage } from "@/components/ChatPanel/ColumnSharingStore/ColumnSharingStorage";
 
 /** Whose browser record it is. Every agreement belongs to one person. */
@@ -172,13 +172,14 @@ function _share(
   const newColumnNames = agreement.columnNames.filter((name) => {
     return !earlier?.columnNames.includes(name);
   });
-  if (!didWrite && newColumnNames.length > 0) {
-    additions.push({ ...agreement, columnNames: newColumnNames });
-  }
+  const nextAdditions =
+    !didWrite && newColumnNames.length > 0
+      ? [...additions, { ...agreement, columnNames: newColumnNames }]
+      : additions;
   _setPendingAgreements({
     key,
     changes: {
-      additions,
+      additions: nextAdditions,
       withdrawnDatasetIds: didWrite ? [] : changes.withdrawnDatasetIds,
     },
   });
@@ -189,9 +190,9 @@ function _getRefusal(
   conversationId: string,
 ): ConversationRefusal {
   const { hasRefused, heldBackColumns } =
-    ColumnSharingStorage.readRefusals(identity).find((refusal) => {
-      return refusal.conversationId === conversationId;
-    }) ?? NO_REFUSAL;
+    ColumnSharingStorage.readRefusals(identity).find(
+      propEq("conversationId", conversationId),
+    ) ?? NO_REFUSAL;
   return { hasRefused, heldBackColumns };
 }
 
@@ -268,9 +269,7 @@ function _stopSharing(options: {
 }): void {
   const { identity, datasetId, conversationId } = options;
   const datasets = _listSharedDatasets(identity);
-  const withdrawn = datasets.find((dataset) => {
-    return dataset.datasetId === datasetId;
-  });
+  const withdrawn = datasets.find(propEq("datasetId", datasetId));
   if (withdrawn && conversationId !== undefined) {
     _holdBack({
       identity,
@@ -363,15 +362,3 @@ export const ColumnSharingStore = {
   /** Calls the listener after any write. Returns the unsubscribe function. */
   subscribe: _subscribe,
 };
-
-/** The datasets the person shares columns of. Re-renders on any change. */
-export function useSharedDatasets(
-  identity: ColumnSharingIdentity | undefined,
-): readonly SharedDataset[] {
-  const raw = useSyncExternalStore(ColumnSharingStore.subscribe, () => {
-    return identity ? JSON.stringify(_listSharedDatasets(identity)) : null;
-  });
-  return useMemo(() => {
-    return ColumnSharingStorage.parseAgreements(raw);
-  }, [raw]);
-}

@@ -8,7 +8,7 @@ import {
   REQUEST_STATUSES,
   REQUEST_TYPES,
   REQUESTS_QUESTIONS,
-} from "./requestsQuestions";
+} from "./requestsQuestions/requestsQuestions";
 import { REQUESTS_DATASETS } from "./requestsWorkspace";
 
 const DATA_DIR = resolve(
@@ -134,7 +134,7 @@ describe("the community requests workbook", () => {
     expect(types.rows.flat().sort()).toEqual([...REQUEST_TYPES].sort());
   });
 
-  it("answers every question's truth query", async () => {
+  it("returns more than one row for every question's truth query", async () => {
     const queries = REQUESTS_QUESTIONS.flatMap((question) => {
       return Object.values(question.truth);
     });

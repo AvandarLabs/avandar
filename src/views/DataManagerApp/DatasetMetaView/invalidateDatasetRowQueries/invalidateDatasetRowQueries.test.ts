@@ -5,7 +5,7 @@ import {
   COLUMN_CARDINALITIES_QUERY_KEY,
   COLUMN_DISTINCT_VALUES_QUERY_KEY,
 } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.constants";
-import { COLUMN_DETAILS_QUERY_KEY } from "@/lib/agent/dataAgent/browser/readCachedColumnDetails/readCachedColumnDetails.constants";
+import { COLUMN_DETAILS_QUERY_KEY } from "@/lib/agent/dataAgent/browser/ColumnDetailsCache/ColumnDetailsCache.constants";
 import { invalidateDatasetRowQueries } from "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/invalidateDatasetRowQueries";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { Workspace } from "$/models/Workspace/Workspace";

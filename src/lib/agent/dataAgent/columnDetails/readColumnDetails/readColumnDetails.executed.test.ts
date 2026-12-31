@@ -3,7 +3,7 @@ import { readColumnDetails } from "@/lib/agent/dataAgent/columnDetails/readColum
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
 import { withDuckDb } from "../../../../../../tests/integration/queries/executedDuckDb";
 import type { ColumnDetails } from "@/lib/agent/dataAgent/columnDetails/ColumnDetails";
-import type { DetailedColumn } from "@/lib/agent/dataAgent/columnDetails/ColumnDetailsSql/ColumnDetailsSql";
+import type { DetailedColumn } from "@/lib/agent/dataAgent/columnDetails/ColumnDetailsSql";
 
 const TABLE = "0b0f6f0e-1111-4111-8111-000000000001";
 
@@ -14,7 +14,7 @@ const TABLE = "0b0f6f0e-1111-4111-8111-000000000001";
 async function _read(
   options: Readonly<{
     selectSql: string;
-    columns: readonly DetailedColumn[];
+    columns: ReadonlyArray<Readonly<DetailedColumn>>;
     includesLabels?: boolean;
   }>,
 ): Promise<ColumnDetails> {
@@ -169,7 +169,7 @@ describe("readColumnDetails", () => {
     expect(details.columns[0]!.format).toBeUndefined();
   });
 
-  it("reads an empty table", async () => {
+  it("returns zero rows and empty column details for an empty table", async () => {
     const details = await _read({
       selectSql: `SELECT CAST(NULL AS VARCHAR) AS "Estado" WHERE false`,
       columns: [{ name: "Estado", dataType: "varchar" }],
@@ -190,7 +190,7 @@ describe("readColumnDetails", () => {
     });
   });
 
-  it("reads a column whose name holds quotes", async () => {
+  it("returns stored labels when the column name contains quotes", async () => {
     const details = await _read({
       selectSql: _textColumnSql({ name: `Tipo "A" d'or`, values: ["Uno"] }),
       columns: [{ name: `Tipo "A" d'or`, dataType: "varchar" }],

@@ -1,14 +1,11 @@
 import { SqlLiterals } from "$/agent/pageContext/SqlLiterals";
 import { extractSingleQuotedSqlLiterals } from "@/components/privacy/privacy-helpers/generatedSqlAssumptions/generatedSqlAssumptions";
-import {
-  getCountedLabels,
-  getUsedLabelLists,
-} from "@/lib/agent/dataAgent/columnLabels/getCountedLabels/getCountedLabels";
+import { ColumnLabelCounts } from "@/lib/agent/dataAgent/columnLabels/ColumnLabelCounts/ColumnLabelCounts";
+import type { CountedColumn } from "@/lib/agent/dataAgent/columnLabels/ColumnLabelCounts/ColumnLabelCounts";
 import type {
   ColumnLabelList,
   SharedLabelList,
 } from "@/lib/agent/dataAgent/columnLabels/ColumnLabelList";
-import type { CountedColumn } from "@/lib/agent/dataAgent/columnLabels/getCountedLabels/getCountedLabels";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 
@@ -98,7 +95,7 @@ export function checkCountedLabels(
   const { sql, host, state } = options;
   const lists = _getSharedLists({ state, host });
   const unsharedValues = _getUnsharedValues({ sql, lists });
-  const counted = getCountedLabels({ sql, lists });
+  const counted = ColumnLabelCounts.getFromSql({ sql, lists });
   if (counted.kind === "read") {
     return {
       kind: "ready",
@@ -122,7 +119,7 @@ export function checkCountedLabels(
     countedColumns: [],
     unreadLabels: _getWrittenLabels({
       columnNames: counted.columnNames,
-      lists: getUsedLabelLists({ sql, lists }),
+      lists: ColumnLabelCounts.getUsedLabelListsFromSql({ sql, lists }),
       literals: SqlLiterals.list(sql).flatMap((literal) => {
         return literal.kind === "number" ? [] : [literal.value];
       }),

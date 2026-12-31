@@ -3,7 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { ActionIcon, Popover, Stack, Text } from "@mantine/core";
 import { IconEyeShare } from "@tabler/icons-react";
 import { SharedDatasetItem } from "@/components/ChatPanel/SharedColumnsMenu/SharedDatasetItem";
-import { useStopSharing } from "@/components/ChatPanel/SharedColumnsMenu/useStopSharing/useStopSharing";
+import { useStopSharing } from "@/components/ChatPanel/SharedColumnsMenu/useStopSharing";
 
 /**
  * Lists the columns whose values the person shares with the AI, by dataset,

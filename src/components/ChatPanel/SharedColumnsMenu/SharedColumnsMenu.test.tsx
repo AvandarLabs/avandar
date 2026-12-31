@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ColumnSharingStore } from "@/components/ChatPanel/ColumnSharingStore/ColumnSharingStore";
 import { SharedColumnsMenu } from "@/components/ChatPanel/SharedColumnsMenu/SharedColumnsMenu";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
-import { COLUMN_DETAILS_QUERY_KEY } from "@/lib/agent/dataAgent/browser/readCachedColumnDetails/readCachedColumnDetails.constants";
+import { COLUMN_DETAILS_QUERY_KEY } from "@/lib/agent/dataAgent/browser/ColumnDetailsCache/ColumnDetailsCache.constants";
 import { render } from "@/test-utils/render/render";
 
 const IDENTITY = { workspaceId: "workspace-1", userId: "user-1" };

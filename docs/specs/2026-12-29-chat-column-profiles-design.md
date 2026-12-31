@@ -162,7 +162,7 @@ and say "about", unless the full label list was read.
 | --- | --- |
 | `src/lib/agent/dataAgent/columnDetails/` | Builds the SQL, turns its rows into column details, and detects formats. Takes a query runner, so the browser and the eval share it. |
 | `src/lib/agent/dataAgent/columnLabels/` | The safety check, the budget, and working out which labels a query counts. Pure functions. |
-| `createDataAgentTools/createDescribeColumnsTool/` | The tool: order of work, result text, and the record of what was sent. |
+| `createDataAgentTools/DescribeColumnsTool/` | The tool: order of work, result text, and the record of what was sent. |
 
 The dictionary profiler (`ColumnProfileSql.buildSummarySql` and
 `buildValuesSql`) is not reused for values. It trims them, counts blank text

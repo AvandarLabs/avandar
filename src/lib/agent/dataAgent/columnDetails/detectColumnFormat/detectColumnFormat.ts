@@ -1,4 +1,4 @@
-import { getColumnNameWords } from "@/lib/agent/dataAgent/getColumnNameWords/getColumnNameWords";
+import { makeWordsFromColumnName } from "@/lib/agent/dataAgent/makeWordsFromColumnName/makeWordsFromColumnName";
 import { ColumnProfileSql } from "@/lib/dataDictionaries/ColumnProfileSql/ColumnProfileSql";
 import type { ColumnFormat } from "@/lib/agent/dataAgent/columnDetails/ColumnDetails";
 
@@ -18,7 +18,7 @@ export type ColumnFormatSample = {
 const MIN_FORMAT_SHARE = 0.9;
 
 /** Words that name a date in the app's languages that use Latin letters. */
-const DATE_WORDS: ReadonlySet<string> = new Set([
+const DATE_WORDS = new Set([
   "date",
   "dates",
   "datetime",
@@ -28,7 +28,7 @@ const DATE_WORDS: ReadonlySet<string> = new Set([
 ]);
 
 /** Words that name a date in Arabic and Chinese, matched anywhere. */
-const DATE_TERMS: readonly string[] = ["تاريخ", "日期", "时间", "時間"];
+const DATE_TERMS = ["تاريخ", "日期", "时间", "時間"];
 
 /**
  * Portuguese writes a date column as `Data` or `Data de ...`. English uses
@@ -37,7 +37,7 @@ const DATE_TERMS: readonly string[] = ["تاريخ", "日期", "时间", "時間
 const PORTUGUESE_DATE_PATTERN = /^data( d[aeo]s? .+)?$/;
 
 function _isDateColumnName(columnName: string): boolean {
-  const words = getColumnNameWords(columnName);
+  const words = makeWordsFromColumnName(columnName);
   const name = words.join(" ");
   return (
     words.some((word) => {

@@ -1,6 +1,6 @@
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { decideIfDataCanCrossBoundary } from "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary";
-import { readCachedColumnDetails } from "@/lib/agent/dataAgent/browser/readCachedColumnDetails/readCachedColumnDetails";
+import { ColumnDetailsCache } from "@/lib/agent/dataAgent/browser/ColumnDetailsCache/ColumnDetailsCache";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   ChatClarifyRequest,
@@ -100,7 +100,7 @@ export function createBrowserDataAgentHost(
     },
     readColumnDetails: (request) => {
       const owner = { workspaceId, userId };
-      return readCachedColumnDetails({ request, owner });
+      return ColumnDetailsCache.read({ request, owner });
     },
     askUser: async (request) => {
       await options.showQuestionCard(

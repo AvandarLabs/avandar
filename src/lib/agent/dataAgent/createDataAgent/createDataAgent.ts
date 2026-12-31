@@ -12,9 +12,9 @@ import {
 } from "@/lib/agent/dataAgent/createDataAgent/dataAgentReplyHelpers";
 import { createAskUserTool } from "@/lib/agent/dataAgent/createDataAgentTools/askUserTool";
 import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/createAddDashboardBlockTool/createAddDashboardBlockTool";
-import { createOfferedDescribeColumnsTools } from "@/lib/agent/dataAgent/createDataAgentTools/createDescribeColumnsTool/createDescribeColumnsTool";
-import { hideWithdrawnLabels } from "@/lib/agent/dataAgent/createDataAgentTools/createDescribeColumnsTool/hideWithdrawnLabels/hideWithdrawnLabels";
 import { createPluginAiTool } from "@/lib/agent/dataAgent/createDataAgentTools/createPluginAiTool";
+import { DescribeColumnsTool } from "@/lib/agent/dataAgent/createDataAgentTools/DescribeColumnsTool/DescribeColumnsTool";
+import { hideWithdrawnLabels } from "@/lib/agent/dataAgent/createDataAgentTools/DescribeColumnsTool/hideWithdrawnLabels/hideWithdrawnLabels";
 import { createLookupValuesTool } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesTool";
 import { createPlanQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/planQueryTool";
 import { createRunQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
@@ -129,7 +129,7 @@ type DataAgentTool =
   | ReturnType<typeof createLookupValuesTool>
   | ReturnType<typeof createAskUserTool>
   | ReturnType<typeof createAddDashboardBlockTool>
-  | ReturnType<typeof createOfferedDescribeColumnsTools>[number]
+  | ReturnType<typeof DescribeColumnsTool.createOfferedTools>[number]
   | ReturnType<typeof createPluginAiTool>;
 
 /** Whether the agent's prompt version serves the dashboard tool. */
@@ -191,7 +191,7 @@ function _createBuiltInTools({
     createLookupValuesTool(lookupContext),
     askUser,
     ...dashboardTools,
-    ...createOfferedDescribeColumnsTools({ ...lookupContext, promptId }),
+    ...DescribeColumnsTool.createOfferedTools({ ...lookupContext, promptId }),
   ];
 }
 

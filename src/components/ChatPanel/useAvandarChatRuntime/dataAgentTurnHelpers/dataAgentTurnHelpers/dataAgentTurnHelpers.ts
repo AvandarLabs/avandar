@@ -14,7 +14,6 @@ import {
   stopActiveAsk,
   type TurnConversation,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversationLifecycle";
-import { unreadColumnLabelsSentence } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/copy/unreadColumnLabelsSentence";
 import { makeDataAgentAskOptionsFromTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/makeDataAgentAskOptionsFromTurn";
 import { logShownQuery } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/logShownQuery";
 import { hideEarlierPlaceholders } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
@@ -197,7 +196,12 @@ function _makeFullReplyText(
 ): string {
   const replyText = _replyTextOf(options);
   const assumptions = (options.reply.state?.unreadLabelUse ?? []).map(
-    unreadColumnLabelsSentence,
+    ({ columnName, labels }) => {
+      const labelNames = labels.join(", ");
+      return i18n._(
+        msg`This answer uses these values of ${columnName}: ${labelNames}.`,
+      );
+    },
   );
   return [replyText, ...assumptions]
     .filter((text) => {

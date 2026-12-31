@@ -1385,7 +1385,7 @@ the `pi` and `pi-local` harnesses. Since the converted-columns plan, D01 to
 D04 run with the linked dataset in the prompt beside the coded one, so their
 runs are not comparable with earlier runs.
 
-`requests/requestsQuestions.ts` holds the everyday-word questions, over an
+`requests/requestsQuestions/requestsQuestions.ts` holds the everyday-word questions, over an
 invented workbook of 86 community requests in
 `tests/data/community-requests-small/`: 15 text columns, three of them
 empty, with dates as Excel serial numbers. No person, address, or phone

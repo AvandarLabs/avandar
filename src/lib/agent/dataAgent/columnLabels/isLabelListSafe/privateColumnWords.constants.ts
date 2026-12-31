@@ -1,7 +1,7 @@
 /*
  * Words in a column's name that mean its values may identify or describe a
  * person, or may be free text. English, Spanish, French, Portuguese, and
- * Swahili words are written as `getColumnNameWords` returns them: lower
+ * Swahili words are written as `makeWordsFromColumnName` returns them: lower
  * case, without accents. Arabic and Chinese terms go through the same
  * function where they are used.
  */

@@ -30,11 +30,11 @@ function _refusalsKey(identity: ColumnSharingIdentity): string {
   return `ava.chat.sharedColumnRefusals.${identity.workspaceId}.${identity.userId}`;
 }
 
-function _readPersistedRaw(key: string): string | null {
+function _readPersistedRaw(key: string): string | undefined {
   try {
-    return window.localStorage.getItem(key);
+    return window.localStorage.getItem(key) ?? undefined;
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -43,7 +43,7 @@ function _parseList<Item>({
   raw,
   schema,
 }: {
-  raw: string | null;
+  raw: string | undefined;
   schema: z.ZodType<Item[]>;
 }): Item[] {
   try {
@@ -54,12 +54,8 @@ function _parseList<Item>({
   }
 }
 
-function _parseAgreements(raw: string | null): SharedDataset[] {
+function _parseAgreements(raw: string | undefined): SharedDataset[] {
   return _parseList({ raw, schema: agreementsSchema });
-}
-
-function _readAgreements(key: string): SharedDataset[] {
-  return _parseAgreements(_readPersistedRaw(key));
 }
 
 function _writeAgreements({
@@ -112,7 +108,9 @@ export const ColumnSharingStorage = {
   parseAgreements: _parseAgreements,
 
   /** Reads agreements currently in browser storage for the given key. */
-  readAgreements: _readAgreements,
+  readAgreements: (key: string): SharedDataset[] => {
+    return _parseAgreements(_readPersistedRaw(key));
+  },
 
   /** Writes agreements to browser storage and reports whether it saved them. */
   writeAgreements: _writeAgreements,

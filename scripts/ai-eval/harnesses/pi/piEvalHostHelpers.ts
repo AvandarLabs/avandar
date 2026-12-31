@@ -8,7 +8,7 @@ import { EMPTY_EVAL_USAGE } from "../EvalHarness";
 import {
   describeUnreadLabelUse,
   getColumnDescriptionsSince,
-} from "./evalColumnSharing";
+} from "./evalColumnSharingHelpers";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { EvalQuestion } from "../../EvalQuestion";
 import type { EvalDatabase, EvalQueryResult } from "../../runtime/EvalDatabase";
