@@ -123,3 +123,35 @@ it.each(["cover", "logo"] as const)("hides a missing undescribed %s from readers
   expect(view.queryByText("Picture without a description")).toBeNull();
   expect(view.queryByRole("button")).toBeNull();
 });
+
+it.each(["cover", "logo"] as const)("removes an empty %s in one undo and keeps its spot actionable", (part) => {
+  const original = { picture: null, alt: "Existing description" };
+  const { editor, view } = _setup({ title: "Title", [part]: original });
+  const input = view.container.querySelector<HTMLInputElement>(`input[data-header-picture-input="${part}"]`)!;
+  const click = vi.spyOn(input, "click");
+  fireEvent.click(view.getByRole("button", { name: /Choose a picture/ }));
+  expect(click).toHaveBeenCalledOnce();
+  fireEvent.click(view.getByRole("button", { name: "Remove" }));
+  expect(getDataPageAttribute(editor.state, "header")[part]).toBeUndefined();
+  act(() => { editor.commands.undo(); });
+  expect(getDataPageAttribute(editor.state, "header")[part]).toEqual(original);
+});
+
+it.each(["cover", "logo"] as const)("shows a failed %s replacement and offers retry", (part) => {
+  const original = { picture: { fileId: "old" }, alt: "A view" };
+  const { editor, storage, view } = _setup({ title: "Title", [part]: original });
+  const failed = { status: "failed" } as const;
+  vi.spyOn(storage.uploads, "get").mockImplementation((key) => key === `header-${part}` ? failed : undefined);
+  const retry = vi.spyOn(storage.uploads, "tryAgain").mockImplementation(() => {});
+  act(() => { setDataPageAttribute(editor, { name: "header", value: { title: "New title", [part]: original } }); });
+  expect(view.getByText("The picture was not added.")).toBeTruthy();
+  fireEvent.click(view.getByRole("button", { name: "Try again" }));
+  expect(retry).toHaveBeenCalledWith(`header-${part}`);
+  expect(getDataPageAttribute(editor.state, "header")[part]).toEqual(original);
+});
+
+
+it.each(["cover", "logo"] as const)("does not suggest dropping onto a %s spot", (part) => {
+  const { view } = _setup({ title: "Title", [part]: { picture: null, alt: "" } });
+  expect(view.queryByText("or drop one here")).toBeNull();
+});

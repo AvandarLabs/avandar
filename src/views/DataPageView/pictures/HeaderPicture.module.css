@@ -4,16 +4,20 @@ header:is(:hover, :focus-within) .add { opacity: 1; }
 @media (hover: none) { .add { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .add { transition: none; } }
 .cover { margin-block-end: 28px; }
-.logo { margin-block-end: 28px; max-inline-size: 280px; }
+.logo { margin-block-end: 20px; max-inline-size: 280px; }
+header:has(.add) .logo { margin-block-end: 28px; }
 .frame { position: relative; }
 .cover .picture { inline-size: 100%; max-inline-size: none; block-size: 260px; }
 .logo .picture { block-size: 44px; max-inline-size: 280px; }
-.cover :global(button[class*="spot"]) { block-size: 260px; }
-.logo :global(button[class*="spot"]) { inline-size: 180px; min-block-size: 44px; }
+.cover :global([data-picture-spot]) { block-size: 260px; }
+.logo :global([data-picture-spot]) { inline-size: 180px; min-block-size: 44px; }
 .change { position: absolute; inset: 0; border: 0; background: transparent; cursor: pointer; }
 .change:focus-visible { outline: 1px solid var(--ava-border-focus); outline-offset: 4px; }
-@container (max-width: 720px) { .cover .picture, .cover :global(button[class*="spot"]) { block-size: 180px; } }
+@container (max-width: 720px) { .cover .picture, .cover :global([data-picture-spot]) { block-size: 180px; } }
 
 .frame button[data-page-picture-placeholder] { position: relative; z-index: 1; border: 0; cursor: pointer; }
 
 .cover:has(> .frame:empty), .logo:has(> .frame:empty) { display: none; }
+
+.error { color: var(--mantine-color-error); font-size: 13px; }
+.error button { border: 0; background: transparent; color: var(--mantine-color-primary-7); cursor: pointer; }
