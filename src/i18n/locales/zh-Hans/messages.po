@@ -1647,6 +1647,10 @@ msgstr "取消发布"
 msgid "Design case types in chat"
 msgstr "在聊天中设计案例类型"
 
+#: src/views/DataPageView/editor/nodeViews/createCanvasAreaNodeView/createCanvasAreaNodeView.ts
+msgid "Put text and data anywhere in this area, even on top of each other."
+msgstr "在此区域的任意位置放置文本和数据，甚至可以相互叠放。"
+
 #: src/components/caseStatuses/StatusSetEditor/useStatusSetIssueMessages.ts
 msgid "Choose a default status."
 msgstr "选择默认状态。"
@@ -1780,6 +1784,10 @@ msgstr "保持 SQL 不变"
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Remove User"
 msgstr "移除用户"
+
+#: src/views/DataPageView/editor/InsertItems/RowTemplates.ts
+msgid "side by side half row layout"
+msgstr "并排 一半 行 布局"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogEmptyState.tsx
 msgid "Avandar prepares public datasets and publishes them here. The catalog "
@@ -2319,6 +2327,10 @@ msgstr "用零填充"
 #: src/components/ChatPanel/ChatEmptyState/useChatSuggestions.ts
 msgid "Add a bar chart of {datasetName} grouped by {groupByColumn}"
 msgstr "添加按 {groupByColumn} 分组的 {datasetName} 的条形图"
+
+#: src/views/DataPageView/editor/InsertItems/RowTemplates.ts
+msgid "Four numbers"
+msgstr "四个数字"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/AddColumnButton.tsx
 msgid "Add a column to the combined dataset"
@@ -3000,7 +3012,7 @@ msgstr "密码"
 msgid "Exposure sites"
 msgstr "暴露地点"
 
-#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+#: src/views/DataPageView/editor/BlockActions/describePlace.ts
 msgid "Block {place} of {count}"
 msgstr "第 {place} 个块，共 {count} 个"
 
@@ -3905,6 +3917,10 @@ msgstr "配置此过滤器：在侧边面板中设置其 ID、标签和列名。
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
 msgid "Formal"
 msgstr "正式"
+
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "Canvas area"
+msgstr "画布区域"
 
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "This field"
@@ -5530,6 +5546,10 @@ msgstr "您即将将您的订阅计划更改为："
 msgid "First {rowCountText} rows"
 msgstr "前 {rowCountText} 行"
 
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Width {itemShare}"
+msgstr "宽度 {itemShare}"
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
 msgid "Dataset deleted."
@@ -5839,6 +5859,10 @@ msgstr "来源"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntriesSection.tsx
 msgid "Descriptions"
 msgstr "描述"
+
+#: src/views/DataPageView/editor/InsertItems/RowTemplates.ts
+msgid "side by side wide narrow row layout columns"
+msgstr "并排 宽 窄 行 布局 列"
 
 #: src/views/GisApp/shell/MapFurnitureBar/MapFurnitureBar.tsx
 msgid "N"
@@ -6564,7 +6588,7 @@ msgstr "值"
 msgid "Approximate region location"
 msgstr "地区级近似位置"
 
-#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+#: src/views/DataPageView/editor/BlockActions/describePlace.ts
 msgid "In the callout, block {place} of {count}"
 msgstr "提示框中，第 {place} 个块，共 {count} 个"
 
@@ -7023,6 +7047,10 @@ msgid "Dataset name must be under {maxDatasetNameLength} characters (current: "
 "{0})."
 msgstr "数据集名称必须少于 {maxDatasetNameLength} 个字符（当前：{0}）。"
 
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "free place anywhere overlap on top layers position"
+msgstr "自由 放置 任意位置 重叠 上层 图层 位置"
+
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "4258 - ETRS89"
 msgstr "4258 - ETRS89"
@@ -7266,6 +7294,10 @@ msgstr "已将 {dictionaryName} 重新应用到 {datasetName}。"
 msgid "Approve new permissions for {pluginName}?"
 msgstr "要批准 {pluginName} 的新权限吗？"
 
+#: src/views/DataPageView/editor/BlockActions/CanvasActions.ts
+msgid "Put on the canvas area"
+msgstr "放到画布区域上"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionPicker/usePdfRegionAssist.ts
 msgid "That region is not on a page we read. Kept the rule-based results."
 msgstr "该区域不在我们读取的页面上。已保留基于规则的结果。"
@@ -7357,6 +7389,10 @@ msgstr "线 横线 分隔线"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SuggestionActions.tsx
 msgid "Reject the suggestion for {columnName}"
 msgstr "拒绝对 {columnName} 的建议"
+
+#: src/views/DataPageView/editor/nodeViews/CanvasAreaBar.tsx
+msgid "Add to this area"
+msgstr "添加到此区域"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceDatasetStep.tsx
 msgid "Create places dataset"
@@ -7731,6 +7767,10 @@ msgstr "Avandar（默认）"
 msgid "Add your first dataset"
 msgstr "添加你的第一个数据集"
 
+#: src/views/DataPageView/editor/BlockActions/CanvasActions.ts
+msgid "Bring forward"
+msgstr "上移一层"
+
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
 msgid "Wide"
 msgstr "宽"
@@ -7816,7 +7856,7 @@ msgid "The name this entry is shown under in the dictionary. Changing it "
 "doesn't rename any column in your data."
 msgstr "此条目在字典中显示的名称。更改此名称不会重命名数据中的任何列。"
 
-#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+#: src/views/DataPageView/editor/BlockActions/describePlace.ts
 msgid "Column {column} of {columnCount}, block {place} of {count}"
 msgstr "第 {column} 列，共 {columnCount} 列，第 {place} 个块，共 {count} 个"
 
@@ -8144,6 +8184,10 @@ msgstr "已映射的值"
 msgid "Count how many rows there are in {datasetName}"
 msgstr "计算 {datasetName} 中有多少行"
 
+#: src/views/DataPageView/editor/BlockActions/CanvasActions.ts
+msgid "Layer {place} of {count}"
+msgstr "第 {place} 层，共 {count} 层"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/AddColumnForm.tsx
 msgid "Column name"
 msgstr "列名"
@@ -8382,6 +8426,10 @@ msgstr "每一列"
 msgid "Anyone with the link can view this {resource}. People and groups below "
 "still control who can edit it."
 msgstr "任何拥有链接的人都可以查看此{resource}。下方的人员和群组仍可控制谁可以编辑。"
+
+#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+msgid "On the canvas area, {across} across and {y} pixels down"
+msgstr "在画布区域上，横向 {across}，向下 {y} 像素"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueShapeFields.tsx
 msgid "The title field keeps one value."
@@ -11039,6 +11087,10 @@ msgstr "堆叠"
 msgid "Share this {resourceLabel}"
 msgstr "分享此 {resourceLabel}"
 
+#: src/views/DataPageView/editor/InsertItems/RowTemplates.ts
+msgid "figures totals row layout columns"
+msgstr "数值 总计 行 布局 列"
+
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Default order"
 msgstr "默认排序"
@@ -11076,6 +11128,10 @@ msgstr "未匹配的值"
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeMenu.tsx
 msgid "Assigned to: {label}"
 msgstr "分配给：{label}"
+
+#: src/views/DataPageView/editor/InsertItems/RowTemplates.ts
+msgid "Two thirds, one third"
+msgstr "三分之二、三分之一"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftSourceHeader.tsx
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/LayoutDatasetItem.tsx
@@ -11188,6 +11244,10 @@ msgstr "部分插件无法加载。请重新加载页面后重试。"
 #: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
 msgid "Reload Avandar to publish. These choices were saved by a newer version."
 msgstr "请重新加载 Avandar 以发布。另一版本已保存这些选择。"
+
+#: src/views/DataPageView/editor/InsertItems/RowTemplates.ts
+msgid "Two equal columns"
+msgstr "两个等宽列"
 
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/RelationPickerSection.tsx
 msgid "No tables or views were found in this database. Check that the database "
@@ -11535,6 +11595,10 @@ msgstr "空格"
 #: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Pick what they can do"
 msgstr "选择他们可以执行的操作"
+
+#: src/views/DataPageView/editor/nodeViews/OpenSpotButtons.tsx
+msgid "Fill this spot"
+msgstr "填充此位置"
 
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Keep Dataset"
@@ -13065,7 +13129,7 @@ msgstr "小数"
 msgid "Error"
 msgstr "错误"
 
-#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+#: src/views/DataPageView/editor/BlockActions/describePlace.ts
 msgid "In the box, block {place} of {count}"
 msgstr "框中，第 {place} 个块，共 {count} 个"
 
@@ -13827,6 +13891,10 @@ msgstr "已将代码块添加到您的仪表板。"
 msgid "Boundary key column"
 msgstr "边界键列"
 
+#: src/views/DataPageView/editor/BlockActions/CanvasActions.ts
+msgid "Send back"
+msgstr "下移一层"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsStep.tsx
 msgid "{pickedText} picked · {columnText}"
 msgstr "已选择 {pickedText} · {columnText}"
@@ -14435,6 +14503,10 @@ msgstr "未能保存你对地图所做的最新更改。如果现在离开，这
 msgid ", {ignored, plural, one {# not applied} other {# not applied}}"
 msgstr ", {ignored, plural, one {# 个未应用} other {# 个未应用}}"
 
+#: src/views/DataPageView/editor/InsertItems/RowTemplates.ts
+msgid "stacked graphs row layout columns"
+msgstr "堆叠 图形 行 布局 列"
+
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerQueryModeControl.tsx
 msgid "Query editor mode"
 msgstr "查询编辑器模式"
@@ -14748,6 +14820,10 @@ msgstr "配置文件"
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairDragHandle.tsx
 msgid "Reorder {valueName}"
 msgstr "重新排序 {valueName}"
+
+#: src/views/DataPageView/editor/InsertItems/RowTemplates.ts
+msgid "Map and two charts"
+msgstr "地图和两个图表"
 
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbar.tsx
 msgid "No records are assigned to this person"
@@ -16465,6 +16541,10 @@ msgstr "此数据集已不可用。请选择要学习的数据集。"
 msgid "WHERE clause uses BETWEEN on \"{columnName}\" with a value that the form "
 "cannot represent."
 msgstr "WHERE 子句对“{columnName}”使用了 BETWEEN，但其值无法由表单表示。"
+
+#: src/views/DataPageView/editor/BlockActions/CanvasActions.ts
+msgid "Take off the canvas area"
+msgstr "从画布区域移出"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Fill opacity"

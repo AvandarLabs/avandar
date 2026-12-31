@@ -1745,6 +1745,10 @@ msgstr "Dépublier"
 msgid "Design case types in chat"
 msgstr "Concevez des types de dossiers dans le chat"
 
+#: src/views/DataPageView/editor/nodeViews/createCanvasAreaNodeView/createCanvasAreaNodeView.ts
+msgid "Put text and data anywhere in this area, even on top of each other."
+msgstr "Placez du texte et des données où vous voulez dans cette zone, même les uns sur les autres."
+
 #: src/components/caseStatuses/StatusSetEditor/useStatusSetIssueMessages.ts
 msgid "Choose a default status."
 msgstr "Choisissez un statut par défaut."
@@ -1883,6 +1887,10 @@ msgstr "Conserver SQL tel quel"
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Remove User"
 msgstr "Supprimer l'utilisateur"
+
+#: src/views/DataPageView/editor/InsertItems/RowTemplates.ts
+msgid "side by side half row layout"
+msgstr "côte à côte moitié ligne rangée mise en page"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogEmptyState.tsx
 msgid "Avandar prepares public datasets and publishes them here. The catalog "
@@ -2462,6 +2470,10 @@ msgstr "Compléter avec des zéros"
 msgid "Add a bar chart of {datasetName} grouped by {groupByColumn}"
 msgstr "Ajoutez un graphique à barres de {datasetName} regroupé par "
 "{groupByColumn}"
+
+#: src/views/DataPageView/editor/InsertItems/RowTemplates.ts
+msgid "Four numbers"
+msgstr "Quatre nombres"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/AddColumnButton.tsx
 msgid "Add a column to the combined dataset"
@@ -3175,7 +3187,7 @@ msgstr "Mot de passe"
 msgid "Exposure sites"
 msgstr "Lieux d’exposition"
 
-#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+#: src/views/DataPageView/editor/BlockActions/describePlace.ts
 msgid "Block {place} of {count}"
 msgstr "Bloc {place} sur {count}"
 
@@ -4134,6 +4146,10 @@ msgstr "Configurez ce filtre : définissez son identifiant, son étiquette et so
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
 msgid "Formal"
 msgstr "Formel"
+
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "Canvas area"
+msgstr "Zone de dessin"
 
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "This field"
@@ -5854,6 +5870,10 @@ msgstr "Vous êtes sur le point de changer votre plan d'abonnement en :"
 msgid "First {rowCountText} rows"
 msgstr "Premières lignes : {rowCountText}"
 
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Width {itemShare}"
+msgstr "Largeur : {itemShare}"
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
 msgid "Dataset deleted."
@@ -6186,6 +6206,10 @@ msgstr "Depuis"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntriesSection.tsx
 msgid "Descriptions"
 msgstr "Descriptions"
+
+#: src/views/DataPageView/editor/InsertItems/RowTemplates.ts
+msgid "side by side wide narrow row layout columns"
+msgstr "côte à côte large étroit ligne rangée mise en page colonnes"
 
 #: src/views/GisApp/shell/MapFurnitureBar/MapFurnitureBar.tsx
 msgid "N"
@@ -6953,7 +6977,7 @@ msgstr "Valeurs"
 msgid "Approximate region location"
 msgstr "Emplacement approximatif de la région"
 
-#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+#: src/views/DataPageView/editor/BlockActions/describePlace.ts
 msgid "In the callout, block {place} of {count}"
 msgstr "Dans l’encadré, bloc {place} sur {count}"
 
@@ -7443,6 +7467,10 @@ msgid "Dataset name must be under {maxDatasetNameLength} characters (current: "
 msgstr "Le nom du jeu de données doit comporter moins de {maxDatasetNameLength} "
 "caractères (actuel : {0})."
 
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "free place anywhere overlap on top layers position"
+msgstr "libre placer n’importe où superposer dessus couches position"
+
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "4258 - ETRS89"
 msgstr "4258 - ETRS89"
@@ -7695,6 +7723,10 @@ msgstr "{dictionaryName} a été réappliqué à {datasetName}."
 msgid "Approve new permissions for {pluginName}?"
 msgstr "Approuver les nouvelles autorisations pour {pluginName} ?"
 
+#: src/views/DataPageView/editor/BlockActions/CanvasActions.ts
+msgid "Put on the canvas area"
+msgstr "Mettre dans la zone de dessin"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionPicker/usePdfRegionAssist.ts
 msgid "That region is not on a page we read. Kept the rule-based results."
 msgstr "Cette région ne se trouve pas sur une page que nous avons lue. Les "
@@ -7792,6 +7824,10 @@ msgstr "ligne trait séparateur"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SuggestionActions.tsx
 msgid "Reject the suggestion for {columnName}"
 msgstr "Rejeter la suggestion pour {columnName}"
+
+#: src/views/DataPageView/editor/nodeViews/CanvasAreaBar.tsx
+msgid "Add to this area"
+msgstr "Ajouter à cette zone"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceDatasetStep.tsx
 msgid "Create places dataset"
@@ -8179,6 +8215,10 @@ msgstr "Avandar (par défaut)"
 msgid "Add your first dataset"
 msgstr "Ajouter votre premier jeu de données"
 
+#: src/views/DataPageView/editor/BlockActions/CanvasActions.ts
+msgid "Bring forward"
+msgstr "Avancer"
+
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
 msgid "Wide"
 msgstr "Large"
@@ -8270,7 +8310,7 @@ msgid "The name this entry is shown under in the dictionary. Changing it "
 msgstr "Nom sous lequel cette entrée est affichée dans le dictionnaire. Le "
 "modifier ne renomme aucune colonne de vos données."
 
-#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+#: src/views/DataPageView/editor/BlockActions/describePlace.ts
 msgid "Column {column} of {columnCount}, block {place} of {count}"
 msgstr "Colonne {column} sur {columnCount}, bloc {place} sur {count}"
 
@@ -8615,6 +8655,10 @@ msgstr "Valeurs mappées"
 msgid "Count how many rows there are in {datasetName}"
 msgstr "Comptez combien de lignes il y a dans {datasetName}"
 
+#: src/views/DataPageView/editor/BlockActions/CanvasActions.ts
+msgid "Layer {place} of {count}"
+msgstr "Couche {place} sur {count}"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/AddColumnForm.tsx
 msgid "Column name"
 msgstr "Nom de la colonne"
@@ -8874,6 +8918,10 @@ msgid "Anyone with the link can view this {resource}. People and groups below "
 msgstr "Toute personne disposant du lien peut consulter ce {resource}. Les "
 "personnes et les groupes ci-dessous contrôlent toujours les accès en "
 "modification."
+
+#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+msgid "On the canvas area, {across} across and {y} pixels down"
+msgstr "Dans la zone de dessin, à {across} en largeur et {y} pixels vers le bas"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueShapeFields.tsx
 msgid "The title field keeps one value."
@@ -11671,6 +11719,10 @@ msgstr "Empilé"
 msgid "Share this {resourceLabel}"
 msgstr "Partager ce {resourceLabel}"
 
+#: src/views/DataPageView/editor/InsertItems/RowTemplates.ts
+msgid "figures totals row layout columns"
+msgstr "chiffres totaux ligne rangée mise en page colonnes"
+
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Default order"
 msgstr "Ordre par défaut"
@@ -11708,6 +11760,10 @@ msgstr "Valeurs sans correspondance"
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeMenu.tsx
 msgid "Assigned to: {label}"
 msgstr "Attribué à : {label}"
+
+#: src/views/DataPageView/editor/InsertItems/RowTemplates.ts
+msgid "Two thirds, one third"
+msgstr "Deux tiers, un tiers"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftSourceHeader.tsx
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/LayoutDatasetItem.tsx
@@ -11824,6 +11880,10 @@ msgstr "Certains plugins n’ont pas pu être chargés. Rechargez la page pour "
 msgid "Reload Avandar to publish. These choices were saved by a newer version."
 msgstr "Rechargez Avandar pour publier. Ces choix ont été enregistrés par une "
 "version plus récente."
+
+#: src/views/DataPageView/editor/InsertItems/RowTemplates.ts
+msgid "Two equal columns"
+msgstr "Deux colonnes égales"
 
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/RelationPickerSection.tsx
 msgid "No tables or views were found in this database. Check that the database "
@@ -12186,6 +12246,10 @@ msgstr "Espace"
 #: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Pick what they can do"
 msgstr "Choisissez ce qu’ils peuvent faire"
+
+#: src/views/DataPageView/editor/nodeViews/OpenSpotButtons.tsx
+msgid "Fill this spot"
+msgstr "Remplir cet emplacement"
 
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Keep Dataset"
@@ -13826,7 +13890,7 @@ msgstr "Décimal"
 msgid "Error"
 msgstr "Erreur"
 
-#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+#: src/views/DataPageView/editor/BlockActions/describePlace.ts
 msgid "In the box, block {place} of {count}"
 msgstr "Dans la boîte, bloc {place} sur {count}"
 
@@ -14625,6 +14689,10 @@ msgstr "Un bloc de code a été ajouté à votre tableau de bord."
 msgid "Boundary key column"
 msgstr "Colonne de clé de limite"
 
+#: src/views/DataPageView/editor/BlockActions/CanvasActions.ts
+msgid "Send back"
+msgstr "Reculer"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsStep.tsx
 msgid "{pickedText} picked · {columnText}"
 msgstr "{pickedText} sélectionnés · {columnText}"
@@ -15262,6 +15330,10 @@ msgstr "Vos dernières modifications de la carte n’ont pas pu être enregistr�
 msgid ", {ignored, plural, one {# not applied} other {# not applied}}"
 msgstr ", {ignored, plural, one {# non appliqué} other {# non appliqués}}"
 
+#: src/views/DataPageView/editor/InsertItems/RowTemplates.ts
+msgid "stacked graphs row layout columns"
+msgstr "graphiques empilés ligne rangée mise en page colonnes"
+
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerQueryModeControl.tsx
 msgid "Query editor mode"
 msgstr "Mode de l’éditeur de requêtes"
@@ -15593,6 +15665,10 @@ msgstr "Profils"
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairDragHandle.tsx
 msgid "Reorder {valueName}"
 msgstr "Réorganiser {valueName}"
+
+#: src/views/DataPageView/editor/InsertItems/RowTemplates.ts
+msgid "Map and two charts"
+msgstr "Carte et deux graphiques"
 
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbar.tsx
 msgid "No records are assigned to this person"
@@ -17425,6 +17501,10 @@ msgid "WHERE clause uses BETWEEN on \"{columnName}\" with a value that the form 
 "cannot represent."
 msgstr "La clause WHERE utilise BETWEEN sur « {columnName} » avec une valeur "
 "que le formulaire ne peut pas représenter."
+
+#: src/views/DataPageView/editor/BlockActions/CanvasActions.ts
+msgid "Take off the canvas area"
+msgstr "Retirer de la zone de dessin"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Fill opacity"

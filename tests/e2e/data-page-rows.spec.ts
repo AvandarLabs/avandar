@@ -44,6 +44,28 @@ async function _getGadgetHeights(page: Page): Promise<number[]> {
   });
 }
 
+/** The ready-made rows' names, and the columns each one makes. */
+const ROW_NAMES = [
+  {
+    language: "fr",
+    names: [
+      ["Deux colonnes égales", 2],
+      ["Deux tiers, un tiers", 2],
+      ["Quatre nombres", 4],
+      ["Carte et deux graphiques", 2],
+    ],
+  },
+  {
+    language: "pt",
+    names: [
+      ["Duas colunas iguais", 2],
+      ["Dois terços, um terço", 2],
+      ["Quatro números", 4],
+      ["Mapa e dois gráficos", 2],
+    ],
+  },
+] as const;
+
 test.describe("Data page: rows that line up", () => {
   test("a gap stops on the edge of a column in the row above", async ({
     page,
@@ -238,4 +260,23 @@ test.describe("Data page: rows that line up", () => {
     expect(row).toEqual({ row: [["tall"], ["moved"]] });
     expect(await _getGadgetHeights(page)).toEqual([300, 300]);
   });
+
+  for (const { language, names } of ROW_NAMES) {
+    test(`ready-made rows are found by their whole name in ${language}`, async ({
+      page,
+      e2eWorkerDb,
+    }) => {
+      await openDevDataPage(page, { e2eWorkerDb, language });
+      await page.locator(".ProseMirror[contenteditable]").focus();
+
+      await names.reduce(async (previous, [name, columnCount]) => {
+        await previous;
+        await _addByName({ page, name });
+        await expect(page.locator("[data-page-column]")).toHaveCount(
+          columnCount,
+        );
+        await _deleteRow(page);
+      }, Promise.resolve());
+    });
+  }
 });
