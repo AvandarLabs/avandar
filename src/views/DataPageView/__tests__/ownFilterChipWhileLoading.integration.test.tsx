@@ -279,6 +279,37 @@ it("offers no clearing at once, and names All once all is shown", async () => {
   _expectChip("County, All");
 });
 
+it("names All when all is shown while a newer choice is read", async () => {
+  source.load.mockResolvedValue(READY);
+  source.getFields.mockResolvedValue(FIELDS);
+  _setup({ chosen: ["Kern"] });
+  await screen.findByText(BY_KERN);
+  const answerUnfiltered = _holdFrom(source.load);
+
+  await _tick("County, Kern", "Kern");
+  await _waitForChoice();
+  const answerFields = _holdFrom(source.getFields);
+  fireEvent.click(screen.getByRole("option", { name: "Alpine" }));
+  await _waitForChoice("Alpine");
+  const answerAlpine = _holdFrom(source.load);
+
+  answerUnfiltered(READY);
+  expect(await screen.findByText(UNNARROWED)).toBeInTheDocument();
+  _expectChip("County, All");
+
+  answerFields(FIELDS);
+  await waitFor(() => {
+    return expect(source.load).toHaveBeenCalledTimes(3);
+  });
+  expect(screen.getByText(UNNARROWED)).toBeInTheDocument();
+  _expectChip("County, All");
+
+  answerAlpine(READY);
+  expect(await screen.findByText(BY_ALPINE)).toBeInTheDocument();
+  _expectChip("County, Alpine");
+  expect(source.load).toHaveBeenCalledTimes(3);
+});
+
 it.each([
   { why: "only has totals", options: { block: TOTALS_ONLY } },
   { why: "does not have linked", options: { datasetId: B } },

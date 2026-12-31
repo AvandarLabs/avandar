@@ -32,9 +32,12 @@ export function useShownLoad({
   isRemoved,
 }: Options): { shown: Shown; shownLoad: GadgetLoad | undefined } {
   const [onScreen, setOnScreen] = useState<Shown>();
+  const [settledChoices, setSettledChoices] = useState(choices);
+  if (!isScopeLoading && settledChoices !== choices) {
+    setSettledChoices(choices);
+  }
   // While the scope is still being read, a newer choice has narrowed nothing.
-  const saidChoices =
-    isScopeLoading && onScreen ? onScreen.saidChoices : choices;
+  const saidChoices = isScopeLoading && onScreen ? settledChoices : choices;
   const latest = { block, scope, saidChoices };
   // A result that was not on screen is not drawn while the scope is being read
   // or a newer one loads: the current choices have not narrowed it.
