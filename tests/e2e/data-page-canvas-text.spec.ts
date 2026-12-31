@@ -43,7 +43,7 @@ test.describe("Data page: canvas areas", () => {
         .boundingBox())!;
     };
     const content = page.locator(
-      '[contenteditable] [data-tile-id="note"] > [class*="canvasItemContent"]',
+      '[contenteditable] [data-tile-id="note"] > [class*="content"]',
     );
     const contentBox = (await content.boundingBox())!;
     const frame = await getBox('[data-tile-id="a"] > [class*="gadgetBorder"]');

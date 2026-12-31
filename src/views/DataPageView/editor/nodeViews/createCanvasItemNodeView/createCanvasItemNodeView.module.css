@@ -1,63 +1,4 @@
 /*
- * Everything gets a ground and a frame of its own, so that text, a number or
- * the labels of a chart stay readable on top of something else.
- */
-.canvasItem {
-  background: var(--ava-surface-raised);
-  block-size: var(--canvas-item-height);
-  border: 1px solid var(--ava-border-default);
-  border-radius: var(--mantine-radius-sm);
-  box-sizing: border-box;
-  inline-size: calc(var(--canvas-item-width) / 1200 * 100%);
-  inset-block-start: var(--canvas-item-y);
-  inset-inline-start: calc(var(--canvas-item-x) / 1200 * 100%);
-
-  /* A map's legend or buttons stay under whatever lies on the map. */
-  isolation: isolate;
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  position: absolute;
-}
-
-/* What is above an item has nothing to do with where it lies. */
-[data-page-canvas] > :where(:first-child) > .canvasItem {
-  margin-block: 0;
-}
-
-/* The element right around the blocks of an item. */
-.canvasItemContent {
-  block-size: 100%;
-  isolation: isolate;
-  overflow: hidden auto;
-  position: relative;
-}
-
-/* A gadget or picture alone in an item is as tall as the item. */
-.canvasItem[data-lone-drawing] > .canvasItemContent {
-  overflow: visible;
-}
-
-.canvasItem[data-lone-drawing] > .canvasItemContent > * {
-  block-size: 100%;
-}
-
-/*
- * A gadget that shares its item with other blocks has a frame 6px around it and
- * a height handle 12px below. The padding is room for both, and the margin
- * takes it back, so that nothing moves.
- */
-.canvasItem:not([data-lone-drawing])
-  > .canvasItemContent:has([data-page-gadget]) {
-  block-size: calc(100% + 18px);
-  box-sizing: border-box;
-  margin: -6px -6px -12px;
-  padding: 6px 6px 12px;
-}
-
-.canvasItemContent > :first-child {
-  margin-block-start: 0;
-}
-
-/*
  * The edge people grab, around the content and never over it. It is wider than
  * its line, so that it can be hit.
  */
@@ -162,19 +103,4 @@
 [aria-readonly="true"] .canvasItem::before,
 [aria-readonly="true"] :is(.canvasItemEdge, .canvasItemCorner) {
   display: none;
-}
-
-/* A stacked text item fits its contents. A lone drawing keeps its height. */
-@container page (width < 600px) {
-  .canvasItem {
-    block-size: auto;
-    inline-size: 100%;
-    inset: auto;
-    order: var(--canvas-item-order);
-    position: relative;
-  }
-
-  .canvasItem[data-lone-drawing] {
-    block-size: var(--canvas-item-height);
-  }
 }

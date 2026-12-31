@@ -1,3 +1,4 @@
+import canvasCss from "@/views/DataPageView/blocks/CanvasBlock.module.css";
 import { startCanvasItemDrag } from "@/views/DataPageView/editor/interactions/startCanvasItemDrag";
 import css from "@/views/DataPageView/editor/nodeViews/createCanvasItemNodeView/createCanvasItemNodeView.module.css";
 import { createDragHandle } from "@/views/DataPageView/editor/nodeViews/createDragHandle";
@@ -45,10 +46,10 @@ function _createHandle(
 export function createCanvasItemNodeView(): NodeViewRenderer {
   return ({ node, view, getPos }) => {
     const dom = document.createElement("div");
-    dom.className = css.canvasItem ?? "";
+    dom.className = `${canvasCss.canvasItem} ${css.canvasItem}`;
     dom.dataset.pageCanvasItem = "";
     const contentDOM = document.createElement("div");
-    contentDOM.className = css.canvasItemContent ?? "";
+    contentDOM.className = canvasCss.content ?? "";
     dom.append(
       _createHandle({
         view,
