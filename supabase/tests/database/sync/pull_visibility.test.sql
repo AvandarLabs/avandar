@@ -399,8 +399,8 @@ cross join (values (false, 'row by row'), (true, 'in bulk')) as r (in_bulk, name
 order by p.name, t.name, r.in_bulk;
 
 /** Datasets that each role receives. */
-create temporary table expected (person text, datasets text[]);
-insert into expected
+create temporary table expected_datasets (person text, datasets text[]);
+insert into expected_datasets
 values
   (
     'owner',
@@ -422,7 +422,7 @@ values
   ('stranger', '{}'),
   ('no_workspace', '{owned by someone who left}');
 select is(pg_temp.pulled_datasets(person, 'datasets'), datasets, format('%s receives these datasets', person))
-from expected order by person;
+from expected_datasets order by person;
 
 /** IDs of one table's rows that a person receives on an empty computer. */
 create function pg_temp.pulled_rows(p_person text, p_table text) returns uuid[] language sql as $$
@@ -442,7 +442,7 @@ order by p.name, t.name;
 select isnt(pg_temp.pulled_rows('owner', name), '{}', format('the owner receives rows of %s', name))
 from child_tables order by name;
 
-/** Whether a person receives a table's rows for the layout of several datasets. */
+/** Whether a person receives a table's rows for the mixed layout. */
 create function pg_temp.receives_mixed_layout(p_person text, p_table text) returns boolean language sql as $$
   select exists (
     select from pg_temp.pulled(p_person, p_table) as pulled (body)
@@ -471,10 +471,10 @@ select workspace_id, user_id, id, 'Listed ' || n, 'csv_file'
 from public.user_profiles, generate_series(1, 2000) n
 where user_id = (select id from people where name = 'owner');
 set local session_replication_role = origin;
-create temporary table listed as select id from public.datasets where name like 'Listed %' limit 50;
-grant select on listed to authenticated;
+create temporary table listed_datasets as select id from public.datasets where name like 'Listed %' limit 50;
+grant select on listed_datasets to authenticated;
 analyze public.datasets;
-analyze listed;
+analyze listed_datasets;
 
 /** The plan for a query that a person runs one row at a time. */
 create function pg_temp.plan_for(p_person text, p_query text) returns text language plpgsql as $$
@@ -490,7 +490,7 @@ begin
 end;
 $$;
 select matches(
-  pg_temp.plan_for('viewer', 'select d.id from listed join public.datasets d on d.id = listed.id'),
+  pg_temp.plan_for('viewer', 'select d.id from listed_datasets join public.datasets d on d.id = listed_datasets.id'),
   'Index Scan using datasets_pkey', 'a few datasets are looked up by ID');
 
 select * from finish();
