@@ -24,7 +24,7 @@ function _createRegistry(maxParkedHosts = 2): WidgetHostRegistry {
 }
 
 describe("createWidgetHostRegistry", () => {
-  it("keeps five deleted gadgets by default", () => {
+  it("keeps five deleted gadgets by default", async () => {
     const hosts = createWidgetHostRegistry({});
     registry = hosts;
     const parent = document.createElement("div");
@@ -32,6 +32,7 @@ describe("createWidgetHostRegistry", () => {
       hosts.attach({ block: _makeBlock(id), parent });
       hosts.detach({ id, parent });
     });
+    await Promise.resolve();
 
     expect(
       hosts.getSnapshot().map(({ block }) => {
@@ -65,13 +66,40 @@ describe("createWidgetHostRegistry", () => {
     expect(hosts.attach({ block: _makeBlock("a"), parent })).toBe(element);
   });
 
-  it("drops the block deleted longest ago once too many are kept", () => {
+  it("keeps every gadget of a page that is drawn again at once", async () => {
+    const hosts = createWidgetHostRegistry();
+    registry = hosts;
+    const parent = document.createElement("div");
+    const blocks = ["a", "b", "c", "d", "e", "f", "g"].map(_makeBlock);
+    const attachAll = () => {
+      return blocks.map((block) => {
+        return hosts.attach({ block, parent });
+      });
+    };
+    const before = attachAll();
+
+    // The editor removes every block's view, then draws each again.
+    blocks.forEach(({ id }) => {
+      hosts.detach({ id, parent });
+    });
+    const after = attachAll();
+    await Promise.resolve();
+
+    expect(
+      after.filter((element, index) => {
+        return element === before[index];
+      }),
+    ).toHaveLength(7);
+  });
+
+  it("drops the block deleted longest ago once too many are kept", async () => {
     const hosts = _createRegistry(1);
     const parent = document.createElement("div");
     ["a", "b"].forEach((id) => {
       hosts.attach({ block: _makeBlock(id), parent });
       hosts.detach({ id, parent });
     });
+    await Promise.resolve();
 
     expect(
       hosts.getSnapshot().map((host) => {
