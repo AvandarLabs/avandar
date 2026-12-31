@@ -70,6 +70,42 @@ it('undoes a menu-added picture and its first file together, and restores both o
   act(() => { editor.destroy(); });
 });
 
+it('undoes a menu replacement separately after a drop fills a spot added from the slash menu', async () => {
+  const { editor, container, start } = open([paragraph]);
+  try {
+    act(() => { AddLine.open(editor.view, 0); });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    act(() => { editor.view.dispatch(editor.state.tr.insertText('picture')); });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await waitFor(() => expect(screen.getByRole('option', { name: /picture/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('option', { name: /picture/i }));
+    const spot = await screen.findByRole('button', { name: /choose a picture/i });
+    const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], 'dropped.png');
+    const drop = new DragEvent('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(drop, 'dataTransfer', { value: { files: [file], types: ['Files'], dropEffect: '' } });
+    act(() => { spot.dispatchEvent(drop); });
+    await waitFor(() => expect(start).toHaveBeenCalledOnce());
+    act(() => { start.mock.calls[0]![0].onStored({ fileId: 'dropped.png', width: 100, height: 100 }); });
+    expect(editor.state.doc.lastChild?.attrs.picture).toEqual({ fileId: 'dropped.png' });
+
+    fireEvent.click(await screen.findByRole('button', { name: /change this picture/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /choose another picture/i }));
+    upload(container, start);
+    expect(editor.state.doc.lastChild?.attrs.picture).toEqual({ fileId: 'new.png' });
+
+    goUndo(editor);
+    expect(editor.state.doc.lastChild?.attrs.picture).toEqual({ fileId: 'dropped.png' });
+    goUndo(editor);
+    expect(editor.state.doc.lastChild?.type.name).toBe('image');
+    expect(editor.state.doc.lastChild?.attrs.picture).toBeNull();
+    goUndo(editor);
+    expect(editor.state.doc.childCount).toBe(1);
+    expect(editor.state.doc.firstChild?.textContent).toBe('Hello');
+  } finally {
+    act(() => { editor.destroy(); });
+  }
+});
+
 it('starts a line below a selected picture on Enter', async () => {
   const { editor } = open([image(null)]);
   act(() => { editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, 0))); });

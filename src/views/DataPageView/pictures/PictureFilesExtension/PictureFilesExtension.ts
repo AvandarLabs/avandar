@@ -318,7 +318,8 @@ export const PictureFilesExtension = Extension.create<never, PictureFilesStorage
           uploading.delete(id);
           intents.delete(token);
           if (editor.isDestroyed || !canAdd(editor.view) || !isOpeningPage(intent)) return;
-          updatePictureBlock(editor, { id, changes: { picture: { fileId }, width, height }, isPartOfAdding: true, pictureUploadToken: token });
+          const applied = updatePictureBlock(editor, { id, changes: { picture: { fileId }, width, height }, isPartOfAdding: true, pictureUploadToken: token });
+          if (applied) storage.pendingAdditions.delete(id);
         };
         uploading.set(id, { token, onStored });
         storage.uploads.start({ key: id, file, dataPageId, expectedAccountId, onStored });
