@@ -7,7 +7,7 @@ set search_path to extensions, public;
 -- These tests issue SQL deletes as the Storage API does.
 set local storage.allow_delete_query to 'true';
 
-select plan(51);
+select plan(54);
 
 select is(
   public.util__data_page_picture_page_id (
@@ -397,6 +397,25 @@ select results_eq(
 
 reset role;
 
+update public.data_pages
+set
+  snapshot_transition_kind = 'publish',
+  snapshot_transition_revision = gen_random_uuid(),
+  snapshot_transition_prior_visibility = visibility,
+  snapshot_transition_target_visibility = 'workspace'
+where id = 'dd005002-0000-4000-8000-000000000002';
+
+set local role authenticated;
+set local "request.jwt.claims" to '{"sub":"dd000004-0000-4000-8000-000000000004"}';
+
+select lives_ok(
+  $$insert into storage.objects (bucket_id, name)
+    values ('data-page-pictures', 'dd005002-0000-4000-8000-000000000002/dd0a0003-0000-4000-8000-000000000003.png')$$,
+  'an editor can add a draft picture during publication'
+);
+
+reset role;
+
 -- A delete claim leaves the owner able to clean up the page's pictures.
 update public.data_pages
 set
@@ -407,6 +426,20 @@ where id = 'dd005001-0000-4000-8000-000000000001';
 
 set local role authenticated;
 set local "request.jwt.claims" to '{"sub":"dd000001-0000-4000-8000-000000000001"}';
+
+select is(
+  (select count(*)::int from storage.objects
+    where bucket_id = 'data-page-pictures' and name = 'dd005001-0000-4000-8000-000000000001/dd0a0002-0000-4000-8000-000000000002.jpg'),
+  1,
+  'the owner can list a picture while the page has a delete claim'
+);
+
+select throws_ok(
+  $$insert into storage.objects (bucket_id, name)
+    values ('data-page-pictures', 'dd005001-0000-4000-8000-000000000001/dd0a0003-0000-4000-8000-000000000003.jpg')$$,
+  '42501', null,
+  'the owner cannot add a picture while the page has a delete claim'
+);
 
 select results_eq(
   $$delete from storage.objects

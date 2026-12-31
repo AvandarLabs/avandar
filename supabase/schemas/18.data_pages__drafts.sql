@@ -160,6 +160,42 @@ from
 grant
 execute on function public.data_pages__auth_user_has_draft_grant (uuid) to authenticated;
 
+/**
+ * Locks a page for an authorized draft picture upload. A delete claim waits
+ * for earlier uploads to finish, and later uploads are denied so cleanup can
+ * list all of the page's remaining pictures.
+ */
+create or replace function private.data_pages__auth_user_can_upload_draft_picture (p_data_page_id uuid) returns boolean language plpgsql security definer volatile
+set
+  search_path = '' as $$
+begin
+  perform 1
+  from public.data_pages
+  where
+    data_pages.id = p_data_page_id and
+    data_pages.snapshot_transition_kind is distinct from 'delete' and
+    public.util__auth_user_can_update_resource (
+      'data_page'::public.resource_type,
+      data_pages.id
+    ) and
+    public.util__auth_user_may_select_data_page (data_pages.id) and
+    public.data_pages__auth_user_has_draft_grant (data_pages.id)
+  for share;
+
+  return found;
+end;
+$$;
+
+revoke all on function private.data_pages__auth_user_can_upload_draft_picture (uuid)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+grant
+execute on function private.data_pages__auth_user_can_upload_draft_picture (uuid) to authenticated;
+
 -- Both checks are needed. The first says the role is high enough. The second is
 -- the rule for reading the page itself, which leaves out other members' pages
 -- that nobody shared with this person.
