@@ -258,7 +258,10 @@ function _findOnCanvas(options: LineOptions): Found {
 function _findInLine(options: LineOptions): Found {
   const { line, index, pointer } = options;
   if (line.kind === "canvas") {
-    const onCanvas = _isWithin(options) ? _findOnCanvas(options) : undefined;
+    const onCanvas =
+      !line.isStacked && _isWithin(options)
+        ? _findOnCanvas(options)
+        : undefined;
     const isBelow = pointer.y > line.rect.top + line.rect.height / 2;
     return (
       onCanvas ??
@@ -313,7 +316,9 @@ function _findInStack(options: StackOptions): Found {
  * Finds where a block being dragged would land for a pointer position, and the
  * line that shows it. Near a block's side it lands beside that block, and
  * elsewhere above or below. Inside a box or a column it lands in there, unless
- * the block cannot go there. Undefined when letting go would change nothing.
+ * the block cannot go there. A canvas area whose items are stacked takes
+ * nothing: a block goes above or below it. Undefined when letting go would
+ * change nothing.
  */
 export function findDropTarget({
   page,

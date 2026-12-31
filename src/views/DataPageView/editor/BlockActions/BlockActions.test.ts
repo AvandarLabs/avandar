@@ -9,6 +9,7 @@ import { createDataPageNodes } from "@/views/DataPageView/document/createDataPag
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { BlockActions } from "@/views/DataPageView/editor/BlockActions/BlockActions";
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
+import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import { findLayoutBlocks } from "@/views/DataPageView/layout/fixtures/findLayoutBlocks";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import type { LayoutPart } from "@/views/DataPageView/layout/fixtures/LayoutPages";
@@ -108,6 +109,20 @@ function _getProblems(options: {
   });
 }
 
+/** Everything on a page that the menu can open on. */
+function _findArrangeable(doc: ProseMirrorNode): number[] {
+  const items: number[] = [];
+  doc.descendants((node, position) => {
+    if (CanvasItems.isItem(node)) {
+      items.push(position);
+    }
+  });
+  const blocks = findLayoutBlocks(doc).map(([position]) => {
+    return position;
+  });
+  return [...items, ...blocks];
+}
+
 describe("BlockActions", () => {
   it("orders arrangement and look choices", () => {
     const equal = BlockActions.all.find((action) => {
@@ -145,6 +160,34 @@ describe("BlockActions", () => {
     );
   });
 
+  it("offers an item of a canvas area what makes sense there", () => {
+    const box = { x: 0, y: 0, width: 600, height: 200 };
+    const { enabled, disabled } = _getOffer({
+      parts: [{ canvas: [["a"], ["#b"]], boxes: [box, { ...box, x: 300 }] }],
+      id: "item-page-0-0",
+    });
+
+    expect(enabled).toEqual([
+      "takeOffCanvas",
+      "widerColumn",
+      "narrowerColumn",
+      "taller",
+      "shorter",
+      "bringForward",
+      "duplicate",
+      "delete",
+    ]);
+    expect(disabled).toEqual(["sendBack"]);
+  });
+
+  it("offers to put a block on the canvas area next to it", () => {
+    const parts = ["a", { canvas: [] }, "b", "c"];
+
+    expect(_getOffer({ parts, id: "a" }).enabled).toContain("putOnCanvas");
+    expect(_getOffer({ parts, id: "b" }).enabled).toContain("putOnCanvas");
+    expect(_getOffer({ parts, id: "c" }).enabled).not.toContain("putOnCanvas");
+  });
+
   it("does not offer to copy what cannot be copied safely", () => {
     const { disabled } = _getOffer({ parts: ["?a", "b"], id: "?a" });
 
@@ -159,7 +202,7 @@ describe("BlockActions", () => {
       const problems = Array.from({ length: RANDOM_PAGE_COUNT }, (_, seed) => {
         const page = makeRandomDataPage({ seed });
         const state = _open(LayoutPages.open(page));
-        return findLayoutBlocks(state.doc).flatMap(([position]) => {
+        return _findArrangeable(state.doc).flatMap((position) => {
           return _getProblems({ state, position });
         });
       }).flat();

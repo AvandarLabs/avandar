@@ -29,6 +29,12 @@ export type LineBox = {
 
   /** A row's columns, the inside of a box, a canvas's items, or nothing. */
   stacks: StackBox[];
+
+  /**
+   * Set on a canvas area whose items follow each other, as on a narrow page.
+   * A point on it says nothing about where an item would be stored.
+   */
+  isStacked?: boolean;
 };
 
 /** Where a dragged block lands. Positions are document positions. */

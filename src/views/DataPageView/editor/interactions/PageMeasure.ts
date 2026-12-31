@@ -31,6 +31,15 @@ function _measureNode(
   return _measure(_getNodeElement(options));
 }
 
+/** Whether the page lays an area's items out one after another. */
+function _isStackedArea(
+  options: Readonly<{ view: EditorView; position: number }>,
+): boolean {
+  // The element right around the items, which an empty area has too.
+  const { node } = options.view.domAtPos(options.position + 1);
+  return node instanceof Element && getComputedStyle(node).display === "flex";
+}
+
 function _measureLine(options: {
   view: EditorView;
   node: ProseMirrorNode;
@@ -49,6 +58,15 @@ function _measureLine(options: {
       ...line,
       kind: "box",
       stacks: [{ ...stack, rect: _measure(inside) }],
+    };
+  }
+  if (node.type.name === "canvasArea") {
+    const stack = _measureStack({ view, parent: node, start: position + 1 });
+    return {
+      ...line,
+      kind: "canvas",
+      isStacked: _isStackedArea({ view, position }),
+      stacks: [{ ...stack, rect: line.rect }],
     };
   }
   if (node.type.name !== "row") {

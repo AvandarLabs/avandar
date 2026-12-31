@@ -1,4 +1,4 @@
-import { msg, t } from "@lingui/core/macro";
+import { msg } from "@lingui/core/macro";
 import {
   IconArrowDown,
   IconArrowLeft,
@@ -7,40 +7,26 @@ import {
   IconColumnInsertRight,
 } from "@tabler/icons-react";
 import { createBlockAction } from "@/views/DataPageView/editor/BlockActions/createBlockAction";
-import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
+import { describePlace } from "@/views/DataPageView/editor/BlockActions/describePlace";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
+import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import type {
   BlockAction,
   BlockActionContext,
 } from "@/views/DataPageView/editor/BlockActions/BlockAction.types";
 
-/** Says where a block is, after it has moved. */
-function _describePlace({ state, position }: BlockActionContext): string {
-  const $position = state.doc.resolve(position);
-  const { parent } = $position;
-  const place = $position.index() + 1;
-  const count = parent.childCount;
-  if (parent.type.name === "column") {
-    const { row, index } = BlockMoves.getColumnPlace(state.doc, position)!;
-    const column = index + 1;
-    const columnCount = row.childCount;
-    return t`Column ${column} of ${columnCount}, block ${place} of ${count}`;
-  }
-  if (!BlockFit.isBox(parent)) {
-    return t`Block ${place} of ${count}`;
-  }
-  return ["info", "warning"].includes(parent.attrs.surface)
-    ? t`In the callout, block ${place} of ${count}`
-    : t`In the box, block ${place} of ${count}`;
-}
-
 const SHARED = {
   group: "move",
-  announce: _describePlace,
+  announce: describePlace,
 } as const;
 
 function _isInRow({ state, position }: BlockActionContext): boolean {
   return BlockMoves.getColumnPlace(state.doc, position) !== undefined;
+}
+
+/** Up and down only mean something in a stack of blocks. */
+function _isInStack({ node }: BlockActionContext): boolean {
+  return !CanvasItems.isItem(node);
 }
 
 /** Whether the app reads from right to left, so left is the next column. */
@@ -57,6 +43,7 @@ export const MoveActions: readonly BlockAction[] = [
     icon: IconArrowUp,
     isRepeatable: true,
     shortcut: "↑",
+    isShown: _isInStack,
     apply: (tr, { position }) => {
       return BlockMoves.moveBlockVertically(tr, { position, offset: -1 });
     },
@@ -68,6 +55,7 @@ export const MoveActions: readonly BlockAction[] = [
     icon: IconArrowDown,
     isRepeatable: true,
     shortcut: "↓",
+    isShown: _isInStack,
     apply: (tr, { position }) => {
       return BlockMoves.moveBlockVertically(tr, { position, offset: 1 });
     },
@@ -105,7 +93,8 @@ export const MoveActions: readonly BlockAction[] = [
       const { parent } = state.doc.resolve(position);
       const { row } = state.schema.nodes;
       return (
-        node.type !== row && parent.type.contentMatch.matchType(row!) !== null
+        !["row", "canvasArea"].includes(node.type.name) &&
+        parent.type.contentMatch.matchType(row!) !== null
       );
     },
     apply: (tr, { position }) => {

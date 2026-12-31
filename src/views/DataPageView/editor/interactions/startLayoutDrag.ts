@@ -23,8 +23,12 @@ type StartLayoutDragOptions = {
   /** What the page would change for a pointer position. */
   getChanges: (point: DragPoint) => readonly LayoutChange[];
 
-  /** Runs once the pointer is released, whether or not anything changed. */
-  onEnd?: () => void;
+  /**
+   * Runs once the gesture is over, whether or not anything changed. It is
+   * abandoned when it was cancelled, or the page changed or stopped being
+   * editable under it.
+   */
+  onEnd?: (options: { isAbandoned: boolean }) => void;
 };
 
 /**
@@ -62,11 +66,12 @@ export function startLayoutDrag(
       LayoutStyles.preview(view, changes);
     },
     onEnd: (isCanceled) => {
-      onEnd?.();
+      const isAbandoned = isCanceled || isStale();
+      onEnd?.({ isAbandoned });
       if (view.isDestroyed) {
         return;
       }
-      if (isCanceled || isStale() || changes.length === 0) {
+      if (isAbandoned || changes.length === 0) {
         LayoutStyles.preview(view, []);
         return;
       }

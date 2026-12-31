@@ -1,6 +1,7 @@
 import { msg, t } from "@lingui/core/macro";
 import { IconCopy, IconTrash } from "@tabler/icons-react";
 import { BoxActions } from "@/views/DataPageView/editor/BlockActions/BoxActions";
+import { CanvasActions } from "@/views/DataPageView/editor/BlockActions/CanvasActions";
 import { createBlockAction } from "@/views/DataPageView/editor/BlockActions/createBlockAction";
 import { MoveActions } from "@/views/DataPageView/editor/BlockActions/MoveActions";
 import { SizeActions } from "@/views/DataPageView/editor/BlockActions/SizeActions";
@@ -58,6 +59,7 @@ export const BlockActions = {
   /** Every action, in the order the menu shows them. */
   all: [
     ...MoveActions,
+    ...CanvasActions,
     ...SizeActions,
     ...BoxActions,
     ...COMMON_ACTIONS,

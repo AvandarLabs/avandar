@@ -1,7 +1,9 @@
 import { startBlockDrag } from "@/views/DataPageView/editor/interactions/startBlockDrag";
+import { startCanvasItemDrag } from "@/views/DataPageView/editor/interactions/startCanvasItemDrag";
 import { BoxNodeView } from "@/views/DataPageView/editor/nodeViews/BoxNodeView/BoxNodeView";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
+import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import type { BlockDragPreview } from "@/views/DataPageView/editor/interactions/startBlockDrag";
 import type { BoxRect } from "@/views/DataPageView/layout/PageGeometry.types";
 import type { EditorView } from "@tiptap/pm/view";
@@ -27,6 +29,13 @@ export type PageInteractionState = {
   announcement: { id: number; text: string };
 };
 
+/** A press on the grip of the block that starts at `position`. */
+type GripPress = Readonly<{
+  view: EditorView;
+  position: number;
+  event: PointerEvent;
+}>;
+
 /**
  * Shares what happens between the editor's own elements and React. Handles
  * drawn by either side start block drags and open the block menu here, and
@@ -48,15 +57,7 @@ export type PageInteractions = {
    * Follows a press on a block's grip. Moving drags the block, and letting go
    * without moving selects it and opens its menu.
    */
-  pressGrip: (
-    options: Readonly<{
-      view: EditorView;
-
-      /** Where the block starts. */
-      position: number;
-      event: PointerEvent;
-    }>,
-  ) => void;
+  pressGrip: (options: GripPress) => void;
 };
 
 const NOTHING: PageInteractionState = {
@@ -80,27 +81,38 @@ function _closeAddLine(options: {
   return mapped?.deleted ? undefined : (mapped?.pos ?? position);
 }
 
-function _pressGrip(
-  options: Parameters<PageInteractions["pressGrip"]>[0] & {
-    update: (changes: Partial<PageInteractionState>) => void;
-    beginDrag: typeof startBlockDrag;
-  },
-): void {
-  const { view, event, update, beginDrag } = options;
+type PressGripOptions = GripPress & {
+  update: (changes: Partial<PageInteractionState>) => void;
+  beginDrag: typeof startBlockDrag;
+};
+
+/** Moves a canvas item around in its area, and any other block on the page. */
+function _pressGrip({
+  view,
+  event,
+  update,
+  beginDrag,
+  ...press
+}: PressGripOptions): void {
   BoxNodeView.commitFocusedTitle(view);
-  const position = _closeAddLine(options);
+  const position = _closeAddLine({ view, ...press });
   if (position === undefined) {
     return;
   }
   update({ isMenuOpen: false });
+  const onClick = () => {
+    selectDataPageBlock(view, position);
+    update({ isMenuOpen: true });
+  };
+  if (CanvasItems.getPlace(view.state.doc, position)) {
+    startCanvasItemDrag({ view, position, event, mode: "move", onClick });
+    return;
+  }
   beginDrag({
     view,
     position,
     event,
-    onClick: () => {
-      selectDataPageBlock(view, position);
-      update({ isMenuOpen: true });
-    },
+    onClick,
     onPreview: (drag) => {
       update({ drag });
     },

@@ -1,0 +1,106 @@
+// @vitest-environment happy-dom
+import { Editor } from "@tiptap/core";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+import { afterEach, describe, expect, it } from "vitest";
+import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
+import { BlockGuards } from "@/views/DataPageView/editor/BlockGuards/BlockGuards";
+import { CanvasPaste } from "@/views/DataPageView/editor/CanvasPaste/CanvasPaste";
+import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
+import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
+import type { LayoutPart } from "@/views/DataPageView/layout/fixtures/LayoutPages";
+
+const editors: Editor[] = [];
+
+afterEach(() => {
+  editors.splice(0).forEach((editor) => {
+    editor.destroy();
+  });
+});
+
+/** Opens a page and copies the block with an id. */
+function _openAndCopy(options: {
+  parts: readonly LayoutPart[];
+  copiedId: string;
+}) {
+  const { parts, copiedId } = options;
+  const editor = new Editor({
+    element: document.createElement("div"),
+    extensions: [...createDataPageNodes(), BlockGuards, CanvasPaste],
+    content: LayoutPages.make(parts).toJSON(),
+  });
+  editors.push(editor);
+  const { view } = editor;
+  const find = (id: string) => {
+    return LayoutPages.find(editor.state.doc, id);
+  };
+  const select = (id: string) => {
+    const { tr, doc } = editor.state;
+    view.dispatch(tr.setSelection(NodeSelection.create(doc, find(id))));
+  };
+  select(copiedId);
+  const { dom } = view.serializeForClipboard(editor.state.selection.content());
+  return {
+    select,
+    putCaretIn: (id: string) => {
+      const { tr, doc } = editor.state;
+      view.dispatch(tr.setSelection(TextSelection.create(doc, find(id) + 1)));
+    },
+    paste: () => {
+      view.pasteHTML(dom.innerHTML, new Event("paste") as ClipboardEvent);
+      return LayoutPages.describe(editor.state.doc);
+    },
+    getPlaces: () => {
+      return editor.state.doc.firstChild!.children.map((item) => {
+        const { x, y } = CanvasItems.getBox(item);
+        return [x, y];
+      });
+    },
+  };
+}
+
+describe("CanvasPaste", () => {
+  it("lays a copied item in the same area, where it can be seen", () => {
+    const page = _openAndCopy({
+      parts: [{ canvas: [["#a"], ["b"]] }, "c"],
+      copiedId: "item-page-0-0",
+    });
+
+    page.paste();
+
+    expect(page.paste()).toEqual([
+      { canvas: [["#a"], ["b"], ["#a"], ["#a"]] },
+      "c",
+    ]);
+    expect(page.getPlaces()).toEqual([
+      [0, 0],
+      [0, 100],
+      [24, 24],
+      [48, 48],
+    ]);
+  });
+
+  it("lays an item in the area that the caret is in", () => {
+    const page = _openAndCopy({
+      parts: [{ canvas: [["a"], ["b"]] }],
+      copiedId: "item-page-0-0",
+    });
+    page.putCaretIn("b");
+
+    expect(page.paste()).toEqual([{ canvas: [["a"], ["b"], ["a"]] }]);
+  });
+
+  it("puts what an item holds on the page, outside an area", () => {
+    const page = _openAndCopy({
+      parts: [{ canvas: [["a", "b"], ["#c"]] }, "d"],
+      copiedId: "item-page-0-0",
+    });
+    page.select("d");
+
+    expect(page.paste().slice(0, 4)).toEqual([
+      { canvas: [["a", "b"], ["#c"]] },
+      "d",
+      "a",
+      "b",
+    ]);
+  });
+});

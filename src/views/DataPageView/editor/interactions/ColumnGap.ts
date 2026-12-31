@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -11,6 +12,7 @@ import type {
   PageInteractions,
   ResizePreview,
 } from "@/views/DataPageView/editor/interactions/createPageInteractions";
+import type { SnapPoint } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 
@@ -21,6 +23,9 @@ const SNAP_PX = 10;
 const SMALL_STEP = DataPageDocument.WIDTH_UNITS / 100;
 
 const BADGE_OFFSET_PX = 12;
+
+/** How far away another row can be for a gap to line up with it. */
+const MAX_ROW_DISTANCE_PX = 560;
 
 /** Shares of a row that people know by name. */
 const FRACTIONS: Readonly<Record<number, string>> = {
@@ -38,6 +43,22 @@ type Gap = {
   /** Which column of the row is before the gap. */
   index: number;
 };
+
+/**
+ * Whether two rows are close enough to line up, and start and end at the same
+ * edges.
+ */
+function _areRowsNear([first, second]: readonly [DOMRect, DOMRect]): boolean {
+  const distance = Math.max(
+    first.top - second.bottom,
+    second.top - first.bottom,
+  );
+  return (
+    distance <= MAX_ROW_DISTANCE_PX &&
+    Math.abs(first.left - second.left) < 1 &&
+    Math.abs(first.width - second.width) < 1
+  );
+}
 
 type GapOptions = {
   view: EditorView;
@@ -86,6 +107,44 @@ function _getWidths(options: {
   return PageRows.getColumnWidths(options.doc.nodeAt(options.rowPosition)!);
 }
 
+function _getRowBox(options: {
+  view: EditorView;
+  position: number;
+}): DOMRect | undefined {
+  return PageMeasure.getNodeElement(options)?.getBoundingClientRect();
+}
+
+/** Where a gap stops, given which rows are near it on screen. */
+function _getStops({ view, gap }: { view: EditorView; gap: Gap }): SnapPoint[] {
+  const ownBox = _getRowBox({ view, position: gap.rowPosition });
+  return BlockSizes.getGapStops(view.state.doc, {
+    ...gap,
+    isNear: (rowPosition) => {
+      const box = _getRowBox({ view, position: rowPosition });
+      return box !== undefined && ownBox !== undefined
+        ? _areRowsNear([ownBox, box])
+        : false;
+    },
+  });
+}
+
+/** From the top to the bottom of a gap's row and those it lines up with. */
+function _getGuideSpan(options: {
+  view: EditorView;
+  gap: MeasuredGap;
+  snap: SnapPoint;
+}): { top: number; height: number } {
+  const { view, gap, snap } = options;
+  const boxes = [gap.rowPosition, ...(snap.rowPositions ?? [])].flatMap(
+    (position) => {
+      return _getRowBox({ view, position }) ?? [];
+    },
+  );
+  const top = Math.min(...boxes.map(prop("top")));
+  const bottom = Math.max(...boxes.map(prop("bottom")));
+  return { top, height: bottom - top };
+}
+
 function _measureGap(
   options: GapOptions & { gap: HTMLElement },
 ): MeasuredGap | undefined {
@@ -118,11 +177,12 @@ function _measureGap(
 }
 
 function _makePreview(options: {
+  view: EditorView;
   gap: MeasuredGap;
   boundary: number;
-  isOnStop: boolean;
+  snap: SnapPoint | undefined;
 }): ResizePreview {
-  const { gap, boundary, isOnStop } = options;
+  const { view, gap, boundary, snap } = options;
   const { box, unitsPerPixel, inlineDirection, widths, index } = gap;
   const moved = ColumnWidths.withMovedBoundary({ widths, index, boundary });
   const movedBy = ColumnWidths.getBoundaries(moved)[index]! - gap.boundary;
@@ -133,8 +193,8 @@ function _makePreview(options: {
       top: box.top - BADGE_OFFSET_PX,
       text: _describeWidths({ widths: moved, index }),
     },
-    guide: isOnStop
-      ? { left: left - 0.5, top: box.top, width: 1, height: box.height }
+    guide: snap
+      ? { left: left - 0.5, width: 1, ..._getGuideSpan({ view, gap, snap }) }
       : undefined,
   };
 }
@@ -156,7 +216,7 @@ function _startDrag(
   if (!gap) {
     return;
   }
-  const snapPoints = BlockSizes.getGapStops(doc, gap);
+  const snapPoints = _getStops({ view, gap });
   startLayoutDrag({
     view,
     event,
@@ -170,9 +230,7 @@ function _startDrag(
         snapPoints,
         snapDistance: isAltPressed ? 0 : SNAP_PX * gap.unitsPerPixel,
       });
-      interactions.showResize(
-        _makePreview({ gap, boundary, isOnStop: snap !== undefined }),
-      );
+      interactions.showResize(_makePreview({ view, gap, boundary, snap }));
       return BlockSizes.getGapChanges(doc, { ...gap, boundary });
     },
     onEnd: () => {
@@ -201,7 +259,7 @@ function _moveByKey(options: GapOptions & { event: KeyboardEvent }): boolean {
     : ColumnWidths.getNextStop({
         widths,
         index,
-        snapPoints: BlockSizes.getGapStops(doc, { rowPosition, index }),
+        snapPoints: _getStops({ view, gap: { rowPosition, index } }),
         side: isTowardsEnd ? "after" : "before",
       });
   const changes =
@@ -219,7 +277,8 @@ function _moveByKey(options: GapOptions & { event: KeyboardEvent }): boolean {
 
 /**
  * What the gap between two columns does. A drag stops at quarters and thirds
- * unless Alt is held, and arrow keys go from one stop to the next.
+ * and in line with the rows above and below, unless Alt is held. Arrow keys go
+ * from one stop to the next.
  * `ColumnNodeView` draws it.
  */
 export const ColumnGap = {

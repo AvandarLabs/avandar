@@ -20,7 +20,8 @@ import { joinAdjacentListItem } from "@/views/DataPageView/editor/joinAdjacentLi
 import { removeDataPageBlock } from "@/views/DataPageView/editor/removeDataPageBlock";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
 import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
-import type { Slice } from "@tiptap/pm/model";
+import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
+import type { Node as ProseMirrorNode, Slice } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
@@ -105,9 +106,9 @@ function _startTextBelow(options: {
 }
 
 /**
- * Puts the caret at the end of a selected block that holds text. A row or a
- * box holds blocks instead, and Enter starts a line below it, which is the
- * way out of one at the end of a page.
+ * Puts the caret at the end of a selected block that holds text. A row, a box
+ * or a canvas area holds blocks instead, and Enter starts a line below it,
+ * which is the way out of one at the end of a page.
  */
 function _editText(options: {
   state: EditorState;
@@ -116,8 +117,9 @@ function _editText(options: {
   const { state, dispatch } = options;
   const selected = getSelectedBlock(state);
   const isLayout =
-    selected?.node.type.name === "row" ||
-    (selected && BlockFit.isBox(selected.node));
+    selected !== undefined &&
+    (["row", "canvasArea"].includes(selected.node.type.name) ||
+      BlockFit.isBox(selected.node));
   if (!selected || selected.node.isAtom || isLayout) {
     return false;
   }
@@ -208,6 +210,19 @@ function _deleteTowards(options: {
 }
 
 /**
+ * Whether a selected block is a gadget. On a canvas area the item around a
+ * gadget is what gets selected.
+ */
+function _isGadget(selected: ProseMirrorNode): boolean {
+  return (
+    selected.isAtom ||
+    (CanvasItems.isItem(selected) &&
+      selected.childCount === 1 &&
+      selected.child(0).isAtom)
+  );
+}
+
+/**
  * Copies the selected gadget, leaves it where it is, and says so. A gadget only
  * goes away when someone deletes it, so cutting and then forgetting to paste
  * never loses a map.
@@ -217,12 +232,12 @@ function _copyInsteadOfCut(options: {
   event: ClipboardEvent;
 }): boolean {
   const { view, event } = options;
-  const selected = getSelectedBlock(view.state);
+  const selected = getSelectedBlock(view.state)?.node;
   // A row or a box with only supported blocks is cut as usual, and undo
   // returns it. Locked blocks cannot round-trip through HTML, so any container
   // holding one stays in place.
   const staysInPlace = selected
-    ? selected.node.isAtom || hasLockedBlock(selected.node.content)
+    ? _isGadget(selected) || hasLockedBlock(selected.content)
     : hasKeptBlock(view.state);
   if (!staysInPlace) {
     return false;

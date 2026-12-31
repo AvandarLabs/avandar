@@ -3,6 +3,8 @@ import { closeHistory } from "@tiptap/pm/history";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { joinUndoBurst } from "@/views/DataPageView/editor/joinUndoBurst/joinUndoBurst";
+import { CanvasGeometry } from "@/views/DataPageView/layout/CanvasGeometry/CanvasGeometry";
+import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import type { LayoutChange } from "@/views/DataPageView/layout/LayoutChange.types";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
@@ -20,6 +22,25 @@ const pluginKey = new PluginKey<LayoutStylesState>("layoutStyles");
 
 function _toPixels(value: number | null | undefined): string | undefined {
   return typeof value === "number" ? `${value}px` : undefined;
+}
+
+/** Where an item lies on its canvas area, and its turn when they stack. */
+function _getCanvasItemStyles(options: {
+  attrs: ProseMirrorNode["attrs"];
+  area: ProseMirrorNode;
+  index: number;
+}): Record<string, string | undefined> {
+  const { attrs, area, index } = options;
+  const order = CanvasGeometry.getStackOrder(
+    area.children.map(CanvasItems.getBox),
+  );
+  return {
+    "--canvas-item-x": String(attrs.x),
+    "--canvas-item-y": _toPixels(attrs.y),
+    "--canvas-item-width": String(attrs.width),
+    "--canvas-item-height": _toPixels(attrs.height),
+    "--canvas-item-order": String(order.indexOf(index)),
+  };
 }
 
 /** The styles that draw one node's stored sizes, for the page's CSS. */
@@ -50,14 +71,15 @@ function _buildDecorations(options: {
     });
   });
   const decorations: Decoration[] = [];
-  doc.descendants((node, position) => {
+  doc.descendants((node, position, parent, index) => {
     if (node.isInline) {
       return false;
     }
-    const styles = _getStyles({
-      typeName: node.type.name,
-      attrs: { ...node.attrs, ...previewByPosition.get(position) },
-    });
+    const attrs = { ...node.attrs, ...previewByPosition.get(position) };
+    const styles =
+      parent && CanvasItems.isItem(node)
+        ? _getCanvasItemStyles({ attrs, area: parent, index })
+        : _getStyles({ typeName: node.type.name, attrs });
     const style = Object.entries(styles)
       .flatMap(([name, value]) => {
         return value === undefined ? [] : [`${name}: ${value}`];
@@ -102,14 +124,34 @@ function _applyChanges(options: {
   return tr;
 }
 
+/** The changes that give a block something other than what it has. */
+function _getRealChanges(options: {
+  doc: ProseMirrorNode;
+  changes: readonly LayoutChange[];
+}): LayoutChange[] {
+  return options.changes.filter(({ position, attributes }) => {
+    const node = options.doc.nodeAt(position);
+    return Object.entries(attributes).some(([name, value]) => {
+      return node?.attrs[name] !== value;
+    });
+  });
+}
+
 function _commit(
   view: EditorView,
   options: Readonly<{ changes: readonly LayoutChange[]; burst?: string }>,
 ): void {
-  const { changes, burst } = options;
-  const tr = _applyChanges({ tr: view.state.tr, changes }).setMeta(pluginKey, {
+  const { burst } = options;
+  const { doc, tr: emptyTr } = view.state;
+  const changes = _getRealChanges({ doc, changes: options.changes });
+  const tr = _applyChanges({ tr: emptyTr, changes }).setMeta(pluginKey, {
     preview: [],
   });
+  // Nothing to save, so there is nothing for undo to take back either.
+  if (changes.length === 0) {
+    view.dispatch(tr);
+    return;
+  }
   view.dispatch(
     burst === undefined
       ? closeHistory(tr)

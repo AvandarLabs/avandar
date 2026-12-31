@@ -13,6 +13,7 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { createBlockAction } from "@/views/DataPageView/editor/BlockActions/createBlockAction";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
 import { BlockSizes } from "@/views/DataPageView/layout/BlockSizes/BlockSizes";
+import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
 import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import type {
@@ -59,10 +60,21 @@ function _createStep({ step, ...action }: StepOptions): BlockAction {
 }
 
 const WIDTH = {
-  isShown: ({ state, position }: BlockActionContext): boolean => {
-    return BlockMoves.getColumnPlace(state.doc, position) !== undefined;
+  isShown: ({ state, position, node }: BlockActionContext): boolean => {
+    return (
+      BlockMoves.getColumnPlace(state.doc, position) !== undefined ||
+      CanvasItems.isItem(node)
+    );
   },
   announce: ({ state, position }: BlockActionContext): string => {
+    const canvasPlace = CanvasItems.getPlace(state.doc, position);
+    if (canvasPlace) {
+      const itemShare = i18n.number(
+        canvasPlace.item.attrs.width / DataPageDocument.WIDTH_UNITS,
+        { style: "percent" },
+      );
+      return t`Width ${itemShare}`;
+    }
     const place = BlockMoves.getColumnPlace(state.doc, position);
     const width = place
       ? PageRows.getColumnWidths(place.row)[place.index]!

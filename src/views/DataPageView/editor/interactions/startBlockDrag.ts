@@ -4,6 +4,7 @@ import { PageMeasure } from "@/views/DataPageView/editor/interactions/PageMeasur
 import { scrollNearEdges } from "@/views/DataPageView/editor/interactions/scrollNearEdges";
 import { trackPointer } from "@/views/DataPageView/editor/interactions/trackPointer";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
+import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import { findDropTarget } from "@/views/DataPageView/layout/findDropTarget/findDropTarget";
 import type { BlockLabel } from "@/views/DataPageView/editor/getBlockLabel/getBlockLabel";
 import type {
@@ -20,8 +21,11 @@ export type BlockDragPreview = {
   /** Names the block, which may have scrolled out of sight. */
   label: BlockLabel;
 
-  /** The line to draw where it lands, if letting go would move it. */
+  /** What to draw where it lands, if letting go would move it. */
   line: BoxRect | undefined;
+
+  /** Whether `line` is a place on a canvas area instead of a line. */
+  isOnCanvas: boolean;
 };
 
 type StartBlockDragOptions = {
@@ -55,6 +59,7 @@ function _findDrop(options: {
   const drop = findDropTarget({
     page: PageMeasure.measurePage(view),
     pointer,
+    itemSize: CanvasItems.getNewSize(view.state.doc.nodeAt(position)!),
     direction: PageMeasure.getPageDirection(view),
     checkMove: (target) => {
       const { doc } = view.state;
@@ -64,7 +69,12 @@ function _findDrop(options: {
   const source = PageMeasure.measureNode({ view, position });
   return {
     target: drop?.target,
-    preview: { source, pointer, line: drop?.indicator },
+    preview: {
+      source,
+      pointer,
+      line: drop?.indicator,
+      isOnCanvas: drop?.target.type === "canvas",
+    },
   };
 }
 
