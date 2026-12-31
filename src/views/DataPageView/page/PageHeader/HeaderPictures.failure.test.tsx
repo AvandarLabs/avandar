@@ -87,7 +87,9 @@ it.each([
 
       expect(storage.uploads.get(`header-${part}`)?.status).toBe(outcome);
       fireEvent.click(view.getByRole("button", { name: "Remove" }));
-      expect(getDataPageAttribute(editor.state, "header")[part]).toBeUndefined();
+      expect(
+        getDataPageAttribute(editor.state, "header")[part],
+      ).toBeUndefined();
       expect(storage.uploads.get(`header-${part}`)).toBeUndefined();
       expect(
         view.getByRole("button", {
@@ -124,13 +126,17 @@ it.each(["cover", "logo"] as const)(
       expect(
         view.queryByRole("button", { name: "Picture without a description" }),
       ).toBeNull();
-      fireEvent.click(view.getByRole("button", { name: "Change this picture" }));
+      fireEvent.click(
+        view.getByRole("button", { name: "Change this picture" }),
+      );
       expect(
         await view.findByText(
           "Add pictures in your browser. They show up here as descriptions.",
         ),
       ).toBeTruthy();
-      const replace = view.getByText("Choose another picture").closest("button")!;
+      const replace = view
+        .getByText("Choose another picture")
+        .closest("button")!;
       expect(replace.disabled).toBe(true);
       fireEvent.click(replace);
       expect(click).not.toHaveBeenCalled();

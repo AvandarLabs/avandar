@@ -227,10 +227,7 @@ function _createFakeTables(store: FakeStore) {
 }
 
 function _createFakeWorkspaceRpc(store: FakeStore) {
-  return (
-    name: string,
-    args: { p_workspace_id: string },
-  ) => {
+  return (name: string, args: { p_workspace_id: string }) => {
     return {
       throwOnError: async () => {
         if (
@@ -248,9 +245,13 @@ function _createFakeWorkspaceRpc(store: FakeStore) {
           const pictures = store.filesByBucket["data-page-pictures"] ?? [];
           pictures.push(...store.picturesAddedAtCascade);
           store.filesByBucket["data-page-pictures"] = pictures;
-          data.push(...new Set(store.picturesAddedAtCascade.map((path) => {
-            return path.split("/")[0]!;
-          })));
+          data.push(
+            ...new Set(
+              store.picturesAddedAtCascade.map((path) => {
+                return path.split("/")[0]!;
+              }),
+            ),
+          );
         }
         return { data: [...new Set(data)] };
       },

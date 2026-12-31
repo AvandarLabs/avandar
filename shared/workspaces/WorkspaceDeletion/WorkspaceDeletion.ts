@@ -5,8 +5,8 @@ import {
   DATA_PAGE_PICTURES_BUCKET,
   WorkspaceDeletionStorage,
 } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletionStorage.ts";
-import type { WorkspaceFileList } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletionStorage.ts";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types.ts";
+import type { WorkspaceFileList } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletionStorage.ts";
 
 export type { WorkspaceFileList };
 
@@ -214,7 +214,10 @@ async function _deleteWorkspace(
     fallback: 0,
     run: async () => {
       const fileLists = await _listWorkspaceBucketFiles(options);
-      return WorkspaceDeletionStorage.remove({ supabaseAdminClient, fileLists });
+      return WorkspaceDeletionStorage.remove({
+        supabaseAdminClient,
+        fileLists,
+      });
     },
   });
   const removedSnapshotCount = await _deleteDataPageSnapshots(options);

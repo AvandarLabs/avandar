@@ -41,14 +41,19 @@ function _stillTargetsPicture(options: {
   id: string;
   upload: ChosenUpload;
 }): boolean {
-  const { context: { editor, storage, canAdd }, id, upload } = options;
+  const {
+    context: { editor, storage, canAdd },
+    id,
+    upload,
+  } = options;
   if (editor.isDestroyed || !canAdd(editor.view)) {
     return false;
   }
   const position = findPictureBlock(editor.state.doc, id);
-  const attrs = position === undefined
-    ? undefined
-    : editor.state.doc.nodeAt(position)?.attrs;
+  const attrs =
+    position === undefined
+      ? undefined
+      : editor.state.doc.nodeAt(position)?.attrs;
   return (
     attrs?.pictureUploadToken === upload.token &&
     attrs.picture === upload.picture &&
