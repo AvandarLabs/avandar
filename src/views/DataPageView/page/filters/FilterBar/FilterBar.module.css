@@ -1,0 +1,100 @@
+/* Says when the bar has reached the top of the page. */
+.mark {
+  block-size: 1px;
+  margin-block-end: -1px;
+}
+
+.bar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 8px;
+}
+
+.bar[data-sticky] {
+  background: var(--mantine-color-body);
+  border-block-end: 1px solid transparent;
+  inset-block-start: var(--data-page-sticky-offset, 0px);
+  position: sticky;
+  z-index: var(--mantine-z-index-app);
+}
+
+.bar[data-stuck] {
+  border-block-end-color: var(--ava-border-default);
+}
+
+.chip,
+.staticChip {
+  max-inline-size: 280px;
+  min-inline-size: 0;
+}
+
+.chip {
+  display: flex;
+  position: relative;
+}
+
+/* Where only some lines may show, two chips always fit on one. */
+.bar[data-limited] .chip,
+.bar[data-limited] .staticChip {
+  max-inline-size: min(280px, calc(50% - 4px));
+}
+
+.chipButton {
+  max-inline-size: 100%;
+}
+
+/* Room for the button that clears the filter. */
+.chip[data-in-use] .chipButton {
+  padding-inline-end: 34px;
+}
+
+.clear {
+  inset-block-start: 50%;
+  inset-inline-end: 6px;
+  position: absolute;
+  transform: translateY(-50%);
+}
+
+/* The value is shortened when room runs out, and the name never is. */
+.chipLabel,
+.staticChip {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.staticChip {
+  border: 1px solid var(--ava-border-default);
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-sm);
+  min-block-size: 36px;
+  padding-inline: 12px;
+}
+
+.label {
+  color: var(--mantine-color-neutral-palette-7);
+  flex-shrink: 0;
+  font-weight: 400;
+}
+
+.value {
+  color: var(--mantine-color-text);
+  min-inline-size: 0;
+}
+
+.valueInUse {
+  color: var(--mantine-color-primary-7);
+}
+
+.dropdown {
+  inline-size: 300px;
+}
+
+@media (max-width: 36em) {
+  .dropdown {
+    inline-size: calc(100vw - 32px);
+  }
+}

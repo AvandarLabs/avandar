@@ -55,6 +55,10 @@ msgstr "操作说明"
 msgid "Close chat panel"
 msgstr "关闭聊天面板"
 
+#: src/views/DataPageView/page/filters/FilterEditors/TextEditor.tsx
+msgid "Contains"
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/useConceptCreatorForm.ts
 msgid "ID field is required"
 msgstr "ID 字段是必填项"
@@ -2414,6 +2418,7 @@ msgstr "目录位于 <0/>，并根据人们的需求不断扩充。没找到需�
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogResultsHeader/DataCatalogResultsToolbar.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataList.tsx
 #: src/views/DataManagerApp/NewDataDictionaryModal/NewDataDictionaryForm.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributeChips.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/RoleGroupEditorModal.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupEditorModal.tsx
@@ -2588,6 +2593,10 @@ msgstr "用户组"
 msgid "Actions"
 msgstr "操作"
 
+#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
+msgid "Several values"
+msgstr ""
+
 #: src/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange.ts
 msgid "Assignment not changed"
 msgstr "分配未更改"
@@ -2644,6 +2653,10 @@ msgstr "用户名"
 #: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
 msgid "Column name in SQL"
 msgstr "SQL 中的列名"
+
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+msgid "Search fields"
+msgstr ""
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
 msgid "Show on map, match {ordinal}"
@@ -3062,6 +3075,10 @@ msgstr "要同步到云端吗？"
 msgid "Prints the layer's features as a table after the map."
 msgstr "在地图后方以表格形式打印图层的要素。"
 
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+msgid "From {from}"
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/PrivateResourcesPanel/PrivateResourceRow.tsx
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/PrivateResourcesPanel/ReassignOwnerModal.tsx
 msgid "Reassign"
@@ -3298,6 +3315,8 @@ msgstr "副标题"
 msgid "Map values"
 msgstr "映射值"
 
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchButton.tsx
 msgid "Search"
 msgstr "搜索"
@@ -3971,6 +3990,10 @@ msgstr "用表单更改覆盖 SQL"
 msgid "Chosen from the data: these are target values."
 msgstr "从数据中选取：这些是目标值。"
 
+#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+msgid "Search {label}"
+msgstr ""
+
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Dataset did not match the expected schema"
 msgstr "数据集与预期模式不匹配"
@@ -4187,6 +4210,10 @@ msgstr "发布"
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFields.tsx
 msgid "Prod reporting replica"
 msgstr "生产环境报表副本"
+
+#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
+msgid "People can choose"
+msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotBindingForm/DataSlotBindingAdminGate.tsx
 msgid "Ask a workspace admin to choose which records this plugin reads."
@@ -4675,6 +4702,10 @@ msgstr "禁用"
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
 msgid "How it is filled"
 msgstr "填充方式"
+
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+msgid "contains \"{text}\""
+msgstr ""
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "That file is no longer in the download. Choose another one."
@@ -5165,6 +5196,10 @@ msgstr "具有相同列的数据集将一起映射一次。"
 msgid "Data scope"
 msgstr "数据范围"
 
+#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+msgid "{label} is {value}."
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "Delete crosswalk"
 msgstr "删除交叉映射"
@@ -5644,6 +5679,10 @@ msgstr "系统将要求您确认当前密码。"
 msgid "Set by your question: ''{0}''"
 msgstr "由你的问题设置：“{0}”"
 
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+msgid "{count} chosen"
+msgstr ""
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlChoice/FileUrlChoice.tsx
 msgid "Which file should Avandar import?"
 msgstr "Avandar 应导入哪个文件？"
@@ -5754,6 +5793,7 @@ msgstr "请使用永久邮箱地址。不支持临时邮箱服务。"
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
 #: src/views/DataPageView/gadgets/GadgetSetup/DatasetSelect.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/DateRangeEditor.tsx
 msgid "From"
 msgstr "来源"
 
@@ -5934,6 +5974,7 @@ msgid "Data source"
 msgstr "数据源"
 
 #: src/components/caseFields/ValueShapeControl.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
 msgid "One value"
 msgstr "一个值"
 
@@ -7327,6 +7368,10 @@ msgstr "数据集详情"
 msgid "Case type: {name}"
 msgstr "案例类型：{name}"
 
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+msgid "{from} to {to}"
+msgstr ""
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useActiveCatalogFilters/useActiveCatalogFilters.ts
 msgid "Updated in the past year"
 msgstr "过去一年内更新"
@@ -7770,6 +7815,7 @@ msgstr "线性"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/SaveStep/SaveFooter.tsx
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotatorCaptureStatus.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/FilterPopover.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationEditorHeader.tsx
 #: src/views/GisApp/panels/LayerInspector/MatchReport/MatchReport.tsx
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReport.tsx
@@ -8030,6 +8076,10 @@ msgstr "已映射的值"
 #: src/components/ChatPanel/ChatEmptyState/useChatSuggestions.ts
 msgid "Count how many rows there are in {datasetName}"
 msgstr "计算 {datasetName} 中有多少行"
+
+#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+msgid "No values found."
+msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/AddColumnForm.tsx
 msgid "Column name"
@@ -8775,6 +8825,7 @@ msgstr "创建工作区"
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9828,6 +9879,11 @@ msgstr "创建关联数据集"
 msgid "Edit map"
 msgstr "编辑地图"
 
+#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+msgid "{count, plural, one {# block did not change.} other {# blocks did not "
+"change.}}"
+msgstr ""
+
 #: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
 msgid "Highest {name}"
@@ -10134,6 +10190,7 @@ msgstr "空"
 #: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilterInput.tsx
 #: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/FilterPBlockInput.tsx
 #: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
 msgid "All"
 msgstr "全部"
 
@@ -10655,6 +10712,11 @@ msgstr "地图“{mapName}”按一列进行着色，但该列从未发布，例
 msgid "Y axis tick color"
 msgstr "Y 轴刻度颜色"
 
+#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+msgid "The values of {label} could not load. Check your internet connection, "
+"then try again."
+msgstr ""
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedClassList/GraduatedClassRow.tsx
 msgid "Class {classNumber} color"
 msgstr "分类 {classNumber} 颜色"
@@ -10796,6 +10858,7 @@ msgstr "没有匹配的 P-code。"
 
 #: src/views/DataExplorerApp/DataExplorerResetAndOpenButtons.tsx
 #: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilters.tsx
+#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
 msgid "Reset"
 msgstr "重置"
 
@@ -11494,6 +11557,11 @@ msgstr "永久删除此工作区及其所有数据。此操作无法撤销。"
 msgid "Click a point on the axis"
 msgstr "点击轴上的一个点"
 
+#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+msgid "Filter this page by"
+msgstr ""
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionAssistSection.tsx
 msgid "Extract with the assistant"
 msgstr "使用助手提取"
@@ -11679,6 +11747,10 @@ msgstr "图层查询失败。这通常意味着数据集已发生变化，或在
 #: src/views/ProfileView/DisplayNameSection.tsx
 msgid "Your name"
 msgstr "您的姓名"
+
+#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+msgid "{hiddenCount, plural, other {# more}}"
+msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/UnseededHiddenReference.tsx
 msgid "The reference layout isn't set up yet"
@@ -11996,6 +12068,10 @@ msgstr "且"
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
 msgid "Leave anyway"
 msgstr "仍然离开"
+
+#: src/views/DataPageView/page/filters/FilterEditors/FilterPopover.tsx
+msgid "Filter settings"
+msgstr ""
 
 #: src/utils/notifications/notifyNotImplemented.ts
 msgid "This feature is not implemented yet."
@@ -12389,6 +12465,10 @@ msgstr "找不到可添加此地图的可编辑仪表板。请打开一个仪表
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerApproximationBadge.tsx
 msgid "Form is an approximation"
 msgstr "表单为近似结果"
+
+#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
+msgid "Remove filter"
+msgstr ""
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
@@ -12793,6 +12873,10 @@ msgstr "未保存的更改"
 msgid "I will propose case types from your dataset names and columns. Pick from "
 "the options or tell me what to create."
 msgstr "我会根据您的数据集名称和列提出案例类型建议。您可以从选项中选择，也可以告诉我需要创建什么。"
+
+#: src/views/DataPageView/page/filters/FilterEditors/FilterPopover.tsx
+msgid "Readers start with what you choose here."
+msgstr ""
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate city location"
@@ -13707,6 +13791,10 @@ msgstr "在 {serviceName} 上打开"
 msgid "Optional. You can choose these records later on the plugin's card."
 msgstr "可选。稍后可以在插件卡片上选择这些记录。"
 
+#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+msgid "Page filters"
+msgstr ""
+
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Coordinate is outside the valid range"
 msgstr "坐标超出有效范围"
@@ -13725,6 +13813,7 @@ msgid "Avandar can't add this kind of dataset yet."
 msgstr "Avandar 暂时无法添加此类数据集。"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogNoMatchesState.tsx
+#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
 msgid "Clear filters"
 msgstr "清除筛选条件"
 
@@ -13810,6 +13899,7 @@ msgid "billing portal."
 msgstr "账单门户。"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useValuesSeenSummary.ts
+#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
 msgid "Dates"
 msgstr "日期"
 
@@ -14322,6 +14412,7 @@ msgid "Smallest heading"
 msgstr "最小标题"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupFieldSelect.tsx
 msgid "Fields"
 msgstr "字段"
@@ -15501,6 +15592,7 @@ msgstr "柱间距"
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createParagraphBlockConfig.tsx
 #: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
 #: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
 #: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
@@ -16002,6 +16094,10 @@ msgstr "最大"
 msgid "Color mode"
 msgstr "颜色模式"
 
+#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
+msgid "Add page filter"
+msgstr ""
+
 #: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Suppressed"
@@ -16025,6 +16121,10 @@ msgid "{valueCount, plural, one {# value} other {# values}} · {entryCount, "
 "plural, one {used by # entry} other {used by # entries}}"
 msgstr "{valueCount, plural, one {# 个值} other {# 个值}} · {entryCount, plural, "
 "one {由 # 个条目使用} other {由 # 个条目使用}}"
+
+#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+msgid "Type to find more"
+msgstr ""
 
 #: src/components/ChatPanel/ChatThread/ChatSessionStrip/ChatSessionStrip.tsx
 msgid "Delete chat"
@@ -16219,6 +16319,7 @@ msgid "Start with"
 msgstr "开始使用"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
 msgid "Loading"
@@ -16264,6 +16365,7 @@ msgid "Average {name}"
 msgstr "{name}的平均值"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetClearButton.tsx
+#: src/views/DataPageView/page/filters/FilterBar/FilterChip.tsx
 msgid "Clear {label}"
 msgstr "清除 {label}"
 
@@ -16471,6 +16573,10 @@ msgstr "任何人"
 msgid "Removed the records for {slotTitle}"
 msgstr "已移除 {slotTitle} 的记录"
 
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+msgid "Until {to}"
+msgstr ""
+
 #: src/views/DataManagerApp/ApplyDictionariesView/PreviewDrawer/PreviewDrawerBody.tsx
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombinedPreview/CombinedPreview.tsx
 msgid "The preview could not be read"
@@ -16542,6 +16648,10 @@ msgstr "面积图"
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "Invalid date"
 msgstr "无效日期"
+
+#: src/views/DataPageView/page/filters/FilterEditors/DateRangeEditor.tsx
+msgid "Until"
+msgstr ""
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Get started"

@@ -13,7 +13,7 @@ vi.mock("@/views/DataPageView/page/PageHeader/PageHeader", () => {
     },
   };
 });
-vi.mock("@/views/DataPageView/page/filters/PageFilterBar", () => {
+vi.mock("@/views/DataPageView/page/filters/PageFilterBar/PageFilterBar", () => {
   return {
     PageFilterBar: () => {
       return <input aria-label="Link address" />;
