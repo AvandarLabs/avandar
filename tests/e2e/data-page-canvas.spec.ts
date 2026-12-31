@@ -66,12 +66,19 @@ async function _narrowPage(options: {
   const { page, area } = options;
   await page.setViewportSize({ width: 500, height: 900 });
   // The app's sidebar folds away after the window narrows, and moves the
-  // page. Measure once the area has arrived.
+  // page. Measure once the area has arrived and come to rest.
+  let previousX: number | undefined;
   await expect
-    .poll(async () => {
-      return (await area.boundingBox())!.x;
-    })
-    .toBeLessThan(80);
+    .poll(
+      async () => {
+        const { x } = (await area.boundingBox())!;
+        const hasArrived = x < 80 && x === previousX;
+        previousX = x;
+        return hasArrived;
+      },
+      { intervals: [200] },
+    )
+    .toBe(true);
 }
 
 /** The page under test, with what these tests do on it. */
