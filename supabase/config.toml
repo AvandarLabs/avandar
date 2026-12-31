@@ -145,7 +145,7 @@ password_requirements = ""
 # Lets the desktop app get a session of its own through the browser.
 [auth.oauth_server]
 enabled = true
-# Page on `site_url` where a signed-in person approves the app.
+# Path on `site_url` where the server sends a person to approve the app.
 authorization_url_path = "/desktop-authorize"
 # Only an administrator can register an app.
 allow_dynamic_registration = false

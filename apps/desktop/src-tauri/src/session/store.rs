@@ -128,8 +128,10 @@ mod mac {
             // Keychain is locked and no prompt could appear.
             Some(-25308 | -25315) => SessionError::StoreLocked,
             // errSecUserCanceled, errSecAuthFailed: the person closed the
-            // system's prompt or mistyped the password.
-            Some(-128 | -25293) => SessionError::StoreDenied {
+            // system's prompt or mistyped the password. errSecDuplicateItem:
+            // on a save, the Mac library takes a refused look at the entry for
+            // a missing one and tries to add it again.
+            Some(-128 | -25293 | -25299) => SessionError::StoreDenied {
                 can_ask_again: true,
             },
             // errSecWrPerm, errSecNoAccessForItem, errSecReadOnly,
@@ -159,7 +161,7 @@ mod mac {
         #[test]
         fn denied_access_says_whether_another_attempt_asks_again() {
             for (codes, can_ask_again) in [
-                ([-128, -25293].as_slice(), true),
+                ([-128, -25293, -25299].as_slice(), true),
                 ([-61, -25243, -25292, -34018].as_slice(), false),
             ] {
                 for code in codes {
