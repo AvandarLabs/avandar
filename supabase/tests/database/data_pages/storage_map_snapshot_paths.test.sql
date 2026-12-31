@@ -4,12 +4,10 @@ begin;
 
 set search_path to extensions, public;
 
--- A public data page's map is published as one JSON file per map, named
--- `data-pages/<dataPageId>/revisions/<revision>/maps/<mapId>.json`, in the
--- same snapshot buckets as its datasets. The path parsers decide which
--- data page and generation every storage policy checks, so they are what has
--- to recognise the name.
-select plan(8);
+-- Maps and pictures share the snapshot buckets with datasets. Their paths
+-- must identify a page and one revision so the storage policies can check
+-- which generation can be read.
+select plan(13);
 
 select is(
   public.util__storage_object_data_page_id (
@@ -49,6 +47,30 @@ select is(
   ),
   null::uuid,
   'rejects a malformed map id'
+);
+
+select is(
+  public.util__storage_object_data_page_id (
+    'data-pages/dd005005-0000-4000-8000-000000000005/revisions/dd0f0001-0000-4000-8000-000000000001/pictures/dd0a0001-0000-4000-8000-000000000001.webp'
+  ),
+  'dd005005-0000-4000-8000-000000000005'::uuid,
+  'a published picture belongs to its page'
+);
+
+select is(
+  public.util__storage_object_snapshot_revision (
+    'data-pages/dd005005-0000-4000-8000-000000000005/revisions/dd0f0001-0000-4000-8000-000000000001/pictures/dd0a0001-0000-4000-8000-000000000001.webp'
+  ),
+  'dd0f0001-0000-4000-8000-000000000001'::uuid,
+  'a published picture belongs to one revision'
+);
+
+select is(
+  public.util__storage_object_data_page_id (
+    'data-pages/dd005005-0000-4000-8000-000000000005/revisions/dd0f0001-0000-4000-8000-000000000001/pictures/dd0a0001-0000-4000-8000-000000000001.svg'
+  ),
+  null::uuid,
+  'an SVG path belongs to no published page'
 );
 
 insert into auth.users (id, email, aud, role)
@@ -118,6 +140,16 @@ values
     'published',
     'data-pages/f5004001-0000-4000-8000-000000000001/revisions/cccccccc-cccc-4ccc-8ccc-ccccccccccc1/maps/f5008001-0000-4000-8000-000000000001.json',
     'f5000001-0000-4000-8000-000000000001'::uuid
+  ),
+  (
+    'published',
+    'data-pages/f5004001-0000-4000-8000-000000000001/revisions/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1/pictures/f5008001-0000-4000-8000-000000000001.webp',
+    'f5000001-0000-4000-8000-000000000001'::uuid
+  ),
+  (
+    'published',
+    'data-pages/f5004001-0000-4000-8000-000000000001/revisions/cccccccc-cccc-4ccc-8ccc-ccccccccccc1/pictures/f5008001-0000-4000-8000-000000000001.webp',
+    'f5000001-0000-4000-8000-000000000001'::uuid
   );
 
 -- Anonymous visitors read only the committed generation --------------------
@@ -146,6 +178,28 @@ select is(
   ),
   0,
   'an anonymous visitor cannot read a map snapshot from another generation'
+);
+
+select is(
+  (
+    select count(*)::int
+    from storage.objects
+    where bucket_id = 'published'
+      and name = 'data-pages/f5004001-0000-4000-8000-000000000001/revisions/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1/pictures/f5008001-0000-4000-8000-000000000001.webp'
+  ),
+  1,
+  'an anonymous visitor can read a picture from the committed public revision'
+);
+
+select is(
+  (
+    select count(*)::int
+    from storage.objects
+    where bucket_id = 'published'
+      and name = 'data-pages/f5004001-0000-4000-8000-000000000001/revisions/cccccccc-cccc-4ccc-8ccc-ccccccccccc1/pictures/f5008001-0000-4000-8000-000000000001.webp'
+  ),
+  0,
+  'an anonymous visitor cannot read a picture from an earlier public revision'
 );
 
 reset role;

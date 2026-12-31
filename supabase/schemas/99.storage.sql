@@ -338,3 +338,43 @@ create policy "Anyone can select open data datasets" on storage.objects for
 select
   to authenticated,
   anon using (bucket_id = 'opendata');
+
+--
+-- The private `data-page-pictures` bucket uses the draft policies' three
+-- checks. The draft grant keeps pictures on public pages private to their
+-- draft editors. Objects are immutable so the previous picture is still
+-- available for undo after a replacement.
+--
+create policy "People who can edit a page can read its pictures" on storage.objects for
+select
+  to authenticated using (
+    bucket_id = 'data-page-pictures' and
+    public.util__auth_user_can_update_resource (
+      'data_page'::public.resource_type,
+      public.util__data_page_picture_page_id (name)
+    ) and
+    public.util__auth_user_may_select_data_page (public.util__data_page_picture_page_id (name)) and
+    public.data_pages__auth_user_has_draft_grant (public.util__data_page_picture_page_id (name))
+  );
+
+create policy "People who can edit a page can add its pictures" on storage.objects for insert to authenticated
+with
+  check (
+    bucket_id = 'data-page-pictures' and
+    public.util__auth_user_can_update_resource (
+      'data_page'::public.resource_type,
+      public.util__data_page_picture_page_id (name)
+    ) and
+    public.util__auth_user_may_select_data_page (public.util__data_page_picture_page_id (name)) and
+    public.data_pages__auth_user_has_draft_grant (public.util__data_page_picture_page_id (name))
+  );
+
+create policy "People who can edit a page can delete its pictures" on storage.objects for delete to authenticated using (
+    bucket_id = 'data-page-pictures' and
+    public.util__auth_user_can_update_resource (
+      'data_page'::public.resource_type,
+      public.util__data_page_picture_page_id (name)
+    ) and
+    public.util__auth_user_may_select_data_page (public.util__data_page_picture_page_id (name)) and
+    public.data_pages__auth_user_has_draft_grant (public.util__data_page_picture_page_id (name))
+  );

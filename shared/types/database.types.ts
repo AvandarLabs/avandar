@@ -5468,6 +5468,10 @@ export type Database = {
         Args: { p_data_page_id: string }
         Returns: boolean
       }
+      util__data_page_picture_page_id: {
+        Args: { p_object_name: string }
+        Returns: string
+      }
       util__email_domain: { Args: { p_email: string }; Returns: string }
       util__geocoding_monthly_allowance: {
         Args: { p_workspace_id: string }
