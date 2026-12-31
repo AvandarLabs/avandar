@@ -94,14 +94,22 @@ describe("verifyRelease (release isolation guard)", () => {
     await expect(verifyRelease(cleanApp, realLike)).resolves.toBeUndefined();
   });
 
-  it("rejects a release that carries the driver's file credential store", async () => {
+  it.each([
+    "file_session_store.rs",
+    "profile_driver.rs",
+    "session_sign_in.rs",
+  ])("rejects a release that carries the driver fixture %s", async (file) => {
     const dir = await _makeWorkspace();
-    const storeSource = await readFile(
-      new URL("../fixtures/file_session_store.rs", import.meta.url),
+    const fixtureSource = await readFile(
+      new URL(`../fixtures/${file}`, import.meta.url),
       "utf8",
     );
+    expect(fixtureSource).toMatch(/"avandar-driver: /);
     const bundle = await createSyntheticBundle(dir, {
-      binaryPayload: Buffer.from(`\xcf\xfa\xed\xfe${storeSource}`, "latin1"),
+      binaryPayload: Buffer.from(
+        `\xcf\xfa\xed\xfe${fixtureSource}`,
+        "latin1",
+      ),
     });
     await expect(
       verifyRelease(bundle, makeCargoMetadataJson([])),

@@ -1,5 +1,7 @@
 //! Why a session could not be opened, renewed or stored.
 
+use crate::host::{HostError, HostErrorCode};
+
 /// A session failure that is safe to log. It never carries a platform message,
 /// an address or anything about the person.
 ///
@@ -7,6 +9,9 @@
 /// stored identity valid.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
 pub enum SessionError {
+    /// No session service is running. The state of the session part says why.
+    #[error("the session service is not running")]
+    NotRunning,
     /// The build has no complete set of sign-in values.
     #[error("this build has no sign-in settings")]
     SessionNotConfigured,
@@ -38,4 +43,26 @@ pub enum SessionError {
     /// The sign-in server answered but could not complete the request now.
     #[error("the sign-in server could not complete the request")]
     Server,
+}
+
+impl SessionError {
+    /// What the session part reports when this failure ends its service. A
+    /// retry is offered only when it can work.
+    pub(super) const fn as_part_error(self) -> HostError {
+        match self {
+            Self::StoreLocked | Self::StoreUnavailable => {
+                HostError::simple(HostErrorCode::StorageUnavailable, true)
+            }
+            Self::StoreDenied { can_ask_again } => {
+                HostError::simple(HostErrorCode::StorageUnavailable, can_ask_again)
+            }
+            Self::SessionNotConfigured => HostError::simple(HostErrorCode::InternalError, false),
+            Self::NotRunning
+            | Self::Rejected
+            | Self::Network
+            | Self::Timeout
+            | Self::Proxy
+            | Self::Server => HostError::internal(),
+        }
+    }
 }

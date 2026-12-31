@@ -1,4 +1,4 @@
-//! Requests to the sign-in server's token endpoint.
+//! Requests to the sign-in server's token and sign-out endpoints.
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -38,7 +38,7 @@ const FINAL_REFUSALS: [&str; 9] = [
     "validation_failed",
 ];
 
-/// The project's token endpoint, as this app's registered public client.
+/// The project's sign-in server, as this app's registered public client.
 pub struct AuthServer {
     http: Client,
     token_url: Url,
@@ -143,6 +143,35 @@ impl AuthServer {
             ("refresh_token", refresh_token.expose()),
         ])
         .await
+    }
+
+    /// Ends this app's session on the server. The person's other sessions, such
+    /// as the browser's, stay signed in.
+    ///
+    /// # Errors
+    /// Returns why the server did not confirm the end of the session.
+    pub async fn sign_out(&self, access_token: &Token) -> Result<(), SessionError> {
+        let mut address = self.token_url.clone();
+        address.set_path("/auth/v1/logout");
+        address.set_query(Some("scope=local"));
+        let response = self
+            .http
+            .post(address)
+            .header("apikey", &self.anon_key)
+            .bearer_auth(access_token.expose())
+            .send()
+            .await
+            .map_err(|error| connection_error(&error))?;
+        let status = response.status();
+        if status.is_success() {
+            return Ok(());
+        }
+        Err(refusal(status, &read_reply(response).await?))
+    }
+
+    /// Identifies the project whose sessions this server issues.
+    pub(super) const fn project(&self) -> Uuid {
+        self.project
     }
 
     async fn request(&self, grant: &[(&str, &str)]) -> Result<NativeSession, SessionError> {

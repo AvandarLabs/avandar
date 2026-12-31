@@ -137,6 +137,36 @@ async fn a_local_function_accepts_the_app_session() {
 
 #[tokio::test]
 #[ignore = "needs the seeded local Supabase stack with its OAuth server"]
+async fn signing_out_in_the_app_keeps_the_browser_signed_in() {
+    let stack = LocalStack::from_env();
+    let sign_in = SignIn::start(&stack).await;
+    let session = sign_in.exchange().await.expect("accepted code");
+
+    sign_in
+        .server
+        .sign_out(&session.access_token)
+        .await
+        .expect("the server ends the app's session");
+    assert_eq!(
+        sign_in
+            .server
+            .renew(&session.stored.refresh_token)
+            .await
+            .err(),
+        Some(SessionError::Rejected)
+    );
+    let browser_renewal = stack
+        .post(
+            "/auth/v1/token?grant_type=refresh_token",
+            stack.anon_key(),
+            &json!({ "refresh_token": sign_in.browser.refresh_token }),
+        )
+        .await;
+    assert_eq!(browser_renewal.status, 200);
+}
+
+#[tokio::test]
+#[ignore = "needs the seeded local Supabase stack with its OAuth server"]
 async fn signing_out_in_the_browser_keeps_the_app_signed_in() {
     let stack = LocalStack::from_env();
     let sign_in = SignIn::start(&stack).await;

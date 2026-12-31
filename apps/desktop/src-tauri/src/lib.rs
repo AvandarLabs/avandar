@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+mod backoff;
 pub mod files;
 pub mod host;
 pub mod profile;
@@ -33,7 +34,8 @@ fn setup_app(app: &tauri::App) {
     app.manage(signals::SystemSignals::start());
 
     let policy = host::policy_from_config(app.config());
-    let mut host_state = window::build_host_state(Arc::new(window::DefaultPartLauncher), policy);
+    let mut host_state =
+        window::build_host_state(Arc::new(session::launcher(app.handle())), policy);
 
     let menu_app_handle = app.handle().clone();
     host_state.set_menu_handler(move |labels| window::apply_menu_labels(&menu_app_handle, labels));

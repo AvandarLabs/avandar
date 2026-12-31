@@ -167,8 +167,8 @@ impl HostState {
         std::mem::take(&mut self.pending_releases)
     }
 
-    /// Shares the progress of guard releases, so that callers can wait for it
-    /// without the host lock.
+    /// Shares which attempts still run and which retired guards are not yet
+    /// released, so that callers can wait for them without the host lock.
     pub(super) fn guard_releases(&self) -> Arc<GuardReleases> {
         Arc::clone(&self.guard_releases)
     }
@@ -195,19 +195,23 @@ impl HostState {
         !self.closed && self.generations.get(&part) == Some(&generation)
     }
 
+    /// Settles one attempt. Returns the part's new generation when the host
+    /// accepted the attempt as the part's running service. A later failure
+    /// report counts only while that generation lasts.
     pub(crate) fn finish_launch(
         &mut self,
         part: Part,
         generation: u64,
         outcome: LaunchedPart,
-    ) -> Result<(), HostError> {
+    ) -> Result<Option<u64>, HostError> {
         let LaunchedPart {
             transition,
             resource,
+            on_accepted: _,
         } = outcome;
         if !self.accepts_launch(part, generation) {
             self.queue_release(part, resource);
-            return Ok(());
+            return Ok(None);
         }
         let settled = if let Some(error) = transition
             .error
@@ -225,7 +229,22 @@ impl HostState {
             resource
         };
         self.queue_release(part, unused);
-        settled.map(|_| ())
+        settled.map(|_| is_retained.then(|| self.generations[&part]))
+    }
+
+    /// Fails `part` on behalf of an accepted attempt. This changes nothing
+    /// once the part left the generation that [`Self::finish_launch`] returned,
+    /// because then another attempt or the shutdown owns the part.
+    pub(super) fn fail_attempt(
+        &mut self,
+        part: Part,
+        generation: u64,
+        error: HostError,
+    ) -> Result<(), HostError> {
+        if self.accepts_launch(part, generation) {
+            self.set_part_failed(part, error)?;
+        }
+        Ok(())
     }
 
     /// Reject new and unfinished work while active services keep their guards.

@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 mod guard_releases;
+mod part_reports;
 
 fn caller() -> CallerContext {
     CallerContext {

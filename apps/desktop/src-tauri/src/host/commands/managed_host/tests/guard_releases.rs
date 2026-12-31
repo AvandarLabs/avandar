@@ -43,7 +43,8 @@ fn settle_with_guard<T: Send + 'static>(
         Part::Database,
         attempt.generation,
         LaunchedPart::with_resource(transition, guard),
-    )
+    )?;
+    Ok(())
 }
 
 fn fail_ready_part<T: Send + 'static>(state: &mut HostState, guard: T) -> Result<(), HostError> {
@@ -247,7 +248,8 @@ fn every_way_to_retire_a_guard_leaves_the_host_and_its_caller_responsive() {
                 Part::Database,
                 superseded.generation,
                 LaunchedPart::with_resource(PartTransition::from_state(PartState::Ready), guard),
-            )
+            )?;
+            Ok(())
         }),
         ("failed attempt", |state, guard| {
             settle_with_guard(state, PartTransition::failed(retryable()), guard)

@@ -1,10 +1,13 @@
 // This module is embedded only in a staged WebDriver build.
 mod profile_driver {
+    use crate::file_session_store::FileSessionStore;
     use crate::files::{self, Digest, WorkspaceId};
     use crate::host::{
         CloseReason, HostError, HostErrorCode, ManagedHost, Part, PartState, PartTransition,
     };
     use crate::profile::{Lease, Profile, ProfileRoot};
+    use crate::session::{self, NativeSettings, SessionPartLauncher};
+    use crate::session_sign_in::{self, Credentials};
     use crate::signals::{self, Signal, SignalKind};
     use crate::window::{self, ManagedWindowState, PartLauncher, startup::LaunchedPart};
     use crossbeam_channel::Receiver;
@@ -15,6 +18,9 @@ mod profile_driver {
     use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
     use tauri::{AppHandle, Manager};
     use uuid::Uuid;
+
+    // The release guard refuses a binary that contains this text.
+    const OBSERVATION: &str = "avandar-driver: isolated observation";
 
     // Observe actual visible frames from document creation. WebDriver may
     // connect after the initial handshake and miss an intervening alert.
@@ -68,8 +74,8 @@ mod profile_driver {
 
     fn save(home: &Path, name: &str, bytes: impl AsRef<[u8]>) {
         let pending = home.join(format!(".{name}.pending"));
-        fs::write(&pending, bytes).expect("isolated driver observation");
-        fs::rename(pending, home.join(name)).expect("complete driver observation");
+        fs::write(&pending, bytes).expect(OBSERVATION);
+        fs::rename(pending, home.join(name)).expect(OBSERVATION);
     }
 
     fn observe_focus(app: AppHandle, home: PathBuf) {
@@ -175,14 +181,47 @@ mod profile_driver {
         }
     }
 
-    #[derive(Clone)]
+    /// Signs the seed user in when the spec asks for it, if the run has its
+    /// credentials. The spec reads the outcome from the run folder.
+    fn sign_in_on_request(app: AppHandle, home: PathBuf, launcher: &SessionPartLauncher) {
+        let (Ok(email), Ok(password)) = (
+            std::env::var("AVANDAR_DRIVER_SEED_EMAIL"),
+            std::env::var("AVANDAR_DRIVER_SEED_PASSWORD"),
+        ) else {
+            return;
+        };
+        let session = launcher.session();
+        thread::spawn(move || {
+            if !wait_for(|| home.join("request-sign-in").exists()) {
+                return;
+            }
+            let settings = NativeSettings::from_build().expect("driver build settings");
+            let address = session::return_address(app.config()).expect("driver link scheme");
+            let outcome = tauri::async_runtime::block_on(session_sign_in::sign_in(
+                &session,
+                &settings,
+                &address,
+                &Credentials { email, password },
+            ));
+            save(
+                &home,
+                "signed-in",
+                outcome.map_or_else(|error| error, |state| format!("{state:?}")),
+            );
+        });
+    }
+
     pub struct Launcher {
         fixture: Option<(AppHandle, PathBuf, String)>,
+        session: SessionPartLauncher,
     }
 
     pub fn launcher(app: &tauri::App) -> Launcher {
         let Some(user) = std::env::var_os("AVANDAR_DRIVER_USER_DIR") else {
-            return Launcher { fixture: None };
+            return Launcher {
+                fixture: None,
+                session: session::launcher(app.handle()),
+            };
         };
         assert_eq!(app.config().identifier, "com.avandarlabs.desktop.test");
         let home = PathBuf::from(user);
@@ -190,17 +229,21 @@ mod profile_driver {
         let scenario = std::env::var("AVANDAR_DRIVER_SCENARIO").unwrap_or_default();
         let spec = PathBuf::from(std::env::var_os("AVANDAR_DRIVER_SPEC").unwrap());
         let handle = app.handle().clone();
+        let session = session::launcher_with_store(
+            &handle,
+            Arc::new(FileSessionStore::in_run_folder(&home)),
+        );
+        sign_in_on_request(handle.clone(), home.clone(), &session);
         if spec.ends_with("launch.spec.ts") {
             let folder = home.clone();
             let original = handle.clone();
             thread::spawn(move || observe_focus(original, folder));
         }
-        if spec.ends_with("profile.spec.ts") || scenario == "failed" {
-            return Launcher {
-                fixture: Some((handle, home, scenario)),
-            };
+        let has_fixture = spec.ends_with("profile.spec.ts") || scenario == "failed";
+        Launcher {
+            fixture: has_fixture.then_some((handle, home, scenario)),
+            session,
         }
-        Launcher { fixture: None }
     }
 
     fn open_profiles(app: &AppHandle, home: &Path) -> Result<Arc<Lease>, HostError> {
@@ -262,6 +305,9 @@ mod profile_driver {
         }
 
         fn launch_owned(&self, part: Part) -> LaunchedPart {
+            if part == Part::Session {
+                return self.session.launch_owned(part);
+            }
             if let (Part::Database, Some((app, home, scenario))) = (part, &self.fixture) {
                 if scenario != "failed" {
                     let lease = match open_profiles(app, home) {
@@ -279,6 +325,13 @@ mod profile_driver {
                 }
             }
             LaunchedPart::new(self.launch(part))
+        }
+
+        fn retry_owned(&self, part: Part) -> LaunchedPart {
+            if part == Part::Session {
+                return self.session.retry_owned(part);
+            }
+            LaunchedPart::new(self.retry(part))
         }
 
         fn retry(&self, part: Part) -> PartTransition {

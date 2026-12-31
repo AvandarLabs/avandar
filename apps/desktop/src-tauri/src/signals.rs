@@ -1,5 +1,6 @@
 //! Ordered native lifecycle events for active native services.
 
+use crate::backoff::Backoff;
 use crate::profile::Lease;
 use crossbeam_channel::{Receiver, Sender, TrySendError, bounded};
 use futures_util::{FutureExt as _, Stream, StreamExt as _};
@@ -7,7 +8,7 @@ use if_watch::{IfEvent, IpNet};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// Lifecycle transitions understood by native background work.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -48,6 +49,8 @@ pub struct Signal {
     pub kind: SignalKind,
 }
 const QUEUE_CAPACITY: usize = 64;
+const FIRST_WATCHER_PAUSE: Duration = Duration::from_secs(1);
+const LONGEST_WATCHER_PAUSE: Duration = Duration::from_secs(60);
 
 struct Subscriber {
     sender: Sender<Signal>,
@@ -56,7 +59,8 @@ struct Subscriber {
 #[derive(Default)]
 struct BusState {
     seq: u64,
-    last: [Option<u64>; 6],
+    /// When each kind was last sent, and for which address change.
+    last: [Option<(u64, Option<IfEvent>)>; 6],
     subscribers: Vec<Subscriber>,
     closed: bool,
 }
@@ -86,8 +90,12 @@ impl SignalBus {
         }
         receiver
     }
-    /// Queues new events while the lease remains live and owned.
-    /// The receiver can drain messages that were queued before ownership ends.
+    /// Queues new events until the last owner drops the lease.
+    /// The receiver can drain messages that were queued before that.
+    ///
+    /// A signal does not prove that the lease still owns the profile. The
+    /// receiver calls [`Lease::ensure_active`] before it uses the profile.
+    /// Sending touches memory only, and the bus never owns a lease.
     #[must_use]
     pub fn subscribe_for_lease(&self, lease: &Arc<Lease>) -> Receiver<Signal> {
         self.add_subscriber(Some(Arc::downgrade(lease)))
@@ -116,9 +124,9 @@ impl SignalBus {
         }
         state.closed = true;
         let millis = self.millis();
-        state.send(SignalKind::BeforeClose, millis);
+        state.send(SignalKind::BeforeClose, None, millis);
         if updating {
-            state.send(SignalKind::BeforeUpdate, millis);
+            state.send(SignalKind::BeforeUpdate, None, millis);
         }
     }
 
@@ -126,6 +134,20 @@ impl SignalBus {
     /// Duplicate system notifications within 250 ms coalesce without hiding
     /// gaps.
     pub fn record(&self, kind: SignalKind, millis: u64) {
+        self.record_change(kind, None, millis);
+    }
+
+    /// Records a change of the local network addresses, or an unknown change
+    /// for `None`.
+    ///
+    /// Only the same change coalesces. A connection that is lost and comes back
+    /// within the interval therefore sends both signals, and a receiver that
+    /// already handled the first one still learns of the second.
+    fn record_network(&self, change: Option<IfEvent>, millis: u64) {
+        self.record_change(SignalKind::Network, change, millis);
+    }
+
+    fn record_change(&self, kind: SignalKind, change: Option<IfEvent>, millis: u64) {
         let Ok(mut state) = self.state.lock() else {
             return;
         };
@@ -138,34 +160,35 @@ impl SignalBus {
         {
             return;
         }
-        state.send(kind, millis);
+        state.send(kind, change, millis);
     }
 }
 
 impl BusState {
-    fn send(&mut self, kind: SignalKind, millis: u64) {
+    fn send(&mut self, kind: SignalKind, change: Option<IfEvent>, millis: u64) {
         let Some(seq) = self.seq.checked_add(1) else {
             return;
         };
         self.seq = seq;
         let last = &mut self.last[kind.index()];
-        if last.is_some_and(|previous| {
+        if last.is_some_and(|(previous, previous_change)| {
             matches!(
                 kind,
                 SignalKind::Start | SignalKind::BeforeClose | SignalKind::BeforeUpdate
-            ) || millis.saturating_sub(previous) < 250
+            ) || (change == previous_change && millis.saturating_sub(previous) < 250)
         }) {
             return;
         }
-        *last = Some(millis);
+        *last = Some((millis, change));
         self.subscribers.retain(|subscriber| {
-            if let Some(lease) = &subscriber.lease {
-                let Some(lease) = lease.upgrade() else {
-                    return false;
-                };
-                if lease.ensure_active().is_err() {
-                    return false;
-                }
+            // Every sender waits for this lock, so nothing here may touch the
+            // file system. Upgrading could make this the last owner of a lease.
+            if subscriber
+                .lease
+                .as_ref()
+                .is_some_and(|lease| lease.strong_count() == 0)
+            {
+                return false;
             }
             // Ordinary traffic cannot consume the last wake slot. Both
             // terminal events fit even when a wake is already pending.
@@ -203,27 +226,62 @@ pub fn subscribe_signals() -> Receiver<Signal> {
     app_signals().subscribe()
 }
 
+/// Follows one watcher until it fails or ends. Returns whether it worked at
+/// all.
+///
+/// The addresses that a watcher starts with are not a change, unless they
+/// differ from the ones that an earlier watcher left in `known`.
 async fn observe_network<W>(
     mut watcher: W,
     inventory: impl FnOnce(&W) -> HashSet<IpNet>,
-    mut on_change: impl FnMut(),
-) where
+    known: &mut Option<HashSet<IpNet>>,
+    mut on_change: impl FnMut(Option<IfEvent>),
+) -> bool
+where
     W: Stream<Item = std::io::Result<IfEvent>> + Unpin,
 {
     // Windows populates iter() and queues existing addresses on the first
     // poll. If it returns Pending, keep the first future change observable.
     if matches!(watcher.next().now_or_never(), Some(None | Some(Err(_)))) {
-        return;
+        return false;
     }
-    let mut addresses = inventory(&watcher);
+    let present = inventory(&watcher);
+    let was_missed = known.as_ref().is_some_and(|before| *before != present);
+    let addresses = known.insert(present);
+    if was_missed {
+        on_change(None);
+    }
     while let Some(Ok(event)) = watcher.next().await {
         let changed = match event {
             IfEvent::Up(address) => addresses.insert(address),
             IfEvent::Down(address) => addresses.remove(&address),
         };
         if changed {
-            on_change();
+            on_change(Some(event));
         }
+    }
+    true
+}
+
+/// Follows the network for as long as the returned future is polled. After a
+/// failure or an unexpected end it starts a new watcher, following a pause.
+async fn observe_with_recovery<W>(
+    mut start: impl FnMut() -> std::io::Result<W>,
+    mut inventory: impl FnMut(&W) -> HashSet<IpNet>,
+    mut on_change: impl FnMut(Option<IfEvent>),
+    mut pause: Backoff,
+) where
+    W: Stream<Item = std::io::Result<IfEvent>> + Unpin,
+{
+    let mut known = None;
+    loop {
+        if let Ok(watcher) = start()
+            && observe_network(watcher, &mut inventory, &mut known, &mut on_change).await
+        {
+            pause.reset();
+        }
+        eprintln!("native network observation interrupted");
+        tokio::time::sleep(pause.next_delay()).await;
     }
 }
 
@@ -240,18 +298,12 @@ impl SystemSignals {
         let stopped = Arc::new(std::sync::atomic::AtomicBool::new(false));
         #[cfg(windows)]
         start_windows_wake(Arc::clone(&stopped));
-        let network = tauri::async_runtime::spawn(async {
-            let Ok(watcher) = if_watch::tokio::IfWatcher::new() else {
-                eprintln!("native network observation unavailable");
-                return;
-            };
-            observe_network(
-                watcher,
-                |watcher| watcher.iter().copied().collect(),
-                || app_signals().record_now(SignalKind::Network),
-            )
-            .await;
-        });
+        let network = tauri::async_runtime::spawn(observe_with_recovery(
+            if_watch::tokio::IfWatcher::new,
+            |watcher| watcher.iter().copied().collect(),
+            |change| app_signals().record_network(change, app_signals().millis()),
+            Backoff::new(FIRST_WATCHER_PAUSE, LONGEST_WATCHER_PAUSE),
+        ));
         Self { network, stopped }
     }
     /// Stops source tasks without waiting on an OS run loop during close.
@@ -332,7 +384,13 @@ mod tests {
             Ok(IfEvent::Up("192.0.2.1/24".parse().expect("address")))
         });
         let mut changes = 0;
-        observe_network(Box::pin(first), |_| HashSet::new(), || changes += 1).await;
+        observe_network(
+            Box::pin(first),
+            |_| HashSet::new(),
+            &mut None,
+            |_| changes += 1,
+        )
+        .await;
         assert_eq!(changes, 1);
     }
 
@@ -361,9 +419,157 @@ mod tests {
                     HashSet::from([first, second])
                 }
             },
-            || changes.push(polls.get()),
+            &mut None,
+            |_| changes.push(polls.get()),
         )
         .await;
         assert_eq!(changes, [3, 5]);
+    }
+
+    fn address(text: &str) -> IpNet {
+        text.parse().expect("address")
+    }
+
+    #[test]
+    fn a_reconnect_right_after_a_lost_connection_reaches_a_drained_subscriber() {
+        let bus = SignalBus::default();
+        let receiver = bus.subscribe();
+        let home = address("192.0.2.1/24");
+        bus.record_network(Some(IfEvent::Down(home)), 100);
+        assert_eq!(receiver.try_iter().count(), 1);
+
+        bus.record_network(Some(IfEvent::Up(home)), 200);
+        assert_eq!(receiver.try_iter().count(), 1, "the reconnect was lost");
+
+        bus.record_network(Some(IfEvent::Up(home)), 300);
+        assert_eq!(receiver.try_iter().count(), 0, "identical notification");
+        bus.record(SignalKind::BeforeClose, 310);
+        bus.record_network(Some(IfEvent::Down(home)), 320);
+        bus.record(SignalKind::BeforeUpdate, 330);
+        assert_eq!(
+            receiver
+                .try_iter()
+                .map(|signal| signal.kind)
+                .collect::<Vec<_>>(),
+            [SignalKind::BeforeClose, SignalKind::BeforeUpdate]
+        );
+    }
+
+    type TestWatcher = futures_util::stream::BoxStream<'static, std::io::Result<IfEvent>>;
+
+    /// Reports `events` and then stays open without any further change.
+    fn open_watcher(events: Vec<IfEvent>) -> TestWatcher {
+        futures_util::stream::iter(events.into_iter().map(Ok))
+            .chain(futures_util::stream::pending())
+            .boxed()
+    }
+
+    fn ending_watcher(events: Vec<std::io::Result<IfEvent>>) -> TestWatcher {
+        futures_util::stream::iter(events).boxed()
+    }
+
+    /// Starts `watchers` in turn, each with the first address in place, and
+    /// returns the first reported change.
+    async fn first_change(
+        watchers: Vec<std::io::Result<TestWatcher>>,
+        inventories: Vec<IpNet>,
+    ) -> Option<Option<IfEvent>> {
+        let (report, mut changes) = tokio::sync::mpsc::unbounded_channel();
+        let mut watchers = watchers.into_iter();
+        let mut inventories = inventories.into_iter();
+        let observation = observe_with_recovery(
+            || watchers.next().expect("no further watcher is needed"),
+            |_| inventories.next().into_iter().collect(),
+            |change| {
+                let _ = report.send(change);
+            },
+            Backoff::new(Duration::from_millis(1), Duration::from_millis(1)),
+        );
+        let first = async {
+            tokio::select! {
+                () = observation => None,
+                change = changes.recv() => change,
+            }
+        };
+        tokio::time::timeout(Duration::from_secs(5), first)
+            .await
+            .expect("no change was reported")
+    }
+
+    #[tokio::test]
+    async fn network_observation_recovers_from_every_watcher_failure() {
+        let failure = || std::io::Error::other("PRIVATE_WATCHER_FAILURE");
+        let (first, second) = (address("192.0.2.1/24"), address("192.0.2.2/24"));
+        let failures: [(&str, std::io::Result<TestWatcher>); 4] = [
+            ("startup", Err(failure())),
+            (
+                "error on the first poll",
+                Ok(ending_watcher(vec![Err(failure())])),
+            ),
+            (
+                "failed resync",
+                Ok(ending_watcher(vec![Ok(IfEvent::Up(first)), Err(failure())])),
+            ),
+            (
+                "end of the stream",
+                Ok(ending_watcher(vec![Ok(IfEvent::Up(first))])),
+            ),
+        ];
+        for (name, failed) in failures {
+            // The fresh watcher repeats its inventory before the real change.
+            let fresh = open_watcher(vec![
+                IfEvent::Up(first),
+                IfEvent::Up(first),
+                IfEvent::Up(second),
+            ]);
+            assert_eq!(
+                first_change(vec![failed, Ok(fresh)], vec![first, first]).await,
+                Some(Some(IfEvent::Up(second))),
+                "{name}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_network_change_during_the_interruption_is_reported() {
+        let (first, second) = (address("192.0.2.1/24"), address("192.0.2.2/24"));
+        let change = first_change(
+            vec![
+                Ok(ending_watcher(vec![Ok(IfEvent::Up(first))])),
+                Ok(open_watcher(vec![IfEvent::Up(second)])),
+            ],
+            vec![first, second],
+        )
+        .await;
+        assert_eq!(change, Some(None));
+    }
+
+    #[tokio::test]
+    async fn stopping_during_a_pause_never_restarts_the_watcher() {
+        let (started, mut starts) = tokio::sync::mpsc::unbounded_channel();
+        let pause = Duration::from_secs(60);
+        let mut signals = SystemSignals {
+            network: tauri::async_runtime::spawn(observe_with_recovery::<TestWatcher>(
+                move || {
+                    let _ = started.send(());
+                    Err(std::io::Error::other("unavailable"))
+                },
+                |_| HashSet::new(),
+                |_| {},
+                Backoff::new(pause, pause),
+            )),
+            stopped: Arc::default(),
+        };
+        starts.recv().await.expect("first start");
+        assert!(
+            tokio::time::timeout(Duration::from_millis(50), &mut signals.network)
+                .await
+                .is_err(),
+            "observation gave up"
+        );
+        signals.stop();
+        assert!((&mut signals.network).await.is_err(), "observation goes on");
+        // The ended task dropped its sender, so no later start is possible.
+        assert_eq!(starts.recv().await, None);
     }
 }

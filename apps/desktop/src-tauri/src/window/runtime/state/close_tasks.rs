@@ -35,7 +35,9 @@ impl ManagedWindowState {
         }
         let deadline = Instant::now() + self.cleanup_timeout;
         // Reject launches before subscribers can observe close. Release the
-        // host lock before checking each subscriber's lease and draining.
+        // host lock before sending the signals and draining. The signals reach
+        // every subscriber whose lease still exists, without checking that the
+        // lease still owns its profile.
         let _ = host.with_state(|state| {
             state.stop_launches();
             Ok(())

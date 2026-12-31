@@ -1,0 +1,624 @@
+//! One session that renews, survives failures, and ends for good.
+
+use std::path::Path;
+use std::process::Command;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use avandar_desktop::host::{HostErrorCode, PartState};
+use avandar_desktop::profile::Profile;
+use avandar_desktop::session::{self, RefreshReason, SessionError, SessionState, SessionStatus};
+use avandar_desktop::signals::{SignalBus, SignalKind};
+use avandar_desktop::window::DEFAULT_CLEANUP_TIMEOUT;
+use futures_util::future::join_all;
+use uuid::Uuid;
+use wiremock::ResponseTemplate;
+
+#[path = "session_actor/support.rs"]
+mod support;
+
+use support::{
+    App, CODE, Computer, EMAIL, PASSWORD, PERSON, PERSON_NAME, SignInServer, VERIFIER, refused,
+    until,
+};
+
+// The driver build embeds the same file.
+include!("../../scripts/driver/fixtures/session_sign_in.rs");
+
+type State = SessionState;
+
+fn sign_in_page() -> ResponseTemplate {
+    ResponseTemplate::new(200).set_body_string("<html>Sign in to this network</html>")
+}
+
+struct Burst {
+    refreshes: usize,
+}
+
+/// Lets `count` callers ask for a renewal while the first one runs.
+async fn burst(count: usize) -> Burst {
+    let server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    let running = server.pause_next_request();
+    let app = computer.start(&server);
+    app.part_settled().await;
+    let callers = join_all((0..count).map(|_| app.session.refresh(RefreshReason::Work)));
+    // Each caller has asked before the paused reply arrives.
+    let (results, ()) = tokio::join!(callers, async { running.resume() });
+    let refreshes = server.renewals().len();
+    if refreshes == 1 {
+        assert!(results.iter().all(|result| *result == Ok(State::Online)));
+    }
+    app.quit();
+    Burst { refreshes }
+}
+
+#[tokio::test]
+async fn twenty_waiters_cause_one_renewal() {
+    assert_eq!(burst(20).await.refreshes, 1);
+}
+
+async fn proxy_failure() -> State {
+    let server = SignInServer::start().await;
+    server.answer_renewals(Some(sign_in_page()));
+    let computer = Computer::with_session(&server);
+    let app = computer.start_settled(&server).await;
+    app.quit();
+    app.state()
+}
+
+#[tokio::test]
+async fn a_proxy_failure_preserves_the_offline_identity() {
+    assert_eq!(proxy_failure().await, State::OfflineKnown);
+}
+
+/// Signs out while a renewal waits for its reply, and then lets it arrive.
+async fn sign_out_race() -> State {
+    let server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    let app = computer.start_settled(&server).await;
+    let running = server.pause_next_request();
+    let (renewed, ()) = tokio::join!(app.session.refresh(RefreshReason::Work), async {
+        running.entered().await;
+        app.session.sign_out().await.expect("signed out");
+        running.resume();
+    });
+    assert_eq!(renewed, Ok(State::SignedOut));
+    until("the late reply", || server.renewals().len() == 2).await;
+    // The answer to this request follows everything that came before it.
+    assert_eq!(
+        app.session.refresh(RefreshReason::Work).await,
+        Ok(State::SignedOut)
+    );
+    assert_eq!(computer.store.entry(), None);
+    assert_eq!(app.session.state().identity, None);
+    app.state()
+}
+
+#[tokio::test]
+async fn late_refresh_cannot_resurrect_a_signed_out_user() {
+    assert_eq!(sign_out_race().await, State::SignedOut);
+}
+
+#[tokio::test]
+async fn sign_out_waits_for_a_running_save() {
+    let server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    let app = computer.start_settled(&server).await;
+    let saving = computer.store.pause_next_call();
+    let (_, signed_out) = tokio::join!(app.session.refresh(RefreshReason::Work), async {
+        // The first store call of a renewal is the save of its result.
+        saving.entered().await;
+        let sign_out = app.session.sign_out();
+        tokio::pin!(sign_out);
+        assert!(
+            tokio::time::timeout(Duration::from_millis(100), &mut sign_out)
+                .await
+                .is_err(),
+            "the entry was removed beside a running save"
+        );
+        saving.resume();
+        sign_out.await
+    });
+    assert_eq!(signed_out, Ok(()));
+    assert_eq!(computer.store.entry(), None);
+    assert_eq!(app.state(), State::SignedOut);
+}
+
+#[tokio::test]
+async fn a_connection_failure_keeps_the_person_and_the_token() {
+    let slow = ResponseTemplate::new(200).set_delay(Duration::from_secs(2));
+    let failing = ResponseTemplate::new(500)
+        .set_body_json(serde_json::json!({ "error_code": "unexpected_failure" }));
+    for (reply, expected) in [
+        (Some(sign_in_page()), SessionError::Proxy),
+        (Some(ResponseTemplate::new(502)), SessionError::Server),
+        (Some(failing), SessionError::Server),
+        (Some(slow), SessionError::Timeout),
+        (None, SessionError::Network),
+    ] {
+        let mut server = SignInServer::start().await;
+        let computer = Computer::with_session(&server);
+        let app = computer.start_settled(&server).await;
+        let saved = computer.store.entry().expect("renewed session");
+        if reply.is_some() {
+            server.answer_renewals(reply);
+        } else {
+            server.disconnect().await;
+        }
+        assert_eq!(
+            app.session.refresh(RefreshReason::Work).await,
+            Err(expected)
+        );
+        let status = app.session.state();
+        assert_eq!(status.state, State::OfflineKnown, "{expected}");
+        assert_eq!(status.identity.as_ref(), Some(&saved.identity));
+        assert_eq!(computer.store.entry(), Some(saved));
+        assert_eq!(app.part(), PartState::Ready);
+        app.quit();
+    }
+}
+
+#[tokio::test]
+async fn an_unfinished_renewal_repeats_itself_with_the_same_token() {
+    let server = SignInServer::start().await;
+    server.answer_renewals(Some(ResponseTemplate::new(503)));
+    let mut computer = Computer::with_session(&server);
+    computer.limits.first_retry = Duration::from_millis(1);
+    let app = computer.start(&server);
+    until("two repeats", || server.renewals().len() > 2).await;
+    server.answer_renewals(None);
+    until("the session is back", || app.state() == State::Online).await;
+    let renewals = server.renewals();
+    assert!(renewals.iter().all(|token| *token == renewals[0]));
+}
+
+#[tokio::test]
+async fn wake_and_reconnect_renew_the_session() {
+    let server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    let app = computer.start_settled(&server).await;
+    for (count, kind) in [(2, SignalKind::Wake), (3, SignalKind::Network)] {
+        app.signals.record_now(kind);
+        until("a renewal", || server.renewals().len() == count).await;
+    }
+}
+
+#[tokio::test]
+async fn a_rejected_session_leads_to_sign_in_also_after_a_restart() {
+    let server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    let app = computer.start_settled(&server).await;
+    server.answer_renewals(Some(refused()));
+    for _ in 0..2 {
+        assert_eq!(
+            app.session.refresh(RefreshReason::Work).await,
+            Err(SessionError::Rejected)
+        );
+    }
+    let status = app.session.state();
+    assert_eq!(status.state, State::Rejected);
+    assert_eq!(status.identity.expect("known person").person, PERSON);
+    assert_eq!(app.part(), PartState::Ready);
+    assert_eq!(computer.store.entry(), None);
+    computer
+        .open_profile(&server)
+        .expect("closed profile")
+        .close();
+    assert_eq!(server.renewals().len(), 2, "an ended session was renewed");
+
+    app.quit();
+    let restarted = computer.start_settled(&server).await;
+    assert_eq!(restarted.state(), State::SignedOut);
+}
+
+#[tokio::test]
+async fn a_session_of_somebody_else_is_never_saved() {
+    let server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    server.issue_to(Uuid::from_u128(8));
+    let app = computer.start_settled(&server).await;
+    let status = app.session.state();
+    assert_eq!(status.state, State::OfflineKnown);
+    assert_eq!(status.identity.expect("known person").person, PERSON);
+    assert_eq!(computer.store.entry(), Some(server.earlier_session()));
+}
+
+#[tokio::test]
+async fn an_identity_of_another_project_counts_as_signed_out() {
+    let server = SignInServer::start().await;
+    let other = SignInServer::start().await;
+    let computer = Computer::with_session(&other);
+    let app = computer.start_settled(&server).await;
+    assert_eq!(app.session.state(), SessionStatus::default());
+    assert_eq!(app.part(), PartState::Ready);
+    assert_eq!(
+        app.session.refresh(RefreshReason::Work).await,
+        Ok(State::SignedOut)
+    );
+    assert!(server.renewals().is_empty() && other.renewals().is_empty());
+    assert!(!computer.profiles().exists(), "a profile was opened");
+}
+
+/// Renews twice while the credential store stays locked.
+async fn renew_twice_with_a_locked_store(computer: &Computer, server: &SignInServer) -> App {
+    let app = computer.start_settled(server).await;
+    computer.store.fail_with(Some(SessionError::StoreLocked));
+    assert_eq!(
+        app.session.refresh(RefreshReason::Work).await,
+        Ok(State::Online)
+    );
+    assert_eq!(app.part(), PartState::Ready);
+    assert_eq!(
+        app.session.refresh(RefreshReason::Work).await,
+        Err(SessionError::StoreLocked)
+    );
+    assert_eq!(
+        server.renewals().len(),
+        2,
+        "the stored token lost its last successor"
+    );
+    assert!(app.failed().await.retryable);
+    let status = app.session.state();
+    assert_eq!(status.state, State::StoreLocked);
+    assert_eq!(status.identity.expect("known person").person, PERSON);
+    app
+}
+
+#[tokio::test]
+async fn an_unsaved_session_is_saved_before_the_next_renewal() {
+    let server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    let app = renew_twice_with_a_locked_store(&computer, &server).await;
+    let unsaved = server.newest_refresh_token();
+    computer.store.fail_with(None);
+    app.retry().await;
+    assert_eq!(app.state(), State::Online);
+    assert_eq!(server.renewals().last(), Some(&unsaved));
+    let stored = computer.store.entry().expect("stored session");
+    assert_eq!(stored.refresh_token.expose(), server.newest_refresh_token());
+}
+
+#[tokio::test]
+async fn a_restart_after_an_unsaved_session_still_renews() {
+    let server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    let app = renew_twice_with_a_locked_store(&computer, &server).await;
+    app.quit();
+    computer.store.fail_with(None);
+    let restarted = computer.start_settled(&server).await;
+    assert_eq!(restarted.state(), State::Online);
+}
+
+#[tokio::test]
+async fn a_store_that_cannot_be_read_never_looks_signed_out() {
+    for (failure, is_retryable) in [
+        (SessionError::StoreLocked, true),
+        (SessionError::StoreUnavailable, true),
+        (
+            SessionError::StoreDenied {
+                can_ask_again: true,
+            },
+            true,
+        ),
+        (
+            SessionError::StoreDenied {
+                can_ask_again: false,
+            },
+            false,
+        ),
+    ] {
+        let server = SignInServer::start().await;
+        let computer = Computer::with_session(&server);
+        computer.store.fail_with(Some(failure));
+        let app = computer.start_settled(&server).await;
+        assert_eq!(app.part_error().retryable, is_retryable, "{failure:?}");
+        assert_eq!(app.state(), State::StoreLocked, "{failure:?}");
+        assert_eq!(
+            app.session.refresh(RefreshReason::Work).await,
+            Err(SessionError::NotRunning)
+        );
+        assert!(server.renewals().is_empty());
+        if is_retryable {
+            computer.store.fail_with(None);
+            app.retry().await;
+            assert_eq!(app.part(), PartState::Ready);
+            assert_eq!(app.state(), State::Online);
+            let identity = app.session.state().identity.expect("the same person");
+            assert_eq!(identity.person, PERSON);
+        }
+    }
+}
+
+#[tokio::test]
+async fn an_open_password_prompt_blocks_neither_the_host_nor_quit() {
+    let server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    let prompt = computer.store.pause_next_call();
+    let app = computer.start(&server);
+    prompt.entered().await;
+    until("the other parts settle", || {
+        let parts = app.snapshot().parts;
+        parts.database == PartState::Inactive && parts.query == PartState::Inactive
+    })
+    .await;
+    assert_eq!(app.part(), PartState::Starting);
+    let started = Instant::now();
+    app.quit();
+    assert!(started.elapsed() < DEFAULT_CLEANUP_TIMEOUT + Duration::from_millis(500));
+    assert_eq!(app.part(), PartState::Inactive);
+    prompt.resume();
+}
+
+#[tokio::test]
+async fn an_unanswered_password_prompt_fails_the_part_and_can_be_retried() {
+    let server = SignInServer::start().await;
+    let mut computer = Computer::with_session(&server);
+    computer.limits.store_wait = Duration::from_millis(100);
+    let prompt = computer.store.pause_next_call();
+    let app = computer.start_settled(&server).await;
+    assert!(app.part_error().retryable);
+    assert_eq!(app.state(), State::StoreLocked);
+    // A retry beside the open prompt must not touch the store.
+    app.retry().await;
+    assert_eq!(app.state(), State::StoreLocked);
+    prompt.resume();
+    app.retry().await;
+    assert_eq!(app.state(), State::Online);
+}
+
+/// Tries to open the person's profile in a second process.
+fn opens_in_another_process(computer: &Computer, server: &SignInServer) -> bool {
+    let child = Command::new(std::env::current_exe().expect("test executable"))
+        .args(["--ignored", "--exact", "second_process", "--nocapture"])
+        .env("AVANDAR_TEST_PROFILES", computer.profiles())
+        .env("AVANDAR_TEST_PROJECT", server.project().to_string())
+        .output()
+        .expect("second process");
+    assert!(child.status.success(), "the second process must run");
+    let output = String::from_utf8_lossy(&child.stdout).into_owned();
+    assert!(output.contains("opened") != output.contains("ProfileInUse"));
+    output.contains("opened")
+}
+
+#[test]
+#[ignore = "subprocess fixture"]
+fn second_process() {
+    let profiles = std::env::var_os("AVANDAR_TEST_PROFILES").expect("profiles");
+    let project = std::env::var("AVANDAR_TEST_PROJECT").expect("project");
+    let project = project.parse().expect("project ID");
+    match Profile::open(Path::new(&profiles), project, PERSON) {
+        Ok(_) => println!("opened"),
+        Err(error) => println!("{:?}", error.code),
+    }
+}
+
+#[tokio::test]
+async fn one_process_holds_the_profile_until_sign_out() {
+    let server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    let other = computer.open_profile(&server).expect("other process");
+    let app = computer.start_settled(&server).await;
+    let error = app.part_error();
+    assert_eq!(error.code, HostErrorCode::ProfileInUse);
+    assert!(error.retryable);
+    let status = app.session.state();
+    assert_eq!(status.state, State::OfflineKnown);
+    assert_eq!(status.identity.expect("known person").person, PERSON);
+    assert!(server.renewals().is_empty());
+
+    other.close();
+    app.retry().await;
+    assert_eq!(app.state(), State::Online);
+    assert!(!opens_in_another_process(&computer, &server));
+
+    app.session.sign_out().await.expect("signed out");
+    assert!(opens_in_another_process(&computer, &server));
+    assert_eq!(app.part(), PartState::Ready);
+}
+
+#[tokio::test]
+async fn a_new_session_survives_a_restart_without_a_connection() {
+    let mut server = SignInServer::start().await;
+    let computer = Computer::new();
+    let app = computer.start_settled(&server).await;
+    assert_eq!(app.state(), State::SignedOut);
+    assert_eq!(
+        app.session.sign_in("another-code", VERIFIER).await,
+        Err(SessionError::Rejected)
+    );
+    assert_eq!(app.state(), State::SignedOut);
+    assert_eq!(app.session.sign_in(CODE, VERIFIER).await, Ok(State::Online));
+    let identity = app.session.state().identity.expect("person");
+    assert_eq!((identity.person, &*identity.name), (PERSON, PERSON_NAME));
+    assert!(computer.open_profile(&server).is_err());
+    app.quit();
+
+    server.disconnect().await;
+    let offline = computer.start_settled(&server).await;
+    let status = offline.session.state();
+    assert_eq!(status.state, State::OfflineKnown);
+    assert_eq!(status.identity, Some(identity));
+    assert_eq!(offline.part(), PartState::Ready);
+}
+
+#[tokio::test]
+async fn the_driver_signs_in_with_and_without_a_remembered_consent() {
+    let credentials = session_sign_in::Credentials {
+        email: EMAIL.to_owned(),
+        password: PASSWORD.to_owned(),
+    };
+    for is_remembered in [false, true] {
+        let server = SignInServer::start().await;
+        if is_remembered {
+            server.remember_consent();
+        }
+        let computer = Computer::new();
+        let app = computer.start_settled(&server).await;
+        assert_eq!(
+            session_sign_in::sign_in(
+                &app.session,
+                &server.settings(),
+                "avandar-test://auth",
+                &credentials,
+            )
+            .await,
+            Ok(State::Online)
+        );
+        assert_eq!(server.was_approved(), !is_remembered);
+        assert!(computer.store.entry().is_some());
+    }
+}
+
+#[tokio::test]
+async fn a_new_session_that_cannot_be_stored_opens_no_profile_until_it_can() {
+    let server = SignInServer::start().await;
+    let computer = Computer::new();
+    let app = computer.start_settled(&server).await;
+    computer.store.fail_with(Some(SessionError::StoreLocked));
+    assert_eq!(
+        app.session.sign_in(CODE, VERIFIER).await,
+        Err(SessionError::StoreLocked)
+    );
+    assert!(app.failed().await.retryable);
+    assert_eq!(app.state(), State::StoreLocked);
+    assert!(!computer.profiles().exists(), "a profile was opened");
+
+    computer.store.fail_with(None);
+    app.retry().await;
+    assert_eq!(app.state(), State::Online);
+}
+
+#[tokio::test]
+async fn sign_out_ends_only_this_apps_session_on_the_server() {
+    let server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    let app = computer.start_settled(&server).await;
+    let bearer = format!("Bearer {}", server.newest_access_token());
+    app.session.sign_out().await.expect("signed out");
+    assert_eq!(computer.store.entry(), None);
+    assert_eq!(app.session.state(), SessionStatus::default());
+    until("the server hears of it", || !server.logouts().is_empty()).await;
+    assert_eq!(server.logouts(), [("scope=local".to_owned(), bearer)]);
+}
+
+#[tokio::test]
+async fn sign_out_needs_no_connection() {
+    let mut server = SignInServer::start().await;
+    server.disconnect().await;
+    let computer = Computer::with_session(&server);
+    let app = computer.start_settled(&server).await;
+    assert_eq!(app.state(), State::OfflineKnown);
+    app.session.sign_out().await.expect("signed out");
+    assert_eq!(computer.store.entry(), None);
+    assert_eq!(app.session.state(), SessionStatus::default());
+    app.quit();
+    let restarted = computer.start_settled(&server).await;
+    assert_eq!(restarted.state(), State::SignedOut);
+}
+
+#[tokio::test]
+async fn a_sign_out_that_the_store_refuses_is_finished_by_the_retry() {
+    let server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    let app = computer.start_settled(&server).await;
+    computer.store.fail_with(Some(SessionError::StoreLocked));
+    assert_eq!(app.session.sign_out().await, Err(SessionError::StoreLocked));
+    assert!(app.failed().await.retryable);
+    assert_eq!(app.state(), State::StoreLocked);
+    computer.store.fail_with(None);
+    app.retry().await;
+    assert_eq!(app.session.state(), SessionStatus::default());
+    assert_eq!(computer.store.entry(), None);
+}
+
+#[tokio::test]
+async fn a_build_without_settings_offers_no_retry() {
+    let app = App::start(
+        Err(SessionError::SessionNotConfigured),
+        Arc::new(SignalBus::default()),
+    );
+    app.settled().await;
+    assert!(!app.part_error().retryable);
+    assert_eq!(app.session.state(), SessionStatus::default());
+    assert_eq!(
+        app.session.sign_in(CODE, VERIFIER).await,
+        Err(SessionError::NotRunning)
+    );
+}
+
+fn assert_no_marker_on_disk(folder: &Path) {
+    for entry in std::fs::read_dir(folder).expect("folder") {
+        let entry = entry.expect("entry");
+        let name = entry.file_name().to_string_lossy().into_owned();
+        assert!(!name.contains("MARKER") && !name.contains("Marker"));
+        if entry.file_type().expect("type").is_dir() {
+            assert_no_marker_on_disk(&entry.path());
+        } else {
+            let bytes = std::fs::read(entry.path()).expect("file");
+            let text = String::from_utf8_lossy(&bytes);
+            assert!(!text.contains("MARKER") && !text.contains("Marker"));
+        }
+    }
+}
+
+#[tokio::test]
+async fn no_token_or_name_reaches_the_window_the_diagnostics_or_the_disk() {
+    let server = SignInServer::start().await;
+    let computer = Computer::new();
+    let app = computer.start_settled(&server).await;
+    app.session
+        .sign_in(CODE, VERIFIER)
+        .await
+        .expect("signed in");
+    app.session
+        .refresh(RefreshReason::Work)
+        .await
+        .expect("renewed");
+    let shown = format!("{:?}", app.session.state());
+    assert!(!shown.contains("MARKER") && !shown.contains("Marker"));
+    assert_no_marker_on_disk(&computer.folder());
+    app.session.sign_out().await.expect("signed out");
+    assert_no_marker_on_disk(&computer.folder());
+    let visible = app.visible_text();
+    assert!(!visible.contains("MARKER") && !visible.contains("Marker"));
+    assert!(!visible.contains(&PERSON.to_string()));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_signal_needs_no_proof_of_ownership_but_the_profile_does() {
+    let folder = tempfile::TempDir::new().expect("folder");
+    let root = folder.path().canonicalize().expect("root").join("profiles");
+    let project = Uuid::from_u128(1);
+    let lease = Arc::new(Profile::open(&root, project, PERSON).expect("profile"));
+    let bus = SignalBus::default();
+    let receiver = bus.subscribe_for_lease(&lease);
+    std::fs::remove_file(
+        root.join(project.to_string())
+            .join(format!(".{PERSON}.lock")),
+    )
+    .expect("removed lock file");
+    for kind in [
+        SignalKind::Wake,
+        SignalKind::BeforeClose,
+        SignalKind::BeforeUpdate,
+    ] {
+        bus.record_now(kind);
+    }
+    assert_eq!(
+        receiver
+            .try_iter()
+            .map(|signal| (signal.seq, signal.kind))
+            .collect::<Vec<_>>(),
+        [
+            (1, SignalKind::Wake),
+            (2, SignalKind::BeforeClose),
+            (3, SignalKind::BeforeUpdate),
+        ]
+    );
+    assert_eq!(
+        lease.account_path().err().map(|error| error.code),
+        Some(HostErrorCode::ProfileLeaseLost)
+    );
+}

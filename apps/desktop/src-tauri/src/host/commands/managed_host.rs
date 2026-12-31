@@ -8,8 +8,11 @@ use std::time::Instant;
 use super::super::state::{GuardRelease, GuardReleases};
 use super::super::{CallerContext, HostError, HostErrorCode, HostEvent, HostState};
 
+mod part_reporter;
 #[cfg(test)]
 mod tests;
+
+pub use part_reporter::PartReporter;
 
 type EventSink = Arc<dyn Fn(&HostEvent) -> Result<(), HostError> + Send + Sync>;
 type WorkerTask = Box<dyn FnOnce() + Send>;
@@ -154,6 +157,7 @@ impl ManagedHost {
             let state = Arc::downgrade(&self.state);
             let guard_releases = Arc::clone(&self.guard_releases);
             let sink = self.sink.clone();
+            let spawn = self.spawn;
             let part = work.part;
             let generation = work.generation;
             let result = (self.spawn)(Box::new(move || {
@@ -169,24 +173,35 @@ impl ManagedHost {
                 let Some(attempt) = admitted else {
                     return;
                 };
-                let outcome = catch_unwind(AssertUnwindSafe(work.run)).unwrap_or_else(|_| {
+                let mut outcome = catch_unwind(AssertUnwindSafe(work.run)).unwrap_or_else(|_| {
                     crate::window::startup::LaunchedPart::new(
                         super::super::state::PartTransition::failed(HostError::internal()),
                     )
                 });
-                let releases = {
+                let on_accepted = outcome.on_accepted.take();
+                let (accepted, releases) = {
                     let Some(state) = state.upgrade() else {
                         return;
                     };
                     let Ok(mut state) = state.lock() else {
                         return;
                     };
-                    let _ = state.finish_launch(part, generation, outcome);
-                    if let Some(sink) = sink {
+                    let settled = state.finish_launch(part, generation, outcome);
+                    if let Some(sink) = &sink {
                         Self::emit_queued(&mut state, |event| sink(event));
                     }
-                    state.take_releases()
+                    (settled.ok().flatten(), state.take_releases())
                 };
+                if let (Some(on_accepted), Some(generation)) = (on_accepted, accepted) {
+                    on_accepted(PartReporter {
+                        state: Weak::clone(&state),
+                        guard_releases,
+                        sink,
+                        spawn,
+                        part,
+                        generation,
+                    });
+                }
                 for release in releases {
                     release_guard(&state, release);
                 }

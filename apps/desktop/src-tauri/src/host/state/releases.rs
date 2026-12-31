@@ -1,4 +1,5 @@
-//! Release of native part guards outside the host lock.
+//! Release of native part guards outside the host lock, and the wait of a
+//! part's next attempt for its running attempt and retired guards.
 
 use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -19,6 +20,8 @@ enum Owner {
 type Unfinished = BTreeMap<(Part, Owner), usize>;
 
 /// Counts the running attempts and unreleased retired guards of each part.
+/// Either can still own what the part's next attempt opens, so that attempt
+/// waits for both.
 ///
 /// The host lock may be held while taking this lock, never the reverse.
 #[derive(Default)]

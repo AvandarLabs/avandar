@@ -11,7 +11,7 @@ use super::state::HostResponse;
 
 mod managed_host;
 
-pub use managed_host::ManagedHost;
+pub use managed_host::{ManagedHost, PartReporter};
 
 /// Native caller identity and unparsed IPC body extracted from a Tauri command invocation.
 ///

@@ -20,6 +20,12 @@ pub trait SessionStore: Send + Sync {
 
     /// Writes or replaces the entry.
     ///
+    /// By the time a renewed session is saved, the server has already replaced
+    /// its refresh token, and it still accepts only the direct predecessor of
+    /// the newest token. After a failure the caller therefore keeps the unsaved
+    /// session in memory and saves it before the next renewal. A second renewal
+    /// without that save would leave a dead token in the store.
+    ///
     /// # Errors
     /// Returns a store failure. The previous entry may still be there.
     fn save(&self, session: &StoredSession) -> Result<(), SessionError>;

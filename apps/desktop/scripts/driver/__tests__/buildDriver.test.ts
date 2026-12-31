@@ -242,7 +242,7 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
     }).toThrow(/must not already contain/i);
   });
 
-  it("adds the profile launcher and observer to the normal driver", async () => {
+  it("gives the normal driver the real session part with its own store", async () => {
     const libRsSource = await readFile(
       fileURLToPath(new URL("../../../src-tauri/src/lib.rs", import.meta.url)),
       "utf8",
@@ -250,13 +250,18 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
     const staged = patchLibRsForDriver({ libRsSource, flavor: "driver" });
     expect(staged).toContain("profile_driver::launcher(app)");
     expect(staged).toContain("profile_driver::observer()");
-    expect(staged).toContain("mod file_session_store {");
-    expect(libRsSource).not.toContain("profile_driver");
-    expect(libRsSource).not.toContain("file_session_store");
+    expect(staged).not.toContain("Arc::new(session::launcher(");
+    expect(staged).toContain("session::launcher_with_store(");
+    ["profile_driver", "file_session_store", "session_sign_in"].forEach(
+      (moduleName) => {
+        expect(staged).toContain(`mod ${moduleName} {`);
+        expect(libRsSource).not.toContain(moduleName);
+      },
+    );
     expect(() => {
       return patchLibRsForDriver({
         libRsSource: libRsSource.replace(
-          "window::DefaultPartLauncher",
+          "session::launcher(app.handle())",
           "unknown",
         ),
         flavor: "driver",

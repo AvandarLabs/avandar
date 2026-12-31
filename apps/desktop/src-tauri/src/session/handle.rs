@@ -1,0 +1,186 @@
+//! The app's one handle to its session, whichever actor serves it.
+
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use tokio::sync::{mpsc, oneshot};
+
+use super::{Identity, SessionError};
+
+/// How the app stands with the sign-in server.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum SessionState {
+    /// Nobody is signed in on this computer.
+    #[default]
+    SignedOut,
+    /// The session is being renewed. What was open stays open.
+    Refreshing,
+    /// The server confirmed the session.
+    Online,
+    /// This computer knows the person, and the server could not be asked.
+    OfflineKnown,
+    /// The server ended the session. The person must sign in again.
+    Rejected,
+    /// The credential store is locked, refuses access or fails, so nobody
+    /// knows whether a person is signed in.
+    StoreLocked,
+}
+
+/// The session as the app may show it. It never holds a token.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct SessionStatus {
+    /// How the app stands with the sign-in server.
+    pub state: SessionState,
+    /// The person, if this computer knows one.
+    pub identity: Option<Identity>,
+}
+
+/// Why a renewal is wanted.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RefreshReason {
+    /// The session part started with a known person.
+    Start,
+    /// The computer woke up.
+    Wake,
+    /// The local network changed.
+    Reconnect,
+    /// The pause after a renewal that could not finish is over.
+    Retry,
+    /// Native work needs a session that the server confirmed just now.
+    Work,
+}
+
+impl RefreshReason {
+    /// Whether an earlier connection failure says nothing about this attempt.
+    pub(super) const fn has_new_connection(self) -> bool {
+        match self {
+            Self::Wake | Self::Reconnect => true,
+            Self::Start | Self::Retry | Self::Work => false,
+        }
+    }
+}
+
+pub(super) type Reply<T> = oneshot::Sender<Result<T, SessionError>>;
+
+/// One request to the actor. It can hold secrets, so it cannot be printed.
+pub(super) enum Request {
+    Refresh {
+        reason: RefreshReason,
+        reply: Option<Reply<SessionState>>,
+    },
+    SignIn {
+        code: String,
+        verifier: String,
+        reply: Reply<SessionState>,
+    },
+    SignOut {
+        reply: Reply<()>,
+    },
+}
+
+#[derive(Default)]
+struct Shared {
+    status: SessionStatus,
+    /// Identifies the newest actor. Only that one may change the status.
+    attempt: u64,
+    requests: Option<mpsc::Sender<Request>>,
+}
+
+/// Reads and changes the session. Every clone reaches the same session, also
+/// after the part was started again.
+///
+/// The status outlives a failed part, so that a locked credential store never
+/// looks like a signed-out person.
+#[derive(Clone, Default)]
+pub struct Session {
+    shared: Arc<Mutex<Shared>>,
+}
+
+impl Session {
+    /// The current state and identity. This reads memory only.
+    #[must_use]
+    pub fn state(&self) -> SessionStatus {
+        self.shared().status.clone()
+    }
+
+    /// Renews the session. Everyone who asks while a renewal runs shares it.
+    ///
+    /// Returns [`SessionState::SignedOut`] when nobody is signed in.
+    ///
+    /// # Errors
+    /// Returns why the renewal did not finish. Only
+    /// [`SessionError::Rejected`] ends the session. After any connection
+    /// failure the person stays known, and the session renews itself later.
+    pub async fn refresh(&self, reason: RefreshReason) -> Result<SessionState, SessionError> {
+        self.ask(|reply| Request::Refresh {
+            reason,
+            reply: Some(reply),
+        })
+        .await
+    }
+
+    /// Trades a one-time code for the app's own session, stores it, and opens
+    /// the person's profile.
+    ///
+    /// # Errors
+    /// Returns [`SessionError::Rejected`] for a refused code, and a connection
+    /// or store failure otherwise. [`SessionError::NotRunning`] means that the
+    /// profile could not be opened. The state of the session part says why.
+    pub async fn sign_in(&self, code: &str, verifier: &str) -> Result<SessionState, SessionError> {
+        let (code, verifier) = (code.to_owned(), verifier.to_owned());
+        self.ask(|reply| Request::SignIn {
+            code,
+            verifier,
+            reply,
+        })
+        .await
+    }
+
+    /// Closes the profile and removes the refresh token and the identity from
+    /// this computer. The server hears of it afterwards, if it can be reached.
+    ///
+    /// # Errors
+    /// Returns a store failure when the credentials are still on this computer.
+    /// The session part then fails, and its next start removes them first.
+    pub async fn sign_out(&self) -> Result<(), SessionError> {
+        self.ask(|reply| Request::SignOut { reply }).await
+    }
+
+    async fn ask<T>(&self, request: impl FnOnce(Reply<T>) -> Request) -> Result<T, SessionError> {
+        let requests = self.shared().requests.clone();
+        let (reply, answer) = oneshot::channel();
+        requests
+            .ok_or(SessionError::NotRunning)?
+            .send(request(reply))
+            .await
+            .map_err(|_| SessionError::NotRunning)?;
+        answer.await.unwrap_or(Err(SessionError::NotRunning))
+    }
+
+    /// Sends later requests to a new actor. Returns its number.
+    pub(super) fn attach(&self, requests: mpsc::Sender<Request>) -> u64 {
+        let mut shared = self.shared();
+        shared.attempt += 1;
+        shared.requests = Some(requests);
+        shared.attempt
+    }
+
+    /// Ends the service of one actor, unless a newer one replaced it.
+    pub(super) fn detach(&self, attempt: u64) {
+        let mut shared = self.shared();
+        if shared.attempt == attempt {
+            shared.requests = None;
+        }
+    }
+
+    /// Shows a status, unless a newer actor replaced the caller.
+    pub(super) fn publish(&self, attempt: u64, state: SessionState, identity: Option<Identity>) {
+        let mut shared = self.shared();
+        if shared.attempt == attempt {
+            shared.status = SessionStatus { state, identity };
+        }
+    }
+
+    fn shared(&self) -> MutexGuard<'_, Shared> {
+        self.shared.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
