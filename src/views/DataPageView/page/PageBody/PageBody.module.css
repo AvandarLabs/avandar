@@ -125,6 +125,16 @@
   outline-color: transparent;
 }
 
+/* An empty canvas area keeps its frame, so that it can still be found. */
+.pageBody:not(:focus-within, :has([data-block-menu-open]))
+  .pageBodyEditor
+  [class~="ProseMirror-selectednode"][data-page-canvas]:has(
+    > [data-canvas-hint]:not([hidden])
+  ) {
+  outline: 1px dashed var(--ava-border-strong);
+  outline-offset: 6px;
+}
+
 /* The words a link is being typed for, while the field has the focus. */
 .pageBodyEditorBox:has([data-text-toolbar]:focus-within)
   .pageBodyEditor

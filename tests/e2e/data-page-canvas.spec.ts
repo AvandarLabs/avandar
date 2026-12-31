@@ -47,6 +47,17 @@ function _makeLine(id: string, text: string): DataPageDocument.ParagraphBlock {
   return { type: "paragraph", id, content: [{ type: "text", text }] };
 }
 
+/** What the browser makes of one of the app's color variables. */
+async function _getColor(page: Page, variable: string): Promise<string> {
+  return page.evaluate((name) => {
+    const probe = document.body.appendChild(document.createElement("span"));
+    probe.style.color = `var(${name})`;
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  }, variable);
+}
+
 /** Narrows the window until an area stacks its items. */
 async function _narrowPage(options: {
   page: Page;
@@ -132,6 +143,39 @@ test.describe("Data page: canvas areas", () => {
     const { blocks } = await devPage.read();
     expect(blocks[1]).toMatchObject({ content: [{ text: "After" }] });
     expect(blocks[0]).toEqual(AREA);
+  });
+
+  test("a selected empty area is outlined as selected", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [{ ...AREA, items: [] }, _makeLine("after", "Below the area")],
+    });
+    const area = page.locator('[contenteditable] [data-tile-id="area"]');
+    const bar = page.getByRole("toolbar", { name: "Add to this area" });
+
+    // Escape on the area's buttons selects the area.
+    await bar.getByRole("button", { name: "Text" }).focus();
+    await page.keyboard.press("Escape");
+
+    await expect(area).toHaveClass(/ProseMirror-selectednode/);
+    await expect(area).toHaveCSS("outline-style", "solid");
+    await expect(area).toHaveCSS(
+      "outline-color",
+      await _getColor(page, "--ava-border-focus"),
+    );
+
+    // Once nobody is in the page, the area keeps the frame of an empty one.
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement).blur();
+    });
+    await expect(area).toHaveCSS("outline-style", "dashed");
+    await expect(area).toHaveCSS(
+      "outline-color",
+      await _getColor(page, "--ava-border-strong"),
+    );
   });
 
   test("items overlap, change size and order, and undo", async ({

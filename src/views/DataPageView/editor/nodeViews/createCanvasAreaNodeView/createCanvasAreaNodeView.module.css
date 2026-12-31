@@ -14,7 +14,11 @@
   outline: 1px dashed var(--ava-border-strong);
 }
 
-.canvasArea[class~="ProseMirror-selectednode"] {
+/* The second selector outranks the frame of an empty area. */
+.canvasArea[class~="ProseMirror-selectednode"],
+.canvasArea[class~="ProseMirror-selectednode"]:has(
+    > .canvasAreaHint:not([hidden])
+  ) {
   outline: 1px solid var(--selected-border, var(--ava-border-focus));
 }
 
