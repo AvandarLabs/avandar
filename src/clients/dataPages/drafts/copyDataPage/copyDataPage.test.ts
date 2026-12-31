@@ -24,15 +24,15 @@ const DOCUMENT: DataPageDocument.T = {
     logo: { picture: { fileId: LOGO_FILE_ID }, alt: "Meals logo" },
   },
 };
-const OPTIONS = {
+const OPTIONS_WITHOUT_ACCOUNT = {
   sourceDataPageId: SOURCE_ID,
-  expectedAccountId: ACCOUNT_ID,
   name: "Meals (copy)",
   document: DOCUMENT,
 };
-const OWNER_SESSION = createPartialDoubleForTest<Session>({
-  user: { id: ACCOUNT_ID },
-  access_token: "author-token",
+const OPTIONS = { ...OPTIONS_WITHOUT_ACCOUNT, expectedAccountId: ACCOUNT_ID };
+const OTHER_SESSION = createPartialDoubleForTest<Session>({
+  user: { id: "another-account" },
+  access_token: "another-account-token",
 });
 
 afterEach(() => {
@@ -66,49 +66,41 @@ it("copies the document's files after the page is stored and returns the number 
   expect(createPage).toHaveBeenCalledTimes(1);
 });
 
-it("captures the initiating account before creating a copy when the caller leaves it unspecified", async () => {
-  const session = Promise.withResolvers<Session>();
-  vi.spyOn(AuthClient, "getCurrentSession").mockReturnValue(session.promise);
-  const createPage = vi
-    .spyOn(DataPageDraftClient, "createPageCopy")
-    .mockResolvedValue(COPY_ID);
-  const copyPictures = vi
-    .spyOn(DataPagePictureClient, "copyAll")
-    .mockResolvedValue([]);
+it.each([
+  {
+    sessionStatus: "another account is signed in",
+    getCurrentSession: async () => {
+      return OTHER_SESSION;
+    },
+  },
+  {
+    sessionStatus: "session lookup fails",
+    getCurrentSession: async () => {
+      throw new Error("Session unavailable");
+    },
+  },
+])(
+  "requires the opening account before copying a page with pictures when $sessionStatus",
+  async ({ getCurrentSession }) => {
+    const getSession = vi
+      .spyOn(AuthClient, "getCurrentSession")
+      .mockImplementation(getCurrentSession);
+    const createPage = vi
+      .spyOn(DataPageDraftClient, "createPageCopy")
+      .mockResolvedValue(COPY_ID);
+    const copyPictures = vi
+      .spyOn(DataPagePictureClient, "copyAll")
+      .mockResolvedValue([]);
 
-  const copy = copyDataPage({ ...OPTIONS, expectedAccountId: undefined });
-  session.resolve(OWNER_SESSION);
+    await expect(
+      copyDataPage(OPTIONS_WITHOUT_ACCOUNT),
+    ).rejects.toThrow("The account that opened the page is required");
 
-  await expect(copy).resolves.toEqual({
-    dataPageId: COPY_ID,
-    missingPictureCount: 0,
-  });
-  expect(createPage).toHaveBeenCalledExactlyOnceWith(OPTIONS);
-  expect(copyPictures).toHaveBeenCalledExactlyOnceWith({
-    from: SOURCE_ID,
-    to: COPY_ID,
-    fileIds: [COVER_FILE_ID, LOGO_FILE_ID],
-    expectedAccountId: ACCOUNT_ID,
-  });
-});
-
-it("keeps the stored page and reports all pictures missing when it could not capture the initiating account", async () => {
-  vi.spyOn(AuthClient, "getCurrentSession").mockRejectedValue(
-    new Error("Session unavailable"),
-  );
-  vi.spyOn(DataPageDraftClient, "createPageCopy").mockResolvedValue(COPY_ID);
-  const copyPictures = vi
-    .spyOn(DataPagePictureClient, "copyAll")
-    .mockResolvedValue([]);
-
-  await expect(
-    copyDataPage({ ...OPTIONS, expectedAccountId: undefined }),
-  ).resolves.toEqual({
-    dataPageId: COPY_ID,
-    missingPictureCount: 2,
-  });
-  expect(copyPictures).not.toHaveBeenCalled();
-});
+    expect(getSession).not.toHaveBeenCalled();
+    expect(createPage).not.toHaveBeenCalled();
+    expect(copyPictures).not.toHaveBeenCalled();
+  },
+);
 
 it("skips remote picture storage and session lookup on desktop", async () => {
   vi.spyOn(platform, "isDesktop").mockReturnValue(true);
@@ -119,7 +111,7 @@ it("skips remote picture storage and session lookup on desktop", async () => {
     .mockResolvedValue([]);
 
   await expect(
-    copyDataPage({ ...OPTIONS, expectedAccountId: undefined }),
+    copyDataPage(OPTIONS_WITHOUT_ACCOUNT),
   ).resolves.toEqual({
     dataPageId: COPY_ID,
     missingPictureCount: 0,
@@ -149,7 +141,7 @@ it.each([DataPageDocument.makeEmpty(), undefined])(
       .mockResolvedValue([]);
 
     await expect(
-      copyDataPage({ ...OPTIONS, document, expectedAccountId: undefined }),
+      copyDataPage({ ...OPTIONS_WITHOUT_ACCOUNT, document }),
     ).resolves.toEqual({
       dataPageId: COPY_ID,
       missingPictureCount: 0,
