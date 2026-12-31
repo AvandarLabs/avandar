@@ -1,12 +1,16 @@
-//! Records that stay on this computer: whose they are, where they live, and that nothing
-//! sends them.
+//! Records that stay on this computer: whose they are, where they live, and
+//! that nothing sends them.
+
+#[path = "local_records/removal.rs"]
+mod removal;
+
+#[path = "local_records/updates.rs"]
+mod updates;
 
 use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::thread;
-use std::time::{Duration, Instant};
 
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -44,7 +48,8 @@ impl Computer {
             .join(workspace.to_string())
     }
 
-    /// Creates the folders of a person with two workspaces and names their files.
+    /// Creates the folders of a person with two workspaces and names their
+    /// files.
     fn profile(&self, person: Uuid) -> LocalProfile {
         let workspace_files = [WORKSPACE_ONE, WORKSPACE_TWO]
             .into_iter()
@@ -70,8 +75,8 @@ impl Computer {
         LocalRecords::open(self.profile(person))
     }
 
-    /// Writes one consent entry per file, `a` in the account file, `1` and `2` in the
-    /// workspace files.
+    /// Writes one consent entry per file, `a` in the account file, `1` and `2`
+    /// in the workspace files.
     fn seed_log(&self, person: Uuid) {
         let records = self.open(person);
         for (scope, id) in [
@@ -222,6 +227,7 @@ fn a_scope_of_another_person_or_project_changes_nothing() {
             records.write(foreign, &key, &json!({})),
             records.remove(foreign, &key),
             records.remove_all(foreign, CONSENT),
+            records.update(foreign, &key, |current| current),
         ] {
             assert!(matches!(refused, Err(LocalRecordError::WrongPerson)));
         }
@@ -245,6 +251,7 @@ fn nobody_signed_in_holds_nothing_and_saves_nothing() {
         records.write(&nobody, "Thread/1", &json!({})),
         records.remove(&nobody, "Thread/1"),
         records.remove_all(&nobody, ""),
+        records.update(&nobody, "Thread/1", |current| current),
     ] {
         assert!(matches!(refused, Err(LocalRecordError::NoPerson)));
     }
@@ -280,189 +287,6 @@ fn lists_one_workspace_or_every_file_by_literal_prefix_in_key_order() {
 }
 
 #[test]
-fn clearing_a_log_reaches_every_file_of_one_person_and_no_other_record() {
-    let computer = Computer::new();
-    computer.seed_log(PERSON_A);
-    computer.seed_log(PERSON_B);
-    let records = computer.open(PERSON_A);
-    records
-        .write(
-            &scope(PERSON_A, Some(WORKSPACE_ONE)),
-            "Thread/1",
-            &json!({}),
-        )
-        .expect("write another model");
-
-    records
-        .remove_all(&scope(PERSON_A, None), CONSENT)
-        .expect("clear log");
-
-    assert_eq!(
-        list_keys(&records, &scope(PERSON_A, None), ""),
-        ["Thread/1"]
-    );
-    assert_eq!(
-        list_keys(&computer.open(PERSON_B), &scope(PERSON_B, None), CONSENT).len(),
-        3
-    );
-}
-
-#[test]
-fn removed_records_leave_no_text_on_disk() {
-    let computer = Computer::new();
-    let profile = computer.profile(PERSON_A);
-    let file = profile.workspace_files[&WORKSPACE_ONE].clone();
-    // The synced store keeps the same file open, so closing a connection does not tidy up.
-    let _core = open_synced_store(&file, PERSON_A);
-    let records = LocalRecords::open(profile);
-    let in_workspace = scope(PERSON_A, Some(WORKSPACE_ONE));
-    let secret = "approved wording ".repeat(500);
-    records
-        .write(&in_workspace, "Thread/1", &json!({ "text": secret }))
-        .expect("write");
-    assert!(is_on_disk(&file, "approved wording"));
-
-    records
-        .remove_all(&scope(PERSON_A, None), "Thread/")
-        .expect("clear");
-
-    assert!(!is_on_disk(&file, "approved wording"));
-}
-
-#[test]
-fn clearing_does_not_wait_for_a_reader_and_the_next_clear_empties_the_log() {
-    let computer = Computer::new();
-    let profile = computer.profile(PERSON_A);
-    let file = profile.workspace_files[&WORKSPACE_ONE].clone();
-    let records = LocalRecords::open(profile);
-    let in_workspace = scope(PERSON_A, Some(WORKSPACE_ONE));
-    records
-        .write(
-            &in_workspace,
-            "Thread/1",
-            &json!({ "text": "approved wording" }),
-        )
-        .expect("write");
-    let reader = Connection::open(&file).expect("open reader");
-    reader
-        .execute_batch("BEGIN; SELECT count(*) FROM local_records;")
-        .expect("start reading");
-
-    let started = Instant::now();
-    records.remove(&in_workspace, "Thread/1").expect("remove");
-
-    // Other connections wait up to five seconds for a busy file.
-    assert!(started.elapsed() < Duration::from_secs(4));
-    assert_eq!(list_keys(&records, &in_workspace, ""), [""; 0]);
-    assert!(
-        is_on_disk(&file, "approved wording"),
-        "the reader still needs the log"
-    );
-
-    reader.execute_batch("COMMIT").expect("stop reading");
-    records.remove_all(&in_workspace, "").expect("clear");
-    assert!(!is_on_disk(&file, "approved wording"));
-}
-
-#[test]
-fn concurrent_updates_of_one_record_keep_every_change() {
-    let computer = Computer::new();
-    let records = computer.open(PERSON_A);
-    let in_workspace = scope(PERSON_A, Some(WORKSPACE_ONE));
-    let key = "Thread/1";
-    records
-        .write(&in_workspace, key, &json!({}))
-        .expect("write");
-
-    thread::scope(|threads| {
-        for column in ["a", "b", "c", "d"] {
-            let (records, in_workspace) = (&records, &in_workspace);
-            threads.spawn(move || {
-                records
-                    .update(in_workspace, key, |current| {
-                        let mut row = current.expect("current row");
-                        row[column] = json!(true);
-                        Some(row)
-                    })
-                    .expect("update");
-            });
-        }
-    });
-
-    assert_eq!(
-        records.read(&in_workspace, key).expect("read"),
-        Some(json!({ "a": true, "b": true, "c": true, "d": true }))
-    );
-}
-
-#[test]
-fn a_write_replaces_a_value_that_is_not_valid_json() {
-    let computer = Computer::new();
-    let profile = computer.profile(PERSON_A);
-    let file = profile.workspace_files[&WORKSPACE_ONE].clone();
-    let records = LocalRecords::open(profile);
-    let in_workspace = scope(PERSON_A, Some(WORKSPACE_ONE));
-    records
-        .write(&in_workspace, "Thread/1", &json!({}))
-        .expect("write");
-    Connection::open(&file)
-        .expect("open raw connection")
-        .execute("UPDATE local_records SET value = '{broken'", [])
-        .expect("corrupt the value");
-    assert!(matches!(
-        records.read(&in_workspace, "Thread/1"),
-        Err(LocalRecordError::CorruptRecord(_))
-    ));
-
-    records
-        .write(&in_workspace, "Thread/1", &json!({ "text": "new" }))
-        .expect("replace the corrupt value");
-
-    assert_eq!(
-        records.read(&in_workspace, "Thread/1").expect("read"),
-        Some(json!({ "text": "new" }))
-    );
-}
-
-#[test]
-fn an_update_that_returns_nothing_leaves_the_record_alone() {
-    let computer = Computer::new();
-    let records = computer.open(PERSON_A);
-    let in_workspace = scope(PERSON_A, Some(WORKSPACE_ONE));
-
-    records
-        .update(&in_workspace, "Thread/1", |current| current)
-        .expect("update an absent record");
-
-    assert_eq!(list_keys(&records, &in_workspace, ""), [""; 0]);
-}
-
-#[test]
-fn an_expired_record_is_removed_by_key_wherever_it_lives() {
-    let computer = Computer::new();
-    computer.seed_log(PERSON_A);
-    let records = computer.open(PERSON_A);
-    let everywhere = scope(PERSON_A, None);
-    let key = format!("{CONSENT}2");
-
-    records
-        .remove(&scope(PERSON_A, Some(WORKSPACE_ONE)), &key)
-        .expect("remove from a workspace that does not hold it");
-    assert_eq!(
-        records.read(&everywhere, &key).expect("read"),
-        Some(json!({ "id": "2" }))
-    );
-
-    records.remove(&everywhere, &key).expect("remove");
-    records.remove(&everywhere, &key).expect("remove again");
-
-    assert_eq!(
-        list_keys(&records, &everywhere, CONSENT),
-        [format!("{CONSENT}1"), format!("{CONSENT}a")]
-    );
-}
-
-#[test]
 fn records_survive_a_restart_and_share_a_file_with_the_synced_store() {
     let computer = Computer::new();
     computer.seed_log(PERSON_A);
@@ -481,38 +305,6 @@ fn records_survive_a_restart_and_share_a_file_with_the_synced_store() {
             .expect("read after restart"),
         Some(json!({ "id": "1" }))
     );
-}
-
-#[test]
-fn removing_a_workspace_folder_removes_its_records_for_good() {
-    let computer = Computer::new();
-    computer.seed_log(PERSON_A);
-    let mut profile = computer.profile(PERSON_A);
-    let records = LocalRecords::open(profile.clone());
-    let removed = scope(PERSON_A, Some(WORKSPACE_ONE));
-    let folder = computer.workspace_dir(PERSON_A, WORKSPACE_ONE);
-    fs::remove_dir_all(&folder).expect("remove workspace folder");
-
-    assert_eq!(
-        list_keys(&records, &scope(PERSON_A, None), CONSENT),
-        [format!("{CONSENT}2"), format!("{CONSENT}a")]
-    );
-    assert!(matches!(
-        records.write(&removed, "Thread/late", &json!({})),
-        Err(LocalRecordError::Storage(_))
-    ));
-    assert!(!folder.exists(), "a late write does not restore the folder");
-
-    profile.workspace_files.remove(&WORKSPACE_ONE);
-    let records = LocalRecords::open(profile);
-    assert!(matches!(
-        records.list(&removed, CONSENT),
-        Err(LocalRecordError::UnknownWorkspace)
-    ));
-    assert!(matches!(
-        records.write(&removed, "Thread/late", &json!({})),
-        Err(LocalRecordError::UnknownWorkspace)
-    ));
 }
 
 #[test]
@@ -544,27 +336,5 @@ fn byte_fields_hold_the_id_of_a_file_and_the_table_refuses_bytes() {
             [b"PAR1 rows PAR1".as_slice()]
         )
         .is_err()
-    );
-}
-
-#[test]
-fn a_damaged_file_is_an_error_and_does_not_stop_clearing_the_others() {
-    let computer = Computer::new();
-    computer.seed_log(PERSON_A);
-    let damaged = computer.profile(PERSON_A).workspace_files[&WORKSPACE_ONE].clone();
-    fs::write(&damaged, "not a database ".repeat(500)).expect("damage a file");
-    let records = computer.open(PERSON_A);
-    let everywhere = scope(PERSON_A, None);
-
-    let error = records
-        .list(&everywhere, CONSENT)
-        .expect_err("a damaged file is not an empty one");
-    assert!(matches!(error, LocalRecordError::Storage(_)));
-    assert!(!error.to_string().contains("data.sqlite"));
-
-    assert!(records.remove_all(&everywhere, CONSENT).is_err());
-    assert_eq!(
-        list_keys(&records, &scope(PERSON_A, Some(WORKSPACE_TWO)), CONSENT),
-        [""; 0]
     );
 }

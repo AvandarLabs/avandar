@@ -1,12 +1,13 @@
 //! Records that stay on this computer, kept beside the synced tables.
 //!
-//! A privacy log or a chat thread belongs to one person and never goes to the server. Its
-//! records live in one table, `local_records`, in the person's own `SQLite` files: in the
-//! workspace file when the record names a workspace, otherwise in the account file. Deleting
-//! a workspace's file therefore deletes its records.
+//! A privacy log or a chat thread belongs to one person and never goes to the
+//! server. Its records live in one table, `local_records`, in the person's own
+//! `SQLite` files: in the workspace file when the record names a workspace,
+//! otherwise in the account file. Deleting a workspace's file therefore deletes
+//! its records.
 //!
-//! This module has no transport, no catalog and no access to the operation queue, so nothing
-//! written here can be sent.
+//! This module has no transport, no catalog and no access to the operation
+//! queue, so nothing written here can be sent.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -30,8 +31,9 @@ pub struct LocalScope {
     /// The signed-in person, or `None` while nobody is signed in.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub person: Option<Uuid>,
-    /// The workspace a record belongs to. A write without one goes to the account file. Any
-    /// other call without one covers the account file and every workspace file.
+    /// The workspace a record belongs to. A write without one goes to the
+    /// account file. Any other call without one covers the account file and
+    /// every workspace file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workspace: Option<Uuid>,
 }
@@ -54,12 +56,14 @@ pub struct LocalProfile {
     pub person: Uuid,
     /// Path of the account's `SQLite` file.
     pub account_file: PathBuf,
-    /// Path of the `SQLite` file of every workspace the person has on this computer, not only
-    /// the active one. Clearing a log reaches exactly these files.
+    /// Path of the `SQLite` file of every workspace the person has on this
+    /// computer, not only the active one. Clearing a log reaches exactly these
+    /// files.
     pub workspace_files: BTreeMap<Uuid, PathBuf>,
 }
 
-/// Failure of a call on [`LocalRecords`]. Messages never contain paths or record content.
+/// Failure of a call on [`LocalRecords`]. Messages never contain paths or
+/// record content.
 #[derive(Debug, Error)]
 pub enum LocalRecordError {
     /// Nobody is signed in, so there is nobody the record could belong to.
@@ -84,20 +88,21 @@ pub enum LocalRecordError {
 
 /// The local records of one person, or of nobody while nobody is signed in.
 ///
-/// Reads and lists for anybody else find nothing, and changes for them are refused. Every
-/// call opens its own connection, so the store never keeps a workspace folder from being
-/// deleted. A file that does not exist yet holds no records.
+/// Reads and lists for anybody else find nothing, and changes for them are
+/// refused. Every call opens its own connection, so the store never keeps a
+/// workspace folder from being deleted. A file that does not exist yet holds no
+/// records.
 ///
-/// Values are JSON and the table refuses anything but text, so a record cannot hold bytes. It
-/// holds the opaque ID of a file instead.
+/// Values are JSON and the table refuses anything but text, so a record cannot
+/// hold bytes. It holds the opaque ID of a file instead.
 #[derive(Debug, Clone)]
 pub struct LocalRecords {
     profile: Option<LocalProfile>,
 }
 
 impl LocalRecords {
-    /// Opens the store for the person who owns `profile`. Open it again when the person or the
-    /// set of workspaces on this computer changes.
+    /// Opens the store for the person who owns `profile`. Open it again when
+    /// the person or the set of workspaces on this computer changes.
     #[must_use]
     pub const fn open(profile: LocalProfile) -> Self {
         Self {
@@ -111,13 +116,14 @@ impl LocalRecords {
         Self { profile: None }
     }
 
-    /// Returns the value under `key`, or `None` when the scope has no such record. The account
-    /// file comes first when several files of the scope hold the key.
+    /// Returns the value under `key`, or `None` when the scope has no such
+    /// record. The account file comes first when several files of the scope
+    /// hold the key.
     ///
     /// # Errors
     ///
-    /// Returns [`LocalRecordError`] if the workspace is unknown or a file cannot be read, so a
-    /// failure never looks like an absent record.
+    /// Returns [`LocalRecordError`] if the workspace is unknown or a file
+    /// cannot be read, so a failure never looks like an absent record.
     pub fn read(&self, scope: &LocalScope, key: &str) -> Result<Option<Value>, LocalRecordError> {
         for file in self.visible_files(scope)? {
             if let Some(value) = read_from_file(file, key)? {
@@ -127,13 +133,13 @@ impl LocalRecords {
         Ok(None)
     }
 
-    /// Adds or replaces the value under `key`, in the workspace file when the scope names a
-    /// workspace and otherwise in the account file.
+    /// Adds or replaces the value under `key`, in the workspace file when the
+    /// scope names a workspace and otherwise in the account file.
     ///
     /// # Errors
     ///
-    /// Returns [`LocalRecordError`] if the record belongs to nobody or to somebody else, if the
-    /// workspace is unknown, or if storage fails.
+    /// Returns [`LocalRecordError`] if the record belongs to nobody or to
+    /// somebody else, if the workspace is unknown, or if storage fails.
     pub fn write(
         &self,
         scope: &LocalScope,
@@ -144,14 +150,16 @@ impl LocalRecords {
         write_value(&self.open_for_write(scope)?, key, value)
     }
 
-    /// Replaces the value under `key` with what `change` returns for the current one, as one
-    /// step: no other connection can change the record in between. Writes nothing when `change`
-    /// returns `None`. The scope names the file as in [`Self::write`].
+    /// Replaces the value under `key` with what `change` returns for the
+    /// current one, as one step: no other connection can change the record in
+    /// between. Writes nothing when `change` returns `None`. The scope names
+    /// the file as in [`Self::write`].
     ///
     /// # Errors
     ///
-    /// Returns [`LocalRecordError`] if the record belongs to nobody or to somebody else, if the
-    /// workspace is unknown, if the current value is not valid JSON, or if storage fails.
+    /// Returns [`LocalRecordError`] if the record belongs to nobody or to
+    /// somebody else, if the workspace is unknown, if the current value is not
+    /// valid JSON, or if storage fails.
     pub fn update(
         &self,
         scope: &LocalScope,
@@ -171,42 +179,47 @@ impl LocalRecords {
     ///
     /// # Errors
     ///
-    /// Returns [`LocalRecordError`] if the workspace is unknown or any file cannot be read. It
-    /// never returns part of a list.
+    /// Returns [`LocalRecordError`] if the workspace is unknown or any file
+    /// cannot be read. It never returns part of a list.
     pub fn list(
         &self,
         scope: &LocalScope,
         prefix: &str,
     ) -> Result<Vec<LocalRecord>, LocalRecordError> {
-        let mut records = Vec::new();
-        for file in self.visible_files(scope)? {
-            records.extend(list_from_file(file, prefix)?);
-        }
+        let mut records =
+            self.visible_files(scope)?
+                .into_iter()
+                .try_fold(Vec::new(), |mut records, file| {
+                    records.extend(list_from_file(file, prefix)?);
+                    Ok::<_, LocalRecordError>(records)
+                })?;
         records.sort_by(|left, right| left.key.cmp(&right.key));
         Ok(records)
     }
 
-    /// Deletes the record under `key` from every file of the scope. Deleting an absent record is
-    /// not an error. The text can stay in a file's write-ahead log while another connection
-    /// reads that file.
+    /// Deletes the record under `key` from every file of the scope. Deleting an
+    /// absent record is not an error. The text can stay in a file's write-ahead
+    /// log while another connection reads that file.
     ///
     /// # Errors
     ///
-    /// Returns [`LocalRecordError`] if the scope is refused, if the workspace is unknown, or if
-    /// storage fails.
+    /// Returns [`LocalRecordError`] if the scope is refused, if the workspace
+    /// is unknown, or if storage fails.
     pub fn remove(&self, scope: &LocalScope, key: &str) -> Result<(), LocalRecordError> {
         self.delete(scope, "DELETE FROM local_records WHERE key = ?1", key)
     }
 
-    /// Deletes the records whose key starts with `prefix` from every file of the scope.
+    /// Deletes the records whose key starts with `prefix` from every file of
+    /// the scope.
     ///
-    /// Each file commits on its own. When one fails, the others are still cleared, and calling
-    /// again finishes the work. As in [`Self::remove`], a reader can keep the text in the log.
+    /// Each file commits on its own. When one fails, the others are still
+    /// cleared, and calling again finishes the work. As in [`Self::remove`], a
+    /// reader can keep the text in the log.
     ///
     /// # Errors
     ///
-    /// Returns [`LocalRecordError`] if the scope is refused or the workspace is unknown, or the
-    /// first storage failure.
+    /// Returns [`LocalRecordError`] if the scope is refused or the workspace is
+    /// unknown, or the first storage failure.
     pub fn remove_all(&self, scope: &LocalScope, prefix: &str) -> Result<(), LocalRecordError> {
         self.delete(
             scope,
@@ -223,7 +236,8 @@ impl LocalRecords {
             .fold(Ok(()), Result::and)
     }
 
-    /// Opens the file that a write to `scope` goes to, and creates it if it does not exist.
+    /// Opens the file that a write to `scope` goes to, and creates it if it
+    /// does not exist.
     fn open_for_write(&self, scope: &LocalScope) -> Result<Connection, LocalRecordError> {
         let profile = self.owned_profile(scope)?;
         let file = match scope.workspace {
@@ -233,7 +247,8 @@ impl LocalRecords {
         open_connection(file, OpenFlags::default())
     }
 
-    /// Returns the open profile when the scope names its owner, and refuses any other scope.
+    /// Returns the open profile when the scope names its owner, and refuses any
+    /// other scope.
     fn owned_profile(&self, scope: &LocalScope) -> Result<&LocalProfile, LocalRecordError> {
         let profile = self.profile.as_ref().ok_or(LocalRecordError::NoPerson)?;
         if scope.person == Some(profile.person) && scope.project == profile.project {
@@ -243,7 +258,8 @@ impl LocalRecords {
         }
     }
 
-    /// Returns the files a scope can see: none when it does not name the store's owner.
+    /// Returns the files a scope can see: none when it does not name the
+    /// store's owner.
     fn visible_files(&self, scope: &LocalScope) -> Result<Vec<&Path>, LocalRecordError> {
         self.owned_profile(scope)
             .map_or_else(|_| Ok(Vec::new()), |profile| profile.files(scope.workspace))
@@ -258,7 +274,8 @@ impl LocalProfile {
             .ok_or(LocalRecordError::UnknownWorkspace)
     }
 
-    /// Returns the file of one workspace, or the account file and every workspace file.
+    /// Returns the file of one workspace, or the account file and every
+    /// workspace file.
     fn files(&self, workspace: Option<Uuid>) -> Result<Vec<&Path>, LocalRecordError> {
         workspace.map_or_else(
             || {
@@ -320,17 +337,18 @@ fn delete_from_file(file: &Path, sql: &str, key: &str) -> Result<(), LocalRecord
         return Ok(());
     };
     conn.execute(sql, [key])?;
-    // `secure_delete` overwrites the deleted text in the database file only. Emptying the
-    // write-ahead log removes the copy there. The checkpoint must not wait for other
-    // connections, because it keeps writers out while it waits. If one is busy, the text stays
-    // in the log until a later checkpoint empties it. That is not an error, because the records
-    // are already gone.
+    // `secure_delete` overwrites the deleted text in the database file only.
+    // Emptying the write-ahead log removes the copy there. The checkpoint must
+    // not wait for other connections, because it keeps writers out while it
+    // waits. If one is busy, the text stays in the log until a later checkpoint
+    // empties it. That is not an error, because the records are already gone.
     conn.pragma_update(None, "busy_timeout", 0_i64)?;
     conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
     Ok(())
 }
 
-/// Opens a file for anything but a write, or returns `None` when it does not exist.
+/// Opens a file for anything but a write, or returns `None` when it does not
+/// exist.
 fn open_existing(file: &Path) -> Result<Option<Connection>, LocalRecordError> {
     file.try_exists()?
         .then(|| {
@@ -349,8 +367,8 @@ fn open_connection(file: &Path, flags: OpenFlags) -> Result<Connection, LocalRec
     Ok(conn)
 }
 
-/// Applies the durability settings of the synced store, which shares the file, and overwrites
-/// deleted text.
+/// Applies the durability settings of the synced store, which shares the file,
+/// and overwrites deleted text.
 fn configure_connection(conn: &Connection) -> Result<(), rusqlite::Error> {
     conn.pragma_update(None, "busy_timeout", 5_000_i64)?;
     conn.pragma_update(None, "journal_mode", "WAL")?;
