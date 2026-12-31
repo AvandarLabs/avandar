@@ -983,7 +983,7 @@ test.describe("page filters", () => {
     });
   });
 
-  test("the fields for one block's filter are all in sight from its settings", async ({
+  test("the fields for one block's filter are all in reach in a short window", async ({
     browser,
     baseURL,
     e2eWorkerDb,
@@ -993,13 +993,15 @@ test.describe("page filters", () => {
       baseURL,
       e2eWorkerDb,
       run: async (page) => {
-        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.setViewportSize({ width: 1440, height: 700 });
         // With motion, as most people have it: a popover that has moved into
         // place can hold on to what is inside it.
         await page.emulateMedia({ reducedMotion: "no-preference" });
         const doses = _block(page, "doses");
+        // Puts the button where neither side of it has room for the whole
+        // list.
         await doses.evaluate((element) => {
-          element.scrollIntoView({ block: "center" });
+          element.scrollIntoView({ block: "end" });
         });
         await doses.getByRole("button", { name: "Edit chart" }).click();
         await page
@@ -1013,6 +1015,9 @@ test.describe("page filters", () => {
         ).toBeVisible();
         // Counts what a box that scrolls around the list would cut off.
         await expect(fields).toBeInViewport({ ratio: 0.99 });
+        const last = fields.getByRole("option", { name: /^detail_10/ });
+        await last.scrollIntoViewIfNeeded();
+        await expect(last).toBeInViewport({ ratio: 0.99 });
         await fields.getByRole("option", { name: /^clinic/ }).click();
         await expect(
           page.getByRole("combobox", { name: "Search clinic" }),

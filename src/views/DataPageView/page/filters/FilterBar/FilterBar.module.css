@@ -125,6 +125,12 @@
   --filter-popover-width: 300px;
 }
 
+/* A list taller than its room scrolls here, never the app behind it. */
+.dropdown[data-fixed] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 @media (max-width: 36em) {
   .dropdown {
     --filter-popover-width: calc(100vw - 32px);

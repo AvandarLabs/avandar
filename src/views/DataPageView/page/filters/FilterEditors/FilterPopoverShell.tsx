@@ -14,7 +14,8 @@ type Props = {
   /**
    * False inside another popover, which would take a press on this one as a
    * press outside itself. It is then placed against the window, so that a
-   * popover that scrolls does not cut it off.
+   * popover that scrolls does not cut it off, and is no taller than the room
+   * the window has for it.
    */
   withinPortal?: boolean;
   /** The side of the button it opens on, unless that one has no room. */
@@ -41,7 +42,12 @@ export function FilterPopoverShell({
       onChange={onOpenChange}
       position={position}
       width="var(--filter-popover-width)"
-      middlewares={{ flip: true, shift: { padding: 16 } }}
+      middlewares={{
+        flip: true,
+        shift: { padding: 16 },
+        // Against the window, scrolling the page brings nothing into reach.
+        size: withinPortal ? false : { padding: 16 },
+      }}
       trapFocus
       closeOnEscape={false}
       returnFocus={false}
@@ -49,6 +55,7 @@ export function FilterPopoverShell({
       <Popover.Target>{target}</Popover.Target>
       <Popover.Dropdown
         className={css.dropdown}
+        data-fixed={withinPortal ? undefined : true}
         aria-label={label}
         // Otherwise the dialog takes the name of the button that opened it. An
         // empty list is what turns that off: `undefined` is dropped.
