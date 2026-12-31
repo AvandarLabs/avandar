@@ -1,8 +1,8 @@
-import { expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@/test-utils";
-import { makeStubDataSource } from "@/views/DataPageView/gadgets/data/makeStubDataSource.testUtils";
 import { QueryWrapper } from "@/views/DataPageView/gadgets/__tests__/QueryWrapper";
+import { makeStubDataSource } from "@/views/DataPageView/gadgets/data/makeStubDataSource.testUtils";
 import { useFieldValues } from "./useFieldValues";
 
 vi.mock("@tanstack/react-router", async (original) => {
@@ -48,7 +48,10 @@ it("lists a field's values and searches them", async () => {
 
 it("reads again after it was last shown", async () => {
   const data = makeStubDataSource({ load: vi.fn() });
-  vi.mocked(data.getFieldValues).mockResolvedValue({ values: ["Kern"], hasMore: false });
+  vi.mocked(data.getFieldValues).mockResolvedValue({
+    values: ["Kern"],
+    hasMore: false,
+  });
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: 60_000 } },
   });

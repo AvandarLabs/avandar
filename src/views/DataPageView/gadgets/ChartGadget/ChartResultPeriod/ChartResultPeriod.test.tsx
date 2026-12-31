@@ -6,10 +6,13 @@ import type { AppliedFilter } from "$/models/DataPage/filters/AppliedFilter.type
 
 const PERIOD = { first: "2020-05-02", last: "2020-05-30" };
 
-function _filter(
-  filterId: string,
-  test: AppliedFilter["test"],
-): AppliedFilter {
+function _filter({
+  filterId,
+  test,
+}: {
+  filterId: string;
+  test: AppliedFilter["test"];
+}): AppliedFilter {
   return {
     filterId,
     label: filterId,
@@ -17,8 +20,11 @@ function _filter(
     test,
   };
 }
-const COUNTY = _filter("county", { in: ["Kern"] });
-const DAYS = _filter("day", { from: "2020-05-01", to: "2020-05-31" });
+const COUNTY = _filter({ filterId: "county", test: { in: ["Kern"] } });
+const DAYS = _filter({
+  filterId: "day",
+  test: { from: "2020-05-01", to: "2020-05-31" },
+});
 
 afterEach(() => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
@@ -38,9 +44,7 @@ it("leaves out a date filter on the field that the period was read from", () => 
   view.unmount();
 
   render(<ChartResultPeriod period={undefined} filters={[COUNTY, DAYS]} />);
-  expect(
-    screen.getByText("Kern, May 1, 2020 to May 31, 2020"),
-  ).toBeVisible();
+  expect(screen.getByText("Kern, May 1, 2020 to May 31, 2020")).toBeVisible();
 });
 
 it.each([
@@ -50,7 +54,11 @@ it.each([
     periodField: { datasetId: "b", columnName: "day" },
     column: "day",
   },
-  { what: "a field that cannot be told", periodField: undefined, column: "day" },
+  {
+    what: "a field that cannot be told",
+    periodField: undefined,
+    column: "day",
+  },
 ])(
   "names a date filter on $what beside the period",
   ({ periodField, column }) => {
@@ -58,7 +66,7 @@ it.each([
       <ChartResultPeriod
         period={PERIOD}
         periodField={periodField}
-        filters={[_filter(column, DAYS.test)]}
+        filters={[_filter({ filterId: column, test: DAYS.test })]}
       />,
     );
     expect(
@@ -74,7 +82,7 @@ it("keeps its parts apart in Chinese", () => {
   render(
     <ChartResultPeriod
       period={undefined}
-      filters={[COUNTY, _filter("city", { in: ["Napa"] })]}
+      filters={[COUNTY, _filter({ filterId: "city", test: { in: ["Napa"] } })]}
     />,
   );
   expect(screen.getByText("Kern, Napa")).toBeVisible();

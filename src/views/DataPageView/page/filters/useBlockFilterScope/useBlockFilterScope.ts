@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
-import { useSourceFields } from "@/views/DataPageView/page/filters/useSourceFields/useSourceFields";
 import { useGadgetResult } from "@/views/DataPageView/gadgets/data/useGadgetResult/useGadgetResult";
+import { useSourceFields } from "@/views/DataPageView/page/filters/useSourceFields/useSourceFields";
 import { ChartResultMatch } from "./ChartResultMatch";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
@@ -17,7 +17,7 @@ const NO_FIELDS = { datasets: {}, caseTypes: {} };
  * filters only for a chart that needs it, and the copy is never stored.
  * `matched` is undefined when such a chart has no rows to tell its fields by.
  */
-function _useMatchedBlock({
+function useMatchedBlock({
   block,
   data,
   isEnabled,
@@ -80,14 +80,14 @@ export function useBlockFilterScope({
     sources: opened?.sources ?? NO_SOURCES,
     isEnabled: readsFields,
   });
-  const result = _useMatchedBlock({
+  const result = useMatchedBlock({
     block,
     data,
     isEnabled: isFiltering && ChartResultMatch.isNeeded(opened),
   });
   const isLoading = source.isLoading || result.isLoading;
   const fields = readsFields ? source.fields : NO_FIELDS;
-  const next =
+  const nextScope =
     isFiltering && fields && result.matched
       ? BlockFilterScope.get({
           block: result.matched,
@@ -101,9 +101,9 @@ export function useBlockFilterScope({
   const isChanged =
     !isLoading &&
     !source.hasFailed &&
-    JSON.stringify(next) !== JSON.stringify(scope);
+    JSON.stringify(nextScope) !== JSON.stringify(scope);
   if (isChanged) {
-    setScope(next);
+    setScope(nextScope);
   }
   return {
     scope,

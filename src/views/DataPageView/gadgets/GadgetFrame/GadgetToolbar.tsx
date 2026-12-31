@@ -74,9 +74,7 @@ export function GadgetToolbar({
             {label}
           </Button>
         </Popover.Target>
-        <Popover.Dropdown className={css.settings}>
-          {children}
-        </Popover.Dropdown>
+        <Popover.Dropdown className={css.settings}>{children}</Popover.Dropdown>
       </Popover>
     </div>
   );

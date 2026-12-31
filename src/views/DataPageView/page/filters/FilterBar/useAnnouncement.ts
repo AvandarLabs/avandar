@@ -46,9 +46,9 @@ export function useAnnouncement({
   const makeChoice = (
     { id, label }: Readonly<{ id: string; label: string }>,
     test: FilterTest | undefined,
-    next: FilterChoices,
+    nextChoices: FilterChoices,
   ): Spoken => {
-    const count = test ? countUnfollowed(next, id) : 0;
+    const count = test ? countUnfollowed(nextChoices, id) : 0;
     return { kind: "choice", filterId: id, label, test, count };
   };
 
@@ -56,9 +56,7 @@ export function useAnnouncement({
     setHeardKey(choicesKey);
     if (spoken?.kind === "reset") {
       // The first change is the reset itself. Any later one undoes it.
-      setSpoken(
-        spoken.isSettled ? undefined : { ...spoken, isSettled: true },
-      );
+      setSpoken(spoken.isSettled ? undefined : { ...spoken, isSettled: true });
     } else if (spoken) {
       const test = choices[spoken.filterId];
       if (JSON.stringify(test) !== JSON.stringify(spoken.test)) {
@@ -70,9 +68,7 @@ export function useAnnouncement({
 
   const getText = (): string => {
     if (spoken?.kind === "reset") {
-      return spoken.label === "clear" ?
-          t`Filters cleared.`
-        : t`Filters reset.`;
+      return spoken.label === "clear" ? t`Filters cleared.` : t`Filters reset.`;
     }
     const isThere = filters.some(({ id }) => {
       return id === spoken?.filterId;
@@ -100,8 +96,8 @@ export function useAnnouncement({
       test: FilterTest | undefined,
     ) => {
       const { [filter.id]: _previous, ...others } = choices;
-      const next = test ? { ...others, [filter.id]: test } : others;
-      setSpoken(makeChoice(filter, test, next));
+      const nextChoices = test ? { ...others, [filter.id]: test } : others;
+      setSpoken(makeChoice(filter, test, nextChoices));
     },
     announceReset: (label: "clear" | "reset") => {
       setSpoken({ kind: "reset", label, isSettled: false });

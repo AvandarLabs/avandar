@@ -1,5 +1,5 @@
-import { buildTrimmedTextSql } from "@avandar/utils/sql";
 import { Model } from "@avandar/models";
+import { buildTrimmedTextSql } from "@avandar/utils/sql";
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";

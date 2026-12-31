@@ -19,10 +19,7 @@ import { makePageFilterChanges } from "@/views/DataPageView/page/filters/makePag
 import { ChartResultMatch } from "@/views/DataPageView/page/filters/useBlockFilterScope/ChartResultMatch";
 import { useSourceFields } from "@/views/DataPageView/page/filters/useSourceFields/useSourceFields";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type {
-  GadgetSources,
-  SourceFields,
-} from "$/models/DataPage/gadgets/GadgetDescriptor.types";
+import type { GadgetSources } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type {
   GadgetDataSource,
@@ -34,9 +31,7 @@ import type { ReactNode } from "react";
 const ROOT_ROUTE = getRouteApi("__root__");
 
 /** The page's gadget blocks, redrawing only when one of them changes. */
-function _useGadgetBlocks(
-  editor: Editor,
-): DataPageDocument.GadgetBlock[] {
+function useGadgetBlocks(editor: Editor): DataPageDocument.GadgetBlock[] {
   return useEditorState({
     editor,
     selector: () => {
@@ -77,7 +72,7 @@ function _getPageSources(
 }
 
 /** A block's result without filters, if something on screen holds it. */
-function _useHeldResult(
+function useHeldResult(
   data: GadgetDataSource,
 ): (block: DataPageDocument.GadgetBlock) => QueryResult.T | undefined {
   const { user } = ROOT_ROUTE.useRouteContext();
@@ -104,7 +99,7 @@ export function PageFilterBar(): ReactNode {
     return createLiveGadgetDataSource({ workspaceId: workspace.id });
   }, [workspace.id]);
   const filters = useDataPageAttribute("filters");
-  const blocks = _useGadgetBlocks(editor);
+  const blocks = useGadgetBlocks(editor);
   const sources = _getPageSources(blocks);
   const choices = useMemo(() => {
     return FilterChoices.fromDefaults(filters);
@@ -116,7 +111,7 @@ export function PageFilterBar(): ReactNode {
     isEnabled: filters.length > 0,
   });
   const changes = makePageFilterChanges(editor);
-  const getResult = _useHeldResult(data);
+  const getResult = useHeldResult(data);
   const isFiltering = Object.keys(choices).length > 0;
 
   return (

@@ -6,9 +6,9 @@ import { useRef, useState } from "react";
 import { uuid } from "$/lib/uuid";
 import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
+import { Logger } from "@/utils/Logger";
 import { FilterPopoverShell } from "@/views/DataPageView/page/filters/FilterEditors/FilterPopoverShell";
 import { useRoomierSide } from "@/views/DataPageView/page/filters/useRoomierSide/useRoomierSide";
-import { Logger } from "@/utils/Logger";
 import { FieldPicker } from "./FieldPicker/FieldPicker";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { FilterableField } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
@@ -75,11 +75,11 @@ export function AddFilterButton({
   // Names the field being added, until it is added or the list is closed.
   const pending = useRef<symbol>(undefined);
 
-  const changeOpen = (next: boolean) => {
-    if (!next) {
+  const changeOpen = (shouldOpen: boolean) => {
+    if (!shouldOpen) {
       pending.current = undefined;
     }
-    setIsOpen(next);
+    setIsOpen(shouldOpen);
   };
   const add = async (field: FilterableField) => {
     if (pending.current) {
@@ -95,9 +95,7 @@ export function AddFilterButton({
     onAdd(DataPageFilters.makeForField({ id: uuid(), field, distinctCount }));
   };
 
-  const heading = isForBlock
-    ? t`Filter this block by`
-    : t`Filter this page by`;
+  const heading = isForBlock ? t`Filter this block by` : t`Filter this page by`;
 
   return (
     <FilterPopoverShell

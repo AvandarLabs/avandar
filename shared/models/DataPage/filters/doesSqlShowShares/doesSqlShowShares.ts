@@ -10,7 +10,7 @@ const OVER_KEYWORD = /^\s*over\b/i;
 const SUBQUERY = /\bselect\b/i;
 const AGGREGATE_CALL = /\b(?:sum|count|avg|min|max)\s*(?=\()/gi;
 
-/** How long the parenthesised group at the start of `code` is, if it has one. */
+/** The length of the parenthesised group that starts `code`, if present. */
 function _getGroupLength(code: string): number {
   if (!code.startsWith("(")) {
     return 0;
@@ -27,8 +27,7 @@ function _getGroupLength(code: string): number {
 function _getDivisor(code: string): string {
   let length = OPERAND_NAME.exec(code)![0].length;
   length += _getGroupLength(code.slice(length));
-  /* oxlint-disable-next-line avandar/require-imperative-reason --
-     A call has any number of clauses, each found where the last one ends */
+  // A call has any number of clauses, each found where the last one ends
   while (CALL_SUFFIX.test(code.slice(length))) {
     length += CALL_SUFFIX.exec(code.slice(length))![0].length;
     length += _getGroupLength(code.slice(length));

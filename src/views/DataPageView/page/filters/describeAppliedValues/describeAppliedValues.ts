@@ -1,10 +1,10 @@
 import { msg } from "@lingui/core/macro";
 import { describeFilterTest } from "@/views/DataPageView/page/filters/describeFilterTest";
-import type { I18n } from "@lingui/core";
 import type {
   AppliedFilter,
   FilterTest,
 } from "$/models/DataPage/filters/AppliedFilter.types";
+import type { I18n } from "@lingui/core";
 
 /** Whether a choice is a value or two, which reads well without a name. */
 export function isFewValues(test: Readonly<FilterTest>): boolean {
@@ -15,10 +15,13 @@ export function isFewValues(test: Readonly<FilterTest>): boolean {
  * Whether what a choice reads as needs its filter's name, as "3 chosen" or
  * "From May 1" do, and a range of days next to another range.
  */
-function _needsName(
-  test: Readonly<FilterTest>,
-  isBesidePeriod: boolean,
-): boolean {
+function _needsName({
+  test,
+  isBesidePeriod,
+}: {
+  test: Readonly<FilterTest>;
+  isBesidePeriod: boolean;
+}): boolean {
   if ("in" in test) {
     return !isFewValues(test);
   }
@@ -56,7 +59,7 @@ export function describeAppliedValues({
   );
   return [...byFilter.values()].map(({ filterId, label, test }) => {
     const described = describeFilterTest({ test, i18n });
-    const value = _needsName(test, isBesidePeriod)
+    const value = _needsName({ test, isBesidePeriod })
       ? i18n._(msg`${label}: ${described}`)
       : described;
     return { filterId, label, test, value };

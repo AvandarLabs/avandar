@@ -92,14 +92,14 @@ vi.mock("@/views/DataPageView/gadgets/GadgetViews/GadgetViews", () => {
   };
 });
 
-const COUNTY: DataPageDocument.Filter = {
+const COUNTY = {
   id: "county",
   label: "County",
   targets: [{ datasetId: A, columnName: "county" }],
   mode: "select_multi",
   options: [],
   defaults: [],
-};
+} satisfies DataPageDocument.Filter;
 
 let editor: Editor;
 afterEach(() => {
@@ -140,7 +140,13 @@ function _unfilteredLoadsOf(datasetId: string) {
   });
 }
 
-function _chart(id: string, datasetId: string): DataPageDocument.GadgetBlock {
+function _chart({
+  id,
+  datasetId,
+}: {
+  id: string;
+  datasetId: string;
+}): DataPageDocument.GadgetBlock {
   return {
     id,
     type: "gadget",
@@ -153,7 +159,10 @@ function _chart(id: string, datasetId: string): DataPageDocument.GadgetBlock {
 }
 
 function _setup(
-  blocks = [_chart("chartA", A), _chart("chartB", B)],
+  blocks = [
+    _chart({ id: "chartA", datasetId: A }),
+    _chart({ id: "chartB", datasetId: B }),
+  ],
   { isReadOnly = false } = {},
 ): void {
   const widgetHosts = createWidgetHostRegistry();
@@ -236,7 +245,7 @@ it.each([
 ])(
   "loads again instead of bringing back $outcome: $sql",
   async ({ sql, first }) => {
-    const chart = _chart("chartA", A);
+    const chart = _chart({ id: "chartA", datasetId: A });
     source.load.mockResolvedValueOnce(first).mockResolvedValue(READY);
     source.getFields.mockResolvedValue(FIELDS);
     _setup([
@@ -272,7 +281,7 @@ it("says it could not load when fields cannot be read, and tries again", async (
   source.load.mockResolvedValue(READY);
   source.getFields.mockRejectedValueOnce(new Error("offline"));
   source.getFields.mockResolvedValue(FIELDS);
-  _setup([_chart("chartA", A)]);
+  _setup([_chart({ id: "chartA", datasetId: A })]);
   await screen.findByText("Drawing chartA");
 
   _choose(["Kern"]);
@@ -296,7 +305,7 @@ it("reads the fields again when a filtered number is tried again", async () => {
   source.getFields
     .mockResolvedValueOnce(FIELDS)
     .mockResolvedValue({ datasets: { [A]: [] }, caseTypes: {} });
-  _setup([_chart("chartA", A)]);
+  _setup([_chart({ id: "chartA", datasetId: A })]);
   await screen.findByText("Drawing chartA");
   _choose(["Kern"]);
   await screen.findByText("This couldn't load.");
@@ -319,13 +328,11 @@ it("keeps a block's own choice with that block, not with the page", async () => 
   });
   _setup([
     {
-      ..._chart("chartA", A),
+      ..._chart({ id: "chartA", datasetId: A }),
       ownFilters: [{ ...COUNTY, id: "own", defaults: ["Kern"] }],
     },
   ]);
-  fireEvent.click(
-    await screen.findByRole("button", { name: "County, Kern" }),
-  );
+  fireEvent.click(await screen.findByRole("button", { name: "County, Kern" }));
   fireEvent.click(await screen.findByRole("option", { name: "Alpine" }));
   await waitFor(() => {
     expect(editor.state.doc.lastChild!.attrs.ownFilters).toMatchObject([
@@ -341,7 +348,7 @@ it("makes other data follow a filter in one undo step", async () => {
     datasets: { [A]: ["county"], [B]: ["County"] },
     caseTypes: {},
   });
-  _setup([_chart("chartB", B)]);
+  _setup([_chart({ id: "chartB", datasetId: B })]);
   _choose(["Kern"]);
   fireEvent.click(
     await screen.findByRole("button", { name: "Filter this too" }),
@@ -365,7 +372,7 @@ it("gives a copied block's own filter an id and a choice of its own", () => {
   source.getFieldValues.mockResolvedValue({ values: [], hasMore: false });
   _setup([
     {
-      ..._chart("chartA", A),
+      ..._chart({ id: "chartA", datasetId: A }),
       ownFilters: [{ ...COUNTY, id: "own", defaults: ["Kern"] }],
     },
   ]);
@@ -386,7 +393,7 @@ it("opens nothing from a block's own chip on a page that cannot be edited", asyn
   _setup(
     [
       {
-        ..._chart("chartA", A),
+        ..._chart({ id: "chartA", datasetId: A }),
         ownFilters: [{ ...COUNTY, id: "own", defaults: ["Kern"] }],
       },
     ],

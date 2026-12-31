@@ -53,10 +53,13 @@ const MONTH: DataPageDocument.Filter = {
   defaults: [],
 };
 
-function _chart(
-  sql: string,
-  more: Partial<DataPageDocument.GadgetBlock> = {},
-): DataPageDocument.GadgetBlock {
+function _chart({
+  sql,
+  more = {},
+}: {
+  sql: string;
+  more?: Partial<DataPageDocument.GadgetBlock>;
+}): DataPageDocument.GadgetBlock {
   return {
     id: "chart",
     type: "gadget",
@@ -69,7 +72,7 @@ function _chart(
   };
 }
 
-const CHART = _chart(`SELECT count(*) AS n FROM "${A}"`);
+const CHART = _chart({ sql: `SELECT count(*) AS n FROM "${A}"` });
 const onChange = vi.fn();
 const data = makeStubDataSource({
   load: async () => {
@@ -81,16 +84,19 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-function _renderSettings(
-  block: DataPageDocument.GadgetBlock,
-  filters: DataPageDocument.Filter[] = [MONTH],
-) {
+function _renderSettings({
+  block,
+  filters = [MONTH],
+}: {
+  block: DataPageDocument.GadgetBlock;
+  filters?: DataPageDocument.Filter[];
+}) {
   const client = new QueryClient();
-  const Wrapper = ({ children }: { children: ReactNode }) => {
+  function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
-  };
+  }
   return render(
     <BlockFilterSettings
       block={block}
@@ -103,10 +109,8 @@ function _renderSettings(
 }
 
 it("adds a filter for this block alone, and leaves the page's filters as they are", async () => {
-  _renderSettings(CHART);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Only for this block" }),
-  );
+  _renderSettings({ block: CHART });
+  fireEvent.click(screen.getByRole("button", { name: "Only for this block" }));
   fireEvent.click(await screen.findByRole("option", { name: /^county/ }));
   await waitFor(() => {
     expect(onChange).toHaveBeenCalled();
@@ -128,7 +132,7 @@ it.each([
   ["Follow page filters", undefined, "none"],
   ["Follow page filters", "none" as const, undefined],
 ])("switches %s from %o", async (name, pageFilters, expected) => {
-  _renderSettings({ ...CHART, pageFilters });
+  _renderSettings({ block: { ...CHART, pageFilters } });
   fireEvent.click(screen.getByRole("switch", { name }));
   expect(onChange).toHaveBeenCalledWith({ pageFilters: expected });
 });
@@ -137,7 +141,7 @@ it.each([
   [`SELECT sum("c") / (SELECT sum("c") FROM "${A}") FROM "${A}"`, true],
   [`SELECT sum("c") FROM "${A}"`, false],
 ])("hints that a filter changes shares: %s", (sql, isShown) => {
-  _renderSettings(_chart(sql));
+  _renderSettings({ block: _chart({ sql }) });
   expect(
     screen.queryByText("Filtering changes what the shares are part of.") !==
       null,

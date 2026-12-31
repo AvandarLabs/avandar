@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { render, screen } from "@/test-utils";
 import { makeStubDataSource } from "@/views/DataPageView/gadgets/data/makeStubDataSource.testUtils";
 import { FieldPicker } from "@/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker";
-import { render, screen } from "@/test-utils";
 
 const A = "00000000-0000-4000-8000-000000000001";
 const listed = vi.hoisted(() => {
@@ -15,13 +15,16 @@ vi.mock("@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets", () => {
     },
   };
 });
-vi.mock("@/views/DataPageView/page/filters/useFieldValues/useFieldValues", () => {
-  return {
-    useFieldValues: () => {
-      return { values: [] };
-    },
-  };
-});
+vi.mock(
+  "@/views/DataPageView/page/filters/useFieldValues/useFieldValues",
+  () => {
+    return {
+      useFieldValues: () => {
+        return { values: [] };
+      },
+    };
+  },
+);
 
 beforeEach(() => {
   listed.datasets = [];
@@ -39,7 +42,7 @@ it("moves focus to the search box when many fields arrive after it opens", () =>
       <FieldPicker
         heading="Filter this page by"
         data={data}
-        sources={{ datasetIds: [A] }}
+        sources={{ datasetIds: [A], caseTypeIds: [], mapIds: [] }}
         onPick={vi.fn()}
       />
     );

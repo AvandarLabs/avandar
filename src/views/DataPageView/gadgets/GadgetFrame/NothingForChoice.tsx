@@ -2,8 +2,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Group, Stack, Text } from "@mantine/core";
 import { describeAppliedValues } from "@/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues";
 import { describeNothingForChoice } from "@/views/DataPageView/page/filters/describeNothingForChoice";
-import { focusBlock } from "./focusBlock";
 import css from "../GadgetSetup/GadgetSetup.module.css";
+import { focusBlock } from "./focusBlock";
 import type {
   AppliedFilter,
   FilterTest,

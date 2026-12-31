@@ -146,11 +146,11 @@ function renderLine({
   });
   const canChange = mode === "edit" && !isReadOnly;
   const client = new QueryClient();
-  const Wrapper = ({ children }: { children: ReactNode }) => {
+  function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
-  };
+  }
   return render(
     <GadgetFilterLine
       block={block}
@@ -302,18 +302,14 @@ describe("what a block offers", () => {
         filters: [COUNTY, MONTH],
         mode: "edit",
       });
-      fireEvent.click(
-        screen.getByRole("button", { name: "Turn on County" }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: "Turn on County" }));
       expect(onChange).toHaveBeenCalledWith({ pageFilters: expected });
     },
   );
 
   it("adds the other data to a filter that does not target it", async () => {
     renderLine({ block: _chart(C), mode: "edit" });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Filter this too" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Filter this too" }));
     expect(onChangeFilter).toHaveBeenCalledWith({
       ...COUNTY,
       targets: [...COUNTY.targets, { datasetId: C, columnName: "County" }],
@@ -357,9 +353,7 @@ describe("what a block offers", () => {
       filters: [],
       mode: "edit",
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Filter this too" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Filter this too" }));
     expect(onChangeFilter).toHaveBeenCalledWith({
       ...own,
       targets: [...own.targets, { datasetId: C, columnName: "County" }],
@@ -383,12 +377,8 @@ describe("what a block offers", () => {
         filters: [],
         mode,
       });
-      fireEvent.click(
-        screen.getByRole("button", { name: "County, Kern" }),
-      );
-      fireEvent.click(
-        await screen.findByRole("option", { name: "Alpine" }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: "County, Kern" }));
+      fireEvent.click(await screen.findByRole("option", { name: "Alpine" }));
       expect(onChoose).toHaveBeenCalledWith("own", {
         in: ["Kern", "Alpine"],
       });

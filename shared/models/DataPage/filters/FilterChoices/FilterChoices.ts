@@ -40,7 +40,7 @@ function _getDefault(
 }
 
 function _fromDefaults(
-  filters: ReadonlyArray<DataPageDocument.Filter>,
+  filters: readonly DataPageDocument.Filter[],
 ): FilterChoices {
   return Object.fromEntries(
     filters.flatMap((filter) => {

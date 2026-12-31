@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { BlockFilterSettings } from "@/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings";
 import { GadgetSettingsContext } from "@/views/DataPageView/gadgets/GadgetSettingsContext";
+import { BlockFilterSettings } from "@/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings";
 import { GadgetSettingsContent } from "./GadgetSettingsContent";
 import { GadgetTitleSwitch } from "./GadgetTitleSwitch";
 import { GadgetToolbar } from "./GadgetToolbar";

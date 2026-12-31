@@ -1,7 +1,7 @@
 import { msg } from "@lingui/core/macro";
 import { formatFilterDays } from "@/views/DataPageView/page/filters/formatFilterDays";
-import type { I18n } from "@lingui/core";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types";
+import type { I18n } from "@lingui/core";
 
 /**
  * What a filter keeps, in the words a person reads, for example on its chip.
@@ -26,9 +26,11 @@ export function describeFilterTest({
     const text = test.contains;
     return i18n._(msg`contains "${text}"`);
   }
-  const { from, to } = formatFilterDays({ ...test, locale: i18n.locale });
-  if (from && to) {
+  const { from, to: end } = formatFilterDays({ ...test, locale: i18n.locale });
+  if (from && end) {
+    const to = end;
     return i18n._(msg`${from} to ${to}`);
   }
+  const to = end!;
   return from ? i18n._(msg`From ${from}`) : i18n._(msg`Until ${to}`);
 }

@@ -68,7 +68,7 @@ export const DataPageFilters = {
       return { ...base, mode: "date_range" };
     }
     return AvaDataType.isText(field.dataType) &&
-        distinctCount > MAX_LISTED_VALUES
+      distinctCount > MAX_LISTED_VALUES
       ? { ...base, mode: "contains", default: "" }
       : { ...base, mode: "select_multi", options: [], defaults: [] };
   },

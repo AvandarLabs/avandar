@@ -2,9 +2,9 @@
 import { IconNumber } from "@tabler/icons-react";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { defineGadgetDescriptor } from "$/models/DataPage/gadgets/defineGadgetDescriptor/defineGadgetDescriptor";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
-import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { fireEvent, render, screen } from "@/test-utils";
 import { createLiveGadgetDataSource } from "../data/createLiveGadgetDataSource/createLiveGadgetDataSource";
 import { makeGadgetDataRequestFromBlock } from "../data/makeGadgetDataRequestFromBlock";

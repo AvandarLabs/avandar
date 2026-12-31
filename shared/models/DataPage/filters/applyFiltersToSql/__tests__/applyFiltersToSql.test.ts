@@ -1,10 +1,11 @@
 import { prop } from "@avandar/utils";
-import { applyFiltersToSql } from "$/models/DataPage/filters/applyFiltersToSql/applyFiltersToSql.ts";
+import { describe, expect, it } from "vitest";
 import {
   DATASET_A,
   DATASET_B,
   FILTERED_QUERIES,
 } from "$/models/DataPage/filters/applyFiltersToSql/__tests__/filteredQueries.testUtils.ts";
+import { applyFiltersToSql } from "$/models/DataPage/filters/applyFiltersToSql/applyFiltersToSql.ts";
 import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope.ts";
 import { makeFilterCondition } from "$/models/DataPage/filters/makeFilterCondition/makeFilterCondition.ts";
 import { makeChartSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/__tests__/makeChartSettings.testUtils.ts";
@@ -158,6 +159,7 @@ describe("applyFiltersToSql", () => {
         label: "County",
         mode: "select_multi" as const,
         options: [],
+        defaults: [],
         targets: [{ datasetId: DATASET_A, columnName: "county" }],
       };
       const { applied } = BlockFilterScope.get({

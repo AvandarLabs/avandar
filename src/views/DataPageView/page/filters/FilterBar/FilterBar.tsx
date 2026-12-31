@@ -22,7 +22,7 @@ type FilterBarProps = Readonly<{
   filters: readonly DataPageDocument.Filter[];
   choices: FilterChoices;
   data: GadgetDataSource;
-  /** Absent on a page that cannot be edited: the chips only say what is chosen. */
+  /** Absent when the chips only display choices on a read-only page. */
   onChoose?: (filterId: string, test: FilterTest | undefined) => void;
   /** Shown when some choice can be undone. "Clear filters" or "Reset". */
   reset?: { label: "clear" | "reset"; onReset: () => void };

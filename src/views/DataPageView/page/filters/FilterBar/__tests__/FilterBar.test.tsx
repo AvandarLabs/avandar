@@ -127,9 +127,7 @@ function _render(overrides: Partial<ComponentProps<typeof FilterBar>> = {}) {
 it("adds a filter by choosing a field, with values from the data", async () => {
   _render();
   fireEvent.click(screen.getByRole("button", { name: "Add page filter" }));
-  expect(
-    await screen.findByText("Filter this page by"),
-  ).toBeInTheDocument();
+  expect(await screen.findByText("Filter this page by")).toBeInTheDocument();
   expect(screen.getByText("Cases")).toBeInTheDocument();
   const county = await screen.findByRole("option", { name: /^county/ });
   await waitFor(() => {
@@ -166,9 +164,7 @@ it.each([
   [{ to: "2020-12-31" }, "Until Dec 31, 2020"],
 ])("words the choice %j", (test, text) => {
   _render({ choices: { f1: test } });
-  expect(
-    screen.getByRole("button", { name: `County, ${text}` }),
-  ).toBeVisible();
+  expect(screen.getByRole("button", { name: `County, ${text}` })).toBeVisible();
 });
 
 it("clears one filter from its chip", async () => {
@@ -215,9 +211,9 @@ it("keeps filters in use on screen when the bar may show only two lines", async 
   expect(chips[0]).toHaveAccessibleName("Filter 9, Kern");
   expect(chips).toHaveLength(3);
   fireEvent.click(screen.getByRole("button", { name: /^\d more$/ }));
-  expect(
-    screen.getAllByRole("button", { name: /^Filter \d, / }),
-  ).toHaveLength(9);
+  expect(screen.getAllByRole("button", { name: /^Filter \d, / })).toHaveLength(
+    9,
+  );
 });
 
 it("shows the start note and the settings only to the author", async () => {
@@ -257,9 +253,7 @@ it("renames, changes the kind of, and removes a filter", async () => {
   });
   fireEvent.click(screen.getByRole("button", { name: "Remove filter" }));
   expect(onRemove).toHaveBeenCalledWith("f1");
-  expect(
-    screen.getByRole("button", { name: "Add page filter" }),
-  ).toHaveFocus();
+  expect(screen.getByRole("button", { name: "Add page filter" })).toHaveFocus();
 });
 
 it("opens with the arrow key and returns to the chip on Escape", async () => {
@@ -354,11 +348,7 @@ it("takes a date range with either end left empty", async () => {
 });
 
 it("only says what is chosen on a page that cannot be edited", async () => {
-  const {
-    editing: _editing,
-    onChoose: _onChoose,
-    ...readOnlyProps
-  } = props;
+  const { editing: _editing, onChoose: _onChoose, ...readOnlyProps } = props;
   render(<FilterBar {...readOnlyProps} choices={{ f1: { in: ["Kern"] } }} />, {
     wrapper: _wrapper,
   });
@@ -388,7 +378,7 @@ afterEach(() => {
 });
 
 /** A bar whose filters and choices change as the page's would. */
-function _StatefulBar({
+function StatefulBar({
   initialFilters = [COUNTY],
   initialChoices = {},
   ...overrides
@@ -449,10 +439,8 @@ function _StatefulBar({
   );
 }
 
-function _renderStateful(
-  options: ComponentProps<typeof _StatefulBar> = {},
-) {
-  return render(<_StatefulBar {...options} />, { wrapper: _wrapper });
+function _renderStateful(options: ComponentProps<typeof StatefulBar> = {}) {
+  return render(<StatefulBar {...options} />, { wrapper: _wrapper });
 }
 
 async function _openChip(name = "County, All"): Promise<void> {
@@ -487,9 +475,7 @@ it("keeps focus in the popover as settings open and close", async () => {
   fireEvent.click(settings);
   expect(screen.getByRole("button", { name: "Back" })).toHaveFocus();
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
-  expect(
-    screen.getByRole("button", { name: "Filter settings" }),
-  ).toHaveFocus();
+  expect(screen.getByRole("button", { name: "Filter settings" })).toHaveFocus();
 });
 
 it("moves focus to the first chip after clearing every filter", () => {
@@ -506,9 +492,7 @@ it("moves focus to the first chip that was hidden", () => {
   const more = screen.getByRole("button", { name: "6 more" });
   more.focus();
   fireEvent.click(more);
-  expect(
-    screen.getByRole("button", { name: "Filter 4, All" }),
-  ).toHaveFocus();
+  expect(screen.getByRole("button", { name: "Filter 4, All" })).toHaveFocus();
 });
 
 it("moves focus to the search after trying again", async () => {
@@ -518,9 +502,7 @@ it("moves focus to the search after trying again", async () => {
   const retry = await screen.findByRole("button", { name: "Try again" });
   retry.focus();
   fireEvent.click(retry);
-  expect(
-    screen.getByRole("combobox", { name: "Search County" }),
-  ).toHaveFocus();
+  expect(screen.getByRole("combobox", { name: "Search County" })).toHaveFocus();
 });
 
 /** Makes the next count of a field's values wait until it is answered. */
@@ -753,9 +735,9 @@ it.each([
   const around = screen.getByRole("button", { name: "Add page filter" })
     .parentElement!.parentElement!;
   expect(container).toContainElement(around);
-  expect(
-    around.style.getPropertyValue("--data-page-filter-bar-height"),
-  ).toBe(height);
+  expect(around.style.getPropertyValue("--data-page-filter-bar-height")).toBe(
+    height,
+  );
 });
 
 it("does not say there are no values while a search is loading", async () => {

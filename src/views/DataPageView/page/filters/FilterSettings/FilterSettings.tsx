@@ -14,7 +14,7 @@ type Props = {
 };
 
 /** The type of the first dataset field a filter reads. */
-function _useFieldType(
+function useFieldType(
   filter: Readonly<DataPageDocument.Filter>,
 ): AvaDataType.T | undefined {
   const datasets = useSetupDatasets();
@@ -45,13 +45,17 @@ export function FilterSettings({
     setShownLabel(filter.label);
     setName(filter.label);
   }
-  const fieldType = _useFieldType(filter);
+  const fieldType = useFieldType(filter);
   const isDate = fieldType === "date" || fieldType === "timestamp";
   const isText = !!fieldType && AvaDataType.isText(fieldType);
   // The current kind stays listed even when the field no longer suits it.
   const modes = [
     { mode: "select_single" as const, label: t`One value`, isOffered: true },
-    { mode: "select_multi" as const, label: t`Several values`, isOffered: true },
+    {
+      mode: "select_multi" as const,
+      label: t`Several values`,
+      isOffered: true,
+    },
     { mode: "contains" as const, label: t`Text`, isOffered: isText },
     { mode: "date_range" as const, label: t`Dates`, isOffered: isDate },
   ].filter(({ mode, isOffered }) => {

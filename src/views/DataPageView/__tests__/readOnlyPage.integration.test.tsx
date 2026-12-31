@@ -88,7 +88,13 @@ afterEach(() => {
   return editor?.destroy();
 });
 
-function _number(id: string, sql: string): DataPageDocument.GadgetBlock {
+function _number({
+  id,
+  sql,
+}: {
+  id: string;
+  sql: string;
+}): DataPageDocument.GadgetBlock {
   return {
     id,
     type: "gadget",
@@ -131,8 +137,8 @@ function _setup() {
       ...DataPageDocument.makeEmpty(),
       blocks: [
         { id: "text", type: "paragraph", content: [] },
-        _number("failed", "SELECT 1"),
-        _number("gone", "SELECT 2"),
+        _number({ id: "failed", sql: "SELECT 1" }),
+        _number({ id: "gone", sql: "SELECT 2" }),
         {
           id: "blank",
           type: "gadget",
@@ -193,14 +199,11 @@ it("offers nothing to change once it cannot be edited", async () => {
   page.setReadOnly();
 
   expect(screen.queryByRole("textbox", { name: "Title" })).toBeNull();
-  [
-    "Edit number",
-    "A setting",
-    "Setup card",
-    "Choose other data",
-  ].forEach((name) => {
-    expect(screen.queryByRole("button", { name })).toBeNull();
-  });
+  ["Edit number", "A setting", "Setup card", "Choose other data"].forEach(
+    (name) => {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    },
+  );
   expect(screen.getByText("Name of failed")).toBeVisible();
   expect(screen.getByText("Name of blank")).toBeVisible();
   expect(screen.getByText("The data behind this was deleted.")).toBeVisible();

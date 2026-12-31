@@ -173,9 +173,7 @@ describe("DataPageFilters", () => {
     (settings) => {
       const filter = { id: "f", label: "County", targets: [], ...settings };
 
-      expect(
-        DataPageFilters.withMode(filter, "select_multi"),
-      ).toStrictEqual({
+      expect(DataPageFilters.withMode(filter, "select_multi")).toStrictEqual({
         id: "f",
         label: "County",
         targets: [],

@@ -8,7 +8,7 @@ import { makeStubDataSource } from "../../data/makeStubDataSource.testUtils";
 import { GadgetFrame } from "../GadgetFrame";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { GadgetLoad } from "../../GadgetDataSource.types";
-import type { ReactNode } from "react";
+import type { ReactElement } from "react";
 
 vi.mock("@tanstack/react-router", async (original) => {
   return {
@@ -22,31 +22,28 @@ vi.mock("@tanstack/react-router", async (original) => {
     },
   };
 });
-vi.mock(
-  "@/components/VisualizationContainer/VisualizationContainer",
-  () => {
-    return {
-      VisualizationContainer: ({
-        columns,
-        vizConfig,
-      }: {
-        columns: ReadonlyArray<{ name: string }>;
-        vizConfig: unknown;
-      }) => {
-        return (
-          <div data-testid="chart">
-            {columns
-              .map(({ name }) => {
-                return name;
-              })
-              .join(",")}
-            {JSON.stringify(vizConfig)}
-          </div>
-        );
-      },
-    };
-  },
-);
+vi.mock("@/components/VisualizationContainer/VisualizationContainer", () => {
+  return {
+    VisualizationContainer: ({
+      columns,
+      vizConfig,
+    }: {
+      columns: ReadonlyArray<{ name: string }>;
+      vizConfig: unknown;
+    }) => {
+      return (
+        <div data-testid="chart">
+          {columns
+            .map(({ name }) => {
+              return name;
+            })
+            .join(",")}
+          {JSON.stringify(vizConfig)}
+        </div>
+      );
+    },
+  };
+});
 vi.mock("@/views/GisApp/MapViewer/MapViewer", () => {
   return {
     MapViewer: ({ source }: { source: { mapId: string } }) => {
@@ -86,10 +83,13 @@ function _rows(row: Record<string, unknown>): GadgetLoad {
   };
 }
 
-function _number(
-  column: string,
-  name?: string,
-): DataPageDocument.GadgetBlock {
+function _number({
+  column,
+  name,
+}: {
+  column: string;
+  name?: string;
+}): DataPageDocument.GadgetBlock {
   return {
     id: "number",
     type: "gadget",
@@ -105,10 +105,13 @@ function _number(
   };
 }
 
-function _chart(
-  measure: string,
-  field: string,
-): DataPageDocument.GadgetBlock {
+function _chart({
+  measure,
+  field,
+}: {
+  measure: string;
+  field: string;
+}): DataPageDocument.GadgetBlock {
   return {
     id: "chart",
     type: "gadget",
@@ -165,10 +168,13 @@ function _setup(options: {
     return { mapId } as ReturnType<typeof data.getMapSource>;
   });
   const client = new QueryClient();
-  const frame = (
-    block: DataPageDocument.GadgetBlock,
-    scope: BlockFilterScope,
-  ): ReactNode => {
+  const frame = ({
+    block,
+    scope,
+  }: {
+    block: DataPageDocument.GadgetBlock;
+    scope: BlockFilterScope;
+  }): ReactElement => {
     return (
       <QueryClientProvider client={client}>
         <GadgetFrame
@@ -180,14 +186,16 @@ function _setup(options: {
       </QueryClientProvider>
     );
   };
-  const view = render(frame(options.block, BlockFilterScope.empty));
+  const view = render(
+    frame({ block: options.block, scope: BlockFilterScope.empty }),
+  );
   return {
     data,
     change: (
       block: DataPageDocument.GadgetBlock,
       scope = BlockFilterScope.empty,
     ) => {
-      view.rerender(frame(block, scope));
+      view.rerender(frame({ block, scope }));
     },
     settle: async (load: GadgetLoad) => {
       await act(async () => {
@@ -199,11 +207,11 @@ function _setup(options: {
 
 it("keeps a number's title with its number", async () => {
   const test = _setup({
-    block: _number("cases"),
+    block: _number({ column: "cases" }),
     first: _rows({ cases: 1200 }),
   });
   await screen.findByText("1,200");
-  test.change(_number("deaths"));
+  test.change(_number({ column: "deaths" }));
   expect(screen.getByText("Total cases")).toBeVisible();
   expect(screen.getByText("1,200")).toBeVisible();
   expect(screen.getByRole("region", { name: "Total cases" })).toHaveAttribute(
@@ -219,11 +227,11 @@ it("keeps a number's title with its number", async () => {
 
 it("keeps a chart's title, axis and series with its rows", async () => {
   const test = _setup({
-    block: _chart("cases", "county"),
+    block: _chart({ measure: "cases", field: "county" }),
     first: _rows({ county: "Kern", cases: 1 }),
   });
   const chart = await screen.findByTestId("chart");
-  test.change(_chart("deaths", "district"));
+  test.change(_chart({ measure: "deaths", field: "district" }));
   expect(screen.getByText("cases by county")).toBeVisible();
   expect(chart).toHaveTextContent("county,cases");
   expect(chart).toHaveTextContent('"xAxisKey"');
@@ -247,11 +255,11 @@ it("does not open a map before its own check is done", async () => {
 
 it("loads once when the settings and a filter change at once", async () => {
   const test = _setup({
-    block: _number("cases"),
+    block: _number({ column: "cases" }),
     first: _rows({ cases: 1200 }),
   });
   await screen.findByText("1,200");
-  test.change(_number("deaths"), KERN);
+  test.change(_number({ column: "deaths" }), KERN);
   expect(screen.getByText("Total cases")).toBeVisible();
   expect(screen.getByText("1,200")).toBeVisible();
   expect(test.data.load).toHaveBeenCalledTimes(2);
@@ -263,11 +271,11 @@ it("loads once when the settings and a filter change at once", async () => {
 
 it("shows no old number when the next load fails", async () => {
   const test = _setup({
-    block: _number("cases"),
+    block: _number({ column: "cases" }),
     first: _rows({ cases: 1200 }),
   });
   await screen.findByText("1,200");
-  test.change(_number("deaths"));
+  test.change(_number({ column: "deaths" }));
   expect(screen.getByText("1,200")).toBeVisible();
   await test.settle({ status: "unavailable", reason: "failed" });
   expect(await screen.findByText("This couldn't load.")).toBeVisible();
@@ -276,11 +284,11 @@ it("shows no old number when the next load fails", async () => {
 
 it("shows a typed title at once", async () => {
   const test = _setup({
-    block: _number("cases"),
+    block: _number({ column: "cases" }),
     first: _rows({ cases: 1200 }),
   });
   await screen.findByText("1,200");
-  test.change(_number("deaths", "Outcomes"));
+  test.change(_number({ column: "deaths", name: "Outcomes" }));
   await waitFor(() => {
     return expect(screen.getByText("Outcomes")).toBeVisible();
   });
@@ -289,19 +297,19 @@ it("shows a typed title at once", async () => {
 
 it("forgets the old drawing once it is gone", async () => {
   const test = _setup({
-    block: _number("cases"),
+    block: _number({ column: "cases" }),
     first: _rows({ cases: 1200 }),
     mode: "edit",
   });
   await screen.findByText("1,200");
   test.change({
-    ..._number("cases"),
+    ..._number({ column: "cases" }),
     settings: { query: { sql: "" } },
   });
   expect(screen.queryByText("Total cases")).toBeNull();
   expect(screen.getByRole("region", { name: "Number" })).toBeVisible();
 
-  test.change(_number("deaths"));
+  test.change(_number({ column: "deaths" }));
   expect(screen.getByRole("region", { name: "Total deaths" })).toBeVisible();
   expect(screen.queryByText("Total cases")).toBeNull();
   await test.settle(_rows({ deaths: 34 }));
@@ -311,14 +319,14 @@ it("forgets the old drawing once it is gone", async () => {
 
 it("does not load again when a filter is only renamed", async () => {
   const test = _setup({
-    block: _number("cases"),
+    block: _number({ column: "cases" }),
     first: _rows({ cases: 1200 }),
   });
   await screen.findByText("1,200");
-  test.change(_number("cases"), KERN);
+  test.change(_number({ column: "cases" }), KERN);
   await test.settle(_rows({ cases: 7 }));
   await screen.findByText("7");
-  test.change(_number("cases"), {
+  test.change(_number({ column: "cases" }), {
     ...KERN,
     applied: [{ ...KERN.applied[0]!, label: "Where" }],
   });

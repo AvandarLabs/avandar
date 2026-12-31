@@ -4,8 +4,8 @@ import { IconArrowLeft } from "@tabler/icons-react";
 import { useState } from "react";
 import { FilterSettings } from "@/views/DataPageView/page/filters/FilterSettings/FilterSettings";
 import { FilterEditor } from "./FilterEditor";
-import type { FilterEditorProps } from "./FilterEditor";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { FilterEditorProps } from "./FilterEditor";
 import type { ReactNode } from "react";
 
 type Props = FilterEditorProps & {
@@ -21,7 +21,7 @@ function _focusOnMount(element: HTMLElement | null): void {
   element?.focus();
 }
 
-/** What a filter's chip opens: its choices and, for the author, its settings. */
+/** Opens a filter's choices and gives the author access to its settings. */
 export function FilterPopover({
   editing,
   ...editorProps

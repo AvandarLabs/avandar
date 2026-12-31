@@ -41,10 +41,13 @@ export type BlockFilterScope = {
 
 const EMPTY_SCOPE: BlockFilterScope = { applied: [], skipped: [] };
 
-function _isSameTarget(
-  first: Readonly<DataPageDocument.FieldTarget>,
-  second: Readonly<DataPageDocument.FieldTarget>,
-): boolean {
+function _isSameTarget({
+  first,
+  second,
+}: {
+  first: Readonly<DataPageDocument.FieldTarget>;
+  second: Readonly<DataPageDocument.FieldTarget>;
+}): boolean {
   if ("datasetId" in first) {
     return (
       "datasetId" in second &&
@@ -93,19 +96,21 @@ function _getSkipReason(
   return hasSameName ? "not_linked" : "no_field";
 }
 
+type GetFilterScopeOptions = {
+  filter: DataPageDocument.Filter;
+  test: FilterTest;
+  opened: OpenedGadgetDescriptor;
+  filterFields: readonly DataPageDocument.FieldTarget[];
+  fields: SourceFields;
+
+  /** The block's own filters that win over this one. */
+  overridingFilters: readonly DataPageDocument.Filter[];
+  isTurnedOff: boolean;
+};
+
 /** What one block does with one filter that is in use. */
 function _getFilterScope(
-  options: Readonly<{
-    filter: DataPageDocument.Filter;
-    test: FilterTest;
-    opened: OpenedGadgetDescriptor;
-    filterFields: readonly DataPageDocument.FieldTarget[];
-    fields: SourceFields;
-
-    /** The block's own filters that win over this one. */
-    overridingFilters: readonly DataPageDocument.Filter[];
-    isTurnedOff: boolean;
-  }>,
+  options: Readonly<GetFilterScopeOptions>,
 ): BlockFilterScope {
   const { filter, test, filterFields, overridingFilters } = options;
   const { id: filterId, label } = filter;
@@ -114,7 +119,7 @@ function _getFilterScope(
   };
   const targets = filter.targets.filter((target) => {
     return filterFields.some((field) => {
-      return _isSameTarget(field, target);
+      return _isSameTarget({ first: field, second: target });
     });
   });
   if (targets.length === 0) {
@@ -123,7 +128,7 @@ function _getFilterScope(
   const isOverridden = overridingFilters.some((ownFilter) => {
     return ownFilter.targets.some((ownTarget) => {
       return targets.some((target) => {
-        return _isSameTarget(ownTarget, target);
+        return _isSameTarget({ first: ownTarget, second: target });
       });
     });
   });
@@ -142,6 +147,16 @@ function _getFilterScope(
   };
 }
 
+type GetOptions = {
+  block: Readonly<DataPageDocument.GadgetBlock>;
+  filters: readonly DataPageDocument.Filter[];
+  choices: FilterChoices;
+  fields: Readonly<SourceFields>;
+
+  /** Accepted for fields linked across datasets, and not read. */
+  fieldLinks?: readonly DataPageDocument.FieldLink[];
+};
+
 /**
  * Decides which filters one block follows, for example to narrow its rows and
  * to tell a reader why a filter did not change it.
@@ -156,17 +171,7 @@ export const BlockFilterScope = {
    * A chart whose SQL cannot be read must first have its stored columns matched
    * to its current result, or it follows nothing.
    */
-  get: (
-    options: Readonly<{
-      block: Readonly<DataPageDocument.GadgetBlock>;
-      filters: readonly DataPageDocument.Filter[];
-      choices: FilterChoices;
-      fields: Readonly<SourceFields>;
-
-      /** Accepted for fields linked across datasets, and not read. */
-      fieldLinks?: readonly DataPageDocument.FieldLink[];
-    }>,
-  ): BlockFilterScope => {
+  get: (options: Readonly<GetOptions>): BlockFilterScope => {
     const { block, filters, choices, fields } = options;
     const opened = GadgetDescriptors.openBlock(block);
     if (!opened?.isReady) {
@@ -174,10 +179,13 @@ export const BlockFilterScope = {
     }
     const filterFields = opened.getFilterFields(fields);
     const ownFilters = block.ownFilters ?? [];
-    const getScopes = (
-      candidates: readonly DataPageDocument.Filter[],
-      isPageFilter: boolean,
-    ): BlockFilterScope[] => {
+    const getScopes = ({
+      candidates,
+      isPageFilter,
+    }: {
+      candidates: readonly DataPageDocument.Filter[];
+      isPageFilter: boolean;
+    }): BlockFilterScope[] => {
       return candidates.flatMap((filter) => {
         const test = choices[filter.id];
         if (!test) {
@@ -201,8 +209,8 @@ export const BlockFilterScope = {
       });
     };
     const scopes = [
-      ...getScopes(filters, true),
-      ...getScopes(ownFilters, false),
+      ...getScopes({ candidates: filters, isPageFilter: true }),
+      ...getScopes({ candidates: ownFilters, isPageFilter: false }),
     ];
     return {
       applied: scopes.flatMap((scope) => {

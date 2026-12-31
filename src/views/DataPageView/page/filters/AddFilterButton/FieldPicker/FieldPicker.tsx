@@ -30,7 +30,7 @@ type Props = {
 };
 
 /** The fields of the page's data, grouped under the data they belong to. */
-function _usePageFields(sources: GadgetSources) {
+function usePageFields(sources: GadgetSources) {
   const datasets = useSetupDatasets();
   const used = datasets.filter(({ id }) => {
     return sources.datasetIds.includes(id);
@@ -67,7 +67,7 @@ export function FieldPicker({
   const { t } = useLingui();
   const [search, setSearch] = useState("");
   const combobox = useCombobox({ opened: true });
-  const { fields, names } = _usePageFields(sources);
+  const { fields, names } = usePageFields(sources);
   const searchBox = useRef<HTMLInputElement>(null);
   const hasSearch = fields.length > FIELDS_WITHOUT_SEARCH;
   // The fields can arrive after the list opens. The search box then replaces

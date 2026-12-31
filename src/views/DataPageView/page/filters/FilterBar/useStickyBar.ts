@@ -6,9 +6,7 @@ import { useEffect, useState } from "react";
  * around both, so that the page can scroll its blocks clear of the bar. A bar
  * that does not stick has no height to clear.
  */
-export function useStickyBar({
-  isEnabled,
-}: Readonly<{ isEnabled: boolean }>): {
+export function useStickyBar({ isEnabled }: Readonly<{ isEnabled: boolean }>): {
   markRef: (element: HTMLElement | null) => void;
   barRef: (element: HTMLElement | null) => void;
   isStuck: boolean;

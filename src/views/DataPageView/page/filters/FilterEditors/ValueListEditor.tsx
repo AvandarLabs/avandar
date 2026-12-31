@@ -40,7 +40,7 @@ type Props = {
  * The values to list: the only ones the filter offers when it names some,
  * and otherwise those of its data.
  */
-function _useOfferedValues({
+function useOfferedValues({
   filter,
   data,
   search,
@@ -86,7 +86,7 @@ export function ValueListEditor({
   const [search, setSearch] = useState("");
   const searchInput = useRef<HTMLInputElement>(null);
   const combobox = useCombobox({ opened: true });
-  const { values, hasMore, isLoading, hasFailed, retry } = _useOfferedValues({
+  const { values, hasMore, isLoading, hasFailed, retry } = useOfferedValues({
     filter,
     data,
     search,
@@ -104,12 +104,12 @@ export function ValueListEditor({
       onChoose({ in: [value] });
       return;
     }
-    const next = chosen.includes(value)
+    const nextValues = chosen.includes(value)
       ? chosen.filter((item) => {
           return item !== value;
         })
       : [...chosen, value];
-    onChoose(next.length > 0 ? { in: next } : undefined);
+    onChoose(nextValues.length > 0 ? { in: nextValues } : undefined);
   };
 
   return (
@@ -128,10 +128,7 @@ export function ValueListEditor({
             }}
             onKeyDown={(event) => {
               // Space types until the arrows have moved to a value.
-              if (
-                event.key === " " &&
-                combobox.getSelectedOptionIndex() >= 0
-              ) {
+              if (event.key === " " && combobox.getSelectedOptionIndex() >= 0) {
                 event.preventDefault();
                 combobox.clickSelectedOption();
               }

@@ -4,8 +4,8 @@ import {
   isFewValues,
 } from "@/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues";
 import { formatFilterDays } from "@/views/DataPageView/page/filters/formatFilterDays";
-import type { I18n } from "@lingui/core";
 import type { describeAppliedValues } from "@/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues";
+import type { I18n } from "@lingui/core";
 
 type Choice = ReturnType<typeof describeAppliedValues>[number];
 
@@ -24,10 +24,12 @@ function _describeOne({
     const text = test.contains;
     return i18n._(msg`Nothing for ${label} containing "${text}".`);
   }
-  const { from, to } = formatFilterDays({ ...test, locale: i18n.locale });
-  if (from && to) {
+  const { from, to: end } = formatFilterDays({ ...test, locale: i18n.locale });
+  if (from && end) {
+    const to = end;
     return i18n._(msg`Nothing for ${label} from ${from} to ${to}.`);
   }
+  const to = end!;
   return from
     ? i18n._(msg`Nothing for ${label} from ${from} on.`)
     : i18n._(msg`Nothing for ${label} until ${to}.`);

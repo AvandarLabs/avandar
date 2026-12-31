@@ -27,9 +27,9 @@ export function DateRangeEditor({
     write: (days) => {
       const [from, to] = days.split("/");
       onChoose(
-        from || to ?
-          { from: from || undefined, to: to || undefined }
-        : undefined,
+        from || to
+          ? { from: from || undefined, to: to || undefined }
+          : undefined,
       );
     },
   });

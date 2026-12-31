@@ -14,7 +14,13 @@ const COUNTY: DataPageDocument.Filter = {
   defaults: [],
 };
 
-function _chart(id: string, sql: string): DataPageDocument.GadgetBlock {
+function _chart({
+  id,
+  sql,
+}: {
+  id: string;
+  sql: string;
+}): DataPageDocument.GadgetBlock {
   return {
     id,
     type: "gadget",
@@ -46,17 +52,17 @@ function _count(
 }
 
 /** A chart whose SQL cannot be read, so its result says what it can follow. */
-const UNREADABLE = _chart(
-  "unreadable",
-  `SELECT "county", count(*) AS n FROM "${A}" GROUP BY ALL`,
-);
+const UNREADABLE = _chart({
+  id: "unreadable",
+  sql: `SELECT "county", count(*) AS n FROM "${A}" GROUP BY ALL`,
+});
 
 it("counts the blocks that cannot follow one filter", () => {
   expect(
     _count({
       blocks: [
-        _chart("chartA", `SELECT count(*) AS n FROM "${A}"`),
-        _chart("chartB", `SELECT count(*) AS n FROM "${B}"`),
+        _chart({ id: "chartA", sql: `SELECT count(*) AS n FROM "${A}"` }),
+        _chart({ id: "chartB", sql: `SELECT count(*) AS n FROM "${B}"` }),
       ],
     }),
   ).toBe(1);

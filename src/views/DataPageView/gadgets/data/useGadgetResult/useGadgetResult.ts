@@ -77,14 +77,7 @@ export function makeGadgetResultQueryKey({
   ];
 }
 
-/** Loads a gadget's requested data and retains its result during refresh. */
-export function useGadgetResult({
-  block,
-  data,
-  filters,
-  isReady,
-  isReleased = false,
-}: Readonly<{
+type UseGadgetResultOptions = {
   block: DataPageDocument.GadgetBlock;
   data: GadgetDataSource;
   filters: readonly AppliedFilter[];
@@ -95,7 +88,16 @@ export function useGadgetResult({
    * A result nothing else shows is then dropped.
    */
   isReleased?: boolean;
-}>): {
+};
+
+/** Loads a gadget's requested data and retains its result during refresh. */
+export function useGadgetResult({
+  block,
+  data,
+  filters,
+  isReady,
+  isReleased = false,
+}: Readonly<UseGadgetResultOptions>): {
   load: GadgetLoad | undefined;
   isLoading: boolean;
   isPlaceholderData: boolean;

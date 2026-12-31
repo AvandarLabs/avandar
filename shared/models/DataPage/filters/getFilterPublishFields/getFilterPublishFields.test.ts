@@ -13,10 +13,13 @@ const FIELDS: SourceFields = {
 };
 
 /** A filter that starts at "All", so it is not in use on the page. */
-function filter(
-  id: string,
-  targets: DataPageDocument.FieldTarget[],
-): DataPageDocument.Filter {
+function filter({
+  id,
+  targets,
+}: {
+  id: string;
+  targets: DataPageDocument.FieldTarget[];
+}): DataPageDocument.Filter {
   return {
     mode: "select_multi",
     id,
@@ -27,13 +30,17 @@ function filter(
   };
 }
 
-function chart(
-  id: string,
-  sql: string,
-  options: Readonly<
+function chart({
+  id,
+  sql,
+  options = {},
+}: {
+  id: string;
+  sql: string;
+  options?: Readonly<
     Pick<DataPageDocument.GadgetBlock, "pageFilters" | "ownFilters">
-  > = {},
-): DataPageDocument.GadgetBlock {
+  >;
+}): DataPageDocument.GadgetBlock {
   return {
     type: "gadget",
     id,
@@ -43,15 +50,21 @@ function chart(
   };
 }
 
-const COUNTY = filter("county", [
-  { datasetId: A, columnName: "county" },
-  { datasetId: B, columnName: "county" },
-]);
+const COUNTY = filter({
+  id: "county",
+  targets: [
+    { datasetId: A, columnName: "county" },
+    { datasetId: B, columnName: "county" },
+  ],
+});
 
-function getFields(
-  filters: DataPageDocument.Filter[],
-  blocks: DataPageDocument.GadgetBlock[],
-): ReturnType<typeof getFilterPublishFields> {
+function getFields({
+  filters,
+  blocks,
+}: {
+  filters: DataPageDocument.Filter[];
+  blocks: DataPageDocument.GadgetBlock[];
+}): ReturnType<typeof getFilterPublishFields> {
   return getFilterPublishFields({
     document: { ...DataPageDocument.makeEmpty(), filters, blocks },
     fields: FIELDS,
@@ -61,17 +74,30 @@ function getFields(
 describe("getFilterPublishFields", () => {
   it("lists only the fields that a block follows a filter on", () => {
     const blocks = [
-      chart("chartA", `SELECT sum("cases") FROM "${A}"`),
-      chart("chartB", `SELECT sum("beds") FROM "${B}"`, {
-        pageFilters: { except: ["county"] },
+      chart({ id: "chartA", sql: `SELECT sum("cases") FROM "${A}"` }),
+      chart({
+        id: "chartB",
+        sql: `SELECT sum("beds") FROM "${B}"`,
+        options: {
+          pageFilters: { except: ["county"] },
+        },
       }),
-      chart("chartOwn", `SELECT count(*) AS "n" FROM "${A}"`, {
-        pageFilters: "none",
-        ownFilters: [filter("own", [{ datasetId: A, columnName: "sex" }])],
+      chart({
+        id: "chartOwn",
+        sql: `SELECT count(*) AS "n" FROM "${A}"`,
+        options: {
+          pageFilters: "none",
+          ownFilters: [
+            filter({
+              id: "own",
+              targets: [{ datasetId: A, columnName: "sex" }],
+            }),
+          ],
+        },
       }),
     ];
 
-    expect(getFields([COUNTY], blocks)).toEqual([
+    expect(getFields({ filters: [COUNTY], blocks })).toEqual([
       {
         target: { datasetId: A, columnName: "county" },
         filterIds: ["county"],
@@ -87,10 +113,16 @@ describe("getFilterPublishFields", () => {
 
   it("lists a field once with every filter and block that reads it", () => {
     const sql = `SELECT sum("cases") FROM "${A}"`;
-    const again = filter("again", [{ datasetId: A, columnName: "county" }]);
+    const again = filter({
+      id: "again",
+      targets: [{ datasetId: A, columnName: "county" }],
+    });
 
     expect(
-      getFields([COUNTY, again], [chart("one", sql), chart("two", sql)]),
+      getFields({
+        filters: [COUNTY, again],
+        blocks: [chart({ id: "one", sql }), chart({ id: "two", sql })],
+      }),
     ).toEqual([
       {
         target: { datasetId: A, columnName: "county" },

@@ -33,7 +33,7 @@ function multi(
     targets: DataPageDocument.FieldTarget[];
     defaults: string[];
   }>,
-): DataPageDocument.Filter {
+): Extract<DataPageDocument.Filter, { options: string[] }> {
   return { mode: "select_multi", options: [], ...options };
 }
 
@@ -62,10 +62,13 @@ function map(mapId: string): DataPageDocument.GadgetBlock {
 }
 
 /** Reads a block's scope with every filter at its stored start. */
-function get(
-  block: DataPageDocument.GadgetBlock,
-  filters: DataPageDocument.Filter[] = [COUNTY],
-): BlockFilterScope {
+function get({
+  block,
+  filters = [COUNTY],
+}: {
+  block: DataPageDocument.GadgetBlock;
+  filters?: DataPageDocument.Filter[];
+}): BlockFilterScope {
   const choices = FilterChoices.fromDefaults([
     ...filters,
     ...(block.ownFilters ?? []),
@@ -76,8 +79,9 @@ function get(
 describe("BlockFilterScope", () => {
   it("follows a field the chart reads from but never shows", () => {
     expect(
-      get(chart(`SELECT "month", sum("cases") FROM "${A}" GROUP BY 1`))
-        .applied,
+      get({
+        block: chart(`SELECT "month", sum("cases") FROM "${A}" GROUP BY 1`),
+      }).applied,
     ).toEqual([
       {
         filterId: "f1",
@@ -119,7 +123,7 @@ describe("BlockFilterScope", () => {
       },
     ],
   ])("says %s", (reason, block) => {
-    expect(get(block)).toEqual({
+    expect(get({ block })).toEqual({
       applied: [],
       skipped: [{ filterId: "f1", label: "County", reason }],
     });
@@ -131,19 +135,22 @@ describe("BlockFilterScope", () => {
       pageFilters: "none" as const,
     };
 
-    expect(get(block).skipped[0]?.reason).toBe("no_field");
+    expect(get({ block }).skipped[0]?.reason).toBe("no_field");
   });
 
   it("says nothing about a filter that keeps every row", () => {
     expect(
-      get(chart(`SELECT sum("beds") FROM "${B}"`), [
-        { ...COUNTY, defaults: [] },
-      ]),
+      get({
+        block: chart(`SELECT sum("beds") FROM "${B}"`),
+        filters: [{ ...COUNTY, defaults: [] }],
+      }),
     ).toEqual(BlockFilterScope.empty);
   });
 
   it("says nothing about a block it cannot open", () => {
-    expect(get({ ...map(M), settings: {} })).toEqual(BlockFilterScope.empty);
+    expect(get({ block: { ...map(M), settings: {} } })).toEqual(
+      BlockFilterScope.empty,
+    );
   });
 
   it.each([
@@ -164,7 +171,7 @@ describe("BlockFilterScope", () => {
       },
     ],
   ])("says nothing about %s", (_, block) => {
-    expect(get(block)).toEqual(BlockFilterScope.empty);
+    expect(get({ block })).toEqual(BlockFilterScope.empty);
   });
 
   it.each([
@@ -178,7 +185,7 @@ describe("BlockFilterScope", () => {
       },
     ],
   ])("says a %s reading no dataset has no such field", (_, block) => {
-    expect(get(block).skipped).toEqual([
+    expect(get({ block }).skipped).toEqual([
       { filterId: "f1", label: "County", reason: "no_field" },
     ]);
   });
@@ -190,7 +197,7 @@ describe("BlockFilterScope", () => {
       ownFilters: [{ ...COUNTY, id: "own", defaults: [] }],
     };
 
-    expect(get(block).skipped).toEqual([
+    expect(get({ block }).skipped).toEqual([
       { filterId: "f1", label: "County", reason: "own_filter" },
     ]);
   });
@@ -202,7 +209,9 @@ describe("BlockFilterScope", () => {
       ownFilters: [{ ...COUNTY, id: "own" }],
     };
 
-    expect(get(block, []).applied.map(prop("filterId"))).toEqual(["own"]);
+    expect(get({ block, filters: [] }).applied.map(prop("filterId"))).toEqual([
+      "own",
+    ]);
   });
 
   it("says why a block cannot follow its own filter", () => {
@@ -211,7 +220,7 @@ describe("BlockFilterScope", () => {
       ownFilters: [{ ...COUNTY, id: "own" }],
     };
 
-    expect(get(block, [])).toEqual({
+    expect(get({ block, filters: [] })).toEqual({
       applied: [],
       skipped: [{ filterId: "own", label: "County", reason: "no_field" }],
     });
@@ -230,10 +239,10 @@ describe("BlockFilterScope", () => {
         `JOIN "${C}" c ON a."county" = c."County"`,
     );
 
-    expect(get(joined, [both]).applied.map(prop("target"))).toEqual(
-      both.targets,
-    );
-    expect(get(joined, [both]).skipped).toEqual([]);
+    expect(
+      get({ block: joined, filters: [both] }).applied.map(prop("target")),
+    ).toEqual(both.targets);
+    expect(get({ block: joined, filters: [both] }).skipped).toEqual([]);
   });
 
   it("follows through the one dataset of a join the filter reads", () => {
@@ -242,8 +251,10 @@ describe("BlockFilterScope", () => {
         `JOIN "${C}" c ON a."county" = c."County"`,
     );
 
-    expect(get(joined).applied.map(prop("target"))).toEqual(COUNTY.targets);
-    expect(get(joined).skipped).toEqual([]);
+    expect(get({ block: joined }).applied.map(prop("target"))).toEqual(
+      COUNTY.targets,
+    );
+    expect(get({ block: joined }).skipped).toEqual([]);
   });
 
   it("leaves a page filter out when its own covers one of its fields", () => {
@@ -262,7 +273,7 @@ describe("BlockFilterScope", () => {
       ownFilters: [{ ...COUNTY, id: "own", defaults: [] }],
     };
 
-    expect(get(block, [both])).toEqual({
+    expect(get({ block, filters: [both] })).toEqual({
       applied: [],
       skipped: [{ filterId: "f1", label: "County", reason: "own_filter" }],
     });

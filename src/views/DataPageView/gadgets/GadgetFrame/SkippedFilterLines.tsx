@@ -1,8 +1,8 @@
 import { makeSkippedFilterLines } from "./makeSkippedFilterLines";
 import { SkippedFilterLine } from "./SkippedFilterLine";
-import type { UnlinkedData } from "./makeSkippedFilterLines";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
+import type { UnlinkedData } from "./makeSkippedFilterLines";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = Pick<

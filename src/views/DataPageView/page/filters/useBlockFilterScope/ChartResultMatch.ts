@@ -1,6 +1,6 @@
 import { GadgetSql } from "$/models/DataPage/gadgets/GadgetSql/GadgetSql";
-import { bindChartColumns } from "@/views/DataPageView/gadgets/ChartGadget/bindChartColumns/bindChartColumns";
 import { Logger } from "@/utils/Logger";
+import { bindChartColumns } from "@/views/DataPageView/gadgets/ChartGadget/bindChartColumns/bindChartColumns";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { OpenedGadgetDescriptor } from "$/models/DataPage/gadgets/defineGadgetDescriptor/defineGadgetDescriptor";
@@ -8,9 +8,7 @@ import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { Json } from "$/types/database.types";
 import type { GadgetLoad } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 
-function _isNeeded(
-  opened: OpenedGadgetDescriptor | undefined,
-): boolean {
+function _isNeeded(opened: OpenedGadgetDescriptor | undefined): boolean {
   return (
     opened?.kind === "chart" &&
     opened.loadRequest.type === "rows" &&
@@ -18,14 +16,10 @@ function _isNeeded(
   );
 }
 
-function _getRows(
-  load: GadgetLoad | undefined,
-): QueryResult.T | undefined {
-  return (
-      (load?.status === "ready" || load?.status === "paused") &&
-        load.result?.type === "rows"
-    ) ?
-      load.result.rows
+function _getRows(load: GadgetLoad | undefined): QueryResult.T | undefined {
+  return (load?.status === "ready" || load?.status === "paused") &&
+    load.result?.type === "rows"
+    ? load.result.rows
     : undefined;
 }
 

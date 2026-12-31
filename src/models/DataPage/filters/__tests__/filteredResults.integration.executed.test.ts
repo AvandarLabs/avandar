@@ -1,17 +1,17 @@
 import { quoteSqlLiteral } from "@avandar/utils/sql";
 import { describe, expect, it } from "vitest";
-import { applyFiltersToSql } from "$/models/DataPage/filters/applyFiltersToSql/applyFiltersToSql";
 import {
   DATASET_A,
   DATASET_B,
   FILTERED_QUERIES,
 } from "$/models/DataPage/filters/applyFiltersToSql/__tests__/filteredQueries.testUtils";
+import { applyFiltersToSql } from "$/models/DataPage/filters/applyFiltersToSql/applyFiltersToSql";
 import { withDuckDb } from "../../../../../tests/integration/queries/executedDuckDb";
-import type { DuckDBConnection } from "@duckdb/node-api";
 import type {
   AppliedFilter,
   FilterTest,
 } from "$/models/DataPage/filters/AppliedFilter.types";
+import type { DuckDBConnection } from "@duckdb/node-api";
 
 const ROW_COUNT = 60;
 const COUNTIES = ["Kern", "O'Brien", "100%", "a_b", "axb", undefined];
@@ -77,10 +77,13 @@ async function _createTypedDataset(
 }
 
 /** Runs every statement and reads the rows of the last one, as charts do. */
-async function _readRows(
-  connection: DuckDBConnection,
-  sql: string,
-): Promise<unknown[][]> {
+async function _readRows({
+  connection,
+  sql,
+}: {
+  connection: DuckDBConnection;
+  sql: string;
+}): Promise<unknown[][]> {
   const statements = await connection.extractStatements(sql);
   for (let index = 0; index < statements.count - 1; index += 1) {
     await (await statements.prepare(index)).run();
@@ -150,19 +153,22 @@ function _applied(
 }
 
 /** The ids of the typed rows a test on one column keeps. */
-async function _keptIds(
-  columnName: string,
-  test: FilterTest,
-): Promise<number[]> {
+async function _keptIds({
+  columnName,
+  test,
+}: {
+  columnName: string;
+  test: FilterTest;
+}): Promise<number[]> {
   return await withDuckDb(async (connection) => {
     await _createTypedDataset(connection);
-    const rows = await _readRows(
+    const rows = await _readRows({
       connection,
-      _applied({
+      sql: _applied({
         sql: `SELECT "id" FROM "${TYPED}" ORDER BY 1`,
         filter: _filter({ datasetId: TYPED, columnName, test }),
       }),
-    );
+    });
     return rows.map(([id]) => {
       return Number(id);
     });
@@ -269,11 +275,11 @@ describe("filtered results", () => {
           filter: KERN,
           resultColumns,
         });
-        const expectedRows = await _readRows(connection, expected);
+        const expectedRows = await _readRows({ connection, sql: expected });
 
-        expect(await _readRows(connection, sql)).toEqual(expectedRows);
+        expect(await _readRows({ connection, sql })).toEqual(expectedRows);
         expect(expectedRows).not.toEqual(
-          await _readRows(connection, FILTERED_QUERIES[name]),
+          await _readRows({ connection, sql: FILTERED_QUERIES[name] }),
         );
       });
     },
@@ -296,7 +302,7 @@ describe("filtered results", () => {
     ["decimal_18_3", ["12.5"], [1]],
     ["decimal_18_2", ["12"], [1]],
   ])("finds in %s the values %j", async (columnName, values, ids) => {
-    expect(await _keptIds(columnName, { in: values })).toEqual(ids);
+    expect(await _keptIds({ columnName, test: { in: values } })).toEqual(ids);
   });
 
   it.each([
@@ -304,7 +310,9 @@ describe("filtered results", () => {
     ["a_b", [9]],
     ["o'br", [11]],
   ])("finds the text %s only where it is written", async (search, ids) => {
-    expect(await _keptIds("text", { contains: search })).toEqual(ids);
+    expect(
+      await _keptIds({ columnName: "text", test: { contains: search } }),
+    ).toEqual(ids);
   });
 
   it.each([
@@ -313,10 +321,7 @@ describe("filtered results", () => {
     ["date", { from: "2020-12-01", to: "2020-12-01" }, [1]],
     ["timestamp", { from: "2020-02-30", to: "2020-12-31" }, [1, 2]],
     ["timestamp", { from: "2020-12-31", to: "soon" }, [2, 3]],
-  ])(
-    "keeps whole days of a %s between %j",
-    async (columnName, range, ids) => {
-      expect(await _keptIds(columnName, range)).toEqual(ids);
-    },
-  );
+  ])("keeps whole days of a %s between %j", async (columnName, range, ids) => {
+    expect(await _keptIds({ columnName, test: range })).toEqual(ids);
+  });
 });

@@ -31,8 +31,8 @@ export function FilterEditor({
           filter={select}
           test={test}
           data={data}
-          onChoose={(next) => {
-            onChoose(next);
+          onChoose={(nextChoice) => {
+            onChoose(nextChoice);
             if (select.mode === "select_single") {
               onDone();
             }

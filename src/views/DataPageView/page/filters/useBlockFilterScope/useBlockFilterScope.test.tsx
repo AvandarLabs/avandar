@@ -60,13 +60,16 @@ function _rows(columnNames: readonly string[]): GadgetLoad {
   };
 }
 
-function _chart(
-  sql: string,
-  columns: DataPageDocument.GadgetBlock["settings"] = {
+function _chart({
+  sql,
+  columns = {
     keyedBy: "columnName",
     vizConfig: { vizType: "table" },
   },
-): DataPageDocument.GadgetBlock {
+}: {
+  sql: string;
+  columns?: DataPageDocument.GadgetBlock["settings"];
+}): DataPageDocument.GadgetBlock {
   return {
     id: "block",
     type: "gadget",
@@ -75,10 +78,10 @@ function _chart(
   };
 }
 
-const PLAIN = _chart(`SELECT count(*) AS n FROM "${A}"`);
-const UNREADABLE = _chart(
-  `SELECT "county", count(*) AS n FROM "${A}" GROUP BY ALL`,
-);
+const PLAIN = _chart({ sql: `SELECT count(*) AS n FROM "${A}"` });
+const UNREADABLE = _chart({
+  sql: `SELECT "county", count(*) AS n FROM "${A}" GROUP BY ALL`,
+});
 
 let client: QueryClient;
 beforeEach(() => {
@@ -144,27 +147,31 @@ it("matches a chart that cannot be read to its result, once", async () => {
   hook.rerender({ block: UNREADABLE, choices: { county: { in: ["Inyo"] } } });
   expect(data.load).toHaveBeenCalledTimes(1);
   expect(data.load).toHaveBeenCalledWith(expect.anything(), []);
-  expect(UNREADABLE.settings).toEqual(_chart(
-    `SELECT "county", count(*) AS n FROM "${A}" GROUP BY ALL`,
-  ).settings);
+  expect(UNREADABLE.settings).toEqual(
+    _chart({ sql: `SELECT "county", count(*) AS n FROM "${A}" GROUP BY ALL` })
+      .settings,
+  );
 });
 
 it("does not follow a field that its stored columns still name", async () => {
   const sql = `SELECT "n" FROM "${A}" GROUP BY ALL`;
-  const block = _chart(sql, {
-    keyedBy: "columnId",
-    vizConfig: { vizType: "table" },
-    registry: {
-      version: 1,
-      scopeKey: "block",
-      sqlKey: "SELECT county FROM earlier",
-      columns: [
-        {
-          id: "00000000-0000-4000-8000-000000000009",
-          name: "county",
-          dataType: "varchar",
-        },
-      ],
+  const block = _chart({
+    sql,
+    columns: {
+      keyedBy: "columnId",
+      vizConfig: { vizType: "table" },
+      registry: {
+        version: 1,
+        scopeKey: "block",
+        sqlKey: "SELECT county FROM earlier",
+        columns: [
+          {
+            id: "00000000-0000-4000-8000-000000000009",
+            name: "county",
+            dataType: "varchar",
+          },
+        ],
+      },
     },
   });
   const load = vi.fn().mockResolvedValue(_rows(["n"]));
@@ -184,7 +191,9 @@ it("keeps the scope that was there while new fields load", async () => {
   const before = hook.result.current.scope;
   vi.mocked(data.getFields).mockReturnValue(new Promise(() => {}));
   hook.rerender({
-    block: _chart(`SELECT count(*) AS n FROM "${A}" JOIN "${B}" ON true`),
+    block: _chart({
+      sql: `SELECT count(*) AS n FROM "${A}" JOIN "${B}" ON true`,
+    }),
     choices: KERN,
   });
   expect(hook.result.current.isLoading).toBe(true);
@@ -210,27 +219,33 @@ it("says when the fields cannot be read", async () => {
   });
 });
 
-const STALE_COUNTY = _chart(`SELECT "n" FROM "${A}" GROUP BY ALL`, {
-  keyedBy: "columnId",
-  vizConfig: { vizType: "table" },
-  registry: {
-    version: 1,
-    scopeKey: "block",
-    sqlKey: "SELECT county FROM earlier",
-    columns: [
-      {
-        id: "00000000-0000-4000-8000-000000000009",
-        name: "county",
-        dataType: "varchar",
-      },
-    ],
+const STALE_COUNTY = _chart({
+  sql: `SELECT "n" FROM "${A}" GROUP BY ALL`,
+  columns: {
+    keyedBy: "columnId",
+    vizConfig: { vizType: "table" },
+    registry: {
+      version: 1,
+      scopeKey: "block",
+      sqlKey: "SELECT county FROM earlier",
+      columns: [
+        {
+          id: "00000000-0000-4000-8000-000000000009",
+          name: "county",
+          dataType: "varchar",
+        },
+      ],
+    },
   },
 });
 
 it("keeps a chart whose saved drawing is incomplete from breaking", async () => {
-  const block = _chart(`SELECT "county" FROM "${A}" GROUP BY ALL`, {
-    keyedBy: "columnName",
-    vizConfig: { vizType: "bar" },
+  const block = _chart({
+    sql: `SELECT "county" FROM "${A}" GROUP BY ALL`,
+    columns: {
+      keyedBy: "columnName",
+      vizConfig: { vizType: "bar" },
+    },
   });
   const load = vi.fn().mockResolvedValue(_rows(["county"]));
   const { hook } = _render({ block, load });

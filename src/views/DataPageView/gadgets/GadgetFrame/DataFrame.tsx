@@ -108,13 +108,16 @@ function useShownLoad({
 }): { shown: Inputs; shownLoad: GadgetLoad | undefined } {
   const [onScreen, setOnScreen] = useState<Inputs>();
   const current = load ? { block, scope } : undefined;
-  const next = isRemoved
+  const nextFrame = isRemoved
     ? undefined
     : isPlaceholderData
       ? onScreen
       : current;
-  if (next?.block !== onScreen?.block || next?.scope !== onScreen?.scope) {
-    setOnScreen(next);
+  if (
+    nextFrame?.block !== onScreen?.block ||
+    nextFrame?.scope !== onScreen?.scope
+  ) {
+    setOnScreen(nextFrame);
   }
   return {
     shown: (isPlaceholderData && onScreen) || { block, scope },

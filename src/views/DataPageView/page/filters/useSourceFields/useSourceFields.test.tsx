@@ -1,8 +1,8 @@
-import { beforeEach, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@/test-utils";
-import { makeStubDataSource } from "@/views/DataPageView/gadgets/data/makeStubDataSource.testUtils";
+import { beforeEach, expect, it, vi } from "vitest";
+import { renderHook, waitFor } from "@/test-utils";
 import { QueryWrapper } from "@/views/DataPageView/gadgets/__tests__/QueryWrapper";
+import { makeStubDataSource } from "@/views/DataPageView/gadgets/data/makeStubDataSource.testUtils";
 import { useSourceFields } from "./useSourceFields";
 
 vi.mock("@tanstack/react-router", async (original) => {

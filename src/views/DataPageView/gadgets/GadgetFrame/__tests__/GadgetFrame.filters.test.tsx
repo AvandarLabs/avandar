@@ -8,7 +8,7 @@ import { makeStubDataSource } from "../../data/makeStubDataSource.testUtils";
 import { GadgetFrame } from "../GadgetFrame";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { GadgetLoad } from "../../GadgetDataSource.types";
-import type { ReactNode } from "react";
+import type { ReactElement } from "react";
 
 vi.mock("@tanstack/react-router", async (original) => {
   return {
@@ -22,16 +22,13 @@ vi.mock("@tanstack/react-router", async (original) => {
     },
   };
 });
-vi.mock(
-  "@/components/VisualizationContainer/VisualizationContainer",
-  () => {
-    return {
-      VisualizationContainer: () => {
-        return <div data-testid="chart" />;
-      },
-    };
-  },
-);
+vi.mock("@/components/VisualizationContainer/VisualizationContainer", () => {
+  return {
+    VisualizationContainer: () => {
+      return <div data-testid="chart" />;
+    },
+  };
+});
 
 const KERN: BlockFilterScope = {
   applied: [
@@ -98,7 +95,7 @@ function _setup({
     .mockResolvedValueOnce(_rows([{ day: "2020-05-01", cases: 1200 }]))
     .mockReturnValue(filtered.promise);
   const client = new QueryClient();
-  const frame = (scope: BlockFilterScope): ReactNode => {
+  const frame = (scope: BlockFilterScope): ReactElement => {
     return (
       <QueryClientProvider client={client}>
         <GadgetFrame

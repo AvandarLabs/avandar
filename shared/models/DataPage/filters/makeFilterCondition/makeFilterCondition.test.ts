@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import { makeFilterCondition } from "$/models/DataPage/filters/makeFilterCondition/makeFilterCondition.ts";
 
 describe("makeFilterCondition", () => {

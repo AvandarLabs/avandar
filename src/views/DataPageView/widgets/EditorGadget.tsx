@@ -40,7 +40,13 @@ function useEditorFilterChanges({
       return id === filterId;
     });
   };
-  const saveOwn = (filter: DataPageDocument.Filter, isBurst: boolean) => {
+  const saveOwn = ({
+    filter,
+    isBurst,
+  }: {
+    filter: DataPageDocument.Filter;
+    isBurst: boolean;
+  }) => {
     onChange(
       {
         ownFilters: ownFilters.map((current) => {
@@ -54,17 +60,17 @@ function useEditorFilterChanges({
     onChoose: (filterId, test) => {
       const own = findOwn(filterId);
       if (own) {
-        saveOwn(
-          FilterChoices.toDefaults(own, test),
-          isTypedChoice(own, test),
-        );
+        saveOwn({
+          filter: FilterChoices.toDefaults(own, test),
+          isBurst: isTypedChoice(own, test),
+        });
       } else {
         makePageFilterChanges(editor).choose(filterId, test);
       }
     },
     onChangeFilter: (filter) => {
       if (findOwn(filter.id)) {
-        saveOwn(filter, isFilterRenamed(ownFilters, filter));
+        saveOwn({ filter, isBurst: isFilterRenamed(ownFilters, filter) });
       } else {
         makePageFilterChanges(editor).change(filter);
       }

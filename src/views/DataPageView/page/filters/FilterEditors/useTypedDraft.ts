@@ -28,8 +28,8 @@ export function useTypedDraft({
   // The last value written or received, to tell an outside change from ours.
   const held = useRef(value);
   const apply = useDebouncedCallback(
-    (next: string) => {
-      const written = toValue(next);
+    (draftText: string) => {
+      const written = toValue(draftText);
       if (written !== undefined && written !== held.current) {
         held.current = written;
         write(written);
@@ -48,9 +48,9 @@ export function useTypedDraft({
 
   return {
     draft,
-    type: (next) => {
-      setDraft(next);
-      apply(next);
+    type: (draftText) => {
+      setDraft(draftText);
+      apply(draftText);
     },
     finish: () => {
       apply.flush();

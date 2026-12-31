@@ -55,16 +55,13 @@ vi.mock("@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets", () => {
     },
   };
 });
-vi.mock(
-  "@/components/VisualizationContainer/VisualizationContainer",
-  () => {
-    return {
-      VisualizationContainer: () => {
-        return <div data-testid="chart" />;
-      },
-    };
-  },
-);
+vi.mock("@/components/VisualizationContainer/VisualizationContainer", () => {
+  return {
+    VisualizationContainer: () => {
+      return <div data-testid="chart" />;
+    },
+  };
+});
 
 const COUNTY: DataPageDocument.Filter = {
   id: "county",
@@ -123,7 +120,7 @@ beforeEach(() => {
 });
 
 /** A frame whose block keeps what is changed, as on a page. */
-function _Frame({
+function Frame({
   initial,
 }: Readonly<{ initial: DataPageDocument.GadgetBlock }>) {
   const [block, setBlock] = useState(initial);
@@ -150,7 +147,7 @@ function _renderFrame(block: DataPageDocument.GadgetBlock) {
   const client = new QueryClient();
   return render(
     <QueryClientProvider client={client}>
-      <_Frame initial={block} />
+      <Frame initial={block} />
     </QueryClientProvider>,
   );
 }
@@ -240,9 +237,7 @@ it("leaves focus on the block as its own filter is removed", async () => {
     ...BLOCKS.number,
     ownFilters: [{ ...COUNTY, id: "own", defaults: ["Kern"] }],
   });
-  fireEvent.click(
-    await screen.findByRole("button", { name: "County, Kern" }),
-  );
+  fireEvent.click(await screen.findByRole("button", { name: "County, Kern" }));
   fireEvent.click(
     await screen.findByRole("button", { name: "Filter settings" }),
   );

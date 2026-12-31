@@ -16,7 +16,7 @@
   /* The page's own, so that blocks pass under it unseen. */
   background: var(--ava-surface-raised);
   border-block-end: 1px solid transparent;
-  inset-block-start: var(--data-page-sticky-offset, 0px);
+  inset-block-start: var(--data-page-sticky-offset, 0);
   position: sticky;
   z-index: var(--mantine-z-index-app);
 }
@@ -34,12 +34,6 @@
 .chip {
   display: flex;
   position: relative;
-}
-
-/* Where only some lines may show, two chips always fit on one. */
-.bar[data-limited] .chip,
-.bar[data-limited] .staticChip {
-  max-inline-size: min(280px, calc(50% - 4px));
 }
 
 .chipButton {
@@ -80,12 +74,6 @@
   min-inline-size: 0;
 }
 
-/* A choice needs more of itself in sight than "All" does. */
-.chipLabel:has(.valueInUse),
-.staticChip:has(.valueInUse) {
-  --value-room: 32px;
-}
-
 .staticChip {
   border: 1px solid var(--ava-border-default);
   border-radius: var(--mantine-radius-sm);
@@ -98,6 +86,18 @@
   font-size: var(--mantine-font-size-xs);
   min-block-size: 24px;
   padding-inline: 8px;
+}
+
+/* A choice needs more of itself in sight than "All" does. */
+.chipLabel:has(.valueInUse),
+.staticChip:has(.valueInUse) {
+  --value-room: 32px;
+}
+
+/* Where only some lines may show, two chips always fit on one. */
+.bar[data-limited] .chip,
+.bar[data-limited] .staticChip {
+  max-inline-size: min(280px, calc(50% - 4px));
 }
 
 .label {
@@ -131,7 +131,7 @@
   overscroll-behavior: contain;
 }
 
-@media (max-width: 36em) {
+@media (width <= 36em) {
   .dropdown {
     --filter-popover-width: calc(100vw - 32px);
   }

@@ -6,6 +6,14 @@ import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSo
 const ROOT_ROUTE = getRouteApi("__root__");
 const NO_VALUES: string[] = [];
 
+type UseFieldValuesResult = {
+  values: string[];
+  hasMore: boolean;
+  isLoading: boolean;
+  hasFailed: boolean;
+  retry: () => void;
+};
+
 /** Reads the values a filter offers, narrowed by what a person searches for. */
 export function useFieldValues({
   data,
@@ -17,13 +25,7 @@ export function useFieldValues({
   targets: readonly DataPageDocument.FieldTarget[];
   search?: string;
   limit: number;
-}>): {
-  values: string[];
-  hasMore: boolean;
-  isLoading: boolean;
-  hasFailed: boolean;
-  retry: () => void;
-} {
+}>): UseFieldValuesResult {
   const { user } = ROOT_ROUTE.useRouteContext();
   const [found, isLoading, query] = useQuery({
     queryKey: [

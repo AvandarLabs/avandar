@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { tabTo } from "./helpers/tabTo";
 import { MEDIUM_WAIT } from "./helpers/timeouts";
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 async function _chooseChartWithPointer(page: Page): Promise<void> {
   await expect(page.getByRole("region", { name: "Total cases" })).toContainText(

@@ -70,7 +70,13 @@ const COUNTY_ALL: DataPageDocument.Filter = {
   defaults: [],
 };
 
-function _chart(id: string, datasetId: string): DataPageDocument.GadgetBlock {
+function _chart({
+  id,
+  datasetId,
+}: {
+  id: string;
+  datasetId: string;
+}): DataPageDocument.GadgetBlock {
   return {
     id,
     type: "gadget",
@@ -116,7 +122,10 @@ function _renderPageWithFilterBar({
     content: DataPageEditorAdapter.toEditor({
       ...DataPageDocument.makeEmpty(),
       filters,
-      blocks: [_chart("chartA", A), _chart("chartB", B)],
+      blocks: [
+        _chart({ id: "chartA", datasetId: A }),
+        _chart({ id: "chartB", datasetId: B }),
+      ],
     }),
   });
   const client = new QueryClient({
@@ -178,11 +187,9 @@ it("clears every filter in use in one undo step", async () => {
   });
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   expect(
-    editor.state.doc.attrs.filters.map(
-      (filter: { defaults: string[] }) => {
-        return filter.defaults;
-      },
-    ),
+    editor.state.doc.attrs.filters.map((filter: { defaults: string[] }) => {
+      return filter.defaults;
+    }),
   ).toEqual([[], []]);
   act(() => {
     editor.commands.undo();
@@ -193,17 +200,19 @@ it("clears every filter in use in one undo step", async () => {
 it.each([true, false])(
   "offers changes only while the page can be edited: read only %s",
   async (isReadOnly) => {
-      _renderPageWithFilterBar({
+    _renderPageWithFilterBar({
       filters: [{ ...COUNTY_ALL, defaults: ["Kern"] }],
       isReadOnly,
     });
     expect(
       screen.getByRole("group", { name: "Page filters" }),
     ).toHaveTextContent("County, Kern");
-    expect(screen.queryByRole("button", { name: "Add page filter" }) === null)
-      .toBe(isReadOnly);
-    expect(screen.queryByRole("button", { name: "Clear filters" }) === null)
-      .toBe(isReadOnly);
+    expect(
+      screen.queryByRole("button", { name: "Add page filter" }) === null,
+    ).toBe(isReadOnly);
+    expect(
+      screen.queryByRole("button", { name: "Clear filters" }) === null,
+    ).toBe(isReadOnly);
     fireEvent.click(screen.getByText("Kern"));
     if (isReadOnly) {
       expect(screen.queryByRole("option")).toBeNull();

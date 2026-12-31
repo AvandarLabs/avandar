@@ -32,8 +32,7 @@ function _maskSql(sql: string): string {
  */
 function _findCodeEnd(code: string): number {
   let end = code.length;
-  /* oxlint-disable-next-line avandar/require-imperative-reason --
-     Scan back from the end, which a pattern cannot do in linear time */
+  // Scan back from the end, which a pattern cannot do in linear time
   while (end > 0 && /[\s;]/.test(code[end - 1]!)) {
     end -= 1;
   }

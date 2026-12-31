@@ -118,8 +118,7 @@ const ARABIC_SKIPS = {
     "u",
   ),
   map: new RegExp(
-    `${NOT_FILTERED_ARABIC}.*` +
-      String.raw`الخرائط لا تتبع عوامل التصفية بعد\.`,
+    `${NOT_FILTERED_ARABIC}.*` + String.raw`الخرائط لا تتبع عوامل التصفية بعد\.`,
     "u",
   ),
 };
@@ -265,7 +264,13 @@ async function _installDataHold(page: Page): Promise<void> {
   });
 }
 
-async function _holdData(page: Page, text: string): Promise<void> {
+async function _holdData({
+  page,
+  text,
+}: {
+  page: Page;
+  text: string;
+}): Promise<void> {
   await page.evaluate((heldText) => {
     (window as unknown as { dataHold: { text: string } }).dataHold.text =
       heldText;
@@ -293,16 +298,16 @@ async function _releaseData(page: Page): Promise<void> {
   });
 }
 
+type WithPageOptions = {
+  browser: Browser;
+  baseURL: string | undefined;
+  e2eWorkerDb: E2EWorkerDb;
+  language?: "ar";
+  run: (page: Page, devPage: DevDataPage) => Promise<void>;
+};
+
 /** Opens the page in a context that can keep the datasets' rows. */
-async function _withPage(
-  options: Readonly<{
-    browser: Browser;
-    baseURL: string | undefined;
-    e2eWorkerDb: E2EWorkerDb;
-    language?: "ar";
-    run: (page: Page, devPage: DevDataPage) => Promise<void>;
-  }>,
-): Promise<void> {
+async function _withPage(options: Readonly<WithPageOptions>): Promise<void> {
   const { browser, baseURL, e2eWorkerDb, language, run } = options;
   await withDataPageContext({
     browser,
@@ -315,7 +320,9 @@ async function _withPage(
         blocks: _makeBlocks(),
         language,
       });
-      await expect(_block(page, "total").getByText(String(TOTAL))).toBeVisible({
+      await expect(
+        _block({ page, name: "total" }).getByText(String(TOTAL)),
+      ).toBeVisible({
         timeout: MEDIUM_WAIT,
       });
       await run(page, devPage);
@@ -323,7 +330,13 @@ async function _withPage(
   });
 }
 
-function _block(page: Page, name: keyof typeof BLOCK_IDS): Locator {
+function _block({
+  page,
+  name,
+}: {
+  page: Page;
+  name: keyof typeof BLOCK_IDS;
+}): Locator {
   return page.locator(`[data-tile-id="${BLOCK_IDS[name]}"]`);
 }
 
@@ -331,14 +344,23 @@ function _block(page: Page, name: keyof typeof BLOCK_IDS): Locator {
 async function _addCountyFilter(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Add page filter" }).click();
   // The cases are on the most blocks, so their fields are listed first.
-  await page.getByRole("option", { name: /^county/i }).first().click();
+  await page
+    .getByRole("option", { name: /^county/i })
+    .first()
+    .click();
   // Keys reach the popover only once focus has moved into it.
   await expect(
     page.getByRole("combobox", { name: "Search county" }),
   ).toBeFocused();
 }
 
-async function _chooseCounty(page: Page, county: string): Promise<void> {
+async function _chooseCounty({
+  page,
+  county,
+}: {
+  page: Page;
+  county: string;
+}): Promise<void> {
   await page.getByRole("option", { name: county, exact: true }).click();
   await page.keyboard.press("Escape");
 }
@@ -359,10 +381,13 @@ async function _readLastColumn(block: Locator): Promise<number[]> {
   return cells.map(Number);
 }
 
-async function _expectLastColumn(
-  block: Locator,
-  values: readonly number[],
-): Promise<void> {
+async function _expectLastColumn({
+  block,
+  values,
+}: {
+  block: Locator;
+  values: readonly number[];
+}): Promise<void> {
   await expect
     .poll(
       async () => {
@@ -374,11 +399,16 @@ async function _expectLastColumn(
 }
 
 /** Waits for the chart's marks to name each county's share. */
-async function _expectShares(
-  page: Page,
-  shares: Readonly<Record<string, number>>,
-): Promise<void> {
-  const marks = _block(page, "shares").getByRole("img", { name: /, share: / });
+async function _expectShares({
+  page,
+  shares,
+}: {
+  page: Page;
+  shares: Readonly<Record<string, number>>;
+}): Promise<void> {
+  const marks = _block({ page, name: "shares" }).getByRole("img", {
+    name: /, share: /,
+  });
   const rounded = Object.fromEntries(
     Object.entries(shares).map(([county, share]) => {
       return [county, Math.round(share)];
@@ -434,7 +464,13 @@ async function _measureChip(chip: Locator): Promise<{
 }
 
 /** Turns the County filter just added into one that looks for some text. */
-async function _searchCountyText(page: Page, text: string): Promise<void> {
+async function _searchCountyText({
+  page,
+  text,
+}: {
+  page: Page;
+  text: string;
+}): Promise<void> {
   await page.getByRole("button", { name: "Filter settings" }).click();
   await page.getByRole("radio", { name: "Text" }).check();
   await page.getByRole("button", { name: "Back", exact: true }).click();
@@ -454,15 +490,17 @@ async function _renameFilter(
   await page.keyboard.press("Escape");
 }
 
+type ImportRowsOptions = {
+  browser: Browser;
+  baseURL: string | undefined;
+  e2eWorkerDb: E2EWorkerDb;
+  fileName: string;
+  rows: ReadonlyArray<Record<string, string | number>>;
+};
+
 /** Writes the rows to a CSV file and imports it through the app. */
 async function _importRows(
-  options: Readonly<{
-    browser: Browser;
-    baseURL: string | undefined;
-    e2eWorkerDb: E2EWorkerDb;
-    fileName: string;
-    rows: ReadonlyArray<Record<string, string | number>>;
-  }>,
+  options: Readonly<ImportRowsOptions>,
 ): Promise<void> {
   const { browser, baseURL, e2eWorkerDb, fileName, rows } = options;
   const { workspaceSlug, primaryUser } = e2eWorkerDb;
@@ -575,13 +613,13 @@ test.describe("page filters", () => {
       baseURL,
       e2eWorkerDb,
       run: async (page) => {
-        const total = _block(page, "total");
-        const months = _block(page, "months");
-        await _expectLastColumn(months, _getMonthTotals());
+        const total = _block({ page, name: "total" });
+        const months = _block({ page, name: "months" });
+        await _expectLastColumn({ block: months, values: _getMonthTotals() });
         await _addCountyFilter(page);
 
-        await _holdData(page, "'Kern'");
-        await _chooseCounty(page, "Kern");
+        await _holdData({ page, text: "'Kern'" });
+        await _chooseCounty({ page, county: "Kern" });
         await expect
           .poll(async () => {
             return _countHeld(page);
@@ -599,7 +637,10 @@ test.describe("page filters", () => {
           timeout: MEDIUM_WAIT,
         });
         await expect(total).toContainText("Kern");
-        await _expectLastColumn(months, _getMonthTotals("Kern"));
+        await _expectLastColumn({
+          block: months,
+          values: _getMonthTotals("Kern"),
+        });
         await expect(months).toContainText("Kern");
       },
     });
@@ -616,15 +657,15 @@ test.describe("page filters", () => {
       e2eWorkerDb,
       run: async (page) => {
         await _addCountyFilter(page);
-        await _chooseCounty(page, "Kern");
-        await expect(_block(page, "beds")).toContainText(
+        await _chooseCounty({ page, county: "Kern" });
+        await expect(_block({ page, name: "beds" })).toContainText(
           "Not filtered by county. The county in " +
             `${BEDS_FILE} isn't linked yet.`,
         );
-        await expect(_block(page, "doses")).toContainText(
+        await expect(_block({ page, name: "doses" })).toContainText(
           "Not filtered by county. This data has no county.",
         );
-        await expect(_block(page, "map")).toContainText(
+        await expect(_block({ page, name: "map" })).toContainText(
           "Not filtered by county. Maps don't follow filters yet.",
         );
       },
@@ -642,9 +683,9 @@ test.describe("page filters", () => {
       e2eWorkerDb,
       run: async (page) => {
         await _addCountyFilter(page);
-        await _chooseCounty(page, "Kern");
-        await _expectShares(page, { Kern: 100 });
-        const shares = _block(page, "shares");
+        await _chooseCounty({ page, county: "Kern" });
+        await _expectShares({ page, shares: { Kern: 100 } });
+        const shares = _block({ page, name: "shares" });
         await shares.getByRole("button", { name: "Edit chart" }).click();
         await expect(
           page.getByText("Filtering changes what the shares are part of."),
@@ -652,7 +693,7 @@ test.describe("page filters", () => {
         await page
           .getByRole("switch", { name: "Follow county" })
           .click({ force: true });
-        await _expectShares(page, _getShares());
+        await _expectShares({ page, shares: _getShares() });
         await expect(shares).toContainText(
           "Not filtered by county. It is turned off for this block.",
         );
@@ -672,16 +713,14 @@ test.describe("page filters", () => {
       run: async (page) => {
         await _addCountyFilter(page);
         // A block only offers to follow once something is chosen.
-        await _chooseCounty(page, "Kern");
-        await _block(page, "beds")
+        await _chooseCounty({ page, county: "Kern" });
+        await _block({ page, name: "beds" })
           .getByRole("button", { name: "Filter this too" })
           .click();
         await page.getByRole("button", { name: "county, Kern" }).click();
-        await page
-          .getByRole("option", { name: "Alpine", exact: true })
-          .click();
-        await _chooseCounty(page, "Kern");
-        const total = _block(page, "total");
+        await page.getByRole("option", { name: "Alpine", exact: true }).click();
+        await _chooseCounty({ page, county: "Kern" });
+        const total = _block({ page, name: "total" });
         await expect(total).toContainText("Nothing for Alpine.", {
           timeout: MEDIUM_WAIT,
         });
@@ -739,16 +778,18 @@ test.describe("page filters", () => {
           page.getByRole("button", { name: "county, Kern" }),
         ).toBeFocused();
 
-        const total = _block(page, "total");
+        const total = _block({ page, name: "total" });
         await expect(total.getByText(String(KERN_TOTAL))).toBeVisible({
           timeout: MEDIUM_WAIT,
         });
-        await _expectLastColumn(
-          _block(page, "months"),
-          _getMonthTotals("Kern"),
-        );
+        await _expectLastColumn({
+          block: _block({ page, name: "months" }),
+          values: _getMonthTotals("Kern"),
+        });
         for (const name of ["beds", "doses", "map"] as const) {
-          await expect(_block(page, name)).toContainText(ARABIC_SKIPS[name]);
+          await expect(_block({ page, name })).toContainText(
+            ARABIC_SKIPS[name],
+          );
         }
       },
     });
@@ -768,7 +809,7 @@ test.describe("page filters", () => {
         await expect(
           page.getByText("Readers start with what you choose here."),
         ).toBeVisible();
-        await _chooseCounty(page, "Kern");
+        await _chooseCounty({ page, county: "Kern" });
         const stored = await devPage.read();
         expect(stored.filters).toMatchObject([{ defaults: ["Kern"] }]);
         await page.reload();
@@ -776,7 +817,7 @@ test.describe("page filters", () => {
           page.getByRole("button", { name: "county, Kern" }),
         ).toBeVisible({ timeout: MEDIUM_WAIT });
         await expect(
-          _block(page, "total").getByText(String(KERN_TOTAL)),
+          _block({ page, name: "total" }).getByText(String(KERN_TOTAL)),
         ).toBeVisible({ timeout: MEDIUM_WAIT });
       },
     });
@@ -792,22 +833,22 @@ test.describe("page filters", () => {
       baseURL,
       e2eWorkerDb,
       run: async (page) => {
-        const beds = _block(page, "beds");
+        const beds = _block({ page, name: "beds" });
         const allBeds = BED_ROWS.map((row) => {
           return row.beds;
         });
         const unlinked =
           `The county in ${BEDS_FILE} isn't linked yet.` as const;
         await _addCountyFilter(page);
-        await _chooseCounty(page, "Kern");
+        await _chooseCounty({ page, county: "Kern" });
         await expect(beds).toContainText(unlinked);
-        await _expectLastColumn(beds, allBeds);
+        await _expectLastColumn({ block: beds, values: allBeds });
         await beds.getByRole("button", { name: "Filter this too" }).click();
-        await _expectLastColumn(beds, [50]);
+        await _expectLastColumn({ block: beds, values: [50] });
         await expect(beds).not.toContainText(unlinked);
         await page.getByRole("button", { name: "Undo", exact: true }).click();
         await expect(beds).toContainText(unlinked, { timeout: MEDIUM_WAIT });
-        await _expectLastColumn(beds, allBeds);
+        await _expectLastColumn({ block: beds, values: allBeds });
         await expect(
           page.getByRole("button", { name: "county, Kern" }),
         ).toBeVisible();
@@ -826,7 +867,7 @@ test.describe("page filters", () => {
       e2eWorkerDb,
       run: async (page) => {
         await _addCountyFilter(page);
-        await _chooseCounty(page, "Kern");
+        await _chooseCounty({ page, county: "Kern" });
         const bar = page.getByRole("group", { name: "Page filters" });
         for (const size of [
           { width: 1440, height: 700 },
@@ -834,7 +875,7 @@ test.describe("page filters", () => {
         ]) {
           await page.setViewportSize(size);
           for (const name of ["shares", "doses", "map"] as const) {
-            const block = _block(page, name);
+            const block = _block({ page, name });
             await expect(async () => {
               await block.evaluate((element) => {
                 element.scrollIntoView();
@@ -865,7 +906,7 @@ test.describe("page filters", () => {
       run: async (page) => {
         await _addCountyFilter(page);
         const text = "a county name that is far too long for one chip";
-        await _searchCountyText(page, text);
+        await _searchCountyText({ page, text });
         const chip = page.getByRole("button", {
           name: `county, contains "${text}"`,
         });
@@ -903,10 +944,11 @@ test.describe("page filters", () => {
         const tooLong =
           "Reporting health jurisdiction of the person who was tested";
         await _renameFilter({ page, chip, name: tooLong });
-        await page
-          .getByRole("button", { name: `${tooLong}, All` })
-          .click();
-        await _searchCountyText(page, "a county name far too long to show");
+        await page.getByRole("button", { name: `${tooLong}, All` }).click();
+        await _searchCountyText({
+          page,
+          text: "a county name far too long to show",
+        });
         chip = page.getByRole("button", {
           name: new RegExp(`^${tooLong}, contains`),
         });
@@ -964,9 +1006,9 @@ test.describe("page filters", () => {
         const name = "reporting_health_jurisdiction_of_the_person_tested";
         await page.getByRole("textbox", { name: "Name" }).fill(name);
         await page.getByRole("button", { name: "Back", exact: true }).click();
-        await _chooseCounty(page, "Kern");
+        await _chooseCounty({ page, county: "Kern" });
         await page.setViewportSize({ width: 375, height: 700 });
-        const block = _block(page, "doses");
+        const block = _block({ page, name: "doses" });
         for (const sentence of [
           `Not filtered by ${name}.`,
           `This data has no ${name}.`,
@@ -997,16 +1039,14 @@ test.describe("page filters", () => {
         // With motion, as most people have it: a popover that has moved into
         // place can hold on to what is inside it.
         await page.emulateMedia({ reducedMotion: "no-preference" });
-        const doses = _block(page, "doses");
+        const doses = _block({ page, name: "doses" });
         // Puts the button where neither side of it has room for the whole
         // list.
         await doses.evaluate((element) => {
           element.scrollIntoView({ block: "end" });
         });
         await doses.getByRole("button", { name: "Edit chart" }).click();
-        await page
-          .getByRole("button", { name: "Only for this block" })
-          .click();
+        await page.getByRole("button", { name: "Only for this block" }).click();
         const fields = page.getByRole("dialog", {
           name: "Filter this block by",
         });
@@ -1037,8 +1077,8 @@ test.describe("page filters", () => {
       e2eWorkerDb,
       run: async (page) => {
         await _addCountyFilter(page);
-        await _chooseCounty(page, "Kern");
-        const total = _block(page, "total");
+        await _chooseCounty({ page, county: "Kern" });
+        const total = _block({ page, name: "total" });
         await expect(total.getByText(String(KERN_TOTAL))).toBeVisible({
           timeout: MEDIUM_WAIT,
         });

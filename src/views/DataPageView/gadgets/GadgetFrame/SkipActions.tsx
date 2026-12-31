@@ -3,19 +3,12 @@ import { Button } from "@mantine/core";
 import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import { followPageFilter } from "@/views/DataPageView/page/filters/followPageFilter";
 import { focusBlock } from "./focusBlock";
-import type { SkippedFilterLineData } from "./makeSkippedFilterLines";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { SkippedFilterLineData } from "./makeSkippedFilterLines";
 import type { GadgetBlockChanges } from "@/views/DataPageView/widgets/updateGadgetBlock";
 import type { ReactNode } from "react";
 
-/** What the author can do so that the block follows after all. */
-export function SkipActions({
-  line,
-  currentBlock,
-  filters,
-  onChange,
-  onChangeFilter,
-}: Readonly<{
+type Props = {
   line: SkippedFilterLineData;
   /** The block as it is now, which the buttons change. */
   currentBlock: DataPageDocument.GadgetBlock;
@@ -24,7 +17,16 @@ export function SkipActions({
   /** Absent where the block cannot be changed, as is `onChangeFilter`. */
   onChange?: (changes: GadgetBlockChanges) => void;
   onChangeFilter?: (filter: DataPageDocument.Filter) => void;
-}>): ReactNode {
+};
+
+/** What the author can do so that the block follows after all. */
+export function SkipActions({
+  line,
+  currentBlock,
+  filters,
+  onChange,
+  onChangeFilter,
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { unlinked } = line;
   const { reason } = line.skipped[0]!;
