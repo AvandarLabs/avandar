@@ -225,7 +225,7 @@ Press **Ctrl+P** from either pane and enter **Select text<sup> G13</sup>** to f
 
 While keyboard selection is active, the controller handles selection keys before dif<sup>G3</sup> can pass them to the focused pane. The regression test enables mouse tracking on the agent's terminal parser and starts selection from the palette. The keys `g`, `W`, and `y` copy `file.rs:12`. The child receives only the `~` marker typed after selection exits. The same order protects the Markdown pager<sup> G8</sup> from selection keystrokes even when the main pane is focused.
 
-`draw` asks `App::select_mode_position` to locate the selection cursor on screen. For Markdown, the draw pass uses that cursor's column to set horizontal scroll when the selection belongs to the active view. In the wide-line regression, `g` moves to the first row and **End** moves to the `Z` after one hundred `x` characters. The next frame places the cursor on that `Z`. Without a modal, the selection hint stays visible while the mode is active, even if wheel scrolling moves the cursor offscreen.
+`draw` asks `App::select_mode_position` to locate the selection cursor on screen. For Markdown, the draw pass uses that cursor's column to set horizontal scroll when the selection belongs to the active view. In the wide-line regression, `g` moves to the first row and **End** moves to the `Z` after one hundred `x` characters. The next frame places the cursor on that `Z`. The hint stays visible even if the cursor scrolls offscreen. A modal hides it. A copy result replaces it for three seconds.
 
 ```mermaid
 %%{init: {"state": {"nodeSpacing": 172, "rankSpacing": 210}}}%%
@@ -305,7 +305,7 @@ After a local copy, the footer reports the result. The tab controls appear in §
 
 Mouse handling changes in the terminal interface. The browser review and stored review documents keep their existing formats.
 
-At the reviewed revision, macOS and Linux each logged 662 passes (658 top-level tests and four `protocol_lock` child runs) and skipped one opt-in live difit test. A macOS web-shell test hit a port collision in parallel and passed on serial rerun. All 113 focused Linux TUI tests passed. Windows MSVC hit the same Unix-specific errors on both branches, blocking ConPTY verification.
+The final release suites on macOS and Linux each passed 661 tests and skipped one opt-in live difit test. The 116 focused macOS terminal tests include the 80-column hint, help text and copy notices. An earlier web-shell test hit a port collision in parallel and passed on serial rerun. Windows MSVC hit the same Unix-specific errors on both branches, blocking ConPTY verification.
 
 Earlier terminal tests exercised xterm.js, Orca, and iTerm2. The real iTerm2 runs used a Tart macOS guest. The reviewed binary also passed direct, stock tmux, and full tmux checks with xterm.js and Orca, and clean copy and exit checks across the five guest iTerm2 profiles. The terminal drivers used a scripted agent. The panic tests across terminals ran before the final selection fixes. On the reviewed revision, a separate regression checks cleanup after a panic in a Unix pseudoterminal.
 
