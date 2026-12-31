@@ -61,8 +61,10 @@ pub async fn session_start_login(input: HostCommandInput) -> Result<LoginId, Hos
         .map_err(SessionError::as_part_error)
 }
 
-/// Tauri command that ends the browser sign-in with the given ID. It does
-/// nothing when a newer one has replaced it.
+/// Tauri command that ends the browser sign-in with the given ID.
+///
+/// A session that it has brought by now ends too. Nothing happens if a newer
+/// sign-in has replaced it or if the app shows the person as signed in.
 ///
 /// # Errors
 ///

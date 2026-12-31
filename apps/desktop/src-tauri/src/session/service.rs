@@ -45,6 +45,9 @@ pub(super) struct Service {
     /// The next profile stays open until the sender is dropped.
     #[cfg(test)]
     pub profile_release: Mutex<Option<std::sync::mpsc::Receiver<()>>>,
+    /// The next profile opens only after the sender is dropped.
+    #[cfg(test)]
+    pub profile_opening: Mutex<Option<tokio::sync::oneshot::Receiver<()>>>,
 }
 
 impl Service {
@@ -88,5 +91,34 @@ impl Service {
 
     pub fn take_profile_release(&self) -> Option<std::sync::mpsc::Receiver<()>> {
         self.profile_release.lock().expect("profile release").take()
+    }
+
+    /// Lets the next profile open only after the returned sender is dropped.
+    pub fn pause_profile_opening(&self) -> tokio::sync::oneshot::Sender<()> {
+        let (resume, resumed) = tokio::sync::oneshot::channel();
+        *self.profile_opening.lock().expect("profile opening") = Some(resumed);
+        resume
+    }
+
+    /// Whether a profile has begun to open since [`Self::pause_profile_opening`].
+    pub fn has_begun_profile_opening(&self) -> bool {
+        self.profile_opening
+            .lock()
+            .expect("profile opening")
+            .is_none()
+    }
+
+    /// Holds `opening` back while [`Self::pause_profile_opening`] says so.
+    pub fn hold_profile_opening<F: Future + Send>(
+        &self,
+        opening: F,
+    ) -> impl Future<Output = F::Output> + Send + use<F> {
+        let paused = self.profile_opening.lock().expect("profile opening").take();
+        async move {
+            if let Some(resumed) = paused {
+                let _ = resumed.await;
+            }
+            opening.await
+        }
     }
 }

@@ -7,6 +7,8 @@ use avandar_desktop::session::{LoginStatus, SessionError, SessionState};
 use avandar_desktop::signals::SignalKind;
 use url::Url;
 
+#[path = "auth_return/cancels_during_save.rs"]
+mod cancels_during_save;
 #[path = "auth_return/ends.rs"]
 mod ends;
 #[path = "session_support/mod.rs"]

@@ -107,7 +107,9 @@ impl ReturnLinks {
         self.accept_return(&url.ok_or(SessionError::LinkRefused)?)
     }
 
-    /// Whether a link still waits for the session to look at it.
+    /// Whether a link still waits for the session to look at it. Integration
+    /// tests use this to wait for links.
+    #[doc(hidden)]
     #[must_use]
     pub fn has_waiting_link(&self) -> bool {
         !self.waiting().is_empty()

@@ -116,13 +116,6 @@ impl HandDriven {
         Actor::new(self.service(), self.session.clone(), channel, holder)
     }
 
-    /// Whether a quit would still cancel a session that is not saved.
-    fn is_sign_in_watched(&self) -> bool {
-        let service = self.service();
-        let watch = service.sign_in_watch.lock().expect("watch");
-        watch.is_some()
-    }
-
     /// How many requests the actor has not read yet.
     fn unread_requests(&self) -> usize {
         let requests = self.session.shared().requests.clone().expect("an actor");
@@ -158,16 +151,17 @@ async fn poll_until(
 #[tokio::test]
 async fn a_cancel_while_the_profile_opens_signs_nobody_in() {
     let part = HandDriven::new().await;
+    let opening = part.service().pause_profile_opening();
     let mut actor = part.actor();
     let (started, _is_started) = crossbeam_channel::bounded(1);
     let running = actor.run(started);
     tokio::pin!(running);
     let id = part.come_back(running.as_mut()).await;
-    // The profile opens as soon as the watch over the first save ends.
-    poll_until(running.as_mut(), "the store confirms the session", || {
-        part.store.entry().is_some() && !part.is_sign_in_watched()
+    poll_until(running.as_mut(), "the profile begins to open", || {
+        part.service().has_begun_profile_opening()
     })
     .await;
+    assert!(part.store.entry().is_some());
     let shown = part.session.state();
     assert_eq!(shown.state, SessionState::SignedOut);
     let login = shown.login.expect("the sign-in");
@@ -181,10 +175,11 @@ async fn a_cancel_while_the_profile_opens_signs_nobody_in() {
             Ordering::SeqCst,
         );
     });
-    // The request is there before the actor can see that the profile is open.
     let cancelling = part.session.cancel_login(id);
     tokio::pin!(cancelling);
     assert!(cancelling.as_mut().now_or_never().is_none());
+    // The request is there before the profile can be open.
+    drop(opening);
     let cancelled = tokio::select! {
         _ = running.as_mut() => panic!("the actor has ended"),
         cancelled = cancelling => cancelled,
@@ -334,7 +329,14 @@ async fn a_cancel_outlasts_a_retry() {
         let expected = (!is_cancelled).then_some(PERSON);
         assert_eq!(identity.map(|identity| identity.person), expected);
         assert_eq!(part.store.entry().is_some(), !is_cancelled);
-        assert_eq!(is_signed_out(&part.server).await, is_cancelled);
+        if is_cancelled {
+            until("the server hears of it", || {
+                is_signed_out(&part.server).now_or_never() == Some(true)
+            })
+            .await;
+        } else {
+            assert!(!is_signed_out(&part.server).await);
+        }
         retried.close().await;
     }
 }

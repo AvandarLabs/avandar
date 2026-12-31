@@ -330,13 +330,16 @@ impl Actor {
             return Ok(true);
         }
         self.close_profile().await;
-        let mut opening = pin!(OpenProfile::open(
+        let opening = OpenProfile::open(
             self.service.profiles.clone(),
             (project, person),
             Arc::clone(&self.service.signals),
             self.own_requests.clone(),
             self.holder.clone(),
-        ));
+        );
+        #[cfg(test)]
+        let opening = self.service.hold_profile_opening(opening);
+        let mut opening = pin!(opening);
         let Some(opened) = self.finish_unless_cancelled(&mut opening, login).await else {
             // Otherwise the next sign-in could find the profile in use.
             self.profile = opening.await.ok();

@@ -114,6 +114,8 @@ impl SessionPartLauncher {
                 sign_in_watch: Mutex::default(),
                 #[cfg(test)]
                 profile_release: Mutex::default(),
+                #[cfg(test)]
+                profile_opening: Mutex::default(),
             })
         });
         let state = match &service {
