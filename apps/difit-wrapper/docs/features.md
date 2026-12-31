@@ -74,7 +74,9 @@ terminal's own selection instead. The mouse reaches agent programs that ask
 for it. The wheel sends arrows to alternate-screen agents without a mouse
 request. If Shift or Alt reaches dif, it keeps selection and scrolling local.
 Use **Select text** in the command palette to copy with the keyboard when
-a terminal or tmux intercepts the gesture. Details are in
+a terminal or tmux intercepts the gesture. If you drag to copy while
+**Select text** is active, the footer shows the copy result for three
+seconds, then the keyboard hint returns. Details are in
 [keybindings.md](keybindings.md#mouse).
 
 ### Activity log in the log view

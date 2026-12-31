@@ -38,17 +38,17 @@ pub fn draw(f: &mut Frame, app: &mut App) {
     if let Some(highlight) = app.selection_highlight() {
         highlight.render(f.buffer_mut(), Style::new().bg(Color::Rgb(62, 88, 140)));
     }
-    let status = if !app.modal_open() && app.mouse.select_mode_target().is_some() {
-        if let Some(position) = app.select_mode_position() {
-            f.set_cursor_position(position);
-        }
-        Some("Select text   v cells · W word · V line · y copy · Esc cancel")
-    } else {
-        app.notice
-            .as_ref()
-            .filter(|(_, at)| at.elapsed() < NOTICE_TTL)
-            .map(|(text, _)| text.as_str())
-    };
+    if let Some(position) = app.select_mode_position() {
+        f.set_cursor_position(position);
+    }
+    let hint = (!app.modal_open() && app.mouse.select_mode_target().is_some())
+        .then_some("Select text   v cells · W word · V line · y copy · Esc cancel");
+    let status = app
+        .notice
+        .as_ref()
+        .filter(|(_, at)| at.elapsed() < NOTICE_TTL)
+        .map(|(text, _)| text.as_str())
+        .or(hint);
     draw_statusline(f, root[1], status);
     // The command palette and help modal overlay both panes when open; drawn
     // last so their borders and cursor sit on top. Only one is ever open.

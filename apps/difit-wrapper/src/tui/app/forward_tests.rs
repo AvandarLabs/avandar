@@ -179,6 +179,45 @@ fn alternate_agent_wheel_follows_application_cursor_mode() {
 }
 
 #[test]
+fn mouse_copy_in_select_mode_shows_the_result_then_restores_the_hint() {
+    use MouseEventKind::{Down, Drag, Up};
+
+    for (succeed, expected) in [
+        (true, "Copied 10 characters"),
+        (false, "Copy failed: clipboard unavailable"),
+    ] {
+        let (_dir, mut app) = fixture();
+        frame(&mut app);
+        app.llm
+            .as_ref()
+            .unwrap()
+            .write_to_screen("file.rs:12 other");
+        app.select_text();
+        let area = app.hit_areas.area_of(&Target::Agent).unwrap();
+        let left = MouseButton::Left;
+        for (kind, offset) in [(Down(left), 0), (Drag(left), 9), (Up(left), 9)] {
+            let event = mouse_event(kind, area.x + offset, area.y, KeyModifiers::NONE);
+            dispatch_input(&mut app, &event, Instant::now(), &mut |text| {
+                assert_eq!(text, "file.rs:12");
+                anyhow::ensure!(succeed, "clipboard unavailable");
+                Ok(())
+            });
+        }
+        let footer = |app: &mut App| {
+            let terminal = frame(app);
+            let buffer = terminal.backend().buffer();
+            (0..buffer.area.width)
+                .map(|x| buffer[(x, buffer.area.bottom() - 1)].symbol())
+                .collect::<String>()
+        };
+        let result = footer(&mut app);
+        assert!(result.contains(expected), "{result}");
+        app.notice.as_mut().unwrap().1 -= Duration::from_secs(3);
+        assert!(footer(&mut app).contains("Select text"));
+    }
+}
+
+#[test]
 fn palette_select_text_consumes_agent_keys_and_copies_once() {
     let (dir, mut app) = with_recording_agent();
     app.llm
