@@ -1,12 +1,14 @@
 //! Workbooks give the same names, types and rows as on the web, and one cell
 //! anywhere in a column can decide its type.
 
+use std::time::Duration;
+
 use avandar_query::{RowsBelow, WorkbookDetails};
 use serde::Deserialize;
 
 use super::{
     samples::{Sample, assert_samples_match, cells, lines, read_sample, sample, samples},
-    workbook_files::{Sheet, workbook},
+    workbook_files::{Sheet, archive, numbers, parts, workbook},
     *,
 };
 
@@ -152,6 +154,32 @@ fn a_sheet_with_many_columns_of_texts_fits_the_memory() {
     assert_eq!(staged.columns().len(), WIDE_COLUMNS);
 }
 
+/// Nothing stops the reader while it looks at a format, so a long one must not
+/// take long. Here no bracket is ever closed.
+#[test]
+fn a_long_number_format_does_not_hold_up_the_import() {
+    let importer = importer_with(Limits {
+        run_time: Duration::from_secs(60),
+        ..Limits::for_import()
+    });
+    let format = format!(";{}", "[".repeat(1024 * 1024));
+    let mut parts = parts(&[numbers(1, 1)]);
+    let mut others = parts.iter_mut();
+    let (_, styles) = others.find(|(name, _)| name == "xl/styles.xml").unwrap();
+    *styles = String::from_utf8_lossy(styles)
+        .replace(
+            "<cellXfs",
+            &format!(
+                "<numFmts><numFmt numFmtId=\"164\" formatCode=\"{format}\"/></numFmts><cellXfs"
+            ),
+        )
+        .replace("numFmtId=\"14\"", "numFmtId=\"164\"")
+        .into_bytes();
+    let file = admit_workbook(&importer, &archive(&parts));
+
+    assert_eq!(both(&importer, file), [Ok(()); 2]);
+}
+
 /// 18 digits, a number above 2^53 and its negative, each also beside text.
 #[test]
 fn whole_numbers_that_lose_digits_are_counted() {
@@ -233,6 +261,43 @@ fn rows_below_an_empty_row_are_counted() {
             "{empty}"
         );
     }
+}
+
+/// The web refuses such a sheet.
+#[test]
+fn a_cell_is_in_the_row_that_its_own_reference_names() {
+    let importer = importer();
+    let mut sheet = Sheet::new("References");
+    sheet.row(&[HEADER]);
+    sheet.raw("<row r=\"2\"><c r=\"A2\"><v>1</v></c></row>");
+    sheet.raw("<row r=\"9\"><c r=\"A3\"><v>2</v></c></row>");
+    let file = admit_workbook(&importer, &workbook(&[sheet]));
+
+    let staged = convert(&importer, file).unwrap();
+
+    assert_eq!(column(&rows(&importer, &staged), 0), ["1", "2"]);
+    assert_eq!(details(staged.details()).rows_below, None);
+}
+
+/// Such rows look empty in Excel, so the import leaves nothing out.
+#[test]
+fn rows_below_with_nothing_but_a_format_are_not_counted() {
+    let importer = importer();
+    let mut sheet = Sheet::new("Formatted");
+    sheet.row(&[HEADER]);
+    sheet.row(&["<c><v>1</v></c>"]);
+    sheet.raw("<row></row>");
+    for _ in 0..3 {
+        sheet.row(&["<c s=\"1\"/>", "<c s=\"1\"/>"]);
+    }
+    let file = admit_workbook(&importer, &workbook(&[sheet]));
+
+    let preview = inspect(&importer, file).unwrap();
+    let staged = convert(&importer, file).unwrap();
+
+    assert_eq!(staged.rows(), 1);
+    assert_eq!(details(&preview.details).rows_below, None);
+    assert_eq!(details(staged.details()).rows_below, None);
 }
 
 #[test]

@@ -67,15 +67,20 @@ impl NumberFormat {
 fn without_literals(code: &str) -> String {
     let mut kept = String::new();
     let mut rest = code;
+    // A long code can have many brackets and none that closes them. It must not
+    // be searched to its end for each.
+    let mut has_closing = true;
     while let Some(first) = rest.chars().next() {
         let after = &rest[first.len_utf8()..];
         let end = match first {
             '"' => after.find('"').map(|end| end + 1),
             '\\' | '_' | '*' => after.chars().next().map(char::len_utf8),
-            '[' => after
-                .find(']')
-                .filter(|end| !is_duration(&after[..*end]))
-                .map(|end| end + 1),
+            '[' if has_closing => {
+                let end = after.find(']');
+                has_closing = end.is_some();
+                end.filter(|end| !is_duration(&after[..*end]))
+                    .map(|end| end + 1)
+            }
             _ => None,
         };
         if end.is_none() {

@@ -63,6 +63,32 @@ repository, so `expected.json` does not have them:
   cells. The desktop has no limit for the file. It reads a workbook that unpacks
   to 4 GiB at most, and a table of up to 100 million cells.
 
-One more is not there because no known program writes such a file: a cell that
-is marked as a number and holds other text is text on the web, and the desktop
-refuses the file. A Rust test builds it.
+More are not there because no known program writes such a file. The Rust tests
+build these workbooks. The desktop refuses the whole file, and the web reads it:
+
+- A cell that is marked as a number and holds other text. On the web it is text.
+- A cell that is marked as true or false and holds another value, such as `2`, or
+  that has an unknown type. On the web it is text.
+- A cell with an `<extLst>` in it. The web skips that element.
+- A `<dimension>` without the rows, such as `A:B`, or without `ref`. The web
+  ignores it.
+- More than 10,000 parts.
+- A part with a wrong checksum, or one that is compressed in another way than
+  with Deflate, when the web does not read that part. A picture or a sheet that
+  nobody chose is one. The web refuses the file too when it reads the part.
+
+It is the other way round for a cell whose reference names another row than the
+one that it stands in. The web refuses the file, and the desktop puts the cell
+where its reference says.
+
+The library that reads workbooks on the desktop gives a wrong value for some
+broken cells and does not report it. No test builds them:
+
+| Cell                                                                         | Desktop               | Web                                                                        |
+| ---------------------------------------------------------------------------- | --------------------- | -------------------------------------------------------------------------- |
+| `<c t="s">` whose `<v>` is not a whole number, such as `1.0`, `x1` or `-1`   | The first shared text | The second one for `1.0`, the first one for `x1`, and `-1` refuses the file |
+| `<v>` before `<f>`                                                           | Empty                 | The value                                                                  |
+| `<c t="inlineStr">` with a `<v>` and no `<is>`                               | Empty                 | The text of `<v>`                                                          |
+| `<c t="inlineStr">` with a `<v>` after its `<is>`                            | Empty                 | Both texts together                                                        |
+| Two `<v>` in one cell, such as `5` and `6`                                   | `6`                   | `56`                                                                       |
+| `<v>` without an end, as in `<v>5</c><c><v>6</v>`                            | `56`                  | The file is refused                                                        |

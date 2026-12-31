@@ -53,13 +53,18 @@ fn has_result(helper: &Helper) -> bool {
     helper.scratch_files().contains(&STAGED_FILE.to_owned())
 }
 
-/// Converts a file that the reader finds broken in the end, and cancels after
-/// `wait`. Reports whether that stopped the reader before it got there. Tries
-/// again when it was done too early.
-fn stops_early(helper: &mut Helper, wait: Duration) -> bool {
+/// Converts a file that the reader finds broken in the end, and then cancels
+/// another run after half of that time. Reports whether that stopped the reader
+/// before it got there. Measures again when it was done too early, because other
+/// programs can slow down one run and not the next.
+fn stops_halfway(helper: &mut Helper) -> bool {
     (0..10).any(|_| {
+        let started = Instant::now();
         helper.start_import();
-        thread::sleep(wait);
+        assert_eq!(helper.outcome().0.err(), Some(ImportError::BrokenFile));
+        let whole_time = started.elapsed();
+        helper.start_import();
+        thread::sleep(whole_time / 2);
         helper.cancel();
         match helper.outcome().0.err() {
             Some(ImportError::Engine(QueryError::Cancelled)) => true,
@@ -80,11 +85,11 @@ fn a_cancelled_helper_stops_unpacking() {
     let bytes = archive.finish().into_inner();
     let mut helper = helper_with(&folder, &bytes, Limits::for_import());
 
-    assert!(stops_early(&mut helper, Duration::from_millis(20)));
+    assert!(stops_halfway(&mut helper));
 }
 
 /// This sheet breaks off at its end, and all of it is read before a row is
-/// kept.
+/// kept. Unpacking comes first and takes far less than half of the time.
 #[test]
 fn a_cancelled_helper_stops_looking_for_the_table() {
     let folder = tempfile::tempdir().unwrap();
@@ -92,17 +97,14 @@ fn a_cancelled_helper_stops_looking_for_the_table() {
     let sheet = &mut parts.last_mut().unwrap().1;
     sheet.truncate(sheet.len() - SHEET_END.len());
     let mut helper = helper_with(&folder, &archive(&parts), Limits::for_import());
-    let started = Instant::now();
-    helper.start_import();
-    assert_eq!(helper.outcome().0.err(), Some(ImportError::BrokenFile));
 
-    // Unpacking comes first and takes far less than half of the time.
-    assert!(stops_early(&mut helper, started.elapsed() / 2));
+    assert!(stops_halfway(&mut helper));
 }
 
 /// Cancels when `is_time` says so, and checks that the reader did not finish and
 /// that `is_early` finds so from its error. Waits `delay` before the cancel,
-/// and tries again with a longer one when that was the wrong moment.
+/// and twice as long each time when that was the wrong moment. So it finds the
+/// right one on a slow computer too.
 fn assert_stops_when(
     sheet: Sheet,
     limits: Limits,
@@ -112,11 +114,11 @@ fn assert_stops_when(
 ) {
     let folder = tempfile::tempdir().unwrap();
     let bytes = workbook(&[sheet]);
-    let has_stopped = (1..=10).any(|attempt| {
+    let has_stopped = (0..10).any(|attempt| {
         let mut helper = helper_with(&folder, &bytes, limits);
         helper.start_import();
         wait_until("the import never came that far", || is_time(&helper));
-        thread::sleep(delay * attempt);
+        thread::sleep(delay * 2_u32.pow(attempt));
         helper.cancel();
         let (outcome, is_cancelled) = helper.outcome();
         is_cancelled && outcome.is_err_and(|error| is_early(&mut helper, error))

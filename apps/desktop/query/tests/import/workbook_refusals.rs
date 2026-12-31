@@ -32,6 +32,24 @@ fn with_rows(rows: &str) -> Vec<u8> {
     with_sheet(&format!("{}{rows}{SHEET_END}", sheet_start()))
 }
 
+/// Returns where the list of the parts of an archive starts.
+fn list_start(archive: &[u8]) -> usize {
+    let mut places = archive.windows(4);
+    places.position(|start| start == b"PK\x01\x02").unwrap()
+}
+
+/// A workbook with a part that claims to be compressed in a way that Excel does
+/// not know.
+fn with_another_compression() -> Vec<u8> {
+    const BZIP2: u8 = 12;
+    let mut bytes = workbook(&[numbers(1, 1)]);
+    // The number stands in front of the part and again in the list at the end.
+    let list = list_start(&bytes);
+    bytes[8] = BZIP2;
+    bytes[list + 10] = BZIP2;
+    bytes
+}
+
 #[test]
 fn a_broken_workbook_is_refused_and_leaves_nothing() {
     let whole = workbook(&[numbers(500, 5)]);
@@ -83,6 +101,26 @@ fn a_broken_workbook_is_refused_and_leaves_nothing() {
             "a number that is none",
             with_rows("<row><c><v>1</v></c></row><row><c t=\"n\"><v>abc</v></c></row>"),
         ),
+        (
+            "true or false with another value",
+            with_rows("<row><c t=\"b\"><v>2</v></c></row>"),
+        ),
+        (
+            "an unknown type",
+            with_rows("<row><c t=\"x\"><v>2</v></c></row>"),
+        ),
+        (
+            "an extension of a cell",
+            with_rows("<row><c><v>1</v><extLst/></c></row>"),
+        ),
+        (
+            "a dimension without rows",
+            with_sheet(&sheet_start().replace(
+                "<sheetData>",
+                &format!("<dimension ref=\"A:B\"/><sheetData>{row}{SHEET_END}"),
+            )),
+        ),
+        ("another compression", with_another_compression()),
         (
             "a fault below the table",
             with_rows("<row><c><v>1</v></c></row><row></row><row><c t=\"n\"><v>abc</v></c></row>"),
@@ -249,8 +287,7 @@ fn oversized_workbook() -> Vec<u8> {
     }
     let mut bytes = archive.finish().into_inner();
     // The size stands in front of the part and again in the list at the end.
-    let list = bytes.windows(4).position(|start| start == b"PK\x01\x02");
-    let list = list.unwrap();
+    let list = list_start(&bytes);
     bytes[22..26].copy_from_slice(&CLAIMED);
     bytes[list + 24..list + 28].copy_from_slice(&CLAIMED);
     bytes
