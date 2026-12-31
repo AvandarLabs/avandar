@@ -2,6 +2,8 @@
 
 #[path = "support/comparison_server.rs"]
 mod comparison_server;
+#[path = "support/server_edits.rs"]
+mod server_edits;
 
 #[path = "pull/comparison.rs"]
 mod comparison;

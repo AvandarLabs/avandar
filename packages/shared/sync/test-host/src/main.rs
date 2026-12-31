@@ -136,6 +136,10 @@ struct StatusResponsePayload {
     pending_outcomes: Vec<PendingOutcomeSummary>,
 }
 
+/// State shared by the request threads and the sync schedule.
+///
+/// Lock order: `sync_turn`, then one store, then `change_feed`. The two stores
+/// are never held together.
 struct HostState {
     stores: Stores,
     /// Held for one whole sync attempt, so that attempts run one at a time.

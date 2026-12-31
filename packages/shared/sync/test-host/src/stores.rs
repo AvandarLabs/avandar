@@ -45,8 +45,8 @@ impl Store {
         *core = None;
         let deleted = delete_database(&self.path);
         drop(core);
-        deleted.map_err(|_| SyncError::CorruptState {
-            detail: "could not delete the database files".to_owned(),
+        deleted.map_err(|error| SyncError::CorruptState {
+            detail: format!("could not delete the database files: {}", error.kind()),
         })
     }
 }
@@ -111,6 +111,7 @@ impl Stores {
     }
 }
 
+/// Names of every table in the catalog.
 pub fn table_names(catalog: &Catalog) -> impl Iterator<Item = String> + '_ {
     catalog.tables.iter().map(|table| table.name.clone())
 }

@@ -130,10 +130,10 @@ fn a_busy_table_lists_every_key_and_settles_within_ten_requests() {
     let mut core = Computer::workspace().open();
     pull(&mut core, &server).expect("first complete pull");
     server.take_requests();
-    let next = Arc::new(AtomicUsize::new(0));
+    let num_live_labels = Arc::new(AtomicUsize::new(0));
     server.before_answer(move |_, rows| {
         // Keep changing rows in groups that the last reply did not name.
-        let number = 100 + next.fetch_add(1, Ordering::SeqCst) as u128;
+        let number = 100 + num_live_labels.fetch_add(1, Ordering::SeqCst) as u128;
         rows.put("labels", label(number, 1, "live"));
         rows.put(
             "labels",
@@ -289,9 +289,9 @@ fn a_refused_request_is_reported_and_never_repeated_unchanged() {
         ));
     }
     let mut sent = refusing.0.into_inner().expect("requests");
-    let count = sent.len();
+    let num_sent = sent.len();
     sent.dedup();
-    assert_eq!(sent.len(), count, "a refused request was repeated");
+    assert_eq!(sent.len(), num_sent, "a refused request was repeated");
     assert_eq!(rows(&core, "folders").len(), 2);
 }
 

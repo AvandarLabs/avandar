@@ -15,7 +15,7 @@ fn pull_beside_other_work(core: &Mutex<Core>, transport: &dyn Transport) -> Resu
         let response = PullResponse::parse(&bytes)?;
         let step = install(&mut core.lock().expect("core"), state, response)?;
         match step {
-            PullStep::Continue(next) => state = next,
+            PullStep::Continue(next_state) => state = next_state,
             PullStep::Installed => return Ok(()),
         }
     }

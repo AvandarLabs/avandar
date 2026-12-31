@@ -1065,13 +1065,13 @@ impl Core {
             .conn
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         if !is_removed(&tx)? {
-            let count: u32 = tx.query_row(
+            let num_unsent: u32 = tx.query_row(
                 "SELECT count(*) FROM operations WHERE state <> 'accepted'",
                 [],
                 |row| row.get(0),
             )?;
-            if count > 0 && !discard_unsent {
-                return Err(SyncError::UnsentEdits { count });
+            if num_unsent > 0 && !discard_unsent {
+                return Err(SyncError::UnsentEdits { count: num_unsent });
             }
             tx.execute("UPDATE state SET removed = 1 WHERE id = 1", [])?;
         }
@@ -1571,12 +1571,12 @@ pub(crate) fn validate_and_normalize_value(
             let number = value
                 .as_i64()
                 .or_else(|| parse_server_number(value, origin));
-            let n = number.ok_or_else(|| SyncError::InvalidValue {
+            let integer = number.ok_or_else(|| SyncError::InvalidValue {
                 table: table_name.to_owned(),
                 column: col.name.clone(),
                 detail: "expected signed 64-bit integer".to_owned(),
             })?;
-            Ok(Value::Number(Number::from(n)))
+            Ok(Value::Number(Number::from(integer)))
         }
         ColumnType::Boolean => {
             let b = value.as_bool().ok_or_else(|| SyncError::InvalidValue {
@@ -2351,7 +2351,7 @@ fn ensure_not_removed(conn: &Connection) -> Result<(), SyncError> {
     Ok(())
 }
 
-fn is_downloaded(conn: &Connection) -> Result<bool, SyncError> {
+pub(crate) fn is_downloaded(conn: &Connection) -> Result<bool, SyncError> {
     Ok(conn.query_row(
         "SELECT last_pull_complete FROM state WHERE id = 1",
         [],
