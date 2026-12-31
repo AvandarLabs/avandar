@@ -125,20 +125,18 @@ checks that all appends survive.
   trimming that keeps `:`), URL vs path classification, line-ref parsing
   (`:L1-L6`, `:7`, none → 1), plain-word rejection, and the iTerm tab script.
 - `tui::main_diff_view`: `Tab` / `Shift+Tab` cycle wrapping and the view labels.
-- `tui::selection`: selection ordering and containment in content coordinates,
-  the highlight painting exactly the selected cells, and copying out of a real
-  `vt100` screen: partial rows, newlines between rows, soft-wrapped rows joined,
-  trailing blanks trimmed, a wide character kept whole, and lines scrolled out
-  of view read back with the scroll offset restored. Markdown views copy by
-  character from their rendered lines.
-- `tui::mouse`: mapping a cell onto the pane under it (borders, the tab strip,
-  and the statusline map to none), clamping a drag into a pane and detecting it
-  overshooting the top or bottom, and the exact mouse modes enabled (never 1003,
-  never a reset).
-- `tui::multi_click`: press counting (1, 2, 3, then restart; a slow press or a
-  new cell starts over), the word-character set, the word under a cell in a real
-  `vt100` screen (brackets and blanks excluded, wide characters whole), soft-wrap
-  line spans, and the word under a markdown column.
+- `tui::app::select`: pane focus, copy notices, wheel cursor movement, modal
+  blocking, redraw timing while the palette is open, edge scrolling on idle
+  ticks, view-specific highlights, and copying from scrolled markdown and
+  the history of both PTY panes. Frame tests cover horizontal keyboard selection,
+  offscreen selection hints, and unavailable guide or test plan files. A real
+  recording agent PTY verifies exact SGR mouse and alternate-screen cursor
+  bytes, local modifier overrides, modal blocking, the read-only log, and
+  keyboard selection through the command palette without leaking keys.
+- `tui::terminal_tests`: a real PTY checks the full mouse reset sequence,
+  alternate-screen exit, cursor restore, and raw-mode restore on success, an
+  input error, and a panic. The tagged mouse crate covers the underlying
+  gesture, word, soft-wrap, and cell-range rules.
 - `clipboard`: base64 against the RFC 4648 vectors and the OSC 52 escape,
   plain and for tmux. `pbcopy` itself is not unit-tested.
 - `tui::guide`: `refresh` detecting content changes (and file removal) on a
@@ -152,7 +150,10 @@ checks that all appends survive.
   lists render bullets, tables render with borders and cells, prose word-wraps
   within the pane width; plus the inline style stack and table truncation.
 - `pty_pane`: scrollback enter/return/clamp against a real PTY (`seq 1 200`),
-  and respawn-reusing-the-parser (the continuous-log invariant for restart).
+  and continuous log output across a restart. The TUI forwarding tests
+  restart an agent with a button held, simulate late output from the old
+  reader, and check scrollback, local copying and exact replacement input
+  before and after it requests mouse events.
 
 **Integration.** `difit_bridge_live` runs real difit in temporary Git
 repositories to test exact IDs, live external imports, browser-shaped saves,
@@ -174,10 +175,9 @@ comment to the send-now queue, and `WebShell::note_difit_restart` shows up in
 
 ## What's not unit-tested
 
-The terminal rendering and the event loop's input routing are exercised by
-running `dif`, not by a unit test; they're thin glue over tested pieces
-(`keymap`, `app`, `dispatcher`, `main_diff_view`, `markdown`). The PTY itself is
-tested with a real child rather than a mock. The diff-guide *content* rules
+Interactive terminal behavior is exercised by running `dif` in the supported
+terminals. App tests also exercise rendering with a test backend and input
+routing through a real child PTY. The diff-guide *content* rules
 (numbered groups, group/file reviewed semantics, re-review-on-change) live in
 the review skills. This crate tests consuming their documents.
 

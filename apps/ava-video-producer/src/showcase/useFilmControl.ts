@@ -4,6 +4,7 @@ import {
   continuityAppearanceSchema,
   type ContinuityAppearance,
 } from "../continuity/continuityAppearance/continuityAppearance";
+import { CONTINUITY_CATALOG, isSceneEntry } from "../continuity/isSceneEntry";
 import {
   type FilmControl,
   FilmThemeMessages,
@@ -116,7 +117,10 @@ function _applyTheme({
   filmControl: FilmControl;
   options: FilmControlOptions;
 }>): void {
-  if (!options.isContinuity) {
+  const isCatalogScene = CONTINUITY_CATALOG.some((entry) => {
+    return entry.id === options.id && isSceneEntry(entry);
+  });
+  if (!options.isContinuity && !isCatalogScene) {
     postToParentGallery(
       FilmThemeMessages.makeUnsupportedThemeErrorFromMessage({
         id: options.id,

@@ -52,11 +52,31 @@ test("an emphasized word takes the text color on a light accent that hides its o
   );
 });
 
-Array.from(BUILT_IN_VIDEO_THEMES.keys()).forEach((themeId) => {
-  test(`an emphasized word keeps its color on the accent of ${themeId}`, () => {
+const expectedEmphasisByTheme: Record<string, string> = {
+  classic: "#ffffff",
+  avandar: "#ffffff",
+  starter: "#ffffff",
+  "figtree-studio": "#ffffff",
+  "inter-studio": "#ffffff",
+  "avandar-daylight": "#ffffff",
+  "avandar-night": "#0b0f17",
+  folio: "#ffffff",
+  soundings: "#0b0f17",
+  meridian: "#0b0f17",
+};
+
+test("the accent expectations cover all built-in themes", () => {
+  assert.deepEqual(
+    Object.keys(expectedEmphasisByTheme).sort(),
+    Array.from(BUILT_IN_VIDEO_THEMES.keys()).sort(),
+  );
+});
+
+Object.entries(expectedEmphasisByTheme).forEach(([themeId, emphasized]) => {
+  test(`an emphasized word uses the readable color on the accent of ${themeId}`, () => {
     assert.deepEqual(_getWordColors({ theme: ACCENT_FIELD, themeId }), {
       plain: "#0b0f17",
-      emphasized: "#ffffff",
+      emphasized,
     });
   });
 });

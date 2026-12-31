@@ -4,20 +4,18 @@ import { FILM_REFUSAL_CODES } from "../../../../showcase/FilmThemeMessages/FilmT
 import { ThemeExportState } from "./ThemeExportState";
 
 const WAITING = {
-  isScene: false,
   hasDraftIssues: false,
   expectedHash: "abc",
   acknowledgement: undefined,
   isTimedOut: false,
 } as const;
-test("a scene study is always ready, because it takes no theme", () => {
+test("invalid design tokens cause a draft-issues export refusal", () => {
   assert.deepEqual(
     ThemeExportState.getThemeExportState({
       ...WAITING,
-      isScene: true,
       hasDraftIssues: true,
     }),
-    { kind: "ready" },
+    { kind: "refused", reason: "draft-issues" },
   );
 });
 test("a continuity film waits until its player acknowledges the expected hash", () => {
