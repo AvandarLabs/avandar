@@ -34,9 +34,12 @@ create policy "People who can edit a page can add its pictures" on storage.objec
 with
   check (
     bucket_id = 'data-page-pictures' and
-    private.data_pages__auth_user_can_upload_draft_picture (
+    public.util__auth_user_can_update_resource (
+      'data_page'::public.resource_type,
       public.util__data_page_picture_page_id (name)
-    )
+    ) and
+    public.util__auth_user_may_select_data_page (public.util__data_page_picture_page_id (name)) and
+    public.data_pages__auth_user_has_draft_grant (public.util__data_page_picture_page_id (name))
   );
 
 drop policy if exists "People who can edit a page can delete its pictures" on storage.objects;
@@ -50,3 +53,11 @@ create policy "People who can edit a page can delete its pictures" on storage.ob
     public.util__auth_user_may_select_data_page (public.util__data_page_picture_page_id (name)) and
     public.data_pages__auth_user_has_draft_grant (public.util__data_page_picture_page_id (name))
   );
+
+drop trigger if exists tr__objects__guard_draft_picture_insert on storage.objects;
+
+-- Lock the page during the metadata write, including privileged uploads.
+create trigger tr__objects__guard_draft_picture_insert
+before insert on storage.objects for each row
+when (new.bucket_id = 'data-page-pictures')
+execute function private.data_pages__guard_draft_picture_insert ();

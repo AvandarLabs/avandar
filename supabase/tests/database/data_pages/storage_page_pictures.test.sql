@@ -7,7 +7,7 @@ set search_path to extensions, public;
 -- These tests issue SQL deletes as the Storage API does.
 set local storage.allow_delete_query to 'true';
 
-select plan(54);
+select plan(56);
 
 select is(
   public.util__data_page_picture_page_id (
@@ -447,6 +447,23 @@ select results_eq(
     returning name$$,
   array['dd005001-0000-4000-8000-000000000001/dd0a0002-0000-4000-8000-000000000002.jpg'],
   'the owner can delete a picture while the page has a delete claim'
+);
+
+set local role service_role;
+
+select throws_ok(
+  $$insert into storage.objects (bucket_id, name)
+    values ('data-page-pictures', 'dd005001-0000-4000-8000-000000000001/dd0a0003-0000-4000-8000-000000000003.jpg')
+    on conflict (bucket_id, name) do update set metadata = excluded.metadata$$,
+  '42501', null,
+  'the privileged picture write is refused on a delete-claimed page'
+);
+
+select throws_ok(
+  $$insert into storage.objects (bucket_id, name)
+    values ('data-page-pictures', 'dd005099-0000-4000-8000-000000000099/dd0a0003-0000-4000-8000-000000000003.jpg')$$,
+  '42501', null,
+  'the privileged picture write is refused when the page does not exist'
 );
 
 reset role;

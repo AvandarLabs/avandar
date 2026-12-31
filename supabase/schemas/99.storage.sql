@@ -24,7 +24,7 @@
  * would place these policies ahead of `16.utils.resource-permissions.sql`,
  * which defines the helpers they call, and the build would fail.
  *
- * Requires `16.utils.resource-permissions`.
+ * Requires `16.utils.resource-permissions` and `18.data_pages__drafts`.
  *
  * Keep in sync with the `_STORAGE` migrations. `supabase db diff` must return
  * empty; any output means this mirror has drifted.
@@ -361,9 +361,12 @@ create policy "People who can edit a page can add its pictures" on storage.objec
 with
   check (
     bucket_id = 'data-page-pictures' and
-    private.data_pages__auth_user_can_upload_draft_picture (
+    public.util__auth_user_can_update_resource (
+      'data_page'::public.resource_type,
       public.util__data_page_picture_page_id (name)
-    )
+    ) and
+    public.util__auth_user_may_select_data_page (public.util__data_page_picture_page_id (name)) and
+    public.data_pages__auth_user_has_draft_grant (public.util__data_page_picture_page_id (name))
   );
 
 create policy "People who can edit a page can delete its pictures" on storage.objects for delete to authenticated using (
