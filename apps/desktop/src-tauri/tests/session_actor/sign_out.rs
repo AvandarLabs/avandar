@@ -287,30 +287,6 @@ async fn sign_out_cancels_a_sign_in_that_cannot_be_saved() {
 }
 
 #[tokio::test]
-async fn quitting_waits_for_the_removal_of_a_shown_sign_out() {
-    let server = SignInServer::start().await;
-    let computer = Computer::with_session(&server);
-    let app = computer.start_settled(&server).await;
-    let removal = computer.store.pause_next_call();
-    let (signed_out, ()) = tokio::join!(app.session.sign_out(), async {
-        removal.entered().await;
-        assert_eq!(app.session.state(), SessionStatus::default());
-        std::thread::scope(|scope| {
-            let quitting = scope.spawn(|| app.quit());
-            std::thread::sleep(Duration::from_millis(100));
-            let has_waited = !quitting.is_finished();
-            removal.resume();
-            quitting.join().expect("quit");
-            assert!(has_waited, "the app quit before the removal ended");
-            assert_eq!(computer.store.entry(), None);
-        });
-    });
-    assert_eq!(signed_out, Ok(()));
-    let restarted = computer.start_settled(&server).await;
-    assert_eq!(restarted.state(), State::SignedOut);
-}
-
-#[tokio::test]
 async fn an_open_password_prompt_does_not_delay_the_signed_out_state() {
     let server = SignInServer::start().await;
     let computer = Computer::with_session(&server);
@@ -331,35 +307,6 @@ async fn an_open_password_prompt_does_not_delay_the_signed_out_state() {
     assert_eq!(app.state(), State::StoreLocked);
 }
 
-/// Quits the app, and calls `resume` after `pause`. Returns whether quitting has
-/// waited until then, and how long it took.
-pub fn quit_during(app: &App, pause: Duration, resume: impl FnOnce()) -> (bool, Duration) {
-    std::thread::scope(|scope| {
-        let started = Instant::now();
-        let quitting = scope.spawn(|| app.quit());
-        std::thread::sleep(pause);
-        let has_waited = !quitting.is_finished();
-        resume();
-        quitting.join().expect("quit");
-        (has_waited, started.elapsed())
-    })
-}
-
-#[tokio::test]
-async fn quitting_waits_for_a_sign_out_request_that_is_on_its_way() {
-    let server = SignInServer::start().await;
-    let mut computer = Computer::with_session(&server);
-    // Longer than the pause, so that no time limit can end the wait for it.
-    computer.request_limit = Duration::from_secs(60);
-    let app = computer.start_settled(&server).await;
-    let logout = server.pause_next_request();
-    app.session.sign_out().await.expect("signed out");
-    logout.entered().await;
-    let (has_waited, _) = quit_during(&app, Duration::from_millis(100), || logout.resume());
-    assert!(has_waited, "the app quit before the server answered");
-    assert_eq!(server.logouts().len(), 1);
-}
-
 #[tokio::test]
 async fn a_retry_does_not_wait_for_the_servers_answer_to_a_sign_out() {
     let server = SignInServer::start().await;
@@ -376,40 +323,6 @@ async fn a_retry_does_not_wait_for_the_servers_answer_to_a_sign_out() {
     assert_eq!(server.logouts(), [], "the retry waited for the server");
     assert_eq!(app.part(), PartState::Ready);
     assert_eq!(app.session.state(), SessionStatus::default());
-    logout.resume();
-}
-
-#[tokio::test]
-async fn quitting_does_not_wait_between_two_sign_out_requests() {
-    let server = SignInServer::start().await;
-    let mut computer = Computer::with_session(&server);
-    computer.request_limit = Duration::from_secs(60);
-    let app = computer.start_settled(&server).await;
-    server.answer_logouts(Some(ResponseTemplate::new(503)));
-    let logout = server.pause_next_request();
-    app.session.sign_out().await.expect("signed out");
-    logout.entered().await;
-    let (_, elapsed) = quit_during(&app, Duration::from_millis(100), || logout.resume());
-    assert!(
-        elapsed < DEFAULT_CLEANUP_TIMEOUT,
-        "quitting waited for another request"
-    );
-}
-
-#[tokio::test]
-async fn quitting_ends_at_its_limit_when_the_server_never_answers_a_sign_out() {
-    let server = SignInServer::start().await;
-    let mut computer = Computer::with_session(&server);
-    computer.request_limit = Duration::from_secs(60);
-    let app = computer.start_settled(&server).await;
-    let logout = server.pause_next_request();
-    app.session.sign_out().await.expect("signed out");
-    logout.entered().await;
-    let started = Instant::now();
-    app.quit();
-    let elapsed = started.elapsed();
-    assert!(elapsed >= DEFAULT_CLEANUP_TIMEOUT, "quitting did not wait");
-    assert!(elapsed < DEFAULT_CLEANUP_TIMEOUT + Duration::from_millis(500));
     logout.resume();
 }
 
@@ -442,9 +355,14 @@ async fn a_start_after_a_sign_out_opens_nobody() {
 
 #[tokio::test]
 async fn sign_out_requests_are_at_most_thirty_seconds_apart() {
+    assert_eq!(
+        SessionLimits::default().longest_sign_out_pause,
+        Duration::from_secs(30)
+    );
     let server = SignInServer::start().await;
     let mut computer = Computer::with_session(&server);
-    computer.request_limit = Duration::from_secs(60);
+    // The first pause of these tests is an hour, so only this limit can end it.
+    computer.limits.longest_sign_out_pause = Duration::from_millis(5);
     let app = computer.start_settled(&server).await;
     server.answer_logouts(Some(ResponseTemplate::new(503)));
     let first = server.pause_next_request();
@@ -452,9 +370,6 @@ async fn sign_out_requests_are_at_most_thirty_seconds_apart() {
     first.entered().await;
     let second = server.pause_next_request();
     first.resume();
-    // The first pause of these tests is an hour, so the app now makes its
-    // longest one. The wait for the second request adds a few seconds.
-    tokio::time::sleep(Duration::from_secs(28)).await;
     second.entered().await;
     second.resume();
 }

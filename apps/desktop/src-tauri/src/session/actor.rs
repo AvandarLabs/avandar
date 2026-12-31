@@ -110,7 +110,7 @@ pub(super) struct Actor {
     without_person: Result<SessionState, SessionError>,
     waiters: Vec<Reply<SessionState>>,
     retry: Backoff,
-    /// When to do what again.
+    /// The next automatic attempt, and when it is due.
     repeat: Option<(Instant, Repeat)>,
 }
 
@@ -318,22 +318,19 @@ impl Actor {
                 request = self.requests.recv() => request,
                 finished = &mut work => return Some(finished),
             };
-            match (request, repeat) {
-                (Some(Request::Refresh { reason, reply }), Repeat::Refresh) => {
-                    self.join_renewal(reason, reply);
-                }
-                (
-                    request @ (Some(
-                        Request::Refresh { .. } | Request::SignIn { .. } | Request::SignOut { .. },
-                    )
-                    | None),
-                    Repeat::Refresh | Repeat::Save,
-                ) => {
-                    self.repeat = Some((Instant::now(), repeat));
-                    self.postponed.extend(request);
-                    return None;
-                }
-            }
+            let interrupting = match request {
+                Some(Request::Refresh { reason, reply }) => match repeat {
+                    Repeat::Refresh => {
+                        self.join_renewal(reason, reply);
+                        continue;
+                    }
+                    Repeat::Save => Some(Request::Refresh { reason, reply }),
+                },
+                other @ (Some(Request::SignIn { .. } | Request::SignOut { .. }) | None) => other,
+            };
+            self.repeat = Some((Instant::now(), repeat));
+            self.postponed.extend(interrupting);
+            return None;
         }
     }
 
@@ -491,9 +488,12 @@ impl Actor {
         reply: Reply<()>,
     ) -> Result<(), Failure> {
         self.repeat = None;
-        for cancelled in self.postponed.drain(..) {
-            if let Request::SignIn { reply, .. } = cancelled {
-                self.waiters.push(reply);
+        for postponed in std::mem::take(&mut self.postponed) {
+            match postponed {
+                Request::Refresh { reply, .. } => self.waiters.extend(reply),
+                Request::SignIn { reply, .. } => self.waiters.push(reply),
+                // It has its own announcement, and follows this one.
+                sign_out @ Request::SignOut { .. } => self.postponed.push_back(sign_out),
             }
         }
         let identity = self.identity();

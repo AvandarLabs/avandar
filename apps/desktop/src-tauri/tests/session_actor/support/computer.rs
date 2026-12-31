@@ -32,6 +32,7 @@ impl Computer {
                 store_wait: PATIENCE,
                 // No repeat unless a test asks for one.
                 first_retry: Duration::from_secs(3600),
+                longest_sign_out_pause: Duration::from_secs(3600),
             },
             request_limit: Duration::from_millis(700),
         }

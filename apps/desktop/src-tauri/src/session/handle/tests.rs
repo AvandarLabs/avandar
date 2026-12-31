@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use futures_util::FutureExt as _;
 use serde_json::json;
 use tempfile::TempDir;
 use uuid::Uuid;
@@ -146,6 +147,7 @@ impl App {
                 store_wait: Duration::from_secs(5),
                 // No repeat during a test.
                 first_retry: Duration::from_secs(3600),
+                longest_sign_out_pause: Duration::from_secs(3600),
             },
         })));
         let session = launcher.session();
@@ -349,12 +351,8 @@ async fn a_session_that_nobody_takes_ends_on_the_server() {
     let exchange = Exchange::start(&app.service(), "code".to_owned(), "verifier".to_owned());
     until("the session arrives", || !exchange.outcome.is_empty()).await;
     drop(exchange);
-    let ending = async {
-        while !is_signed_out(&server).await {
-            tokio::time::sleep(Duration::from_millis(5)).await;
-        }
-    };
-    tokio::time::timeout(Duration::from_secs(5), ending)
-        .await
-        .expect("the server hears of it");
+    until("the server hears of it", || {
+        is_signed_out(&server).now_or_never() == Some(true)
+    })
+    .await;
 }

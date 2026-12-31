@@ -116,20 +116,22 @@ async fn an_unanswered_password_prompt_fails_the_part_and_can_be_retried() {
 async fn an_unsaved_renewal_is_saved_after_the_pause_without_another_renewal() {
     let server = SignInServer::start().await;
     let mut computer = Computer::with_session(&server);
-    // Leaves time to repair the store before the pause ends.
-    computer.limits.first_retry = Duration::from_millis(300);
+    computer.limits.first_retry = Duration::from_millis(1);
     let app = computer.start_settled(&server).await;
     computer.store.fail_with(Some(SessionError::StoreLocked));
+    let second_save = computer.store.pause_call_after(1);
     assert_eq!(
         app.session.refresh(RefreshReason::Work).await,
         Ok(State::Online)
     );
-    computer.store.fail_with(None);
+    second_save.entered().await;
     let is_saved = || {
         let stored = computer.store.entry().expect("stored session");
         stored.refresh_token.expose() == server.newest_refresh_token()
     };
     assert!(!is_saved(), "the store has refused it");
+    computer.store.fail_with(None);
+    second_save.resume();
     until("the renewed session is saved", is_saved).await;
     assert_eq!(server.renewals().len(), 2, "the session was renewed again");
     assert_eq!(
@@ -173,20 +175,20 @@ async fn an_unsaved_renewal_that_the_store_refuses_again_fails_the_part() {
 async fn a_wish_for_renewal_does_not_wait_until_an_earlier_renewal_is_saved() {
     let server = SignInServer::start().await;
     let mut computer = Computer::with_session(&server);
-    computer.limits.first_retry = Duration::from_millis(300);
+    computer.limits.first_retry = Duration::from_millis(1);
     let app = computer.start_settled(&server).await;
     computer.store.fail_with(Some(SessionError::StoreLocked));
+    let second_save = computer.store.pause_call_after(1);
     assert_eq!(
         app.session.refresh(RefreshReason::Work).await,
         Ok(State::Online)
     );
+    second_save.entered().await;
     computer.store.fail_with(None);
-    let saving = computer.store.pause_next_call();
-    saving.entered().await;
     assert_eq!(app.state(), State::Online);
     let (renewed, ()) = tokio::join!(app.session.refresh(RefreshReason::Work), async {
         until("the renewal begins", || app.state() == State::Refreshing).await;
-        saving.resume();
+        second_save.resume();
     });
     assert_eq!(renewed, Ok(State::Online));
     assert_eq!(server.renewals().len(), 3);

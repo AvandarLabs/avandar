@@ -1,6 +1,7 @@
 //! The started app as the window and the diagnostics see it.
 
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use avandar_desktop::host::{
     CallerContext, CloseReason, HostError, HostEvent, HostEventPayload, HostPartsPayload,
@@ -204,6 +205,20 @@ impl App {
             &self.signals,
             CloseReason::Quit,
         );
+    }
+
+    /// Quits, and calls `resume` after `pause`. Returns whether quitting has
+    /// waited until then, and how long it took.
+    pub fn quit_during(&self, pause: Duration, resume: impl FnOnce()) -> (bool, Duration) {
+        std::thread::scope(|scope| {
+            let started = Instant::now();
+            let quitting = scope.spawn(|| self.quit());
+            std::thread::sleep(pause);
+            let has_waited = !quitting.is_finished();
+            resume();
+            quitting.join().expect("quit");
+            (has_waited, started.elapsed())
+        })
     }
 
     /// Everything that the window and the diagnostics received.

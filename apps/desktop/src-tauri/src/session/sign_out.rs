@@ -114,6 +114,13 @@ fn finish_removal(
 
 /// Ends the sessions of `people` on the server, each on its own.
 pub(super) fn end_on_server(service: &Arc<Service>, people: Vec<Person>) {
+    // Delays quitting from here on and not from the task, so that quitting waits
+    // also before the task has begun. This takes the locks of `quit_delay` and of
+    // the host's guard releases, so `server_sign_outs` is locked only afterwards.
+    let endings: Vec<_> = people
+        .into_iter()
+        .map(|person| end_session(Arc::clone(service), person, service.delay_quit()))
+        .collect();
     let runtime = tauri::async_runtime::handle();
     let mut sign_outs = service
         .server_sign_outs
@@ -121,10 +128,7 @@ pub(super) fn end_on_server(service: &Arc<Service>, people: Vec<Person>) {
         .unwrap_or_else(PoisonError::into_inner);
     // Drops the sign-outs that the server has answered since the last call.
     while sign_outs.try_join_next().is_some() {}
-    for person in people {
-        // Taken here and not in the task, so that quitting waits also before
-        // that has begun.
-        let ending = end_session(Arc::clone(service), person, service.delay_quit());
+    for ending in endings {
         sign_outs.spawn_on(ending, runtime.inner());
     }
 }

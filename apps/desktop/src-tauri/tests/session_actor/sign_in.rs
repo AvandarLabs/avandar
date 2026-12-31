@@ -1,6 +1,5 @@
 //! Signing in with a code from the browser.
 
-use super::sign_out::quit_during;
 use super::*;
 
 #[tokio::test]
@@ -240,23 +239,4 @@ async fn a_session_issued_to_a_cancelled_sign_in_ends_on_the_server() {
         assert_eq!(app.session.state(), SessionStatus::default());
         assert_eq!(computer.store.entry(), None);
     }
-}
-
-#[tokio::test]
-async fn quitting_waits_for_a_cancelled_code_exchange() {
-    let server = SignInServer::start().await;
-    let mut computer = Computer::new();
-    // Longer than the pause, so that no time limit can end the wait for it.
-    computer.request_limit = Duration::from_secs(60);
-    let app = computer.start_settled(&server).await;
-    let running = server.pause_next_request();
-    let (_, ()) = tokio::join!(app.session.sign_in(CODE, VERIFIER), async {
-        running.entered().await;
-        app.session.sign_out().await.expect("signed out");
-    });
-    let (has_waited, _) = quit_during(&app, Duration::from_millis(500), || running.resume());
-    assert!(has_waited, "the app quit before the server answered");
-    let bearer = format!("Bearer {}", server.newest_access_token());
-    assert_eq!(server.logouts(), [("scope=local".to_owned(), bearer)]);
-    assert_eq!(computer.store.entry(), None);
 }

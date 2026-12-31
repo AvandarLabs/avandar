@@ -22,9 +22,6 @@ use crate::window::startup::LaunchedPart;
 use crate::window::{DefaultPartLauncher, PartLauncher};
 
 const LONGEST_RETRY_PAUSE: Duration = Duration::from_secs(5 * 60);
-/// Shorter than for a renewal, so that the server hears of a sign-out soon after
-/// the person has a connection again.
-const LONGEST_SIGN_OUT_PAUSE: Duration = Duration::from_secs(30);
 
 /// How long the session waits for others.
 #[derive(Clone, Copy, Debug)]
@@ -32,9 +29,13 @@ pub struct SessionLimits {
     /// For one call to the credential store, in which the system may ask the
     /// person for a password.
     pub store_wait: Duration,
-    /// Before the first repeat of a renewal that could not finish. Each
-    /// further pause doubles.
+    /// Before the first repeat of a renewal, of a save, or of a request to end a
+    /// session on the server. Each further pause doubles.
     pub first_retry: Duration,
+    /// At most, between two requests to end one session on the server. Shorter
+    /// than for a renewal, so that the server hears of a sign-out soon after the
+    /// person has a connection again.
+    pub longest_sign_out_pause: Duration,
 }
 
 impl Default for SessionLimits {
@@ -42,6 +43,7 @@ impl Default for SessionLimits {
         Self {
             store_wait: Duration::from_secs(30),
             first_retry: Duration::from_secs(2),
+            longest_sign_out_pause: Duration::from_secs(30),
         }
     }
 }
@@ -92,7 +94,7 @@ impl SessionPartLauncher {
                 profiles,
                 signals,
                 retry: Backoff::new(limits.first_retry, LONGEST_RETRY_PAUSE),
-                sign_out_retry: Backoff::new(limits.first_retry, LONGEST_SIGN_OUT_PAUSE),
+                sign_out_retry: Backoff::new(limits.first_retry, limits.longest_sign_out_pause),
                 server_sign_outs: Mutex::default(),
                 quit_delay: Mutex::default(),
                 #[cfg(test)]

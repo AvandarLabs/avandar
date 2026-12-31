@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use avandar_desktop::host::{HostErrorCode, PartState};
 use avandar_desktop::profile::Profile;
 use avandar_desktop::session::{
-    self, RefreshReason, SessionError, SessionState, SessionStatus, StoredSession,
+    self, RefreshReason, SessionError, SessionLimits, SessionState, SessionStatus, StoredSession,
 };
 use avandar_desktop::signals::{SignalBus, SignalKind};
 use avandar_desktop::window::DEFAULT_CLEANUP_TIMEOUT;
@@ -18,6 +18,8 @@ use wiremock::ResponseTemplate;
 
 #[path = "session_actor/event_order.rs"]
 mod event_order;
+#[path = "session_actor/quitting.rs"]
+mod quitting;
 #[path = "session_actor/recorded_sign_out.rs"]
 mod recorded_sign_out;
 #[path = "session_actor/rejected_session.rs"]

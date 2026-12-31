@@ -42,6 +42,15 @@ impl Owner {
 
 type Unfinished = BTreeMap<(Part, Owner), usize>;
 
+/// What a quit no longer waits for, because its deadline has passed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(in crate::host) enum Overdue {
+    /// A retired guard, and maybe quit delays too.
+    Guard,
+    /// Quit delays only, such as a server that answers slowly.
+    QuitDelay,
+}
+
 /// Counts the running attempts, unreleased retired guards and quit delays of
 /// each part. The part's next attempt waits for the first two, because it needs
 /// what they own. A quit waits for the last two.
@@ -96,18 +105,26 @@ impl GuardReleases {
     }
 
     /// Blocks until every retired guard is released and every quit delay has
-    /// ended, or `deadline` passes. Returns whether nothing is left. Running
-    /// attempts do not count.
-    #[must_use]
-    pub(in crate::host) fn wait_until(&self, deadline: Instant) -> bool {
+    /// ended, or `deadline` passes. Running attempts do not count.
+    ///
+    /// # Errors
+    /// Returns what is left at the deadline.
+    pub(in crate::host) fn wait_until(&self, deadline: Instant) -> Result<(), Overdue> {
         let remaining = deadline.saturating_duration_since(Instant::now());
-        let delays_quit =
-            |unfinished: &mut Unfinished| unfinished.keys().any(|(_, owner)| owner.delays_quit());
-        let (mut unfinished, _) = self
+        let (unfinished, _) = self
             .finished
-            .wait_timeout_while(self.unfinished(), remaining, delays_quit)
+            .wait_timeout_while(self.unfinished(), remaining, |unfinished| {
+                unfinished.keys().any(|(_, owner)| owner.delays_quit())
+            })
             .unwrap_or_else(PoisonError::into_inner);
-        !delays_quit(&mut unfinished)
+        let is_left = |owner| unfinished.keys().any(|(_, left)| *left == owner);
+        if is_left(Owner::RetiredGuard) {
+            Err(Overdue::Guard)
+        } else if is_left(Owner::QuitDelay) {
+            Err(Overdue::QuitDelay)
+        } else {
+            Ok(())
+        }
     }
 
     fn unfinished(&self) -> MutexGuard<'_, Unfinished> {

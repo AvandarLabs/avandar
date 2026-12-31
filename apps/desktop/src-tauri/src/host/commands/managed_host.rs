@@ -5,7 +5,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Instant;
 
-use super::super::state::{GuardRelease, GuardReleases};
+use super::super::state::{GuardRelease, GuardReleases, Overdue};
 use super::super::{CallerContext, HostError, HostErrorCode, HostEvent, HostState, Part};
 use crate::session::{Session, SessionChange};
 
@@ -132,18 +132,19 @@ impl ManagedHost {
     }
 
     /// Waits until every retired guard is released and every quit delay has
-    /// ended, or records that `deadline` passed first.
+    /// ended, or records what was left when `deadline` passed.
     pub(crate) fn wait_for_guard_releases(&self, deadline: Instant) {
-        if self.guard_releases.wait_until(deadline) {
-            return;
-        }
-        let _ = self.with_state(|state| {
-            state.record_diagnostic(
+        let (event, code) = match self.guard_releases.wait_until(deadline) {
+            Ok(()) => return,
+            Err(Overdue::Guard) => (
                 "guard_release_timed_out",
                 Some(HostErrorCode::InternalError),
-                None,
-                None,
-            );
+            ),
+            // Nothing in the app has failed.
+            Err(Overdue::QuitDelay) => ("quit_delay_timed_out", None),
+        };
+        let _ = self.with_state(|state| {
+            state.record_diagnostic(event, code, None, None);
             Ok(())
         });
     }

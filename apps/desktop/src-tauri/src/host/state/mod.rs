@@ -22,7 +22,7 @@ use super::protocol::{
 use super::sequencing::HostEventQueue;
 use crate::session::SessionStatus;
 
-pub(super) use releases::{GuardRelease, GuardReleases, OwnerTicket};
+pub(super) use releases::{GuardRelease, GuardReleases, Overdue, OwnerTicket};
 
 pub(super) use launches::PartLaunchWork;
 pub use types::{HostDiagnosticEntry, HostRequest, HostResponse, PartTransition};
