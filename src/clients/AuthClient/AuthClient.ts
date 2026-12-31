@@ -2,6 +2,7 @@ import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { isDesktop } from "$/platform/isDesktop";
 import { ServerApiSessionRefresher } from "$/ServerApiClient";
 import {
+  approveDesktopAuthorization,
   getCurrentSession,
   platformSessionToSupabaseSession,
   registerUser,
@@ -30,7 +31,12 @@ import type {
 type AuthClient = {
   /** Sends a password reset email to the user. */
   requestPasswordResetEmail: (
-    params: Readonly<{ email: string; captchaToken?: string }>,
+    params: Readonly<{
+      email: string;
+      captchaToken?: string;
+      /** Where the person continues to the desktop app, if they came from it. */
+      desktopAuthorizePath?: string;
+    }>,
   ) => Promise<void>;
   /** Updates the current user's password. */
   updatePassword: (password: string) => Promise<{ user: User }>;
@@ -52,10 +58,17 @@ type AuthClient = {
       email: string;
       password: string;
       captchaToken?: string;
+      /** Where the person continues to the desktop app, if they came from it. */
+      desktopAuthorizePath?: string;
     }>,
-  ) => Promise<{ user: User }>;
-  /** Signs out the current user. */
+  ) => Promise<{ user: User; session: Session | undefined }>;
+  /** Signs out the current user in this browser only. */
   signOut: () => Promise<void>;
+  /**
+   * Approves a sign-in to the desktop app for the current user, and returns the
+   * link that opens the app.
+   */
+  approveDesktopAuthorization: (authorizationId: string) => Promise<string>;
   /** Subscribes to auth state changes. */
   onAuthStateChange: (
     callback: (event: AuthChangeEvent, session: Session | null) => void,
@@ -136,6 +149,7 @@ function _createAuthClient(): AuthClient {
     signOut: () => {
       return signOutUser(state);
     },
+    approveDesktopAuthorization,
     onAuthStateChange: (callback): Subscription => {
       if (isDesktop()) {
         return subscribeDesktopAuth(callback);

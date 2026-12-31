@@ -45,14 +45,23 @@ export function platformSessionToSupabaseSession(
 /**
  * Sends a password reset email via Supabase Auth. Pass the captcha token from
  * the browser check. Once captcha is enabled on the project, the server
- * rejects the request without a valid token.
+ * rejects the request without a valid token. Pass `desktopAuthorizePath` when
+ * the person came from the desktop app, so the new password leads back to it.
  */
 export async function requestPasswordResetEmail(
-  params: Readonly<{ email: string; captchaToken?: string }>,
+  params: Readonly<{
+    email: string;
+    captchaToken?: string;
+    desktopAuthorizePath?: string;
+  }>,
 ): Promise<void> {
-  const { email, captchaToken } = params;
+  const { email, captchaToken, desktopAuthorizePath } = params;
+  const redirectTo = new URL("/update-password", import.meta.env.VITE_APP_URL);
+  if (desktopAuthorizePath !== undefined) {
+    redirectTo.searchParams.set("redirect", desktopAuthorizePath);
+  }
   const { error } = await AvaSupabase.db().auth.resetPasswordForEmail(email, {
-    redirectTo: `${import.meta.env.VITE_APP_URL}/update-password`,
+    redirectTo: redirectTo.href,
     captchaToken,
   });
   if (error) {
@@ -153,33 +162,47 @@ export async function signInWithPassword(
 /**
  * Registers a new user via Supabase Auth. Pass the captcha token from the
  * browser check. Once captcha is enabled on the project, the server rejects
- * the request without a valid token.
+ * the request without a valid token. Pass `desktopAuthorizePath` when the
+ * person came from the desktop app, so the confirmation email leads back to it.
+ * The session is undefined when the person must confirm their address first.
  */
 export async function registerUser(
   registerParams: Readonly<{
     email: string;
     password: string;
     captchaToken?: string;
+    desktopAuthorizePath?: string;
   }>,
-): Promise<{ user: User }> {
-  const { email, password, captchaToken } = registerParams;
+): Promise<{ user: User; session: Session | undefined }> {
+  const { email, password, captchaToken, desktopAuthorizePath } =
+    registerParams;
   const { error, data } = await AvaSupabase.db().auth.signUp({
     email,
     password,
-    options: { captchaToken },
+    options: {
+      captchaToken,
+      emailRedirectTo:
+        desktopAuthorizePath === undefined
+          ? undefined
+          : new URL(desktopAuthorizePath, import.meta.env.VITE_APP_URL).href,
+    },
   });
   if (error) {
     throw error;
   }
   if (data.user) {
-    return { user: data.user };
+    return { user: data.user, session: data.session ?? undefined };
   }
   // This error should not occur. It implies we somehow registered
   // successfully but then did not return a user.
   throw new Error("User not found.");
 }
 
-/** Signs out the current user via desktop AuthProvider or Supabase Auth. */
+/**
+ * Signs out the current user via desktop AuthProvider or Supabase Auth. Only
+ * the session in this browser ends. The person stays signed in to the desktop
+ * app and to their other browsers.
+ */
 export async function signOutUser(state: AuthClientState): Promise<void> {
   state.isManuallySignedOut = true;
   if (isDesktop()) {
@@ -191,9 +214,40 @@ export async function signOutUser(state: AuthClientState): Promise<void> {
     }
     return;
   }
-  const { error } = await AvaSupabase.db().auth.signOut();
+  const { error } = await AvaSupabase.db().auth.signOut({
+    scope: "local",
+  });
   if (error) {
     state.isManuallySignedOut = false;
     throw error;
   }
+}
+
+/**
+ * Approves a sign-in to the desktop app for the account of this browser, and
+ * returns the link that takes the one-time code to the app. The first request
+ * ties the sign-in to this account, so call it only after the person agreed.
+ */
+export async function approveDesktopAuthorization(
+  authorizationId: string,
+): Promise<string> {
+  const { oauth } = AvaSupabase.db().auth;
+  const { data: details, error: detailsError } =
+    await oauth.getAuthorizationDetails(authorizationId);
+  if (detailsError) {
+    throw detailsError;
+  }
+  // The server already answers with the link when this account approved the
+  // app before.
+  if ("redirect_url" in details) {
+    return details.redirect_url;
+  }
+  const { data: approval, error: approvalError } =
+    await oauth.approveAuthorization(authorizationId, {
+      skipBrowserRedirect: true,
+    });
+  if (approvalError) {
+    throw approvalError;
+  }
+  return approval.redirect_url;
 }

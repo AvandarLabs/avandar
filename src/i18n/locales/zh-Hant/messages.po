@@ -2223,6 +2223,11 @@ msgstr "{totalCount, plural, one {已讀取 # 個資料集中的 {readLabel}} ot
 msgid "{fieldName} per week"
 msgstr "{fieldName}（每週）"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "Avandar could not be reached. Check your internet connection, then "
+"select Continue again."
+msgstr "無法連線到 Avandar。請檢查網際網路連線，然後再次選擇「繼續」。"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis minimum"
 msgstr "X 軸最小值"
@@ -3404,6 +3409,10 @@ msgstr "新增欄"
 msgid "Colors for {statusName}"
 msgstr "{statusName} 的顏色"
 
+#: src/views/DesktopAuthorizeView/EndedDesktopRequest.tsx
+msgid "A request works once and stays open for 10 minutes."
+msgstr "每個要求只能使用一次，有效時間為 10 分鐘。"
+
 #: src/components/permissions/ShareResourceModal/copy/makePrivateConfirmCopy/makePrivateConfirmCopy.ts
 msgid "Everyone in {app} will lose access."
 msgstr "{app} 中的所有人都將失去存取權限。"
@@ -3975,6 +3984,10 @@ msgstr "您已與工作區分享第一個儀表板。工作區中的任何人都
 #: src/hooks/dataDictionaries/useReapplyDictionary/useReapplyDictionary.ts
 msgid "You can no longer read {dictionaryName}, so it was not re-applied."
 msgstr "您已無法再讀取 {dictionaryName}，因此未重新套用。"
+
+#: src/views/DesktopAuthorizeView/EndedDesktopRequest.tsx
+msgid "This sign-in request has ended"
+msgstr "此登入要求已結束"
 
 #: src/views/DataManagerApp/DatasetMetaView/useRefreshPostgresTableDataset/useRefreshPostgresTableDataset.ts
 msgid "This dataset now reflects the current contents of the table."
@@ -4695,6 +4708,10 @@ msgstr "WHERE 子句左側使用了非欄位參照的運算式。"
 msgid "Your update was not posted. It is still in the box, so you can try "
 "again."
 msgstr "您的更新尚未發布。內容仍保留在輸入框中，您可以再試一次。"
+
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "Open Avandar"
+msgstr "開啟 Avandar"
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "PDF downloaded."
@@ -5526,6 +5543,11 @@ msgid "{listCount, plural, one {{doneCount} of # done} other {{doneCount} of # "
 "done}}"
 msgstr "{listCount, plural, one {{doneCount} 個中的 # 個已完成} other {{doneCount} 個中的 "
 "# 個已完成}}"
+
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "You are still signed in to this browser. Check your internet connection, "
+"then select Use another account again."
+msgstr "你在此瀏覽器中仍處於登入狀態。請檢查網際網路連線，然後再次選擇「使用其他帳戶」。"
 
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeDialog.tsx
 msgid "The offline models are on this computer."
@@ -7343,6 +7365,10 @@ msgstr "{0, plural, one {# 個 Ask Avandar 可使用的工具} other {# 個 Ask 
 msgid "Sized"
 msgstr "已設定大小"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "Use another account"
+msgstr "使用其他帳戶"
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveAsMenuItems.tsx
 #: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardListFooter.tsx
 #: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardModal.tsx
@@ -7413,6 +7439,11 @@ msgstr "新版本已準備就緒。立即更新，或關閉此訊息稍後更新
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsTabPicker.tsx
 msgid "Tab to import"
 msgstr "要匯入的分頁"
+
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "Avandar could not continue to the app. Select Continue again in a "
+"moment. If that does not help, start again from the app."
+msgstr "Avandar 無法繼續前往應用程式。請稍後再次選擇「繼續」。如果仍然不行，請從應用程式重新開始。"
 
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuSearchStatus.tsx
 msgid "Couldn't search. Keep typing to retry."
@@ -8345,6 +8376,10 @@ msgstr "發送"
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
 msgid "Generated SQL assumptions"
 msgstr "生成的 SQL 假設"
+
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "Finish in the Avandar app"
+msgstr "在 Avandar 應用程式中完成"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
@@ -9501,6 +9536,10 @@ msgstr "工具"
 msgid "Not supported yet"
 msgstr "尚未支援"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "You are signed in to this browser as <0>{accountEmail}</0>"
+msgstr "你在此瀏覽器中登入的帳戶是 <0>{accountEmail}</0>"
+
 #: src/components/WorkspaceAppAccessDenied/WorkspaceAppAccessDenied.tsx
 msgid "Ask a workspace settings administrator to update your roles."
 msgstr "請向工作區設置管理員請求更新您的角色。"
@@ -9614,6 +9653,10 @@ msgstr "{periodCount, plural, one {顯示全部 # 個季度} other {顯示全部
 #: src/views/GisApp/shell/MapToolCluster/EraseMapTool.tsx
 msgid "Erase annotations"
 msgstr "清除註解"
+
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "Sign in to the Avandar app"
+msgstr "登入 Avandar 應用程式"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlChoice/FileUrlChoice.tsx
 msgid "Use a different link"
@@ -10676,6 +10719,11 @@ msgstr "尚未選擇"
 msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 "hidden from you}}"
 msgstr "{numUnavailableMaps, plural, one {您無法查看的 1 張地圖} other {您無法查看的 # 張地圖}}"
+
+#: src/views/DesktopAuthorizeView/EndedDesktopRequest.tsx
+msgid "Go back to the Avandar app. If you are not signed in there, start again "
+"from the app."
+msgstr "請返回 Avandar 應用程式。如果你在那裡尚未登入，請從應用程式重新開始。"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a table."
@@ -13446,6 +13494,10 @@ msgstr "幾何功能下載完成後即可使用此工具。"
 msgid "Only you have access to this {resource}."
 msgstr "只有您可以存取此 {resource}。"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "Continue only if you just started signing in from the app."
+msgstr "只有在你剛從應用程式開始登入時才繼續。"
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is at least"
 msgstr "至少為"
@@ -14421,6 +14473,11 @@ msgstr "這個瀏覽器無法執行離線模型。請使用最新版的 Chrome �
 msgid "Datasets it includes"
 msgstr "其包含的資料集"
 
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "Your browser may ask whether to open Avandar. Allow it to finish signing "
+"in."
+msgstr "瀏覽器可能會詢問是否開啟 Avandar。請允許，以完成登入。"
+
 #: src/routes/_auth/$workspaceSlug/individual-manager/index.tsx
 msgid "Choose a case type from the sidebar to see its records."
 msgstr "從側邊欄選擇案件類型以查看其紀錄。"
@@ -14782,6 +14839,11 @@ msgstr "已儲存至「字典」，其他資料集也能使用"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetSection.tsx
 msgid "Update {datasetName}"
 msgstr "更新 {datasetName}"
+
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "If the app did not open, select Open Avandar. You can close this page "
+"once you are signed in to the app."
+msgstr "如果應用程式沒有開啟，請選擇「開啟 Avandar」。登入應用程式後，你可以關閉此頁面。"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Like"
@@ -15297,6 +15359,11 @@ msgstr "第 {rowNum} 列 / 第 {colNum} 欄"
 msgid "We could not check for datasets this plugin imported."
 msgstr "我們無法檢查此外掛匯入的資料集。"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "You are no longer signed in to this browser. Select Use another account, "
+"then sign in again."
+msgstr "你在此瀏覽器中已不再處於登入狀態。請選擇「使用其他帳戶」，然後重新登入。"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/DictionaryChip.tsx
 msgid "Stop using {name}"
 msgstr "停止使用 {name}"
@@ -15495,6 +15562,7 @@ msgstr "X 軸刻度顏色"
 
 #: src/components/Nux/NuxCompletionModal/NuxCompletionModal.tsx
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetModal.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Continue"
 msgstr "繼續"

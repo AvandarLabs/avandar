@@ -13,6 +13,7 @@ import { Route as UpdatePasswordRouteImport } from "./routes/update-password";
 import { Route as SigninRouteImport } from "./routes/signin";
 import { Route as RegisterRouteImport } from "./routes/register";
 import { Route as ForgotPasswordRouteImport } from "./routes/forgot-password";
+import { Route as DesktopAuthorizeRouteImport } from "./routes/desktop-authorize";
 import { Route as AuthRouteRouteImport } from "./routes/_auth/route";
 import { Route as DSlugOrIdRouteImport } from "./routes/d/$slugOrId";
 import { Route as AuthnoWorkspaceRouteRouteImport } from "./routes/_auth/(no-workspace)/route";
@@ -74,6 +75,11 @@ const RegisterRoute = RegisterRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: "/forgot-password",
   path: "/forgot-password",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const DesktopAuthorizeRoute = DesktopAuthorizeRouteImport.update({
+  id: "/desktop-authorize",
+  path: "/desktop-authorize",
   getParentRoute: () => rootRouteImport,
 } as any);
 const AuthRouteRoute = AuthRouteRouteImport.update({
@@ -323,6 +329,7 @@ const AuthWorkspaceSlugDashboardsEditDashboardIdRoute =
 
 export interface FileRoutesByFullPath {
   "/": typeof AuthnoWorkspaceIndexRoute;
+  "/desktop-authorize": typeof DesktopAuthorizeRoute;
   "/forgot-password": typeof ForgotPasswordRoute;
   "/register": typeof RegisterRoute;
   "/signin": typeof SigninRoute;
@@ -369,6 +376,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   "/": typeof AuthnoWorkspaceIndexRoute;
+  "/desktop-authorize": typeof DesktopAuthorizeRoute;
   "/forgot-password": typeof ForgotPasswordRoute;
   "/register": typeof RegisterRoute;
   "/signin": typeof SigninRoute;
@@ -409,6 +417,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   "/_auth": typeof AuthRouteRouteWithChildren;
+  "/desktop-authorize": typeof DesktopAuthorizeRoute;
   "/forgot-password": typeof ForgotPasswordRoute;
   "/register": typeof RegisterRoute;
   "/signin": typeof SigninRoute;
@@ -459,6 +468,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths:
     | "/"
+    | "/desktop-authorize"
     | "/forgot-password"
     | "/register"
     | "/signin"
@@ -505,6 +515,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/"
+    | "/desktop-authorize"
     | "/forgot-password"
     | "/register"
     | "/signin"
@@ -544,6 +555,7 @@ export interface FileRouteTypes {
   id:
     | "__root__"
     | "/_auth"
+    | "/desktop-authorize"
     | "/forgot-password"
     | "/register"
     | "/signin"
@@ -593,6 +605,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AuthRouteRoute: typeof AuthRouteRouteWithChildren;
+  DesktopAuthorizeRoute: typeof DesktopAuthorizeRoute;
   ForgotPasswordRoute: typeof ForgotPasswordRoute;
   RegisterRoute: typeof RegisterRoute;
   SigninRoute: typeof SigninRoute;
@@ -629,6 +642,13 @@ declare module "@tanstack/react-router" {
       path: "/forgot-password";
       fullPath: "/forgot-password";
       preLoaderRoute: typeof ForgotPasswordRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/desktop-authorize": {
+      id: "/desktop-authorize";
+      path: "/desktop-authorize";
+      fullPath: "/desktop-authorize";
+      preLoaderRoute: typeof DesktopAuthorizeRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/_auth": {
@@ -1135,6 +1155,7 @@ const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   AuthRouteRoute: AuthRouteRouteWithChildren,
+  DesktopAuthorizeRoute: DesktopAuthorizeRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   RegisterRoute: RegisterRoute,
   SigninRoute: SigninRoute,

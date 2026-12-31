@@ -59,10 +59,10 @@ Supabase cannot limit captcha to sign-up. Once it is enabled on a project,
 password sign-in and password reset need a token too. Refreshing an existing
 session does not, so people who are already signed in stay signed in.
 
-The desktop app is not published, so no desktop user is affected. Its forms
-load no captcha and send no token, so a desktop build pointed at production,
-the only environment with captcha enabled, cannot sign in there with a
-password. Desktop sign-up protection is a separate follow-up.
+The desktop app has no sign-in form of its own. It opens the web app in the
+browser, where sign-in, sign-up, and password reset run the captcha as they do
+for every visitor. The browser then returns the finished sign-in to the app, so
+enabling captcha on a project does not keep desktop users out.
 
 Deploys push migrations and edge functions, never `supabase/config.toml`. Every
 hosted setting in this document is therefore changed by hand in a dashboard.

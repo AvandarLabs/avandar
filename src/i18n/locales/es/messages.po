@@ -2351,6 +2351,12 @@ msgstr "{totalCount, plural, one {Se leyó {readLabel} de # conjunto de datos} "
 msgid "{fieldName} per week"
 msgstr "{fieldName} por semana"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "Avandar could not be reached. Check your internet connection, then "
+"select Continue again."
+msgstr "No se pudo conectar con Avandar. Comprueba tu conexión a Internet y "
+"vuelve a seleccionar Continuar."
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis minimum"
 msgstr "Mínimo del eje X"
@@ -3592,6 +3598,11 @@ msgstr "Agregar columna"
 msgid "Colors for {statusName}"
 msgstr "Colores para {statusName}"
 
+#: src/views/DesktopAuthorizeView/EndedDesktopRequest.tsx
+msgid "A request works once and stays open for 10 minutes."
+msgstr "Cada solicitud funciona una sola vez y sigue abierta durante 10 "
+"minutos."
+
 #: src/components/permissions/ShareResourceModal/copy/makePrivateConfirmCopy/makePrivateConfirmCopy.ts
 msgid "Everyone in {app} will lose access."
 msgstr "Todas las personas en {app} perderán el acceso."
@@ -4194,6 +4205,10 @@ msgstr "Compartió su primer panel con su espacio de trabajo. Cualquier persona 
 #: src/hooks/dataDictionaries/useReapplyDictionary/useReapplyDictionary.ts
 msgid "You can no longer read {dictionaryName}, so it was not re-applied."
 msgstr "Ya no puede leer {dictionaryName}, por lo que no se volvió a aplicar."
+
+#: src/views/DesktopAuthorizeView/EndedDesktopRequest.tsx
+msgid "This sign-in request has ended"
+msgstr "Esta solicitud de inicio de sesión ha terminado"
 
 #: src/views/DataManagerApp/DatasetMetaView/useRefreshPostgresTableDataset/useRefreshPostgresTableDataset.ts
 msgid "This dataset now reflects the current contents of the table."
@@ -4957,6 +4972,10 @@ msgid "Your update was not posted. It is still in the box, so you can try "
 "again."
 msgstr "No se publicó su actualización. Aún está en el cuadro, así que puede "
 "volver a intentarlo."
+
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "Open Avandar"
+msgstr "Abrir Avandar"
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "PDF downloaded."
@@ -5833,6 +5852,12 @@ msgid "{listCount, plural, one {{doneCount} of # done} other {{doneCount} of # "
 "done}}"
 msgstr "{listCount, plural, one {{doneCount} de # completada} other "
 "{{doneCount} de # completadas}}"
+
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "You are still signed in to this browser. Check your internet connection, "
+"then select Use another account again."
+msgstr "Tu sesión sigue abierta en este navegador. Comprueba tu conexión a "
+"Internet y vuelve a seleccionar Usar otra cuenta."
 
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeDialog.tsx
 msgid "The offline models are on this computer."
@@ -7741,6 +7766,10 @@ msgstr "{0, plural, one {# herramienta que Ask Avandar puede usar} other {# "
 msgid "Sized"
 msgstr "Dimensionado"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "Use another account"
+msgstr "Usar otra cuenta"
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveAsMenuItems.tsx
 #: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardListFooter.tsx
 #: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardModal.tsx
@@ -7814,6 +7843,13 @@ msgstr "Hay una nueva versión disponible. Actualiza ahora o cierra este mensaje
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsTabPicker.tsx
 msgid "Tab to import"
 msgstr "Pestaña para importar"
+
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "Avandar could not continue to the app. Select Continue again in a "
+"moment. If that does not help, start again from the app."
+msgstr "Avandar no pudo continuar a la aplicación. Vuelve a seleccionar "
+"Continuar en un momento. Si eso no ayuda, empieza de nuevo desde la "
+"aplicación."
 
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuSearchStatus.tsx
 msgid "Couldn't search. Keep typing to retry."
@@ -8798,6 +8834,10 @@ msgstr "Enviar"
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
 msgid "Generated SQL assumptions"
 msgstr "Suposiciones de SQL generadas"
+
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "Finish in the Avandar app"
+msgstr "Termina en la aplicación de Avandar"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
@@ -10014,6 +10054,10 @@ msgstr "Herramienta"
 msgid "Not supported yet"
 msgstr "Aún no es compatible"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "You are signed in to this browser as <0>{accountEmail}</0>"
+msgstr "Has iniciado sesión en este navegador como <0>{accountEmail}</0>"
+
 #: src/components/WorkspaceAppAccessDenied/WorkspaceAppAccessDenied.tsx
 msgid "Ask a workspace settings administrator to update your roles."
 msgstr "Pide a un administrador de configuraciones del espacio de trabajo que "
@@ -10133,6 +10177,10 @@ msgstr "{periodCount, plural, one {Mostrar # trimestre} other {Mostrar todos "
 #: src/views/GisApp/shell/MapToolCluster/EraseMapTool.tsx
 msgid "Erase annotations"
 msgstr "Borrar anotaciones"
+
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "Sign in to the Avandar app"
+msgstr "Iniciar sesión en la aplicación de Avandar"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlChoice/FileUrlChoice.tsx
 msgid "Use a different link"
@@ -11243,6 +11291,12 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 "hidden from you}}"
 msgstr "{numUnavailableMaps, plural, one {un mapa oculto para usted} other {# "
 "mapas ocultos para usted}}"
+
+#: src/views/DesktopAuthorizeView/EndedDesktopRequest.tsx
+msgid "Go back to the Avandar app. If you are not signed in there, start again "
+"from the app."
+msgstr "Vuelve a la aplicación de Avandar. Si no has iniciado sesión allí, "
+"empieza de nuevo desde la aplicación."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a table."
@@ -14171,6 +14225,11 @@ msgstr "Esta herramienta se activa cuando termina de descargarse el soporte de "
 msgid "Only you have access to this {resource}."
 msgstr "Solo usted tiene acceso a este {resource}."
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "Continue only if you just started signing in from the app."
+msgstr "Continúa solo si acabas de empezar a iniciar sesión desde la "
+"aplicación."
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is at least"
 msgstr "es al menos"
@@ -15195,6 +15254,12 @@ msgstr "Este navegador no puede ejecutar los modelos sin conexión. Usa una "
 msgid "Datasets it includes"
 msgstr "Conjuntos de datos que incluye"
 
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "Your browser may ask whether to open Avandar. Allow it to finish signing "
+"in."
+msgstr "Es posible que tu navegador pregunte si quieres abrir Avandar. "
+"Permítelo para terminar de iniciar sesión."
+
 #: src/routes/_auth/$workspaceSlug/individual-manager/index.tsx
 msgid "Choose a case type from the sidebar to see its records."
 msgstr "Elija un tipo de caso en la barra lateral para ver sus registros."
@@ -15577,6 +15642,12 @@ msgstr "Guardado en Diccionarios, para que otros conjuntos de datos también "
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetSection.tsx
 msgid "Update {datasetName}"
 msgstr "Actualizar {datasetName}"
+
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "If the app did not open, select Open Avandar. You can close this page "
+"once you are signed in to the app."
+msgstr "Si la aplicación no se abrió, selecciona Abrir Avandar. Puedes cerrar "
+"esta página cuando hayas iniciado sesión en la aplicación."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Like"
@@ -16116,6 +16187,12 @@ msgstr "Fila {rowNum} / Col {colNum}"
 msgid "We could not check for datasets this plugin imported."
 msgstr "No pudimos buscar los conjuntos de datos que importó este plugin."
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "You are no longer signed in to this browser. Select Use another account, "
+"then sign in again."
+msgstr "Ya no tienes la sesión iniciada en este navegador. Selecciona Usar otra "
+"cuenta y vuelve a iniciar sesión."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/DictionaryChip.tsx
 msgid "Stop using {name}"
 msgstr "Dejar de usar {name}"
@@ -16333,6 +16410,7 @@ msgstr "Color de las marcas del eje X"
 
 #: src/components/Nux/NuxCompletionModal/NuxCompletionModal.tsx
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetModal.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Continue"
 msgstr "Continuar"

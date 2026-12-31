@@ -26,6 +26,16 @@ describe("isValidRedirectPath", () => {
     expect(isValidRedirectPath("http://localhost:3000/workspace")).toBe(false);
   });
 
+  it.each([
+    "//example.com",
+    "//example.com/workspace/xyz",
+    "/\\example.com",
+    "/\t/example.com",
+    "/\n\\example.com",
+  ])("returns false for %j, which a browser reads as another site", (path) => {
+    expect(isValidRedirectPath(path)).toBe(false);
+  });
+
   it("returns false for paths not starting with slash", () => {
     expect(isValidRedirectPath("workspace/xyz")).toBe(false);
     expect(isValidRedirectPath("")).toBe(false);

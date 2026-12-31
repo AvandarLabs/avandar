@@ -9,29 +9,48 @@ import type {
   RegistrationMutationController,
 } from "@/views/RegisterView/RegisterView.types";
 
-/** Submits registration credentials and exposes the resulting UI state. */
+/**
+ * Submits registration credentials and exposes the resulting UI state. Called
+ * only by `useRegistrationRequest`.
+ *
+ * `desktopAuthorizePath` is set when the person came from the desktop app. Then
+ * the confirmation email leads there, and `onContinueToDesktop` runs when the
+ * new account is signed in without one.
+ */
 export function useRegisterUser(
   options: Readonly<{
+    desktopAuthorizePath: string | undefined;
+    onContinueToDesktop: (desktopAuthorizePath: string) => void;
     onError: (error: Error) => void;
     runWithCaptchaToken: RunWithCaptchaToken;
   }>,
 ): RegistrationMutationController {
-  const { onError, runWithCaptchaToken } = options;
+  const {
+    desktopAuthorizePath,
+    onContinueToDesktop,
+    onError,
+    runWithCaptchaToken,
+  } = options;
   const { t } = useLingui();
   const [isRegistrationSuccess, setIsRegistrationSuccess] = useState(false);
   const [sendRegistrationRequest, isRegistrationPending] = useMutation({
-    mutationFn: async (
+    mutationFn: (
       values: Pick<RegistrationFormValues, "email" | "password">,
     ) => {
-      await runWithCaptchaToken((captchaToken) => {
+      return runWithCaptchaToken((captchaToken) => {
         return AuthClient.register({
           email: values.email,
           password: values.password,
           captchaToken,
+          desktopAuthorizePath,
         });
       });
     },
-    onSuccess: () => {
+    onSuccess: ({ session }) => {
+      if (session !== undefined && desktopAuthorizePath !== undefined) {
+        onContinueToDesktop(desktopAuthorizePath);
+        return;
+      }
       setIsRegistrationSuccess(true);
       notifySuccess({
         title: t`Please check your email`,

@@ -2299,6 +2299,12 @@ msgstr "{totalCount, plural, one {تمت قراءة {readLabel} من # مجمو�
 msgid "{fieldName} per week"
 msgstr "{fieldName} لكل أسبوع"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "Avandar could not be reached. Check your internet connection, then "
+"select Continue again."
+msgstr "تعذّر الوصول إلى Avandar. تحقّق من اتصالك بالإنترنت، ثم اختر متابعة مرة "
+"أخرى."
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis minimum"
 msgstr "الحد الأدنى للمحور X"
@@ -3524,6 +3530,10 @@ msgstr "إضافة عمود"
 msgid "Colors for {statusName}"
 msgstr "ألوان {statusName}"
 
+#: src/views/DesktopAuthorizeView/EndedDesktopRequest.tsx
+msgid "A request works once and stays open for 10 minutes."
+msgstr "يعمل كل طلب مرة واحدة ويبقى مفتوحًا لمدة 10 دقائق."
+
 #: src/components/permissions/ShareResourceModal/copy/makePrivateConfirmCopy/makePrivateConfirmCopy.ts
 msgid "Everyone in {app} will lose access."
 msgstr "سيفقد جميع أعضاء {app} إمكانية الوصول."
@@ -4111,6 +4121,10 @@ msgstr "لقد شاركت لوحة المعلومات الأولى مع مساح
 #: src/hooks/dataDictionaries/useReapplyDictionary/useReapplyDictionary.ts
 msgid "You can no longer read {dictionaryName}, so it was not re-applied."
 msgstr "لم يعد بإمكانك قراءة {dictionaryName}، لذا لم تتم إعادة تطبيقه."
+
+#: src/views/DesktopAuthorizeView/EndedDesktopRequest.tsx
+msgid "This sign-in request has ended"
+msgstr "انتهى طلب تسجيل الدخول هذا"
 
 #: src/views/DataManagerApp/DatasetMetaView/useRefreshPostgresTableDataset/useRefreshPostgresTableDataset.ts
 msgid "This dataset now reflects the current contents of the table."
@@ -4861,6 +4875,10 @@ msgid "Your update was not posted. It is still in the box, so you can try "
 "again."
 msgstr "لم يتم نشر تحديثك. لا يزال في مربع الكتابة، لذا يمكنك المحاولة مرة "
 "أخرى."
+
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "Open Avandar"
+msgstr "فتح Avandar"
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "PDF downloaded."
@@ -5721,6 +5739,12 @@ msgid "{listCount, plural, one {{doneCount} of # done} other {{doneCount} of # "
 "done}}"
 msgstr "{listCount, plural, one {{doneCount} من # مكتمل} other {{doneCount} من "
 "# مكتمل}}"
+
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "You are still signed in to this browser. Check your internet connection, "
+"then select Use another account again."
+msgstr "ما زلت مسجّل الدخول في هذا المتصفح. تحقّق من اتصالك بالإنترنت، ثم اختر "
+"استخدام حساب آخر مرة أخرى."
 
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeDialog.tsx
 msgid "The offline models are on this computer."
@@ -7596,6 +7620,10 @@ msgstr "{0, plural, one {أداة واحدة يمكن لـ Ask Avandar استخ�
 msgid "Sized"
 msgstr "بحجم محدد"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "Use another account"
+msgstr "استخدام حساب آخر"
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveAsMenuItems.tsx
 #: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardListFooter.tsx
 #: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardModal.tsx
@@ -7668,6 +7696,12 @@ msgstr "يتوفر إصدار جديد. حدّث الآن، أو أغلق هذه
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsTabPicker.tsx
 msgid "Tab to import"
 msgstr "علامة تبويب للاستيراد"
+
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "Avandar could not continue to the app. Select Continue again in a "
+"moment. If that does not help, start again from the app."
+msgstr "تعذّر على Avandar المتابعة إلى التطبيق. اختر متابعة مرة أخرى بعد قليل. "
+"إذا لم يُفد ذلك، فابدأ من جديد من التطبيق."
 
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuSearchStatus.tsx
 msgid "Couldn't search. Keep typing to retry."
@@ -8637,6 +8671,10 @@ msgstr "إرسال"
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
 msgid "Generated SQL assumptions"
 msgstr "افتراضيات SQL المولدة"
+
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "Finish in the Avandar app"
+msgstr "أكمل في تطبيق Avandar"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
@@ -9828,6 +9866,10 @@ msgstr "أداة"
 msgid "Not supported yet"
 msgstr "غير مدعوم حتى الآن"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "You are signed in to this browser as <0>{accountEmail}</0>"
+msgstr "أنت مسجّل الدخول في هذا المتصفح باسم <0>{accountEmail}</0>"
+
 #: src/components/WorkspaceAppAccessDenied/WorkspaceAppAccessDenied.tsx
 msgid "Ask a workspace settings administrator to update your roles."
 msgstr "اطلب من مسؤول إعدادات مساحة العمل تحديث أدوارك."
@@ -9947,6 +9989,10 @@ msgstr "{periodCount, plural, zero {عرض كل الأرباع السنوية} o
 #: src/views/GisApp/shell/MapToolCluster/EraseMapTool.tsx
 msgid "Erase annotations"
 msgstr "مسح التعليقات التوضيحية"
+
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "Sign in to the Avandar app"
+msgstr "تسجيل الدخول إلى تطبيق Avandar"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlChoice/FileUrlChoice.tsx
 msgid "Use a different link"
@@ -11040,6 +11086,12 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 "hidden from you}}"
 msgstr "{numUnavailableMaps, plural, one {خريطة مخفية عنك} other {# خرائط مخفية "
 "عنك}}"
+
+#: src/views/DesktopAuthorizeView/EndedDesktopRequest.tsx
+msgid "Go back to the Avandar app. If you are not signed in there, start again "
+"from the app."
+msgstr "ارجع إلى تطبيق Avandar. إذا لم تكن مسجّل الدخول هناك، فابدأ من جديد من "
+"التطبيق."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a table."
@@ -13898,6 +13950,10 @@ msgstr "تصبح هذه الأداة متاحة عند انتهاء تنزيل �
 msgid "Only you have access to this {resource}."
 msgstr "لديك وحدك إمكانية الوصول إلى هذا {resource}."
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "Continue only if you just started signing in from the app."
+msgstr "تابع فقط إذا كنت قد بدأت للتو تسجيل الدخول من التطبيق."
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is at least"
 msgstr "يساوي على الأقل"
@@ -14900,6 +14956,12 @@ msgstr "لا يمكن لهذا المتصفح تشغيل النماذج غير �
 msgid "Datasets it includes"
 msgstr "مجموعات البيانات التي يتضمنها"
 
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "Your browser may ask whether to open Avandar. Allow it to finish signing "
+"in."
+msgstr "قد يسألك المتصفح عمّا إذا كنت تريد فتح Avandar. اسمح بذلك لإكمال تسجيل "
+"الدخول."
+
 #: src/routes/_auth/$workspaceSlug/individual-manager/index.tsx
 msgid "Choose a case type from the sidebar to see its records."
 msgstr "اختر نوع حالة من الشريط الجانبي لعرض سجلاته."
@@ -15271,6 +15333,12 @@ msgstr "تم الحفظ في القواميس، لذا يمكن لمجموعات
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetSection.tsx
 msgid "Update {datasetName}"
 msgstr "تحديث {datasetName}"
+
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "If the app did not open, select Open Avandar. You can close this page "
+"once you are signed in to the app."
+msgstr "إذا لم يُفتح التطبيق، فاختر فتح Avandar. يمكنك إغلاق هذه الصفحة بعد "
+"تسجيل دخولك إلى التطبيق."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Like"
@@ -15809,6 +15877,12 @@ msgid "We could not check for datasets this plugin imported."
 msgstr "تعذّر علينا التحقق من مجموعات البيانات التي استوردها هذا المكوّن "
 "الإضافي."
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+msgid "You are no longer signed in to this browser. Select Use another account, "
+"then sign in again."
+msgstr "لم تعد مسجّل الدخول في هذا المتصفح. اختر استخدام حساب آخر، ثم سجّل "
+"الدخول مرة أخرى."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/DictionaryChip.tsx
 msgid "Stop using {name}"
 msgstr "إيقاف استخدام {name}"
@@ -16019,6 +16093,7 @@ msgstr "لون علامات محور X"
 
 #: src/components/Nux/NuxCompletionModal/NuxCompletionModal.tsx
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetModal.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Continue"
 msgstr "متابعة"

@@ -23,10 +23,18 @@ export type RegistrationRequestController = RegistrationMutationController &
  * other error is set on the same field without moving focus. Called only by
  * `useRegistrationForm`. The returned `captchaWidget` is rendered by
  * `RegistrationForm`.
+ *
+ * `desktopAuthorizePath` and `onContinueToDesktop` go to `useRegisterUser`.
  */
 export function useRegistrationRequest(
-  registrationForm: FormType<RegistrationFormValues>,
+  options: Readonly<{
+    registrationForm: FormType<RegistrationFormValues>;
+    desktopAuthorizePath: string | undefined;
+    onContinueToDesktop: (desktopAuthorizePath: string) => void;
+  }>,
 ): RegistrationRequestController {
+  const { registrationForm, desktopAuthorizePath, onContinueToDesktop } =
+    options;
   const {
     captchaWidget,
     runWithCaptchaToken,
@@ -45,6 +53,8 @@ export function useRegistrationRequest(
       .exhaustive();
   });
   const registrationMutation = useRegisterUser({
+    desktopAuthorizePath,
+    onContinueToDesktop,
     onError: onAuthError,
     runWithCaptchaToken,
   });

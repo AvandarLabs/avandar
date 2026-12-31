@@ -7,9 +7,11 @@ import { notifications } from "@mantine/notifications";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { z } from "zod";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { getDesktopAuthorizePath } from "@/lib/auth/getDesktopAuthorizePath/getDesktopAuthorizePath";
 import { updatePasswordAndSignIn } from "@/lib/auth/updatePasswordAndSignIn/updatePasswordAndSignIn";
 import { useCaptcha } from "@/lib/captcha/useCaptcha";
 import { useAuthErrorMessage } from "@/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage";
+import { isValidRedirectPath } from "@/utils/isValidRedirectPath/isValidRedirectPath";
 import type { RunWithCaptchaToken } from "@/lib/captcha/captcha.types";
 
 function useUpdatePasswordMutation(
@@ -35,7 +37,7 @@ function useUpdatePasswordMutation(
       });
     },
     onSuccess: () => {
-      if (redirectTarget) {
+      if (redirectTarget && isValidRedirectPath(redirectTarget)) {
         router.history.push(redirectTarget);
       } else {
         router.navigate({ to: "/" });
@@ -88,10 +90,13 @@ export const Route = createFileRoute("/update-password")({
   validateSearch: z.object({
     redirect: z.string().optional().catch("/"),
   }),
-  beforeLoad: async () => {
+  beforeLoad: async ({ search }) => {
     const session = await AuthClient.getCurrentSession();
     if (!session?.user) {
-      throw redirect({ to: "/signin" });
+      throw redirect({
+        to: "/signin",
+        search: { redirect: getDesktopAuthorizePath(search.redirect) },
+      });
     }
   },
 });

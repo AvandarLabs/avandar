@@ -2,6 +2,7 @@ import { Link } from "@avandar/ui";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Loader, PasswordInput, Stack, TextInput } from "@mantine/core";
 import { AuthFormErrorAlert } from "@/components/forms/AuthFormErrorAlert/AuthFormErrorAlert";
+import { useDesktopAuthorizePath } from "@/lib/auth/useDesktopAuthorizePath";
 import type { CaptchaController } from "@/lib/captcha/captcha.types";
 import type { FormType } from "@avandar/ui/hooks";
 import type { FormEventHandler, ReactNode } from "react";
@@ -31,6 +32,7 @@ export function SignInForm({
   captchaErrorMessage,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
+  const desktopAuthorizePath = useDesktopAuthorizePath();
 
   return (
     <form onSubmit={onSubmit}>
@@ -54,7 +56,10 @@ export function SignInForm({
           <Trans>Sign in</Trans>
           {isSignInPending ? <Loader /> : null}
         </Button>
-        <Link to="/forgot-password">
+        <Link
+          to="/forgot-password"
+          search={{ redirect: desktopAuthorizePath }}
+        >
           <Trans>Forgot your password?</Trans>
         </Link>
       </Stack>

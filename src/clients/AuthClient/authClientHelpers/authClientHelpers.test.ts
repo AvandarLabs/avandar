@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
 import {
+  approveDesktopAuthorization,
   registerUser,
   requestPasswordResetEmail,
   signInWithPassword,
+  signOutUser,
 } from "./authClientHelpers";
 import type {
   AuthProvider,
@@ -16,8 +18,16 @@ const supabaseAuth = vi.hoisted(() => {
     signUp: vi.fn(),
     signInWithPassword: vi.fn(),
     resetPasswordForEmail: vi.fn(),
+    signOut: vi.fn(),
+    oauth: {
+      getAuthorizationDetails: vi.fn(),
+      approveAuthorization: vi.fn(),
+    },
   };
 });
+
+const DESKTOP_AUTHORIZE_PATH = "/desktop-authorize?authorization_id=abc123";
+const RETURN_LINK = "avandar://auth?code=c&state=s";
 
 /** Switches the helpers between the web and the desktop shell per test. */
 const platformState = vi.hoisted(() => {
@@ -44,7 +54,9 @@ vi.mock("$/platform/isDesktop", () => {
 
 describe("authClientHelpers on the web", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
+    // The value may or may not end in a slash.
+    vi.stubEnv("VITE_APP_URL", "https://app.example.com/");
     platformState.isDesktop = false;
     supabaseAuth.signUp.mockResolvedValue({
       data: { user: { id: "user-1" } },
@@ -55,6 +67,11 @@ describe("authClientHelpers on the web", () => {
       error: null,
     });
     supabaseAuth.resetPasswordForEmail.mockResolvedValue({ error: null });
+    supabaseAuth.signOut.mockResolvedValue({ error: null });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("sends the captcha token with a registration", async () => {
@@ -97,10 +114,92 @@ describe("authClientHelpers on the web", () => {
     expect(supabaseAuth.resetPasswordForEmail).toHaveBeenCalledWith(
       "person@example.com",
       {
-        redirectTo: `${import.meta.env.VITE_APP_URL}/update-password`,
+        redirectTo: "https://app.example.com/update-password",
         captchaToken: "token-1",
       },
     );
+  });
+
+  it("returns a password reset to the desktop sign-in after the new password", async () => {
+    await requestPasswordResetEmail({
+      email: "person@example.com",
+      desktopAuthorizePath: DESKTOP_AUTHORIZE_PATH,
+    });
+
+    expect(supabaseAuth.resetPasswordForEmail).toHaveBeenCalledWith(
+      "person@example.com",
+      {
+        redirectTo:
+          "https://app.example.com/update-password?redirect=%2Fdesktop-authorize%3Fauthorization_id%3Dabc123",
+        captchaToken: undefined,
+      },
+    );
+  });
+
+  it("returns a confirmed registration to the desktop sign-in", async () => {
+    await registerUser({
+      email: "person@example.com",
+      password: "a-password",
+      desktopAuthorizePath: DESKTOP_AUTHORIZE_PATH,
+    });
+
+    expect(supabaseAuth.signUp).toHaveBeenCalledWith({
+      email: "person@example.com",
+      password: "a-password",
+      options: {
+        captchaToken: undefined,
+        emailRedirectTo:
+          "https://app.example.com/desktop-authorize?authorization_id=abc123",
+      },
+    });
+  });
+
+  it("returns the session of a registration that needs no confirmation", async () => {
+    const session = { access_token: "access-1" };
+    supabaseAuth.signUp.mockResolvedValue({
+      data: { user: { id: "user-1" }, session },
+      error: null,
+    });
+
+    const registration = await registerUser({
+      email: "person@example.com",
+      password: "a-password",
+    });
+
+    expect(registration.session).toEqual(session);
+  });
+
+  it("ends only this browser's session on a sign-out", async () => {
+    await signOutUser({ isManuallySignedOut: false });
+
+    expect(supabaseAuth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("approves a desktop request without leaving the page", async () => {
+    supabaseAuth.oauth.getAuthorizationDetails.mockResolvedValue({
+      data: { authorization_id: "abc123" },
+      error: null,
+    });
+    supabaseAuth.oauth.approveAuthorization.mockResolvedValue({
+      data: { redirect_url: RETURN_LINK },
+      error: null,
+    });
+
+    expect(await approveDesktopAuthorization("abc123")).toBe(RETURN_LINK);
+    expect(supabaseAuth.oauth.approveAuthorization).toHaveBeenCalledWith(
+      "abc123",
+      { skipBrowserRedirect: true },
+    );
+  });
+
+  it("asks for no second approval when the person approved the app before", async () => {
+    supabaseAuth.oauth.getAuthorizationDetails.mockResolvedValue({
+      data: { redirect_url: RETURN_LINK },
+      error: null,
+    });
+
+    expect(await approveDesktopAuthorization("abc123")).toBe(RETURN_LINK);
+    expect(supabaseAuth.oauth.approveAuthorization).not.toHaveBeenCalled();
   });
 
   it("passes an undefined captcha token to Supabase when none is given", async () => {

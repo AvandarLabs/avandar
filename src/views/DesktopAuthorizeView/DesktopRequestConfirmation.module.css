@@ -1,0 +1,4 @@
+/* A long address wraps instead of widening the page on a phone. */
+.accountEmail {
+  overflow-wrap: anywhere;
+}
