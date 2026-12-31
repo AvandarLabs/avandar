@@ -1,10 +1,15 @@
-//! One in-memory `DuckDB` database with locked access and limits, and a check
-//! that its listed settings are still what they were at the start.
+//! One in-memory `DuckDB` database with locked access and limits, results in
+//! pages, and a check that the listed settings are still what they were at the
+//! start.
 
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    slice,
+};
 
-use avandar_query::{Limits, MAX_TEXT_BYTES, QueryError};
-use duckdb::{Config, Connection, arrow::datatypes::DataType, types::ValueRef};
+use arrow::{array::RecordBatch, datatypes::SchemaRef, ipc::writer::StreamWriter};
+use avandar_query::{Limits, MAX_PAGE_BYTES, QueryError};
+use duckdb::{Config, Connection, Statement};
 
 pub struct Engine {
     connection: Connection,
@@ -18,7 +23,12 @@ type Setting = (String, Option<String>);
 impl Engine {
     /// Opens a database that can read `files`, spill to `scratch` and reach
     /// nothing else.
-    pub fn open(files: &[PathBuf], scratch: &Path, limits: Limits) -> Result<Self, QueryError> {
+    pub fn open(
+        files: &[PathBuf],
+        scratch: &Path,
+        limits: Limits,
+        time_zone: Option<&str>,
+    ) -> Result<Self, QueryError> {
         let connection = configured(scratch, limits)
             .and_then(Connection::open_in_memory_with_flags)
             .map_err(|_| QueryError::EngineUnavailable)?;
@@ -27,11 +37,18 @@ impl Engine {
             settings: Vec::new(),
         };
         // Listing extensions reads their folder, which the lock forbids.
-        let extensions = engine
-            .run(LOADED_EXTENSIONS)
+        let extensions: String = engine
+            .connection
+            .query_row(LOADED_EXTENSIONS, [], |row| row.get(0))
             .map_err(|_| QueryError::EngineUnavailable)?;
-        if extensions.as_deref() != Some(EXPECTED_EXTENSIONS) {
+        if extensions != EXPECTED_EXTENSIONS {
             return Err(QueryError::EngineUnavailable);
+        }
+        if let Some(time_zone) = time_zone {
+            // The engine keeps UTC when it does not know the zone.
+            let _ = engine
+                .connection
+                .execute_batch(&format!("SET TimeZone = {}", literal(time_zone)));
         }
         engine
             .lock(files, limits)
@@ -41,7 +58,10 @@ impl Engine {
     }
 
     fn lock(&self, files: &[PathBuf], limits: Limits) -> duckdb::Result<()> {
-        let files: Vec<_> = files.iter().map(|file| literal(file)).collect();
+        let files: Vec<_> = files
+            .iter()
+            .map(|file| literal(&file.to_string_lossy()))
+            .collect();
         // The engine enforces a scratch limit only when it is set on an open
         // database.
         self.connection.execute_batch(&format!(
@@ -77,31 +97,123 @@ impl Engine {
             .map_err(|_| QueryError::EngineUnavailable)
     }
 
-    /// Runs SQL and returns the first value of its first row when that value is
-    /// text.
-    pub fn run(&self, sql: &str) -> Result<Option<String>, QueryError> {
-        // The engine's message can name a path or repeat the statement, so it
-        // goes no further.
-        let failed = |_: duckdb::Error| QueryError::StatementFailed;
-        let mut statement = self.connection.prepare(sql).map_err(failed)?;
-        let mut rows = statement.query([]).map_err(failed)?;
-        let Some(row) = rows.next().map_err(failed)? else {
-            return Ok(None);
+    /// Returns a function that stops the statement which is running, if any.
+    pub fn interrupter(&self) -> impl Fn() + Send + 'static {
+        let handle = self.connection.interrupt_handle();
+        move || handle.interrupt()
+    }
+
+    /// Runs SQL and hands the last statement's result to `deliver` one page at
+    /// a time. The engine works on the next page only after `deliver` returns.
+    pub fn run(
+        &self,
+        sql: &str,
+        result_limit: u64,
+        mut deliver: impl FnMut(Vec<u8>) -> Result<(), QueryError>,
+    ) -> Result<(), QueryError> {
+        let mut statement = self.connection.prepare(sql).map_err(failure)?;
+        // This starts the statement. Its own iterator panics on an error in the
+        // middle of a result, so the pages read the batches another way.
+        let _ = statement.stream_arrow([]).map_err(failure)?;
+        let mut pages = Pages {
+            schema: statement.schema(),
+            statement: &statement,
+            rest: Vec::new(),
         };
-        // Reading a value panics for a type that the binding does not support,
-        // such as a time in nanoseconds, so look at the type first.
-        let schema = row.as_ref().schema();
-        let first_type = schema.fields().first().map(|column| column.data_type());
-        if !matches!(first_type, Some(DataType::Utf8 | DataType::LargeUtf8)) {
+        let mut result_bytes = 0;
+        let mut page = pages.next()?.map_or_else(|| pages.encode(&[]), Ok)?;
+        loop {
+            result_bytes += page.len() as u64;
+            if result_bytes > result_limit {
+                return Err(QueryError::ResultLimit);
+            }
+            deliver(page)?;
+            page = match pages.next()? {
+                Some(page) => page,
+                None => return Ok(()),
+            };
+        }
+    }
+}
+
+/// Divides a result into pages.
+struct Pages<'a> {
+    statement: &'a Statement<'a>,
+    schema: SchemaRef,
+    /// Batches that did not fit the last page, the next one last.
+    rest: Vec<RecordBatch>,
+}
+
+impl Pages<'_> {
+    /// Fills a page as far as the next batch fits, or returns `None` when no
+    /// row is left.
+    fn next(&mut self) -> Result<Option<Vec<u8>>, QueryError> {
+        let mut batches = Vec::new();
+        let mut page_bytes = 0;
+        while let Some(batch) = self.next_batch()? {
+            // Together, batches take no more than they do one by one.
+            let bytes = encode(&self.schema, slice::from_ref(&batch))?.len();
+            if bytes > MAX_PAGE_BYTES {
+                let half = batch.num_rows() / 2;
+                if half == 0 {
+                    return Err(QueryError::RowTooLarge);
+                }
+                self.rest.push(batch.slice(half, batch.num_rows() - half));
+                self.rest.push(batch.slice(0, half));
+            } else if page_bytes + bytes > MAX_PAGE_BYTES {
+                self.rest.push(batch);
+                break;
+            } else {
+                page_bytes += bytes;
+                batches.push(batch);
+            }
+        }
+        if batches.is_empty() {
             return Ok(None);
         }
-        let Ok(ValueRef::Text(value)) = row.get_ref(0) else {
-            return Ok(None);
-        };
-        if value.len() > MAX_TEXT_BYTES {
-            return Err(QueryError::ValueTooLarge);
+        self.encode(&batches).map(Some)
+    }
+
+    fn next_batch(&mut self) -> Result<Option<RecordBatch>, QueryError> {
+        if let Some(batch) = self.rest.pop() {
+            return Ok(Some(batch));
         }
-        Ok(Some(String::from_utf8_lossy(value).into_owned()))
+        let rows = self.statement.step().map_err(failure)?;
+        Ok(rows.map(RecordBatch::from))
+    }
+
+    fn encode(&self, batches: &[RecordBatch]) -> Result<Vec<u8>, QueryError> {
+        let page = encode(&self.schema, batches)?;
+        if page.len() > MAX_PAGE_BYTES {
+            return Err(QueryError::RowTooLarge);
+        }
+        Ok(page)
+    }
+}
+
+fn encode(schema: &SchemaRef, batches: &[RecordBatch]) -> Result<Vec<u8>, QueryError> {
+    StreamWriter::try_new(Vec::new(), schema)
+        .and_then(|mut writer| {
+            for batch in batches {
+                writer.write(batch)?;
+            }
+            writer.into_inner()
+        })
+        .map_err(|_| QueryError::StatementFailed)
+}
+
+/// Says which limit a statement passed, if any. The engine's message can name a
+/// path or repeat the statement, so it goes no further.
+fn failure(error: duckdb::Error) -> QueryError {
+    let duckdb::Error::DuckDBFailure(_, Some(message)) = error else {
+        return QueryError::StatementFailed;
+    };
+    if !message.starts_with("Out of Memory Error") {
+        QueryError::StatementFailed
+    } else if message.contains("max_temp_directory_size") {
+        QueryError::ScratchLimit
+    } else {
+        QueryError::MemoryLimit
     }
 }
 
@@ -125,6 +237,6 @@ fn configured(scratch: &Path, limits: Limits) -> duckdb::Result<Config> {
         .threads(limits.threads.into())
 }
 
-fn literal(path: &Path) -> String {
-    format!("'{}'", path.to_string_lossy().replace('\'', "''"))
+fn literal(text: &str) -> String {
+    format!("'{}'", text.replace('\'', "''"))
 }

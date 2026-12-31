@@ -2,13 +2,15 @@
 //! only uses the broker.
 #![cfg(target_os = "macos")]
 
+mod common;
+
 use std::{
     env, fs,
     path::{Path, PathBuf},
     process::{Command, Output},
 };
 
-use avandar_query::{Broker, HelperProgram, Limits, Scope};
+use avandar_query::{Broker, HelperProgram, Limits};
 
 const HELPER: &str = env!("CARGO_BIN_EXE_avandar-query-helper");
 const PACKAGE: &str = env!("CARGO_MANIFEST_DIR");
@@ -190,15 +192,14 @@ fn replacing_geos_relinks_the_helper_without_a_clean_build() {
 
     let scratch = tempfile::tempdir().unwrap();
     let broker = Broker::new(HelperProgram::new(helper).unwrap(), scratch.path()).unwrap();
-    let scope = Scope {
-        project: "project".into(),
-        person: "person".into(),
-        workspace: "workspace".into(),
-        public_revision: None,
-    };
-    let session = broker.open(scope, &[], Limits::default()).unwrap();
+    let session = broker
+        .open(common::scope("a"), &[], Limits::default())
+        .unwrap();
     let spatial = "SELECT round(ST_Area(ST_Buffer(ST_Point(0, 0), 1.0)), 2) || ' ' || \
                    round(ST_X(ST_Transform(ST_Point(-73.9857, 40.7484), 'EPSG:4326', \
                    'EPSG:2263', always_xy := true)))::BIGINT";
-    assert_eq!(broker.run(session, spatial), Ok(Some("3.12 988212".into())));
+    assert_eq!(
+        common::run(&broker, session, spatial),
+        Ok(Some("3.12 988212".into()))
+    );
 }

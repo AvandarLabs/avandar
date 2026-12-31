@@ -6,6 +6,8 @@
 //! another cause. Statements that name a server have no such control, because
 //! the engine is built without an HTTP client.
 
+mod common;
+
 use std::{
     fs,
     io::{self, BufRead, BufReader, Write},
@@ -17,12 +19,12 @@ use std::{
 };
 
 use avandar_query::{
-    ApprovedFile, Broker, HelperProgram, Limits, MAX_TEXT_BYTES, QueryError, Reply, Request, Scope,
-    SessionId, receive,
+    ApprovedFile, Broker, HelperProgram, Limits, MAX_PAGE_BYTES, MAX_TEXT_BYTES, QueryError,
+    SessionId,
     sandbox::{self, Access},
-    send,
+    wire::{Reply, Request, receive_reply, send},
 };
-use sha2::{Digest, Sha256};
+use common::{approve, quoted, scope};
 use tempfile::TempDir;
 
 const HELPER: &str = env!("CARGO_BIN_EXE_avandar-query-helper");
@@ -149,7 +151,7 @@ struct Session<'a> {
 
 impl Session<'_> {
     fn run(&self, sql: &str) -> Result<Option<String>, QueryError> {
-        self.broker.run(self.id, sql)
+        common::run(self.broker, self.id, sql)
     }
 
     fn text(&self, sql: &str) -> String {
@@ -178,28 +180,6 @@ impl Session<'_> {
         assert_eq!(outcome, Err(QueryError::StatementFailed));
         assert_eq!(outcome, self.run(&statement(&quoted(&missing))));
     }
-}
-
-fn scope(workspace: &str) -> Scope {
-    Scope {
-        project: "project".into(),
-        person: "person".into(),
-        workspace: workspace.into(),
-        public_revision: None,
-    }
-}
-
-fn approve(path: &Path) -> ApprovedFile {
-    let bytes = fs::read(path).unwrap();
-    ApprovedFile {
-        path: path.to_path_buf(),
-        length: bytes.len() as u64,
-        digest: Sha256::digest(&bytes).into(),
-    }
-}
-
-fn quoted(path: &Path) -> String {
-    format!("'{}'", path.to_str().unwrap().replace('\'', "''"))
 }
 
 fn features(name: &str) -> String {
@@ -690,18 +670,19 @@ fn a_helper_that_is_not_confined_refuses_to_open_a_session() {
         files: Vec::new(),
         scratch: scratch.path().to_path_buf(),
         limits: Limits::default(),
+        time_zone: None,
     };
     // On Windows a helper finds its pipes only through the sandbox, so this one
     // may stop before it reads anything.
     let sent = send(helper.stdin.as_mut().unwrap(), &request);
     assert!(sent.is_ok() || cfg!(windows));
     let mut output = BufReader::new(helper.stdout.take().unwrap());
-    let reply = receive(&mut output);
+    let reply = receive_reply(&mut output);
     drop(helper.stdin.take());
     let status = helper.wait().unwrap();
 
     let is_refused = match reply {
-        Ok(Reply::Failed(error)) => error == QueryError::ConfinementFailed,
+        Ok(Reply::Refused(error)) => error == QueryError::ConfinementFailed,
         Ok(_) => false,
         Err(_) => cfg!(windows),
     };
@@ -825,11 +806,12 @@ const SORT_LARGER_THAN_MEMORY: &str = "SELECT i::VARCHAR FROM range(6000000) num
      ORDER BY hash(i) LIMIT 1 OFFSET 3000000";
 
 /// Limits in mebibytes, with one thread.
-const fn limits(memory: u64, scratch: u64) -> Limits {
+fn limits(memory: u64, scratch: u64) -> Limits {
     Limits {
         memory_bytes: memory * 1024 * 1024,
         threads: 1,
         scratch_bytes: scratch * 1024 * 1024,
+        ..Limits::default()
     }
 }
 
@@ -849,7 +831,7 @@ fn a_session_runs_within_its_limits() {
     assert!(roomy.run(SORT_LARGER_THAN_MEMORY).is_ok());
     assert_eq!(
         tight.run(SORT_LARGER_THAN_MEMORY),
-        Err(QueryError::StatementFailed)
+        Err(QueryError::ScratchLimit)
     );
     assert_eq!(tight.text("SELECT 'open'"), "open");
 }
@@ -867,7 +849,7 @@ fn an_engine_that_fails_its_first_query_is_unavailable() {
 }
 
 #[test]
-fn text_that_does_not_fit_a_message_leaves_the_session_open() {
+fn text_that_does_not_fit_leaves_the_session_open() {
     let fixture = Fixture::new();
     let session = fixture.open("a", &[]);
     let long = "\u{1}".repeat(MAX_TEXT_BYTES);
@@ -877,7 +859,7 @@ fn text_that_does_not_fit_a_message_leaves_the_session_open() {
         Err(QueryError::StatementTooLong)
     );
     let repeat = |length: usize| session.run(&format!("SELECT repeat(chr(1), {length})"));
-    assert_eq!(repeat(MAX_TEXT_BYTES + 1), Err(QueryError::ValueTooLarge));
+    assert_eq!(repeat(MAX_PAGE_BYTES), Err(QueryError::RowTooLarge));
     assert_eq!(repeat(MAX_TEXT_BYTES), Ok(Some(long)));
 }
 

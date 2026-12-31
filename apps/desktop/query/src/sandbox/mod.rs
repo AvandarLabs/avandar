@@ -64,7 +64,7 @@ impl fmt::Debug for Pipes {
     }
 }
 
-/// Buffers a confined program's output so messages can be read by line.
+/// Buffers a confined program's output, so a small message takes one read.
 pub type Output = BufReader<Box<dyn Read + Send>>;
 
 /// Starts `program` with only `access`, its own environment and a pipe in each
