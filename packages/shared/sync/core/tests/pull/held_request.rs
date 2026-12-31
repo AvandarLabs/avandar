@@ -59,15 +59,13 @@ fn reads_and_saves_finish_while_the_server_delays_a_pull() {
 
     let titles = assert_quick("read", || rows(&core.lock().expect("core"), "folders"));
     assert_eq!(titles[0]["title"], "folder 1");
-    assert_quick("save", || {
-        for operation in [
-            edit("folders", 1, "title", "saved during the pull"),
-            edit("labels", 11, "text", "also saved"),
-        ] {
-            let saved = core.lock().expect("core").submit(operation);
-            saved.expect("save during the pull");
-        }
-    });
+    for operation in [
+        edit("folders", 1, "title", "saved during the pull"),
+        edit("labels", 11, "text", "also saved"),
+    ] {
+        let saved = assert_quick("save", || core.lock().expect("core").submit(operation));
+        saved.expect("save during the pull");
+    }
 
     release.send(()).expect("release the answer");
     puller.join().expect("pull thread").expect("complete pull");
