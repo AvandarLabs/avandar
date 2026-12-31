@@ -7,6 +7,7 @@ use std::time::Instant;
 
 use super::super::state::{GuardRelease, GuardReleases};
 use super::super::{CallerContext, HostError, HostErrorCode, HostEvent, HostState};
+use crate::session::Session;
 
 mod part_reporter;
 #[cfg(test)]
@@ -251,6 +252,28 @@ impl ManagedHost {
             let _ = completion.await;
         }
         Ok(())
+    }
+
+    /// Sends every later change of `session` to the window, and the current
+    /// status at once. The state must already read this session as its source.
+    pub fn follow_session(&self, session: &Session) {
+        let state = Arc::downgrade(&self.state);
+        let sink = self.sink.clone();
+        let show = move || {
+            let Some(state) = state.upgrade() else {
+                return;
+            };
+            let Ok(mut state) = state.lock() else {
+                return;
+            };
+            let _ = state.sync_session();
+            if let Some(sink) = &sink {
+                Self::emit_queued(&mut state, |event| sink(event));
+            }
+        };
+        // In the other order a change in between would be lost.
+        session.set_change_handler(show.clone());
+        show();
     }
 
     /// Executes `operation` against the locked [`HostState`].

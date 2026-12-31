@@ -5,11 +5,21 @@
       "host_snapshot",
       "host_retry",
       "host_set_menu",
-      "host_close_reply"
+      "host_close_reply",
+      "session_snapshot",
+      "session_sign_out"
     ],
     "parts": ["session", "database", "query"],
     "partStates": ["starting", "ready", "failed", "inactive"],
-    "eventKinds": ["parts", "close", "menu"],
+    "eventKinds": ["parts", "close", "menu", "session"],
+    "sessionStates": [
+      "signedOut",
+      "refreshing",
+      "online",
+      "offlineKnown",
+      "rejected",
+      "storeLocked"
+    ],
     "closeReasons": ["window", "quit", "restart", "update"],
     "menuActions": ["about"],
     "maxSafeInteger": 9007199254740991,
@@ -166,6 +176,70 @@
             "details": {}
           }
         }
+      },
+      {
+        "seq": 40,
+        "platform": "desktop",
+        "parts": {
+          "session": "failed",
+          "database": "ready",
+          "query": "ready"
+        },
+        "partErrors": {
+          "session": {
+            "code": "credential_store_locked",
+            "retryable": true,
+            "details": {}
+          }
+        }
+      },
+      {
+        "seq": 40,
+        "platform": "desktop",
+        "parts": {
+          "session": "failed",
+          "database": "ready",
+          "query": "ready"
+        },
+        "partErrors": {
+          "session": {
+            "code": "credential_access_denied",
+            "retryable": false,
+            "details": {}
+          }
+        }
+      },
+      {
+        "seq": 40,
+        "platform": "desktop",
+        "parts": {
+          "session": "failed",
+          "database": "ready",
+          "query": "ready"
+        },
+        "partErrors": {
+          "session": {
+            "code": "credential_access_denied",
+            "retryable": true,
+            "details": {}
+          }
+        }
+      },
+      {
+        "seq": 40,
+        "platform": "desktop",
+        "parts": {
+          "session": "failed",
+          "database": "ready",
+          "query": "ready"
+        },
+        "partErrors": {
+          "session": {
+            "code": "session_not_configured",
+            "retryable": false,
+            "details": {}
+          }
+        }
       }
     ],
     "events": [
@@ -312,6 +386,112 @@
             }
           }
         }
+      },
+      {
+        "seq": 41,
+        "kind": "parts",
+        "payload": {
+          "session": "failed",
+          "database": "ready",
+          "query": "ready",
+          "partErrors": {
+            "session": {
+              "code": "credential_store_locked",
+              "retryable": true,
+              "details": {}
+            }
+          }
+        }
+      },
+      {
+        "seq": 41,
+        "kind": "parts",
+        "payload": {
+          "session": "failed",
+          "database": "ready",
+          "query": "ready",
+          "partErrors": {
+            "session": {
+              "code": "credential_access_denied",
+              "retryable": false,
+              "details": {}
+            }
+          }
+        }
+      },
+      {
+        "seq": 41,
+        "kind": "parts",
+        "payload": {
+          "session": "failed",
+          "database": "ready",
+          "query": "ready",
+          "partErrors": {
+            "session": {
+              "code": "credential_access_denied",
+              "retryable": true,
+              "details": {}
+            }
+          }
+        }
+      },
+      {
+        "seq": 41,
+        "kind": "parts",
+        "payload": {
+          "session": "failed",
+          "database": "ready",
+          "query": "ready",
+          "partErrors": {
+            "session": {
+              "code": "session_not_configured",
+              "retryable": false,
+              "details": {}
+            }
+          }
+        }
+      },
+      {
+        "seq": 50,
+        "kind": "session",
+        "payload": {
+          "state": "signedOut"
+        }
+      },
+      {
+        "seq": 51,
+        "kind": "session",
+        "payload": {
+          "state": "refreshing"
+        }
+      },
+      {
+        "seq": 52,
+        "kind": "session",
+        "payload": {
+          "state": "online"
+        }
+      },
+      {
+        "seq": 53,
+        "kind": "session",
+        "payload": {
+          "state": "offlineKnown"
+        }
+      },
+      {
+        "seq": 54,
+        "kind": "session",
+        "payload": {
+          "state": "rejected"
+        }
+      },
+      {
+        "seq": 55,
+        "kind": "session",
+        "payload": {
+          "state": "storeLocked"
+        }
       }
     ],
     "errors": [
@@ -369,6 +549,81 @@
         "code": "profile_lease_lost",
         "retryable": false,
         "details": {}
+      },
+      {
+        "code": "credential_store_locked",
+        "retryable": true,
+        "details": {}
+      },
+      {
+        "code": "credential_access_denied",
+        "retryable": false,
+        "details": {}
+      },
+      {
+        "code": "credential_access_denied",
+        "retryable": true,
+        "details": {}
+      },
+      {
+        "code": "session_not_configured",
+        "retryable": false,
+        "details": {}
+      }
+    ],
+    "sessionSnapshots": [
+      {
+        "seq": 0,
+        "state": "signedOut"
+      },
+      {
+        "seq": 3,
+        "state": "refreshing",
+        "identity": {
+          "person": "11111111-1111-4111-8111-111111111111",
+          "name": "Zoë Example",
+          "lastCheck": 1800000000000
+        }
+      },
+      {
+        "seq": 4,
+        "state": "online",
+        "identity": {
+          "person": "11111111-1111-4111-8111-111111111111",
+          "name": "Zoë Example",
+          "lastCheck": 1800000000000
+        }
+      },
+      {
+        "seq": 9007199254740991,
+        "state": "offlineKnown",
+        "identity": {
+          "person": "11111111-1111-4111-8111-111111111111",
+          "name": "Zoë Example",
+          "lastCheck": 1800000000000
+        }
+      },
+      {
+        "seq": 6,
+        "state": "rejected",
+        "identity": {
+          "person": "11111111-1111-4111-8111-111111111111",
+          "name": "Zoë Example",
+          "lastCheck": 1800000000000
+        }
+      },
+      {
+        "seq": 7,
+        "state": "storeLocked"
+      },
+      {
+        "seq": 8,
+        "state": "storeLocked",
+        "identity": {
+          "person": "11111111-1111-4111-8111-111111111111",
+          "name": "Zoë Example",
+          "lastCheck": 1800000000000
+        }
       }
     ],
     "retryRequests": [
@@ -820,6 +1075,50 @@
           "kind": "close",
           "payload": [1, "quit"]
         }
+      },
+      {
+        "name": "session_payload_unknown_state",
+        "value": {
+          "seq": 4,
+          "kind": "session",
+          "payload": {
+            "state": "signed_in"
+          }
+        }
+      },
+      {
+        "name": "session_payload_with_name",
+        "value": {
+          "seq": 4,
+          "kind": "session",
+          "payload": {
+            "state": "online",
+            "name": "MARKER_PERSON"
+          }
+        }
+      },
+      {
+        "name": "session_payload_with_identity",
+        "value": {
+          "seq": 4,
+          "kind": "session",
+          "payload": {
+            "state": "online",
+            "identity": {
+              "person": "11111111-1111-4111-8111-111111111111",
+              "name": "Zoë Example",
+              "lastCheck": 1800000000000
+            }
+          }
+        }
+      },
+      {
+        "name": "session_payload_missing_state",
+        "value": {
+          "seq": 4,
+          "kind": "session",
+          "payload": {}
+        }
       }
     ],
     "errors": [
@@ -949,6 +1248,150 @@
       {
         "name": "positional_array",
         "value": ["internal_error", true, {}]
+      }
+    ],
+    "sessionSnapshots": [
+      {
+        "name": "access_token",
+        "value": {
+          "seq": 4,
+          "state": "online",
+          "identity": {
+            "person": "11111111-1111-4111-8111-111111111111",
+            "name": "Zoë Example",
+            "lastCheck": 1800000000000
+          },
+          "accessToken": "MARKER_SECRET_TOKEN_001"
+        }
+      },
+      {
+        "name": "refresh_token",
+        "value": {
+          "seq": 4,
+          "state": "online",
+          "identity": {
+            "person": "11111111-1111-4111-8111-111111111111",
+            "name": "Zoë Example",
+            "lastCheck": 1800000000000
+          },
+          "refreshToken": "MARKER_SECRET_TOKEN_001"
+        }
+      },
+      {
+        "name": "identity_with_token",
+        "value": {
+          "seq": 4,
+          "state": "online",
+          "identity": {
+            "person": "11111111-1111-4111-8111-111111111111",
+            "name": "Zoë Example",
+            "lastCheck": 1800000000000,
+            "refreshToken": "MARKER_SECRET_TOKEN_001"
+          }
+        }
+      },
+      {
+        "name": "identity_with_project",
+        "value": {
+          "seq": 4,
+          "state": "online",
+          "identity": {
+            "person": "11111111-1111-4111-8111-111111111111",
+            "name": "Zoë Example",
+            "lastCheck": 1800000000000,
+            "project": "11111111-1111-4111-8111-111111111111"
+          }
+        }
+      },
+      {
+        "name": "unknown_state",
+        "value": {
+          "seq": 4,
+          "state": "signed_in",
+          "identity": {
+            "person": "11111111-1111-4111-8111-111111111111",
+            "name": "Zoë Example",
+            "lastCheck": 1800000000000
+          }
+        }
+      },
+      {
+        "name": "signed_out_with_identity",
+        "value": {
+          "seq": 4,
+          "state": "signedOut",
+          "identity": {
+            "person": "11111111-1111-4111-8111-111111111111",
+            "name": "Zoë Example",
+            "lastCheck": 1800000000000
+          }
+        }
+      },
+      {
+        "name": "negative_seq",
+        "value": {
+          "seq": -1,
+          "state": "online",
+          "identity": {
+            "person": "11111111-1111-4111-8111-111111111111",
+            "name": "Zoë Example",
+            "lastCheck": 1800000000000
+          }
+        }
+      },
+      {
+        "name": "unsafe_integer_seq",
+        "value": {
+          "seq": 9007199254740992,
+          "state": "online",
+          "identity": {
+            "person": "11111111-1111-4111-8111-111111111111",
+            "name": "Zoë Example",
+            "lastCheck": 1800000000000
+          }
+        }
+      },
+      {
+        "name": "identity_missing_name",
+        "value": {
+          "seq": 4,
+          "state": "online",
+          "identity": {
+            "person": "11111111-1111-4111-8111-111111111111",
+            "lastCheck": 1800000000000
+          }
+        }
+      },
+      {
+        "name": "identity_person_not_an_id",
+        "value": {
+          "seq": 4,
+          "state": "online",
+          "identity": {
+            "person": "somebody",
+            "name": "Zoë Example",
+            "lastCheck": 1800000000000
+          }
+        }
+      },
+      {
+        "name": "identity_negative_last_check",
+        "value": {
+          "seq": 4,
+          "state": "online",
+          "identity": {
+            "person": "11111111-1111-4111-8111-111111111111",
+            "name": "Zoë Example",
+            "lastCheck": -1
+          }
+        }
+      },
+      {
+        "name": "positional_array",
+        "value": [
+          4,
+          "online"
+        ]
       }
     ],
     "retryRequests": [

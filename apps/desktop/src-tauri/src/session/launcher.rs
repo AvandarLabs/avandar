@@ -10,7 +10,9 @@ use super::actor::Service;
 use super::lifecycle;
 use super::person::People;
 use super::vault::Vault;
-use super::{AuthServer, NativeSettings, Session, SessionError, SessionStore, return_address};
+use super::{
+    AuthServer, NativeSettings, Session, SessionError, SessionState, SessionStore, return_address,
+};
 use crate::backoff::Backoff;
 use crate::host::{HostError, Part, PartState, PartTransition};
 use crate::profile::ProfileRoot;
@@ -83,8 +85,12 @@ impl SessionPartLauncher {
                 retry: Backoff::new(limits.first_retry, LONGEST_RETRY_PAUSE),
             })
         });
+        let state = match &service {
+            Err(error) if error.hides_the_person() => SessionState::StoreLocked,
+            Ok(_) | Err(_) => SessionState::SignedOut,
+        };
         Self {
-            session: Session::new(service.as_ref().ok().cloned()),
+            session: Session::new(service.as_ref().ok().cloned(), state),
             service,
         }
     }

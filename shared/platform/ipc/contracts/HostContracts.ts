@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { defineIpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts";
-import type { IpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts";
+import { SESSION_STATES } from "$/platform/ipc/contracts/SessionContracts.ts";
+import { ValidatedIpcContracts } from "$/platform/ipc/contracts/ValidatedIpcContracts.ts";
 import type {
   CloseReason,
   HostCloseReplyRequest,
@@ -35,6 +35,7 @@ export type {
   HostPartsPayload,
   HostRetryRequest,
   HostSequenceAction,
+  HostSessionPayload,
   HostSetMenuRequest,
   HostSnapshot,
   HostSnapshotRequest,
@@ -44,27 +45,12 @@ export type {
   PartState,
 } from "$/platform/ipc/contracts/HostContracts.types.ts";
 
-const MAX_SAFE_INTEGER = 9_007_199_254_740_991;
-const MAX_PAYLOAD_BYTES = 16_384;
+const { MAX_SAFE_INTEGER, MAX_PAYLOAD_BYTES, NonNegativeSafeIntSchema } =
+  ValidatedIpcContracts;
 const MAX_MENU_LABEL_LENGTH = 128;
 const MAX_ERROR_DETAIL_ENTRIES = 8;
 const MAX_ERROR_DETAIL_KEY_LENGTH = 32;
 const ERROR_DETAIL_KEY_PATTERN = /^[a-z][a-z0-9_]{0,31}$/;
-const UTF8_ENCODER = new TextEncoder();
-
-function _assertWithinPayloadBytes(raw: unknown): void {
-  const encoded = JSON.stringify(raw);
-  if (encoded === undefined) {
-    return;
-  }
-  const byteLength = UTF8_ENCODER.encode(encoded).byteLength;
-  if (byteLength > MAX_PAYLOAD_BYTES) {
-    const budget = `${byteLength} > ${MAX_PAYLOAD_BYTES}`;
-    throw new RangeError(
-      `Host payload exceeds maximum byte budget (${budget})`,
-    );
-  }
-}
 
 /** Ordered list of native desktop subsystems reported by the host. */
 export const PARTS = ["session", "database", "query"] as const;
@@ -74,6 +60,9 @@ export const PART_STATES = ["starting", "ready", "failed", "inactive"] as const;
 
 /** Allowed triggers for a host-initiated close confirmation request. */
 export const CLOSE_REASONS = ["window", "quit", "restart", "update"] as const;
+
+/** Kinds of ordered events that the host sends to the window. */
+export const HOST_EVENT_KINDS = ["parts", "close", "menu", "session"] as const;
 
 /** Machine-readable error codes returned across the desktop host boundary. */
 export const HOST_ERROR_CODES = [
@@ -89,10 +78,12 @@ export const HOST_ERROR_CODES = [
   "storage_unavailable",
   "insufficient_space",
   "profile_lease_lost",
+  "credential_store_locked",
+  "credential_access_denied",
+  "session_not_configured",
   "internal_error",
 ] as const;
 
-const NonNegativeSafeIntSchema = z.int().min(0).max(MAX_SAFE_INTEGER);
 const PositiveSafeIntSchema = z.int().min(1).max(MAX_SAFE_INTEGER);
 
 const PartStateSchema: z.ZodType<PartState> = z.enum(PART_STATES);
@@ -239,41 +230,14 @@ const HostEventSchema: z.ZodType<HostEvent> = z.discriminatedUnion("kind", [
       action: z.enum(["about"]),
     }),
   }),
+  z.strictObject({
+    seq: PositiveSafeIntSchema,
+    kind: z.literal("session"),
+    payload: z.strictObject({
+      state: z.enum(SESSION_STATES),
+    }),
+  }),
 ]);
-
-function _parseWithSchema<T>(options: {
-  schema: z.ZodType<T>;
-  raw: unknown;
-}): T {
-  _assertWithinPayloadBytes(options.raw);
-  const parsed = options.schema.safeParse(options.raw);
-  if (!parsed.success) {
-    throw new TypeError("Invalid host IPC payload");
-  }
-  return parsed.data;
-}
-
-function _parseVoidAck(raw: unknown): undefined {
-  if (raw === null || raw === undefined) {
-    return undefined;
-  }
-  throw new TypeError("Expected empty host acknowledgement response");
-}
-
-function _defineValidatedContract<TRequest, TResponse>(options: {
-  name: string;
-  requestSchema: z.ZodType<TRequest>;
-  parseResponse: (raw: unknown) => TResponse;
-}): IpcContract<TRequest, TResponse> {
-  const base = defineIpcContract<TRequest, TResponse>(options.name);
-  return {
-    ...base,
-    parseRequest: (raw: unknown): TRequest => {
-      return _parseWithSchema({ schema: options.requestSchema, raw });
-    },
-    parseResponse: options.parseResponse,
-  };
-}
 
 /**
  * Typed IPC contracts for the desktop host boundary. Consumed by desktop boot
@@ -294,55 +258,67 @@ export const HostContracts = {
   },
 
   /** Reads the current ordered host readiness snapshot. */
-  snapshot: _defineValidatedContract<HostSnapshotRequest, HostSnapshot>({
+  snapshot: ValidatedIpcContracts.define<HostSnapshotRequest, HostSnapshot>({
     name: "host_snapshot",
     requestSchema: z.strictObject({}),
     parseResponse: (raw: unknown): HostSnapshot => {
-      return _parseWithSchema({ schema: HostSnapshotSchema, raw });
+      return ValidatedIpcContracts.parseWithSchema({
+        schema: HostSnapshotSchema,
+        raw,
+      });
     },
   }),
 
   /** Requests a retry for one failed native subsystem. */
-  retry: _defineValidatedContract<HostRetryRequest, undefined>({
+  retry: ValidatedIpcContracts.define<HostRetryRequest, undefined>({
     name: "host_retry",
     requestSchema: z.strictObject({
       part: z.enum(PARTS),
     }),
-    parseResponse: _parseVoidAck,
+    parseResponse: ValidatedIpcContracts.parseVoidAck,
   }),
 
   /** Sends localized menu labels to the native desktop host. */
-  setMenu: _defineValidatedContract<HostSetMenuRequest, undefined>({
+  setMenu: ValidatedIpcContracts.define<HostSetMenuRequest, undefined>({
     name: "host_set_menu",
     requestSchema: z.strictObject({
       labels: MenuLabelsSchema,
     }),
-    parseResponse: _parseVoidAck,
+    parseResponse: ValidatedIpcContracts.parseVoidAck,
   }),
 
   /** Answers a pending close confirmation request by numeric id. */
-  closeReply: _defineValidatedContract<HostCloseReplyRequest, undefined>({
+  closeReply: ValidatedIpcContracts.define<HostCloseReplyRequest, undefined>({
     name: "host_close_reply",
     requestSchema: z.strictObject({
       id: PositiveSafeIntSchema,
       allow: z.boolean(),
     }),
-    parseResponse: _parseVoidAck,
+    parseResponse: ValidatedIpcContracts.parseVoidAck,
   }),
 
   /** Parses and validates a host snapshot received across IPC. */
   parseSnapshot: (raw: unknown): HostSnapshot => {
-    return _parseWithSchema({ schema: HostSnapshotSchema, raw });
+    return ValidatedIpcContracts.parseWithSchema({
+      schema: HostSnapshotSchema,
+      raw,
+    });
   },
 
   /** Parses and validates an ordered host event received across IPC. */
   parseEvent: (raw: unknown): HostEvent => {
-    return _parseWithSchema({ schema: HostEventSchema, raw });
+    return ValidatedIpcContracts.parseWithSchema({
+      schema: HostEventSchema,
+      raw,
+    });
   },
 
   /** Parses and validates a structured host error received across IPC. */
   parseError: (raw: unknown): HostError => {
-    return _parseWithSchema({ schema: HostErrorSchema, raw });
+    return ValidatedIpcContracts.parseWithSchema({
+      schema: HostErrorSchema,
+      raw,
+    });
   },
 
   /**

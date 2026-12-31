@@ -53,6 +53,10 @@ import {
   makeStartupFailureSnapshot,
 } from "./bootstrap.harness.fixtures";
 import {
+  expectTranslatedPartError,
+  PART_ERROR_CASES,
+} from "./bootstrap.partErrors.fixtures";
+import {
   evaluateDesktopConfigExport,
   expectDesktopViteConfigInheritance,
   expectStrictDesktopPolicy,
@@ -64,6 +68,7 @@ import {
   expectRetryRedactionAndLateRejection,
   triggerRejectingComponentRetries,
 } from "./bootstrap.scenarios.fixtures";
+import { expectLostSessionEventRecovered } from "./bootstrap.session.fixtures";
 import {
   expectSignedOutNoteAndKeyboardFocus,
   expectSignedOutNoteKeptAfterSessionRecovers,
@@ -328,6 +333,19 @@ describe("desktop bootstrap", () => {
     await expectSignedOutNoteKeptAfterSessionRecovers(hostController);
     _expectNoWebServicesInitialized();
   });
+
+  it("shows the person as offline after the event that said so was lost", async () => {
+    await expectLostSessionEventRecovered(hostController);
+    _expectNoWebServicesInitialized();
+  });
+
+  it.each(PART_ERROR_CASES)(
+    "explains $code (retryable: $retryable) in Spanish with its own next step",
+    async (testCase) => {
+      await expectTranslatedPartError({ hostController, testCase });
+      _expectNoWebServicesInitialized();
+    },
+  );
 
   it("applies Tauri style nonces via IDL fallback, ignores unreplaced placeholders, and enforces exact CSP", async () => {
     const placeholder = mountStyleNonceElement("__TAURI_STYLE_NONCE__");

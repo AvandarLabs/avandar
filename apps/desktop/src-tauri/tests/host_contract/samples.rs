@@ -1,12 +1,13 @@
 //! Shared JSON fixture parity and event-queue ordering tests.
 
 use avandar_desktop::host::{
-    Action, HOST_EVENT_CHANNEL, HOST_EVENT_QUEUE_CAPACITY, HostEventPayload, HostEventQueue,
-    HostMenuPayload, HostPlatform, MAX_ERROR_DETAIL_ENTRIES, MAX_MENU_LABEL_LENGTH,
+    Action, HOST_EVENT_CHANNEL, HOST_EVENT_QUEUE_CAPACITY, HostEventKind, HostEventPayload,
+    HostEventQueue, HostMenuPayload, HostPlatform, MAX_ERROR_DETAIL_ENTRIES, MAX_MENU_LABEL_LENGTH,
     MAX_PAYLOAD_BYTES, MAX_SAFE_WIRE_INT, MenuAction, REVIEWED_HOST_COMMANDS, next_action,
     parse_close_reply_request_json, parse_error_json, parse_event_json, parse_retry_request_json,
-    parse_set_menu_request_json, parse_snapshot_json,
+    parse_session_snapshot_json, parse_set_menu_request_json, parse_snapshot_json,
 };
+use avandar_desktop::session::SessionState;
 
 use super::support::{assert_all_rejected, load_samples};
 
@@ -30,6 +31,31 @@ fn shared_valid_samples_match_rust_wire_contract() {
         samples.wire.max_error_detail_entries
     );
 
+    let event_kinds = [
+        HostEventKind::Parts,
+        HostEventKind::Close,
+        HostEventKind::Menu,
+        HostEventKind::Session,
+    ];
+    assert_eq!(
+        event_kinds.map(|kind| serde_json::json!(kind)).to_vec(),
+        samples.wire.event_kinds
+    );
+    let session_states = [
+        SessionState::SignedOut,
+        SessionState::Refreshing,
+        SessionState::Online,
+        SessionState::OfflineKnown,
+        SessionState::Rejected,
+        SessionState::StoreLocked,
+    ];
+    assert_eq!(
+        session_states
+            .map(|state| serde_json::json!(state))
+            .to_vec(),
+        samples.wire.session_states
+    );
+
     for sample in &samples.valid.snapshots {
         let json = serde_json::to_string(sample).expect("sample must serialize");
         let parsed = parse_snapshot_json(&json).expect("valid snapshot sample must parse");
@@ -39,6 +65,10 @@ fn shared_valid_samples_match_rust_wire_contract() {
         let json = serde_json::to_string(sample).expect("sample must serialize");
         let parsed = parse_event_json(&json).expect("valid event sample must parse");
         assert!(parsed.seq >= 1);
+        assert_eq!(
+            serde_json::to_value(parsed).expect("event round trip"),
+            *sample
+        );
     }
     for sample in &samples.valid.errors {
         let json = serde_json::to_string(sample).expect("sample must serialize");
@@ -59,6 +89,14 @@ fn shared_valid_samples_match_rust_wire_contract() {
     for sample in &samples.valid.close_reply_requests {
         let json = serde_json::to_string(sample).expect("sample must serialize");
         parse_close_reply_request_json(&json).expect("valid closeReply sample must parse");
+    }
+    for sample in &samples.valid.session_snapshots {
+        let json = serde_json::to_string(sample).expect("sample must serialize");
+        let parsed = parse_session_snapshot_json(&json).expect("valid session sample must parse");
+        assert_eq!(
+            serde_json::to_value(parsed).expect("session round trip"),
+            *sample
+        );
     }
 }
 
@@ -87,6 +125,11 @@ fn shared_malformed_samples_are_rejected_by_rust_wire_parsers() {
         "closeReply request",
         &samples.malformed.close_reply_requests,
         parse_close_reply_request_json,
+    );
+    assert_all_rejected(
+        "session snapshot",
+        &samples.malformed.session_snapshots,
+        parse_session_snapshot_json,
     );
 }
 

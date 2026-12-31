@@ -2,6 +2,7 @@
 
 mod dispatch;
 mod releases;
+mod session;
 #[cfg(test)]
 mod tests;
 mod types;
@@ -18,6 +19,7 @@ use super::protocol::{
     MenuAction, MenuLabels, Part, PartState,
 };
 use super::sequencing::HostEventQueue;
+use crate::session::SessionStatus;
 
 pub(super) use releases::{GuardRelease, GuardReleases, OwnerTicket};
 
@@ -28,6 +30,8 @@ const MAX_DIAGNOSTIC_ENTRIES: usize = 128;
 type RetryHandler = Box<dyn Fn(Part) -> PartTransition + Send + Sync>;
 type MenuHandler = Box<dyn Fn(&MenuLabels) -> Result<(), HostError> + Send + Sync>;
 type CloseReplyHandler = Box<dyn Fn(u64, bool) -> Result<(), HostError> + Send + Sync>;
+
+type SessionSource = Box<dyn Fn() -> SessionStatus + Send + Sync>;
 
 type BackgroundLauncher = Arc<dyn Fn(Part, bool) -> LaunchedPart + Send + Sync>;
 
@@ -49,6 +53,9 @@ pub struct HostState {
     closed: bool,
     pub(super) part_errors: BTreeMap<Part, HostError>,
     pub(super) queue: HostEventQueue,
+    /// What the window was last told, always together with its event.
+    session: SessionStatus,
+    session_source: Option<SessionSource>,
     pub(super) menu_labels: Option<MenuLabels>,
     pub(super) pending_close_id: Option<u64>,
     pub(super) pending_close_reemitted_at_seq: Option<u64>,
@@ -102,6 +109,8 @@ impl HostState {
             closed: false,
             part_errors: filtered_errors,
             queue: HostEventQueue::with_capacity(HOST_EVENT_QUEUE_CAPACITY),
+            session: SessionStatus::default(),
+            session_source: None,
             menu_labels: None,
             pending_close_id: None,
             pending_close_reemitted_at_seq: None,
@@ -213,14 +222,13 @@ impl HostState {
             self.queue_release(part, resource);
             return Ok(None);
         }
-        let settled = if let Some(error) = transition
+        let failure = transition
             .error
-            .filter(|_| transition.state == PartState::Failed)
-        {
-            self.set_part_failed(part, error)
-        } else {
-            self.set_part_state(part, transition.state)
-        };
+            .filter(|_| transition.state == PartState::Failed);
+        let settled = self.sync_session_of(part).and_then(|()| match failure {
+            Some(error) => self.set_part_failed(part, error),
+            None => self.set_part_state(part, transition.state),
+        });
         let is_retained =
             settled.is_ok() && !matches!(transition.state, PartState::Failed | PartState::Inactive);
         let unused = if is_retained {
@@ -242,6 +250,7 @@ impl HostState {
         error: HostError,
     ) -> Result<(), HostError> {
         if self.accepts_launch(part, generation) {
+            self.sync_session_of(part)?;
             self.set_part_failed(part, error)?;
         }
         Ok(())

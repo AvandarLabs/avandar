@@ -41,6 +41,18 @@ export type SessionInspectConfig = {
   screenshotName: string;
 };
 
+/**
+ * View of the WebdriverIO browser that can add a step to the end of its
+ * session. Stopping the app earlier would fail the run, because the app also
+ * answers the request that ends the session.
+ */
+export type DeleteSessionOverwrite = {
+  overwriteCommand: (
+    name: "deleteSession",
+    callback: (deleteSession: () => Promise<unknown>) => Promise<unknown>,
+  ) => void;
+};
+
 const DEFAULT_WAITFOR_TIMEOUT_MS = 15000;
 function _getEvidenceDir(): string {
   return process.env[DRIVER_RUN_ENV.evidenceDir] ?? "";

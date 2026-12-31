@@ -346,7 +346,7 @@ fn lost_close_prompt_recovers_on_repeated_request_and_post_snapshot_without_live
         .expect("snapshot must succeed")
     {
         HostResponse::Snapshot(snapshot) => snapshot,
-        HostResponse::Ack => panic!("expected Snapshot response"),
+        HostResponse::Session(_) | HostResponse::Ack => panic!("expected Snapshot response"),
     };
     assert_eq!(snap.seq, 2);
 

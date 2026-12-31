@@ -50,7 +50,7 @@ function _recordPreMount(options: {
         intents.close = { seq: closeEvent.seq, payload: closeEvent.payload };
       }
     })
-    .with({ kind: "parts" }, noop)
+    .with({ kind: "parts" }, { kind: "session" }, noop)
     .exhaustive();
 }
 
@@ -74,7 +74,7 @@ function _clearReconciled(options: {
         intents.close = undefined;
       }
     })
-    .with({ kind: "parts" }, noop)
+    .with({ kind: "parts" }, { kind: "session" }, noop)
     .exhaustive();
 }
 

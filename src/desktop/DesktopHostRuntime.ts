@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { HostContracts } from "$/platform/ipc/contracts/HostContracts";
+import { SessionContracts } from "$/platform/ipc/contracts/SessionContracts";
 import { InvalidHostSnapshotError } from "./InvalidHostSnapshotError";
 import type {
   HostCloseReplyRequest,
@@ -9,6 +10,7 @@ import type {
   MenuLabels,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
+import type { SessionSnapshot } from "$/platform/ipc/contracts/SessionContracts";
 import type { ReactNode } from "react";
 import type { Root } from "react-dom/client";
 
@@ -90,6 +92,22 @@ async function _invokeHostCloseReply(
   const request = HostContracts.closeReply.parseRequest(options);
   const raw = await invoke(HostContracts.closeReply.name, request);
   HostContracts.closeReply.parseResponse(raw);
+}
+
+async function _fetchValidatedSessionSnapshot(): Promise<SessionSnapshot> {
+  const request = SessionContracts.snapshot.parseRequest({});
+  const raw = await invoke(SessionContracts.snapshot.name, request);
+  try {
+    return SessionContracts.snapshot.parseResponse(raw);
+  } catch {
+    throw new InvalidHostSnapshotError();
+  }
+}
+
+async function _invokeSessionSignOut(): Promise<void> {
+  const request = SessionContracts.signOut.parseRequest({});
+  const raw = await invoke(SessionContracts.signOut.name, request);
+  SessionContracts.signOut.parseResponse(raw);
 }
 
 async function _loadDesktopFrameRuntime(): Promise<DesktopFrameRuntime> {
@@ -174,6 +192,13 @@ export const DesktopHostRuntime = {
   invokeHostSetMenu: _invokeHostSetMenu,
   /** Sends a close confirmation reply to the desktop host and checks ack. */
   invokeHostCloseReply: _invokeHostCloseReply,
+  /**
+   * Fetches `session_snapshot` and validates it, throwing
+   * `InvalidHostSnapshotError` only on schema failure.
+   */
+  fetchValidatedSessionSnapshot: _fetchValidatedSessionSnapshot,
+  /** Signs the person out on this computer and checks ack. */
+  invokeSessionSignOut: _invokeSessionSignOut,
   /** Loads React and `DesktopAppFrame` dynamically after handshake settles. */
   loadDesktopFrameRuntime: _loadDesktopFrameRuntime,
   /**

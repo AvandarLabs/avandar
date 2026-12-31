@@ -18,6 +18,7 @@ import {
   readVisibleText,
   recordSessionPhase,
 } from "./driverSessionHelpers/driverSessionHelpers";
+import type { DeleteSessionOverwrite } from "./driverSessionHelpers/driverSessionHelpers";
 
 const SIGNALS = [
   "start",
@@ -189,13 +190,6 @@ async function _verifyDelay(): Promise<number> {
   await DesktopStartupChecks.verifySignedOutAction();
   return pid;
 }
-
-type DeleteSessionOverwrite = {
-  overwriteCommand: (
-    name: "deleteSession",
-    callback: (deleteSession: () => Promise<unknown>) => Promise<unknown>,
-  ) => void;
-};
 
 async function _quitDuringDelay(pid: number): Promise<string> {
   const start = Date.now();

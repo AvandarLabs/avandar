@@ -367,19 +367,29 @@ async fn a_restart_after_an_unsaved_session_still_renews() {
 
 #[tokio::test]
 async fn a_store_that_cannot_be_read_never_looks_signed_out() {
-    for (failure, is_retryable) in [
-        (SessionError::StoreLocked, true),
-        (SessionError::StoreUnavailable, true),
+    for (failure, code, is_retryable) in [
+        (
+            SessionError::StoreLocked,
+            HostErrorCode::CredentialStoreLocked,
+            true,
+        ),
+        (
+            SessionError::StoreUnavailable,
+            HostErrorCode::StorageUnavailable,
+            true,
+        ),
         (
             SessionError::StoreDenied {
                 can_ask_again: true,
             },
+            HostErrorCode::CredentialAccessDenied,
             true,
         ),
         (
             SessionError::StoreDenied {
                 can_ask_again: false,
             },
+            HostErrorCode::CredentialAccessDenied,
             false,
         ),
     ] {
@@ -387,8 +397,11 @@ async fn a_store_that_cannot_be_read_never_looks_signed_out() {
         let computer = Computer::with_session(&server);
         computer.store.fail_with(Some(failure));
         let app = computer.start_settled(&server).await;
+        assert_eq!(app.part_error().code, code, "{failure:?}");
         assert_eq!(app.part_error().retryable, is_retryable, "{failure:?}");
         assert_eq!(app.state(), State::StoreLocked, "{failure:?}");
+        assert_eq!(app.shown().state, State::StoreLocked, "{failure:?}");
+        app.assert_failure_was_shown_with(State::StoreLocked);
         assert_eq!(
             app.session.refresh(RefreshReason::Work).await,
             Err(SessionError::NotRunning)
@@ -399,10 +412,61 @@ async fn a_store_that_cannot_be_read_never_looks_signed_out() {
             app.retry().await;
             assert_eq!(app.part(), PartState::Ready);
             assert_eq!(app.state(), State::Online);
-            let identity = app.session.state().identity.expect("the same person");
-            assert_eq!(identity.person, PERSON);
+            let shown = app.shown();
+            assert_eq!(shown.state, State::Online);
+            let identity = shown.identity.expect("the same person");
+            assert_eq!(
+                (identity.person, identity.name.as_str()),
+                (PERSON, PERSON_NAME)
+            );
         }
     }
+}
+
+#[tokio::test]
+async fn a_store_that_cannot_be_opened_never_looks_signed_out() {
+    let app = App::start(
+        Err(SessionError::StoreUnavailable),
+        Arc::new(SignalBus::default()),
+    );
+    app.part_settled().await;
+    assert_eq!(app.part_error().code, HostErrorCode::StorageUnavailable);
+    assert_eq!(app.shown().state, State::StoreLocked);
+}
+
+#[tokio::test]
+async fn every_renewal_shows_that_it_runs_and_when_it_ended() {
+    let mut server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    let app = computer.start_settled(&server).await;
+    let first = app.shown().identity.expect("the person").last_check;
+    assert_ne!(first, server.earlier_session().identity.last_check);
+    tokio::time::sleep(Duration::from_millis(5)).await;
+    app.session
+        .refresh(RefreshReason::Work)
+        .await
+        .expect("renewed");
+    assert!(app.shown().identity.expect("the person").last_check > first);
+    server.disconnect().await;
+    app.session
+        .refresh(RefreshReason::Work)
+        .await
+        .expect_err("no connection");
+    assert_eq!(app.shown().state, State::OfflineKnown);
+    assert_eq!(
+        app.shown_states(),
+        [
+            State::Refreshing,
+            State::Online,
+            State::Refreshing,
+            State::Online,
+            State::Refreshing,
+            State::OfflineKnown,
+        ]
+    );
+    app.session.sign_out().await.expect("signed out");
+    assert_eq!(app.shown().state, State::SignedOut);
+    assert!(app.shown().identity.is_none());
 }
 
 #[tokio::test]
@@ -777,11 +841,16 @@ async fn a_sign_out_that_the_store_refuses_is_finished_by_the_retry() {
     let app = computer.start_settled(&server).await;
     computer.store.fail_with(Some(SessionError::StoreLocked));
     assert_eq!(app.session.sign_out().await, Err(SessionError::StoreLocked));
-    assert!(app.failed().await.retryable);
+    assert_eq!(
+        app.failed().await.code,
+        HostErrorCode::CredentialStoreLocked
+    );
     assert_eq!(app.state(), State::StoreLocked);
+    app.assert_failure_was_shown_with(State::StoreLocked);
     computer.store.fail_with(None);
     app.retry().await;
     assert_eq!(app.session.state(), SessionStatus::default());
+    assert_eq!(app.shown().state, State::SignedOut);
     assert_eq!(computer.store.entry(), None);
 }
 
@@ -936,8 +1005,10 @@ async fn a_build_without_settings_offers_no_retry() {
         Arc::new(SignalBus::default()),
     );
     app.settled().await;
+    assert_eq!(app.part_error().code, HostErrorCode::SessionNotConfigured);
     assert!(!app.part_error().retryable);
     assert_eq!(app.session.state(), SessionStatus::default());
+    assert_eq!(app.shown().state, State::SignedOut);
     assert_eq!(
         app.session.sign_in(CODE, VERIFIER).await,
         Err(SessionError::NotRunning)

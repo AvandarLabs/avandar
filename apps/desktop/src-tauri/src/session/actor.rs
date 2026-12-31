@@ -426,7 +426,8 @@ impl Actor {
     }
 
     fn give_up(&mut self, failure: Failure) -> HostError {
-        self.publish(failure.state, failure.identity);
+        self.session
+            .record(self.attempt, failure.state, failure.identity);
         self.answer(Err(failure.answer));
         failure.part
     }

@@ -1,7 +1,12 @@
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { DesktopAlertCard } from "./DesktopAlertCard";
-import type { Part } from "$/platform/ipc/contracts/HostContracts";
+import { getDesktopPartErrorCopyFromCode } from "./DesktopPartErrorCopy";
+import type {
+  HostErrorCode,
+  Part,
+} from "$/platform/ipc/contracts/HostContracts";
+import type { DesktopPartErrorCopy } from "./DesktopPartErrorCopy";
 import type { MessageDescriptor } from "@lingui/core";
 import type { ReactNode } from "react";
 
@@ -16,6 +21,7 @@ type PartFailureCopy = {
 
 type Props = {
   part: Part;
+  errorCode?: HostErrorCode;
   canRetry: boolean;
   hasFailedRetryAttempt?: boolean;
   isStatusUnconfirmed?: boolean;
@@ -54,12 +60,17 @@ const PART_FAILURE_COPY: Record<Part, PartFailureCopy> = {
 
 function _getPartFailureDescription(options: {
   copy: PartFailureCopy;
+  errorCopy?: DesktopPartErrorCopy;
   canRetry: boolean;
   hasFailedRetryAttempt: boolean;
   isStatusUnconfirmed: boolean;
 }): MessageDescriptor {
   if (options.isStatusUnconfirmed) {
     return options.copy.unconfirmedDescription;
+  }
+  if (options.errorCopy) {
+    const { retryable, manual } = options.errorCopy;
+    return options.canRetry && retryable ? retryable : manual;
   }
   if (!options.canRetry) {
     return options.copy.manualDescription;
@@ -71,14 +82,16 @@ function _getPartFailureDescription(options: {
 
 /**
  * Displays an independent recovery alert for one failed native desktop part,
- * offering a scoped Retry button for temporary failures, Check status when a
- * retry outcome could not be confirmed, and manual next steps otherwise.
+ * explaining the cause that its error code names. It offers a scoped Retry
+ * button for temporary failures, Check status when a retry outcome could not be
+ * confirmed, and manual next steps otherwise.
  *
  * Rendered by `DesktopFailedPartsList` once per failing subsystem.
  */
 export function DesktopPartAlert({
   part,
-  canRetry,
+  errorCode,
+  canRetry: isRetryAllowed,
   hasFailedRetryAttempt = false,
   isStatusUnconfirmed = false,
   isPartStarting = false,
@@ -88,10 +101,16 @@ export function DesktopPartAlert({
 }: Props): ReactNode {
   const { i18n } = useLingui();
   const copy = PART_FAILURE_COPY[part];
+  const errorCopy = errorCode
+    ? getDesktopPartErrorCopyFromCode(errorCode)
+    : undefined;
+  const canRetry =
+    isRetryAllowed && (!errorCopy || errorCopy.retryable !== undefined);
   const title =
     isStatusUnconfirmed && isPartStarting ? copy.unconfirmedTitle : copy.title;
   const description = _getPartFailureDescription({
     copy,
+    errorCopy,
     canRetry,
     hasFailedRetryAttempt,
     isStatusUnconfirmed,

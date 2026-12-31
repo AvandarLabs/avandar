@@ -1,6 +1,7 @@
 //! The desktop app's own session. Tokens stay on the native side.
 
 mod actor;
+pub mod commands;
 pub mod config;
 mod error;
 mod exchange;

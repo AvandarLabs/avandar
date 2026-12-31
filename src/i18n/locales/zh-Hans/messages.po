@@ -1229,6 +1229,11 @@ msgstr "等宽标题"
 msgid "Only show features inside"
 msgstr "仅显示内部的要素"
 
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Avandar did not get an answer from its desktop services. Select Retry to "
+"check again, or restart Avandar if this keeps happening."
+msgstr "Avandar 未收到其桌面服务的响应。请选择“重试”再次检查；如果问题仍然存在，请重启 Avandar。"
+
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
 msgid "Quarter"
 msgstr "季度"
@@ -1764,6 +1769,11 @@ msgstr "已附加到此聊天"
 #: src/views/DataManagerApp/DataImportView/DataImportTabs/ConnectorsAdvisory/ConnectorsAdvisory.tsx
 msgid "Request a data source connection via feedback"
 msgstr "通过反馈请求数据源连接"
+
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Another open copy of Avandar is using your data on this computer. Close "
+"that copy, then select Retry."
+msgstr "另一个已打开的 Avandar 正在使用你在这台电脑上的数据。请关闭它，然后选择“重试”。"
 
 #: src/components/forms/ResetPasswordForm.tsx
 msgid "Password reset requires an internet connection."
@@ -2975,6 +2985,11 @@ msgid "These datasets could not be fully deleted. Their data may already be "
 "gone. Check them in Data Sources and delete them again: {incompleteList}"
 msgstr "这些数据集未能完全删除。它们的数据可能已经不存在。请在数据源中检查并再次删除：{incompleteList}"
 
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "This computer does not have enough free disk space to open your Avandar "
+"data. Free up some space, then select Retry."
+msgstr "这台电脑的可用磁盘空间不足，无法打开你的 Avandar 数据。请释放一些空间，然后选择“重试”。"
+
 #. placeholder {0}: _formatProducedAt(producedAt)
 #: src/views/GisApp/export/useExportPdfDownload/useExportPdfDownload.ts
 msgid "Produced {0}"
@@ -3539,6 +3554,13 @@ msgstr "运行此查询时出现问题。"
 msgid "What are source and target values?"
 msgstr "什么是源值和目标值？"
 
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Your computer's password storage is locked, so Avandar cannot use your "
+"saved sign-in. Unlock it, then restart Avandar. On a Mac, open Keychain "
+"Access and unlock the login keychain."
+msgstr "你电脑的密码存储已锁定，因此 Avandar 无法使用你保存的登录信息。请将其解锁，然后重启 Avandar。在 Mac "
+"上，请打开“钥匙串访问”并解锁登录钥匙串。"
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 #: src/views/GisApp/shell/MapToolCluster/BufferMapTool/BufferDistanceFields.tsx
 msgid "Unit"
@@ -4034,6 +4056,13 @@ msgstr "所有格式"
 msgid "No columns are available"
 msgstr "没有可用的列"
 
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use its storage on this computer. Check that you have "
+"permission to open the Avandar app data folder, then select Retry. If "
+"this keeps happening, restart your computer."
+msgstr "Avandar 无法使用它在这台电脑上的存储空间。请确认你有权打开 Avandar "
+"应用数据文件夹，然后选择“重试”。如果问题仍然存在，请重启电脑。"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ConstantInput.tsx
 msgid "Every row from these datasets gets this value."
 msgstr "这些数据集中的每一行都会获得此值。"
@@ -4323,6 +4352,12 @@ msgstr "无法保存地点。"
 msgid "is before"
 msgstr "早于"
 
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "This copy of Avandar is missing its sign-in settings, so you cannot sign "
+"in with it. Download Avandar again and install the new copy. If this "
+"keeps happening, contact support."
+msgstr "此 Avandar 缺少登录设置，因此你无法用它登录。请重新下载 Avandar 并安装新的版本。如果问题仍然存在，请联系支持团队。"
+
 #: src/views/WorkspaceHomeView/WorkspaceHomeNextSteps.tsx
 msgid "Use the Data Explorer to analyze your datasets, create visualizations, "
 "and discover insights from your data."
@@ -4559,6 +4594,10 @@ msgstr "降序"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "Lowest valid value"
 msgstr "最低有效值"
+
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Could not confirm that you are signed out"
+msgstr "无法确认你已注销"
 
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeBusyButton.tsx
 msgid "Offline {percent}%"
@@ -4866,6 +4905,10 @@ msgstr "收起图层面板"
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendSection.tsx
 msgid "Hidden"
 msgstr "已隐藏"
+
+#: src/desktop/DesktopStart.tsx
+msgid "Check local desktop readiness below."
+msgstr "在下方查看本地桌面就绪状态。"
 
 #: src/views/DataExplorerApp/SaveAsNewDatasetForm/SaveAsNewDatasetForm.tsx
 msgid "Dataset name is required"
@@ -5298,6 +5341,10 @@ msgstr "注释文本："
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
 msgid "and is also equal to..."
 msgstr "并且也等于..."
+
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Sign in again to open your workspaces."
+msgstr "请重新登录以打开你的工作区。"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsFooter.tsx
 msgid "Only column names and the distinct values of short columns are read. "
@@ -6062,6 +6109,10 @@ msgstr "需要处理"
 msgid "Create dashboard & save"
 msgstr "创建仪表板并保存"
 
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Sign out"
+msgstr "注销"
+
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Your data is summarized"
 msgstr "您的数据已汇总"
@@ -6678,6 +6729,11 @@ msgstr "保存失败"
 msgid "Months to years"
 msgstr "月转换为年"
 
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Another open copy of Avandar is using your data on this computer. Close "
+"that copy, then restart Avandar."
+msgstr "另一个已打开的 Avandar 正在使用你在这台电脑上的数据。请关闭它，然后重启 Avandar。"
+
 #: src/components/ChatPanel/ChatThread/Composer/Composer.tsx
 msgid "Chat is enabled in Data Explorer and Dashboards"
 msgstr "数据探索器和仪表板中已启用聊天"
@@ -6902,6 +6958,13 @@ msgstr "没有值可汇总。"
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "Dashboard not ready"
 msgstr "仪表板尚未准备好"
+
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use its storage on this computer. Check that you have "
+"permission to open the Avandar app data folder, then restart Avandar. If "
+"this keeps happening, contact support."
+msgstr "Avandar 无法使用它在这台电脑上的存储空间。请确认你有权打开 Avandar 应用数据文件夹，然后重启 "
+"Avandar。如果问题仍然存在，请联系支持团队。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/planUtils.ts
 msgid "Pay monthly"
@@ -8267,6 +8330,13 @@ msgstr "生成的 SQL 假设"
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
 msgstr "已将“{prompt}”作为折线图添加到您的仪表板。"
 
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Your computer's password storage is locked, so Avandar cannot use your "
+"saved sign-in. Unlock it, then select Retry. On a Mac, open Keychain "
+"Access and unlock the login keychain."
+msgstr "你电脑的密码存储已锁定，因此 Avandar 无法使用你保存的登录信息。请将其解锁，然后选择“重试”。在 Mac "
+"上，请打开“钥匙串访问”并解锁登录钥匙串。"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeSuggestionsNote.tsx
 msgid "You chose not to send column details to the AI provider, so suggestions "
 "are off for this dictionary. You can still write the descriptions "
@@ -8824,6 +8894,10 @@ msgstr "按 {groupByColumn} 统计 {datasetName} 中的行数"
 msgid "SQL was not applied. Sign in to approve filter values."
 msgstr "未应用 SQL。请登录以批准筛选值。"
 
+#: src/desktop/DesktopAccountSection.tsx
+msgid "You are signed in"
+msgstr "你已登录"
+
 #. placeholder {0}: props.workspace.name
 #: src/views/WorkspaceSettingsPage/DeleteWorkspaceModal.tsx
 msgid "This will permanently delete <0>{0}</0> and all of its data. This action "
@@ -8999,6 +9073,12 @@ msgstr "输入您的答案..."
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
 msgid "Built by hand"
 msgstr "手动创建"
+
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar was not allowed to use your saved sign-in in your computer's "
+"password storage. Select Retry, then allow access when your computer "
+"asks."
+msgstr "Avandar 未获准使用你保存在电脑密码存储中的登录信息。请选择“重试”，然后在电脑询问时允许访问。"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestAllConfirmDropdown.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestEntryButton.tsx
@@ -10311,6 +10391,10 @@ msgstr "重命名图层"
 #: src/components/buttons/FeedbackButton/FeedbackButton.tsx
 msgid "Request a feature"
 msgstr "请求功能"
+
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Could not check whether you are signed in"
+msgstr "无法检查你是否已登录"
 
 #: src/components/caseFields/PeriodControls/PeriodSelect.tsx
 msgid "Period"
@@ -11956,6 +12040,11 @@ msgstr "分隔线"
 msgid "A linked dataset reads this dataset, so converting it here would convert "
 "twice. Change the linked dataset instead."
 msgstr "链接的数据集会读取此数据集，因此在此处转换会导致重复转换。请改为转换链接的数据集。"
+
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Avandar did not get an answer from its desktop services. Select Sign out "
+"to try again, or restart Avandar if this keeps happening."
+msgstr "Avandar 未收到其桌面服务的响应。请选择“注销”再试一次；如果问题仍然存在，请重启 Avandar。"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldPeriodTable/buildPeriodShowAllLabel.ts
 msgid "{periodCount, plural, one {Show all # week} other {Show all # weeks}}"
@@ -13611,6 +13700,10 @@ msgstr "编辑者"
 msgid "Open chart settings"
 msgstr "打开图表设置"
 
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Signed in as {personName}"
+msgstr "已登录为 {personName}"
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributeChips.tsx
 msgid "Entered manually"
 msgstr "手动输入"
@@ -13647,6 +13740,10 @@ msgstr "数据尚未就绪"
 #: src/views/DashboardApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
 msgid "The map's saved view"
 msgstr "地图的已保存视图"
+
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Checking your sign-in"
+msgstr "正在检查你的登录状态"
 
 #: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Text contains"
@@ -14415,6 +14512,14 @@ msgstr "居中"
 msgid "Missing"
 msgstr "缺失"
 
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar is not allowed to use your computer's password storage, so it "
+"cannot use your saved sign-in. On a Mac, open Keychain Access and allow "
+"Avandar to use its saved item. On Windows, ask the person who manages "
+"this computer for access. Then restart Avandar."
+msgstr "Avandar 无权使用你电脑的密码存储，因此无法使用你保存的登录信息。在 Mac 上，请打开“钥匙串访问”并允许 Avandar "
+"使用其保存的项目。在 Windows 上，请向管理这台电脑的人员申请访问权限。然后重启 Avandar。"
+
 #: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
 msgid "Back to layers"
 msgstr "返回图层"
@@ -14688,6 +14793,11 @@ msgstr "您正在使用免费计划"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useSuggestLabels.ts
 msgid "Suggestions did not come back. You can still map values without them."
 msgstr "未返回建议。您仍然可以在没有建议的情况下映射值。"
+
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "This computer does not have enough free disk space to open your Avandar "
+"data. Free up some space, then restart Avandar."
+msgstr "这台电脑的可用磁盘空间不足，无法打开你的 Avandar 数据。请释放一些空间，然后重启 Avandar。"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ConfirmDataSlotsSummary.tsx
 msgid "{slotTitle}: {sourceLabel}"
@@ -15382,6 +15492,10 @@ msgstr "未导入"
 msgid "Invalid email address"
 msgstr "无效的电子邮件地址"
 
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Your session has ended"
+msgstr "你的会话已结束"
+
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 msgid "Not plotted yet"
 msgstr "尚未绘制"
@@ -15471,6 +15585,13 @@ msgstr "无法渲染“{title}”"
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/UnreadablePluginVizSettings.tsx
 msgid "Reset chart settings"
 msgstr "重置图表设置"
+
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar lost its protected access to your data on this computer and "
+"stopped using it. It did not delete or reset anything. Quit every open "
+"copy of Avandar, then open it again."
+msgstr "Avandar 失去了对你在这台电脑上的数据的受保护访问权限，并已停止使用这些数据。没有删除或重置任何内容。请退出所有已打开的 "
+"Avandar，然后重新打开。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PaidPlanPriceRow.tsx
 msgid "{formattedPriceToDisplay}/seat"
@@ -16059,6 +16180,10 @@ msgstr "此数据集已不可用。请选择要学习的数据集。"
 msgid "WHERE clause uses BETWEEN on \"{columnName}\" with a value that the form "
 "cannot represent."
 msgstr "WHERE 子句对“{columnName}”使用了 BETWEEN，但其值无法由表单表示。"
+
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Avandar cannot reach its server right now. It will reconnect on its own."
+msgstr "Avandar 目前无法连接到服务器。它会自动重新连接。"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Fill opacity"

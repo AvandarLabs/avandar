@@ -2,6 +2,7 @@
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use serde::{Deserialize, Serialize};
 use tokio::sync::{mpsc, oneshot};
 
 use super::actor::Service;
@@ -9,7 +10,8 @@ use super::sign_out::sign_out;
 use super::{Identity, SessionError};
 
 /// How the app stands with the sign-in server.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum SessionState {
     /// Nobody is signed in on this computer.
     #[default]
@@ -79,6 +81,8 @@ pub(super) enum Request {
     },
 }
 
+type ChangeHandler = Arc<dyn Fn() + Send + Sync>;
+
 #[derive(Default)]
 struct Shared {
     status: SessionStatus,
@@ -88,6 +92,7 @@ struct Shared {
     /// Lets a sign-out work without an actor. Missing in a build that cannot
     /// sign anybody in.
     service: Option<Arc<Service>>,
+    on_change: Option<ChangeHandler>,
 }
 
 /// Reads and changes the session. Every clone reaches the same session, also
@@ -101,8 +106,14 @@ pub struct Session {
 }
 
 impl Session {
-    pub(super) fn new(service: Option<Arc<Service>>) -> Self {
+    /// Prepares the handle. Without a service nobody can sign in, and `state`
+    /// says what the app knows about a person then.
+    pub(super) fn new(service: Option<Arc<Service>>, state: SessionState) -> Self {
         let shared = Shared {
+            status: SessionStatus {
+                state,
+                identity: None,
+            },
             service,
             ..Shared::default()
         };
@@ -115,6 +126,12 @@ impl Session {
     #[must_use]
     pub fn state(&self) -> SessionStatus {
         self.shared().status.clone()
+    }
+
+    /// Calls `handler` after every published change of [`Self::state`]. The
+    /// handler must not wait for the session.
+    pub fn set_change_handler(&self, handler: impl Fn() + Send + Sync + 'static) {
+        self.shared().on_change = Some(Arc::new(handler));
     }
 
     /// Renews the session. Everyone who asks while a renewal runs shares it.
@@ -225,6 +242,17 @@ impl Session {
 
     /// Shows a status, unless a newer actor replaced the caller.
     pub(super) fn publish(&self, attempt: u64, state: SessionState, identity: Option<Identity>) {
+        self.record(attempt, state, identity);
+        // The host reads the status in the handler, so the lock must be free.
+        let on_change = self.shared().on_change.clone();
+        if let Some(on_change) = on_change {
+            on_change();
+        }
+    }
+
+    /// Keeps a status that comes with a failure of the session part. The host
+    /// shows both at once when it hears of the failure.
+    pub(super) fn record(&self, attempt: u64, state: SessionState, identity: Option<Identity>) {
         let mut shared = self.shared();
         if shared.attempt == attempt {
             shared.status = SessionStatus { state, identity };

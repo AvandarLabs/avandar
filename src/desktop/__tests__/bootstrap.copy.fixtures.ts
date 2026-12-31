@@ -31,6 +31,13 @@ const FORBIDDEN_VISIBLE_CODES: readonly string[] = [
   "unauthorized_webview",
   "subframe_denied",
   "close_reply_unknown",
+  "profile_in_use",
+  "storage_unavailable",
+  "insufficient_space",
+  "profile_lease_lost",
+  "credential_store_locked",
+  "credential_access_denied",
+  "session_not_configured",
 ];
 
 /** Returns the expected user-facing English title for a failed part. */

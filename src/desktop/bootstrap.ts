@@ -6,6 +6,8 @@
 import { noop } from "@avandar/utils";
 import { match } from "ts-pattern";
 import { DesktopAboutEvents } from "./DesktopAboutEvents";
+import { DesktopAccount } from "./DesktopAccount";
+import { DesktopCloseReply } from "./DesktopCloseReply";
 import { DesktopDiagnostics } from "./DesktopDiagnostics";
 import { DesktopErrorClassification } from "./DesktopErrorClassification";
 import { DesktopHostRuntime } from "./DesktopHostRuntime";
@@ -100,6 +102,7 @@ function _applyReconciledEvent(options: {
       session.attemptedRetryParts = reconciled.attemptedRetryParts;
       DesktopDiagnostics.syncPartsFromSnapshot(nextSnapshot);
     })
+    .with({ kind: "session" }, noop)
     .exhaustive();
   session.renderStart?.();
 }
@@ -123,6 +126,9 @@ function _processHostEvent({ session, event }: SessionHostEvent): void {
     _bufferPreMountEvent({ session, event });
     return;
   }
+  // Before a gap can hold the event back, so that a person who was signed out
+  // disappears at once.
+  DesktopAccount.applyEvent({ session, event });
   const previousSnapshot = session.reconciler.snapshot;
   const reconciled = HostEventReconciler.reconcileEvent({
     state: session.reconciler,
@@ -153,50 +159,6 @@ function _processHostEvent({ session, event }: SessionHostEvent): void {
     .exhaustive();
 }
 
-async function _replyClose(options: {
-  session: DesktopSession;
-  reply: HostCloseReplyRequest;
-}): Promise<void> {
-  const { session, reply } = options;
-  if (session.disposed) {
-    return;
-  }
-  const clearIfMatching = () => {
-    session.settledCloseIds.add(reply.id);
-    if (session.deferredGapClose?.id === reply.id) {
-      session.deferredGapClose = undefined;
-    }
-    if (session.pendingClose?.id === reply.id) {
-      session.pendingClose = undefined;
-      session.hasCloseReplyError = false;
-      session.renderStart?.();
-    }
-  };
-  if (session.hasCloseReplyError) {
-    session.hasCloseReplyError = false;
-    session.renderStart?.();
-  }
-  try {
-    await DesktopHostRuntime.invokeHostCloseReply(reply);
-    if (!session.disposed) {
-      clearIfMatching();
-    }
-  } catch (error) {
-    if (session.disposed) {
-      return;
-    }
-    const failure =
-      DesktopErrorClassification.getCloseReplyFailureFromError(error);
-    DesktopDiagnostics.recordClose(failure);
-    if (failure.code === "close_reply_unknown") {
-      clearIfMatching();
-    } else if (session.pendingClose?.id === reply.id) {
-      session.hasCloseReplyError = true;
-      session.renderStart?.();
-    }
-  }
-}
-
 function _renderDesktopStart(options: {
   session: DesktopSession;
   runtime: DesktopFrameRuntime;
@@ -218,10 +180,17 @@ function _renderDesktopStart(options: {
         return DesktopPartRetry.refreshPartStatus({ session, part });
       },
       partRetryStates: session.partRetryStates,
+      account: session.account,
+      onSignOut: () => {
+        return DesktopAccount.signOut(session);
+      },
+      onRefreshAccount: () => {
+        return DesktopAccount.refresh(session);
+      },
       pendingClose: session.pendingClose,
       hasCloseReplyError: session.hasCloseReplyError,
       onReplyClose: (reply: HostCloseReplyRequest) => {
-        return _replyClose({ session, reply });
+        return DesktopCloseReply.send({ session, reply });
       },
     }),
   });
@@ -336,6 +305,8 @@ async function _runHandshakeAttempt(params: {
     }
     const initialSnapshot =
       await DesktopHostRuntime.fetchValidatedHostSnapshot();
+    // The first screen then already knows whether somebody is signed in.
+    await DesktopAccount.refresh(session);
     if (session.disposed) {
       return;
     }

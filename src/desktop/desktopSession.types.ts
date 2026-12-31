@@ -1,12 +1,14 @@
 /**
- * Mutable session state shared by `DesktopResnapshot`, `DesktopPartRetry`, and
- * `startDesktop` to track snapshot refreshes, close requests, and retries.
+ * Mutable session state shared by `DesktopResnapshot`, `DesktopPartRetry`,
+ * `DesktopAccount`, and `startDesktop` to track snapshot refreshes, close
+ * requests, retries, and who is signed in.
  */
 
 import type {
   HostClosePayload,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
+import type { SessionSnapshot } from "$/platform/ipc/contracts/SessionContracts";
 import type { PartRetryUiState } from "./DesktopErrorClassification";
 import type { HostReconcilerState } from "./HostEventReconciler";
 
@@ -26,9 +28,29 @@ export type PendingRetryConfirmation = {
   hadOverlap: boolean;
 };
 
-/** Mutable resnapshot slice owned by an active desktop bootstrap session. */
-export type DesktopResnapshotSession = {
+/** What the window knows about the person's account session. */
+export type DesktopAccountState = {
+  /**
+   * The newest session read or event. Its `seq` orders both, and never moves
+   * the counter of the host events. Undefined until the first answer.
+   */
+  session?: SessionSnapshot;
+  hasReadError: boolean;
+  isSigningOut: boolean;
+  hasSignOutError: boolean;
+};
+
+/** Slice in which `DesktopAccount` follows the account session. */
+export type DesktopAccountSession = {
   disposed: boolean;
+  account: DesktopAccountState;
+  isReadingAccount: boolean;
+  isAccountReadWanted: boolean;
+  renderStart?: () => void;
+};
+
+/** Mutable resnapshot slice owned by an active desktop bootstrap session. */
+export type DesktopResnapshotSession = DesktopAccountSession & {
   reconciler?: HostReconcilerState;
   pendingClose?: HostClosePayload;
   hasCloseReplyError: boolean;
@@ -46,6 +68,5 @@ export type DesktopResnapshotSession = {
   resnapshotInFlight?: Promise<void>;
   resnapshotRetryCount: number;
   resnapshotTimer?: ReturnType<typeof setTimeout>;
-  renderStart?: () => void;
   onDeferredAbout?: () => void;
 };

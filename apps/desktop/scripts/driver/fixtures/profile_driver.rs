@@ -211,6 +211,14 @@ mod profile_driver {
         });
     }
 
+    /// Quits through the menu when the spec asks for it, so the app ends as it
+    /// does for a person.
+    fn quit_on_request(app: &AppHandle, home: &Path) {
+        if wait_for(|| home.join("request-quit").exists()) {
+            window::handle_menu_event(app, "menu.quit");
+        }
+    }
+
     pub struct Launcher {
         fixture: Option<(AppHandle, PathBuf, String)>,
         session: SessionPartLauncher,
@@ -238,6 +246,11 @@ mod profile_driver {
             let folder = home.clone();
             let original = handle.clone();
             thread::spawn(move || observe_focus(original, folder));
+        }
+        if spec.ends_with("session.spec.ts") {
+            let folder = home.clone();
+            let original = handle.clone();
+            thread::spawn(move || quit_on_request(&original, &folder));
         }
         let has_fixture = spec.ends_with("profile.spec.ts") || scenario == "failed";
         Launcher {

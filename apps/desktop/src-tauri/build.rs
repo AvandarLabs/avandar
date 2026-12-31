@@ -13,6 +13,8 @@ fn main() {
         "host_retry",
         "host_set_menu",
         "host_close_reply",
+        "session_snapshot",
+        "session_sign_out",
     ]);
     let attributes = tauri_build::Attributes::new().app_manifest(app_manifest);
     tauri_build::try_build(attributes).expect("tauri build script must succeed");

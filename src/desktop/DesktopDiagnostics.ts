@@ -12,7 +12,8 @@ export type DesktopDiagnosticScope =
   | "part"
   | "retry"
   | "close"
-  | "menu";
+  | "menu"
+  | "session";
 
 /** Bounded internal diagnostic record containing only allowlisted metadata. */
 export type DesktopDiagnosticEntry = {
@@ -148,6 +149,16 @@ function _recordMenu(
   });
 }
 
+function _recordSession(
+  options: Readonly<{ code: DesktopDiagnosticCode; retryable: boolean }>,
+): void {
+  _pushEntry({
+    scope: "session",
+    code: options.code,
+    retryable: options.retryable,
+  });
+}
+
 function _getSnapshot(): DesktopDiagnosticsSnapshot {
   return {
     handshake: _handshake ? { ..._handshake } : undefined,
@@ -192,6 +203,11 @@ export const DesktopDiagnostics = {
    * Records a redacted failure code returned when syncing native menu labels.
    */
   recordMenu: _recordMenu,
+  /**
+   * Records a redacted failure code returned when reading the account session
+   * or signing out.
+   */
+  recordSession: _recordSession,
   /** Returns a defensive copy of internal desktop diagnostic state. */
   getSnapshot: _getSnapshot,
   /** Clears all retained internal desktop diagnostics during teardown. */

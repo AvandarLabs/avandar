@@ -8,8 +8,8 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use avandar_desktop::host::{
-    CallerContext, CloseReason, HostError, HostEvent, HostSnapshot, ManagedHost, PartState,
-    TrustedOriginPolicy,
+    CallerContext, CloseReason, HostError, HostEvent, HostEventPayload, HostSnapshot, ManagedHost,
+    Part, PartState, SessionSnapshot, TrustedOriginPolicy,
 };
 use avandar_desktop::profile::{Lease, Profile};
 use avandar_desktop::session::config::BuildValues;
@@ -546,16 +546,17 @@ impl App {
         let session = launcher.session();
         let events = Arc::new(Mutex::new(Vec::new()));
         let recorded = Arc::clone(&events);
-        let host = ManagedHost::with_event_sink(
-            build_host_state(
-                launcher,
-                TrustedOriginPolicy::for_runtime(None, false, false),
-            ),
-            move |event| {
-                lock(&recorded).push(event.clone());
-                Ok(())
-            },
+        let mut state = build_host_state(
+            launcher,
+            TrustedOriginPolicy::for_runtime(None, false, false),
         );
+        let shown = session.clone();
+        state.set_session_source(move || shown.state());
+        let host = ManagedHost::with_event_sink(state, move |event| {
+            lock(&recorded).push(event.clone());
+            Ok(())
+        });
+        host.follow_session(&session);
         Self {
             host,
             session,
@@ -568,6 +569,44 @@ impl App {
         self.host
             .with_state(|state| Ok(state.snapshot()))
             .expect("snapshot")
+    }
+
+    /// The session as the window reads it.
+    pub fn shown(&self) -> SessionSnapshot {
+        self.host
+            .with_state(|state| Ok(state.session_snapshot()))
+            .expect("session snapshot")
+    }
+
+    /// The states of all session events, oldest first.
+    pub fn shown_states(&self) -> Vec<SessionState> {
+        lock(&self.events)
+            .iter()
+            .filter_map(|event| match &event.payload {
+                HostEventPayload::Session(session) => Some(session.state),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The last failure of the session part directly follows its state.
+    pub fn assert_failure_was_shown_with(&self, state: SessionState) {
+        let events = lock(&self.events).clone();
+        let failed = events
+            .iter()
+            .rposition(|event| {
+                matches!(&event.payload, HostEventPayload::Parts(parts)
+                    if parts.part_errors.contains_key(&Part::Session))
+            })
+            .expect("a failure event");
+        let before = events[..failed]
+            .iter()
+            .rfind(|event| event.seq + 1 == events[failed].seq)
+            .expect("an event directly before the failure");
+        assert!(
+            matches!(&before.payload, HostEventPayload::Session(shown) if shown.state == state),
+            "the failure came without its state"
+        );
     }
 
     pub fn part(&self) -> PartState {

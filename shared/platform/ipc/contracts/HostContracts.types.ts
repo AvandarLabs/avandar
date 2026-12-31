@@ -6,9 +6,11 @@
 import type {
   CLOSE_REASONS,
   HOST_ERROR_CODES,
+  HOST_EVENT_KINDS,
   PART_STATES,
   PARTS,
 } from "$/platform/ipc/contracts/HostContracts.ts";
+import type { SessionState } from "$/platform/ipc/contracts/SessionContracts.ts";
 
 /** Native desktop subsystem whose startup readiness is reported to the UI. */
 export type Part = (typeof PARTS)[number];
@@ -75,21 +77,30 @@ export type HostMenuPayload = {
   action: MenuAction;
 };
 
+/**
+ * Payload for a host `session` event. The person is only in the session
+ * snapshot, never in an event.
+ */
+export type HostSessionPayload = {
+  state: SessionState;
+};
+
 /** Discriminator tag identifying a validated host event payload kind. */
-export type HostEventKind = "parts" | "close" | "menu";
+export type HostEventKind = (typeof HOST_EVENT_KINDS)[number];
 
 /** Ordered event emitted from the desktop host to the main window. */
 export type HostEvent =
   | { seq: number; kind: "parts"; payload: HostPartsPayload }
   | { seq: number; kind: "close"; payload: HostClosePayload }
-  | { seq: number; kind: "menu"; payload: HostMenuPayload };
+  | { seq: number; kind: "menu"; payload: HostMenuPayload }
+  | { seq: number; kind: "session"; payload: HostSessionPayload };
 
 /** Safe scalar value allowed inside a `HostError` details map. */
 export type HostErrorDetailValue = number | boolean;
 
 /**
- * Machine-readable desktop failure, including profile contention, unavailable
- * storage, insufficient space, and lost ownership as distinct recovery causes.
+ * Machine-readable desktop failure. Each storage, credential store and build
+ * failure that a person resolves in its own way has its own code.
  */
 export type HostErrorCode = (typeof HOST_ERROR_CODES)[number];
 

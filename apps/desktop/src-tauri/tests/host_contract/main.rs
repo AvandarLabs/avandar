@@ -4,4 +4,5 @@ mod commands;
 mod errors;
 mod policy;
 mod samples;
+mod session;
 mod support;

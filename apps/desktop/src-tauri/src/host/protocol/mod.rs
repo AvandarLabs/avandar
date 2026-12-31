@@ -1,8 +1,12 @@
 //! Strict wire protocol contracts, bounds, and JSON parsers for the desktop host.
 
+mod session;
 mod types;
 mod validation;
 
+pub use session::{
+    HostSessionPayload, SessionPerson, SessionSnapshot, parse_session_snapshot_json,
+};
 pub use types::{
     CloseReason, HOST_EVENT_CHANNEL, HOST_EVENT_QUEUE_CAPACITY, HostClosePayload,
     HostCloseReplyRequest, HostEvent, HostEventKind, HostEventPayload, HostMenuPayload, HostParts,

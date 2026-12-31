@@ -15,6 +15,7 @@ type WireSamples = {
   parts: string[];
   partStates: string[];
   eventKinds: string[];
+  sessionStates: string[];
   closeReasons: string[];
   menuActions: string[];
   maxSafeInteger: number;
@@ -30,6 +31,7 @@ type ValidSamples = {
   retryRequests: unknown[];
   setMenuRequests: unknown[];
   closeReplyRequests: unknown[];
+  sessionSnapshots: unknown[];
 };
 
 type MalformedSamples = {
@@ -39,6 +41,7 @@ type MalformedSamples = {
   retryRequests: MalformedCase[];
   setMenuRequests: MalformedCase[];
   closeReplyRequests: MalformedCase[];
+  sessionSnapshots: MalformedCase[];
 };
 
 type HostSamples = {
@@ -181,4 +184,12 @@ export const PROFILE_ERROR_CODES = [
   "storage_unavailable",
   "insufficient_space",
   "profile_lease_lost",
+] as const;
+
+/** Failures of the credential store and of a build without settings. */
+export const SESSION_ERRORS = [
+  { code: "credential_store_locked", retryable: true, details: {} },
+  { code: "credential_access_denied", retryable: false, details: {} },
+  { code: "credential_access_denied", retryable: true, details: {} },
+  { code: "session_not_configured", retryable: false, details: {} },
 ] as const;

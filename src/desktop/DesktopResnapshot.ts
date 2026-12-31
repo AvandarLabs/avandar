@@ -1,5 +1,6 @@
 import { noop } from "@avandar/utils";
 import { match } from "ts-pattern";
+import { DesktopAccount } from "./DesktopAccount";
 import { DesktopDiagnostics } from "./DesktopDiagnostics";
 import { DesktopHostRuntime } from "./DesktopHostRuntime";
 import { HostEventReconciler } from "./HostEventReconciler";
@@ -175,6 +176,11 @@ function _applyResnapshotResult(
   if (advanced || hasPartChanges) {
     DesktopDiagnostics.syncPartsFromSnapshot(nextSnapshot);
   }
+  // The skipped events may include a change of the session.
+  const accountSeq = session.account.session?.seq;
+  if (advanced && (accountSeq === undefined || accountSeq < nextSnapshot.seq)) {
+    void DesktopAccount.refresh(session);
+  }
   const outcome: ResnapshotOutcome = !result.needsResnapshot
     ? "settled"
     : advanced
@@ -249,6 +255,9 @@ function _makeInitialSession(
   return {
     disposed: false,
     ...RESET_RESNAPSHOT_SCALARS,
+    account: DesktopAccount.makeInitialState(),
+    isReadingAccount: false,
+    isAccountReadWanted: false,
     settledCloseIds: new Set(),
     attemptedRetryParts: new Set(),
     partRetryStates: {},
@@ -264,7 +273,10 @@ function _resetState(session: DesktopResnapshotSession): void {
   session.attemptedRetryParts.clear();
   session.pendingRetryAttempts.clear();
   session.pendingRetryConfirmations.clear();
-  Object.assign(session, RESET_RESNAPSHOT_SCALARS, { partRetryStates: {} });
+  Object.assign(session, RESET_RESNAPSHOT_SCALARS, {
+    partRetryStates: {},
+    account: DesktopAccount.makeInitialState(),
+  });
 }
 
 function _deferGapEventAndResnapshot(options: {
@@ -286,8 +298,9 @@ function _deferGapEventAndResnapshot(options: {
         session.hasDeferredGapAbout = true;
       }
     })
-    .with({ kind: "parts" }, noop)
+    .with({ kind: "parts" }, { kind: "session" }, noop)
     .exhaustive();
+  void DesktopAccount.refresh(session);
   if (session.isResnapshotting) {
     session.hasPendingResnapshot = true;
   } else if (session.resnapshotTimer === undefined) {
@@ -375,7 +388,7 @@ export const DesktopResnapshot = {
    * Resets all reconciler, close, retry, and resnapshot fields on `session`.
    */
   resetState: _resetState,
-  /** Defers a gapped close or About event and starts or queues a resnapshot. */
+  /** Defers a gapped close or About event and reads both snapshots again. */
   deferGapEventAndResnapshot: _deferGapEventAndResnapshot,
   /**
    * Runs a serialized snapshot refresh strictly after the caller's generation

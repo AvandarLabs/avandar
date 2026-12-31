@@ -101,10 +101,7 @@ impl HostState {
 
         match operation {
             "host_snapshot" => {
-                let _: HostSnapshotRequest =
-                    parse_strict_json(payload_json).inspect_err(|error| {
-                        self.record_diagnostic("payload_rejected", Some(error.code), None, None);
-                    })?;
+                self.parse_empty_request(payload_json)?;
                 let snapshot = self.snapshot();
                 self.record_diagnostic("host_snapshot", None, Some(snapshot.seq), None);
                 Ok(HostResponse::Snapshot(snapshot))
@@ -128,12 +125,31 @@ impl HostState {
                     })?;
                 self.handle_close_reply(request).map(|()| HostResponse::Ack)
             }
+            "session_snapshot" => {
+                self.parse_empty_request(payload_json)?;
+                let snapshot = self.session_snapshot();
+                self.record_diagnostic("session_snapshot", None, Some(snapshot.seq), None);
+                Ok(HostResponse::Session(snapshot))
+            }
+            // The session itself signs out after the host lock is free.
+            "session_sign_out" => {
+                self.parse_empty_request(payload_json)?;
+                self.record_diagnostic("session_sign_out", None, None, None);
+                Ok(HostResponse::Ack)
+            }
             _ => {
                 let error = HostError::unknown_operation();
                 self.record_diagnostic("unknown_operation", Some(error.code), None, None);
                 Err(error)
             }
         }
+    }
+
+    fn parse_empty_request(&mut self, payload_json: &str) -> Result<(), HostError> {
+        let _: HostSnapshotRequest = parse_strict_json(payload_json).inspect_err(|error| {
+            self.record_diagnostic("payload_rejected", Some(error.code), None, None);
+        })?;
+        Ok(())
     }
 
     fn handle_retry(&mut self, request: HostRetryRequest) -> Result<HostEvent, HostError> {

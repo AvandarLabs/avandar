@@ -6,6 +6,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect } from "vitest";
 import { HostContracts } from "$/platform/ipc/contracts/HostContracts";
+import { SessionContracts } from "$/platform/ipc/contracts/SessionContracts";
 import { isDesktop } from "$/platform/isDesktop";
 import { activateLocale } from "@/i18n/i18n";
 import { startDesktop } from "../bootstrap";
@@ -56,6 +57,7 @@ export async function expectOrderedDesktopStartup(
     expect(hostController.order).toEqual([
       `listen:${HostContracts.EVENT_CHANNEL}`,
       `invoke:${HostContracts.snapshot.name}`,
+      `invoke:${SessionContracts.snapshot.name}`,
       "import:DesktopStart",
       `invoke:${HostContracts.setMenu.name}`,
     ]);

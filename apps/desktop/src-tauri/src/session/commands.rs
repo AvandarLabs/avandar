@@ -1,0 +1,39 @@
+//! Thin Tauri commands with which the window reads the session and ends it.
+
+use tauri::Manager;
+
+use super::{Session, SessionError};
+use crate::host::{HostCommandInput, HostError, HostResponse, SessionSnapshot};
+
+/// Tauri command returning who is signed in, and the number of the last host
+/// event before that. This reads memory only and sends no event.
+///
+/// # Errors
+///
+/// Returns a redacted [`HostError`] when caller verification or payload
+/// validation fails.
+#[tauri::command]
+pub fn session_snapshot(input: HostCommandInput) -> Result<SessionSnapshot, HostError> {
+    match input.dispatch("session_snapshot")? {
+        HostResponse::Session(snapshot) => Ok(snapshot),
+        HostResponse::Snapshot(_) | HostResponse::Ack => Err(HostError::internal()),
+    }
+}
+
+/// Tauri command that signs the person out, and answers when the credentials
+/// are gone from this computer. The window hears of the new state earlier,
+/// through an event.
+///
+/// # Errors
+///
+/// Returns a redacted [`HostError`] when caller verification or payload
+/// validation fails, or when the credential store kept the session.
+#[tauri::command]
+pub async fn session_sign_out(input: HostCommandInput) -> Result<(), HostError> {
+    let session = input.app_handle().state::<Session>().inner().clone();
+    input.dispatch("session_sign_out")?;
+    session
+        .sign_out()
+        .await
+        .map_err(SessionError::as_part_error)
+}

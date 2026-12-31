@@ -20,6 +20,8 @@ pub struct WireConfig {
     pub max_payload_bytes: usize,
     pub max_menu_label_length: usize,
     pub max_error_detail_entries: usize,
+    pub event_kinds: Vec<Value>,
+    pub session_states: Vec<Value>,
 }
 
 #[derive(Deserialize)]
@@ -31,6 +33,7 @@ pub struct ValidSamples {
     pub retry_requests: Vec<Value>,
     pub set_menu_requests: Vec<Value>,
     pub close_reply_requests: Vec<Value>,
+    pub session_snapshots: Vec<Value>,
 }
 
 #[derive(Deserialize)]
@@ -48,6 +51,7 @@ pub struct MalformedSamples {
     pub retry_requests: Vec<MalformedCase>,
     pub set_menu_requests: Vec<MalformedCase>,
     pub close_reply_requests: Vec<MalformedCase>,
+    pub session_snapshots: Vec<MalformedCase>,
 }
 
 #[derive(Deserialize)]

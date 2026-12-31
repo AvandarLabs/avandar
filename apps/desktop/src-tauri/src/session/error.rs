@@ -46,17 +46,27 @@ pub enum SessionError {
 }
 
 impl SessionError {
-    /// What the session part reports when this failure ends its service. A
-    /// retry is offered only when it can work.
+    /// Whether nobody knows who is signed in, because the credential store
+    /// cannot be used.
+    pub(super) const fn hides_the_person(self) -> bool {
+        matches!(
+            self,
+            Self::StoreLocked | Self::StoreDenied { .. } | Self::StoreUnavailable
+        )
+    }
+
+    /// What the window hears when this failure ends the session service or a
+    /// sign-out. A retry is offered only when it can work.
     pub(super) const fn as_part_error(self) -> HostError {
         match self {
-            Self::StoreLocked | Self::StoreUnavailable => {
-                HostError::simple(HostErrorCode::StorageUnavailable, true)
-            }
+            Self::StoreLocked => HostError::simple(HostErrorCode::CredentialStoreLocked, true),
             Self::StoreDenied { can_ask_again } => {
-                HostError::simple(HostErrorCode::StorageUnavailable, can_ask_again)
+                HostError::simple(HostErrorCode::CredentialAccessDenied, can_ask_again)
             }
-            Self::SessionNotConfigured => HostError::simple(HostErrorCode::InternalError, false),
+            Self::StoreUnavailable => HostError::simple(HostErrorCode::StorageUnavailable, true),
+            Self::SessionNotConfigured => {
+                HostError::simple(HostErrorCode::SessionNotConfigured, false)
+            }
             Self::NotRunning
             | Self::Rejected
             | Self::Network

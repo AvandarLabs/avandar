@@ -6,6 +6,7 @@
 
 import { vi } from "vitest";
 import { HostContracts } from "$/platform/ipc/contracts/HostContracts";
+import { makeMockSessionHost } from "./bootstrap.sessionHost.fixtures";
 import type {
   HostCloseReplyRequest,
   HostError,
@@ -17,6 +18,7 @@ import type {
   Part,
   PartState,
 } from "$/platform/ipc/contracts/HostContracts";
+import type { MockSessionHost } from "./bootstrap.sessionHost.fixtures";
 
 /** Deferred promise handle for controlling async host calls in tests. */
 export type Deferred<T> = {
@@ -41,6 +43,7 @@ export type MockDesktopHost = {
   menuUpdates: MenuLabels[];
   closeReplies: HostCloseReplyRequest[];
   snapshotCalls: number;
+  session: MockSessionHost;
   unlistenCalls: number;
   setSnapshotHandler: (handler: () => Promise<unknown>) => void;
   setRetryHandler: (handler: (part: Part) => Promise<unknown>) => void;
@@ -108,6 +111,7 @@ type MockHostState = {
   menuUpdates: MenuLabels[];
   closeReplies: HostCloseReplyRequest[];
   snapshotCalls: number;
+  session: MockSessionHost;
   unlistenCalls: number;
 };
 
@@ -121,6 +125,9 @@ function _makeInvokeMock(options: {
     if (command === HostContracts.snapshot.name) {
       host.snapshotCalls += 1;
       return await handlers.snapshot();
+    }
+    if (host.session.owns(command)) {
+      return await host.session.answer({ command, payload });
     }
     if (command === HostContracts.retry.name) {
       const parsed = HostContracts.retry.parseRequest(payload);
@@ -252,6 +259,7 @@ function _resetMockHostState(state: MockHostState): void {
   state.menuUpdates.length = 0;
   state.closeReplies.length = 0;
   state.snapshotCalls = 0;
+  state.session.reset();
   state.unlistenCalls = 0;
 }
 
@@ -303,6 +311,7 @@ export function makeMockDesktopHost(): MockDesktopHost {
     menuUpdates: [],
     closeReplies: [],
     snapshotCalls: 0,
+    session: makeMockSessionHost(),
     unlistenCalls: 0,
   };
   const invokeMock = _makeInvokeMock({ host: state, handlers });
@@ -321,6 +330,7 @@ export function makeMockDesktopHost(): MockDesktopHost {
     get snapshotCalls() {
       return state.snapshotCalls;
     },
+    session: state.session,
     get unlistenCalls() {
       return state.unlistenCalls;
     },
