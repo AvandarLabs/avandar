@@ -9,7 +9,11 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
 function _showItem(options: { dom: HTMLElement; item: ProseMirrorNode }): void {
   const { dom, item } = options;
-  const isLoneDrawing = item.childCount === 1 && item.child(0).isAtom;
+  // A divider is a line in the text, not something to fill the item with.
+  const isLoneDrawing =
+    item.childCount === 1 &&
+    item.child(0).isAtom &&
+    item.child(0).type.name !== "horizontalRule";
   dom.dataset.tileId = item.attrs.id;
   dom.toggleAttribute("data-lone-drawing", isLoneDrawing);
 }
