@@ -57,7 +57,7 @@ msgstr "關閉聊天面板"
 
 #: src/views/DataPageView/page/filters/FilterEditors/TextEditor.tsx
 msgid "Contains"
-msgstr ""
+msgstr "包含"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/useConceptCreatorForm.ts
 msgid "ID field is required"
@@ -183,7 +183,7 @@ msgstr "此查詢的寫法不正確，因此無法讀取。"
 
 #: src/views/DataPageView/page/filters/describeNothingForChoice.ts
 msgid "Nothing for {value}."
-msgstr ""
+msgstr "{value} 沒有任何資料。"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetSection.tsx
 msgid "Its conversions follow the dictionaries, so later edits to them show up "
@@ -479,7 +479,7 @@ msgstr "步驟 順序"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLine.tsx
 msgid "Not filtered by the page's {names}."
-msgstr ""
+msgstr "未依頁面的{names}篩選。"
 
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "Let the map use a dataset that holds only what may be public, take it "
@@ -1635,7 +1635,7 @@ msgstr "您可以選擇讓工作區中的所有人查看您的儀表板、僅限
 
 #: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Filter this too"
-msgstr ""
+msgstr "同時篩選此資料"
 
 #: src/components/caseStatuses/StatusSetEditor/useStatusSetIssueMessages.ts
 #: src/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/SaveErrorCallout.tsx
@@ -2308,7 +2308,7 @@ msgstr "預設"
 
 #: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
 msgid "Filter this block by"
-msgstr ""
+msgstr "此區塊篩選依據"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingColumns/DataCatalogColumnTypeNote.tsx
 msgid "Reading a sample of this dataset to confirm its columns and their types. "
@@ -2610,7 +2610,7 @@ msgstr "動作"
 
 #: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
 msgid "Several values"
-msgstr ""
+msgstr "多個值"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange.ts
 msgid "Assignment not changed"
@@ -2671,7 +2671,7 @@ msgstr "SQL 中的列名"
 
 #: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
 msgid "Search fields"
-msgstr ""
+msgstr "搜尋欄位"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
 msgid "Show on map, match {ordinal}"
@@ -3092,7 +3092,7 @@ msgstr "在地圖後方以表格列印圖層的圖徵。"
 
 #: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "From {from}"
-msgstr ""
+msgstr "自 {from} 起"
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/PrivateResourcesPanel/PrivateResourceRow.tsx
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/PrivateResourcesPanel/ReassignOwnerModal.tsx
@@ -3214,7 +3214,7 @@ msgstr "圖層周圍的緩衝區"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "This block only has totals."
-msgstr ""
+msgstr "此區塊只有合計值。"
 
 #: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Publish every column, all rows. Maximum flexibility for viewers, maximum "
@@ -3896,7 +3896,7 @@ msgstr "日期欄"
 
 #: src/views/DataPageView/page/filters/describeNothingForChoice.ts
 msgid "Nothing for {values}."
-msgstr ""
+msgstr "{values} 沒有任何資料。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Are you sure you want to remove this user from the workspace?"
@@ -4015,7 +4015,7 @@ msgstr "從資料中選取：這些是目標值。"
 
 #: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
 msgid "Search {label}"
-msgstr ""
+msgstr "搜尋{label}"
 
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Dataset did not match the expected schema"
@@ -4070,7 +4070,7 @@ msgstr "檢閱欄"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "This block has its own."
-msgstr ""
+msgstr "此區塊有自己的篩選條件。"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesTable.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryIdentityFields.tsx
@@ -4240,7 +4240,7 @@ msgstr "正式環境報表複本"
 
 #: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
 msgid "People can choose"
-msgstr ""
+msgstr "可供選擇的方式"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotBindingForm/DataSlotBindingAdminGate.tsx
 msgid "Ask a workspace admin to choose which records this plugin reads."
@@ -4319,7 +4319,7 @@ msgstr "正在了解您的問題…"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "The {names} in {dataName} isn't linked yet."
-msgstr ""
+msgstr "{dataName} 中的{names}尚未關聯。"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard.tsx
 msgid "Your plan's dataset limit is reached, so a linked dataset can't be "
@@ -4736,7 +4736,7 @@ msgstr "填入方式"
 
 #: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "contains \"{text}\""
-msgstr ""
+msgstr "包含「{text}」"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "That file is no longer in the download. Choose another one."
@@ -5191,7 +5191,7 @@ msgstr "取消"
 
 #: src/views/DataPageView/page/filters/describeNothingForChoice.ts
 msgid "Nothing for the {count} chosen in {label}."
-msgstr ""
+msgstr "{label}中所選的 {count} 項沒有任何資料。"
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/RefreshRecordsButton.tsx
 msgid "No attributes or dataset are configured."
@@ -5234,7 +5234,7 @@ msgstr "數據範圍"
 
 #: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is {value}."
-msgstr ""
+msgstr "{label}為{value}。"
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "Delete crosswalk"
@@ -5423,7 +5423,7 @@ msgstr "並且也等於..."
 
 #: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is {from} to {to}."
-msgstr ""
+msgstr "{label}為 {from} 至 {to}。"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsFooter.tsx
 msgid "Only column names and the distinct values of short columns are read. "
@@ -5721,7 +5721,7 @@ msgstr "依你的問題設定：「{0}」"
 
 #: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "{count} chosen"
-msgstr ""
+msgstr "已選 {count} 項"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlChoice/FileUrlChoice.tsx
 msgid "Which file should Avandar import?"
@@ -6041,7 +6041,7 @@ msgstr "國家/地區層級的近似位置"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "Maps don't follow filters yet."
-msgstr ""
+msgstr "地圖暫不支援篩選。"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataTabPanel.tsx
@@ -6224,7 +6224,7 @@ msgstr "Y 軸最大值"
 
 #: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
 msgid "Only for this block"
-msgstr ""
+msgstr "僅用於此區塊"
 
 #: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageCreateFooter.tsx
 msgid "Create dashboard & save"
@@ -6282,7 +6282,7 @@ msgstr "我們無法載入檢查此儀表板將發布內容所需的資料。"
 
 #: src/views/DataPageView/page/filters/BlockFilterSettings/FollowSwitches.tsx
 msgid "Follow {label}"
-msgstr ""
+msgstr "跟隨{label}"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useOpenAfterCreate.ts
 msgid "Saved {dictionaryName} to Dictionaries. Now choose how to apply it."
@@ -7307,7 +7307,7 @@ msgstr "隱藏 X 軸"
 
 #: src/views/DataPageView/page/filters/BlockFilterSettings/FollowSwitches.tsx
 msgid "Follow page filters"
-msgstr ""
+msgstr "跟隨頁面篩選條件"
 
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbar.tsx
 msgid "All data"
@@ -7425,7 +7425,7 @@ msgstr "個案類型：{name}"
 
 #: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "{from} to {to}"
-msgstr ""
+msgstr "{from} 至 {to}"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useActiveCatalogFilters/useActiveCatalogFilters.ts
 msgid "Updated in the past year"
@@ -7979,7 +7979,7 @@ msgstr "<0>Shift</0> <1>Enter</1> 嵌入"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Turn on"
-msgstr ""
+msgstr "開啟"
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/JitterSensitivityControl.tsx
 msgid " m"
@@ -8138,7 +8138,7 @@ msgstr "計算 {datasetName} 中有多少行"
 
 #: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
 msgid "No values found."
-msgstr ""
+msgstr "找不到任何值。"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/AddColumnForm.tsx
 msgid "Column name"
@@ -8665,7 +8665,7 @@ msgstr "此 SQL 的部分內容無法在手動表單中表示。表單會顯示�
 
 #: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "This data has no {names}."
-msgstr ""
+msgstr "此資料沒有{names}。"
 
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
@@ -9314,7 +9314,7 @@ msgstr "編輯用戶群組"
 
 #: src/views/DataPageView/page/filters/describeNothingForChoice.ts
 msgid "Nothing for {label} until {to}."
-msgstr ""
+msgstr "{label}截至 {to} 沒有任何資料。"
 
 #: src/components/layouts/AuthLayout/AuthFooter.tsx
 msgid "Privacy Policy"
@@ -9949,7 +9949,7 @@ msgstr "編輯地圖"
 #: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "{count, plural, one {# block did not change.} other {# blocks did not "
 "change.}}"
-msgstr ""
+msgstr "{count, plural, other {# 個區塊未變更。}}"
 
 #: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
@@ -10783,7 +10783,7 @@ msgstr "Y 軸刻度顏色"
 #: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
 msgid "The values of {label} could not load. Check your internet connection, "
 "then try again."
-msgstr ""
+msgstr "無法載入{label}的值。請檢查網路連線後再試一次。"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedClassList/GraduatedClassRow.tsx
 msgid "Class {classNumber} color"
@@ -10811,7 +10811,7 @@ msgstr "它可能已被刪除。請從資料來源開啟其他字典。"
 
 #: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
 msgid "No fields found."
-msgstr ""
+msgstr "找不到任何欄位。"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Open case"
@@ -11050,7 +11050,7 @@ msgstr "堆疊"
 
 #: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} contains \"{text}\"."
-msgstr ""
+msgstr "{label}包含「{text}」。"
 
 #: src/components/permissions/useShareButtonState.ts
 msgid "Share this {resourceLabel}"
@@ -11635,7 +11635,7 @@ msgstr "在軸上按一下點"
 
 #: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
 msgid "Filter this page by"
-msgstr ""
+msgstr "頁面篩選依據"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionAssistSection.tsx
 msgid "Extract with the assistant"
@@ -11755,7 +11755,7 @@ msgstr "立即更新"
 
 #: src/views/DataPageView/page/filters/describeNothingForChoice.ts
 msgid "Nothing for {label} containing \"{text}\"."
-msgstr ""
+msgstr "{label}中沒有包含「{text}」的資料。"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "Mean"
@@ -11829,7 +11829,7 @@ msgstr "您的名字"
 
 #: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
 msgid "{hiddenCount, plural, other {# more}}"
-msgstr ""
+msgstr "{hiddenCount, plural, other {另外 # 個}}"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/UnseededHiddenReference.tsx
 msgid "The reference layout isn't set up yet"
@@ -12150,7 +12150,7 @@ msgstr "仍然離開"
 
 #: src/views/DataPageView/page/filters/FilterEditors/FilterPopover.tsx
 msgid "Filter settings"
-msgstr ""
+msgstr "篩選條件設定"
 
 #: src/utils/notifications/notifyNotImplemented.ts
 msgid "This feature is not implemented yet."
@@ -12548,7 +12548,7 @@ msgstr "表單為近似結果"
 
 #: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
 msgid "Remove filter"
-msgstr ""
+msgstr "移除篩選條件"
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
@@ -12734,7 +12734,7 @@ msgstr "字典"
 
 #: src/views/DataPageView/page/filters/describeNothingForChoice.ts
 msgid "Nothing for {label} from {from} on."
-msgstr ""
+msgstr "{label}自 {from} 起沒有任何資料。"
 
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow/GoogleSheetsConnectorRow.tsx
 msgid "There was an error while trying to authenticate with Google Sheets."
@@ -12960,7 +12960,7 @@ msgstr "我會根據您的資料集名稱和欄位建議案件類型。請從選
 
 #: src/views/DataPageView/page/filters/FilterEditors/FilterPopover.tsx
 msgid "Readers start with what you choose here."
-msgstr ""
+msgstr "讀者開啟時看到的是您在此處的選擇。"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate city location"
@@ -13152,7 +13152,7 @@ msgstr "無法生成 QR 碼"
 
 #: src/views/DataPageView/page/filters/describeAppliedValues.ts
 msgid "{label}: {described}"
-msgstr ""
+msgstr "{label}：{described}"
 
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/FilterRemoveAction/FilterRemoveAction.tsx
 msgid "Remove condition"
@@ -13270,7 +13270,7 @@ msgstr "來源已不再提供此資料集。"
 
 #: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "Filters cleared."
-msgstr ""
+msgstr "已清除篩選條件。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/useSelectPlanAction.ts
@@ -13399,7 +13399,7 @@ msgstr "有訪問權限的人"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLine.tsx
 msgid "Not filtered by {names}."
-msgstr ""
+msgstr "未依{names}篩選。"
 
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
@@ -13577,7 +13577,7 @@ msgstr "安裝"
 
 #: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is until {to}."
-msgstr ""
+msgstr "{label}截至 {to}。"
 
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
 msgid "Require"
@@ -13891,7 +13891,7 @@ msgstr "選用項目。您稍後可以在外掛卡片上選擇這些記錄。"
 
 #: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
 msgid "Page filters"
-msgstr ""
+msgstr "頁面篩選條件"
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Coordinate is outside the valid range"
@@ -14098,7 +14098,7 @@ msgstr "無法連線至地址搜尋服務。請重試或在地圖上選擇一個
 
 #: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "Filters reset."
-msgstr ""
+msgstr "已重設篩選條件。"
 
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
@@ -14165,7 +14165,7 @@ msgstr "從點建立等時圈"
 #: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "{count, plural, one {It is turned off for this block.} other {They are "
 "turned off for this block.}}"
-msgstr ""
+msgstr "{count, plural, other {已為此區塊關閉。}}"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileDropzone/FileDropzone.tsx
 msgid "Avandar can import CSV, Excel, and PDF files."
@@ -14424,7 +14424,7 @@ msgstr "此資料集尚未有欄位。"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Filter {label} too"
-msgstr ""
+msgstr "同時依{label}篩選"
 
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "Unnamed column expression in SELECT; skipped."
@@ -14436,7 +14436,7 @@ msgstr "建築物相符"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Turn on {label}"
-msgstr ""
+msgstr "開啟{label}"
 
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageStatusMessage.tsx
 msgid "Added to the dashboard."
@@ -14873,7 +14873,7 @@ msgstr "代碼清單"
 
 #: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is from {from}."
-msgstr ""
+msgstr "{label}自 {from} 起。"
 
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "Could not parse SQL: {message}"
@@ -15130,7 +15130,7 @@ msgstr "您目前的方案只能分享或發布 {maxAllowed, plural, one {# 個�
 
 #: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
 msgid "Filtering changes what the shares are part of."
-msgstr ""
+msgstr "篩選會改變各占比所依據的總量。"
 
 #: src/components/badges/BetaBadge/BetaBadge.tsx
 msgid "Avandar is still in beta. Some features may not work as expected and "
@@ -15696,7 +15696,7 @@ msgstr "資料集已儲存"
 
 #: src/views/DataPageView/page/filters/describeNothingForChoice.ts
 msgid "Nothing for {label} from {from} to {to}."
-msgstr ""
+msgstr "{label}從 {from} 到 {to} 沒有任何資料。"
 
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "Connection timed out"
@@ -16005,7 +16005,7 @@ msgstr "項目名稱"
 
 #: src/views/DataPageView/page/filters/describeNothingForChoice.ts
 msgid "Nothing for this choice: {values}."
-msgstr ""
+msgstr "此選擇沒有任何資料：{values}。"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a pie chart."
@@ -16227,7 +16227,7 @@ msgstr "色彩模式"
 
 #: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
 msgid "Add page filter"
-msgstr ""
+msgstr "新增頁面篩選條件"
 
 #: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
@@ -16255,7 +16255,7 @@ msgstr "{valueCount, plural, one {# 個值} other {# 個值}} · {entryCount, pl
 
 #: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
 msgid "Type to find more"
-msgstr ""
+msgstr "輸入以尋找更多"
 
 #: src/components/ChatPanel/ChatThread/ChatSessionStrip/ChatSessionStrip.tsx
 msgid "Delete chat"
@@ -16707,7 +16707,7 @@ msgstr "已移除 {slotTitle} 的記錄"
 
 #: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "Until {to}"
-msgstr ""
+msgstr "截至 {to}"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/PreviewDrawer/PreviewDrawerBody.tsx
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombinedPreview/CombinedPreview.tsx
@@ -16783,7 +16783,7 @@ msgstr "無效的日期"
 
 #: src/views/DataPageView/page/filters/FilterEditors/DateRangeEditor.tsx
 msgid "Until"
-msgstr ""
+msgstr "結束日期"
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Get started"
