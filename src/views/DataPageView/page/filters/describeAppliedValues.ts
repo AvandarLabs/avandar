@@ -13,13 +13,21 @@ export function isFewValues(test: Readonly<FilterTest>): boolean {
 
 /**
  * Whether what a choice reads as needs its filter's name, as "3 chosen" or
- * "From May 1" do.
+ * "From May 1" do, and a range of days next to another range.
  */
-function _needsName(test: Readonly<FilterTest>): boolean {
+function _needsName(
+  test: Readonly<FilterTest>,
+  isBesidePeriod: boolean,
+): boolean {
   if ("in" in test) {
     return !isFewValues(test);
   }
-  return "contains" in test || test.from === undefined || test.to === undefined;
+  return (
+    "contains" in test ||
+    isBesidePeriod ||
+    test.from === undefined ||
+    test.to === undefined
+  );
 }
 
 /**
@@ -29,9 +37,12 @@ function _needsName(test: Readonly<FilterTest>): boolean {
 export function describeAppliedValues({
   applied,
   i18n,
+  isBesidePeriod = false,
 }: Readonly<{
   applied: readonly AppliedFilter[];
   i18n: I18n;
+  /** True where a period of dates is listed with these. */
+  isBesidePeriod?: boolean;
 }>): Array<{
   filterId: string;
   label: string;
@@ -45,7 +56,7 @@ export function describeAppliedValues({
   );
   return [...byFilter.values()].map(({ filterId, label, test }) => {
     const described = describeFilterTest({ test, i18n });
-    const value = _needsName(test)
+    const value = _needsName(test, isBesidePeriod)
       ? i18n._(msg`${label}: ${described}`)
       : described;
     return { filterId, label, test, value };

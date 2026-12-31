@@ -6,6 +6,7 @@ import {
   formatValueList,
 } from "@/views/DataPageView/page/filters/describeAppliedValues";
 import type { AppliedFilter } from "$/models/DataPage/filters/AppliedFilter.types";
+import type { getPeriodField } from "./getPeriodField";
 import type { getResultPeriodFromRows } from "./getResultPeriodFromRows/getResultPeriodFromRows";
 import type { ReactNode } from "react";
 
@@ -15,9 +16,13 @@ import type { ReactNode } from "react";
  */
 export function ChartResultPeriod({
   period,
+  periodField,
   filters = [],
 }: Readonly<{
   period: ReturnType<typeof getResultPeriodFromRows>;
+
+  /** The dataset field the dates were read from, when that can be told. */
+  periodField?: ReturnType<typeof getPeriodField>;
 
   /** The filters that narrowed the result. */
   filters?: readonly AppliedFilter[];
@@ -41,13 +46,32 @@ export function ChartResultPeriod({
       : first === last
         ? first
         : t`${first} to ${last}`;
-  // A period already says which days these are.
-  const named = filters.filter(({ test }) => {
-    return !days || !("from" in test || "to" in test);
+  // The period already says which days a date filter on its own field kept.
+  const saidByPeriod = new Set(
+    filters
+      .filter(({ target, test }) => {
+        return (
+          !!days &&
+          ("from" in test || "to" in test) &&
+          "columnName" in target &&
+          target.datasetId === periodField?.datasetId &&
+          target.columnName === periodField.columnName
+        );
+      })
+      .map(({ filterId }) => {
+        return filterId;
+      }),
+  );
+  const named = filters.filter(({ filterId }) => {
+    return !saidByPeriod.has(filterId);
   });
   const parts = [
     ...(days ? [days] : []),
-    ...describeAppliedValues({ applied: named, i18n }).map(({ value }) => {
+    ...describeAppliedValues({
+      applied: named,
+      i18n,
+      isBesidePeriod: !!days,
+    }).map(({ value }) => {
       return value;
     }),
   ];

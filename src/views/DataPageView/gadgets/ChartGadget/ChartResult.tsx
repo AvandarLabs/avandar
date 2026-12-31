@@ -9,6 +9,7 @@ import { ChartCutNote } from "@/views/DataPageView/gadgets/ChartGadget/ChartCutN
 import { cutToTopGroups } from "@/views/DataPageView/gadgets/ChartGadget/cutToTopGroups/cutToTopGroups";
 import { getResultPeriodFromRows } from "@/views/DataPageView/gadgets/ChartGadget/getResultPeriodFromRows/getResultPeriodFromRows";
 import { ChartResultPeriod } from "./ChartResultPeriod";
+import { getPeriodField } from "./getPeriodField";
 import type { AppliedFilter } from "$/models/DataPage/filters/AppliedFilter.types";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
@@ -126,13 +127,17 @@ function useChartResult({ blockId, settings, result }: ChartResultProps) {
       ? candidate
       : cutToTopGroups({ rows: result.data, groupColumn, count: finalCount });
   const period = getResultPeriodFromRows({ rows: result.data, dateColumns });
+  const periodField = getPeriodField({
+    form: settings.query.form,
+    dateColumns,
+  });
   const input = useCategorySplitChartInput({
     columns: bound.columns,
     data: [...cut.rows],
     dateColumns,
     vizConfig: bound.vizConfig,
   });
-  return { input, cut, period, oversizedFirstGroup };
+  return { input, cut, period, periodField, oversizedFirstGroup };
 }
 
 /** Draws a loaded result for ChartGadgetWidget. */
@@ -142,14 +147,11 @@ export function ChartResult({
   result,
   filters = [],
 }: ChartResultProps): ReactNode {
-  const { input, cut, period, oversizedFirstGroup } = useChartResult({
-    blockId,
-    settings,
-    result,
-  });
+  const { input, cut, period, periodField, oversizedFirstGroup } =
+    useChartResult({ blockId, settings, result });
   return (
     <Stack h="100%" gap="xs">
-      <ChartResultPeriod period={period} filters={filters} />
+      <ChartResultPeriod {...{ period, periodField, filters }} />
       <Box flex={1} mih={0}>
         <VisualizationContainer
           columns={input.columns}

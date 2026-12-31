@@ -24,9 +24,15 @@ afterEach(() => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
 });
 
-it("names a date filter only where no period already says the dates", () => {
+const DAY_FIELD = { datasetId: "a", columnName: "day" };
+
+it("leaves out a date filter on the field that the period was read from", () => {
   const view = render(
-    <ChartResultPeriod period={PERIOD} filters={[COUNTY, DAYS]} />,
+    <ChartResultPeriod
+      period={PERIOD}
+      periodField={DAY_FIELD}
+      filters={[COUNTY, DAYS]}
+    />,
   );
   expect(screen.getByText("May 2, 2020 to May 30, 2020, Kern")).toBeVisible();
   view.unmount();
@@ -36,6 +42,32 @@ it("names a date filter only where no period already says the dates", () => {
     screen.getByText("Kern, May 1, 2020 to May 31, 2020"),
   ).toBeVisible();
 });
+
+it.each([
+  { what: "another field", periodField: DAY_FIELD, column: "report_date" },
+  {
+    what: "the same name in other data",
+    periodField: { datasetId: "b", columnName: "day" },
+    column: "day",
+  },
+  { what: "a field that cannot be told", periodField: undefined, column: "day" },
+])(
+  "names a date filter on $what beside the period",
+  ({ periodField, column }) => {
+    render(
+      <ChartResultPeriod
+        period={PERIOD}
+        periodField={periodField}
+        filters={[_filter(column, DAYS.test)]}
+      />,
+    );
+    expect(
+      screen.getByText(
+        `May 2, 2020 to May 30, 2020, ${column}: May 1, 2020 to May 31, 2020`,
+      ),
+    ).toBeVisible();
+  },
+);
 
 it("keeps its parts apart in Chinese", () => {
   i18n.loadAndActivate({ locale: "zh-Hans", messages: {} });

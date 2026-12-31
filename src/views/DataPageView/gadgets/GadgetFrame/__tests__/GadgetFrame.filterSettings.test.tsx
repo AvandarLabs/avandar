@@ -4,7 +4,7 @@
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
@@ -111,6 +111,12 @@ const data = makeStubDataSource({
     };
   },
 });
+
+// The settings forms load when first opened, which can outlast a test's wait.
+beforeAll(async () => {
+  await import("@/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings");
+  await import("@/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings");
+}, 60_000);
 
 beforeEach(() => {
   vi.clearAllMocks();
