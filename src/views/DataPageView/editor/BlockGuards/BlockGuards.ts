@@ -32,7 +32,9 @@ type Dispatch = (tr: Transaction) => void;
 const repeatedKeys = new WeakMap<EditorView, boolean>();
 
 function _warnKeptBlock(): void {
-  notifyWarning(t`Nothing was deleted. To delete a chart, map or picture, select it by itself.`);
+  notifyWarning(
+    t`Nothing was deleted. To delete a chart, map or picture, select it by itself.`,
+  );
 }
 
 /**
@@ -326,8 +328,12 @@ export const BlockGuards = Extension.create({
         hasKeptBlock(state)
       );
     };
-    const deleteBefore = () => _deleteTowards({ view: editor.view, side: "before" });
-    const deleteAfter = () => _deleteTowards({ view: editor.view, side: "after" });
+    const deleteBefore = () => {
+      return _deleteTowards({ view: editor.view, side: "before" });
+    };
+    const deleteAfter = () => {
+      return _deleteTowards({ view: editor.view, side: "after" });
+    };
     return {
       Enter: enter,
       "Shift-Enter": enter,
@@ -337,14 +343,16 @@ export const BlockGuards = Extension.create({
       "Shift-Backspace": deleteBefore,
       Delete: deleteAfter,
       "Mod-Delete": deleteAfter,
-      ...(isMacOS() || isiOS() ? {
-        "Ctrl-h": deleteBefore,
-        "Alt-Backspace": deleteBefore,
-        "Ctrl-d": deleteAfter,
-        "Ctrl-Alt-Backspace": deleteAfter,
-        "Alt-Delete": deleteAfter,
-        "Alt-d": deleteAfter,
-      } : {}),
+      ...(isMacOS() || isiOS()
+        ? {
+            "Ctrl-h": deleteBefore,
+            "Alt-Backspace": deleteBefore,
+            "Ctrl-d": deleteAfter,
+            "Ctrl-Alt-Backspace": deleteAfter,
+            "Alt-Delete": deleteAfter,
+            "Alt-d": deleteAfter,
+          }
+        : {}),
     };
   },
   addProseMirrorPlugins: () => {

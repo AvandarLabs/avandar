@@ -1,32 +1,69 @@
 /** Covers the queue's ordering, replacement, retry and preview lifetime. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPictureUploads } from "./PictureUploads";
-import type { User } from "$/models/User/User";
 import type { DataPage } from "$/models/DataPage/DataPage";
+import type { User } from "$/models/User/User";
 
-const { upload, getCurrentSession } = vi.hoisted(() => ({ upload: vi.fn(), getCurrentSession: vi.fn() }));
-vi.mock("@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient", () => ({ DataPagePictureClient: { upload } }));
-vi.mock("@/clients/AuthClient/AuthClient", () => ({ AuthClient: { getCurrentSession } }));
+const { upload, getCurrentSession } = vi.hoisted(() => {
+  return {
+    upload: vi.fn(),
+    getCurrentSession: vi.fn(),
+  };
+});
+vi.mock(
+  "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient",
+  () => {
+    return { DataPagePictureClient: { upload } };
+  },
+);
+vi.mock("@/clients/AuthClient/AuthClient", () => {
+  return {
+    AuthClient: { getCurrentSession },
+  };
+});
 const page = "page" as DataPage.Id;
-const stored = { status: "stored", fileId: "file.png", width: 1, height: 2 } as const;
+const stored = {
+  status: "stored",
+  fileId: "file.png",
+  width: 1,
+  height: 2,
+} as const;
 const first = new Blob(["first"]);
 const second = new Blob(["second"]);
 
-beforeEach(() => { vi.resetAllMocks(); getCurrentSession.mockResolvedValue({ user: { id: "owner" } }); });
+beforeEach(() => {
+  vi.resetAllMocks();
+  getCurrentSession.mockResolvedValue({ user: { id: "owner" } });
+});
 
 describe("PictureUploads", () => {
   it("serializes uploads and keeps the initiating account for queued work", async () => {
     const pending = Promise.withResolvers<typeof stored>();
     upload.mockReturnValueOnce(pending.promise).mockResolvedValue(stored);
     const uploads = createPictureUploads();
-    uploads.start({ key: "a", file: first, dataPageId: page, onStored: vi.fn() });
-    uploads.start({ key: "b", file: second, dataPageId: page, onStored: vi.fn() });
-    await vi.waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
+    uploads.start({
+      key: "a",
+      file: first,
+      dataPageId: page,
+      onStored: vi.fn(),
+    });
+    uploads.start({
+      key: "b",
+      file: second,
+      dataPageId: page,
+      onStored: vi.fn(),
+    });
+    await vi.waitFor(() => {
+      return expect(upload).toHaveBeenCalledTimes(1);
+    });
     getCurrentSession.mockResolvedValue({ user: { id: "other" } });
     pending.resolve(stored);
     await uploads.waitUntilIdle();
     expect(upload).toHaveBeenCalledTimes(2);
-    expect(upload.mock.calls[1]?.[0]).toMatchObject({ file: second, expectedAccountId: "owner" });
+    expect(upload.mock.calls[1]?.[0]).toMatchObject({
+      file: second,
+      expectedAccountId: "owner",
+    });
     uploads.destroy();
   });
 
@@ -35,24 +72,50 @@ describe("PictureUploads", () => {
     upload.mockReturnValueOnce(pending.promise).mockResolvedValue(stored);
     const revoke = vi.spyOn(URL, "revokeObjectURL");
     const uploads = createPictureUploads();
-    const oldStored = vi.fn(); const newStored = vi.fn();
-    uploads.start({ key: "a", file: first, dataPageId: page, onStored: oldStored });
-    await vi.waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
+    const oldStored = vi.fn();
+    const newStored = vi.fn();
+    uploads.start({
+      key: "a",
+      file: first,
+      dataPageId: page,
+      onStored: oldStored,
+    });
+    await vi.waitFor(() => {
+      return expect(upload).toHaveBeenCalledTimes(1);
+    });
     const oldPreview = uploads.get("a");
-    uploads.start({ key: "a", file: second, dataPageId: page, onStored: newStored });
+    uploads.start({
+      key: "a",
+      file: second,
+      dataPageId: page,
+      onStored: newStored,
+    });
     const newPreview = uploads.get("a");
-    pending.resolve(stored); await uploads.waitUntilIdle();
-    expect(oldStored).not.toHaveBeenCalled(); expect(newStored).toHaveBeenCalledOnce();
-    expect(revoke).toHaveBeenCalledWith(oldPreview?.status === "working" ? oldPreview.previewAddress : "");
-    expect(revoke).toHaveBeenCalledWith(newPreview?.status === "working" ? newPreview.previewAddress : "");
-    uploads.destroy(); revoke.mockRestore();
+    pending.resolve(stored);
+    await uploads.waitUntilIdle();
+    expect(oldStored).not.toHaveBeenCalled();
+    expect(newStored).toHaveBeenCalledOnce();
+    expect(revoke).toHaveBeenCalledWith(
+      oldPreview?.status === "working" ? oldPreview.previewAddress : "",
+    );
+    expect(revoke).toHaveBeenCalledWith(
+      newPreview?.status === "working" ? newPreview.previewAddress : "",
+    );
+    uploads.destroy();
+    revoke.mockRestore();
   });
 
   it("uses the opening account even if the current account has switched", async () => {
     getCurrentSession.mockResolvedValue({ user: { id: "other" } });
     upload.mockResolvedValue(stored);
     const uploads = createPictureUploads();
-    uploads.start({ key: "a", file: first, dataPageId: page, expectedAccountId: "owner" as User.Id, onStored: vi.fn() });
+    uploads.start({
+      key: "a",
+      file: first,
+      dataPageId: page,
+      expectedAccountId: "owner" as User.Id,
+      onStored: vi.fn(),
+    });
     await uploads.waitUntilIdle();
     expect(upload.mock.calls[0]?.[0].expectedAccountId).toBe("owner");
   });
@@ -60,42 +123,84 @@ describe("PictureUploads", () => {
   it("settles idle when the stored callback throws", async () => {
     upload.mockResolvedValue(stored);
     const uploads = createPictureUploads();
-    uploads.start({ key: "a", file: first, dataPageId: page, onStored: () => { throw new Error("callback"); } });
-    await expect(Promise.race([uploads.waitUntilIdle().then(() => "idle"), new Promise((resolve) => setTimeout(() => resolve("timed out"), 50))])).resolves.toBe("idle");
+    uploads.start({
+      key: "a",
+      file: first,
+      dataPageId: page,
+      onStored: () => {
+        throw new Error("callback");
+      },
+    });
+    await expect(
+      Promise.race([
+        uploads.waitUntilIdle().then(() => {
+          return "idle";
+        }),
+        new Promise((resolve) => {
+          return setTimeout(() => {
+            return resolve("timed out");
+          }, 50);
+        }),
+      ]),
+    ).resolves.toBe("idle");
   });
 
   it("does not start an upload after destruction while account lookup is pending", async () => {
     const session = Promise.withResolvers<{ user: { id: string } }>();
     getCurrentSession.mockReturnValue(session.promise);
     const uploads = createPictureUploads();
-    uploads.start({ key: "a", file: first, dataPageId: page, onStored: vi.fn() });
-    await Promise.resolve(); uploads.destroy(); session.resolve({ user: { id: "owner" } });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    uploads.start({
+      key: "a",
+      file: first,
+      dataPageId: page,
+      onStored: vi.fn(),
+    });
+    await Promise.resolve();
+    uploads.destroy();
+    session.resolve({ user: { id: "owner" } });
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 0);
+    });
     expect(upload).not.toHaveBeenCalled();
   });
 
   it("reports a refusal without counting it as working and retries the same file", async () => {
-    upload.mockResolvedValueOnce({ status: "refused", reason: "wrong_type" }).mockResolvedValueOnce(stored);
+    upload
+      .mockResolvedValueOnce({ status: "refused", reason: "wrong_type" })
+      .mockResolvedValueOnce(stored);
     const uploads = createPictureUploads();
     const onStored = vi.fn();
     uploads.start({ key: "a", file: first, dataPageId: page, onStored });
     await uploads.waitUntilIdle();
-    expect(uploads.get("a")).toEqual({ status: "refused", reason: "wrong_type" });
+    expect(uploads.get("a")).toEqual({
+      status: "refused",
+      reason: "wrong_type",
+    });
     expect(uploads.getWorkingCount()).toBe(0);
-    uploads.tryAgain("a"); await uploads.waitUntilIdle();
+    uploads.tryAgain("a");
+    await uploads.waitUntilIdle();
     expect(upload.mock.calls[1]?.[0].file).toBe(first);
     expect(onStored).toHaveBeenCalledOnce();
   });
 
   it("retries the same failed file and does not notify after destruction", async () => {
     const pending = Promise.withResolvers<typeof stored>();
-    upload.mockRejectedValueOnce(new Error("offline")).mockReturnValueOnce(pending.promise);
-    const uploads = createPictureUploads(); const onStored = vi.fn();
+    upload
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockReturnValueOnce(pending.promise);
+    const uploads = createPictureUploads();
+    const onStored = vi.fn();
     uploads.start({ key: "a", file: first, dataPageId: page, onStored });
-    await uploads.waitUntilIdle(); expect(uploads.get("a")).toEqual({ status: "failed" });
-    uploads.tryAgain("a"); await vi.waitFor(() => expect(upload).toHaveBeenCalledTimes(2));
+    await uploads.waitUntilIdle();
+    expect(uploads.get("a")).toEqual({ status: "failed" });
+    uploads.tryAgain("a");
+    await vi.waitFor(() => {
+      return expect(upload).toHaveBeenCalledTimes(2);
+    });
     expect(upload.mock.calls[1]?.[0].file).toBe(first);
-    uploads.destroy(); pending.resolve(stored); await Promise.resolve();
+    uploads.destroy();
+    pending.resolve(stored);
+    await Promise.resolve();
     expect(onStored).not.toHaveBeenCalled();
   });
 });
@@ -110,7 +215,9 @@ it("discards an in-flight upload without affecting another key or its callback",
   const listener = vi.fn();
   uploads.subscribe(listener);
   uploads.start({ key: "a", file: first, dataPageId: page, onStored: removed });
-  await vi.waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
+  await vi.waitFor(() => {
+    return expect(upload).toHaveBeenCalledTimes(1);
+  });
   const preview = uploads.get("a");
   uploads.start({ key: "b", file: second, dataPageId: page, onStored: kept });
   const notified = listener.mock.calls.length;
@@ -118,7 +225,9 @@ it("discards an in-flight upload without affecting another key or its callback",
   expect(listener).toHaveBeenCalledTimes(notified + 1);
   expect(uploads.get("a")).toBeUndefined();
   expect(uploads.getWorkingCount()).toBe(1);
-  expect(revoke).toHaveBeenCalledWith(preview?.status === "working" ? preview.previewAddress : "");
+  expect(revoke).toHaveBeenCalledWith(
+    preview?.status === "working" ? preview.previewAddress : "",
+  );
   pending.resolve(stored);
   await uploads.waitUntilIdle();
   expect(removed).not.toHaveBeenCalled();
@@ -133,13 +242,17 @@ it("settles idle when the last pending upload is discarded and ignores its resul
   const uploads = createPictureUploads();
   const onStored = vi.fn();
   uploads.start({ key: "a", file: first, dataPageId: page, onStored });
-  await vi.waitFor(() => expect(upload).toHaveBeenCalledOnce());
+  await vi.waitFor(() => {
+    return expect(upload).toHaveBeenCalledOnce();
+  });
   const idle = uploads.waitUntilIdle();
   uploads.discard("a");
   await idle;
   expect(uploads.getWorkingCount()).toBe(0);
   pending.resolve(stored);
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => {
+    return setTimeout(resolve, 0);
+  });
   expect(onStored).not.toHaveBeenCalled();
   uploads.destroy();
 });
@@ -167,7 +280,10 @@ it("includes every preparing file in the working count and settles idle on destr
   expect(listener).toHaveBeenCalledTimes(4);
 });
 
-it.each([{ status: "refused", reason: "wrong_type" }, { status: "failed" }] as const)("discards a $status entry and prevents retry", async (result) => {
+it.each([
+  { status: "refused", reason: "wrong_type" },
+  { status: "failed" },
+] as const)("discards a $status entry and prevents retry", async (result) => {
   upload.mockResolvedValueOnce(result);
   const uploads = createPictureUploads();
   uploads.start({ key: "a", file: first, dataPageId: page, onStored: vi.fn() });

@@ -1,27 +1,74 @@
 .spot {
-  display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  inline-size: 100%;
-  min-block-size: 180px;
+  background: var(--mantine-color-neutral-1);
   border: 1px dashed var(--ava-border-default);
   border-radius: 6px;
-  background: var(--mantine-color-neutral-1);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
   font-size: 14px;
   font-weight: 500;
+  gap: 4px;
+  inline-size: 100%;
+  justify-content: center;
+  min-block-size: 180px;
+}
+
+[data-page-column] .spot {
+  min-block-size: 120px;
+}
+
+.spot:disabled {
+  cursor: not-allowed;
+}
+
+[data-drop-on-spot] .spot {
+  border-color: var(--mantine-color-primary-6);
+}
+
+.hint {
+  color: var(--mantine-color-dimmed);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.preview {
+  overflow: hidden;
+  position: relative;
+}
+
+.preview img {
+  display: block;
+  max-inline-size: 100%;
+  opacity: 0.6;
+}
+
+.preview::after {
+  background: var(--mantine-color-neutral-7);
+  block-size: 2px;
+  content: "";
+  inset-block-end: 0;
+  inset-inline: 0;
+  position: absolute;
+}
+
+[data-lone-drawing] .container {
+  block-size: 100%;
+}
+
+[data-lone-drawing] .spot {
+  block-size: 100%;
+}
+
+.error {
+  color: var(--mantine-color-error);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.retry {
+  background: transparent;
+  border: 0;
+  color: var(--mantine-color-neutral-7);
   cursor: pointer;
 }
-[data-page-column] .spot { min-block-size: 120px; }
-.spot:disabled { cursor: not-allowed; }
-[data-drop-on-spot] .spot { border-color: var(--mantine-color-primary-6); }
-.hint { color: var(--mantine-color-dimmed); font-size: 13px; font-weight: 400; }
-.preview { position: relative; overflow: hidden; }
-.preview img { display: block; max-inline-size: 100%; opacity: 0.6; }
-.preview::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 2px; background: var(--mantine-color-neutral-7); }
-[data-lone-drawing] .container { block-size: 100%; }
-[data-lone-drawing] .spot { block-size: 100%; }
-
-.error { color: var(--mantine-color-error); font-size: 13px; font-weight: 400; }
-.retry { border: 0; background: transparent; color: var(--mantine-color-neutral-7); cursor: pointer; }

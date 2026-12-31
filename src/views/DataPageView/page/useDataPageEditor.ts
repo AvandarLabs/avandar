@@ -56,19 +56,21 @@ function _createEditorSetup(options: {
   };
 }
 
+type UseDataPageEditorOptions = {
+  document: DataPageDocument.T;
+  ariaLabel: string;
+  isReadOnly: boolean;
+  onEnterTitle: () => void;
+  pictureFiles: PictureFilesOptions;
+};
+
 /**
  * Opens a page in an editor, along with the registry its live gadgets are in.
  * `DataPageEditor` uses it once per open page. Changing `document` later does
  * not replace what is being edited.
  */
 export function useDataPageEditor(
-  options: Readonly<{
-    document: DataPageDocument.T;
-    ariaLabel: string;
-    isReadOnly: boolean;
-    onEnterTitle: () => void;
-    pictureFiles: PictureFilesOptions;
-  }>,
+  options: Readonly<UseDataPageEditorOptions>,
 ): {
   editor: Editor;
   widgetHosts: WidgetHostRegistry;

@@ -1,8 +1,19 @@
-/** Covers the byte checks and browser redraw used to prepare data page pictures. */
+/**
+ * Covers the byte checks and browser redraw used to prepare data page pictures.
+ */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PictureFiles } from "@/clients/dataPages/pictures/PictureFiles/PictureFiles";
 
-const PNG_HEADER = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+const PNG_HEADER = Uint8Array.of(
+  0x89,
+  0x50,
+  0x4e,
+  0x47,
+  0x0d,
+  0x0a,
+  0x1a,
+  0x0a,
+);
 const JPEG_HEADER = Uint8Array.of(0xff, 0xd8, 0xff, 0xe0);
 const GIF_HEADER = new TextEncoder().encode("GIF89a");
 const WEBP_HEADER = new TextEncoder().encode("RIFF\x24\x00\x00\x00WEBPVP8 ");
@@ -20,10 +31,19 @@ describe("PictureFiles.getType", () => {
   it.each([
     { format: "GIF", bytes: GIF_HEADER },
     { format: "SVG", bytes: new TextEncoder().encode('<svg xmlns="http') },
-    { format: "HEIC", bytes: new TextEncoder().encode("\x00\x00\x00\x18ftypheicheic") },
-    { format: "AVI", bytes: new TextEncoder().encode("RIFF\x24\x00\x00\x00AVI LIST") },
+    {
+      format: "HEIC",
+      bytes: new TextEncoder().encode("\x00\x00\x00\x18ftypheicheic"),
+    },
+    {
+      format: "AVI",
+      bytes: new TextEncoder().encode("RIFF\x24\x00\x00\x00AVI LIST"),
+    },
     { format: "truncated PNG", bytes: PNG_HEADER.subarray(0, 4) },
-    { format: "truncated WebP", bytes: new TextEncoder().encode("RIFF\x24\x00\x00\x00WEB") },
+    {
+      format: "truncated WebP",
+      bytes: new TextEncoder().encode("RIFF\x24\x00\x00\x00WEB"),
+    },
     { format: "empty input", bytes: new Uint8Array() },
   ])("returns no picture type for $format", ({ bytes }) => {
     expect(PictureFiles.getType(bytes)).toBeUndefined();
@@ -57,22 +77,31 @@ describe("PictureFiles.prepare", () => {
     const { image, createObjectURL } = _mockPictureBrowser();
     const file = new File([GIF_HEADER], "picture.jpg", { type: "image/jpeg" });
 
-    expect(await PictureFiles.prepare(file)).toEqual({ status: "refused", reason: "wrong_type" });
+    expect(await PictureFiles.prepare(file)).toEqual({
+      status: "refused",
+      reason: "wrong_type",
+    });
     expect(createObjectURL).not.toHaveBeenCalled();
     expect(image.decode).not.toHaveBeenCalled();
   });
 
   it("gives the decoder the complete PNG as image/png when the file declares SVG", async () => {
     const { canvas, createObjectURL } = _mockPictureBrowser();
-    const file = new Blob([PNG_HEADER, "the rest of the picture"], { type: "image/svg+xml" });
+    const file = new Blob([PNG_HEADER, "the rest of the picture"], {
+      type: "image/svg+xml",
+    });
     const redrawn = new Blob(["redrawn"], { type: "image/png" });
-    canvas.toBlob.mockImplementationOnce((callback) => callback(redrawn));
+    canvas.toBlob.mockImplementationOnce((callback) => {
+      return callback(redrawn);
+    });
 
     await PictureFiles.prepare(file);
 
     const [decodeBlob] = createObjectURL.mock.lastCall ?? [];
     if (!(decodeBlob instanceof Blob)) {
-      throw new Error("Expected the decoder object URL to be created from a Blob");
+      throw new Error(
+        "Expected the decoder object URL to be created from a Blob",
+      );
     }
     expect(decodeBlob.type).toBe("image/png");
     const decodeBytes = new Uint8Array(await decodeBlob.arrayBuffer());
@@ -85,7 +114,10 @@ describe("PictureFiles.prepare", () => {
     vi.spyOn(file, "size", "get").mockReturnValue(51 * 1024 * 1024);
     const readHeader = vi.spyOn(file, "slice");
 
-    expect(await PictureFiles.prepare(file)).toEqual({ status: "refused", reason: "too_large" });
+    expect(await PictureFiles.prepare(file)).toEqual({
+      status: "refused",
+      reason: "too_large",
+    });
     expect(readHeader).not.toHaveBeenCalled();
     expect(createObjectURL).not.toHaveBeenCalled();
     expect(image.decode).not.toHaveBeenCalled();
@@ -97,7 +129,10 @@ describe("PictureFiles.prepare", () => {
     vi.spyOn(file, "slice").mockReturnValue(header);
     vi.spyOn(header, "arrayBuffer").mockRejectedValue(new Error("Read failed"));
 
-    expect(await PictureFiles.prepare(file)).toEqual({ status: "refused", reason: "unreadable" });
+    expect(await PictureFiles.prepare(file)).toEqual({
+      status: "refused",
+      reason: "unreadable",
+    });
   });
 
   it("refuses a picture as unreadable and releases its URL when decoding fails", async () => {
@@ -115,7 +150,9 @@ describe("PictureFiles.prepare", () => {
     const { canvas, context, image, revokeObjectURL } = _mockPictureBrowser();
     const chosen = new Blob([PNG_HEADER]);
     const redrawn = new Blob(["redrawn"], { type: "image/png" });
-    canvas.toBlob.mockImplementationOnce((callback) => callback(redrawn));
+    canvas.toBlob.mockImplementationOnce((callback) => {
+      return callback(redrawn);
+    });
 
     const result = await PictureFiles.prepare(chosen);
 
@@ -124,7 +161,13 @@ describe("PictureFiles.prepare", () => {
       picture: { blob: redrawn, type: "image/png", width: 40, height: 30 },
     });
     expect(result.status === "ready" && result.picture.blob).toBe(redrawn);
-    expect(context.drawImage).toHaveBeenCalledExactlyOnceWith(image, 0, 0, 40, 30);
+    expect(context.drawImage).toHaveBeenCalledExactlyOnceWith(
+      image,
+      0,
+      0,
+      40,
+      30,
+    );
     expect(canvas).toMatchObject({ width: 40, height: 30 });
     expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith(OBJECT_URL);
   });
@@ -135,36 +178,60 @@ describe("PictureFiles.prepare", () => {
     vi.spyOn(tooBig, "size", "get").mockReturnValue(10 * 1024 * 1024 + 1);
     const webp = new Blob(["small"], { type: "image/webp" });
     canvas.toBlob
-      .mockImplementationOnce((callback) => callback(tooBig))
-      .mockImplementationOnce((callback) => callback(webp));
+      .mockImplementationOnce((callback) => {
+        return callback(tooBig);
+      })
+      .mockImplementationOnce((callback) => {
+        return callback(webp);
+      });
 
     expect(await PictureFiles.prepare(new Blob([PNG_HEADER]))).toEqual({
       status: "ready",
       picture: { blob: webp, type: "image/webp", width: 40, height: 30 },
     });
-    expect(canvas.toBlob).toHaveBeenNthCalledWith(1, expect.any(Function), "image/png", undefined);
-    expect(canvas.toBlob).toHaveBeenNthCalledWith(2, expect.any(Function), "image/webp", 0.85);
+    expect(canvas.toBlob).toHaveBeenNthCalledWith(
+      1,
+      expect.any(Function),
+      "image/png",
+      undefined,
+    );
+    expect(canvas.toBlob).toHaveBeenNthCalledWith(
+      2,
+      expect.any(Function),
+      "image/webp",
+      0.85,
+    );
   });
 
   it("reports the actual PNG output when the browser falls back from WebP", async () => {
     const { canvas } = _mockPictureBrowser();
     const png = new Blob(["redrawn"], { type: "image/png" });
     vi.spyOn(png, "size", "get").mockReturnValue(10 * 1024 * 1024);
-    canvas.toBlob.mockImplementationOnce((callback) => callback(png));
+    canvas.toBlob.mockImplementationOnce((callback) => {
+      return callback(png);
+    });
 
     expect(await PictureFiles.prepare(new Blob([WEBP_HEADER]))).toEqual({
       status: "ready",
       picture: { blob: png, type: "image/png", width: 40, height: 30 },
     });
-    expect(canvas.toBlob).toHaveBeenCalledExactlyOnceWith(expect.any(Function), "image/webp", 0.85);
+    expect(canvas.toBlob).toHaveBeenCalledExactlyOnceWith(
+      expect.any(Function),
+      "image/webp",
+      0.85,
+    );
   });
 
   it("places white behind the drawn pixels before the JPEG fallback", async () => {
     const { canvas, context, image } = _mockPictureBrowser();
     const jpeg = new Blob(["redrawn"], { type: "image/jpeg" });
     canvas.toBlob
-      .mockImplementationOnce((callback) => callback(null))
-      .mockImplementationOnce((callback) => callback(null))
+      .mockImplementationOnce((callback) => {
+        return callback(null);
+      })
+      .mockImplementationOnce((callback) => {
+        return callback(null);
+      })
       .mockImplementationOnce((callback) => {
         expect(context.fillStyle).toBe("white");
         expect(context.globalCompositeOperation).toBe("destination-over");
@@ -176,8 +243,19 @@ describe("PictureFiles.prepare", () => {
       status: "ready",
       picture: { blob: jpeg, type: "image/jpeg", width: 40, height: 30 },
     });
-    expect(context.drawImage).toHaveBeenCalledExactlyOnceWith(image, 0, 0, 40, 30);
-    expect(canvas.toBlob).toHaveBeenNthCalledWith(3, expect.any(Function), "image/jpeg", 0.85);
+    expect(context.drawImage).toHaveBeenCalledExactlyOnceWith(
+      image,
+      0,
+      0,
+      40,
+      30,
+    );
+    expect(canvas.toBlob).toHaveBeenNthCalledWith(
+      3,
+      expect.any(Function),
+      "image/jpeg",
+      0.85,
+    );
   });
 
   it("refuses a picture and releases its URL if every encoding is unusable", async () => {
@@ -186,9 +264,15 @@ describe("PictureFiles.prepare", () => {
     const tooBig = new Blob(["large"], { type: "image/jpeg" });
     vi.spyOn(tooBig, "size", "get").mockReturnValue(10 * 1024 * 1024 + 1);
     canvas.toBlob
-      .mockImplementationOnce((callback) => callback(unsupported))
-      .mockImplementationOnce((callback) => callback(null))
-      .mockImplementationOnce((callback) => callback(tooBig));
+      .mockImplementationOnce((callback) => {
+        return callback(unsupported);
+      })
+      .mockImplementationOnce((callback) => {
+        return callback(null);
+      })
+      .mockImplementationOnce((callback) => {
+        return callback(tooBig);
+      });
 
     expect(await PictureFiles.prepare(new Blob([PNG_HEADER]))).toEqual({
       status: "refused",
@@ -226,14 +310,26 @@ function _mockPictureBrowser() {
   const canvas = {
     width: 0,
     height: 0,
-    getContext: vi.fn(() => context),
-    toBlob: vi.fn<HTMLCanvasElement["toBlob"]>((callback) => callback(null)),
+    getContext: vi.fn(() => {
+      return context;
+    }),
+    toBlob: vi.fn<HTMLCanvasElement["toBlob"]>((callback) => {
+      return callback(null);
+    }),
   };
   vi.stubGlobal("Image", function () {
     return image;
   });
-  vi.stubGlobal("document", { createElement: vi.fn(() => canvas) });
-  const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue(OBJECT_URL);
-  const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  vi.stubGlobal("document", {
+    createElement: vi.fn(() => {
+      return canvas;
+    }),
+  });
+  const createObjectURL = vi
+    .spyOn(URL, "createObjectURL")
+    .mockReturnValue(OBJECT_URL);
+  const revokeObjectURL = vi
+    .spyOn(URL, "revokeObjectURL")
+    .mockImplementation(() => {});
   return { canvas, context, image, createObjectURL, revokeObjectURL };
 }

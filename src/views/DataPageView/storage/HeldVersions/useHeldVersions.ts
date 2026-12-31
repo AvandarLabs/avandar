@@ -159,7 +159,9 @@ type HoldCopyOptions = Omit<
   id: string;
 };
 
-function _keepAsCopy(options: Readonly<HoldCopyOptions>): Promise<CopiedDataPage> {
+function _keepAsCopy(
+  options: Readonly<HoldCopyOptions>,
+): Promise<CopiedDataPage> {
   const {
     page,
     versions,

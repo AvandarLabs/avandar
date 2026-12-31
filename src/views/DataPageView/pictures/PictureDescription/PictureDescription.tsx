@@ -6,18 +6,30 @@ import type { ReactNode } from "react";
 
 const COLLAPSE_DURATION_MS = 160;
 
-type Props = { value: string; onSave: (value: string) => void; onEscape?: () => void };
+type Props = {
+  value: string;
+  onSave: (value: string) => void;
+  onEscape?: () => void;
+};
 
 /** Lets an author describe an otherwise undescribed picture. */
-export function PictureDescription({ value, onSave, onEscape }: Props): ReactNode {
+export function PictureDescription({
+  value,
+  onSave,
+  onEscape,
+}: Props): ReactNode {
   const { t } = useLingui();
   const id = useId();
   const cancelled = useRef(false);
   const isOpen = value.trim() === "";
-  const [fieldState, setFieldState] = useState({ storedValue: value, draft: value });
+  const [fieldState, setFieldState] = useState({
+    storedValue: value,
+    draft: value,
+  });
   const { draft, storedValue } = fieldState;
   if (storedValue !== value) {
-    // Keep the outgoing text during collapse. Undo starts from the restored value.
+    // Keep the outgoing text during collapse. Undo starts from the restored
+    // value.
     setFieldState({ storedValue: value, draft: isOpen ? value : draft });
   }
 
@@ -36,10 +48,15 @@ export function PictureDescription({ value, onSave, onEscape }: Props): ReactNod
           placeholder={t`Describe this picture`}
           value={draft}
           onChange={(event) => {
-            setFieldState({ storedValue: value, draft: event.currentTarget.value });
+            setFieldState({
+              storedValue: value,
+              draft: event.currentTarget.value,
+            });
           }}
           onBlur={() => {
-            if (isOpen && !cancelled.current) onSave(draft);
+            if (isOpen && !cancelled.current) {
+              onSave(draft);
+            }
             cancelled.current = false;
           }}
           onKeyDown={(event) => {
@@ -48,14 +65,22 @@ export function PictureDescription({ value, onSave, onEscape }: Props): ReactNod
               const field = event.currentTarget;
               const row = field.closest("[data-page-row]");
               const fields = row
-                ? [...row.querySelectorAll<HTMLInputElement>("[data-picture-description]")]
-                    .filter((item) => item.closest("[data-page-row]") === row)
+                ? [
+                    ...row.querySelectorAll<HTMLInputElement>(
+                      "[data-picture-description]",
+                    ),
+                  ].filter((item) => {
+                    return item.closest("[data-page-row]") === row;
+                  })
                 : [];
-              const next = fields[fields.indexOf(field) + 1];
+              const nextField = fields[fields.indexOf(field) + 1];
               cancelled.current = true;
               onSave(draft);
-              if (next) next.focus();
-              else field.blur();
+              if (nextField) {
+                nextField.focus();
+              } else {
+                field.blur();
+              }
             }
             if (event.key === "Escape") {
               cancelled.current = true;
@@ -66,7 +91,9 @@ export function PictureDescription({ value, onSave, onEscape }: Props): ReactNod
             }
           }}
         />
-        <span id={id}><Trans>People who cannot see it will hear this.</Trans></span>
+        <span id={id}>
+          <Trans>People who cannot see it will hear this.</Trans>
+        </span>
       </div>
     </Collapse>
   );

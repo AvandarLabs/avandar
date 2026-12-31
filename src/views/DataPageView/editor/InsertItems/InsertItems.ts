@@ -38,10 +38,15 @@ const ALL_ITEMS: readonly InsertItem[] = [
   ...GADGET_ITEMS,
   ...LayoutInsertItems,
   {
-    id: "picture", group: "media", label: msg`Picture`, icon: IconPhoto,
+    id: "picture",
+    group: "media",
+    label: msg`Picture`,
+    icon: IconPhoto,
     keywords: msg`image photo`,
-    makeBlock: () => ({ type: "image", id: uuid(), picture: null, alt: "" }),
-  },
+    makeBlock: () => {
+      return { type: "image", id: uuid(), picture: null, alt: "" };
+    },
+  } satisfies InsertItem,
 ].toSorted((a, b) => {
   return GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group);
 });

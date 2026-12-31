@@ -34,14 +34,21 @@ it("does not save a cancelled description on blur", () => {
   expect(save).not.toHaveBeenCalled();
 });
 
-
 it("saves once and focuses the next undescribed picture in the same row", () => {
   const save = vi.fn();
-  render(<><div data-page-row>
-    <PictureDescription value="" onSave={save} />
-    <PictureDescription value="already described" onSave={vi.fn()} />
-    <PictureDescription value="" onSave={vi.fn()} />
-  </div><div data-page-row><PictureDescription value="" onSave={vi.fn()} /></div></>, { wrapper: Providers });
+  render(
+    <>
+      <div data-page-row>
+        <PictureDescription value="" onSave={save} />
+        <PictureDescription value="already described" onSave={vi.fn()} />
+        <PictureDescription value="" onSave={vi.fn()} />
+      </div>
+      <div data-page-row>
+        <PictureDescription value="" onSave={vi.fn()} />
+      </div>
+    </>,
+    { wrapper: Providers },
+  );
   const fields = screen.getAllByRole("textbox");
   fields[0]!.focus();
   fireEvent.change(fields[0]!, { target: { value: "A chart" } });
@@ -55,7 +62,9 @@ it("saves once and focuses the next undescribed picture in the same row", () => 
 
 it("does not restore an undone description on blur", () => {
   const save = vi.fn();
-  const view = (value: string) => <PictureDescription value={value} onSave={save} />;
+  const view = (value: string) => {
+    return <PictureDescription value={value} onSave={save} />;
+  };
   const { rerender } = render(view(""), { wrapper: Providers });
   const field = screen.getByRole("textbox");
   field.focus();
@@ -72,13 +81,15 @@ it("does not restore an undone description on blur", () => {
 
 it("keeps the closing description in place while removing it from the focus order", () => {
   const save = vi.fn();
-  const view = (value: string) => (
-    <div data-page-row>
-      <PictureDescription value="" onSave={save} />
-      <PictureDescription value={value} onSave={save} />
-      <PictureDescription value="" onSave={save} />
-    </div>
-  );
+  const view = (value: string) => {
+    return (
+      <div data-page-row>
+        <PictureDescription value="" onSave={save} />
+        <PictureDescription value={value} onSave={save} />
+        <PictureDescription value="" onSave={save} />
+      </div>
+    );
+  };
   const { rerender } = render(view(""), { wrapper: Providers });
   const [first, closing, last] = screen.getAllByRole("textbox");
 
@@ -95,7 +106,9 @@ it("keeps the closing description in place while removing it from the focus orde
 it("removes the description immediately when reduced motion is requested", () => {
   const matchMedia = window.matchMedia.bind(window);
   const media = vi.spyOn(window, "matchMedia").mockImplementation((query) => {
-    return matchMedia(query === "(prefers-reduced-motion: reduce)" ? "all" : query);
+    return matchMedia(
+      query === "(prefers-reduced-motion: reduce)" ? "all" : query,
+    );
   });
   try {
     const save = vi.fn();

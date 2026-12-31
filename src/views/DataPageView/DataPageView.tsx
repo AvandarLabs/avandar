@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isDesktop } from "$/platform/isDesktop";
 import { createDraftPictureSource } from "@/clients/dataPages/pictures/DataPagePictureSource";
-import { DataPagePictureSourceContext } from "@/views/DataPageView/pictures/DataPagePictureSourceContext";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { pageReloads } from "@/views/DataPageView/notices/ReloadNotice/pageReloads";
+import { DataPagePictureSourceContext } from "@/views/DataPageView/pictures/DataPagePictureSourceContext";
 import { useHeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
 import { LeavePageDialog } from "@/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog";
 import { useGuardUnsavedPage } from "@/views/DataPageView/storage/useGuardUnsavedPage/useGuardUnsavedPage";
@@ -93,15 +93,23 @@ function usePageEditorGuard(
   const guard = useGuardUnsavedPage({
     saving,
     pictures: {
-      getWorkingCount: () => controls.current?.pictures.getWorkingCount() ?? 0,
-      subscribe: (listener) => controls.current?.pictures.subscribe(listener) ?? (() => {}),
-      waitUntilIdle: () => controls.current?.pictures.waitUntilIdle() ?? Promise.resolve(),
+      getWorkingCount: () => {
+        return controls.current?.pictures.getWorkingCount() ?? 0;
+      },
+      subscribe: (listener) => {
+        return controls.current?.pictures.subscribe(listener) ?? (() => {});
+      },
+      waitUntilIdle: () => {
+        return controls.current?.pictures.waitUntilIdle() ?? Promise.resolve();
+      },
     },
     heldVersions,
     isActive,
     guardSignOut,
     onCopiesSaved,
-    lockPage: () => controls.current?.lockPage() ?? (() => {}),
+    lockPage: () => {
+      return controls.current?.lockPage() ?? (() => {});
+    },
     holdCurrentVersion: () => {
       return controls.current?.holdCurrentVersion();
     },
@@ -110,7 +118,11 @@ function usePageEditorGuard(
 }
 
 function useEditorPage(
-  options: Readonly<Pick<Props, "store" | "page" | "onReady"> & { accountId: User.Id | undefined }>,
+  options: Readonly<
+    Pick<Props, "store" | "page" | "onReady"> & {
+      accountId: User.Id | undefined;
+    }
+  >,
 ): ReturnType<typeof useLoadedDataPage> & { isActive: boolean } {
   const { store, page, onReady } = options;
   const user = useCurrentUser();
@@ -152,7 +164,14 @@ export function DataPageView({
 }: Readonly<Props>): ReactNode {
   const user = useCurrentUser();
   const [accountId] = useState(user?.id);
-  const source = useMemo(() => page && accountId && !isDesktop() ? createDraftPictureSource({ dataPageId: page.dataPageId, expectedAccountId: accountId }) : undefined, [page?.dataPageId, accountId]);
+  const source = useMemo(() => {
+    return page && accountId && !isDesktop()
+      ? createDraftPictureSource({
+          dataPageId: page.dataPageId,
+          expectedAccountId: accountId,
+        })
+      : undefined;
+  }, [page?.dataPageId, accountId]);
   const { loading, attempt, onLoadAgain, isActive } = useEditorPage({
     accountId,
     store,
@@ -169,22 +188,22 @@ export function DataPageView({
   return (
     <>
       <DataPagePictureSourceContext.Provider value={source}>
-      <DataPageEditorContent
-        loading={loading}
-        attempt={attempt}
-        onLoadAgain={onLoadAgain}
-        page={page}
-        editorProps={{
-          store,
-          expectedAccountId: accountId,
-          startInTitle,
-          heldVersions,
-          onOpenCopy,
-          onGuardControls,
-          askToDropHeldVersion: guard.askToDrop,
-          isLeaveDialogActive: guard.isDialogActive,
-        }}
-      />
+        <DataPageEditorContent
+          loading={loading}
+          attempt={attempt}
+          onLoadAgain={onLoadAgain}
+          page={page}
+          editorProps={{
+            store,
+            expectedAccountId: accountId,
+            startInTitle,
+            heldVersions,
+            onOpenCopy,
+            onGuardControls,
+            askToDropHeldVersion: guard.askToDrop,
+            isLeaveDialogActive: guard.isDialogActive,
+          }}
+        />
       </DataPagePictureSourceContext.Provider>
       <LeavePageDialog {...guard.dialogProps} />
     </>

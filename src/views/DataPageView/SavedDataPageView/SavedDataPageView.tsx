@@ -89,14 +89,14 @@ function _showCopyNotification(
     title,
     color: isPartial ? "warning" : "success",
     autoClose: isPartial ? 10_000 : undefined,
-    message: isPartial
-      ? (
-          <>
-            <div>{warning}</div>
-            {link}
-          </>
-        )
-      : link,
+    message: isPartial ? (
+      <>
+        <div>{warning}</div>
+        {link}
+      </>
+    ) : (
+      link
+    ),
   });
 }
 

@@ -8,8 +8,8 @@ import { PageByline } from "@/views/DataPageView/page/PageHeader/PageByline";
 import { PageCover } from "@/views/DataPageView/page/PageHeader/PageCover/PageCover";
 import css from "@/views/DataPageView/page/PageHeader/PageHeader.module.css";
 import { PageLogo } from "@/views/DataPageView/page/PageHeader/PageLogo/PageLogo";
-import { AddHeaderPictures } from "@/views/DataPageView/pictures/AddHeaderPictures";
 import { PageTitle } from "@/views/DataPageView/page/PageHeader/PageTitle/PageTitle";
+import { AddHeaderPictures } from "@/views/DataPageView/pictures/AddHeaderPictures";
 import type { Editor } from "@tiptap/core";
 import type { ReactNode } from "react";
 

@@ -150,7 +150,7 @@ function _getDataPageFolders(dataPageIds: readonly string[]) {
 async function _listFilesInFolders(
   options: Readonly<{
     supabaseAdminClient: AvaSupabaseDBClient;
-    folders: readonly { bucket: string; prefix: string }[];
+    folders: ReadonlyArray<{ bucket: string; prefix: string }>;
   }>,
 ): Promise<WorkspaceFileList[]> {
   const { supabaseAdminClient, folders } = options;
@@ -358,7 +358,8 @@ async function _deleteWorkspace(
 /**
  * Deletes a workspace the way the product does: its subscription (revoked in
  * Polar first), its files in the `workspaces` bucket, its data page snapshots
- * and pictures, and then the row, which cascades to every workspace-scoped table.
+ * and pictures, and then the row, which cascades to every workspace-scoped
+ * table.
  *
  * Used by the workspace delete route and by `ava user delete`.
  */

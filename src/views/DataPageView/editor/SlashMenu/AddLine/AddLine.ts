@@ -225,9 +225,11 @@ export const AddLine = {
     view,
     exceptRange,
     discardQuery = false,
-  }: Readonly<{ view: EditorView; exceptRange?: Range; discardQuery?: boolean }>):
-    | Mapping
-    | undefined => {
+  }: Readonly<{
+    view: EditorView;
+    exceptRange?: Range;
+    discardQuery?: boolean;
+  }>): Mapping | undefined => {
     const line = openLines.get(view);
     if (line && exceptRange && !view.isDestroyed) {
       const position = findAddLinePosition({ doc: view.state.doc, line });
@@ -252,7 +254,10 @@ export const AddLine = {
     if (position === undefined || !node) {
       return undefined;
     }
-    if (isUntouchedPlaceholder(node) || (discardQuery && line.hasTemporaryQuery)) {
+    if (
+      isUntouchedPlaceholder(node) ||
+      (discardQuery && line.hasTemporaryQuery)
+    ) {
       return _removeUntouchedLine({ view, line, position, node });
     }
     if (line.hasTemporaryQuery) {

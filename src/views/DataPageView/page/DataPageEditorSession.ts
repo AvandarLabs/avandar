@@ -4,11 +4,11 @@ import { getDataPageAttribute } from "@/views/DataPageView/editor/dataPageAttrib
 import type { CopiedDataPage } from "@/clients/dataPages/drafts/copyDataPage/copyDataPage";
 import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
 import type { DataPageAttributes } from "@/views/DataPageView/editor/dataPageAttributes";
-import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
 import type { PageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
+import type { PictureUploads } from "@/views/DataPageView/pictures/PictureUploads/PictureUploads";
+import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
 import type { DataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
 import type { WidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
-import type { PictureUploads } from "@/views/DataPageView/pictures/PictureUploads/PictureUploads";
 import type { Editor } from "@tiptap/react";
 
 /** The loaded editor's save controls, kept by DataPageView across reloads. */

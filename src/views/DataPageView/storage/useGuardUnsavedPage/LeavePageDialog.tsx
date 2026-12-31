@@ -32,12 +32,21 @@ export function LeavePageDialog({
   ...choices
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const count = question?.kind === "held" ? question.ids.length : question?.kind === "pictures" ? question.count : 0;
+  const count =
+    question?.kind === "held"
+      ? question.ids.length
+      : question?.kind === "pictures"
+        ? question.count
+        : 0;
   const held = question?.kind === "held";
   return (
     <Modal
       opened={question !== undefined}
-      onClose={() => { if (!isFinalizingPictures) onStay(); }}
+      onClose={() => {
+        if (!isFinalizingPictures) {
+          onStay();
+        }
+      }}
       onExitTransitionEnd={onExitTransitionEnd}
       title={
         held ? (
@@ -47,7 +56,11 @@ export function LeavePageDialog({
             other="Keep your # versions?"
           />
         ) : question?.kind === "pictures" ? (
-          <Plural value={count} one="A picture is still being added" other="# pictures are still being added" />
+          <Plural
+            value={count}
+            one="A picture is still being added"
+            other="# pictures are still being added"
+          />
         ) : (
           t`We couldn't confirm your last save`
         )

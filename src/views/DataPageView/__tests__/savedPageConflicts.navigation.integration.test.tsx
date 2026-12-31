@@ -309,12 +309,24 @@ it("lets Escape stay while a held version copy is pending", async () => {
   const pending = Promise.withResolvers<DataPageIdentity["dataPageId"]>();
   const { router } = await openConflictEditor();
   await triggerEditorConflict();
-  vi.mocked(DataPageDraftClient.createPageCopy).mockReturnValueOnce(pending.promise);
-  act(() => { void router.navigate({ href: "/next" }); });
-  const dialog = await screen.findByRole("dialog", { name: "Keep your version?" });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Keep mine as a copy" }));
+  vi.mocked(DataPageDraftClient.createPageCopy).mockReturnValueOnce(
+    pending.promise,
+  );
+  act(() => {
+    void router.navigate({ href: "/next" });
+  });
+  const dialog = await screen.findByRole("dialog", {
+    name: "Keep your version?",
+  });
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Keep mine as a copy" }),
+  );
   fireEvent.keyDown(document, { key: "Escape" });
-  await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
   expect(screen.queryByText("Destination")).toBeNull();
-  await act(async () => { pending.resolve("copy" as DataPageIdentity["dataPageId"]); });
+  await act(async () => {
+    pending.resolve("copy" as DataPageIdentity["dataPageId"]);
+  });
 });

@@ -24,15 +24,28 @@ export function LeavePageDialogContent({
   const { t } = useLingui();
   const content = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (isFinalizingPictures) content.current?.focus();
+    if (isFinalizingPictures) {
+      content.current?.focus();
+    }
   }, [isFinalizingPictures]);
   return (
-    <Stack ref={content} tabIndex={isFinalizingPictures ? 0 : undefined} gap="md">
+    <Stack
+      ref={content}
+      tabIndex={isFinalizingPictures ? 0 : undefined}
+      gap="md"
+    >
       <Text>
-        {held
-          ? t`You changed this page, and someone else did too. Your version is not saved yet.`
-          : pictures ? <Plural value={actions.count} one="If you leave now, it will not be on the page." other="If you leave now, they will not be on the page." />
-          : t`If you leave now, you may lose your last changes.`}
+        {held ? (
+          t`You changed this page, and someone else did too. Your version is not saved yet.`
+        ) : pictures ? (
+          <Plural
+            value={actions.count}
+            one="If you leave now, it will not be on the page."
+            other="If you leave now, they will not be on the page."
+          />
+        ) : (
+          t`If you leave now, you may lose your last changes.`
+        )}
       </Text>
       {error ? (
         <Text role="alert" size="sm">
@@ -49,7 +62,11 @@ export function LeavePageDialogContent({
             disabled={actions.isWorking}
             onClick={actions.onStay}
           >{t`Stay`}</Button>
-          <Button variant="default" disabled={actions.isWorking} onClick={onLeave}>{t`Leave anyway`}</Button>
+          <Button
+            variant="default"
+            disabled={actions.isWorking}
+            onClick={onLeave}
+          >{t`Leave anyway`}</Button>
         </Group>
       )}
     </Stack>

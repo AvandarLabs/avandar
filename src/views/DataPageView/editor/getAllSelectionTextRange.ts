@@ -9,7 +9,11 @@ export function getAllSelectionTextRange(
   let hasWords = false;
   let hasProtectedBlock = false;
   doc.descendants((node, pos) => {
-    if (node.type.name === "gadget" || node.type.name === "lockedBlock" || node.type.name === "image") {
+    if (
+      node.type.name === "gadget" ||
+      node.type.name === "lockedBlock" ||
+      node.type.name === "image"
+    ) {
       hasProtectedBlock = true;
     }
     if (node.isTextblock && !node.type.spec.code) {

@@ -195,9 +195,7 @@ from
   service_role;
 
 -- Lock the page during the metadata write, including privileged uploads.
-create trigger tr__objects__guard_draft_picture_insert
-before insert on storage.objects for each row
-when (new.bucket_id = 'data-page-pictures')
+create trigger tr__objects__guard_draft_picture_insert before insert on storage.objects for each row when (new.bucket_id = 'data-page-pictures')
 execute function private.data_pages__guard_draft_picture_insert ();
 
 -- Both checks are needed. The first says the role is high enough. The second is

@@ -12,9 +12,12 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { DataPageDraft } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import type { DataPageDraftClientApi } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient.types";
 
-vi.mock("@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient", () => {
-  return { DataPagePictureClient: { deleteUnused: vi.fn() } };
-});
+vi.mock(
+  "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient",
+  () => {
+    return { DataPagePictureClient: { deleteUnused: vi.fn() } };
+  },
+);
 
 const DATA_PAGE_ID = "34000000-0000-4000-8000-000000000001" as DataPage.Id;
 const WORKSPACE_ID = "34000000-0000-4000-8000-000000000002" as Workspace.Id;
@@ -57,7 +60,9 @@ function _setUp() {
 
 describe("createWorkspaceDataPageStore", () => {
   beforeEach(() => {
-    vi.mocked(DataPagePictureClient.deleteUnused).mockReset().mockResolvedValue(undefined);
+    vi.mocked(DataPagePictureClient.deleteUnused)
+      .mockReset()
+      .mockResolvedValue(undefined);
   });
 
   it.each([ACCOUNT_ID, "another-account" as User.Id, undefined])(
@@ -98,10 +103,15 @@ describe("createWorkspaceDataPageStore", () => {
     const { store, client } = _setUp();
     const document = DataPageDocument.toJson({
       ...PAGE,
-      blocks: [{
-        type: "unknown",
-        raw: { type: "future", picture: "34000000-0000-4000-8000-000000000004.jpg" },
-      }],
+      blocks: [
+        {
+          type: "unknown",
+          raw: {
+            type: "future",
+            picture: "34000000-0000-4000-8000-000000000004.jpg",
+          },
+        },
+      ],
     });
     client.getDraft.mockResolvedValueOnce({ ...DRAFT, document });
 
@@ -119,19 +129,24 @@ describe("createWorkspaceDataPageStore", () => {
   it.each([
     { status: "newer", document: { version: DataPageDocument.VERSION + 1 } },
     { status: "invalid", document: { version: DataPageDocument.VERSION } },
-  ])("skips picture cleanup when the draft is $status", async ({ status, document }) => {
-    const { store, client } = _setUp();
-    client.getDraft.mockResolvedValueOnce({ ...DRAFT, document });
+  ])(
+    "skips picture cleanup when the draft is $status",
+    async ({ status, document }) => {
+      const { store, client } = _setUp();
+      client.getDraft.mockResolvedValueOnce({ ...DRAFT, document });
 
-    await expect(store.load()).resolves.toMatchObject({ status });
+      await expect(store.load()).resolves.toMatchObject({ status });
 
-    expect(DataPagePictureClient.deleteUnused).not.toHaveBeenCalled();
-  });
+      expect(DataPagePictureClient.deleteUnused).not.toHaveBeenCalled();
+    },
+  );
 
   it("returns a ready draft even when background picture cleanup rejects", async () => {
     const { store } = _setUp();
     const cleanup = Promise.withResolvers<void>();
-    vi.mocked(DataPagePictureClient.deleteUnused).mockReturnValueOnce(cleanup.promise);
+    vi.mocked(DataPagePictureClient.deleteUnused).mockReturnValueOnce(
+      cleanup.promise,
+    );
 
     await expect(store.load()).resolves.toMatchObject({ status: "ready" });
     expect(DataPagePictureClient.deleteUnused).toHaveBeenCalledOnce();

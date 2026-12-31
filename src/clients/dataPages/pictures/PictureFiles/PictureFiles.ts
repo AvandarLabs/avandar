@@ -2,10 +2,17 @@ import { objectKeys } from "@avandar/utils";
 import {
   DataPagePictures,
   type PictureFileType,
-} from "$/models/DataPage/DataPagePictures/DataPagePictures.ts";
+} from "$/models/DataPage/DataPagePictures/DataPagePictures";
 
-/** A redrawn picture and the details used to name and display it after upload. */
-export type ReadyPicture = { blob: Blob; type: PictureFileType; width: number; height: number };
+/**
+ * A redrawn picture and the details used to name and display it after upload.
+ */
+export type ReadyPicture = {
+  blob: Blob;
+  type: PictureFileType;
+  width: number;
+  height: number;
+};
 
 /** Why a chosen file could not be made ready for a data page. */
 export type PictureRefusal = "wrong_type" | "too_large" | "unreadable";
@@ -13,29 +20,41 @@ export type PictureRefusal = "wrong_type" | "too_large" | "unreadable";
 const MAX_CHOSEN_BYTES = 50 * 1024 * 1024;
 const JPEG_AND_WEBP_QUALITY = 0.85;
 const SIGNATURES_BY_TYPE = {
-  "image/png": [{ offset: 0, bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] }],
+  "image/png": [
+    { offset: 0, bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },
+  ],
   "image/jpeg": [{ offset: 0, bytes: [0xff, 0xd8, 0xff] }],
   "image/webp": [
     { offset: 0, bytes: [0x52, 0x49, 0x46, 0x46] }, // RIFF
     { offset: 8, bytes: [0x57, 0x45, 0x42, 0x50] }, // WEBP
   ],
-} as const satisfies Record<PictureFileType, readonly { offset: number; bytes: readonly number[] }[]>;
+} as const satisfies Record<
+  PictureFileType,
+  ReadonlyArray<{ offset: number; bytes: readonly number[] }>
+>;
 
 function _getType(bytes: Uint8Array): PictureFileType | undefined {
   return objectKeys(SIGNATURES_BY_TYPE).find((type) => {
     return SIGNATURES_BY_TYPE[type].every(({ offset, bytes: signature }) => {
-      return signature.every((byte, index) => bytes[offset + index] === byte);
+      return signature.every((byte, index) => {
+        return bytes[offset + index] === byte;
+      });
     });
   });
 }
 
-function _getStoredSize(size: { width: number; height: number }): { width: number; height: number } {
+function _getStoredSize(size: { width: number; height: number }): {
+  width: number;
+  height: number;
+} {
   const { width, height } = size;
   const scale = DataPagePictures.MAX_SIDE / Math.max(width, height);
   if (scale >= 1) {
     return { width, height };
   }
-  const scaleSide = (side: number) => (side === 0 ? 0 : Math.max(1, Math.round(side * scale)));
+  const scaleSide = (side: number) => {
+    return side === 0 ? 0 : Math.max(1, Math.round(side * scale));
+  };
   return { width: scaleSide(width), height: scaleSide(height) };
 }
 
@@ -43,7 +62,10 @@ function _isPictureType(value: string): value is PictureFileType {
   return Object.hasOwn(SIGNATURES_BY_TYPE, value);
 }
 
-async function _drawAgain(options: { file: Blob; type: PictureFileType }): Promise<ReadyPicture | undefined> {
+async function _drawAgain(options: {
+  file: Blob;
+  type: PictureFileType;
+}): Promise<ReadyPicture | undefined> {
   const { file, type } = options;
   // The blob URL's MIME type controls which decoder the browser uses.
   const address = URL.createObjectURL(file.slice(0, file.size, type));
@@ -51,7 +73,10 @@ async function _drawAgain(options: { file: Blob; type: PictureFileType }): Promi
     const image = new Image();
     image.src = address;
     await image.decode();
-    const { width, height } = _getStoredSize({ width: image.naturalWidth, height: image.naturalHeight });
+    const { width, height } = _getStoredSize({
+      width: image.naturalWidth,
+      height: image.naturalHeight,
+    });
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
@@ -73,11 +98,16 @@ async function _drawAgain(options: { file: Blob; type: PictureFileType }): Promi
         context.fillStyle = "white";
         context.fillRect(0, 0, width, height);
       }
-      const quality = wantedType === "image/png" ? undefined : JPEG_AND_WEBP_QUALITY;
+      const quality =
+        wantedType === "image/png" ? undefined : JPEG_AND_WEBP_QUALITY;
       const blob = await new Promise<Blob | null>((resolve) => {
         canvas.toBlob(resolve, wantedType, quality);
       });
-      if (blob !== null && _isPictureType(blob.type) && blob.size <= DataPagePictures.MAX_STORED_BYTES) {
+      if (
+        blob !== null &&
+        _isPictureType(blob.type) &&
+        blob.size <= DataPagePictures.MAX_STORED_BYTES
+      ) {
         return { blob, type: blob.type, width, height };
       }
     }
@@ -95,9 +125,14 @@ export const PictureFiles = {
   /** Fits a picture inside the storage dimensions without scaling it up. */
   getStoredSize: _getStoredSize,
 
-  /** Returns a newly encoded picture for upload or the reason it was refused. */
-  prepare: async (file: Blob): Promise<
-    { status: "ready"; picture: ReadyPicture } | { status: "refused"; reason: PictureRefusal }
+  /**
+   * Returns a newly encoded picture for upload or the reason it was refused.
+   */
+  prepare: async (
+    file: Blob,
+  ): Promise<
+    | { status: "ready"; picture: ReadyPicture }
+    | { status: "refused"; reason: PictureRefusal }
   > => {
     if (file.size > MAX_CHOSEN_BYTES) {
       return { status: "refused", reason: "too_large" };

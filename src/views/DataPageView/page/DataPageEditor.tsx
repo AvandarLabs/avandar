@@ -8,10 +8,10 @@ import { PageBar } from "@/views/DataPageView/page/PageBar/PageBar";
 import { PageNotice } from "@/views/DataPageView/page/PageNotice/PageNotice";
 import { PageSheet } from "@/views/DataPageView/page/PageSheet/PageSheet";
 import { useDataPageEditor } from "@/views/DataPageView/page/useDataPageEditor";
-import { useDataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
 import { useConnectPictures } from "@/views/DataPageView/pictures/useConnectPictures";
-import type { User } from "$/models/User/User";
+import { useDataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { User } from "$/models/User/User";
 import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
 import type {
   DataPageEditorGuardControls,
@@ -72,22 +72,46 @@ function useEditorGuardControls(
       holdCurrentVersion,
       lockPage: () => {
         const sheet = editor.view.dom.closest<HTMLElement>("[data-page-width]");
-        if (!sheet) return () => {};
+        if (!sheet) {
+          return () => {};
+        }
         const focused = document.activeElement;
-        if (focused instanceof HTMLInputElement && sheet.contains(focused) && focused.hasAttribute("data-picture-description")) {
+        if (
+          focused instanceof HTMLInputElement &&
+          sheet.contains(focused) &&
+          focused.hasAttribute("data-picture-description")
+        ) {
           focused.blur();
         }
         const frame = sheet.closest<HTMLElement>("[data-data-page-editor]");
-        const menus = [...document.querySelectorAll<HTMLElement>("[data-picture-menu]")].filter((menu) => {
+        const menus = [
+          ...document.querySelectorAll<HTMLElement>("[data-picture-menu]"),
+        ].filter((menu) => {
           const id = menu.getAttribute("aria-labelledby");
           return id !== null && frame?.contains(document.getElementById(id));
         });
         const listId = editor.view.dom.getAttribute("aria-controls");
-        const slashMenu = listId ? document.getElementById(listId)?.closest<HTMLElement>("[data-slash-menu]") : null;
-        const elements = [sheet, frame, ...menus, slashMenu].filter((element): element is HTMLElement => element != null);
-        const previous = elements.map((element) => element.inert);
-        elements.forEach((element) => { element.inert = true; });
-        return () => { elements.forEach((element, index) => { element.inert = previous[index] ?? false; }); };
+        const slashMenu = listId
+          ? document
+              .getElementById(listId)
+              ?.closest<HTMLElement>("[data-slash-menu]")
+          : null;
+        const elements = [sheet, frame, ...menus, slashMenu].filter(
+          (element): element is HTMLElement => {
+            return element != null;
+          },
+        );
+        const previous = elements.map((element) => {
+          return element.inert;
+        });
+        elements.forEach((element) => {
+          element.inert = true;
+        });
+        return () => {
+          elements.forEach((element, index) => {
+            element.inert = previous[index] ?? false;
+          });
+        };
       },
     });
     return () => {

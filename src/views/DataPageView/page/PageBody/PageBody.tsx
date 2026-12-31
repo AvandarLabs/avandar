@@ -37,7 +37,9 @@ export function PageBody(): ReactNode {
   const body = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const area = body.current;
-    return area ? editor.storage.pictureFiles?.listenForBodyFileDrops?.(area) : undefined;
+    return area
+      ? editor.storage.pictureFiles?.listenForBodyFileDrops?.(area)
+      : undefined;
   }, [editor]);
   const { line, inner, onPointerMove, onPointerLeave, onHandlesFocusChange } =
     useBlockHandles(editor);

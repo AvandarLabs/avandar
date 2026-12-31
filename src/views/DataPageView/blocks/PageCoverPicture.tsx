@@ -6,6 +6,17 @@ import type { ReactNode } from "react";
 type Props = { picture: DataPageDocument.HeaderPicture; isOptional?: boolean };
 
 /** Displays the cover above a page title. */
-export function PageCoverPicture({ picture, isOptional = true }: Props): ReactNode {
-  return picture.picture === null ? null : <DataPageImage picture={picture.picture} alt={picture.alt} fit="cover" className={css.dataPageImageCover} isOptional={isOptional} />;
+export function PageCoverPicture({
+  picture,
+  isOptional = true,
+}: Props): ReactNode {
+  return picture.picture === null ? null : (
+    <DataPageImage
+      picture={picture.picture}
+      alt={picture.alt}
+      fit="cover"
+      className={css.dataPageImageCover}
+      isOptional={isOptional}
+    />
+  );
 }

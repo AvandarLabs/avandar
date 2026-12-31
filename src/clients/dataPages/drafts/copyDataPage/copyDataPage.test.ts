@@ -92,9 +92,9 @@ it.each([
       .spyOn(DataPagePictureClient, "copyAll")
       .mockResolvedValue([]);
 
-    await expect(
-      copyDataPage(OPTIONS_WITHOUT_ACCOUNT),
-    ).rejects.toThrow("The account that opened the page is required");
+    await expect(copyDataPage(OPTIONS_WITHOUT_ACCOUNT)).rejects.toThrow(
+      "The account that opened the page is required",
+    );
 
     expect(getSession).not.toHaveBeenCalled();
     expect(createPage).not.toHaveBeenCalled();
@@ -110,9 +110,7 @@ it("skips remote picture storage and session lookup on desktop", async () => {
     .spyOn(DataPagePictureClient, "copyAll")
     .mockResolvedValue([]);
 
-  await expect(
-    copyDataPage(OPTIONS_WITHOUT_ACCOUNT),
-  ).resolves.toEqual({
+  await expect(copyDataPage(OPTIONS_WITHOUT_ACCOUNT)).resolves.toEqual({
     dataPageId: COPY_ID,
     missingPictureCount: 0,
   });

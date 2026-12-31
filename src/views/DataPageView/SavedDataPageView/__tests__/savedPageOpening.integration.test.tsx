@@ -19,7 +19,9 @@ vi.mock(
     return {
       DataPagePictureClient: {
         ...DataPagePictureClient,
-        deleteUnused: async () => undefined,
+        deleteUnused: async () => {
+          return undefined;
+        },
       },
     };
   },

@@ -37,13 +37,15 @@ export class PicturesNeedWebError extends Error {
 }
 
 function _getBucket(): PictureBucket {
-  return AvaSupabase.db()
-    .storage.from(DataPagePictures.BUCKET)
-    .throwOnError();
+  return AvaSupabase.db().storage.from(DataPagePictures.BUCKET).throwOnError();
 }
 
 async function _upload(
-  options: Readonly<{ dataPageId: DataPage.Id; file: Blob; expectedAccountId?: User.Id }>,
+  options: Readonly<{
+    dataPageId: DataPage.Id;
+    file: Blob;
+    expectedAccountId?: User.Id;
+  }>,
 ): Promise<
   | { status: "stored"; fileId: string; width: number; height: number }
   | { status: "refused"; reason: PictureRefusal }
@@ -53,7 +55,10 @@ async function _upload(
   }
   const { dataPageId, file, expectedAccountId } = options;
   const session = await AuthClient.getCurrentSession();
-  if (!session || (expectedAccountId !== undefined && session.user.id !== expectedAccountId)) {
+  if (
+    !session ||
+    (expectedAccountId !== undefined && session.user.id !== expectedAccountId)
+  ) {
     throw new Error("The picture's account is no longer signed in");
   }
   const prepared = await PictureFiles.prepare(file);
@@ -66,13 +71,20 @@ async function _upload(
   if ((await AuthClient.getCurrentSession())?.user.id !== session.user.id) {
     throw new Error("The picture's account is no longer signed in");
   }
-  const bucket = _getBucket().setHeader("Authorization", `Bearer ${session.access_token}`);
+  const bucket = _getBucket().setHeader(
+    "Authorization",
+    `Bearer ${session.access_token}`,
+  );
   await bucket.upload(path, blob, { contentType: type, upsert: false });
   return { status: "stored", fileId, width, height };
 }
 
 async function _download(
-  options: Readonly<{ dataPageId: DataPage.Id; fileId: string; expectedAccountId?: User.Id }>,
+  options: Readonly<{
+    dataPageId: DataPage.Id;
+    fileId: string;
+    expectedAccountId?: User.Id;
+  }>,
 ): Promise<Blob> {
   if (isDesktop()) {
     throw new PicturesNeedWebError();
@@ -84,7 +96,10 @@ async function _download(
     if (session?.user.id !== options.expectedAccountId) {
       throw new Error("The picture's account is no longer signed in");
     }
-    bucket = bucket.setHeader("Authorization", `Bearer ${session.access_token}`);
+    bucket = bucket.setHeader(
+      "Authorization",
+      `Bearer ${session.access_token}`,
+    );
   }
   const { data } = await bucket.download(path);
   if (data === null) {
@@ -145,8 +160,10 @@ async function _copyAll(
     }
     return stillSignedIn;
   };
-  const copy = async (options: Readonly<{ fileId: string; isRetry: boolean }>) => {
-    const { fileId, isRetry } = options;
+  const copy = async (
+    copyOptions: Readonly<{ fileId: string; isRetry: boolean }>,
+  ) => {
+    const { fileId, isRetry } = copyOptions;
     try {
       if (!(await isCurrentAccount())) {
         return fileId;
@@ -157,7 +174,11 @@ async function _copyAll(
       });
       const toPath = DataPagePictures.getDraftPath({ dataPageId: to, fileId });
       await bucket.copy(fromPath, toPath).catch(async (error: unknown) => {
-        if (!isRetry || !_isCopyConflict(error) || !(await isCurrentAccount())) {
+        if (
+          !isRetry ||
+          !_isCopyConflict(error) ||
+          !(await isCurrentAccount())
+        ) {
           throw error;
         }
         // The first copy may have stored the immutable destination before
@@ -226,7 +247,11 @@ async function _removeFiles(
     const { data } = await bucket.remove(batch);
     // Storage can omit objects the caller lacked permission to delete.
     const removed = new Set(data?.map(prop("name")));
-    if (batch.some((path) => !removed.has(path))) {
+    if (
+      batch.some((path) => {
+        return !removed.has(path);
+      })
+    ) {
       throw new Error("Some data page pictures could not be removed");
     }
     const nextOffset = offset + REMOVE_BATCH_SIZE;
@@ -257,8 +282,13 @@ async function _isStillStored(
 async function _deleteUnused(
   options: Readonly<DeleteUnusedOptions>,
 ): Promise<void> {
-  const { dataPageId, expectedAccountId, storedText, revision, draftUpdatedAt } =
-    options;
+  const {
+    dataPageId,
+    expectedAccountId,
+    storedText,
+    revision,
+    draftUpdatedAt,
+  } = options;
   const restCutoff = Date.now() - REST_MS;
   const isOld = (timestamp: string | null) => {
     return timestamp !== null && Date.parse(timestamp) < restCutoff;
@@ -274,7 +304,9 @@ async function _deleteUnused(
   const authorization = `Bearer ${session.access_token}`;
   const bucket = _getBucket().setHeader("Authorization", authorization);
   const isCurrentAccount = async () => {
-    return (await AuthClient.getCurrentSession())?.user.id === expectedAccountId;
+    return (
+      (await AuthClient.getCurrentSession())?.user.id === expectedAccountId
+    );
   };
   const files = (await _listFiles({ bucket, dataPageId })).filter((file) => {
     return (
@@ -330,12 +362,17 @@ export const DataPagePictureClient = {
   /** Downloads a draft picture for display or publication. */
   download: _download,
 
-  /** Copies a page's pictures for the initiating account and returns the missing names. */
+  /**
+   * Copies a page's pictures for the initiating account and returns the missing
+   * names.
+   */
   copyAll: (options: Parameters<typeof _copyAll>[0]) => {
     return UploadsInProgress.track(_copyAll(options));
   },
 
-  /** Clears old pictures no longer named in a draft that has rested for a day. */
+  /**
+   * Clears old pictures no longer named in a draft that has rested for a day.
+   */
   deleteUnused: _deleteUnused,
 
   /** Clears the draft pictures before removing a page. */

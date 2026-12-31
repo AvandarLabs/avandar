@@ -1,4 +1,7 @@
-/** Covers the picture storage requests, retries and safeguards for draft cleanup. */
+/**
+ * Covers the picture storage requests, retries and safeguards for draft
+ * cleanup.
+ */
 import { StorageApiError } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
@@ -8,31 +11,41 @@ import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { PictureFiles } from "@/clients/dataPages/pictures/PictureFiles/PictureFiles";
 
-const { bucket, storageFrom, tableFrom, select, eq, revisionHeader, revisionCheck, prepare, isDesktop, getCurrentSession } =
-  vi.hoisted(() => {
-    const bucket = {
-      upload: vi.fn(),
-      download: vi.fn(),
-      copy: vi.fn(),
-      exists: vi.fn(),
-      list: vi.fn(),
-      remove: vi.fn<(paths: string[]) => Promise<unknown>>(),
-      throwOnError: vi.fn(),
-      setHeader: vi.fn(),
-    };
-    return {
-      bucket,
-      storageFrom: vi.fn(),
-      tableFrom: vi.fn(),
-      select: vi.fn(),
-      eq: vi.fn(),
-      revisionHeader: vi.fn(),
-      revisionCheck: vi.fn(),
-      prepare: vi.fn<typeof PictureFiles.prepare>(),
-      isDesktop: vi.fn<() => boolean>(),
-      getCurrentSession: vi.fn(),
-    };
-  });
+const {
+  bucket,
+  storageFrom,
+  tableFrom,
+  select,
+  eq,
+  revisionHeader,
+  revisionCheck,
+  prepare,
+  isDesktop,
+  getCurrentSession,
+} = vi.hoisted(() => {
+  const bucketMock = {
+    upload: vi.fn(),
+    download: vi.fn(),
+    copy: vi.fn(),
+    exists: vi.fn(),
+    list: vi.fn(),
+    remove: vi.fn<(paths: string[]) => Promise<unknown>>(),
+    throwOnError: vi.fn(),
+    setHeader: vi.fn(),
+  };
+  return {
+    bucket: bucketMock,
+    storageFrom: vi.fn(),
+    tableFrom: vi.fn(),
+    select: vi.fn(),
+    eq: vi.fn(),
+    revisionHeader: vi.fn(),
+    revisionCheck: vi.fn(),
+    prepare: vi.fn<typeof PictureFiles.prepare>(),
+    isDesktop: vi.fn<() => boolean>(),
+    getCurrentSession: vi.fn(),
+  };
+});
 
 vi.mock("$/db/supabase/AvaSupabase", () => {
   return {
@@ -57,7 +70,10 @@ const PAGE_ID = "34000000-0000-4000-8000-000000000001" as DataPage.Id;
 const OTHER_PAGE_ID = "34000000-0000-4000-8000-000000000002" as DataPage.Id;
 const ACCOUNT_ID = "34000000-0000-4000-8000-000000000006" as User.Id;
 const OWNER_SESSION = { user: { id: ACCOUNT_ID }, access_token: "owner-token" };
-const OTHER_SESSION = { user: { id: "another-account" }, access_token: "other-token" };
+const OTHER_SESSION = {
+  user: { id: "another-account" },
+  access_token: "other-token",
+};
 const PNG_ID = "34000000-0000-4000-8000-000000000003.png";
 const JPEG_ID = "34000000-0000-4000-8000-000000000004.jpg";
 const WEBP_ID = "34000000-0000-4000-8000-000000000005.webp";
@@ -89,10 +105,19 @@ beforeEach(() => {
   bucket.upload.mockResolvedValue({ data: { path: PNG_ID }, error: null });
   bucket.list.mockResolvedValue({ data: [], error: null });
   bucket.remove.mockImplementation(async (paths) => {
-    return { data: paths.map((name) => ({ name })), error: null };
+    return {
+      data: paths.map((name) => {
+        return { name };
+      }),
+      error: null,
+    };
   });
 
-  const filters = { eq, setHeader: revisionHeader, throwOnError: revisionCheck };
+  const filters = {
+    eq,
+    setHeader: revisionHeader,
+    throwOnError: revisionCheck,
+  };
   tableFrom.mockReturnValue({ select });
   select.mockReturnValue(filters);
   eq.mockReturnValue(filters);
@@ -102,10 +127,17 @@ beforeEach(() => {
 
 describe("DataPagePictureClient.upload", () => {
   it("does not send bytes when the account switches during preparation", async () => {
-    const preparation = Promise.withResolvers<Awaited<ReturnType<typeof PictureFiles.prepare>>>();
+    const preparation =
+      Promise.withResolvers<Awaited<ReturnType<typeof PictureFiles.prepare>>>();
     prepare.mockReturnValueOnce(preparation.promise);
-    const upload = DataPagePictureClient.upload({ dataPageId: PAGE_ID, file: CHOSEN, expectedAccountId: ACCOUNT_ID });
-    await vi.waitFor(() => expect(prepare).toHaveBeenCalled());
+    const upload = DataPagePictureClient.upload({
+      dataPageId: PAGE_ID,
+      file: CHOSEN,
+      expectedAccountId: ACCOUNT_ID,
+    });
+    await vi.waitFor(() => {
+      return expect(prepare).toHaveBeenCalled();
+    });
     getCurrentSession.mockResolvedValue(OTHER_SESSION);
     preparation.resolve(PREPARED);
     await expect(upload).rejects.toThrow();
@@ -131,7 +163,10 @@ describe("DataPagePictureClient.upload", () => {
       throw new Error("Expected the picture to be stored");
     }
     expect(storageFrom).toHaveBeenCalledExactlyOnceWith("data-page-pictures");
-    expect(bucket.setHeader).toHaveBeenCalledWith("Authorization", "Bearer owner-token");
+    expect(bucket.setHeader).toHaveBeenCalledWith(
+      "Authorization",
+      "Bearer owner-token",
+    );
     expect(bucket.upload).toHaveBeenCalledExactlyOnceWith(
       `${PAGE_ID}/${result.fileId}`,
       REDRAWN,
@@ -141,16 +176,23 @@ describe("DataPagePictureClient.upload", () => {
   });
 
   it("counts an upload while preparing and storing the file", async () => {
-    const preparation = Promise.withResolvers<Awaited<ReturnType<typeof PictureFiles.prepare>>>();
+    const preparation =
+      Promise.withResolvers<Awaited<ReturnType<typeof PictureFiles.prepare>>>();
     const storageStarted = Promise.withResolvers<void>();
-    const storageFinished = Promise.withResolvers<{ data: { path: string }; error: null }>();
+    const storageFinished = Promise.withResolvers<{
+      data: { path: string };
+      error: null;
+    }>();
     prepare.mockReturnValueOnce(preparation.promise);
     bucket.upload.mockImplementationOnce(() => {
       storageStarted.resolve();
       return storageFinished.promise;
     });
 
-    const upload = DataPagePictureClient.upload({ dataPageId: PAGE_ID, file: CHOSEN });
+    const upload = DataPagePictureClient.upload({
+      dataPageId: PAGE_ID,
+      file: CHOSEN,
+    });
     expect(UploadsInProgress.hasAny()).toBe(true);
     expect(bucket.upload).not.toHaveBeenCalled();
 
@@ -166,9 +208,15 @@ describe("DataPagePictureClient.upload", () => {
   it("forgets a refused upload without calling storage", async () => {
     prepare.mockResolvedValueOnce({ status: "refused", reason: "wrong_type" });
 
-    const upload = DataPagePictureClient.upload({ dataPageId: PAGE_ID, file: CHOSEN });
+    const upload = DataPagePictureClient.upload({
+      dataPageId: PAGE_ID,
+      file: CHOSEN,
+    });
     expect(UploadsInProgress.hasAny()).toBe(true);
-    await expect(upload).resolves.toEqual({ status: "refused", reason: "wrong_type" });
+    await expect(upload).resolves.toEqual({
+      status: "refused",
+      reason: "wrong_type",
+    });
 
     expect(storageFrom).not.toHaveBeenCalled();
     expect(UploadsInProgress.hasAny()).toBe(false);
@@ -177,7 +225,10 @@ describe("DataPagePictureClient.upload", () => {
   it("rejects and forgets an upload when storage fails", async () => {
     bucket.upload.mockRejectedValueOnce(new Error("Storage unavailable"));
 
-    const upload = DataPagePictureClient.upload({ dataPageId: PAGE_ID, file: CHOSEN });
+    const upload = DataPagePictureClient.upload({
+      dataPageId: PAGE_ID,
+      file: CHOSEN,
+    });
     expect(UploadsInProgress.hasAny()).toBe(true);
     await expect(upload).rejects.toThrow("Storage unavailable");
     expect(UploadsInProgress.hasAny()).toBe(false);
@@ -265,12 +316,14 @@ describe("DataPagePictureClient.copyAll", () => {
   it("reports all pictures missing if the expected account has already changed", async () => {
     getCurrentSession.mockResolvedValue(OTHER_SESSION);
 
-    await expect(DataPagePictureClient.copyAll({
-      from: PAGE_ID,
-      to: OTHER_PAGE_ID,
-      fileIds: [PNG_ID, JPEG_ID],
-      expectedAccountId: ACCOUNT_ID,
-    })).resolves.toEqual([PNG_ID, JPEG_ID]);
+    await expect(
+      DataPagePictureClient.copyAll({
+        from: PAGE_ID,
+        to: OTHER_PAGE_ID,
+        fileIds: [PNG_ID, JPEG_ID],
+        expectedAccountId: ACCOUNT_ID,
+      }),
+    ).resolves.toEqual([PNG_ID, JPEG_ID]);
     expect(storageFrom).not.toHaveBeenCalled();
   });
 
@@ -282,11 +335,13 @@ describe("DataPagePictureClient.copyAll", () => {
       .mockResolvedValueOnce({ data: { path: PNG_ID }, error: null })
       .mockRejectedValueOnce(new Error("File still missing"));
 
-    await expect(DataPagePictureClient.copyAll({
-      from: PAGE_ID,
-      to: OTHER_PAGE_ID,
-      fileIds: [PNG_ID, JPEG_ID, WEBP_ID],
-    })).resolves.toEqual([JPEG_ID]);
+    await expect(
+      DataPagePictureClient.copyAll({
+        from: PAGE_ID,
+        to: OTHER_PAGE_ID,
+        fileIds: [PNG_ID, JPEG_ID, WEBP_ID],
+      }),
+    ).resolves.toEqual([JPEG_ID]);
     expect(bucket.copy.mock.calls).toEqual([
       [`${PAGE_ID}/${PNG_ID}`, `${OTHER_PAGE_ID}/${PNG_ID}`],
       [`${PAGE_ID}/${JPEG_ID}`, `${OTHER_PAGE_ID}/${JPEG_ID}`],
@@ -300,14 +355,18 @@ describe("DataPagePictureClient.copyAll", () => {
   it("counts a copy whose lost response is followed by a conflict and an existing destination", async () => {
     bucket.copy
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
-      .mockRejectedValueOnce(new StorageApiError("Resource already exists", 409, "409"));
+      .mockRejectedValueOnce(
+        new StorageApiError("Resource already exists", 409, "409"),
+      );
     bucket.exists.mockResolvedValueOnce({ data: true, error: null });
 
-    await expect(DataPagePictureClient.copyAll({
-      from: PAGE_ID,
-      to: OTHER_PAGE_ID,
-      fileIds: [PNG_ID],
-    })).resolves.toEqual([]);
+    await expect(
+      DataPagePictureClient.copyAll({
+        from: PAGE_ID,
+        to: OTHER_PAGE_ID,
+        fileIds: [PNG_ID],
+      }),
+    ).resolves.toEqual([]);
     expect(bucket.exists).toHaveBeenCalledExactlyOnceWith(
       `${OTHER_PAGE_ID}/${PNG_ID}`,
     );
@@ -317,14 +376,20 @@ describe("DataPagePictureClient.copyAll", () => {
   it("reports a picture missing when a conflicting retry has no destination object", async () => {
     bucket.copy
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
-      .mockRejectedValueOnce(new StorageApiError("Resource already exists", 400, "409"));
-    bucket.exists.mockRejectedValueOnce(new StorageApiError("Object not found", 404, "404"));
+      .mockRejectedValueOnce(
+        new StorageApiError("Resource already exists", 400, "409"),
+      );
+    bucket.exists.mockRejectedValueOnce(
+      new StorageApiError("Object not found", 404, "404"),
+    );
 
-    await expect(DataPagePictureClient.copyAll({
-      from: PAGE_ID,
-      to: OTHER_PAGE_ID,
-      fileIds: [PNG_ID],
-    })).resolves.toEqual([PNG_ID]);
+    await expect(
+      DataPagePictureClient.copyAll({
+        from: PAGE_ID,
+        to: OTHER_PAGE_ID,
+        fileIds: [PNG_ID],
+      }),
+    ).resolves.toEqual([PNG_ID]);
     expect(bucket.exists).toHaveBeenCalledExactlyOnceWith(
       `${OTHER_PAGE_ID}/${PNG_ID}`,
     );
@@ -358,7 +423,10 @@ describe("DataPagePictureClient.copyAll", () => {
 
 describe("DataPagePictureClient.deleteUnused", () => {
   it("deletes an old unused file after confirming the stored revision", async () => {
-    bucket.list.mockResolvedValueOnce({ data: [{ name: PNG_ID, created_at: OLD }], error: null });
+    bucket.list.mockResolvedValueOnce({
+      data: [{ name: PNG_ID, created_at: OLD }],
+      error: null,
+    });
     const revision = Promise.withResolvers<{ count: number }>();
     revisionCheck.mockReturnValueOnce(revision.promise);
 
@@ -367,16 +435,30 @@ describe("DataPagePictureClient.deleteUnused", () => {
       expect(revisionCheck).toHaveBeenCalledOnce();
     });
     expect(tableFrom).toHaveBeenCalledExactlyOnceWith("data_pages__drafts");
-    expect(select).toHaveBeenCalledExactlyOnceWith("data_page_id", { count: "exact", head: true });
-    expect(eq.mock.calls).toEqual([["data_page_id", PAGE_ID], ["revision", 7]]);
-    expect(revisionHeader).toHaveBeenCalledExactlyOnceWith("Authorization", "Bearer owner-token");
-    expect(bucket.setHeader).toHaveBeenCalledExactlyOnceWith("Authorization", "Bearer owner-token");
+    expect(select).toHaveBeenCalledExactlyOnceWith("data_page_id", {
+      count: "exact",
+      head: true,
+    });
+    expect(eq.mock.calls).toEqual([
+      ["data_page_id", PAGE_ID],
+      ["revision", 7],
+    ]);
+    expect(revisionHeader).toHaveBeenCalledExactlyOnceWith(
+      "Authorization",
+      "Bearer owner-token",
+    );
+    expect(bucket.setHeader).toHaveBeenCalledExactlyOnceWith(
+      "Authorization",
+      "Bearer owner-token",
+    );
     expect(bucket.setHeader).toHaveBeenCalledBefore(bucket.list);
     expect(bucket.remove).not.toHaveBeenCalled();
 
     revision.resolve({ count: 1 });
     await cleanup;
-    expect(bucket.remove).toHaveBeenCalledExactlyOnceWith([`${PAGE_ID}/${PNG_ID}`]);
+    expect(bucket.remove).toHaveBeenCalledExactlyOnceWith([
+      `${PAGE_ID}/${PNG_ID}`,
+    ]);
   });
 
   it("skips a cleanup that starts under a different account", async () => {
@@ -389,7 +471,10 @@ describe("DataPagePictureClient.deleteUnused", () => {
 
   it("stops cleanup when the account switches during listing", async () => {
     const listingStarted = Promise.withResolvers<void>();
-    const listing = Promise.withResolvers<{ data: { name: string; created_at: string }[]; error: null }>();
+    const listing = Promise.withResolvers<{
+      data: Array<{ name: string; created_at: string }>;
+      error: null;
+    }>();
     bucket.list.mockImplementationOnce(() => {
       listingStarted.resolve();
       return listing.promise;
@@ -406,7 +491,10 @@ describe("DataPagePictureClient.deleteUnused", () => {
   });
 
   it("stops cleanup when the account switches during revision confirmation", async () => {
-    bucket.list.mockResolvedValueOnce({ data: [{ name: PNG_ID, created_at: OLD }], error: null });
+    bucket.list.mockResolvedValueOnce({
+      data: [{ name: PNG_ID, created_at: OLD }],
+      error: null,
+    });
     const revisionStarted = Promise.withResolvers<void>();
     const revision = Promise.withResolvers<{ count: number }>();
     revisionCheck.mockImplementationOnce(() => {
@@ -424,14 +512,20 @@ describe("DataPagePictureClient.deleteUnused", () => {
   });
 
   it("skips listing when the draft changed less than a day ago", async () => {
-    await DataPagePictureClient.deleteUnused({ ...CLEANUP, draftUpdatedAt: RECENT });
+    await DataPagePictureClient.deleteUnused({
+      ...CLEANUP,
+      draftUpdatedAt: RECENT,
+    });
 
     expect(storageFrom).not.toHaveBeenCalled();
     expect(tableFrom).not.toHaveBeenCalled();
   });
 
   it("keeps an old unused file when the stored revision changed", async () => {
-    bucket.list.mockResolvedValueOnce({ data: [{ name: PNG_ID, created_at: OLD }], error: null });
+    bucket.list.mockResolvedValueOnce({
+      data: [{ name: PNG_ID, created_at: OLD }],
+      error: null,
+    });
     revisionCheck.mockResolvedValueOnce({ data: null, count: 0, error: null });
 
     await DataPagePictureClient.deleteUnused(CLEANUP);
@@ -440,16 +534,24 @@ describe("DataPagePictureClient.deleteUnused", () => {
   });
 
   it("keeps an old unused file when the stored revision cannot be checked", async () => {
-    bucket.list.mockResolvedValueOnce({ data: [{ name: PNG_ID, created_at: OLD }], error: null });
+    bucket.list.mockResolvedValueOnce({
+      data: [{ name: PNG_ID, created_at: OLD }],
+      error: null,
+    });
     revisionCheck.mockRejectedValueOnce(new Error("Offline"));
 
-    await expect(DataPagePictureClient.deleteUnused(CLEANUP)).rejects.toThrow("Offline");
+    await expect(DataPagePictureClient.deleteUnused(CLEANUP)).rejects.toThrow(
+      "Offline",
+    );
 
     expect(bucket.remove).not.toHaveBeenCalled();
   });
 
   it("keeps an unused file created less than a day ago", async () => {
-    bucket.list.mockResolvedValueOnce({ data: [{ name: PNG_ID, created_at: RECENT }], error: null });
+    bucket.list.mockResolvedValueOnce({
+      data: [{ name: PNG_ID, created_at: RECENT }],
+      error: null,
+    });
 
     await DataPagePictureClient.deleteUnused(CLEANUP);
 
@@ -457,18 +559,26 @@ describe("DataPagePictureClient.deleteUnused", () => {
   });
 
   it("keeps an old file named inside an unknown block", async () => {
-    bucket.list.mockResolvedValueOnce({ data: [{ name: PNG_ID, created_at: OLD }], error: null });
+    bucket.list.mockResolvedValueOnce({
+      data: [{ name: PNG_ID, created_at: OLD }],
+      error: null,
+    });
 
     await DataPagePictureClient.deleteUnused({
       ...CLEANUP,
-      storedText: JSON.stringify({ blocks: [{ type: "future", asset: PNG_ID }] }),
+      storedText: JSON.stringify({
+        blocks: [{ type: "future", asset: PNG_ID }],
+      }),
     });
 
     expect(bucket.remove).not.toHaveBeenCalled();
   });
 
   it("keeps a file whose name is outside the picture format", async () => {
-    bucket.list.mockResolvedValueOnce({ data: [{ name: "another-file.txt", created_at: OLD }], error: null });
+    bucket.list.mockResolvedValueOnce({
+      data: [{ name: "another-file.txt", created_at: OLD }],
+      error: null,
+    });
 
     await DataPagePictureClient.deleteUnused(CLEANUP);
 
@@ -482,22 +592,37 @@ describe("DataPagePictureClient.deleteAll", () => {
       const number = String(index).padStart(12, "0");
       return { name: `34000000-0000-4000-8000-${number}.png` };
     });
-    bucket.list.mockImplementation(async (_folder: string, options: { offset: number; limit: number }) => {
-      const { offset, limit } = options;
-      return { data: files.slice(offset, offset + limit), error: null };
-    });
+    bucket.list.mockImplementation(
+      async (_folder: string, options: { offset: number; limit: number }) => {
+        const { offset, limit } = options;
+        return { data: files.slice(offset, offset + limit), error: null };
+      },
+    );
 
     await DataPagePictureClient.deleteAll({ dataPageId: PAGE_ID });
 
     expect(getCurrentSession).not.toHaveBeenCalled();
     expect(bucket.list.mock.calls).toEqual(
       [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000].map((offset) => {
-        return [PAGE_ID, { offset, limit: 100, sortBy: { column: "name", order: "asc" } }];
+        return [
+          PAGE_ID,
+          { offset, limit: 100, sortBy: { column: "name", order: "asc" } },
+        ];
       }),
     );
-    expect(bucket.remove.mock.calls.map(([paths]) => paths.length)).toEqual([1000, 1]);
-    expect(bucket.remove.mock.calls.flatMap(([paths]) => paths)).toEqual(
-      files.map(({ name }) => `${PAGE_ID}/${name}`),
+    expect(
+      bucket.remove.mock.calls.map(([paths]) => {
+        return paths.length;
+      }),
+    ).toEqual([1000, 1]);
+    expect(
+      bucket.remove.mock.calls.flatMap(([paths]) => {
+        return paths;
+      }),
+    ).toEqual(
+      files.map(({ name }) => {
+        return `${PAGE_ID}/${name}`;
+      }),
     );
   });
 
@@ -509,20 +634,36 @@ describe("DataPagePictureClient.deleteAll", () => {
   });
 
   it("rejects when storage leaves an object behind without an error", async () => {
-    bucket.list.mockResolvedValueOnce({ data: [{ name: PNG_ID, created_at: OLD }], error: null });
+    bucket.list.mockResolvedValueOnce({
+      data: [{ name: PNG_ID, created_at: OLD }],
+      error: null,
+    });
     bucket.remove.mockResolvedValueOnce({ data: [], error: null });
 
-    await expect(DataPagePictureClient.deleteAll({ dataPageId: PAGE_ID })).rejects.toThrow("could not be removed");
+    await expect(
+      DataPagePictureClient.deleteAll({ dataPageId: PAGE_ID }),
+    ).rejects.toThrow("could not be removed");
   });
 });
 
 describe("draft picture sources", () => {
   it("pins editor reads and cache identity to the opening account", async () => {
     bucket.download.mockResolvedValue({ data: REDRAWN, error: null });
-    const source = createDraftPictureSource({ dataPageId: PAGE_ID, expectedAccountId: ACCOUNT_ID });
-    expect(source.id).not.toBe(createDraftPictureSource({ dataPageId: PAGE_ID, expectedAccountId: OTHER_SESSION.user.id as User.Id }).id);
+    const source = createDraftPictureSource({
+      dataPageId: PAGE_ID,
+      expectedAccountId: ACCOUNT_ID,
+    });
+    expect(source.id).not.toBe(
+      createDraftPictureSource({
+        dataPageId: PAGE_ID,
+        expectedAccountId: OTHER_SESSION.user.id as User.Id,
+      }).id,
+    );
     await expect(source.load(PNG_ID)).resolves.toBe(REDRAWN);
-    expect(bucket.setHeader).toHaveBeenCalledWith("Authorization", "Bearer owner-token");
+    expect(bucket.setHeader).toHaveBeenCalledWith(
+      "Authorization",
+      "Bearer owner-token",
+    );
     getCurrentSession.mockResolvedValue(OTHER_SESSION);
     await expect(source.load(PNG_ID)).rejects.toThrow();
     expect(bucket.download).toHaveBeenCalledTimes(1);
@@ -534,18 +675,26 @@ describe("draft picture sources", () => {
 
     await expect(source.load(PNG_ID)).resolves.toBe(REDRAWN);
     expect(storageFrom).toHaveBeenCalledExactlyOnceWith("data-page-pictures");
-    expect(bucket.download).toHaveBeenCalledExactlyOnceWith(`${PAGE_ID}/${PNG_ID}`);
-    expect(source.id).toBe(createDraftPictureSource({ dataPageId: PAGE_ID }).id);
-    expect(source.id).not.toBe(createDraftPictureSource({ dataPageId: OTHER_PAGE_ID }).id);
+    expect(bucket.download).toHaveBeenCalledExactlyOnceWith(
+      `${PAGE_ID}/${PNG_ID}`,
+    );
+    expect(source.id).toBe(
+      createDraftPictureSource({ dataPageId: PAGE_ID }).id,
+    );
+    expect(source.id).not.toBe(
+      createDraftPictureSource({ dataPageId: OTHER_PAGE_ID }).id,
+    );
   });
 
   it("rejects a download when storage cannot read the file", async () => {
     bucket.download.mockRejectedValueOnce(new Error("File missing"));
 
-    await expect(DataPagePictureClient.download({
-      dataPageId: PAGE_ID,
-      fileId: PNG_ID,
-    })).rejects.toThrow("File missing");
+    await expect(
+      DataPagePictureClient.download({
+        dataPageId: PAGE_ID,
+        fileId: PNG_ID,
+      }),
+    ).rejects.toThrow("File missing");
   });
 });
 
@@ -553,14 +702,18 @@ describe("DataPagePictureClient on desktop", () => {
   it("rejects picture uploads and downloads without touching storage", async () => {
     isDesktop.mockReturnValue(true);
 
-    await expect(DataPagePictureClient.upload({
-      dataPageId: PAGE_ID,
-      file: CHOSEN,
-    })).rejects.toMatchObject({ name: "PicturesNeedWebError" });
-    await expect(DataPagePictureClient.download({
-      dataPageId: PAGE_ID,
-      fileId: PNG_ID,
-    })).rejects.toMatchObject({ name: "PicturesNeedWebError" });
+    await expect(
+      DataPagePictureClient.upload({
+        dataPageId: PAGE_ID,
+        file: CHOSEN,
+      }),
+    ).rejects.toMatchObject({ name: "PicturesNeedWebError" });
+    await expect(
+      DataPagePictureClient.download({
+        dataPageId: PAGE_ID,
+        fileId: PNG_ID,
+      }),
+    ).rejects.toMatchObject({ name: "PicturesNeedWebError" });
 
     expect(prepare).not.toHaveBeenCalled();
     expect(storageFrom).not.toHaveBeenCalled();
@@ -569,11 +722,13 @@ describe("DataPagePictureClient on desktop", () => {
   it("skips picture copying and cleanup without touching storage", async () => {
     isDesktop.mockReturnValue(true);
 
-    await expect(DataPagePictureClient.copyAll({
-      from: PAGE_ID,
-      to: OTHER_PAGE_ID,
-      fileIds: [PNG_ID],
-    })).resolves.toEqual([]);
+    await expect(
+      DataPagePictureClient.copyAll({
+        from: PAGE_ID,
+        to: OTHER_PAGE_ID,
+        fileIds: [PNG_ID],
+      }),
+    ).resolves.toEqual([]);
     await DataPagePictureClient.deleteUnused(CLEANUP);
     await DataPagePictureClient.deleteAll({ dataPageId: PAGE_ID });
 

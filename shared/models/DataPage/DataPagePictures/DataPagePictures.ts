@@ -1,5 +1,5 @@
-import type { DataPage } from "$/models/DataPage/DataPage.ts";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
+import type { DataPage } from "$/models/DataPage/DataPage.ts";
 
 export type PictureFileType = "image/png" | "image/jpeg" | "image/webp";
 
@@ -11,7 +11,9 @@ const EXTENSION_BY_TYPE = {
   "image/webp": "webp",
 } as const;
 
-/** Names and locates stored pictures used by data page drafts and publications. */
+/**
+ * Names and locates stored pictures used by data page drafts and publications.
+ */
 export const DataPagePictures = {
   BUCKET: "data-page-pictures",
   MAX_SIDE: 2000,

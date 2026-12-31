@@ -29,7 +29,10 @@ type PendingQuestion = {
 
 type UseGuardUnsavedPageOptions = {
   saving: DataPageSaving;
-  pictures: Pick<PictureUploads, "getWorkingCount" | "waitUntilIdle" | "subscribe">;
+  pictures: Pick<
+    PictureUploads,
+    "getWorkingCount" | "waitUntilIdle" | "subscribe"
+  >;
   heldVersions: HeldVersions;
   isActive?: boolean;
   guardSignOut?: boolean;
@@ -121,7 +124,15 @@ function useQuestionState(isActive: boolean): QuestionState {
   );
   const slots = { mounted, pending, setQuestion, setIsDialogActive, setError };
   const actions = useQuestionActions(slots);
-  return { ...slots, ...actions, question, isDialogActive, error, isFinishing, setIsFinishing };
+  return {
+    ...slots,
+    ...actions,
+    question,
+    isDialogActive,
+    error,
+    isFinishing,
+    setIsFinishing,
+  };
 }
 
 /** Gives asynchronous guard actions the latest editor and account state. */
@@ -160,15 +171,23 @@ async function _saveBeforeLeaving(
   let saved: Awaited<ReturnType<DataPageSaving["saveNow"]>> | undefined;
   let wake: (() => void) | undefined;
   let changed = false;
-  const shouldWait = !options.picturesOnly &&
+  const shouldWait =
+    !options.picturesOnly &&
     latest.current.saving.getSnapshot().status !== "refused";
-  const unsubscribe = shouldWait ? latest.current.pictures.subscribe(() => {
-    changed = true;
-    wake?.();
-  }) : () => {};
+  const unsubscribe = shouldWait
+    ? latest.current.pictures.subscribe(() => {
+        changed = true;
+        wake?.();
+      })
+    : () => {};
   const work = async () => {
     saved = await saveLatest();
-    while (shouldWait && waiting && mounted.current && saved.status === "saved") {
+    while (
+      shouldWait &&
+      waiting &&
+      mounted.current &&
+      saved.status === "saved"
+    ) {
       if (changed) {
         changed = false;
         if (latest.current.saving.getSnapshot().status !== "saved") {
@@ -176,20 +195,34 @@ async function _saveBeforeLeaving(
           continue;
         }
       }
-      if (latest.current.pictures.getWorkingCount() === 0) return saved;
-      await new Promise<void>((resolve) => { wake = resolve; });
+      if (latest.current.pictures.getWorkingCount() === 0) {
+        return saved;
+      }
+      await new Promise<void>((resolve) => {
+        wake = resolve;
+      });
       wake = undefined;
     }
     return saved;
   };
-  const cancelled = new Promise<undefined>((resolve) => { cancel.current = () => resolve(undefined); });
+  const cancelled = new Promise<undefined>((resolve) => {
+    cancel.current = () => {
+      return resolve(undefined);
+    };
+  });
   const result = await Promise.race([work(), timeout, cancelled]);
   cancel.current = undefined;
   waiting = false;
   unsubscribe();
   wake?.();
   clearTimeout(timer);
-  return result ?? (saved?.status === "saved" && latest.current.saving.getSnapshot().status === "saved" ? saved : undefined);
+  return (
+    result ??
+    (saved?.status === "saved" &&
+    latest.current.saving.getSnapshot().status === "saved"
+      ? saved
+      : undefined)
+  );
 }
 
 type NavigationGuardOptions = {
@@ -203,20 +236,24 @@ type NavigationGuardOptions = {
   askAboutHeldVersions: () => Promise<Choice>;
 };
 
+type ShouldStayAfterSaveOptions = {
+  result: Awaited<ReturnType<DataPageSaving["saveNow"]>> | undefined;
+  latest: GuardOptionsRef;
+  mounted: RefObject<boolean>;
+  cancel: RefObject<(() => void) | undefined>;
+  ask: QuestionActions["ask"];
+  finishPictureLeave: () => void;
+};
+
 async function _shouldStayAfterSave(
-  options: Readonly<{
-    result: Awaited<ReturnType<DataPageSaving["saveNow"]>> | undefined;
-    latest: GuardOptionsRef;
-    mounted: RefObject<boolean>;
-    cancel: RefObject<(() => void) | undefined>;
-    ask: QuestionActions["ask"];
-    finishPictureLeave: () => void;
-  }>,
+  options: Readonly<ShouldStayAfterSaveOptions>,
 ): Promise<"stay" | "leave" | "continue"> {
   const { latest, mounted, cancel, ask, finishPictureLeave } = options;
-  const result = options.result?.status === "saved" && latest.current.saving.getSnapshot().status !== "saved"
-    ? undefined
-    : options.result;
+  const result =
+    options.result?.status === "saved" &&
+    latest.current.saving.getSnapshot().status !== "saved"
+      ? undefined
+      : options.result;
   if (result?.status === "stale") {
     latest.current.holdCurrentVersion();
   } else if (result?.status !== "saved") {
@@ -228,14 +265,28 @@ async function _shouldStayAfterSave(
       return "stay";
     }
   }
-  if (result?.status === "saved" && latest.current.saving.getSnapshot().status === "saved") {
+  if (
+    result?.status === "saved" &&
+    latest.current.saving.getSnapshot().status === "saved"
+  ) {
     const count = latest.current.pictures.getWorkingCount();
     if (count > 0) {
-      const choice = await ask({ question: { kind: "pictures", count }, scope: "navigation" });
-      if (choice === "stay" || !mounted.current) return "stay";
-      // A completed upload may have changed the document while the question was open.
+      const choice = await ask({
+        question: { kind: "pictures", count },
+        scope: "navigation",
+      });
+      if (choice === "stay" || !mounted.current) {
+        return "stay";
+      }
+      // A completed upload may have changed the document while the question was
+      // open.
       try {
-        await _saveBeforeLeaving({ latest, mounted, cancel, picturesOnly: true });
+        await _saveBeforeLeaving({
+          latest,
+          mounted,
+          cancel,
+          picturesOnly: true,
+        });
       } finally {
         finishPictureLeave();
       }
@@ -280,7 +331,14 @@ async function _shouldBlockNavigation(
     if (!mounted.current) {
       return true;
     }
-    const choice = await _shouldStayAfterSave({ result, latest, mounted, cancel, ask, finishPictureLeave });
+    const choice = await _shouldStayAfterSave({
+      result,
+      latest,
+      mounted,
+      cancel,
+      ask,
+      finishPictureLeave,
+    });
     if (choice !== "continue") {
       return choice === "stay";
     }
@@ -306,7 +364,8 @@ function useNavigationGuard(
 ): RefObject<boolean> {
   const { latest, isActive, questionState, guardSignOut } = options;
   const router = useRouter();
-  const { mounted, pending, ask, setQuestion, setError, setIsFinishing } = questionState;
+  const { mounted, pending, ask, setQuestion, setError, setIsFinishing } =
+    questionState;
   const finishPictureLeave = useCallback(() => {
     if (mounted.current) {
       setQuestion(undefined);
@@ -317,7 +376,9 @@ function useNavigationGuard(
   const navigationPending = useRef(false);
   const cancel = useRef<(() => void) | undefined>(undefined);
   useEffect(() => {
-    return () => { cancel.current?.(); };
+    return () => {
+      cancel.current?.();
+    };
   }, [isActive]);
   const askAboutHeldVersions = useCallback(() => {
     const ids = latest.current.heldVersions.versions.map(prop("id"));
@@ -338,7 +399,10 @@ function useNavigationGuard(
     });
   }, [ask, askAboutHeldVersions, finishPictureLeave, latest, mounted, pending]);
   const enableBeforeUnload = useCallback(() => {
-    return latest.current.heldVersions.versions.length > 0 || latest.current.pictures.getWorkingCount() > 0;
+    return (
+      latest.current.heldVersions.versions.length > 0 ||
+      latest.current.pictures.getWorkingCount() > 0
+    );
   }, [latest]);
   useBlocker({ shouldBlockFn, enableBeforeUnload, disabled: !isActive });
   useEffect(
@@ -361,8 +425,16 @@ function _buildDialogProps(
   }>,
 ): ComponentProps<typeof LeavePageDialog> {
   const { latest, questionState, copyChoices } = options;
-  const { question, error, mounted, pending, setIsDialogActive, finish, isFinishing, setIsFinishing } =
-    questionState;
+  const {
+    question,
+    error,
+    mounted,
+    pending,
+    setIsDialogActive,
+    finish,
+    isFinishing,
+    setIsFinishing,
+  } = questionState;
   const { onKeep, working, isWorking } = copyChoices;
   return {
     question,

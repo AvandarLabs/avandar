@@ -1,8 +1,12 @@
 import type { Page } from "@playwright/test";
 
-const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const PNG_SIGNATURE = Buffer.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+]);
 
-/** Gives upload tests a landscape phone JPEG with a rotated, private original. */
+/**
+ * Gives upload tests a landscape phone JPEG with a rotated, private original.
+ */
 export async function makePhonePhoto(page: Page): Promise<Buffer> {
   const jpeg = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
@@ -29,7 +33,9 @@ export function hasJpegExifGpsTag(jpeg: Buffer): boolean {
 /** Checks whether the stored picture carries an EXIF block in its container. */
 export function hasPictureExif(picture: Buffer): boolean {
   if (picture[0] === 0xff && picture[1] === 0xd8) {
-    return _hasJpegExif(picture, () => true);
+    return _hasJpegExif(picture, () => {
+      return true;
+    });
   }
   if (picture.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) {
     return _hasPngExif(picture);
@@ -69,7 +75,10 @@ function _hasWebpExif(webp: Buffer): boolean {
   return false;
 }
 
-function _hasJpegExif(jpeg: Buffer, matches: (tiff: Buffer) => boolean): boolean {
+function _hasJpegExif(
+  jpeg: Buffer,
+  matches: (tiff: Buffer) => boolean,
+): boolean {
   let offset = 2;
   while (offset + 4 <= jpeg.length && jpeg[offset] === 0xff) {
     const marker = jpeg[offset + 1];
@@ -80,8 +89,8 @@ function _hasJpegExif(jpeg: Buffer, matches: (tiff: Buffer) => boolean): boolean
     if (length < 2) {
       break;
     }
-    const next = offset + 2 + length;
-    const body = jpeg.subarray(offset + 4, next);
+    const nextOffset = offset + 2 + length;
+    const body = jpeg.subarray(offset + 4, nextOffset);
     if (
       marker === 0xe1 &&
       body.subarray(0, 6).toString("latin1") === "Exif\0\0" &&
@@ -89,7 +98,7 @@ function _hasJpegExif(jpeg: Buffer, matches: (tiff: Buffer) => boolean): boolean
     ) {
       return true;
     }
-    offset = next;
+    offset = nextOffset;
   }
   return false;
 }
@@ -99,9 +108,13 @@ function _hasTiffGpsPointer(tiff: Buffer): boolean {
   if (tiff.length < 8 || (order !== "II" && order !== "MM")) {
     return false;
   }
-  const readTag = (offset: number) =>
-    order === "II" ? tiff.readUInt16LE(offset) : tiff.readUInt16BE(offset);
-  const directory = order === "II" ? tiff.readUInt32LE(4) : tiff.readUInt32BE(4);
+  const readTag = (offset: number) => {
+    return order === "II"
+      ? tiff.readUInt16LE(offset)
+      : tiff.readUInt16BE(offset);
+  };
+  const directory =
+    order === "II" ? tiff.readUInt32LE(4) : tiff.readUInt32BE(4);
   if (directory + 2 > tiff.length) {
     return false;
   }
