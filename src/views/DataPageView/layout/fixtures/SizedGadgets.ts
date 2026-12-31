@@ -1,7 +1,7 @@
 import { history } from "@tiptap/pm/history";
 import { EditorState } from "@tiptap/pm/state";
 import { vi } from "vitest";
-import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews";
+import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
 import { SampleGadgetView } from "@/views/DataPageView/gadgets/SampleGadget/SampleGadgetView";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import type { AnyGadgetView } from "@/views/DataPageView/gadgets/GadgetView.types";

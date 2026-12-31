@@ -1,4 +1,4 @@
-import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews";
+import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
 /** Sizes for a kind of gadget this version cannot draw. */

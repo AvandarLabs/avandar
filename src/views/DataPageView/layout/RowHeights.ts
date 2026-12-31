@@ -1,4 +1,4 @@
-import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews";
+import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
 import { getBlockHeights } from "@/views/DataPageView/layout/BlockSizes/getBlockHeights";
 import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";

@@ -4,7 +4,7 @@ import { t } from "@lingui/core/macro";
 import { IconColumns2, IconLock } from "@tabler/icons-react";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { InsertItems } from "@/views/DataPageView/editor/InsertItems/InsertItems";
-import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews";
+import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
 import { getSampleGadgetLabel } from "@/views/DataPageView/gadgets/SampleGadget/getSampleGadgetLabel";
 import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
 import type { InsertItem } from "@/views/DataPageView/editor/InsertItems/InsertItem.types";
