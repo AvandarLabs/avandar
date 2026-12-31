@@ -149,7 +149,7 @@ export function CommentCard(props: Props): ReactNode {
           currentUserId={props.currentUserId}
           getMemberName={props.getMemberName}
           mentionCandidates={props.mentionCandidates}
-          isEditing={state.editing.isEditing}
+          isEditing={state.isOwnLiveComment && state.editing.isEditing}
           isSaving={state.editing.isSaving}
           onSaveEdit={state.editing.onSaveEdit}
           onCancelEdit={state.editing.onCancelEdit}

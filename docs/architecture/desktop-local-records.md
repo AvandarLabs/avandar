@@ -54,6 +54,10 @@ answer. `LocalRecordCaches` therefore keeps one cache per person and workspace.
   replace what is stored. "New chat" stays disabled, and "New case type" only
   opens the panel, where the retry is. After a retry that works, the stored
   draft is back.
+- The case composer has a box of its own for each person, workspace and case, and
+  for when nobody is signed in. Text typed before a change is saved for its
+  author. A post that finishes later removes only its author's draft, and a post
+  that fails keeps it.
 - The cache forgets its records when no screen shows them any more. A load that
   finishes after the person or the workspace changed is dropped with it.
 - Changes reach the store in the order in which they were made. A change that

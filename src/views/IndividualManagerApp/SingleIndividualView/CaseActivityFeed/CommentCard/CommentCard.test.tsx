@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { CommentCard } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentCard";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { User } from "$/models/User/User";
+import type { Editor } from "@tiptap/core";
 import type { ReactNode } from "react";
 
 function _wrapper({ children }: { children: ReactNode }) {
@@ -141,6 +142,32 @@ describe("CommentCard", () => {
       ).not.toBeInTheDocument();
     });
     expect(screen.getByRole("article")).toHaveFocus();
+  });
+
+  it("hides an unsaved edit when another person signs in", async () => {
+    const { rerender } = _renderOwnComment();
+    await _pickAction("Edit");
+    const box = await screen.findByRole("textbox", { name: "Edit comment" });
+    act(() => {
+      (box as unknown as { editor: Editor }).editor.commands.insertContentAt(
+        1,
+        "Not sent yet. ",
+      );
+    });
+    expect(screen.getByRole("article")).toHaveTextContent("Not sent yet.");
+    rerender(
+      <CommentCard
+        comment={_comment()}
+        reactions={[]}
+        currentUserId={"u2" as User.Id}
+        getMemberName={_getMemberName}
+        mentionCandidates={[]}
+        isHighlighted={false}
+      />,
+    );
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("article")).toHaveTextContent("Specimens sent");
+    expect(screen.getByRole("article")).not.toHaveTextContent("Not sent yet.");
   });
 
   it("returns focus to the card when an edit is cancelled", async () => {
