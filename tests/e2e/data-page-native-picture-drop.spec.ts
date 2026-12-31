@@ -127,7 +127,9 @@ test("native PNG drops reach the text, empty spot and page ending", async ({
 });
 
 test("native PNG drops on the header and stopped page are canceled", async ({
+  browser,
   browserName,
+  context,
   page,
   pictureDraft,
 }, info) => {
@@ -147,9 +149,25 @@ test("native PNG drops on the header and stopped page are canceled", async ({
   await expectPictureWidths({ page, widths: [] });
   await expect(cover).toBeEnabled();
 
-  await page.route("**/rpc/rpc_data_pages__save_draft", (route) => {
-    return route.fulfill({ status: 409, json: { hint: "stale_draft" } });
+  const other = await browser.newContext({
+    storageState: await context.storageState(),
   });
+  try {
+    const competingPage = await other.newPage();
+    await competingPage.goto(page.url());
+    const competingTitle = competingPage.getByRole("textbox", {
+      name: "Page title",
+    });
+    await expect(competingTitle).toHaveValue(await title.inputValue());
+    const saved = competingPage.waitForResponse((response) => {
+      return response.url().endsWith("/rpc/rpc_data_pages__save_draft") &&
+        response.request().method() === "POST" && response.ok();
+    });
+    await competingTitle.fill("Title from the other tab");
+    await saved;
+  } finally {
+    await other.close();
+  }
   await title.fill("Revised title");
   await expect(editor).toHaveAttribute("contenteditable", "false");
   await _expectCanceledFileDrop(title, filePath);
