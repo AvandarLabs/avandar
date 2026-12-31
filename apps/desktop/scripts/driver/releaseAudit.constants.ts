@@ -15,6 +15,7 @@ export const RELEASE_FRONTEND_STANDIN_ENV: Readonly<Record<string, string>> = {
   VITE_AVA_DATA_AGENT: "",
   VITE_FEATURE_FLAGS: "",
   VITE_HIDE_DEV_TOOLS: "true",
+  AVANDAR_DESKTOP_OAUTH_CLIENT_ID: "00000000-0000-4000-8000-000000000002",
 };
 
 /** Pattern matching test-only bundle identifiers rejected in releases. */

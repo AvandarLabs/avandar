@@ -1,8 +1,14 @@
-/* Runs the Tauri CLI with an isolated identity for local development. */
+/*
+ * Runs the Tauri CLI with an isolated identity for local development. A build
+ * or dev run gets the same public values as Vite: the repository's `.env` files
+ * for its mode, with a value from the environment winning. Cargo reads no
+ * `.env` file by itself. Never print a value here.
+ */
 
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { loadEnv } from "vite";
 
 const require = createRequire(import.meta.url);
 const args = process.argv.slice(2);
@@ -22,9 +28,20 @@ if (command === "dev") {
   );
 }
 
+const modeByCommand = new Map([
+  ["build", "production"],
+  ["dev", "development"],
+]);
+const mode = modeByCommand.get(command);
+const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url));
+const publicValues =
+  mode === undefined
+    ? {}
+    : loadEnv(mode, repoRoot, ["VITE_", "AVANDAR_DESKTOP_"]);
+
 const result = spawnSync(
   process.execPath,
   [require.resolve("@tauri-apps/cli/tauri.js"), ...args],
-  { stdio: "inherit" },
+  { stdio: "inherit", env: { ...process.env, ...publicValues } },
 );
 process.exitCode = result.status ?? 1;

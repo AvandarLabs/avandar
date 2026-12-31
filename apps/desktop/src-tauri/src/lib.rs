@@ -3,6 +3,7 @@
 pub mod files;
 pub mod host;
 pub mod profile;
+pub mod session;
 pub mod settings;
 pub mod signals;
 pub mod spike;

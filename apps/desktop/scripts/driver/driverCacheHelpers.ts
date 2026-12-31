@@ -22,6 +22,7 @@ import {
   patchLibRsForDriver,
   patchTauriConfigForDriver,
 } from "./driverStageHelpers";
+import { DRIVER_FRONTEND_STANDIN_ENV } from "./makeStandinProcessEnv";
 import type {
   DriverBuildFlavor,
   DriverTargetTriple,
@@ -39,6 +40,7 @@ export type DriverCacheInputs = {
   stagingOverlayHash: string;
   sourceTreeHash: string;
   frontendDistHash: string;
+  serviceEnvHash: string;
 };
 
 /** Options for hashing host sources, locks, config, and toolchain state. */
@@ -50,6 +52,7 @@ export type CollectCacheInputsOptions = {
   stageSrcTauriDir?: string;
   buildDriverFilePath?: string;
   toolchainVersion?: string;
+  serviceEnv?: Readonly<Record<string, string>>;
 };
 
 type CliParseState = {
@@ -245,6 +248,7 @@ export function cacheKey(inputs: Readonly<DriverCacheInputs>): string {
     stagingOverlayHash: inputs.stagingOverlayHash,
     sourceTreeHash: inputs.sourceTreeHash,
     frontendDistHash: inputs.frontendDistHash,
+    serviceEnvHash: inputs.serviceEnvHash,
   });
   const digest = createHash("sha256").update(canonicalPayload).digest("hex");
   return `${inputs.target}-${inputs.flavor}-${digest.slice(0, 24)}`;
@@ -303,7 +307,18 @@ async function _hashSourceAndFrontendTrees(
   return { sourceTreeHash, frontendDistHash };
 }
 
-/** Collects host file and toolchain digests used to compute `cacheKey`. */
+function _hashServiceEnv(serviceEnv: Readonly<Record<string, string>>): string {
+  const sortedEntries = Object.entries(serviceEnv).sort(([left], [right]) => {
+    return left.localeCompare(right);
+  });
+  return createHash("sha256")
+    .update(JSON.stringify(sortedEntries))
+    .digest("hex");
+}
+
+/**
+ * Collects the file, toolchain and service digests used to compute `cacheKey`.
+ */
 export async function collectDriverCacheInputs(
   options: Readonly<CollectCacheInputsOptions>,
 ): Promise<DriverCacheInputs> {
@@ -335,6 +350,9 @@ export async function collectDriverCacheInputs(
     versionInputHash,
     stagingOverlayHash,
     ...treeDigests,
+    serviceEnvHash: _hashServiceEnv(
+      options.serviceEnv ?? DRIVER_FRONTEND_STANDIN_ENV,
+    ),
   };
 }
 

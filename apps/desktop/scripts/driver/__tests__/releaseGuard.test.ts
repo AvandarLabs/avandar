@@ -11,6 +11,7 @@ import {
   getHostFrontendDistDir,
   preparePristineReleaseStage,
   probeNoDriverListener,
+  RELEASE_FRONTEND_STANDIN_ENV,
   verifyRelease,
 } from "../releaseGuard";
 import { readConfinedBundleExecutable } from "../releasePlistHelpers";
@@ -91,6 +92,28 @@ describe("verifyRelease (release isolation guard)", () => {
     const realLike = makeCargoMetadataWithKeyboardTypesJson();
     await expect(verifyRelease(cleanApp, cleanGraph)).resolves.toBeUndefined();
     await expect(verifyRelease(cleanApp, realLike)).resolves.toBeUndefined();
+  });
+
+  it("rejects a release that carries the driver's file credential store", async () => {
+    const dir = await _makeWorkspace();
+    const storeSource = await readFile(
+      new URL("../fixtures/file_session_store.rs", import.meta.url),
+      "utf8",
+    );
+    const bundle = await createSyntheticBundle(dir, {
+      binaryPayload: Buffer.from(`\xcf\xfa\xed\xfe${storeSource}`, "latin1"),
+    });
+    await expect(
+      verifyRelease(bundle, makeCargoMetadataJson([])),
+    ).rejects.toThrow(/driver/i);
+  });
+
+  it("builds the release check with stand-ins that reach no real service", () => {
+    expect(RELEASE_FRONTEND_STANDIN_ENV).toMatchObject({
+      VITE_SUPABASE_API_URL: "https://supabase.standin.invalid",
+      VITE_APP_URL: "https://app.standin.invalid/",
+      AVANDAR_DESKTOP_OAUTH_CLIENT_ID: "00000000-0000-4000-8000-000000000002",
+    });
   });
 
   it("rejects poisoned copies, spoofed plists, auxiliary binaries, and bad links", async () => {

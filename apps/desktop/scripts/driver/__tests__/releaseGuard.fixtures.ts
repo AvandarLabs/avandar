@@ -222,6 +222,7 @@ export function makeCacheInputs(
     stagingOverlayHash: "staging-overlay-sha256-ggg",
     sourceTreeHash: "source-tree-sha256-ddd",
     frontendDistHash: "frontend-dist-sha256-eee",
+    serviceEnvHash: "service-env-sha256-hhh",
     ...overrides,
   };
 }

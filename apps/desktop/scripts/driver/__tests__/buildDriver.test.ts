@@ -5,6 +5,7 @@
  */
 
 import { access, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -78,6 +79,37 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
       "com.avandarlabs.desktop",
       "com.avandarlabs.desktop.test",
       "com.avandarlabs.desktop.test.crash",
+    ]);
+  });
+
+  it("gives every application configuration one link scheme", async () => {
+    const hostSrcTauriDir = fileURLToPath(
+      new URL("../../../src-tauri/", import.meta.url),
+    );
+    const [hostConfigJson, devConfigJson] = await Promise.all([
+      readFile(join(hostSrcTauriDir, "tauri.conf.json"), "utf8"),
+      readFile(join(hostSrcTauriDir, "tauri.dev.conf.json"), "utf8"),
+    ]);
+    const stagedConfigJsons = (["driver", "driver-crash"] as const).map(
+      (flavor) => {
+        return patchTauriConfigForDriver({
+          hostConfigJson,
+          hostSrcTauriDir,
+          stagedSrcTauriDir: join(tmpdir(), "avandar-staged/src-tauri"),
+          flavor,
+        }).configJson;
+      },
+    );
+    const schemes = [hostConfigJson, devConfigJson, ...stagedConfigJsons].map(
+      (configJson) => {
+        return JSON.parse(configJson).plugins?.["deep-link"]?.desktop?.schemes;
+      },
+    );
+    expect(schemes).toEqual([
+      ["avandar"],
+      ["avandar-dev"],
+      ["avandar-test"],
+      ["avandar-test"],
     ]);
   });
 
@@ -190,7 +222,9 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
     const staged = patchLibRsForDriver({ libRsSource, flavor: "driver" });
     expect(staged).toContain("profile_driver::launcher(app)");
     expect(staged).toContain("profile_driver::observer()");
+    expect(staged).toContain("mod file_session_store {");
     expect(libRsSource).not.toContain("profile_driver");
+    expect(libRsSource).not.toContain("file_session_store");
     expect(() => {
       return patchLibRsForDriver({
         libRsSource: libRsSource.replace(

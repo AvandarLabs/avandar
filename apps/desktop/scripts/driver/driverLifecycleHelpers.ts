@@ -20,10 +20,8 @@ import {
   readTailFileUtf8,
   stripLeadingTruncatedFragment,
 } from "./driverLogCaptureHelpers";
-import {
-  DRIVER_FRONTEND_STANDIN_ENV,
-  makeStandinProcessEnv,
-} from "./makeStandinProcessEnv";
+import { makeDriverServiceEnv } from "./makeDriverServiceEnv";
+import { makeStandinProcessEnv } from "./makeStandinProcessEnv";
 import type { DriverInspectOptions } from "./driverCliHelpers";
 import type {
   DriverRunEvidence,
@@ -31,6 +29,7 @@ import type {
   SavedScreenshotResult,
 } from "./driverEvidenceHelpers";
 import type { RunnerOutcome } from "./driverRunHelpers";
+import type { DriverServiceOverrides } from "./makeDriverServiceEnv";
 
 /** Isolated temporary directories provisioned for one desktop driver run. */
 export type IsolatedRunDirs = {
@@ -52,6 +51,7 @@ export type RunnerEnvOptions = {
   waitforTimeoutMs: number;
   mochaTimeoutMs: number;
   inspect?: DriverInspectOptions;
+  services?: Readonly<DriverServiceOverrides>;
 };
 
 /** Parameters used to merge logs, screenshots, and status into evidence. */
@@ -323,7 +323,7 @@ export function makeRunnerEnvFromOptions(
 ): NodeJS.ProcessEnv {
   return makeStandinProcessEnv(
     {
-      ...DRIVER_FRONTEND_STANDIN_ENV,
+      ...makeDriverServiceEnv(options.services),
       [DRIVER_RUN_ENV.binaryPath]: options.binaryPath,
       [DRIVER_RUN_ENV.port]: String(options.port),
       [DRIVER_RUN_ENV.specPath]: options.absoluteSpecPath,

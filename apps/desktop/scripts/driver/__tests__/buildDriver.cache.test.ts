@@ -3,9 +3,17 @@
  * frontend build deduplication, and staged Cargo.lock reuse across rebuilds.
  */
 
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  access,
+  chmod,
+  mkdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { buildDriver } from "../buildDriver";
 import {
   cacheKey,
   collectDriverCacheInputs,
@@ -20,6 +28,8 @@ import {
   saveCachedDriverLock,
 } from "../driverFrontendBuildHelpers";
 import { DRIVER_CRATE_NAME, DRIVER_CRATE_VERSION } from "../driverStageHelpers";
+import { makeDriverServiceEnv } from "../makeDriverServiceEnv";
+import { DRIVER_FRONTEND_STANDIN_ENV } from "../makeStandinProcessEnv";
 import {
   makeHostTauriConfigJson,
   makeTempWorkspace,
@@ -168,6 +178,164 @@ describe("driver cache key completeness", () => {
 
     expect(crashHash).not.toBe(driverHash);
     expect(changedScriptHash).not.toBe(driverHash);
+  });
+});
+
+const SERVICE_ENV_KEYS = [
+  "VITE_SUPABASE_API_URL",
+  "VITE_SUPABASE_ANON_KEY",
+  "VITE_APP_URL",
+  "AVANDAR_DESKTOP_OAUTH_CLIENT_ID",
+] as const;
+
+const LOCAL_SERVICES = {
+  supabaseApiUrl: "http://127.0.0.1:54321",
+  supabaseAnonKey: "local-public-key",
+  appUrl: "http://localhost:5199",
+  oauthClientId: "22222222-2222-4222-8222-222222222222",
+} as const;
+
+/** A script that saves the service values its own process received. */
+function _makeRecorderSource(
+  options: Readonly<{ outputPath: string; exitCode: number }>,
+): string {
+  return [
+    "#!/usr/bin/env node",
+    'const { writeFileSync } = require("node:fs");',
+    `const keys = ${JSON.stringify(SERVICE_ENV_KEYS)};`,
+    "const values = keys.map((key) => process.env[key]);",
+    `writeFileSync(${JSON.stringify(options.outputPath)}, JSON.stringify(values));`,
+    `process.exitCode = ${options.exitCode};`,
+    "",
+  ].join("\n");
+}
+
+/** A repository whose web and native builds only record their environment. */
+async function _createRecordingRepo(): Promise<{
+  repoRoot: string;
+  webRecord: string;
+  nativeRecord: string;
+}> {
+  const repoRoot = await _makeWorkspace();
+  await _createRepoFixture(repoRoot);
+  const webRecord = join(repoRoot, "web.json");
+  const nativeRecord = join(repoRoot, "native.json");
+  await _writeFiles({
+    rootDir: repoRoot,
+    files: {
+      "record-web.cjs": _makeRecorderSource({
+        outputPath: webRecord,
+        exitCode: 0,
+      }),
+      "apps/desktop/node_modules/.bin/tauri": _makeRecorderSource({
+        outputPath: nativeRecord,
+        exitCode: 1,
+      }),
+      "apps/desktop/src-tauri/tauri.conf.json": makeHostTauriConfigJson(
+        "../../../dist",
+        "node ../../record-web.cjs",
+      ),
+    },
+  });
+  await chmod(join(repoRoot, "apps/desktop/node_modules/.bin/tauri"), 0o755);
+  return { repoRoot, webRecord, nativeRecord };
+}
+
+describe("driver service addresses", () => {
+  it("keys the cache by local port and OAuth client", async () => {
+    const repoRoot = await _makeWorkspace();
+    const fixture = await _createRepoFixture(repoRoot);
+    const keys = await Promise.all(
+      [
+        undefined,
+        LOCAL_SERVICES,
+        { ...LOCAL_SERVICES, supabaseApiUrl: "http://127.0.0.1:54322" },
+        {
+          ...LOCAL_SERVICES,
+          oauthClientId: "33333333-3333-4333-8333-333333333333",
+        },
+      ].map(async (services) => {
+        return cacheKey(
+          await collectDriverCacheInputs({
+            repoRoot,
+            target: "aarch64-apple-darwin",
+            flavor: "driver",
+            frontendDistDir: fixture.frontendDistDir,
+            toolchainVersion: "rustc 1.95.0 (test)",
+            serviceEnv: makeDriverServiceEnv(services),
+          }),
+        );
+      }),
+    );
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("gives the web bundle and the native build the same values", async () => {
+    const { repoRoot, webRecord, nativeRecord } = await _createRecordingRepo();
+    await expect(
+      buildDriver("aarch64-apple-darwin", {
+        repoRoot,
+        flavor: "driver-crash",
+        services: LOCAL_SERVICES,
+      }),
+    ).rejects.toThrow();
+    const [web, native] = await Promise.all(
+      [webRecord, nativeRecord].map(async (path) => {
+        return JSON.parse(await readFile(path, "utf8"));
+      }),
+    );
+    expect(web).toEqual([
+      "http://127.0.0.1:54321",
+      "local-public-key",
+      "http://localhost:5199",
+      "22222222-2222-4222-8222-222222222222",
+    ]);
+    expect(native).toEqual(web);
+  });
+
+  it("keeps the unreachable stand-ins when nothing is overridden", () => {
+    expect(makeDriverServiceEnv()).toEqual(DRIVER_FRONTEND_STANDIN_ENV);
+    expect(
+      makeDriverServiceEnv({ supabaseApiUrl: "http://127.0.0.1:54321" }),
+    ).toEqual({
+      ...DRIVER_FRONTEND_STANDIN_ENV,
+      VITE_SUPABASE_API_URL: "http://127.0.0.1:54321",
+    });
+  });
+
+  it("rejects a service outside this computer before any build starts", async () => {
+    const { repoRoot, webRecord } = await _createRecordingRepo();
+    const rejected = [
+      { supabaseApiUrl: "https://project.supabase.co" },
+      { appUrl: "https://app.example.com" },
+      { supabaseApiUrl: "http://127.0.0.1.example.com:54321" },
+      { supabaseApiUrl: "http://user:secret-word@127.0.0.1:54321" },
+      { supabaseApiUrl: "http://127.0.0.1:54321/path" },
+      { supabaseApiUrl: "http://127.0.0.1:54321/?query" },
+      { supabaseApiUrl: "file:///tmp/service" },
+      { supabaseApiUrl: "secret-word" },
+      { oauthClientId: "secret-word" },
+      { supabaseAnonKey: "secret-word\n" },
+    ];
+    await Promise.all(
+      rejected.map(async (services) => {
+        const failure = await buildDriver("aarch64-apple-darwin", {
+          repoRoot,
+          services,
+        }).then(
+          () => {
+            return undefined;
+          },
+          (error: unknown) => {
+            return error;
+          },
+        );
+        expect(failure).toBeInstanceOf(Error);
+        expect(String(failure)).toMatch(/Driver service override/);
+        expect(String(failure)).not.toContain("secret-word");
+      }),
+    );
+    await expect(access(webRecord)).rejects.toThrow();
   });
 });
 

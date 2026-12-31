@@ -1,0 +1,94 @@
+import { DRIVER_FRONTEND_STANDIN_ENV } from "./makeStandinProcessEnv";
+
+/** Services on this computer that a driver build may use, by public value. */
+export type DriverServiceOverrides = {
+  supabaseApiUrl?: string;
+  supabaseAnonKey?: string;
+  appUrl?: string;
+  oauthClientId?: string;
+};
+
+type OverrideRule = {
+  envKey: string;
+  expected: string;
+  isValid: (value: string) => boolean;
+};
+
+const LOOPBACK_HOSTNAMES: ReadonlySet<string> = new Set([
+  "127.0.0.1",
+  "[::1]",
+  "localhost",
+]);
+
+function _isLoopbackServiceUrl(value: string): boolean {
+  if (!URL.canParse(value)) {
+    return false;
+  }
+  const url = new URL(value);
+  return (
+    (url.protocol === "http:" || url.protocol === "https:") &&
+    LOOPBACK_HOSTNAMES.has(url.hostname) &&
+    url.username === "" &&
+    url.password === "" &&
+    url.pathname === "/" &&
+    !value.includes("?") &&
+    !value.includes("#")
+  );
+}
+
+const LOOPBACK_URL_RULE = {
+  expected: "an http or https address on this computer without a path",
+  isValid: _isLoopbackServiceUrl,
+} as const;
+
+const OVERRIDE_RULES: Readonly<
+  Record<keyof DriverServiceOverrides, OverrideRule>
+> = {
+  supabaseApiUrl: { envKey: "VITE_SUPABASE_API_URL", ...LOOPBACK_URL_RULE },
+  supabaseAnonKey: {
+    envKey: "VITE_SUPABASE_ANON_KEY",
+    expected: "a public key without spaces",
+    isValid: (value) => {
+      return /^[\x21-\x7e]+$/.test(value);
+    },
+  },
+  appUrl: { envKey: "VITE_APP_URL", ...LOOPBACK_URL_RULE },
+  oauthClientId: {
+    envKey: "AVANDAR_DESKTOP_OAUTH_CLIENT_ID",
+    expected: "a client ID in UUID form",
+    isValid: (value) => {
+      return /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
+    },
+  },
+};
+
+/**
+ * Builds the public service values for one driver build. A service that the
+ * caller does not name keeps its unreachable stand-in, and an address outside
+ * this computer is refused, so a driver can never reach a real project.
+ *
+ * `buildDriver` gives the result to the web bundle, the native build and the
+ * cache key. `runApp` gives it to the spec. Errors name the override and never
+ * repeat its value.
+ */
+export function makeDriverServiceEnv(
+  overrides: Readonly<DriverServiceOverrides> = {},
+): Record<string, string> {
+  const names = Object.keys(OVERRIDE_RULES) as Array<
+    keyof DriverServiceOverrides
+  >;
+  const entries = names.flatMap((name): Array<[string, string]> => {
+    const value = overrides[name];
+    if (value === undefined) {
+      return [];
+    }
+    const rule = OVERRIDE_RULES[name];
+    if (!rule.isValid(value)) {
+      throw new Error(
+        `Driver service override ${name} must be ${rule.expected}`,
+      );
+    }
+    return [[rule.envKey, value]];
+  });
+  return { ...DRIVER_FRONTEND_STANDIN_ENV, ...Object.fromEntries(entries) };
+}

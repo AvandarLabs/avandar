@@ -21,6 +21,7 @@ import {
   writeLeakedStdioExitScript,
   writeStalledWebDriverScript,
 } from "./runApp.fixtures";
+import type { BuildDriverOptions } from "../buildDriver";
 import type { SyntheticDesktopWorkspace } from "./runApp.fixtures";
 
 const tempDirs: string[] = [];
@@ -124,6 +125,61 @@ describe("runApp startup crash and stdio drain", () => {
     expect(exitCode).toBe(7);
     expect(Date.now() - startedAt).toBeLessThan(2000);
     expect(savedLog).toContain("flushed-before-exit");
+  });
+});
+
+describe("runApp local services", () => {
+  const services = {
+    supabaseApiUrl: "http://127.0.0.1:54321",
+    oauthClientId: "22222222-2222-4222-8222-222222222222",
+  };
+
+  it("hands the same local services to the build and the spec", async () => {
+    const workspace = await _makeWorkspace();
+    const recordPath = join(workspace.workspaceDir, "runner-env.json");
+    const scriptPath = join(workspace.workspaceDir, "record-env.cjs");
+    await writeFile(
+      scriptPath,
+      `require("node:fs").writeFileSync(${JSON.stringify(recordPath)}, JSON.stringify(process.env));`,
+    );
+    const buildOptions: Array<Readonly<BuildDriverOptions> | undefined> = [];
+    await runStubDesktopSpec({
+      workspace,
+      scriptPath,
+      overrides: {
+        services,
+        buildDriver: async (_target, options) => {
+          buildOptions.push(options);
+          return join(workspace.workspaceDir, "Avandar");
+        },
+      },
+    });
+    const runnerEnv = JSON.parse(await readFile(recordPath, "utf8"));
+    expect(buildOptions).toEqual([expect.objectContaining({ services })]);
+    expect(runnerEnv.VITE_SUPABASE_API_URL).toBe(services.supabaseApiUrl);
+    expect(runnerEnv.AVANDAR_DESKTOP_OAUTH_CLIENT_ID).toBe(
+      services.oauthClientId,
+    );
+    expect(runnerEnv.VITE_APP_URL).toBe("http://127.0.0.1:1/");
+  });
+
+  it("rejects a service outside this computer before building", async () => {
+    const workspace = await _makeWorkspace();
+    let builds = 0;
+    await expect(
+      runStubDesktopSpec({
+        workspace,
+        scriptPath: join(workspace.workspaceDir, "never-run.cjs"),
+        overrides: {
+          services: { supabaseApiUrl: "https://project.supabase.co" },
+          buildDriver: async () => {
+            builds += 1;
+            return join(workspace.workspaceDir, "Avandar");
+          },
+        },
+      }),
+    ).rejects.toThrow(/Driver service override supabaseApiUrl/);
+    expect(builds).toBe(0);
   });
 });
 
