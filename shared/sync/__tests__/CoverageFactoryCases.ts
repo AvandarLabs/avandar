@@ -56,6 +56,11 @@ describe("factory discovery", () => {
     "make({tableName:'notes', queries: unknownFactory})",
     "make({tableName:'notes', mutations: () => ({})})",
     "make({tableName:'notes', queries() { return {read}; }})",
+    "make({tableName:'notes', get queries() { return getQueries; }})",
+    "make({tableName:'notes', get mutations() { return getMutations; }})",
+    'make({tableName:"notes", get "queries"() { return getQueries; }})',
+    'make({tableName:"notes", get ["queries"]() { return getQueries; }})',
+    "make({tableName:'notes', queries: () => ({read}), get parsers() { return parsers; }})",
   ])(
     "reports the source and supported form for unsupported factory metadata in %s",
     (body) => {
@@ -66,12 +71,17 @@ describe("factory discovery", () => {
     },
   );
 
-  it("keeps factory metadata for a named alias with an inline spec and constant table name", () => {
+  it.each([
+    ["() => ({read})", ""],
+    ["function () { return {read}; }", ""],
+    ["getQueries", "function getQueries() { return {read}; }"],
+  ])("keeps named operations from a query factory declared as %s", (queries, declarations) => {
     const root = _fixture({
       "src/Client.ts": `${NAMED} const TABLE = "notes";
-        export const client = wrap(make({tableName: TABLE, queries: () => ({read})}));`,
+        ${declarations}
+        export const client = wrap(make({tableName: TABLE, queries: ${queries}}));`,
       "shared/Types.ts": `import type * as Crud from "${FACTORY}";
-        import {type createRdbCrudClient} from "${FACTORY}";`,
+        import {type createRdbCrudClient as make} from "${FACTORY}";`,
     });
     expect(findClientModules(root)).toEqual([
       { path: join(root, "src/Client.ts"), factories: 1 },

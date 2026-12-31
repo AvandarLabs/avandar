@@ -196,7 +196,7 @@ function _collect(
   if (
     !table ||
     node.arguments[0]?.forEachChild(ts.isSpreadAssignment) ||
-    node.arguments[0]?.forEachChild(ts.isMethodDeclaration)
+    node.arguments[0]?.forEachChild(ts.isFunctionLike)
   ) {
     throw new Error(
       `Unsupported client at ${context.source.fileName}:${context.source.getLineAndCharacterOfPosition(node.getStart()).line + 1}. Use an inline spec with tableName: TABLE or a literal, named properties and no spread.`,
