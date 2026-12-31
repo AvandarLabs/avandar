@@ -237,6 +237,7 @@ describe("DuckDbSqlAnalyzer: private lookup boundary hardening", () => {
         reason: "uninspectable-source",
         datasetIds: [],
       });
+      expect(DuckDbSqlAnalyzer.isSinglePlainQuery(sql)).toBe(true);
     });
 
     it.each([
