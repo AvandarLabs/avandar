@@ -47,7 +47,7 @@ export const LayoutInsertItems: readonly InsertItem[] = [
     label: msg`Canvas area`,
     icon: IconArtboard,
     description: msg`Put text on top of maps and charts`,
-    keywords: msg`free place anywhere overlap on top layers position write on map text on top picture overlay`,
+    keywords: msg`free place anywhere overlap on top layers position write on map text on top picture overlay text box textbox caption label`,
     makeBlock: () => {
       return { type: "canvas", id: uuid(), height: 380, items: [] };
     },

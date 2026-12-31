@@ -5802,6 +5802,13 @@ msgstr "Resumo"
 msgid "Run a query first"
 msgstr "Execute uma consulta primeiro"
 
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "free place anywhere overlap on top layers position write on map text on "
+"top picture overlay text box textbox caption label"
+msgstr "livre colocar qualquer lugar sobrepor em cima camadas posição escrever "
+"no mapa texto por cima imagem sobreposição caixa de texto legenda "
+"rótulo etiqueta"
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "HAVING clause contains a \"{nodeType}\" node that the form cannot "
 "represent."
@@ -13729,12 +13736,6 @@ msgstr "{threshold} ou mais"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ReviewStep.tsx
 msgid "About this plugin"
 msgstr "Sobre este plugin"
-
-#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
-msgid "free place anywhere overlap on top layers position write on map text on "
-"top picture overlay"
-msgstr "livre colocar qualquer lugar sobrepor em cima camadas posição escrever "
-"no mapa texto por cima imagem sobreposição"
 
 #: src/views/GisApp/places/usePlacesActions.ts
 msgid "Place saved."

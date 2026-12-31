@@ -5787,6 +5787,13 @@ msgstr "Muhtasari"
 msgid "Run a query first"
 msgstr "Tekeleza swali kwanza"
 
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "free place anywhere overlap on top layers position write on map text on "
+"top picture overlay text box textbox caption label"
+msgstr "huru weka popote pishana juu matabaka nafasi andika kwenye ramani "
+"maandishi juu picha funika kisanduku cha maandishi maelezo ya picha "
+"lebo"
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "HAVING clause contains a \"{nodeType}\" node that the form cannot "
 "represent."
@@ -13691,12 +13698,6 @@ msgstr "{threshold} au zaidi"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ReviewStep.tsx
 msgid "About this plugin"
 msgstr "Kuhusu plugin hii"
-
-#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
-msgid "free place anywhere overlap on top layers position write on map text on "
-"top picture overlay"
-msgstr "huru weka popote pishana juu matabaka nafasi andika kwenye ramani "
-"maandishi juu picha funika"
 
 #: src/views/GisApp/places/usePlacesActions.ts
 msgid "Place saved."

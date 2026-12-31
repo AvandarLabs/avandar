@@ -5537,6 +5537,11 @@ msgstr "摘要"
 msgid "Run a query first"
 msgstr "请先运行查询"
 
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "free place anywhere overlap on top layers position write on map text on "
+"top picture overlay text box textbox caption label"
+msgstr "自由 放置 任意位置 重叠 上层 图层 位置 地图上写字 在地图上写字 写字 文字叠加 图片 叠加层 文本框 文字框 图注 说明文字 标签"
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "HAVING clause contains a \"{nodeType}\" node that the form cannot "
 "represent."
@@ -13111,11 +13116,6 @@ msgstr "{threshold} 或以上"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ReviewStep.tsx
 msgid "About this plugin"
 msgstr "关于此插件"
-
-#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
-msgid "free place anywhere overlap on top layers position write on map text on "
-"top picture overlay"
-msgstr "自由 放置 任意位置 重叠 上层 图层 位置 地图上写字 在地图上写字 写字 文字叠加 图片 叠加层"
 
 #: src/views/GisApp/places/usePlacesActions.ts
 msgid "Place saved."

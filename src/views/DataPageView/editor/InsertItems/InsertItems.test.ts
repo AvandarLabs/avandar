@@ -72,12 +72,22 @@ describe("InsertItems", () => {
     expect(_find("Large head")).toEqual(["heading1"]);
   });
 
-  it.each(["write on map", "text on top", "picture", "overlay"])(
-    "finds the canvas area by what people type: %s",
-    (query) => {
-      expect(_find(query)).toContain("canvas");
-    },
-  );
+  it.each([
+    "write on map",
+    "text on top",
+    "picture",
+    "overlay",
+    "text box",
+    "textbox",
+    "caption",
+    "label",
+  ])("finds the canvas area by what people type: %s", (query) => {
+    expect(_find(query)).toContain("canvas");
+  });
+
+  it("lists the callouts first for a box", () => {
+    expect(_find("box").slice(0, 2)).toEqual(["callout", "warning"]);
+  });
 
   it("finds nothing for words that are not there", () => {
     expect(_find("xyz")).toEqual([]);
@@ -203,15 +213,15 @@ it("finds callout and warning items by translated keywords in every non-English 
   );
 });
 
-it("finds the canvas area by writing on a map in every other locale", async () => {
-  const queries: Record<Exclude<SupportedLocale, "en">, string> = {
-    es: "escribir en mapa",
-    fr: "écrire sur carte",
-    pt: "escrever no mapa",
-    sw: "andika kwenye ramani",
-    ar: "الكتابة على الخريطة",
-    "zh-Hans": "地图上写字",
-    "zh-Hant": "地圖上寫字",
+it("finds the canvas area by translated keywords in every other locale", async () => {
+  const queries: Record<Exclude<SupportedLocale, "en">, string[]> = {
+    es: ["escribir en mapa", "leyenda"],
+    fr: ["écrire sur carte", "légende"],
+    pt: ["escrever no mapa", "legenda"],
+    sw: ["andika kwenye ramani", "lebo"],
+    ar: ["الكتابة على الخريطة", "تسمية"],
+    "zh-Hans": ["地图上写字", "文本框"],
+    "zh-Hant": ["地圖上寫字", "文字方塊"],
   };
   await Promise.all(
     SUPPORTED_LOCALES.filter((locale) => {
@@ -222,13 +232,15 @@ it("finds the canvas area by writing on a map in every other locale", async () =
         locale,
         messages: { [locale]: messages },
       });
-      const found = InsertItems.find({
-        query: queries[locale],
-        translate: localeI18n._.bind(localeI18n),
-      }).map(({ id }) => {
-        return id;
+      queries[locale].forEach((query) => {
+        const found = InsertItems.find({
+          query,
+          translate: localeI18n._.bind(localeI18n),
+        }).map(({ id }) => {
+          return id;
+        });
+        expect(found, `${locale}: ${query}`).toContain("canvas");
       });
-      expect(found, locale).toContain("canvas");
     }),
   );
 });
