@@ -61,6 +61,29 @@ test("the count follows the same frames under any theme", () => {
   });
 });
 
+test("Avandar Night paints selected dots citron and remaining dots blue", () => {
+  const drawing = readCohort({
+    frame: 100,
+    extreme: { name: "Avandar Night", themeId: "avandar-night", patches: [] },
+  });
+  assert.equal(
+    drawing.all('[data-cohort-dot="filled"] > circle[fill="#f0ec7c"]').length,
+    64,
+  );
+  assert.equal(
+    drawing.all(
+      '[data-cohort-dot="neutral"] > circle[fill="#75baff"][fill-opacity="0.3"]',
+    ).length,
+    36,
+  );
+  assert.equal(
+    drawing.all(
+      '[data-cohort-legend] circle[fill="#75baff"][fill-opacity="0.3"]',
+    ).length,
+    1,
+  );
+});
+
 test("rings stay clear of the neighboring dots", () => {
   const input = makeCohortInput({ selected: 100, other: 0 });
   THEME_ROWS.forEach((extreme) => {

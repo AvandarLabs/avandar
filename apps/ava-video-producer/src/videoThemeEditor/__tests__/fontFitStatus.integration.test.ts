@@ -79,7 +79,6 @@ test("late success from draft A does not hide draft B overflow diagnostic", () =
     acknowledgement: _makeReadyAcknowledgement({ revision: REV_A }),
   });
   const state = makeCompositionThemeStateFromReplies({
-    isScene: false,
     hasDraftIssues: false,
     expectedHash: REV_B.themeHash,
     requestKey: REV_B.requestKey,
@@ -114,7 +113,6 @@ test("late success from draft A labels previous frame stale and blocks download"
     acknowledgement: _makeReadyAcknowledgement({ revision: REV_A }),
   });
   const state = makeCompositionThemeStateFromReplies({
-    isScene: false,
     hasDraftIssues: false,
     expectedHash: REV_B.themeHash,
     requestKey: REV_B.requestKey,
@@ -166,7 +164,6 @@ test("download stays disabled until request key, hash, fit, and fonts all match"
       acknowledgement,
     });
     const state = makeCompositionThemeStateFromReplies({
-      isScene: false,
       hasDraftIssues: false,
       expectedHash: REV_B_FIXED.themeHash,
       requestKey: REV_B_FIXED.requestKey,
@@ -181,7 +178,6 @@ test("download stays disabled until request key, hash, fit, and fonts all match"
     acknowledgement: _makeReadyAcknowledgement({ revision: REV_B_FIXED }),
   });
   const readyState = makeCompositionThemeStateFromReplies({
-    isScene: false,
     hasDraftIssues: false,
     expectedHash: REV_B_FIXED.themeHash,
     requestKey: REV_B_FIXED.requestKey,
