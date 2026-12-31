@@ -1,3 +1,4 @@
+import { updatePictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
@@ -204,4 +205,31 @@ it("shares one deadline between the first save, upload, and second save", async 
   await act(async () => { await vi.advanceTimersByTimeAsync(1); });
   expect(screen.getByRole("dialog", { name: "We couldn't confirm your last save" })).toBeTruthy();
   await act(async () => { second.resolve({ status: "saved", revision: 3 }); await vi.advanceTimersByTimeAsync(0); });
+});
+
+it("saves an arrival while another picture is still working", async () => {
+  const first = Promise.withResolvers<Awaited<ReturnType<typeof DataPagePictureClient.upload>>>();
+  const second = Promise.withResolvers<Awaited<ReturnType<typeof DataPagePictureClient.upload>>>();
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  vi.spyOn(DataPagePictureClient, "upload").mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+  const save = vi.fn<DataPageStore["save"]>(async () => ({ status: "saved", revision: 2 }));
+  const { router } = await openConflictEditor({ save });
+  vi.useFakeTimers();
+  act(() => {
+    conflictFixtureState.session!.editor.commands.insertContent("Saved text");
+    conflictFixtureState.session!.editor.commands.insertContent({ type: "image", attrs: { id: "fast-picture", picture: null, alt: "" } });
+  });
+  await act(async () => { await conflictFixtureState.session!.saving.saveNow(); });
+  act(() => {
+    startPicture("one", () => { updatePictureBlock(conflictFixtureState.session!.editor, { id: "fast-picture", changes: { picture: { fileId: "one.png" }, width: 20, height: 20 } }); });
+    startPicture("two");
+    void router.navigate({ href: "/next" });
+  });
+  await act(async () => { await vi.advanceTimersByTimeAsync(1800); first.resolve({ status: "stored", fileId: "one.png", width: 20, height: 20 }); await vi.advanceTimersByTimeAsync(0); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+  expect(JSON.stringify(save.mock.calls)).toContain("one.png");
+  expect(JSON.stringify(save.mock.calls)).toContain("Saved text");
+  expect(screen.getByRole("dialog", { name: "A picture is still being added" })).toBeTruthy();
+  expect(screen.queryByRole("dialog", { name: "We couldn't confirm your last save" })).toBeNull();
 });

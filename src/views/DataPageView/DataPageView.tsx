@@ -94,6 +94,7 @@ function usePageEditorGuard(
     saving,
     pictures: {
       getWorkingCount: () => controls.current?.pictures.getWorkingCount() ?? 0,
+      subscribe: (listener) => controls.current?.pictures.subscribe(listener) ?? (() => {}),
       waitUntilIdle: () => controls.current?.pictures.waitUntilIdle() ?? Promise.resolve(),
     },
     heldVersions,
