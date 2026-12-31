@@ -6,13 +6,14 @@ import { MAX_ROW_COLUMNS } from "@/views/DataPageView/layout/ColumnWidths/Column
 import { findDropTarget } from "@/views/DataPageView/layout/findDropTarget/findDropTarget";
 import overlayCss from "@/views/DataPageView/page/PageOverlays/PageOverlays.module.css";
 import { findPictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
+import type { PictureFileUploads } from "./createPictureFileUploads";
 import type { BlockDrop } from "@/views/DataPageView/layout/findDropTarget/findDropTarget";
 import type { BlockDropTarget } from "@/views/DataPageView/layout/PageGeometry.types";
-import type { PictureFileUploads } from "./createPictureFileUploads";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorState, StateField } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
+/** Gives PictureFileInsertion the ID and position of the spot to fill. */
 export type PictureDropSpot = { id: string; position: number };
 
 /** A highlighted picture spot or a line indicating where files will land. */
@@ -195,7 +196,11 @@ function _getFileTransfer({
   event: DragEvent;
 }): DataTransfer | undefined {
   const { view, atEnd } = context;
-  if (atEnd && event.target instanceof Node && view.dom.contains(event.target)) {
+  if (
+    atEnd &&
+    event.target instanceof Node &&
+    view.dom.contains(event.target)
+  ) {
     return undefined;
   }
   return event.dataTransfer?.types.includes("Files")
@@ -317,6 +322,6 @@ export const PictureFileDrop = {
   /** Draws or hides the insertion line outside the page's block layout. */
   updateLine: _updateLine,
 
-  /** Watches native file drag events on an editor root or its enclosing body. */
+  /** Listens for file drags on the editor root or its enclosing body. */
   listen: _listen,
 };

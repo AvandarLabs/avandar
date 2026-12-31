@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-/** Checks delayed file validation and how editor history keeps uploads attached. */
+/** Checks delayed validation and upload attachment across undo and redo. */
 import { waitFor } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
 import { redo, undo } from "@tiptap/pm/history";
@@ -10,7 +10,11 @@ import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataP
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { createSlashMenuExtension } from "@/views/DataPageView/editor/SlashMenu/createSlashMenuExtension";
 import { PictureFilesExtension } from "../PictureFilesExtension";
-import { dragFiles, pasteFiles, pictureFile } from "./PictureFilesExtension.fixtures";
+import {
+  dragFiles,
+  pasteFiles,
+  pictureFile,
+} from "./PictureFilesExtension.fixtures";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 

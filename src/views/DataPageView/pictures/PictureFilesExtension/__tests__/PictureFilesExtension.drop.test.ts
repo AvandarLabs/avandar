@@ -40,7 +40,13 @@ it("drops two files between paragraphs in order, focuses, and undoes them togeth
   vi.spyOn(editor.view, "nodeDOM").mockReturnValue(block);
   const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   const files = [new File([png], "first.png"), new File([png], "second.png")];
-  const event = dragFiles({ target: editor.view.dom, name: "drop", files, x: 5, y: 9 });
+  const event = dragFiles({
+    target: editor.view.dom,
+    name: "drop",
+    files,
+    x: 5,
+    y: 9,
+  });
   expect(event.defaultPrevented).toBe(true);
   await waitFor(() => {
     return expect(start).toHaveBeenCalledTimes(2);
@@ -88,7 +94,13 @@ it("does not insert a dropped file after the document changes during inspection"
       return bytes;
     },
   } as Blob);
-  dragFiles({ target: editor.view.dom, name: "drop", files: [file], x: 5, y: 9 });
+  dragFiles({
+    target: editor.view.dom,
+    name: "drop",
+    files: [file],
+    x: 5,
+    y: 9,
+  });
   const uploads = editor.storage.pictureFiles.uploads;
   expect(uploads.getWorkingCount()).toBe(1);
   editor.view.dispatch(editor.state.tr.insertText("!", 1));
@@ -142,7 +154,13 @@ it("fills a highlighted spot and groups its stored picture with the rest of the 
   const spot = editor.view.dom.querySelector('[data-tile-id="spot"]')!;
   vi.spyOn(editor.view, "posAtCoords").mockReturnValue({ pos: 9, inside: 9 });
   const files = [pictureFile("spot.png"), pictureFile("below.png")];
-  const hover = dragFiles({ target: spot, name: "dragover", files, x: 100, y: 40 });
+  const hover = dragFiles({
+    target: spot,
+    name: "dragover",
+    files,
+    x: 100,
+    y: 40,
+  });
   expect(hover.defaultPrevented).toBe(true);
   expect(spot.hasAttribute("data-drop-on-spot")).toBe(true);
   expect(editor.view.dom.querySelector("[data-drop-line]")).toBeNull();

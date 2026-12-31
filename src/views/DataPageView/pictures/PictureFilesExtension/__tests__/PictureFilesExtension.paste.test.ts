@@ -13,7 +13,11 @@ import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataP
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { createSlashMenuExtension } from "@/views/DataPageView/editor/SlashMenu/createSlashMenuExtension";
 import { PictureFilesExtension } from "../PictureFilesExtension";
-import { makePicturePasteEvent, pasteFiles, pictureFile } from "./PictureFilesExtension.fixtures";
+import {
+  makePicturePasteEvent,
+  pasteFiles,
+  pictureFile,
+} from "./PictureFilesExtension.fixtures";
 import type { DataPage } from "$/models/DataPage/DataPage";
 
 it("pastes a picture below a paragraph and starts its upload", async () => {
@@ -287,7 +291,10 @@ it.each(["list", "gadget"])(
       editor.commands.setTextSelection(4);
     }
     const original = editor.state.doc.firstChild!;
-    const paste = pasteFiles({ editor, files: [pictureFile("screenshot.png")] });
+    const paste = pasteFiles({
+      editor,
+      files: [pictureFile("screenshot.png")],
+    });
     expect(paste.defaultPrevented).toBe(true);
     await waitFor(() => {
       return expect(start).toHaveBeenCalledOnce();

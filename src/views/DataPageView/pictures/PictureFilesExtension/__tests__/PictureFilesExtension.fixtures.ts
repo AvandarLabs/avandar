@@ -1,20 +1,22 @@
 /** Creates valid image files and file events for the picture gesture tests. */
 import type { Editor } from "@tiptap/core";
 
+type DragFilesOptions = {
+  target: Element;
+  name: string;
+  files: File[];
+  x: number;
+  y: number;
+};
+
 /** Gives the extension a PNG signature to inspect before enqueueing a file. */
 export function pictureFile(name: string): File {
   const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   return new File([png], name, { type: "image/png" });
 }
 
-/** Dispatches a file drag at measured coordinates for the drop and guard tests. */
-export function dragFiles(options: {
-  target: Element;
-  name: string;
-  files: File[];
-  x: number;
-  y: number;
-}): Event {
+/** Dispatches a file drag at test coordinates for drop and guard tests. */
+export function dragFiles(options: DragFilesOptions): Event {
   const { target, name, files, x, y } = options;
   const event = new Event(name, { bubbles: true, cancelable: true });
   Object.defineProperties(event, {
@@ -26,7 +28,7 @@ export function dragFiles(options: {
   return event;
 }
 
-/** Gives the paste tests a clipboard for invoking a ProseMirror paste handler. */
+/** Builds a clipboard event for direct calls to the paste handler. */
 export function makePicturePasteEvent({
   files,
   html = "",

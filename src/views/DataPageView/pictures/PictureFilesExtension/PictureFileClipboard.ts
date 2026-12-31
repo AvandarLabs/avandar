@@ -69,10 +69,10 @@ function _hasHtmlText({
  * picture references against the page receiving a paste.
  */
 export const PictureFileClipboard = {
-  /** Checks for actual text in the HTML payload so ordinary paste can handle it. */
+  /** Detects HTML text that ordinary paste can handle. */
   hasHtmlText: _hasHtmlText,
 
-  /** Marks copied pictures with their source page and clears transient state. */
+  /** Adds the source page to copied pictures and clears transient state. */
   markCopied: (options: {
     slice: Slice;
     dataPageId: DataPage.Id | undefined;

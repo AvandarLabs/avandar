@@ -6,15 +6,15 @@ import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { placeBlock } from "@/views/DataPageView/layout/BlockMoves/placeBlock";
 import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import { PictureFileDrop } from "./PictureFileDrop";
+import type { PictureDropSpot } from "./PictureFileDrop";
 import type { PictureUploadToken } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter";
 import type { BlockDropTarget } from "@/views/DataPageView/layout/PageGeometry.types";
-import type { PictureDropSpot } from "./PictureFileDrop";
 import type { Range } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorState, Selection, Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
-/** The initial destination captured for a file paste or drop before inspection. */
+/** A paste or drop destination captured before file inspection. */
 export type PictureInsertion =
   | {
       kind: "paste";
@@ -344,6 +344,6 @@ export const PictureFileInsertion = {
   /** Keeps an asynchronous file gesture anchored to the block it started on. */
   rebase: _rebase,
 
-  /** Prepares the add line and groups the supported files in one transaction. */
+  /** Prepares the add line and groups supported files in one transaction. */
   createTransaction: _createTransaction,
 };

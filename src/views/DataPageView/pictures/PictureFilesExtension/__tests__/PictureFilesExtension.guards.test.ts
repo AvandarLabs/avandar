@@ -6,7 +6,11 @@ import { expect, it, vi } from "vitest";
 import * as platform from "$/platform/isDesktop";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { PictureFilesExtension } from "../PictureFilesExtension";
-import { dragFiles, pasteFiles, pictureFile } from "./PictureFilesExtension.fixtures";
+import {
+  dragFiles,
+  pasteFiles,
+  pictureFile,
+} from "./PictureFilesExtension.fixtures";
 import type { DataPage } from "$/models/DataPage/DataPage";
 
 it("prevents native file dragover and drop when the page is read-only", () => {
@@ -168,7 +172,13 @@ it.each(["stale", "refused"] as const)(
     expect(editor.view.editable).toBe(true);
     const before = editor.getJSON();
     const target = editor.view.dom;
-    const hover = dragFiles({ target, name: "dragover", files: [file], x: 0, y: 0 });
+    const hover = dragFiles({
+      target,
+      name: "dragover",
+      files: [file],
+      x: 0,
+      y: 0,
+    });
     expect(hover.defaultPrevented).toBe(true);
     expect((hover as DragEvent).dataTransfer?.dropEffect).toBe("none");
     expect(

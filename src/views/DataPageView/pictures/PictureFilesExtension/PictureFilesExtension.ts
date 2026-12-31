@@ -10,10 +10,10 @@ import { PictureFileDrop } from "./PictureFileDrop";
 import { PictureFileInsertion } from "./PictureFileInsertion";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
-import type { PictureUploads } from "@/views/DataPageView/pictures/PictureUploads/PictureUploads";
-import type { DataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
 import type { PictureFileUploads } from "./createPictureFileUploads";
 import type { PictureFileDropTarget } from "./PictureFileDrop";
+import type { PictureUploads } from "@/views/DataPageView/pictures/PictureUploads/PictureUploads";
+import type { DataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
 import type { PluginView } from "@tiptap/pm/state";
 import type { EditorProps, EditorView } from "@tiptap/pm/view";
 

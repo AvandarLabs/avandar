@@ -5,10 +5,10 @@ import { updatePictureBlock } from "@/views/DataPageView/pictures/updatePictureB
 import { PictureFileInsertion } from "./PictureFileInsertion";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
-import type { PictureUploadToken } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter";
-import type { PictureUploads } from "@/views/DataPageView/pictures/PictureUploads/PictureUploads";
 import type { PictureInsertion } from "./PictureFileInsertion";
 import type { PictureFilesStorage } from "./PictureFilesExtension";
+import type { PictureUploadToken } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter";
+import type { PictureUploads } from "@/views/DataPageView/pictures/PictureUploads/PictureUploads";
 import type { Editor } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { Selection } from "@tiptap/pm/state";
@@ -45,7 +45,7 @@ type PictureFileGesture = {
   onInserted?: () => void;
 };
 
-/** Connects the extension and drop listeners to the current editor upload state. */
+/** Connects the extension and drop listeners to the editor's upload state. */
 export type PictureFileUploads = {
   canAdd: (view: EditorView) => boolean;
   isWorking: (id: string) => boolean;
@@ -203,7 +203,8 @@ function _insertSupportedFiles({
 }): void {
   const { editor, storage, intents } = context;
   const { view } = editor;
-  const { doc, insertion, selection, dataPageId, expectedAccountId } = destination;
+  const { doc, insertion, selection, dataPageId, expectedAccountId } =
+    destination;
   const current = PictureFileInsertion.rebase({
     original: doc,
     doc: view.state.doc,
