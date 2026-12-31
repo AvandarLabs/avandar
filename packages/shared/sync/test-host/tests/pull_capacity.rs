@@ -515,7 +515,6 @@ fn a_workspace_of_100_000_rows_stays_within_the_limits() {
     first.report("empty computer, 50 rows written before each request");
     assert_responsive("read", heartbeat, MAX_FIRST_DOWNLOAD_WAIT);
     assert!(first.sent_bytes <= 64 * MEBIBYTE, "{}", first.sent_bytes);
-    computer.pull(|_| {});
     assert_eq!(computer.read_names(), server.read_names());
 
     let unchanged: BTreeSet<Duration> = (0..5)
@@ -560,7 +559,6 @@ fn a_workspace_of_100_000_rows_stays_within_the_limits() {
     let column_count = usize::try_from(COLUMN_COUNT).expect("count");
     assert_eq!(changed.listed_columns, column_count, "it lists every key");
     assert!(changed.request_count <= 10, "{}", changed.request_count);
-    computer.pull(|_| {});
     assert_eq!(computer.read_names(), server.read_names());
 
     let replaced = computer.replace_all();
