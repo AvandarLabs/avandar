@@ -1,7 +1,8 @@
-//! A sign-out whose app quits while the disk still writes the record.
+//! A sign-out whose app quits before the sign-out has ended.
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
 use tempfile::TempDir;
@@ -20,10 +21,12 @@ use crate::window::{ManagedWindowState, build_host_state};
 
 const PERSON: Uuid = Uuid::from_u128(7);
 
-/// Keeps one entry in memory, and can refuse to give it up.
+/// Keeps one entry in memory. It can refuse to give it up, or take its time.
 struct MemoryStore {
     entry: Mutex<Option<StoredSession>>,
     refuses_removal: AtomicBool,
+    /// The next removal lasts until the sender is dropped.
+    paused_removal: Mutex<Option<Receiver<()>>>,
 }
 
 impl MemoryStore {
@@ -40,7 +43,14 @@ impl MemoryStore {
                 identity,
             })),
             refuses_removal: AtomicBool::new(false),
+            paused_removal: Mutex::default(),
         })
+    }
+
+    fn pause_removal(&self) -> Sender<()> {
+        let (resume, resumed) = channel();
+        *self.paused_removal.lock().expect("pause") = Some(resumed);
+        resume
     }
 
     fn entry(&self) -> MutexGuard<'_, Option<StoredSession>> {
@@ -59,6 +69,10 @@ impl SessionStore for MemoryStore {
     }
 
     fn clear(&self) -> Result<(), SessionError> {
+        let paused = self.paused_removal.lock().expect("pause").take();
+        if let Some(resumed) = paused {
+            let _ = resumed.recv();
+        }
         if self.refuses_removal.load(Ordering::SeqCst) {
             return Err(SessionError::StoreLocked);
         }
@@ -139,6 +153,19 @@ impl App {
             CloseReason::Quit,
         );
     }
+
+    /// Quits, and lets go of `pause` a little later. Returns whether quitting
+    /// has waited for that.
+    fn quit_during(&self, pause: Sender<()>) -> bool {
+        std::thread::scope(|scope| {
+            let quitting = scope.spawn(|| self.quit());
+            std::thread::sleep(Duration::from_millis(100));
+            let has_waited = !quitting.is_finished();
+            drop(pause);
+            quitting.join().expect("quit");
+            has_waited
+        })
+    }
 }
 
 #[tokio::test]
@@ -165,15 +192,8 @@ async fn quitting_waits_until_a_sign_out_is_recorded() {
         let first_poll = tokio::time::timeout(Duration::ZERO, &mut signing_out).await;
         assert!(first_poll.is_err(), "the disk has not answered");
         let record = profiles.join(".signed-out");
-        std::thread::scope(|scope| {
-            let quitting = scope.spawn(|| app.quit());
-            std::thread::sleep(Duration::from_millis(100));
-            let has_waited = !quitting.is_finished();
-            drop(disk);
-            quitting.join().expect("quit");
-            assert!(has_waited, "in use: {is_profile_in_use}");
-            assert!(record.exists());
-        });
+        assert!(app.quit_during(disk), "in use: {is_profile_in_use}");
+        assert!(record.exists());
         assert_eq!(signing_out.await, Err(SessionError::StoreLocked));
         drop(other);
 
@@ -186,4 +206,25 @@ async fn quitting_waits_until_a_sign_out_is_recorded() {
         assert!(!record.exists());
         restarted.quit();
     }
+}
+
+#[tokio::test]
+async fn quitting_waits_for_the_removal_of_a_sign_out_that_cannot_be_recorded() {
+    let folder = TempDir::new().expect("folder");
+    let profiles = folder.path().canonicalize().expect("path").join("profiles");
+    // With the profile in use no actor runs, so only the sign-out delays a quit.
+    let _other = Profile::open(&profiles, settings().project(), PERSON).expect("profile");
+    let store = MemoryStore::with_session();
+    let app = App::start_settled(&profiles, &store).await;
+    assert_eq!(app.part(), PartState::Failed);
+
+    std::fs::create_dir(profiles.join(".signed-out")).expect("something that is no record");
+    let removal = store.pause_removal();
+    let signing_out = app.session.sign_out();
+    tokio::pin!(signing_out);
+    let first_poll = tokio::time::timeout(Duration::ZERO, &mut signing_out).await;
+    assert!(first_poll.is_err(), "the store has not answered");
+    assert!(app.quit_during(removal));
+    assert_eq!(*store.entry(), None);
+    assert_eq!(signing_out.await, Ok(()));
 }

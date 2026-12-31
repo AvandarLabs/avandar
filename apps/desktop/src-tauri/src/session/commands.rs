@@ -27,7 +27,8 @@ pub fn session_snapshot(input: HostCommandInput) -> Result<SessionSnapshot, Host
 /// # Errors
 ///
 /// Returns a redacted [`HostError`] when caller verification or payload
-/// validation fails, or when the credential store kept the session.
+/// validation fails, when the credential store kept the session, or when this
+/// app has no session service, for example because it could not open the store.
 #[tauri::command]
 pub async fn session_sign_out(input: HostCommandInput) -> Result<(), HostError> {
     let session = input.app_handle().state::<Session>().inner().clone();

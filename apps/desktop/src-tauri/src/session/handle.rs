@@ -223,10 +223,10 @@ impl Session {
     /// ends also when nobody waits for this future any more.
     ///
     /// # Errors
-    /// Returns a store failure when the credentials are still on this computer,
-    /// or the reason why this app has no session service.
+    /// Returns a store failure when the credentials are still on this computer.
     /// The session part then fails, and its next start removes them before it
-    /// opens anything.
+    /// opens anything. An app without a session service signs nobody out, and
+    /// returns the reason why it has none.
     pub async fn sign_out(&self) -> Result<(), SessionError> {
         let (service, quit_delay) = {
             let shared = self.shared();
@@ -238,8 +238,11 @@ impl Session {
             // Before anything that can wait or fail, so that the next start
             // knows of it.
             let announced = service.vault.announce_sign_out().await;
+            // Without a record, only the removal itself outlasts a quit.
+            let delayed_quit = delayed_quit.filter(|_| !announced.is_recorded);
+            let answer = session.carry_out_sign_out(&service, announced).await;
             drop(delayed_quit);
-            session.carry_out_sign_out(&service, announced).await
+            answer
         });
         signing_out
             .await
