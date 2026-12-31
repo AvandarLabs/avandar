@@ -340,7 +340,7 @@ describe("desktop bootstrap", () => {
   });
 
   it.each(PART_ERROR_CASES)(
-    "explains $code (retryable: $retryable) in Spanish with its own next step",
+    "explains $code of $part (retryable: $retryable) in Spanish with its next step",
     async (testCase) => {
       await expectTranslatedPartError({ hostController, testCase });
       _expectNoWebServicesInitialized();

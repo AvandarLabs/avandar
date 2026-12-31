@@ -15,6 +15,7 @@ use super::sign_out::{Holder, end_on_server, remove_stored, sign_out};
 use super::vault::Vault;
 use super::{
     AuthServer, Identity, NativeSession, RefreshReason, Session, SessionError, SessionState,
+    SessionStatus,
 };
 use crate::backoff::Backoff;
 use crate::host::HostError;
@@ -426,8 +427,8 @@ impl Actor {
     }
 
     fn give_up(&mut self, failure: Failure) -> HostError {
-        self.session
-            .record(self.attempt, failure.state, failure.identity);
+        let status = SessionStatus::new(failure.state, failure.identity);
+        self.session.record(self.attempt, status);
         self.answer(Err(failure.answer));
         failure.part
     }
@@ -437,7 +438,8 @@ impl Actor {
     }
 
     fn publish(&self, state: SessionState, identity: Option<Identity>) {
-        self.session.publish(self.attempt, state, identity);
+        self.session
+            .publish(self.attempt, SessionStatus::new(state, identity));
     }
 
     fn answer(&mut self, result: Result<SessionState, SessionError>) {

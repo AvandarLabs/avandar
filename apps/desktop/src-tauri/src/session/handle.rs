@@ -36,6 +36,21 @@ pub struct SessionStatus {
     pub state: SessionState,
     /// The person, if this computer knows one.
     pub identity: Option<Identity>,
+    /// Why a sign-out beside a failed session part did not finish. The part
+    /// then fails for this reason, because its next start ends the sign-out.
+    pub sign_out_error: Option<SessionError>,
+}
+
+impl SessionStatus {
+    /// The status that an actor shows. An actor reports the failure of its part
+    /// itself, also after a sign-out.
+    pub(super) const fn new(state: SessionState, identity: Option<Identity>) -> Self {
+        Self {
+            state,
+            identity,
+            sign_out_error: None,
+        }
+    }
 }
 
 /// Why a renewal is wanted.
@@ -110,10 +125,7 @@ impl Session {
     /// says what the app knows about a person then.
     pub(super) fn new(service: Option<Arc<Service>>, state: SessionState) -> Self {
         let shared = Shared {
-            status: SessionStatus {
-                state,
-                identity: None,
-            },
+            status: SessionStatus::new(state, None),
             service,
             ..Shared::default()
         };
@@ -241,8 +253,8 @@ impl Session {
     }
 
     /// Shows a status, unless a newer actor replaced the caller.
-    pub(super) fn publish(&self, attempt: u64, state: SessionState, identity: Option<Identity>) {
-        self.record(attempt, state, identity);
+    pub(super) fn publish(&self, attempt: u64, status: SessionStatus) {
+        self.record(attempt, status);
         // The host reads the status in the handler, so the lock must be free.
         let on_change = self.shared().on_change.clone();
         if let Some(on_change) = on_change {
@@ -252,10 +264,10 @@ impl Session {
 
     /// Keeps a status that comes with a failure of the session part. The host
     /// shows both at once when it hears of the failure.
-    pub(super) fn record(&self, attempt: u64, state: SessionState, identity: Option<Identity>) {
+    pub(super) fn record(&self, attempt: u64, status: SessionStatus) {
         let mut shared = self.shared();
         if shared.attempt == attempt {
-            shared.status = SessionStatus { state, identity };
+            shared.status = status;
         }
     }
 
@@ -279,11 +291,15 @@ impl LoneSignOut {
             .removed
             .await
             .unwrap_or(Err(SessionError::StoreUnavailable));
-        let (state, identity) = match removed {
-            Ok(()) => (SessionState::SignedOut, None),
-            Err(_) => (SessionState::StoreLocked, self.identity),
+        let status = match removed {
+            Ok(()) => SessionStatus::default(),
+            Err(error) => SessionStatus {
+                state: SessionState::StoreLocked,
+                identity: self.identity,
+                sign_out_error: Some(error),
+            },
         };
-        session.publish(self.attempt, state, identity);
+        session.publish(self.attempt, status);
         removed
     }
 }

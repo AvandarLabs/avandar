@@ -5333,6 +5333,14 @@ msgstr "جارٍ إدراج الجداول..."
 msgid "Datasets with the same columns are mapped once, together."
 msgstr "تُعيَّن مجموعات البيانات ذات الأعمدة نفسها مرة واحدة معًا."
 
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Avandar could not remove your saved sign-in from your computer's "
+"password storage. Follow the steps below to allow access and restart "
+"Avandar. If you are still signed in, sign out again."
+msgstr "تعذّر على Avandar إزالة تسجيل دخولك المحفوظ من مخزن كلمات المرور على "
+"جهازك. اتبع الخطوات أدناه للسماح بالوصول وأعد تشغيل Avandar. إذا كنت لا "
+"تزال مسجّل الدخول، فسجّل الخروج مرة أخرى."
+
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Data scope"
@@ -5896,6 +5904,10 @@ msgstr "{moreCount, plural, one {{shown} و# إضافية} other {{shown} و# إ
 #: src/components/forms/AvaForm/AvaForm.tsx
 msgid "Received a non-string value for a text field"
 msgstr "تم استلام قيمة غير نصية لحقل نصي"
+
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Could not finish signing you out"
+msgstr "تعذّر إكمال تسجيل خروجك"
 
 #: src/views/WorkspaceSettingsPage/DeleteWorkspaceModal.tsx
 msgid "Failed to delete workspace"
@@ -8867,6 +8879,17 @@ msgstr "لون"
 msgid "That map is no longer available in this workspace."
 msgstr "لم تعد هذه الخريطة متاحة في مساحة العمل هذه."
 
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use your computer's password storage or its own app "
+"data folder. Check that both are available and that you have permission "
+"to use them, then restart Avandar. On a Mac, the password storage is the "
+"login keychain in Keychain Access. If this keeps happening, contact "
+"support."
+msgstr "تعذّر على Avandar استخدام مخزن كلمات المرور على جهازك أو مجلد بياناته "
+"الخاص. تأكد من أن كليهما متاح وأن لديك إذنًا لاستخدامهما، ثم أعد تشغيل "
+"Avandar. على جهاز Mac، مخزن كلمات المرور هو سلسلة مفاتيح تسجيل الدخول "
+"في تطبيق Keychain Access. إذا استمرت المشكلة، فاتصل بالدعم."
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
 msgstr "احتفال"
@@ -9842,6 +9865,14 @@ msgstr "ما هي السلسلة؟"
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Latitude or longitude is not a number"
 msgstr "خط العرض أو خط الطول ليس رقمًا"
+
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Avandar could not remove your saved sign-in from your computer's "
+"password storage. Unlock that storage or allow access to it, then select "
+"Retry below to finish signing out."
+msgstr "تعذّر على Avandar إزالة تسجيل دخولك المحفوظ من مخزن كلمات المرور على "
+"جهازك. افتح قفل هذا المخزن أو اسمح بالوصول إليه، ثم اختر إعادة المحاولة "
+"أدناه لإكمال تسجيل الخروج."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Answering data questions needs access to the Data Explorer in this "
@@ -14208,6 +14239,17 @@ msgstr "جارٍ الحفظ"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "ترتيبي: مستويات لها ترتيب، مثل من منخفض إلى مرتفع"
+
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use your computer's password storage or its own app "
+"data folder. Check that both are available and that you have permission "
+"to use them, then select Retry. On a Mac, the password storage is the "
+"login keychain in Keychain Access. If this keeps happening, restart your "
+"computer."
+msgstr "تعذّر على Avandar استخدام مخزن كلمات المرور على جهازك أو مجلد بياناته "
+"الخاص. تأكد من أن كليهما متاح وأن لديك إذنًا لاستخدامهما، ثم اختر إعادة "
+"المحاولة. على جهاز Mac، مخزن كلمات المرور هو سلسلة مفاتيح تسجيل الدخول "
+"في تطبيق Keychain Access. إذا استمرت المشكلة، فأعد تشغيل الكمبيوتر."
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Role for new share"

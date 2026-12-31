@@ -5437,6 +5437,15 @@ msgid "Datasets with the same columns are mapped once, together."
 msgstr "Los conjuntos de datos con las mismas columnas se mapean una sola vez, "
 "juntos."
 
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Avandar could not remove your saved sign-in from your computer's "
+"password storage. Follow the steps below to allow access and restart "
+"Avandar. If you are still signed in, sign out again."
+msgstr "Avandar no pudo quitar tu inicio de sesión guardado del almacén de "
+"contraseñas de tu equipo. Sigue los pasos de abajo para permitir el "
+"acceso y reinicia Avandar. Si tu sesión sigue iniciada, ciérrala de "
+"nuevo."
+
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Data scope"
@@ -6013,6 +6022,10 @@ msgstr "{moreCount, plural, one {{shown} y # más} other {{shown} y # más}}"
 #: src/components/forms/AvaForm/AvaForm.tsx
 msgid "Received a non-string value for a text field"
 msgstr "Se recibió un valor no string para un campo de texto"
+
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Could not finish signing you out"
+msgstr "No se pudo terminar de cerrar tu sesión"
 
 #: src/views/WorkspaceSettingsPage/DeleteWorkspaceModal.tsx
 msgid "Failed to delete workspace"
@@ -9032,6 +9045,18 @@ msgstr "Color"
 msgid "That map is no longer available in this workspace."
 msgstr "Ese mapa ya no está disponible en este espacio de trabajo."
 
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use your computer's password storage or its own app "
+"data folder. Check that both are available and that you have permission "
+"to use them, then restart Avandar. On a Mac, the password storage is the "
+"login keychain in Keychain Access. If this keeps happening, contact "
+"support."
+msgstr "Avandar no pudo usar el almacén de contraseñas de tu equipo o su propia "
+"carpeta de datos. Comprueba que ambos están disponibles y que tienes "
+"permiso para usarlos, y reinicia Avandar. En un Mac, el almacén de "
+"contraseñas es el llavero de inicio de sesión de Acceso a Llaveros. Si "
+"el problema continúa, contacta con soporte."
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
 msgstr "Celebrar"
@@ -10026,6 +10051,14 @@ msgstr "¿Qué es una serie?"
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Latitude or longitude is not a number"
 msgstr "La latitud o longitud no es un número"
+
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Avandar could not remove your saved sign-in from your computer's "
+"password storage. Unlock that storage or allow access to it, then select "
+"Retry below to finish signing out."
+msgstr "Avandar no pudo quitar tu inicio de sesión guardado del almacén de "
+"contraseñas de tu equipo. Desbloquea ese almacén o permite el acceso, y "
+"selecciona Reintentar más abajo para terminar de cerrar sesión."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Answering data questions needs access to the Data Explorer in this "
@@ -14485,6 +14518,18 @@ msgstr "Guardando"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "Ordenada: niveles con un orden, como de bajo a alto"
+
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use your computer's password storage or its own app "
+"data folder. Check that both are available and that you have permission "
+"to use them, then select Retry. On a Mac, the password storage is the "
+"login keychain in Keychain Access. If this keeps happening, restart your "
+"computer."
+msgstr "Avandar no pudo usar el almacén de contraseñas de tu equipo o su propia "
+"carpeta de datos. Comprueba que ambos están disponibles y que tienes "
+"permiso para usarlos, y selecciona Reintentar. En un Mac, el almacén de "
+"contraseñas es el llavero de inicio de sesión de Acceso a Llaveros. Si "
+"el problema continúa, reinicia tu equipo."
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Role for new share"

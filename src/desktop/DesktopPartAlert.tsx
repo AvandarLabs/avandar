@@ -102,7 +102,7 @@ export function DesktopPartAlert({
   const { i18n } = useLingui();
   const copy = PART_FAILURE_COPY[part];
   const errorCopy = errorCode
-    ? getDesktopPartErrorCopyFromCode(errorCode)
+    ? getDesktopPartErrorCopyFromCode({ code: errorCode, part })
     : undefined;
   const canRetry =
     isRetryAllowed && (!errorCopy || errorCopy.retryable !== undefined);

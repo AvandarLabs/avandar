@@ -57,7 +57,7 @@ impl SessionError {
 
     /// What the window hears when this failure ends the session service or a
     /// sign-out. A retry is offered only when it can work.
-    pub(super) const fn as_part_error(self) -> HostError {
+    pub(crate) const fn as_part_error(self) -> HostError {
         match self {
             Self::StoreLocked => HostError::simple(HostErrorCode::CredentialStoreLocked, true),
             Self::StoreDenied { can_ask_again } => {

@@ -1,7 +1,7 @@
 /**
  * Scenario helpers for `bootstrap.test.tsx` and `bootstrap.session.test.tsx`
- * covering who is signed in: lost and late session events, the order of session
- * reads, and sign-out.
+ * covering who is signed in: lost and late session events, and the order of
+ * session reads.
  */
 
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
@@ -17,6 +17,7 @@ import {
   emitHostEventInAct,
   emitPartsEventInAct,
 } from "./bootstrap.harness.fixtures";
+import type { HostSnapshot } from "$/platform/ipc/contracts/HostContracts";
 import type {
   SessionSnapshot,
   SessionState,
@@ -39,7 +40,8 @@ function _makeSessionSnapshot(options: {
     : { ...options, identity: PERSON };
 }
 
-function _serveSession(options: {
+/** Answers every later session read with this state. */
+export function serveSession(options: {
   hostController: MockDesktopHost;
   seq: number;
   state: SessionState;
@@ -62,44 +64,49 @@ async function _emitSession(options: {
   });
 }
 
-async function _bootSignedIn(
+/** Boots a window that shows the person as signed in. */
+export async function bootSignedIn(
   hostController: MockDesktopHost,
   state: SessionState = "online",
 ): Promise<void> {
-  _serveSession({ hostController, seq: 1, state });
+  serveSession({ hostController, seq: 1, state });
   await bootDesktopWithSnapshot({
     hostController,
     snapshot: makeHostSnapshot({ seq: 1, parts: READY_HOST_PARTS }),
   });
-  await waitFor(_expectPersonShown);
+  await waitFor(expectPersonShown);
 }
 
-function _expectPersonShown(): void {
+/** The window names the person, and offers no sign-in. */
+export function expectPersonShown(): void {
   expect(screen.getByText(`Signed in as ${PERSON_NAME}`)).toBeVisible();
   expect(
     screen.queryByRole("button", { name: "Continue in your browser" }),
   ).toBeNull();
 }
 
-function _expectPersonHidden(): void {
+/** The person's name is nowhere in the window. */
+export function expectPersonHidden(): void {
   expect(document.body).not.toHaveTextContent(PERSON_NAME);
 }
 
-function _expectSignInOffered(): void {
+/** The window asks for a sign-in, and has the button for it. */
+export function expectSignInOffered(): void {
   expect(
     screen.getByRole("button", { name: "Continue in your browser" }),
   ).toBeVisible();
+  expect(screen.getByText(/^Sign in to open your workspaces/)).toBeVisible();
 }
 
 /** Loses the event that reports `offlineKnown`; the next one shows the gap. */
 export async function expectLostSessionEventRecovered(
   hostController: MockDesktopHost,
 ): Promise<void> {
-  await _bootSignedIn(hostController);
+  await bootSignedIn(hostController);
   expect(screen.queryByText(/cannot reach its server/i)).toBeNull();
   const hostCalls = hostController.snapshotCalls;
   const sessionCalls = hostController.session.readCount;
-  _serveSession({ hostController, seq: 3, state: "offlineKnown" });
+  serveSession({ hostController, seq: 3, state: "offlineKnown" });
   hostController.setSnapshotHandler(async () => {
     return makeHostSnapshot({ seq: 3, parts: READY_HOST_PARTS });
   });
@@ -111,7 +118,7 @@ export async function expectLostSessionEventRecovered(
   await waitFor(() => {
     expect(screen.getByText(/cannot reach its server/i)).toBeVisible();
   });
-  _expectPersonShown();
+  expectPersonShown();
   expect(hostController.snapshotCalls).toBeGreaterThan(hostCalls);
   expect(hostController.session.readCount).toBeGreaterThan(sessionCalls);
 }
@@ -122,22 +129,22 @@ export async function expectPersonHiddenOnEvent(options: {
   state: "signedOut" | "rejected";
 }): Promise<void> {
   const { hostController, state } = options;
-  await _bootSignedIn(hostController);
+  await bootSignedIn(hostController);
   const read = makeDeferred<SessionSnapshot>();
   hostController.session.onRead = () => {
     return read.promise;
   };
   await _emitSession({ hostController, seq: 2, state: "refreshing" });
-  _expectPersonShown();
+  expectPersonShown();
   await _emitSession({ hostController, seq: 3, state });
-  _expectPersonHidden();
-  _expectSignInOffered();
+  expectPersonHidden();
+  expectSignInOffered();
   // This read began before the person was signed out.
   await act(async () => {
     read.resolve(_makeSessionSnapshot({ seq: 2, state: "refreshing" }));
     await read.promise;
   });
-  _expectPersonHidden();
+  expectPersonHidden();
   if (state === "rejected") {
     expect(screen.getByText("Your session has ended")).toBeVisible();
   }
@@ -147,8 +154,8 @@ export async function expectPersonHiddenOnEvent(options: {
 export async function expectSessionReadLeavesEventOrderAlone(
   hostController: MockDesktopHost,
 ): Promise<void> {
-  await _bootSignedIn(hostController);
-  _serveSession({ hostController, seq: 5, state: "online" });
+  await bootSignedIn(hostController);
+  serveSession({ hostController, seq: 5, state: "online" });
   await _emitSession({ hostController, seq: 2, state: "refreshing" });
   const hostCalls = hostController.snapshotCalls;
   await emitPartsEventInAct({
@@ -196,7 +203,7 @@ export async function expectLockedStoreIsNotSignedOut(
   ).toBeNull();
 
   hostController.setRetryHandler(async () => {
-    _serveSession({ hostController, seq: 4, state: "online" });
+    serveSession({ hostController, seq: 4, state: "online" });
     hostController.emitHostEvent({
       seq: 2,
       kind: "parts",
@@ -215,15 +222,33 @@ export async function expectLockedStoreIsNotSignedOut(
     return undefined;
   });
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-  await waitFor(_expectPersonShown);
+  await waitFor(expectPersonShown);
   expect(screen.queryByRole("alert")).toBeNull();
+}
+
+/** Asks for a sign-in only while the window also offers one. */
+export async function expectNoSignInLead(options: {
+  hostController: MockDesktopHost;
+  snapshot: HostSnapshot;
+}): Promise<void> {
+  const { hostController, snapshot } = options;
+  serveSession({ hostController, seq: 1, state: "signedOut" });
+  await bootDesktopWithSnapshot({ hostController, snapshot });
+  await waitFor(() => {
+    expect(
+      screen.getByText("Check local desktop readiness below."),
+    ).toBeVisible();
+  });
+  expect(
+    screen.queryByRole("button", { name: "Continue in your browser" }),
+  ).toBeNull();
 }
 
 /** Blames the failed part, not the connection, and still knows the person. */
 export async function expectFailedPartIsNotCalledOffline(
   hostController: MockDesktopHost,
 ): Promise<void> {
-  _serveSession({ hostController, seq: 1, state: "offlineKnown" });
+  serveSession({ hostController, seq: 1, state: "offlineKnown" });
   await bootDesktopWithSnapshot({
     hostController,
     snapshot: makeHostSnapshot({
@@ -234,41 +259,9 @@ export async function expectFailedPartIsNotCalledOffline(
       },
     }),
   });
-  _expectPersonShown();
+  expectPersonShown();
   expect(screen.getByRole("alert")).toHaveTextContent(/free disk space/i);
   expect(screen.queryByText(/cannot reach its server/i)).toBeNull();
-}
-
-/** Signs out from the window, and explains an answer that never came. */
-export async function expectSignOutFromWindow(
-  hostController: MockDesktopHost,
-): Promise<void> {
-  await _bootSignedIn(hostController, "offlineKnown");
-  hostController.session.onSignOut = async () => {
-    throw new Error("MARKER transport failure");
-  };
-  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
-  await waitFor(() => {
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Could not confirm that you are signed out",
-    );
-  });
-  expect(document.body).not.toHaveTextContent("MARKER");
-
-  hostController.session.onSignOut = async () => {
-    _serveSession({ hostController, seq: 2, state: "signedOut" });
-    hostController.emitHostEvent({
-      seq: 2,
-      kind: "session",
-      payload: { state: "signedOut" },
-    });
-    return undefined;
-  };
-  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
-  await waitFor(_expectSignInOffered);
-  _expectPersonHidden();
-  expect(screen.queryByRole("alert")).toBeNull();
-  expect(hostController.session.signOutCount).toBe(2);
 }
 
 /** Explains a session read that keeps failing, and reads again on Retry. */
@@ -288,8 +281,8 @@ export async function expectFailedSessionReadExplained(
     );
   });
   expect(document.body).not.toHaveTextContent("MARKER");
-  _serveSession({ hostController, seq: 1, state: "online" });
+  serveSession({ hostController, seq: 1, state: "online" });
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-  await waitFor(_expectPersonShown);
+  await waitFor(expectPersonShown);
   expect(screen.queryByRole("alert")).toBeNull();
 }

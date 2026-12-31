@@ -4,7 +4,7 @@
  */
 
 import { afterEach, beforeAll, beforeEach, describe, it, vi } from "vitest";
-import { makeMockDesktopHost } from "./bootstrap.fixtures";
+import { makeHostSnapshot, makeMockDesktopHost } from "./bootstrap.fixtures";
 import {
   preloadDesktopUi,
   resetBootstrapHarness,
@@ -14,10 +14,15 @@ import {
   expectFailedPartIsNotCalledOffline,
   expectFailedSessionReadExplained,
   expectLockedStoreIsNotSignedOut,
+  expectNoSignInLead,
   expectPersonHiddenOnEvent,
   expectSessionReadLeavesEventOrderAlone,
-  expectSignOutFromWindow,
 } from "./bootstrap.session.fixtures";
+import {
+  expectSignOutFromWindow,
+  expectUnfinishedSignOutCompletedByRetry,
+  expectUnfinishedSignOutWithoutRetry,
+} from "./bootstrap.signOut.fixtures";
 
 const mockHost = vi.hoisted(() => {
   return { invoke: vi.fn(), listen: vi.fn() };
@@ -79,6 +84,36 @@ describe("desktop account session", () => {
 
   it("signs out from the window and explains a missing answer", async () => {
     await expectSignOutFromWindow(hostController);
+  });
+
+  it("says that unlocking the store and Retry finish a refused sign-out", async () => {
+    await expectUnfinishedSignOutCompletedByRetry(hostController);
+  });
+
+  it("names no Retry for a refused sign-out that a retry cannot finish", async () => {
+    await expectUnfinishedSignOutWithoutRetry(hostController);
+  });
+
+  it.each([
+    {
+      reason: "the session part is starting",
+      snapshot: makeHostSnapshot({ parts: { session: "starting" } }),
+    },
+    {
+      reason: "this copy has no sign-in settings",
+      snapshot: makeHostSnapshot({
+        parts: { session: "failed" },
+        partErrors: {
+          session: {
+            code: "session_not_configured",
+            retryable: false,
+            details: {},
+          },
+        },
+      }),
+    },
+  ])("does not ask for a sign-in while $reason", async ({ snapshot }) => {
+    await expectNoSignInLead({ hostController, snapshot });
   });
 
   it("explains a session read that keeps failing", async () => {

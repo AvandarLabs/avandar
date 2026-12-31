@@ -129,19 +129,39 @@ async function _waitForPerson(): Promise<string> {
   return shown;
 }
 
-async function _waitForOfflineText(isExpected: boolean): Promise<void> {
+async function _isOfflineTextShown(): Promise<boolean> {
+  const body = await readVisibleText("body");
+  assert.ok(
+    !body.includes("Continue in your browser"),
+    "A known person must never see the sign-in screen",
+  );
+  return body.includes(OFFLINE_TEXT);
+}
+
+/**
+ * Reads when the server last confirmed the stored session. The app replaces
+ * the file in one step, so a read never sees half of it.
+ */
+async function _readLastCheck(): Promise<number> {
+  const file = await readFile(CREDENTIAL_FILE, "utf8");
+  // The entry follows a header line.
+  const entry = JSON.parse(file.slice(file.indexOf("\n") + 1)) as {
+    identity: { lastCheck: number };
+  };
+  return entry.identity.lastCheck;
+}
+
+/**
+ * Waits for a renewal after `offlineCheck`. The window alone cannot prove one,
+ * because it also hides the offline text while a renewal is still running.
+ */
+async function _waitForRenewal(offlineCheck: number): Promise<void> {
   await _waitUntil({
     isDone: async () => {
-      const body = await readVisibleText("body");
-      assert.ok(
-        !body.includes("Continue in your browser"),
-        "A known person must never see the sign-in screen",
-      );
-      return body.includes(OFFLINE_TEXT) === isExpected;
+      const isOffline = await _isOfflineTextShown();
+      return !isOffline && (await _readLastCheck()) > offlineCheck;
     },
-    failure: isExpected
-      ? "The window did not show that the app is offline"
-      : "The session did not renew after the network came back",
+    failure: "The session did not renew after the network came back",
   });
 }
 
@@ -263,18 +283,28 @@ describe("packaged native session", () => {
     relay = undefined;
     reopened = await _reopen();
     assert.equal(await _waitForPerson(), person);
-    await _waitForOfflineText(true);
+    await _waitUntil({
+      isDone: _isOfflineTextShown,
+      failure: "The window did not show that the app is offline",
+    });
     await captureSessionScreenshot("session-offline.png");
 
+    const offlineCheck = await _readLastCheck();
     relay = await _openRelay();
-    await _waitForOfflineText(false);
+    await _waitForRenewal(offlineCheck);
     assert.equal(await _waitForPerson(), person);
 
     await _signOut();
     await $(CONTINUE_SELECTOR).waitForDisplayed({ timeout: STEP_TIMEOUT_MS });
     const name = person.replace("Signed in as ", "");
     assert.ok(!(await readVisibleText("body")).includes(name));
-    assert.ok(!existsSync(CREDENTIAL_FILE), "Sign-out must remove the sign-in");
+    // The window shows the sign-out before the store has removed the entry.
+    await _waitUntil({
+      isDone: () => {
+        return !existsSync(CREDENTIAL_FILE);
+      },
+      failure: "Sign-out must remove the sign-in",
+    });
     const output = reopened.readOutput();
     assert.ok(
       !output.includes(name) && !output.includes(SEED_EMAIL),

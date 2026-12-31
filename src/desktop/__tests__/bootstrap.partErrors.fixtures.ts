@@ -47,6 +47,20 @@ export const PART_ERROR_CASES: readonly PartErrorCase[] = [
     nextStep: "Comprueba que tienes permiso para abrir la carpeta",
   },
   {
+    code: "storage_unavailable",
+    part: "session",
+    retryable: true,
+    cause: "Avandar no pudo usar el almacén de contraseñas de tu equipo",
+    nextStep: "Comprueba que ambos están disponibles",
+  },
+  {
+    code: "storage_unavailable",
+    part: "session",
+    retryable: false,
+    cause: "Avandar no pudo usar el almacén de contraseñas de tu equipo",
+    nextStep: "reinicia Avandar",
+  },
+  {
     code: "insufficient_space",
     part: "database",
     retryable: true,

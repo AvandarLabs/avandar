@@ -1,7 +1,9 @@
 //! The session as the window was last told, and the events that tell it.
 
 use super::super::error::HostError;
-use super::super::protocol::{HostEventPayload, HostSessionPayload, Part, SessionSnapshot};
+use super::super::protocol::{
+    HostEventPayload, HostSessionPayload, Part, PartState, SessionSnapshot,
+};
 use super::HostState;
 use crate::session::SessionStatus;
 
@@ -19,10 +21,13 @@ impl HostState {
     /// when the window already knows it. The event carries only the state, so
     /// the window reads a [`SessionSnapshot`] to learn who the person is.
     ///
+    /// A failed session part takes over why a sign-out did not finish, so that
+    /// no reader sees the new state with an earlier reason.
+    ///
     /// # Errors
     ///
     /// Returns [`crate::host::HostErrorCode::InternalError`] if sequence
-    /// numbering overflows, leaving the known status unchanged.
+    /// numbering overflows. Without its event the known status stays unchanged.
     pub fn sync_session(&mut self) -> Result<(), HostError> {
         let Some(status) = self.session_source.as_ref().map(|source| source()) else {
             return Ok(());
@@ -30,12 +35,18 @@ impl HostState {
         if status == self.session {
             return Ok(());
         }
-        let state = status.state;
+        let (state, sign_out_error) = (status.state, status.sign_out_error);
         let event = self
             .queue
             .push(HostEventPayload::Session(HostSessionPayload { state }))?;
         self.session = status;
         self.record_diagnostic("session_changed", None, Some(event.seq), None);
+        // A part that already starts again reports its own outcome.
+        if let Some(error) = sign_out_error
+            && self.parts.session == PartState::Failed
+        {
+            self.set_part_failed(Part::Session, error.as_part_error())?;
+        }
         Ok(())
     }
 

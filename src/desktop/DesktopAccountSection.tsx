@@ -1,8 +1,9 @@
 import { Trans } from "@lingui/react/macro";
-import { Button, Group, Stack, Text } from "@mantine/core";
+import { Button, Stack, Text } from "@mantine/core";
 import { match } from "ts-pattern";
 import { DesktopAlertCard } from "./DesktopAlertCard";
 import { DesktopSignedOutAction } from "./DesktopSignedOutAction/DesktopSignedOutAction";
+import { isDesktopSignInOffered } from "./isDesktopSignInOffered";
 import type { HostSnapshot } from "$/platform/ipc/contracts/HostContracts";
 import type { SessionSnapshot } from "$/platform/ipc/contracts/SessionContracts";
 import type { DesktopAccountState } from "./desktopSession.types";
@@ -88,8 +89,9 @@ function SignedInPerson({
 
 /**
  * Shows who is signed in on this computer, with a way to sign out, or offers to
- * sign in. While the credential store cannot be read it shows nothing, because
- * the alert of the session part explains that.
+ * sign in. While the credential store cannot be used it only says whether a
+ * sign-out is unfinished, because the alert of the session part explains the
+ * rest.
  *
  * Rendered by `DesktopStart`.
  */
@@ -122,14 +124,12 @@ export function DesktopAccountSection({
   }
   return match(session.state)
     .with("signedOut", () => {
-      // The host knows nobody until the session part has looked.
       if (snapshot.parts.session === "starting") {
         return <SignInCheckNotice />;
       }
-      return snapshot.partErrors?.session?.code ===
-        "session_not_configured" ? null : (
+      return isDesktopSignInOffered({ account, snapshot }) ? (
         <DesktopSignedOutAction />
-      );
+      ) : null;
     })
     .with("rejected", () => {
       return (
@@ -164,7 +164,27 @@ export function DesktopAccountSection({
       );
     })
     .with("storeLocked", () => {
-      return null;
+      return account.hasSignOutError ? (
+        <DesktopAlertCard
+          title={<Trans>Could not finish signing you out</Trans>}
+          description={
+            // While a retry runs there is no error, and the text stays.
+            snapshot.partErrors?.session?.retryable === false ? (
+              <Trans>
+                Avandar could not remove your saved sign-in from your computer's
+                password storage. Follow the steps below to allow access and
+                restart Avandar. If you are still signed in, sign out again.
+              </Trans>
+            ) : (
+              <Trans>
+                Avandar could not remove your saved sign-in from your computer's
+                password storage. Unlock that storage or allow access to it,
+                then select Retry below to finish signing out.
+              </Trans>
+            )
+          }
+        />
+      ) : null;
     })
     .exhaustive();
 }

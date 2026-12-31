@@ -1,6 +1,9 @@
 import { matchLiteral } from "@avandar/utils";
 import { msg } from "@lingui/core/macro";
-import type { HostErrorCode } from "$/platform/ipc/contracts/HostContracts";
+import type {
+  HostErrorCode,
+  Part,
+} from "$/platform/ipc/contracts/HostContracts";
 import type { MessageDescriptor } from "@lingui/core";
 
 /**
@@ -20,6 +23,12 @@ const PROFILE_IN_USE: DesktopPartErrorCopy = {
 const STORAGE_UNAVAILABLE: DesktopPartErrorCopy = {
   retryable: msg`Avandar could not use its storage on this computer. Check that you have permission to open the Avandar app data folder, then select Retry. If this keeps happening, restart your computer.`,
   manual: msg`Avandar could not use its storage on this computer. Check that you have permission to open the Avandar app data folder, then restart Avandar. If this keeps happening, contact support.`,
+};
+
+/** The session part keeps the sign-in outside the app data folder. */
+const SESSION_STORAGE_UNAVAILABLE: DesktopPartErrorCopy = {
+  retryable: msg`Avandar could not use your computer's password storage or its own app data folder. Check that both are available and that you have permission to use them, then select Retry. On a Mac, the password storage is the login keychain in Keychain Access. If this keeps happening, restart your computer.`,
+  manual: msg`Avandar could not use your computer's password storage or its own app data folder. Check that both are available and that you have permission to use them, then restart Avandar. On a Mac, the password storage is the login keychain in Keychain Access. If this keeps happening, contact support.`,
 };
 
 const INSUFFICIENT_SPACE: DesktopPartErrorCopy = {
@@ -47,16 +56,20 @@ const SESSION_NOT_CONFIGURED: DesktopPartErrorCopy = {
 
 /**
  * Gets the cause and next step to show for a failed desktop part, chosen by its
- * error code. Undefined for a code that names no cause a person can act on.
+ * error code, and by the part where one code has several causes. Undefined for
+ * a code that names no cause a person can act on.
  *
  * Used by `DesktopPartAlert`, which then explains the failed part in general.
  */
 export function getDesktopPartErrorCopyFromCode(
-  code: HostErrorCode,
+  options: Readonly<{ code: HostErrorCode; part: Part }>,
 ): DesktopPartErrorCopy | undefined {
-  return matchLiteral(code, {
+  return matchLiteral(options.code, {
     profile_in_use: PROFILE_IN_USE,
-    storage_unavailable: STORAGE_UNAVAILABLE,
+    storage_unavailable:
+      options.part === "session"
+        ? SESSION_STORAGE_UNAVAILABLE
+        : STORAGE_UNAVAILABLE,
     insufficient_space: INSUFFICIENT_SPACE,
     profile_lease_lost: PROFILE_LEASE_LOST,
     credential_store_locked: CREDENTIAL_STORE_LOCKED,

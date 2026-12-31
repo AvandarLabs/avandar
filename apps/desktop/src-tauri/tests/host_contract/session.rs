@@ -4,9 +4,9 @@ use std::sync::{Arc, Mutex};
 
 use avandar_desktop::host::{
     HostErrorCode, HostEventPayload, HostResponse, HostSessionPayload, HostState,
-    MAX_PAYLOAD_BYTES, ManagedHost, MenuAction, SessionSnapshot,
+    MAX_PAYLOAD_BYTES, ManagedHost, MenuAction, Part, PartState, SessionSnapshot,
 };
-use avandar_desktop::session::{Identity, SessionState, SessionStatus};
+use avandar_desktop::session::{Identity, SessionError, SessionState, SessionStatus};
 use tauri::ipc::InvokeBody;
 use uuid::Uuid;
 
@@ -27,6 +27,7 @@ fn status(state: SessionState, name: &str) -> SessionStatus {
     SessionStatus {
         state,
         identity: Some(person(name, 1)),
+        sign_out_error: None,
     }
 }
 
@@ -120,6 +121,31 @@ fn every_change_of_the_session_is_one_event_without_the_person() {
     ]
     .join("\n");
     assert!(!visible.contains("MARKER"), "the name is visible");
+}
+
+#[test]
+fn only_a_failed_part_takes_over_why_a_sign_out_did_not_finish() {
+    for (part, expected) in [
+        (
+            PartState::Failed,
+            Some(HostErrorCode::CredentialStoreLocked),
+        ),
+        (PartState::Starting, None),
+    ] {
+        let mut followed = Followed::new();
+        followed
+            .host
+            .set_part_state(Part::Session, part)
+            .expect("part state");
+        followed.change(SessionStatus {
+            sign_out_error: Some(SessionError::StoreLocked),
+            ..status(SessionState::StoreLocked, NAME)
+        });
+        let snapshot = followed.host.snapshot();
+        assert_eq!(snapshot.parts.session, part);
+        let shown = snapshot.part_errors.get(&Part::Session);
+        assert_eq!(shown.map(|error| error.code), expected);
+    }
 }
 
 #[test]

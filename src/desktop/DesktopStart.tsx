@@ -7,6 +7,7 @@ import { DesktopCloseDialog } from "./DesktopCloseDialog/DesktopCloseDialog";
 import { DesktopFailedPartsList } from "./DesktopFailedPartsList";
 import { DesktopShellLayout } from "./DesktopShellLayout/DesktopShellLayout";
 import { DesktopStatusList } from "./DesktopStatusList/DesktopStatusList";
+import { isDesktopSignInOffered } from "./isDesktopSignInOffered";
 import type {
   HostClosePayload,
   HostCloseReplyRequest,
@@ -31,11 +32,6 @@ type Props = {
 };
 
 type RetryingPartsMap = Partial<Record<Part, boolean>>;
-
-function _isSignInNeeded(account?: DesktopAccountState): boolean {
-  const state = account?.session?.state;
-  return state === "signedOut" || state === "rejected";
-}
 
 function _withPartRetrying(options: {
   current: RetryingPartsMap;
@@ -220,7 +216,7 @@ export function DesktopStart({
   return (
     <DesktopShellLayout
       lead={
-        _isSignInNeeded(account) ? (
+        isDesktopSignInOffered({ account, snapshot }) ? (
           <Trans>
             Sign in to open your workspaces, or check local desktop readiness
             below.

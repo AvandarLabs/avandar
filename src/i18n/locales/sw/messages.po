@@ -5418,6 +5418,15 @@ msgid "Datasets with the same columns are mapped once, together."
 msgstr "Seti za data zilizo na safu wima zilezile hupangiliwa mara moja, "
 "pamoja."
 
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Avandar could not remove your saved sign-in from your computer's "
+"password storage. Follow the steps below to allow access and restart "
+"Avandar. If you are still signed in, sign out again."
+msgstr "Avandar haikuweza kuondoa maelezo yako ya kuingia yaliyohifadhiwa "
+"kwenye hifadhi ya manenosiri ya kompyuta yako. Fuata hatua zilizo hapa "
+"chini ili kuruhusu ufikiaji na uanzishe Avandar upya. Ikiwa bado "
+"umeingia, toka tena."
+
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Data scope"
@@ -5992,6 +6001,10 @@ msgstr "{moreCount, plural, one {{shown} na # zaidi} other {{shown} na # "
 #: src/components/forms/AvaForm/AvaForm.tsx
 msgid "Received a non-string value for a text field"
 msgstr "Kupokea thamani isiyo ya maandiko kwa uwanja wa maandiko"
+
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Could not finish signing you out"
+msgstr "Haikuweza kukamilisha kukutoa"
 
 #: src/views/WorkspaceSettingsPage/DeleteWorkspaceModal.tsx
 msgid "Failed to delete workspace"
@@ -8992,6 +9005,18 @@ msgstr "Rangi"
 msgid "That map is no longer available in this workspace."
 msgstr "Ramani hiyo haipatikani tena katika nafasi hii ya kazi."
 
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use your computer's password storage or its own app "
+"data folder. Check that both are available and that you have permission "
+"to use them, then restart Avandar. On a Mac, the password storage is the "
+"login keychain in Keychain Access. If this keeps happening, contact "
+"support."
+msgstr "Avandar haikuweza kutumia hifadhi ya manenosiri ya kompyuta yako au "
+"folda yake ya data. Hakikisha zote mbili zinapatikana na una ruhusa ya "
+"kuzitumia, kisha uanzishe Avandar upya. Kwenye Mac, hifadhi ya "
+"manenosiri ni keychain ya kuingia iliyo katika Keychain Access. Tatizo "
+"likiendelea, wasiliana na usaidizi."
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
 msgstr "Sherehekea"
@@ -9979,6 +10004,15 @@ msgstr "Nini maana ya series?"
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Latitude or longitude is not a number"
 msgstr "Latitudo au longitudo si nambari"
+
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Avandar could not remove your saved sign-in from your computer's "
+"password storage. Unlock that storage or allow access to it, then select "
+"Retry below to finish signing out."
+msgstr "Avandar haikuweza kuondoa maelezo yako ya kuingia yaliyohifadhiwa "
+"kwenye hifadhi ya manenosiri ya kompyuta yako. Fungua hifadhi hiyo au "
+"uruhusu ufikiaji wake, kisha uchague Jaribu tena hapa chini ili "
+"kukamilisha kutoka."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Answering data questions needs access to the Data Explorer in this "
@@ -14411,6 +14445,18 @@ msgstr "Inahifadhi"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "Zilizopangwa: viwango vilivyo na mpangilio, kama chini hadi juu"
+
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use your computer's password storage or its own app "
+"data folder. Check that both are available and that you have permission "
+"to use them, then select Retry. On a Mac, the password storage is the "
+"login keychain in Keychain Access. If this keeps happening, restart your "
+"computer."
+msgstr "Avandar haikuweza kutumia hifadhi ya manenosiri ya kompyuta yako au "
+"folda yake ya data. Hakikisha zote mbili zinapatikana na una ruhusa ya "
+"kuzitumia, kisha uchague Jaribu tena. Kwenye Mac, hifadhi ya manenosiri "
+"ni keychain ya kuingia iliyo katika Keychain Access. Tatizo "
+"likiendelea, anzisha kompyuta yako upya."
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Role for new share"

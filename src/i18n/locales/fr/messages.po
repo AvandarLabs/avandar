@@ -5489,6 +5489,15 @@ msgid "Datasets with the same columns are mapped once, together."
 msgstr "Les jeux de données comportant les mêmes colonnes sont mis en "
 "correspondance une seule fois, ensemble."
 
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Avandar could not remove your saved sign-in from your computer's "
+"password storage. Follow the steps below to allow access and restart "
+"Avandar. If you are still signed in, sign out again."
+msgstr "Avandar n'a pas pu supprimer votre connexion enregistrée de l'espace de "
+"stockage des mots de passe de votre ordinateur. Suivez les étapes "
+"ci-dessous pour autoriser l'accès et redémarrez Avandar. Si vous êtes "
+"toujours connecté, déconnectez-vous à nouveau."
+
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Data scope"
@@ -6070,6 +6079,10 @@ msgstr "{moreCount, plural, one {{shown} et # autre} other {{shown} et # "
 #: src/components/forms/AvaForm/AvaForm.tsx
 msgid "Received a non-string value for a text field"
 msgstr "Valeur non chaîne reçue pour un champ de texte"
+
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Could not finish signing you out"
+msgstr "Impossible de terminer votre déconnexion"
 
 #: src/views/WorkspaceSettingsPage/DeleteWorkspaceModal.tsx
 msgid "Failed to delete workspace"
@@ -9114,6 +9127,19 @@ msgstr "Couleur"
 msgid "That map is no longer available in this workspace."
 msgstr "Cette carte n’est plus disponible dans cet espace de travail."
 
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use your computer's password storage or its own app "
+"data folder. Check that both are available and that you have permission "
+"to use them, then restart Avandar. On a Mac, the password storage is the "
+"login keychain in Keychain Access. If this keeps happening, contact "
+"support."
+msgstr "Avandar n'a pas pu utiliser l'espace de stockage des mots de passe de "
+"votre ordinateur ou son propre dossier de données. Vérifiez que les "
+"deux sont disponibles et que vous avez l'autorisation de les utiliser, "
+"puis redémarrez Avandar. Sur un Mac, l'espace de stockage des mots de "
+"passe est le trousseau de session dans Trousseaux d'accès. Si le "
+"problème persiste, contactez l'assistance."
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
 msgstr "Féliciter"
@@ -10119,6 +10145,15 @@ msgstr "Qu'est-ce qu'une série ?"
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Latitude or longitude is not a number"
 msgstr "La latitude ou la longitude n’est pas un nombre"
+
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Avandar could not remove your saved sign-in from your computer's "
+"password storage. Unlock that storage or allow access to it, then select "
+"Retry below to finish signing out."
+msgstr "Avandar n'a pas pu supprimer votre connexion enregistrée de l'espace de "
+"stockage des mots de passe de votre ordinateur. Déverrouillez cet "
+"espace ou autorisez-y l'accès, puis sélectionnez Réessayer ci-dessous "
+"pour terminer la déconnexion."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Answering data questions needs access to the Data Explorer in this "
@@ -14611,6 +14646,19 @@ msgstr "Enregistrement"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "Ordonné : niveaux avec un ordre, de faible à élevé par exemple"
+
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use your computer's password storage or its own app "
+"data folder. Check that both are available and that you have permission "
+"to use them, then select Retry. On a Mac, the password storage is the "
+"login keychain in Keychain Access. If this keeps happening, restart your "
+"computer."
+msgstr "Avandar n'a pas pu utiliser l'espace de stockage des mots de passe de "
+"votre ordinateur ou son propre dossier de données. Vérifiez que les "
+"deux sont disponibles et que vous avez l'autorisation de les utiliser, "
+"puis sélectionnez Réessayer. Sur un Mac, l'espace de stockage des mots "
+"de passe est le trousseau de session dans Trousseaux d'accès. Si le "
+"problème persiste, redémarrez votre ordinateur."
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Role for new share"

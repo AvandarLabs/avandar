@@ -5157,6 +5157,13 @@ msgstr "正在列出表..."
 msgid "Datasets with the same columns are mapped once, together."
 msgstr "具有相同列的数据集将一起映射一次。"
 
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Avandar could not remove your saved sign-in from your computer's "
+"password storage. Follow the steps below to allow access and restart "
+"Avandar. If you are still signed in, sign out again."
+msgstr "Avandar 无法从你电脑的密码存储中移除你保存的登录信息。请按照下方的步骤允许访问，然后重启 "
+"Avandar。如果你仍处于登录状态，请再次注销。"
+
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Data scope"
@@ -5696,6 +5703,10 @@ msgstr "{moreCount, plural, one {{shown} 和另外 # 个} other {{shown} 和另�
 #: src/components/forms/AvaForm/AvaForm.tsx
 msgid "Received a non-string value for a text field"
 msgstr "收到非字符串值的文本字段"
+
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Could not finish signing you out"
+msgstr "无法完成注销"
 
 #: src/views/WorkspaceSettingsPage/DeleteWorkspaceModal.tsx
 msgid "Failed to delete workspace"
@@ -8571,6 +8582,15 @@ msgstr "颜色"
 msgid "That map is no longer available in this workspace."
 msgstr "该地图已不再在此工作区中可用。"
 
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use your computer's password storage or its own app "
+"data folder. Check that both are available and that you have permission "
+"to use them, then restart Avandar. On a Mac, the password storage is the "
+"login keychain in Keychain Access. If this keeps happening, contact "
+"support."
+msgstr "Avandar 无法使用你电脑的密码存储或它自己的应用数据文件夹。请确认两者均可用且你有权使用它们，然后重启 Avandar。在 Mac "
+"上，密码存储是“钥匙串访问”中的登录钥匙串。如果问题仍然存在，请联系支持团队。"
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
 msgstr "庆祝"
@@ -9523,6 +9543,12 @@ msgstr "什么是系列？"
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Latitude or longitude is not a number"
 msgstr "纬度或经度不是数字"
+
+#: src/desktop/DesktopAccountSection.tsx
+msgid "Avandar could not remove your saved sign-in from your computer's "
+"password storage. Unlock that storage or allow access to it, then select "
+"Retry below to finish signing out."
+msgstr "Avandar 无法从你电脑的密码存储中移除你保存的登录信息。请解锁该密码存储或允许访问，然后选择下方的“重试”以完成注销。"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Answering data questions needs access to the Data Explorer in this "
@@ -13761,6 +13787,15 @@ msgstr "正在保存"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "有序：具有顺序的级别，例如从低到高"
+
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use your computer's password storage or its own app "
+"data folder. Check that both are available and that you have permission "
+"to use them, then select Retry. On a Mac, the password storage is the "
+"login keychain in Keychain Access. If this keeps happening, restart your "
+"computer."
+msgstr "Avandar 无法使用你电脑的密码存储或它自己的应用数据文件夹。请确认两者均可用且你有权使用它们，然后选择“重试”。在 Mac "
+"上，密码存储是“钥匙串访问”中的登录钥匙串。如果问题仍然存在，请重启电脑。"
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Role for new share"

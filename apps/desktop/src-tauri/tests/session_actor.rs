@@ -914,6 +914,43 @@ async fn sign_out_works_while_the_profile_cannot_be_opened() {
 }
 
 #[tokio::test]
+async fn a_refused_sign_out_replaces_the_reason_why_the_part_failed() {
+    let server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    let other = computer.open_profile(&server).expect("other process");
+    let app = computer.start_settled(&server).await;
+    assert_eq!(app.part_error().code, HostErrorCode::ProfileInUse);
+    for (refusal, code, is_retryable) in [
+        (
+            SessionError::StoreDenied {
+                can_ask_again: false,
+            },
+            HostErrorCode::CredentialAccessDenied,
+            false,
+        ),
+        (
+            SessionError::StoreLocked,
+            HostErrorCode::CredentialStoreLocked,
+            true,
+        ),
+    ] {
+        computer.store.fail_with(Some(refusal));
+        assert_eq!(app.session.sign_out().await, Err(refusal));
+        let error = app.part_error();
+        assert_eq!((error.code, error.retryable), (code, is_retryable));
+        assert_eq!(app.shown().state, State::StoreLocked);
+        app.assert_failure_was_shown_with(State::StoreLocked);
+    }
+
+    other.close();
+    computer.store.fail_with(None);
+    app.retry().await;
+    assert_eq!(app.part(), PartState::Ready);
+    assert_eq!(app.session.state(), SessionStatus::default());
+    assert_eq!(computer.store.entry(), None);
+}
+
+#[tokio::test]
 async fn sign_out_after_a_store_failure_outlasts_the_retry() {
     let server = SignInServer::start().await;
     let computer = Computer::with_session(&server);
