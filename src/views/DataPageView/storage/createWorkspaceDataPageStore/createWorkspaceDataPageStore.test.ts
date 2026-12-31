@@ -1,14 +1,20 @@
+/** Covers workspace draft loading, saving and account changes. */
 import { QueryClient } from "@tanstack/react-query";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
 import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
+import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { createWorkspaceDataPageStore } from "./createWorkspaceDataPageStore";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { DataPageDraft } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import type { DataPageDraftClientApi } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient.types";
+
+vi.mock("@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient", () => {
+  return { DataPagePictureClient: { deleteUnused: vi.fn() } };
+});
 
 const DATA_PAGE_ID = "34000000-0000-4000-8000-000000000001" as DataPage.Id;
 const WORKSPACE_ID = "34000000-0000-4000-8000-000000000002" as Workspace.Id;
@@ -50,6 +56,10 @@ function _setUp() {
 }
 
 describe("createWorkspaceDataPageStore", () => {
+  beforeEach(() => {
+    vi.mocked(DataPagePictureClient.deleteUnused).mockReset().mockResolvedValue(undefined);
+  });
+
   it.each([ACCOUNT_ID, "another-account" as User.Id, undefined])(
     "returns the author of the conflicting revision: %s",
     async (updatedBy) => {
@@ -82,6 +92,50 @@ describe("createWorkspaceDataPageStore", () => {
     expect(
       queryClient.getQueryData(dataPageDraftKeys.draft(DATA_PAGE_ID)),
     ).toEqual({ ...DRAFT, revision: 99 });
+  });
+
+  it("starts picture cleanup with the stored JSON of a ready draft", async () => {
+    const { store, client } = _setUp();
+    const document = DataPageDocument.toJson({
+      ...PAGE,
+      blocks: [{
+        type: "unknown",
+        raw: { type: "future", picture: "34000000-0000-4000-8000-000000000004.jpg" },
+      }],
+    });
+    client.getDraft.mockResolvedValueOnce({ ...DRAFT, document });
+
+    await expect(store.load()).resolves.toMatchObject({ status: "ready" });
+
+    expect(DataPagePictureClient.deleteUnused).toHaveBeenCalledExactlyOnceWith({
+      dataPageId: DATA_PAGE_ID,
+      storedText: JSON.stringify(document),
+      revision: DRAFT.revision,
+      draftUpdatedAt: DRAFT.updatedAt,
+    });
+  });
+
+  it.each([
+    { status: "newer", document: { version: DataPageDocument.VERSION + 1 } },
+    { status: "invalid", document: { version: DataPageDocument.VERSION } },
+  ])("skips picture cleanup when the draft is $status", async ({ status, document }) => {
+    const { store, client } = _setUp();
+    client.getDraft.mockResolvedValueOnce({ ...DRAFT, document });
+
+    await expect(store.load()).resolves.toMatchObject({ status });
+
+    expect(DataPagePictureClient.deleteUnused).not.toHaveBeenCalled();
+  });
+
+  it("returns a ready draft even when background picture cleanup rejects", async () => {
+    const { store } = _setUp();
+    const cleanup = Promise.withResolvers<void>();
+    vi.mocked(DataPagePictureClient.deleteUnused).mockReturnValueOnce(cleanup.promise);
+
+    await expect(store.load()).resolves.toMatchObject({ status: "ready" });
+    expect(DataPagePictureClient.deleteUnused).toHaveBeenCalledOnce();
+
+    cleanup.reject(new Error("Storage unavailable"));
   });
 
   it("rejects a missing draft", async () => {
@@ -378,6 +432,7 @@ describe("createWorkspaceDataPageStore", () => {
       return DRAFT;
     });
     await expect(store.load()).rejects.toThrow("account");
+    expect(DataPagePictureClient.deleteUnused).not.toHaveBeenCalled();
     expect(store.saveWhileClosing?.(PAGE, 4)).toBe(false);
   });
 });
