@@ -12,6 +12,12 @@ import { getColumnNameWords } from "@/lib/agent/dataAgent/getColumnNameWords/get
 const CAPITALIZED_WORD_PATTERN =
   /^\p{Lu}(?:[\p{L}'’-]*\p{Ll}[\p{L}'’-]*|\.)?$/u;
 
+/** One leading dotted word or abbreviation, such as `Abg.` or `T.S.`. */
+const LEADING_DOTTED_WORD_PATTERN = /^\s*(?:\p{L}+\.)+\s+/u;
+
+/** A comma, opening bracket, or dash surrounded by whitespace. */
+const ANNOTATION_START_PATTERN = /[,([{]|(?<=\s)\p{Pd}(?=\s)/gu;
+
 const NAME_WORD_COUNT = { min: 2, max: 5 };
 
 function _toPlainWord(word: string): string {
@@ -48,7 +54,11 @@ function _isCapitalizedName(label: string): boolean {
   );
 }
 
-function _looksLikePersonName(label: string): boolean {
+function _looksLikePersonName(options: {
+  label: string;
+  checkLabel: (label: string) => boolean;
+}): boolean {
+  const { label, checkLabel } = options;
   const hasGivenName = getColumnNameWords(label).some((word) => {
     return GIVEN_NAMES.has(word) || CHINESE_GIVEN_NAMES.includes(word);
   });
@@ -60,17 +70,23 @@ function _looksLikePersonName(label: string): boolean {
     return true;
   }
 
-  const mainLabel = label.split(/[,([{]|\s+\p{Pd}\s+/u, 1)[0];
+  const withoutTitle = label.replace(LEADING_DOTTED_WORD_PATTERN, "");
+  if (withoutTitle !== label && checkLabel(withoutTitle)) {
+    return true;
+  }
+
+  // Cut at the last mark so a surname-first name keeps its comma. A dash's
+  // leading space can still be part of an earlier spaced dash.
+  const annotation = [...label.matchAll(ANNOTATION_START_PATTERN)].at(-1);
   if (
-    mainLabel !== undefined &&
-    mainLabel !== label &&
-    _looksLikePersonName(mainLabel)
+    annotation !== undefined &&
+    checkLabel(label.slice(0, annotation.index))
   ) {
     return true;
   }
 
   const joinedLabels = label.split(/[&/;]/u);
-  return joinedLabels.length > 1 && joinedLabels.every(_looksLikePersonName);
+  return joinedLabels.length > 1 && joinedLabels.every(checkLabel);
 }
 
 /**
@@ -80,5 +96,16 @@ function _looksLikePersonName(label: string): boolean {
  * `isLabelListSafe`.
  */
 export function looksLikePersonName(label: string): boolean {
-  return _looksLikePersonName(label.normalize("NFC"));
+  // Title and annotation removal can reach the same substring in either order.
+  const results = new Map<string, boolean>();
+  const checkLabel = (candidate: string): boolean => {
+    const cached = results.get(candidate);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const result = _looksLikePersonName({ label: candidate, checkLabel });
+    results.set(candidate, result);
+    return result;
+  };
+  return checkLabel(label.normalize("NFC"));
 }

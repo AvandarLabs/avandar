@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import * as PiiDetection from "@/components/privacy/privacy-helpers/detectPii/detectPii";
 import { isLabelListSafe } from "@/lib/agent/dataAgent/columnLabels/isLabelListSafe/isLabelListSafe";
+import { looksLikePersonName } from "@/lib/agent/dataAgent/columnLabels/isLabelListSafe/looksLikePersonName";
 
 const STATUSES = ["Atendida", "Cerrada", "En revisión", "Recibida"];
 
@@ -197,6 +198,73 @@ describe("isLabelListSafe", () => {
       ).toBe(isShareable);
     },
   );
+
+  it.each([
+    ["Quispe, Rosa (Lima)", false],
+    ["Quispe, Rosa [Lima]", false],
+    ["Quispe, Rosa - Lima", false],
+    ["Quispe, Rosa – Lima", false],
+    ["Quispe, Rosa, MD", false],
+    ["Quispe, R. (Lima)", false],
+    ["Johnson, Tyler (HR)", false],
+    ["Quispe, Rosa (Lima, Cusco)", false],
+    ["Quispe, Rosa (Lima) - Obras", false],
+    ["Quispe, Rosa (Lima) & Huanca, Nerea (Cusco)", false],
+    ["Quispe, Rosa (Lima) & Centro Comunitario", false],
+    ["Rosa Quispe (Lima) & Centro Comunitario", false],
+    ["Abg. Rosa Quispe", false],
+    ["abg. Rosa Quispe", false],
+    ["Psic. Rosa Quispe", false],
+    ["Lcda. Rosa Quispe", false],
+    ["Mtra. Rosa Quispe", false],
+    ["T.S. Rosa Quispe", false],
+    ["Prof. Dr. Quispe", false],
+    ["Prof. Dr. Rosa Quispe", false],
+    ["Sr. Ing. Mamani", false],
+    ["Abg. Rosa Quispe (Lima)", false],
+    ["Abg. Quispe, Rosa (Lima)", false],
+    ["Abg. Rosa Quispe & Abg. Nerea Huanca", false],
+    ["Dr.Quispe", false],
+    ["Lima, Cusco (regional)", false],
+    ["Madrid, Sevilla - Norte", false],
+    ["Lima, Cusco, NORTE", false],
+    ["Ropa, Calzado (usado)", false],
+    ["Urb. Los Olivos", false],
+    ["Dpto. Madre de Dios", false],
+    ["Educ. Primaria Completa", false],
+    ["Alta (Lima, Cusco)", true],
+    ["Centro Comunitario (Lima, Cusco)", true],
+    ["Lima - Callao, Ventanilla", true],
+    ["Korea, North", true],
+    ["Austin, TX (remote)", true],
+    ["Food, Clothing (used)", true],
+    ["Ropa, Calzado & Kits (usado)", true],
+    ["Salud, educación (niñez)", true],
+    ["1. Primera Etapa", true],
+    ["St. Louis", true],
+    ["Dept. of Health", true],
+    ["Dpto. Lima", true],
+    ["Prof. Services", true],
+    ["Serv. Social", true],
+    ["Enf. Crónica", true],
+    ["Rev. Final", true],
+    ["Psic. Infantil", true],
+  ])(
+    "classifies %j with an ordinary label as shareable=%s under Atendido por",
+    (label, isShareable) => {
+      expect(
+        isLabelListSafe({
+          columnName: "Atendido por",
+          labels: [label, "Recibida"],
+          filledCount: 30,
+        }),
+      ).toBe(isShareable);
+    },
+  );
+
+  it("finds no name in 60 commas", () => {
+    expect(looksLikePersonName(",".repeat(60))).toBe(false);
+  });
 
   it("allows a label of 60 characters", () => {
     expect(_areLabelsSafe(["x".repeat(60)])).toBe(true);

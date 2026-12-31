@@ -204,11 +204,15 @@ words or word beginnings, so `Responsables` and `Direcciones` are caught.
 - contains an email address, a web address, or an `@` handle,
 - contains 6 or more digits in a row, or digit groups shaped like a phone or
   ID number,
-- looks like a person's name: a word from a short list of common given names
-  in those languages, or 2 to 5 capitalized words with no ordinary status or
-  category word among them. A known title followed by a name-shaped word can
-  also count. A name before an annotation or names joined by `&`, `/`, or `;`
-  count as well when the name or names would be withheld on their own.
+- looks like a person's name. The check recognizes common ways of writing a
+  name, including a word from a short list of given names in those languages,
+  or 2 to 5 capitalized words with no ordinary status or category word among
+  them. A known title followed by a name-shaped word can also count. The check
+  withholds a label if any prefix before a comma, opening bracket, or spaced
+  dash would be withheld on its own. It also withholds a label if the text
+  after a leading dotted word or abbreviation would be withheld on its own.
+  This also covers several titles, such as `Prof. Dr. Quispe`. Names joined
+  by `&`, `/`, or `;` count when each part would be withheld on its own.
 
 **By shape.** Over 30 labels, or nearly unique (section 3).
 
@@ -228,6 +232,10 @@ every other caller.
   number, preceded by a role (`Trabajo Social - Rosa Quispe`), or joined to
   another name with a word such as `and`. The sharing prompt shows the exact
   values before the person agrees.
+- A label may pass when a note or nickname is inside the name, as in
+  `Rosa (Rosi) Quispe` or `Quispe (Rosa)`. It may also pass when a note
+  follows another mark (`Rosa Quispe: Lima`, `Rosa Quispe | Lima`), or when an
+  unlisted title precedes a surname alone (`Psic. Quispe`).
 - Arabic and Chinese have no capital letters, so there the check depends
   more on the column name and on the person reading the prompt.
 - The check runs in the browser. The server does not repeat it, as is
