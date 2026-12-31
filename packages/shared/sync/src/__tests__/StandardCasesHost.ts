@@ -19,10 +19,7 @@ import type {
   Catalog,
   CatalogTable,
 } from "@sync/src/register/register.types.ts";
-import type {
-  ClientCaseAdapter,
-  ClientCaseName,
-} from "@sync/src/standardCases.ts";
+import type { ClientCaseAdapter } from "@sync/src/standardCases.ts";
 
 const hostDirectory = fileURLToPath(
   new URL("../../test-host/", import.meta.url),
