@@ -1,3 +1,4 @@
+import { CanvasBlockAdapter } from "@/views/DataPageView/document/blockAdapters/CanvasBlockAdapter/CanvasBlockAdapter";
 import { ContainerBlockAdapter } from "@/views/DataPageView/document/blockAdapters/ContainerBlockAdapter";
 import { GadgetBlockAdapter } from "@/views/DataPageView/document/blockAdapters/GadgetBlockAdapter";
 import { RowBlockAdapter } from "@/views/DataPageView/document/blockAdapters/RowBlockAdapter";
@@ -9,6 +10,7 @@ const ALL_ADAPTERS: readonly AnyDataPageBlockAdapter[] = [
   GadgetBlockAdapter,
   RowBlockAdapter,
   ContainerBlockAdapter,
+  CanvasBlockAdapter,
 ];
 
 /**

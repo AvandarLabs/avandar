@@ -64,6 +64,10 @@ function _normalizeBlock(block: DataPageDocument.Block): void {
     block.columns.forEach(({ blocks }) => {
       blocks.forEach(_normalizeBlock);
     });
+  } else if (block.type === "canvas") {
+    block.items.forEach(({ blocks }) => {
+      blocks.forEach(_normalizeBlock);
+    });
   } else if (block.type === "container") {
     block.blocks.forEach(_normalizeBlock);
   }
