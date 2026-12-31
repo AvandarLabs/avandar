@@ -524,7 +524,7 @@ The desktop app must do everything the web app does, or say why not. For each ar
 | Plugins | The [two bundled plugins](../../plugins/bundled.yaml): settings, commands, charts, data slots, imported content, removal |
 | Copy, links, print | Copied links use the web address. Copy text and images, context menus, print, show in folder |
 | Exports | CSV, Excel, text, images, QR code, consent record, dashboard and map PDF. Long and international names, cancel, replace, full disk |
-| State that lives in the browser today | Chat threads, drafts, explorer tabs, language, flags and model choice each get a home that survives a restart |
+| State that lives in the browser today | Chat threads, drafts, the Explorer's last query and chart, language, flags and model choice each get a home that survives a restart |
 
 **New user guide (PX6).** T31 enables the guide for eligible workspace
 owners and settings admins in a wide window. Use the last known plan offline.
