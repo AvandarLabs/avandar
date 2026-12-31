@@ -61,6 +61,7 @@ export type SyncBindErrorCode =
   | "local_commit_failed"
   | "invalid_input"
   | "unsupported_operation"
+  | "not_downloaded"
   | "host_protocol_error"
   | "transport_error";
 

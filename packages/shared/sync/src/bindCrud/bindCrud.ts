@@ -121,12 +121,15 @@ async function _runGetPage<M extends SyncCrudSpecTypes>(
     table: ctx.tableName,
   });
   const order = (orderBy ?? []).map(pickProps(["column", "direction"]));
-  const raw = await ctx.host.request({
-    table: ctx.tableName,
-    ...(filters.length > 0 ? { filters } : {}),
-    ...(order.length > 0 ? { orderBy: order } : {}),
-    limit: pageSize,
-    offset: pageNum * pageSize,
+  const raw = await BindCrudHelpers.sendHostRequest({
+    ctx,
+    request: {
+      table: ctx.tableName,
+      ...(filters.length > 0 ? { filters } : {}),
+      ...(order.length > 0 ? { orderBy: order } : {}),
+      limit: pageSize,
+      offset: pageNum * pageSize,
+    },
   });
   return BindCrudHelpers.validateSyncRows<M["DBRead"]>({
     rows: raw,
@@ -147,10 +150,13 @@ async function _runGetById<M extends SyncCrudSpecTypes>(options: {
     label: ctx.primaryKey,
     table: ctx.tableName,
   });
-  const raw = await ctx.host.request({
-    table: ctx.tableName,
-    filters: [{ column: ctx.primaryKey, op: { type: "eq", value: key } }],
-    limit: 1,
+  const raw = await BindCrudHelpers.sendHostRequest({
+    ctx,
+    request: {
+      table: ctx.tableName,
+      filters: [{ column: ctx.primaryKey, op: { type: "eq", value: key } }],
+      limit: 1,
+    },
   });
   return BindCrudHelpers.validateSyncRows<M["DBRead"]>({
     rows: raw,
@@ -167,9 +173,12 @@ async function _runGetCount<M extends SyncCrudSpecTypes>(options: {
     where,
     table: ctx.tableName,
   });
-  const raw = await ctx.host.request({
-    table: ctx.tableName,
-    ...(filters.length > 0 ? { filters } : {}),
+  const raw = await BindCrudHelpers.sendHostRequest({
+    ctx,
+    request: {
+      table: ctx.tableName,
+      ...(filters.length > 0 ? { filters } : {}),
+    },
   });
   return BindCrudHelpers.validateSyncRows<M["DBRead"]>({
     rows: raw,

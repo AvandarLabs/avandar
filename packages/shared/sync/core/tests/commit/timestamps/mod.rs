@@ -31,14 +31,7 @@ fn pull_accepts_server_infinity_and_extended_year_timestamps_while_submit_still_
         })
         .collect();
 
-    let snapshot = |notes: &[Value]| {
-        RecordingTransport::new(vec![Ok(pull_response_bytes(
-            &[server_record_row()],
-            notes,
-            &[],
-            true,
-        ))])
-    };
+    let snapshot = |notes: &[Value]| server_with(&[server_record_row()], notes, &[]);
     pull(&mut core, &snapshot(&notes)).expect("pull server-stored timestamps");
 
     let ascending = [4, 5, 1, 3, 2, 0];
@@ -117,8 +110,7 @@ fn timestamps_sort_and_filter_by_utc_instant_while_preserving_original_strings()
         })
         .collect();
 
-    let seed =
-        RecordingTransport::new(vec![Ok(pull_response_bytes(&[], &pulled_notes, &[], true))]);
+    let seed = server_with(&[], &pulled_notes, &[]);
     pull(&mut core, &seed).expect("seed timestamp rows");
 
     let ordered_asc = core
@@ -208,7 +200,7 @@ fn nullable_timestamp_order_by_matches_postgres_nulls_semantics_with_limit_and_o
     let id3 = "33333333-3333-4333-8333-333333333333";
     let id4 = "33333333-3333-4333-8333-333333333334";
 
-    let seed_pull = RecordingTransport::new(vec![Ok(pull_response_bytes(
+    let seed_pull = server_with(
         &[server_record_row()],
         &[
             server_note_row(id1, "unedited one", "2026-12-29T11:00:00Z", None),
@@ -227,8 +219,7 @@ fn nullable_timestamp_order_by_matches_postgres_nulls_semantics_with_limit_and_o
             server_note_row(id4, "unedited two", "2026-12-29T11:03:00Z", None),
         ],
         &[],
-        true,
-    ))]);
+    );
     pull(&mut core, &seed_pull).expect("seed pull");
 
     let read_ids = |query: Read| -> Vec<String> {
@@ -337,7 +328,7 @@ fn assert_retirement_preserves_submitted_at_watermark(
             .accepted_count,
         3
     );
-    let retire_pull = RecordingTransport::new(vec![Ok(pull_response_bytes(&[], &[], &[], true))]);
+    let retire_pull = server_with(&[], &[], &[]);
     pull(&mut core, &retire_pull).expect("retire accepted ops");
     let operations = core.operations().expect("operations after retirement");
     assert_eq!(operations.len(), 1);
@@ -397,7 +388,7 @@ fn waiting_inserts_preserve_distinct_submitted_at_across_pull_refusal_and_restar
         (NOTE_ID.to_owned(), first_ts.clone(), first_ts.clone()),
     ];
 
-    let empty_pull = RecordingTransport::new(vec![Ok(pull_response_bytes(&[], &[], &[], true))]);
+    let empty_pull = server_with(&[], &[], &[]);
     pull(&mut core, &empty_pull).expect("pull empty snapshot while A and B are waiting");
     assert_eq!(read_note_id_timestamps(&core), expected_ab);
 
@@ -405,8 +396,7 @@ fn waiting_inserts_preserve_distinct_submitted_at_across_pull_refusal_and_restar
     drop(core);
     thread::sleep(Duration::from_millis(5));
     let mut core = Core::open(&db_path, submitted_at_catalog()).expect("reopen core");
-    let pull_after_reopen =
-        RecordingTransport::new(vec![Ok(pull_response_bytes(&[], &[], &[], true))]);
+    let pull_after_reopen = server_with(&[], &[], &[]);
     pull(&mut core, &pull_after_reopen).expect("pull after restart while A and B are waiting");
     assert_eq!(read_note_id_timestamps(&core), expected_ab);
 

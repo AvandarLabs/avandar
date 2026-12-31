@@ -18,6 +18,9 @@ pub enum BarrierPoint {
     /// After `PostgreSQL` commits `public.sync_apply`, before the reply
     /// returns to `sync-core`.
     AfterServerCommit,
+    /// After `PostgreSQL` answers a pull request, before `sync-core` gets the
+    /// reply.
+    AfterPullReply,
 }
 
 impl BarrierPoint {
@@ -28,6 +31,7 @@ impl BarrierPoint {
             "after_local_commit" => Some(Self::AfterLocalCommit),
             "after_dispatch" => Some(Self::AfterDispatch),
             "after_server_commit" => Some(Self::AfterServerCommit),
+            "after_pull_reply" => Some(Self::AfterPullReply),
             _ => None,
         }
     }
@@ -39,6 +43,7 @@ impl BarrierPoint {
             Self::AfterLocalCommit => "after_local_commit",
             Self::AfterDispatch => "after_dispatch",
             Self::AfterServerCommit => "after_server_commit",
+            Self::AfterPullReply => "after_pull_reply",
         }
     }
 }

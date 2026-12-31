@@ -156,6 +156,26 @@ describe("bindCrud", () => {
     expect(clean).toThrow(expect.objectContaining({ code: "invalid_input" }));
   });
 
+  it("reports a table that is not on this computer yet with its own code", async () => {
+    const { host } = BindCrudTestHarness.createInMemorySyncHost();
+    const crud = BindCrudWireFixture.bindNoteCrud({
+      ...host,
+      request: async () => {
+        throw Object.assign(new Error("notes is not downloaded"), {
+          code: "not_downloaded",
+        });
+      },
+    });
+
+    const read = crud.getPage({ pageSize: 10, pageNum: 0 });
+
+    await expect(read).rejects.toBeInstanceOf(SyncBindError);
+    await expect(read).rejects.toMatchObject({
+      code: "not_downloaded",
+      table: "notes",
+    });
+  });
+
   it("accepts a genuine null-prototype record from the host and in input", async () => {
     const nullProtoRow = {
       id: TEST_INDIVIDUAL_ID,

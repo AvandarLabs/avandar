@@ -26,7 +26,8 @@ fn generated_catalog_binds_scoped_defaults_and_preserves_replay_after_reopen() {
             assert_eq!(json!(table.deletable), fact["deletable"]);
         }
         let path = dir.path().join(format!("{person}.sqlite"));
-        let mut core = Core::open(&path, catalog.clone()).expect("open generated catalog");
+        let catalog = catalog.for_workspace();
+        let mut core = open_downloaded(&path, catalog.clone());
         let insert = |operation, key| {
             Operation::new(
                 parse_uuid(operation),
@@ -70,16 +71,7 @@ fn generated_catalog_binds_scoped_defaults_and_preserves_replay_after_reopen() {
             .request_bytes;
         drop(core);
         let mut core = Core::open(&path, catalog).expect("reopen generated catalog");
-        let rows: std::collections::BTreeMap<_, Vec<sync_core::Row>> = core
-            .catalog()
-            .tables
-            .iter()
-            .map(|table| (table.name.clone(), Vec::new()))
-            .collect();
-        let response = json!({"rows": rows, "complete": true});
-        let transport =
-            RecordingTransport::new(vec![Ok(serde_json::to_vec(&response).expect("pull bytes"))]);
-        pull(&mut core, &transport).expect("replay waiting operations");
+        pull(&mut core, &server_with(&[], &[], &[])).expect("replay waiting operations");
         assert_eq!(
             core.read(Read::table("comments").order_by("id", SortDirection::Asc))
                 .expect("replayed rows"),
@@ -117,7 +109,7 @@ fn real_column_reads_fractional_sqlite_value_and_rejects_text() {
         ColumnWritePolicy::InsertRequired,
         None,
     ));
-    let mut core = Core::open(&path, catalog.clone()).expect("open fractional fixture");
+    let mut core = open_downloaded(&path, catalog.clone());
     let mut insert = insert_note_op(INSERT_ID, NOTE_ID, "fractional weight");
     insert.changes[0]
         .data

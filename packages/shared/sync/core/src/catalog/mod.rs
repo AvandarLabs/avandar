@@ -1,5 +1,7 @@
 //! Generated schema contracts and validation, with identities bound at runtime.
 
+use std::collections::BTreeSet;
+
 use crate::store::SyncError;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -7,7 +9,7 @@ use uuid::Uuid;
 
 mod validation;
 
-pub(crate) use validation::validate_and_normalize_catalog;
+pub(crate) use validation::{validate_and_normalize_catalog, validate_store_scope};
 
 /// Supported catalog column types.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -156,6 +158,12 @@ impl TableSpec {
     pub fn column(&self, name: &str) -> Option<&ColumnSpec> {
         self.columns.iter().find(|col| col.name == name)
     }
+
+    /// Returns whether the table holds account data instead of workspace data.
+    #[must_use]
+    pub const fn is_account(&self) -> bool {
+        matches!(self.scope, TableScope::Account { .. })
+    }
 }
 
 /// Host-supplied schema and identity scope for a local workspace database.
@@ -164,12 +172,16 @@ impl TableSpec {
 pub struct Catalog {
     /// Wire contract version.
     pub contract: u32,
-    /// Workspace scope owned by this database.
-    pub workspace_id: Uuid,
+    /// Workspace scope owned by this database, or `None` for account data.
+    #[serde(default)]
+    pub workspace_id: Option<Uuid>,
     /// Authenticated person scope owned by this database.
     pub person_id: Uuid,
     /// Synced table definitions.
     pub tables: Vec<TableSpec>,
+    /// Names in `tables` that are views on the server.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    views: BTreeSet<String>,
 }
 
 impl Catalog {
@@ -183,6 +195,8 @@ impl Catalog {
             serde_json::from_slice(bytes).map_err(|error| SyncError::InvalidCatalog {
                 detail: error.to_string(),
             })?;
+        let views = generated.views.iter().map(|view| view.name.clone());
+        let views: BTreeSet<_> = views.collect();
         let mut tables = generated.tables;
         tables.extend(generated.views);
         for table in &mut tables {
@@ -193,6 +207,7 @@ impl Catalog {
         }
         let mut catalog = Self::new(workspace_id, person_id, tables);
         catalog.contract = generated.contract;
+        catalog.views = views;
         validate_and_normalize_catalog(&mut catalog)?;
         Ok(catalog)
     }
@@ -202,10 +217,41 @@ impl Catalog {
     pub const fn new(workspace_id: Uuid, person_id: Uuid, tables: Vec<TableSpec>) -> Self {
         Self {
             contract: 1,
-            workspace_id,
+            workspace_id: Some(workspace_id),
             person_id,
             tables,
+            views: BTreeSet::new(),
         }
+    }
+
+    /// Returns the part of a generated catalog that belongs in the person's
+    /// account store, which no workspace owns.
+    #[must_use]
+    pub fn for_account(&self) -> Self {
+        self.with_tables(None, TableSpec::is_account)
+    }
+
+    /// Returns the part of a generated catalog that belongs in the store of
+    /// its workspace.
+    #[must_use]
+    pub fn for_workspace(&self) -> Self {
+        self.with_tables(self.workspace_id, |table| !table.is_account())
+    }
+
+    fn with_tables(&self, workspace_id: Option<Uuid>, keep: fn(&TableSpec) -> bool) -> Self {
+        let tables = self.tables.iter().filter(|table| keep(table));
+        Self {
+            contract: self.contract,
+            workspace_id,
+            person_id: self.person_id,
+            tables: tables.cloned().collect(),
+            views: self.views.clone(),
+        }
+    }
+
+    /// Returns whether a relation is a view on the server.
+    pub(crate) fn is_view(&self, name: &str) -> bool {
+        self.views.contains(name)
     }
 
     /// Looks up a table specification by name.

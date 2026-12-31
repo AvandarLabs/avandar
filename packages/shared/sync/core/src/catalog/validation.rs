@@ -3,18 +3,22 @@
 use std::collections::BTreeSet;
 
 use super::{Catalog, ColumnDefault, ColumnSpec, ColumnType, TableScope, TableSpec};
-use crate::store::{SyncError, TimestampValidation, validate_and_normalize_value};
+use crate::store::{SyncError, ValueOrigin, validate_and_normalize_value};
 
 const RESERVED_TABLES: &[&str] = &[
     "operations",
     "operation_keys",
     "base_rows",
+    "row_versions",
+    "pull_rows",
+    "pull_gone",
+    "local_records",
     "state",
     "answers",
     "files",
 ];
 
-pub(crate) fn validate_and_normalize_catalog(catalog: &mut Catalog) -> Result<(), SyncError> {
+pub fn validate_and_normalize_catalog(catalog: &mut Catalog) -> Result<(), SyncError> {
     if catalog.contract != 1 {
         return Err(SyncError::InvalidCatalog {
             detail: format!("unsupported contract version {}", catalog.contract),
@@ -103,6 +107,25 @@ pub(crate) fn validate_and_normalize_catalog(catalog: &mut Catalog) -> Result<()
     Ok(())
 }
 
+/// Checks that one store can hold every table. Account data has no workspace,
+/// and a store that belongs to one workspace must not hold any of it.
+pub fn validate_store_scope(catalog: &Catalog) -> Result<(), SyncError> {
+    let is_account_store = catalog.workspace_id.is_none();
+    if let Some(table) = catalog
+        .tables
+        .iter()
+        .find(|table| table.is_account() != is_account_store)
+    {
+        return Err(SyncError::InvalidCatalog {
+            detail: format!(
+                "account and workspace tables need separate stores: {}",
+                table.name
+            ),
+        });
+    }
+    Ok(())
+}
+
 fn validate_columns(table: &mut TableSpec) -> Result<(), SyncError> {
     let mut seen_cols = BTreeSet::new();
     for col in &mut table.columns {
@@ -147,12 +170,8 @@ fn validate_and_normalize_column_default(
 ) -> Result<(), SyncError> {
     match col.default_value.as_ref() {
         Some(ColumnDefault::Literal(default_val)) => {
-            let normalized = validate_and_normalize_value(
-                table_name,
-                col,
-                default_val,
-                TimestampValidation::StrictRfc3339,
-            )?;
+            let normalized =
+                validate_and_normalize_value(table_name, col, default_val, ValueOrigin::Local)?;
             col.default_value = Some(ColumnDefault::Literal(normalized));
         }
         Some(ColumnDefault::SubmittedAt) if col.column_type != ColumnType::Timestamp => {

@@ -1,6 +1,7 @@
 //! Scripted standard-input host for exercising the real core without a server.
 
 use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -13,6 +14,7 @@ use sync_core::{
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::stores::{Store, Stores};
 use crate::{PageOperationInput, PageReadInput};
 
 #[derive(Deserialize)]
@@ -24,28 +26,54 @@ struct Config {
     catalog: String,
 }
 
-struct ScriptedTransport<'reply> {
-    reply: &'reply Value,
+/// Answers each request with the next reply of one command.
+struct ScriptedTransport {
+    replies: RefCell<VecDeque<Value>>,
     requests: RefCell<Vec<Value>>,
 }
 
-impl Transport for ScriptedTransport<'_> {
+impl ScriptedTransport {
+    fn new(replies: Vec<Value>) -> Self {
+        Self {
+            replies: RefCell::new(replies.into()),
+            requests: RefCell::new(Vec::new()),
+        }
+    }
+
+    /// Returns the recorded requests, or an error if the script and the core
+    /// disagree about how many replies the command needs.
+    fn finish(self, reply_count: usize) -> Result<Vec<Value>, String> {
+        let requests = self.requests.into_inner();
+        if requests.len() == reply_count {
+            return Ok(requests);
+        }
+        Err(format!(
+            "the core sent {} requests for {reply_count} scripted replies",
+            requests.len()
+        ))
+    }
+}
+
+impl Transport for ScriptedTransport {
     fn request(&self, route: Route, bytes: &[u8]) -> Result<Vec<u8>, DeliveryError> {
         self.requests.borrow_mut().push(json!({
             "route": match route { Route::Apply => "apply", Route::Pull => "pull" },
             "bytes": bytes,
         }));
-        if self.reply.get("unknown").and_then(Value::as_bool) == Some(true) {
+        let Some(reply) = self.replies.borrow_mut().pop_front() else {
+            return Err(DeliveryError::never_sent("no scripted reply left"));
+        };
+        if reply.get("unknown").and_then(Value::as_bool) == Some(true) {
             return Err(DeliveryError::unknown("scripted reply lost"));
         }
-        serde_json::to_vec(self.reply)
-            .map_err(|_| DeliveryError::never_sent("invalid scripted reply"))
+        serde_json::to_vec(&reply).map_err(|_| DeliveryError::never_sent("invalid scripted reply"))
     }
 }
 
 struct StandardHost {
-    core: Option<Core>,
+    stores: Option<Stores>,
     path: PathBuf,
+    workspace_id: Uuid,
     catalog: Catalog,
 }
 
@@ -57,41 +85,55 @@ impl StandardHost {
             config.person_id,
         )
         .map_err(RunError::OpenCatalog)?;
-        let core = Core::open(&config.db_path, catalog.clone()).map_err(RunError::OpenStore)?;
-        Ok(Self {
-            core: Some(core),
+        let mut host = Self {
+            stores: None,
             path: config.db_path,
+            workspace_id: config.workspace_id,
             catalog,
-        })
+        };
+        host.open_stores().map_err(RunError::OpenStore)?;
+        Ok(host)
     }
 
-    fn request(&mut self, request: Value) -> Result<Value, String> {
-        let core = self.core.as_mut().ok_or("host is closed")?;
+    fn open_stores(&mut self) -> Result<(), SyncError> {
+        // Close the old connections before the files are opened again.
+        drop(self.stores.take());
+        self.stores = Some(Stores::open(&self.path, self.workspace_id, &self.catalog)?);
+        Ok(())
+    }
+
+    fn stores(&self) -> Result<&Stores, String> {
+        self.stores.as_ref().ok_or_else(|| "host is closed".into())
+    }
+
+    fn request(&self, request: Value) -> Result<Value, String> {
+        let stores = self.stores()?;
         if request.get("changes").is_some() {
             let input: PageOperationInput =
                 serde_json::from_value(request).map_err(|error| error.to_string())?;
-            let receipt = core
-                .submit(Operation {
-                    operation_id: input.operation_id,
-                    workspace_id: input
-                        .workspace_id
-                        .unwrap_or_else(|| self.catalog.workspace_id.to_string()),
-                    changes: input.changes,
-                })
-                .map_err(|error| error.to_string())?;
+            let tables = input.changes.iter().map(|change| change.table.as_str());
+            let store = stores.holding(tables);
+            let operation = Operation {
+                operation_id: input.operation_id,
+                workspace_id: input
+                    .workspace_id
+                    .unwrap_or_else(|| self.workspace_id.to_string()),
+                changes: input.changes,
+            };
+            let receipt = with_core(store, |core| core.submit(operation))?;
             serde_json::to_value(receipt).map_err(|error| error.to_string())
         } else {
             let input: PageReadInput =
                 serde_json::from_value(request).map_err(|error| error.to_string())?;
-            let rows = core
-                .read(Read {
-                    table: input.table,
-                    filters: input.filters,
-                    order_by: input.order_by,
-                    limit: input.limit,
-                    offset: input.offset,
-                })
-                .map_err(|error| error.to_string())?;
+            let store = stores.holding(std::iter::once(input.table.as_str()));
+            let read = Read {
+                table: input.table,
+                filters: input.filters,
+                order_by: input.order_by,
+                limit: input.limit,
+                offset: input.offset,
+            };
+            let rows = with_core(store, |core| core.read(read))?;
             serde_json::to_value(rows).map_err(|error| error.to_string())
         }
     }
@@ -100,37 +142,48 @@ impl StandardHost {
         match Command::parse(input)? {
             Command::Request => self.request(input["request"].clone()),
             Command::Restart => {
-                drop(self.core.take());
-                self.core = Some(
-                    Core::open(&self.path, self.catalog.clone())
-                        .map_err(|error| error.to_string())?,
-                );
+                self.open_stores().map_err(|error| error.to_string())?;
                 Ok(Value::Null)
             }
-            Command::Operations => serde_json::to_value(
-                self.core
-                    .as_ref()
-                    .ok_or("host is closed")?
-                    .operations()
-                    .map_err(|error| error.to_string())?,
-            )
-            .map_err(|error| error.to_string()),
-            Command::Deliver(delivery) => {
-                let transport = ScriptedTransport {
-                    reply: &input["reply"],
-                    requests: RefCell::new(Vec::new()),
-                };
-                let core = self.core.as_mut().ok_or("host is closed")?;
-                let result = match delivery {
-                    Delivery::Send => send_next(core, &transport),
-                    Delivery::Pull => pull(core, &transport),
-                };
-                Ok(
-                    json!({"error": result.err().map(|error| error.to_string()), "requests": transport.requests.into_inner()}),
-                )
+            Command::Operations => {
+                let operations = with_core(&self.stores()?.workspace, |core| core.operations())?;
+                serde_json::to_value(operations).map_err(|error| error.to_string())
             }
+            Command::Deliver(delivery) => self.deliver(&delivery, input),
         }
     }
+
+    fn deliver(&self, delivery: &Delivery, input: &Value) -> Result<Value, String> {
+        let stores = self.stores()?;
+        let replies: Vec<Value> = serde_json::from_value(input["replies"].clone())
+            .map_err(|_| "replies must be a list")?;
+        let reply_count = replies.len();
+        let transport = ScriptedTransport::new(replies);
+        let result = match delivery {
+            Delivery::Send => with_core(&stores.workspace, |core| send_next(core, &transport)),
+            Delivery::Pull => {
+                let store = match input["scope"].as_str() {
+                    Some("workspace") => Some(&stores.workspace),
+                    Some("account") => stores.account.as_ref(),
+                    _ => None,
+                };
+                let store = store.ok_or("unknown pull scope")?;
+                with_core(store, |core| pull(core, &transport))
+            }
+        };
+        let requests = transport.finish(reply_count)?;
+        Ok(json!({"error": result.err(), "requests": requests}))
+    }
+}
+
+fn with_core<T>(
+    store: &Store,
+    step: impl FnOnce(&mut Core) -> Result<T, SyncError>,
+) -> Result<T, String> {
+    let mut core = store.lock().map_err(|error| error.to_string())?;
+    let result = step(core.as_mut().ok_or("store is closed")?);
+    drop(core);
+    result.map_err(|error| error.to_string())
 }
 
 enum Delivery {
@@ -221,27 +274,33 @@ mod tests {
 
     #[test]
     fn scripted_transport_returns_exact_bytes_and_records_lost_reply_requests() {
-        let transport = ScriptedTransport {
-            reply: &json!({"unknown": true}),
-            requests: RefCell::new(Vec::new()),
-        };
+        let transport = ScriptedTransport::new(vec![
+            json!({"unknown": true}),
+            json!({"complete": true, "more": {}}),
+        ]);
         assert!(matches!(
             transport.request(Route::Apply, b"unchanged"),
             Err(DeliveryError::Unknown { .. })
         ));
         assert_eq!(
-            transport.requests.borrow()[0]["bytes"],
-            json!(b"unchanged".to_vec())
-        );
-        let transport = ScriptedTransport {
-            reply: &json!({"complete": true, "rows": {}}),
-            requests: RefCell::new(Vec::new()),
-        };
-        assert_eq!(
             transport
                 .request(Route::Pull, b"request")
                 .expect("scripted response"),
-            br#"{"complete":true,"rows":{}}"#
+            br#"{"complete":true,"more":{}}"#
         );
+        let requests = transport.finish(2).expect("two requests");
+        assert_eq!(requests[0]["bytes"], json!(b"unchanged".to_vec()));
+        assert_eq!(requests[1]["route"], "pull");
+    }
+
+    #[test]
+    fn a_script_with_too_few_or_too_many_replies_fails() {
+        let transport = ScriptedTransport::new(Vec::new());
+        assert!(matches!(
+            transport.request(Route::Pull, b"request"),
+            Err(DeliveryError::NeverSent { .. })
+        ));
+        assert!(transport.finish(0).is_err());
+        assert!(ScriptedTransport::new(vec![json!({})]).finish(1).is_err());
     }
 }

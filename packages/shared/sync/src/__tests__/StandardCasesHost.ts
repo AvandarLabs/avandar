@@ -104,6 +104,11 @@ async function _openStandardHost(
       personId: TEST_AUTHOR_ID,
     });
     const controls = _controls({ catalog, command: channel.command });
+    // A store answers no read before its first complete download.
+    const starting = await controls.snapshot();
+    if (starting.error !== null) {
+      throw new Error(`Starting snapshot failed: ${starting.error}`);
+    }
     const adapter: ClientCaseAdapter = {
       runCase: (test) => {
         return _runCase({ ...test, controls });
@@ -117,6 +122,7 @@ async function _openStandardHost(
 }
 function _controls(options: { catalog: Catalog; command: Command }) {
   const { catalog, command } = options;
+  const server = _makeScriptedServer(catalog);
   const host = {
     request: (request: unknown) => {
       return command({ kind: "request", request });
@@ -137,14 +143,14 @@ function _controls(options: { catalog: Catalog; command: Command }) {
     operations: async () => {
       return RecordedOperations.parse(await command({ kind: "operations" }));
     },
-    dispatch: async (input: { kind: "send" | "pull"; reply: unknown }) => {
-      return DispatchReply.parse(await command(input));
+    send: async (reply: unknown) => {
+      return DispatchReply.parse(await command({ kind: "send", replies: [reply] }));
     },
     accept: () => {
       return _accept(command);
     },
     snapshot: (rows: Record<string, SyncRow[]> = {}) => {
-      return _snapshot({ catalog, command, rows });
+      return _snapshot({ server, command, rows });
     },
     seed: (table: CatalogTable) => {
       const child = table.name === "chart_labels";
@@ -158,25 +164,96 @@ function _controls(options: { catalog: Catalog; command: Command }) {
     },
   };
 }
+type PullScope = "account" | "workspace";
+type ScriptedServer = ReturnType<typeof _makeScriptedServer>;
+
+/**
+ * Remembers which rows each store holds, so that it can answer a pull with
+ * the differences from the rows a test wants the person to see.
+ */
+function _makeScriptedServer(catalog: Catalog) {
+  const serverId = crypto.randomUUID();
+  const heldKeys = new Map<string, readonly string[]>();
+  const knownScopes = new Set<PullScope>();
+  let version = 0;
+  const tablesByScope = {
+    account: catalog.tables.filter((table) => {
+      return "account" in table.scope;
+    }),
+    workspace: catalog.tables.filter((table) => {
+      return !("account" in table.scope);
+    }),
+  } satisfies Record<PullScope, CatalogTable[]>;
+  const identity = { serverId, changes: {}, gone: {}, more: {}, complete: false };
+  return {
+    scopes: (["account", "workspace"] as const).filter((scope) => {
+      return tablesByScope[scope].length > 0;
+    }),
+    replies: (
+      scope: PullScope,
+      rows: Readonly<Record<string, readonly SyncRow[]>>,
+    ) => {
+      const names = tablesByScope[scope].map(({ name }) => {
+        return name;
+      });
+      const changes = makeObjectFromEntries(
+        names.map((name) => {
+          const entries = (rows[name] ?? []).map((row) => {
+            version += 1;
+            return { key: String(row.id), version: String(version), row };
+          });
+          return [name, entries];
+        }),
+      );
+      const gone = makeObjectFromEntries(
+        names.map((name) => {
+          const current = changes[name]!.map(({ key }) => {
+            return key;
+          });
+          const missing = (heldKeys.get(name) ?? []).filter((key) => {
+            return !current.includes(key);
+          });
+          heldKeys.set(name, current);
+          return [name, missing];
+        }),
+      );
+      const page = { serverId, changes, gone, more: {}, complete: true };
+      // The first reply to a new store only tells it which server answers.
+      const replies = knownScopes.has(scope) ? [page] : [identity, page];
+      knownScopes.add(scope);
+      return replies;
+    },
+  };
+}
+
+/** Installs a complete snapshot of `rows` in the store of every scope. */
 async function _snapshot(options: {
-  catalog: Catalog;
+  server: ScriptedServer;
   command: Command;
   rows: Record<string, SyncRow[]>;
 }): Promise<DispatchResult> {
-  const { catalog, command, rows } = options;
-  return DispatchReply.parse(
-    await command({
-      kind: "pull",
-      reply: {
-        complete: true,
-        rows: makeObjectFromEntries(
-          catalog.tables.map(({ name }) => {
-            return [name, rows[name] ?? []];
-          }),
-        ),
-      },
+  const { server, command, rows } = options;
+  const results: DispatchResult[] = [];
+  for (const scope of server.scopes) {
+    results.push(
+      DispatchReply.parse(
+        await command({
+          kind: "pull",
+          scope,
+          replies: server.replies(scope, rows),
+        }),
+      ),
+    );
+  }
+  return {
+    error:
+      results.find(({ error }) => {
+        return error !== null;
+      })?.error ?? null,
+    requests: results.flatMap(({ requests }) => {
+      return requests;
     }),
-  );
+  };
 }
 async function _accept(command: Command): Promise<DispatchResult> {
   const nextOperation = RecordedOperations.parse(
@@ -187,7 +264,9 @@ async function _accept(command: Command): Promise<DispatchResult> {
   return DispatchReply.parse(
     await command({
       kind: "send",
-      reply: { operationId: nextOperation?.operationId, status: "accepted" },
+      replies: [
+        { operationId: nextOperation?.operationId, status: "accepted" },
+      ],
     }),
   );
 }
@@ -250,10 +329,7 @@ async function _runRepeat({
   controls,
   field,
 }: CaseContext): Promise<void> {
-  const lost = await controls.dispatch({
-    kind: "send",
-    reply: { unknown: true },
-  });
+  const lost = await controls.send({ unknown: true });
   expect(lost.error).toContain("scripted reply lost");
   await controls.command({ kind: "restart" });
   const retry = await controls.accept();
@@ -273,13 +349,10 @@ async function _runRefuse({
   await api.update({ id, data: { [field]: "West" } });
   const other = await controls.seed(table);
   const edit = (await controls.operations())[1]!;
-  const refusal = await controls.dispatch({
-    kind: "send",
-    reply: {
-      operationId: edit.operationId,
-      status: "refused",
-      reason: "forbidden",
-    },
+  const refusal = await controls.send({
+    operationId: edit.operationId,
+    status: "refused",
+    reason: "forbidden",
   });
   expect(refusal.error).toBeNull();
   expect(await api.getById({ id })).toMatchObject({ [field]: "North" });

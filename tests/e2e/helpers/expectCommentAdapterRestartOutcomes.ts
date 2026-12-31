@@ -280,6 +280,7 @@ export async function expectCommentAdapterRestartOutcomes(
       return _startAdapterRestartHost({ setup, baseURL });
     },
     run: async (host) => {
+      await host.pull();
       const offline = await SyncTestHostCase.openSyncCasePage({
         ...options,
         casePath: setup.casePath,

@@ -173,6 +173,7 @@ fn activity_events_table_spec() -> TableSpec {
     }
 }
 
+/// Three tables that are enough for comments on one record.
 pub fn build_case_comment_catalog(workspace_id: Uuid, person_id: Uuid) -> Catalog {
     Catalog::new(
         workspace_id,

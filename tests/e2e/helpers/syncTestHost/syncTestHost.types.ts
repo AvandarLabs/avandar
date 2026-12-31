@@ -112,6 +112,8 @@ export type StartSyncHostOptions = {
   allowedOrigin?: string;
   startDisconnected?: boolean;
   pollIntervalMs?: number;
+  /** Serves every synced table instead of only the three comment tables. */
+  hasGeneratedCatalog?: boolean;
   barrier?: SyncHostBarrierConfig;
 };
 
@@ -164,6 +166,7 @@ export type SyncHostProcessConfig = {
   controlToken: string;
   allowedOrigin: string | undefined;
   pollIntervalMs: number;
+  catalogPath: string | undefined;
 };
 
 /** HTTP JSON request parameters sent to a running `sync-test-host` process. */
