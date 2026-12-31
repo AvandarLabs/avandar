@@ -7,7 +7,7 @@ set search_path to extensions, public;
 -- These tests issue SQL deletes as the Storage API does.
 set local storage.allow_delete_query to 'true';
 
-select plan(56);
+select plan(57);
 
 select is(
   public.util__data_page_picture_page_id (
@@ -416,6 +416,37 @@ select lives_ok(
 
 reset role;
 
+insert into public.data_pages__drafts (data_page_id, document, revision)
+values (
+  'dd005001-0000-4000-8000-000000000001',
+  '{"header":{"logo":{"picture":{"fileId":"dd0a0002-0000-4000-8000-000000000002.jpg"}}}}',
+  1
+);
+insert into storage.objects (bucket_id, name)
+values ('data-page-pictures', 'dd005001-0000-4000-8000-000000000001/dd0a0003-0000-4000-8000-000000000003.jpg');
+
+set local role authenticated;
+set local "request.jwt.claims" to '{"sub":"dd000001-0000-4000-8000-000000000001"}';
+
+-- Storage deletes physical bytes for the rows returned by this query.
+select results_eq(
+  $$delete from storage.objects
+    where bucket_id = 'data-page-pictures' and name in (
+      'dd005001-0000-4000-8000-000000000001/dd0a0002-0000-4000-8000-000000000002.jpg',
+      'dd005001-0000-4000-8000-000000000001/dd0a0003-0000-4000-8000-000000000003.jpg'
+    )
+    returning name$$,
+  array['dd005001-0000-4000-8000-000000000001/dd0a0003-0000-4000-8000-000000000003.jpg'],
+  'a picture cleanup batch keeps the current draft file and removes an unreferenced one'
+);
+
+reset role;
+
+-- Keep the claim assertions independent of the earlier cleanup batch.
+insert into storage.objects (bucket_id, name)
+values ('data-page-pictures', 'dd005001-0000-4000-8000-000000000001/dd0a0002-0000-4000-8000-000000000002.jpg')
+on conflict (bucket_id, name) do nothing;
+
 -- A delete claim leaves the owner able to clean up the page's pictures.
 update public.data_pages
 set
@@ -446,7 +477,7 @@ select results_eq(
     where bucket_id = 'data-page-pictures' and name = 'dd005001-0000-4000-8000-000000000001/dd0a0002-0000-4000-8000-000000000002.jpg'
     returning name$$,
   array['dd005001-0000-4000-8000-000000000001/dd0a0002-0000-4000-8000-000000000002.jpg'],
-  'the owner can delete a picture while the page has a delete claim'
+  'the owner can delete a referenced picture while the page has a delete claim'
 );
 
 set local role service_role;

@@ -198,6 +198,54 @@ from
 create trigger tr__objects__guard_draft_picture_insert before insert on storage.objects for each row when (new.bucket_id = 'data-page-pictures')
 execute function private.data_pages__guard_draft_picture_insert ();
 
+/**
+ * Keeps a file referenced by the committed draft out of the Storage delete
+ * result. Storage removes bytes only for the metadata rows it deletes.
+ */
+create or replace function private.data_pages__guard_draft_picture_delete () returns trigger language plpgsql security definer
+set
+  search_path = '' as $$
+declare
+  v_page_id uuid := public.util__data_page_picture_page_id(old.name);
+  v_transition public.data_page_snapshot_transition_kind;
+  v_document jsonb;
+begin
+  -- Draft saves and deletion claims lock the page before its draft.
+  select p.snapshot_transition_kind into v_transition
+  from public.data_pages p
+  where p.id = v_page_id
+  for share;
+
+  if not found or v_transition = 'delete' then
+    -- Workspace deletion removes the page first. A claimed page deletion
+    -- instead clears its pictures before removing the row.
+    return old;
+  end if;
+
+  select d.document into v_document
+  from public.data_pages__drafts d
+  where d.data_page_id = v_page_id
+  for share;
+
+  -- Look for the exact JSON string even in a document from a newer editor.
+  if strpos(v_document::text, to_jsonb(split_part(old.name, '/', 2))::text) > 0 then
+    return null;
+  end if;
+
+  return old;
+end;
+$$;
+
+revoke all on function private.data_pages__guard_draft_picture_delete ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+create trigger tr__objects__guard_draft_picture_delete before delete on storage.objects for each row when (old.bucket_id = 'data-page-pictures')
+execute function private.data_pages__guard_draft_picture_delete ();
+
 -- Both checks are needed. The first says the role is high enough. The second is
 -- the rule for reading the page itself, which leaves out other members' pages
 -- that nobody shared with this person.
