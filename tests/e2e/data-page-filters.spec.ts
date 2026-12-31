@@ -93,6 +93,12 @@ function _getShares(): Record<string, number> {
   );
 }
 
+/**
+ * "Not filtered by county." in Arabic. Some browsers put invisible direction
+ * marks around a name in a list, and others do not.
+ */
+const NOT_FILTERED_ARABIC = /لم تتم التصفية حسب \p{Cf}*county\p{Cf}*\./u;
+
 const TOTAL = _sumCases(CASE_ROWS);
 const KERN_TOTAL = _sumCases(
   CASE_ROWS.filter(({ county }) => {
@@ -645,12 +651,8 @@ test.describe("page filters", () => {
           _block(page, "months"),
           _getMonthTotals("Kern"),
         );
-        await expect(_block(page, "doses")).toContainText(
-          "لم تتم التصفية حسب county.",
-        );
-        await expect(_block(page, "map")).toContainText(
-          "لم تتم التصفية حسب county.",
-        );
+        await expect(_block(page, "doses")).toContainText(NOT_FILTERED_ARABIC);
+        await expect(_block(page, "map")).toContainText(NOT_FILTERED_ARABIC);
       },
     });
   });
