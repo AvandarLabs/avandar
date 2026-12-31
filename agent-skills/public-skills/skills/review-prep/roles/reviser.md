@@ -2,7 +2,7 @@
 
 The reviser applies the controller's decisions to the walkthrough draft. The
 controller decides what changes, per
-[Deciding on a result](../contracts/orchestration.md#deciding-on-a-result),
+[Deciding on a result](../contracts/subagents.md#deciding-on-a-result),
 and the reviser writes the words. In the full pass tier it is dispatched
 after the clarity pass, and in either pass tier again only when a later decision needs applying: a content review change
 the controller rejected, or an item the style check reported as outside its
@@ -34,7 +34,7 @@ How each decision is applied:
 | `correct` | Write the text so that the instruction holds, checking it against the code. Never write, change, or remove an open question, its section, or the statement that there are none, per [Open questions](../walkthrough/structure.md#open-questions): report a row that asks for it as `not applied`. Renumbering that section's heading when your own edit shifts the sequence is not a change to it: do it and report the old and new numbers |
 | `accept` on a background unit | Add it to the existing tree and table. Drop a less needed unit when the addition would push the figure past one page |
 | `accept` on a question | Answer it in the text or a figure, from the code and the intent brief |
-| `accept` on a UI element or a missing capture | Take the capture, per [Captures across roles](../contracts/orchestration.md#captures-across-roles) and [Screenshots](../walkthrough/figures.md#screenshots) |
+| `accept` on a UI element or a missing capture | Take the capture, per [Captures across roles](../contracts/subagents.md#captures-across-roles) and [Screenshots](../walkthrough/figures.md#screenshots) |
 | `accept` on a missing plan answer | Write it in, checked against the code |
 | `restore` | Put back the named passage from the pre-content-review snapshot the brief names, word for word |
 | `reject` | Nothing |
