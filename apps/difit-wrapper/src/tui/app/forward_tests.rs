@@ -218,6 +218,27 @@ fn mouse_copy_in_select_mode_shows_the_result_then_restores_the_hint() {
 }
 
 #[test]
+fn select_text_hint_fits_beside_shortcuts_at_80_columns() {
+    use ratatui::{Terminal, backend::TestBackend};
+
+    let (_dir, mut app) = fixture();
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| crate::tui::draw::draw(f, &mut app))
+        .unwrap();
+    app.llm.as_ref().unwrap().write_to_screen("file.rs:12");
+    app.select_text();
+    terminal
+        .draw(|f| crate::tui::draw::draw(f, &mut app))
+        .unwrap();
+    let buffer = terminal.backend().buffer();
+    let footer: String = (0..80).map(|x| buffer[(x, 23)].symbol()).collect();
+    for hint in ["Select text", "y copy", "Esc cancel", "Alt+S shortcuts"] {
+        assert!(footer.contains(hint), "{footer}");
+    }
+}
+
+#[test]
 fn palette_select_text_consumes_agent_keys_and_copies_once() {
     let (dir, mut app) = with_recording_agent();
     app.llm

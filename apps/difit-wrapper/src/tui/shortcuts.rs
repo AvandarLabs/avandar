@@ -95,7 +95,7 @@ pub const ALL: &[Shortcut] = &[
     Shortcut {
         keys: "Drag",
         label: "copy",
-        desc: "Select text and copy on release. Hold Shift or Alt if the agent captures the mouse",
+        desc: "Drag to copy. Shift/Alt overrides agent capture",
         group: Group::Focus,
         in_footer: false,
     },
@@ -107,9 +107,9 @@ pub const ALL: &[Shortcut] = &[
         in_footer: false,
     },
     Shortcut {
-        keys: "^P → Select text",
+        keys: "^P Select text",
         label: "select text",
-        desc: "Use arrows or hjkl to move, v / W / V to select cells / a word / lines, y to copy, Esc to cancel",
+        desc: "Arrows move, v/W/V select, y copy, Esc cancel",
         group: Group::Focus,
         in_footer: false,
     },
@@ -327,6 +327,34 @@ mod tests {
                 .iter()
                 .any(|s| s.keys == "Drag" && s.desc.contains("copy"))
         );
+    }
+
+    #[test]
+    fn select_text_help_and_drag_instructions_fit_the_modal() {
+        use ratatui::{Terminal, backend::TestBackend};
+
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| crate::tui::draw_help::draw_help(f, f.area()))
+            .unwrap();
+        let buffer = terminal.backend().buffer();
+        for label in ["copy", "select text"] {
+            let shortcut = in_group(Group::Focus)
+                .into_iter()
+                .find(|s| s.label == label)
+                .unwrap();
+            let expected = format!("{} {}", shortcut.keys, shortcut.desc);
+            assert!(
+                (0..24).any(|y| {
+                    let row: String = (0..80).map(|x| buffer[(x, y)].symbol()).collect();
+                    row.split_whitespace()
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                        .contains(&expected)
+                }),
+                "missing or clipped shortcut: {expected}"
+            );
+        }
     }
 
     #[test]

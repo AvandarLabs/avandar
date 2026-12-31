@@ -42,7 +42,7 @@ pub fn draw(f: &mut Frame, app: &mut App) {
         f.set_cursor_position(position);
     }
     let hint = (!app.modal_open() && app.mouse.select_mode_target().is_some())
-        .then_some("Select text   v cells · W word · V line · y copy · Esc cancel");
+        .then_some("Select text  v cell · W word · V line · y copy · Esc cancel");
     let status = app
         .notice
         .as_ref()
