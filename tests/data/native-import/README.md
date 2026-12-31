@@ -47,9 +47,14 @@ that it is right, not because a test reports it.
 
 Broken and oversized workbooks are not here. The Rust tests build them.
 
-One difference between the two apps needs a file that is too large for the
-repository, so `expected.json` does not have it. The engine reads a CSV above
-8,000,000 bytes in parts, and guesses where a row starts. When a quoted cell with
-line ends lies across two parts, the web can lose valid rows and invent others
-without a word. The desktop reads each CSV in one part and keeps every row. A
-test in `apps/desktop/query/tests/import/csv.rs` builds such a file.
+Two differences between the apps need files that are too large for the
+repository, so `expected.json` does not have them:
+
+- The engine reads a CSV above 8,000,000 bytes in parts, and guesses where a row
+  starts. When a quoted cell with line ends lies across two parts, the web can
+  lose valid rows and invent others without a word. The desktop reads each CSV in
+  one part and keeps every row. A test in `apps/desktop/query/tests/import/csv.rs`
+  builds such a file.
+- The web refuses a workbook file above 200 MiB and a table above 20 million
+  cells. The desktop has no limit for the file. It reads a workbook that unpacks
+  to 4 GiB at most, and a table of up to 100 million cells.

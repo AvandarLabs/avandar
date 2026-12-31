@@ -1,4 +1,5 @@
-//! Finds out what a workbook unpacks to, before anything of it is kept.
+//! Finds out what a workbook unpacks to and whether it is whole, before anything
+//! of it is kept.
 
 use std::{
     fs::File,
@@ -7,10 +8,10 @@ use std::{
 };
 
 use avandar_query::ImportError;
-use flate2::read::DeflateDecoder;
+use flate2::{Crc, read::DeflateDecoder};
 use zip::{CompressionMethod, ZipArchive, read::ZipFile};
 
-use super::Reader;
+use crate::reader::Reader;
 
 /// How many files a workbook may pack. A real one has a few hundred at most.
 const MOST_ENTRIES: usize = 10_000;
@@ -24,6 +25,9 @@ const PIECE_BYTES: usize = 64 * 1024;
 
 /// Unpacks everything once and keeps nothing. Only the bytes that arrive count,
 /// because the sizes that the archive claims can be wrong.
+///
+/// Also compares each part with its checksum. The workbook library stops at the
+/// end of a sheet's cells, before it would notice a wrong digit in one of them.
 pub(super) fn check(reader: &Reader<'_>, path: &Path) -> Result<(), ImportError> {
     let mut file = File::open(path).map_err(|_| ImportError::SourceUnreadable)?;
     if is_protected(&mut file)? {
@@ -39,7 +43,9 @@ pub(super) fn check(reader: &Reader<'_>, path: &Path) -> Result<(), ImportError>
         let entry = archive
             .by_index_raw(index)
             .map_err(|_| ImportError::BrokenFile)?;
+        let expected = entry.crc32();
         let mut contents = unpacked(entry)?;
+        let mut checksum = Crc::new();
         loop {
             reader.go_on()?;
             let num_bytes = contents
@@ -51,6 +57,10 @@ pub(super) fn check(reader: &Reader<'_>, path: &Path) -> Result<(), ImportError>
             room = room
                 .checked_sub(num_bytes as u64)
                 .ok_or(ImportError::UnpackedLimit)?;
+            checksum.update(&piece[..num_bytes]);
+        }
+        if checksum.sum() != expected {
+            return Err(ImportError::BrokenFile);
         }
     }
     Ok(())

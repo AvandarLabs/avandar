@@ -164,6 +164,16 @@ pub fn archive(parts: &[Part]) -> Vec<u8> {
     archive.finish().into_inner()
 }
 
+/// An archive that keeps each part as it is, so a test can find a byte in it.
+pub fn uncompressed(parts: &[Part]) -> Vec<u8> {
+    let mut archive = Archive::new(Cursor::new(Vec::new()));
+    for (name, bytes) in parts {
+        archive.start_as(name, CompressionMethod::Stored);
+        archive.write_all(bytes).unwrap();
+    }
+    archive.finish().into_inner()
+}
+
 /// An archive that is written piece by piece, for parts that are too large to
 /// keep.
 pub struct Archive<W: Write + Seek>(ZipWriter<W>);
@@ -177,9 +187,7 @@ impl<W: Write + Seek> Archive<W> {
     pub fn add(&mut self, name: &str, bytes: &[u8]) {
         if bytes.is_empty() {
             // Starting to compress takes far longer than writing nothing.
-            let options =
-                SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
-            self.0.start_file(name, options).unwrap();
+            self.start_as(name, CompressionMethod::Stored);
         } else {
             self.start(name);
             self.write_all(bytes).unwrap();
@@ -188,9 +196,14 @@ impl<W: Write + Seek> Archive<W> {
 
     /// Starts the next part. What is written from now on belongs to it.
     pub fn start(&mut self, name: &str) {
+        self.start_as(name, CompressionMethod::Deflated);
+    }
+
+    fn start_as(&mut self, name: &str, method: CompressionMethod) {
+        let level = (method == CompressionMethod::Deflated).then_some(1);
         let options = SimpleFileOptions::default()
-            .compression_method(CompressionMethod::Deflated)
-            .compression_level(Some(1));
+            .compression_method(method)
+            .compression_level(level);
         self.0.start_file(name, options).unwrap();
     }
 

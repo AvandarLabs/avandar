@@ -4,11 +4,11 @@
 use avandar_query::{ImportError, WorkbookOptions};
 
 use super::{
-    Failure, Reader,
     column_names::{from_headers, letters},
     column_type::{ColumnType, Evidence},
     sheet_cells::{Cell, SheetCells, Value},
 };
+use crate::reader::{Failure, Reader};
 
 /// Where a table is. Rows and columns are counted from 0.
 pub(super) struct SheetTable {

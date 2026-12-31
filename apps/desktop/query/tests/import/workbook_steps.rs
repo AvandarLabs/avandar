@@ -9,20 +9,33 @@ use std::{
 use avandar_query::wire::STAGED_FILE;
 
 use super::{
-    workbook_files::{Archive, SHEET_END, archive, long_texts, numbers, parts, workbook},
+    workbook_files::{Archive, SHEET_END, Sheet, archive, long_texts, numbers, parts, workbook},
     *,
 };
 
 const MEBIBYTE: u64 = 1024 * 1024;
 
-/// So little that the engine has to spill the rows of these tests, and just
-/// enough to write them.
+/// How many rows [`rows_that_spill`] has.
+const LONG_ROWS: u64 = 300_000;
+const SHORT_ROWS: u64 = 500_000;
+
+/// So little that the engine has to spill the long rows of [`rows_that_spill`].
 fn small_engine() -> Limits {
     Limits {
-        memory_bytes: 128 * MEBIBYTE,
+        memory_bytes: 64 * MEBIBYTE,
         threads: 1,
         ..Limits::for_import()
     }
+}
+
+/// The engine gets the rows in large batches, and spills once it has all the
+/// long ones. Most of the short ones are still to be read then.
+fn rows_that_spill() -> Sheet {
+    let mut sheet = long_texts(LONG_ROWS);
+    for _ in 0..SHORT_ROWS {
+        sheet.raw("<row><c><v>1</v></c></row>");
+    }
+    sheet
 }
 
 fn helper_with(folder: &TempDir, bytes: &[u8], limits: Limits) -> Helper {
@@ -88,43 +101,71 @@ fn a_cancelled_helper_stops_looking_for_the_table() {
 }
 
 /// Cancels as soon as `is_time` says so, and checks that the reader did not
-/// finish. Tries again when it was done before the cancel arrived.
-fn assert_stops_when(limits: Limits, is_time: impl Fn(&Helper) -> bool) -> Helper {
+/// finish and that `is_early` finds so from its error. Tries again when the
+/// cancel arrived too late.
+fn assert_stops_when(
+    sheet: Sheet,
+    limits: Limits,
+    is_time: impl Fn(&Helper) -> bool,
+    is_early: impl Fn(&mut Helper, ImportError) -> bool,
+) {
     let folder = tempfile::tempdir().unwrap();
-    let bytes = workbook(&[long_texts(250_000)]);
-    let mut stopped = (0..10).filter_map(|_| {
+    let bytes = workbook(&[sheet]);
+    let has_stopped = (0..10).any(|_| {
         let mut helper = helper_with(&folder, &bytes, limits);
         helper.start_import();
         wait_until("the import never came that far", || is_time(&helper));
         helper.cancel();
         let (outcome, is_cancelled) = helper.outcome();
-        (outcome.is_err() && is_cancelled).then_some(helper)
+        is_cancelled && outcome.is_err_and(|error| is_early(&mut helper, error))
     });
-    stopped.next().expect("no cancel stopped the reader")
+    assert!(has_stopped, "no cancel stopped the reader");
 }
 
+/// The engine stops by itself while it spills, and says so in its own way. The
+/// error here comes only from the reader, and the rows that were kept show how
+/// far it got.
 #[test]
 fn a_cancelled_helper_stops_keeping_rows() {
-    let helper = assert_stops_when(small_engine(), has_spilled);
-    assert!(!has_result(&helper), "the rows were all kept");
+    let is_after_the_spill = |helper: &Helper| {
+        let has_spilled = has_spilled(helper);
+        if has_spilled {
+            thread::sleep(Duration::from_millis(50));
+        }
+        has_spilled
+    };
+    assert_stops_when(
+        rows_that_spill(),
+        small_engine(),
+        is_after_the_spill,
+        |helper, error| {
+            let kept = helper.query("SELECT count(*)::VARCHAR FROM temp.main.import_rows");
+            error == ImportError::Engine(QueryError::Cancelled)
+                && kept.parse::<u64>().unwrap() < LONG_ROWS + SHORT_ROWS
+        },
+    );
 }
 
 #[test]
 fn a_cancelled_helper_stops_writing_the_result() {
-    assert_stops_when(Limits::for_import(), has_result);
+    let sheet = long_texts(250_000);
+    assert_stops_when(sheet, Limits::for_import(), has_result, |_, _| true);
 }
 
 #[test]
 fn a_finished_import_leaves_only_its_result() {
     let folder = tempfile::tempdir().unwrap();
-    let bytes = workbook(&[long_texts(250_000)]);
+    let bytes = workbook(&[rows_that_spill()]);
     let mut helper = helper_with(&folder, &bytes, small_engine());
 
     helper.start_import();
     wait_until("no row was spilled", || has_spilled(&helper));
 
     let (outcome, _) = helper.outcome();
-    assert_eq!(outcome.map(|imported| imported.rows), Ok(250_000));
+    assert_eq!(
+        outcome.map(|imported| imported.rows),
+        Ok(LONG_ROWS + SHORT_ROWS)
+    );
     assert_eq!(
         helper.query("SELECT count(*)::VARCHAR FROM duckdb_tables()"),
         "0"

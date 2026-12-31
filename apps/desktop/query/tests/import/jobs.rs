@@ -1,10 +1,13 @@
 //! An import can be followed and cancelled, stays within its limits, and leaves
 //! only the result that its caller holds.
 
-use std::time::{Duration, Instant};
+use std::{
+    fmt::Write as _,
+    time::{Duration, Instant},
+};
 
 use super::{
-    workbook_files::{numbers, workbook},
+    workbook_files::{Sheet, numbers, workbook},
     *,
 };
 
@@ -273,6 +276,39 @@ fn an_import_that_passes_a_limit_names_it_and_leaves_no_file() {
         let file = large_parquet(&importer);
         assert_eq!(convert(&importer, file).err(), Some(error));
         importer.assert_nothing_left();
+    }
+}
+
+/// More rows than the engine writes together, so they become several groups.
+#[test]
+fn the_rows_of_every_format_keep_their_order() {
+    const NUM_ROWS: u32 = 100_000;
+    let importer = importer();
+    let mut csv = String::from("id\n");
+    let mut sheet = Sheet::new("Numbers");
+    sheet.row(&["<c t=\"str\"><v>id</v></c>"]);
+    for id in 0..NUM_ROWS {
+        writeln!(csv, "{id}").unwrap();
+        sheet.row(&[&format!("<c><v>{id}</v></c>")]);
+    }
+    for path in [
+        importer.store("ordered.csv", csv.as_bytes()),
+        importer.store("ordered.xlsx", &workbook(&[sheet])),
+        importer.store_parquet(
+            "ordered.parquet",
+            &format!("SELECT id FROM range({NUM_ROWS}) numbers(id)"),
+            "",
+        ),
+    ] {
+        let staged = convert(&importer, importer.admit(&path).unwrap()).unwrap();
+
+        let in_place = query_staged(
+            &importer,
+            &staged,
+            "SELECT count(*) FILTER (id = place)::VARCHAR \
+             FROM (SELECT id, row_number() OVER () - 1 AS place FROM staged)",
+        );
+        assert_eq!(in_place, Some(NUM_ROWS.to_string()), "{}", path.display());
     }
 }
 

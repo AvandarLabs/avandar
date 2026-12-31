@@ -108,9 +108,9 @@ impl Drop for Utf8Text {
 /// without one counts as UTF-8.
 ///
 /// Returns `None` for UTF-32 with a mark, and when one of the first two bytes
-/// is zero. That shows UTF-16 without a mark only when its first character is
-/// ASCII. One with another start counts as UTF-8 too, and is refused only when
-/// it has bytes that are not valid there.
+/// is zero. That shows UTF-16 without a mark when its first character is up to
+/// U+00FF, or has a number that ends in 00. One with another start counts as
+/// UTF-8 too, and is refused only when it has bytes that are not valid there.
 fn encoding_of(file: &mut File) -> io::Result<Option<&'static Encoding>> {
     let mut start = Vec::new();
     Read::by_ref(file).take(4).read_to_end(&mut start)?;

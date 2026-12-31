@@ -76,6 +76,25 @@ fn the_rows_of_several_row_groups_keep_their_order() {
     assert_eq!(in_place, Some("1000000".into()));
 }
 
+/// The engine keeps the rows that it writes together in memory. Here all of them
+/// take 100 MB.
+#[test]
+fn rows_with_long_texts_do_not_fill_the_memory() {
+    let importer = importer_with(Limits {
+        memory_bytes: 128 * 1024 * 1024,
+        ..Limits::for_import()
+    });
+    let path = importer.store_parquet(
+        "long.parquet",
+        "SELECT repeat(lpad(hash(i)::VARCHAR, 20, '0'), 100) AS note FROM range(50000) numbers(i)",
+        ", ROW_GROUP_SIZE 2048",
+    );
+
+    let staged = convert(&importer, importer.admit(&path).unwrap());
+
+    assert_eq!(staged.map(|staged| staged.rows()), Ok(50_000));
+}
+
 #[test]
 fn the_metadata_of_the_chosen_file_is_not_in_the_result() {
     const MARKER: &[u8] = b"marker-of-another-program";

@@ -8,11 +8,11 @@ use calamine::{DataRef, XlsxCellReader};
 use duckdb::types::{ToSqlOutput, Value as SqlValue};
 
 use super::{
-    Reader,
+    book::Book,
     excel_moment::{Moment, WrittenMoment},
     number_format::NumberFormat,
-    workbook::Workbook,
 };
+use crate::reader::Reader;
 
 /// How many cells are read between two checks for a cancelled run.
 const CELLS_PER_CHECK: u64 = 10_000;
@@ -46,11 +46,11 @@ pub(super) struct Cell<'a> {
 impl<'a> SheetCells<'a> {
     pub(super) fn open(
         reader: &'a Reader<'a>,
-        workbook: &'a mut Workbook,
+        book: &'a mut Book,
         sheet: &str,
     ) -> Result<Self, ImportError> {
-        let is_1904 = workbook.has_1904_epoch();
-        let cells = workbook
+        let is_1904 = book.has_1904_epoch();
+        let cells = book
             .worksheet_cells_reader(sheet)
             .map_err(|_| ImportError::BrokenFile)?;
         Ok(Self {

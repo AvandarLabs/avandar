@@ -8,7 +8,8 @@ use std::io::{Cursor, Write};
 use super::workbook_files::Archive;
 use super::{
     workbook_files::{
-        Part, SHEET_END, Sheet, archive, numbers, parts, sheet_start, unpacked_bytes, workbook,
+        Part, SHEET_END, Sheet, archive, numbers, parts, sheet_start, uncompressed, unpacked_bytes,
+        workbook,
     },
     *,
 };
@@ -35,7 +36,8 @@ fn with_rows(rows: &str) -> Vec<u8> {
 fn a_broken_workbook_is_refused_and_leaves_nothing() {
     let whole = workbook(&[numbers(500, 5)]);
     let mut damaged = whole.clone();
-    // Inside the compressed sheet, whose checksum then does not fit.
+    // Inside the compressed sheet, which then unpacks to something else or not
+    // at all.
     let middle = whole.len() / 2;
     damaged[middle] ^= 0xff;
     let mut without_sheet = parts(&[numbers(1, 1)]);
@@ -91,6 +93,23 @@ fn a_broken_workbook_is_refused_and_leaves_nothing() {
             "{name}"
         );
     }
+    importer.assert_nothing_left();
+}
+
+/// Such a sheet can still be read, but not every number in it is the one that
+/// was written.
+#[test]
+fn a_workbook_with_one_wrong_digit_is_refused() {
+    const DIGIT: &[u8] = b"<v>123</v>";
+    let importer = importer();
+    let mut bytes = uncompressed(&parts(&[numbers(500, 1)]));
+    assert_eq!(both(&importer, admit(&importer, &bytes)), [Ok(()); 2]);
+    let place = bytes.windows(DIGIT.len()).position(|part| part == DIGIT);
+    bytes[place.unwrap() + 4] = b'7';
+
+    let file = admit(&importer, &bytes);
+
+    assert_eq!(both(&importer, file), [Err(ImportError::BrokenFile); 2]);
     importer.assert_nothing_left();
 }
 

@@ -4,17 +4,10 @@
 //! The engine's messages contain the path of the file and can quote its cells,
 //! so they are sorted into reasons here and go no further.
 
-mod archive;
-mod column_names;
-mod column_type;
 mod csv;
 mod csv_dialect;
 mod csv_quotes;
-mod excel_moment;
-mod number_format;
 mod parquet;
-mod sheet_cells;
-mod sheet_table;
 mod utf8_text;
 mod workbook;
 
@@ -31,6 +24,11 @@ use crate::engine::{Engine, failure, literal};
 
 /// How many rows a preview has at most.
 const PREVIEW_ROWS: u32 = 200;
+
+/// How many rows are written together. The engine collects them in memory first,
+/// and six times as many when nobody says so. Rows with long texts then need
+/// more than a session has.
+const ROW_GROUP_ROWS: u32 = 20_480;
 
 /// Does `task` with the engine of its session. `is_cancelled` is asked between
 /// two steps.
@@ -109,11 +107,12 @@ impl Reader<'_> {
         self.stage_with(select, "")
     }
 
-    /// Does the same as [`Reader::stage`]. `options` follow the format, for
-    /// example `, ROW_GROUP_SIZE 2048`.
+    /// Does the same as [`Reader::stage`]. `options` follow the ones that every
+    /// format has, for example `, PRESERVE_ORDER false`.
     fn stage_with(&self, select: &str, options: &str) -> Result<(), Failure> {
         self.execute(&format!(
-            "COPY ({select}) TO {} (FORMAT PARQUET, COMPRESSION ZSTD{options})",
+            "COPY ({select}) TO {} \
+             (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE {ROW_GROUP_ROWS}{options})",
             literal(&self.staged_file().to_string_lossy())
         ))
     }
