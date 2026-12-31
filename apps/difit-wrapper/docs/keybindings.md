@@ -49,6 +49,21 @@ While the palette is open it captures all keys:
 
 See [config.md](config.md#command-registry) for the command list.
 
+### Select text
+
+Open the palette with `Ctrl+P`, choose **Select text**, and press `Enter`.
+Selection starts if the focused pane has text. Its keys stay in dif until
+selection mode exits.
+
+| Key | Action |
+| --- | --- |
+| arrows or `hjkl` | move the selection cursor |
+| `g` / `G` | move to the first / last row, including saved terminal history |
+| `v` / `Space` | start or stop extending a cell selection |
+| `W` / `V` | select the word under the cursor / start or stop extending a line selection |
+| `y` / `Enter` | copy the selection and leave select mode |
+| `Esc` / `q` | clear the selection, then leave select mode when pressed with no selection |
+
 ## Start-review modal
 
 Raised at launch when no prepared review exists for the comparison (see
@@ -107,18 +122,22 @@ convention: `Alt+H` for the left pane, `Alt+L` for the right LLM pane.
 
 | Action | Effect |
 | --- | --- |
-| wheel | scroll the pane under the pointer, focused or not (a markdown view moves its cursor) |
-| click | focus the pane under the pointer |
-| drag | select text in that pane, highlighted. Dragging past its top or bottom edge scrolls a terminal pane to reach more |
+| wheel | scroll the pane under the pointer. If the agent requests mouse input, it gets mouse wheel events. An alternate-screen agent without a mouse request gets arrow keys |
+| Shift or Alt + mouse | force dif to handle selection or scrolling whenever the terminal delivers the modifier |
+| click | focus the pane under the pointer or switch to the clicked view tab |
+| drag | select text in that pane, highlighted. Holding it past the top or bottom edge keeps scrolling |
 | release | copy the selection to the clipboard. The statusline shows `Copied N characters`, and the highlight stays until the next click or key |
-| double-click | select and copy the word under the pointer. A word is letters, digits, and `_-./~:@+%#?&=`, so a path, URL, or `file.rs:12` comes whole, without surrounding brackets or quotes |
-| triple-click | select and copy the line under the pointer, clipped to its pane: a terminal pane's row plus the soft-wrapped rows joined to it that are in view, or the visible columns of a markdown line. It never reaches into the other pane |
+| double-click | select and copy the word under the pointer. A word is letters, digits, and `_-./~:@+%#?&=`, so a path, URL, or `file.rs:12` comes whole. Double-clicking punctuation outside that set, such as a bracket, copies just that character |
+| triple-click | select and copy the line under the pointer, clipped to its pane: a terminal pane's row plus its soft-wrapped rows, or a rendered markdown line. It never reaches into the other pane |
 | ⌘-click (iTerm2) | open a URL or file path, unchanged: iTerm2 handles it before mouse reporting |
 | Option-drag (iTerm2) / Fn-drag (Terminal) | the terminal's own selection, bypassing `dif` |
 
-Presses count as a double or triple click when they land on the same cell
-within 500ms; a fourth starts over. Dragging after a double or triple click
-leaves the word or line selection as it is. A selection never spans panes and
+Holding Shift or Alt for another drag in the same pane extends the existing
+selection. To start a separate copy, click once without a modifier first.
+
+Presses count as a double or triple click when they land within one cell of each
+other within 500 ms. A fourth starts over. Dragging after a double or triple
+click extends the selection by words or lines. A selection never spans panes and
 copies as plain text, with soft-wrapped lines
 joined and trailing blanks trimmed. Over SSH the copy also reaches your local
 clipboard through OSC 52; in iTerm2 that needs **Settings > General >

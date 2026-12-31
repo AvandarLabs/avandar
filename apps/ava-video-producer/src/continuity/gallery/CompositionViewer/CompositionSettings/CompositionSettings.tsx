@@ -46,15 +46,13 @@ function useCompositionDraftTheme({
   const { library, themeId, validDraft, hasIssues } = useGalleryVideoTheme();
   const isScene = isSceneEntry(selected);
   const snapshot = useMemo(() => {
-    return isScene
-      ? undefined
-      : ThemeDrafts.toSnapshot({
-          library,
-          themeId,
-          draft: validDraft,
-          itemId: selected.id,
-        });
-  }, [isScene, library, themeId, validDraft, selected.id]);
+    return ThemeDrafts.toSnapshot({
+      library,
+      themeId,
+      draft: validDraft,
+      itemId: selected.id,
+    });
+  }, [library, themeId, validDraft, selected.id]);
   const exportTheme = useMemo(() => {
     return ThemeDrafts.toExportTheme({
       library,
@@ -69,7 +67,6 @@ function useCompositionDraftTheme({
     player,
     snapshot,
     appearanceKey,
-    isScene,
     hasDraftIssues: hasIssues,
   });
   return { isScene, exportTheme, theme };
