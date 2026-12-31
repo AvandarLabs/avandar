@@ -7,7 +7,7 @@ set search_path to extensions, public;
 -- These tests issue SQL deletes as the Storage API does.
 set local storage.allow_delete_query to 'true';
 
-select plan(57);
+select plan(73);
 
 select is(
   public.util__data_page_picture_page_id (
@@ -419,7 +419,7 @@ reset role;
 insert into public.data_pages__drafts (data_page_id, document, revision)
 values (
   'dd005001-0000-4000-8000-000000000001',
-  '{"header":{"logo":{"picture":{"fileId":"dd0a0002-0000-4000-8000-000000000002.jpg"}}}}',
+  '{"pictures":["dd0a0002-0000-4000-8000-000000000002.jpg","dd0a0004-0000-4000-8000-000000000004.jpg","dd0a0005-0000-4000-8000-000000000005.jpg","dd0a0006-0000-4000-8000-000000000006.jpg","dd0a0007-0000-4000-8000-000000000007.jpg","dd0a0008-0000-4000-8000-000000000008.jpg"]}',
   1
 );
 insert into storage.objects (bucket_id, name)
@@ -442,21 +442,57 @@ select results_eq(
 
 reset role;
 
--- Keep the claim assertions independent of the earlier cleanup batch.
+insert into public.resource_shares (
+  workspace_id, resource_type, resource_id, principal_type, principal_id, role
+)
+values (
+  'dd001001-0000-4000-8000-000000000001', 'data_page',
+  'dd005001-0000-4000-8000-000000000001', 'user',
+  'dd000004-0000-4000-8000-000000000004', 'editor'
+);
+
+-- Each request targets its own referenced picture.
 insert into storage.objects (bucket_id, name)
-values ('data-page-pictures', 'dd005001-0000-4000-8000-000000000001/dd0a0002-0000-4000-8000-000000000002.jpg')
+values
+  ('data-page-pictures', 'dd005001-0000-4000-8000-000000000001/dd0a0002-0000-4000-8000-000000000002.jpg'),
+  ('data-page-pictures', 'dd005001-0000-4000-8000-000000000001/dd0a0004-0000-4000-8000-000000000004.jpg'),
+  ('data-page-pictures', 'dd005001-0000-4000-8000-000000000001/dd0a0005-0000-4000-8000-000000000005.jpg'),
+  ('data-page-pictures', 'dd005001-0000-4000-8000-000000000001/dd0a0006-0000-4000-8000-000000000006.jpg'),
+  ('data-page-pictures', 'dd005001-0000-4000-8000-000000000001/dd0a0007-0000-4000-8000-000000000007.jpg'),
+  ('data-page-pictures', 'dd005001-0000-4000-8000-000000000001/dd0a0008-0000-4000-8000-000000000008.jpg')
 on conflict (bucket_id, name) do nothing;
 
--- A delete claim leaves the owner able to clean up the page's pictures.
 update public.data_pages
 set
   snapshot_transition_kind = 'delete',
-  snapshot_transition_revision = gen_random_uuid(),
+  snapshot_transition_revision = 'dd006001-0000-4000-8000-000000000001',
   snapshot_transition_prior_visibility = visibility
 where id = 'dd005001-0000-4000-8000-000000000001';
 
 set local role authenticated;
+set local "request.jwt.claims" to '{"sub":"dd000004-0000-4000-8000-000000000004"}';
+set local "request.headers" to '{}';
+
+select results_eq(
+  $$delete from storage.objects
+    where bucket_id = 'data-page-pictures' and name = 'dd005001-0000-4000-8000-000000000001/dd0a0004-0000-4000-8000-000000000004.jpg'
+    returning name$$,
+  array[]::text[],
+  'an editor collecting pictures keeps a referenced picture during a delete claim'
+);
+
+set local "request.headers" to '{"x-client-info":"avandar-data-page-picture-delete/dd005001-0000-4000-8000-000000000001/dd006001-0000-4000-8000-000000000001"}';
+
+select results_eq(
+  $$delete from storage.objects
+    where bucket_id = 'data-page-pictures' and name = 'dd005001-0000-4000-8000-000000000001/dd0a0006-0000-4000-8000-000000000006.jpg'
+    returning name$$,
+  array[]::text[],
+  'an editor with the active claim still needs page delete permission to remove a referenced picture'
+);
+
 set local "request.jwt.claims" to '{"sub":"dd000001-0000-4000-8000-000000000001"}';
+set local "request.headers" to '{}';
 
 select is(
   (select count(*)::int from storage.objects
@@ -474,13 +510,62 @@ select throws_ok(
 
 select results_eq(
   $$delete from storage.objects
+    where bucket_id = 'data-page-pictures' and name = 'dd005001-0000-4000-8000-000000000001/dd0a0005-0000-4000-8000-000000000005.jpg'
+    returning name$$,
+  array[]::text[],
+  'the owner collecting pictures keeps a referenced picture during a delete claim'
+);
+
+set local "request.headers" to '{"x-client-info":"avandar-data-page-picture-delete/dd005001-0000-4000-8000-000000000001/dd006002-0000-4000-8000-000000000002"}';
+
+select results_eq(
+  $$delete from storage.objects
+    where bucket_id = 'data-page-pictures' and name = 'dd005001-0000-4000-8000-000000000001/dd0a0007-0000-4000-8000-000000000007.jpg'
+    returning name$$,
+  array[]::text[],
+  'the owner cannot remove a referenced picture with a different claim revision'
+);
+
+set local "request.headers" to '{"x-client-info":"avandar-data-page-picture-delete/dd005002-0000-4000-8000-000000000002/dd006001-0000-4000-8000-000000000001"}';
+
+select results_eq(
+  $$delete from storage.objects
+    where bucket_id = 'data-page-pictures' and name = 'dd005001-0000-4000-8000-000000000001/dd0a0008-0000-4000-8000-000000000008.jpg'
+    returning name$$,
+  array[]::text[],
+  'the owner cannot remove a referenced picture with a claim for another page'
+);
+
+set local "request.headers" to '{"x-client-info":"avandar-data-page-picture-delete/dd005001-0000-4000-8000-000000000001/dd006001-0000-4000-8000-000000000001"}';
+
+select results_eq(
+  $$delete from storage.objects
     where bucket_id = 'data-page-pictures' and name = 'dd005001-0000-4000-8000-000000000001/dd0a0002-0000-4000-8000-000000000002.jpg'
     returning name$$,
   array['dd005001-0000-4000-8000-000000000001/dd0a0002-0000-4000-8000-000000000002.jpg'],
-  'the owner can delete a referenced picture while the page has a delete claim'
+  'the owner can remove a referenced picture with the active page delete claim'
+);
+
+reset role;
+
+insert into public.data_pages__drafts (data_page_id, document, revision)
+values (
+  'dd005005-0000-4000-8000-000000000005',
+  '{"header":{"logo":{"picture":{"fileId":"dd0a0002-0000-4000-8000-000000000002.webp"}}}}',
+  1
 );
 
 set local role service_role;
+set local "request.jwt.claims" to '{}';
+set local "request.headers" to '{}';
+
+select results_eq(
+  $$delete from storage.objects
+    where bucket_id = 'data-page-pictures' and name = 'dd005005-0000-4000-8000-000000000005/dd0a0002-0000-4000-8000-000000000002.webp'
+    returning name$$,
+  array['dd005005-0000-4000-8000-000000000005/dd0a0002-0000-4000-8000-000000000002.webp'],
+  'the service role can remove a referenced picture while its page exists'
+);
 
 select throws_ok(
   $$insert into storage.objects (bucket_id, name)
@@ -495,6 +580,120 @@ select throws_ok(
     values ('data-page-pictures', 'dd005099-0000-4000-8000-000000000099/dd0a0003-0000-4000-8000-000000000003.jpg')$$,
   '42501', null,
   'the privileged picture write is refused when the page does not exist'
+);
+
+reset role;
+
+insert into public.data_pages (id, workspace_id, owner_id, owner_profile_id, name, config)
+select
+  page_id,
+  'dd001001-0000-4000-8000-000000000001',
+  'dd000001-0000-4000-8000-000000000001',
+  'dd003001-0000-4000-8000-000000000001',
+  'Previous page', '{}'
+from unnest(array[
+  'dd005010-0000-4000-8000-000000000010',
+  'dd005011-0000-4000-8000-000000000011',
+  'dd005012-0000-4000-8000-000000000012'
+]::uuid[]) as pages(page_id);
+
+insert into storage.objects (bucket_id, name)
+values
+  ('data-page-pictures', 'dd005010-0000-4000-8000-000000000010/dd0a0010-0000-4000-8000-000000000010.jpg'),
+  ('data-page-pictures', 'dd005011-0000-4000-8000-000000000011/dd0a0010-0000-4000-8000-000000000010.jpg'),
+  ('data-page-pictures', 'dd005012-0000-4000-8000-000000000012/dd0a0010-0000-4000-8000-000000000010.jpg');
+
+delete from public.data_pages where id in (
+  'dd005010-0000-4000-8000-000000000010',
+  'dd005011-0000-4000-8000-000000000011',
+  'dd005012-0000-4000-8000-000000000012'
+);
+
+set local role authenticated;
+set local "request.jwt.claims" to '{"sub":"dd000009-0000-4000-8000-000000000009"}';
+
+select lives_ok(
+  $$insert into public.data_pages (id, workspace_id, owner_id, owner_profile_id, name, config)
+    values (
+      'dd005013-0000-4000-8000-000000000013', 'dd001002-0000-4000-8000-000000000002',
+      'dd000009-0000-4000-8000-000000000009', 'dd003009-0000-4000-8000-000000000009', 'New page', '{}'
+    )$$,
+  'a workspace member can create a page with a fresh ID'
+);
+
+select throws_ok(
+  $$update public.data_pages
+    set id = 'dd005010-0000-4000-8000-000000000010'
+    where id = 'dd005013-0000-4000-8000-000000000013'$$,
+  '42501', null,
+  'a workspace member cannot change their page ID'
+);
+
+select throws_ok(
+  $$insert into public.data_pages (id, workspace_id, owner_id, owner_profile_id, name, config)
+    values (
+      'dd005010-0000-4000-8000-000000000010', 'dd001002-0000-4000-8000-000000000002',
+      'dd000009-0000-4000-8000-000000000009', 'dd003009-0000-4000-8000-000000000009', 'New page', '{}'
+    )$$,
+  '42501', 'new row violates row-level security policy for table "data_pages"',
+  'A page cannot be created under an ID that still has pictures.'
+);
+
+select is_empty(
+  $$select name from storage.objects where bucket_id = 'data-page-pictures'
+    and name = 'dd005010-0000-4000-8000-000000000010/dd0a0010-0000-4000-8000-000000000010.jpg'$$,
+  'the stored draft picture remains unavailable'
+);
+
+set local "request.jwt.claims" to '{"sub":"dd000001-0000-4000-8000-000000000001"}';
+
+select throws_ok(
+  $$insert into public.data_pages (id, workspace_id, owner_id, owner_profile_id, name, config)
+    values (
+      'dd005011-0000-4000-8000-000000000011', 'dd001001-0000-4000-8000-000000000001',
+      'dd000001-0000-4000-8000-000000000001', 'dd003001-0000-4000-8000-000000000001', 'Former page', '{}'
+    )$$,
+  '42501', 'new row violates row-level security policy for table "data_pages"',
+  'A page cannot be created under an ID that still has pictures.'
+);
+
+select is_empty(
+  $$select name from storage.objects where bucket_id = 'data-page-pictures'
+    and name = 'dd005011-0000-4000-8000-000000000011/dd0a0010-0000-4000-8000-000000000010.jpg'$$,
+  'the stored draft picture remains unavailable'
+);
+
+set local role service_role;
+set local "request.jwt.claims" to '{}';
+
+select results_eq(
+  $$delete from storage.objects where bucket_id = 'data-page-pictures'
+    and name = 'dd005012-0000-4000-8000-000000000012/dd0a0010-0000-4000-8000-000000000010.jpg'
+    returning name$$,
+  array['dd005012-0000-4000-8000-000000000012/dd0a0010-0000-4000-8000-000000000010.jpg'],
+  'the service role removes the stored picture'
+);
+
+set local role authenticated;
+set local "request.jwt.claims" to '{"sub":"dd000001-0000-4000-8000-000000000001"}';
+
+select lives_ok(
+  $$insert into public.data_pages (id, workspace_id, owner_id, owner_profile_id, name, config)
+    values (
+      'dd005012-0000-4000-8000-000000000012', 'dd001001-0000-4000-8000-000000000001',
+      'dd000001-0000-4000-8000-000000000001', 'dd003001-0000-4000-8000-000000000001', 'New page', '{}'
+    )$$,
+  'the page ID is available after picture removal'
+);
+
+select lives_ok(
+  $$select public.rpc_data_pages__create('dd001001-0000-4000-8000-000000000001', 'New draft', '{"version":1}')$$,
+  'page creation can save its first draft'
+);
+
+select lives_ok(
+  $$select public.rpc_data_pages__create_copy('dd005005-0000-4000-8000-000000000005', 'Draft copy', '{"version":1}')$$,
+  'page copying can save the copied draft'
 );
 
 reset role;

@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CLEANUP,
+  DELETE_CLAIM,
   OLD,
   OTHER_SESSION,
   PAGE_ID,
@@ -191,6 +192,24 @@ describe("DataPagePictureClient.deleteUnused", () => {
 });
 
 describe("DataPagePictureClient.deleteAll", () => {
+  it("scopes picture removal to the active page delete claim", async () => {
+    bucket.list.mockResolvedValueOnce({
+      data: [{ name: PNG_ID, created_at: OLD }],
+      error: null,
+    });
+
+    await DataPagePictureClient.deleteAll(DELETE_CLAIM);
+
+    expect(bucket.setHeader).toHaveBeenCalledExactlyOnceWith(
+      "x-client-info",
+      `avandar-data-page-picture-delete/${PAGE_ID}/${DELETE_CLAIM.claimRevision}`,
+    );
+    expect(bucket.setHeader).toHaveBeenCalledBefore(bucket.remove);
+    expect(bucket.remove).toHaveBeenCalledExactlyOnceWith([
+      `${PAGE_ID}/${PNG_ID}`,
+    ]);
+  });
+
   it("lists sorted 100-object pages before removing everything in batches of at most 1000", async () => {
     const files = Array.from({ length: 1001 }, (_, index) => {
       const number = String(index).padStart(12, "0");
@@ -203,7 +222,7 @@ describe("DataPagePictureClient.deleteAll", () => {
       },
     );
 
-    await DataPagePictureClient.deleteAll({ dataPageId: PAGE_ID });
+    await DataPagePictureClient.deleteAll(DELETE_CLAIM);
 
     expect(getCurrentSession).not.toHaveBeenCalled();
     expect(bucket.list.mock.calls).toEqual(
@@ -231,7 +250,7 @@ describe("DataPagePictureClient.deleteAll", () => {
   });
 
   it("leaves an empty picture folder alone", async () => {
-    await DataPagePictureClient.deleteAll({ dataPageId: PAGE_ID });
+    await DataPagePictureClient.deleteAll(DELETE_CLAIM);
 
     expect(bucket.list).toHaveBeenCalledOnce();
     expect(bucket.remove).not.toHaveBeenCalled();
@@ -244,8 +263,8 @@ describe("DataPagePictureClient.deleteAll", () => {
     });
     bucket.remove.mockResolvedValueOnce({ data: [], error: null });
 
-    await expect(
-      DataPagePictureClient.deleteAll({ dataPageId: PAGE_ID }),
-    ).rejects.toThrow("could not be removed");
+    await expect(DataPagePictureClient.deleteAll(DELETE_CLAIM)).rejects.toThrow(
+      "could not be removed",
+    );
   });
 });

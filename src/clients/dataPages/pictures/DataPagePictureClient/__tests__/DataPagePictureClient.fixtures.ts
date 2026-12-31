@@ -110,6 +110,14 @@ export const CLEANUP = {
   draftUpdatedAt: OLD,
 };
 
+/** Page and claim used by the complete picture removal tests. */
+export const DELETE_CLAIM = {
+  /** Draft folder to remove. */
+  dataPageId: PAGE_ID,
+  /** Active page deletion revision. */
+  claimRevision: "34000000-0000-4000-8000-000000000007",
+};
+
 /** Request doubles for the picture client and its draft sources. */
 export const PictureStorageMocks = {
   /** Storage operations for the picture bucket. */

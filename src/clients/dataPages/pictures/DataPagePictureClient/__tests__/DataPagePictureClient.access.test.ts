@@ -5,6 +5,7 @@ import {
   ACCOUNT_ID,
   CHOSEN,
   CLEANUP,
+  DELETE_CLAIM,
   OTHER_PAGE_ID,
   OTHER_SESSION,
   PAGE_ID,
@@ -114,7 +115,7 @@ describe("DataPagePictureClient on desktop", () => {
       }),
     ).resolves.toEqual([]);
     await DataPagePictureClient.deleteUnused(CLEANUP);
-    await DataPagePictureClient.deleteAll({ dataPageId: PAGE_ID });
+    await DataPagePictureClient.deleteAll(DELETE_CLAIM);
 
     expect(storageFrom).not.toHaveBeenCalled();
     expect(tableFrom).not.toHaveBeenCalled();

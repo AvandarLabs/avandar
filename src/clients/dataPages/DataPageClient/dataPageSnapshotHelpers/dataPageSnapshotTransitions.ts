@@ -160,15 +160,6 @@ export async function createTransitionClaim(
   return claimedDataPage;
 }
 
-function _assertCleanupTransition(dataPage: Readonly<DataPage.T>): void {
-  assertIsDefined(dataPage.snapshotTransitionKind, {
-    name: "snapshotTransitionKind",
-  });
-  assertIsDefined(dataPage.snapshotTransitionRevision, {
-    name: "snapshotTransitionRevision",
-  });
-}
-
 function _isDefiniteDeleteCardinalityError(error: unknown): boolean {
   return (
     typeof error === "object" &&
@@ -182,10 +173,14 @@ async function _deleteDataPageAfterCleanup(
   options: Readonly<{
     context: DataPageMutationContext;
     dataPageId: DataPage.Id;
+    claimRevision: string;
   }>,
 ): Promise<void> {
   // Storage checks access against the page row, so clear its pictures first.
-  await DataPagePictureClient.deleteAll({ dataPageId: options.dataPageId });
+  await DataPagePictureClient.deleteAll({
+    dataPageId: options.dataPageId,
+    claimRevision: options.claimRevision,
+  });
   const deletedDataPageId = await (async (): Promise<string | undefined> => {
     try {
       const { data } = await options.context.dbClient
@@ -247,10 +242,13 @@ export async function finishCleanupTransition(
     dataPage: DataPage.T;
   }>,
 ): Promise<DataPage.T | undefined> {
-  _assertCleanupTransition(options.dataPage);
-  const dataPageId = options.dataPage.id;
-  const cleanupKind = options.dataPage.snapshotTransitionKind;
-  const cleanupRevision = options.dataPage.snapshotTransitionRevision;
+  const {
+    id: dataPageId,
+    snapshotTransitionKind: cleanupKind,
+    snapshotTransitionRevision: cleanupRevision,
+  } = options.dataPage;
+  assertIsDefined(cleanupKind, { name: "snapshotTransitionKind" });
+  assertIsDefined(cleanupRevision, { name: "snapshotTransitionRevision" });
   let cleanupDataPage = options.dataPage;
   await DataPageSnapshotTransition.clearAllSnapshotBuckets({
     assertCanDelete: async () => {
@@ -272,6 +270,7 @@ export async function finishCleanupTransition(
     await _deleteDataPageAfterCleanup({
       context: options.context,
       dataPageId,
+      claimRevision: cleanupRevision,
     });
     return undefined;
   }

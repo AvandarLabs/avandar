@@ -79,6 +79,10 @@ describe("DataPageClient.fullDelete", () => {
     await DataPageClient.fullDelete({ id: DATA_PAGE_ID });
 
     expect(deleteSnapshotsMock).toHaveBeenCalledTimes(2);
+    expect(DataPagePictureClient.deleteAll).toHaveBeenCalledExactlyOnceWith({
+      dataPageId: DATA_PAGE_ID,
+      claimRevision: CLEANUP_REVISION,
+    });
     expect(dbDeleteMock).toHaveBeenCalledOnce();
     expect(dbDeleteEqMock).toHaveBeenCalledWith("id", DATA_PAGE_ID);
   });
@@ -102,6 +106,7 @@ describe("DataPageClient.fullDelete", () => {
     ]);
     expect(DataPagePictureClient.deleteAll).toHaveBeenCalledExactlyOnceWith({
       dataPageId: DATA_PAGE_ID,
+      claimRevision: CLEANUP_REVISION,
     });
     expect(dbUpdateMock).toHaveBeenCalledWith(
       expect.objectContaining({

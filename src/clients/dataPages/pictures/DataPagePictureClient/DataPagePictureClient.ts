@@ -250,16 +250,20 @@ async function _deleteUnused(
 }
 
 async function _deleteAll(
-  options: Readonly<{ dataPageId: DataPage.Id }>,
+  options: Readonly<{ dataPageId: DataPage.Id; claimRevision: string }>,
 ): Promise<void> {
   if (isDesktop()) {
     return;
   }
-  const { dataPageId } = options;
+  const { dataPageId, claimRevision } = options;
   const bucket = getDataPagePictureBucket();
   const files = await _listFiles({ bucket, dataPageId });
   await _removeFiles({
-    bucket,
+    // Storage forwards this CORS-supported header to its database session.
+    bucket: bucket.setHeader(
+      "x-client-info",
+      `avandar-data-page-picture-delete/${dataPageId}/${claimRevision}`,
+    ),
     paths: files.map(({ name }) => {
       return `${dataPageId}/${name}`;
     }),
@@ -294,6 +298,6 @@ export const DataPagePictureClient = {
    */
   deleteUnused: _deleteUnused,
 
-  /** Clears the draft pictures before removing a page. */
+  /** Clears the draft pictures for a claimed page deletion. */
   deleteAll: _deleteAll,
 };
