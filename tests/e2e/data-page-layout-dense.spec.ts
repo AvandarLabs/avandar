@@ -194,17 +194,19 @@ test.describe("Data page: dense rows and RTL gaps", () => {
     await page.keyboard.press("Escape");
 
     const from = await getPointIn(gap, { x: 0.9, y: 0.5 });
-    const to = {
-      x: from.x - (firstBounds.width + blockBounds.width) / 6 - 5,
-      y: from.y,
-    };
+    // A share of a row is of its width and one more gutter.
+    const gutter = firstBounds.x - blockBounds.x - blockBounds.width;
+    const sharedWidth = firstBounds.width + blockBounds.width + 2 * gutter;
+    const to = { x: from.x - sharedWidth / 6 - 5, y: from.y };
     await dragMouse(page, { from, to });
     expect(getColumnWidths((await devPage.read()).blocks)).toEqual([
       [800, 400],
     ]);
     const firstAfter = (await firstBlock.boundingBox())!;
     const secondAfter = (await secondBlock.boundingBox())!;
-    expect(Math.abs(firstAfter.width - 2 * secondAfter.width)).toBeLessThan(1);
+    expect(
+      Math.abs(firstAfter.width - 2 * secondAfter.width - gutter),
+    ).toBeLessThan(1);
   });
 
   test("six columns fit inside nested callouts on a desktop page", async ({

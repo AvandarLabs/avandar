@@ -1,4 +1,7 @@
-import { ColumnWidths } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
+import {
+  ColumnWidths,
+  MAX_ROW_COLUMNS,
+} from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
 import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
 import type { SnapPoint } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
@@ -21,7 +24,8 @@ function _getRows(options: {
 /**
  * The gaps of the nearest row above and the nearest one below, past any text
  * and single blocks between them, for a gap to line up with. A gap that both
- * of them have is one stop that names both.
+ * of them have is one stop that names both. A row with more columns than can
+ * be made is drawn by another rule, so it neither gives nor takes stops.
  */
 export function getNearbyRowStops(
   doc: ProseMirrorNode,
@@ -37,9 +41,13 @@ export function getNearbyRowStops(
   const index = rows.findIndex(({ position }) => {
     return position === rowPosition;
   });
+  const isDense = (row: ProseMirrorNode) => {
+    return row.childCount > MAX_ROW_COLUMNS;
+  };
   const positionsByBoundary = new Map<number, number[]>();
-  [rows[index - 1], rows[index + 1]].forEach((nearby) => {
-    if (!nearby || !isNear(nearby.position)) {
+  const nearbyRows = [rows[index - 1], rows[index + 1]];
+  (isDense(rows[index]!.row) ? [] : nearbyRows).forEach((nearby) => {
+    if (!nearby || isDense(nearby.row) || !isNear(nearby.position)) {
       return;
     }
     const widths = PageRows.getColumnWidths(nearby.row);

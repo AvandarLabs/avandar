@@ -173,9 +173,12 @@ test.describe("Data page: column gaps, callouts, and menus", () => {
       const first = (await layout.getBlock("a").boundingBox())!;
       const second = (await layout.getBlock("b").boundingBox())!;
       const from = await getPointIn(gap, { x: 0.5, y: 0.5 });
+      // A share of a row is of its width and one more gutter.
+      const gutter = second.x - first.x - first.width;
+      const sharedWidth = first.width + second.width + 2 * gutter;
       await dragMouse(page, {
         from,
-        to: { x: from.x + (first.width + second.width) / 6 + 5, y: from.y },
+        to: { x: from.x + sharedWidth / 6 + 5, y: from.y },
         whileDragging: async () => {
           await expect(badge).toHaveText("2/3 and 1/3");
         },
@@ -184,9 +187,9 @@ test.describe("Data page: column gaps, callouts, and menus", () => {
       expect(await layout.getWidths()).toEqual([[800, 400]]);
       const firstAfter = (await layout.getBlock("a").boundingBox())!;
       const secondAfter = (await layout.getBlock("b").boundingBox())!;
-      expect(Math.abs(firstAfter.width - 2 * secondAfter.width)).toBeLessThan(
-        1,
-      );
+      expect(
+        Math.abs(firstAfter.width - 2 * secondAfter.width - gutter),
+      ).toBeLessThan(1);
     });
 
     await test.step("with Alt the gap follows an off-center press in both directions", async () => {
@@ -194,7 +197,9 @@ test.describe("Data page: column gaps, callouts, and menus", () => {
       const center = await getPointIn(gap, { x: 0.5, y: 0.5 });
       const firstColumn = (await layout.getBlock("a").boundingBox())!;
       const secondColumn = (await layout.getBlock("b").boundingBox())!;
-      const nearHalf = 5 - (firstColumn.width + secondColumn.width) / 6;
+      const gutter = secondColumn.x - firstColumn.x - firstColumn.width;
+      const sharedWidth = firstColumn.width + secondColumn.width + 2 * gutter;
+      const nearHalf = 5 - sharedWidth / 6;
       await page.keyboard.down("Alt");
       await page.mouse.move(from.x, from.y);
       await page.mouse.down();

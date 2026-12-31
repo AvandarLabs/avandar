@@ -35,8 +35,26 @@
   }
 
   .pageBodyEditor [aria-readonly="false"] [data-page-row] > [data-page-column] {
+    --column-gutter: min(56px, calc(75cqi / var(--column-gap-count)));
+
     container: editor-column / inline-size;
     flex: var(--column-width) 0 0px;
+  }
+
+  /*
+   * Up to six columns are sized as on a published page, with the editor's
+   * gutter, so that edges line up here when they line up for a reader.
+   */
+  .pageBodyEditor
+    [aria-readonly="false"]
+    [data-page-row]:not(:has(> :nth-child(7)))
+    > [data-page-column] {
+    flex: 0 1
+      calc(
+        (100% + var(--column-gutter)) * var(--column-width) / 1200 -
+          var(--column-gutter)
+      );
+    min-inline-size: min(16px, calc(25cqi / (var(--column-gap-count) + 1)));
   }
 
   /* Keep at least a quarter of the row width for column contents. */
@@ -45,7 +63,6 @@
     [data-page-row]
     > [data-page-column]
     + [data-page-column] {
-    --column-gutter: min(56px, calc(75cqi / var(--column-gap-count)));
     --column-gap-inset: min(
       var(--block-grip-size),
       calc(var(--column-gutter) / 2)

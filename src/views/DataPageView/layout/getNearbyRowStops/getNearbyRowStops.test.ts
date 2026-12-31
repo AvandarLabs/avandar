@@ -49,6 +49,30 @@ describe("getNearbyRowStops", () => {
   });
 });
 
+describe("getNearbyRowStops with more columns than can be made", () => {
+  const doc = LayoutPages.make([
+    _makeRow([600, 600]),
+    _makeRow([100, 200, 100, 200, 100, 200, 300]),
+    _makeRow([200, 200, 200, 200, 200, 200]),
+  ]);
+  const getStops = (row: string) => {
+    return getNearbyRowStops(doc, {
+      rowPosition: LayoutPages.find(doc, row),
+      isNear: () => {
+        return true;
+      },
+    });
+  };
+
+  it("lines no other row up with such a row", () => {
+    expect([getStops("row-page-0"), getStops("row-page-2")]).toEqual([[], []]);
+  });
+
+  it("lines such a row up with no other row", () => {
+    expect(getStops("row-page-1")).toEqual([]);
+  });
+});
+
 describe("ColumnWidths.withRowStops", () => {
   it("names the row where a row and a common split share a stop", () => {
     const stops = ColumnWidths.withRowStops({

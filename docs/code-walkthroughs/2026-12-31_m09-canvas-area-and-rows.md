@@ -44,7 +44,15 @@ freely. A gap stops at:
 
 A drag snaps within 10 pixels unless Alt is held, and arrow keys on the gap go
 from one stop to the next. Where a row and a quarter or third share a place,
-the row wins, and the guide line runs through both rows.
+the row wins, and the guide line runs through both rows. Rows of more than six
+columns, which only imports make, neither give nor take row stops.
+
+A stop is a share of the row, so the editor sizes up to six columns by the
+published formula with its own wider gutter
+(`page/PageBody/PageBody.module.css`). Edges then line up in the editor when
+they line up for a reader, whatever the number of columns. A column held at its
+16 pixel minimum, or in a row so narrow that its gutters shrink, may not line up
+exactly.
 
 **This is narrower than the interaction design, which speaks of the rows above
 and below.** A gap lines up with the nearest row above and below only when that row
@@ -95,11 +103,13 @@ land on one.
 
 | Check | Result |
 | --- | --- |
-| Unit tests of `src/views/DataPageView` | 1010 passed |
-| `data-page-canvas*.spec.ts`, Chromium | 17 of 17 passed on the finished code |
-| `data-page-rows.spec.ts`, Chromium | 7 of 7 passed on the finished code |
-| Canvas and rows specs, Firefox and WebKit | Passed on an earlier version (10 and 6 tests), before later canvas fixes |
-| Data page specs for writing, keyboard, gadget blocks, gadgets, layout, layout controls, dense layout and imported layout, Chromium | 40 of 40 passed on the finished code |
+| Unit tests of `src/views/DataPageView` | 1012 passed |
+| `data-page-canvas*.spec.ts`, Chromium | 17 of 17 passed before the column sizing above |
+| `data-page-rows.spec.ts`, Chromium and WebKit | 10 of 10 passed on the finished code |
+| `data-page-rows.spec.ts`, Firefox | 9 of 10 passed. The four empty numbers test finds 1 pixel of each card out of sight, with either column sizing |
+| Canvas specs, Firefox and WebKit | Passed on an earlier version, before later canvas fixes |
+| Layout controls, dense layout and imported layout specs, Chromium | 17 of 17 passed on the finished code |
+| Data page specs for writing, keyboard, gadget blocks, gadgets and layout, Chromium | 23 of 23 passed before the column sizing above |
 | Keyboard only, Chromium | Walked a canvas area and a two column row |
 | Real gadgets and a county map, Chromium | Looked at |
 | Screen reader | Only WebKit's accessibility tree and the status text were read. Selecting an area or an item says nothing |
@@ -109,4 +119,4 @@ land on one.
 - Touch.
 - VoiceOver, which was not driven.
 - A canvas area in the viewer or on a published page.
-- Firefox and WebKit on the finished code.
+- Canvas specs in Firefox and WebKit on the finished code.

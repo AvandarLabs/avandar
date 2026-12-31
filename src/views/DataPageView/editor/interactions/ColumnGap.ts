@@ -6,7 +6,10 @@ import { PageMeasure } from "@/views/DataPageView/editor/interactions/PageMeasur
 import { startLayoutDrag } from "@/views/DataPageView/editor/interactions/startLayoutDrag";
 import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles/LayoutStyles";
 import { BlockSizes } from "@/views/DataPageView/layout/BlockSizes/BlockSizes";
-import { ColumnWidths } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
+import {
+  ColumnWidths,
+  MAX_ROW_COLUMNS,
+} from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
 import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
 import type {
   PageInteractions,
@@ -164,6 +167,12 @@ function _measureGap(
   }
   const widths = _getWidths({ doc, rowPosition });
   const gapBox = gap.getBoundingClientRect();
+  const box = row.getBoundingClientRect();
+  // Up to six columns, a share is of the row and one more gutter. In a denser
+  // row, it is of what the gutters leave.
+  const gutter = (box.width - contentWidth) / (columns.length - 1);
+  const sharedWidth =
+    columns.length > MAX_ROW_COLUMNS ? contentWidth : box.width + gutter;
   return {
     rowPosition,
     index,
@@ -171,8 +180,8 @@ function _measureGap(
     inlineDirection: PageMeasure.getPageDirection(view) === "rtl" ? -1 : 1,
     boundary: ColumnWidths.getBoundaries(widths)[index]!,
     centerX: gapBox.left + gapBox.width / 2,
-    box: row.getBoundingClientRect(),
-    unitsPerPixel: DataPageDocument.WIDTH_UNITS / contentWidth,
+    box,
+    unitsPerPixel: DataPageDocument.WIDTH_UNITS / sharedWidth,
   };
 }
 
