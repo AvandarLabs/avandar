@@ -21,9 +21,9 @@ function _sync(view: EditorView): void {
 }
 
 /**
- * Keeps controls in `ColumnNodeView`, `createGadgetNodeView`, and
- * `BoxNodeView` in sync when editing is enabled or disabled without a
- * document change. `createDataPageExtensions` installs the view observer.
+ * Keeps the controls that node views draw in sync when editing is enabled or
+ * disabled without a document change. `createDataPageExtensions` installs the
+ * view observer.
  */
 export const DataPageEditability = {
   /** Observes editability changes even when node views need no redraw. */
