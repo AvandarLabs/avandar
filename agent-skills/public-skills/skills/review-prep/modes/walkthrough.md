@@ -6,7 +6,7 @@ exists, per [Writing the walkthrough](prepare.md#writing-the-walkthrough).
 Read-only with respect to source.
 
 Writing a walkthrough is a controller round, per
-[`contracts/orchestration.md`](../contracts/orchestration.md). The controller
+[`contracts/subagents.md`](../contracts/subagents.md). The controller
 runs steps 1 and 9 to 14. The `author` runs steps 2 to 8 in its own
 subagent, per [`roles/author.md`](../roles/author.md), and the review passes
 and `open-questions` each run in theirs.
@@ -45,8 +45,8 @@ not read them:
    [Prerequisites](../SKILL.md#prerequisites). Pick the pass tier, per
    [Pass tiers](#pass-tiers). Make the scratch directory, begin the round
    with that pass tier, and write the intent brief, per
-   [Running a dispatch](../contracts/orchestration.md#running-a-dispatch) and
-   [What each role is told](../contracts/orchestration.md#what-each-role-is-told).
+   [Running a dispatch](../contracts/subagents.md#running-a-dispatch) and
+   [What each role is told](../contracts/subagents.md#what-each-role-is-told).
    Then dispatch the author for steps 2 to 8, saying whether a walkthrough is
    being regenerated and which pass tier the round runs. In this mode it
    writes no guide, summary, or test plan.
@@ -74,7 +74,7 @@ not read them:
 5. When regenerating, copy any reused images into the scratch
    `walkthrough-assets/`. Capture the changed states of user-visible changes,
    per [Screenshots](../walkthrough/figures.md#screenshots), and per
-   [Captures across roles](../contracts/orchestration.md#captures-across-roles)
+   [Captures across roles](../contracts/subagents.md#captures-across-roles)
    leave the app running and write the app notes, because a later role may
    owe another capture and starts without your session.
 6. Where a decision's rationale is not recoverable from the code or the intent
@@ -151,16 +151,16 @@ not read them:
     pre-content-review copy. It checks the draft for accuracy against the
     code, fixes what it finds, and reports each change with its evidence.
     Decide on every change, per
-    [Deciding on a result](../contracts/orchestration.md#deciding-on-a-result).
+    [Deciding on a result](../contracts/subagents.md#deciding-on-a-result).
     When you rejected any, dispatch a reviser with a decision file of
     `restore` rows and the snapshot's path. Otherwise run
     `python3 <skill-dir>/scripts/mark-glossary-terms.py <draft-path>` yourself
     and go on.
 12. **Open questions.** Dispatch the `open-questions` role per
     [`roles/open-questions.md`](../roles/open-questions.md), with the inputs
-    [What each role is told](../contracts/orchestration.md#what-each-role-is-told)
+    [What each role is told](../contracts/subagents.md#what-each-role-is-told)
     lists, at the effort
-    [Subagent model and effort](../contracts/orchestration.md#subagent-model-and-effort)
+    [Subagent model and effort](../contracts/subagents.md#subagent-model-and-effort)
     gives it. Dispatch it in either pass tier, with or without candidates:
     whether there is anything to ask is its call, per
     [Open questions](../walkthrough/structure.md#open-questions). Either
@@ -225,7 +225,7 @@ not read them:
     number as `§<number>` not followed by a digit or by a period and a digit
     in `python3 <skill-dir>/scripts/review_store.py --comparison <comparison> threads list`.
     Then give the dispatch table, per
-    [The record](../contracts/orchestration.md#the-record), and end the
+    [The record](../contracts/subagents.md#the-record), and end the
     response with a table naming the walkthrough and its co-located PDF. One
     row is expected; the table is there so the paths stand out at the end of
     a long reply.
@@ -289,15 +289,15 @@ the small pass tier the author writes Background technical context and
 Appendix B. Glossary itself, per step 7, so the walkthrough keeps every
 section its contract requires. The content review then checks those sections
 against the code as it would check a pass's output. A pass tier is not a
-routing [tier](../contracts/orchestration.md#roles): it decides which passes
+routing [tier](../contracts/subagents.md#roles): it decides which passes
 run, not which model runs them.
 
 ## Dispatching a review pass
 
 Dispatch each pass to a fresh subagent, one at a time, per
-[Running a dispatch](../contracts/orchestration.md#running-a-dispatch), which
+[Running a dispatch](../contracts/subagents.md#running-a-dispatch), which
 sets the record and the brief, on the model and effort
-[Subagent model and effort](../contracts/orchestration.md#subagent-model-and-effort)
+[Subagent model and effort](../contracts/subagents.md#subagent-model-and-effort)
 gives the pass. Its role's inputs are:
 
 - the branch and comparison the walkthrough describes, so it can read the diff
@@ -310,14 +310,14 @@ gives the pass. Its role's inputs are:
 
 The pass file states what the subagent may change and what it reports. Do not
 widen its authority in the dispatch, and do not give it anything
-[What each role is told](../contracts/orchestration.md#what-each-role-is-told)
+[What each role is told](../contracts/subagents.md#what-each-role-is-told)
 keeps from it.
 
 ## Applying the clarity pass
 
 Read every proposal, heading rename, move, question, and UI element the pass
 could not picture, and accept, correct, or reject each, per
-[Deciding on a result](../contracts/orchestration.md#deciding-on-a-result).
+[Deciding on a result](../contracts/subagents.md#deciding-on-a-result).
 Put the background units step 9 owes into the same decision file, so one
 reviser applies both.
 

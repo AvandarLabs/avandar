@@ -1729,6 +1729,35 @@ export type Database = {
           },
         ]
       }
+      data_pages__publish_settings: {
+        Row: {
+          created_at: string
+          data_page_id: string
+          settings: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          data_page_id: string
+          settings: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          data_page_id?: string
+          settings?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "data_pages__publish_settings_data_page_id_fkey"
+            columns: ["data_page_id"]
+            isOneToOne: true
+            referencedRelation: "dashboards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dataset_columns: {
         Row: {
           column_idx: number

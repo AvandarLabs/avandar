@@ -103,6 +103,7 @@ describe("VirtualDatasetWrapper", () => {
 
     expect(runParquetQuery).toHaveBeenCalledWith({
       rawSql: 'SELECT * FROM "other"',
+      datasetId: DATASET_ID,
     });
     expect(acquired).toEqual({
       ref: DATASET_REF,

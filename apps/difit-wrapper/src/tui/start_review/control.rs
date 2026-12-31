@@ -8,6 +8,7 @@ use std::time::Instant;
 use super::modal::{Choice, Outcome};
 use crate::tui::app::App;
 use crate::tui::keymap::send_prompt_to_pty;
+use crate::tui::mouse::Target;
 use crate::tui::startup::fresh_llm_command_with_prompt;
 
 impl App {
@@ -92,6 +93,7 @@ impl App {
         let Some(llm) = self.llm.as_mut() else {
             return;
         };
+        self.mouse.forget_target(&Target::Agent);
         if let Err(e) = llm.respawn_shell_command_with_env(&command, &[], &self.repo_root) {
             llm.write_to_screen(&format!(
                 "\x1b[31m[dif] Failed to start the review session: {e}\x1b[0m\r\n"
