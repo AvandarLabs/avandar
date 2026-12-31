@@ -22,7 +22,7 @@ type TemplateColumn = {
 };
 
 /** Tall enough for an empty number to show what to choose without scrolling. */
-const NUMBER_HEIGHT = 196;
+const NUMBER_HEIGHT = 200;
 
 /** Two charts and the space between them end level with the map. */
 const SIDE_CHART_HEIGHT = 240;
