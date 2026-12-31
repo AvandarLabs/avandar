@@ -741,6 +741,36 @@ const WORKBOOKS: Readonly<Record<string, Workbook>> = {
       },
     ],
   },
+  "unusual-numbers": {
+    sheets: [
+      {
+        name: "Numbers",
+        rows: [
+          _header("spill", "loading", "not_a_number", "endless"),
+          [_number(1), _number(1), _number(1), _number(1)],
+          [
+            _error("#SPILL!"),
+            _error("#GETTING_DATA"),
+            _number("NaN"),
+            _number("1e999"),
+          ],
+        ],
+      },
+    ],
+  },
+  "empty-inline-row": {
+    sheets: [
+      {
+        name: "Texts",
+        rows: [
+          _header("id", "name"),
+          [_number(1), _inline("<t>Ana</t>")],
+          [_inline("<t></t>"), _inline("<t></t>")],
+          [_number(3), _inline("<t>Luz</t>")],
+        ],
+      },
+    ],
+  },
 };
 
 /**

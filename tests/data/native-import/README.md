@@ -58,3 +58,7 @@ repository, so `expected.json` does not have them:
 - The web refuses a workbook file above 200 MiB and a table above 20 million
   cells. The desktop has no limit for the file. It reads a workbook that unpacks
   to 4 GiB at most, and a table of up to 100 million cells.
+
+One more is not there because no known program writes such a file: a cell that
+is marked as a number and holds other text is text on the web, and the desktop
+refuses the file. A Rust test builds it.

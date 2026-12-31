@@ -100,21 +100,23 @@ fn a_cancelled_helper_stops_looking_for_the_table() {
     assert!(stops_early(&mut helper, started.elapsed() / 2));
 }
 
-/// Cancels as soon as `is_time` says so, and checks that the reader did not
-/// finish and that `is_early` finds so from its error. Tries again when the
-/// cancel arrived too late.
+/// Cancels when `is_time` says so, and checks that the reader did not finish and
+/// that `is_early` finds so from its error. Waits `delay` before the cancel,
+/// and tries again with a longer one when that was the wrong moment.
 fn assert_stops_when(
     sheet: Sheet,
     limits: Limits,
     is_time: impl Fn(&Helper) -> bool,
+    delay: Duration,
     is_early: impl Fn(&mut Helper, ImportError) -> bool,
 ) {
     let folder = tempfile::tempdir().unwrap();
     let bytes = workbook(&[sheet]);
-    let has_stopped = (0..10).any(|_| {
+    let has_stopped = (1..=10).any(|attempt| {
         let mut helper = helper_with(&folder, &bytes, limits);
         helper.start_import();
         wait_until("the import never came that far", || is_time(&helper));
+        thread::sleep(delay * attempt);
         helper.cancel();
         let (outcome, is_cancelled) = helper.outcome();
         is_cancelled && outcome.is_err_and(|error| is_early(&mut helper, error))
@@ -127,17 +129,11 @@ fn assert_stops_when(
 /// far it got.
 #[test]
 fn a_cancelled_helper_stops_keeping_rows() {
-    let is_after_the_spill = |helper: &Helper| {
-        let has_spilled = has_spilled(helper);
-        if has_spilled {
-            thread::sleep(Duration::from_millis(50));
-        }
-        has_spilled
-    };
     assert_stops_when(
         rows_that_spill(),
         small_engine(),
-        is_after_the_spill,
+        has_spilled,
+        Duration::from_millis(40),
         |helper, error| {
             let kept = helper.query("SELECT count(*)::VARCHAR FROM temp.main.import_rows");
             error == ImportError::Engine(QueryError::Cancelled)
@@ -149,7 +145,8 @@ fn a_cancelled_helper_stops_keeping_rows() {
 #[test]
 fn a_cancelled_helper_stops_writing_the_result() {
     let sheet = long_texts(250_000);
-    assert_stops_when(sheet, Limits::for_import(), has_result, |_, _| true);
+    let delay = Duration::ZERO;
+    assert_stops_when(sheet, Limits::for_import(), has_result, delay, |_, _| true);
 }
 
 #[test]

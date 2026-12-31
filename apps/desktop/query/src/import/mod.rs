@@ -16,8 +16,8 @@ pub use self::{
     importer::{Importer, Preview},
     job::{ImportJob, ImportProgress, ImportStep},
     options::{
-        Column, CsvDetails, CsvDialect, CsvOptions, Details, ImportOptions, WorkbookDetails,
-        WorkbookOptions,
+        Column, CsvDetails, CsvDialect, CsvOptions, Details, ImportOptions, RowsBelow,
+        WorkbookDetails, WorkbookOptions,
     },
     sources::{FileHandle, SourceFormat, SourceInfo},
     staged::StagedDataset,

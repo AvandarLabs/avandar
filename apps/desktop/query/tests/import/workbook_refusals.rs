@@ -80,8 +80,12 @@ fn a_broken_workbook_is_refused_and_leaves_nothing() {
             with_rows("<row><c t=\"s\"><v>7</v></c></row>"),
         ),
         (
-            "an endless number",
-            with_rows("<row><c><v>1</v></c></row><row><c><v>1e999</v></c></row>"),
+            "a number that is none",
+            with_rows("<row><c><v>1</v></c></row><row><c t=\"n\"><v>abc</v></c></row>"),
+        ),
+        (
+            "a fault below the table",
+            with_rows("<row><c><v>1</v></c></row><row></row><row><c t=\"n\"><v>abc</v></c></row>"),
         ),
     ];
     let importer = importer();

@@ -4,7 +4,7 @@
 use std::{borrow::Cow, fs::File, io::BufReader};
 
 use avandar_query::ImportError;
-use calamine::{DataRef, XlsxCellReader};
+use calamine::{CellErrorType, DataRef, XlsxCellReader};
 use duckdb::types::{ToSqlOutput, Value as SqlValue};
 
 use super::{
@@ -39,7 +39,7 @@ pub(super) struct SheetCells<'a> {
 pub(super) struct Cell<'a> {
     pub(super) row: u64,
     pub(super) column: usize,
-    /// Missing for a cell that has only a format.
+    /// Missing for a cell that looks empty, for example one with only a format.
     pub(super) value: Option<Value<'a>>,
 }
 
@@ -92,48 +92,51 @@ impl<'a> SheetCells<'a> {
         }))
     }
 
-    /// Follows `getXlsxCellKindFromCell`.
+    /// Follows `getXlsxCellKindFromCell`. A text without characters is no value,
+    /// because its cell looks empty.
     fn value(
         &self,
         data: &DataRef<'a>,
         format: NumberFormat,
     ) -> Result<Option<Value<'a>>, ImportError> {
-        Ok(Some(match data {
+        let value = match data {
             DataRef::Empty => return Ok(None),
-            // A formula without a result.
-            DataRef::String(text) | DataRef::DateTimeIso(text) if text.is_empty() => {
-                return Ok(None);
-            }
             DataRef::DateTimeIso(text) => Moment::from_text(text).map_or_else(
                 || Value::Text(text.clone().into()),
                 |written| dated(&written, format),
             ),
             DataRef::String(text) | DataRef::DurationIso(text) => Value::Text(text.clone().into()),
             DataRef::SharedString(text) => Value::Text((*text).into()),
+            // The library has another name for this one.
+            DataRef::Error(CellErrorType::GettingData) => Value::Text("#GETTING_DATA".into()),
             DataRef::Error(error) => Value::Text(error.to_string().into()),
             DataRef::Bool(value) => Value::Boolean(*value),
-            DataRef::DateTime(days) => self.number(days.as_f64(), format)?,
-            DataRef::Float(value) => self.number(*value, format)?,
+            DataRef::DateTime(days) => self.number(days.as_f64(), format),
+            DataRef::Float(value) => self.number(*value, format),
             // The library has no such number in an `.xlsx` file.
             DataRef::Int(_) => return Err(ImportError::BrokenFile),
-        }))
+        };
+        let is_empty = matches!(&value, Value::Text(text) if text.is_empty());
+        Ok((!is_empty).then_some(value))
     }
 
-    fn number(&self, value: f64, format: NumberFormat) -> Result<Value<'a>, ImportError> {
+    /// Some programs write `NaN` or a number that is too large. Such a cell is
+    /// text, so it does not keep the rest of the workbook out.
+    fn number(&self, value: f64, format: NumberFormat) -> Value<'a> {
         if !value.is_finite() {
-            return Err(ImportError::BrokenFile);
+            return Value::Text(value.to_string().into());
         }
         let moment = match format {
             NumberFormat::Number => None,
             _ => Moment::from_days(value, self.is_1904),
         };
-        Ok(match (moment, format) {
+        match (moment, format) {
             (Some(moment), NumberFormat::Date) if value.fract() == 0.0 => Value::Date(moment),
             (Some(moment), NumberFormat::Date | NumberFormat::Timestamp) => {
                 Value::Timestamp(moment)
             }
             _ => Value::Number(Number { value, moment }),
-        })
+        }
     }
 }
 
@@ -149,7 +152,8 @@ fn dated<'a>(written: &WrittenMoment, format: NumberFormat) -> Value<'a> {
 
 /// What a cell holds.
 pub(super) enum Value<'a> {
-    /// A text, an error, or a day that no calendar has.
+    /// A text, an error, a day that no calendar has, or a number that is none or
+    /// too large.
     Text(Cow<'a, str>),
     Boolean(bool),
     Number(Number),

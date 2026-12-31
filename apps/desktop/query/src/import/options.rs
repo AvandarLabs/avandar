@@ -125,6 +125,19 @@ pub struct WorkbookDetails {
     /// their last digits can differ from what the file shows. A preview counts
     /// the whole table too.
     pub rounded_numbers: u64,
+    /// The rows that were left out because they are below an empty row, which
+    /// ends the table. Missing when nothing follows. A preview counts them too.
+    pub rows_below: Option<RowsBelow>,
+}
+
+/// The rows with a value below the end of a table.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct RowsBelow {
+    /// The number that Excel shows beside the first of them.
+    pub first_row: u64,
+    /// How many there are up to the end of the sheet. Empty rows between them
+    /// do not count.
+    pub num_rows: u64,
 }
 
 /// What an import found out about its file besides columns and rows.

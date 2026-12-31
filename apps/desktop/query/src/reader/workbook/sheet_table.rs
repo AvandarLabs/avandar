@@ -1,7 +1,7 @@
-//! Finds the table of a sheet, and the name and the type of each of its
-//! columns.
+//! Finds the table of a sheet, the name and the type of each of its columns, and
+//! what is below it.
 
-use avandar_query::{ImportError, WorkbookOptions};
+use avandar_query::{ImportError, RowsBelow, WorkbookOptions};
 
 use super::{
     column_names::{from_headers, letters},
@@ -27,30 +27,65 @@ pub(super) struct TableColumn {
     pub(super) data_type: ColumnType,
 }
 
-impl SheetTable {
-    /// Reads a sheet up to the end of its table. Follows `scanXlsxSheet`.
+/// What a sheet has.
+pub(super) struct SheetContents {
+    /// Missing when there is no row below the header.
+    pub(super) table: Option<SheetTable>,
+    pub(super) rows_below: Option<RowsBelow>,
+}
+
+impl SheetContents {
+    /// Reads a whole sheet. Follows `scanXlsxSheet`, which leaves out the rows
+    /// below the table without a word.
     ///
     /// The table starts `skip_rows` rows below the first row with cells, and
     /// ends before the first row without a value. It has every column from the
-    /// first to the last one with a header or a value. Returns `None` when
-    /// there is no row below the header.
+    /// first to the last one with a header or a value.
     pub(super) fn find(
         reader: &Reader<'_>,
         mut cells: SheetCells<'_>,
         options: &WorkbookOptions,
-    ) -> Result<Option<Self>, Failure> {
+    ) -> Result<Self, Failure> {
         let mut scan = None;
+        let mut rows_below = None;
         while let Some(cell) = cells.next()? {
             let scan = scan.get_or_insert_with(|| Scan::from_first_row(cell.row, options));
             if cell.row > scan.end_row {
+                rows_below = count_rows(cell, &mut cells)?;
                 break;
             }
             scan.add(reader, cell)?;
         }
-        Ok(scan
-            .filter(|scan| scan.end_row > scan.first_row)
-            .map(|scan| scan.into_table(options)))
+        Ok(Self {
+            table: scan
+                .filter(|scan| scan.end_row > scan.first_row)
+                .map(|scan| scan.into_table(options)),
+            rows_below,
+        })
     }
+}
+
+/// Counts the rows with a value from the one of `cell` to the end of the sheet.
+fn count_rows(
+    cell: Cell<'_>,
+    cells: &mut SheetCells<'_>,
+) -> Result<Option<RowsBelow>, ImportError> {
+    let mut found: Option<RowsBelow> = None;
+    let mut last_row = None;
+    let mut next = Some(cell);
+    while let Some(cell) = next {
+        if cell.value.is_some() && last_row != Some(cell.row) {
+            last_row = Some(cell.row);
+            let rows = found.get_or_insert(RowsBelow {
+                // Excel counts from 1.
+                first_row: cell.row + 1,
+                num_rows: 0,
+            });
+            rows.num_rows += 1;
+        }
+        next = cells.next()?;
+    }
+    Ok(found)
 }
 
 /// What has been read of a sheet.

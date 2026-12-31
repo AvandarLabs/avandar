@@ -1,7 +1,7 @@
 //! Workbooks give the same names, types and rows as on the web, and one cell
 //! anywhere in a column can decide its type.
 
-use avandar_query::WorkbookDetails;
+use avandar_query::{RowsBelow, WorkbookDetails};
 use serde::Deserialize;
 
 use super::{
@@ -9,6 +9,8 @@ use super::{
     workbook_files::{Sheet, workbook},
     *,
 };
+
+const HEADER: &str = "<c t=\"str\"><v>id</v></c>";
 
 /// What `expected.json` says about the sheets of a sample.
 #[derive(Deserialize)]
@@ -146,4 +148,92 @@ fn whole_numbers_that_lose_digits_are_counted() {
     assert_eq!(details(staged.details()).rounded_numbers, 5);
     let exact = convert(&importer, admit_sample(&importer, "codes-beside-numbers")).unwrap();
     assert_eq!(details(exact.details()).rounded_numbers, 0);
+}
+
+/// One cell must not keep a person from importing the whole workbook.
+#[test]
+fn an_unknown_error_or_an_endless_number_is_text() {
+    let importer = importer();
+    for (cell, text) in [
+        ("<c t=\"e\"><v>#SPILL!</v></c>", "#SPILL!"),
+        ("<c t=\"e\"><v>#GETTING_DATA</v></c>", "#GETTING_DATA"),
+        ("<c t=\"e\"><v>#ERROR!</v></c>", "#ERROR!"),
+        ("<c><v>NaN</v></c>", "NaN"),
+        ("<c><v>-Infinity</v></c>", "-inf"),
+        ("<c><v>1e999</v></c>", "inf"),
+    ] {
+        let mut sheet = Sheet::new("Numbers");
+        for row in [HEADER, "<c><v>1</v></c>", cell, "<c><v>3</v></c>"] {
+            sheet.row(&[row]);
+        }
+        let file = admit_workbook(&importer, &workbook(&[sheet]));
+
+        let staged = convert(&importer, file).unwrap();
+
+        assert_eq!(types(&staged), ["VARCHAR"], "{cell}");
+        let rows = rows(&importer, &staged);
+        assert_eq!(column(&rows, 0), ["1", text, "3"], "{cell}");
+    }
+}
+
+/// Each of these rows looks empty in Excel.
+#[test]
+fn rows_below_an_empty_row_are_counted() {
+    let importer = importer();
+    let rows_below = RowsBelow {
+        first_row: 5,
+        num_rows: 2,
+    };
+    for empty in [
+        "<row></row>",
+        "<row><c s=\"1\"/></row>",
+        "<row><c t=\"inlineStr\"><is><t></t></is></c></row>",
+        "<row><c t=\"str\"><v></v></c></row>",
+        "<row><c t=\"str\"><f>\"\"</f><v></v></c></row>",
+    ] {
+        let mut sheet = Sheet::new("Two tables");
+        for row in [HEADER, "<c><v>1</v></c>", "<c><v>2</v></c>"] {
+            sheet.row(&[row]);
+        }
+        sheet.raw(empty);
+        sheet.row(&["<c><v>5</v></c>", "<c><v>6</v></c>"]);
+        sheet.raw(empty);
+        sheet.row(&["<c><v>7</v></c>"]);
+        let file = admit_workbook(&importer, &workbook(&[sheet]));
+
+        let preview = inspect(&importer, file).unwrap();
+        let staged = convert(&importer, file).unwrap();
+
+        assert_eq!(staged.rows(), 2, "{empty}");
+        assert_eq!(
+            details(&preview.details).rows_below,
+            Some(rows_below),
+            "{empty}"
+        );
+        assert_eq!(
+            details(staged.details()).rows_below,
+            Some(rows_below),
+            "{empty}"
+        );
+    }
+}
+
+#[test]
+fn rows_below_are_named_when_there_is_no_table() {
+    let importer = importer();
+    let mut sheet = Sheet::new("Title");
+    sheet.row(&["<c t=\"str\"><v>Report</v></c>"]);
+    sheet.raw("<row></row>");
+    sheet.row(&[HEADER]);
+    sheet.row(&["<c><v>1</v></c>"]);
+    let file = admit_workbook(&importer, &workbook(&[sheet]));
+
+    let preview = inspect(&importer, file).unwrap();
+
+    assert!(preview.columns.is_empty());
+    let rows_below = RowsBelow {
+        first_row: 3,
+        num_rows: 2,
+    };
+    assert_eq!(details(&preview.details).rows_below, Some(rows_below));
 }

@@ -20,7 +20,7 @@ use avandar_query::{
     wire::{ImportAction, ImportTask, Imported, PREVIEW_TABLE},
 };
 
-use self::{sheet_cells::SheetCells, sheet_table::SheetTable, table_rows::keep_rows};
+use self::{sheet_cells::SheetCells, sheet_table::SheetContents, table_rows::keep_rows};
 use super::{Failure, Kept, PREVIEW_ROWS, Reader};
 
 /// The temporary table that has every row before they are written.
@@ -44,7 +44,7 @@ pub(super) fn import(
         .ok_or(ImportError::SheetMissing)?;
 
     let cells = SheetCells::open(reader, &mut book, &sheet)?;
-    let table = SheetTable::find(reader, cells, options)?;
+    let SheetContents { table, rows_below } = SheetContents::find(reader, cells, options)?;
     let (columns, rows) = match (task.action, &table) {
         (ImportAction::Inspect, None) => (Vec::new(), 0),
         (ImportAction::Convert, None) => return Err(ImportError::NoRows.into()),
@@ -68,6 +68,7 @@ pub(super) fn import(
             sheets,
             sheet,
             rounded_numbers: table.map_or(0, |table| table.rounded_numbers),
+            rows_below,
         }),
     })
 }
