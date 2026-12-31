@@ -2,7 +2,7 @@ import { createWebLogger } from "@avandar/logger";
 import { afterEach, beforeEach, vi } from "vitest";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { uuid } from "$/lib/uuid";
-import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
+import { DashboardParsers } from "$/models/Dashboard/DashboardParsers/DashboardParsers";
 import { publishDashboard } from "@/clients/dashboards/DashboardClient/publishDashboard";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";

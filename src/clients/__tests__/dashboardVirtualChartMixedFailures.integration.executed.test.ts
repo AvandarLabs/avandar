@@ -12,7 +12,7 @@ import {
   vi,
 } from "vitest";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
-import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
+import { DashboardParsers } from "$/models/Dashboard/DashboardParsers/DashboardParsers";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import { publishDashboard } from "@/clients/dashboards/DashboardClient/publishDashboard";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";

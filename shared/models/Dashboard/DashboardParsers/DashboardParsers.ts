@@ -3,6 +3,7 @@ import { Model } from "@avandar/models";
 import {
   camelCaseKeysDeep,
   excludeNullsExceptInProps,
+  isPlainObject,
   nullsToUndefinedDeep,
   pipe,
   snakeCaseKeysDeep,
@@ -52,6 +53,39 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
+function _keepCurrentChartQueries(node: unknown): unknown {
+  if (Array.isArray(node)) {
+    return node.map(_keepCurrentChartQueries);
+  }
+  if (!isPlainObject(node)) {
+    return node;
+  }
+  const block = Object.fromEntries(
+    Object.entries(node).map(([key, value]) => {
+      return [key, _keepCurrentChartQueries(value)];
+    }),
+  );
+  const { type, props } = block;
+  if (type !== "DataViz" || !isPlainObject(props)) {
+    return block;
+  }
+  const { nlQuery } = props;
+  if (!isPlainObject(nlQuery)) {
+    return block;
+  }
+  const currentQuery = { ...nlQuery, generations: [] };
+  return { ...block, props: { ...props, nlQuery: currentQuery } };
+}
+
+/** A chart's settings keep only its current query. */
+function _withCurrentChartQueries<
+  Data extends DashboardModel["Insert"] | DashboardModel["Update"],
+>(dashboard: Data): Data {
+  return "config" in dashboard
+    ? { ...dashboard, config: _keepCurrentChartQueries(dashboard.config) }
+    : dashboard;
+}
+
 /** Validates dashboard data at the model boundary. */
 export const DashboardParsers = makeParserRegistry<DashboardModel>().build({
   modelName: "Dashboard",
@@ -70,6 +104,7 @@ export const DashboardParsers = makeParserRegistry<DashboardModel>().build({
     },
   ),
   fromModelInsertToDBInsert: pipe(
+    _withCurrentChartQueries<DashboardModel["Insert"]>,
     snakeCaseKeysDeep,
     undefinedsToNullsDeep,
     excludeNullsExceptInProps([
@@ -85,6 +120,7 @@ export const DashboardParsers = makeParserRegistry<DashboardModel>().build({
     ]),
   ),
   fromModelUpdateToDBUpdate: pipe(
+    _withCurrentChartQueries<DashboardModel["Update"]>,
     snakeCaseKeysDeep,
     undefinedsToNullsDeep,
     excludeNullsExceptInProps([

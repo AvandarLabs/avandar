@@ -80,9 +80,7 @@ function _makeDataVizContent(
         nlQuery: {
           prompt: "Seeded by E2E test",
           rawSql: options.rawSql,
-          generations: [
-            { prompt: "Seeded by E2E test", rawSql: options.rawSql },
-          ],
+          generations: [],
         },
         vizType: options.vizConfig.vizType,
         vizConfig: options.vizConfig,

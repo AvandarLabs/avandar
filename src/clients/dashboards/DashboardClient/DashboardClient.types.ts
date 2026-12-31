@@ -1,5 +1,5 @@
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
+import type { DashboardParsers } from "$/models/Dashboard/DashboardParsers/DashboardParsers";
 import type {
   PublishDatasetPlan,
   PublishDatasetsPlan,

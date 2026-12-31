@@ -1,7 +1,7 @@
 import { createWebLogger } from "@avandar/logger";
 import { afterEach, beforeEach, vi } from "vitest";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
-import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
+import { DashboardParsers } from "$/models/Dashboard/DashboardParsers/DashboardParsers";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import {
   getMapMock,

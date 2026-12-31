@@ -1,5 +1,5 @@
 import { omit } from "@avandar/utils";
-import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
+import { DashboardParsers } from "$/models/Dashboard/DashboardParsers/DashboardParsers";
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient";
 import { APIClient } from "@/clients/APIClient";
 import { publishDashboard } from "@/clients/dashboards/DashboardClient/publishDashboard";

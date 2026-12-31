@@ -1,5 +1,5 @@
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
-import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
+import { DashboardParsers } from "$/models/Dashboard/DashboardParsers/DashboardParsers";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import { countDashboardTiles } from "@/clients/dashboards/findDashboardTile/findDashboardTile";
 import { updateDashboardRowIfUnchanged } from "@/clients/dashboards/updateDashboardRowIfUnchanged";

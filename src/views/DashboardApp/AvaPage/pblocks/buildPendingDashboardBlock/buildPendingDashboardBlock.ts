@@ -24,12 +24,7 @@ function buildDataVizItem(
       nlQuery: {
         prompt: block.prompt,
         rawSql: block.sql,
-        generations: [
-          {
-            prompt: block.prompt,
-            rawSql: block.sql,
-          },
-        ],
+        generations: [],
       },
       vizType: block.vizType,
       vizConfig: AvaVizConfigs.makeEmptyConfig(block.vizType),

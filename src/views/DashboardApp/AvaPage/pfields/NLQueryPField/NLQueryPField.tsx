@@ -11,35 +11,10 @@ import type { ReactElement } from "react";
 
 /** Public type for nl query. */
 export type NLQuery = {
-  /**
-   * The current prompt for the query. This may be different from the latest
-   * generation if the user has edited the prompt since then.
-   */
   prompt: string;
-
-  /**
-   * The raw SQL for the query. This may be different from the latest generation
-   * if the user has edited the SQL since then.
-   */
   rawSql: string;
-
-  /**
-   * An array of all previous generations of the query. This array is not user
-   * editable, it serves as a history of every prompt & SQL generation so the
-   * user can always revert to a previous generation if they want to.
-   */
-  generations: ReadonlyArray<
-    | {
-        prompt: string;
-        rawSql: string;
-        error?: undefined;
-      }
-    | {
-        prompt: string;
-        rawSql: undefined;
-        error: string;
-      }
-  >;
+  /** A chart's settings keep only its current query. */
+  generations: readonly never[];
 };
 
 type Props = AvaPageFieldProps<NLQuery>;
@@ -55,15 +30,8 @@ function useNLQueryFieldState({ value, onChange }: Props): NLQueryFieldState {
   const workspace = useCurrentWorkspace();
   const [generateAndRunQuery, isRunningQuery] = useNLPQuery({
     workspaceId: workspace.id,
-    onSuccess: (sql, mutationVars) => {
-      onChange({
-        ...value,
-        rawSql: sql,
-        generations: [
-          ...value.generations,
-          { prompt: mutationVars.prompt, rawSql: sql },
-        ],
-      });
+    onSuccess: (sql) => {
+      onChange({ ...value, rawSql: sql });
     },
   });
   const onSubmitSql = (nextSql: string): void => {

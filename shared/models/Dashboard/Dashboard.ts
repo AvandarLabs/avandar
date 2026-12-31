@@ -10,7 +10,7 @@ import type {
   DashboardVisibility,
 } from "$/models/Dashboard/Dashboard.types.ts";
 
-export { DashboardParsers } from "$/models/Dashboard/DashboardParsers.ts";
+export { DashboardParsers } from "$/models/Dashboard/DashboardParsers/DashboardParsers.ts";
 
 export { collectDatasetIds } from "$/models/Dashboard/collectDatasetIds/collectDatasetIds.ts";
 
