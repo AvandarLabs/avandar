@@ -13,7 +13,7 @@ import {
 import {
   minimizeWindow,
   waitForRestoredWindow,
-} from "./driverSessionHelpers/driverWindowHelpers";
+} from "./driverSessionHelpers/driverWindowHelpers/driverWindowHelpers";
 
 async function _verifySecondLaunch(): Promise<void> {
   const userDir = process.env[DRIVER_RUN_ENV.userDir];

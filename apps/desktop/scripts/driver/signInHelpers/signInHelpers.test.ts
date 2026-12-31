@@ -28,8 +28,8 @@ import {
   openSignInPage,
   restoreSeedPassword,
   signInAsSeedUser,
-} from "../signIn";
-import { makeTempWorkspace } from "./releaseGuard.fixtures";
+} from "./signInHelpers";
+import { makeTempWorkspace } from "../__tests__/releaseGuard.fixtures";
 import type { Page } from "@playwright/test";
 import type { AddressInfo } from "node:net";
 

@@ -168,6 +168,24 @@ impl LoginAttempt {
     }
 }
 
+/// How a browser sign-in ends when its exchange brings no session.
+pub(super) const fn failed_exchange_status(error: SessionError) -> LoginStatus {
+    match error {
+        SessionError::Rejected => LoginStatus::Refused,
+        SessionError::Network
+        | SessionError::Timeout
+        | SessionError::Proxy
+        | SessionError::Server
+        | SessionError::NotRunning
+        | SessionError::SessionNotConfigured
+        | SessionError::StoreLocked
+        | SessionError::StoreDenied { .. }
+        | SessionError::StoreUnavailable
+        | SessionError::AlreadySignedIn
+        | SessionError::LinkRefused => LoginStatus::ConnectionFailed,
+    }
+}
+
 /// 244 random bits in 64 characters, a length that PKCE allows for a verifier.
 fn random_secret() -> Token {
     let half = || Uuid::new_v4().simple();

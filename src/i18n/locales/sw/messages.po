@@ -1007,7 +1007,7 @@ msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 msgstr "Ramani zilizohifadhiwa haziwezi kuongezwa ukiwa nje ya mtandao. "
 "Unganisha tena ili ugundue au uongeze ramani zilizohifadhiwa."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "Avandar could not complete the sign-in with its server. Check your "
 "internet connection, then select Try again. If you are online, wait a "
 "few minutes first."
@@ -2309,7 +2309,7 @@ msgstr "Hoja ndogo ya JOIN katika nafasi ya {index} haikuweza kusawazishwa "
 msgid "Give the crosswalk a name."
 msgstr "Ipe crosswalk jina."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "If the browser does not bring you back, select Open Avandar on that "
 "page. If you closed the page, select Try again to open a new one."
 msgstr "Ikiwa kivinjari hakikurudishi hapa, chagua Fungua Avandar kwenye "
@@ -2330,7 +2330,7 @@ msgstr "Andika swali, nami nitaunda SQL na kuiendesha kwa ajili yako."
 msgid "We checked for datasets this plugin imported."
 msgstr "Tumeangalia seti za data ambazo plugin hii iliziingiza."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "The sign-in was refused"
 msgstr "Kuingia kumekataliwa"
 
@@ -5385,7 +5385,7 @@ msgstr "Usaidizi wa jiometri bado unapakuliwa. Hii inaweza kuchukua muda kwa "
 #: src/components/privacy/ConsentModal/ConsentActions.tsx
 #: src/components/providers/AvandarAppProvider.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposerFooter.tsx
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginActions.tsx
 #: src/routes/_auth/$workspaceSlug/ontology-designer/index.tsx
 #: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabContent.tsx
 #: src/views/DashboardApp/DashboardEditorView/DeleteDashboardButton.tsx
@@ -5838,7 +5838,7 @@ msgstr "Hakuna safu katika {0} iliyotambuliwa kwa jina kuwa koordinati. Chagua "
 msgid "Assignee unavailable"
 msgstr "Anayekabidhiwa hayupo"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "Could not finish signing you in"
 msgstr "Haikuweza kukamilisha kukuingiza"
 
@@ -6602,7 +6602,7 @@ msgstr "Mbinu"
 msgid "Converted with version {appliedVersion} of the dictionary."
 msgstr "Imebadilishwa kwa kutumia toleo la {appliedVersion} la kamusi."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "Finishing your sign-in"
 msgstr "Inakamilisha kuingia kwako"
 
@@ -6808,7 +6808,7 @@ msgstr "Huna ruhusa ya kufuta seti hii ya data, au tayari imefutwa."
 msgid "Add a field"
 msgstr "Ongeza sehemu"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "Your computer did not open the sign-in page. Check that a default "
 "browser is set in your computer's settings, then select Try again."
 msgstr "Kompyuta yako haikufungua ukurasa wa kuingia. Hakikisha kivinjari "
@@ -7793,7 +7793,7 @@ msgstr "{0, plural, one {# zana ambayo Ask Avandar inaweza kutumia} other {# "
 msgid "Sized"
 msgstr "Yenye ukubwa"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/ConfirmationActions.tsx
 msgid "Use another account"
 msgstr "Tumia akaunti nyingine"
 
@@ -8344,7 +8344,7 @@ msgstr " m"
 msgid "You need access"
 msgstr "Unahitaji ufikiaji"
 
-#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
+#: src/desktop/DesktopSignedOutAction/ContinueButton/ContinueButton.tsx
 msgid "Continue in your browser"
 msgstr "Endelea kwenye kivinjari chako"
 
@@ -9313,7 +9313,8 @@ msgstr "Unda Mahali pa Kazi"
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginActions.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
@@ -9360,7 +9361,7 @@ msgstr "Eneo linalohusika limetumika"
 msgid "Loading categories..."
 msgstr "Inapakia kategoria..."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "You are done in the browser. Avandar is signing you in on this computer."
 msgstr "Umemaliza kwenye kivinjari. Avandar inakuingiza kwenye kompyuta hii."
 
@@ -9546,7 +9547,7 @@ msgstr "Futa maamuzi yote ya idhini kwenye kifaa hiki kwa kudumu? Kitendo hiki "
 "hakiwezi kubadilishwa, na kumbukumbu kwenye vifaa vingine "
 "hakitaathiriwa."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "A sign-in page works only for a short time, and this one has ended. "
 "Select Try again to open a new one."
 msgstr "Ukurasa wa kuingia hufanya kazi kwa muda mfupi tu, na muda wa huu "
@@ -10897,7 +10898,7 @@ msgstr "Nukta"
 msgid "kind"
 msgstr "aina"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "Waiting for the browser"
 msgstr "Inasubiri kivinjari"
 
@@ -11809,7 +11810,7 @@ msgstr "Mchambuzi wa Data"
 msgid "No basemap"
 msgstr "Hakuna ramani msingi"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "Sign in on the page that opened in your browser. Avandar then signs you "
 "in here."
 msgstr "Ingia kwenye ukurasa uliofunguka katika kivinjari chako. Kisha Avandar "
@@ -14062,7 +14063,7 @@ msgstr "Wametaja safu ambazo chanzo hiki cha data hakina."
 msgid "{conceptName} fields"
 msgstr "Sehemu za {conceptName}"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "The sign-in took too long"
 msgstr "Kuingia kumechukua muda mrefu mno"
 
@@ -14802,7 +14803,7 @@ msgstr "Baadhi ya safu zina latitudo au longitudo tupu."
 msgid "Map this dataset"
 msgstr "Ramani ya seti hii ya data"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "Could not open your browser"
 msgstr "Haikuweza kufungua kivinjari chako"
 
@@ -16477,7 +16478,7 @@ msgstr "Rangi ya alama za mhimili wa X"
 
 #: src/components/Nux/NuxCompletionModal/NuxCompletionModal.tsx
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetModal.tsx
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/ConfirmationActions.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Continue"
 msgstr "Endelea"
@@ -17671,7 +17672,7 @@ msgstr "Pamoja na seti za data ambazo haziwezi kupakiwa"
 msgid "Select a numeric column"
 msgstr "Chagua safu wima ya nambari"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "The sign-in service did not accept it, so you are not signed in. Select "
 "Try again to start over. If this keeps happening, contact support."
 msgstr "Huduma ya kuingia haikukubali, kwa hivyo hujaingia. Chagua Jaribu tena "

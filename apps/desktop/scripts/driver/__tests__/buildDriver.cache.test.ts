@@ -37,7 +37,7 @@ async function _makeWorkspace(): Promise<string> {
 const BUILD_SCRIPT_NAMES = [
   "buildDriver.ts",
   "assertNoPasswordSignIn.ts",
-  "passwordSignInPatterns.ts",
+  "passwordSignInHelpers.ts",
 ] as const;
 
 /** The inputs of one staged build, with build scripts a test can change. */

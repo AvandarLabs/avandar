@@ -1,9 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Stack, Text } from "@mantine/core";
+import { Stack, Text } from "@mantine/core";
 import { match } from "ts-pattern";
 import { AuthFormErrorAlert } from "@/components/forms/AuthFormErrorAlert/AuthFormErrorAlert";
 import { AuthLayout } from "@/components/layouts/AuthLayout";
 import { AuthFooter } from "@/components/layouts/AuthLayout/AuthFooter";
+import { ConfirmationActions } from "@/views/DesktopAuthorizeView/DesktopRequestConfirmation/ConfirmationActions";
 import css from "@/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.module.css";
 import type { DesktopRequest } from "@/views/DesktopAuthorizeView/DesktopAuthorizeView.types";
 import type { DesktopRequestController } from "@/views/DesktopAuthorizeView/useDesktopRequest";
@@ -34,36 +35,6 @@ function useFailureMessage(
       return t`Avandar could not continue to the app. Select Continue again in a moment. If that does not help, start again from the app.`;
     })
     .exhaustive();
-}
-
-/** The two answers to the question: continue, or use another account. */
-function _ConfirmationActions({
-  isApprovalPending,
-  isSignOutPending,
-  onContinue,
-  onUseAnotherAccount,
-}: Readonly<Omit<Props, "accountEmail" | "failure">>): ReactNode {
-  return (
-    <Stack gap="xs">
-      <Button
-        fullWidth
-        loading={isApprovalPending}
-        disabled={isSignOutPending}
-        onClick={onContinue}
-      >
-        <Trans>Continue</Trans>
-      </Button>
-      <Button
-        fullWidth
-        variant="default"
-        loading={isSignOutPending}
-        disabled={isApprovalPending}
-        onClick={onUseAnotherAccount}
-      >
-        <Trans>Use another account</Trans>
-      </Button>
-    </Stack>
-  );
 }
 
 /**
@@ -97,7 +68,7 @@ export function DesktopRequestConfirmation({
             </Text>
           </Trans>
         </Text>
-        <_ConfirmationActions
+        <ConfirmationActions
           isApprovalPending={isApprovalPending}
           isSignOutPending={isSignOutPending}
           onContinue={onContinue}

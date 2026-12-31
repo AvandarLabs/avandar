@@ -6,13 +6,13 @@ import { isValidRedirectPath } from "@/utils/isValidRedirectPath/isValidRedirect
  * they are on and its `redirect` value. Undefined when they stay on the page,
  * or when the value does not lead to a page of this app.
  */
-export function getRedirectAfterSignIn(
-  location: Readonly<{ pathname: string; redirect: string | null }>,
+export function getRedirectPathFromLocation(
+  location: Readonly<{ pathname: string; redirect: string | undefined }>,
 ): string | undefined {
   const { pathname, redirect } = location;
   // A password reset link signs the person in before they choose the new
   // password. That page opens the redirect itself, after the password change.
-  if (pathname === AppLinks.updatePassword.to || redirect === null) {
+  if (pathname === AppLinks.updatePassword.to || redirect === undefined) {
     return undefined;
   }
   return isValidRedirectPath(redirect) ? redirect : undefined;

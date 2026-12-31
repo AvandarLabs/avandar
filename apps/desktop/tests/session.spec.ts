@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { browser } from "@wdio/globals";
-import { signIn } from "../scripts/driver/signIn";
+import { signIn } from "../scripts/driver/signInHelpers/signInHelpers";
 import {
   CREDENTIAL_FILE,
   assertSignInServices,

@@ -1,10 +1,10 @@
 import { match } from "ts-pattern";
+import { DesktopLockedStoreNotice } from "./DesktopLockedStoreNotice";
 import { DesktopSessionEndedNotice } from "./DesktopSessionEndedNotice";
 import { DesktopSessionReadAlert } from "./DesktopSessionReadAlert";
 import { DesktopSignedInPerson } from "./DesktopSignedInPerson";
 import { DesktopSignedOutContent } from "./DesktopSignedOutContent";
 import { DesktopSignInCheckNotice } from "./DesktopSignInCheckNotice";
-import { DesktopUnfinishedSignOutAlert } from "./DesktopUnfinishedSignOutAlert";
 import type { HostSnapshot } from "$/platform/ipc/contracts/HostContracts";
 import type { PartRetryUiState } from "./DesktopErrorClassification";
 import type { DesktopAccountState } from "./desktopSession.types";
@@ -63,23 +63,6 @@ function _getKnownPersonContent({
   );
 }
 
-/** Says only whether a sign-out is unfinished. */
-function _getLockedStoreContent({
-  account,
-  snapshot,
-  sessionRetryState,
-}: Readonly<
-  Pick<Props, "snapshot" | "sessionRetryState"> & {
-    account: NonNullable<Props["account"]>;
-  }
->): ReactNode {
-  return account.hasSignOutError ? (
-    <DesktopUnfinishedSignOutAlert
-      isRetryRefused={_isSessionRetryRefused({ snapshot, sessionRetryState })}
-    />
-  ) : null;
-}
-
 /**
  * Shows who is signed in on this computer, with a way to sign out, or offers to
  * sign in. While the credential store cannot be used it only says whether a
@@ -128,7 +111,15 @@ export function DesktopAccountSection({
       return _getKnownPersonContent({ account, session, snapshot, onSignOut });
     })
     .with("storeLocked", () => {
-      return _getLockedStoreContent({ account, snapshot, sessionRetryState });
+      return (
+        <DesktopLockedStoreNotice
+          hasSignOutError={account.hasSignOutError}
+          isRetryRefused={_isSessionRetryRefused({
+            snapshot,
+            sessionRetryState,
+          })}
+        />
+      );
     })
     .exhaustive();
 }

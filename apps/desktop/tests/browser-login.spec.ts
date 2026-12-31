@@ -19,7 +19,8 @@ import { existsSync } from "node:fs";
 import { readFile, rm } from "node:fs/promises";
 import { setTimeout as wait } from "node:timers/promises";
 import { $, browser } from "@wdio/globals";
-import { BROWSER_LOGIN_SELECTORS } from "../scripts/driver/browserLoginSelectors";
+import { waitUntil } from "../scripts/driver/pollHelpers";
+import { BROWSER_LOGIN_SELECTORS } from "../scripts/driver/browserLoginSelectors.constants";
 import { isRelayUpstreamUrl } from "../scripts/driver/makeDriverServiceEnv";
 import {
   closeSignInPage,
@@ -33,7 +34,7 @@ import {
   restoreSeedPassword,
   signInAsSeedUser,
   signOutOnWeb,
-} from "../scripts/driver/signIn";
+} from "../scripts/driver/signInHelpers/signInHelpers";
 import {
   ATTEMPT_FILE,
   CREDENTIAL_FILE,
@@ -50,7 +51,6 @@ import {
   waitForPerson,
   waitForRenewal,
   waitForShownState,
-  waitUntil,
 } from "./driverSessionHelpers/driverAppHelpers";
 import {
   assertAppLogIsPrivate,
@@ -62,7 +62,7 @@ import {
   assertWindowNotMinimized,
   minimizeWindow,
   waitForRestoredWindow,
-} from "./driverSessionHelpers/driverWindowHelpers";
+} from "./driverSessionHelpers/driverWindowHelpers/driverWindowHelpers";
 import type {
   Relay,
   ShownState,

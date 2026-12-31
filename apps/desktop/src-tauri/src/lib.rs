@@ -69,6 +69,17 @@ fn manage_host(app: &tauri::App) {
     app.manage(host);
 }
 
+/// Takes the link of this start, and returns whether links come as arguments.
+/// Windows passes a link as an argument, and macOS as an event.
+fn accept_start_link(links: &session::ReturnLinks) -> bool {
+    let has_link_arguments = cfg!(target_os = "windows");
+    if has_link_arguments {
+        // Any other start has no link, and that is no failure.
+        let _ = links.accept_arguments(std::env::args_os());
+    }
+    has_link_arguments
+}
+
 /// Runs the Avandar desktop application with its Tauri configuration.
 ///
 /// # Errors
@@ -78,12 +89,7 @@ pub fn run() -> tauri::Result<()> {
     let context = tauri::generate_context!();
     // Made before the app, because a link that starts the app comes first.
     let links = session::ReturnLinks::from_config(context.config());
-    // Windows passes a link as an argument, and macOS as an event.
-    let has_link_arguments = cfg!(target_os = "windows");
-    if has_link_arguments {
-        // Any other start has no link, and that is no failure.
-        let _ = links.accept_arguments(std::env::args_os());
-    }
+    let has_link_arguments = accept_start_link(&links);
     let second_start_links = links.clone();
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(

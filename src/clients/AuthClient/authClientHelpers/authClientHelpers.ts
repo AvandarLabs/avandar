@@ -199,9 +199,9 @@ export async function registerUser(
 }
 
 /**
- * Signs out the current user via desktop AuthProvider or Supabase Auth. Only
- * the session in this browser ends. The person stays signed in to the desktop
- * app and to their other browsers.
+ * Signs out the current user. In the desktop app this goes through its auth
+ * provider. On the web only this browser's session ends: the person stays
+ * signed in to the desktop app and to their other browsers.
  */
 export async function signOutUser(state: AuthClientState): Promise<void> {
   state.isManuallySignedOut = true;

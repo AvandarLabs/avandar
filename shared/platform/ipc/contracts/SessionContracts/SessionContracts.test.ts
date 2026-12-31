@@ -77,7 +77,7 @@ describe("SessionContracts", () => {
     },
   );
 
-  it("cancels only the browser sign-in that it names", () => {
+  it("accepts a cancel request with a sign-in, answered with no value", () => {
     SAMPLES.valid.cancelLoginRequests.forEach((sample) => {
       expect(SessionContracts.cancelLogin.parseRequest(sample)).toEqual(sample);
     });

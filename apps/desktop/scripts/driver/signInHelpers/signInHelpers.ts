@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { readFile, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { setTimeout as wait } from "node:timers/promises";
 import { promisify } from "node:util";
 import { chromium } from "@playwright/test";
-import { BROWSER_LOGIN_SELECTORS } from "./browserLoginSelectors";
-import { DRIVER_RUN_ENV } from "./driverEvidenceHelpers";
+import { BROWSER_LOGIN_SELECTORS } from "../browserLoginSelectors.constants";
+import { DRIVER_RUN_ENV } from "../driverEvidenceHelpers";
+import { pollUntilDefined } from "../pollHelpers";
 import type { Page } from "@playwright/test";
 
 /** The part of the WebdriverIO browser that a sign-in needs in the window. */
@@ -28,7 +28,6 @@ const execFileAsync = promisify(execFile);
 const NOBODY_EMAIL = "driver-captcha-check@example.invalid";
 
 const STEP_TIMEOUT_MS = 30000;
-const POLL_INTERVAL_MS = 100;
 
 /** The link in a mail of the local sign-in server. */
 const MAIL_LINK_PATTERN =
@@ -51,21 +50,6 @@ async function _runWebStep<T>(
     return await options.run();
   } catch {
     throw new Error(options.failure);
-  }
-}
-
-async function _pollUntilDefined<T>(options: {
-  read: () => Promise<T | undefined>;
-  failure: string;
-}): Promise<T> {
-  const deadline = Date.now() + STEP_TIMEOUT_MS;
-  for (;;) {
-    const value = await options.read();
-    if (value !== undefined) {
-      return value;
-    }
-    assert.ok(Date.now() < deadline, options.failure);
-    await wait(POLL_INTERVAL_MS);
   }
 }
 
@@ -117,7 +101,7 @@ async function _startSignIn(driver: Readonly<DriverWindow>): Promise<string> {
   const addressFile = getOpenedAddressFile();
   await rm(addressFile, { force: true });
   await driver.$(BROWSER_LOGIN_SELECTORS.continueInBrowser).click();
-  return _pollUntilDefined({
+  return pollUntilDefined({
     read: async () => {
       return readFile(addressFile, "utf8").catch(() => {
         return undefined;
@@ -242,10 +226,9 @@ async function _submitNewPassword(options: {
  * Gives the seed user a new password from the sign-in page, over the mail in
  * the local mailbox. The browser is signed in afterwards.
  */
-export async function resetPasswordOnWeb(options: {
-  page: Page;
-  newPassword: string;
-}): Promise<void> {
+export async function resetPasswordOnWeb(
+  options: Readonly<{ page: Page; newPassword: string }>,
+): Promise<void> {
   const { page, newPassword } = options;
   const email = _readRequiredEnv("AVANDAR_DRIVER_SEED_EMAIL");
   const earlierMailId = await _readNewestMailId(email);
@@ -260,7 +243,7 @@ export async function resetPasswordOnWeb(options: {
       await resetButton.click();
     },
   });
-  const mailId = await _pollUntilDefined({
+  const mailId = await pollUntilDefined({
     read: async () => {
       const newestMailId = await _readNewestMailId(email);
       return newestMailId === earlierMailId ? undefined : newestMailId;
@@ -336,14 +319,12 @@ export async function deliverLink(
  *
  * Specs that need a signed-in app call it. The build must use the local stack
  * and a running web app: see `docs/rules/desktop-testing.md`.
- *
- * The sign-in goes over the web pages, in a headless browser, and back to the
- * app with the link of the last page. The name and the password of the seed
- * user stay in the process of the spec, and the app gets only the link. A
- * failure of a step says only which step it was, because the driver saves its
- * text as evidence.
  */
 export async function signIn(driver: Readonly<DriverWindow>): Promise<void> {
+  // The name and the password of the seed user stay in the process of the
+  // spec, and the app gets only the link of the last web page. A failure of a
+  // step says only which step it was, because the driver saves its text as
+  // evidence.
   const page = await openSignInPage();
   try {
     await openSignInFromApp({ driver, page });

@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 import { $, browser } from "@wdio/globals";
-import { BROWSER_LOGIN_SELECTORS } from "../../scripts/driver/browserLoginSelectors";
+import { BROWSER_LOGIN_SELECTORS } from "../../scripts/driver/browserLoginSelectors.constants";
 import {
   DEFAULT_SCREENSHOT_FILENAME,
   DRIVER_RUN_ENV,

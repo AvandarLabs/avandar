@@ -4,7 +4,7 @@
  */
 
 import { access, readFile } from "node:fs/promises";
-import { inspectTextForPasswordSignIn } from "./passwordSignInPatterns";
+import { inspectTextForPasswordSignIn } from "./passwordSignInHelpers";
 import {
   ALLOWED_BUNDLED_SCRIPT_PATTERNS,
   FORBIDDEN_ACL_HOST_PATTERNS,

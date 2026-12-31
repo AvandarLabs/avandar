@@ -23,14 +23,13 @@ const START_FAILURE_COPY: Partial<
   storage_unavailable: msg`Avandar could not use your computer's password storage, and it needs that storage to sign you in. Check that it is available and that you have permission to use it, then start the sign-in again. On a Mac, it is the login keychain in Keychain Access.`,
 };
 
-function _getStartFailureCopy({
+function _startFailureCopy({
   code,
   retryable,
 }: DesktopLoginFailure): MessageDescriptor {
-  if (code === "credential_access_denied" && !retryable) {
-    return ACCESS_DENIED_WITHOUT_PROMPT;
-  }
-  return START_FAILURE_COPY[code] ?? UNKNOWN_START_FAILURE;
+  return code === "credential_access_denied" && !retryable ?
+      ACCESS_DENIED_WITHOUT_PROMPT
+    : (START_FAILURE_COPY[code] ?? UNKNOWN_START_FAILURE);
 }
 
 const UNKNOWN_CANCEL_FAILURE = msg`Avandar could not confirm that the sign-in is gone from this computer. If Avandar waits for the browser again after a restart, select Cancel there. If it opens signed in, select Sign out.`;
@@ -60,7 +59,7 @@ export function DesktopLoginRequestAlert({
     return (
       <DesktopAlertCard
         title={<Trans>Could not start the sign-in</Trans>}
-        description={i18n._(_getStartFailureCopy(failure))}
+        description={i18n._(_startFailureCopy(failure))}
       />
     );
   }

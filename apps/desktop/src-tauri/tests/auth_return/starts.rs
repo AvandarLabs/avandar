@@ -8,7 +8,7 @@ async fn the_page_is_the_apps_own_and_opens_after_the_attempt_is_saved() {
     let computer = Computer::new();
     let app = computer.start(&server);
     let page = app.open_page().await;
-    assert!(computer.store.has_attempt());
+    assert!(page.was_saved_first());
     for (name, value) in [
         ("response_type", "code"),
         ("client_id", "11111111-1111-4111-8111-111111111111"),

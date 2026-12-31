@@ -7,7 +7,3 @@
   /* The focus ring follows the corners of the panel inside. */
   border-radius: var(--mantine-radius-sm, 6px);
 }
-
-.continueButton {
-  align-self: flex-start;
-}

@@ -1016,7 +1016,7 @@ msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 msgstr "Les cartes enregistrées ne peuvent pas être ajoutées hors connexion. "
 "Reconnectez-vous pour découvrir ou ajouter des cartes enregistrées."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "Avandar could not complete the sign-in with its server. Check your "
 "internet connection, then select Try again. If you are online, wait a "
 "few minutes first."
@@ -2340,7 +2340,7 @@ msgstr "La sous-requête JOIN à la position {index} n’a pas pu être "
 msgid "Give the crosswalk a name."
 msgstr "Donnez un nom à la table de correspondance."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "If the browser does not bring you back, select Open Avandar on that "
 "page. If you closed the page, select Try again to open a new one."
 msgstr "Si le navigateur ne vous ramène pas ici, sélectionnez Ouvrir Avandar "
@@ -2362,7 +2362,7 @@ msgstr "Saisissez une question et je générerai le SQL, puis l’exécuterai po
 msgid "We checked for datasets this plugin imported."
 msgstr "Nous avons vérifié les jeux de données importés par ce plugin."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "The sign-in was refused"
 msgstr "La connexion a été refusée"
 
@@ -5458,7 +5458,7 @@ msgstr "La prise en charge de la géométrie est en cours de téléchargement. C
 #: src/components/privacy/ConsentModal/ConsentActions.tsx
 #: src/components/providers/AvandarAppProvider.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposerFooter.tsx
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginActions.tsx
 #: src/routes/_auth/$workspaceSlug/ontology-designer/index.tsx
 #: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabContent.tsx
 #: src/views/DashboardApp/DashboardEditorView/DeleteDashboardButton.tsx
@@ -5916,7 +5916,7 @@ msgstr "Aucune colonne dans {0} n’a été reconnue comme une coordonnée d’a
 msgid "Assignee unavailable"
 msgstr "La personne assignée n’est pas disponible"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "Could not finish signing you in"
 msgstr "Impossible de terminer votre connexion"
 
@@ -6694,7 +6694,7 @@ msgstr "Méthode"
 msgid "Converted with version {appliedVersion} of the dictionary."
 msgstr "Converti avec la version {appliedVersion} du dictionnaire."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "Finishing your sign-in"
 msgstr "Finalisation de votre connexion"
 
@@ -6905,7 +6905,7 @@ msgstr "Vous n’avez pas l’autorisation de supprimer ce jeu de données, ou i
 msgid "Add a field"
 msgstr "Ajouter un champ"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "Your computer did not open the sign-in page. Check that a default "
 "browser is set in your computer's settings, then select Try again."
 msgstr "Votre ordinateur n'a pas ouvert la page de connexion. Vérifiez qu'un "
@@ -7903,7 +7903,7 @@ msgstr "{0, plural, one {# outil qu’Ask Avandar peut utiliser} other {# outils
 msgid "Sized"
 msgstr "Dimensionné"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/ConfirmationActions.tsx
 msgid "Use another account"
 msgstr "Utiliser un autre compte"
 
@@ -8461,7 +8461,7 @@ msgstr " m"
 msgid "You need access"
 msgstr "Vous devez disposer d’un accès"
 
-#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
+#: src/desktop/DesktopSignedOutAction/ContinueButton/ContinueButton.tsx
 msgid "Continue in your browser"
 msgstr "Continuer dans votre navigateur"
 
@@ -9446,7 +9446,8 @@ msgstr "Créer un espace de travail"
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginActions.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
@@ -9494,7 +9495,7 @@ msgstr "Zone d’intérêt appliquée"
 msgid "Loading categories..."
 msgstr "Chargement des catégories..."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "You are done in the browser. Avandar is signing you in on this computer."
 msgstr "Vous avez terminé dans le navigateur. Avandar vous connecte sur cet "
 "ordinateur."
@@ -9684,7 +9685,7 @@ msgstr "Supprimer définitivement toutes les décisions de consentement sur cet 
 "appareil ? Cette action ne peut pas être annulée, et le journal sur "
 "d'autres appareils n'est pas affecté."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "A sign-in page works only for a short time, and this one has ended. "
 "Select Try again to open a new one."
 msgstr "Une page de connexion ne fonctionne que pendant un court moment, et "
@@ -11054,7 +11055,7 @@ msgstr "Point"
 msgid "kind"
 msgstr "type"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "Waiting for the browser"
 msgstr "En attente du navigateur"
 
@@ -11975,7 +11976,7 @@ msgstr "Explorateur de données"
 msgid "No basemap"
 msgstr "Aucun fond de carte"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "Sign in on the page that opened in your browser. Avandar then signs you "
 "in here."
 msgstr "Connectez-vous sur la page qui s'est ouverte dans votre navigateur. "
@@ -14264,7 +14265,7 @@ msgstr "Les colonnes référencées ne sont pas disponibles dans cette source de
 msgid "{conceptName} fields"
 msgstr "Champs {conceptName}"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "The sign-in took too long"
 msgstr "La connexion a pris trop de temps"
 
@@ -15013,7 +15014,7 @@ msgstr "Certaines lignes ont une latitude ou une longitude vide."
 msgid "Map this dataset"
 msgstr "Mettre ce jeu de données en correspondance"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "Could not open your browser"
 msgstr "Impossible d'ouvrir votre navigateur"
 
@@ -16714,7 +16715,7 @@ msgstr "Couleur des graduations de l’axe X"
 
 #: src/components/Nux/NuxCompletionModal/NuxCompletionModal.tsx
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetModal.tsx
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/ConfirmationActions.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Continue"
 msgstr "Continuer"
@@ -17928,7 +17929,7 @@ msgstr "Y compris les jeux de données qui ne peuvent pas être chargés"
 msgid "Select a numeric column"
 msgstr "Sélectionnez une colonne numérique"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "The sign-in service did not accept it, so you are not signed in. Select "
 "Try again to start over. If this keeps happening, contact support."
 msgstr "Le service de connexion ne l'a pas acceptée, vous n'êtes donc pas "

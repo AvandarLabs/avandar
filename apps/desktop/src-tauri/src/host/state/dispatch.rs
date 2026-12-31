@@ -125,6 +125,17 @@ impl HostState {
                     })?;
                 self.handle_close_reply(request).map(|()| HostResponse::Ack)
             }
+            _ => self.dispatch_session(operation, payload_json),
+        }
+    }
+
+    /// The operations of the account session, and the answer to an unknown one.
+    fn dispatch_session(
+        &mut self,
+        operation: &str,
+        payload_json: &str,
+    ) -> Result<HostResponse, HostError> {
+        match operation {
             "session_snapshot" => {
                 self.parse_empty_request(payload_json)?;
                 let snapshot = self.session_snapshot();

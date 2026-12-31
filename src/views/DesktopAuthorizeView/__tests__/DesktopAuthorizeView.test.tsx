@@ -15,7 +15,7 @@ import {
   expectEnded,
   renderAuthorizePage,
   AUTHORIZE_PATH,
-} from "@/views/DesktopAuthorizeView/DesktopAuthorizeView.testHelpers";
+} from "@/views/DesktopAuthorizeView/__tests__/DesktopAuthorizeView.testHelpers";
 
 const RETURN_LINK = "avandar-test://auth?code=c&state=s";
 const MINUTE_MS = 60_000;

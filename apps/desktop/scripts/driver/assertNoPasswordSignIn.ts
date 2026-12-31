@@ -3,7 +3,7 @@ import { extname, relative } from "node:path";
 import {
   inspectBinaryForPasswordSignIn,
   inspectTextForPasswordSignIn,
-} from "./passwordSignInPatterns";
+} from "./passwordSignInHelpers";
 import { INSPECTABLE_TEXT_EXTENSIONS } from "./releaseAudit.constants";
 import { collectAllFilesFailClosed } from "./releaseTreeWalkHelpers";
 

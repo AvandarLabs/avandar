@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
-import { getRedirectAfterSignIn } from "@/hooks/auth/getRedirectAfterSignIn/getRedirectAfterSignIn";
+import { getRedirectPathFromLocation } from "@/hooks/auth/getRedirectPathFromLocation/getRedirectPathFromLocation";
 import { DataExplorerSessionKeys } from "@/views/DataExplorerApp/DataExplorerSessionKeys";
 import type { User } from "$/models/User/User";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
@@ -38,9 +38,9 @@ function _subscribeToAuthSession(options: {
 
     if (newSession?.user) {
       const { pathname, search } = router.state.location;
-      const redirect = getRedirectAfterSignIn({
+      const redirect = getRedirectPathFromLocation({
         pathname,
-        redirect: new URLSearchParams(search).get("redirect"),
+        redirect: new URLSearchParams(search).get("redirect") ?? undefined,
       });
       if (redirect !== undefined) {
         pendingRedirectRef.current = redirect;

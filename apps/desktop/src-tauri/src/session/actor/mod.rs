@@ -15,35 +15,23 @@ use super::request::{Reply, Request};
 use super::service::Service;
 use super::sign_out::{Holder, finish_sign_out, sign_out};
 use super::vault::AnnouncedSignOut;
-use super::{
-    Identity, LoginId, LoginStatus, RefreshReason, Session, SessionError, SessionState,
-    SessionStatus,
-};
+use super::{Identity, LoginId, Session, SessionError, SessionState, SessionStatus};
 use crate::backoff::Backoff;
 use crate::host::HostError;
 
 mod login;
 mod renewal;
+mod serve;
 mod sign_in;
 
 /// What the actor does again by itself after a pause.
 #[derive(Clone, Copy)]
 enum Repeat {
-    /// Asks itself for [`RefreshReason::Retry`]. That renews, or removes what
+    /// Asks itself for [`super::RefreshReason::Retry`]. That renews, or removes what
     /// the store kept of a rejected session.
     Refresh,
     /// Saves a renewed session that the store has refused once.
     Save,
-}
-
-/// What the actor does next.
-enum Task {
-    Serve(Request),
-    Save,
-    /// Look at the links that the browser has sent back.
-    AnswerLogin,
-    /// The browser sign-in has taken too long.
-    EndLogin,
 }
 
 pub(super) struct Actor {
@@ -166,98 +154,6 @@ impl Actor {
             Ok(is_open)
         };
         finished.await.map_err(|error| Failure::store(error, None))
-    }
-
-    /// Returns a failure, or nothing when no request can arrive any more.
-    async fn serve(&mut self) -> Option<Failure> {
-        if self.service.people.stored().is_some() {
-            self.postponed.push_back(Request::Refresh {
-                reason: RefreshReason::Start,
-                reply: None,
-            });
-        }
-        // Links can have come before this actor, also before an earlier one.
-        if let Err(failure) = self.answer_login().await {
-            return Some(failure);
-        }
-        loop {
-            let task = match self.postponed.pop_front() {
-                Some(request) => Task::Serve(request),
-                None => self.next_task().await?,
-            };
-            let served = match task {
-                Task::Serve(Request::Refresh { reason, reply }) => {
-                    self.refresh(reason, reply).await
-                }
-                Task::Serve(Request::SignIn {
-                    code,
-                    verifier,
-                    reply,
-                }) => self.sign_in(code, verifier, reply).await,
-                Task::Serve(Request::SignOut { announced, reply }) => {
-                    self.sign_out(announced, reply).await
-                }
-                Task::Serve(Request::StartLogin { reply }) => {
-                    self.start_login(reply).await;
-                    Ok(())
-                }
-                Task::Serve(Request::CancelLogin { id, reply }) => {
-                    self.cancel_login(id, reply);
-                    Ok(())
-                }
-                Task::Serve(Request::CheckLogin) => {
-                    self.check_login();
-                    Ok(())
-                }
-                Task::Serve(Request::BrowserNotOpened { id, kind }) => {
-                    self.end_unopened_login(id, kind);
-                    Ok(())
-                }
-                Task::Save => self.save_again().await,
-                Task::AnswerLogin => self.answer_login().await,
-                Task::EndLogin => {
-                    self.end_login(LoginStatus::Expired);
-                    Ok(())
-                }
-            };
-            if let Err(failure) = served {
-                return Some(failure);
-            }
-        }
-    }
-
-    async fn next_task(&mut self) -> Option<Task> {
-        let repeat = self.repeat;
-        let due = async move {
-            match repeat {
-                Some((at, repeat)) => {
-                    tokio::time::sleep_until(at).await;
-                    repeat
-                }
-                None => std::future::pending().await,
-            }
-        };
-        let login_end = self.login.as_ref().and_then(BrowserLogin::end);
-        let login_ended = async move {
-            match login_end {
-                Some(at) => tokio::time::sleep_until(at).await,
-                None => std::future::pending().await,
-            }
-        };
-        tokio::select! {
-            biased;
-            // A cancel or a sign-out comes before a link that arrived with it.
-            request = self.requests.recv() => request.map(Task::Serve),
-            () = self.service.links.arrival() => Some(Task::AnswerLogin),
-            () = login_ended => Some(Task::EndLogin),
-            repeat = due => Some(match repeat {
-                Repeat::Refresh => Task::Serve(Request::Refresh {
-                    reason: RefreshReason::Retry,
-                    reply: None,
-                }),
-                Repeat::Save => Task::Save,
-            }),
-        }
     }
 
     fn go_online(&mut self, identity: Identity) {

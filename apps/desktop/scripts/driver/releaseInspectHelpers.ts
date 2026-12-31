@@ -6,7 +6,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, relative } from "node:path";
 import { inspectSiblingCargoBuildEvidence } from "./inspectSiblingCargoBuildEvidence";
-import { inspectBinaryForPasswordSignIn } from "./passwordSignInPatterns";
+import { inspectBinaryForPasswordSignIn } from "./passwordSignInHelpers";
 import {
   isBinaryCandidateFile,
   mapWithConcurrency,

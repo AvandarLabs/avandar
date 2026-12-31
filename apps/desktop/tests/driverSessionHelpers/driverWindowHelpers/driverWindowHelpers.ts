@@ -11,9 +11,9 @@ import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { browser } from "@wdio/globals";
-import { DRIVER_RUN_ENV } from "../../scripts/driver/driverEvidenceHelpers";
-import { waitUntil } from "./driverAppHelpers";
-import { MINIMIZE_FILES } from "./driverMinimizeFiles";
+import { DRIVER_RUN_ENV } from "../../../scripts/driver/driverEvidenceHelpers";
+import { waitUntil } from "../../../scripts/driver/pollHelpers";
+import { MINIMIZE_FILES } from "../driverMinimizeFiles.constants";
 
 const execFileAsync = promisify(execFile);
 

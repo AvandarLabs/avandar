@@ -9,6 +9,7 @@ use tokio::task::spawn_blocking;
 use tokio::time::Instant;
 
 use super::super::failure::Failure;
+use super::super::login::failed_exchange_status;
 use super::super::person::Exchange;
 use super::super::request::{Reply, Request, forward_signals};
 use super::super::service::Service;
@@ -231,20 +232,7 @@ impl Actor {
             }
             Err(error) => error,
         };
-        let status = match error {
-            SessionError::Rejected => LoginStatus::Refused,
-            SessionError::Network
-            | SessionError::Timeout
-            | SessionError::Proxy
-            | SessionError::Server
-            | SessionError::NotRunning
-            | SessionError::SessionNotConfigured
-            | SessionError::StoreLocked
-            | SessionError::StoreDenied { .. }
-            | SessionError::StoreUnavailable
-            | SessionError::AlreadySignedIn
-            | SessionError::LinkRefused => LoginStatus::ConnectionFailed,
-        };
+        let status = failed_exchange_status(error);
         self.record_login_failure(LoginFailure::NoSession(error));
         self.show_login_status(status);
         Ok(())

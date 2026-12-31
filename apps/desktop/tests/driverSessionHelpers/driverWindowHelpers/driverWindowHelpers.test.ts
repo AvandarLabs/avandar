@@ -5,7 +5,7 @@ import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { DRIVER_RUN_ENV } from "../../scripts/driver/driverEvidenceHelpers";
+import { DRIVER_RUN_ENV } from "../../../scripts/driver/driverEvidenceHelpers";
 import {
   assertWindowNotMinimized,
   minimizeWindow,
@@ -16,7 +16,7 @@ const { execute, getAppPid } = vi.hoisted(() => {
   return { execute: vi.fn(), getAppPid: vi.fn() };
 });
 
-vi.mock("../../scripts/driver/driverRunHelpers", () => {
+vi.mock("../../../scripts/driver/driverRunHelpers", () => {
   return { getIncumbentPidFromExecutablePath: getAppPid };
 });
 
@@ -64,7 +64,7 @@ it("leaves no request to minimize after a quit, when the window never came forwa
   await minimizeWindow();
   // The helpers read the run folder once, when they load.
   vi.resetModules();
-  const { quitApp } = await import("./driverAppHelpers");
+  const { quitApp } = await import("../driverAppHelpers");
   await quitApp();
   expect(await readdir(runFolder)).toEqual([]);
 });

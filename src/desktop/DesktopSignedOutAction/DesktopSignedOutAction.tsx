@@ -1,11 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Stack } from "@mantine/core";
-import { IconExternalLink } from "@tabler/icons-react";
+import { Stack } from "@mantine/core";
 import { useEffect, useRef } from "react";
-import { BrowserLogin } from "../BrowserLogin";
 import { DesktopLoginRequestAlert } from "../DesktopLoginRequestAlert";
 import css from "./DesktopSignedOutAction.module.css";
-import type { SessionLogin } from "$/platform/ipc/contracts/SessionContracts/SessionContracts";
+import { LoginStep } from "./LoginStep";
 import type { DesktopAccountState } from "../desktopSession.types";
 import type { ReactNode, RefObject } from "react";
 
@@ -52,63 +50,6 @@ function useKeepFocusInRegion({
   return regionRef;
 }
 
-/** Opens the sign-in page in the browser. */
-function _ContinueButton({
-  isStarting,
-  onClick,
-}: Readonly<{ isStarting: boolean; onClick: () => void }>): ReactNode {
-  return (
-    <Button
-      type="button"
-      variant="filled"
-      color="primary"
-      radius="sm"
-      loading={isStarting}
-      leftSection={<IconExternalLink size={16} aria-hidden="true" />}
-      className={css.continueButton}
-      data-testid="browser-login-continue"
-      onClick={onClick}
-    >
-      <Trans>Continue in your browser</Trans>
-    </Button>
-  );
-}
-
-/** The open or ended sign-in, or the button that starts one. */
-function _LoginStep({
-  login,
-  loginRequest,
-  onStartLogin,
-  onCancelLogin,
-}: Readonly<
-  Pick<Props, "onStartLogin" | "onCancelLogin"> &
-    Pick<DesktopAccountState, "loginRequest"> & {
-      login: SessionLogin | undefined;
-    }
->): ReactNode {
-  const onStart = () => {
-    void onStartLogin?.();
-  };
-  if (!login) {
-    return (
-      <_ContinueButton
-        isStarting={loginRequest?.kind === "start"}
-        onClick={onStart}
-      />
-    );
-  }
-  return (
-    <BrowserLogin
-      login={login}
-      pendingRequest={loginRequest?.kind}
-      onCancel={() => {
-        void onCancelLogin?.(login.id);
-      }}
-      onTryAgain={onStart}
-    />
-  );
-}
-
 /**
  * Offers to sign in through the browser, and then shows how that sign-in
  * stands. The browser opens only when the person selects a button here.
@@ -145,7 +86,7 @@ export function DesktopSignedOutAction({
           isLoginShown={login !== undefined}
         />
       ) : null}
-      <_LoginStep
+      <LoginStep
         login={login}
         loginRequest={loginRequest}
         onStartLogin={onStartLogin}

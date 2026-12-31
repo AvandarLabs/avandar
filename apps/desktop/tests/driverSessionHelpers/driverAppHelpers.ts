@@ -15,8 +15,9 @@ import { DRIVER_RUN_ENV } from "../../scripts/driver/driverEvidenceHelpers";
 import { makeIsolatedUserHomeEnv } from "../../scripts/driver/driverIsolationHelpers";
 import { getIncumbentPidFromExecutablePath } from "../../scripts/driver/driverRunHelpers";
 import { isRelayUpstreamUrl } from "../../scripts/driver/makeDriverServiceEnv";
-import { deliverLink } from "../../scripts/driver/signIn";
-import { MINIMIZE_FILES } from "./driverMinimizeFiles";
+import { waitUntil } from "../../scripts/driver/pollHelpers";
+import { deliverLink } from "../../scripts/driver/signInHelpers/signInHelpers";
+import { MINIMIZE_FILES } from "./driverMinimizeFiles.constants";
 import { readVisibleText } from "./driverSessionHelpers";
 import type { DeleteSessionOverwrite } from "./driverSessionHelpers";
 import type { Server, Socket } from "node:net";
@@ -67,20 +68,6 @@ const _appOutputReaders: Array<() => Promise<string>> = [];
 
 /** The newest app process that a spec started itself. */
 let _startedAppPid: number | undefined;
-
-/** Waits until `isDone` is true, and fails with `failure` after the limit. */
-export async function waitUntil(options: {
-  isDone: () => boolean | Promise<boolean>;
-  failure: string;
-  timeoutMs?: number;
-}): Promise<void> {
-  const { isDone, failure, timeoutMs = STEP_TIMEOUT_MS } = options;
-  const deadline = Date.now() + timeoutMs;
-  while (!(await isDone())) {
-    assert.ok(Date.now() < deadline, failure);
-    await wait(100);
-  }
-}
 
 /** Fails unless the run has the local services that a sign-in needs. */
 export async function assertSignInServices(): Promise<void> {
@@ -334,9 +321,8 @@ export async function reopenApp(): Promise<void> {
 
 /** Lets the system start the closed app with a link. */
 export async function openAppWithLink(link: string): Promise<void> {
-  const [stdoutFile, stderrFile] = ["stdout", "stderr"].map((stream) => {
-    return join(HOME_DIR, `link-start.${stream}.log`);
-  }) as [string, string];
+  const stdoutFile = join(HOME_DIR, "link-start.stdout.log");
+  const stderrFile = join(HOME_DIR, "link-start.stderr.log");
   await deliverLink({
     link,
     coldStart: { env: _makeAppEnv(), stdoutFile, stderrFile },

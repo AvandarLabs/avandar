@@ -62,7 +62,7 @@ type AuthClient = {
       desktopAuthorizePath?: string;
     }>,
   ) => Promise<{ user: User; session: Session | undefined }>;
-  /** Signs out the current user in this browser only. */
+  /** Signs out the current user. On the web, in this browser only. */
   signOut: () => Promise<void>;
   /**
    * Approves a sign-in to the desktop app for the user the person agreed to,

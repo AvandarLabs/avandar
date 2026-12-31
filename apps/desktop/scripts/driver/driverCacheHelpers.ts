@@ -71,7 +71,7 @@ const DRIVER_CACHE_SCHEMA_VERSION = "driver-cache-v1";
 const BUILD_SCRIPT_NAMES = [
   "buildDriver.ts",
   "assertNoPasswordSignIn.ts",
-  "passwordSignInPatterns.ts",
+  "passwordSignInHelpers.ts",
 ] as const;
 
 const execFileAsync = promisify(execFile);

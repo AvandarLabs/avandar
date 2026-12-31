@@ -347,7 +347,7 @@ Each driver cache entry is keyed by a SHA-256 digest over:
   (`apps/desktop/package.json`),
 - the effective driver staging overlay (patched `Cargo.toml`, `src/lib.rs`,
   `capabilities/*.json`, `tauri.conf.json`, and `buildDriver.ts` with its
-  password check, `assertNoPasswordSignIn.ts` and `passwordSignInPatterns.ts`),
+  password check, `assertNoPasswordSignIn.ts` and `passwordSignInHelpers.ts`),
 - host `apps/desktop/src-tauri/` source files (excluding `target/` and `gen/`),
 - resolved `frontendDist` built assets.
 
@@ -442,7 +442,7 @@ attempt to run a compiled `.exe` locally on macOS.
 
 `apps/desktop/vitest.config.ts` includes only `main/**/*.test.ts`,
 `preload/**/*.test.ts`, `sync/**/*.test.ts`, `scripts/**/*.test.ts`, and
-`tests/driverSessionHelpers/*.test.ts` (excluding `*.integration.test.ts`),
+`tests/driverSessionHelpers/**/*.test.ts` (excluding `*.integration.test.ts`),
 keeping WebdriverIO `tests/*.spec.ts` files out of Vitest.
 
 ## Headless web layer check

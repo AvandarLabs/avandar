@@ -987,7 +987,7 @@ msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 msgstr "لا يمكن إضافة الخرائط المحفوظة أثناء عدم الاتصال. أعد الاتصال لاكتشاف "
 "الخرائط المحفوظة أو إضافتها."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "Avandar could not complete the sign-in with its server. Check your "
 "internet connection, then select Try again. If you are online, wait a "
 "few minutes first."
@@ -2266,7 +2266,7 @@ msgstr "تعذّرت إعادة تسلسل الاستعلام الفرعي لـ 
 msgid "Give the crosswalk a name."
 msgstr "أدخل اسمًا لجدول المطابقة."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "If the browser does not bring you back, select Open Avandar on that "
 "page. If you closed the page, select Try again to open a new one."
 msgstr "إذا لم يُعِدك المتصفح إلى هنا، فاختر فتح Avandar في تلك الصفحة. إذا "
@@ -2286,7 +2286,7 @@ msgstr "اكتب سؤالًا وسأُنشئ SQL وأُشغّله نيابةً �
 msgid "We checked for datasets this plugin imported."
 msgstr "تحققنا من مجموعات البيانات التي استوردها هذا المكوّن الإضافي."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "The sign-in was refused"
 msgstr "رُفض تسجيل الدخول"
 
@@ -5301,7 +5301,7 @@ msgstr "لا يزال يجري تنزيل دعم الأشكال الهندسية
 #: src/components/privacy/ConsentModal/ConsentActions.tsx
 #: src/components/providers/AvandarAppProvider.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposerFooter.tsx
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginActions.tsx
 #: src/routes/_auth/$workspaceSlug/ontology-designer/index.tsx
 #: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabContent.tsx
 #: src/views/DashboardApp/DashboardEditorView/DeleteDashboardButton.tsx
@@ -5747,7 +5747,7 @@ msgstr "لم يتم التعرّف على أي عمود في {0} على أنه �
 msgid "Assignee unavailable"
 msgstr "المُسنَد إليه غير متاح"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "Could not finish signing you in"
 msgstr "تعذّر إكمال تسجيل دخولك"
 
@@ -6501,7 +6501,7 @@ msgstr "الطريقة"
 msgid "Converted with version {appliedVersion} of the dictionary."
 msgstr "تم التحويل باستخدام الإصدار {appliedVersion} من القاموس."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "Finishing your sign-in"
 msgstr "جارٍ إكمال تسجيل دخولك"
 
@@ -6705,7 +6705,7 @@ msgstr "ليس لديك إذن لحذف مجموعة البيانات هذه، �
 msgid "Add a field"
 msgstr "إضافة حقل"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "Your computer did not open the sign-in page. Check that a default "
 "browser is set in your computer's settings, then select Try again."
 msgstr "لم يفتح جهازك صفحة تسجيل الدخول. تأكد من تعيين متصفح افتراضي في إعدادات "
@@ -7678,7 +7678,7 @@ msgstr "{0, plural, one {أداة واحدة يمكن لـ Ask Avandar استخ�
 msgid "Sized"
 msgstr "بحجم محدد"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/ConfirmationActions.tsx
 msgid "Use another account"
 msgstr "استخدام حساب آخر"
 
@@ -8228,7 +8228,7 @@ msgstr " م"
 msgid "You need access"
 msgstr "تحتاج إلى الوصول"
 
-#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
+#: src/desktop/DesktopSignedOutAction/ContinueButton/ContinueButton.tsx
 msgid "Continue in your browser"
 msgstr "المتابعة في المتصفح"
 
@@ -9178,7 +9178,8 @@ msgstr "إنشاء مساحة عمل"
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginActions.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
@@ -9226,7 +9227,7 @@ msgstr "تم تطبيق منطقة الاهتمام"
 msgid "Loading categories..."
 msgstr "جارٍ تحميل الفئات..."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "You are done in the browser. Avandar is signing you in on this computer."
 msgstr "انتهيت من الخطوات في المتصفح. يسجّل Avandar دخولك الآن على هذا "
 "الكمبيوتر."
@@ -9410,7 +9411,7 @@ msgid "Permanently delete all consent decisions on this device? This action "
 msgstr "هل تريد حذف جميع قرارات الموافقة بشكل دائم على هذا الجهاز؟ لا يمكن "
 "التراجع عن هذا الإجراء، وسجل الأجهزة الأخرى غير متأثر."
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "A sign-in page works only for a short time, and this one has ended. "
 "Select Try again to open a new one."
 msgstr "تعمل صفحة تسجيل الدخول لوقت قصير فقط، وقد انتهى وقت هذه الصفحة. اختر "
@@ -10742,7 +10743,7 @@ msgstr "نقطة"
 msgid "kind"
 msgstr "نوع"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "Waiting for the browser"
 msgstr "في انتظار المتصفح"
 
@@ -11640,7 +11641,7 @@ msgstr "مستكشف البيانات"
 msgid "No basemap"
 msgstr "لا توجد خريطة أساس"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "Sign in on the page that opened in your browser. Avandar then signs you "
 "in here."
 msgstr "سجّل الدخول في الصفحة التي فُتحت في متصفحك. بعد ذلك يسجّل Avandar دخولك "
@@ -13858,7 +13859,7 @@ msgstr "لقد أشاروا إلى أعمدة غير موجودة في مصدر 
 msgid "{conceptName} fields"
 msgstr "حقول {conceptName}"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "The sign-in took too long"
 msgstr "استغرق تسجيل الدخول وقتًا طويلًا"
 
@@ -14587,7 +14588,7 @@ msgstr "تحتوي بعض الصفوف على خط عرض أو خط طول فا�
 msgid "Map this dataset"
 msgstr "مطابقة مجموعة البيانات هذه"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "Could not open your browser"
 msgstr "تعذّر فتح متصفحك"
 
@@ -16245,7 +16246,7 @@ msgstr "لون علامات محور X"
 
 #: src/components/Nux/NuxCompletionModal/NuxCompletionModal.tsx
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetModal.tsx
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/ConfirmationActions.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Continue"
 msgstr "متابعة"
@@ -17422,7 +17423,7 @@ msgstr "بما في ذلك مجموعات البيانات التي يتعذّر
 msgid "Select a numeric column"
 msgstr "حدّد عمودًا رقميًا"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "The sign-in service did not accept it, so you are not signed in. Select "
 "Try again to start over. If this keeps happening, contact support."
 msgstr "لم تقبل خدمة تسجيل الدخول طلبك، لذلك لم يُسجَّل دخولك. اختر حاول مرة "

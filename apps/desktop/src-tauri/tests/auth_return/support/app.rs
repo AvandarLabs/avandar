@@ -22,14 +22,22 @@ use super::{CODE, Computer, PATIENCE, Paused, RETURN_ADDRESS, SignInServer, lock
 
 /// The page that the app opened, as the browser sees it.
 #[derive(Clone)]
-pub struct OpenedPage(Url);
+pub struct OpenedPage {
+    address: Url,
+    was_saved_first: bool,
+}
 
 impl OpenedPage {
     pub fn value(&self, name: &str) -> String {
-        let mut values = self.0.query_pairs().filter(|(key, _)| key == name);
+        let mut values = self.address.query_pairs().filter(|(key, _)| key == name);
         let value = values.next().expect("a value").1.into_owned();
         assert!(values.next().is_none(), "{name} comes twice");
         value
+    }
+
+    /// Whether the store already held the attempt when the page opened.
+    pub const fn was_saved_first(&self) -> bool {
+        self.was_saved_first
     }
 
     /// The link with which the browser returns after an approval.
@@ -73,6 +81,7 @@ impl App {
         let has_browser = Arc::new(Mutex::new(true));
         let (pages, is_usable) = (Arc::clone(&opened), Arc::clone(&has_browser));
         let clock = Arc::clone(&computer.now);
+        let store = Arc::clone(&computer.store);
         let resources = SessionResources {
             server: AuthServer::new(&server.settings(), RETURN_ADDRESS).expect("local client"),
             store: Arc::clone(&computer.store) as Arc<dyn SessionStore>,
@@ -84,7 +93,10 @@ impl App {
                     // The system's own message can repeat the address.
                     return Err(io::Error::new(io::ErrorKind::NotFound, address.as_str()));
                 }
-                lock(&pages).push(OpenedPage(address.clone()));
+                lock(&pages).push(OpenedPage {
+                    address: address.clone(),
+                    was_saved_first: store.has_attempt(),
+                });
                 Ok(())
             }),
             clock: Arc::new(move || *lock(&clock)),

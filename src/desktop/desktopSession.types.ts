@@ -35,17 +35,17 @@ export type PendingRetryConfirmation = {
  * What the person asked of the browser sign-in. `loginId` names the sign-in
  * that the window showed at that moment, if any.
  */
-export type DesktopLoginRequest = Readonly<{
+export type DesktopLoginRequest = {
   kind: "start" | "cancel";
   loginId?: string;
-}>;
+};
 
 /** A start or cancel of the browser sign-in that the host did not carry out. */
-export type DesktopLoginFailure = Readonly<{
+export type DesktopLoginFailure = {
   kind: DesktopLoginRequest["kind"];
   code: PartRetryFailure["code"];
   retryable: boolean;
-}>;
+};
 
 /** What the window knows about the person's account session. */
 export type DesktopAccountState = {

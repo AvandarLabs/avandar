@@ -956,7 +956,7 @@ msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 "saved maps."
 msgstr "離線時無法新增已儲存的地圖。請重新連線以探索或新增已儲存的地圖。"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "Avandar could not complete the sign-in with its server. Check your "
 "internet connection, then select Try again. If you are online, wait a "
 "few minutes first."
@@ -2190,7 +2190,7 @@ msgstr "無法重新序列化位置 {index} 的 JOIN 子查詢。"
 msgid "Give the crosswalk a name."
 msgstr "為交叉對照表命名。"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "If the browser does not bring you back, select Open Avandar on that "
 "page. If you closed the page, select Try again to open a new one."
 msgstr "如果瀏覽器沒有帶你回到這裡，請在該頁面上選擇「開啟 Avandar」。如果你關閉了頁面，請選擇「再試一次」開啟新頁面。"
@@ -2208,7 +2208,7 @@ msgstr "輸入問題，我會為您產生 SQL 並執行。"
 msgid "We checked for datasets this plugin imported."
 msgstr "我們已檢查此外掛匯入的資料集。"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "The sign-in was refused"
 msgstr "登入遭到拒絕"
 
@@ -5119,7 +5119,7 @@ msgstr "幾何功能正在下載。在網路較慢時可能需要稍等。"
 #: src/components/privacy/ConsentModal/ConsentActions.tsx
 #: src/components/providers/AvandarAppProvider.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposerFooter.tsx
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginActions.tsx
 #: src/routes/_auth/$workspaceSlug/ontology-designer/index.tsx
 #: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabContent.tsx
 #: src/views/DashboardApp/DashboardEditorView/DeleteDashboardButton.tsx
@@ -5549,7 +5549,7 @@ msgstr "{0} 中沒有任何欄位的名稱被辨識為座標。請在上方選�
 msgid "Assignee unavailable"
 msgstr "受指派人無法使用"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "Could not finish signing you in"
 msgstr "無法完成你的登入"
 
@@ -6274,7 +6274,7 @@ msgstr "方法"
 msgid "Converted with version {appliedVersion} of the dictionary."
 msgstr "已使用字典的 {appliedVersion} 版本轉換。"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "Finishing your sign-in"
 msgstr "正在完成登入"
 
@@ -6469,7 +6469,7 @@ msgstr "您沒有刪除此資料集的權限，或它已被刪除。"
 msgid "Add a field"
 msgstr "新增欄位"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "Your computer did not open the sign-in page. Check that a default "
 "browser is set in your computer's settings, then select Try again."
 msgstr "你的電腦沒有開啟登入頁面。請在電腦設定中確認已設定預設瀏覽器，然後選擇「再試一次」。"
@@ -7416,7 +7416,7 @@ msgstr "{0, plural, one {# 個 Ask Avandar 可使用的工具} other {# 個 Ask 
 msgid "Sized"
 msgstr "已設定大小"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/ConfirmationActions.tsx
 msgid "Use another account"
 msgstr "使用其他帳戶"
 
@@ -7948,7 +7948,7 @@ msgstr " m"
 msgid "You need access"
 msgstr "您需要存取權限"
 
-#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
+#: src/desktop/DesktopSignedOutAction/ContinueButton/ContinueButton.tsx
 msgid "Continue in your browser"
 msgstr "在瀏覽器中繼續"
 
@@ -8860,7 +8860,8 @@ msgstr "創建工作區"
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginActions.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
@@ -8907,7 +8908,7 @@ msgstr "已套用感興趣區域"
 msgid "Loading categories..."
 msgstr "正在載入類別…"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "You are done in the browser. Avandar is signing you in on this computer."
 msgstr "你已完成瀏覽器中的步驟。Avandar 正在這部電腦上為你登入。"
 
@@ -9085,7 +9086,7 @@ msgid "Permanently delete all consent decisions on this device? This action "
 "cannot be undone, and the log on other devices is not affected."
 msgstr "是否永久刪除此設備上的所有同意決策？此操作無法撤銷，其他設備上的日誌不受影響。"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "A sign-in page works only for a short time, and this one has ended. "
 "Select Try again to open a new one."
 msgstr "登入頁面只在短時間內有效，而這個頁面已失效。請選擇「再試一次」開啟新頁面。"
@@ -10376,7 +10377,7 @@ msgstr "點"
 msgid "kind"
 msgstr "類型"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "Waiting for the browser"
 msgstr "正在等待瀏覽器"
 
@@ -11255,7 +11256,7 @@ msgstr "數據探索器"
 msgid "No basemap"
 msgstr "無底圖"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
 msgid "Sign in on the page that opened in your browser. Avandar then signs you "
 "in here."
 msgstr "請在瀏覽器中開啟的頁面上登入。接著 Avandar 會讓你在這裡登入。"
@@ -13395,7 +13396,7 @@ msgstr "他們引用了此資料來源沒有的欄。"
 msgid "{conceptName} fields"
 msgstr "{conceptName} 欄位"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "The sign-in took too long"
 msgstr "登入花費的時間過長"
 
@@ -14101,7 +14102,7 @@ msgstr "部分資料列的緯度或經度為空。"
 msgid "Map this dataset"
 msgstr "對應此資料集"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "Could not open your browser"
 msgstr "無法開啟你的瀏覽器"
 
@@ -15695,7 +15696,7 @@ msgstr "X 軸刻度顏色"
 
 #: src/components/Nux/NuxCompletionModal/NuxCompletionModal.tsx
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetModal.tsx
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/ConfirmationActions.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Continue"
 msgstr "繼續"
@@ -16839,7 +16840,7 @@ msgstr "包含無法載入的資料集"
 msgid "Select a numeric column"
 msgstr "選取數值欄"
 
-#: src/desktop/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
 msgid "The sign-in service did not accept it, so you are not signed in. Select "
 "Try again to start over. If this keeps happening, contact support."
 msgstr "登入服務沒有接受這次登入，因此你尚未登入。請選擇「再試一次」重新開始。如果問題持續發生，請聯絡支援團隊。"

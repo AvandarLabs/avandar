@@ -12,16 +12,19 @@ export function useIsDesktopRequestOver(openedAt: number): boolean {
     return DesktopRequestTimeLimit.isOver(openedAt);
   });
 
-  useEffect(() => {
-    // One long timer would stand still while the computer sleeps, so the page
-    // compares with the clock again and again.
-    const timer = setInterval(() => {
-      setIsOver(DesktopRequestTimeLimit.isOver(openedAt));
-    }, CHECK_INTERVAL_MS);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [openedAt]);
+  useEffect(
+    function recheckRequestTimeLimit() {
+      // One long timer would stand still while the computer sleeps, so the page
+      // compares with the clock again and again.
+      const timer = setInterval(() => {
+        setIsOver(DesktopRequestTimeLimit.isOver(openedAt));
+      }, CHECK_INTERVAL_MS);
+      return () => {
+        clearInterval(timer);
+      };
+    },
+    [openedAt],
+  );
 
   return isOver;
 }

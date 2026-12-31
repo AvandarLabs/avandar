@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { getRedirectAfterSignIn } from "@/hooks/auth/getRedirectAfterSignIn/getRedirectAfterSignIn";
+import { getRedirectPathFromLocation } from "@/hooks/auth/getRedirectPathFromLocation/getRedirectPathFromLocation";
 
 const DESKTOP_AUTHORIZE_PATH = "/desktop-authorize?authorization_id=abc123";
 
-describe("getRedirectAfterSignIn", () => {
+describe("getRedirectPathFromLocation", () => {
   it.each(["/signin", "/register", "/forgot-password"])(
     "returns the redirect of %s",
     (pathname) => {
       expect(
-        getRedirectAfterSignIn({ pathname, redirect: DESKTOP_AUTHORIZE_PATH }),
+        getRedirectPathFromLocation({
+          pathname,
+          redirect: DESKTOP_AUTHORIZE_PATH,
+        }),
       ).toBe(DESKTOP_AUTHORIZE_PATH);
     },
   );
@@ -17,14 +20,14 @@ describe("getRedirectAfterSignIn", () => {
     "refuses the foreign address %s",
     (redirect) => {
       expect(
-        getRedirectAfterSignIn({ pathname: "/signin", redirect }),
+        getRedirectPathFromLocation({ pathname: "/signin", redirect }),
       ).toBeUndefined();
     },
   );
 
   it("keeps a person with a reset link on the new password page", () => {
     expect(
-      getRedirectAfterSignIn({
+      getRedirectPathFromLocation({
         pathname: "/update-password",
         redirect: DESKTOP_AUTHORIZE_PATH,
       }),
@@ -33,7 +36,7 @@ describe("getRedirectAfterSignIn", () => {
 
   it("returns nothing for a page without a redirect", () => {
     expect(
-      getRedirectAfterSignIn({ pathname: "/signin", redirect: null }),
+      getRedirectPathFromLocation({ pathname: "/signin", redirect: undefined }),
     ).toBeUndefined();
   });
 });
