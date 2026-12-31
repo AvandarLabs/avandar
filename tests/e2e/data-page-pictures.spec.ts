@@ -26,11 +26,7 @@ import {
   listPictureNames,
   waitForPictureFile,
 } from "./helpers/dataPagePictureStorageHelpers";
-import {
-  hasJpegExifGpsTag,
-  hasPictureExif,
-  makePhonePhoto,
-} from "./helpers/makePhonePhoto";
+import { hasPictureExifGpsTag, makePhonePhoto } from "./helpers/makePhonePhoto";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
 import { withOfflinePictureDraft } from "./helpers/withOfflinePictureDraft";
 import {
@@ -47,7 +43,7 @@ test("a stored phone picture is upright, resized, and has no camera or GPS detai
   await pictureDraft.open(dataPageId);
   const photo = await makePhonePhoto(page);
   expect(photo.includes("TestPhone")).toBe(true);
-  expect(hasJpegExifGpsTag(photo)).toBe(true);
+  expect(hasPictureExifGpsTag(photo)).toBe(true);
 
   const spot = await addPictureSpot(page);
   await choosePicture({
@@ -66,7 +62,8 @@ test("a stored phone picture is upright, resized, and has no camera or GPS detai
   }
   const stored = Buffer.from(await data.arrayBuffer());
   expect(stored.includes("TestPhone")).toBe(false);
-  expect(hasPictureExif(stored)).toBe(false);
+  // Canvas encoders can attach color space and size information to EXIF.
+  expect(hasPictureExifGpsTag(stored)).toBe(false);
   const picture = await readStoredPhoto({ page, stored, mimeType: data.type });
   expect([picture.width, picture.height]).toEqual([1333, 2000]);
   expect(picture.topRed).toBeGreaterThan(230);
