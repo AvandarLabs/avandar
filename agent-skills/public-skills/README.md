@@ -83,7 +83,7 @@ default, the author, the reviser, and the thread writer use your session's
 model at `high` effort, and the four review passes use the model and effort
 the contract lists for your agent. To route a role to another model, say so in
 your own agent rules. Such a round needs an agent that can start subagents;
-the contract is in the skill's `contracts/orchestration.md`.
+the contract is in the skill's `contracts/subagents.md`.
 
 ### review-critique
 
