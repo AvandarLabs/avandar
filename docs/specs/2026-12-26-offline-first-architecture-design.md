@@ -436,7 +436,7 @@ Edits to the dashboard sync like any record. Publishing is prepared with the ver
 
 ## The web, upgrades and later schema changes
 
-**The web shares the contract, not the engine.** It uses the same clients, commands, parsers and errors, with an adapter that calls the server at once. It keeps its session, storage, service worker, DuckDB and query keys. It contains no Rust, no local copy and no queue. Two things change on the web: edits name the record they change, and they go through `sync_apply`. The privacy log there also shows and clears only the signed-in person's entries (S10).
+**The web shares the contract, not the engine.** It uses the same clients, commands, parsers and errors, with an adapter that calls the server at once. It keeps its session, storage, service worker, [update screen](../architecture/app-updates-architecture.md), DuckDB and query keys. It contains no Rust, no local copy and no queue. Two things change on the web: edits name the record they change, and they go through `sync_apply`. The privacy log there also shows and clears only the signed-in person's entries (S10).
 
 **Query refresh.** On the desktop, TanStack Query runs its functions with no connection, does not retry writes and does not save its cache to disk. The core sends an event after each local save or pull, naming the tables that changed. The hooks refresh the queries that read them. If the window missed an event, it compares a counter and refreshes everything.
 
@@ -448,7 +448,7 @@ Edits to the dashboard sync like any record. Publishing is prepared with the ver
 | Waiting operations | Sent in the form they were saved, with the contract number they were saved under. The server accepts that form for as long as it accepts that number. After that, the operation is kept, shown and can be copied into a new edit. |
 | Kept versions, saved documents and local-only records | Read through the model's own parser, which must accept what earlier releases wrote. Saved [map settings](../../shared/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/migrateAvaMapConfig.ts) already work this way. |
 
-**Old apps and a new server.** The server changes by adding. A changed command gets a new name and the old one stays while supported apps can send it. The app sends one contract number with each request. A server that no longer accepts it answers **Update required**, and the app keeps its data and unsent work. An older app does not open a newer database.
+**Old apps and a new server.** The server changes by adding. A changed command gets a new name and the old one stays while supported apps can send it. The app sends one contract number with each request. A server that no longer accepts it answers **Update required**, and the app keeps its data and unsent work. An older app does not open a newer database. On the web, the app also checks for a [breaking release](../architecture/app-updates-architecture.md) when a save is refused because of an unknown table, an unknown field or an invalid value. The save still reports its own error.
 
 ## Enforcement
 
