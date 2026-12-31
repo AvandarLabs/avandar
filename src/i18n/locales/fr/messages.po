@@ -1442,7 +1442,7 @@ msgstr "Avandar n’a pas pu confirmer que cette requête se limite à la lectur
 msgid "Removing offline models"
 msgstr "Suppression des modèles hors ligne"
 
-#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError.tsx
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
 msgid "Could not check for an unsent update"
 msgstr "Impossible de vérifier s’il existe une mise à jour non envoyée"
 
@@ -8999,7 +8999,7 @@ msgstr "Créer un espace de travail"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
-#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError.tsx
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/EarlierActivityControl.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
@@ -13958,7 +13958,7 @@ msgstr "Dessin libre"
 msgid "Settings"
 msgstr "Paramètres"
 
-#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError.tsx
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
 msgid "This device may still have an update that you started for this case. Try "
 "again before you write a new one. If it keeps failing, reload the page."
 msgstr "Cet appareil contient peut-être encore une mise à jour que vous avez "

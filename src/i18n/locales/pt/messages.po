@@ -1430,7 +1430,7 @@ msgstr "O Avandar não conseguiu confirmar que esta consulta apenas lê seus "
 msgid "Removing offline models"
 msgstr "Removendo modelos offline"
 
-#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError.tsx
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
 msgid "Could not check for an unsent update"
 msgstr "Não foi possível verificar se há uma atualização não enviada"
 
@@ -8905,7 +8905,7 @@ msgstr "Criar Espaço de Trabalho"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
-#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError.tsx
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/EarlierActivityControl.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
@@ -13810,7 +13810,7 @@ msgstr "À mão livre"
 msgid "Settings"
 msgstr "Configurações"
 
-#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError.tsx
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
 msgid "This device may still have an update that you started for this case. Try "
 "again before you write a new one. If it keeps failing, reload the page."
 msgstr "Este dispositivo ainda pode ter uma atualização que você começou para "
