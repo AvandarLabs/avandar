@@ -72,6 +72,13 @@ describe("InsertItems", () => {
     expect(_find("Large head")).toEqual(["heading1"]);
   });
 
+  it.each(["write on map", "text on top", "picture", "overlay"])(
+    "finds the canvas area by what people type: %s",
+    (query) => {
+      expect(_find(query)).toContain("canvas");
+    },
+  );
+
   it("finds nothing for words that are not there", () => {
     expect(_find("xyz")).toEqual([]);
   });
@@ -192,6 +199,36 @@ it("finds callout and warning items by translated keywords in every non-English 
         expect(find(query), `${locale}: ${query}`).toContain("warning");
       });
       expect(find(queries.label)[0], locale).toBe("warning");
+    }),
+  );
+});
+
+it("finds the canvas area by writing on a map in every other locale", async () => {
+  const queries: Record<Exclude<SupportedLocale, "en">, string> = {
+    es: "escribir en mapa",
+    fr: "écrire sur carte",
+    pt: "escrever no mapa",
+    sw: "andika kwenye ramani",
+    ar: "الكتابة على الخريطة",
+    "zh-Hans": "地图上写字",
+    "zh-Hant": "地圖上寫字",
+  };
+  await Promise.all(
+    SUPPORTED_LOCALES.filter((locale) => {
+      return locale !== "en";
+    }).map(async (locale) => {
+      const { messages } = await LOCALE_CATALOGS[locale]();
+      const localeI18n = setupI18n({
+        locale,
+        messages: { [locale]: messages },
+      });
+      const found = InsertItems.find({
+        query: queries[locale],
+        translate: localeI18n._.bind(localeI18n),
+      }).map(({ id }) => {
+        return id;
+      });
+      expect(found, locale).toContain("canvas");
     }),
   );
 });

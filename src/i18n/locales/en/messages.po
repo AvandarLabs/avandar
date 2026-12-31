@@ -3403,6 +3403,10 @@ msgstr "Multiply by"
 msgid "How many rows, by {field}"
 msgstr "How many rows, by {field}"
 
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "Put text on top of maps and charts"
+msgstr "Put text on top of maps and charts"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetDetailField.tsx
 msgid "I understand this changes {datasetName} for the whole workspace"
 msgstr "I understand this changes {datasetName} for the whole workspace"
@@ -7268,10 +7272,6 @@ msgid "Dataset name must be under {maxDatasetNameLength} characters (current: "
 "{0})."
 msgstr "Dataset name must be under {maxDatasetNameLength} characters (current: "
 "{0})."
-
-#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
-msgid "free place anywhere overlap on top layers position"
-msgstr "free place anywhere overlap on top layers position"
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "4258 - ETRS89"
@@ -13524,6 +13524,12 @@ msgstr "{threshold} or above"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ReviewStep.tsx
 msgid "About this plugin"
 msgstr "About this plugin"
+
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "free place anywhere overlap on top layers position write on map text on "
+"top picture overlay"
+msgstr "free place anywhere overlap on top layers position write on map text on "
+"top picture overlay"
 
 #: src/views/GisApp/places/usePlacesActions.ts
 msgid "Place saved."

@@ -1747,7 +1747,8 @@ msgstr "Concevez des types de dossiers dans le chat"
 
 #: src/views/DataPageView/editor/nodeViews/createCanvasAreaNodeView/createCanvasAreaNodeView.ts
 msgid "Put text and data anywhere in this area, even on top of each other."
-msgstr "Placez du texte et des données où vous voulez dans cette zone, même les uns sur les autres."
+msgstr "Placez du texte et des données où vous voulez dans cette zone, même les "
+"uns sur les autres."
 
 #: src/components/caseStatuses/StatusSetEditor/useStatusSetIssueMessages.ts
 msgid "Choose a default status."
@@ -3490,6 +3491,10 @@ msgstr "Multiplier par"
 #: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "How many rows, by {field}"
 msgstr "Nombre de lignes par {field}"
+
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "Put text on top of maps and charts"
+msgstr "Placez du texte par-dessus des cartes et des graphiques"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetDetailField.tsx
 msgid "I understand this changes {datasetName} for the whole workspace"
@@ -7466,10 +7471,6 @@ msgid "Dataset name must be under {maxDatasetNameLength} characters (current: "
 "{0})."
 msgstr "Le nom du jeu de données doit comporter moins de {maxDatasetNameLength} "
 "caractères (actuel : {0})."
-
-#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
-msgid "free place anywhere overlap on top layers position"
-msgstr "libre placer partout superposer dessus couches position"
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "4258 - ETRS89"
@@ -13872,6 +13873,12 @@ msgstr "{threshold} ou plus"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ReviewStep.tsx
 msgid "About this plugin"
 msgstr "À propos de ce plugin"
+
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "free place anywhere overlap on top layers position write on map text on "
+"top picture overlay"
+msgstr "libre placer partout superposer dessus couches position écrire sur "
+"carte texte par-dessus image superposition"
 
 #: src/views/GisApp/places/usePlacesActions.ts
 msgid "Place saved."

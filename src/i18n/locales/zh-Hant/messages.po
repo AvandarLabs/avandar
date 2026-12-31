@@ -3299,6 +3299,10 @@ msgstr "乘以"
 msgid "How many rows, by {field}"
 msgstr "依{field}統計資料列數"
 
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "Put text on top of maps and charts"
+msgstr "將文字放在地圖和圖表上方"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetDetailField.tsx
 msgid "I understand this changes {datasetName} for the whole workspace"
 msgstr "我瞭解這會變更整個工作區的 {datasetName}"
@@ -7044,10 +7048,6 @@ msgstr "選擇您的計劃"
 msgid "Dataset name must be under {maxDatasetNameLength} characters (current: "
 "{0})."
 msgstr "數據集名稱必須少於 {maxDatasetNameLength} 個字符（當前：{0}）。"
-
-#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
-msgid "free place anywhere overlap on top layers position"
-msgstr "自由 放置 任意位置 重疊 上層 圖層 位置"
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "4258 - ETRS89"
@@ -13111,6 +13111,11 @@ msgstr "{threshold} 或以上"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ReviewStep.tsx
 msgid "About this plugin"
 msgstr "關於此外掛"
+
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "free place anywhere overlap on top layers position write on map text on "
+"top picture overlay"
+msgstr "自由 放置 任意位置 重疊 上層 圖層 位置 地圖上寫字 在地圖上寫字 寫字 文字疊加 圖片 覆蓋"
 
 #: src/views/GisApp/places/usePlacesActions.ts
 msgid "Place saved."

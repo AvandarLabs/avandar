@@ -3452,6 +3452,10 @@ msgstr "Zidisha kwa"
 msgid "How many rows, by {field}"
 msgstr "Idadi ya safu mlalo kwa {field}"
 
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "Put text on top of maps and charts"
+msgstr "Weka maandishi juu ya ramani na chati"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetDetailField.tsx
 msgid "I understand this changes {datasetName} for the whole workspace"
 msgstr "Ninaelewa kuwa hii inabadilisha {datasetName} kwa workspace nzima"
@@ -7367,10 +7371,6 @@ msgid "Dataset name must be under {maxDatasetNameLength} characters (current: "
 "{0})."
 msgstr "Jina la seti ya data lazima liwe chini ya {maxDatasetNameLength} herufi "
 "(sasa: {0})."
-
-#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
-msgid "free place anywhere overlap on top layers position"
-msgstr "huru weka popote pishana juu matabaka nafasi"
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "4258 - ETRS89"
@@ -13691,6 +13691,12 @@ msgstr "{threshold} au zaidi"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ReviewStep.tsx
 msgid "About this plugin"
 msgstr "Kuhusu plugin hii"
+
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "free place anywhere overlap on top layers position write on map text on "
+"top picture overlay"
+msgstr "huru weka popote pishana juu matabaka nafasi andika kwenye ramani "
+"maandishi juu picha funika"
 
 #: src/views/GisApp/places/usePlacesActions.ts
 msgid "Place saved."

@@ -1731,7 +1731,8 @@ msgstr "Crie tipos de caso no chat"
 
 #: src/views/DataPageView/editor/nodeViews/createCanvasAreaNodeView/createCanvasAreaNodeView.ts
 msgid "Put text and data anywhere in this area, even on top of each other."
-msgstr "Coloque texto e dados em qualquer lugar desta área, até mesmo uns sobre os outros."
+msgstr "Coloque texto e dados em qualquer lugar desta área, até mesmo uns sobre "
+"os outros."
 
 #: src/components/caseStatuses/StatusSetEditor/useStatusSetIssueMessages.ts
 msgid "Choose a default status."
@@ -3458,6 +3459,10 @@ msgstr "Multiplicar por"
 #: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "How many rows, by {field}"
 msgstr "Número de linhas por {field}"
+
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "Put text on top of maps and charts"
+msgstr "Coloque texto por cima de mapas e gráficos"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetDetailField.tsx
 msgid "I understand this changes {datasetName} for the whole workspace"
@@ -7387,10 +7392,6 @@ msgid "Dataset name must be under {maxDatasetNameLength} characters (current: "
 "{0})."
 msgstr "O nome do conjunto de dados deve ter menos de {maxDatasetNameLength} "
 "caracteres (atual: {0})."
-
-#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
-msgid "free place anywhere overlap on top layers position"
-msgstr "livre colocar qualquer lugar sobrepor em cima camadas posição"
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "4258 - ETRS89"
@@ -13728,6 +13729,12 @@ msgstr "{threshold} ou mais"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ReviewStep.tsx
 msgid "About this plugin"
 msgstr "Sobre este plugin"
+
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "free place anywhere overlap on top layers position write on map text on "
+"top picture overlay"
+msgstr "livre colocar qualquer lugar sobrepor em cima camadas posição escrever "
+"no mapa texto por cima imagem sobreposição"
 
 #: src/views/GisApp/places/usePlacesActions.ts
 msgid "Place saved."

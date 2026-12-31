@@ -9,6 +9,9 @@ export type InsertItem = {
   label: MessageDescriptor;
   icon: Icon;
 
+  /** What it is for, under its name in the add menu. */
+  description?: MessageDescriptor;
+
   /** Other words people might look for it by, separated by spaces. */
   keywords: MessageDescriptor;
 

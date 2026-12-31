@@ -3403,6 +3403,10 @@ msgstr "الضرب في"
 msgid "How many rows, by {field}"
 msgstr "عدد الصفوف حسب {field}"
 
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "Put text on top of maps and charts"
+msgstr "ضع النص فوق الخرائط والمخططات"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetDetailField.tsx
 msgid "I understand this changes {datasetName} for the whole workspace"
 msgstr "أفهم أن هذا يغيّر {datasetName} لمساحة العمل بأكملها"
@@ -7261,10 +7265,6 @@ msgid "Dataset name must be under {maxDatasetNameLength} characters (current: "
 "{0})."
 msgstr "يجب أن يكون اسم مجموعة البيانات أقل من {maxDatasetNameLength} حرفًا "
 "(الحالي: {0})."
-
-#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
-msgid "free place anywhere overlap on top layers position"
-msgstr "حر وضع أي مكان تداخل فوق طبقات موضع"
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "4258 - ETRS89"
@@ -13509,6 +13509,12 @@ msgstr "{threshold} أو أكثر"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ReviewStep.tsx
 msgid "About this plugin"
 msgstr "حول هذا المكوّن الإضافي"
+
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "free place anywhere overlap on top layers position write on map text on "
+"top picture overlay"
+msgstr "حر وضع أي مكان تداخل فوق طبقات موضع الكتابة على الخريطة نص فوق صورة "
+"تراكب"
 
 #: src/views/GisApp/places/usePlacesActions.ts
 msgid "Place saved."
