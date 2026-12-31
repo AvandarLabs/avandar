@@ -23,3 +23,22 @@ it("does not save a cancelled description on blur", () => {
   fireEvent.keyDown(field, { key: "Escape" });
   expect(save).not.toHaveBeenCalled();
 });
+
+
+it("saves once and focuses the next undescribed picture in the same row", () => {
+  const save = vi.fn();
+  render(<I18nProvider i18n={i18n}><div data-page-row>
+    <PictureDescription value="" onSave={save} />
+    <PictureDescription value="already described" onSave={vi.fn()} />
+    <PictureDescription value="" onSave={vi.fn()} />
+  </div><div data-page-row><PictureDescription value="" onSave={vi.fn()} /></div></I18nProvider>);
+  const fields = screen.getAllByRole("textbox");
+  fields[0]!.focus();
+  fireEvent.change(fields[0]!, { target: { value: "A chart" } });
+  fireEvent.keyDown(fields[0]!, { key: "Enter" });
+  expect(save).toHaveBeenCalledOnce();
+  expect(save).toHaveBeenCalledWith("A chart");
+  expect(document.activeElement).toBe(fields[1]);
+  fireEvent.keyDown(fields[1]!, { key: "Enter" });
+  expect(document.activeElement).not.toBe(fields[2]);
+});

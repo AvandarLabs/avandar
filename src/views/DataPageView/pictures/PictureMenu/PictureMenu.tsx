@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Popover, Stack, Textarea, TextInput } from "@mantine/core";
-import { useEffect, useRef } from "react";
+import { useCallback } from "react";
 import type { ReactNode } from "react";
 
 type Props = { opened: boolean; onClose: () => void; onChoose: () => void; onRemove: () => void; alt: string; caption: string; onAlt: (value: string) => void; onCaption: (value: string) => void; children: ReactNode };
@@ -8,14 +8,13 @@ type Props = { opened: boolean; onClose: () => void; onChoose: () => void; onRem
 /** Provides the edits available for a picture already on a page. */
 export function PictureMenu({ opened, onClose, onChoose, onRemove, alt, caption, onAlt, onCaption, children }: Props): ReactNode {
   const { t } = useLingui();
-  const description = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => { if (opened) description.current?.focus(); }, [opened]);
-  return <Popover opened={opened} onClose={onClose} position="bottom-start" width={300} shadow="md" withinPortal>
+  const focusDescription = useCallback((element: HTMLTextAreaElement | null) => { element?.focus(); }, []);
+  return <Popover opened={opened} onChange={(value) => { if (!value) onClose(); }} position="bottom-start" width={300} shadow="md" withinPortal>
     <Popover.Target>{children}</Popover.Target>
-    <Popover.Dropdown onKeyDown={(event) => { if (event.key === "Escape") event.stopPropagation(); }}>
+    <Popover.Dropdown onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onClose(); const trigger = event.currentTarget.getAttribute("aria-labelledby"); if (trigger) document.getElementById(trigger)?.focus(); } }}>
       <Stack gap="sm">
         <Button variant="default" fullWidth onClick={onChoose}><Trans>Choose another picture</Trans></Button>
-        <Textarea ref={description} label={t`Describe it for people who cannot see it`} placeholder={t`What the picture shows`} minRows={2} maxRows={5} autosize value={alt} onChange={(event) => { onAlt(event.currentTarget.value); }} />
+        <Textarea ref={focusDescription} label={t`Describe it for people who cannot see it`} placeholder={t`What the picture shows`} minRows={2} maxRows={5} autosize value={alt} onChange={(event) => { onAlt(event.currentTarget.value); }} />
         <TextInput label={t`Text under the picture`} value={caption} onChange={(event) => { onCaption(event.currentTarget.value); }} />
         <Button variant="subtle" color="danger" onClick={onRemove}><Trans>Remove</Trans></Button>
       </Stack>

@@ -13,8 +13,17 @@ export function PictureDescription({ value, onSave, onEscape }: Props): ReactNod
   const [draft, setDraft] = useState(value);
   if (value.trim()) return null;
   return <div className={css.description}>
-    <input aria-label={t`Describe this picture`} aria-describedby={id} placeholder={t`Describe this picture`} value={draft} onChange={(event) => { setDraft(event.currentTarget.value); }} onBlur={() => { if (!cancelled.current) onSave(draft); cancelled.current = false; }} onKeyDown={(event) => {
-      if (event.key === "Enter") { event.preventDefault(); onSave(draft); event.currentTarget.blur(); }
+    <input data-picture-description aria-label={t`Describe this picture`} aria-describedby={id} placeholder={t`Describe this picture`} value={draft} onChange={(event) => { setDraft(event.currentTarget.value); }} onBlur={() => { if (!cancelled.current) onSave(draft); cancelled.current = false; }} onKeyDown={(event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        const field = event.currentTarget;
+        const row = field.closest("[data-page-row]");
+        const fields = row ? [...row.querySelectorAll<HTMLInputElement>("[data-picture-description]")].filter((item) => item.closest("[data-page-row]") === row) : [];
+        const next = fields[fields.indexOf(field) + 1];
+        cancelled.current = true;
+        onSave(draft);
+        if (next) next.focus(); else field.blur();
+      }
       if (event.key === "Escape") { cancelled.current = true; setDraft(value); event.currentTarget.blur(); event.stopPropagation(); onEscape?.(); }
     }} />
     <span id={id}><Trans>People who cannot see it will hear this.</Trans></span>

@@ -25,8 +25,11 @@ function open(content: object[], session?: { isReadOnly: boolean; saving: { getS
   editor.storage.pictureFiles.dataPageId = 'page';
   const start = vi.spyOn(editor.storage.pictureFiles.uploads, 'start');
   start.mockImplementation(() => {});
+  const listeners = new Set<() => void>();
+  const subscribe = editor.storage.pictureFiles.uploads.subscribe;
+  vi.spyOn(editor.storage.pictureFiles.uploads, 'subscribe').mockImplementation((listener: () => void) => { listeners.add(listener); const unsubscribe = subscribe(listener); return () => { listeners.delete(listener); unsubscribe(); }; });
   const rendered = render(<QueryClientProvider client={new QueryClient()}><MantineProvider><I18nProvider i18n={i18n}><DataPageEditorSessionContext.Provider value={session as never}><EditorContent editor={editor}/></DataPageEditorSessionContext.Provider></I18nProvider></MantineProvider></QueryClientProvider>);
-  return { editor, start, ...rendered };
+  return { editor, start, notifyUploads: () => { listeners.forEach((listener) => listener()); }, ...rendered };
 }
 const paragraph = { type: 'paragraph', attrs: { id: 'text' }, content: [{ type: 'text', text: 'Hello' }] };
 const image = (picture: object | null) => ({ type: 'image', attrs: { id: 'image', picture, alt: '' } });
@@ -125,5 +128,59 @@ it('announces a picture after it is added', async () => {
   await waitFor(() => expect(container.querySelector('input[type=file]')).toBeTruthy());
   upload(container, start);
   expect(screen.getByRole('status').textContent).toBe('Picture added');
+  act(() => { editor.destroy(); });
+});
+
+it('focuses the menu description and returns focus to the trigger on Escape', async () => {
+  const { editor } = open([image({ fileId: 'old.png' }), paragraph]);
+  const trigger = await screen.findByRole('button', { name: /change this picture/i });
+  trigger.focus();
+  fireEvent.click(trigger);
+  const field = await screen.findByRole('textbox', { name: /describe it for people/i });
+  await waitFor(() => expect(document.activeElement).toBe(field));
+  const caption = field.closest('[role=dialog]')!.querySelector('input')!;
+  caption.focus();
+  fireEvent.change(caption, { target: { value: 'Caption' } });
+  expect(document.activeElement).toBe(caption);
+  act(() => { editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 2))); });
+  fireEvent.keyDown(caption, { key: 'Escape' });
+  expect(editor.state.selection).toBeInstanceOf(TextSelection);
+  await waitFor(() => expect(document.activeElement).toBe(trigger));
+  expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
+  act(() => { editor.destroy(); });
+});
+
+
+it('closes the picture menu when clicking outside', async () => {
+  const { editor } = open([image({ fileId: 'old.png' }), paragraph]);
+  const trigger = await screen.findByRole('button', { name: /change this picture/i });
+  trigger.focus();
+  fireEvent.click(trigger);
+  await screen.findByRole('textbox', { name: /describe it for people/i });
+  fireEvent.mouseDown(document.body);
+  fireEvent.click(document.body);
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull());
+  act(() => { editor.destroy(); });
+});
+
+
+it('keeps a left-behind spot choosable, shows refusals, and clears provenance after success', async () => {
+  const leftBehind = { type: 'image', attrs: { id: 'image', picture: null, alt: 'A chart', caption: 'Sales', isPictureLeftBehind: true } };
+  const { editor, container, start, notifyUploads } = open([leftBehind, paragraph]);
+  const chooser = await screen.findByRole('button', { name: /choose a picture/i });
+  expect(chooser.textContent).toContain('The picture itself was not copied. Choose it again.');
+  const fileInput = container.querySelector('input[type=file]') as HTMLInputElement;
+  const click = vi.spyOn(fileInput, 'click');
+  fireEvent.click(chooser);
+  expect(click).toHaveBeenCalledOnce();
+  fireEvent.change(fileInput, { target: { files: [new File(['x'], 'x.png', { type: 'image/png' })] } });
+  const get = vi.spyOn(editor.storage.pictureFiles.uploads, 'get').mockReturnValue({ status: 'refused', reason: 'wrong_type' });
+  act(() => { notifyUploads(); });
+  await waitFor(() => expect(screen.getByRole('button', { name: /choose a picture/i }).textContent).toContain('Use a PNG, JPEG or WebP picture'));
+  expect(screen.queryByText(/picture itself was not copied/i)).toBeNull();
+  expect((screen.getByRole('button', { name: /choose a picture/i }) as HTMLButtonElement).disabled).toBe(false);
+  get.mockReturnValue(undefined);
+  act(() => { start.mock.calls.at(-1)![0].onStored({ fileId: 'new.png', width: 100, height: 100 }); });
+  expect(editor.state.doc.firstChild?.attrs).toMatchObject({ picture: { fileId: 'new.png' }, alt: 'A chart', caption: 'Sales', isPictureLeftBehind: false });
   act(() => { editor.destroy(); });
 });
