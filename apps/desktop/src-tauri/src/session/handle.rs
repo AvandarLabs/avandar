@@ -7,6 +7,7 @@ use tokio::sync::{mpsc, oneshot};
 
 use super::actor::Service;
 use super::sign_out::sign_out;
+use super::vault::AnnouncedSignOut;
 use super::{Identity, SessionError};
 
 /// How the app stands with the sign-in server.
@@ -103,6 +104,7 @@ pub(super) enum Request {
         reply: Reply<SessionState>,
     },
     SignOut {
+        announced: AnnouncedSignOut,
         reply: Reply<()>,
     },
 }
@@ -200,24 +202,32 @@ impl Session {
         .await
     }
 
-    /// Closes the profile and removes the refresh token and the identity from
-    /// this computer. The server hears of it afterwards, also when the store
-    /// refused, and as soon as it can be reached.
+    /// Records the sign-out on this computer, closes the profile, and removes
+    /// the refresh token and the identity. The server hears of it once it is
+    /// recorded, also when the store refuses, and as soon as it can be reached.
     ///
     /// This also works after the session part has failed. The part then starts
     /// again, so that the next person can sign in.
     ///
     /// # Errors
     /// Returns a store failure when the credentials are still on this computer.
-    /// The session part then fails, and its next start removes them first.
+    /// The session part then fails, and its next start removes them before it
+    /// opens anything.
     pub async fn sign_out(&self) -> Result<(), SessionError> {
+        let service = self.shared().service.clone();
+        let service = service.ok_or(SessionError::NotRunning)?;
+        // Before anything that can wait or fail, so that quitting now is safe.
+        let announced = service.vault.announce_sign_out().await;
         loop {
-            match self.ask(|reply| Request::SignOut { reply }).await {
+            match self
+                .ask(|reply| Request::SignOut { announced, reply })
+                .await
+            {
                 Err(SessionError::NotRunning) => {}
                 answered => return answered,
             }
             // The actor failed before it came to this request, or none runs.
-            if let Some(attempt) = self.sign_out_without_actor()? {
+            if let Some(attempt) = self.sign_out_without_actor(&service, announced) {
                 return attempt.finish(self).await;
             }
         }
@@ -225,20 +235,23 @@ impl Session {
 
     /// Starts to sign out beside a failed session part. Returns nothing when an
     /// actor runs after all.
-    fn sign_out_without_actor(&self) -> Result<Option<LoneSignOut>, SessionError> {
+    fn sign_out_without_actor(
+        &self,
+        service: &Arc<Service>,
+        announced: AnnouncedSignOut,
+    ) -> Option<LoneSignOut> {
         let shared = self.shared();
         if shared.has_actor() {
-            return Ok(None);
+            return None;
         }
-        let service = shared.service.as_ref().ok_or(SessionError::NotRunning)?;
         let (reply, removed) = oneshot::channel();
         // An actor that starts after this lock finds the removal in the vault.
-        drop(sign_out(service, None, reply));
-        Ok(Some(LoneSignOut {
+        drop(sign_out(service, announced, None, reply));
+        Some(LoneSignOut {
             attempt: shared.attempt,
             identity: shared.status.identity.clone(),
             removed,
-        }))
+        })
     }
 
     async fn ask<T>(&self, request: impl FnOnce(Reply<T>) -> Request) -> Result<T, SessionError> {

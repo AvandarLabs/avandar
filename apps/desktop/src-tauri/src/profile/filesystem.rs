@@ -48,7 +48,7 @@ const fn is_reparse_point(_: &fs::Metadata) -> bool {
     false
 }
 
-pub(super) fn ensure_private_directory(path: &Path) -> Result<(), HostError> {
+pub fn ensure_private_directory(path: &Path) -> Result<(), HostError> {
     validate_path(path)?;
     if checked_metadata(path)?.is_none() {
         if let Some(parent) = path.parent()
@@ -212,6 +212,15 @@ pub fn sync_directory(path: &Path) -> Result<(), HostError> {
         let _ = path;
     }
     Ok(())
+}
+
+/// Creates the empty private file `marker` in `folder`, and returns when both
+/// are safe from a crash. An existing file stays.
+pub fn write_marker(marker: &Path, folder: &Path) -> Result<(), HostError> {
+    private_file(marker, false)?
+        .sync_all()
+        .map_err(storage_error)?;
+    sync_directory(folder)
 }
 
 #[cfg(target_os = "macos")]

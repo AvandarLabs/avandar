@@ -11,13 +11,13 @@ use uuid::Uuid;
 
 use crate::host::{HostError, HostErrorCode};
 
+use filesystem::exclude_from_backups;
 #[cfg(unix)]
 pub(crate) use filesystem::open_directory;
 pub(crate) use filesystem::{
-    checked_metadata, file_identity, open_existing_private_file, private_file, sync_directory,
-    validate_path,
+    checked_metadata, ensure_private_directory, file_identity, open_existing_private_file,
+    private_file, sync_directory, validate_path, write_marker,
 };
-use filesystem::{ensure_private_directory, exclude_from_backups};
 use recovery::{finish_deletion, has_deletion_marker};
 
 mod filesystem;
@@ -311,10 +311,7 @@ impl Lease {
     /// marker.
     pub fn request_delete(mut self) -> Result<(), HostError> {
         self.ensure_active()?;
-        let marker = private_file(&self.marker, false)?;
-        marker.sync_all().map_err(storage_error)?;
-        drop(marker);
-        sync_directory(&self.project_root)?;
+        write_marker(&self.marker, &self.project_root)?;
         let deletion_target = self.root_identity.take();
         finish_deletion(
             &self.root,

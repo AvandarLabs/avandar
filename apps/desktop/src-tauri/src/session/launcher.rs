@@ -9,6 +9,7 @@ use tauri::{AppHandle, Manager, Runtime};
 use super::actor::Service;
 use super::lifecycle;
 use super::person::People;
+use super::record::SignOutRecord;
 use super::vault::Vault;
 use super::{
     AuthServer, NativeSettings, Session, SessionError, SessionState, SessionStore, return_address,
@@ -48,7 +49,8 @@ pub struct SessionResources {
     pub server: AuthServer,
     /// Where the session survives a restart.
     pub store: Arc<dyn SessionStore>,
-    /// Parent of every person's local storage.
+    /// Parent of every person's local storage. It also keeps the record of an
+    /// unfinished sign-out.
     pub profiles: Result<PathBuf, HostError>,
     /// Reports wake and network changes.
     pub signals: Arc<SignalBus>,
@@ -78,7 +80,11 @@ impl SessionPartLauncher {
             } = resources;
             Arc::new(Service {
                 server,
-                vault: Vault::new(store, limits.store_wait),
+                vault: Vault::new(
+                    store,
+                    SignOutRecord::new(profiles.clone()),
+                    limits.store_wait,
+                ),
                 people: People::default(),
                 profiles,
                 signals,

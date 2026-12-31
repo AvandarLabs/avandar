@@ -14,6 +14,8 @@ use futures_util::future::join_all;
 use uuid::Uuid;
 use wiremock::ResponseTemplate;
 
+#[path = "session_actor/recorded_sign_out.rs"]
+mod recorded_sign_out;
 #[path = "session_actor/support.rs"]
 mod support;
 
@@ -775,15 +777,18 @@ async fn sign_out_ends_only_this_apps_session_on_the_server() {
     let app = computer.start_settled(&server).await;
     let bearer = format!("Bearer {}", server.newest_access_token());
     let logout = server.pause_next_request();
+    let removal = computer.store.pause_next_call();
     let (signed_out, ()) = tokio::join!(app.session.sign_out(), async {
         logout.entered().await;
-        assert_eq!(computer.store.entry(), None, "the server came first");
+        assert!(computer.sign_out_record().exists(), "the server came first");
         computer
             .open_profile(&server)
             .expect("closed profile")
             .close();
+        removal.resume();
     });
     assert_eq!(signed_out, Ok(()));
+    assert_eq!(computer.store.entry(), None);
     assert_eq!(app.session.state(), SessionStatus::default());
     assert_eq!(server.logouts(), [], "sign-out waited for the server");
     logout.resume();
@@ -873,8 +878,8 @@ async fn a_session_that_the_store_keeps_cannot_return_after_sign_out() {
         computer.store.fail_with(None);
         assert!(computer.store.entry().is_some());
         let restarted = computer.start_settled(&server).await;
-        assert_eq!(restarted.state(), State::Rejected);
-        until("the entry is removed", || computer.store.entry().is_none()).await;
+        assert_eq!(restarted.state(), State::SignedOut);
+        assert_eq!(computer.store.entry(), None);
     }
 }
 

@@ -8,11 +8,12 @@ use tokio::sync::mpsc;
 use tokio::task::spawn_blocking;
 use tokio::time::Instant;
 
+use super::failure::Failure;
 use super::handle::{Reply, Request};
 use super::open_profile::OpenProfile;
 use super::person::{People, renew};
-use super::sign_out::{Holder, end_on_server, remove_stored, sign_out};
-use super::vault::Vault;
+use super::sign_out::{Holder, end_on_server, finish_sign_out, remove_rejected, sign_out};
+use super::vault::{AnnouncedSignOut, Vault};
 use super::{
     AuthServer, Identity, NativeSession, RefreshReason, Session, SessionError, SessionState,
     SessionStatus,
@@ -29,37 +30,6 @@ pub(super) struct Service {
     pub profiles: Result<PathBuf, HostError>,
     pub signals: Arc<SignalBus>,
     pub retry: Backoff,
-}
-
-/// Why the session part cannot go on, and what the app shows meanwhile.
-struct Failure {
-    part: HostError,
-    /// For everyone who still waits for a renewal.
-    answer: SessionError,
-    state: SessionState,
-    identity: Option<Identity>,
-}
-
-impl Failure {
-    /// The credential store must work before anything else can.
-    const fn store(error: SessionError, identity: Option<Identity>) -> Self {
-        Self {
-            part: error.as_part_error(),
-            answer: error,
-            state: SessionState::StoreLocked,
-            identity,
-        }
-    }
-
-    /// The person is known, but the profile cannot be opened.
-    const fn profile(error: HostError, identity: Identity) -> Self {
-        Self {
-            part: error,
-            answer: SessionError::NotRunning,
-            state: SessionState::OfflineKnown,
-            identity: Some(identity),
-        }
-    }
 }
 
 pub(super) struct Actor {
@@ -131,8 +101,13 @@ impl Actor {
     }
 
     /// Opens the profile of the person in the credential store. An identity of
-    /// another project counts as signed out, and nothing is opened or sent.
+    /// another project counts as signed out, and nothing is opened or sent. An
+    /// unfinished sign-out comes before all of this, and leaves nobody to open.
     async fn open_known_person(&mut self) -> Result<(), Failure> {
+        if self.finish_open_sign_out().await? {
+            self.publish(SessionState::SignedOut, None);
+            return Ok(());
+        }
         let stored = self
             .service
             .vault
@@ -151,6 +126,18 @@ impl Actor {
         self.open_profile(&identity).await?;
         self.publish(SessionState::Refreshing, Some(identity));
         Ok(())
+    }
+
+    /// Finishes a sign-out that was left open. Returns whether there was one.
+    async fn finish_open_sign_out(&self) -> Result<bool, Failure> {
+        let finished = async {
+            let is_open = self.service.vault.has_unfinished_removal().await?;
+            if is_open {
+                finish_sign_out(&self.service, self.holder.clone()).await?;
+            }
+            Ok(is_open)
+        };
+        finished.await.map_err(|error| Failure::store(error, None))
     }
 
     /// Returns a failure, or nothing when no request can arrive any more.
@@ -173,7 +160,7 @@ impl Actor {
                     verifier,
                     reply,
                 } => self.sign_in(&code, &verifier, reply).await,
-                Request::SignOut { reply } => self.sign_out(reply).await,
+                Request::SignOut { announced, reply } => self.sign_out(announced, reply).await,
             };
             if let Err(failure) = served {
                 return Some(failure);
@@ -302,7 +289,7 @@ impl Actor {
         self.close_profile().await;
         // Otherwise an offline restart would open the profile with a session
         // that the server ended.
-        let removed = remove_stored(&self.service, Some(self.holder.clone())).await;
+        let removed = remove_rejected(&self.service, self.holder.clone()).await;
         self.retry.reset();
         self.repeat_unless_removed(removed);
         self.answer(self.without_person);
@@ -379,7 +366,11 @@ impl Actor {
         Ok(())
     }
 
-    async fn sign_out(&mut self, reply: Reply<()>) -> Result<(), Failure> {
+    async fn sign_out(
+        &mut self,
+        announced: AnnouncedSignOut,
+        reply: Reply<()>,
+    ) -> Result<(), Failure> {
         self.retry_at = None;
         for cancelled in self.postponed.drain(..) {
             if let Request::SignIn { reply, .. } = cancelled {
@@ -388,13 +379,25 @@ impl Actor {
         }
         let identity = self.identity();
         self.close_profile().await;
-        // The store can take long, because the system may ask for a password.
         self.without_person = Ok(SessionState::SignedOut);
+        if announced.is_recorded {
+            // The store can take long, because the system may ask for a
+            // password. Whatever it answers, no start opens this session.
+            self.show_signed_out();
+        }
+        let holder = Some(self.holder.clone());
+        sign_out(&self.service, announced, holder, reply)
+            .await
+            .map_err(|error| Failure::store(error, identity))?;
+        if !announced.is_recorded {
+            self.show_signed_out();
+        }
+        Ok(())
+    }
+
+    fn show_signed_out(&mut self) {
         self.publish(SessionState::SignedOut, None);
         self.answer(self.without_person);
-        sign_out(&self.service, Some(self.holder.clone()), reply)
-            .await
-            .map_err(|error| Failure::store(error, identity))
     }
 
     /// Opens the profile that belongs to an identity from the credential store.

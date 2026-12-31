@@ -483,6 +483,19 @@ impl Computer {
         self.folder().join("profiles")
     }
 
+    /// Where the app remembers a sign-out that may not have ended.
+    pub fn sign_out_record(&self) -> PathBuf {
+        self.profiles().join(".signed-out")
+    }
+
+    /// Lets no store call that still runs change what the next app finds, as
+    /// when the process of that call has ended.
+    pub fn abandon_store_calls(&mut self) {
+        let abandoned = std::mem::take(&mut self.store);
+        abandoned.fail_with(Some(SessionError::StoreLocked));
+        *lock(&self.store.entry) = abandoned.entry();
+    }
+
     /// Opens the person's profile as another process would.
     pub fn open_profile(&self, server: &SignInServer) -> Result<Lease, HostError> {
         Profile::open(&self.profiles(), server.project(), PERSON)
