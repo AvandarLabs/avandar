@@ -8,6 +8,20 @@ import type { WorkspaceCleanupFailure } from "$/workspaces/WorkspaceDeletion/Wor
 const WORKSPACE_ID = "11111111-1111-4111-8111-111111111111";
 const DATA_PAGE_ID = "22222222-2222-4222-8222-222222222222";
 const DRAFT_ONLY_PAGE_ID = "33333333-3333-4333-8333-333333333333";
+const ANOTHER_DATA_PAGE_ID = "44444444-4444-4444-8444-444444444444";
+const PICTURE_BUCKET = "data-page-pictures";
+const PICTURE_FAILURES = [
+  {
+    operation: "listing",
+    failure: { failingListBucket: PICTURE_BUCKET },
+    message: /^Listing data-page-pictures\/.*storage is down/u,
+  },
+  {
+    operation: "removing",
+    failure: { failingRemoveBucket: PICTURE_BUCKET },
+    message: /^Removing files from data-page-pictures.*storage is down/u,
+  },
+] as const;
 
 /** The most rows PostgREST returns for one request, its `max_rows` setting. */
 const POSTGREST_MAX_ROWS = 1000;
@@ -16,6 +30,7 @@ type FakeStore = {
   subscription: { id: string; polar_subscription_id: string | null } | null;
   dataPageIds: string[];
   filesByBucket: Record<string, string[]>;
+  failingListBucket: string | undefined;
   failingRemoveBucket: string | undefined;
   calls: string[];
 };
@@ -25,6 +40,7 @@ function _createStore(overrides: Partial<FakeStore> = {}): FakeStore {
     subscription: null,
     dataPageIds: [],
     filesByBucket: {},
+    failingListBucket: undefined,
     failingRemoveBucket: undefined,
     calls: [],
     ...overrides,
@@ -67,6 +83,9 @@ function _createFakeStorage(store: FakeStore) {
           prefix: string,
           options: { limit: number; offset: number },
         ) => {
+          if (store.failingListBucket === bucket) {
+            return { data: null, error: { message: "storage is down" } };
+          }
           const children = _listChildren({
             paths: store.filesByBucket[bucket] ?? [],
             prefix,
@@ -361,6 +380,73 @@ describe("WorkspaceDeletion.deleteWorkspace", () => {
     ).toEqual(["workspaceFiles"]);
     expect(store.calls).toContain("delete:workspaces");
   });
+
+  it.each(PICTURE_FAILURES)(
+    "removes and counts both published buckets when $operation draft pictures fails with a failure handler",
+    async ({ failure, message }) => {
+      const picture = `${DATA_PAGE_ID}/cover.png`;
+      const store = _createStore({
+        ...failure,
+        dataPageIds: [DATA_PAGE_ID, ANOTHER_DATA_PAGE_ID],
+        filesByBucket: {
+          published: [
+            `data-pages/${DATA_PAGE_ID}/snapshot.json`,
+            `data-pages/${ANOTHER_DATA_PAGE_ID}/snapshot.json`,
+          ],
+          "published-private": [
+            `${OLD_SNAPSHOT_FOLDER}/${DATA_PAGE_ID}/snapshot.json`,
+            `data-pages/${ANOTHER_DATA_PAGE_ID}/snapshot.json`,
+          ],
+          [PICTURE_BUCKET]: [picture],
+        },
+      });
+      const failures: WorkspaceCleanupFailure[] = [];
+
+      const result = await WorkspaceDeletion.deleteWorkspace({
+        supabaseAdminClient: _createFakeClient(store),
+        workspaceId: WORKSPACE_ID,
+        revokePolarSubscription: _createRevoker(store),
+        onCleanupFailure: (cleanupFailure) => {
+          failures.push(cleanupFailure);
+        },
+      });
+
+      expect(store.filesByBucket).toEqual({
+        published: [],
+        "published-private": [],
+        [PICTURE_BUCKET]: [picture],
+      });
+      expect(result.removedFileCount).toBe(4);
+      expect(failures).toMatchObject([
+        {
+          step: "dataPagePictures",
+          workspaceId: WORKSPACE_ID,
+          error: { message: expect.stringMatching(message) },
+        },
+      ]);
+      expect(store.calls.at(-1)).toBe("delete:workspaces");
+    },
+  );
+
+  it.each(PICTURE_FAILURES)(
+    "preserves the workspace row when $operation draft pictures fails without a failure handler",
+    async ({ failure, message }) => {
+      const store = _createStore({
+        ...failure,
+        dataPageIds: [DATA_PAGE_ID],
+        filesByBucket: { [PICTURE_BUCKET]: [`${DATA_PAGE_ID}/cover.png`] },
+      });
+
+      await expect(
+        WorkspaceDeletion.deleteWorkspace({
+          supabaseAdminClient: _createFakeClient(store),
+          workspaceId: WORKSPACE_ID,
+          revokePolarSubscription: _createRevoker(store),
+        }),
+      ).rejects.toThrow(message);
+      expect(store.calls).not.toContain("delete:workspaces");
+    },
+  );
 
   it("deletes a native free subscription without calling Polar", async () => {
     const store = _createStore({

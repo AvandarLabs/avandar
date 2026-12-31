@@ -35,7 +35,8 @@ export type WorkspaceFileList = Readonly<{
 export type WorkspaceCleanupStep =
   | "polarRevoke"
   | "workspaceFiles"
-  | "dataPageSnapshots";
+  | "dataPageSnapshots"
+  | "dataPagePictures";
 
 /** A cleanup step that failed, as reported to `onCleanupFailure`. */
 export type WorkspaceCleanupFailure = Readonly<{
@@ -132,24 +133,29 @@ async function _listDataPageIds(options: WorkspaceOptions): Promise<string[]> {
   return dataPages.map(prop("id"));
 }
 
-async function _listDataPageFiles(
-  options: WorkspaceOptions,
-): Promise<WorkspaceFileList[]> {
-  const { supabaseAdminClient } = options;
-  const dataPageIds = await _listDataPageIds(options);
-  const pageFolders = dataPageIds.flatMap((dataPageId) => {
-    const snapshotFolders = DATA_PAGE_SNAPSHOT_BUCKETS.flatMap((bucket) => {
+function _getDataPageFolders(dataPageIds: readonly string[]) {
+  const snapshots = dataPageIds.flatMap((dataPageId) => {
+    return DATA_PAGE_SNAPSHOT_BUCKETS.flatMap((bucket) => {
       return DATA_PAGE_SNAPSHOT_FOLDERS.map((folder) => {
         return { bucket, prefix: `${folder}/${dataPageId}` };
       });
     });
-    return [
-      ...snapshotFolders,
-      { bucket: DATA_PAGE_PICTURES_BUCKET, prefix: dataPageId },
-    ];
   });
+  const pictures = dataPageIds.map((dataPageId) => {
+    return { bucket: DATA_PAGE_PICTURES_BUCKET, prefix: dataPageId };
+  });
+  return { snapshots, pictures };
+}
+
+async function _listFilesInFolders(
+  options: Readonly<{
+    supabaseAdminClient: AvaSupabaseDBClient;
+    folders: readonly { bucket: string; prefix: string }[];
+  }>,
+): Promise<WorkspaceFileList[]> {
+  const { supabaseAdminClient, folders } = options;
   const fileLists = await Promise.all(
-    pageFolders.map(async ({ bucket, prefix }) => {
+    folders.map(async ({ bucket, prefix }) => {
       const paths = await _listFilePaths({
         supabaseAdminClient,
         bucket,
@@ -160,6 +166,17 @@ async function _listDataPageFiles(
   );
   return fileLists.filter((fileList) => {
     return fileList.paths.length > 0;
+  });
+}
+
+async function _listDataPageFiles(
+  options: WorkspaceOptions,
+): Promise<WorkspaceFileList[]> {
+  const dataPageIds = await _listDataPageIds(options);
+  const { snapshots, pictures } = _getDataPageFolders(dataPageIds);
+  return _listFilesInFolders({
+    supabaseAdminClient: options.supabaseAdminClient,
+    folders: [...snapshots, ...pictures],
   });
 }
 
@@ -221,6 +238,41 @@ async function _runCleanup<TResult>(
   }
 }
 
+async function _deleteDataPageFiles(
+  options: DeleteWorkspaceOptions,
+): Promise<number> {
+  const { supabaseAdminClient } = options;
+  const dataPageIds = await _runCleanup({
+    step: "dataPageSnapshots",
+    deleteOptions: options,
+    fallback: [],
+    run: () => {
+      return _listDataPageIds(options);
+    },
+  });
+  const { snapshots, pictures } = _getDataPageFolders(dataPageIds);
+  const steps = [
+    { step: "dataPageSnapshots", folders: snapshots },
+    { step: "dataPagePictures", folders: pictures },
+  ] as const;
+  let removedFileCount = 0;
+  for (const { step, folders } of steps) {
+    removedFileCount += await _runCleanup({
+      step,
+      deleteOptions: options,
+      fallback: 0,
+      run: async () => {
+        const fileLists = await _listFilesInFolders({
+          supabaseAdminClient,
+          folders,
+        });
+        return _removeFiles({ supabaseAdminClient, fileLists });
+      },
+    });
+  }
+  return removedFileCount;
+}
+
 /** Revokes and deletes the workspace's subscription. False when it has none. */
 async function _deleteSubscription(
   options: DeleteWorkspaceOptions,
@@ -272,15 +324,7 @@ async function _deleteWorkspace(
     },
   });
   // The workspace cascade drops the page IDs that identify these files.
-  const removedDataPageFileCount = await _runCleanup({
-    step: "dataPageSnapshots",
-    deleteOptions: options,
-    fallback: 0,
-    run: async () => {
-      const fileLists = await _listDataPageFiles(options);
-      return _removeFiles({ supabaseAdminClient, fileLists });
-    },
-  });
+  const removedDataPageFileCount = await _deleteDataPageFiles(options);
   // ON DELETE CASCADE removes every workspace-scoped row.
   await supabaseAdminClient
     .from("workspaces")
