@@ -46,7 +46,7 @@ sha2 = "=0.10.9"
 tempfile = "=3.27.0"
 
 [target.'cfg(unix)'.dev-dependencies]
-nix = { version = "=0.31.3", default-features = false, features = ["fs", "user"] }
+nix = { version = "=0.31.3", default-features = false, features = ["fs", "syslog", "user"] }
 
 # Safe ways to try what the sandbox denies.
 [target.'cfg(target_os = "macos")'.dev-dependencies]

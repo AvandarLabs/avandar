@@ -342,6 +342,8 @@ fn attempt(mut input: impl BufRead, mut output: impl Write) {
         "load" => load_library(target),
         #[cfg(target_os = "macos")]
         "find-user" => find_user(target.parse().unwrap()),
+        #[cfg(target_os = "macos")]
+        "log" => nix::syslog::syslog(nix::syslog::Severity::LOG_DEBUG, target).map_err(Into::into),
         other => panic!("unknown action {other}"),
     };
     let verdict = match outcome {
@@ -557,6 +559,13 @@ fn a_confined_program_cannot_inspect_another_process() {
     let this_process = std::process::id().to_string();
 
     assert!(Sandbox::new().denies("inspect", this_process));
+}
+
+/// The system's logging ends a process that cannot read its own details.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_confined_program_survives_writing_to_the_system_log() {
+    assert!(!Sandbox::new().denies("log", "confinement-test"));
 }
 
 #[cfg(target_os = "macos")]
