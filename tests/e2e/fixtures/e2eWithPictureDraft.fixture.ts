@@ -25,6 +25,7 @@ import type { Page } from "@playwright/test";
 
 export { expect };
 
+/** Default draft block for picture scenarios that preserve body text. */
 export const BODY_PARAGRAPH: DataPageDocument.Block = {
   type: "paragraph",
   id: "00000000-0000-4000-8000-000000000001",
@@ -89,7 +90,7 @@ async function _uploadOfflineFixturePictures({
   );
 }
 
-/** Seeds the offline scenario with one described and one undescribed picture. */
+/** Seeds the offline scenario with two pictures, one with alt text. */
 export async function seedOfflinePictureDraft({
   page,
   pictureDraft,
@@ -130,7 +131,7 @@ export async function seedOfflinePictureDraft({
   return dataPageId;
 }
 
-/** Provides disposable drafts and their stored pictures to picture scenarios. */
+/** Provides seeded drafts and removes their stored pictures after use. */
 export const test = viewerTest.extend<{ pictureDraft: PictureDraft }>({
   pictureDraft: async ({ page, e2eWorkerDb }, use) => {
     const admin = createSupabaseAdminClient();

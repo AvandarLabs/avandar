@@ -4,7 +4,10 @@ import { LONG_WAIT, MEDIUM_WAIT } from "./timeouts";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Locator, Page } from "@playwright/test";
 
+/** Fixed title that `openPictureDraft` uses to find seeded pages. */
 export const PAGE_TITLE = "Field report pictures";
+
+/** Text the picture scenarios use to anchor inserts and verify undo. */
 export const FIELD_NOTES = "Field notes stay here.";
 
 type PictureFile = { name: string; mimeType: string; buffer: Buffer };

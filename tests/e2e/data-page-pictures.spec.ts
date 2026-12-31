@@ -6,6 +6,7 @@ import {
   test,
 } from "./fixtures/e2eWithPictureDraft.fixture";
 import { cleanupTestUser } from "./helpers/cleanupTestUser";
+import { readDraft } from "./helpers/dataPageHelpers";
 import {
   addHeaderPictureWithKeyboard,
   addPictureSpot,
@@ -19,7 +20,6 @@ import {
   readStoredPhoto,
   sendPictureFiles,
 } from "./helpers/dataPagePictureEditorHelpers";
-import { readDraft } from "./helpers/dataPageHelpers";
 import {
   expectPrivatePictureDownload,
   getPictureFileIds,

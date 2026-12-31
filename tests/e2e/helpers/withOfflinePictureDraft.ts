@@ -73,7 +73,7 @@ async function _capturePictureDraftReads({
 }
 
 function _installOfflineReplay(
-  reads: [string, CachedPictureDraftRead][],
+  reads: Array<[string, CachedPictureDraftRead]>,
 ): void {
   const browser: PictureDraftReplayWindow = window;
   const fetchFromNetwork = browser.fetch.bind(browser);
