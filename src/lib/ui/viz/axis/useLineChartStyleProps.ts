@@ -1,8 +1,7 @@
 import { useMemo } from "react";
 import { getAxisRolesFromVizType } from "$/models/vizs/getAxisRolesFromVizType/getAxisRolesFromVizType";
 import { applyChartStyle } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
-import { useAxisValueExtent } from "@/lib/ui/viz/axis/useAxisValueExtent";
-import { useXTickLabels } from "@/lib/ui/viz/axis/useXTickLabels";
+import { useValueAxisData } from "@/lib/ui/viz/axis/useValueAxisData";
 import type { ChartStyle } from "$/models/vizs/ChartStyle.types";
 import type { XYSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type {
@@ -15,9 +14,8 @@ type UseLineChartStylePropsParams = {
   data: Readonly<UnknownDataFrame>;
   series: readonly XYSeries[];
   chartStyle: Readonly<ChartStyle> | undefined;
-  xAxisKey: string;
-  tickFormatter: ((value: unknown) => string) | undefined;
   baseXAxisProps: ApplyChartStyleOptions["baseXAxisProps"];
+  xAxisLayoutProps: ApplyChartStyleOptions["xAxisLayoutProps"];
 };
 
 /** Returns the resolved axis style props for a line chart. */
@@ -25,30 +23,18 @@ export function useLineChartStyleProps({
   data,
   series,
   chartStyle,
-  xAxisKey,
-  tickFormatter,
   baseXAxisProps,
+  xAxisLayoutProps,
 }: Readonly<UseLineChartStylePropsParams>): ChartStyleProps {
-  const yExtent = useAxisValueExtent({
-    data,
-    axisStyle: chartStyle?.yAxis,
-    series,
-    seriesKey: "key",
-  });
-  const xTickLabels = useXTickLabels({
-    data,
-    xAxisKey,
-    tickAngle: chartStyle?.xAxis?.tickAngle,
-    tickFormatter,
-  });
+  const yAxisData = useValueAxisData({ data, series, seriesKey: "key" });
 
   return useMemo(() => {
     return applyChartStyle({
       style: chartStyle,
       baseXAxisProps,
-      yExtent,
-      xTickLabels,
+      xAxisLayoutProps,
+      yAxisData,
       axisRoles: getAxisRolesFromVizType("line"),
     });
-  }, [chartStyle, baseXAxisProps, yExtent, xTickLabels]);
+  }, [chartStyle, baseXAxisProps, xAxisLayoutProps, yAxisData]);
 }

@@ -1,55 +1,32 @@
+import { prop } from "@avandar/utils";
 import { useMemo } from "react";
 import { getAxisRolesFromVizType } from "$/models/vizs/getAxisRolesFromVizType/getAxisRolesFromVizType";
 import { applyChartStyle } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
-import { useAxisValueExtent } from "@/lib/ui/viz/axis/useAxisValueExtent";
-import { formatChartNumber } from "@/lib/ui/viz/formatChartNumber/formatChartNumber";
+import { makeValueAxisDataFromNumbers } from "@/lib/ui/viz/axis/makeValueAxisDataFromNumbers/makeValueAxisDataFromNumbers";
 import type { ChartStyle } from "$/models/vizs/ChartStyle.types";
-import type { ScatterSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { ChartStyleProps } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
-import type { UnknownDataFrame } from "@avandar/utils";
-import type { ScatterChartSeries } from "@mantine/charts";
 
 /** Returns the resolved axis style props for a scatter chart. */
 export function useScatterChartStyleProps({
-  data,
-  series,
-  scatterSeries,
+  points,
   chartStyle,
 }: Readonly<{
-  data: Readonly<UnknownDataFrame>;
-  series: readonly ScatterSeries[];
-  scatterSeries: readonly ScatterChartSeries[];
+  points: ReadonlyArray<Readonly<{ x: number; y: number }>>;
   chartStyle: Readonly<ChartStyle> | undefined;
 }>): ChartStyleProps {
-  const xExtent = useAxisValueExtent({
-    data,
-    axisStyle: chartStyle?.xAxis,
-    series,
-    seriesKey: "xKey",
-  });
-  const yExtent = useAxisValueExtent({
-    data,
-    axisStyle: chartStyle?.yAxis,
-    series,
-    seriesKey: "key",
-  });
-  const xTickLabels = useMemo(() => {
-    return chartStyle?.xAxis?.tickAngle === undefined
-      ? undefined
-      : scatterSeries.flatMap((scatterSeriesEntry) => {
-          return scatterSeriesEntry.data.map((point) => {
-            return formatChartNumber(point.x);
-          });
-        });
-  }, [scatterSeries, chartStyle?.xAxis?.tickAngle]);
+  const xAxisData = useMemo(() => {
+    return makeValueAxisDataFromNumbers(points.map(prop("x")));
+  }, [points]);
+  const yAxisData = useMemo(() => {
+    return makeValueAxisDataFromNumbers(points.map(prop("y")));
+  }, [points]);
 
   return useMemo(() => {
     return applyChartStyle({
       style: chartStyle,
-      xExtent,
-      yExtent,
-      xTickLabels,
+      xAxisData,
+      yAxisData,
       axisRoles: getAxisRolesFromVizType("scatter"),
     });
-  }, [chartStyle, xExtent, yExtent, xTickLabels]);
+  }, [chartStyle, xAxisData, yAxisData]);
 }

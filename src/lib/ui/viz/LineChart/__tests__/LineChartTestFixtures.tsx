@@ -3,18 +3,43 @@ import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { LineChart } from "@/lib/ui/viz/LineChart/LineChart";
 import { render } from "@/test-utils";
 import type { UiVizConfig } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
+import type { UnknownDataFrame } from "@avandar/utils";
+import type { ReactNode } from "react";
 
 type UiVizConfigLine = Extract<UiVizConfig, { vizType: "line" }>;
 
+/** What Recharts tells a chart's children about its size. */
+type MeasuredPlot = {
+  chartHeight: number | undefined;
+  plotArea: { x: number; y: number; width: number; height: number } | undefined;
+};
+
 const mantineLineChartMock = vi.fn();
+
+const measuredPlot = vi.hoisted((): MeasuredPlot => {
+  return { chartHeight: undefined, plotArea: undefined };
+});
+
+vi.mock("recharts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("recharts")>();
+  return {
+    ...actual,
+    useChartHeight: () => {
+      return measuredPlot.chartHeight;
+    },
+    usePlotArea: () => {
+      return measuredPlot.plotArea;
+    },
+  };
+});
 
 vi.mock("@mantine/charts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@mantine/charts")>();
   return {
     ...actual,
-    LineChart: (props: unknown) => {
+    LineChart: (props: { children?: ReactNode }) => {
       mantineLineChartMock(props);
-      return <div data-testid="mantine-line" />;
+      return <svg data-testid="mantine-line">{props.children}</svg>;
     },
   };
 });
@@ -35,13 +60,25 @@ function lastProps<T>(mock: ReturnType<typeof vi.fn>): T {
 
 beforeEach(() => {
   mantineLineChartMock.mockClear();
+  Object.assign(measuredPlot, {
+    chartHeight: undefined,
+    plotArea: undefined,
+  });
 });
 
-function renderLine(config: UiVizConfigLine): void {
+function renderLine({
+  data = DATA,
+  dateColumns,
+  ...config
+}: UiVizConfigLine & {
+  data?: UnknownDataFrame;
+  dateColumns?: ReadonlySet<string>;
+}): void {
   render(
     <AvandarAppProvider>
       <LineChart
-        data={DATA}
+        data={data}
+        dateColumns={dateColumns}
         height={400}
         xAxisKey={config.xAxisKey ?? "x"}
         series={config.series}
@@ -74,6 +111,8 @@ export const LineChartTestFixtures = {
   mantineLineChartMock,
   /** Last props used by the line chart test assertions. */
   lastProps,
+  /** The plot size the chart reports. Set it to lay out X labels. */
+  measuredPlot,
   /** Renders line. */
   renderLine,
   /** Line baseline used by the line chart test assertions. */

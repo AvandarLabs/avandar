@@ -80,7 +80,7 @@ vi.mock("@/lib/ui/viz/LineChart/LineChart", () => {
   };
 });
 
-vi.mock("@/lib/ui/viz/AreaChart", () => {
+vi.mock("@/lib/ui/viz/AreaChart/AreaChart", () => {
   return {
     AreaChart: (props: {
       xAxisKey?: string;

@@ -1,5 +1,6 @@
 import { createElement, Fragment } from "react";
 import { Area } from "recharts";
+import { DEFAULT_CURVE_TYPE } from "$/models/vizs/CurveType";
 import { buildRechartsAxisLabels } from "@/lib/ui/viz/axis/buildRechartsAxisLabels";
 import { X_AXIS_PADDING } from "@/lib/ui/viz/ChartConstants";
 import type { ChartStyle } from "$/models/vizs/ChartStyle.types";
@@ -12,7 +13,6 @@ const DEFAULT_AREA_COLOR = "var(--mantine-color-blue-6)";
 const DEFAULT_AREA_FILL_OPACITY = 0.6;
 const DEFAULT_AREA_STROKE_WIDTH = 2;
 const DEFAULT_AREA_DOT_RADIUS = 4;
-const DEFAULT_AREA_CURVE = "monotone" as const;
 
 /** Gradient stop parameters for one area series. */
 export type AreaGradientSpec = {
@@ -49,7 +49,7 @@ export function buildAreaSeriesSpecs(
         bottomOpacity: fillOpacity * 0.02,
       },
       areaProps: {
-        type: s.curveType ?? DEFAULT_AREA_CURVE,
+        type: s.curveType ?? DEFAULT_CURVE_TYPE,
         dataKey: s.key,
         name: s.label ?? s.key,
         stroke: color,

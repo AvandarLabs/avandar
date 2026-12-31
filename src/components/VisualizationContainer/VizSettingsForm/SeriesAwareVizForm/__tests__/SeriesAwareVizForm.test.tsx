@@ -2,12 +2,14 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { describe, expect, it } from "vitest";
 import { AvaBarChartVizConfigs } from "$/models/vizs/AvaBarChartVizConfig/AvaBarChartVizConfigs";
+import { AvaLineChartVizConfigs } from "$/models/vizs/AvaLineChartVizConfig/AvaLineChartVizConfigs";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { render, screen } from "@/test-utils";
 import { SeriesAwareVizForm } from "../SeriesAwareVizForm";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaBarChartVizConfig } from "$/models/vizs/AvaBarChartVizConfig/AvaBarChartVizConfig.types";
+import type { AvaLineChartVizConfig } from "$/models/vizs/AvaLineChartVizConfig/AvaLineChartVizConfig.types";
 
 i18n.load("en", {});
 i18n.activate("en");
@@ -25,7 +27,9 @@ const fields: readonly QueryResult.ColumnWithId[] = [
   } as QueryResult.ColumnWithId,
 ];
 
-function renderForm(config: AvaBarChartVizConfig): HTMLElement {
+function renderForm(
+  config: AvaBarChartVizConfig | AvaLineChartVizConfig,
+): HTMLElement {
   const { container } = render(
     <I18nProvider i18n={i18n}>
       <AvandarAppProvider>
@@ -82,5 +86,16 @@ describe("SeriesAwareVizForm layout", () => {
     expect(
       screen.getByRole("button", { name: "Add series" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("SeriesAwareVizForm curve setting", () => {
+  it("shows Straight as chosen when no curve is saved", () => {
+    renderForm({
+      ...AvaLineChartVizConfigs.makeEmptyConfig(),
+      xAxisKey: "region" as QueryColumn.Id,
+      series: [{ renderAs: "line", key: "count" as QueryColumn.Id }],
+    });
+    expect(screen.getByRole("radio", { name: "Straight" })).toBeChecked();
   });
 });

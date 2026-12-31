@@ -93,16 +93,27 @@ share one canvas.
     `false`), fixed `strokeDasharray: "5 5"`
   - `legend.position`: `top` | `bottom` | `left` | `right`
 - `applyChartStyle` (`src/lib/ui/viz/applyChartStyle/applyChartStyle.ts`)
-  translates `ChartStyle` into Mantine/Recharts props, including a 64px
-  default Y-axis width sized for compact ticks. The bar / line / area
-  wrappers layer their own 30px X-axis end padding (`X_AXIS_PADDING`) in
-  through `baseXAxisProps` so edge tick labels aren't clipped.
-- Value-axis bounds and tick steps are resolved by pure modules under
-  `src/lib/ui/viz/axis/`: `computeValueExtent` (stacking-aware data range),
-  `resolveAxisScale` (bounds and interval to Recharts `domain` / `ticks`), and
-  `resolveTickRotation` (angle to `tick`, `interval`, and axis `height`).
-  Recharts has no tick-step prop and its nice-number generator would round a
-  deliberate step, so exact intervals are expressed as explicit tick arrays.
+  translates `ChartStyle` into Mantine/Recharts props. The Y axis is 64px
+  wide, or wider when its longest label needs more room.
+- **Value axes** get their ticks from pure modules under
+  `src/lib/ui/viz/axis/`: `getValueExtentFromSeries` (stacking-aware data
+  range), `areSeriesValuesWhole`, `makeAxisScalePropsFromBounds` (bounds and
+  interval to Recharts `domain` / `ticks`), and
+  `makeValueAxisTickPropsFromExtent`, which joins them. Whole data gets whole
+  ticks. Recharts has no tick-step prop and its nice-number generator would
+  round a deliberate step, so exact intervals are expressed as explicit tick
+  arrays.
+- **Category X axes** (bar, line, area, and mixed charts) lay out their labels
+  with the modules in `src/lib/ui/viz/axis/categoryAxis/`.
+  `ChartGeometryObserver` reports the size and font of the chart from inside
+  it, and `makeCategoryAxisLayoutFromLabels` picks the first layout that fits:
+  flat, wrapped on up to 3 lines, slanted 45 degrees, then shortened with the
+  full name on hover, then every Nth label. Dates and ordered numbers stay flat
+  and only skip. The label area is at most a third of the chart and 160px.
+- `tickAngle` fixes the angle on those axes, and labels are still shortened or
+  skipped so that none is clipped. Scatter and bubble charts turn their labels
+  with `makeTickRotationFromAngle`.
+- Lines and areas are straight (`DEFAULT_CURVE_TYPE`) when no curve is saved.
 
 ### 2.3 Color system
 
@@ -118,16 +129,22 @@ share one canvas.
 
 `formatChartNumber` (`src/lib/ui/viz/formatChartNumber/`):
 
-- `|x| < 1` → 3 significant figures
-- `1 ≤ |x| < 1e6` → 2 decimals with grouping
-- `|x| ≥ 1e6` → 0 decimals with grouping
-- `compact: true` (axis ticks) → `1.5K` / `2.3M` / `1.5B` above 1000
+- whole numbers → 0 decimals with grouping
+- fractions, `|x| < 1` → 3 significant figures
+- fractions, `1 ≤ |x| < 1e6` → 2 decimals with grouping
+- fractions, `|x| ≥ 1e6` → 0 decimals with grouping
+
+It covers tooltips, pie labels, and funnel labels. Axis ticks have their own
+formatter (`makeValueAxisTickPropsFromExtent`), because the decimals they need
+depend on the whole axis: `1.5K` / `2.3M` / `1.5B` above 1000, or the full
+number when the short form would make two ticks read the same.
 
 Date handling: `getDateColumns` classifies columns as temporal via the
 declared `AvaDataType` **or** by sniffing the first row for an ISO date
-string / epoch-ms. Date columns get `formatDate` tick formatters and tooltip
-label formatters on the X axis, and a `YYYY-MM-DD HH:mm:ss Z` value
-formatter in the table.
+string / epoch-ms. On an X axis, `makeDateAxisFormattersFromValues` infers
+the detail from the dates (year, month, day, or time) and formats ticks and
+tooltip headers with `Intl` in the language of the app. The table keeps its
+`YYYY-MM-DD HH:mm:ss Z` value formatter.
 
 ### 2.5 Render row caps
 

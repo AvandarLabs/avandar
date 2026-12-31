@@ -60,7 +60,7 @@ export type AvaLineSeries = {
   /** Optional CSS color override. */
   color?: string;
 
-  /** Curve interpolation. Defaults to the chart's curve style. */
+  /** Curve interpolation. Straight when unset. */
   curveType?: CurveType;
 
   /** Stroke width in CSS pixels. Defaults to `2`. */
@@ -87,7 +87,7 @@ export type AvaAreaSeries = {
   /** Optional CSS color override. */
   color?: string;
 
-  /** Curve interpolation. Defaults to the chart's curve style. */
+  /** Curve interpolation. Straight when unset. */
   curveType?: CurveType;
 
   /** Stroke width of the top edge. Defaults to `2`. */

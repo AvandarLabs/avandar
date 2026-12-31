@@ -1,6 +1,6 @@
 import type { ChartStyle } from "$/models/vizs/ChartStyle.types";
 import type { XYSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
-import type { FormattableTimezone, UnknownDataFrame } from "@avandar/utils";
+import type { UnknownDataFrame } from "@avandar/utils";
 
 /**
  * Common props for XY charts (bar / line / area). Each chart wrapper
@@ -17,12 +17,9 @@ export type XYChartProps = {
   chartStyle?: ChartStyle;
 
   /**
-   * Column names whose values should be formatted as dates on the X
-   * axis. When `xAxisKey` is in this set, tick labels and tooltip
-   * headers are formatted with `formatDate` using `dateFormat` and
-   * `timezone`.
+   * Names of the columns that hold dates. When `xAxisKey` is one of them,
+   * ticks and tooltip headers show dates in the app's language, at the
+   * detail the data has.
    */
   dateColumns?: ReadonlySet<string>;
-  dateFormat?: string;
-  timezone?: FormattableTimezone;
 };

@@ -1,14 +1,18 @@
 import { matchLiteral } from "@avandar/utils";
-import { makeAxisScalePropsFromBounds } from "@/lib/ui/viz/axis/makeAxisScalePropsFromBounds/makeAxisScalePropsFromBounds";
 import { makeTickRotationFromAngle } from "@/lib/ui/viz/axis/makeTickRotationFromAngle/makeTickRotationFromAngle";
-import { formatChartNumber } from "@/lib/ui/viz/formatChartNumber/formatChartNumber";
+import { makeValueAxisTickPropsFromExtent } from "@/lib/ui/viz/axis/makeValueAxisTickPropsFromExtent/makeValueAxisTickPropsFromExtent";
+import {
+  AXIS_TICK_CHAR_WIDTH_RATIO,
+  AXIS_TICK_FONT_SIZE,
+  Y_AXIS_WIDTH,
+} from "@/lib/ui/viz/ChartConstants";
 import { makeLegendPropsFromPosition } from "@/lib/ui/viz/legend/makeLegendPropsFromPosition/makeLegendPropsFromPosition";
 import type { AxisStyle, ChartStyle } from "$/models/vizs/ChartStyle.types";
 import type {
   AxisRole,
   AxisRoles,
 } from "$/models/vizs/getAxisRolesFromVizType/getAxisRolesFromVizType";
-import type { ValueExtent } from "@/lib/ui/viz/axis/getValueExtentFromSeries/getValueExtentFromSeries";
+import type { ValueAxisData } from "@/lib/ui/viz/axis/makeValueAxisTickPropsFromExtent/makeValueAxisTickPropsFromExtent";
 import type { CSSProperties } from "react";
 import type {
   CartesianGridProps,
@@ -17,98 +21,131 @@ import type {
   YAxisProps,
 } from "recharts";
 
-const DEFAULT_TICK_FONT_SIZE = 12;
-const DEFAULT_Y_AXIS_WIDTH = 64;
+/** Room beside a Y axis label: its offset from the plot, plus a small gap. */
+const Y_AXIS_LABEL_MARGIN = 20;
+
 const TICK_DEFAULTS = {
-  fontSize: DEFAULT_TICK_FONT_SIZE,
+  fontSize: AXIS_TICK_FONT_SIZE,
   fill: "currentColor",
 } as const;
 const DEFAULT_AXIS_ROLES = {
   x: "category",
   y: "value",
 } as const satisfies AxisRoles;
+const EMPTY_VALUE_AXIS_DATA: ValueAxisData = {
+  extent: undefined,
+  areValuesWhole: false,
+  scale: "number",
+};
 
-function _formatYAxisTick(value: unknown): string {
-  return formatChartNumber(value, { compact: true });
-}
+type AxisPropsFromRole<TProps> = Record<AxisRole, () => TProps>;
 
 type BuildXAxisPropsParams = {
   xAxisStyle: Readonly<AxisStyle> | undefined;
   baseXAxisProps: Readonly<Omit<XAxisProps, "ref">> | undefined;
-  xExtent: Readonly<ValueExtent> | undefined;
-  xTickLabels: readonly string[];
+  xAxisLayoutProps: Readonly<Omit<XAxisProps, "ref">> | undefined;
+  xAxisData: Readonly<ValueAxisData>;
   role: AxisRole;
 };
+
+function _buildValueXAxisProps({
+  xAxisStyle,
+  xAxisData,
+}: Readonly<{
+  xAxisStyle: Readonly<AxisStyle> | undefined;
+  xAxisData: Readonly<ValueAxisData>;
+}>): Omit<XAxisProps, "ref"> {
+  const { axisProps, sampleLabels } = makeValueAxisTickPropsFromExtent({
+    ...xAxisData,
+    axisStyle: xAxisStyle,
+  });
+  const { tick: rotatedTick, ...rotation } = makeTickRotationFromAngle({
+    angle: xAxisStyle?.tickAngle,
+    tickLabels: sampleLabels,
+    fontSize: AXIS_TICK_FONT_SIZE,
+  });
+  return {
+    ...axisProps,
+    ...rotation,
+    ...(rotatedTick !== undefined
+      ? {
+          tick: {
+            ...TICK_DEFAULTS,
+            fill: xAxisStyle?.tickColor ?? TICK_DEFAULTS.fill,
+            ...rotatedTick,
+          },
+        }
+      : {}),
+  };
+}
 
 function _buildXAxisProps({
   xAxisStyle,
   baseXAxisProps,
-  xExtent,
-  xTickLabels,
+  xAxisLayoutProps,
+  xAxisData,
   role,
 }: Readonly<BuildXAxisPropsParams>): Omit<XAxisProps, "ref"> {
-  const rotation = makeTickRotationFromAngle({
-    angle: xAxisStyle?.tickAngle,
-    tickLabels: xTickLabels,
-    fontSize: DEFAULT_TICK_FONT_SIZE,
-  });
-  const scale = matchLiteral(role, {
-    category: {},
-    value: () => {
-      return makeAxisScalePropsFromBounds({
-        axis: xAxisStyle,
-        extent: xExtent,
-      });
+  const roleProps = matchLiteral(role, {
+    category: () => {
+      return { ...xAxisLayoutProps };
     },
-  });
-  const hasTickColor = xAxisStyle?.tickColor !== undefined;
-  const hasRotation = rotation.tick !== undefined;
-  const tick =
-    hasTickColor || hasRotation
-      ? {
-          ...TICK_DEFAULTS,
-          ...(hasTickColor ? { fill: xAxisStyle?.tickColor } : {}),
-          ...(rotation.tick ?? {}),
-        }
-      : undefined;
+    value: () => {
+      return _buildValueXAxisProps({ xAxisStyle, xAxisData });
+    },
+  } satisfies AxisPropsFromRole<Omit<XAxisProps, "ref">>);
 
   return {
     ...baseXAxisProps,
-    ...(tick !== undefined ? { tick } : {}),
-    ...(rotation.interval !== undefined ? { interval: rotation.interval } : {}),
-    ...(rotation.height !== undefined ? { height: rotation.height } : {}),
-    ...scale,
+    ...(xAxisStyle?.tickColor !== undefined
+      ? { tick: { ...TICK_DEFAULTS, fill: xAxisStyle.tickColor } }
+      : {}),
+    ...roleProps,
   };
+}
+
+function _getYAxisWidth(labels: readonly string[]): number {
+  const longestLabelChars = Math.max(
+    0,
+    ...labels.map((label) => {
+      return label.length;
+    }),
+  );
+  return Math.max(
+    Y_AXIS_WIDTH,
+    Math.ceil(
+      longestLabelChars * AXIS_TICK_FONT_SIZE * AXIS_TICK_CHAR_WIDTH_RATIO,
+    ) + Y_AXIS_LABEL_MARGIN,
+  );
 }
 
 function _buildYAxisProps({
   yAxisStyle,
-  yExtent,
+  yAxisData,
   role,
 }: Readonly<{
   yAxisStyle: Readonly<AxisStyle> | undefined;
-  yExtent: Readonly<ValueExtent> | undefined;
+  yAxisData: Readonly<ValueAxisData>;
   role: AxisRole;
 }>): Omit<YAxisProps, "ref"> {
-  const scale = matchLiteral(role, {
-    category: {},
-    value: () => {
-      return makeAxisScalePropsFromBounds({
-        axis: yAxisStyle,
-        extent: yExtent,
-      });
+  const roleProps = matchLiteral(role, {
+    category: () => {
+      return { width: Y_AXIS_WIDTH };
     },
-  });
-  const tick =
-    yAxisStyle?.tickColor !== undefined
-      ? { ...TICK_DEFAULTS, fill: yAxisStyle.tickColor }
-      : undefined;
+    value: () => {
+      const { axisProps, sampleLabels } = makeValueAxisTickPropsFromExtent({
+        ...yAxisData,
+        axisStyle: yAxisStyle,
+      });
+      return { ...axisProps, width: _getYAxisWidth(sampleLabels) };
+    },
+  } satisfies AxisPropsFromRole<Omit<YAxisProps, "ref">>);
 
   return {
-    tickFormatter: _formatYAxisTick,
-    width: DEFAULT_Y_AXIS_WIDTH,
-    ...(tick !== undefined ? { tick } : {}),
-    ...scale,
+    ...(yAxisStyle?.tickColor !== undefined
+      ? { tick: { ...TICK_DEFAULTS, fill: yAxisStyle.tickColor } }
+      : {}),
+    ...roleProps,
   };
 }
 
@@ -129,10 +166,18 @@ export type ChartStyleProps = {
 /** Inputs used to resolve chart-specific style props. */
 export type ApplyChartStyleOptions = {
   style?: Readonly<ChartStyle>;
+
+  /** X axis props to start from. The chart style overrides them. */
   baseXAxisProps?: Readonly<Omit<XAxisProps, "ref">>;
-  xExtent?: Readonly<ValueExtent>;
-  yExtent?: Readonly<ValueExtent>;
-  xTickLabels?: readonly string[];
+
+  /** How a category X axis lays out its labels. Ignored on a value X axis. */
+  xAxisLayoutProps?: Readonly<Omit<XAxisProps, "ref">>;
+
+  /** The values on the X axis. Ignored on a category X axis. */
+  xAxisData?: Readonly<ValueAxisData>;
+
+  /** The values on the Y axis. */
+  yAxisData?: Readonly<ValueAxisData>;
   axisRoles?: Readonly<AxisRoles>;
 };
 
@@ -175,7 +220,7 @@ function _buildAxisLabels({
  * Translates a {@link ChartStyle} into the Mantine and Recharts props for
  * the five cartesian charts: bar, line, area, scatter, and bubble. Each one
  * reaches this through its own `use*ChartStyleProps` hook, which supplies the
- * value extents and tick labels this cannot derive on its own.
+ * axis values and label layout this cannot derive on its own.
  *
  * Not for radar, pie, or funnel. Every field it produces (`withXAxis`,
  * `xAxisProps`, `yAxisProps`, grid, axis labels) describes an x/y plot, and
@@ -188,9 +233,9 @@ export function applyChartStyle(
   const {
     style,
     baseXAxisProps,
-    xExtent,
-    yExtent,
-    xTickLabels = [],
+    xAxisLayoutProps,
+    xAxisData = EMPTY_VALUE_AXIS_DATA,
+    yAxisData = EMPTY_VALUE_AXIS_DATA,
     axisRoles = DEFAULT_AXIS_ROLES,
   } = options;
   const xAxisStyle = style?.xAxis;
@@ -202,13 +247,13 @@ export function applyChartStyle(
     xAxisProps: _buildXAxisProps({
       xAxisStyle,
       baseXAxisProps,
-      xExtent,
-      xTickLabels,
+      xAxisLayoutProps,
+      xAxisData,
       role: axisRoles.x,
     }),
     yAxisProps: _buildYAxisProps({
       yAxisStyle,
-      yExtent,
+      yAxisData,
       role: axisRoles.y,
     }),
     ..._buildGridProps(style?.grid),

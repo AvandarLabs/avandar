@@ -5,6 +5,7 @@
  * `xKey`/`key`/`sizeKey` triples for Excel parity, where a bubble chart
  * can compare multiple independent clouds of bubbles on the same canvas.
  */
+import { prop } from "@avandar/utils";
 import { Box } from "@mantine/core";
 import { useMemo } from "react";
 import {
@@ -45,10 +46,6 @@ type BubbleSeriesPoints = {
 };
 
 const TOOLTIP_CURSOR = { strokeDasharray: "3 3" } as const;
-
-function _formatCompactTick(value: unknown): string {
-  return formatChartNumber(value, { compact: true });
-}
 
 function _formatTooltipValue(value: unknown): string {
   return formatChartNumber(value);
@@ -101,7 +98,6 @@ function _buildBubbleAxisConfig({
       dataKey: "x",
       type: "number",
       name: "x",
-      tickFormatter: _formatCompactTick,
       ...styleProps.xAxisProps,
       label: labels.xLabel,
     },
@@ -110,7 +106,6 @@ function _buildBubbleAxisConfig({
       type: "number",
       name: "y",
       width: 64,
-      tickFormatter: _formatCompactTick,
       ...styleProps.yAxisProps,
       label: labels.yLabel,
     },
@@ -139,10 +134,11 @@ export function BubbleChart(props: Props): JSX.Element {
   const seriesData = useMemo(() => {
     return _buildBubbleSeriesData({ data, series });
   }, [data, series]);
+  const points = useMemo(() => {
+    return seriesData.flatMap(prop("points"));
+  }, [seriesData]);
   const styleProps = useBubbleChartStyleProps({
-    data,
-    series,
-    seriesData,
+    points,
     chartStyle,
   });
   const { margin, xAxisProps, yAxisProps } = _buildBubbleAxisConfig({
@@ -160,13 +156,14 @@ export function BubbleChart(props: Props): JSX.Element {
           <ZAxis dataKey="z" type="number" range={BUBBLE_SIZE_RANGE} />
           <Tooltip cursor={TOOLTIP_CURSOR} formatter={_formatTooltipValue} />
           {series.length > 1 ? <Legend {...styleProps.legendProps} /> : null}
-          {seriesData.map(({ series: s, points }, idx) => {
+          {seriesData.map(({ series: bubble, points: pointData }, idx) => {
+            const { key, xKey, label } = bubble;
             return (
               <Scatter
-                key={`${s.key}-${idx}`}
-                name={s.label ?? `${s.key} vs ${s.xKey}`}
-                data={points}
-                fill={_resolveBubbleSeriesColor({ series: s, idx })}
+                key={`${key}-${idx}`}
+                name={label ?? `${key} vs ${xKey}`}
+                data={pointData}
+                fill={_resolveBubbleSeriesColor({ series: bubble, idx })}
               />
             );
           })}

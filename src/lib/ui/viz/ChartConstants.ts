@@ -9,6 +9,18 @@ export const X_AXIS_PADDING = {
   right: 30,
 } as const;
 
+/** Font size of axis tick labels, in px. */
+export const AXIS_TICK_FONT_SIZE = 12;
+
+/**
+ * Average glyph width as a fraction of the font size. Estimates how wide an
+ * axis label is where its text cannot be measured.
+ */
+export const AXIS_TICK_CHAR_WIDTH_RATIO = 0.6;
+
+/** Width of a Y axis whose tick labels fit the short number form, in px. */
+export const Y_AXIS_WIDTH = 64;
+
 /**
  * Bubble size range [minArea, maxArea] in pixels² passed to Recharts ZAxis.
  * Maps the smallest z value to ~10px radius and largest to ~32px radius.

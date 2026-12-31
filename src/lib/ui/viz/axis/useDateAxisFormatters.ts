@@ -1,7 +1,8 @@
+import { useLingui } from "@lingui/react";
 import { useMemo } from "react";
+import { makeDateAxisFormattersFromValues } from "@/lib/ui/viz/axis/dateAxis/makeDateAxisFormattersFromValues/makeDateAxisFormattersFromValues";
 import { X_AXIS_PADDING } from "@/lib/ui/viz/ChartConstants";
-import { formatQueryResultDate } from "@/lib/ui/viz/formatQueryResultDate/formatQueryResultDate";
-import type { FormattableTimezone } from "@avandar/utils";
+import type { UnknownDataFrame } from "@avandar/utils";
 import type { XAxisProps } from "recharts";
 
 type DateAxisFormattersResult = {
@@ -11,50 +12,47 @@ type DateAxisFormattersResult = {
   tooltipProps: { labelFormatter: (label: unknown) => string } | undefined;
 };
 
-/** Builds memoized date tick and tooltip label formatters for XY charts. */
+/**
+ * Builds the X axis and tooltip labels of an XY chart whose X column holds
+ * dates, in the language the app is shown in. The formatters are undefined
+ * for any other column, which then shows its values as they are.
+ */
 export function useDateAxisFormatters({
+  data,
   dateColumns,
   xAxisKey,
-  dateFormat,
-  timezone,
-}: {
-  dateColumns?: ReadonlySet<string>;
+}: Readonly<{
+  data: Readonly<UnknownDataFrame>;
+  dateColumns: ReadonlySet<string> | undefined;
   xAxisKey: string;
-  dateFormat: string;
-  timezone?: FormattableTimezone;
-}): DateAxisFormattersResult {
-  const isDateAxis = dateColumns?.has(xAxisKey) ?? false;
+}>): DateAxisFormattersResult {
+  const { i18n } = useLingui();
+  const { locale } = i18n;
+  const isDateColumn = dateColumns?.has(xAxisKey) ?? false;
 
-  const formatDateValue = useMemo(() => {
-    if (!isDateAxis) {
-      return undefined;
+  return useMemo(() => {
+    const formatters = isDateColumn
+      ? makeDateAxisFormattersFromValues({
+          values: data.map((row) => {
+            return row[xAxisKey];
+          }),
+          locale,
+        })
+      : undefined;
+    if (formatters === undefined) {
+      return {
+        tickFormatter: undefined,
+        labelFormatter: undefined,
+        baseXAxisProps: { padding: X_AXIS_PADDING },
+        tooltipProps: undefined,
+      };
     }
-    return (value: unknown): string => {
-      return formatQueryResultDate(value, { format: dateFormat, timezone });
-    };
-  }, [isDateAxis, dateFormat, timezone]);
-
-  const baseXAxisProps = useMemo((): Omit<XAxisProps, "ref"> => {
-    if (formatDateValue === undefined) {
-      return { padding: X_AXIS_PADDING };
-    }
+    const { formatTick, formatTooltip } = formatters;
     return {
-      padding: X_AXIS_PADDING,
-      tickFormatter: formatDateValue,
+      tickFormatter: formatTick,
+      labelFormatter: formatTooltip,
+      baseXAxisProps: { padding: X_AXIS_PADDING, tickFormatter: formatTick },
+      tooltipProps: { labelFormatter: formatTooltip },
     };
-  }, [formatDateValue]);
-
-  const tooltipProps = useMemo(() => {
-    if (formatDateValue === undefined) {
-      return undefined;
-    }
-    return { labelFormatter: formatDateValue };
-  }, [formatDateValue]);
-
-  return {
-    tickFormatter: formatDateValue,
-    labelFormatter: formatDateValue,
-    baseXAxisProps,
-    tooltipProps,
-  };
+  }, [data, isDateColumn, locale, xAxisKey]);
 }

@@ -1,12 +1,12 @@
-import { propEq } from "@avandar/utils";
 import { CompositeChart as MantineCompositeChart } from "@mantine/charts";
+import { DEFAULT_CURVE_TYPE } from "$/models/vizs/CurveType";
 import { buildMantineAxisLabelProps } from "@/lib/ui/viz/axis/buildMantineAxisLabelProps";
 import type { ChartStyle } from "$/models/vizs/ChartStyle.types";
 import type { XYSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { applyChartStyle } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
 import type { UnknownDataFrame } from "@avandar/utils";
 import type { CompositeChartSeries } from "@mantine/charts";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { Area, BarProps, LineProps } from "recharts";
 
 type Props = {
@@ -22,17 +22,52 @@ type Props = {
 
   /** `"none"` draws neighboring bar categories touching. */
   barGap?: "default" | "none";
+
+  /** Rendered inside the chart, where it can read the chart's own size. */
+  children?: ReactNode;
 };
 
-function _getCompositeBarProps({
-  series,
-  seriesName,
-}: {
+type CompositeLookup<T extends XYSeries["renderAs"]> = {
+  item: CompositeChartSeries;
+  renderAs: T;
   series: readonly XYSeries[];
-  seriesName: string;
-}): Partial<Omit<BarProps, "ref">> {
-  const found = series.find(propEq("key", seriesName));
-  if (found === undefined || found.renderAs !== "bar") {
+  seriesByItem: ReadonlyMap<CompositeChartSeries, XYSeries>;
+};
+
+function _findCompositeSourceSeries<T extends XYSeries["renderAs"]>({
+  item,
+  renderAs,
+  series,
+  seriesByItem,
+}: Readonly<CompositeLookup<T>>):
+  | Extract<XYSeries, { renderAs: T }>
+  | undefined {
+  const byIdentity = seriesByItem.get(item);
+  if (byIdentity !== undefined && byIdentity.renderAs === renderAs) {
+    return byIdentity as Extract<XYSeries, { renderAs: T }>;
+  }
+  const byKeyAndType = series.find((candidate) => {
+    return candidate.key === item.name && candidate.renderAs === renderAs;
+  });
+  return byKeyAndType as Extract<XYSeries, { renderAs: T }> | undefined;
+}
+
+function _getCompositeBarProps({
+  item,
+  series,
+  seriesByItem,
+}: Readonly<{
+  item: CompositeChartSeries;
+  series: readonly XYSeries[];
+  seriesByItem: ReadonlyMap<CompositeChartSeries, XYSeries>;
+}>): Partial<Omit<BarProps, "ref">> {
+  const found = _findCompositeSourceSeries({
+    item,
+    renderAs: "bar",
+    series,
+    seriesByItem,
+  });
+  if (found === undefined) {
     return {};
   }
   return {
@@ -44,34 +79,48 @@ function _getCompositeBarProps({
 }
 
 function _getCompositeLineProps({
+  item,
   series,
-  seriesName,
-}: {
+  seriesByItem,
+}: Readonly<{
+  item: CompositeChartSeries;
   series: readonly XYSeries[];
-  seriesName: string;
-}): Partial<Omit<LineProps, "ref">> {
-  const found = series.find(propEq("key", seriesName));
-  if (found === undefined || found.renderAs !== "line") {
+  seriesByItem: ReadonlyMap<CompositeChartSeries, XYSeries>;
+}>): Partial<Omit<LineProps, "ref">> {
+  const found = _findCompositeSourceSeries({
+    item,
+    renderAs: "line",
+    series,
+    seriesByItem,
+  });
+  if (found === undefined) {
     return {};
   }
   return {
     ...(found.strokeWidth !== undefined
       ? { strokeWidth: found.strokeWidth }
       : {}),
-    ...(found.curveType !== undefined ? { type: found.curveType } : {}),
+    type: found.curveType ?? DEFAULT_CURVE_TYPE,
     ...(found.withDots !== undefined ? { dot: found.withDots } : {}),
   };
 }
 
 function _getCompositeAreaProps({
+  item,
   series,
-  seriesName,
-}: {
+  seriesByItem,
+}: Readonly<{
+  item: CompositeChartSeries;
   series: readonly XYSeries[];
-  seriesName: string;
-}): Partial<Omit<ComponentProps<typeof Area>, "ref">> {
-  const found = series.find(propEq("key", seriesName));
-  if (found === undefined || found.renderAs !== "area") {
+  seriesByItem: ReadonlyMap<CompositeChartSeries, XYSeries>;
+}>): Partial<Omit<ComponentProps<typeof Area>, "ref">> {
+  const found = _findCompositeSourceSeries({
+    item,
+    renderAs: "area",
+    series,
+    seriesByItem,
+  });
+  if (found === undefined) {
     return {};
   }
   return {
@@ -81,9 +130,33 @@ function _getCompositeAreaProps({
     ...(found.fillOpacity !== undefined
       ? { fillOpacity: found.fillOpacity }
       : {}),
-    ...(found.curveType !== undefined ? { type: found.curveType } : {}),
+    type: found.curveType ?? DEFAULT_CURVE_TYPE,
     ...(found.withDots !== undefined ? { dot: found.withDots } : {}),
   };
+}
+
+function _buildCompositeSeries(series: readonly XYSeries[]): {
+  compositeSeries: CompositeChartSeries[];
+  seriesByItem: Map<CompositeChartSeries, XYSeries>;
+} {
+  const pairedSeries = series.map(
+    (source): [CompositeChartSeries, XYSeries] => {
+      return [
+        {
+          name: source.key,
+          label: source.label,
+          color: source.color,
+          type: source.renderAs,
+        },
+        source,
+      ];
+    },
+  );
+  const compositeSeries = pairedSeries.map(([item]) => {
+    return item;
+  });
+  const seriesByItem = new Map<CompositeChartSeries, XYSeries>(pairedSeries);
+  return { compositeSeries, seriesByItem };
 }
 
 /**
@@ -95,9 +168,7 @@ function _getCompositeAreaProps({
  */
 export function renderXYComposite(props: Props): JSX.Element {
   const { series, styleProps, chartStyle, barGap } = props;
-  const compositeSeries: CompositeChartSeries[] = series.map((s) => {
-    return { name: s.key, label: s.label, color: s.color, type: s.renderAs };
-  });
+  const { compositeSeries, seriesByItem } = _buildCompositeSeries(series);
   const { chartMargin, xAxisProps, yAxisProps, restStyleProps } =
     buildMantineAxisLabelProps(styleProps, chartStyle);
 
@@ -107,17 +178,18 @@ export function renderXYComposite(props: Props): JSX.Element {
       data={props.data}
       dataKey={props.xAxisKey}
       series={compositeSeries}
+      curveType={DEFAULT_CURVE_TYPE}
       withLegend={props.withLegend}
       tooltipProps={props.tooltipProps}
       valueFormatter={props.valueFormatter}
-      barProps={(s) => {
-        return _getCompositeBarProps({ series, seriesName: s.name });
+      barProps={(item) => {
+        return _getCompositeBarProps({ item, series, seriesByItem });
       }}
-      lineProps={(s) => {
-        return _getCompositeLineProps({ series, seriesName: s.name });
+      lineProps={(item) => {
+        return _getCompositeLineProps({ item, series, seriesByItem });
       }}
-      areaProps={(s) => {
-        return _getCompositeAreaProps({ series, seriesName: s.name });
+      areaProps={(item) => {
+        return _getCompositeAreaProps({ item, series, seriesByItem });
       }}
       composedChartProps={{
         margin: chartMargin,
@@ -126,6 +198,8 @@ export function renderXYComposite(props: Props): JSX.Element {
       xAxisProps={xAxisProps}
       yAxisProps={yAxisProps}
       {...restStyleProps}
-    />
+    >
+      {props.children}
+    </MantineCompositeChart>
   );
 }

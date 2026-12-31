@@ -1,21 +1,34 @@
 import { formatNumber } from "@avandar/utils";
 
+/** Fraction digits `Intl.NumberFormat` accepts at most. */
+const MAX_FRACTION_DIGITS = 20;
+
+/** Significant figures shown for a fraction between -1 and 1. */
+const SMALL_FRACTION_SIG_FIGS = 3;
+
+function _getFractionDigits(value: number): number {
+  const abs = Math.abs(value);
+  if (Number.isInteger(value) || abs >= 1_000_000) {
+    return 0;
+  }
+  if (abs >= 1) {
+    return 2;
+  }
+  const magnitude = Math.floor(Math.log10(abs));
+  return Math.min(SMALL_FRACTION_SIG_FIGS - 1 - magnitude, MAX_FRACTION_DIGITS);
+}
+
 /**
- * Format a numeric value for display in a chart. The rules:
+ * Formats a value for a chart's tooltip, slice label, or step label, for
+ * example the number shown when someone hovers a bar. Axis ticks have their
+ * own formatter, because their decimals depend on the whole axis. The rules:
  *
- * - `|x| < 1` shows 3 significant figures (e.g. `0.00123`).
- * - `1 ≤ |x| < 1_000_000` shows 2 decimal places with thousands grouping.
- * - `|x| ≥ 1_000_000` shows 0 decimal places with thousands grouping.
- *
- * Pass `compact: true` for axis ticks: values ≥ 1000 collapse to compact
- * notation (`1.5K`, `2.3M`, `1.5B`) so labels stay narrow and the chart
- * doesn't lose plot area to long numerals. Compact ticks always use 2
- * fraction digits when the scaled value is between 1 and 1000.
+ * - A whole number shows no decimals (`1,234`).
+ * - A fraction below 1 shows 3 significant figures (`0.00123`).
+ * - A fraction from 1 up to a million shows 2 decimals (`42.50`).
+ * - A fraction of a million or more shows no decimals (`1,234,568`).
  */
-export function formatChartNumber(
-  value: unknown,
-  options: { compact?: boolean } = {},
-): string {
+export function formatChartNumber(value: unknown): string {
   if (typeof value !== "number") {
     return value === null || value === undefined ? "" : String(value);
   }
@@ -23,43 +36,10 @@ export function formatChartNumber(
     return "";
   }
 
-  const abs = Math.abs(value);
-
-  if (options.compact && abs >= 1000) {
-    return formatNumber(value, {
-      notation: "compact",
-      compactDisplay: "short",
-      maximumFractionDigits: 2,
-      minimumFractionDigits: 0,
-    });
-  }
-
-  if (abs === 0) {
-    return formatNumber(0, {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    });
-  }
-
-  if (abs < 1) {
-    const sigFigs = 3;
-    const magnitude = Math.floor(Math.log10(abs));
-    const decimals = Math.max(0, sigFigs - 1 - magnitude);
-    return formatNumber(value, {
-      minimumFractionDigits: Math.min(decimals, 20),
-      maximumFractionDigits: Math.min(decimals, 20),
-    });
-  }
-
-  if (abs < 1_000_000) {
-    return formatNumber(value, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  }
-
-  return formatNumber(value, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
+  const fractionDigits = _getFractionDigits(value);
+  // `-0` would print as "-0".
+  return formatNumber(value === 0 ? 0 : value, {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
   });
 }

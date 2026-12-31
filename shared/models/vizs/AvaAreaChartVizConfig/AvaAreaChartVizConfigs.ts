@@ -1,5 +1,6 @@
 import { ChartLayout } from "$/models/vizs/ChartLayout.ts";
 import { convertFromXyVizConfig } from "$/models/vizs/convertBuiltInVizConfig.ts";
+import { DEFAULT_CURVE_TYPE } from "$/models/vizs/CurveType.ts";
 import { makeAxisDescriptors } from "$/models/vizs/descriptors/makeAxisDescriptors/makeAxisDescriptors.ts";
 import { makeGridDescriptors } from "$/models/vizs/descriptors/makeGridDescriptors.ts";
 import { makeLegendPositionDescriptor } from "$/models/vizs/descriptors/makeLegendPositionDescriptor.ts";
@@ -80,7 +81,11 @@ const descriptors: VizSettingDescriptors<AvaAreaChartVizConfig, AvaAreaSeries> =
         composable: true,
         label: "Curve",
         group: "Style",
-        control: { kind: "segmented", options: CURVE_TYPE_OPTIONS },
+        control: {
+          kind: "segmented",
+          options: CURVE_TYPE_OPTIONS,
+          defaultValue: DEFAULT_CURVE_TYPE,
+        },
       },
       {
         key: "strokeWidth",

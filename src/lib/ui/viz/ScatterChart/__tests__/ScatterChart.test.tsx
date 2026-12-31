@@ -101,3 +101,48 @@ it("adds no domain or ticks when nothing is configured", () => {
   expect(props.domain).toBeUndefined();
   expect(props.ticks).toBeUndefined();
 });
+
+it("labels whole values without decimals and shows large ones in full", () => {
+  _renderScatter(undefined);
+  const props = lastProps<{ tickFormatter: (value: number) => string }>(
+    rechartsXAxisMock,
+  );
+  expect(props.tickFormatter(2)).toBe("2");
+  expect(props.tickFormatter(1500)).toBe("1,500");
+});
+
+it("derives Y tick precision from plotted finite points rather than dropped rows", () => {
+  _renderScatter(
+    undefined,
+    [{ key: "y", xKey: "x" }],
+    [
+      { x: 1, y: 0 },
+      { x: 2, y: 0.04 },
+      { x: Number.NaN, y: 1000 },
+    ],
+  );
+  const props = lastProps<{ tickFormatter: (value: number) => string }>(
+    rechartsYAxisMock,
+  );
+  expect([0, 0.01, 0.02, 0.03, 0.04].map(props.tickFormatter)).toEqual([
+    "0",
+    "0.01",
+    "0.02",
+    "0.03",
+    "0.04",
+  ]);
+});
+
+it("keeps whole-number Y ticks when a dropped row holds a fractional Y", () => {
+  _renderScatter(
+    undefined,
+    [{ key: "y", xKey: "x" }],
+    [
+      { x: 1, y: 1 },
+      { x: 2, y: 2 },
+      { x: Number.NaN, y: 1.5 },
+    ],
+  );
+  const props = lastProps<{ allowDecimals?: boolean }>(rechartsYAxisMock);
+  expect(props.allowDecimals).toBe(false);
+});

@@ -5,7 +5,7 @@ import { IncompleteChartEmptyState } from "@/components/VisualizationContainer/I
 import css from "@/components/VisualizationContainer/UiVizConfigRenderer/UiVizConfigRenderer.module.css";
 import { useDataGridPeriodFormatters } from "@/components/VisualizationContainer/useDataGridPeriodFormatters/useDataGridPeriodFormatters";
 import { useVizDataLimit } from "@/components/VisualizationContainer/useVizDataLimit/useVizDataLimit";
-import { AreaChart } from "@/lib/ui/viz/AreaChart";
+import { AreaChart } from "@/lib/ui/viz/AreaChart/AreaChart";
 import { BarChart } from "@/lib/ui/viz/BarChart/BarChart";
 import { BubbleChart } from "@/lib/ui/viz/BubbleChart";
 import { DataGrid } from "@/lib/ui/viz/DataGrid";

@@ -45,7 +45,8 @@ export type PluginVizContext = Readonly<{
  * Avandar draws it as one of its own bar, line, or area charts.
  *
  * - `xColumn`: the output column on the x axis.
- * - `xColumnType`: `date` formats the x values as `YYYY-MM-DD` in UTC.
+ * - `xColumnType`: `date` labels the x values as dates in the app's
+ *   language, with the detail the dates have (year, month, day, or time).
  *   Defaults to `category`.
  * - `series`: one entry per output column drawn as a series. A `label` is
  *   shown as written, so translate it with `i18n.t` first.

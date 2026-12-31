@@ -69,6 +69,12 @@ export type SwitchControlSpec = { kind: "switch" };
 export type SegmentedControlSpec = {
   kind: "segmented";
   options: readonly SelectOption[];
+
+  /**
+   * The option shown as chosen while the setting is unset, so the form shows
+   * what the chart draws. Showing it does not save it.
+   */
+  defaultValue?: string;
 };
 
 /** Dropdown select (Mantine `Select`). Best for >4 options. */
