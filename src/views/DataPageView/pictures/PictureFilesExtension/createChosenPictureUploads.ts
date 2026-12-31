@@ -69,8 +69,17 @@ function _tagPictureBlock({ editor, id }: { editor: Editor; id: string }) {
   if (position === undefined) {
     return;
   }
-  const picture: DataPageDocument.Picture | null =
-    editor.state.doc.nodeAt(position)!.attrs.picture;
+  const attrs = editor.state.doc.nodeAt(position)!.attrs;
+  const picture: DataPageDocument.Picture | null = attrs.picture;
+  const pendingToken = attrs.pictureUploadToken as PictureUploadToken | null;
+  if (
+    pendingToken &&
+    picture === null &&
+    editor.storage.pictureFiles.pendingAdditions.has(id)
+  ) {
+    // Earlier history entries already carry the pending addition's token.
+    return { picture, token: pendingToken };
+  }
   const token = { id: uuid() };
   const tr = setBlockAttributes(editor.state.tr, {
     position,
