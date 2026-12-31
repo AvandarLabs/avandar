@@ -436,7 +436,7 @@ msgstr "Arrastre para reordenar o mantenga presionada la tecla Alt y presione "
 msgid "Skip this step"
 msgstr "Omitir este paso"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/openVanitySlugChangeConfirmModal.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishedTargetUrl.tsx
 msgid "The previous URL will become invalid and unreachable. Anyone using the "
 "old link will no longer be able to reach this dashboard."
 msgstr "La URL anterior dejará de ser válida y accesible. Las personas que usen "
@@ -5167,7 +5167,7 @@ msgstr "El soporte de geometría se está descargando. Puede tardar un momento "
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeDialog.tsx
 #: src/components/dataDictionaries/ReapplyButton/ReapplyButton.tsx
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
-#: src/components/permissions/ShareResourceModal/openMakePrivateConfirmModal.tsx
+#: src/components/permissions/ShareResourceModal/ShareConfirmModal/ShareConfirmModal.tsx
 #: src/components/privacy/ConsentModal/ConsentActions.tsx
 #: src/components/providers/AvandarAppProvider.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposerFooter.tsx
@@ -5176,7 +5176,6 @@ msgstr "El soporte de geometría se está descargando. Puede tardar un momento "
 #: src/views/DashboardApp/DashboardEditorView/DeleteDashboardButton.tsx
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotatorFooter.tsx
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfExportChoice.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/openVanitySlugChangeConfirmModal.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishedUrlEditorActions.tsx
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
@@ -8363,7 +8362,7 @@ msgstr "Rango de números"
 msgid "Which way to convert"
 msgstr "Dirección de conversión"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/openVanitySlugChangeConfirmModal.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishedTargetUrl.tsx
 msgid "Replace URL"
 msgstr "Reemplazar URL"
 
@@ -8733,7 +8732,7 @@ msgstr "{names} contienen los mismos valores, por lo que comparten esta lista. "
 msgid "Don't apply"
 msgstr "No aplicar"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/openVanitySlugChangeConfirmModal.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishedTargetUrl.tsx
 msgid "Change custom URL?"
 msgstr "¿Cambiar la URL personalizada?"
 

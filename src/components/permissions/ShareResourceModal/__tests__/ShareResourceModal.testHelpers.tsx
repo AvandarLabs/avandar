@@ -1,7 +1,12 @@
-import { ModalsProvider } from "@mantine/modals";
+import { modals, ModalsProvider } from "@mantine/modals";
 import { vi } from "vitest";
 import { ShareResourceModal } from "@/components/permissions/ShareResourceModal/ShareResourceModal";
-import { fireEvent, render, screen } from "@/test-utils";
+import { DEFAULT_MODAL_PROPS } from "@/config/Theme";
+import { act, fireEvent, render, screen } from "@/test-utils";
+import {
+  StatefulPublishingShareModal,
+  UNSAVED_CHOICE_LABEL,
+} from "./StatefulPublishingShareModal";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ComponentProps } from "react";
 
@@ -15,18 +20,13 @@ export function renderShareResourceModal(
   overrides: Readonly<Partial<ShareResourceModalProps>> = {},
 ): void {
   render(
-    // `ModalsProvider` is mounted here rather than in `TestProviders` because
-    // the app mounts it in the workspace layout. Without it the "Make private"
-    // confirmation opens into nothing and its assertions silently pass.
-    <ModalsProvider>
-      <ShareResourceModal
-        resourceName="Q3 Revenue"
-        resourceType="dashboard"
-        resourceId="dash-1"
-        onClose={vi.fn()}
-        {...overrides}
-      />
-    </ModalsProvider>,
+    <ShareResourceModal
+      resourceName="Q3 Revenue"
+      resourceType="dashboard"
+      resourceId="dash-1"
+      onClose={vi.fn()}
+      {...overrides}
+    />,
   );
 }
 
@@ -60,4 +60,25 @@ export async function selectGeneralAccess(optionLabel: string): Promise<void> {
       name: optionLabel,
     }),
   );
+}
+
+/**
+ * Opens a published dashboard's share modal through the modals manager, the
+ * way the app does, and types an unsaved publish choice into it.
+ */
+export async function openShareModalWithUnsavedChoice(
+  unsavedChoice: string,
+): Promise<void> {
+  render(
+    <ModalsProvider modalProps={DEFAULT_MODAL_PROPS}>{null}</ModalsProvider>,
+  );
+  act(() => {
+    modals.open({
+      title: "Share “Q3 Revenue”",
+      children: <StatefulPublishingShareModal />,
+    });
+  });
+  fireEvent.change(await screen.findByLabelText(UNSAVED_CHOICE_LABEL), {
+    target: { value: unsavedChoice },
+  });
 }

@@ -115,6 +115,18 @@ async function _publishToWorkspaceViaShareModal(page: Page): Promise<void> {
   await expect(dialog).toBeHidden({ timeout: MEDIUM_WAIT });
 }
 
+/** Picks "Only me" and waits for the confirmation it opens. */
+async function _chooseOnlyMe(page: Page): Promise<void> {
+  await page
+    .getByRole("dialog", { name: /^Share / })
+    .getByRole("combobox", { name: "General access" })
+    .click();
+  await page.getByRole("option", { name: "Only me" }).click();
+  await expect(page.getByRole("dialog", { name: /private\?$/ })).toBeVisible({
+    timeout: MEDIUM_WAIT,
+  });
+}
+
 test.describe("dashboard workspace publishing", () => {
   test("an owner publishes to the workspace and a colleague can read it", async ({
     page,
@@ -270,6 +282,107 @@ test.describe("dashboard workspace publishing", () => {
         viewerUserId,
         ...assignResult,
       });
+    }
+  });
+
+  test("Only me on a published dashboard leaves Unpublish in reach", async ({
+    page,
+    e2eWorkerDb,
+    e2eViewerMembership,
+  }) => {
+    const { workspaceSlug, primaryUser } = e2eWorkerDb;
+    const { admin, workspaceId } = e2eViewerMembership;
+    let dashboardId: string | undefined;
+
+    try {
+      dashboardId = await seedDashboard({
+        admin,
+        workspaceId,
+        ownerEmail: primaryUser.email,
+        name: "E2E only me published",
+        visibility: "workspace",
+        snapshotRevision: crypto.randomUUID(),
+      });
+
+      await signInWithEmailPassword(page, {
+        email: primaryUser.email,
+        password: primaryUser.password,
+        workspaceSlug,
+      });
+      await page.goto(`/${workspaceSlug}/dashboards/edit/${dashboardId}`, {
+        waitUntil: "domcontentloaded",
+      });
+      await openShareModal(page);
+      const dialog = page.getByRole("dialog", { name: /^Share / });
+      await _chooseOnlyMe(page);
+      await page
+        .getByRole("dialog", { name: /private\?$/ })
+        .getByRole("button", { name: "Make private" })
+        .click();
+
+      await dialog.getByRole("button", { name: "Unpublish" }).click();
+      await expect(dialog).toContainText("Not published yet", {
+        timeout: MEDIUM_WAIT,
+      });
+    } finally {
+      await _cleanUpDashboard({ admin, dashboardId });
+    }
+  });
+
+  test("an unpublished custom URL edit survives both share confirmations", async ({
+    page,
+    e2eWorkerDb,
+    e2eViewerMembership,
+  }) => {
+    const { workspaceSlug, primaryUser } = e2eWorkerDb;
+    const { admin, workspaceId } = e2eViewerMembership;
+    const nextSlug = `e2e-kept-${crypto.randomUUID().slice(0, 8)}`;
+    let dashboardId: string | undefined;
+
+    try {
+      dashboardId = await seedDashboard({
+        admin,
+        workspaceId,
+        ownerEmail: primaryUser.email,
+        name: "E2E kept URL edit",
+        visibility: "workspace",
+        snapshotRevision: crypto.randomUUID(),
+      });
+
+      await signInWithEmailPassword(page, {
+        email: primaryUser.email,
+        password: primaryUser.password,
+        workspaceSlug,
+      });
+      await page.goto(`/${workspaceSlug}/dashboards/edit/${dashboardId}`, {
+        waitUntil: "domcontentloaded",
+      });
+      await openShareModal(page);
+      const dialog = page.getByRole("dialog", { name: /^Share / });
+
+      await dialog.getByRole("button", { name: "Change URL" }).click();
+      await dialog
+        .getByRole("textbox", { name: "Custom URL path" })
+        .fill(nextSlug);
+      await dialog
+        .getByRole("button", { name: "Save URL" })
+        .click({ timeout: MEDIUM_WAIT });
+      await page
+        .getByRole("dialog", { name: "Change custom URL?" })
+        .getByRole("button", { name: "Replace URL" })
+        .click();
+      await expect(dialog).toContainText(`/d/${nextSlug}`);
+
+      // Escape, rather than Cancel, so this also proves the key closes the
+      // confirmation without closing the share modal behind it.
+      await _chooseOnlyMe(page);
+      await page.keyboard.press("Escape");
+      await expect(
+        page.getByRole("dialog", { name: /private\?$/ }),
+      ).toBeHidden();
+      await expect(dialog).toContainText(`/d/${nextSlug}`);
+    } finally {
+      await _cleanUpDashboard({ admin, dashboardId });
     }
   });
 });

@@ -5,11 +5,12 @@ import { appLabel } from "$/copy/appLabel";
 import { ResourceShareClient } from "@/clients/permissions/ResourceShareClient";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { notifyError } from "@/utils/notifications/notify";
+import { makePrivateConfirmCopy } from "./copy/makePrivateConfirmCopy/makePrivateConfirmCopy";
 import { GeneralAccessModule } from "./GeneralAccessModule/GeneralAccessModule";
 import { getAppTypeFromResourceType } from "./getAppTypeFromResourceType/getAppTypeFromResourceType";
-import { openMakePrivateConfirmModal } from "./openMakePrivateConfirmModal";
 import type { RoleLevel } from "$/models/Permissions/Permissions";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { MakePrivateConfirmCopy } from "./copy/makePrivateConfirmCopy/makePrivateConfirmCopy";
 import type { GeneralAccessValue } from "./GeneralAccessModule/GeneralAccessModule";
 import type {
   ResourceShareRow,
@@ -53,6 +54,20 @@ type UseGeneralAccessControlOptions = {
    * alarm that matters.
    */
   isPubliclyPublished: boolean;
+  /**
+   * Called with each access choice the user has settled on, so the publish
+   * target can follow it. "Only me" counts only once any confirmation it needs
+   * is accepted. `undefined` for resource types with no published form.
+   */
+  onAccessChosen: ((value: GeneralAccessValue) => void) | undefined;
+};
+
+/** What the "Only me" confirmation shows and does. */
+type MakePrivateConfirmation = {
+  isOpen: boolean;
+  copy: MakePrivateConfirmCopy;
+  onConfirm: () => void;
+  onCancel: () => void;
 };
 
 type GeneralAccessControl = {
@@ -61,6 +76,7 @@ type GeneralAccessControl = {
   isBusy: boolean;
   onChange: (value: GeneralAccessValue) => void;
   onWorkspaceRoleChange: (role: RoleLevel) => void;
+  makePrivateConfirmation: MakePrivateConfirmation;
 };
 
 type GeneralAccessActions = UseGeneralAccessControlOptions & {
@@ -71,12 +87,24 @@ type GeneralAccessActions = UseGeneralAccessControlOptions & {
     options: Parameters<typeof ResourceShareClient.makeResourcePrivate>[0],
   ) => void;
   setWantsRestricted: (value: boolean) => void;
+  isConfirmingPrivate: boolean;
+  setIsConfirmingPrivate: (value: boolean) => void;
 };
 
-function _getShareCounts(sharingState: ResourceSharingState): {
+/** Who loses access when the resource becomes private. */
+type PrivateAccessLoss = {
   numUsers: number;
   numGroups: number;
-} {
+  losesWorkspaceAccess: boolean;
+};
+
+function _getPrivateAccessLoss(
+  options: Readonly<GeneralAccessActions>,
+): PrivateAccessLoss {
+  const { sharingState } = options;
+  if (!sharingState) {
+    return { numUsers: 0, numGroups: 0, losesWorkspaceAccess: false };
+  }
   const nonOwnerShares = sharingState.shares.filter((share) => {
     return !(
       share.principalType === "user" &&
@@ -87,10 +115,23 @@ function _getShareCounts(sharingState: ResourceSharingState): {
     numUsers: nonOwnerShares.filter(propEq("principalType", "user")).length,
     numGroups: nonOwnerShares.filter(propEq("principalType", "user_group"))
       .length,
+    losesWorkspaceAccess:
+      !sharingState.isRestricted || options.workspaceShare !== undefined,
   };
 }
 
-function _requestMakePrivate(options: Readonly<GeneralAccessActions>): void {
+function _doesMakingPrivateNeedConfirmation(
+  options: Readonly<GeneralAccessActions>,
+): boolean {
+  if (!options.isOwner || options.derivedValue === "private") {
+    return false;
+  }
+  const { numUsers, numGroups, losesWorkspaceAccess } =
+    _getPrivateAccessLoss(options);
+  return numUsers + numGroups > 0 || losesWorkspaceAccess;
+}
+
+function _applyPrivateAccess(options: Readonly<GeneralAccessActions>): void {
   const { sharingState } = options;
   if (!sharingState || !options.isOwner) {
     return;
@@ -99,28 +140,9 @@ function _requestMakePrivate(options: Readonly<GeneralAccessActions>): void {
     options.setWantsRestricted(false);
     return;
   }
-
-  const { numUsers, numGroups } = _getShareCounts(sharingState);
-  const losesWorkspaceAccess =
-    !sharingState.isRestricted || options.workspaceShare !== undefined;
-  const mutationOptions = {
+  options.makePrivate({
     resourceType: options.resourceType,
     resourceId: options.resourceId,
-  } as const;
-  if (numUsers + numGroups === 0 && !losesWorkspaceAccess) {
-    options.makePrivate(mutationOptions);
-    return;
-  }
-  openMakePrivateConfirmModal({
-    resourceName: options.resourceName,
-    app: appLabel(getAppTypeFromResourceType(options.resourceType)),
-    numUsers,
-    numGroups,
-    losesWorkspaceAccess,
-    isPubliclyPublished: options.isPubliclyPublished,
-    onConfirm: () => {
-      options.makePrivate(mutationOptions);
-    },
   });
 }
 
@@ -174,12 +196,13 @@ function _applyGeneralAccessChange(
     value: GeneralAccessValue;
   }>,
 ): void {
+  options.actions.onAccessChosen?.(options.value);
   if (options.value === options.actions.displayedValue) {
     return;
   }
   matchLiteral(options.value, {
     private: () => {
-      _requestMakePrivate(options.actions);
+      _applyPrivateAccess(options.actions);
     },
     restricted: () => {
       _applyRestrictedAccess(options.actions);
@@ -216,6 +239,27 @@ function _applyWorkspaceRole(
   });
 }
 
+function _createMakePrivateConfirmation(
+  actions: Readonly<GeneralAccessActions>,
+): MakePrivateConfirmation {
+  return {
+    isOpen: actions.isConfirmingPrivate,
+    copy: makePrivateConfirmCopy({
+      ..._getPrivateAccessLoss(actions),
+      resourceName: actions.resourceName,
+      app: appLabel(getAppTypeFromResourceType(actions.resourceType)),
+      isPubliclyPublished: actions.isPubliclyPublished,
+    }),
+    onConfirm: () => {
+      actions.setIsConfirmingPrivate(false);
+      _applyGeneralAccessChange({ actions, value: "private" });
+    },
+    onCancel: () => {
+      actions.setIsConfirmingPrivate(false);
+    },
+  };
+}
+
 function _createGeneralAccessControl(
   options: Readonly<{
     actions: Readonly<GeneralAccessActions>;
@@ -227,11 +271,19 @@ function _createGeneralAccessControl(
     isOwner: options.actions.isOwner,
     isBusy: options.isBusy,
     onChange: (value) => {
-      return _applyGeneralAccessChange({ actions: options.actions, value });
+      if (
+        value === "private" &&
+        _doesMakingPrivateNeedConfirmation(options.actions)
+      ) {
+        options.actions.setIsConfirmingPrivate(true);
+        return;
+      }
+      _applyGeneralAccessChange({ actions: options.actions, value });
     },
     onWorkspaceRoleChange: (role) => {
       return _applyWorkspaceRole({ actions: options.actions, role });
     },
+    makePrivateConfirmation: _createMakePrivateConfirmation(options.actions),
   };
 }
 
@@ -242,6 +294,7 @@ export function useGeneralAccessControl(
   const { t } = useLingui();
   const currentUser = useCurrentUser();
   const [wantsRestricted, setWantsRestricted] = useState(false);
+  const [isConfirmingPrivate, setIsConfirmingPrivate] = useState(false);
   const [makePrivate, isMakingPrivate] =
     ResourceShareClient.useMakeResourcePrivate({
       queriesToInvalidate: [options.queryKey],
@@ -272,6 +325,8 @@ export function useGeneralAccessControl(
       options.sharingState?.ownerId === currentUser.id,
     makePrivate,
     setWantsRestricted,
+    isConfirmingPrivate,
+    setIsConfirmingPrivate,
   };
   return _createGeneralAccessControl({
     actions: actionOptions,

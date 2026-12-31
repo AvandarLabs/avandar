@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ShareResourceModal } from "@/components/permissions/ShareResourceModal/ShareResourceModal";
-import { render, screen, waitFor } from "@/test-utils";
+import { fireEvent, render, screen, waitFor } from "@/test-utils";
 import {
   makeTestPublishing,
+  openShareModalWithUnsavedChoice,
   renderShareResourceModal,
   selectGeneralAccess,
 } from "./ShareResourceModal.testHelpers";
 import { ShareResourceModalTestMocks } from "./ShareResourceModal.testMocks";
+import { UNSAVED_CHOICE_LABEL } from "./StatefulPublishingShareModal";
 
 vi.mock("@/utils/notifications/notify", async () => {
   const { ShareResourceModalTestMocks: testMocks } =
@@ -184,4 +186,95 @@ describe("ShareResourceModal general access", () => {
 
     expect(await screen.findByText(/will still be public/)).toBeInTheDocument();
   });
+
+  it.each(["Cancel", "Make private"])(
+    "keeps unsaved publish choices after %s in the Only me confirmation",
+    async (buttonName) => {
+      await openShareModalWithUnsavedChoice("only counties");
+
+      await selectGeneralAccess("Only me");
+      fireEvent.click(await screen.findByRole("button", { name: buttonName }));
+
+      await waitFor(() => {
+        expect(screen.queryByText(/will lose access/)).toBeNull();
+      });
+      expect(screen.getByLabelText(UNSAVED_CHOICE_LABEL)).toHaveValue(
+        "only counties",
+      );
+    },
+  );
+
+  it("offers Unpublish once Only me is confirmed on a published dashboard", async () => {
+    await openShareModalWithUnsavedChoice("only counties");
+
+    await selectGeneralAccess("Only me");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Make private" }),
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Unpublish" }),
+    ).toBeInTheDocument();
+    expect(spies.makeResourcePrivate).toHaveBeenCalledWith({
+      resourceType: "dashboard",
+      resourceId: "dash-1",
+    });
+  });
+
+  it("changes neither access nor the publish target while Only me is unconfirmed", async () => {
+    const onGeneralAccessChange = vi.fn();
+    renderShareResourceModal({
+      publishing: makeTestPublishing({ onGeneralAccessChange }),
+    });
+
+    await selectGeneralAccess("Only me");
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+
+    expect(onGeneralAccessChange).not.toHaveBeenCalled();
+    expect(spies.makeResourcePrivate).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("combobox", { name: "General access", hidden: true }),
+    ).toHaveValue("Anyone in Dashboards");
+  });
+
+  it("moves the publish target at once when Only me takes access from nobody", async () => {
+    // A public dashboard with no shares: nobody loses workspace access, so
+    // there is nothing to confirm.
+    const onGeneralAccessChange = vi.fn();
+    state.sharingState = {
+      isRestricted: true,
+      ownerId: "user-owner",
+      shares: [],
+    };
+    renderShareResourceModal({
+      publishing: makeTestPublishing({
+        onGeneralAccessChange,
+        targetVisibility: "public",
+        currentVisibility: "public",
+      }),
+    });
+
+    await selectGeneralAccess("Only me");
+
+    expect(onGeneralAccessChange).toHaveBeenCalledWith("private");
+    expect(screen.queryByRole("button", { name: "Make private" })).toBeNull();
+  });
+
+  it.each(["dataset", "map"] as const)(
+    "makes a %s private once Only me is confirmed",
+    async (resourceType) => {
+      renderShareResourceModal({ resourceType });
+
+      await selectGeneralAccess("Only me");
+      expect(spies.makeResourcePrivate).not.toHaveBeenCalled();
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Make private" }),
+      );
+
+      expect(spies.makeResourcePrivate).toHaveBeenCalledWith({
+        resourceType,
+        resourceId: "dash-1",
+      });
+    },
+  );
 });

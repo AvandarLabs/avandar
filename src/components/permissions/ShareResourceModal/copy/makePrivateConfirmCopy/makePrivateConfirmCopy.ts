@@ -24,14 +24,11 @@ export type MakePrivateConfirmCopyOptions = {
 };
 
 /**
- * Builds the localized copy for the Make private confirmation.
+ * Localized copy for the confirmation shown before a resource becomes private.
  *
- * Lives here rather than inline because `openMakePrivateConfirmModal` calls
- * `modals.openConfirmModal` imperatively from an event handler. There is no
- * component to render `<Trans>` into, so the strings have to be assembled
- * ahead of the call. The body is also a sentence assembled from up to three
- * clauses that vary by how many principals lose access, which is real logic
- * rather than a literal.
+ * The share modal renders it when someone picks "Only me" and other people
+ * would lose access. The body names who loses it, and warns when the resource
+ * stays public because it is still published.
  */
 export function makePrivateConfirmCopy({
   resourceName,
