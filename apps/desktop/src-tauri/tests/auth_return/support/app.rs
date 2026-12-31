@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use avandar_desktop::session::{
-    AuthServer, LoginStatus, ReturnLinks, SessionLimits, SessionResources, SessionState,
-    SessionStore,
+    AuthServer, LoginFailure, LoginStatus, ReturnLinks, SessionLimits, SessionResources,
+    SessionState, SessionStore,
 };
 use avandar_desktop::signals::SignalBus;
 use base64::Engine;
@@ -81,7 +81,8 @@ impl App {
             links: links.clone(),
             open_browser: Arc::new(move |address| {
                 if !*lock(&is_usable) {
-                    return Err(io::ErrorKind::NotFound.into());
+                    // The system's own message can repeat the address.
+                    return Err(io::Error::new(io::ErrorKind::NotFound, address.as_str()));
                 }
                 lock(&pages).push(OpenedPage(address.clone()));
                 Ok(())
@@ -109,6 +110,16 @@ impl App {
     /// How the browser sign-in stands, as the window reads it.
     pub fn login_status(&self) -> Option<LoginStatus> {
         self.shown().login.map(|login| login.status)
+    }
+
+    /// Why browser sign-ins have failed, as the diagnostics tell it.
+    pub fn login_failures(&self) -> Vec<LoginFailure> {
+        self.host
+            .with_state(|state| Ok(state.diagnostics()))
+            .expect("diagnostics")
+            .into_iter()
+            .filter_map(|entry| entry.login_failure)
+            .collect()
     }
 
     /// Starts a browser sign-in, and returns the page that opened for it.
@@ -139,15 +150,16 @@ impl App {
         .await;
     }
 
-    /// Waits until the app has looked at every link and every signal so far.
+    /// Waits until the app has dealt with every request and every link so far.
     pub async fn wait_until_idle(&self) {
-        // Asking for this changes nothing, and the app answers in order. The
-        // pause lets it reach what came before the second question.
+        until("the app takes every link", || {
+            !self.links.has_waiting_link()
+        })
+        .await;
+        // The app does one thing at a time, so its answer comes after what the
+        // last link has brought about. Asking for this changes nothing.
         let unknown = serde_json::from_value(json!(Uuid::nil())).expect("an ID");
-        for _ in 0..2 {
-            let _ = self.session.cancel_login(unknown).await;
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
+        let _ = self.session.cancel_login(unknown).await;
     }
 
     /// Quits, and lets `paused` go on once the app has stopped its session part.

@@ -337,6 +337,7 @@ const fn failure(event: &'static str, count: Option<u64>) -> HostDiagnosticEntry
         code: Some(HostErrorCode::InternalError),
         seq: None,
         count,
+        login_failure: None,
     }
 }
 

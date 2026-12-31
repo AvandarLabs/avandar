@@ -90,9 +90,12 @@ impl SignInServer {
         *lock(&self.requests.sign_outs)
     }
 
-    pub fn refuse_codes(&self) {
+    /// Brings no session for any later code. With the status 400 the server
+    /// refuses the code, and with a later one it fails itself.
+    pub fn refuse_codes(&self, http_status: u16) {
         let refusal = json!({ "error": "invalid_grant" });
-        *lock(&self.requests.refusal) = Some(ResponseTemplate::new(400).set_body_json(refusal));
+        let refusal = ResponseTemplate::new(http_status).set_body_json(refusal);
+        *lock(&self.requests.refusal) = Some(refusal);
     }
 
     /// Stops the answer to the next code. The server has issued a session then.

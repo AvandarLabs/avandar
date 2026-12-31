@@ -2,6 +2,7 @@
 
 use std::convert::Infallible;
 use std::future::Future;
+use std::io;
 use std::sync::Arc;
 
 use tokio::task::spawn_blocking;
@@ -12,7 +13,10 @@ use super::super::person::Exchange;
 use super::super::request::{Reply, Request, forward_signals};
 use super::super::service::Service;
 use super::super::sign_out::Holder;
-use super::super::{Login, LoginAttempt, LoginId, LoginStatus, SessionError, SessionState, Token};
+use super::super::{
+    Login, LoginAttempt, LoginFailure, LoginId, LoginStatus, SessionChange, SessionError,
+    SessionState, Token,
+};
 use super::Actor;
 use crate::signals::SignalKind;
 
@@ -137,14 +141,18 @@ impl Actor {
         let open_browser = Arc::clone(&self.service.open_browser);
         let requests = self.own_requests.clone();
         spawn_blocking(move || {
-            if open_browser(&address).is_err() {
-                let _ = requests.blocking_send(Request::BrowserNotOpened { id });
+            if let Err(error) = open_browser(&address) {
+                // Only the kind goes on. The text can hold the address, because
+                // on macOS it repeats the command that failed.
+                let kind = error.kind();
+                let _ = requests.blocking_send(Request::BrowserNotOpened { id, kind });
             }
         });
     }
 
-    pub(super) fn end_unopened_login(&mut self, id: LoginId) {
+    pub(super) fn end_unopened_login(&mut self, id: LoginId, kind: io::ErrorKind) {
         if self.is_newest_login(id) {
+            self.record_login_failure(LoginFailure::BrowserNotOpened(kind));
             self.end_login(LoginStatus::BrowserNotOpened);
         }
     }
@@ -209,23 +217,25 @@ impl Actor {
         let Some(exchanged) = exchanged else {
             return Ok(());
         };
-        let status = match exchanged.unwrap_or(Err(SessionError::NotRunning)) {
+        let error = match exchanged.unwrap_or(Err(SessionError::NotRunning)) {
             Ok(session) => return self.adopt(session).await,
-            Err(SessionError::Rejected) => LoginStatus::Refused,
-            Err(
-                SessionError::Network
-                | SessionError::Timeout
-                | SessionError::Proxy
-                | SessionError::Server
-                | SessionError::NotRunning
-                | SessionError::SessionNotConfigured
-                | SessionError::StoreLocked
-                | SessionError::StoreDenied { .. }
-                | SessionError::StoreUnavailable
-                | SessionError::AlreadySignedIn
-                | SessionError::LinkRefused,
-            ) => LoginStatus::ConnectionFailed,
+            Err(error) => error,
         };
+        let status = match error {
+            SessionError::Rejected => LoginStatus::Refused,
+            SessionError::Network
+            | SessionError::Timeout
+            | SessionError::Proxy
+            | SessionError::Server
+            | SessionError::NotRunning
+            | SessionError::SessionNotConfigured
+            | SessionError::StoreLocked
+            | SessionError::StoreDenied { .. }
+            | SessionError::StoreUnavailable
+            | SessionError::AlreadySignedIn
+            | SessionError::LinkRefused => LoginStatus::ConnectionFailed,
+        };
+        self.record_login_failure(LoginFailure::NoSession(error));
         self.show_login_status(status);
         Ok(())
     }
@@ -317,6 +327,12 @@ impl Actor {
             .as_ref()
             .filter(|_| state.can_have_login())
             .map(|login| login.shown)
+    }
+
+    /// Keeps the cause for the diagnostics, because several causes share one
+    /// status.
+    fn record_login_failure(&self, failure: LoginFailure) {
+        self.session.report(SessionChange::LoginFailed(failure));
     }
 
     fn show_login_status(&mut self, status: LoginStatus) {

@@ -58,7 +58,7 @@ pub(super) enum Request {
     /// The computer woke up. Its clock may say that a browser sign-in is over.
     CheckLogin,
     /// The system could not open the browser for this browser sign-in.
-    BrowserNotOpened { id: LoginId },
+    BrowserNotOpened { id: LoginId, kind: io::ErrorKind },
 }
 
 /// Turns the signals that `to_request` picks into requests, on a thread of their

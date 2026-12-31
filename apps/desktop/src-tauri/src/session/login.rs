@@ -1,5 +1,6 @@
 //! One attempt to sign in through the browser.
 
+use std::io;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use base64::Engine;
@@ -9,7 +10,7 @@ use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 use uuid::Uuid;
 
-use super::Token;
+use super::{SessionError, Token};
 
 /// How long an attempt lasts from the person's click in the app. The sign-in
 /// server keeps an authorization request just as long, its `AuthorizationTTL`,
@@ -36,8 +37,21 @@ pub enum LoginStatus {
     Refused,
     /// The system could not open the browser.
     BrowserNotOpened,
-    /// The browser has answered, but the sign-in server could not be reached.
+    /// The browser has answered, but the sign-in server brought no session. It
+    /// could not be reached or could not complete the request, or something else
+    /// answered in its place.
     ConnectionFailed,
+}
+
+/// Why an attempt failed, for the diagnostics only. It names the kind of the
+/// failure and never repeats a message, because that can hold the address of the
+/// sign-in page.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LoginFailure {
+    /// The system could not open the browser.
+    BrowserNotOpened(io::ErrorKind),
+    /// The code from the browser brought no session.
+    NoSession(SessionError),
 }
 
 /// The newest attempt as the app may show it. It never holds a secret.

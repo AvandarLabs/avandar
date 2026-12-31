@@ -207,8 +207,8 @@ impl Actor {
                     self.check_login();
                     Ok(())
                 }
-                Task::Serve(Request::BrowserNotOpened { id }) => {
-                    self.end_unopened_login(id);
+                Task::Serve(Request::BrowserNotOpened { id, kind }) => {
+                    self.end_unopened_login(id, kind);
                     Ok(())
                 }
                 Task::Save => self.save_again().await,

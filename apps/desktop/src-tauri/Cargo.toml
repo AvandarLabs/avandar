@@ -24,7 +24,9 @@ if-watch = { version = "=3.2.2", default-features = false, features = [
 same-file = "=1.0.6"
 sha2 = "=0.10.9"
 duckdb = { version = "=1.4.1", features = ["bundled", "parquet"] }
-open = "=5.4.5"
+# The feature lets Windows itself open a page. Otherwise Explorer can be the one
+# to open it, and its exit code does not say whether that worked.
+open = { version = "=5.4.5", features = ["shellexecute-on-windows"] }
 reqwest = { version = "=0.13.4", default-features = false, features = [
   "json",
   "rustls",

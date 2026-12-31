@@ -223,6 +223,30 @@ async fn a_session_that_arrives_during_the_quit_is_cancelled_too() {
 }
 
 #[tokio::test]
+async fn a_session_that_a_quit_has_cancelled_is_not_renewed() {
+    let folder = TempDir::new().expect("folder");
+    let profiles = folder.path().canonicalize().expect("path").join("profiles");
+    let server = issuing_server().await;
+    let settings = settings_of(&server.uri());
+    let store = MemoryStore::with_session_of(&settings);
+    let app = App::start_settled_with(&settings, &profiles, &store).await;
+    assert_eq!(app.session.state().state, SessionState::Online);
+
+    // The quit has asked for the removal, and has not taken the person yet.
+    let service = app.service();
+    let session = store.entry().clone().expect("the session");
+    service.vault.request_first_save(session);
+    assert_eq!(service.vault.cancel_first_save().await, Ok(true));
+    assert_eq!(
+        app.session.refresh(RefreshReason::Work).await,
+        Ok(SessionState::SignedOut)
+    );
+    assert_eq!(service.vault.finish_change().await, Ok(()));
+    assert_eq!(*store.entry(), None);
+    app.quit();
+}
+
+#[tokio::test]
 async fn a_sign_in_that_a_quit_cancels_during_a_retry_opens_nobody() {
     let folder = TempDir::new().expect("folder");
     let profiles = folder.path().canonicalize().expect("path").join("profiles");

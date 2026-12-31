@@ -30,7 +30,7 @@ pub use handle::{Session, SessionChange, SessionState, SessionStatus};
 pub use launcher::{
     Clock, SessionLimits, SessionPartLauncher, SessionResources, launcher, launcher_with_store,
 };
-pub use login::{Login, LoginAttempt, LoginId, LoginStatus};
+pub use login::{Login, LoginAttempt, LoginFailure, LoginId, LoginStatus};
 pub use model::{Identity, NativeSession, StoredSession, Token};
 pub use request::RefreshReason;
 pub use settings::{NativeSettings, return_address};

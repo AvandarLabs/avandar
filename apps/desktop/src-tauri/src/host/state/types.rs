@@ -5,7 +5,7 @@ use super::super::protocol::{
     HostCloseReplyRequest, HostRetryRequest, HostSetMenuRequest, HostSnapshot, PartState,
     SessionSnapshot,
 };
-use crate::session::LoginId;
+use crate::session::{LoginFailure, LoginId};
 
 /// Redacted diagnostic record containing only static event labels, enum codes, and numeric counters.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -18,6 +18,8 @@ pub struct HostDiagnosticEntry {
     pub seq: Option<u64>,
     /// Optional numeric count.
     pub count: Option<u64>,
+    /// Why a browser sign-in failed, for the event that records it.
+    pub login_failure: Option<LoginFailure>,
 }
 
 /// Typed host operation request accepted by [`super::HostState::dispatch`].

@@ -19,9 +19,10 @@ pub type OpenBrowser = Arc<dyn Fn(&Url) -> io::Result<()> + Send + Sync>;
 /// How many links wait at most until somebody can look at them.
 const MOST_WAITING_LINKS: usize = 8;
 
-/// The browser that the person has chosen in the system.
+/// The browser that the person has chosen in the system. Windows and macOS both
+/// say whether they could hand the address to it.
 pub(super) fn system_browser() -> OpenBrowser {
-    Arc::new(|address| open::that(address.as_str()))
+    Arc::new(|address| open::that_detached(address.as_str()))
 }
 
 /// Keeps the links that the system hands to the app until the session looks at
@@ -104,6 +105,12 @@ impl ReturnLinks {
             .to_str()
             .and_then(|text| Url::parse(text).ok());
         self.accept_return(&url.ok_or(SessionError::LinkRefused)?)
+    }
+
+    /// Whether a link still waits for the session to look at it.
+    #[must_use]
+    pub fn has_waiting_link(&self) -> bool {
+        !self.waiting().is_empty()
     }
 
     /// Takes out the link that has waited longest.

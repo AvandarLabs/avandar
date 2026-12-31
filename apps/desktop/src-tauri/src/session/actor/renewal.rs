@@ -21,7 +21,14 @@ impl Actor {
         reply: Option<Reply<SessionState>>,
     ) -> Result<(), Failure> {
         self.join_renewal(reason, reply);
-        let Some(stored) = self.service.people.stored() else {
+        // A quit that cancels a sign-in asks for the removal first, and takes the
+        // person afterwards. A renewal in between would save the session again.
+        let stored = self
+            .service
+            .people
+            .stored()
+            .filter(|_| !self.service.vault.has_requested_removal());
+        let Some(stored) = stored else {
             self.answer(self.without_person);
             if reason == RefreshReason::Retry {
                 let removed = self.service.vault.finish_change().await;

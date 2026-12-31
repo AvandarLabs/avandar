@@ -39,6 +39,7 @@ async fn nothing_opens_when_the_attempt_cannot_be_saved() {
 
     computer.store.fail_with(None);
     app.open_page().await;
+    assert_eq!(app.opened_pages(), 1);
     app.quit();
 }
 
@@ -138,7 +139,11 @@ enum Meanwhile {
     Asleep,
 }
 
-async fn answer_after(meanwhile: Meanwhile, change_clock: fn(&Computer)) -> (usize, Computer, App) {
+/// Returns the app after it has received the link.
+async fn answer_after(
+    meanwhile: Meanwhile,
+    change_clock: fn(&Computer),
+) -> (SignInServer, Computer, App) {
     let server = SignInServer::start().await;
     let computer = Computer::new();
     let mut app = computer.start(&server);
@@ -160,8 +165,7 @@ async fn answer_after(meanwhile: Meanwhile, change_clock: fn(&Computer)) -> (usi
             app.links.accept_return(&page.answer()).expect("a link");
         }
     }
-    app.wait_until_idle().await;
-    (server.exchanges().len(), computer, app)
+    (server, computer, app)
 }
 
 #[tokio::test]
@@ -171,18 +175,34 @@ async fn a_link_counts_for_ten_minutes_of_the_computers_clock() {
     let too_late: fn(&Computer) = |computer| computer.pass_time(10 * MINUTE);
     let set_back: fn(&Computer) = |computer| computer.set_clock_back(60 * MINUTE);
     for meanwhile in [Meanwhile::Running, Meanwhile::Closed, Meanwhile::Asleep] {
-        let (exchanges, _computer, app) = answer_after(meanwhile, just_in_time).await;
-        assert_eq!(exchanges, 1, "{meanwhile:?}");
+        let (server, _computer, app) = answer_after(meanwhile, just_in_time).await;
         app.wait_until_online().await;
+        assert_eq!(server.exchanges().len(), 1, "{meanwhile:?}");
         app.quit();
         for change_clock in [too_late, set_back] {
-            let (exchanges, computer, app) = answer_after(meanwhile, change_clock).await;
-            assert_eq!(exchanges, 0, "{meanwhile:?}");
+            let (server, computer, app) = answer_after(meanwhile, change_clock).await;
+            app.wait_until_idle().await;
             assert_eq!(app.login_status(), Some(LoginStatus::Expired));
+            assert_eq!(server.exchanges().len(), 0, "{meanwhile:?}");
             computer.store.wait_until_attempt_is_gone().await;
             app.quit();
         }
     }
+}
+
+#[tokio::test]
+async fn the_time_also_runs_out_while_nothing_arrives() {
+    let server = SignInServer::start().await;
+    let computer = Computer::new();
+    let app = computer.start(&server);
+    app.open_page().await;
+    // After waking up the app knows how little time is left. The clock then
+    // stands still, so only the app's own timer can end the wait.
+    computer.pass_time(Duration::from_millis(10 * 60 * 1000 - 50));
+    app.signals.record_now(SignalKind::Wake);
+    app.wait_for_login(LoginStatus::Expired).await;
+    computer.store.wait_until_attempt_is_gone().await;
+    app.quit();
 }
 
 #[tokio::test]

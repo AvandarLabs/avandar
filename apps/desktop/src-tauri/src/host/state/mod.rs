@@ -20,7 +20,7 @@ use super::protocol::{
     MenuAction, MenuLabels, Part, PartState,
 };
 use super::sequencing::HostEventQueue;
-use crate::session::SessionStatus;
+use crate::session::{LoginFailure, SessionStatus};
 
 pub(super) use releases::{GuardRelease, GuardReleases, Overdue, OwnerTicket};
 
@@ -315,15 +315,31 @@ impl HostState {
         seq: Option<u64>,
         count: Option<u64>,
     ) {
-        if self.diagnostics.len() == MAX_DIAGNOSTIC_ENTRIES {
-            let _ = self.diagnostics.pop_front();
-        }
-        self.diagnostics.push_back(HostDiagnosticEntry {
+        self.push_diagnostic(HostDiagnosticEntry {
             event,
             code,
             seq,
             count,
+            login_failure: None,
         });
+    }
+
+    /// Records why a browser sign-in failed, without any message.
+    pub(super) fn record_login_failure(&mut self, failure: LoginFailure) {
+        self.push_diagnostic(HostDiagnosticEntry {
+            event: "session_login_failed",
+            code: None,
+            seq: None,
+            count: None,
+            login_failure: Some(failure),
+        });
+    }
+
+    fn push_diagnostic(&mut self, entry: HostDiagnosticEntry) {
+        if self.diagnostics.len() == MAX_DIAGNOSTIC_ENTRIES {
+            let _ = self.diagnostics.pop_front();
+        }
+        self.diagnostics.push_back(entry);
     }
 }
 

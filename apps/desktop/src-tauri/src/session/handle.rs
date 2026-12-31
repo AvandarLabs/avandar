@@ -9,7 +9,7 @@ use super::request::{RefreshReason, Reply, Request};
 use super::service::Service;
 use super::sign_out::sign_out;
 use super::vault::AnnouncedSignOut;
-use super::{Identity, Login, LoginId, SessionError};
+use super::{Identity, Login, LoginFailure, LoginId, SessionError};
 
 /// How the app stands with the sign-in server.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
@@ -82,6 +82,8 @@ pub enum SessionChange {
     /// sign-out has ended while no actor ran, so the reason why the part stopped
     /// is gone with the person.
     SignedOutAlone,
+    /// Record why a browser sign-in failed. The status only says how it stands.
+    LoginFailed(LoginFailure),
 }
 
 type ChangeHandler = Arc<dyn Fn(SessionChange) + Send + Sync>;
@@ -137,8 +139,9 @@ impl Session {
         self.shared().status.clone()
     }
 
-    /// Calls `handler` after every published change of [`Self::state`]. The
-    /// handler must not wait for the session.
+    /// Calls `handler` after every published change of [`Self::state`], and with
+    /// the cause of every failed browser sign-in. The handler must not wait for
+    /// the session.
     pub fn set_change_handler(&self, handler: impl Fn(SessionChange) + Send + Sync + 'static) {
         self.shared().on_change = Some(Arc::new(handler));
     }
@@ -336,7 +339,8 @@ impl Session {
         self.report(change);
     }
 
-    fn report(&self, change: SessionChange) {
+    /// Tells the host of a change.
+    pub(super) fn report(&self, change: SessionChange) {
         // The host reads the status in the handler, so the lock must be free.
         let on_change = self.shared().on_change.clone();
         if let Some(on_change) = on_change {

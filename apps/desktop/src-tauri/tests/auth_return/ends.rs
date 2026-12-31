@@ -1,5 +1,9 @@
 //! Everything that ends a browser sign-in before it brings a session.
 
+use std::io;
+
+use avandar_desktop::session::LoginFailure;
+
 use super::*;
 
 #[tokio::test]
@@ -49,24 +53,30 @@ async fn a_refusal_ends_only_the_attempt_that_it_answers() {
 }
 
 #[tokio::test]
-async fn a_code_that_the_server_refuses_or_never_gets_ends_the_attempt() {
-    for (is_connected, status) in [
-        (true, LoginStatus::Refused),
-        (false, LoginStatus::ConnectionFailed),
+async fn a_code_that_brings_no_session_ends_the_attempt_and_the_cause_is_recorded() {
+    use LoginStatus::{ConnectionFailed, Refused};
+
+    for (http_status, status, cause) in [
+        (Some(400), Refused, SessionError::Rejected),
+        (Some(503), ConnectionFailed, SessionError::Server),
+        (None, ConnectionFailed, SessionError::Network),
     ] {
         let mut server = SignInServer::start().await;
-        server.refuse_codes();
+        if let Some(http_status) = http_status {
+            server.refuse_codes(http_status);
+        }
         let computer = Computer::new();
         let app = computer.start(&server);
         let page = app.open_page().await;
-        if !is_connected {
+        if http_status.is_none() {
             server.disconnect().await;
         }
         app.links.accept_return(&page.answer()).expect("a link");
         app.wait_for_login(status).await;
         assert_eq!(app.state(), SessionState::SignedOut);
         assert!(!computer.store.has_attempt());
-        assert_eq!(server.exchanges().len(), usize::from(is_connected));
+        assert_eq!(server.exchanges().len(), usize::from(http_status.is_some()));
+        assert_eq!(app.login_failures(), [LoginFailure::NoSession(cause)]);
         // The person starts again.
         app.open_page().await;
         app.wait_for_login(LoginStatus::Waiting).await;
@@ -75,7 +85,7 @@ async fn a_code_that_the_server_refuses_or_never_gets_ends_the_attempt() {
 }
 
 #[tokio::test]
-async fn an_attempt_without_a_browser_ends() {
+async fn an_attempt_without_a_browser_ends_and_the_cause_is_recorded_without_the_address() {
     let server = SignInServer::start().await;
     let computer = Computer::new();
     let app = computer.start(&server);
@@ -83,6 +93,11 @@ async fn an_attempt_without_a_browser_ends() {
     app.remove_browser();
     app.session.start_login().await.expect("started sign-in");
     app.wait_for_login(LoginStatus::BrowserNotOpened).await;
+    assert_eq!(
+        app.login_failures(),
+        [LoginFailure::BrowserNotOpened(io::ErrorKind::NotFound)]
+    );
+    assert!(!app.all_visible_text().contains("/oauth/authorize"));
     computer.store.wait_until_attempt_is_gone().await;
     app.quit();
 }

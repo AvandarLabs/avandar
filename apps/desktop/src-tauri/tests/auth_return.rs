@@ -41,17 +41,15 @@ fn deliver_twice() -> Delivered {
         for _ in 0..2 {
             app.links.accept_return(&page.answer()).expect("a link");
         }
-        app.wait_until_idle().await;
+        app.wait_until_online().await;
         app.links.accept_return(&page.answer()).expect("a link");
         app.wait_until_idle().await;
-        let exchanges = server.exchanges().len();
-        if exchanges == 1 {
-            app.wait_until_online().await;
-            assert_eq!(computer.store.person(), Some(PERSON));
-            assert!(!computer.store.has_attempt());
-        }
+        assert_eq!(computer.store.person(), Some(PERSON));
+        assert!(!computer.store.has_attempt());
         app.quit();
-        Delivered { exchanges }
+        Delivered {
+            exchanges: server.exchanges().len(),
+        }
     })
 }
 
