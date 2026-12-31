@@ -4,6 +4,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use tokio::sync::{mpsc, oneshot};
 
+use super::actor::Service;
+use super::sign_out::sign_out;
 use super::{Identity, SessionError};
 
 /// How the app stands with the sign-in server.
@@ -83,6 +85,9 @@ struct Shared {
     /// Identifies the newest actor. Only that one may change the status.
     attempt: u64,
     requests: Option<mpsc::Sender<Request>>,
+    /// Lets a sign-out work without an actor. Missing in a build that cannot
+    /// sign anybody in.
+    service: Option<Arc<Service>>,
 }
 
 /// Reads and changes the session. Every clone reaches the same session, also
@@ -96,6 +101,16 @@ pub struct Session {
 }
 
 impl Session {
+    pub(super) fn new(service: Option<Arc<Service>>) -> Self {
+        let shared = Shared {
+            service,
+            ..Shared::default()
+        };
+        Self {
+            shared: Arc::new(Mutex::new(shared)),
+        }
+    }
+
     /// The current state and identity. This reads memory only.
     #[must_use]
     pub fn state(&self) -> SessionStatus {
@@ -141,11 +156,44 @@ impl Session {
     /// this computer. The server hears of it afterwards, also when the store
     /// refused, and as soon as it can be reached.
     ///
+    /// This also works after the session part has failed.
+    ///
     /// # Errors
     /// Returns a store failure when the credentials are still on this computer.
     /// The session part then fails, and its next start removes them first.
     pub async fn sign_out(&self) -> Result<(), SessionError> {
-        self.ask(|reply| Request::SignOut { reply }).await
+        loop {
+            match self.ask(|reply| Request::SignOut { reply }).await {
+                Err(SessionError::NotRunning) => {}
+                answered => return answered,
+            }
+            // The actor failed before it came to this request, or none runs.
+            if let Some(attempt) = self.sign_out_without_actor()? {
+                return attempt.finish(self).await;
+            }
+        }
+    }
+
+    /// Starts to sign out beside a failed session part. Returns nothing when an
+    /// actor runs after all.
+    fn sign_out_without_actor(&self) -> Result<Option<LoneSignOut>, SessionError> {
+        let shared = self.shared();
+        if shared
+            .requests
+            .as_ref()
+            .is_some_and(|requests| !requests.is_closed())
+        {
+            return Ok(None);
+        }
+        let service = shared.service.as_ref().ok_or(SessionError::NotRunning)?;
+        let (reply, removed) = oneshot::channel();
+        // An actor that starts after this lock finds the removal in the vault.
+        drop(sign_out(service, None, reply));
+        Ok(Some(LoneSignOut {
+            attempt: shared.attempt,
+            identity: shared.status.identity.clone(),
+            removed,
+        }))
     }
 
     async fn ask<T>(&self, request: impl FnOnce(Reply<T>) -> Request) -> Result<T, SessionError> {
@@ -185,5 +233,29 @@ impl Session {
 
     fn shared(&self) -> MutexGuard<'_, Shared> {
         self.shared.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// A sign-out that no actor carries out.
+struct LoneSignOut {
+    /// The newest attempt when it began.
+    attempt: u64,
+    identity: Option<Identity>,
+    removed: oneshot::Receiver<Result<(), SessionError>>,
+}
+
+impl LoneSignOut {
+    /// Waits for the store, and shows the outcome.
+    async fn finish(self, session: &Session) -> Result<(), SessionError> {
+        let removed = self
+            .removed
+            .await
+            .unwrap_or(Err(SessionError::StoreUnavailable));
+        let (state, identity) = match removed {
+            Ok(()) => (SessionState::SignedOut, None),
+            Err(_) => (SessionState::StoreLocked, self.identity),
+        };
+        session.publish(self.attempt, state, identity);
+        removed
     }
 }

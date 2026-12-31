@@ -14,14 +14,15 @@ use crate::host::{HostError, PartReporter};
 
 const QUEUED_REQUESTS: usize = 64;
 /// Longest wait for an actor to give up its profile. It gives up at once,
-/// unless the disk is slow.
+/// unless the disk is slow or the store still removes a session.
 const STOP_LIMIT: Duration = Duration::from_secs(5);
 
 /// A started actor, for the host to keep. Dropping it stops the actor and
 /// waits, within a limit, until the profile is free for the next attempt.
 pub(super) struct ActorHandle {
     stop: Option<oneshot::Sender<Infallible>>,
-    /// Disconnects when nothing of the actor can hold the profile any more.
+    /// Disconnects when nothing of the actor can hold the profile any more, and
+    /// no removal from the store is running.
     released: crossbeam_channel::Receiver<Infallible>,
 }
 

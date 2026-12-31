@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
@@ -109,7 +110,9 @@ struct Issued {
     logouts: Vec<(String, String)>,
     /// Answers sign-out requests without ending the session.
     logout_reply: Option<ResponseTemplate>,
-    /// A sign-out ends the session with all its refresh tokens.
+    /// Number of the first token of the newest session.
+    first: u32,
+    /// A sign-out ends the newest session with all its refresh tokens.
     has_ended: bool,
     /// PKCE challenge of the newest approved request.
     challenge: Option<String>,
@@ -140,8 +143,23 @@ fn access_token(person: Uuid, number: u32) -> String {
 impl Rules {
     fn issue(issued: &mut Issued) -> ResponseTemplate {
         issued.newest += 1;
-        issued.has_ended = false;
         Self::send_newest(issued)
+    }
+
+    fn start_session(issued: &mut Issued) -> ResponseTemplate {
+        issued.first = issued.newest + 1;
+        issued.has_ended = false;
+        Self::issue(issued)
+    }
+
+    fn end_session(issued: &mut Issued, query: String, bearer: String) -> ResponseTemplate {
+        if let Some(reply) = issued.logout_reply.clone() {
+            return reply;
+        }
+        issued.has_ended |= (issued.first..=issued.newest)
+            .any(|number| bearer == format!("Bearer {}", access_token(issued.person, number)));
+        issued.logouts.push((query, bearer));
+        ResponseTemplate::new(204)
     }
 
     fn send_newest(issued: &Issued) -> ResponseTemplate {
@@ -223,13 +241,8 @@ impl Respond for Endpoint {
             .map(|value| value.to_str().expect("bearer").to_owned());
         match request.url.path() {
             "/auth/v1/logout" => {
-                if let Some(reply) = issued.logout_reply.clone() {
-                    return reply;
-                }
-                issued.has_ended = true;
                 let query = request.url.query().unwrap_or_default().to_owned();
-                issued.logouts.push((query, bearer.expect("bearer")));
-                return ResponseTemplate::new(204);
+                return Rules::end_session(&mut issued, query, bearer.expect("bearer"));
             }
             "/auth/v1/oauth/token" => {}
             path => return Rules::browse(&mut issued, request, path, bearer.as_deref()),
@@ -243,7 +256,7 @@ impl Respond for Endpoint {
                         *challenge == URL_SAFE_NO_PAD.encode(Sha256::digest(&form["code_verifier"]))
                     }) =>
             {
-                Rules::issue(&mut issued)
+                Rules::start_session(&mut issued)
             }
             _ => refused(),
         }
@@ -266,6 +279,7 @@ impl SignInServer {
                 renewals: Vec::new(),
                 logouts: Vec::new(),
                 logout_reply: None,
+                first: 1,
                 has_ended: false,
                 challenge: None,
                 remembers_consent: false,
@@ -381,10 +395,12 @@ pub struct FakeStore {
     failure: Mutex<Option<SessionError>>,
     gate: Mutex<Option<Gate>>,
     entry: Mutex<Option<StoredSession>>,
+    calls: AtomicUsize,
 }
 
 impl FakeStore {
     fn access(&self) -> Result<MutexGuard<'_, Option<StoredSession>>, SessionError> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
         pass(&self.gate);
         let failure = *lock(&self.failure);
         failure.map_or_else(|| Ok(lock(&self.entry)), Err)
@@ -398,6 +414,11 @@ impl FakeStore {
         let (gate, paused) = gate();
         *lock(&self.gate) = Some(gate);
         paused
+    }
+
+    /// How often the app has reached the store, and could have shown a prompt.
+    pub fn calls(&self) -> usize {
+        self.calls.load(Ordering::SeqCst)
     }
 
     pub fn entry(&self) -> Option<StoredSession> {

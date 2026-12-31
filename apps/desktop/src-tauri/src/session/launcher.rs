@@ -8,6 +8,7 @@ use tauri::{AppHandle, Manager, Runtime};
 
 use super::actor::Service;
 use super::lifecycle;
+use super::person::People;
 use super::vault::Vault;
 use super::{AuthServer, NativeSettings, Session, SessionError, SessionStore, return_address};
 use crate::backoff::Backoff;
@@ -65,24 +66,26 @@ impl SessionPartLauncher {
     /// every start of the session part fail for that reason.
     #[must_use]
     pub fn new(resources: Result<SessionResources, SessionError>) -> Self {
+        let service = resources.map(|resources| {
+            let SessionResources {
+                server,
+                store,
+                profiles,
+                signals,
+                limits,
+            } = resources;
+            Arc::new(Service {
+                server,
+                vault: Vault::new(store, limits.store_wait),
+                people: People::default(),
+                profiles,
+                signals,
+                retry: Backoff::new(limits.first_retry, LONGEST_RETRY_PAUSE),
+            })
+        });
         Self {
-            session: Session::default(),
-            service: resources.map(|resources| {
-                let SessionResources {
-                    server,
-                    store,
-                    profiles,
-                    signals,
-                    limits,
-                } = resources;
-                Arc::new(Service {
-                    server,
-                    vault: Vault::new(store, limits.store_wait),
-                    profiles,
-                    signals,
-                    retry: Backoff::new(limits.first_retry, LONGEST_RETRY_PAUSE),
-                })
-            }),
+            session: Session::new(service.as_ref().ok().cloned()),
+            service,
         }
     }
 
