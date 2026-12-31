@@ -66,7 +66,22 @@ function useEditorGuardControls(
     }
   }, [saving.status, holdCurrentVersion]);
   useLayoutEffect(() => {
-    onGuardControls({ saving, pictures: editor.storage.pictureFiles.uploads, holdCurrentVersion });
+    onGuardControls({
+      saving,
+      pictures: editor.storage.pictureFiles.uploads,
+      holdCurrentVersion,
+      lockPage: () => {
+        const sheet = editor.view.dom.closest<HTMLElement>("[data-page-width]");
+        if (!sheet) return () => {};
+        const focused = document.activeElement;
+        if (focused instanceof HTMLInputElement && sheet.contains(focused) && focused.hasAttribute("data-picture-description")) {
+          focused.blur();
+        }
+        const wasInert = sheet.inert;
+        sheet.inert = true;
+        return () => { sheet.inert = wasInert; };
+      },
+    });
     return () => {
       return onGuardControls(undefined);
     };

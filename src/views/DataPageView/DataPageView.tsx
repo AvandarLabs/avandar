@@ -101,6 +101,7 @@ function usePageEditorGuard(
     isActive,
     guardSignOut,
     onCopiesSaved,
+    lockPage: () => controls.current?.lockPage() ?? (() => {}),
     holdCurrentVersion: () => {
       return controls.current?.holdCurrentVersion();
     },

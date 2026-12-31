@@ -1,5 +1,6 @@
 import { Plural, useLingui } from "@lingui/react/macro";
 import { Button, Group, Stack, Text } from "@mantine/core";
+import { useEffect, useRef } from "react";
 import { HeldPageDialogActions } from "./HeldPageDialogActions";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -19,8 +20,12 @@ export function LeavePageDialogContent({
   ...actions
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
+  const content = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (actions.isWorking) content.current?.focus();
+  }, [actions.isWorking]);
   return (
-    <Stack gap="md">
+    <Stack ref={content} tabIndex={actions.isWorking ? 0 : undefined} gap="md">
       <Text>
         {held
           ? t`You changed this page, and someone else did too. Your version is not saved yet.`
@@ -39,9 +44,10 @@ export function LeavePageDialogContent({
           <Button
             data-autofocus
             variant="filled"
+            disabled={actions.isWorking}
             onClick={actions.onStay}
           >{t`Stay`}</Button>
-          <Button variant="default" onClick={onLeave}>{t`Leave anyway`}</Button>
+          <Button variant="default" disabled={actions.isWorking} onClick={onLeave}>{t`Leave anyway`}</Button>
         </Group>
       )}
     </Stack>

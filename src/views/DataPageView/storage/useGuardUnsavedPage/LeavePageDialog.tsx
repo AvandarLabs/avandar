@@ -35,7 +35,7 @@ export function LeavePageDialog({
   return (
     <Modal
       opened={question !== undefined}
-      onClose={onStay}
+      onClose={() => { if (!isWorking) onStay(); }}
       onExitTransitionEnd={onExitTransitionEnd}
       title={
         held ? (
@@ -53,7 +53,7 @@ export function LeavePageDialog({
       size={440}
       withCloseButton={false}
       closeOnClickOutside={!isWorking}
-      closeOnEscape
+      closeOnEscape={!isWorking}
     >
       <LeavePageDialogContent
         held={held}

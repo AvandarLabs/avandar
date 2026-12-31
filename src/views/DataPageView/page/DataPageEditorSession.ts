@@ -16,6 +16,7 @@ export type DataPageEditorGuardControls = {
   saving: DataPageSaving;
   pictures: PictureUploads;
   holdCurrentVersion: () => void;
+  lockPage: () => () => void;
 };
 
 /** What every part of an open page shares. */

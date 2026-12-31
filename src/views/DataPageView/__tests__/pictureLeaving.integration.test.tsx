@@ -277,3 +277,79 @@ it("warns at the original deadline when a picture starts during a save and remai
   await act(async () => { await vi.advanceTimersByTimeAsync(1); });
   expect(screen.getByRole("dialog", { name: "A picture is still being added" })).toBeTruthy();
 });
+
+it("saves an unblurred picture description before deciding which warning to show", async () => {
+  const upload = Promise.withResolvers<Awaited<ReturnType<typeof DataPagePictureClient.upload>>>();
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  vi.spyOn(DataPagePictureClient, "upload").mockReturnValue(upload.promise);
+  const save = vi.fn<DataPageStore["save"]>(async () => ({ status: "saved", revision: 2 }));
+  const { router } = await openConflictEditor({ save });
+  vi.useFakeTimers();
+  act(() => { conflictFixtureState.session!.editor.commands.insertContent({ type: "image", attrs: { id: "image", picture: null, alt: "" } }); });
+  await act(async () => { await conflictFixtureState.session!.saving.saveNow(); });
+  const description = screen.getByRole("textbox", { name: "Describe this picture" });
+  description.focus();
+  fireEvent.change(description, { target: { value: "A pending description" } });
+  act(() => { startPicture("one"); void router.navigate({ href: "/next" }); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+  expect(JSON.stringify(save.mock.calls)).toContain("A pending description");
+  expect(screen.getByRole("dialog", { name: "A picture is still being added" })).toBeTruthy();
+});
+
+it("keeps the picture warning open while the final save is pending", async () => {
+  const upload = Promise.withResolvers<Awaited<ReturnType<typeof DataPagePictureClient.upload>>>();
+  const finalSave = Promise.withResolvers<Awaited<ReturnType<DataPageStore["save"]>>>();
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  vi.spyOn(DataPagePictureClient, "upload").mockReturnValue(upload.promise);
+  const save = vi.fn<DataPageStore["save"]>().mockResolvedValueOnce({ status: "saved", revision: 2 }).mockReturnValueOnce(finalSave.promise);
+  const { router } = await openConflictEditor({ save });
+  vi.useFakeTimers();
+  let blocked: boolean | undefined;
+  act(() => {
+    conflictFixtureState.session!.editor.commands.insertContent("First text");
+    startPicture("one", () => { conflictFixtureState.session!.editor.commands.insertContent("Picture arrived"); });
+    startPicture("two");
+    void SavedPageSignOutGuard.shouldBlock(router).then((value) => { blocked = value; });
+  });
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+  const dialog = screen.getByRole("dialog", { name: "2 pictures are still being added" });
+  await act(async () => { upload.resolve({ status: "stored", fileId: "picture", width: 20, height: 20 }); await vi.advanceTimersByTimeAsync(0); });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Leave anyway" }));
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  expect(screen.getByRole("dialog", { name: "2 pictures are still being added" })).toBeTruthy();
+  expect(within(dialog).getByRole("button", { name: "Stay" })).toBeDisabled();
+  expect(dialog.contains(document.activeElement)).toBe(true);
+  await act(async () => { finalSave.resolve({ status: "stale" }); await vi.advanceTimersByTimeAsync(0); });
+  expect(blocked).toBe(false);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.querySelector<HTMLElement>("[data-page-width]")?.inert).toBe(false);
+});
+
+it("locks the page during a delayed stale save after committing a description", async () => {
+  const upload = Promise.withResolvers<Awaited<ReturnType<typeof DataPagePictureClient.upload>>>();
+  const pending = Promise.withResolvers<Awaited<ReturnType<DataPageStore["save"]>>>();
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  vi.spyOn(DataPagePictureClient, "upload").mockReturnValue(upload.promise);
+  const save = vi.fn<DataPageStore["save"]>().mockResolvedValueOnce({ status: "saved", revision: 2 }).mockReturnValueOnce(pending.promise);
+  const { router } = await openConflictEditor({ save });
+  vi.useFakeTimers();
+  act(() => { conflictFixtureState.session!.editor.commands.insertContent({ type: "image", attrs: { id: "image", picture: null, alt: "" } }); });
+  await act(async () => { await conflictFixtureState.session!.saving.saveNow(); });
+  const description = screen.getByRole("textbox", { name: "Describe this picture" });
+  const sheet = description.closest<HTMLElement>("[data-page-width]")!;
+  description.focus();
+  fireEvent.change(description, { target: { value: "Kept description" } });
+  act(() => { startPicture("one"); void router.navigate({ href: "/next" }); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  expect(sheet.inert).toBe(true);
+  expect(JSON.stringify(save.mock.calls)).toContain("Kept description");
+  await act(async () => { pending.resolve({ status: "stale" }); await vi.advanceTimersByTimeAsync(0); });
+  expect(screen.getByRole("dialog", { name: "Keep your version?" })).toBeTruthy();
+  expect(JSON.stringify(conflictFixtureState.session!.heldVersions.versions)).toContain("Kept description");
+  fireEvent.click(screen.getByRole("button", { name: "Stay" }));
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  expect(sheet.inert).toBe(false);
+});
