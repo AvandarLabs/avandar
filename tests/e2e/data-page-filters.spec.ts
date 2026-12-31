@@ -221,7 +221,8 @@ test.describe("page filters", () => {
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("Enter");
         const search = page.getByRole("combobox", { name: /county/ });
-        await expect(search).toBeFocused();
+        // The popover opens once the field's values are counted.
+        await expect(search).toBeFocused({ timeout: MEDIUM_WAIT });
         await expect(page.getByRole("option", { name: "Kern" })).toBeVisible();
         await page.keyboard.type("Ker");
         await expect(page.getByRole("option")).toHaveCount(1);

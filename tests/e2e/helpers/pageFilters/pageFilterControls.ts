@@ -1,5 +1,6 @@
 /** What an author does with the County filter in the page filter specs. */
 import { expect } from "../../fixtures/e2e.fixture";
+import { MEDIUM_WAIT } from "../timeouts";
 import type { Locator, Page } from "@playwright/test";
 
 /** Adds a County filter on the cases, which opens its list of counties. */
@@ -10,10 +11,11 @@ export async function addCountyFilter(page: Page): Promise<void> {
     .getByRole("option", { name: /^county/i })
     .first()
     .click();
-  // Keys reach the popover only once focus has moved into it.
+  // The popover opens once the field's values are counted, which reads data.
+  // Keys reach it only once focus has moved into it.
   await expect(
     page.getByRole("combobox", { name: "Search county" }),
-  ).toBeFocused();
+  ).toBeFocused({ timeout: MEDIUM_WAIT });
 }
 
 /** Chooses a county from the open list, which then closes. */

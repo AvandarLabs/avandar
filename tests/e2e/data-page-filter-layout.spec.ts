@@ -220,9 +220,10 @@ test.describe("page filter layout", () => {
         await last.scrollIntoViewIfNeeded();
         await expect(last).toBeInViewport({ ratio: 0.99 });
         await fields.getByRole("option", { name: /^clinic/ }).click();
+        // The popover opens once the field's values are counted.
         await expect(
           page.getByRole("combobox", { name: "Search clinic" }),
-        ).toBeFocused();
+        ).toBeFocused({ timeout: MEDIUM_WAIT });
       },
     });
   });

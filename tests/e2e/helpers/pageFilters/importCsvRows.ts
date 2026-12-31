@@ -16,6 +16,8 @@ type ImportRowsOptions = {
   e2eWorkerDb: E2EWorkerDb;
   fileName: string;
   rows: ReadonlyArray<Record<string, string | number>>;
+  /** Gets the id once the dataset is saved, even if the import fails after. */
+  onDatasetCreated: (datasetId: string) => void;
 };
 
 async function _writeCsv({
@@ -37,17 +39,16 @@ async function _writeCsv({
 
 /**
  * Writes the rows to a CSV file and imports it through the app, for example to
- * give a spec a dataset whose numbers it knows. Resolves to the dataset's id.
+ * give a spec a dataset whose numbers it knows.
  */
 export async function importCsvRows(
   options: Readonly<ImportRowsOptions>,
-): Promise<string | undefined> {
+): Promise<void> {
   const { browser, baseURL, e2eWorkerDb, fileName, rows } = options;
   const { workspaceSlug, primaryUser } = e2eWorkerDb;
   const directory = await mkdtemp(join(tmpdir(), "e2e-page-filters-"));
   const filePath = join(directory, fileName);
   await _writeCsv({ filePath, rows });
-  let datasetId: string | undefined;
   // WebKit can only import with a persistent profile, so Chromium does.
   const importer =
     browser.browserType().name() === "webkit"
@@ -69,9 +70,7 @@ export async function importCsvRows(
           workspaceSlug,
           filePath,
           expectedRowCount: rows.length,
-          onDatasetCreated: (id) => {
-            datasetId = id;
-          },
+          onDatasetCreated: options.onDatasetCreated,
         });
       },
     });
@@ -81,5 +80,4 @@ export async function importCsvRows(
     }
     await rm(directory, { recursive: true, force: true });
   }
-  return datasetId;
 }

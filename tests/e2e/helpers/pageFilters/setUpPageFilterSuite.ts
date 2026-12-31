@@ -87,16 +87,28 @@ function _seedBeforeAll(seeded: SeededPageFilterData): void {
     { fileName: CLINICS_FILE, rows: CLINIC_ROWS },
   ].forEach(({ fileName, rows }) => {
     test.beforeAll(async ({ browser, e2eWorkerDb }, testInfo) => {
-      const datasetId = await importCsvRows({
+      await importCsvRows({
         browser,
         baseURL: testInfo.project.use.baseURL,
         e2eWorkerDb,
         fileName,
         rows,
+        onDatasetCreated: (datasetId) => {
+          seeded.datasetIds[fileName] = datasetId;
+        },
       });
-      seeded.datasetIds[fileName] = datasetId!;
     });
   });
+}
+
+/**
+ * Runs a deletion until it succeeds. The local Supabase port can reset a new
+ * connection before the request arrives, and a deletion is safe to repeat.
+ */
+async function _repeatUntilDeleted(
+  deletion: () => Promise<void>,
+): Promise<void> {
+  await expect(deletion).toPass({ timeout: MEDIUM_WAIT });
 }
 
 /** Removes what was seeded, whichever of it was. */
@@ -107,10 +119,12 @@ function _removeAfterAll(seeded: SeededPageFilterData): void {
     const deletions = await Promise.allSettled([
       ...(mapId ? [deleteMapsByIds({ admin, mapIds: [mapId] })] : []),
       ...Object.values(datasetIds).map((datasetId) => {
-        return deleteDatasetFixture({
-          admin,
-          datasetId,
-          workspaceId: workspaceId!,
+        return _repeatUntilDeleted(async () => {
+          await deleteDatasetFixture({
+            admin,
+            datasetId,
+            workspaceId: workspaceId!,
+          });
         });
       }),
     ]);
