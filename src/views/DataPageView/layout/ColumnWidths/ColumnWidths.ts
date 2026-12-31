@@ -99,6 +99,24 @@ function _getRange({ widths, index }: Gap): GapRange {
   };
 }
 
+/**
+ * Where a gap stops in a row that stands alone: at quarters and thirds, and
+ * where the two columns beside it are equal.
+ */
+function _getSnapPoints(gap: Readonly<Gap>): SnapPoint[] {
+  const { start, end, min, max } = _getRange(gap);
+  return [...new Set([...FRACTION_BOUNDARIES, Math.round((start + end) / 2)])]
+    .filter((boundary) => {
+      return boundary >= min && boundary <= max;
+    })
+    .sort((first, second) => {
+      return first - second;
+    })
+    .map((boundary) => {
+      return { boundary, source: "fraction" };
+    });
+}
+
 /** The nearest stop to a dragged gap, if it is close enough to one. */
 function _getSnappedBoundary(
   options: Readonly<
@@ -168,22 +186,32 @@ export const ColumnWidths = {
     }).toSpliced(index, 0, insertedWidth);
   },
 
+  /** Where a gap stops in a row that stands alone. */
+  getSnapPoints: _getSnapPoints,
+
   /**
-   * Where a gap stops in a row that stands alone: at quarters and thirds, and
-   * where the two columns beside it are equal.
+   * Where a gap stops when other rows are near. Lining up with one of them
+   * comes before a common split at the same place.
    */
-  getSnapPoints: (gap: Readonly<Gap>): SnapPoint[] => {
-    const { start, end, min, max } = _getRange(gap);
-    return [...new Set([...FRACTION_BOUNDARIES, Math.round((start + end) / 2)])]
-      .filter((boundary) => {
-        return boundary >= min && boundary <= max;
-      })
-      .sort((first, second) => {
-        return first - second;
-      })
-      .map((boundary) => {
-        return { boundary, source: "fraction" };
-      });
+  withRowStops: (
+    options: Readonly<Gap & { rowStops: readonly SnapPoint[] }>,
+  ): SnapPoint[] => {
+    const { rowStops, ...gap } = options;
+    const { min, max } = _getRange(gap);
+    const reachable = rowStops.filter(({ boundary }) => {
+      return boundary >= min && boundary <= max;
+    });
+    const taken = reachable.map(({ boundary }) => {
+      return boundary;
+    });
+    return [
+      ...reachable,
+      ..._getSnapPoints(gap).filter(({ boundary }) => {
+        return !taken.includes(boundary);
+      }),
+    ].sort((first, second) => {
+      return first.boundary - second.boundary;
+    });
   },
 
   /** The nearest stop to a dragged gap, or the gap itself. */

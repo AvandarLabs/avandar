@@ -7,9 +7,9 @@ function _isBox(node: ProseMirrorNode): boolean {
   return ["container", "cellContainer"].includes(node.type.name);
 }
 
-/** Whether a node is a column or is in one, where rows are not allowed. */
+/** Whether a node is a column, a canvas item, or a box in one of them. */
 function _isCell(node: ProseMirrorNode): boolean {
-  return ["column", "cellContainer"].includes(node.type.name);
+  return ["column", "canvasItem", "cellContainer"].includes(node.type.name);
 }
 
 /**

@@ -1,6 +1,7 @@
 import { Fragment } from "@tiptap/pm/model";
 import { match } from "ts-pattern";
 import { fillOpenSpot } from "@/views/DataPageView/layout/BlockMoves/fillOpenSpot";
+import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
 import { RowHeights } from "@/views/DataPageView/layout/RowHeights";
 import type { BlockDropTarget } from "@/views/DataPageView/layout/PageGeometry.types";
@@ -45,6 +46,9 @@ export function placeBlock(
       const landed = PageRows.wrapBeside(tr, { ...besideTarget, content });
       RowHeights.growOthers(tr, { rowPosition: besideTarget.position, added });
       return landed;
+    })
+    .with({ type: "canvas" }, ({ position: areaPosition, box }) => {
+      return CanvasItems.add(tr, { areaPosition, node, box });
     })
     .with({ type: "besideColumn" }, (columnTarget) => {
       const { rowPosition, columnIndex } = columnTarget;

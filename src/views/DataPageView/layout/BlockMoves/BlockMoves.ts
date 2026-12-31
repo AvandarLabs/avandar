@@ -4,6 +4,7 @@ import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
 import { cutBlock } from "@/views/DataPageView/layout/BlockMoves/cutBlock";
 import { isAloneInColumn } from "@/views/DataPageView/layout/BlockMoves/isAloneInColumn";
 import { placeBlock } from "@/views/DataPageView/layout/BlockMoves/placeBlock";
+import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import { MAX_ROW_COLUMNS } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
 import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
 import type { BlockDropTarget } from "@/views/DataPageView/layout/PageGeometry.types";
@@ -33,6 +34,9 @@ function _isSamePlace(move: Move): boolean {
     })
     .with({ type: "besideBlock" }, ({ position }) => {
       return position === from;
+    })
+    .with({ type: "canvas" }, () => {
+      return false;
     })
     .with({ type: "besideColumn" }, ({ columnIndex }) => {
       const ownIndex = _getOwnColumnIndex(move);
@@ -70,6 +74,10 @@ function _getFittedBlock(move: Move): ProseMirrorNode | undefined {
       return canHoldRow && canShare
         ? BlockFit.fitBlock({ node, parent: column, origin })
         : undefined;
+    })
+    .with({ type: "canvas" }, () => {
+      const item = doc.type.schema.nodes.canvasItem!.createAndFill()!;
+      return BlockFit.fitBlock({ node, parent: item, origin });
     })
     .with({ type: "besideColumn" }, ({ rowPosition }) => {
       const row = doc.nodeAt(rowPosition);
@@ -149,6 +157,29 @@ function _moveBlock(
   return true;
 }
 
+/** Past the block beside it, or into that when it is a box. */
+function _getSiblingTarget(options: {
+  tr: Transaction;
+  position: number;
+  offset: -1 | 1;
+  sibling: ProseMirrorNode;
+}): BlockDropTarget {
+  const { tr, position, offset, sibling } = options;
+  const isUp = offset === -1;
+  const start = isUp
+    ? position - sibling.nodeSize
+    : position + tr.doc.nodeAt(position)!.nodeSize;
+  const end = start + sibling.nodeSize;
+  const inside: BlockDropTarget = {
+    type: "insert",
+    position: isUp ? end - 1 : start + 1,
+  };
+  const canEnter =
+    BlockFit.isBox(sibling) &&
+    _checkMove({ doc: tr.doc, from: position, target: inside }) === "ok";
+  return canEnter ? inside : { type: "insert", position: isUp ? start : end };
+}
+
 /** Where a block goes when it moves one place up or down, if it can. */
 function _getVerticalTarget(options: {
   tr: Transaction;
@@ -159,27 +190,13 @@ function _getVerticalTarget(options: {
   const $position = tr.doc.resolve(position);
   const { parent, depth } = $position;
   const index = $position.index();
+  // Up and down on a canvas area is not a matter of order.
+  if (CanvasItems.isItem(parent.child(index))) {
+    return undefined;
+  }
   const sibling = parent.maybeChild(index + offset);
   if (sibling) {
-    const siblingStart =
-      offset === -1
-        ? position - sibling.nodeSize
-        : position + parent.child(index).nodeSize;
-    const inside: BlockDropTarget = {
-      type: "insert",
-      position:
-        offset === -1 ? siblingStart + sibling.nodeSize - 1 : siblingStart + 1,
-    };
-    const canEnter =
-      BlockFit.isBox(sibling) &&
-      _checkMove({ doc: tr.doc, from: position, target: inside }) === "ok";
-    return canEnter
-      ? inside
-      : {
-          type: "insert",
-          position:
-            offset === -1 ? siblingStart : siblingStart + sibling.nodeSize,
-        };
+    return _getSiblingTarget({ tr, position, offset, sibling });
   }
   if (depth === 0) {
     return undefined;
@@ -313,7 +330,11 @@ export const BlockMoves = {
       return undefined;
     }
     const copyPosition = position + node.nodeSize;
-    tr.insert(copyPosition, node);
+    const canvasPlace = CanvasItems.getPlace(tr.doc, position);
+    tr.insert(
+      copyPosition,
+      canvasPlace ? CanvasItems.makeCopy(canvasPlace) : node,
+    );
     _select({ tr, position: copyPosition });
     return copyPosition;
   },

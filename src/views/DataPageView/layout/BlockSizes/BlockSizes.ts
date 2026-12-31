@@ -2,7 +2,10 @@ import { match } from "ts-pattern";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
 import { getBlockHeights } from "@/views/DataPageView/layout/BlockSizes/getBlockHeights";
+import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
+import { getItemStepChanges } from "@/views/DataPageView/layout/CanvasItems/getItemStepChanges";
 import { ColumnWidths } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
+import { getNearbyRowStops } from "@/views/DataPageView/layout/getNearbyRowStops/getNearbyRowStops";
 import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
 import type { SnapPoint } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
 import type { LayoutChange } from "@/views/DataPageView/layout/LayoutChange.types";
@@ -146,6 +149,9 @@ function _getStepChanges(
   options: Readonly<{ position: number; step: SizeStep }>,
 ): LayoutChange[] {
   const { position, step } = options;
+  if (CanvasItems.isItem(doc.nodeAt(position)!)) {
+    return getItemStepChanges(doc, { position, step });
+  }
   const { height = 0 } = getBlockHeights(doc.nodeAt(position)!) ?? {};
   const spaceAbove = _getSpaceAbove(doc, position) ?? 0;
   return match(step)
@@ -205,13 +211,24 @@ export const BlockSizes = {
   /** Moves the gap after the column at `index` of a row. */
   getGapChanges: _getGapChanges,
 
-  /** Where the gap after the column at `index` of a row stops. */
+  /**
+   * Where the gap after the column at `index` of a row stops: at common
+   * splits, and in line with the rows above and below that are near enough.
+   */
   getGapStops: (
     doc: ProseMirrorNode,
-    options: Readonly<{ rowPosition: number; index: number }>,
+    options: Readonly<{
+      rowPosition: number;
+      index: number;
+      isNear: (rowPosition: number) => boolean;
+    }>,
   ): SnapPoint[] => {
     const widths = PageRows.getColumnWidths(doc.nodeAt(options.rowPosition)!);
-    return ColumnWidths.getSnapPoints({ widths, index: options.index });
+    return ColumnWidths.withRowStops({
+      widths,
+      index: options.index,
+      rowStops: getNearbyRowStops(doc, options),
+    });
   },
 
   /** Makes all columns of a row equally wide. */

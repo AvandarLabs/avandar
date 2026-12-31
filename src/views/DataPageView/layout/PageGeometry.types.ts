@@ -1,3 +1,5 @@
+import type { CanvasItemBox } from "@/views/DataPageView/layout/CanvasGeometry/CanvasGeometry";
+
 /** A measured rectangle, in viewport pixels. */
 export type BoxRect = {
   left: number;
@@ -22,10 +24,10 @@ export type StackBox = {
 export type LineBox = {
   position: number;
   nodeSize: number;
-  kind: "block" | "row" | "box";
+  kind: "block" | "row" | "box" | "canvas";
   rect: BoxRect;
 
-  /** A row's columns, the inside of a box, or nothing. */
+  /** A row's columns, the inside of a box, a canvas's items, or nothing. */
   stacks: StackBox[];
 };
 
@@ -36,4 +38,7 @@ export type BlockDropTarget =
   /** Beside a block across the page, which makes a new row of the two. */
   | { type: "besideBlock"; position: number; side: BlockSide }
   /** As a new column of an existing row, at `columnIndex`. */
-  | { type: "besideColumn"; rowPosition: number; columnIndex: number };
+  | { type: "besideColumn"; rowPosition: number; columnIndex: number }
+
+  /** On a canvas area that starts at `position`, as an item of its own. */
+  | { type: "canvas"; position: number; box: CanvasItemBox };
