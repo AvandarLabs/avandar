@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import { runColumnSchemaQuery } from "./runColumnSchemaQuery";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { StructuredQueryAuth } from "@/clients/queries/runStructuredQuery/runStructuredQuery.types";
 
@@ -29,7 +29,7 @@ vi.mock(
   },
 );
 const WORKSPACE = uuid<Workspace.Id>();
-const DASHBOARD = uuid<Dashboard.Id>();
+const DATA_PAGE = uuid<DataPage.Id>();
 const COLUMNS: QueryResult.Column[] = [{ name: "region", dataType: "varchar" }];
 const SCHEMA_SQL =
   'SELECT * FROM (SELECT region FROM sales) AS "_ava_schema" LIMIT 0';
@@ -44,12 +44,12 @@ const CASES: Array<{
   {
     auth: {
       auth: "public",
-      publicAvaPageId: DASHBOARD,
+      publicAvaPageId: DATA_PAGE,
       snapshotRevision: "public-revision",
     },
     expected: {
       rawSql: SCHEMA_SQL,
-      dashboardId: DASHBOARD,
+      dataPageId: DATA_PAGE,
       visibility: "public",
       snapshotRevision: "public-revision",
     },
@@ -57,12 +57,12 @@ const CASES: Array<{
   {
     auth: {
       auth: "workspace_published",
-      publicAvaPageId: DASHBOARD,
+      publicAvaPageId: DATA_PAGE,
       snapshotRevision: "private-revision",
     },
     expected: {
       rawSql: SCHEMA_SQL,
-      dashboardId: DASHBOARD,
+      dataPageId: DATA_PAGE,
       visibility: "workspace",
       snapshotRevision: "private-revision",
     },

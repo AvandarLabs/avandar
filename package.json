@@ -39,7 +39,7 @@
     "test:models": "pnpm --filter @avandar/models test",
     "test:modules": "pnpm --filter @avandar/modules test",
     "test:ui": "pnpm --filter @avandar/ui test",
-    "test:db": "./scripts/supabase/require-local-supabase/require-local-supabase.sh && supabase test db && ./scripts/db/reconcile-privileges/reconcile-privileges.sh && ./scripts/test-dashboard-publishing-migrations.sh",
+    "test:db": "./scripts/supabase/require-local-supabase/require-local-supabase.sh && supabase test db && ./scripts/db/reconcile-privileges/reconcile-privileges.sh && ./scripts/test-data-page-publishing-migrations.sh",
     "test:e2e": "pnpm vite-script scripts/test-runners/run-e2e.ts",
     "test:e2e:offline": "PLAYWRIGHT_E2E_OFFLINE=1 playwright test",
     "test:e2e:third-party": "PLAYWRIGHT_E2E_THIRD_PARTY=1 playwright test",

@@ -14,7 +14,7 @@ function _makeApiError(options: {
 
 const MAIN_TABLE_IS_MISSING = _makeApiError({
   code: "PGRST205",
-  message: "Could not find the table 'public.dashboards' in the schema cache",
+  message: "Could not find the table 'public.data_pages' in the schema cache",
 });
 
 describe("isAppUpdatingError", () => {
@@ -40,7 +40,7 @@ describe("isAppUpdatingError", () => {
   it("recognizes the main table missing from the database", () => {
     const error = _makeApiError({
       code: "42P01",
-      message: 'relation "public.dashboards" does not exist',
+      message: 'relation "public.data_pages" does not exist',
     });
 
     expect(isAppUpdatingError(error)).toBe(true);
@@ -50,7 +50,7 @@ describe("isAppUpdatingError", () => {
     const error = _makeApiError({
       code: "PGRST205",
       message: "Could not find the table 'public.widgets' in the schema cache",
-      hint: "Perhaps you meant the table 'public.dashboards'",
+      hint: "Perhaps you meant the table 'public.data_pages'",
     });
 
     expect(isAppUpdatingError(error)).toBe(false);
@@ -60,7 +60,7 @@ describe("isAppUpdatingError", () => {
     const error = _makeApiError({
       code: "PGRST205",
       message:
-        "Could not find the table 'public.dashboards__notes' in the schema cache",
+        "Could not find the table 'public.data_pages__notes' in the schema cache",
     });
 
     expect(isAppUpdatingError(error)).toBe(false);
@@ -70,7 +70,7 @@ describe("isAppUpdatingError", () => {
     const error = _makeApiError({
       code: "PGRST205",
       message:
-        "Could not find the table 'public.dashboards$archive' in the schema cache",
+        "Could not find the table 'public.data_pages$archive' in the schema cache",
     });
     expect(isAppUpdatingError(error)).toBe(false);
   });
@@ -78,7 +78,7 @@ describe("isAppUpdatingError", () => {
   it("ignores a relation whose quoted name continues after the main table", () => {
     const error = _makeApiError({
       code: "42P01",
-      message: 'relation "public.dashboards"archive" does not exist',
+      message: 'relation "public.data_pages"archive" does not exist',
     });
     expect(isAppUpdatingError(error)).toBe(false);
   });
@@ -87,7 +87,7 @@ describe("isAppUpdatingError", () => {
     const error = _makeApiError({
       code: "42P01",
       message:
-        "Could not find the table 'public.dashboards' in the schema cache",
+        "Could not find the table 'public.data_pages' in the schema cache",
     });
     expect(isAppUpdatingError(error)).toBe(false);
   });
@@ -106,7 +106,7 @@ describe("isAppUpdatingError", () => {
       get code(): never {
         throw new Error("getter failed");
       },
-      message: "public.dashboards",
+      message: "public.data_pages",
     };
     expect(isAppUpdatingError(error)).toBe(false);
     const proxy = new Proxy(
@@ -133,11 +133,11 @@ describe("isAppUpdatingError", () => {
       "refused access",
       _makeApiError({
         code: "42501",
-        message: "permission denied for table dashboards",
+        message: "permission denied for table data_pages",
       }),
     ],
     ["a missing error", undefined],
-    ["a plain string", "public.dashboards"],
+    ["a plain string", "public.data_pages"],
   ])("ignores %s", (_name, error) => {
     expect(isAppUpdatingError(error)).toBe(false);
   });

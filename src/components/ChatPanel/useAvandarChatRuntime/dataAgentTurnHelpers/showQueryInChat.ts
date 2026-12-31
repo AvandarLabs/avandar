@@ -104,7 +104,7 @@ export async function showQueryInChat(
 
 /**
  * Runs SQL through the workspace query session without showing it, for a
- * dashboard chart's check. Returns the result's shape, never rows.
+ * data page chart's check. Returns the result's shape, never rows.
  */
 export async function checkQueryOnDevice(
   options: Readonly<{

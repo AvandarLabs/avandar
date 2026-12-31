@@ -8,12 +8,12 @@ import { RelationCacheWriteFailedError } from "$/models/relations/RelationCacheP
 import {
   BUCKET,
   CONCEPT_ID,
-  DASHBOARD_ID,
+  DATA_PAGE_ID,
   DATASET_A,
   DATASET_B,
   makePublicCacheKey,
   makePublicCacheWrite,
-  OTHER_DASHBOARD_ID,
+  OTHER_DATA_PAGE_ID,
   OTHER_SNAPSHOT_REVISION,
   PUBLIC_PRINCIPAL,
   SNAPSHOT_REVISION,
@@ -44,7 +44,7 @@ describe("LocalPublicDatasetRelationCache.write", () => {
     );
     const newRevisionPrincipal = makePrincipalKeyFromPublicSession({
       bucket: BUCKET,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       snapshotRevision: OTHER_SNAPSHOT_REVISION,
     });
     await LocalPublicDatasetRelationCache.write(
@@ -81,7 +81,7 @@ describe("LocalPublicDatasetRelationCache.write", () => {
 
   it("throws when the identity's principal is not a public-session principal", async () => {
     const workspacePrincipal = makePrincipalKeyFromWorkspaceSession({
-      workspaceId: DASHBOARD_ID,
+      workspaceId: DATA_PAGE_ID,
       userId: USER_ID,
     });
 
@@ -93,7 +93,7 @@ describe("LocalPublicDatasetRelationCache.write", () => {
   });
 
   it("throws when the principal's snapshotRevision segment is not what the builder would emit, even though the prefix, segment count and bucket are otherwise valid", async () => {
-    const unencodedRevisionPrincipal = `p:${BUCKET}:${DASHBOARD_ID}:a b`;
+    const unencodedRevisionPrincipal = `p:${BUCKET}:${DATA_PAGE_ID}:a b`;
 
     await expect(
       LocalPublicDatasetRelationCache.write(
@@ -111,7 +111,7 @@ describe("LocalPublicDatasetRelationCache.write", () => {
     const isoRevision = "2026-08-14T00:00:00.000Z";
     const principal = makePrincipalKeyFromPublicSession({
       bucket: BUCKET,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       snapshotRevision: isoRevision,
     });
 
@@ -177,14 +177,14 @@ describe("LocalPublicDatasetRelationCache.write", () => {
 describe("LocalPublicDatasetRelationCache.evict", () => {
   it("forgets the entry for the given relation and principal, leaving a different dashboard's entry for the same dataset untouched", async () => {
     await LocalPublicDatasetRelationCache.write(makePublicCacheWrite());
-    const otherDashboardPrincipal = makePrincipalKeyFromPublicSession({
+    const otherDataPagePrincipal = makePrincipalKeyFromPublicSession({
       bucket: BUCKET,
-      dashboardId: OTHER_DASHBOARD_ID,
+      dataPageId: OTHER_DATA_PAGE_ID,
       snapshotRevision: SNAPSHOT_REVISION,
     });
     await LocalPublicDatasetRelationCache.write(
       makePublicCacheWrite({
-        identity: { principal: otherDashboardPrincipal },
+        identity: { principal: otherDataPagePrincipal },
       }),
     );
 
@@ -195,13 +195,13 @@ describe("LocalPublicDatasetRelationCache.evict", () => {
 
     const survivors = await db.LocalPublicDataset.toArray();
     expect(survivors).toHaveLength(1);
-    expect(survivors[0]!.dashboardId).toBe(OTHER_DASHBOARD_ID);
+    expect(survivors[0]!.dataPageId).toBe(OTHER_DATA_PAGE_ID);
   });
 
   it("no-ops without throwing when the principal is not a public-session principal", async () => {
     await LocalPublicDatasetRelationCache.write(makePublicCacheWrite());
     const workspacePrincipal = makePrincipalKeyFromWorkspaceSession({
-      workspaceId: DASHBOARD_ID,
+      workspaceId: DATA_PAGE_ID,
       userId: USER_ID,
     });
 
@@ -233,7 +233,7 @@ describe("LocalPublicDatasetRelationCache.evictToBudget", () => {
   // Stubbing `toArray` keeps real Blob `.size` values intact under
   // fake-indexeddb's structured clone in jsdom.
   const OLDER_ROW: LocalPublicDataset.Read = {
-    dashboardId: DASHBOARD_ID,
+    dataPageId: DATA_PAGE_ID,
     datasetId: DATASET_A,
     bucket: BUCKET,
     snapshotRevision: SNAPSHOT_REVISION,
@@ -241,7 +241,7 @@ describe("LocalPublicDatasetRelationCache.evictToBudget", () => {
     downloadedAt: new Date(1_000).toISOString(),
   };
   const NEWER_ROW: LocalPublicDataset.Read = {
-    dashboardId: OTHER_DASHBOARD_ID,
+    dataPageId: OTHER_DATA_PAGE_ID,
     datasetId: DATASET_B,
     bucket: BUCKET,
     snapshotRevision: SNAPSHOT_REVISION,
@@ -260,7 +260,7 @@ describe("LocalPublicDatasetRelationCache.evictToBudget", () => {
     await LocalPublicDatasetRelationCache.evictToBudget(150);
 
     expect(bulkDeleteSpy).toHaveBeenCalledTimes(1);
-    expect(bulkDeleteSpy).toHaveBeenCalledWith([[DASHBOARD_ID, DATASET_A]]);
+    expect(bulkDeleteSpy).toHaveBeenCalledWith([[DATA_PAGE_ID, DATASET_A]]);
     toArraySpy.mockRestore();
     bulkDeleteSpy.mockRestore();
   });
@@ -272,13 +272,13 @@ describe("LocalPublicDatasetRelationCache.evictToBudget", () => {
     const bulkDeleteSpy = vi
       .spyOn(db.LocalPublicDataset, "bulkDelete")
       .mockResolvedValue(undefined);
-    const excludeIdentityKeys = new Set([`${DASHBOARD_ID}|${DATASET_A}`]);
+    const excludeIdentityKeys = new Set([`${DATA_PAGE_ID}|${DATASET_A}`]);
 
     await LocalPublicDatasetRelationCache.evictToBudget(0, excludeIdentityKeys);
 
     expect(bulkDeleteSpy).toHaveBeenCalledTimes(1);
     expect(bulkDeleteSpy).toHaveBeenCalledWith([
-      [OTHER_DASHBOARD_ID, DATASET_B],
+      [OTHER_DATA_PAGE_ID, DATASET_B],
     ]);
     toArraySpy.mockRestore();
     bulkDeleteSpy.mockRestore();

@@ -7,7 +7,7 @@ import {
   textOf,
 } from "@/lib/agent/dataAgent/createDataAgentTools/__tests__/dataAgentTools.fixtures";
 import { createAskUserTool } from "@/lib/agent/dataAgent/createDataAgentTools/askUserTool";
-import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/createAddDashboardBlockTool/createAddDashboardBlockTool";
+import { createAddDataPageBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/createAddDataPageBlockTool/createAddDataPageBlockTool";
 import { createLookupValuesTool } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesTool";
 import { createPlanQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/planQueryTool";
 import { createRunQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
@@ -167,7 +167,7 @@ describe("built-in tool names", () => {
       createPlanQueryTool(queryContext, []),
       createLookupValuesTool({ host, aliases: ALIASES, datasets: [], state }),
       createAskUserTool({ host, state }),
-      createAddDashboardBlockTool({ context: queryContext }),
+      createAddDataPageBlockTool({ context: queryContext }),
     ];
 
     expect(RESERVED_AI_TOOL_NAMES).toEqual(

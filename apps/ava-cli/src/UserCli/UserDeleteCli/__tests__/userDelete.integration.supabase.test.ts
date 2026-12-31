@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   addAccountLevelSignIn,
-  addDashboardWithSnapshot,
+  addDataPageWithSnapshot,
   addDatasetWithUploadedFile,
   addMember,
   addSentInvite,
@@ -119,7 +119,7 @@ describe("ava user delete against the local stack", () => {
       polarSubscriptionId: null,
     });
     await addDatasetWithUploadedFile({ user, workspaceId });
-    const dashboardId = await addDashboardWithSnapshot({
+    const dataPageId = await addDataPageWithSnapshot({
       admin,
       workspaceId,
       ownerId: user.id,
@@ -140,7 +140,7 @@ describe("ava user delete against the local stack", () => {
       await findFilesLeft({
         db,
         workspaceIds: [workspaceId],
-        dashboardIds: [dashboardId],
+        dataPageIds: [dataPageId],
       }),
     ).toEqual([]);
     expect(await countDailyActiveUsersOnFixtureDate(db)).toBe(0);
@@ -180,7 +180,7 @@ describe("ava user delete against the local stack", () => {
     const filesBefore = await findFilesLeft({
       db,
       workspaceIds: [workspaceId],
-      dashboardIds: [],
+      dataPageIds: [],
     });
     expect(rowsBefore).toContain("auth.users: 1");
 
@@ -195,7 +195,7 @@ describe("ava user delete against the local stack", () => {
       await findFilesLeft({
         db,
         workspaceIds: [workspaceId],
-        dashboardIds: [],
+        dataPageIds: [],
       }),
     ).toEqual(filesBefore);
   });
@@ -243,7 +243,7 @@ describe("ava user delete against the local stack", () => {
     const guest = await _createUser("guest");
     const workspaceId = await createOwnedWorkspace(owner);
     const guestProfileId = await addMember({ admin, workspaceId, user: guest });
-    await addDashboardWithSnapshot({
+    await addDataPageWithSnapshot({
       admin,
       workspaceId,
       ownerId: guest.id,

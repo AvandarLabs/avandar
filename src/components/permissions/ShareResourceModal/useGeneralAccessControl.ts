@@ -49,7 +49,7 @@ type UseGeneralAccessControlOptions = {
    *
    * Separate from `isPublicPublishTargeted` because the two disagree in both
    * directions: a draft merely selected as public would raise a false alarm,
-   * and a live public dashboard since selected "Restricted" would suppress the
+   * and a live public data page since selected "Restricted" would suppress the
    * alarm that matters.
    */
   isPubliclyPublished: boolean;
@@ -190,7 +190,7 @@ function _applyGeneralAccessChange(
     public: () => {
       // Public reads never consult `resource_shares`, so selecting this writes
       // no share rows: the anon policy and the `is_public` short-circuit in
-      // util__auth_user_may_select_dashboard both fire first. Rewriting shares
+      // util__auth_user_may_select_data_page both fire first. Rewriting shares
       // here would widen EDIT access as a side effect of a READ decision, and
       // would destroy the narrowing the owner gets back on a downgrade.
     },

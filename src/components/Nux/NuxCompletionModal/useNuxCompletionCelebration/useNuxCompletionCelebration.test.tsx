@@ -35,7 +35,7 @@ function renderCelebration({
         progressId: "p1" as NuxAppState["progressId"],
         status,
         completedMilestones,
-        activeMilestoneKey: "share_dashboard",
+        activeMilestoneKey: "share_data_page",
         activeStepIndex: 3,
         isPanelExpanded: true,
       }}
@@ -48,10 +48,10 @@ function renderCelebration({
 describe("useNuxCompletionCelebration", () => {
   it("opens when a first publish finishes the tutorial", () => {
     renderCelebration({
-      completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
+      completedMilestones: ["add_dataset", "run_query", "build_data_page"],
     });
     act(() => {
-      NuxEvents.emit("dashboard.published", { dashboardId: "dash-1" });
+      NuxEvents.emit("data_page.published", { dataPageId: "dash-1" });
     });
     expect(screen.getByTestId("celebration")).toHaveTextContent("open");
   });
@@ -59,28 +59,28 @@ describe("useNuxCompletionCelebration", () => {
   it("stays closed when earlier milestones are unfinished", () => {
     renderCelebration({ completedMilestones: ["add_dataset"] });
     act(() => {
-      NuxEvents.emit("dashboard.published", { dashboardId: "dash-1" });
+      NuxEvents.emit("data_page.published", { dataPageId: "dash-1" });
     });
     expect(screen.getByTestId("celebration")).toHaveTextContent("closed");
   });
 
   it("stays closed when the tutorial is dismissed", () => {
     renderCelebration({
-      completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
+      completedMilestones: ["add_dataset", "run_query", "build_data_page"],
       status: "dismissed",
     });
     act(() => {
-      NuxEvents.emit("dashboard.published", { dashboardId: "dash-1" });
+      NuxEvents.emit("data_page.published", { dataPageId: "dash-1" });
     });
     expect(screen.getByTestId("celebration")).toHaveTextContent("closed");
   });
 
   it("closes from onClose", () => {
     renderCelebration({
-      completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
+      completedMilestones: ["add_dataset", "run_query", "build_data_page"],
     });
     act(() => {
-      NuxEvents.emit("dashboard.published", { dashboardId: "dash-1" });
+      NuxEvents.emit("data_page.published", { dataPageId: "dash-1" });
     });
     act(() => {
       screen.getByRole("button", { name: "dismiss" }).click();

@@ -68,16 +68,16 @@ create table public.subscriptions (
   -- this should be kept in sync with the number of paid seats.
   -- Use `null` to indicate unlimited.
   max_datasets_allowed integer,
-  -- The number of dashboards that are allowed in this subscription.
+  -- The number of data pages that are allowed in this subscription.
   -- This number changes based on the feature plan type. If on a paid plan,
   -- this should be kept in sync with the number of paid seats.
   -- Use `null` to indicate unlimited.
   max_dashboards_allowed integer,
-  -- The number of shareable dashboards that are allowed in this subscription.
+  -- The number of shareable data pages that are allowed in this subscription.
   -- This number changes based on the feature plan type. If on a paid plan,
   -- this should be kept in sync with the number of paid seats.
   -- Use `null` to indicate unlimited.
-  max_shareable_dashboards_allowed integer,
+  max_shareable_data_pages_allowed integer,
   constraint subscriptions_polar_subscription_id_key unique (polar_subscription_id)
 );
 

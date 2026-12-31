@@ -125,7 +125,7 @@ describe("askConversationDataAgent on Try again", () => {
         "How many?",
         "Here it is.",
         ChatViewEvent.format({
-          app: "dashboards",
+          app: "data_pages",
           route: "/acme/dashboards",
         }),
       ],

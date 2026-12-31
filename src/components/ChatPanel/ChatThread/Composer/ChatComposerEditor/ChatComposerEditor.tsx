@@ -35,7 +35,7 @@ function _selectComposerSummary({ editor }: { editor: Editor }): {
 
 /**
  * The chat composer with the data agent on: an editor where `@` inserts a
- * dashboard, chart, dataset, map, or case type as a chip, then the actions
+ * data page, chart, dataset, map, or case type as a chip, then the actions
  * row with the send button. Enter sends the message, with each chip as a
  * ref token; Shift+Enter adds a line. Nothing sends while a turn runs,
  * while the input is off, or while the `@` menu is open.

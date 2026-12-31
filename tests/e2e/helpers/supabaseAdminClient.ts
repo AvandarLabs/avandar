@@ -156,7 +156,7 @@ export async function deleteAllDatasetsInWorkspaceForE2E(options: {
 }
 
 /**
- * Deletes every dataset and dashboard in a workspace (including dataset
+ * Deletes every dataset and data page in a workspace (including dataset
  * Parquet objects). Subscription and workspace rows are untouched.
  *
  * @param options.supabaseAdminClient Admin Supabase client.
@@ -173,13 +173,13 @@ export async function clearWorkspaceResourcesForE2E(options: {
     workspaceId,
   });
 
-  const { error: dashboardsError } = await supabaseAdminClient
-    .from("dashboards")
+  const { error: dataPagesError } = await supabaseAdminClient
+    .from("data_pages")
     .delete()
     .eq("workspace_id", workspaceId);
 
-  if (dashboardsError) {
-    throw new Error(`e2e dashboards delete failed: ${dashboardsError.message}`);
+  if (dataPagesError) {
+    throw new Error(`e2e dashboards delete failed: ${dataPagesError.message}`);
   }
 }
 
@@ -232,7 +232,7 @@ export async function removeWorkspaceBucketTreeForE2E(options: {
 }
 
 /**
- * Deletes datasets, dashboards, storage objects, the subscription row, and
+ * Deletes datasets, data pages, storage objects, the subscription row, and
  * the workspace row for the given workspace id.
  *
  * @param options.supabaseAdminClient Admin Supabase client.

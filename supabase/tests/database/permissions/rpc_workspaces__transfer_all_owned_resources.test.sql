@@ -36,8 +36,8 @@ values
   ('a9003002-0000-4000-8000-000000000002'::uuid, 'a9000002-0000-4000-8000-000000000002'::uuid, 'a9001001-0000-4000-8000-000000000001'::uuid, 'a9002002-0000-4000-8000-000000000002'::uuid, 'A9 Admin', 'A9 Admin'),
   ('a9003003-0000-4000-8000-000000000003'::uuid, 'a9000003-0000-4000-8000-000000000003'::uuid, 'a9001001-0000-4000-8000-000000000001'::uuid, 'a9002003-0000-4000-8000-000000000003'::uuid, 'A9 Target', 'A9 Target');
 
--- The leaver owns two dashboards and one dataset.
-insert into public.dashboards (id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted, visibility)
+-- The leaver owns two data pages and one dataset.
+insert into public.data_pages (id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted, visibility)
 values
   ('a9005001-0000-4000-8000-000000000001'::uuid, 'a9001001-0000-4000-8000-000000000001'::uuid, 'a9000001-0000-4000-8000-000000000001'::uuid, 'a9003001-0000-4000-8000-000000000001'::uuid, 'p1', '{}'::jsonb, true, 'draft'),
   ('a9005002-0000-4000-8000-000000000002'::uuid, 'a9001001-0000-4000-8000-000000000001'::uuid, 'a9000001-0000-4000-8000-000000000001'::uuid, 'a9003001-0000-4000-8000-000000000001'::uuid, 'p2', '{}'::jsonb, false, 'draft');
@@ -116,7 +116,7 @@ set local role postgres;
 select is(
   (
     select count(*)::int
-    from public.dashboards
+    from public.data_pages
     where workspace_id = 'a9001001-0000-4000-8000-000000000001'::uuid
       and owner_id = 'a9000001-0000-4000-8000-000000000001'::uuid
   ),

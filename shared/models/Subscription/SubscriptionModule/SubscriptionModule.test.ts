@@ -25,7 +25,7 @@ function _subscription(
     maxSeatsAllowed: 1,
     maxDatasetsAllowed: 1,
     maxDashboardsAllowed: 1,
-    maxShareableDashboardsAllowed: 0,
+    maxShareableDataPagesAllowed: 0,
     startedAt: new Date(),
     endsAt: undefined,
     endedAt: undefined,
@@ -170,7 +170,7 @@ describe("SubscriptionModule billing lifecycle", () => {
     ).toEqual({
       maxSeatsAllowed: 2,
       maxDatasetsAllowed: 5,
-      maxShareableDashboardsAllowed: 1,
+      maxShareableDataPagesAllowed: 1,
     });
 
     expect(
@@ -288,39 +288,39 @@ describe("SubscriptionModule subscription permission access", () => {
   });
 });
 
-describe("canPublishShareableDashboard", () => {
+describe("canPublishShareableDataPage", () => {
   it("allows the first shareable dashboard on the free plan", () => {
     expect(
-      SubscriptionModule.canPublishShareableDashboard({
+      SubscriptionModule.canPublishShareableDataPage({
         subscription: _subscription({
           subscriptionStatus: "active",
-          maxShareableDashboardsAllowed: 1,
+          maxShareableDataPagesAllowed: 1,
         }),
-        numShareableDashboardsInWorkspace: 0,
+        numShareableDataPagesInWorkspace: 0,
       }),
     ).toBe(true);
   });
 
   it("refuses the second", () => {
     expect(
-      SubscriptionModule.canPublishShareableDashboard({
+      SubscriptionModule.canPublishShareableDataPage({
         subscription: _subscription({
           subscriptionStatus: "active",
-          maxShareableDashboardsAllowed: 1,
+          maxShareableDataPagesAllowed: 1,
         }),
-        numShareableDashboardsInWorkspace: 1,
+        numShareableDataPagesInWorkspace: 1,
       }),
     ).toBe(false);
   });
 
   it("treats an undefined limit as unlimited", () => {
     expect(
-      SubscriptionModule.canPublishShareableDashboard({
+      SubscriptionModule.canPublishShareableDataPage({
         subscription: _subscription({
           subscriptionStatus: "active",
-          maxShareableDashboardsAllowed: undefined,
+          maxShareableDataPagesAllowed: undefined,
         }),
-        numShareableDashboardsInWorkspace: 99,
+        numShareableDataPagesInWorkspace: 99,
       }),
     ).toBe(true);
   });
@@ -328,21 +328,21 @@ describe("canPublishShareableDashboard", () => {
   it("collapses a lapsed paid subscription to the free limit", () => {
     // The stored column still says unlimited; the status is what decides.
     expect(
-      SubscriptionModule.canPublishShareableDashboard({
+      SubscriptionModule.canPublishShareableDataPage({
         subscription: _subscription({
           subscriptionStatus: "canceled",
-          maxShareableDashboardsAllowed: undefined,
+          maxShareableDataPagesAllowed: undefined,
         }),
-        numShareableDashboardsInWorkspace: 1,
+        numShareableDataPagesInWorkspace: 1,
       }),
     ).toBe(false);
   });
 
   it("refuses when there is no subscription at all", () => {
     expect(
-      SubscriptionModule.canPublishShareableDashboard({
+      SubscriptionModule.canPublishShareableDataPage({
         subscription: undefined,
-        numShareableDashboardsInWorkspace: 0,
+        numShareableDataPagesInWorkspace: 0,
       }),
     ).toBe(false);
   });

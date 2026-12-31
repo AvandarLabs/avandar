@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 type Props = { source: MapViewerSource; display: MapViewerDisplay };
 
 /**
- * A read-only GIS map for surfaces outside the GIS app, such as a dashboard
+ * A read-only GIS map for surfaces outside the GIS app, such as a data page
  * block: live from the map and its datasets, or from a published snapshot
  * that needs no DuckDB.
  */

@@ -1,23 +1,23 @@
 import { expect, test } from "./fixtures/e2eWithGlobalViewerMembership.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
-import { deleteDashboardsByIds, seedDashboard } from "./helpers/seedDashboard";
+import { deleteDataPagesByIds, seedDataPage } from "./helpers/seedDataPage";
 import { createSupabaseAdminClient } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
 import type { Page } from "@playwright/test";
 
-async function _assertPrivateDashboardIsHidden(
+async function _assertPrivateDataPageIsHidden(
   options: Readonly<{
     page: Page;
     workspaceSlug: string;
-    dashboardId: string;
-    dashboardName: string;
+    dataPageId: string;
+    dataPageName: string;
   }>,
 ): Promise<void> {
   await options.page.goto(`/${options.workspaceSlug}/dashboards`);
-  await expect(options.page.getByText(options.dashboardName)).toHaveCount(0);
+  await expect(options.page.getByText(options.dataPageName)).toHaveCount(0);
 
   await options.page.goto(
-    `/${options.workspaceSlug}/dashboards/edit/${options.dashboardId}`,
+    `/${options.workspaceSlug}/dashboards/edit/${options.dataPageId}`,
   );
   await expect(options.page.getByText("Not Found")).toBeVisible({
     timeout: LONG_WAIT,
@@ -65,15 +65,15 @@ test.describe("private resources are hidden from workspace admins", () => {
   }) => {
     const admin = createSupabaseAdminClient();
     const { workspaceSlug, primaryUser, secondaryUser } = e2eWorkerDb;
-    const dashboardName = "Private e2e dashboard";
-    let dashboardId: string | undefined;
+    const dataPageName = "Private e2e dashboard";
+    let dataPageId: string | undefined;
 
     try {
-      dashboardId = await seedDashboard({
+      dataPageId = await seedDataPage({
         admin,
         workspaceId: e2eViewerMembership.workspaceId,
         ownerEmail: secondaryUser.email,
-        name: dashboardName,
+        name: dataPageName,
         isRestricted: true,
       });
       await signInWithEmailPassword(page, {
@@ -81,17 +81,17 @@ test.describe("private resources are hidden from workspace admins", () => {
         password: primaryUser.password,
         workspaceSlug,
       });
-      await _assertPrivateDashboardIsHidden({
+      await _assertPrivateDataPageIsHidden({
         page,
         workspaceSlug,
-        dashboardId,
-        dashboardName,
+        dataPageId,
+        dataPageName,
       });
       await _openPrivateResourcesTab(page);
       await _reassignPrivateResources(page);
     } finally {
-      if (dashboardId) {
-        await deleteDashboardsByIds({ admin, dashboardIds: [dashboardId] });
+      if (dataPageId) {
+        await deleteDataPagesByIds({ admin, dataPageIds: [dataPageId] });
       }
     }
   });

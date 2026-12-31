@@ -7,7 +7,7 @@ import {
 import { RelationRef } from "$/models/relations/RelationRef/RelationRef";
 import { getRelationFreshnessNow } from "@/clients/qetl/RelationCache/getRelationFreshnessNow/getRelationFreshnessNow";
 import { SnapshotStorageUtils } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
   PrincipalKey,
@@ -29,13 +29,13 @@ const NO_DEFINITION_TOKEN = "none";
 /** The decoded parts of a public-session principal key. */
 export type PublicPrincipalParts = {
   bucket: SnapshotBucketName;
-  dashboardId: Dashboard.Id;
+  dataPageId: DataPage.Id;
   snapshotRevision: string;
 };
 
 /**
  * Decodes a public-session principal key
- * (`p:<bucket>:<dashboardId>:<snapshotRevision>`) into its parts, or
+ * (`p:<bucket>:<dataPageId>:<snapshotRevision>`) into its parts, or
  * `undefined` when `principal` is not that form. A workspace-session
  * principal (`w:<workspaceId>:<userId>`) always fails this check before any
  * `LocalPublicDataset` row is even read, which is what keeps this port
@@ -48,18 +48,18 @@ export function parsePublicPrincipalKey(
   if (segments.length !== 4 || segments[0] !== "p") {
     return undefined;
   }
-  const [, bucket, dashboardId, snapshotRevision] = segments;
+  const [, bucket, dataPageId, snapshotRevision] = segments;
   if (
     (bucket !== SnapshotStorageUtils.PUBLIC_BUCKET_NAME &&
       bucket !== SnapshotStorageUtils.PRIVATE_BUCKET_NAME) ||
-    dashboardId === undefined ||
+    dataPageId === undefined ||
     snapshotRevision === undefined
   ) {
     return undefined;
   }
   const candidate: PublicPrincipalParts = {
     bucket,
-    dashboardId: dashboardId as Dashboard.Id,
+    dataPageId: dataPageId as DataPage.Id,
     snapshotRevision: decodeURIComponent(snapshotRevision),
   };
   try {
@@ -77,24 +77,24 @@ export function parsePublicPrincipalKey(
  * component can carry `|` (both are UUIDs), so the join is lossless.
  */
 export function makeIdentityKeyFromRow(row: LocalPublicDataset.Read): string {
-  return `${row.dashboardId}|${row.datasetId}`;
+  return `${row.dataPageId}|${row.datasetId}`;
 }
 
 /** The inverse of `makeIdentityKeyFromRow`, or `undefined` if malformed. */
 export function parseIdentityKey(
   identityKey: string,
-): { dashboardId: Dashboard.Id; datasetId: Dataset.Id } | undefined {
+): { dataPageId: DataPage.Id; datasetId: Dataset.Id } | undefined {
   const segments = identityKey.split("|");
-  const [dashboardId, datasetId] = segments;
+  const [dataPageId, datasetId] = segments;
   const isWellFormed =
     segments.length === 2 &&
-    dashboardId !== undefined &&
+    dataPageId !== undefined &&
     datasetId !== undefined;
   if (!isWellFormed) {
     return undefined;
   }
   return {
-    dashboardId: dashboardId as Dashboard.Id,
+    dataPageId: dataPageId as DataPage.Id,
     datasetId: datasetId as Dataset.Id,
   };
 }
@@ -111,7 +111,7 @@ export function getPrincipalKeyFromRow(
   }
   return makePrincipalKeyFromPublicSession({
     bucket: row.bucket,
-    dashboardId: row.dashboardId,
+    dataPageId: row.dataPageId,
     snapshotRevision: row.snapshotRevision,
   });
 }
@@ -182,7 +182,7 @@ export function selectEvictionVictims(
   rows: readonly LocalPublicDataset.Read[],
   budgetBytes: number,
   excludeIdentityKeys: ReadonlySet<string>,
-): Array<[Dashboard.Id, Dataset.Id]> {
+): Array<[DataPage.Id, Dataset.Id]> {
   const sortedByAge = [...rows].sort((a, b) => {
     return (
       new Date(a.downloadedAt).getTime() - new Date(b.downloadedAt).getTime()
@@ -193,7 +193,7 @@ export function selectEvictionVictims(
   }, 0);
   const { victimKeys } = sortedByAge.reduce<{
     remainingBytes: number;
-    victimKeys: Array<[Dashboard.Id, Dataset.Id]>;
+    victimKeys: Array<[DataPage.Id, Dataset.Id]>;
   }>(
     (acc, row) => {
       if (acc.remainingBytes <= budgetBytes) {
@@ -206,7 +206,7 @@ export function selectEvictionVictims(
         remainingBytes: acc.remainingBytes - row.parquetData.size,
         victimKeys: [
           ...acc.victimKeys,
-          [row.dashboardId, row.datasetId] as [Dashboard.Id, Dataset.Id],
+          [row.dataPageId, row.datasetId] as [DataPage.Id, Dataset.Id],
         ],
       };
     },

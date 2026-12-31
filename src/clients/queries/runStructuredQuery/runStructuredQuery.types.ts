@@ -1,4 +1,4 @@
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -9,12 +9,12 @@ export type StructuredQueryAuth =
   | { auth: "workspace"; workspaceId: Workspace.Id }
   | {
       auth: "public";
-      publicAvaPageId: Dashboard.Id;
+      publicAvaPageId: DataPage.Id;
       snapshotRevision: string;
     }
   | {
       auth: "workspace_published";
-      publicAvaPageId: Dashboard.Id;
+      publicAvaPageId: DataPage.Id;
       snapshotRevision: string;
     };
 

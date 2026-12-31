@@ -131,7 +131,7 @@ describe("toLocalModelMessages", () => {
 describe("toHostedChatMessages", () => {
   it("names each mention by its type only, never its name or id", () => {
     const tileRef: Gadget.Ref = {
-      gadgetType: "dashboard_tile",
+      gadgetType: "data_page_tile",
       gadgetId: REF_B.gadgetId,
       subId: "block-1",
     };

@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { buildPendingDataPageBlock } from "@/views/DataPagesApp/AvaPage/pblocks/buildPendingDataPageBlock/buildPendingDataPageBlock";
+import { DEFAULT_MAP_PBLOCK_SETTINGS } from "@/views/DataPagesApp/AvaPage/pblocks/MapPBlock/parseMapPBlockSettings/parseMapPBlockSettings";
+
+const M = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+const MAP = { kind: "Map", mapId: M } as const;
+
+describe("buildPendingDataPageBlock", () => {
+  it("constructs a HeadingBlock Puck item", () => {
+    const item = buildPendingDataPageBlock({
+      kind: "HeadingBlock",
+      text: "Hello world",
+      level: 1,
+    });
+    expect(item.type).toBe("HeadingBlock");
+    const headingProps = item.props as { text: string; level: number };
+    expect(headingProps.text).toBe("Hello world");
+    expect(headingProps.level).toBe(1);
+  });
+
+  it("constructs a DataViz Puck item", () => {
+    const item = buildPendingDataPageBlock({
+      kind: "DataViz",
+      prompt: "Monthly revenue",
+      sql: "SELECT 1",
+      vizType: "bar",
+    });
+    expect(item.type).toBe("DataViz");
+    const props = item.props as { nlQuery: { prompt: string } };
+    expect(props.nlQuery.prompt).toBe("Monthly revenue");
+  });
+
+  it("constructs a Map Puck item with manual defaults and a fresh block id", () => {
+    const item = buildPendingDataPageBlock(MAP);
+
+    expect(item).toEqual({
+      type: "Map",
+      props: {
+        ...DEFAULT_MAP_PBLOCK_SETTINGS,
+        id: expect.stringMatching(/^Map-/),
+        mapId: M,
+      },
+    });
+    expect(item.props).toMatchObject({
+      view: { type: "saved" },
+      heightPx: 480,
+      showLegend: true,
+      isInteractive: true,
+    });
+    expect(buildPendingDataPageBlock(MAP).props.id).not.toBe(item.props.id);
+  });
+});

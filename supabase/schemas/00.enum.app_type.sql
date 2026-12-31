@@ -9,7 +9,7 @@
 create type public.app_type as enum(
   'data_sources',
   'data_explorer',
-  'dashboards',
+  'data_pages',
   'settings',
   'gis',
   'case_types',

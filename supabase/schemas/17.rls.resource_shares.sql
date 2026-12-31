@@ -2,7 +2,7 @@
  * RLS for `resource_shares`. Requires `16.utils.resource-permissions`.
  *
  * Resource admins may manage shares and tags. In other words, the admin of
- * a resource (such as a dataset or a dashboard) can manage who to share it
+ * a resource (such as a dataset or a data page) can manage who to share it
  * with.
  *
  * The workspace-wide Settings-Admin grant on INSERT and UPDATE is gated on the

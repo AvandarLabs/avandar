@@ -8,7 +8,7 @@ import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/Work
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { clearVirtualDatasetCaches } from "@/lib/datasets/clearVirtualDatasetCaches/clearVirtualDatasetCaches";
-import { virtualChartCacheMocks as mocks } from "./dashboardVirtualChartCache.mocks";
+import { virtualChartCacheMocks as mocks } from "./dataPageVirtualChartCache.mocks";
 import {
   conceptSql,
   currentSql,
@@ -23,7 +23,7 @@ import {
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 await vi.hoisted(async () => {
-  await import("./dashboardVirtualChartCache.mocks");
+  await import("./dataPageVirtualChartCache.mocks");
 });
 
 beforeEach(resetCurrentSqlFixture);

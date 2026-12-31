@@ -100,7 +100,7 @@ For each new source type, you typically add:
      be wired here (follow `csv_file`, `xlsx_file`, `google_sheets`,
      `open_data`, `virtual`).
 
-5. **Dashboard publishing** — `src/clients/dashboards/DashboardClient.ts`:
+5. **Dashboard publishing** — `src/clients/dataPages/DataPageClient.ts`:
    - `virtual` and `open_data` have special publish paths; other types fall
      through to downloading Parquet from workspace storage. Add a branch if the
      new type needs custom public-bucket materialization.
@@ -187,7 +187,7 @@ the main touch points today; re-run the ripgrep commands in §1 to catch strays.
 
 | File / area                                 | Why                                                                                                                               |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots.ts` | `_getSnapshotDatasetBlob` matches every source type exhaustively: a whole-dataset slice either copies a stored parquet or reads the rows through the workspace query. A source that keeps no parquet in Storage must take the query. |
+| `src/clients/dataPages/DataPageClient/dataPageSnapshotHelpers/dataPagePublishSnapshots.ts` | `_getSnapshotDatasetBlob` matches every source type exhaustively: a whole-dataset slice either copies a stored parquet or reads the rows through the workspace query. A source that keeps no parquet in Storage must take the query. |
 
 ### GIS / maps (reuses Explorer controls)
 
@@ -208,7 +208,7 @@ the main touch points today; re-run the ripgrep commands in §1 to catch strays.
 | `tests/e2e/*import*.spec.ts`                            | Add or extend flows for new import path.                                                              |
 | `src/clients/qetl/wrappers/datasetSourceTypeContract.test.ts` | Add the source type's contract entry. It then checks staleness, column types and credential reuse the same way as every other live source. |
 | `src/views/DataManagerApp/DatasetMetaView/getDatasetRefreshFromSourceType/getDatasetRefreshFromSourceType.test.ts` | Add the manual refresh the source type offers, if it is live. |
-| `src/clients/dashboards/DashboardClient/__tests__/DashboardClient.publishSnapshotSources.test.ts` | Add where a whole-dataset slice of the source type publishes from. |
+| `src/clients/dataPages/DataPageClient/__tests__/DataPageClient.publishSnapshotSources.test.ts` | Add where a whole-dataset slice of the source type publishes from. |
 | `tests/e2e/helpers/liveConnectors/LiveConnectorE2eRegistry.ts` | Give a live source type a `LiveConnectorE2e` adapter. The registry is keyed by the manual refresh `getDatasetRefreshFromSourceType` offers, so a source type that offers one fails to compile until it has an adapter. `live-connector-datasets.spec.ts` then runs, through the UI, the checks `docs/architecture/qetl-architecture.md` section 10.3 requires of every live connector: non-text column types, refresh, a non-importer reading it, a dashboard widget, and publishing a whole-dataset and a queried slice. |
 | `src/views/DataManagerApp/DataImportView/**/**.test.ts` | Unit tests for hooks/forms (`useSaveDataset`, `useImportedColumns`, `useLoadManualUploadFile`, etc.). |
 | `tests/e2e/helpers/*`                                   | Helpers that create/delete datasets may assume `sourceType`.                                          |

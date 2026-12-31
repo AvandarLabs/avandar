@@ -6,8 +6,8 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import type { ChatModelAdapter } from "@assistant-ui/react";
 
-/** Dashboard used by the hosted privacy suite and its test adapter. */
-export const DASHBOARD_ID = "cccccccc-3333-4333-8333-cccccccccccc";
+/** Data page used by the hosted privacy suite and its test adapter. */
+export const DATA_PAGE_ID = "cccccccc-3333-4333-8333-cccccccccccc";
 
 /** Adapter and session controls used by the hosted reply privacy suite. */
 export type HostedReplyPrivacyFixture = {
@@ -32,19 +32,19 @@ export function makeHostedReplyPrivacyFixture(): HostedReplyPrivacyFixture {
     createPartialDoubleForTest<CreateChatModelAdapterOptions>({
       chatGenerationRef,
       lastTurnRef: ref(undefined),
-      pageContextRef: ref(Model.make("ChatPageContext", { app: "dashboards" })),
+      pageContextRef: ref(Model.make("ChatPageContext", { app: "data_pages" })),
       userRef: ref(undefined),
       workspaceIdRef: ref(workspaceId),
       workspaceRef: ref({
         id: workspaceId,
         slug: "acme",
       } satisfies Partial<Workspace.T>),
-      pathnameRef: ref(`/acme/dashboards/edit/${DASHBOARD_ID}`),
-      dashboardEditorStateRef: ref({}),
+      pathnameRef: ref(`/acme/dashboards/edit/${DATA_PAGE_ID}`),
+      dataPageEditorStateRef: ref({}),
       parseSqlRef: ref(vi.fn()),
       copyRef: ref({ agentUnavailable: "Could not answer." }),
       dataExplorerDispatch: {},
-      dashboardEditorDispatch: {},
+      dataPageEditorDispatch: {},
       chatPanelDispatch: { setPendingClarification: vi.fn() },
       contextTrayRef: ref([]),
       sessionKindRef: ref("data"),

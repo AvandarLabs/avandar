@@ -94,7 +94,7 @@ describe("parseOpenRouterResponse", () => {
       datasets: [{ id: CHOLERA_ID, name: "Cholera cases" }],
     });
 
-    expect(parsed.dashboardBlock).toMatchObject({
+    expect(parsed.dataPageBlock).toMatchObject({
       kind: "DataViz",
       sql: `SELECT "date", COUNT(*) FROM "${CHOLERA_ID}" GROUP BY 1`,
     });
@@ -293,7 +293,7 @@ describe("parseOpenRouterResponse", () => {
       datasets: [{ id: CHOLERA_ID, name: "Cholera cases" }],
     });
 
-    expect(parsed.dashboardBlock).toBeUndefined();
+    expect(parsed.dataPageBlock).toBeUndefined();
     expect(parsed.generatedSql).toBeUndefined();
     expect(parsed.text).toBe("");
     expect(parsed.mapUnavailable).toBe(true);
@@ -320,7 +320,7 @@ describe("parseOpenRouterResponse", () => {
       allowedMapIds: new Set([mapId]),
     });
 
-    expect(parsed.dashboardBlock).toEqual({ kind: "Map", mapId });
+    expect(parsed.dataPageBlock).toEqual({ kind: "Map", mapId });
     expect(parsed.generatedSql).toBeUndefined();
     expect(parsed.text).toBe("");
     expect(parsed.mapUnavailable).toBeUndefined();
@@ -370,7 +370,7 @@ describe("parseOpenRouterResponse", () => {
         datasets: [{ id: CHOLERA_ID, name: "Cholera cases" }],
         allowedMapIds: allowed,
       });
-      expect(parsed.dashboardBlock).toBeUndefined();
+      expect(parsed.dataPageBlock).toBeUndefined();
       expect(parsed.generatedSql).toBeUndefined();
       expect(parsed.text).toBe("");
       expect(parsed.mapUnavailable).toBe(true);

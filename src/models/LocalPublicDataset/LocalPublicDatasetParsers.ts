@@ -3,7 +3,7 @@ import { identity } from "@avandar/utils";
 import { z } from "zod";
 import { uuidType } from "$/lib/zodHelpers";
 import { SnapshotStorageUtils } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
-import type { DashboardId } from "$/models/Dashboard/Dashboard.types";
+import type { DataPageId } from "$/models/DataPage/DataPage.types";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { LocalPublicDatasetModel } from "@/models/LocalPublicDataset/LocalPublicDataset.types";
 import type { Expect } from "@avandar/utils";
@@ -16,7 +16,7 @@ const DBReadSchema = z.object({
       z.literal(SnapshotStorageUtils.PRIVATE_BUCKET_NAME),
     ])
     .optional(),
-  dashboardId: uuidType<DashboardId>(),
+  dataPageId: uuidType<DataPageId>(),
   datasetId: uuidType<DatasetId>(),
   parquetData: z.instanceof(Blob),
   snapshotRevision: z.string().optional(),

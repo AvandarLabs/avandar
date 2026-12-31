@@ -15,14 +15,14 @@ type Props = {
 };
 
 /**
- * Downloads a public dashboard's map snapshot. A generation is immutable, so
+ * Downloads a public data page's map snapshot. A generation is immutable, so
  * the file never goes stale once read.
  */
 export function SnapshotMapViewer({ source, display }: Props): ReactNode {
   const [download, isLoading] = useQuery({
     queryKey: [
       "map-snapshot",
-      source.dashboardId,
+      source.dataPageId,
       source.snapshotRevision,
       source.mapId,
     ],
@@ -31,7 +31,7 @@ export function SnapshotMapViewer({ source, display }: Props): ReactNode {
       return {
         snapshot: await PublicMapSnapshotStorageClient.downloadMapSnapshot({
           bucket: SnapshotStorageUtils.PUBLIC_BUCKET_NAME,
-          dashboardId: source.dashboardId,
+          dataPageId: source.dataPageId,
           snapshotRevision: source.snapshotRevision,
           mapId: source.mapId,
         }),

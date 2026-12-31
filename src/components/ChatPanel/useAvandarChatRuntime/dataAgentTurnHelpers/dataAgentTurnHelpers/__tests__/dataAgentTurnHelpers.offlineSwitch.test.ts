@@ -48,7 +48,7 @@ vi.mock(
   },
 );
 
-const DASHBOARD_PAGE = "<current_page>\nDashboard: Budget\n</current_page>";
+const DATA_PAGE_PAGE = "<current_page>\nDashboard: Budget\n</current_page>";
 
 function _hasActionKind(options: {
   request: LocalLlmRequest | undefined;
@@ -62,14 +62,14 @@ function _hasActionKind(options: {
 function _buildOfflineConversation(options: {
   turnRef: AgentConversationState["turnRef"];
   llm: LocalLlm;
-  addDashboardBlock: ReturnType<typeof vi.fn>;
+  addDataPageBlock: ReturnType<typeof vi.fn>;
 }): DataAgentConversation {
   return {
     turnRef: options.turnRef,
     results: [],
     resultsByTurn: [],
     sqlVault: createSqlPlaceholderVault(),
-    dashboardCards: [],
+    dataPageCards: [],
     datasets: [US],
     dataAgent: createOfflineDataAgent({
       datasets: [US],
@@ -82,7 +82,7 @@ function _buildOfflineConversation(options: {
           ],
           rowCount: 3,
         }),
-        addDashboardBlock: options.addDashboardBlock,
+        addDataPageBlock: options.addDataPageBlock,
       }),
       llm: options.llm,
       models: { answer: "answer-model", router: "router-model" },
@@ -95,13 +95,13 @@ function _buildOfflineConversation(options: {
 
 function _createOfflineHarness(llm: LocalLlm) {
   const conversations = new Map<string, DataAgentConversation>();
-  const addDashboardBlock = vi.fn().mockResolvedValue({
+  const addDataPageBlock = vi.fn().mockResolvedValue({
     kind: "card_shown" as const,
-    dashboardName: "Budget",
+    dataPageName: "Budget",
   });
   const createConversation = vi.fn(
     (turnRef: AgentConversationState["turnRef"]): DataAgentConversation => {
-      return _buildOfflineConversation({ turnRef, llm, addDashboardBlock });
+      return _buildOfflineConversation({ turnRef, llm, addDataPageBlock });
     },
   );
 
@@ -114,7 +114,7 @@ function _createOfflineHarness(llm: LocalLlm) {
       },
       buildTurnInputs: () => {
         return {
-          blocks: { pageBlock: DASHBOARD_PAGE },
+          blocks: { pageBlock: DATA_PAGE_PAGE },
           nameOf: noName,
           maskAssistantText: keepText,
         };
@@ -123,7 +123,7 @@ function _createOfflineHarness(llm: LocalLlm) {
     });
   };
 
-  return { askOffline, createConversation, addDashboardBlock };
+  return { askOffline, createConversation, addDataPageBlock };
 }
 
 describe("askConversationDataAgent offline conversation reconciliation across online switches", () => {
@@ -155,7 +155,7 @@ describe("askConversationDataAgent offline conversation reconciliation across on
       }),
       JSON.stringify({ action: "reply", text: "There are 42 cases." }),
     ]);
-    const { askOffline, createConversation, addDashboardBlock } =
+    const { askOffline, createConversation, addDataPageBlock } =
       _createOfflineHarness(llm);
 
     // Turn 1 (offline): map request caches offline map intent.
@@ -184,7 +184,7 @@ describe("askConversationDataAgent offline conversation reconciliation across on
     expect(_hasActionKind({ request: firstAfterSwitch, action: "reply" })).toBe(
       false,
     );
-    expect(addDashboardBlock).toHaveBeenCalledTimes(1);
+    expect(addDataPageBlock).toHaveBeenCalledTimes(1);
     const userPrompt = firstAfterSwitch?.messages.findLast((message) => {
       return message.role === "user";
     })?.content;
@@ -236,7 +236,7 @@ describe("askConversationDataAgent offline conversation reconciliation across on
       }),
       JSON.stringify({ action: "reply", text: "Hubo 42 solicitudes." }),
     ]);
-    const { askOffline, createConversation, addDashboardBlock } =
+    const { askOffline, createConversation, addDataPageBlock } =
       _createOfflineHarness(llm);
 
     // Turn 1 (offline): ordinary data query caches non-map offline state.
@@ -265,7 +265,7 @@ describe("askConversationDataAgent offline conversation reconciliation across on
         action: "add_dashboard_block",
       }),
     ).toBe(false);
-    expect(addDashboardBlock).not.toHaveBeenCalled();
+    expect(addDataPageBlock).not.toHaveBeenCalled();
 
     // Turn 4 (contiguous offline): clears map mode and reuses conversation.
     const freshStart = requests.length;
@@ -297,7 +297,7 @@ describe("askConversationDataAgent offline conversation reconciliation across on
       JSON.stringify({ action: "reply", text: "Reconnect to add it." }),
       JSON.stringify({ action: "reply", text: "Reconnect after view change." }),
     ]);
-    const { askOffline, createConversation, addDashboardBlock } =
+    const { askOffline, createConversation, addDataPageBlock } =
       _createOfflineHarness(llm);
 
     await askOffline(["Show me a map of cases"]);
@@ -327,7 +327,7 @@ describe("askConversationDataAgent offline conversation reconciliation across on
 
     // View-change event before a follow-up still inherits the map turn.
     const viewLine = ChatViewEvent.format({
-      app: "dashboards",
+      app: "data_pages",
       route: "/acme/dashboards",
     });
     const viewStart = requests.length;
@@ -354,7 +354,7 @@ describe("askConversationDataAgent offline conversation reconciliation across on
       },
       buildTurnInputs: () => {
         return {
-          blocks: { pageBlock: DASHBOARD_PAGE },
+          blocks: { pageBlock: DATA_PAGE_PAGE },
           nameOf: noName,
           maskAssistantText: keepText,
         };
@@ -368,6 +368,6 @@ describe("askConversationDataAgent offline conversation reconciliation across on
     expect(
       _hasActionKind({ request: viewAnswer, action: "add_dashboard_block" }),
     ).toBe(false);
-    expect(addDashboardBlock).not.toHaveBeenCalled();
+    expect(addDataPageBlock).not.toHaveBeenCalled();
   });
 });

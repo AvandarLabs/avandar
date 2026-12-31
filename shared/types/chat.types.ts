@@ -1,6 +1,6 @@
 /**
  * Auxiliary chat types not yet promoted to dedicated models under
- * `shared/models/chat/`. These cover clarifications, dashboard-block
+ * `shared/models/chat/`. These cover clarifications, data-page-block
  * generation, retry context, voice hints, session secrets, and consent acks.
  *
  * Shared by both the frontend (`src/`) and the edge function
@@ -11,8 +11,8 @@
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute.ts";
 import type { Expect, IsEqual } from "@avandar/utils";
 
-/** Public type for chat dashboard viz type. */
-export type ChatDashboardVizType =
+/** Public type for chat data page viz type. */
+export type ChatDataPageVizType =
   | "table"
   | "bar"
   | "line"
@@ -20,42 +20,42 @@ export type ChatDashboardVizType =
   | "scatter"
   | "pie";
 
-/** Public type for chat dashboard block align. */
-export type ChatDashboardBlockAlign = "left" | "center" | "right";
+/** Public type for chat data page block align. */
+export type ChatDataPageBlockAlign = "left" | "center" | "right";
 
-/** Public type for chat dashboard heading level. */
-export type ChatDashboardHeadingLevel = 1 | 2 | 3 | 4;
+/** Public type for chat data page heading level. */
+export type ChatDataPageHeadingLevel = 1 | 2 | 3 | 4;
 
-/** Public type for chat dashboard callout tone. */
-export type ChatDashboardCalloutTone = "info" | "warning" | "neutral";
+/** Public type for chat data page callout tone. */
+export type ChatDataPageCalloutTone = "info" | "warning" | "neutral";
 
-/** Public type for chat dashboard list type. */
-export type ChatDashboardListType = "ordered" | "unordered";
+/** Public type for chat data page list type. */
+export type ChatDataPageListType = "ordered" | "unordered";
 
-/** Public type for chat dashboard table delimiter. */
-export type ChatDashboardTableDelimiter = "comma" | "tab" | "pipe";
+/** Public type for chat data page table delimiter. */
+export type ChatDataPageTableDelimiter = "comma" | "tab" | "pipe";
 
 /**
- * A P-block the LLM produced for the dashboard editor. The client converts
- * this to a Puck content item before appending it to the dashboard.
+ * A P-block the LLM produced for the data page editor. The client converts
+ * this to a Puck content item before appending it to the data page.
  */
-export type ChatGeneratedDashboardBlock =
+export type ChatGeneratedDataPageBlock =
   | {
       kind: "DataViz";
       prompt: string;
       sql: string;
-      vizType: ChatDashboardVizType;
+      vizType: ChatDataPageVizType;
     }
   | {
       kind: "HeadingBlock";
       text: string;
-      level?: ChatDashboardHeadingLevel;
-      align?: ChatDashboardBlockAlign;
+      level?: ChatDataPageHeadingLevel;
+      align?: ChatDataPageBlockAlign;
     }
   | {
       kind: "ParagraphBlock";
       text: string;
-      align?: ChatDashboardBlockAlign;
+      align?: ChatDataPageBlockAlign;
     }
   | {
       kind: "QuoteBlock";
@@ -67,12 +67,12 @@ export type ChatGeneratedDashboardBlock =
       kind: "CalloutBlock";
       title: string;
       body: string;
-      tone?: ChatDashboardCalloutTone;
+      tone?: ChatDataPageCalloutTone;
     }
   | {
       kind: "ListBlock";
       items: string[];
-      listType?: ChatDashboardListType;
+      listType?: ChatDataPageListType;
     }
   | {
       kind: "CodeBlock";
@@ -82,7 +82,7 @@ export type ChatGeneratedDashboardBlock =
   | {
       kind: "TableBlock";
       data: string;
-      delimiter?: ChatDashboardTableDelimiter;
+      delimiter?: ChatDataPageTableDelimiter;
       hasHeader?: boolean;
     }
   | {
@@ -343,8 +343,8 @@ export type ChatRetryContext = {
   priorGeneratedSql?: string;
   /** Question the prior turn asked via `clarify`, if any. */
   priorClarificationQuestion?: string;
-  /** Kind of dashboard block the prior turn appended, if any. */
-  priorDashboardBlockKind?: string;
+  /** Kind of data page block the prior turn appended, if any. */
+  priorDataPageBlockKind?: string;
 };
 
 /**

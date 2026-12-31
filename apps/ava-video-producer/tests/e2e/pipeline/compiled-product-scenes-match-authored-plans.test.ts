@@ -56,7 +56,7 @@ function _assertRequiredProductSurfaces(
     "src/views/DataManagerApp/DataImportView/ManualUploadView/FileDropzone/FileDropzone.tsx",
     "src/lib/ui/viz/DataGrid.tsx",
     "src/components/sql/SqlEditor/SqlEditor.tsx",
-    "src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig.tsx",
+    "src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/useDataPagePuckConfig.tsx",
     "src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.tsx",
     "src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.module.css",
     "src/views/IndividualManagerApp/SingleIndividualView/CaseDetailsRail.tsx",

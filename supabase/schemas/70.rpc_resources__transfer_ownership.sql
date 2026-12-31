@@ -9,7 +9,7 @@
  * ON DELETE NO ACTION, so a member who owns resources cannot otherwise be
  * removed from the workspace.
  *
- * Updates `owner_profile_id` as well as `owner_id`. Dashboards, datasets and
+ * Updates `owner_profile_id` as well as `owner_id`. Data pages, datasets and
  * maps each declare `owner_profile_id uuid not null` referencing
  * `user_profiles` with ON DELETE NO ACTION, so moving `owner_id` alone would
  * leave that FK pointing at the departing member. The removal would stay
@@ -30,13 +30,13 @@ declare
   v_new_profile_id uuid;
   v_app public.app_type;
 begin
-  if p_resource_type = 'dashboard' then
+  if p_resource_type = 'data_page' then
     select d.workspace_id, d.owner_id
     into v_workspace_id, v_current_owner_id
-    from public.dashboards d
+    from public.data_pages d
     where d.id = p_resource_id
     for update;
-    v_app := 'dashboards';
+    v_app := 'data_pages';
   elsif p_resource_type = 'dataset' then
     select ds.workspace_id, ds.owner_id
     into v_workspace_id, v_current_owner_id
@@ -104,8 +104,8 @@ begin
     raise exception 'new owner has no user_profile in this workspace';
   end if;
 
-  if p_resource_type = 'dashboard' then
-    update public.dashboards
+  if p_resource_type = 'data_page' then
+    update public.data_pages
        set owner_id = p_new_owner_id,
            owner_profile_id = v_new_profile_id
      where id = p_resource_id;

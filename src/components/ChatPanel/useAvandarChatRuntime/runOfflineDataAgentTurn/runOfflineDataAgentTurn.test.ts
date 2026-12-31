@@ -109,7 +109,7 @@ function _page(): AgentPageInputs {
   return {
     pathname: "/acme/page",
     chatPageContext: Model.make("ChatPageContext", { app: "other" }),
-    dashboardEditorState: {} as never,
+    dataPageEditorState: {} as never,
   };
 }
 
@@ -220,8 +220,8 @@ describe("runOfflineDataAgentTurn", () => {
     await runOfflineDataAgentTurn(
       _createTurnOptions({ chatGeneration: 7 }),
       _onPage({
-        app: "dashboard",
-        dashboard: { id: "d-1", name: "COVID 2022", tiles: [] },
+        app: "data_page",
+        dataPage: { id: "d-1", name: "COVID 2022", tiles: [] },
       }),
     );
 
@@ -237,8 +237,8 @@ describe("runOfflineDataAgentTurn", () => {
     const result = await runOfflineDataAgentTurn(
       _createTurnOptions({ chatGeneration: 9 }),
       _onPage({
-        app: "dashboard",
-        dashboard: {
+        app: "data_page",
+        dataPage: {
           id: "d-1",
           name: "COVID 2022",
           tiles: [
@@ -261,8 +261,8 @@ describe("runOfflineDataAgentTurn", () => {
     await runOfflineDataAgentTurn(
       _createTurnOptions({ chatGeneration: 8 }),
       _onPage({
-        app: "dashboard",
-        dashboard: { id: "d-1", name: "COVID 2022", tiles: [] },
+        app: "data_page",
+        dataPage: { id: "d-1", name: "COVID 2022", tiles: [] },
       }),
     );
 

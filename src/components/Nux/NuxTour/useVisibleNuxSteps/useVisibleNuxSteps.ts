@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManager";
 import { useNuxStepFacts } from "@/components/Nux/NuxTour/useNuxStepFacts";
-import { FIRST_DASHBOARD_MILESTONES } from "@/components/Nux/tutorials/firstDashboard/firstDashboard";
+import { FIRST_DATA_PAGE_MILESTONES } from "@/components/Nux/tutorials/firstDataPage/firstDataPage";
 import { getVisibleNuxSteps } from "@/components/Nux/tutorials/getVisibleNuxSteps/getVisibleNuxSteps";
 import type { NuxStep } from "@/components/Nux/tutorials/NuxTutorial.types";
 
@@ -14,7 +14,7 @@ import type { NuxStep } from "@/components/Nux/tutorials/NuxTutorial.types";
 export function useVisibleNuxSteps(): NuxStep[] {
   const state = NuxStateManager.useState();
   const facts = useNuxStepFacts();
-  const milestone = FIRST_DASHBOARD_MILESTONES.find((candidate) => {
+  const milestone = FIRST_DATA_PAGE_MILESTONES.find((candidate) => {
     return candidate.key === state.activeMilestoneKey;
   });
   return useMemo(() => {

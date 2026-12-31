@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createAgentPageContext } from "./createAgentPageContext";
 import type { AgentPageNameLoader } from "./createAgentPageContext";
 
-const DASHBOARD_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+const DATA_PAGE_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
 const DATASET_ID = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb";
 const CONCEPT_ID = "cccccccc-3333-4333-8333-cccccccccccc";
 const DATASETS = [{ id: DATASET_ID, name: "cases.csv", columns: [] }];
@@ -24,7 +24,7 @@ function _loader(
   overrides: Partial<AgentPageNameLoader> = {},
 ): AgentPageNameLoader {
   return {
-    getDashboard: vi.fn().mockResolvedValue(undefined),
+    getDataPage: vi.fn().mockResolvedValue(undefined),
     getMapName: vi.fn().mockResolvedValue(undefined),
     getCaseTypeName: vi.fn().mockResolvedValue(undefined),
     ...overrides,
@@ -40,8 +40,8 @@ function _create({
   return createAgentPageContext({
     pathname,
     chatPageContext: Model.make("ChatPageContext", { app: "other" }),
-    dashboardEditorState: {
-      activeDashboardId: undefined,
+    dataPageEditorState: {
+      activeDataPageId: undefined,
       editorData: undefined,
     },
     datasets: DATASETS,
@@ -75,20 +75,20 @@ describe("createAgentPageContext", () => {
   it("reads an open editor's unsaved charts without loading", async () => {
     const loader = _loader();
     const context = await _create({
-      pathname: `/acme/dashboards/edit/${DASHBOARD_ID}`,
-      dashboardEditorState: {
-        activeDashboardId: DASHBOARD_ID,
+      pathname: `/acme/dashboards/edit/${DATA_PAGE_ID}`,
+      dataPageEditorState: {
+        activeDataPageId: DATA_PAGE_ID,
         editorData: TILE_DATA as never,
       },
       loader,
     });
 
-    expect(context.dashboard).toEqual({
-      id: DASHBOARD_ID,
+    expect(context.dataPage).toEqual({
+      id: DATA_PAGE_ID,
       name: "Measles 2026",
       tiles: [{ title: "Cases", chartType: "line", sql: "SELECT 1" }],
     });
-    expect(loader.getDashboard).not.toHaveBeenCalled();
+    expect(loader.getDataPage).not.toHaveBeenCalled();
   });
 
   it("keeps an open editor's dashboard when its charts cannot be read", async () => {
@@ -99,9 +99,9 @@ describe("createAgentPageContext", () => {
       },
     };
     const context = await _create({
-      pathname: `/acme/dashboards/edit/${DASHBOARD_ID}`,
-      dashboardEditorState: {
-        activeDashboardId: DASHBOARD_ID,
+      pathname: `/acme/dashboards/edit/${DATA_PAGE_ID}`,
+      dataPageEditorState: {
+        activeDataPageId: DATA_PAGE_ID,
         editorData: {
           root: { props: { title: "Measles 2026" } },
           content: [brokenTile],
@@ -109,8 +109,8 @@ describe("createAgentPageContext", () => {
       },
     });
 
-    expect(context.dashboard).toEqual({
-      id: DASHBOARD_ID,
+    expect(context.dataPage).toEqual({
+      id: DATA_PAGE_ID,
       name: "Measles 2026",
       tiles: [],
     });
@@ -118,16 +118,16 @@ describe("createAgentPageContext", () => {
 
   it("loads a dashboard that is not open in the editor", async () => {
     const context = await _create({
-      pathname: `/acme/dashboards/preview/${DASHBOARD_ID}`,
+      pathname: `/acme/dashboards/preview/${DATA_PAGE_ID}`,
       loader: _loader({
-        getDashboard: vi
+        getDataPage: vi
           .fn()
           .mockResolvedValue({ name: "Saved", config: TILE_DATA }),
       }),
     });
 
-    expect(context.dashboard?.name).toBe("Saved");
-    expect(context.dashboard?.tiles).toHaveLength(1);
+    expect(context.dataPage?.name).toBe("Saved");
+    expect(context.dataPage?.tiles).toHaveLength(1);
   });
 
   it("names a case's type through the loader", async () => {
@@ -146,7 +146,7 @@ describe("createAgentPageContext", () => {
 
   it("keeps only the page when a name cannot be loaded", async () => {
     const context = await _create({
-      pathname: `/acme/map/${DASHBOARD_ID}`,
+      pathname: `/acme/map/${DATA_PAGE_ID}`,
       loader: _loader({
         getMapName: vi.fn().mockRejectedValue(new Error("offline")),
       }),
@@ -156,26 +156,26 @@ describe("createAgentPageContext", () => {
   });
 
   it("reads a slugged dashboard under its real id", async () => {
-    const getDashboard = vi.fn().mockResolvedValue({
-      id: DASHBOARD_ID,
+    const getDataPage = vi.fn().mockResolvedValue({
+      id: DATA_PAGE_ID,
       name: "Measles 2026",
       config: TILE_DATA,
     });
     const context = await _create({
       pathname: "/acme/d/measles-2026",
-      loader: _loader({ getDashboard }),
+      loader: _loader({ getDataPage }),
     });
 
-    expect(getDashboard).toHaveBeenCalledWith("measles-2026");
-    expect(context.dashboard?.id).toBe(DASHBOARD_ID);
-    expect(context.dashboard?.name).toBe("Measles 2026");
+    expect(getDataPage).toHaveBeenCalledWith("measles-2026");
+    expect(context.dataPage?.id).toBe(DATA_PAGE_ID);
+    expect(context.dataPage?.name).toBe("Measles 2026");
   });
 
   it("reads a saved dashboard that predates nlQuery props", async () => {
     const context = await _create({
-      pathname: `/acme/d/${DASHBOARD_ID}`,
+      pathname: `/acme/d/${DATA_PAGE_ID}`,
       loader: _loader({
-        getDashboard: vi.fn().mockResolvedValue({
+        getDataPage: vi.fn().mockResolvedValue({
           name: "Old",
           config: {
             root: { props: { title: "Old" } },
@@ -195,42 +195,42 @@ describe("createAgentPageContext", () => {
       }),
     });
 
-    expect(context.dashboard?.tiles).toEqual([
+    expect(context.dataPage?.tiles).toEqual([
       { title: "Old chart", chartType: "table", sql: "SELECT 9" },
     ]);
   });
 
   it("takes the saved name when the editor's title is blank", async () => {
     const context = await _create({
-      pathname: `/acme/dashboards/edit/${DASHBOARD_ID}`,
-      dashboardEditorState: {
-        activeDashboardId: DASHBOARD_ID,
+      pathname: `/acme/dashboards/edit/${DATA_PAGE_ID}`,
+      dataPageEditorState: {
+        activeDataPageId: DATA_PAGE_ID,
         editorData: {
           ...TILE_DATA,
           root: { props: { title: "  " } },
         } as never,
       },
       loader: _loader({
-        getDashboard: vi
+        getDataPage: vi
           .fn()
           .mockResolvedValue({ name: "Saved name", config: {} }),
       }),
     });
 
-    expect(context.dashboard?.name).toBe("Saved name");
-    expect(context.dashboard?.tiles).toHaveLength(1);
+    expect(context.dataPage?.name).toBe("Saved name");
+    expect(context.dataPage?.tiles).toHaveLength(1);
   });
 
   it("keeps the dashboard without charts when its config cannot upgrade", async () => {
     const context = await _create({
-      pathname: `/acme/d/${DASHBOARD_ID}`,
+      pathname: `/acme/d/${DATA_PAGE_ID}`,
       loader: _loader({
-        getDashboard: vi.fn().mockResolvedValue({ name: "Broken", config: {} }),
+        getDataPage: vi.fn().mockResolvedValue({ name: "Broken", config: {} }),
       }),
     });
 
-    expect(context.dashboard).toEqual({
-      id: DASHBOARD_ID,
+    expect(context.dataPage).toEqual({
+      id: DATA_PAGE_ID,
       name: "Broken",
       tiles: [],
     });

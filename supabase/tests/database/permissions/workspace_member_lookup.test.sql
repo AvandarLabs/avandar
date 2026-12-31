@@ -11,7 +11,7 @@
  * workspace id and returns every member's `auth.users.id`. Postgres grants
  * EXECUTE on a new function to PUBLIC, so PostgREST serves such a helper to
  * `anon`, and a workspace id is not a secret: `anon` reads one off any public
- * dashboard row, which is enough for an unauthenticated caller to pull a whole
+ * data page row, which is enough for an unauthenticated caller to pull a whole
  * tenant's roster.
  *
  * This file pins both halves: no roster enumerator exists, and the predicate
@@ -45,7 +45,7 @@ values
   ('ca003002-0000-4000-8000-000000000002'::uuid, 'ca000002-0000-4000-8000-000000000002'::uuid, 'ca001001-0000-4000-8000-000000000001'::uuid, 'ca002002-0000-4000-8000-000000000002'::uuid, 'CA Member', 'CA Member'),
   ('ca003003-0000-4000-8000-000000000003'::uuid, 'ca000003-0000-4000-8000-000000000003'::uuid, 'ca001002-0000-4000-8000-000000000002'::uuid, 'ca002003-0000-4000-8000-000000000003'::uuid, 'CA Outsider', 'CA Outsider');
 
-insert into public.dashboards (id, workspace_id, owner_id, owner_profile_id, name, config)
+insert into public.data_pages (id, workspace_id, owner_id, owner_profile_id, name, config)
 values (
   'ca005001-0000-4000-8000-000000000001'::uuid,
   'ca001001-0000-4000-8000-000000000001'::uuid,
@@ -140,7 +140,7 @@ select throws_ok (
     '{"sub":"ca000001-0000-4000-8000-000000000001","role":"authenticated"}',
     true
   );
-  update public.dashboards
+  update public.data_pages
   set owner_id = 'ca000003-0000-4000-8000-000000000003'::uuid
   where id = 'ca005001-0000-4000-8000-000000000001'::uuid;
   $t8$,
@@ -157,7 +157,7 @@ select lives_ok (
     '{"sub":"ca000001-0000-4000-8000-000000000001","role":"authenticated"}',
     true
   );
-  update public.dashboards
+  update public.data_pages
   set
     owner_id = 'ca000002-0000-4000-8000-000000000002'::uuid,
     owner_profile_id = 'ca003002-0000-4000-8000-000000000002'::uuid
@@ -166,7 +166,7 @@ select lives_ok (
   do $chk$
   begin
     if (
-      select count(*)::int from public.dashboards d
+      select count(*)::int from public.data_pages d
       where
         d.id = 'ca005001-0000-4000-8000-000000000001'::uuid and
         d.owner_id = 'ca000002-0000-4000-8000-000000000002'::uuid

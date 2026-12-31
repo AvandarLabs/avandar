@@ -20,7 +20,7 @@ vi.mock("$/db/supabase/AvaSupabase.ts", () => {
 });
 
 const ROW = {
-  gadget_type: "dashboard_tile",
+  gadget_type: "data_page_tile",
   gadget_id: "11111111-1111-4111-8111-111111111111",
   sub_id: "DataViz-1",
   label: "Cases per week",
@@ -79,7 +79,7 @@ describe("searchGadgets", () => {
     expect(results).toEqual([
       {
         ref: {
-          gadgetType: "dashboard_tile",
+          gadgetType: "data_page_tile",
           gadgetId: ROW.gadget_id,
           subId: "DataViz-1",
         },
@@ -106,7 +106,7 @@ describe("searchGadgets", () => {
 
   it("gives a gadget with a null sub label no sub label", async () => {
     _mockRows([
-      { ...ROW, gadget_type: "dashboard", sub_id: null, sub_label: null },
+      { ...ROW, gadget_type: "data_page", sub_id: null, sub_label: null },
     ]);
     const results = await searchGadgets({
       workspaceId: "w1",
@@ -115,7 +115,7 @@ describe("searchGadgets", () => {
     });
     expect(results).toEqual([
       {
-        ref: { gadgetType: "dashboard", gadgetId: ROW.gadget_id, subId: null },
+        ref: { gadgetType: "data_page", gadgetId: ROW.gadget_id, subId: null },
         label: "Cases per week",
         subLabel: undefined,
         hasLimitedAudience: false,

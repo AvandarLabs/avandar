@@ -1,7 +1,7 @@
 import type { UserQueryAnalyticsTrigger } from "$/analytics/AnalyticsEvents/AnalyticsEvents.types";
 
-/** Why sharing a dashboard was refused. Mapped to copy in the tutorial. */
-export type NuxShareBlockedReason = "shareable_dashboard_limit";
+/** Why sharing a data page was refused. Mapped to copy in the tutorial. */
+export type NuxShareBlockedReason = "shareable_data_page_limit";
 
 /** The payload each outcome carries to its subscribers. */
 export type NuxEventPayloads = {
@@ -12,20 +12,20 @@ export type NuxEventPayloads = {
     trigger: UserQueryAnalyticsTrigger;
     rowCount: number;
   };
-  "dashboard.created": { dashboardId: string };
-  "dashboard.deleted": { dashboardId: string };
+  "data_page.created": { dataPageId: string };
+  "data_page.deleted": { dataPageId: string };
   /**
-   * First publish: `visibility` moved off `draft`. Completes `share_dashboard`.
+   * First publish: `visibility` moved off `draft`. Completes `share_data_page`.
    */
-  "dashboard.published": { dashboardId: string };
+  "data_page.published": { dataPageId: string };
   /** Not a completion. Sets `blockedReason` so the panel can offer a skip. */
-  "dashboard.shareBlocked": { reason: NuxShareBlockedReason };
+  "data_page.shareBlocked": { reason: NuxShareBlockedReason };
 };
 
 /**
  * Every outcome the onboarding tutorial listens for: the ones that advance it,
  * `dataset.summaryOpened`, which dismisses the add-dataset payoff, and
- * `dashboard.shareBlocked`, which reports that the active milestone cannot
+ * `data_page.shareBlocked`, which reports that the active milestone cannot
  * be finished.
  */
 export type NuxEventName = keyof NuxEventPayloads;

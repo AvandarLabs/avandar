@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { DataVizContent } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent";
+import { DataVizContent } from "@/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent";
 import { Motion } from "../../../src/motion";
 import { EXPLORER_DISTRICT_COUNTS } from "../../Explorer.constants";
 import {
@@ -8,7 +8,7 @@ import {
   DashboardFixtureContext,
   DASHBOARD_SQL,
 } from "./DashboardFixtureContext";
-import type { DataVizFilterProps } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizFilters/DataVizFilters";
+import type { DataVizFilterProps } from "@/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizFilters/DataVizFilters";
 import type { ReactNode } from "react";
 /**
  * The filter props `FixtureDataViz` gives the saved chart: no local filters

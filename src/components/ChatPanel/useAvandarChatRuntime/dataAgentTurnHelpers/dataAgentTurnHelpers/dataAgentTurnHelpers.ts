@@ -3,7 +3,7 @@ import { msg } from "@lingui/core/macro";
 import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { buildAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
-import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
+import { AgentDataPageBlock } from "@/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageBlock";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import {
   askAndRememberBlocks,
@@ -20,7 +20,7 @@ import { hideEarlierPlaceholders } from "@/lib/agent/dataAgent/pagePrivacy/hideE
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
-import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
+import type { AgentDataPageBlockData } from "@/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageBlock";
 import type { AgentQueryResultData } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import type {
   AgentConversationState,
@@ -61,8 +61,8 @@ export type AgentTurnInputs = {
    * shown as written. Never send its result to a hosted model.
    */
   unmaskReplyText?: (text: string) => string;
-  /** Lines about dashboard cards the user resolved, sent first. */
-  dashboardCardLines?: readonly string[];
+  /** Lines about data page cards the user resolved, sent first. */
+  dataPageCardLines?: readonly string[];
   /** Runs after a kept reply, to mark those cards heard. */
   onReplied?: () => void;
 };
@@ -134,7 +134,7 @@ function _toRunResult(
     replyText: string;
     inputs: AgentTurnInputs | undefined;
     results: readonly AgentQueryResultData[];
-    dashboardCards: readonly AgentDashboardBlockData[];
+    dataPageCards: readonly AgentDataPageBlockData[];
   }>,
 ): ChatModelRunResult {
   const { replyText, inputs } = options;
@@ -143,7 +143,7 @@ function _toRunResult(
     content: [
       { type: "text", text: shownText },
       ...options.results.map(AgentQueryResult.toDataPart),
-      ...options.dashboardCards.map(AgentDashboardBlock.toDataPart),
+      ...options.dataPageCards.map(AgentDataPageBlock.toDataPart),
     ],
     ...(shownText === replyText
       ? {}
@@ -156,7 +156,7 @@ function _replyTextOf(options: {
   turn: Readonly<DataAgentTurnOptions>;
 }): string {
   const { reply, turn } = options;
-  const mapPlacement = reply.state?.dashboardBlock?.mapPlacement;
+  const mapPlacement = reply.state?.dataPageBlock?.mapPlacement;
   return mapPlacement === "added_to_editor"
     ? i18n._(
         msg`Added the map to your dashboard (unsaved). Save the dashboard to keep it.`,
@@ -247,7 +247,7 @@ function _buildTurnText(options: BuildTurnTextOptions): {
     attachedBlock: blocks.attachedBlock,
     previousAttachedBlock: conversation.lastAttachedBlock,
     mentionedBlock: blocks.mentionedBlock,
-    dashboardCardLines: inputs?.dashboardCardLines,
+    dataPageCardLines: inputs?.dataPageCardLines,
     isRetry,
   });
   return {
@@ -288,7 +288,7 @@ async function _askTurnConversation({
 }): Promise<ChatModelRunResult> {
   const { turn } = options;
   const { conversation } = selected;
-  const { results, dashboardCards } = startConversationTurn({
+  const { results, dataPageCards } = startConversationTurn({
     conversation,
     turn,
   });
@@ -320,7 +320,7 @@ async function _askTurnConversation({
         replyText: _replyTextOf({ reply: outcome.reply, turn }),
         inputs,
         results,
-        dashboardCards,
+        dataPageCards,
       })
     : { content: [] };
 }

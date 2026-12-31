@@ -22,7 +22,7 @@ const PluginVizProviderContext = createContext<
  * Marks its children as a plugin chart, so `useT` inside them returns the
  * chart's translator and `useAvandar` explains that a chart has no scoped
  * API. A host renders it around a plugin's chart component, for example in
- * a dashboard tile or on a public dashboard.
+ * a data page tile or on a public data page.
  */
 export function PluginVizProvider({
   vizId,

@@ -1,0 +1,314 @@
+/**
+ * Whether a data page counts against
+ * `subscriptions.max_shareable_data_pages_allowed`.
+ *
+ * A data page counts when somebody other than its owner can reach it:
+ *
+ *   draft                        -> no, nobody outside its editors can open it
+ *   workspace + private to owner -> no, every non-owner share was revoked
+ *   workspace + shared           -> yes
+ *   public                       -> yes, ALWAYS
+ *
+ * The unconditional `public` arm is load-bearing. A public data page is
+ * world-readable through the anon policy regardless of its share rows, so
+ * letting `is_restricted` hide it from the count would let a free workspace
+ * publish unlimited data pages to the open internet.
+ *
+ * Mirrored in TypeScript by `countShareableDataPages` in
+ * `shared/models/DataPage/countShareableDataPages/`, which is what the
+ * `can_publish_shareable_data_page` branch of the subscriptions edge function
+ * calls. The two definitions exist because Postgres
+ * cannot call TypeScript; they are pinned by pgTAP and by vitest respectively,
+ * and a change to either arm of the table above must be made in both.
+ *
+ * @returns False for an unknown id, so a deleted row is never counted.
+ */
+create or replace function public.util__data_page_counts_as_shareable (p_data_page_id uuid) returns boolean language sql security definer stable
+set
+  search_path = public as $$
+  select coalesce(
+    (
+      select
+        d.visibility = 'public'::public.data_page_visibility or
+        (
+          d.visibility = 'workspace'::public.data_page_visibility and
+          not public.util__is_resource_private_to_owner (
+            'data_page'::public.resource_type,
+            d.id
+          )
+        )
+      from public.data_pages d
+      where d.id = p_data_page_id
+    ),
+    false
+  );
+$$;
+
+-- Internal helper for the entitlement triggers. Clients answer "may I publish?"
+-- through the TypeScript entitlement code, never by calling this directly.
+revoke
+execute on function public.util__data_page_counts_as_shareable (uuid)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * The workspace's effective shareable-data-page cap, or null for unlimited.
+ *
+ * Two values here are duplicated from TypeScript because Postgres cannot call
+ * into it. Both are pinned by pgTAP, and both must be changed in step:
+ *
+ *   ('active', 'trialing') mirrors
+ *     SubscriptionModule.doesSubscriptionGrantEntitlements
+ *   the literal 1 mirrors
+ *     FreePlanLimitsConfig.maxShareableDataPagesAllowed
+ *     in shared/config/FeaturePlansConfig.ts
+ *
+ * Any status outside that pair collapses to the free limit rather than reading
+ * the stored column. A lapsed paid row still carries
+ * `max_shareable_data_pages_allowed = null`, meaning unlimited, so reading it
+ * directly would grant unlimited publishing to a workspace that stopped paying.
+ *
+ * A missing subscription row resolves to the free limit rather than to a
+ * denial. Denying would break any path that creates a workspace before its
+ * subscription row, and it would make this trigger stricter than
+ * `getEffectiveEntitlementLimits`, which is the function that already answers
+ * "what limits apply".
+ *
+ * @returns The cap, or null when the workspace may publish without limit.
+ */
+create or replace function public.util__workspace_max_shareable_data_pages (p_workspace_id uuid) returns integer language plpgsql security definer stable
+set
+  search_path = public as $$
+declare
+  v_free_limit constant integer := 1;
+  v_status public.subscriptions__status;
+  v_max integer;
+begin
+  select s.subscription_status, s.max_shareable_data_pages_allowed
+  into v_status, v_max
+  from public.subscriptions s
+  where s.workspace_id = p_workspace_id
+  limit 1;
+
+  if v_status is null then
+    return v_free_limit;
+  end if;
+
+  if v_status not in ('active'::public.subscriptions__status,
+                      'trialing'::public.subscriptions__status) then
+    return v_free_limit;
+  end if;
+
+  return v_max;
+end;
+$$;
+
+-- Internal helper for the entitlement triggers, and a `security definer` read
+-- of a billing row the caller may not be able to select. Clients learn their
+-- limits through `getEffectiveEntitlementLimits`, never by calling this.
+revoke
+execute on function public.util__workspace_max_shareable_data_pages (uuid)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * Raises when the workspace has already spent its shareable-data-page
+ * allowance on data pages OTHER than `p_data_page_id`.
+ *
+ * Shared by both enforcement triggers so the publish path and the share path
+ * can never disagree about what the limit means. Returns without raising in
+ * three cases:
+ *
+ *   - the caller is not an end user (see the exemption below)
+ *   - the data page's new state does not count as shareable, which is what
+ *     makes narrowing always legal. Unpublishing, unsharing and making a
+ *     data page private stay available to a workspace that is already over its
+ *     cap, so a workspace that published freely before this existed always has
+ *     a way back under the limit
+ *   - the cap is null, meaning unlimited
+ *
+ * The count EXCLUDES the data page being modified. That exclusion is the whole
+ * reason republishing, renaming and adding a second reader to an
+ * already-counting data page stay free: without it a free workspace could
+ * publish its one allowed data page and then never save it again.
+ *
+ * SECURITY DEFINER because the count has to see every data page in the
+ * workspace. Read through the caller's own RLS it would silently miss another
+ * member's restricted-but-shared data page, undercount, and wave the write
+ * through.
+ */
+create or replace function private.data_pages__assert_shareable_within_limit (p_data_page_id uuid) returns void language plpgsql security definer
+set
+  search_path = public as $$
+declare
+  v_workspace_id uuid;
+  v_max integer;
+  v_count integer;
+begin
+  -- The same exemption as `private.data_pages__enforce_publish_publicly`, and
+  -- for the same reason: end-user traffic arrives as `authenticated` through
+  -- PostgREST, while the service role, edge functions, migrations and pgTAP
+  -- fixtures write through paths that already bypass RLS, so gating them here
+  -- would break trusted work without adding a boundary. `auth.uid()` alone is
+  -- not enough, because a psql session that switches to `postgres` can still
+  -- carry a leftover `request.jwt.claims`.
+  --
+  -- `current_setting('role')` rather than that trigger's `current_user`, and
+  -- the difference is load-bearing. This function is SECURITY DEFINER, so
+  -- `current_user` here is its owner and never the caller: phrased on
+  -- `current_user` the exemption would fire for everybody and silently disable
+  -- the entire cap. The `role` GUC is what `set role` writes, so it still
+  -- reports `authenticated` inside a definer function, which was verified
+  -- directly before this was written. It reads `none` on a psql session that
+  -- never switched role.
+  if
+    coalesce(current_setting('role', true), 'none') <> 'authenticated' or
+    auth.uid () is null
+  then
+    return;
+  end if;
+
+  if not public.util__data_page_counts_as_shareable (p_data_page_id) then
+    return;
+  end if;
+
+  select d.workspace_id into v_workspace_id
+  from public.data_pages d
+  where d.id = p_data_page_id;
+
+  if v_workspace_id is null then
+    return;
+  end if;
+
+  v_max := public.util__workspace_max_shareable_data_pages (v_workspace_id);
+
+  if v_max is null then
+    return;
+  end if;
+
+  select count(*)::int into v_count
+  from public.data_pages d
+  where
+    d.workspace_id = v_workspace_id and
+    d.id <> p_data_page_id and
+    public.util__data_page_counts_as_shareable (d.id);
+
+  if v_count >= v_max then
+    -- The `hint` is a CONTRACT with the client and must not be reworded.
+    -- PostgREST passes `hint` through to the JSON error body, so
+    -- `isShareableDataPageLimitError` in
+    -- `src/utils/isShareableDataPageLimitError/isShareableDataPageLimitError.ts`
+    -- matches on this exact string to tell the plan limit apart from every
+    -- other rejection. Matching on the message instead would break the moment
+    -- the copy is edited, and `42501` alone is raised by other policies
+    -- (`data_pages__enforce_publish_publicly` among them), so neither the
+    -- message nor the code is usable as the marker on its own.
+    raise exception
+      'This workspace''s plan allows % shared or public dashboard(s)', v_max
+    using errcode = '42501', hint = 'shareable_data_page_limit';
+  end if;
+end;
+$$;
+
+/**
+ * Publish path: an UPDATE that makes a data page shareable.
+ *
+ * `after` rather than `before`, and that is load-bearing rather than
+ * stylistic. `util__data_page_counts_as_shareable` re-reads the data page row
+ * from the table instead of taking it as an argument, so a `before` trigger
+ * would judge the row as it still is rather than as it is about to become,
+ * which gets the answer backwards in both directions at once. Publishing a
+ * second data page on a free plan would stop being refused, because the guard
+ * would still see the draft; and narrowing cases, unpublishing among them,
+ * would start raising, because the guard would still see the published row
+ * being retracted. `shareable_entitlement_triggers.test.sql` pins both
+ * directions. Raising from an `after` trigger still aborts the whole statement.
+ *
+ * SECURITY DEFINER so that it can reach the guard, whose execute is revoked
+ * from every role. The guard makes its own decision about the caller and does
+ * not rely on this function's identity.
+ */
+create or replace function private.data_pages__enforce_shareable_limit () returns trigger language plpgsql security definer
+set
+  search_path = public as $$
+begin
+  perform private.data_pages__assert_shareable_within_limit (new.id);
+  return null;
+end;
+$$;
+
+/**
+ * Share path: an INSERT or UPDATE on `resource_shares` that gives a published
+ * data page, private to its owner until now, its first non-owner reader.
+ *
+ * Not an exotic bypass: it is a plain PostgREST write with no edge function
+ * anywhere in front of it, and it makes a data page reachable by somebody
+ * other than its owner exactly as a publish does. Without this second trigger
+ * a free workspace could publish one data page to itself, keep it private, and
+ * then hand it to the entire company for free.
+ *
+ * `after` for the same reason as the publish trigger: the privacy predicate
+ * reads the share rows, so a `before` trigger would judge a state that does not
+ * include the row being inserted.
+ *
+ * No DELETE trigger. Removing a share can only lower the count.
+ */
+create or replace function private.resource_shares__enforce_shareable_limit () returns trigger language plpgsql security definer
+set
+  search_path = public as $$
+begin
+  if new.resource_type = 'data_page'::public.resource_type then
+    perform private.data_pages__assert_shareable_within_limit (new.resource_id);
+  end if;
+
+  return null;
+end;
+$$;
+
+-- Internal to the enforcement triggers, which reach them through the trigger
+-- machinery rather than through these grants. Left callable, the guard would be
+-- a probe for another workspace's billing state and data page inventory.
+revoke
+execute on function private.data_pages__assert_shareable_within_limit (uuid)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+revoke
+execute on function private.data_pages__enforce_shareable_limit ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+revoke
+execute on function private.resource_shares__enforce_shareable_limit ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+-- `update of visibility, is_restricted` narrows the trigger to the statements
+-- that can widen a data page's audience. `is_restricted` belongs in that list
+-- because clearing it re-exposes the data page to every tag-based app role in
+-- the workspace.
+create trigger tr__data_pages__enforce_shareable_limit
+after insert or
+update of visibility,
+is_restricted on public.data_pages for each row
+execute function private.data_pages__enforce_shareable_limit ();
+
+create trigger tr__resource_shares__enforce_shareable_limit
+after insert or
+update on public.resource_shares for each row
+execute function private.resource_shares__enforce_shareable_limit ();

@@ -349,24 +349,18 @@ export const WorkspacesRoutes = defineRoutes<WorkspacesAPI>("workspaces", {
           const { workspace, user, invite } = await _loadPendingInviteForAccept(
             { supabaseAdminClient, inviteId, userId, workspaceSlug },
           );
-          // Mark the invite accepted and link it to the user's account, while
-          // deriving the membership's role group. The role group is built from
-          // `invite`, not from the update's result, so both run together.
-          const [{ data: updatedInvite }, membershipRoleGroupId] =
-            await Promise.all([
-              supabaseAdminClient
-                .from("workspace_invites")
-                .update({ invite_status: "accepted", user_id: user.id })
-                .eq("id", invite.id)
-                .select()
-                .single()
-                .throwOnError(),
-              makeRoleGroupIdFromAcceptedInvite({
-                supabaseAdminClient,
-                workspaceId: workspace.id,
-                invite,
-              }),
-            ]);
+          // The role group comes first: an invite whose role cannot be worked
+          // out must stay pending, so it can still be accepted later.
+          const membershipRoleGroupId = await makeRoleGroupIdFromAcceptedInvite(
+            { supabaseAdminClient, workspaceId: workspace.id, invite },
+          );
+          const { data: updatedInvite } = await supabaseAdminClient
+            .from("workspace_invites")
+            .update({ invite_status: "accepted", user_id: user.id })
+            .eq("id", invite.id)
+            .select()
+            .single()
+            .throwOnError();
           const { membership, profile } =
             await _createMembershipAndProfileForAcceptedInvite({
               supabaseAdminClient,

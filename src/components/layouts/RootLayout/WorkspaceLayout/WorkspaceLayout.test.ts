@@ -8,7 +8,7 @@ const NO_APP_ACCESS: Parameters<typeof makeMainNavbarLinksFromPermissions>[0] =
     workspaceSlug: "workspace-slug",
     canAccessDataSources: false,
     canAccessDataExplorer: false,
-    canAccessDashboards: false,
+    canAccessDataPages: false,
     canAccessMaps: false,
     canAccessCaseTypes: false,
     canAccessCaseRecords: false,

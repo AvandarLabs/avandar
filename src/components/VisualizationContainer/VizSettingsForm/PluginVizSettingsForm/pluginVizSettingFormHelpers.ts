@@ -171,7 +171,7 @@ function _isStoredSettingReadable(options: {
  * `settings`: it parses as an `AvaPluginVizConfig`, every column setting
  * names one of `fields`, and every other setting holds a value its control
  * can show. Use it before drawing controls from a config that came from
- * storage, for example a dashboard saved by an older build or edited by hand.
+ * storage, for example a data page saved by an older build or edited by hand.
  */
 export function isPluginVizConfigReadable(options: {
   config: unknown;

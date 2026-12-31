@@ -3,9 +3,9 @@ import { i18n } from "@lingui/core";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { makeJoyrideStepsFromMilestone } from "@/components/Nux/NuxTour/makeJoyrideStepsFromMilestone/makeJoyrideStepsFromMilestone";
 import {
-  FIRST_DASHBOARD_MILESTONES,
-  FIRST_DASHBOARD_SAMPLE_CSV_HREF,
-} from "@/components/Nux/tutorials/firstDashboard/firstDashboard";
+  FIRST_DATA_PAGE_MILESTONES,
+  FIRST_DATA_PAGE_SAMPLE_CSV_HREF,
+} from "@/components/Nux/tutorials/firstDataPage/firstDataPage";
 import { render, screen } from "@/test-utils";
 import type { NuxAnchor } from "@/components/Nux/NuxAnchors/NuxAnchors";
 import type { ReactElement } from "react";
@@ -52,7 +52,7 @@ afterEach(() => {
 
 describe("makeJoyrideStepsFromMilestone", () => {
   it("maps every step to its laid-out anchor", () => {
-    const milestone = FIRST_DASHBOARD_MILESTONES[0]!;
+    const milestone = FIRST_DATA_PAGE_MILESTONES[0]!;
     const steps = makeJoyrideStepsFromMilestone({ milestone, i18n });
     const uploadForm = _appendLaidOut("dataset-upload-form");
     expect(steps).toHaveLength(3);
@@ -60,7 +60,7 @@ describe("makeJoyrideStepsFromMilestone", () => {
   });
 
   it("passes each step's own target wait timeout through", () => {
-    const addDataset = FIRST_DASHBOARD_MILESTONES[0]!;
+    const addDataset = FIRST_DATA_PAGE_MILESTONES[0]!;
     const steps = makeJoyrideStepsFromMilestone({
       milestone: addDataset,
       i18n,
@@ -69,16 +69,16 @@ describe("makeJoyrideStepsFromMilestone", () => {
   });
 
   it("renders a body link as a downloadable anchor in the step content", () => {
-    const milestone = FIRST_DASHBOARD_MILESTONES[0]!;
+    const milestone = FIRST_DATA_PAGE_MILESTONES[0]!;
     const steps = makeJoyrideStepsFromMilestone({ milestone, i18n });
     render(steps[0]!.content as ReactElement);
     const link = screen.getByRole("link", { name: "Download our sample" });
-    expect(link).toHaveAttribute("href", FIRST_DASHBOARD_SAMPLE_CSV_HREF);
+    expect(link).toHaveAttribute("href", FIRST_DATA_PAGE_SAMPLE_CSV_HREF);
     expect(link).toHaveAttribute("download");
   });
 
   it("gates Next on the first add_dataset step until the import form exists", () => {
-    const milestone = FIRST_DASHBOARD_MILESTONES[0]!;
+    const milestone = FIRST_DATA_PAGE_MILESTONES[0]!;
     const steps = makeJoyrideStepsFromMilestone({ milestone, i18n });
     expect(steps[0]!.data).toEqual({
       disableNextUntilAnchor: "dataset-import-form",
@@ -86,7 +86,7 @@ describe("makeJoyrideStepsFromMilestone", () => {
   });
 
   it("gates Next on the save step until the dataset is actually saved", () => {
-    const milestone = FIRST_DASHBOARD_MILESTONES[0]!;
+    const milestone = FIRST_DATA_PAGE_MILESTONES[0]!;
     const steps = makeJoyrideStepsFromMilestone({ milestone, i18n });
     expect(steps[1]!.data).toMatchObject({
       disableNextUntilEvent: "dataset.saved",
@@ -94,7 +94,7 @@ describe("makeJoyrideStepsFromMilestone", () => {
   });
 
   it("fixes every tooltip so a flipped placement cannot grow the page", () => {
-    const milestone = FIRST_DASHBOARD_MILESTONES[0]!;
+    const milestone = FIRST_DATA_PAGE_MILESTONES[0]!;
     const steps = makeJoyrideStepsFromMilestone({ milestone, i18n });
     steps.forEach((step) => {
       expect(step.isFixed).toBe(true);
@@ -102,7 +102,7 @@ describe("makeJoyrideStepsFromMilestone", () => {
   });
 
   it("maps spotlightAnchor to Joyride spotlightTarget", () => {
-    const runQuery = FIRST_DASHBOARD_MILESTONES[1]!;
+    const runQuery = FIRST_DATA_PAGE_MILESTONES[1]!;
     const steps = makeJoyrideStepsFromMilestone({ milestone: runQuery, i18n });
     const tooltipHook = _appendLaidOut("explorer-canvas-tooltip");
     const canvas = _appendLaidOut("explorer-canvas");
@@ -111,34 +111,34 @@ describe("makeJoyrideStepsFromMilestone", () => {
   });
 
   it("spotlights the save modal while the tooltip sits on Create dashboard and save", () => {
-    const buildDashboard = FIRST_DASHBOARD_MILESTONES[2]!;
+    const buildDataPage = FIRST_DATA_PAGE_MILESTONES[2]!;
     const steps = makeJoyrideStepsFromMilestone({
-      milestone: buildDashboard,
+      milestone: buildDataPage,
       i18n,
     });
-    const createButton = _appendLaidOut("explorer-create-dashboard-button");
-    const saveModal = _appendLaidOut("explorer-save-to-dashboard-modal");
+    const createButton = _appendLaidOut("explorer-create-data-page-button");
+    const saveModal = _appendLaidOut("explorer-save-to-data-page-modal");
     const createStep = steps.find((step) => {
       return _getElementFromTarget(step.target) === createButton;
     });
     expect(_getElementFromTarget(createStep?.spotlightTarget)).toBe(saveModal);
     expect(createStep?.data).toMatchObject({
-      disableNextUntilEvent: "dashboard.created",
+      disableNextUntilEvent: "data_page.created",
       hideBack: true,
     });
   });
 
   it("does not forward step.when onto the Joyride step", () => {
-    const buildDashboard = FIRST_DASHBOARD_MILESTONES[2]!;
+    const buildDataPage = FIRST_DATA_PAGE_MILESTONES[2]!;
     const steps = makeJoyrideStepsFromMilestone({
-      milestone: buildDashboard,
+      milestone: buildDataPage,
       i18n,
     });
     expect(steps[0]).not.toHaveProperty("when");
   });
 
   it("skips Joyride's animated scroll on the step that resets the Data Sources pane", () => {
-    const milestone = FIRST_DASHBOARD_MILESTONES[0]!;
+    const milestone = FIRST_DATA_PAGE_MILESTONES[0]!;
     const steps = makeJoyrideStepsFromMilestone({ milestone, i18n });
     expect(steps[2]!.skipScroll).toBe(true);
     expect(steps[0]!.skipScroll).toBeUndefined();
@@ -146,20 +146,20 @@ describe("makeJoyrideStepsFromMilestone", () => {
   });
 
   it("hides Back on the payoff tooltip after saving a dataset", () => {
-    const milestone = FIRST_DASHBOARD_MILESTONES[0]!;
+    const milestone = FIRST_DATA_PAGE_MILESTONES[0]!;
     const steps = makeJoyrideStepsFromMilestone({ milestone, i18n });
     expect(steps[2]!.data).toMatchObject({ hideBack: true });
   });
 
   it("hides the caret when hideCaret is set", () => {
-    const runQuery = FIRST_DASHBOARD_MILESTONES[1]!;
+    const runQuery = FIRST_DATA_PAGE_MILESTONES[1]!;
     const steps = makeJoyrideStepsFromMilestone({ milestone: runQuery, i18n });
     expect(steps[1]!.floatingOptions).toEqual({ hideArrow: true });
     expect(steps[0]!.floatingOptions).toBeUndefined();
   });
 
   it("forwards Joyride step options such as scrollOffset onto the Joyride step", () => {
-    const addDataset = FIRST_DASHBOARD_MILESTONES[0]!;
+    const addDataset = FIRST_DATA_PAGE_MILESTONES[0]!;
     const milestone = {
       ...addDataset,
       steps: [{ ...addDataset.steps[0]!, scrollOffset: 48 }],

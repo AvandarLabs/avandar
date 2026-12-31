@@ -42,8 +42,8 @@ function _getAnalyticsAppFromPageApp(
       return "data_explorer";
     case "data-sources":
       return "data_sources";
-    case "dashboards":
-      return "dashboards";
+    case "data_pages":
+      return "data_pages";
     case "case-manager":
       return undefined;
     case "other":

@@ -1,4 +1,4 @@
-import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
+import { DataPageBlockFields } from "$/agent/dataPageBlocks/DataPageBlockFields";
 import type {
   DataAgentHost,
   DataAgentQueryOutcome,
@@ -56,22 +56,22 @@ function _restoringCheckQuery({
 }
 
 /**
- * The host's dashboard add, with the dashboard name and every string the
+ * The host's data page add, with the data page name and every string the
  * block shows restored, and its SQL restored, so the user sees and saves
  * real values. Nothing restored here goes back to the model.
  */
-function _restoringAddDashboardBlock({
-  addDashboardBlock,
+function _restoringAddDataPageBlock({
+  addDataPageBlock,
   vault,
 }: {
-  addDashboardBlock: NonNullable<DataAgentHost["addDashboardBlock"]>;
+  addDataPageBlock: NonNullable<DataAgentHost["addDataPageBlock"]>;
   vault: SqlPlaceholderVault;
-}): NonNullable<DataAgentHost["addDashboardBlock"]> {
+}): NonNullable<DataAgentHost["addDataPageBlock"]> {
   return (request) => {
-    return addDashboardBlock({
+    return addDataPageBlock({
       ...request,
-      dashboard: vault.unmaskText(request.dashboard),
-      block: DashboardBlockFields.mapDashboardBlockText({
+      dataPage: vault.unmaskText(request.dataPage),
+      block: DataPageBlockFields.mapDataPageBlockText({
         block: request.block,
         mapSql: vault.restore,
         mapText: vault.unmaskText,
@@ -141,8 +141,8 @@ function _restoringAskUser({
  * placeholder, or one inside a longer string, fails without running, with
  * the reason for the model.
  *
- * A dashboard chart's check is restored and masked like a query. A
- * dashboard block is restored before the host shows or saves it. The text
+ * A data page chart's check is restored and masked like a query. A
+ * data page block is restored before the host shows or saves it. The text
  * the user reads (a query's summary, a question card's question and option
  * labels) shows real values, and none of it goes back to the model.
  *
@@ -181,9 +181,9 @@ export function createPlaceholderRestoringHost(
     checkQuery: host.checkQuery
       ? _restoringCheckQuery({ checkQuery: host.checkQuery, vault })
       : undefined,
-    addDashboardBlock: host.addDashboardBlock
-      ? _restoringAddDashboardBlock({
-          addDashboardBlock: host.addDashboardBlock,
+    addDataPageBlock: host.addDataPageBlock
+      ? _restoringAddDataPageBlock({
+          addDataPageBlock: host.addDataPageBlock,
           vault,
         })
       : undefined,

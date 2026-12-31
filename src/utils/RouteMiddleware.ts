@@ -20,7 +20,7 @@ import type { QueryClient } from "@tanstack/react-query";
  * permission key would otherwise deny them.
  */
 export type ResourceFallback = {
-  /** Resource kind to check (`dataset`, `dashboard`, or `map`). */
+  /** Resource kind to check (`dataset`, `data_page`, or `map`). */
   type: ResourceType;
   /** Param name on the route that carries the resource id. */
   idParam: string;

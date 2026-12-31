@@ -80,7 +80,7 @@ describe("dashboard card lines", () => {
       buildAgentTurnText({
         message: "now add a heading",
         pageBlock: "<current_page>Page: Map</current_page>",
-        dashboardCardLines: [
+        dataPageCardLines: [
           "<dashboard_card>Cancelled: nothing was added.</dashboard_card>",
         ],
       }),
@@ -100,7 +100,7 @@ describe("splitAgentTurnText", () => {
       message: "show <this> by week",
       pageBlock: "<current_page>Page: Map</current_page>",
       mentionedBlock: "<mentioned>\nWhat each @ means\n</mentioned>",
-      dashboardCardLines: [
+      dataPageCardLines: [
         "<dashboard_card>Cancelled: nothing was added.</dashboard_card>",
       ],
     });
@@ -145,7 +145,7 @@ describe("turn text that is not a Try again", () => {
       "card lines, a changed page block, and a mentioned block",
       {
         message: "m",
-        dashboardCardLines: ["<dashboard_card>C</dashboard_card>"],
+        dataPageCardLines: ["<dashboard_card>C</dashboard_card>"],
         pageBlock: "<current_page>B</current_page>",
         previousPageBlock: "<current_page>A</current_page>",
         mentionedBlock: "<mentioned>M</mentioned>",
@@ -185,7 +185,7 @@ describe("the Try again line", () => {
       buildAgentTurnText({
         message: "how many?",
         pageBlock: PAGE,
-        dashboardCardLines: [CARD_LINE],
+        dataPageCardLines: [CARD_LINE],
         isRetry: true,
       }),
     ).toBe([CARD_LINE, PAGE, TRY_AGAIN_LINE, "how many?"].join("\n\n"));

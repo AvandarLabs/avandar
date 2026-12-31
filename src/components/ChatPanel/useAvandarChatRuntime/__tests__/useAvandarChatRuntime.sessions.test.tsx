@@ -197,7 +197,7 @@ describe("useAvandarChatRuntime sessions", () => {
     const caseDesignRequest = apiPostMock.mock.calls.find(([request]) => {
       return request?.route === "chat/:workspaceId/messages";
     })?.[0];
-    expect(caseDesignRequest?.body?.supportsDashboardMaps).toBeUndefined();
+    expect(caseDesignRequest?.body?.supportsDataPageMaps).toBeUndefined();
     expect(getThreadTexts()).toContain(CaseDesignKickoff.CONTENT);
 
     cleanup();

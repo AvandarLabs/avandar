@@ -20,7 +20,7 @@ function _buildShare(
   return {
     id: "share-1",
     workspaceId: "ws-1" as Workspace.Id,
-    resourceType: "dashboard",
+    resourceType: "data_page",
     resourceId: "res-1",
     principalId: null,
     role: "viewer",

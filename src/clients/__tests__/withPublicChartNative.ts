@@ -5,7 +5,7 @@ import { tableFromJSON } from "apache-arrow";
 import { vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createVirtualConceptNativeClient } from "@/clients/__tests__/createVirtualConceptNativeClient";
-import { virtualChartCacheMocks as mocks } from "@/clients/__tests__/dashboardVirtualChartCache.mocks";
+import { virtualChartCacheMocks as mocks } from "@/clients/__tests__/dataPageVirtualChartCache.mocks";
 import { primary } from "@/clients/__tests__/derivedDatasetCurrentSql.fixtures";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
@@ -124,7 +124,7 @@ export async function withPublicChartNative(
       _wireQueries({ connection, native });
       _wireLoads(native.client);
       Object.assign(PublicDatasetParquetStorageClient, {
-        listDatasetIdsForDashboard: async () => {
+        listDatasetIdsForDataPage: async () => {
           return [options.datasetId];
         },
         downloadDataset: vi.fn(async () => {

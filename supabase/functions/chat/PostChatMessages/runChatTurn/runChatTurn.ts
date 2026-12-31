@@ -7,7 +7,7 @@ import { caseTypeDraftIntro } from "@sbfn/chat/PostChatMessages/parsing/parsePro
 import { annotateClarificationAnswersForModel } from "@sbfn/chat/PostChatMessages/prompt/annotateClarificationAnswersForModel.ts";
 import { buildCaseManagerSystemPrompt } from "@sbfn/chat/PostChatMessages/prompt/buildCaseManagerSystemPrompt.ts";
 import {
-  dashboardMapCapableAddendum,
+  dataPageMapCapableAddendum,
   unifiedSystemPrefix,
 } from "@sbfn/chat/PostChatMessages/prompt/buildSystemPrompts.ts";
 import { getLastUserPromptFromMessages } from "@sbfn/chat/PostChatMessages/prompt/getLastUserPromptFromMessages.ts";
@@ -15,9 +15,9 @@ import { makeChatToolConfigFromOptions } from "@sbfn/chat/PostChatMessages/promp
 import { makeChatTurnSuffixFromOptions } from "@sbfn/chat/PostChatMessages/prompt/makeChatTurnSuffixFromOptions.ts";
 import { runChatAttemptsWithEscalation } from "@sbfn/chat/PostChatMessages/runChatAttemptsWithEscalation/runChatAttemptsWithEscalation.ts";
 import { buildSqlSystemPrompt } from "@sbfn/chat/utils/buildSqlSystemPrompt/buildSqlSystemPrompt.ts";
-import { DashboardMaps } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
+import { DataPageMaps } from "$/agent/dataPageMaps/DataPageMaps/DataPageMaps.ts";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
-import type { DashboardMapContext } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
+import type { DataPageMapContext } from "$/agent/dataPageMaps/DataPageMaps/DataPageMaps.ts";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage.ts";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext.ts";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse.ts";
@@ -36,7 +36,7 @@ export type RunChatTurnOptions = {
   apiKey: string;
   referer: string;
   /** Caller-scoped saved map metadata for opted-in unified chat turns. */
-  dashboardMaps?: DashboardMapContext;
+  dataPageMaps?: DataPageMapContext;
 };
 
 const LEGACY_MAP_FALLBACK = "I could not add a map to your dashboard.";
@@ -67,7 +67,7 @@ function _buildSystemContent(
   });
   const basePrompt = `${unifiedSystemPrefix}\n\n${sqlSystemPrompt}`;
   return formattedMapsText
-    ? `${basePrompt}\n\n${dashboardMapCapableAddendum}\n\n${formattedMapsText}`
+    ? `${basePrompt}\n\n${dataPageMapCapableAddendum}\n\n${formattedMapsText}`
     : basePrompt;
 }
 
@@ -79,7 +79,7 @@ function _buildRequestBody(
   },
 ): Record<string, unknown> {
   const { context, retryContext, lastUserPrompt } = options;
-  const supportsDashboardMaps =
+  const supportsDataPageMaps =
     context.app !== "case-manager" && options.formattedMapsText !== undefined;
   const turnSuffix =
     context.app === "case-manager"
@@ -100,7 +100,7 @@ function _buildRequestBody(
     ...makeChatToolConfigFromOptions({
       clarificationCapReached: options.clarificationCapReached,
       app: context.app,
-      supportsDashboardMaps,
+      supportsDataPageMaps,
     }),
   };
 }
@@ -108,16 +108,16 @@ function _buildRequestBody(
 function _buildAssistantText({
   parsed,
   app,
-  supportsDashboardMaps,
+  supportsDataPageMaps,
 }: {
   parsed: ParsedAttempt;
   app: ChatPageContext.T["app"];
-  supportsDashboardMaps: boolean;
+  supportsDataPageMaps: boolean;
 }): string {
   if (parsed.mapUnavailable) {
-    return supportsDashboardMaps ? "" : LEGACY_MAP_FALLBACK;
+    return supportsDataPageMaps ? "" : LEGACY_MAP_FALLBACK;
   }
-  const { text, generatedSql, clarification, dashboardBlock } = parsed;
+  const { text, generatedSql, clarification, dataPageBlock } = parsed;
   if (text) {
     return text;
   }
@@ -127,7 +127,7 @@ function _buildAssistantText({
   if (clarification) {
     return clarification.question;
   }
-  if (dashboardBlock) {
+  if (dataPageBlock) {
     return "";
   }
   if (parsed.createdCaseTypes && parsed.createdCaseTypes.length > 0) {
@@ -148,23 +148,23 @@ function _buildAssistantText({
 function _toChatResponse({
   parsed,
   app,
-  supportsDashboardMaps,
+  supportsDataPageMaps,
 }: {
   parsed: ParsedAttempt;
   app: ChatPageContext.T["app"];
-  supportsDashboardMaps: boolean;
+  supportsDataPageMaps: boolean;
 }): ChatResponse.T {
-  const { generatedSql, clarification, dashboardBlock } = parsed;
+  const { generatedSql, clarification, dataPageBlock } = parsed;
   return Model.make("ChatResponse", {
     assistantText: _buildAssistantText({
       parsed,
       app,
-      supportsDashboardMaps,
+      supportsDataPageMaps,
     }),
     ...(generatedSql ? { generatedSql: generatedSql } : {}),
     ...(clarification ? { clarification } : {}),
-    ...(dashboardBlock ? { dashboardBlock } : {}),
-    ...(parsed.mapUnavailable && supportsDashboardMaps
+    ...(dataPageBlock ? { dataPageBlock } : {}),
+    ...(parsed.mapUnavailable && supportsDataPageMaps
       ? { mapUnavailable: true }
       : {}),
     ...(parsed.createdCaseTypes
@@ -188,12 +188,12 @@ type RunChatTurnResult = {
 function _buildMapPromptSection(options: Readonly<RunChatTurnOptions>) {
   if (
     options.context.app === "case-manager" ||
-    options.dashboardMaps === undefined
+    options.dataPageMaps === undefined
   ) {
     return undefined;
   }
-  return DashboardMaps.makePromptSectionFromContext({
-    context: options.dashboardMaps,
+  return DataPageMaps.makePromptSectionFromContext({
+    context: options.dataPageMaps,
     aliases: SqlTableAlias.fromSchema({
       datasets: options.schema.datasets,
       concepts: options.schema.concepts,
@@ -237,7 +237,7 @@ export async function runChatTurn(
     result: _toChatResponse({
       parsed,
       app: options.context.app,
-      supportsDashboardMaps: mapPromptSection !== undefined,
+      supportsDataPageMaps: mapPromptSection !== undefined,
     }),
     parsed,
     attemptCount,

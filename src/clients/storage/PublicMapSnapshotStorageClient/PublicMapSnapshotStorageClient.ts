@@ -3,19 +3,19 @@ import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { MapSnapshotJson } from "@/clients/maps/MapSnapshot/MapSnapshotJson/MapSnapshotJson";
 import { SnapshotStorageUtils } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 
 /** One snapshot generation in one bucket. */
 type SnapshotGeneration = {
   bucket: SnapshotBucketName;
-  dashboardId: Dashboard.Id;
+  dataPageId: DataPage.Id;
   snapshotRevision: string;
 };
 
 /**
- * Page size for listing a generation's maps. A dashboard shows a handful of
+ * Page size for listing a generation's maps. A data page shows a handful of
  * maps, so one page always covers them.
  */
 const MAP_LIST_PAGE_SIZE = 1000;
@@ -24,7 +24,7 @@ async function _uploadMapSnapshot(
   options: Readonly<SnapshotGeneration & { snapshot: MapSnapshot }>,
 ): Promise<void> {
   const objectPath = SnapshotStorageUtils.getPublicMapSnapshotStoragePath({
-    dashboardId: options.dashboardId,
+    dataPageId: options.dataPageId,
     snapshotRevision: options.snapshotRevision,
     mapId: options.snapshot.mapId,
   });
@@ -99,7 +99,7 @@ async function _deleteMapSnapshotsForGeneration(
     .remove(objectPaths);
   if (error) {
     throw new Error(
-      `Failed to clear map snapshots from ${options.bucket} for dashboard ${options.dashboardId}: ${error.message}`,
+      `Failed to clear map snapshots from ${options.bucket} for dashboard ${options.dataPageId}: ${error.message}`,
     );
   }
   // Storage RLS skips objects the caller may not delete without an error, so
@@ -110,12 +110,12 @@ async function _deleteMapSnapshotsForGeneration(
   });
   if (missingObjectPaths.length > 0) {
     throw new Error(
-      `Failed to clear map snapshots from ${options.bucket} for dashboard ${options.dashboardId}: removed ${removedObjectNames.size} of ${objectPaths.length} requested objects.`,
+      `Failed to clear map snapshots from ${options.bucket} for dashboard ${options.dataPageId}: removed ${removedObjectNames.size} of ${objectPaths.length} requested objects.`,
     );
   }
 }
 
-/** Stores the rendered map files a public dashboard snapshot carries. */
+/** Stores the rendered map files a public data page snapshot carries. */
 export const PublicMapSnapshotStorageClient = {
   /** Writes one map snapshot into a staged generation. */
   uploadMapSnapshot: _uploadMapSnapshot,

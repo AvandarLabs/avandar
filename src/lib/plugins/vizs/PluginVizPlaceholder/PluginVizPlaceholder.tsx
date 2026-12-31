@@ -85,7 +85,7 @@ function _getPlaceholderCopy(
  * button.
  *
  * Use it in place of a plugin chart wherever one is rendered, for example in
- * the Data Explorer or on a dashboard tile.
+ * the Data Explorer or on a data page tile.
  */
 export function PluginVizPlaceholder({
   reason,

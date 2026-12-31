@@ -5,8 +5,8 @@ import type { NuxProgress } from "$/models/NuxProgress/NuxProgress";
 const ALL_MILESTONES: readonly NuxProgress.MilestoneKey[] = [
   "add_dataset",
   "run_query",
-  "build_dashboard",
-  "share_dashboard",
+  "build_data_page",
+  "share_data_page",
 ];
 
 describe("dismissNuxChecklistPanel", () => {

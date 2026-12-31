@@ -19,7 +19,7 @@ type Props = {
   mentionCandidates: readonly MentionCandidate[];
 
   /**
-   * The workspace to search for dashboards, datasets, and other gadgets
+   * The workspace to search for data pages, datasets, and other gadgets
    * from the `@` menu. Without it the menu offers only members.
    */
   workspaceId?: string;

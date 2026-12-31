@@ -16,12 +16,12 @@ function _summarizeUnavailableGadget(
 }
 
 /** Returns the unavailable dashboard summary fixture for case and map films. */
-export const useDashboardSummary = _summarizeUnavailableGadget;
+export const useDataPageSummary = _summarizeUnavailableGadget;
 /**
  * Returns the unavailable dashboard tile summary fixture for case and map
  * films.
  */
-export const useDashboardTileSummary = _summarizeUnavailableGadget;
+export const useDataPageTileSummary = _summarizeUnavailableGadget;
 /** Returns the unavailable dataset summary fixture for case and map films. */
 export const useDatasetSummary = _summarizeUnavailableGadget;
 /** Returns the unavailable map summary fixture for case and map films. */

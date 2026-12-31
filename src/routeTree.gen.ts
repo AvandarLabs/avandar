@@ -35,7 +35,7 @@ import { Route as AuthWorkspaceSlugMapIndexRouteImport } from "./routes/_auth/$w
 import { Route as AuthWorkspaceSlugIndividualManagerIndexRouteImport } from "./routes/_auth/$workspaceSlug/individual-manager/index";
 import { Route as AuthWorkspaceSlugDataManagerIndexRouteImport } from "./routes/_auth/$workspaceSlug/data-manager/index";
 import { Route as AuthWorkspaceSlugDashboardsIndexRouteImport } from "./routes/_auth/$workspaceSlug/dashboards/index";
-import { Route as PublicDashboardsWorkspaceSlugDashboardIdRouteImport } from "./routes/public/dashboards/$workspaceSlug/$dashboardId";
+import { Route as PublicDashboardsWorkspaceSlugDataPageIdRouteImport } from "./routes/public/dashboards/$workspaceSlug/$dataPageId";
 import { Route as AuthnoWorkspaceInvitesInviteIdRouteImport } from "./routes/_auth/(no-workspace)/invites/$inviteId";
 import { Route as AuthWorkspaceSlugSettingsTabNameRouteImport } from "./routes/_auth/$workspaceSlug/settings/$tabName";
 import { Route as AuthWorkspaceSlugOntologyDesignerConceptCreatorRouteImport } from "./routes/_auth/$workspaceSlug/ontology-designer/concept-creator";
@@ -53,8 +53,8 @@ import { Route as AuthWorkspaceSlugDataManagerDictionariesDictionaryIdRouteImpor
 import { Route as AuthWorkspaceSlugDataManagerCrosswalksNewRouteImport } from "./routes/_auth/$workspaceSlug/data-manager/crosswalks/new";
 import { Route as AuthWorkspaceSlugDataManagerCrosswalksCrosswalkIdRouteImport } from "./routes/_auth/$workspaceSlug/data-manager/crosswalks/$crosswalkId";
 import { Route as AuthWorkspaceSlugDataManagerDatasetIdApplyDictionariesRouteImport } from "./routes/_auth/$workspaceSlug/data-manager/$datasetId_.apply-dictionaries";
-import { Route as AuthWorkspaceSlugDashboardsPreviewDashboardIdRouteImport } from "./routes/_auth/$workspaceSlug/dashboards/preview/$dashboardId";
-import { Route as AuthWorkspaceSlugDashboardsEditDashboardIdRouteImport } from "./routes/_auth/$workspaceSlug/dashboards/edit/$dashboardId";
+import { Route as AuthWorkspaceSlugDashboardsPreviewDataPageIdRouteImport } from "./routes/_auth/$workspaceSlug/dashboards/preview/$dataPageId";
+import { Route as AuthWorkspaceSlugDashboardsEditDataPageIdRouteImport } from "./routes/_auth/$workspaceSlug/dashboards/edit/$dataPageId";
 
 const UpdatePasswordRoute = UpdatePasswordRouteImport.update({
   id: "/update-password",
@@ -200,10 +200,10 @@ const AuthWorkspaceSlugDashboardsIndexRoute =
     path: "/",
     getParentRoute: () => AuthWorkspaceSlugDashboardsRouteRoute,
   } as any);
-const PublicDashboardsWorkspaceSlugDashboardIdRoute =
-  PublicDashboardsWorkspaceSlugDashboardIdRouteImport.update({
-    id: "/public/dashboards/$workspaceSlug/$dashboardId",
-    path: "/public/dashboards/$workspaceSlug/$dashboardId",
+const PublicDashboardsWorkspaceSlugDataPageIdRoute =
+  PublicDashboardsWorkspaceSlugDataPageIdRouteImport.update({
+    id: "/public/dashboards/$workspaceSlug/$dataPageId",
+    path: "/public/dashboards/$workspaceSlug/$dataPageId",
     getParentRoute: () => rootRouteImport,
   } as any);
 const AuthnoWorkspaceInvitesInviteIdRoute =
@@ -308,16 +308,16 @@ const AuthWorkspaceSlugDataManagerDatasetIdApplyDictionariesRoute =
     path: "/$datasetId/apply-dictionaries",
     getParentRoute: () => AuthWorkspaceSlugDataManagerRouteRoute,
   } as any);
-const AuthWorkspaceSlugDashboardsPreviewDashboardIdRoute =
-  AuthWorkspaceSlugDashboardsPreviewDashboardIdRouteImport.update({
-    id: "/preview/$dashboardId",
-    path: "/preview/$dashboardId",
+const AuthWorkspaceSlugDashboardsPreviewDataPageIdRoute =
+  AuthWorkspaceSlugDashboardsPreviewDataPageIdRouteImport.update({
+    id: "/preview/$dataPageId",
+    path: "/preview/$dataPageId",
     getParentRoute: () => AuthWorkspaceSlugDashboardsRouteRoute,
   } as any);
-const AuthWorkspaceSlugDashboardsEditDashboardIdRoute =
-  AuthWorkspaceSlugDashboardsEditDashboardIdRouteImport.update({
-    id: "/edit/$dashboardId",
-    path: "/edit/$dashboardId",
+const AuthWorkspaceSlugDashboardsEditDataPageIdRoute =
+  AuthWorkspaceSlugDashboardsEditDataPageIdRouteImport.update({
+    id: "/edit/$dataPageId",
+    path: "/edit/$dataPageId",
     getParentRoute: () => AuthWorkspaceSlugDashboardsRouteRoute,
   } as any);
 
@@ -350,15 +350,15 @@ export interface FileRoutesByFullPath {
   "/$workspaceSlug/ontology-designer/concept-creator": typeof AuthWorkspaceSlugOntologyDesignerConceptCreatorRoute;
   "/$workspaceSlug/settings/$tabName": typeof AuthWorkspaceSlugSettingsTabNameRoute;
   "/invites/$inviteId": typeof AuthnoWorkspaceInvitesInviteIdRoute;
-  "/public/dashboards/$workspaceSlug/$dashboardId": typeof PublicDashboardsWorkspaceSlugDashboardIdRoute;
+  "/public/dashboards/$workspaceSlug/$dataPageId": typeof PublicDashboardsWorkspaceSlugDataPageIdRoute;
   "/$workspaceSlug/dashboards/": typeof AuthWorkspaceSlugDashboardsIndexRoute;
   "/$workspaceSlug/data-manager/": typeof AuthWorkspaceSlugDataManagerIndexRoute;
   "/$workspaceSlug/individual-manager/": typeof AuthWorkspaceSlugIndividualManagerIndexRoute;
   "/$workspaceSlug/map/": typeof AuthWorkspaceSlugMapIndexRoute;
   "/$workspaceSlug/ontology-designer/": typeof AuthWorkspaceSlugOntologyDesignerIndexRoute;
   "/$workspaceSlug/settings/": typeof AuthWorkspaceSlugSettingsIndexRoute;
-  "/$workspaceSlug/dashboards/edit/$dashboardId": typeof AuthWorkspaceSlugDashboardsEditDashboardIdRoute;
-  "/$workspaceSlug/dashboards/preview/$dashboardId": typeof AuthWorkspaceSlugDashboardsPreviewDashboardIdRoute;
+  "/$workspaceSlug/dashboards/edit/$dataPageId": typeof AuthWorkspaceSlugDashboardsEditDataPageIdRoute;
+  "/$workspaceSlug/dashboards/preview/$dataPageId": typeof AuthWorkspaceSlugDashboardsPreviewDataPageIdRoute;
   "/$workspaceSlug/data-manager/$datasetId/apply-dictionaries": typeof AuthWorkspaceSlugDataManagerDatasetIdApplyDictionariesRoute;
   "/$workspaceSlug/data-manager/crosswalks/$crosswalkId": typeof AuthWorkspaceSlugDataManagerCrosswalksCrosswalkIdRoute;
   "/$workspaceSlug/data-manager/crosswalks/new": typeof AuthWorkspaceSlugDataManagerCrosswalksNewRoute;
@@ -389,15 +389,15 @@ export interface FileRoutesByTo {
   "/$workspaceSlug/ontology-designer/concept-creator": typeof AuthWorkspaceSlugOntologyDesignerConceptCreatorRoute;
   "/$workspaceSlug/settings/$tabName": typeof AuthWorkspaceSlugSettingsTabNameRoute;
   "/invites/$inviteId": typeof AuthnoWorkspaceInvitesInviteIdRoute;
-  "/public/dashboards/$workspaceSlug/$dashboardId": typeof PublicDashboardsWorkspaceSlugDashboardIdRoute;
+  "/public/dashboards/$workspaceSlug/$dataPageId": typeof PublicDashboardsWorkspaceSlugDataPageIdRoute;
   "/$workspaceSlug/dashboards": typeof AuthWorkspaceSlugDashboardsIndexRoute;
   "/$workspaceSlug/data-manager": typeof AuthWorkspaceSlugDataManagerIndexRoute;
   "/$workspaceSlug/individual-manager": typeof AuthWorkspaceSlugIndividualManagerIndexRoute;
   "/$workspaceSlug/map": typeof AuthWorkspaceSlugMapIndexRoute;
   "/$workspaceSlug/ontology-designer": typeof AuthWorkspaceSlugOntologyDesignerIndexRoute;
   "/$workspaceSlug/settings": typeof AuthWorkspaceSlugSettingsIndexRoute;
-  "/$workspaceSlug/dashboards/edit/$dashboardId": typeof AuthWorkspaceSlugDashboardsEditDashboardIdRoute;
-  "/$workspaceSlug/dashboards/preview/$dashboardId": typeof AuthWorkspaceSlugDashboardsPreviewDashboardIdRoute;
+  "/$workspaceSlug/dashboards/edit/$dataPageId": typeof AuthWorkspaceSlugDashboardsEditDataPageIdRoute;
+  "/$workspaceSlug/dashboards/preview/$dataPageId": typeof AuthWorkspaceSlugDashboardsPreviewDataPageIdRoute;
   "/$workspaceSlug/data-manager/$datasetId/apply-dictionaries": typeof AuthWorkspaceSlugDataManagerDatasetIdApplyDictionariesRoute;
   "/$workspaceSlug/data-manager/crosswalks/$crosswalkId": typeof AuthWorkspaceSlugDataManagerCrosswalksCrosswalkIdRoute;
   "/$workspaceSlug/data-manager/crosswalks/new": typeof AuthWorkspaceSlugDataManagerCrosswalksNewRoute;
@@ -438,15 +438,15 @@ export interface FileRoutesById {
   "/_auth/$workspaceSlug/ontology-designer/concept-creator": typeof AuthWorkspaceSlugOntologyDesignerConceptCreatorRoute;
   "/_auth/$workspaceSlug/settings/$tabName": typeof AuthWorkspaceSlugSettingsTabNameRoute;
   "/_auth/(no-workspace)/invites/$inviteId": typeof AuthnoWorkspaceInvitesInviteIdRoute;
-  "/public/dashboards/$workspaceSlug/$dashboardId": typeof PublicDashboardsWorkspaceSlugDashboardIdRoute;
+  "/public/dashboards/$workspaceSlug/$dataPageId": typeof PublicDashboardsWorkspaceSlugDataPageIdRoute;
   "/_auth/$workspaceSlug/dashboards/": typeof AuthWorkspaceSlugDashboardsIndexRoute;
   "/_auth/$workspaceSlug/data-manager/": typeof AuthWorkspaceSlugDataManagerIndexRoute;
   "/_auth/$workspaceSlug/individual-manager/": typeof AuthWorkspaceSlugIndividualManagerIndexRoute;
   "/_auth/$workspaceSlug/map/": typeof AuthWorkspaceSlugMapIndexRoute;
   "/_auth/$workspaceSlug/ontology-designer/": typeof AuthWorkspaceSlugOntologyDesignerIndexRoute;
   "/_auth/$workspaceSlug/settings/": typeof AuthWorkspaceSlugSettingsIndexRoute;
-  "/_auth/$workspaceSlug/dashboards/edit/$dashboardId": typeof AuthWorkspaceSlugDashboardsEditDashboardIdRoute;
-  "/_auth/$workspaceSlug/dashboards/preview/$dashboardId": typeof AuthWorkspaceSlugDashboardsPreviewDashboardIdRoute;
+  "/_auth/$workspaceSlug/dashboards/edit/$dataPageId": typeof AuthWorkspaceSlugDashboardsEditDataPageIdRoute;
+  "/_auth/$workspaceSlug/dashboards/preview/$dataPageId": typeof AuthWorkspaceSlugDashboardsPreviewDataPageIdRoute;
   "/_auth/$workspaceSlug/data-manager/$datasetId_/apply-dictionaries": typeof AuthWorkspaceSlugDataManagerDatasetIdApplyDictionariesRoute;
   "/_auth/$workspaceSlug/data-manager/crosswalks/$crosswalkId": typeof AuthWorkspaceSlugDataManagerCrosswalksCrosswalkIdRoute;
   "/_auth/$workspaceSlug/data-manager/crosswalks/new": typeof AuthWorkspaceSlugDataManagerCrosswalksNewRoute;
@@ -486,15 +486,15 @@ export interface FileRouteTypes {
     | "/$workspaceSlug/ontology-designer/concept-creator"
     | "/$workspaceSlug/settings/$tabName"
     | "/invites/$inviteId"
-    | "/public/dashboards/$workspaceSlug/$dashboardId"
+    | "/public/dashboards/$workspaceSlug/$dataPageId"
     | "/$workspaceSlug/dashboards/"
     | "/$workspaceSlug/data-manager/"
     | "/$workspaceSlug/individual-manager/"
     | "/$workspaceSlug/map/"
     | "/$workspaceSlug/ontology-designer/"
     | "/$workspaceSlug/settings/"
-    | "/$workspaceSlug/dashboards/edit/$dashboardId"
-    | "/$workspaceSlug/dashboards/preview/$dashboardId"
+    | "/$workspaceSlug/dashboards/edit/$dataPageId"
+    | "/$workspaceSlug/dashboards/preview/$dataPageId"
     | "/$workspaceSlug/data-manager/$datasetId/apply-dictionaries"
     | "/$workspaceSlug/data-manager/crosswalks/$crosswalkId"
     | "/$workspaceSlug/data-manager/crosswalks/new"
@@ -525,15 +525,15 @@ export interface FileRouteTypes {
     | "/$workspaceSlug/ontology-designer/concept-creator"
     | "/$workspaceSlug/settings/$tabName"
     | "/invites/$inviteId"
-    | "/public/dashboards/$workspaceSlug/$dashboardId"
+    | "/public/dashboards/$workspaceSlug/$dataPageId"
     | "/$workspaceSlug/dashboards"
     | "/$workspaceSlug/data-manager"
     | "/$workspaceSlug/individual-manager"
     | "/$workspaceSlug/map"
     | "/$workspaceSlug/ontology-designer"
     | "/$workspaceSlug/settings"
-    | "/$workspaceSlug/dashboards/edit/$dashboardId"
-    | "/$workspaceSlug/dashboards/preview/$dashboardId"
+    | "/$workspaceSlug/dashboards/edit/$dataPageId"
+    | "/$workspaceSlug/dashboards/preview/$dataPageId"
     | "/$workspaceSlug/data-manager/$datasetId/apply-dictionaries"
     | "/$workspaceSlug/data-manager/crosswalks/$crosswalkId"
     | "/$workspaceSlug/data-manager/crosswalks/new"
@@ -573,15 +573,15 @@ export interface FileRouteTypes {
     | "/_auth/$workspaceSlug/ontology-designer/concept-creator"
     | "/_auth/$workspaceSlug/settings/$tabName"
     | "/_auth/(no-workspace)/invites/$inviteId"
-    | "/public/dashboards/$workspaceSlug/$dashboardId"
+    | "/public/dashboards/$workspaceSlug/$dataPageId"
     | "/_auth/$workspaceSlug/dashboards/"
     | "/_auth/$workspaceSlug/data-manager/"
     | "/_auth/$workspaceSlug/individual-manager/"
     | "/_auth/$workspaceSlug/map/"
     | "/_auth/$workspaceSlug/ontology-designer/"
     | "/_auth/$workspaceSlug/settings/"
-    | "/_auth/$workspaceSlug/dashboards/edit/$dashboardId"
-    | "/_auth/$workspaceSlug/dashboards/preview/$dashboardId"
+    | "/_auth/$workspaceSlug/dashboards/edit/$dataPageId"
+    | "/_auth/$workspaceSlug/dashboards/preview/$dataPageId"
     | "/_auth/$workspaceSlug/data-manager/$datasetId_/apply-dictionaries"
     | "/_auth/$workspaceSlug/data-manager/crosswalks/$crosswalkId"
     | "/_auth/$workspaceSlug/data-manager/crosswalks/new"
@@ -598,7 +598,7 @@ export interface RootRouteChildren {
   SigninRoute: typeof SigninRoute;
   UpdatePasswordRoute: typeof UpdatePasswordRoute;
   DSlugOrIdRoute: typeof DSlugOrIdRoute;
-  PublicDashboardsWorkspaceSlugDashboardIdRoute: typeof PublicDashboardsWorkspaceSlugDashboardIdRoute;
+  PublicDashboardsWorkspaceSlugDataPageIdRoute: typeof PublicDashboardsWorkspaceSlugDataPageIdRoute;
 }
 
 declare module "@tanstack/react-router" {
@@ -785,11 +785,11 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthWorkspaceSlugDashboardsIndexRouteImport;
       parentRoute: typeof AuthWorkspaceSlugDashboardsRouteRoute;
     };
-    "/public/dashboards/$workspaceSlug/$dashboardId": {
-      id: "/public/dashboards/$workspaceSlug/$dashboardId";
-      path: "/public/dashboards/$workspaceSlug/$dashboardId";
-      fullPath: "/public/dashboards/$workspaceSlug/$dashboardId";
-      preLoaderRoute: typeof PublicDashboardsWorkspaceSlugDashboardIdRouteImport;
+    "/public/dashboards/$workspaceSlug/$dataPageId": {
+      id: "/public/dashboards/$workspaceSlug/$dataPageId";
+      path: "/public/dashboards/$workspaceSlug/$dataPageId";
+      fullPath: "/public/dashboards/$workspaceSlug/$dataPageId";
+      preLoaderRoute: typeof PublicDashboardsWorkspaceSlugDataPageIdRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/_auth/(no-workspace)/invites/$inviteId": {
@@ -911,18 +911,18 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthWorkspaceSlugDataManagerDatasetIdApplyDictionariesRouteImport;
       parentRoute: typeof AuthWorkspaceSlugDataManagerRouteRoute;
     };
-    "/_auth/$workspaceSlug/dashboards/preview/$dashboardId": {
-      id: "/_auth/$workspaceSlug/dashboards/preview/$dashboardId";
-      path: "/preview/$dashboardId";
-      fullPath: "/$workspaceSlug/dashboards/preview/$dashboardId";
-      preLoaderRoute: typeof AuthWorkspaceSlugDashboardsPreviewDashboardIdRouteImport;
+    "/_auth/$workspaceSlug/dashboards/preview/$dataPageId": {
+      id: "/_auth/$workspaceSlug/dashboards/preview/$dataPageId";
+      path: "/preview/$dataPageId";
+      fullPath: "/$workspaceSlug/dashboards/preview/$dataPageId";
+      preLoaderRoute: typeof AuthWorkspaceSlugDashboardsPreviewDataPageIdRouteImport;
       parentRoute: typeof AuthWorkspaceSlugDashboardsRouteRoute;
     };
-    "/_auth/$workspaceSlug/dashboards/edit/$dashboardId": {
-      id: "/_auth/$workspaceSlug/dashboards/edit/$dashboardId";
-      path: "/edit/$dashboardId";
-      fullPath: "/$workspaceSlug/dashboards/edit/$dashboardId";
-      preLoaderRoute: typeof AuthWorkspaceSlugDashboardsEditDashboardIdRouteImport;
+    "/_auth/$workspaceSlug/dashboards/edit/$dataPageId": {
+      id: "/_auth/$workspaceSlug/dashboards/edit/$dataPageId";
+      path: "/edit/$dataPageId";
+      fullPath: "/$workspaceSlug/dashboards/edit/$dataPageId";
+      preLoaderRoute: typeof AuthWorkspaceSlugDashboardsEditDataPageIdRouteImport;
       parentRoute: typeof AuthWorkspaceSlugDashboardsRouteRoute;
     };
   }
@@ -930,18 +930,18 @@ declare module "@tanstack/react-router" {
 
 interface AuthWorkspaceSlugDashboardsRouteRouteChildren {
   AuthWorkspaceSlugDashboardsIndexRoute: typeof AuthWorkspaceSlugDashboardsIndexRoute;
-  AuthWorkspaceSlugDashboardsEditDashboardIdRoute: typeof AuthWorkspaceSlugDashboardsEditDashboardIdRoute;
-  AuthWorkspaceSlugDashboardsPreviewDashboardIdRoute: typeof AuthWorkspaceSlugDashboardsPreviewDashboardIdRoute;
+  AuthWorkspaceSlugDashboardsEditDataPageIdRoute: typeof AuthWorkspaceSlugDashboardsEditDataPageIdRoute;
+  AuthWorkspaceSlugDashboardsPreviewDataPageIdRoute: typeof AuthWorkspaceSlugDashboardsPreviewDataPageIdRoute;
 }
 
 const AuthWorkspaceSlugDashboardsRouteRouteChildren: AuthWorkspaceSlugDashboardsRouteRouteChildren =
   {
     AuthWorkspaceSlugDashboardsIndexRoute:
       AuthWorkspaceSlugDashboardsIndexRoute,
-    AuthWorkspaceSlugDashboardsEditDashboardIdRoute:
-      AuthWorkspaceSlugDashboardsEditDashboardIdRoute,
-    AuthWorkspaceSlugDashboardsPreviewDashboardIdRoute:
-      AuthWorkspaceSlugDashboardsPreviewDashboardIdRoute,
+    AuthWorkspaceSlugDashboardsEditDataPageIdRoute:
+      AuthWorkspaceSlugDashboardsEditDataPageIdRoute,
+    AuthWorkspaceSlugDashboardsPreviewDataPageIdRoute:
+      AuthWorkspaceSlugDashboardsPreviewDataPageIdRoute,
   };
 
 const AuthWorkspaceSlugDashboardsRouteRouteWithChildren =
@@ -1140,8 +1140,8 @@ const rootRouteChildren: RootRouteChildren = {
   SigninRoute: SigninRoute,
   UpdatePasswordRoute: UpdatePasswordRoute,
   DSlugOrIdRoute: DSlugOrIdRoute,
-  PublicDashboardsWorkspaceSlugDashboardIdRoute:
-    PublicDashboardsWorkspaceSlugDashboardIdRoute,
+  PublicDashboardsWorkspaceSlugDataPageIdRoute:
+    PublicDashboardsWorkspaceSlugDataPageIdRoute,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

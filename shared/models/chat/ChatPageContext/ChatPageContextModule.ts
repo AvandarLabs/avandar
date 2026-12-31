@@ -42,19 +42,19 @@ export const ChatPageContextModule = {
   },
 
   /**
-   * Builds the chat context for the Dashboards app.
+   * Builds the chat context for the Data pages app.
    *
-   * @param options.dashboardId - Id of the dashboard currently being edited,
-   *   if any. Lets the chat panel offer the `addDashboardBlock` tool and
-   *   attach the dashboard id to analytics events.
+   * @param options.dataPageId - Id of the data page currently being edited,
+   *   if any. Lets the chat panel offer the `addDataPageBlock` tool and
+   *   attach the data page id to analytics events.
    */
-  createDashboardsViewContext: (options?: {
-    dashboardId?: string;
+  createDataPagesViewContext: (options?: {
+    dataPageId?: string;
   }): ChatPageContext.T => {
-    const { dashboardId } = options ?? {};
+    const { dataPageId } = options ?? {};
     return Model.make("ChatPageContext", {
-      app: "dashboards",
-      ...(dashboardId ? { dashboardId } : {}),
+      app: "data_pages",
+      ...(dataPageId ? { dataPageId } : {}),
     });
   },
 

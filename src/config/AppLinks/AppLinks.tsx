@@ -122,11 +122,11 @@ export const AppLinks = {
     };
   },
 
-  // Dashboards links
-  /** Dashboards exposed by `AppLinks`. */
-  dashboards: (workspaceSlug: string) => {
+  // Data pages links
+  /** Data pages exposed by `AppLinks`. */
+  dataPages: (workspaceSlug: string) => {
     return {
-      key: "dashboards",
+      key: "data_pages",
       to: "/$workspaceSlug/dashboards",
       params: { workspaceSlug },
       label: (): string => {

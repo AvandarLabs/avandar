@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
-const DASHBOARD_A_ID = "11111111-1111-4111-8111-111111111111" as Dashboard.Id;
-const DASHBOARD_B_ID = "33333333-3333-4333-8333-333333333333" as Dashboard.Id;
+const DATA_PAGE_A_ID = "11111111-1111-4111-8111-111111111111" as DataPage.Id;
+const DATA_PAGE_B_ID = "33333333-3333-4333-8333-333333333333" as DataPage.Id;
 const DATASET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
 const PRIVATE_BUCKET = "published-private" as const;
 const PUBLIC_BUCKET = "published" as const;
@@ -63,29 +63,29 @@ afterEach(() => {
 describe("LocalPublicDatasetClient.fetchPublicDatasetToIndexedDB", () => {
   it("keeps simultaneous downloads for different dashboard snapshots separate", async () => {
     downloadDatasetMock.mockImplementation(
-      async ({ dashboardId }: { dashboardId: Dashboard.Id }) => {
-        return new Blob([dashboardId]);
+      async ({ dataPageId }: { dataPageId: DataPage.Id }) => {
+        return new Blob([dataPageId]);
       },
     );
 
     const [firstDataset, secondDataset] = await Promise.all([
       LocalPublicDatasetClient.fetchPublicDatasetToIndexedDB({
         bucket: PUBLIC_BUCKET,
-        dashboardId: DASHBOARD_A_ID,
+        dataPageId: DATA_PAGE_A_ID,
         datasetId: DATASET_ID,
         snapshotRevision: SNAPSHOT_REVISION,
       }),
       LocalPublicDatasetClient.fetchPublicDatasetToIndexedDB({
         bucket: PRIVATE_BUCKET,
-        dashboardId: DASHBOARD_B_ID,
+        dataPageId: DATA_PAGE_B_ID,
         datasetId: DATASET_ID,
         snapshotRevision: SNAPSHOT_REVISION,
       }),
     ]);
 
     expect(downloadDatasetMock).toHaveBeenCalledTimes(2);
-    expect(firstDataset.dashboardId).toBe(DASHBOARD_A_ID);
-    expect(secondDataset.dashboardId).toBe(DASHBOARD_B_ID);
+    expect(firstDataset.dataPageId).toBe(DATA_PAGE_A_ID);
+    expect(secondDataset.dataPageId).toBe(DATA_PAGE_B_ID);
   });
 
   it("looks up the dashboard dataset pair and downloads from its bucket", async () => {
@@ -94,17 +94,17 @@ describe("LocalPublicDatasetClient.fetchPublicDatasetToIndexedDB", () => {
 
     await LocalPublicDatasetClient.fetchPublicDatasetToIndexedDB({
       bucket: PRIVATE_BUCKET,
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetId: DATASET_ID,
       snapshotRevision: SNAPSHOT_REVISION,
     });
 
     expect(getByIdMock).toHaveBeenCalledWith({
-      id: [DASHBOARD_A_ID, DATASET_ID],
+      id: [DATA_PAGE_A_ID, DATASET_ID],
     });
     expect(downloadDatasetMock).toHaveBeenCalledWith({
       bucket: PRIVATE_BUCKET,
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetId: DATASET_ID,
       snapshotRevision: SNAPSHOT_REVISION,
       throwIfNotFound: true,
@@ -114,7 +114,7 @@ describe("LocalPublicDatasetClient.fetchPublicDatasetToIndexedDB", () => {
   it("redownloads a dashboard dataset when its cached bucket is stale", async () => {
     const parquetBlob = new Blob(["workspace snapshot"]);
     getByIdMock.mockResolvedValue({
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetId: DATASET_ID,
       snapshotRevision: SNAPSHOT_REVISION,
       bucket: PUBLIC_BUCKET,
@@ -125,14 +125,14 @@ describe("LocalPublicDatasetClient.fetchPublicDatasetToIndexedDB", () => {
 
     await LocalPublicDatasetClient.fetchPublicDatasetToIndexedDB({
       bucket: PRIVATE_BUCKET,
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetId: DATASET_ID,
       snapshotRevision: SNAPSHOT_REVISION,
     });
 
     expect(downloadDatasetMock).toHaveBeenCalledWith({
       bucket: PRIVATE_BUCKET,
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetId: DATASET_ID,
       snapshotRevision: SNAPSHOT_REVISION,
       throwIfNotFound: true,
@@ -149,7 +149,7 @@ describe("LocalPublicDatasetClient.fetchPublicDatasetToIndexedDB", () => {
   it("redownloads a same-bucket dataset from an older publication", async () => {
     const parquetBlob = new Blob(["republished snapshot"]);
     getByIdMock.mockResolvedValue({
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetId: DATASET_ID,
       bucket: PUBLIC_BUCKET,
       snapshotRevision: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -160,7 +160,7 @@ describe("LocalPublicDatasetClient.fetchPublicDatasetToIndexedDB", () => {
 
     await LocalPublicDatasetClient.fetchPublicDatasetToIndexedDB({
       bucket: PUBLIC_BUCKET,
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetId: DATASET_ID,
       snapshotRevision: SNAPSHOT_REVISION,
     });
@@ -185,13 +185,13 @@ describe("LocalPublicDatasetClient.fetchPublicDatasetToIndexedDB", () => {
     await Promise.all([
       LocalPublicDatasetClient.fetchPublicDatasetToIndexedDB({
         bucket: PUBLIC_BUCKET,
-        dashboardId: DASHBOARD_A_ID,
+        dataPageId: DATA_PAGE_A_ID,
         datasetId: DATASET_ID,
         snapshotRevision: SNAPSHOT_REVISION,
       }),
       LocalPublicDatasetClient.fetchPublicDatasetToIndexedDB({
         bucket: PRIVATE_BUCKET,
-        dashboardId: DASHBOARD_A_ID,
+        dataPageId: DATA_PAGE_A_ID,
         datasetId: DATASET_ID,
         snapshotRevision: SNAPSHOT_REVISION,
       }),

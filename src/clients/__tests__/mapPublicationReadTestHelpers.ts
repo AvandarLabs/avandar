@@ -83,8 +83,8 @@ vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => {
 
 /** Fixture value for fixture. */
 export const fixture = createMapPublicationFixture();
-/** Destructured test fixtures (dashboard, map, dataset, datasetColumns). */
-export const { dashboard, map, dataset, datasetColumns } = fixture;
+/** Destructured test fixtures (data page, map, dataset, datasetColumns). */
+export const { dataPage, map, dataset, datasetColumns } = fixture;
 /** Fixture value for dynamic map. */
 export const dynamicMap: typeof map = {
   ...map,

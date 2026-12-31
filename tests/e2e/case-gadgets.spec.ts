@@ -5,9 +5,9 @@ import {
   seedCaseRecord,
 } from "./helpers/seedCaseRecord";
 import {
-  deleteSeededDashboard,
-  seedDashboardWithTile,
-} from "./helpers/seedDashboardWithTile";
+  deleteSeededDataPage,
+  seedDataPageWithTile,
+} from "./helpers/seedDataPageWithTile";
 import {
   createSupabaseAdminClient,
   getWorkspaceIdBySlug,
@@ -15,7 +15,7 @@ import {
 import { MEDIUM_WAIT } from "./helpers/timeouts";
 import type { Locator, Page } from "@playwright/test";
 
-const DASHBOARD_NAME = "E2E measles";
+const DATA_PAGE_NAME = "E2E measles";
 const TILE_ID = "DataViz-e2e";
 const TILE_PROMPT = "E2E cases per week";
 
@@ -61,7 +61,7 @@ test("a member links and embeds a dashboard and a tile in a case update, then op
   const admin = createSupabaseAdminClient();
   const { primaryUser, workspaceSlug } = e2eWorkerDb;
   let conceptId: string | undefined;
-  let dashboardId: string | undefined;
+  let dataPageId: string | undefined;
   try {
     const workspaceId = await getWorkspaceIdBySlug({
       supabaseAdminClient: admin,
@@ -75,15 +75,15 @@ test("a member links and embeds a dashboard and a tile in a case update, then op
       recordName: "Gadget spec record",
     });
     conceptId = seededCase.conceptId;
-    const seededDashboard = await seedDashboardWithTile({
+    const seededDataPage = await seedDataPageWithTile({
       admin,
       workspaceId,
       ownerEmail: primaryUser.email,
-      dashboardName: DASHBOARD_NAME,
+      dataPageName: DATA_PAGE_NAME,
       tileId: TILE_ID,
       tilePrompt: TILE_PROMPT,
     });
-    dashboardId = seededDashboard.dashboardId;
+    dataPageId = seededDataPage.dataPageId;
 
     await signInWithEmailPassword(page, {
       email: primaryUser.email,
@@ -97,26 +97,26 @@ test("a member links and embeds a dashboard and a tile in a case update, then op
       timeout: MEDIUM_WAIT,
     });
 
-    // Link the dashboard. The editing area is a textbox, and a combobox
+    // Link the data page. The editing area is a textbox, and a combobox
     // while the @ menu is open, so it is located by its label. A space ends
     // the @ query, so each search is one word.
     const editor = page.getByLabel("Write an update", { exact: true });
     await editor.click();
     await page.keyboard.type("Compare @measles");
-    await waitForHighlightedOption({ page, optionName: DASHBOARD_NAME });
+    await waitForHighlightedOption({ page, optionName: DATA_PAGE_NAME });
     await page.keyboard.press("Enter");
-    const dashboardChip = editor.getByRole("button", { name: DASHBOARD_NAME });
-    await expect(dashboardChip).toBeVisible({ timeout: MEDIUM_WAIT });
+    const dataPageChip = editor.getByRole("button", { name: DATA_PAGE_NAME });
+    await expect(dataPageChip).toBeVisible({ timeout: MEDIUM_WAIT });
 
     // Switch the link to an embed from the chip's menu.
-    await dashboardChip.click();
+    await dataPageChip.click();
     await page.getByRole("menuitem", { name: "Show as embed" }).click();
-    const editorDashboardCard = editor.getByRole("group", {
-      name: DASHBOARD_NAME,
+    const editorDataPageCard = editor.getByRole("group", {
+      name: DATA_PAGE_NAME,
     });
-    await expect(editorDashboardCard).toBeVisible({ timeout: MEDIUM_WAIT });
+    await expect(editorDataPageCard).toBeVisible({ timeout: MEDIUM_WAIT });
     await expect(
-      getFactValue({ card: editorDashboardCard, label: "Tiles" }),
+      getFactValue({ card: editorDataPageCard, label: "Tiles" }),
     ).toHaveText("1");
 
     // Embed the tile with Shift+Enter from the end of the first line.
@@ -134,28 +134,28 @@ test("a member links and embeds a dashboard and a tile in a case update, then op
     // Both cards show in the posted update, with their facts.
     const comment = page.getByRole("article").filter({ hasText: "Compare" });
     await expect(comment).toBeVisible({ timeout: MEDIUM_WAIT });
-    const feedDashboardCard = comment.getByRole("group", {
-      name: DASHBOARD_NAME,
+    const feedDataPageCard = comment.getByRole("group", {
+      name: DATA_PAGE_NAME,
     });
-    await expect(feedDashboardCard).toBeVisible({ timeout: MEDIUM_WAIT });
+    await expect(feedDataPageCard).toBeVisible({ timeout: MEDIUM_WAIT });
     await expect(
-      getFactValue({ card: feedDashboardCard, label: "Tiles" }),
+      getFactValue({ card: feedDataPageCard, label: "Tiles" }),
     ).toHaveText("1");
     await expect(
-      getFactValue({ card: feedDashboardCard, label: "Audience" }),
+      getFactValue({ card: feedDataPageCard, label: "Audience" }),
     ).toHaveText("Workspace");
     const feedTileCard = comment.getByRole("group", { name: TILE_PROMPT });
     await expect(feedTileCard).toBeVisible();
     await expect(
       getFactValue({ card: feedTileCard, label: "Dashboard" }),
-    ).toHaveText(DASHBOARD_NAME);
+    ).toHaveText(DATA_PAGE_NAME);
 
-    // Opening the tile lands on the dashboard preview at that tile.
+    // Opening the tile lands on the data page preview at that tile.
     await feedTileCard
       .getByRole("link", { name: `Open ${TILE_PROMPT}` })
       .click();
     await expect(page).toHaveURL(
-      new RegExp(`/dashboards/preview/${dashboardId}\\?.*tile=${TILE_ID}`),
+      new RegExp(`/dashboards/preview/${dataPageId}\\?.*tile=${TILE_ID}`),
       { timeout: MEDIUM_WAIT },
     );
     const tile = page.locator(`[data-tile-id="${TILE_ID}"]`);
@@ -163,7 +163,7 @@ test("a member links and embeds a dashboard and a tile in a case update, then op
     // The highlight fades after a few seconds, so it is checked at once.
     await expect(tile).toHaveClass(/highlighted/);
   } finally {
-    await deleteSeededDashboard({ admin, dashboardId });
+    await deleteSeededDataPage({ admin, dataPageId });
     await deleteSeededCaseRecord({ admin, conceptId });
   }
 });

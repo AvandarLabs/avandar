@@ -161,7 +161,7 @@ describe("createChatModelAdapter stored replies in hosted requests", () => {
     isAgentEnabledMock.mockReturnValue(false);
     OfflineModeStore.setOn(true);
 
-    const result = (await createTestAdapter("dashboards").run(
+    const result = (await createTestAdapter("data_pages").run(
       createThreadWithReply({}),
     )) as ChatModelRunResult;
 
@@ -171,7 +171,7 @@ describe("createChatModelAdapter stored replies in hosted requests", () => {
   it("does not mark a hosted answer", async () => {
     isAgentEnabledMock.mockReturnValue(false);
 
-    const result = (await createTestAdapter("dashboards").run(
+    const result = (await createTestAdapter("data_pages").run(
       createThreadWithReply({}),
     )) as ChatModelRunResult;
 
@@ -181,7 +181,7 @@ describe("createChatModelAdapter stored replies in hosted requests", () => {
   it("hands the agent's recap the fixed line for an offline answer", async () => {
     isAgentEnabledMock.mockReturnValue(true);
 
-    await createTestAdapter("dashboards").run(
+    await createTestAdapter("data_pages").run(
       createThreadWithReply({ custom: { isOfflineAnswer: true } }),
     );
 
@@ -195,7 +195,7 @@ describe("createChatModelAdapter stored replies in hosted requests", () => {
   it("posts today's chat the fixed line for an offline answer", async () => {
     isAgentEnabledMock.mockReturnValue(false);
 
-    await createTestAdapter("dashboards").run(
+    await createTestAdapter("data_pages").run(
       createThreadWithReply({ custom: { isOfflineAnswer: true } }),
     );
 
@@ -208,7 +208,7 @@ describe("createChatModelAdapter stored replies in hosted requests", () => {
     isAgentEnabledMock.mockReturnValue(false);
     OfflineModeStore.setOn(true);
 
-    await createTestAdapter("dashboards", {
+    await createTestAdapter("data_pages", {
       sessionKindRef: { current: "case-design" },
     } as Partial<CreateChatModelAdapterOptions>).run(
       createThreadWithReply({ custom: { isOfflineAnswer: true } }),
@@ -221,7 +221,7 @@ describe("createChatModelAdapter stored replies in hosted requests", () => {
   it("hands the agent's recap the text the model wrote for a reply shown with real values", async () => {
     isAgentEnabledMock.mockReturnValue(true);
 
-    await createTestAdapter("dashboards").run(
+    await createTestAdapter("data_pages").run(
       createThreadWithReply({ custom: { hostedText: "<value 1> called." } }),
     );
 
@@ -233,7 +233,7 @@ describe("createChatModelAdapter stored replies in hosted requests", () => {
   it("posts today's chat the text the model wrote for a reply shown with real values", async () => {
     isAgentEnabledMock.mockReturnValue(false);
 
-    await createTestAdapter("dashboards").run(
+    await createTestAdapter("data_pages").run(
       createThreadWithReply({ custom: { hostedText: "<value 1> called." } }),
     );
 
@@ -246,7 +246,7 @@ describe("createChatModelAdapter stored replies in hosted requests", () => {
     isAgentEnabledMock.mockReturnValue(true);
     OfflineModeStore.setOn(true);
 
-    await createTestAdapter("dashboards").run(
+    await createTestAdapter("data_pages").run(
       createThreadWithReply({ custom: { hostedText: "<value 1> called." } }),
     );
 
@@ -259,7 +259,7 @@ describe("createChatModelAdapter stored replies in hosted requests", () => {
   it("keeps an unmarked hosted answer as written", async () => {
     isAgentEnabledMock.mockReturnValue(false);
 
-    await createTestAdapter("dashboards").run(createThreadWithReply({}));
+    await createTestAdapter("data_pages").run(createThreadWithReply({}));
 
     expect(apiPostMock.mock.calls[0]![0].body.messages[1].content).toBe(
       "jane.doe@example.com called.",

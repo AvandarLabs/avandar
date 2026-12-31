@@ -1,4 +1,4 @@
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 
@@ -9,7 +9,7 @@ const DATASET_DUCKDB_LEASE_MARKER: unique symbol = Symbol(
 /** Identifies a published snapshot that owns a bare DuckDB dataset table. */
 export type PublicSnapshotDuckDbOwner = Readonly<{
   bucket: SnapshotBucketName;
-  dashboardId: Dashboard.Id;
+  dataPageId: DataPage.Id;
   snapshotRevision: string;
 }>;
 
@@ -35,7 +35,7 @@ function _isSameOwner(
   const { leftOwner, rightOwner } = options;
   return (
     leftOwner?.bucket === rightOwner.bucket &&
-    leftOwner.dashboardId === rightOwner.dashboardId &&
+    leftOwner.dataPageId === rightOwner.dataPageId &&
     leftOwner.snapshotRevision === rightOwner.snapshotRevision
   );
 }

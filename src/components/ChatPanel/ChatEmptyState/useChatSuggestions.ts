@@ -17,7 +17,7 @@ type SuggestionTarget = Pick<Dataset.T, "name"> & {
   datasetId: Dataset.Id;
 };
 
-function _buildDashboardSuggestions(
+function _buildDataPageSuggestions(
   options: Readonly<{
     cachedSummaries: ReadonlyMap<string, ColumnSummary>;
     columns: readonly DatasetColumn.T[];
@@ -161,8 +161,8 @@ export function useChatSuggestions(
       const sharedParameters = { cachedSummaries, columns, datasetName, i18n };
 
       return match(app)
-        .with("dashboards", () => {
-          return _buildDashboardSuggestions(sharedParameters);
+        .with("data_pages", () => {
+          return _buildDataPageSuggestions(sharedParameters);
         })
         .with("data-explorer", () => {
           return _buildDataExplorerSuggestions(sharedParameters);

@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 
 /**
  * A result card's body: the chart once the result is in, else its state.
- * Shared with the dashboard card, which previews a chart the same way.
+ * Shared with the data page card, which previews a chart the same way.
  */
 export function AgentQueryResultBody({
   view,

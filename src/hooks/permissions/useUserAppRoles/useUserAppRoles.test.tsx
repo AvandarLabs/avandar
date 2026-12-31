@@ -79,7 +79,7 @@ describe("useUserAppRoles", () => {
           role_groups: {
             role_group_app_roles: [
               { app: "settings", role: "admin" },
-              { app: "dashboards", role: "viewer" },
+              { app: "data_pages", role: "viewer" },
             ],
           },
         },
@@ -99,7 +99,7 @@ describe("useUserAppRoles", () => {
     });
 
     expect(result.current[0]?.settings).toBe("admin");
-    expect(result.current[0]?.dashboards).toBe("viewer");
+    expect(result.current[0]?.data_pages).toBe("viewer");
     expect(result.current[0]?.data_sources).toBeUndefined();
   });
 });

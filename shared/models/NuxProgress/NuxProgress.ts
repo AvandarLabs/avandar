@@ -1,6 +1,6 @@
 /* oxlint-disable typescript/no-namespace */
 import {
-  FIRST_DASHBOARD_TUTORIAL_KEY,
+  FIRST_DATA_PAGE_TUTORIAL_KEY,
   NUX_MILESTONE_KEYS,
   NUX_STATUSES,
 } from "$/models/NuxProgress/NuxProgress.constants.ts";
@@ -32,7 +32,7 @@ export namespace NuxProgress {
   export const statuses = NUX_STATUSES;
 
   /** The only tutorial key that ships today. */
-  export const firstDashboardTutorialKey = FIRST_DASHBOARD_TUTORIAL_KEY;
+  export const firstDataPageTutorialKey = FIRST_DATA_PAGE_TUTORIAL_KEY;
 
   /**
    * Whether an arbitrary string is a milestone key this build knows.

@@ -74,12 +74,12 @@ export async function findRowsLeftForUser(
     });
 }
 
-/** Stored files still under the workspaces or the dashboards' snapshots. */
+/** Stored files still under the workspaces or the data pages' snapshots. */
 export async function findFilesLeft(
   options: Readonly<{
     db: Client;
     workspaceIds: readonly string[];
-    dashboardIds: readonly string[];
+    dataPageIds: readonly string[];
   }>,
 ): Promise<string[]> {
   const { rows } = await options.db.query<{ path: string }>(
@@ -87,7 +87,7 @@ export async function findFilesLeft(
       "where (bucket_id = 'workspaces' and split_part(name, '/', 1) = any ($1::text[])) " +
       "or (bucket_id in ('published', 'published-private') " +
       "and split_part(name, '/', 2) = any ($2::text[]))",
-    [options.workspaceIds, options.dashboardIds],
+    [options.workspaceIds, options.dataPageIds],
   );
   return rows.map(prop("path"));
 }

@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { RouteMiddleware } from "@/utils/RouteMiddleware";
 
-function DashboardsLayout(): JSX.Element {
+function DataPagesLayout(): JSX.Element {
   return <Outlet />;
 }
 
@@ -10,13 +10,13 @@ function DashboardsLayout(): JSX.Element {
  */
 export const Route = createFileRoute("/_auth/$workspaceSlug/dashboards")({
   beforeLoad: RouteMiddleware.BeforeLoad.checkUserPermissions({
-    permissionKey: "dashboards__can_view_dashboard",
+    permissionKey: "data_pages__can_view_data_page",
     appLabel: "Dashboards",
     resourceFallback: {
-      type: "dashboard",
-      idParam: "dashboardId",
+      type: "data_page",
+      idParam: "dataPageId",
       minRole: "viewer",
     },
   }),
-  component: DashboardsLayout,
+  component: DataPagesLayout,
 });

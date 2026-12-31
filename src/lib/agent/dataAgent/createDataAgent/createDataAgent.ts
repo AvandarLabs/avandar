@@ -1,7 +1,7 @@
 import { Agent } from "@earendil-works/pi-agent-core";
 import { buildDataAgentSystemPrompt } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import {
-  ADD_DASHBOARD_BLOCK_TOOL,
+  ADD_DATA_PAGE_BLOCK_TOOL,
   DATA_AGENT_PROMPT_ID,
   DATA_AGENT_TOOLS_BY_PROMPT_ID,
 } from "$/agent/dataAgent/dataAgentTools";
@@ -11,7 +11,7 @@ import {
   getDataAgentReplyTextFromMessages,
 } from "@/lib/agent/dataAgent/createDataAgent/dataAgentReplyHelpers";
 import { createAskUserTool } from "@/lib/agent/dataAgent/createDataAgentTools/askUserTool";
-import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/createAddDashboardBlockTool/createAddDashboardBlockTool";
+import { createAddDataPageBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/createAddDataPageBlockTool/createAddDataPageBlockTool";
 import { createPluginAiTool } from "@/lib/agent/dataAgent/createDataAgentTools/createPluginAiTool";
 import { createLookupValuesTool } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesTool";
 import { createPlanQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/planQueryTool";
@@ -126,29 +126,29 @@ type DataAgentTool =
   | ReturnType<typeof createPlanQueryTool>
   | ReturnType<typeof createLookupValuesTool>
   | ReturnType<typeof createAskUserTool>
-  | ReturnType<typeof createAddDashboardBlockTool>
+  | ReturnType<typeof createAddDataPageBlockTool>
   | ReturnType<typeof createPluginAiTool>;
 
-/** Whether the agent's prompt version serves the dashboard tool. */
-function _servesDashboardTool(
+/** Whether the agent's prompt version serves the data page tool. */
+function _servesDataPageTool(
   options: Readonly<CreateDataAgentOptions>,
 ): boolean {
   const promptId = options.promptId ?? DATA_AGENT_PROMPT_ID;
   return DATA_AGENT_TOOLS_BY_PROMPT_ID[promptId].some((tool) => {
-    return tool.name === ADD_DASHBOARD_BLOCK_TOOL.name;
+    return tool.name === ADD_DATA_PAGE_BLOCK_TOOL.name;
   });
 }
 
 /**
- * Whether this ask lists the dashboard tool: the prompt version serves it,
+ * Whether this ask lists the data page tool: the prompt version serves it,
  * and the caller has not held it back for this turn.
  */
-function _offersDashboardTool(
+function _offersDataPageTool(
   options: Readonly<CreateDataAgentOptions>,
 ): boolean {
   return (
-    _servesDashboardTool(options) &&
-    (options.shouldOfferDashboardTool?.() ?? true)
+    _servesDataPageTool(options) &&
+    (options.shouldOfferDataPageTool?.() ?? true)
   );
 }
 
@@ -175,8 +175,8 @@ function _createBuiltInTools({
   };
   const promptId = options.promptId ?? DATA_AGENT_PROMPT_ID;
   const askUser = createAskUserTool({ host: options.host, state });
-  const dashboardTools = _offersDashboardTool(options)
-    ? [createAddDashboardBlockTool({ context: queryContext, promptId })]
+  const dataPageTools = _offersDataPageTool(options)
+    ? [createAddDataPageBlockTool({ context: queryContext, promptId })]
     : [];
   const queryTools =
     options.queryTools === "plan"
@@ -193,7 +193,7 @@ function _createBuiltInTools({
             state,
           }),
         ];
-  return [...queryTools, askUser, ...dashboardTools];
+  return [...queryTools, askUser, ...dataPageTools];
 }
 
 /**
@@ -230,7 +230,7 @@ function _blockAfterTerminalMapOutcome(
   if (
     state.mapNetworkError ||
     state.mapUnavailable ||
-    state.dashboardBlock?.mapPlacement !== undefined
+    state.dataPageBlock?.mapPlacement !== undefined
   ) {
     return {
       block: true,

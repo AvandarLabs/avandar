@@ -8,10 +8,10 @@ import {
   str,
 } from "@earendil-works/pi-schema";
 import {
-  DASHBOARD_BLOCK_KINDS,
-  DASHBOARD_BLOCK_KINDS_V6,
-  DASHBOARD_VIZ_TYPES,
-} from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
+  DATA_PAGE_BLOCK_KINDS,
+  DATA_PAGE_BLOCK_KINDS_V6,
+  DATA_PAGE_VIZ_TYPES,
+} from "$/agent/dataPageBlocks/DataPageBlockFields.ts";
 
 /*
  * The data agent's tools as the model sees them: name, description, and
@@ -103,7 +103,7 @@ export const ASK_USER_TOOL = {
   parameters: ASK_USER_PARAMETERS,
 };
 
-const DASHBOARD_BLOCK_SHARED_FIELDS = {
+const DATA_PAGE_BLOCK_SHARED_FIELDS = {
   prompt: opt(str({ description: "DataViz: a short chart title." })),
   sql: opt(
     str({
@@ -112,7 +112,7 @@ const DASHBOARD_BLOCK_SHARED_FIELDS = {
     }),
   ),
   vizType: opt(
-    oneOf(DASHBOARD_VIZ_TYPES, { description: "DataViz: how to show it." }),
+    oneOf(DATA_PAGE_VIZ_TYPES, { description: "DataViz: how to show it." }),
   ),
   text: opt(str({ description: "HeadingBlock or ParagraphBlock text." })),
   level: opt(int({ description: "HeadingBlock: 1 to 4." })),
@@ -131,20 +131,20 @@ const DASHBOARD_BLOCK_SHARED_FIELDS = {
   hasHeader: opt(bool({ description: "TableBlock: first row is a header." })),
 };
 
-const DASHBOARD_BLOCK_PARAMETERS = obj({
-  kind: oneOf(DASHBOARD_BLOCK_KINDS_V6, {
+const DATA_PAGE_BLOCK_PARAMETERS = obj({
+  kind: oneOf(DATA_PAGE_BLOCK_KINDS_V6, {
     description:
       "DataViz for a chart or table from SQL. Every other kind holds text you write.",
   }),
-  ...DASHBOARD_BLOCK_SHARED_FIELDS,
+  ...DATA_PAGE_BLOCK_SHARED_FIELDS,
 });
 
-const DASHBOARD_BLOCK_PARAMETERS_V7 = obj({
-  kind: oneOf(DASHBOARD_BLOCK_KINDS, {
+const DATA_PAGE_BLOCK_PARAMETERS_V7 = obj({
+  kind: oneOf(DATA_PAGE_BLOCK_KINDS, {
     description:
       "DataViz for a chart or table from SQL. Map for a saved workspace map. Every other kind holds text you write.",
   }),
-  ...DASHBOARD_BLOCK_SHARED_FIELDS,
+  ...DATA_PAGE_BLOCK_SHARED_FIELDS,
   mapId: opt(
     str({
       description: "Map: exact saved map id from SAVED MAPS DATA.",
@@ -152,52 +152,52 @@ const DASHBOARD_BLOCK_PARAMETERS_V7 = obj({
   ),
 });
 
-const ADD_DASHBOARD_BLOCK_PARAMETERS = obj({
+const ADD_DATA_PAGE_BLOCK_PARAMETERS = obj({
   dashboard: str({
     description:
       'The dashboard\'s name exactly as you saw it, or "current" for the dashboard on the current page.',
   }),
-  block: DASHBOARD_BLOCK_PARAMETERS,
+  block: DATA_PAGE_BLOCK_PARAMETERS,
   summary: str({
     description: "One sentence for the user: what you added, and where.",
   }),
 });
 
-const ADD_DASHBOARD_BLOCK_PARAMETERS_V7 = obj({
+const ADD_DATA_PAGE_BLOCK_PARAMETERS_V7 = obj({
   dashboard: str({
     description:
       'The dashboard\'s name exactly as you saw it, or "current" for the dashboard on the current page.',
   }),
-  block: DASHBOARD_BLOCK_PARAMETERS_V7,
+  block: DATA_PAGE_BLOCK_PARAMETERS_V7,
   summary: str({
     description: "One sentence for the user: what you added, and where.",
   }),
 });
 
-/** Adds one block to a dashboard (v6 schema without Map). */
-export const ADD_DASHBOARD_BLOCK_TOOL = {
-  /** Name exposed by `ADD_DASHBOARD_BLOCK_TOOL`. */
+/** Adds one block to a data page (v6 schema without Map). */
+export const ADD_DATA_PAGE_BLOCK_TOOL = {
+  /** Name exposed by `ADD_DATA_PAGE_BLOCK_TOOL`. */
   name: "add_dashboard_block",
-  /** Label exposed by `ADD_DASHBOARD_BLOCK_TOOL`. */
+  /** Label exposed by `ADD_DATA_PAGE_BLOCK_TOOL`. */
   label: "Add to dashboard",
-  /** Description exposed by `ADD_DASHBOARD_BLOCK_TOOL`. */
+  /** Description exposed by `ADD_DATA_PAGE_BLOCK_TOOL`. */
   description:
     "Adds one block to a dashboard: a chart or table from SQL, or text you write. The dashboard open in the editor gets it unsaved; any other dashboard gets it after the user confirms a card. Only when the user asks to add something to a dashboard. Returns only what happened, never rows.",
-  /** Parameters exposed by `ADD_DASHBOARD_BLOCK_TOOL`. */
-  parameters: ADD_DASHBOARD_BLOCK_PARAMETERS,
+  /** Parameters exposed by `ADD_DATA_PAGE_BLOCK_TOOL`. */
+  parameters: ADD_DATA_PAGE_BLOCK_PARAMETERS,
 };
 
-/** Adds one block to a dashboard (v7 schema with saved Map support). */
-export const ADD_DASHBOARD_BLOCK_TOOL_V7 = {
-  /** Name exposed by `ADD_DASHBOARD_BLOCK_TOOL_V7`. */
+/** Adds one block to a data page (v7 schema with saved Map support). */
+export const ADD_DATA_PAGE_BLOCK_TOOL_V7 = {
+  /** Name exposed by `ADD_DATA_PAGE_BLOCK_TOOL_V7`. */
   name: "add_dashboard_block",
-  /** Label exposed by `ADD_DASHBOARD_BLOCK_TOOL_V7`. */
+  /** Label exposed by `ADD_DATA_PAGE_BLOCK_TOOL_V7`. */
   label: "Add to dashboard",
-  /** Description exposed by `ADD_DASHBOARD_BLOCK_TOOL_V7`. */
+  /** Description exposed by `ADD_DATA_PAGE_BLOCK_TOOL_V7`. */
   description:
     "Adds one block to a dashboard: a chart or table from SQL, a saved workspace map (kind Map with mapId), or text you write. The dashboard open in the editor gets it unsaved; any other dashboard gets it after the user confirms a card. Only when the user asks to add something to a dashboard. Returns only what happened, never rows.",
-  /** Parameters exposed by `ADD_DASHBOARD_BLOCK_TOOL_V7`. */
-  parameters: ADD_DASHBOARD_BLOCK_PARAMETERS_V7,
+  /** Parameters exposed by `ADD_DATA_PAGE_BLOCK_TOOL_V7`. */
+  parameters: ADD_DATA_PAGE_BLOCK_PARAMETERS_V7,
 };
 
 /**
@@ -212,12 +212,12 @@ export const DATA_AGENT_TOOLS = [
 
 const DATA_AGENT_V6_TOOLS = [
   ...DATA_AGENT_TOOLS,
-  ADD_DASHBOARD_BLOCK_TOOL,
+  ADD_DATA_PAGE_BLOCK_TOOL,
 ] as const;
 
 const DATA_AGENT_V7_TOOLS = [
   ...DATA_AGENT_TOOLS,
-  ADD_DASHBOARD_BLOCK_TOOL_V7,
+  ADD_DATA_PAGE_BLOCK_TOOL_V7,
 ] as const;
 
 /** One built-in tool definition the proxy may serve. */
@@ -264,7 +264,7 @@ export const DATA_AGENT_TOOLS_BY_PROMPT_ID: Readonly<
 
 /**
  * The version of the data agent's prompt this build uses. The browser names
- * it in the proxy URL. v7 adds saved-map discovery and Map dashboard blocks.
+ * it in the proxy URL. v7 adds saved-map discovery and Map data page blocks.
  */
 export const DATA_AGENT_PROMPT_ID: DataAgentPromptId = "data-agent-v7";
 

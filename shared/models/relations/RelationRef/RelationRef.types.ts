@@ -3,7 +3,7 @@ import type { Concept } from "$/models/ontology/Concept/Concept.ts";
 
 /**
  * A reference to a dataset, identified by the dataset's own id. A dataset's
- * DuckDB table name is that bare id with no prefix, so stored dashboard SQL,
+ * DuckDB table name is that bare id with no prefix, so stored data page SQL,
  * virtual-dataset `raw_sql`, and bookmarked `?sql=` URLs keep resolving to
  * the same table.
  */

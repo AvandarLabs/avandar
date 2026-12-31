@@ -12,7 +12,7 @@ export type QueryResultColumn = {
   /**
    * True for a LIST column, such as a case type field that keeps every
    * value. Its `dataType` is `varchar` because a list renders as text.
-   * Controls that build SQL from a column's values, like a dashboard filter,
+   * Controls that build SQL from a column's values, like a data page filter,
    * leave it out. Absent means false.
    */
   isArray?: boolean;

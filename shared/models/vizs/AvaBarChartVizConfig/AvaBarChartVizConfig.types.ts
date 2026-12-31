@@ -8,7 +8,7 @@ import type { AvaXYSeries } from "$/models/vizs/series.types.ts";
  * area series makes the renderer fall back to a composite chart.
  *
  * Use it wherever a bar chart is edited or saved, for example a chart on a
- * dashboard. Renderers take the `UiVizConfig` form instead.
+ * data page. Renderers take the `UiVizConfig` form instead.
  */
 export type AvaBarChartVizConfig = {
   vizType: "bar";

@@ -1,6 +1,6 @@
 /*
  * Centers the empty state in the chart's area, and scrolls when that area is
- * shorter than the empty state, as in a small dashboard block.
+ * shorter than the empty state, as in a small data page block.
  */
 .incompleteChartEmptyStateContainer {
   align-items: safe center;

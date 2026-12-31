@@ -1,0 +1,234 @@
+import { renderHook } from "@testing-library/react";
+import { beforeEach, vi } from "vitest";
+import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import { useDataPagePublishingControl } from "@/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/useDataPagePublishingControl";
+import { PublishingControlTestWrapper } from "./PublishingControlTestWrapper";
+import { createTestDataPage } from "./useDataPagePublishingControl.testFixtures";
+import type { DataPage } from "$/models/DataPage/DataPage";
+import type { PublishDatasetsPlan } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type {
+  SlugValidationVariables,
+  SlugVerdict,
+} from "./useDataPagePublishingControl.testFixtures";
+import type { PublishDataPageParams } from "@/clients/dataPages/DataPageClient/DataPageClient.types";
+import type { SavedPublishSettings } from "@/clients/dataPages/PublishSettingsClient/PublishSettingsClient";
+
+type PublishingControlTestState = {
+  settingsRow: SavedPublishSettings | undefined;
+  settingsError: Error | null;
+  publishOnSuccess:
+    | ((dataPage: DataPage.T, params: PublishDataPageParams) => void)
+    | undefined;
+  isPublishing: boolean;
+  previewPlan: PublishDatasetsPlan | undefined;
+  publishOnError: ((error: Error) => void) | undefined;
+  nextSlugVerdict: SlugVerdict;
+  onSlugValidated:
+    | ((verdict: SlugVerdict, variables: SlugValidationVariables) => void)
+    | undefined;
+  deferredSlugResponses: Array<() => void>;
+  isDeferringSlugResponses: boolean;
+};
+/** Fixture value for control state. */
+export const controlState: PublishingControlTestState = {
+  /** Stored publish settings row returned by the mock query. */
+  settingsRow: undefined,
+  /** Error returned by the mock publish settings query. */
+  settingsError: null,
+  /** Optional callback invoked when publish succeeds. */
+  publishOnSuccess: undefined,
+  /** Whether the mock publish mutation is in flight. */
+  isPublishing: false,
+  /** Preview publish plan returned by the mock hook. */
+  previewPlan: undefined,
+  /** Optional callback invoked when publish fails. */
+  publishOnError: undefined,
+  /** Next slug validation verdict returned by the mock mutation. */
+  nextSlugVerdict: { isValid: true },
+  /** Optional observer called when slug validation settles. */
+  onSlugValidated: undefined,
+  /** Pending deferred slug validation resolvers. */
+  deferredSlugResponses: [],
+  /** Whether slug validation responses are deferred. */
+  isDeferringSlugResponses: false,
+};
+
+/** Fixture value for publish. */
+export const publish = vi.fn<(params: PublishDataPageParams) => void>();
+const SETTINGS_DATASET_ID =
+  "00000000-0000-4000-8000-000000000001" as Dataset.Id;
+/** Fixture value for s t o r e d  s e t t i n g s. */
+export const STORED_SETTINGS: PublishSettings.T = {
+  version: 1,
+  slices: {
+    [SETTINGS_DATASET_ID]: {
+      mode: "custom",
+      columns: ["county", "cases"],
+      rowFilters: [{ kind: "enum", columnName: "county", values: ["Alpine"] }],
+    },
+  },
+};
+/** Fixture value for e d i t e d  s e t t i n g s. */
+export const EDITED_SETTINGS = PublishSettings.withSlice({
+  settings: STORED_SETTINGS,
+  datasetId: SETTINGS_DATASET_ID,
+  slice: { mode: "all_columns" },
+});
+/** Fixture value for o p e n e d  a t. */
+export const OPENED_AT = "2026-12-26T14:00:00Z";
+/** Fixture value for s a v e d  a t. */
+export const SAVED_AT = "2026-12-26T14:01:00Z";
+
+vi.mock(
+  "@/clients/dataPages/PublishSettingsClient/PublishSettingsClient",
+  () => {
+    return {
+      PublishSettingsClient: {
+        useGetPublishSettings: () => {
+          return [
+            controlState.settingsRow,
+            !controlState.settingsRow && !controlState.settingsError,
+            {
+              error: controlState.settingsError,
+              isError: Boolean(controlState.settingsError),
+              isFetching:
+                !controlState.settingsRow && !controlState.settingsError,
+            },
+          ];
+        },
+      },
+    };
+  },
+);
+
+vi.mock(
+  "@/views/DataPagesApp/DataPageShareModal/usePublishPlan/usePublishPlan",
+  () => {
+    return {
+      usePublishPlan: () => {
+        return {
+          plan: controlState.previewPlan,
+          sliceDatasets: [],
+          isLoading: false,
+        };
+      },
+    };
+  },
+);
+/** Mock spy for `unpublish`. */
+export const unpublish = vi.fn();
+/**
+ * Hoisted because `vi.mock`'s factory runs before the module body: a plain
+ * `const` would still be in its temporal dead zone when the factory reads it.
+ */
+const fixtureMocks0 = vi.hoisted(() => {
+  return { notifyError: vi.fn() };
+});
+
+/** Destructured test fixtures (notifyError). */
+export const { notifyError } = fixtureMocks0;
+/** Mock spy for `onShareableLimitReached`. */
+export const onShareableLimitReached = vi.fn();
+
+/**
+ * Resolves synchronously so a test can observe the derived slug flags. The
+ * real hook resolves asynchronously, but the flags under test depend only on
+ * which slug and namespace the answer was given for, not on the timing.
+ */
+export const validateSlug = vi.fn((variables: SlugValidationVariables) => {
+  const verdict = controlState.nextSlugVerdict;
+  const respond = (): void => {
+    controlState.onSlugValidated?.(verdict, variables);
+  };
+  if (controlState.isDeferringSlugResponses) {
+    controlState.deferredSlugResponses.push(respond);
+    return;
+  }
+  respond();
+});
+
+vi.mock("@/clients/dataPages/DataPageClient/DataPageClient", () => {
+  return {
+    DataPageClient: {
+      usePublishDataPage: (options: {
+        onError: (error: Error) => void;
+        onSuccess: (
+          dataPage: DataPage.T,
+          params: PublishDataPageParams,
+        ) => void;
+      }) => {
+        controlState.publishOnSuccess = options.onSuccess;
+        controlState.publishOnError = options.onError;
+        return [publish, controlState.isPublishing] as const;
+      },
+      useUnpublishDataPage: () => {
+        return [unpublish, false] as const;
+      },
+      useValidateDataPageSlug: (options: {
+        onSuccess: (
+          verdict: SlugVerdict,
+          variables: SlugValidationVariables,
+        ) => void;
+      }) => {
+        controlState.onSlugValidated = options.onSuccess;
+        return [validateSlug, false] as const;
+      },
+    },
+  };
+});
+
+vi.mock("@/lib/analytics/AnalyticsClient", () => {
+  return { AnalyticsClient: { logEvent: vi.fn() } };
+});
+
+vi.mock("@/utils/notifications/notify", () => {
+  return { notifyError: fixtureMocks0.notifyError, notifySuccess: vi.fn() };
+});
+
+vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
+  return {
+    useCurrentWorkspace: () => {
+      return { id: "ws-1", slug: "acme", name: "Acme" };
+    },
+  };
+});
+
+/** Renders `useDataPagePublishingControl` inside a Lingui test provider. */
+export function renderControl({
+  visibility,
+  isRestricted,
+}: {
+  visibility: DataPage.Visibility;
+  isRestricted?: boolean;
+}): ReturnType<
+  typeof renderHook<ReturnType<typeof useDataPagePublishingControl>, unknown>
+> {
+  return renderHook(
+    () => {
+      return useDataPagePublishingControl({
+        dataPage: createTestDataPage(visibility, { isRestricted }),
+        onShareableLimitReached,
+      });
+    },
+    { wrapper: PublishingControlTestWrapper },
+  );
+}
+
+beforeEach(() => {
+  controlState.nextSlugVerdict = { isValid: true };
+  controlState.isDeferringSlugResponses = false;
+  controlState.deferredSlugResponses = [];
+  controlState.settingsRow = {
+    settings: PublishSettings.makeEmpty(),
+    updatedAt: undefined,
+  };
+  controlState.settingsError = null;
+  controlState.isPublishing = false;
+  controlState.previewPlan = { blockers: [], warnings: [], datasets: [] };
+  publish.mockReset();
+  unpublish.mockClear();
+  validateSlug.mockClear();
+  notifyError.mockClear();
+  onShareableLimitReached.mockClear();
+});

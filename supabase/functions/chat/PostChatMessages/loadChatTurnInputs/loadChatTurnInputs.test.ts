@@ -98,8 +98,8 @@ describe("loadChatTurnInputs", () => {
     const pending = loadChatTurnInputs({
       supabaseClient: client,
       workspaceId: WORKSPACE_ID,
-      app: "dashboards",
-      supportsDashboardMaps: true,
+      app: "data_pages",
+      supportsDataPageMaps: true,
     });
 
     await Promise.resolve();
@@ -108,10 +108,10 @@ describe("loadChatTurnInputs", () => {
     expect(startedTables).toContain("workspaces");
 
     datasetsGate.resolve();
-    const { schema, dashboardMaps } = await pending;
+    const { schema, dataPageMaps } = await pending;
 
     expect(schema.datasets).toHaveLength(1);
-    expect(dashboardMaps).toEqual({
+    expect(dataPageMaps).toEqual({
       status: "available",
       maps: [{ id: MAP_ID, name: "Origins", datasetIds: [DATASET_ID] }],
       links: [
@@ -146,18 +146,18 @@ describe("loadChatTurnInputs", () => {
     const legacy = await loadChatTurnInputs({
       supabaseClient: client,
       workspaceId: WORKSPACE_ID,
-      app: "dashboards",
-      supportsDashboardMaps: false,
+      app: "data_pages",
+      supportsDataPageMaps: false,
     });
     const caseManager = await loadChatTurnInputs({
       supabaseClient: client,
       workspaceId: WORKSPACE_ID,
       app: "case-manager",
-      supportsDashboardMaps: true,
+      supportsDataPageMaps: true,
     });
 
-    expect(legacy.dashboardMaps).toBeUndefined();
-    expect(caseManager.dashboardMaps).toBeUndefined();
+    expect(legacy.dataPageMaps).toBeUndefined();
+    expect(caseManager.dataPageMaps).toBeUndefined();
     expect(queriedTables).not.toContain("maps");
     expect(queriedTables).not.toContain("workspaces");
   });

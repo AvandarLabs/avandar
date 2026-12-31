@@ -40,7 +40,7 @@ type MapLayerDataVariant =
     }
   | {
       /**
-       * Features compiled when a dashboard was published, with the layer's
+       * Features compiled when a data page was published, with the layer's
        * sensitivity already applied. Drawn as given: never re-jittered or
        * reclassified.
        */

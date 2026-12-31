@@ -178,7 +178,7 @@ describe("createOfflineDataAgent", () => {
   });
 
   it("answers an offline Spanish map request with reconnect guidance and a dataset link", async () => {
-    const host = createHost({ addDashboardBlock: vi.fn() });
+    const host = createHost({ addDataPageBlock: vi.fn() });
     const { llm, requests } = createLlm([
       '{"action":"reply","text":"Conéctate para ver o añadir mapas guardados."}',
     ]);
@@ -202,12 +202,12 @@ describe("createOfflineDataAgent", () => {
     expect(JSON.stringify(requests[0]?.jsonSchema)).toContain('"reply"');
     expect(JSON.stringify(requests[0]?.jsonSchema)).not.toContain("mapId");
     expect(spanishReply.text).toContain("Conéctate");
-    expect(host.addDashboardBlock).not.toHaveBeenCalled();
+    expect(host.addDataPageBlock).not.toHaveBeenCalled();
     expect(host.showQuery).not.toHaveBeenCalled();
   });
 
   it("keeps an offline map follow-up on reconnect guidance without add_dashboard_block", async () => {
-    const host = createHost({ addDashboardBlock: vi.fn() });
+    const host = createHost({ addDataPageBlock: vi.fn() });
     const { llm, requests } = createLlm([
       '{"action":"reply","text":"Conéctate para ver o añadir mapas guardados."}',
       '{"action":"reply","text":"Reconnect to discover or add saved maps."}',
@@ -235,11 +235,11 @@ describe("createOfflineDataAgent", () => {
     expect(followUpSchema).toContain('"reply"');
     expect(followUpSchema).not.toContain("add_dashboard_block");
     expect(followUp.text).toContain("Reconnect");
-    expect(host.addDashboardBlock).not.toHaveBeenCalled();
+    expect(host.addDataPageBlock).not.toHaveBeenCalled();
   });
 
   it("runs a later data question after an offline map request", async () => {
-    const host = createHost({ addDashboardBlock: vi.fn() });
+    const host = createHost({ addDataPageBlock: vi.fn() });
     const { llm, requests } = createLlm([
       '{"action":"reply","text":"Conéctate para ver o añadir mapas guardados."}',
       '{"action":"run_query","args":{"sql":"SELECT 1 FROM \\"t0\\"","summary":"Ohio."}}',
@@ -268,7 +268,7 @@ describe("createOfflineDataAgent", () => {
   });
 
   it("permits a plain offline map reply even when no router model is configured", async () => {
-    const host = createHost({ addDashboardBlock: vi.fn() });
+    const host = createHost({ addDataPageBlock: vi.fn() });
     const { llm, requests } = createLlm([
       '{"action":"reply","text":"Reconnect to add saved maps to your dashboard."}',
     ]);
@@ -289,12 +289,12 @@ describe("createOfflineDataAgent", () => {
     expect(JSON.stringify(requests[0]?.jsonSchema)).toContain('"reply"');
     expect(JSON.stringify(requests[0]?.jsonSchema)).not.toContain("mapId");
     expect(reply.text).toContain("Reconnect");
-    expect(host.addDashboardBlock).not.toHaveBeenCalled();
+    expect(host.addDataPageBlock).not.toHaveBeenCalled();
     expect(host.showQuery).not.toHaveBeenCalled();
   });
 
   it("returns a reconnect reply for an offline map request", async () => {
-    const host = createHost({ addDashboardBlock: vi.fn() });
+    const host = createHost({ addDataPageBlock: vi.fn() });
     const { llm, requests } = createLlm([
       '{"action":"reply","text":"Reconnect to use saved maps."}',
     ]);
@@ -317,7 +317,7 @@ describe("createOfflineDataAgent", () => {
   });
 
   it("leaves map mode on later Spanish, table, and heading turns", async () => {
-    const host = createHost({ addDashboardBlock: vi.fn() });
+    const host = createHost({ addDataPageBlock: vi.fn() });
     const { llm, requests } = createLlm([
       '{"action":"reply","text":"Reconnect to use saved maps."}',
       '{"action":"run_query","args":{"sql":"SELECT 1 FROM \\"t0\\"","summary":"Yesterday."}}',

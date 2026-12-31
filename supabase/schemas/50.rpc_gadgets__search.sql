@@ -2,8 +2,8 @@
  * Searches every gadget type in a workspace for the `@` menu. Runs as the
  * caller, so RLS filters each branch and a restricted gadget the caller
  * cannot read never appears. A caller outside the workspace gets nothing,
- * even gadgets RLS would let them read, such as a public dashboard. Tiles are
- * the DataViz blocks inside each visible dashboard's config, labeled by their
+ * even gadgets RLS would let them read, such as a public data page. Tiles are
+ * the DataViz blocks inside each visible data page's config, labeled by their
  * query prompt. With a blank query, returns the most recently updated
  * gadgets.
  *
@@ -12,8 +12,8 @@
  * contains it literally, or by trigram word similarity.
  *
  * `has_limited_audience` is true when not everyone in the workspace can open
- * the gadget: a restricted or draft dashboard, a restricted dataset or map,
- * or a tile on such a dashboard. The `@` menu warns the author about those.
+ * the gadget: a restricted or draft data page, a restricted dataset or map,
+ * or a tile on such a data page. The `@` menu warns the author about those.
  */
 create or replace function public.rpc_gadgets__search (
   p_workspace_id uuid,
@@ -44,23 +44,23 @@ set
         lower(nullif(btrim(p_query), '')) as q,
         least(greatest(coalesce(p_limit, 20), 1), 100) as row_limit
     ),
-    visible_dashboards as materialized (
+    visible_data_pages as materialized (
       select
         d.id,
         d.name,
         d.config,
         d.updated_at,
         d.is_restricted or d.visibility = 'draft' as has_limited_audience
-      from public.dashboards d
+      from public.data_pages d
       where d.workspace_id = (select workspace_id from params)
     ),
     candidates as (
-      select 'dashboard'::public.gadget_type as gadget_type, d.id as gadget_id, null::text as sub_id,
+      select 'data_page'::public.gadget_type as gadget_type, d.id as gadget_id, null::text as sub_id,
         d.name as label, null::text as sub_label, d.has_limited_audience, d.updated_at
-      from visible_dashboards d
+      from visible_data_pages d
       union all
-      select 'dashboard_tile', d.id, tiles.block_id, tiles.prompt, d.name, d.has_limited_audience, d.updated_at
-      from visible_dashboards d
+      select 'data_page_tile', d.id, tiles.block_id, tiles.prompt, d.name, d.has_limited_audience, d.updated_at
+      from visible_data_pages d
       -- `strict`, because lax `.**` yields every block inside an array twice.
       -- Saved configs are snake-cased, so the prompt is under `nl_query`.
       -- `nlQuery` covers a config written before that.

@@ -15,9 +15,9 @@ const WORKSPACE_ID = "00000000-0000-4000-8000-000000000001";
 
 const EMPTY_ARTIFACTS: NuxWorkspaceArtifacts = {
   hasDataset: false,
-  hasDashboard: false,
-  hasPublishedDashboard: false,
-  latestDashboardId: undefined,
+  hasDataPage: false,
+  hasPublishedDataPage: false,
+  latestDataPageId: undefined,
 };
 
 let currentArtifacts: NuxWorkspaceArtifacts | undefined = EMPTY_ARTIFACTS;
@@ -126,7 +126,7 @@ describe("useNuxPrerequisiteJudge", () => {
     expect(screen.getByTestId("completed-milestones")).toHaveTextContent("");
   });
 
-  it("catch-up adds build_dashboard when artifacts change after mount", () => {
+  it("catch-up adds build_data_page when artifacts change after mount", () => {
     currentArtifacts = EMPTY_ARTIFACTS;
     const view = _renderHarness();
 
@@ -134,7 +134,7 @@ describe("useNuxPrerequisiteJudge", () => {
 
     currentArtifacts = {
       ...EMPTY_ARTIFACTS,
-      hasDashboard: true,
+      hasDataPage: true,
     };
 
     act(() => {
@@ -142,7 +142,7 @@ describe("useNuxPrerequisiteJudge", () => {
     });
 
     expect(screen.getByTestId("completed-milestones")).toHaveTextContent(
-      /^build_dashboard$/,
+      /^build_data_page$/,
     );
   });
 

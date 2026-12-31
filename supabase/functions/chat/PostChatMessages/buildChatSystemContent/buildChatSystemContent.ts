@@ -10,7 +10,7 @@ const REFINEMENT_HINTS =
 
 type BuildChatSystemContentOptions = Readonly<{
   isDataExplorer: boolean;
-  isDashboards: boolean;
+  isDataPages: boolean;
   sqlSystemPrompt: string;
   lastSql: string | undefined;
   lastError: string | undefined;
@@ -63,7 +63,7 @@ export function buildChatSystemContent(
   const prefixWithSql = `${unifiedSystemPrefix}\n\n${options.sqlSystemPrompt}`;
   const surfaceContent = options.isDataExplorer
     ? `${prefixWithSql}${_buildDataExplorerContextSuffix(options)}`
-    : options.isDashboards
+    : options.isDataPages
       ? prefixWithSql
       : unifiedSystemPrefix;
   return surfaceContent + options.retryContextNote;

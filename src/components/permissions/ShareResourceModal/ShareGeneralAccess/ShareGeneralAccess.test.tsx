@@ -19,7 +19,7 @@ describe("ShareGeneralAccess", () => {
     NuxStepFactsStore.setGeneralAccessIsWorkspace(false);
   });
   it.each([
-    ["dashboard", true],
+    ["data_page", true],
     ["dataset", false],
   ] as const)(
     "applies focus styling to %s access",
@@ -111,7 +111,7 @@ describe("ShareGeneralAccess", () => {
   it("renders the {AppLabel}-aware option for dashboards", () => {
     render(
       <ShareGeneralAccess
-        resourceType="dashboard"
+        resourceType="data_page"
         value="workspace"
         isOwner
         isBusy={false}
@@ -130,7 +130,7 @@ describe("ShareGeneralAccess", () => {
   it("tells the tutorial when a dashboard is already shared with the workspace", () => {
     render(
       <ShareGeneralAccess
-        resourceType="dashboard"
+        resourceType="data_page"
         value="workspace"
         isOwner
         isBusy={false}
@@ -185,7 +185,7 @@ describe("ShareGeneralAccess", () => {
   it("selects Anyone with the link when the value is public", () => {
     render(
       <ShareGeneralAccess
-        resourceType="dashboard"
+        resourceType="data_page"
         value="public"
         isOwner
         isBusy={false}
@@ -207,7 +207,7 @@ describe("ShareGeneralAccess", () => {
     // role, and they get no row at all.
     render(
       <ShareGeneralAccess
-        resourceType="dashboard"
+        resourceType="data_page"
         value="public"
         isOwner
         isBusy={false}
@@ -226,7 +226,7 @@ describe("ShareGeneralAccess", () => {
   it("explains why the public option is unavailable", () => {
     render(
       <ShareGeneralAccess
-        resourceType="dashboard"
+        resourceType="data_page"
         value="restricted"
         isOwner
         isBusy={false}
@@ -248,7 +248,7 @@ describe("ShareGeneralAccess", () => {
     // reason must stay hidden if it does.
     render(
       <ShareGeneralAccess
-        resourceType="dashboard"
+        resourceType="data_page"
         value="restricted"
         isOwner
         isBusy={false}

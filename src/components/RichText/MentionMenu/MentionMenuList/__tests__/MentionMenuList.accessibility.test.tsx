@@ -4,14 +4,14 @@ import { screen } from "@/test-utils";
 import { MentionMenuListTestFixtures } from "./MentionMenuListTestFixtures";
 import type { MentionMenuListHandle } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuList";
 
-const { DASHBOARD, _renderList, _pressKey, _createEditingArea } =
+const { DATA_PAGE, _renderList, _pressKey, _createEditingArea } =
   MentionMenuListTestFixtures;
 
 describe("MentionMenuList accessibility", () => {
   it("makes the editing area a combobox pointing at the highlighted option", async () => {
     const editingArea = _createEditingArea();
     const ref = createRef<MentionMenuListHandle>();
-    _renderList({ ref, editingArea, gadgets: [DASHBOARD] });
+    _renderList({ ref, editingArea, gadgets: [DATA_PAGE] });
     await screen.findByText("Priya Natarajan");
     const listboxId = screen.getByRole("listbox").id;
     const [firstOption, secondOption] = screen.getAllByRole("option");

@@ -12,7 +12,7 @@ import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState"
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
 
 /**
- * Queries one answer may run, counting dashboard chart checks. After this
+ * Queries one answer may run, counting data page chart checks. After this
  * many, the last result stands.
  */
 export const MAX_QUERY_RUNS_PER_ANSWER = 3;
@@ -20,7 +20,7 @@ export const MAX_QUERY_RUNS_PER_ANSWER = 3;
 /**
  * Describes a query result as its row count and column names, never its
  * rows. Use it wherever a tool tells the model what a query returned, for
- * example `run_query` and the dashboard chart check.
+ * example `run_query` and the data page chart check.
  */
 export function describeQueryShape(
   columns: ReadonlyArray<{ name: string }>,

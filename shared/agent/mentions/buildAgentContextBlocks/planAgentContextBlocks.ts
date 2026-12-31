@@ -19,7 +19,7 @@ export type HideText = (text: string) => string;
 
 /**
  * A gadget with only the charts a block lists. A chart left out by the
- * tile budget has empty SQL; charts past 12 on a dashboard are counted.
+ * tile budget has empty SQL; charts past 12 on a data page are counted.
  */
 export type ListedGadget = AgentGadgetContext & { hiddenTileCount?: number };
 
@@ -48,7 +48,7 @@ export type RedactedInputs = {
 type BudgetedItem<Item> = { item: Item; sqlTileCount: number };
 
 /**
- * One dashboard chart, keeping its SQL while the budget lasts. A chart with
+ * One data page chart, keeping its SQL while the budget lasts. A chart with
  * no SQL costs nothing.
  */
 function _listAgentPageTile(
@@ -86,7 +86,7 @@ function _spendTileBudget<Item, Listed>({
 }
 
 /**
- * A gadget cut to the charts a block lists: 12 per dashboard, and the
+ * A gadget cut to the charts a block lists: 12 per data page, and the
  * first `remaining` of those with SQL keep it. The rest keep their titles.
  * Charts with no SQL never spend the budget.
  */
@@ -94,7 +94,7 @@ function _listTiles(
   context: AgentGadgetContext,
   remaining: number,
 ): BudgetedItem<ListedGadget> {
-  if (context.kind === "dashboard_tile") {
+  if (context.kind === "data_page_tile") {
     if (context.tile.sql === "") {
       return { item: context, sqlTileCount: 0 };
     }
@@ -106,7 +106,7 @@ function _listTiles(
       sqlTileCount: hasSql ? 1 : 0,
     };
   }
-  if (context.kind !== "dashboard") {
+  if (context.kind !== "data_page") {
     return { item: context, sqlTileCount: 0 };
   }
   const listed = _spendTileBudget({
@@ -126,7 +126,7 @@ function _listTiles(
 
 /**
  * Each mention as a description or a pointer: to the tray when it is
- * attached, to the page when it is the page's dashboard, and "not
+ * attached, to the page when it is the page's data page, and "not
  * described" once five mentions are described. Pointers to the tray or the
  * page do not count toward the five.
  */
@@ -148,8 +148,8 @@ function _planMentions({
     if (attachedKeys.has(ChatMentionToken.buildRefKey(context.ref))) {
       return { kind: "pointer", context, pointer: "attached" };
     }
-    return context.kind === "dashboard" &&
-      page?.dashboard?.id === context.ref.gadgetId
+    return context.kind === "data_page" &&
+      page?.dataPage?.id === context.ref.gadgetId
       ? { kind: "pointer", context, pointer: "page" }
       : { kind: "described", context };
   });
@@ -192,16 +192,16 @@ function _budgetPage({
   page: RedactedPageContext | undefined;
   budget: number;
 }): { page: RedactedPageContext | undefined; remaining: number } {
-  if (!page?.dashboard) {
+  if (!page?.dataPage) {
     return { page, remaining: budget };
   }
   const listed = _spendTileBudget({
-    items: page.dashboard.tiles,
+    items: page.dataPage.tiles,
     remaining: budget,
     list: _listAgentPageTile,
   });
   return {
-    page: { ...page, dashboard: { ...page.dashboard, tiles: listed.items } },
+    page: { ...page, dataPage: { ...page.dataPage, tiles: listed.items } },
     remaining: listed.remaining,
   };
 }
@@ -217,7 +217,7 @@ function _redactGadgetSql({
   const redact = (sql: string): string => {
     return sql === "" ? "" : redactBlockSql(sql, redactSql);
   };
-  if (context.kind === "dashboard") {
+  if (context.kind === "data_page") {
     return {
       ...context,
       tiles: context.tiles.map((tile) => {
@@ -225,7 +225,7 @@ function _redactGadgetSql({
       }),
     };
   }
-  return context.kind === "dashboard_tile"
+  return context.kind === "data_page_tile"
     ? { ...context, tile: { ...context.tile, sql: redact(context.tile.sql) } }
     : context;
 }

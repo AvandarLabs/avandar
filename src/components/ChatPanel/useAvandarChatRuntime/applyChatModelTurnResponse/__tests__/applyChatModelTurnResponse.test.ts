@@ -7,17 +7,17 @@ import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { applyChatModelTurnResponse } from "../applyChatModelTurnResponse";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 
-const { canEditWorkspaceDashboardMock, readChatMapMock } = vi.hoisted(() => {
+const { canEditWorkspaceDataPageMock, readChatMapMock } = vi.hoisted(() => {
   return {
-    canEditWorkspaceDashboardMock: vi.fn(),
+    canEditWorkspaceDataPageMock: vi.fn(),
     readChatMapMock: vi.fn(),
   };
 });
 
-vi.mock("@/clients/dashboards/AgentDashboards/AgentDashboards", () => {
+vi.mock("@/clients/dataPages/AgentDataPages/AgentDataPages", () => {
   return {
-    AgentDashboards: {
-      canEditWorkspaceDashboard: canEditWorkspaceDashboardMock,
+    AgentDataPages: {
+      canEditWorkspaceDataPage: canEditWorkspaceDataPageMock,
     },
   };
 });
@@ -38,7 +38,7 @@ vi.mock(
 );
 
 beforeEach(() => {
-  canEditWorkspaceDashboardMock.mockReset().mockResolvedValue(true);
+  canEditWorkspaceDataPageMock.mockReset().mockResolvedValue(true);
   readChatMapMock.mockReset();
   vi.mocked(AnalyticsClient.logEvent).mockReset();
 });
@@ -47,25 +47,25 @@ describe("applyChatModelTurnResponse", () => {
   it.each([
     {
       outcome: "confirms the block it queued when a dashboard is open",
-      dashboardId: "dashboard-1",
+      dataPageId: "data-page-1",
       expectedText: "Localized confirmation",
       expectedQueueCount: 1,
-      expectedDashboardIds: ["dashboard-1"],
+      expectedDataPageIds: ["data-page-1"],
     },
     {
       outcome: "asks to open a dashboard when none is open",
-      dashboardId: undefined,
+      dataPageId: undefined,
       expectedText: "Open a dashboard",
       expectedQueueCount: 0,
-      expectedDashboardIds: [],
+      expectedDataPageIds: [],
     },
   ])(
     "$outcome",
     async ({
-      dashboardId,
+      dataPageId,
       expectedText,
       expectedQueueCount,
-      expectedDashboardIds,
+      expectedDataPageIds,
     }) => {
       const queuePendingBlock = vi.fn();
 
@@ -75,12 +75,12 @@ describe("applyChatModelTurnResponse", () => {
         >({
           response: Model.make("ChatResponse", {
             assistantText: "",
-            dashboardBlock: { kind: "HeadingBlock", text: "Totals" },
+            dataPageBlock: { kind: "HeadingBlock", text: "Totals" },
           }),
           apiMessages: [],
           currentPageContext: Model.make("ChatPageContext", {
-            app: "dashboards",
-            dashboardId,
+            app: "data_pages",
+            dataPageId,
           }),
           workspaceId: "workspace-1",
           isGenerationStale: () => {
@@ -88,14 +88,14 @@ describe("applyChatModelTurnResponse", () => {
           },
           copyRef: {
             current: createPartialDoubleForTest<ChatRuntimeCopy>({
-              formatDashboardBlockAdded: () => {
+              formatDataPageBlockAdded: () => {
                 return "Localized confirmation";
               },
-              dashboardOnlyBlock: "Open a dashboard",
+              dataPageOnlyBlock: "Open a dashboard",
             }),
           },
-          dashboardEditorStateRef: { current: {} },
-          dashboardEditorDispatch: { queuePendingBlock },
+          dataPageEditorStateRef: { current: {} },
+          dataPageEditorDispatch: { queuePendingBlock },
           chatPanelDispatch: { setPendingClarification: vi.fn() },
         }),
       );
@@ -104,9 +104,9 @@ describe("applyChatModelTurnResponse", () => {
       expect(queuePendingBlock).toHaveBeenCalledTimes(expectedQueueCount);
       expect(
         queuePendingBlock.mock.calls.map(([pending]) => {
-          return pending.dashboardId;
+          return pending.dataPageId;
         }),
-      ).toEqual(expectedDashboardIds);
+      ).toEqual(expectedDataPageIds);
     },
   );
 
@@ -136,14 +136,14 @@ describe("applyChatModelTurnResponse", () => {
         },
         copyRef: { current: {} as ChatRuntimeCopy },
         parseSqlRef: { current: vi.fn() },
-        dashboardEditorStateRef: { current: {} },
+        dataPageEditorStateRef: { current: {} },
         dataExplorerDispatch: {
           setRawSql: vi.fn(),
           setNlPrompt,
           applySqlMapping: vi.fn(),
           applyChatQueryViz: vi.fn(),
         },
-        dashboardEditorDispatch: {},
+        dataPageEditorDispatch: {},
         chatPanelDispatch: { setPendingClarification: vi.fn() },
       }),
     );
@@ -180,13 +180,13 @@ describe("applyChatModelTurnResponse", () => {
         },
         copyRef: { current: {} as ChatRuntimeCopy },
         parseSqlRef: { current: vi.fn() },
-        dashboardEditorStateRef: { current: {} },
+        dataPageEditorStateRef: { current: {} },
         dataExplorerDispatch: {
           setRawSql,
           setNlPrompt: vi.fn(),
           applySqlMapping: vi.fn(),
         },
-        dashboardEditorDispatch: {},
+        dataPageEditorDispatch: {},
         chatPanelDispatch: { setPendingClarification: vi.fn() },
       }),
     );
@@ -233,9 +233,9 @@ describe("applyChatModelTurnResponse question cards", () => {
         },
         copyRef: { current: {} as ChatRuntimeCopy },
         parseSqlRef: { current: vi.fn() },
-        dashboardEditorStateRef: { current: {} },
+        dataPageEditorStateRef: { current: {} },
         dataExplorerDispatch: {},
-        dashboardEditorDispatch: {},
+        dataPageEditorDispatch: {},
         chatPanelDispatch: { setPendingClarification },
       }),
     );

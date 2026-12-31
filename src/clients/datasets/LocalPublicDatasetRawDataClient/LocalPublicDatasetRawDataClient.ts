@@ -6,7 +6,7 @@ import { LocalPublicDatasetClient } from "@/clients/datasets/LocalPublicDatasetC
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
@@ -17,7 +17,7 @@ import type { WithQueryHooks } from "@avandar/query-hooks";
 
 type LoadDatasetsToMemoryParams = {
   bucket: SnapshotBucketName;
-  dashboardId: Dashboard.Id;
+  dataPageId: DataPage.Id;
   datasetIds: readonly Dataset.Id[];
   snapshotRevision: string;
   datasetDuckDbLease?: DatasetDuckDbLease;
@@ -30,9 +30,9 @@ async function _getSnapshotDataset(
   }>,
 ): Promise<LocalPublicDataset.T> {
   const { datasetId, params } = options;
-  const { bucket, dashboardId, snapshotRevision } = params;
+  const { bucket, dataPageId, snapshotRevision } = params;
   const cachedDataset = await LocalPublicDatasetClient.getById({
-    id: [dashboardId, datasetId],
+    id: [dataPageId, datasetId],
   });
   if (
     cachedDataset?.bucket === bucket &&
@@ -44,7 +44,7 @@ async function _getSnapshotDataset(
   try {
     return await LocalPublicDatasetClient.fetchPublicDatasetToIndexedDB({
       bucket,
-      dashboardId,
+      dataPageId,
       datasetId,
       snapshotRevision,
     });
@@ -83,7 +83,7 @@ async function _loadDatasetToMemory(
   const isAlreadyInMemory = await DuckDbClient.hasTableOrView(datasetId);
   const owner = {
     bucket: params.bucket,
-    dashboardId: params.dashboardId,
+    dataPageId: params.dataPageId,
     snapshotRevision: params.snapshotRevision,
   };
   if (
@@ -122,8 +122,8 @@ type LocalPublicDatasetRawDataClientMutations = {
    * Loads the given public datasets into DuckDB memory.
    *
    * @param params The load parameters.
-   * @param params.bucket Which snapshot bucket the dashboard's data lives in.
-   * @param params.dashboardId The public dashboard being viewed.
+   * @param params.bucket Which snapshot bucket the data page's data lives in.
+   * @param params.dataPageId The public data page being viewed.
    * @param params.datasetIds The dataset IDs to load.
    * @param params.datasetDuckDbLease The caller's existing query lease.
    */

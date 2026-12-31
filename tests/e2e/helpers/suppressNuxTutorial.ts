@@ -36,7 +36,7 @@ export async function suppressNuxTutorialForUser(email: string): Promise<void> {
   const { error } = await admin.from("user_nux_progress").upsert(
     {
       user_id: userId,
-      tutorial_key: NuxProgress.firstDashboardTutorialKey,
+      tutorial_key: NuxProgress.firstDataPageTutorialKey,
       status: "dismissed",
       completed_milestones: [],
     },

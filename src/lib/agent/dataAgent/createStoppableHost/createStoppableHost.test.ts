@@ -16,7 +16,7 @@ function _createHost(overrides: Partial<DataAgentHost> = {}): DataAgentHost {
     askUser: vi.fn(_waitForever),
     approveValuesForModel: vi.fn(_waitForever),
     checkQuery: vi.fn(_waitForever),
-    addDashboardBlock: vi.fn(_waitForever),
+    addDataPageBlock: vi.fn(_waitForever),
     ...overrides,
   };
 }
@@ -94,10 +94,10 @@ describe("createStoppableHost", () => {
       },
     ],
     [
-      "addDashboardBlock",
+      "addDataPageBlock",
       (host: DataAgentHost) => {
-        return host.addDashboardBlock!({
-          dashboard: "current",
+        return host.addDataPageBlock!({
+          dataPage: "current",
           block: { kind: "HeadingBlock", text: "Deaths" },
         });
       },

@@ -4,7 +4,7 @@ import { screen, waitFor } from "@/test-utils";
 import { MentionMenuListTestFixtures } from "./MentionMenuListTestFixtures";
 import type { MentionMenuListHandle } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuList";
 
-const { PEOPLE, DASHBOARD, DATASET, _buildList, _renderList, _pressKey } =
+const { PEOPLE, DATA_PAGE, DATASET, _buildList, _renderList, _pressKey } =
   MentionMenuListTestFixtures;
 
 const LIST_HEIGHT = 100;
@@ -92,7 +92,7 @@ describe("MentionMenuList scrolling", () => {
     const { scrollTops } = _layoutList((row) => {
       return row.textContent?.includes("Priya") ? 0 : 200;
     });
-    rerender(_buildList({ ref, gadgets: [DASHBOARD, DATASET] }));
+    rerender(_buildList({ ref, gadgets: [DATA_PAGE, DATASET] }));
     await screen.findByText("Measles by borough");
     expect(scrollTops).toEqual([]);
   });

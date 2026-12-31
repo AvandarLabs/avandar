@@ -4,7 +4,7 @@ import { screen, within } from "@/test-utils";
 import { MentionMenuListTestFixtures } from "./MentionMenuListTestFixtures";
 import type { MentionMenuListHandle } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuList";
 
-const { PEOPLE, DASHBOARD, _renderList, _pressKey } =
+const { PEOPLE, DATA_PAGE, _renderList, _pressKey } =
   MentionMenuListTestFixtures;
 
 describe("MentionMenuList search states", () => {
@@ -16,7 +16,7 @@ describe("MentionMenuList search states", () => {
   });
 
   it("keeps the last gadgets on screen with a quiet indicator while searching again", async () => {
-    _renderList({ gadgets: [DASHBOARD], isSearching: true });
+    _renderList({ gadgets: [DATA_PAGE], isSearching: true });
     expect(await screen.findByText("Measles by borough")).toBeInTheDocument();
     expect(screen.getByText("Dashboards")).toBeInTheDocument();
     expect(screen.queryByText("Searching…")).not.toBeInTheDocument();
@@ -34,7 +34,7 @@ describe("MentionMenuList search states", () => {
   });
 
   it("is not busy and shows no indicator once the search settles", async () => {
-    _renderList({ gadgets: [DASHBOARD] });
+    _renderList({ gadgets: [DATA_PAGE] });
     await screen.findByText("Measles by borough");
     expect(screen.getByRole("listbox")).not.toHaveAttribute(
       "aria-busy",
@@ -48,7 +48,7 @@ describe("MentionMenuList search states", () => {
   it("says the search failed, hides gadgets, and still lists people", async () => {
     const command = vi.fn();
     const ref = createRef<MentionMenuListHandle>();
-    _renderList({ ref, command, gadgets: [DASHBOARD], searchFailed: true });
+    _renderList({ ref, command, gadgets: [DATA_PAGE], searchFailed: true });
     expect(
       await screen.findByText("Couldn't search. Keep typing to retry."),
     ).toBeInTheDocument();

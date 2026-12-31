@@ -131,7 +131,7 @@ Merging to `develop` puts work on staging. Production changes only when the owne
 | Release | Carries | Condition |
 | --- | --- | --- |
 | P1 | M01, M02, and anything else merged by then | As soon as both are merged. It starts a 14-day wait |
-| P2 | M04, the rename | At least 14 days after P1. Pull requests #380 and #383 and the branch `feat/ava-873-dashboard-chat-title-placement` are merged or closed. Rehearsed on staging. About 5 to 10 minutes of interruption, run by the owner from the [rename reference](2026-12-25-data-pages-rename-reference.md#production-steps) |
+| P2 | M04, the rename | At least 14 days after P1. Pull requests #380 and #383 are merged. The branch `feat/ava-873-dashboard-chat-title-placement` is merged or closed. Rehearsed on staging. About 5 to 10 minutes of interruption, run by the owner from the [rename reference](2026-12-25-data-pages-rename-reference.md#production-steps) |
 | P3 | M08 and anything else merged by then | After P2. It starts a second 14-day wait, so that open tabs learn to say "Reload to open this page" |
 | P4 | M19 and M22 together | At least 14 days after P3. S1 passed. The owner has read the dry-run report on real pages |
 | P5 | M26 | The owner has run the conversion on staging and production, and the read-only check finds no page left in either |
@@ -745,7 +745,7 @@ Every milestone also passes the [shared checks](#15-how-we-know-it-works). "Take
 
 **After this:** a page can be read without the editor, on a computer or a phone.
 
-- **Includes:** the reader for every block. "Reader" and "Phone" views in the editor. Starting filters that a reader can change. Leaving out empty spots, and headings with nothing under them. Links to one chart, with highlighting.
+- **Includes:** the reader for every block. "Reader" and "Phone" views in the editor. Light and gray boxes (AVA-1036). Starting filters that a reader can change. Leaving out empty spots, and headings with nothing under them. Links to one chart, with highlighting.
 - **Not included:** published data, PDF.
 - **Owns:** `src/views/DataPageView/reader`.
 - **Done when:** the fixture page looks the same in the editor and the reader, compared by screenshot at three widths and in Arabic. The reader's code contains neither Tiptap nor Puck. At 375 pixels nothing scrolls sideways and numbers sit two by two.

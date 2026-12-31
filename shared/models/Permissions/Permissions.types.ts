@@ -2,7 +2,7 @@
 export type AppType =
   | "data_sources"
   | "data_explorer"
-  | "dashboards"
+  | "data_pages"
   | "gis"
   | "case_types"
   | "case_records"
@@ -29,7 +29,7 @@ export type PermissionKey = `${AppType}__${string}`;
  * {
  *   data_sources: "admin",
  *   data_explorer: "admin",
- *   dashboards: "admin",
+ *   data_pages: "admin",
  *   gis: "admin",
  *   case_types: "admin",
  *   case_records: "admin",
@@ -43,7 +43,7 @@ export type PermissionKey = `${AppType}__${string}`;
  * {
  *   data_sources: "viewer",
  *   data_explorer: "viewer",
- *   dashboards: "viewer",
+ *   data_pages: "viewer",
  *   gis: "viewer",
  *   case_types: "viewer",
  *   case_records: "viewer",
@@ -56,7 +56,7 @@ export type PermissionKey = `${AppType}__${string}`;
  * {
  *   data_sources: "editor",
  *   data_explorer: "viewer",
- *   dashboards: "viewer",
+ *   data_pages: "viewer",
  *   gis: "viewer",
  *   case_types: "viewer",
  *   case_records: "editor",
@@ -77,7 +77,7 @@ export type UserAppRolesMatrix = Record<AppType, RoleLevel | undefined>;
  * [
  *   { app: "data_sources", role: "editor" },
  *   { app: "data_explorer", role: "viewer" },
- *   { app: "dashboards", role: "viewer" },
+ *   { app: "data_pages", role: "viewer" },
  *   { app: "gis", role: "viewer" },
  *   { app: "case_types", role: "viewer" },
  *   { app: "case_records", role: "editor" },

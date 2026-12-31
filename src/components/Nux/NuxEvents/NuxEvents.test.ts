@@ -50,7 +50,7 @@ describe("NuxEvents", () => {
     _subscribe(listener);
     _subscribe(listener);
 
-    NuxEvents.emit("dashboard.created", { dashboardId: "d1" });
+    NuxEvents.emit("data_page.created", { dataPageId: "d1" });
 
     expect(listener).toHaveBeenCalledTimes(1);
   });
@@ -59,11 +59,11 @@ describe("NuxEvents", () => {
     const listener = vi.fn();
     _subscribe(listener);
 
-    NuxEvents.emit("dashboard.published", { dashboardId: "dash-1" });
+    NuxEvents.emit("data_page.published", { dataPageId: "dash-1" });
 
     expect(listener).toHaveBeenCalledWith({
-      name: "dashboard.published",
-      payload: { dashboardId: "dash-1" },
+      name: "data_page.published",
+      payload: { dataPageId: "dash-1" },
     });
   });
 
@@ -75,7 +75,7 @@ describe("NuxEvents", () => {
     const unsubscribeSelf = NuxEvents.subscribe(selfUnsubscribing);
     _subscribe(after);
 
-    NuxEvents.emit("dashboard.created", { dashboardId: "d1" });
+    NuxEvents.emit("data_page.created", { dataPageId: "d1" });
 
     expect(selfUnsubscribing).toHaveBeenCalledTimes(1);
     expect(after).toHaveBeenCalledTimes(1);
@@ -89,8 +89,8 @@ describe("NuxEvents", () => {
       trigger: "sql_submit",
       rowCount: 3,
     });
-    NuxEvents.emit("dashboard.shareBlocked", {
-      reason: "shareable_dashboard_limit",
+    NuxEvents.emit("data_page.shareBlocked", {
+      reason: "shareable_data_page_limit",
     });
 
     expect(listener).toHaveBeenCalledWith({
@@ -98,8 +98,8 @@ describe("NuxEvents", () => {
       payload: { trigger: "sql_submit", rowCount: 3 },
     });
     expect(listener).toHaveBeenCalledWith({
-      name: "dashboard.shareBlocked",
-      payload: { reason: "shareable_dashboard_limit" },
+      name: "data_page.shareBlocked",
+      payload: { reason: "shareable_data_page_limit" },
     });
   });
 });

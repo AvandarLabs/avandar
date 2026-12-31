@@ -34,8 +34,8 @@ export const DATASET_B = {
   columns: [],
 };
 
-/** Dashboard ID available to run data agent turn tests. */
-export const DASHBOARD_ID = "cccccccc-3333-4333-8333-cccccccccccc";
+/** Data page ID available to run data agent turn tests. */
+export const DATA_PAGE_ID = "cccccccc-3333-4333-8333-cccccccccccc";
 
 /** Dataset ref available to run data agent turn tests. */
 export const DATASET_REF: Gadget.Ref = {
@@ -68,16 +68,16 @@ export const OTHER_DATASET_CONTEXT: AgentGadgetContext = {
   name: "Hospital beds",
 };
 
-/** Dashboard ref available to run data agent turn tests. */
-export const DASHBOARD_REF: Gadget.Ref = {
-  gadgetType: "dashboard",
+/** Data page ref available to run data agent turn tests. */
+export const DATA_PAGE_REF: Gadget.Ref = {
+  gadgetType: "data_page",
   gadgetId: "eeeeeeee-5555-4555-8555-eeeeeeeeeeee",
   subId: null,
 };
-/** Dashboard context available to run data agent turn tests. */
-export const DASHBOARD_CONTEXT: AgentGadgetContext = {
-  kind: "dashboard",
-  ref: DASHBOARD_REF,
+/** Data page context available to run data agent turn tests. */
+export const DATA_PAGE_CONTEXT: AgentGadgetContext = {
+  kind: "data_page",
+  ref: DATA_PAGE_REF,
   name: "Weekly outbreak",
   tiles: [{ title: "Cases", chartType: "table", sql: "SELECT 1" }],
 };
@@ -133,22 +133,22 @@ export function makeAgentPage(pathname: string): AgentPageInputs {
   return {
     pathname,
     chatPageContext: Model.make("ChatPageContext", { app: "other" }),
-    dashboardEditorState: {
-      activeDashboardId: undefined,
+    dataPageEditorState: {
+      activeDataPageId: undefined,
       editorData: undefined,
     } as never,
   };
 }
 
-/** Builds a dashboard `AgentPageContext` with a single table tile. */
-export function makeDashboardWithTile(
+/** Builds a data page `AgentPageContext` with a single table tile. */
+export function makeDataPageWithTile(
   sql: string,
   title = "Cases",
 ): AgentPageContext {
   return {
-    app: "dashboard",
-    dashboard: {
-      id: DASHBOARD_ID,
+    app: "data_page",
+    dataPage: {
+      id: DATA_PAGE_ID,
       name: "Outbreak",
       tiles: [{ title, chartType: "table", sql }],
     },

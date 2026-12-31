@@ -67,7 +67,7 @@ Examples:
 - `shared/models/datasets/Dataset`
 - `shared/models/datasets/CsvFileDataset`
 - `shared/models/datasets/OpenDataDataset`
-- `shared/models/Dashboard`
+- `shared/models/DataPage`
 - `shared/models/Workspace`
 
 Typical files:
@@ -144,7 +144,7 @@ Examples from the repo:
 - `supabase/schemas/10.datasets.sql`
 - `supabase/schemas/20.datasets__csv_file.sql`
 - `supabase/schemas/20.datasets__open_data.sql`
-- `supabase/schemas/10.dashboards.sql`
+- `supabase/schemas/10.data_pages.sql`
 
 ### 2. Generate and apply migrations
 
@@ -174,7 +174,7 @@ The scaffold is only a starting point. Compare it against the real patterns in:
 - `shared/models/datasets/Dataset`
 - `shared/models/datasets/CsvFileDataset`
 - `shared/models/datasets/OpenDataDataset`
-- `shared/models/Dashboard`
+- `shared/models/DataPage`
 - `shared/models/ontology/ConceptAttribute`
 
 Bring the generated files up to current conventions:
@@ -204,7 +204,7 @@ Follow existing parser conventions:
 Look at these references:
 
 - `shared/models/datasets/Dataset/DatasetParsers.ts`
-- `shared/models/Dashboard/DashboardParsers.ts`
+- `shared/models/DataPage/DataPageParsers.ts`
 - `shared/models/catalog-entries/OpenDataCatalogEntry/OpenDataCatalogEntryParsers.ts`
 - `shared/models/ontology/ConceptAttribute/ConceptAttributeParsers.ts`
 
@@ -239,7 +239,7 @@ Notes:
 - Add `dbClient: AvaSupabase.DB`. The scaffold does not currently include it.
 - Wrap with `createUsableServiceClient(...)` to match current repo usage.
 - Add custom `queries` and `mutations` only when the model needs them.
-- Put the client in the domain folder that matches nearby conventions, such as `datasets`, `entities`, `entity-configs`, `catalog-entries`, or `dashboards`.
+- Put the client in the domain folder that matches nearby conventions, such as `datasets`, `entities`, `entity-configs`, `catalog-entries`, or `dataPages`.
 
 ## Standalone Shared Model Workflow
 
@@ -353,7 +353,7 @@ Common client locations:
 - `src/clients/datasets/<ModelName>Client.ts`
 - `src/clients/catalog-entries/<ModelName>Client.ts`
 - `src/clients/ontology/<ModelName>Client.ts`
-- `src/clients/dashboards/<ModelName>Client.ts`
+- `src/clients/dataPages/<ModelName>Client/<ModelName>Client.ts`
 
 Use a root-level `src/clients/<ModelName>Client.ts` only when that matches the current top-level pattern, such as `WorkspaceClient.ts` or `UserClient.ts`.
 

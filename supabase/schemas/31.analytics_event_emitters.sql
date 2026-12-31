@@ -1,14 +1,14 @@
 /**
  * Triggers that emit `usage_analytics_events` rows for resource deletions.
  *
- * These live here rather than in `10.datasets.sql` and `10.dashboards.sql`,
+ * These live here rather than in `10.datasets.sql` and `10.data_pages.sql`,
  * where the per-table rule would normally put them, because they call
  * `public.util__log_analytics_event`, which `30.usage_analytics_events.sql`
  * defines. Schema files are applied in lexicographic order, so a `10.` file
  * cannot depend on a `30.` one.
  *
  * Deletion is instrumented with triggers rather than client code because a
- * dataset or dashboard can disappear through several paths: the UI, an admin
+ * dataset or data page can disappear through several paths: the UI, an admin
  * script, a workspace-ownership transfer, or a `workspaces` cascade. A trigger
  * records every one of them, which is the whole reason the DB emitter exists.
  *
@@ -57,16 +57,16 @@ create trigger tr__datasets__log_deleted_analytics_event
 after delete on public.datasets for each row
 execute function public.datasets__log_deleted_analytics_event ();
 
-/** Records a `dashboard.deleted` event. */
-create or replace function public.dashboards__log_deleted_analytics_event () returns trigger as $$
+/** Records a `data_page.deleted` event. */
+create or replace function public.data_pages__log_deleted_analytics_event () returns trigger as $$
 begin
   perform public.util__log_analytics_event(
-    'dashboard.deleted',
+    'data_page.deleted',
     old.workspace_id,
     auth.uid(),
-    'dashboards'::public.app_type,
+    'data_pages'::public.app_type,
     jsonb_build_object(
-      'dashboardId', old.id,
+      'dataPageId', old.id,
       'wasPublic', old.is_public,
       'ageDays', floor(extract(epoch from (now() - old.created_at)) / 86400)
     )
@@ -80,13 +80,13 @@ set
 -- Trigger-only. The trigger machinery does not consult EXECUTE, so no
 -- Data API role needs a grant for the trigger to fire.
 revoke
-execute on function public.dashboards__log_deleted_analytics_event ()
+execute on function public.data_pages__log_deleted_analytics_event ()
 from
   public,
   anon,
   authenticated,
   service_role;
 
-create trigger tr__dashboards__log_deleted_analytics_event
-after delete on public.dashboards for each row
-execute function public.dashboards__log_deleted_analytics_event ();
+create trigger tr__data_pages__log_deleted_analytics_event
+after delete on public.data_pages for each row
+execute function public.data_pages__log_deleted_analytics_event ();

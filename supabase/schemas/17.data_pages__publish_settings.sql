@@ -4,7 +4,7 @@
  * publishes the columns the page's charts read.
  *
  * It is a table of its own because everyone who can open a published page can
- * read the page's row in `dashboards`, while only people who can open and edit
+ * read the page's row in `data_pages`, while only people who can open and edit
  * the page may read or change these choices. The policies ask for both, because
  * an editor role in the workspace is edit rights on a page, but not the right
  * to open one that nobody shared.
@@ -14,7 +14,7 @@
  */
 create table public.data_pages__publish_settings (
   -- The page these settings belong to
-  data_page_id uuid primary key references public.dashboards (id) on update cascade on delete cascade,
+  data_page_id uuid primary key references public.data_pages (id) on update cascade on delete cascade,
   -- The settings, with the version of their shape
   settings jsonb not null,
   -- Timestamp of when settings were first saved for the page
@@ -50,11 +50,11 @@ delete on table public.data_pages__publish_settings to service_role;
 create policy "Page editors can read publish settings" on public.data_pages__publish_settings for
 select
   to authenticated using (
-    public.util__auth_user_may_select_dashboard (
+    public.util__auth_user_may_select_data_page (
       public.data_pages__publish_settings.data_page_id
     ) and
     public.util__auth_user_can_update_resource (
-      'dashboard'::public.resource_type,
+      'data_page'::public.resource_type,
       public.data_pages__publish_settings.data_page_id
     )
   );
@@ -62,11 +62,11 @@ select
 create policy "Page editors can add publish settings" on public.data_pages__publish_settings for insert to authenticated
 with
   check (
-    public.util__auth_user_may_select_dashboard (
+    public.util__auth_user_may_select_data_page (
       public.data_pages__publish_settings.data_page_id
     ) and
     public.util__auth_user_can_update_resource (
-      'dashboard'::public.resource_type,
+      'data_page'::public.resource_type,
       public.data_pages__publish_settings.data_page_id
     )
   );
@@ -74,21 +74,21 @@ with
 create policy "Page editors can change publish settings" on public.data_pages__publish_settings
 for update
   to authenticated using (
-    public.util__auth_user_may_select_dashboard (
+    public.util__auth_user_may_select_data_page (
       public.data_pages__publish_settings.data_page_id
     ) and
     public.util__auth_user_can_update_resource (
-      'dashboard'::public.resource_type,
+      'data_page'::public.resource_type,
       public.data_pages__publish_settings.data_page_id
     )
   )
 with
   check (
-    public.util__auth_user_may_select_dashboard (
+    public.util__auth_user_may_select_data_page (
       public.data_pages__publish_settings.data_page_id
     ) and
     public.util__auth_user_can_update_resource (
-      'dashboard'::public.resource_type,
+      'data_page'::public.resource_type,
       public.data_pages__publish_settings.data_page_id
     )
   );

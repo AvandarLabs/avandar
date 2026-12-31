@@ -2,7 +2,7 @@ import { matchLiteral } from "@avandar/utils";
 import { msg, plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { match } from "ts-pattern";
-import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
+import type { ChatGeneratedDataPageBlock } from "$/types/chat.types";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { I18n, MessageDescriptor } from "@lingui/core";
 
@@ -19,7 +19,7 @@ export type TitleRequestCopy = {
 };
 
 function _buildDataVizBlockDescriptor(
-  block: Extract<ChatGeneratedDashboardBlock, { kind: "DataViz" }>,
+  block: Extract<ChatGeneratedDataPageBlock, { kind: "DataViz" }>,
 ): MessageDescriptor {
   const { prompt } = block;
   return matchLiteral(block.vizType, {
@@ -34,12 +34,12 @@ function _buildDataVizBlockDescriptor(
 
 /**
  * Formats the confirmation shown in the chat thread when a turn queues a
- * dashboard block and the model wrote no prose.
+ * data page block and the model wrote no prose.
  */
-function _buildDashboardBlockAddedMessage(
+function _buildDataPageBlockAddedMessage(
   options: Readonly<{
     i18n: I18n;
-    block: ChatGeneratedDashboardBlock;
+    block: ChatGeneratedDataPageBlock;
   }>,
 ): string {
   const { i18n, block } = options;
@@ -104,10 +104,10 @@ export function useChatRuntimeCopy(): {
     sqlResultsEmpty: t`I ran the query, but no data matched it.`,
     sqlQueryFailed: t`I ran the query, but it failed.`,
     sqlQueryApplied: t`I applied the query in the Data Explorer.`,
-    formatDashboardBlockAdded: (block) => {
-      return _buildDashboardBlockAddedMessage({ i18n, block });
+    formatDataPageBlockAdded: (block) => {
+      return _buildDataPageBlockAddedMessage({ i18n, block });
     },
-    dashboardOnlyBlock: t`I can only add that to a dashboard. Open a dashboard and ask me again there.`,
+    dataPageOnlyBlock: t`I can only add that to a dashboard. Open a dashboard and ask me again there.`,
     fallbackTitle: t`Chat request failed`,
     fallbackMessage: t`The online assistant is unreachable. Answer this message with the offline models on this computer instead?`,
     fallbackAction: t`Answer offline`,

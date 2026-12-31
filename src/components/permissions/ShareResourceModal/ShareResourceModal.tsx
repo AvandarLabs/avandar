@@ -9,12 +9,12 @@ type Props = {
   resourceName: string;
   resourceType: ResourceType;
   resourceId: string;
-  /** Only dashboards have a published form; datasets omit this entirely. */
+  /** Only data pages have a published form; datasets omit this entirely. */
   publishing?: ShareResourcePublishing;
   /**
    * Whether the viewer may write share rows. Defaults to `true` because every
-   * caller but the dashboard one only opens this modal for resource admins. A
-   * dashboard editor may publish without being allowed to hand out access, so
+   * caller but the data page one only opens this modal for resource admins. A
+   * data page editor may publish without being allowed to hand out access, so
    * the sharing half renders read-only for them while publishing stays live.
    */
   canManageShares?: boolean;

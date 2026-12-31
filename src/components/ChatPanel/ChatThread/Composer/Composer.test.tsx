@@ -62,7 +62,7 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
 });
 
 const DATA_EXPLORER_PLACEHOLDER = "Ask about your data...";
-const DASHBOARD_PLACEHOLDER = "Ask me to add a chart to this dashboard...";
+const DATA_PAGE_PLACEHOLDER = "Ask me to add a chart to this dashboard...";
 const DISABLED_PLACEHOLDER = "Chat is enabled in Data Explorer and Dashboards";
 
 function ComposerWithRuntime(): React.ReactNode {
@@ -87,7 +87,7 @@ function _mockSelectedSession(kind: ChatSessionKind): void {
 function _renderComposer(options: {
   isAgentEnabled: boolean;
   kind?: ChatSessionKind;
-  context: Pick<ChatPageContext.T, "app"> & { dashboardId?: string };
+  context: Pick<ChatPageContext.T, "app"> & { dataPageId?: string };
 }): HTMLElement {
   isAgentEnabledMock.mockReturnValue(options.isAgentEnabled);
   pageContextMock.mockReturnValue(options.context);
@@ -145,17 +145,17 @@ describe("Composer", () => {
     it("keeps the dashboard placeholder on a dashboard editor", () => {
       const input = _renderComposer({
         isAgentEnabled: true,
-        context: { app: "dashboards", dashboardId: "dashboard-1" },
+        context: { app: "data_pages", dataPageId: "data-page-1" },
       });
 
       _expectEditableEditor(input);
-      expect(_readEditorPlaceholder(input)).toBe(DASHBOARD_PLACEHOLDER);
+      expect(_readEditorPlaceholder(input)).toBe(DATA_PAGE_PLACEHOLDER);
     });
 
     it("uses the neutral placeholder on the dashboard list", () => {
       const input = _renderComposer({
         isAgentEnabled: true,
-        context: { app: "dashboards" },
+        context: { app: "data_pages" },
       });
 
       _expectEditableEditor(input);
@@ -165,14 +165,14 @@ describe("Composer", () => {
     it("follows the page's placeholder without remounting", () => {
       isAgentEnabledMock.mockReturnValue(true);
       pageContextMock.mockReturnValue({
-        app: "dashboards",
-        dashboardId: "dashboard-1",
+        app: "data_pages",
+        dataPageId: "data-page-1",
       });
       const { rerender } = render(<ComposerWithRuntime />);
       const input = screen.getByRole("textbox", { name: "Message" });
-      expect(_readEditorPlaceholder(input)).toBe(DASHBOARD_PLACEHOLDER);
+      expect(_readEditorPlaceholder(input)).toBe(DATA_PAGE_PLACEHOLDER);
 
-      pageContextMock.mockReturnValue({ app: "dashboards" });
+      pageContextMock.mockReturnValue({ app: "data_pages" });
       rerender(<ComposerWithRuntime />);
 
       expect(screen.getByRole("textbox", { name: "Message" })).toBe(input);
@@ -271,11 +271,11 @@ describe("Composer", () => {
     it("keeps the dashboard placeholder on every dashboards page", () => {
       const input = _renderComposer({
         isAgentEnabled: false,
-        context: { app: "dashboards" },
+        context: { app: "data_pages" },
       });
 
       expect(input).toBeEnabled();
-      expect(input).toHaveAttribute("placeholder", DASHBOARD_PLACEHOLDER);
+      expect(input).toHaveAttribute("placeholder", DATA_PAGE_PLACEHOLDER);
     });
   });
 });

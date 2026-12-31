@@ -9,7 +9,7 @@
  */
 create or replace function public.rpc_workspaces__private_resource_counts (p_workspace_id uuid) returns table (
   user_id uuid,
-  private_dashboard_count bigint,
+  private_data_page_count bigint,
   private_dataset_count bigint,
   private_map_count bigint
 ) language plpgsql security definer
@@ -23,15 +23,15 @@ begin
   end if;
 
   return query
-  with private_dashboards as (
+  with private_data_pages as (
     select d.owner_id, count(*) as resource_count
-    from public.dashboards d
+    from public.data_pages d
     where
       d.workspace_id = p_workspace_id and
       d.is_restricted and
       not d.is_public and
       not public.util__has_non_owner_share (
-        'dashboard'::public.resource_type,
+        'data_page'::public.resource_type,
         d.id,
         d.workspace_id,
         d.owner_id
@@ -72,7 +72,7 @@ begin
     coalesce(pds.resource_count, 0),
     coalesce(pm.resource_count, 0)
   from public.workspace_memberships wm
-  left join private_dashboards pd on pd.owner_id = wm.user_id
+  left join private_data_pages pd on pd.owner_id = wm.user_id
   left join private_datasets pds on pds.owner_id = wm.user_id
   left join private_maps pm on pm.owner_id = wm.user_id
   where wm.workspace_id = p_workspace_id;

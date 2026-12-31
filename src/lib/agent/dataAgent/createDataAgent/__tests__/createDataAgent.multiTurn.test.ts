@@ -69,7 +69,7 @@ function _addHeading(summary: string): ScriptedToolCall {
 }
 
 describe("createDataAgent across several asks", () => {
-  function _createDashboardAgent({
+  function _createDataPageAgent({
     script,
     checkOutcome = { kind: "rows", columns: [], rowCount: 2 },
   }: Readonly<{
@@ -85,7 +85,7 @@ describe("createDataAgent across several asks", () => {
         .fn()
         .mockResolvedValue({ kind: "rows", columns: [], rowCount: 2 }),
       checkQuery: vi.fn().mockResolvedValue(checkOutcome),
-      addDashboardBlock: vi.fn().mockResolvedValue({ kind: "added_to_editor" }),
+      addDataPageBlock: vi.fn().mockResolvedValue({ kind: "added_to_editor" }),
     };
     const dataAgent = createDataAgent({
       datasets: [],
@@ -99,7 +99,7 @@ describe("createDataAgent across several asks", () => {
   }
 
   it("adds a block on a later ask after one was added", async () => {
-    const { dataAgent, host } = _createDashboardAgent({
+    const { dataAgent, host } = _createDataPageAgent({
       script: [
         _addHeading("Added the first heading."),
         _addHeading("Added the second heading."),
@@ -109,7 +109,7 @@ describe("createDataAgent across several asks", () => {
     await dataAgent.ask({ message: "Add a heading" });
     const second = await dataAgent.ask({ message: "Add another heading" });
 
-    expect(host.addDashboardBlock).toHaveBeenCalledTimes(2);
+    expect(host.addDataPageBlock).toHaveBeenCalledTimes(2);
     expect(second.text).toBe("Added the second heading.");
   });
 
@@ -127,7 +127,7 @@ describe("createDataAgent across several asks", () => {
         summary: "Added a chart.",
       },
     };
-    const { dataAgent } = _createDashboardAgent({
+    const { dataAgent } = _createDataPageAgent({
       script: [chart, chart, chart],
       checkOutcome: { kind: "failed", error: "bad column" },
     });
@@ -139,7 +139,7 @@ describe("createDataAgent across several asks", () => {
   });
 
   it("does not reply with an earlier answer's block summary", async () => {
-    const { dataAgent } = _createDashboardAgent({
+    const { dataAgent } = _createDataPageAgent({
       script: [
         _addHeading("Added the first heading."),
         {
@@ -212,7 +212,7 @@ describe("createDataAgent across several asks", () => {
         ...HOST,
         approveValuesForModel: vi.fn().mockResolvedValue(true),
         checkQuery: vi.fn(),
-        addDashboardBlock: vi
+        addDataPageBlock: vi
           .fn()
           .mockResolvedValueOnce({ kind: "map_unavailable" })
           .mockResolvedValueOnce({ kind: "added_to_editor" }),
@@ -251,20 +251,20 @@ describe("createDataAgent across several asks", () => {
       const first = await dataAgent.ask({ message: "Add Origins" });
       expect(first.failure).toBe("map_unavailable");
       expect(first.text).toBe("");
-      expect(first.state.dashboardBlock).toBeUndefined();
+      expect(first.state.dataPageBlock).toBeUndefined();
       expect(host.checkQuery).not.toHaveBeenCalled();
 
       const second = await dataAgent.ask({ message: "Add Origins again" });
       expect(second.failure).toBeUndefined();
       expect(second.state.mapUnavailable).toBeUndefined();
-      expect(second.state.dashboardBlock).toEqual({
+      expect(second.state.dataPageBlock).toEqual({
         summary: "",
         mapPlacement: "added_to_editor",
       });
       expect(second.text).toBe("");
     });
 
-    it("terminates immediately without another model call when addDashboardBlock returns stale", async () => {
+    it("terminates immediately without another model call when addDataPageBlock returns stale", async () => {
       const streamCalls = vi.fn();
       const baseStream = scriptedStream([
         toolCallMessage("add_dashboard_block", {
@@ -278,7 +278,7 @@ describe("createDataAgent across several asks", () => {
         ...HOST,
         approveValuesForModel: vi.fn().mockResolvedValue(true),
         checkQuery: vi.fn(),
-        addDashboardBlock: vi.fn().mockResolvedValue({ kind: "stale" }),
+        addDataPageBlock: vi.fn().mockResolvedValue({ kind: "stale" }),
       };
       const dataAgent = createDataAgent({
         datasets: [],
@@ -304,7 +304,7 @@ describe("createDataAgent across several asks", () => {
         ...HOST,
         approveValuesForModel: vi.fn().mockResolvedValue(true),
         checkQuery: vi.fn(),
-        addDashboardBlock: vi.fn().mockResolvedValue({ kind: "not_found" }),
+        addDataPageBlock: vi.fn().mockResolvedValue({ kind: "not_found" }),
       };
       const notFoundCall: ScriptedToolCall = {
         name: "add_dashboard_block",

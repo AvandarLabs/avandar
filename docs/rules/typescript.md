@@ -61,12 +61,12 @@
 
   ```ts
   /**
-   * Remembers, for this browser session, which column each dashboard filter
+   * Remembers, for this browser session, which column each data page filter
    * applies to in each chart, so a filter that bound to a column ID keeps it
-   * when the chart's SQL is edited. Nothing here is saved to the dashboard.
+   * when the chart's SQL is edited. Nothing here is saved to the data page.
    *
    * Read and written by `useDataVizRuntimeColumnBindings` on render and by
-   * `DashboardColumnBindingPreparation` at save, so a saved chart keeps the
+   * `DataPageColumnBindingPreparation` at save, so a saved chart keeps the
    * filter targets the editor was already seeing.
    */
   export const DataVizRuntimeTargets = {
@@ -414,7 +414,7 @@
      the function is something else.
   2. **It returns `string`, not a literal union.** The return type is
      `string`, or a record whose values are all `string`. A string-literal
-     union return type (`AppType`, `ResourceType`, `"gis" | "dashboards"`)
+     union return type (`AppType`, `ResourceType`, `"gis" | "data_pages"`)
      means the function returns a key the program branches on, not text a
      person reads. That is a conversion and it takes a conversion name.
 
@@ -435,7 +435,7 @@
   // src/components/permissions/ShareResourceModal/copy/appForResource.ts
   export function appForResource(type: ResourceType): AppType {
     return matchLiteral(type, {
-      dashboard: "dashboards",
+      data_page: "data_pages",
       dataset: "data_sources",
       map: "gis",
     } as const);
@@ -448,7 +448,7 @@
   // .../ShareResourceModal/getAppTypeFromResourceType/getAppTypeFromResourceType.ts
   export function getAppTypeFromResourceType(type: ResourceType): AppType {
     return matchLiteral(type, {
-      dashboard: "dashboards",
+      data_page: "data_pages",
       dataset: "data_sources",
       map: "gis",
     } as const);
@@ -1180,21 +1180,21 @@ type AuditLogEntry = Readonly<{
   component is tightly coupled to its own exclusive descendants.
 
   ```txt
-  DashboardCard.tsx                 →   DashboardCard/
-                                          DashboardCard.tsx
+  DataPageCard.tsx                 →   DataPageCard/
+                                          DataPageCard.tsx
                                           BadgeRow.tsx
   ```
 
   ```tsx
   // Bad: a render function pretending not to be a component.
   function _renderBadgeRow(
-    options: Readonly<{ dashboard: Dashboard.T; i18n: I18n }>,
+    options: Readonly<{ dataPage: DataPage.T; i18n: I18n }>,
   ): ReactNode {
     return <Group gap="xs">…</Group>;
   }
 
-  // Good: DashboardCard/BadgeRow.tsx
-  export function BadgeRow({ dashboard }: Readonly<Props>): ReactNode {
+  // Good: DataPageCard/BadgeRow.tsx
+  export function BadgeRow({ dataPage }: Readonly<Props>): ReactNode {
     return <Group gap="xs">…</Group>;
   }
   ```

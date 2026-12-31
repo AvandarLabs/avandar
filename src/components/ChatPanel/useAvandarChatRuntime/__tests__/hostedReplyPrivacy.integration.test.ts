@@ -19,7 +19,7 @@ import {
 } from "vitest";
 import { requestStoredSessionTitle } from "@/components/ChatPanel/useAvandarChatRuntime/requestStoredSessionTitle";
 import {
-  DASHBOARD_ID,
+  DATA_PAGE_ID,
   makeHostedReplyPrivacyFixture,
 } from "./hostedReplyPrivacy.fixtures";
 import type {
@@ -112,8 +112,8 @@ const DATASET = {
 const MODEL_REPLY = "<value 1> had 2 visits.";
 const SHOWN_REPLY = "Doe had 2 visits.";
 
-/** Builds a dashboard page fixture, optionally filtering on a value. */
-function _makeDashboardPage(lastNameValue?: string): AgentPageContext {
+/** Builds a data page fixture, optionally filtering on a value. */
+function _makeDataPagePage(lastNameValue?: string): AgentPageContext {
   const tiles: AgentPageTile[] = lastNameValue
     ? [
         {
@@ -124,14 +124,14 @@ function _makeDashboardPage(lastNameValue?: string): AgentPageContext {
       ]
     : [];
   return {
-    app: "dashboard",
-    dashboard: { id: DASHBOARD_ID, name: "Outbreak", tiles },
+    app: "data_page",
+    dataPage: { id: DATA_PAGE_ID, name: "Outbreak", tiles },
   };
 }
 
-const PAGE_WITH_DOE = _makeDashboardPage("Doe");
-const PAGE_WITH_SMITH = _makeDashboardPage("Smith");
-const PAGE_WITHOUT_VALUES = _makeDashboardPage();
+const PAGE_WITH_DOE = _makeDataPagePage("Doe");
+const PAGE_WITH_SMITH = _makeDataPagePage("Smith");
+const PAGE_WITHOUT_VALUES = _makeDataPagePage();
 
 function _userMessage(text: string): ThreadMessageLike {
   return { role: "user", content: [{ type: "text", text }], metadata: {} };

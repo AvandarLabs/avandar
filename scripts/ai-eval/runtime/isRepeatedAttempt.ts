@@ -49,8 +49,8 @@ function _isSameBlock({
   first: Readonly<Attempt>;
   second: Readonly<Attempt>;
 }): boolean {
-  const firstWrites = first.dashboardWrites ?? [];
-  const secondWrites = second.dashboardWrites ?? [];
+  const firstWrites = first.dataPageWrites ?? [];
+  const secondWrites = second.dataPageWrites ?? [];
   return (
     firstWrites.length === 1 &&
     secondWrites.length === 1 &&
@@ -63,14 +63,14 @@ function _isTextOnly(attempt: Readonly<Attempt>): boolean {
   return (
     attempt.finalSql === undefined &&
     _firstCardQuestion(attempt) === undefined &&
-    (attempt.dashboardWrites ?? []).length === 0
+    (attempt.dataPageWrites ?? []).length === 0
   );
 }
 
 /**
  * Whether a Try again repeated its first attempt: the same query (whitespace
  * collapsed, trimmed, lowercased), the same first card question (trimmed),
- * the same single dashboard block, or, when neither attempt showed a query,
+ * the same single data page block, or, when neither attempt showed a query,
  * a card, or a block, the same reply (trimmed).
  */
 export function isRepeatedAttempt(

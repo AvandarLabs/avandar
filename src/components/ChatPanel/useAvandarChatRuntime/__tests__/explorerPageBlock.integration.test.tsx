@@ -72,13 +72,13 @@ describe("explorer page block", () => {
     const context = await createAgentPageContext({
       pathname: "/acme/data-explorer",
       chatPageContext: result.current.page,
-      dashboardEditorState: {
-        activeDashboardId: undefined,
+      dataPageEditorState: {
+        activeDataPageId: undefined,
         editorData: undefined,
       },
       datasets: DATASETS,
       loader: {
-        getDashboard: vi.fn(),
+        getDataPage: vi.fn(),
         getMapName: vi.fn(),
         getCaseTypeName: vi.fn(),
       },

@@ -74,7 +74,7 @@ function _makeDeps(
     user,
     pageContext: Model.make("ChatPageContext", { app: "other" }),
     pathname: `/${workspace.id}/settings`,
-    dashboardEditorState: {},
+    dataPageEditorState: {},
     parseSql: vi.fn(),
     contextTray: [],
     pendingClarification: undefined,
@@ -110,7 +110,7 @@ function _makeLifecycleAdapter(options: {
     createPartialDoubleForTest<CreateChatModelAdapterOptions>({
       ...options.refs,
       dataExplorerDispatch: {},
-      dashboardEditorDispatch: {},
+      dataPageEditorDispatch: {},
       chatPanelDispatch: options.chatPanelDispatch,
     }),
   );

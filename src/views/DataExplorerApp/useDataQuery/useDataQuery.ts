@@ -36,7 +36,7 @@ type UseDataQueryOptions = {
   | {
       /**
        * The Data Explorer is the only surface that records `query.ran`, since
-       * a dashboard would otherwise report one query per block per page view.
+       * a data page would otherwise report one query per block per page view.
        * It is also the only surface with a user-initiated trigger, so it must
        * say which one caused this run.
        */
@@ -45,7 +45,7 @@ type UseDataQueryOptions = {
     }
   | {
       /**
-       * Dashboard blocks and viz-config previews run whenever their SQL
+       * Data page blocks and viz-config previews run whenever their SQL
        * changes, so they have no trigger to report and record failures only.
        * Failures are recorded from every workspace-authenticated surface.
        * Public pages have no workspace to attribute an event to and record

@@ -1,7 +1,7 @@
 /** Every owned resource kind, in the order the CLI prints them. */
 export const OWNED_RESOURCE_KINDS = [
   "dataset",
-  "dashboard",
+  "data_page",
   "map",
   "concept",
   "dataDictionary",

@@ -180,7 +180,7 @@ export async function runOfflineChatPipeline(
 ): Promise<OfflineChatPipelineResult> {
   const phaseLabels: string[] = [];
   const { app } = args.pageContext;
-  if (app !== "data-explorer" && app !== "dashboards") {
+  if (app !== "data-explorer" && app !== "data_pages") {
     return await _runPlainReplyPass({ args, phaseLabels });
   }
 

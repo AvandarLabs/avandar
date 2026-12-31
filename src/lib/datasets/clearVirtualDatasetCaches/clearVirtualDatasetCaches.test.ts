@@ -110,7 +110,7 @@ function _seedQueryClient(): QueryClient {
   const queryClient = new QueryClient();
   queryClient.setQueryData(VIRTUAL_KEY, [{ rawSql: "old" }]);
   queryClient.setQueryData(MAP_KEY, { type: "rows" });
-  queryClient.setQueryData(["DashboardClient", "getAll"], []);
+  queryClient.setQueryData(["DataPageClient", "getAll"], []);
   return queryClient;
 }
 
@@ -179,7 +179,7 @@ describe("clearVirtualDatasetCaches", () => {
     expect(mocks.invalidateDatasetRowQueries).toHaveBeenCalledWith(queryClient);
     expect(queryClient.getQueryState(MAP_KEY)?.isInvalidated).toBe(true);
     expect(
-      queryClient.getQueryState(["DashboardClient", "getAll"])?.isInvalidated,
+      queryClient.getQueryState(["DataPageClient", "getAll"])?.isInvalidated,
     ).toBe(false);
   });
 

@@ -2,13 +2,13 @@ import { expect, test } from "./fixtures/e2eWithGlobalViewerMembership.fixture";
 import { switchToWorkspaceUser } from "./helpers/auth";
 import { runSqlOverDataset } from "./helpers/dataExplorerFlow";
 import { LiveConnectorE2eRegistry } from "./helpers/liveConnectors/LiveConnectorE2eRegistry";
-import { LiveDatasetDashboardFlow } from "./helpers/liveConnectors/LiveDatasetDashboardFlow";
+import { LiveDatasetDataPageFlow } from "./helpers/liveConnectors/LiveDatasetDataPageFlow";
 import { LiveDatasetPageFlow } from "./helpers/liveConnectors/LiveDatasetPageFlow";
 import { LiveSourceTable } from "./helpers/liveConnectors/LiveSourceTable";
 import { withLiveConnector } from "./helpers/liveConnectors/withLiveConnector";
 import { LONG_WAIT } from "./helpers/timeouts";
 import type { E2EWorkerDb } from "./fixtures/e2e.fixture";
-import type { PublishedSliceMode } from "./helpers/liveConnectors/LiveDatasetDashboardFlow";
+import type { PublishedSliceMode } from "./helpers/liveConnectors/LiveDatasetDataPageFlow";
 import type { LiveConnectorTestContext } from "./helpers/liveConnectors/withLiveConnector";
 import type { Page } from "@playwright/test";
 
@@ -17,7 +17,7 @@ import type { Page } from "@playwright/test";
  * rows can change without anyone re-importing it, so past its import a live
  * connector must type its columns from its source, re-read its rows on
  * request, let any member who can see the dataset read it, and keep its
- * dashboards working once published. Each check below runs once per live
+ * data pages working once published. Each check below runs once per live
  * source type in `LiveConnectorE2eRegistry`, so a new connector is covered by
  * adding its entry.
  *
@@ -26,14 +26,14 @@ import type { Page } from "@playwright/test";
  * everything else. Those routes read the source on the server with the
  * importer's credential, where `page.route` cannot reach, so who may read
  * through them is covered by their route tests instead. Here, the UI, the
- * client, DuckDB and the dashboards all run for real.
+ * client, DuckDB and the data pages all run for real.
  */
 
 type RegisteredLiveConnector = ReturnType<
   typeof LiveConnectorE2eRegistry.getLiveConnectors
 >[number];
 
-/** Each slice a dashboard over a live dataset is published with. */
+/** Each slice a data page over a live dataset is published with. */
 const PUBLISH_CASES: ReadonlyArray<{
   sliceMode: PublishedSliceMode;
   sliceDescription: string;
@@ -54,27 +54,27 @@ async function _switchToOtherMember(
 }
 
 /**
- * Runs `body` with the importer owning no dashboards in the workspace, so a
- * save to a dashboard opens in create mode, and deletes every dashboard they
+ * Runs `body` with the importer owning no data pages in the workspace, so a
+ * save to a data page opens in create mode, and deletes every data page they
  * own afterwards, even when `body` fails.
  */
-async function _withNoOwnerDashboards(
+async function _withNoOwnerDataPages(
   options: Readonly<{
     context: Readonly<LiveConnectorTestContext>;
     body: () => Promise<void>;
   }>,
 ): Promise<void> {
   const { supabaseAdminClient, workspaceId, e2eWorkerDb } = options.context;
-  const ownerDashboards = {
+  const ownerDataPages = {
     supabaseAdminClient,
     workspaceId,
     ownerEmail: e2eWorkerDb.primaryUser.email,
   };
-  await LiveDatasetDashboardFlow.deleteOwnerDashboards(ownerDashboards);
+  await LiveDatasetDataPageFlow.deleteOwnerDataPages(ownerDataPages);
   try {
     await options.body();
   } finally {
-    await LiveDatasetDashboardFlow.deleteOwnerDashboards(ownerDashboards);
+    await LiveDatasetDataPageFlow.deleteOwnerDataPages(ownerDataPages);
   }
 }
 
@@ -193,20 +193,20 @@ async function _expectWidgetRendersLiveRows(
 ): Promise<void> {
   const { page, session } = options.context;
   const dataset = await session.importDataset(page);
-  const dashboardName = `E2E live widget ${options.sourceType}`;
-  await LiveDatasetDashboardFlow.saveDatasetToNewDashboard({
+  const dataPageName = `E2E live widget ${options.sourceType}`;
+  await LiveDatasetDataPageFlow.saveDatasetToNewDataPage({
     page,
     dataset,
-    dashboardName,
+    dataPageName,
   });
-  await LiveDatasetDashboardFlow.openDashboardEditor({ page, dashboardName });
-  await LiveDatasetDashboardFlow.expectEditorWidgetShowsRows(page);
+  await LiveDatasetDataPageFlow.openDataPageEditor({ page, dataPageName });
+  await LiveDatasetDataPageFlow.expectEditorWidgetShowsRows(page);
 }
 
 /**
- * Publishes a dashboard over the connector's dataset to the workspace with
+ * Publishes a data page over the connector's dataset to the workspace with
  * `sliceMode`, edits the source, and asserts the workspace's other member
- * opening the dashboard's link sees the rows as they were published.
+ * opening the data page's link sees the rows as they were published.
  */
 async function _expectMemberReadsPublishedRows(
   options: Readonly<{
@@ -216,17 +216,17 @@ async function _expectMemberReadsPublishedRows(
 ): Promise<void> {
   const { page, e2eWorkerDb, session } = options.context;
   const dataset = await session.importDataset(page);
-  const dashboardName = `E2E live publish ${dataset.datasetName}`;
-  await LiveDatasetDashboardFlow.saveDatasetToNewDashboard({
+  const dataPageName = `E2E live publish ${dataset.datasetName}`;
+  await LiveDatasetDataPageFlow.saveDatasetToNewDataPage({
     page,
     dataset,
-    dashboardName,
+    dataPageName,
   });
-  const dashboardId = await LiveDatasetDashboardFlow.openDashboardEditor({
+  const dataPageId = await LiveDatasetDataPageFlow.openDataPageEditor({
     page,
-    dashboardName,
+    dataPageName,
   });
-  await LiveDatasetDashboardFlow.publishToWorkspace({
+  await LiveDatasetDataPageFlow.publishToWorkspace({
     page,
     dataset,
     sliceMode: options.sliceMode,
@@ -236,11 +236,11 @@ async function _expectMemberReadsPublishedRows(
   // live source would show the edited row.
   session.setSourceRows(LiveSourceTable.rowsAfterEdit);
   await _switchToOtherMember({ page, e2eWorkerDb });
-  await LiveDatasetDashboardFlow.expectLinkShowsPublishedRows({
+  await LiveDatasetDataPageFlow.expectLinkShowsPublishedRows({
     page,
     session,
     workspaceSlug: e2eWorkerDb.workspaceSlug,
-    dashboardId,
+    dataPageId,
   });
 }
 
@@ -289,7 +289,7 @@ function _registerLiveConnectorReadTests(
   });
 }
 
-function _registerLiveConnectorDashboardTests(
+function _registerLiveConnectorDataPageTests(
   entry: RegisteredLiveConnector,
 ): void {
   const { sourceType, connector } = entry;
@@ -303,7 +303,7 @@ function _registerLiveConnectorDashboardTests(
       e2eWorkerDb,
       connector,
       body: async (context) => {
-        await _withNoOwnerDashboards({
+        await _withNoOwnerDataPages({
           context,
           body: () => {
             return _expectWidgetRendersLiveRows({ context, sourceType });
@@ -324,7 +324,7 @@ function _registerLiveConnectorDashboardTests(
         e2eWorkerDb,
         connector,
         body: async (context) => {
-          await _withNoOwnerDashboards({
+          await _withNoOwnerDataPages({
             context,
             body: () => {
               return _expectMemberReadsPublishedRows({ context, sliceMode });
@@ -339,6 +339,6 @@ function _registerLiveConnectorDashboardTests(
 LiveConnectorE2eRegistry.getLiveConnectors().forEach((entry) => {
   test.describe(`${entry.sourceType} live dataset`, () => {
     _registerLiveConnectorReadTests(entry.connector);
-    _registerLiveConnectorDashboardTests(entry);
+    _registerLiveConnectorDataPageTests(entry);
   });
 });

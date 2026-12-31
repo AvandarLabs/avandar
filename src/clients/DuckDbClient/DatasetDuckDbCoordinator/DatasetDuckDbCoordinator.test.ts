@@ -3,12 +3,12 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 const DATASET_A_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
 const DATASET_B_ID = "33333333-3333-4333-8333-333333333333" as Dataset.Id;
-const DASHBOARD_ID = "11111111-1111-4111-8111-111111111111" as Dashboard.Id;
+const DATA_PAGE_ID = "11111111-1111-4111-8111-111111111111" as DataPage.Id;
 
 function _createFakeWebLocks(events: string[]): {
   request: <Result>(
@@ -158,7 +158,7 @@ describe("DatasetDuckDbCoordinator/DatasetDuckDbCoordinator", () => {
   it("tracks and clears public ownership for a dataset", () => {
     const owner = {
       bucket: "published" as const,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       snapshotRevision: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     };
 

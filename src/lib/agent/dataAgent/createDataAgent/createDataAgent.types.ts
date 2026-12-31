@@ -42,9 +42,9 @@ export type DataAgentUsage = {
  *
  * - `chart_not_built`: a chart's query kept failing until the query cap.
  * - `map_unavailable`: a Map block was invalid, refused, or unavailable.
- * - `map_network_error`: a map or dashboard access check hit a network error.
- * - `map_no_current`: no open dashboard was available to place the map.
- * - `map_target_unavailable`: the named dashboard was missing or uneditable.
+ * - `map_network_error`: a map or data page access check hit a network error.
+ * - `map_no_current`: no open data page was available to place the map.
+ * - `map_target_unavailable`: the named data page was missing or uneditable.
  */
 export type DataAgentReplyFailure =
   | "chart_not_built"
@@ -149,5 +149,5 @@ export type CreateDataAgentOptions = {
    * long tool list less well, such as the offline one, lists it only on
    * turns that can use it. Default: always listed.
    */
-  shouldOfferDashboardTool?: () => boolean;
+  shouldOfferDataPageTool?: () => boolean;
 };

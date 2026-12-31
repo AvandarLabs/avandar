@@ -59,19 +59,19 @@ Use this checklist only when the diff includes SQL files.
   This is bad:
 
   ```sql
-  -- Publication state of a dashboard. `dashboards.is_public` is generated
+  -- Publication state of a data page. `data_pages.is_public` is generated
   -- from this column for read-side compatibility.
-  create type public.dashboard_visibility as enum('draft', 'workspace', 'public');
+  create type public.data_page_visibility as enum('draft', 'workspace', 'public');
   ```
 
   This is good:
 
   ```sql
   /**
-   * Publication state of a dashboard. `dashboards.is_public` is generated
+   * Publication state of a data page. `data_pages.is_public` is generated
    * from this column for read-side compatibility.
    */
-  create type public.dashboard_visibility as enum('draft', 'workspace', 'public');
+  create type public.data_page_visibility as enum('draft', 'workspace', 'public');
   ```
 
 - Use `--` line comments for every comment that is not a declaration
@@ -88,7 +88,7 @@ Use this checklist only when the diff includes SQL files.
   This is bad:
 
   ```sql
-  create table public.dashboards (
+  create table public.data_pages (
     /**
      * Derived from `visibility` rather than stored, so the anon RLS policy
      * keeps working with no edit.
@@ -100,7 +100,7 @@ Use this checklist only when the diff includes SQL files.
   This is good:
 
   ```sql
-  create table public.dashboards (
+  create table public.data_pages (
     -- Derived from `visibility` rather than stored, so the anon RLS policy
     -- keeps working with no edit.
     is_public boolean generated always as (visibility = 'public') stored not null

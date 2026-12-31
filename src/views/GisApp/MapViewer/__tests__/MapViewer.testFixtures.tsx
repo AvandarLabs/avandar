@@ -5,7 +5,7 @@ import { render } from "@/test-utils";
 import { MapViewer } from "@/views/GisApp/MapViewer/MapViewer";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -41,11 +41,11 @@ export const MAP_VIEWER_LIVE_SOURCE: MapViewerSource = {
   workspaceId: MAP_VIEWER_WORKSPACE_ID,
 };
 
-/** Snapshot-mode MapViewer source fixture for published dashboard tests. */
+/** Snapshot-mode MapViewer source fixture for published data page tests. */
 export const MAP_VIEWER_SNAPSHOT_SOURCE: MapViewerSource = {
   type: "snapshot",
   mapId: MAP_VIEWER_MAP_ID,
-  dashboardId: "00000000-0000-4000-8000-0000000000d1" as Dashboard.Id,
+  dataPageId: "00000000-0000-4000-8000-0000000000d1" as DataPage.Id,
   snapshotRevision: "00000000-0000-4000-8000-0000000000e1",
 };
 

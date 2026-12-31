@@ -112,12 +112,12 @@ describe("ResourceShareClient.makeResourcePrivate", () => {
     throwOnErrorMock.mockResolvedValueOnce({ data: null, error: null });
 
     await ResourceShareClient.makeResourcePrivate({
-      resourceType: "dashboard",
+      resourceType: "data_page",
       resourceId: "dash-1",
     });
 
     expect(rpcMock).toHaveBeenCalledWith("rpc_resources__make_private", {
-      p_resource_type: "dashboard",
+      p_resource_type: "data_page",
       p_resource_id: "dash-1",
     });
   });

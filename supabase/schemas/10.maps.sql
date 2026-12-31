@@ -38,7 +38,7 @@ create table public.maps (
 alter table public.maps enable row level security;
 
 -- Data API privileges. `anon` is intentionally omitted: there is no public
--- map route, and dashboards is the only table `anon` can reach.
+-- map route, and data pages is the only table `anon` can reach.
 grant
 select
 ,
@@ -123,7 +123,7 @@ create index idx_maps__owner_id on public.maps (owner_id);
 
 create index idx_maps__owner_profile_id on public.maps (owner_profile_id);
 
--- Globally unique vanity slug for public maps, mirroring dashboards so a
+-- Globally unique vanity slug for public maps, mirroring data pages so a
 -- future `/m/<slug>` route resolves to at most one map even if a frontend
 -- check is bypassed. Inert until a public embed is implemented, like
 -- `is_public`.

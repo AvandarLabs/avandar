@@ -48,8 +48,8 @@ vi.mock(
       return mocks.summariesByKey.get(key) ?? { status: "unavailable" };
     };
     return {
-      useDashboardSummary: useSummary,
-      useDashboardTileSummary: useSummary,
+      useDataPageSummary: useSummary,
+      useDataPageTileSummary: useSummary,
       useDatasetSummary: useSummary,
       useMapSummary: useSummary,
       useConceptSummary: useSummary,
@@ -76,16 +76,16 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
   };
 });
 
-/** Dashboard ref available to chat context tray tests. */
-export const DASHBOARD_REF: Gadget.Ref = {
-  gadgetType: "dashboard",
+/** Data page ref available to chat context tray tests. */
+export const DATA_PAGE_REF: Gadget.Ref = {
+  gadgetType: "data_page",
   gadgetId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
   subId: null,
 };
 
 /** Tile ref available to chat context tray tests. */
 export const TILE_REF: Gadget.Ref = {
-  gadgetType: "dashboard_tile",
+  gadgetType: "data_page_tile",
   gadgetId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
   subId: "DataViz-weekly",
 };
@@ -146,7 +146,7 @@ beforeEach(() => {
   mocks.useChatContextPageRefs.mockReset();
   mocks.useChatContextPageRefs.mockReturnValue([]);
   mocks.summariesByKey.clear();
-  setAvailableSummary(DASHBOARD_REF, "Measles by borough");
+  setAvailableSummary(DATA_PAGE_REF, "Measles by borough");
   setAvailableSummary(TILE_REF, "Weekly cases");
   setAvailableSummary(DATASET_REF, "US deaths");
   setAvailableSummary(MAP_REF, "Outbreak map");

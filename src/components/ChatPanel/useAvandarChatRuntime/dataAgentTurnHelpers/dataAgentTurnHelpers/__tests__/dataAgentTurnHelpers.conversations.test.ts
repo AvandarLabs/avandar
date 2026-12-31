@@ -361,7 +361,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
             blocks: {},
             nameOf: noName,
             maskAssistantText: keepText,
-            dashboardCardLines: ["<dashboard_card>x</dashboard_card>"],
+            dataPageCardLines: ["<dashboard_card>x</dashboard_card>"],
             onReplied,
           };
         },
@@ -374,14 +374,14 @@ describe("askConversationDataAgent conversations and interruptions", () => {
 
   it("gives each turn its own list of dashboard cards", async () => {
     const conversation = createFakeConversation();
-    const staleCards = conversation.dashboardCards;
+    const staleCards = conversation.dataPageCards;
 
     await askWithPageBlock(
       new Map([[DEFAULT_CONVERSATION_KEY, conversation]]),
       makeConversationTurn("How many?"),
     );
 
-    expect(conversation.dashboardCards).not.toBe(staleCards);
-    expect(conversation.dashboardCards).toEqual([]);
+    expect(conversation.dataPageCards).not.toBe(staleCards);
+    expect(conversation.dataPageCards).toEqual([]);
   });
 });

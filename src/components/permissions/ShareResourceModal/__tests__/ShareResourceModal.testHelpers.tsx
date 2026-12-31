@@ -2,7 +2,7 @@ import { ModalsProvider } from "@mantine/modals";
 import { vi } from "vitest";
 import { ShareResourceModal } from "@/components/permissions/ShareResourceModal/ShareResourceModal";
 import { fireEvent, render, screen } from "@/test-utils";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { ComponentProps } from "react";
 
 type ShareResourceModalProps = ComponentProps<typeof ShareResourceModal>;
@@ -21,7 +21,7 @@ export function renderShareResourceModal(
     <ModalsProvider>
       <ShareResourceModal
         resourceName="Q3 Revenue"
-        resourceType="dashboard"
+        resourceType="data_page"
         resourceId="dash-1"
         onClose={vi.fn()}
         {...overrides}
@@ -34,8 +34,8 @@ export function renderShareResourceModal(
 export function makeTestPublishing(
   overrides: Readonly<{
     onGeneralAccessChange?: () => void;
-    targetVisibility?: Dashboard.Visibility;
-    currentVisibility?: Dashboard.Visibility;
+    targetVisibility?: DataPage.Visibility;
+    currentVisibility?: DataPage.Visibility;
   }>,
 ): NonNullable<ShareResourceModalProps["publishing"]> {
   return {

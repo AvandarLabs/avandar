@@ -221,16 +221,16 @@ describe("ExportSheet", () => {
   });
 
   it("offers to add the map to a dashboard from its footer", () => {
-    const onAddToDashboard = vi.fn();
+    const onAddToDataPage = vi.fn();
     render(
       <ExportSheet
         {...createExportSheetProps({})}
-        onAddToDashboard={onAddToDashboard}
+        onAddToDataPage={onAddToDataPage}
       />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Add to dashboard" }));
 
-    expect(onAddToDashboard).toHaveBeenCalledOnce();
+    expect(onAddToDataPage).toHaveBeenCalledOnce();
   });
 });

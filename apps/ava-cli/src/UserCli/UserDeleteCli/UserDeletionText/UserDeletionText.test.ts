@@ -41,7 +41,7 @@ describe("UserDeletionText", () => {
       }),
     });
     expect(text).toContain(
-      'Workspace "Acme" (workspace-own): datasets 3, dashboards 0, maps 0, ' +
+      'Workspace "Acme" (workspace-own): datasets 3, data pages 0, maps 0, ' +
         "concepts 0, data dictionaries 0, crosswalks 0, other members 0, " +
         "stored files 12, " +
         "subscription billed through Polar",

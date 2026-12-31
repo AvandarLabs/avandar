@@ -28,7 +28,7 @@ describe("dataAgent Map-first beforeToolCall batch stops", () => {
     const readColumnValues = vi.fn().mockResolvedValue(["California"]);
     const approveValuesForModel = vi.fn().mockResolvedValue(true);
     const checkQuery = vi.fn();
-    const addDashboardBlock = vi.fn().mockResolvedValueOnce({ kind: "stale" });
+    const addDataPageBlock = vi.fn().mockResolvedValueOnce({ kind: "stale" });
 
     const { dataAgent, streamCalls } = makeAgentWithScript({
       messages: [
@@ -64,7 +64,7 @@ describe("dataAgent Map-first beforeToolCall batch stops", () => {
         readColumnValues,
         approveValuesForModel,
         checkQuery,
-        addDashboardBlock,
+        addDataPageBlock,
       },
     });
 
@@ -72,7 +72,7 @@ describe("dataAgent Map-first beforeToolCall batch stops", () => {
       message: "Add Origins to Budget",
     });
     expect(streamCalls).toHaveBeenCalledTimes(1);
-    expect(addDashboardBlock).toHaveBeenCalledTimes(1);
+    expect(addDataPageBlock).toHaveBeenCalledTimes(1);
     expect(showQuery).not.toHaveBeenCalled();
     expect(readColumnValues).not.toHaveBeenCalled();
     expect(approveValuesForModel).not.toHaveBeenCalled();
@@ -81,7 +81,7 @@ describe("dataAgent Map-first beforeToolCall batch stops", () => {
   });
 
   it("places a Map on the next ask after a stale Map batch", async () => {
-    const addDashboardBlock = vi
+    const addDataPageBlock = vi
       .fn()
       .mockResolvedValueOnce({ kind: "stale" })
       .mockResolvedValueOnce({ kind: "added_to_editor" });
@@ -125,7 +125,7 @@ describe("dataAgent Map-first beforeToolCall batch stops", () => {
         readColumnValues: vi.fn().mockResolvedValue(["California"]),
         approveValuesForModel: vi.fn().mockResolvedValue(true),
         checkQuery: vi.fn(),
-        addDashboardBlock,
+        addDataPageBlock,
       },
     });
 
@@ -133,7 +133,7 @@ describe("dataAgent Map-first beforeToolCall batch stops", () => {
     const nextReply = await dataAgent.ask({ message: "Add Origins again" });
     expect(streamCalls).toHaveBeenCalledTimes(2);
     expect(nextReply.failure).toBeUndefined();
-    expect(nextReply.state.dashboardBlock).toEqual({
+    expect(nextReply.state.dataPageBlock).toEqual({
       summary: "",
       mapPlacement: "added_to_editor",
     });
@@ -142,7 +142,7 @@ describe("dataAgent Map-first beforeToolCall batch stops", () => {
   it("blocks trailing HeadingBlock and DataViz after a Map network_error", async () => {
     const approveValuesForModel = vi.fn().mockResolvedValue(true);
     const checkQuery = vi.fn();
-    const addDashboardBlock = vi
+    const addDataPageBlock = vi
       .fn()
       .mockResolvedValueOnce({ kind: "network_error" });
 
@@ -191,22 +191,22 @@ describe("dataAgent Map-first beforeToolCall batch stops", () => {
         ...HOST,
         approveValuesForModel,
         checkQuery,
-        addDashboardBlock,
+        addDataPageBlock,
       },
     });
 
     const failedReply = await dataAgent.ask({ message: "Add Origins" });
     expect(streamCalls).toHaveBeenCalledTimes(1);
-    expect(addDashboardBlock).toHaveBeenCalledTimes(1);
+    expect(addDataPageBlock).toHaveBeenCalledTimes(1);
     expect(checkQuery).not.toHaveBeenCalled();
     expect(approveValuesForModel).not.toHaveBeenCalled();
     expect(failedReply.text).toBe("");
     expect(failedReply.failure).toBe("map_network_error");
-    expect(failedReply.state.dashboardBlock).toBeUndefined();
+    expect(failedReply.state.dataPageBlock).toBeUndefined();
   });
 
   it("places a Map on the next ask after a Map network_error", async () => {
-    const addDashboardBlock = vi
+    const addDataPageBlock = vi
       .fn()
       .mockResolvedValueOnce({ kind: "network_error" })
       .mockResolvedValueOnce({ kind: "added_to_editor" });
@@ -261,7 +261,7 @@ describe("dataAgent Map-first beforeToolCall batch stops", () => {
         ...HOST,
         approveValuesForModel: vi.fn().mockResolvedValue(true),
         checkQuery: vi.fn(),
-        addDashboardBlock,
+        addDataPageBlock,
       },
     });
 
@@ -269,7 +269,7 @@ describe("dataAgent Map-first beforeToolCall batch stops", () => {
     const retriedReply = await dataAgent.ask({ message: "Retry Origins" });
     expect(streamCalls).toHaveBeenCalledTimes(2);
     expect(retriedReply.failure).toBeUndefined();
-    expect(retriedReply.state.dashboardBlock).toEqual({
+    expect(retriedReply.state.dataPageBlock).toEqual({
       summary: "",
       mapPlacement: "added_to_editor",
     });
@@ -277,7 +277,7 @@ describe("dataAgent Map-first beforeToolCall batch stops", () => {
 
   it("keeps the first Map outcome when a trailing run_query is blocked", async () => {
     const showQuery = vi.fn();
-    const addDashboardBlock = vi
+    const addDataPageBlock = vi
       .fn()
       .mockResolvedValueOnce({ kind: "added_to_editor" });
 
@@ -309,7 +309,7 @@ describe("dataAgent Map-first beforeToolCall batch stops", () => {
         showQuery,
         approveValuesForModel: vi.fn().mockResolvedValue(true),
         checkQuery: vi.fn(),
-        addDashboardBlock,
+        addDataPageBlock,
       },
     });
 
@@ -318,7 +318,7 @@ describe("dataAgent Map-first beforeToolCall batch stops", () => {
     expect(showQuery).not.toHaveBeenCalled();
     expect(reply.failure).toBeUndefined();
     expect(reply.text).toBe("");
-    expect(reply.state.dashboardBlock).toEqual({
+    expect(reply.state.dataPageBlock).toEqual({
       summary: "",
       mapPlacement: "added_to_editor",
     });
@@ -326,7 +326,7 @@ describe("dataAgent Map-first beforeToolCall batch stops", () => {
 
   it("ends a schema-valid lookup-then-stale-Map batch without another model call", async () => {
     const readColumnValues = vi.fn().mockResolvedValue(["California"]);
-    const addDashboardBlock = vi.fn().mockResolvedValueOnce({ kind: "stale" });
+    const addDataPageBlock = vi.fn().mockResolvedValueOnce({ kind: "stale" });
 
     const { dataAgent, streamCalls } = makeAgentWithScript({
       messages: [
@@ -356,7 +356,7 @@ describe("dataAgent Map-first beforeToolCall batch stops", () => {
         readColumnValues,
         approveValuesForModel: vi.fn().mockResolvedValue(true),
         checkQuery: vi.fn(),
-        addDashboardBlock,
+        addDataPageBlock,
       },
     });
 

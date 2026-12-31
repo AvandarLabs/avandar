@@ -4,7 +4,7 @@
  * instead of hard-coding lists of event names.
  *
  * `expansion` covers the account growing or shrinking through people and
- * reach: invites, invite acceptances, seat removals, and public dashboard
+ * reach: invites, invite acceptances, seat removals, and public data page
  * views.
  *
  * `other` is the fallback for an event name that

@@ -42,8 +42,8 @@ vi.mock(
       return { status: "unavailable" };
     };
     return {
-      useDashboardSummary: unavailable,
-      useDashboardTileSummary: unavailable,
+      useDataPageSummary: unavailable,
+      useDataPageTileSummary: unavailable,
       useDatasetSummary: () => {
         return {
           status: "available",
@@ -163,12 +163,12 @@ describe("ChatComposerEditor chips, pasting, and props", () => {
 
   it("pastes a tile chip whose block id cannot be a token as its text", () => {
     render(<ChatComposerEditorHarness adapter={ADAPTER} />);
-    const dashboardId = "66666666-6666-4666-8666-666666666666";
+    const dataPageId = "66666666-6666-4666-8666-666666666666";
 
     act(() => {
       getEditor().commands.setContent(
-        `<p>See <a data-type="gadgetLink" data-gadget-type="dashboard_tile" ` +
-          `data-gadget-id="${dashboardId}" data-sub-id="block 1" ` +
+        `<p>See <a data-type="gadgetLink" data-gadget-type="data_page_tile" ` +
+          `data-gadget-id="${dataPageId}" data-sub-id="block 1" ` +
           `href="/d">Visits</a></p>`,
       );
     });

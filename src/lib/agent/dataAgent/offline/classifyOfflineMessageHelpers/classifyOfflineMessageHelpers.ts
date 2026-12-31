@@ -21,8 +21,8 @@ const ROUTE_SCHEMA = {
 const CHAT_PATTERN =
   /^((hi|hello|hey)( there)?|thanks|thank you|thx|ok|okay|great|cool|bye|good (morning|afternoon|evening))[\s!.,]*$|^(how do i|how can i|what can you|who are you|what are you|help\b)/i;
 
-/** A request to change a dashboard, which only the data tools can do. */
-const DASHBOARD_PATTERN =
+/** A request to change a data page, which only the data tools can do. */
+const DATA_PAGE_PATTERN =
   /(?<![\p{L}\p{N}_])(dashboards?|tableros?|paneles?)(?![\p{L}\p{N}_])/iu;
 
 /** A standalone map word in English or Spanish (never `map_type`). */
@@ -44,33 +44,33 @@ const EXPLICIT_MAP_INTENT_PATTERN =
 const ROW_METRIC_QUERY_PATTERN =
   /(?<![\p{L}\p{N}_])(how many|how much|count|counts|sum|average|mean|median|total|totals|rate|percent|share|rows?|records?|columns?|cuánt[ao]s?|cuant[ao]s?|filas?|registros?|columnas?|campos?|promedio|media|mediana|suma|porcentaje|tasa|conteo|contar)(?![\p{L}\p{N}_])/iu;
 
-/** Non-map dashboard block kinds that must not stay trapped in map mode. */
+/** Non-map data page block kinds that must not stay trapped in map mode. */
 const NON_MAP_BLOCK_PATTERN =
   /(?<![\p{L}\p{N}_])(heading|title|paragraph|callout|note|quote|divider|list|code|table|chart|graph|plot|bar|line|pie|scatter|area|card|t[ií]tulo|encabezado|p[aá]rrafo|nota|cita|lista|tabla|gr[aá]fico|tarjeta)(?![\p{L}\p{N}_])/iu;
 
-/** Bounded placeholder for a resolved dashboard mention in intent text. */
-export const DASHBOARD_MENTION_PLACEHOLDER = "<dashboard-mention>";
+/** Bounded placeholder for a resolved data page mention in intent text. */
+export const DATA_PAGE_MENTION_PLACEHOLDER = "<dashboard-mention>";
 
-/** Bounded placeholder for any non-dashboard or unresolved non-map mention. */
+/** Bounded placeholder for any non-data-page or unresolved non-map mention. */
 export const OTHER_MENTION_PLACEHOLDER = "<mention>";
 
-/** Optional English dashboard destination clause on an anaphoric map reply. */
-const ENGLISH_DASHBOARD_DEST_PATTERN =
+/** Optional English data page destination clause on an anaphoric map reply. */
+const ENGLISH_DATA_PAGE_DEST_PATTERN =
   /\s+(?:to|on|onto|in|into)\s+(?:(?:my|the|this|that)\s+)?(?:<dashboard-mention>(?:\s+dashboards?)?|dashboards?(?:\s+[\p{L}\p{N}_'-]+){0,3}|(?:[\p{L}\p{N}_'-]+\s+){0,4}dashboards?)/iu;
 
-/** Optional Spanish dashboard destination clause on an anaphoric map reply. */
-const SPANISH_DASHBOARD_DEST_PATTERN =
+/** Optional Spanish data page destination clause on an anaphoric map reply. */
+const SPANISH_DATA_PAGE_DEST_PATTERN =
   /\s+(?:(?:a|al|en|en\s+el|a\s+mi|en\s+mi|a\s+este|en\s+este)\s+(?:(?:panel|tablero)\s+)?<dashboard-mention>|(?:al|en\s+el|a\s+mi|en\s+mi|a\s+este|en\s+este)\s+(?:panel|tablero)(?:\s+(?:de\s+)?[\p{L}\p{N}_'-]+){0,4})/iu;
 
 /** English anaphoric follow-ups referring to a prior map turn. */
 const ENGLISH_MAP_FOLLOW_UP_PATTERN = new RegExp(
-  `^(?:(?:yes|yeah|yep|sure|ok|okay|please)[,\\s]+)*(?:add|put|pin|embed|open|use|show|insert)\\s+(?:it|that|this|the\\s+(?:first|second|third)(?:\\s+one)?|that\\s+one|this\\s+one)(?:${ENGLISH_DASHBOARD_DEST_PATTERN.source})?(?:[,\\s]+please)?[\\s!.,?]*$`,
+  `^(?:(?:yes|yeah|yep|sure|ok|okay|please)[,\\s]+)*(?:add|put|pin|embed|open|use|show|insert)\\s+(?:it|that|this|the\\s+(?:first|second|third)(?:\\s+one)?|that\\s+one|this\\s+one)(?:${ENGLISH_DATA_PAGE_DEST_PATTERN.source})?(?:[,\\s]+please)?[\\s!.,?]*$`,
   "iu",
 );
 
 /** Spanish enclitic follow-ups referring to a prior map turn. */
 const SPANISH_MAP_FOLLOW_UP_PATTERN = new RegExp(
-  `^(?:(?:s[ií]|claro|vale|dale|ok|okay|por\\s+favor)[,\\s]+)*(?:añ[aá]del[oa]|agr[eé]gal[oa]|ponl[oa]|ins[eé]rtal[oa]|[aá]brel[oa]|mu[eé]stral[oa]|[uú]sal[oa])(?:${SPANISH_DASHBOARD_DEST_PATTERN.source})?(?:[,\\s]+por\\s+favor)?[\\s!.,?]*$`,
+  `^(?:(?:s[ií]|claro|vale|dale|ok|okay|por\\s+favor)[,\\s]+)*(?:añ[aá]del[oa]|agr[eé]gal[oa]|ponl[oa]|ins[eé]rtal[oa]|[aá]brel[oa]|mu[eé]stral[oa]|[uú]sal[oa])(?:${SPANISH_DATA_PAGE_DEST_PATTERN.source})?(?:[,\\s]+por\\s+favor)?[\\s!.,?]*$`,
   "iu",
 );
 
@@ -181,9 +181,9 @@ function _matchesDatasetNameOrStem(
 const DATA_PATTERN =
   /(?<![\p{L}\p{N}_])(how many|how much|total|totals|count|sum|average|mean|median|most|least|top|highest|lowest|trend|over time|per|by (day|week|month|year|state|county|country|region)|daily|weekly|monthly|yearly|compare|vs|versus|chart|graph|plot|table|show|list|which|when|where|rate|percent|share|change|growth|increase|decrease|rank|cuánt[ao]s?|cuant[ao]s?|promedio|media|mediana|suma|por (d[ií]a|semana|mes|año|ano|estado|regi[oó]n|pa[ií]s|municipio)|ayer|dame|mu[eé]strame|filas?|registros?|tendencia|compara|m[aá]ximo|m[ií]nimo)(?![\p{L}\p{N}_])/iu;
 
-/** True when a message names a dashboard. */
-export function namesDashboard(message: string): boolean {
-  return DASHBOARD_PATTERN.test(message);
+/** True when a message names a data page. */
+export function namesDataPage(message: string): boolean {
+  return DATA_PAGE_PATTERN.test(message);
 }
 
 /**
@@ -283,7 +283,7 @@ export function isOfflineMapFollowUp(
 /**
  * Settles the clear cases without a model call: greetings, thanks, map
  * requests, and how-to questions are chat; a message using analysis words,
- * naming a dataset, or naming a dashboard is data. Returns undefined when
+ * naming a dataset, or naming a data page is data. Returns undefined when
  * only a model can tell.
  */
 export function routeOfflineMessageByRules(
@@ -301,7 +301,7 @@ export function routeOfflineMessageByRules(
   if (CHAT_PATTERN.test(text) || isOfflineMapRequest(intent)) {
     return "chat";
   }
-  if (namesDashboard(intent)) {
+  if (namesDataPage(intent)) {
     return "data";
   }
   const namesDataset = datasetNames.some((name) => {

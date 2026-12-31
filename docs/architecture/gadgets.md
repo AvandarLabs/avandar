@@ -64,7 +64,7 @@ A trigger, `comments__sync_gadget_refs`, mirrors every gadget node in a
 comment's stored document into `comment_gadget_refs` (one row per distinct
 type, id, tile id, and display), so backlinks and notifications can find
 references without scanning bodies. It skips nodes with an unknown type or a
-non-uuid id. It keeps `subId` only for `dashboard_tile`: a tile needs a
+non-uuid id. It keeps `subId` only for `data_page_tile`: a tile needs a
 non-empty one, and a node of any other type that carries one is skipped. It
 clears the rows when the comment is deleted. It does not
 check that the gadget exists or is in the comment's workspace, so **any
@@ -89,8 +89,8 @@ agent.
 
 | Gadget type | Table | User-facing noun | Id | Open goes to | Card facts |
 | --- | --- | --- | --- | --- | --- |
-| `dashboard` | `dashboards` | dashboard | `dashboards.id` | `/$ws/dashboards/preview/<id>` | Tiles, Audience (draft, workspace, public), Updated |
-| `dashboard_tile` | a DataViz block inside `dashboards.config` | tile ("Dashboard tile") | dashboard id, plus the block's `props.id` as `subId` | `/$ws/dashboards/preview/<id>?tile=<block id>` | Dashboard, Chart, Updated (the dashboard's) |
+| `data_page` | `data_pages` | dashboard | `data_pages.id` | `/$ws/dashboards/preview/<id>` | Tiles, Audience (draft, workspace, public), Updated |
+| `data_page_tile` | a DataViz block inside `data_pages.config` | tile ("Dashboard tile") | dashboard id, plus the block's `props.id` as `subId` | `/$ws/dashboards/preview/<id>?tile=<block id>` | Dashboard, Chart, Updated (the dashboard's) |
 | `dataset` | `datasets` | dataset | `datasets.id` | `/$ws/data-manager/<id>` | Source, Columns, Updated |
 | `map` | `maps` | map | `maps.id` | `/$ws/map/<id>` | Layers, Updated |
 | `concept` | `concepts` | case type | `concepts.id` | `/$ws/individual-manager/<id>` | Records, Fields |

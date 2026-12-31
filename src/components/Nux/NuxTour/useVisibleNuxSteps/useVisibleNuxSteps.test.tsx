@@ -19,7 +19,7 @@ function _Wrapper({ children }: { children: ReactNode }): ReactNode {
         isHydrated: true,
         status: "in_progress",
         completedMilestones: ["add_dataset", "run_query"],
-        activeMilestoneKey: "build_dashboard",
+        activeMilestoneKey: "build_data_page",
         isPanelExpanded: true,
       }}
     >
@@ -35,7 +35,7 @@ describe("useVisibleNuxSteps", () => {
     });
   });
 
-  it("starts build_dashboard on the chat composer when the explorer has no results", () => {
+  it("starts build_data_page on the chat composer when the explorer has no results", () => {
     render(<Harness />, { wrapper: _Wrapper });
     expect(screen.getByTestId("first-anchor")).toHaveTextContent(
       "chat-composer",

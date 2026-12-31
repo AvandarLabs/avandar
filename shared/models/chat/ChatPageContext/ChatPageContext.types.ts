@@ -7,7 +7,7 @@ type ModelType = "ChatPageContext";
 export type ChatApp =
   | "data-explorer"
   | "data-sources"
-  | "dashboards"
+  | "data_pages"
   | "case-manager"
   | "other";
 
@@ -48,10 +48,10 @@ export type ChatPageContextRead = Model.Base<
      */
     lastError?: string;
     /**
-     * Set when the user is currently editing a dashboard. Only present when
-     * `app === "dashboards"`.
+     * Set when the user is currently editing a data page. Only present when
+     * `app === "data_pages"`.
      */
-    dashboardId?: string;
+    dataPageId?: string;
   }
 >;
 

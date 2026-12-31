@@ -46,7 +46,7 @@ loading entirely; they only see tables already resident in the tab.
 | source type | `datasets.source_type`: `csv_file`, `xlsx_file`, `pdf_file`, `open_data`, `virtual`, `google_sheets`, `postgres_table`. Not part of `RelationRef` |
 | session | `WorkspaceQuerySession` or `PublicQuerySession`; builds one mediator per principal with a policy object |
 | mediator | The module built by `QueryMediatorFactory`; its only method is `runQuery`, implemented in `queryRunner.ts` |
-| principal key | `w:<workspaceId>:<userId>` or `p:<bucket>:<dashboardId>:<percent-encoded revision>`; scopes the storage tier |
+| principal key | `w:<workspaceId>:<userId>` or `p:<bucket>:<dataPageId>:<percent-encoded revision>`; scopes the storage tier |
 | wrapper | A `SourceWrapper`: adapts one kind of source to "give me this relation as Parquet" ([SourceWrapper.types.ts](../../shared/models/relations/SourceWrapper/SourceWrapper.types.ts)) |
 | capability | A `RelationCapabilities` record a wrapper declares (pushdown, freshness signal, row ceilings, quota). Declarative only today |
 | registry | `RelationRegistry`: one wrapper per relation kind, built per fetch |
@@ -57,7 +57,7 @@ loading entirely; they only see tables already resident in the tab.
 | `growFrom` | On a storage miss, the narrower live entry for the same relation, whose columns are added to the next acquisition |
 | lease | `DatasetDuckDbLease`: an unforgeable token proving the holder runs inside a coordinated operation for a set of names. No expiry |
 | lease name | A dataset id or a concept spine table name that an operation must hold a lock for |
-| owner | The published snapshot (`bucket`, `dashboardId`, `snapshotRevision`) recorded as owning a bare DuckDB table |
+| owner | The published snapshot (`bucket`, `dataPageId`, `snapshotRevision`) recorded as owning a bare DuckDB table |
 | invalid table | A table a mutation or a drop has touched; nobody may read it until a complete reload |
 | poisoning | Marking a table invalid before a mutating statement runs |
 | spine | `concept_<id>__individuals`: a one-column `VARCHAR` table of a concept's `external_id` values |
@@ -590,7 +590,7 @@ come with proxying a connection to an arbitrary user-supplied host.
 | 21 | `src/clients/qetl/wrappers/createDefaultRegistry.ts` | options field, delegate, `match` arm, construction | compiler |
 | 22 | `src/clients/qetl/wrappers/DatasetParquetWrapper/DatasetParquetWrapper.ts` | add the type to the refusing arm | compiler |
 | 23 | `src/clients/qetl/QueryMediator/relationLoading/createRegistryForFetch.ts` | registry option if the wrapper needs its source row; a wrapper that acquires CSV reads it through the shared `RelationCsvReader`, passing its `columnTypes` (`source-schema` or `inferred`, `SourceWrapper.types.ts`) | compiler (`columnTypes` is required) and the contract test (row 37) |
-| 24 | `src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots.ts` | an arm in `_getSnapshotDatasetBlob`: copy a stored parquet, or read the rows through the workspace query (any source that keeps no parquet in Storage) | compiler (exhaustive `match`) and `DashboardClient.publishSnapshotSources.test.ts`, whose expectations are a `Record` over every source type |
+| 24 | `src/clients/dataPages/DataPageClient/dataPageSnapshotHelpers/dataPagePublishSnapshots.ts` | an arm in `_getSnapshotDatasetBlob`: copy a stored parquet, or read the rows through the workspace query (any source that keeps no parquet in Storage) | compiler (exhaustive `match`) and `DataPageClient.publishSnapshotSources.test.ts`, whose expectations are a `Record` over every source type |
 | 25 | `src/views/DataManagerApp/DataImportView/` | connector card or tab and its view | inherent |
 | 26 | `DatasetImportForm.types.ts`, `DatasetParseControls.tsx`, `useImportedColumns.ts` | metadata union and controls | inherent |
 | 27 | `useSaveDataset.ts`, `makeDatasetImportedPayloadFromSaveResult.ts` | save branch, upload gating | inherent |
@@ -634,7 +634,7 @@ following.
 
 **Automatic, once its entries exist (rows 24, 37 and 41):**
 
-- **Publishing:** `DashboardClient.publishSnapshotSources.test.ts` publishes
+- **Publishing:** `DataPageClient.publishSnapshotSources.test.ts` publishes
   a whole-dataset slice of every source type and checks where its rows come
   from.
 - **Staleness:** `datasetSourceTypeContract.test.ts` checks that a live
@@ -736,7 +736,7 @@ pnpm vitest run src/clients/qetl src/clients/DuckDbClient src/lib/sql src/client
 Mediator tests use `createInMemoryRelationCache` instead of Dexie.
 `projectParquetBlob.executed.test.ts` restates the projection SQL by hand and
 does not call `projectParquetBlob`. The
-`dashboard-public-link-data.spec.ts` and `dashboard-map-block.spec.ts`
+`data-page-public-link-data.spec.ts` and `data-page-map-block.spec.ts`
 end-to-end specs exercise public dashboards with a signed-out browser.
 
 ## 13. Known limitations and open gaps (as of 2026-11-30)
@@ -750,13 +750,13 @@ means traced through the source but not run.
 | No pushdown and no capability-driven planning | by reading | `QueryMediator.ts` TODO |
 | Eviction only on `QuotaExceededError`; no byte budget | by reading | both cache adapters |
 | Every workspace query locks every workspace dataset, so top-level queries in one workspace serialize across tabs | by reading | `WorkspaceQuerySession.ts`, `queryRunner.ts` |
-| Public sessions cannot plan or build concepts, so `concept_<uuid>` fails as a missing table unless a workspace query in the same tab left that view behind (step 14's public checks cover dataset relations only); they depend on the out-of-band preload in `useEnsurePublishedDashboardDatasets` and cannot acquire | by reading | `PublicQuerySession.ts`, `duckDbRawQuery.ts` |
+| Public sessions cannot plan or build concepts, so `concept_<uuid>` fails as a missing table unless a workspace query in the same tab left that view behind (step 14's public checks cover dataset relations only); they depend on the out-of-band preload in `useEnsurePublishedDataPageDatasets` and cannot acquire | by reading | `PublicQuerySession.ts`, `duckDbRawQuery.ts` |
 | In a single-dataset statement, column inference collects a table alias written without `AS` and a typed literal's keyword (`TIMESTAMP`, `DATE`, `INTERVAL`) as column names. The load keeps only requested names that are real columns of the Parquet file, matched without regard to case, so such a name no longer fails the query. When it equals a real column's name (`DATE` over a `date` column), that column is loaded too: wider than needed, but correct | by reading | `getNeededColumnsFromQuery.ts`, `projectParquetBlob.ts` |
 | A statement that names two or more datasets and uses any name not qualified by a dataset id (a bare column, a table alias, a CTE name, a struct field chain, a dataset id used as a whole row), or any statement with a `NATURAL` join, loads every column of every dataset it names. Correct, but wider than needed | verified | `getNeededColumnsFromQuery.ts` |
 | The analyzer refuses `EXTRACT(part FROM column)` as `uninspectable-source` | verified | `duckDbSqlSources.ts` |
 | A CKAN resource in Parquet format is wrapped in an untyped Blob and fails `registerParquetFile` when the query needs all columns; the bad entry is cached first. Latent: in-repo registrations are CSV and XLSX | by reading | `DatasetParquetWrapper.ts` |
 | The sidecar is never cleared; a stale narrow entry can make a public query reload a snapshot table and then fail the ownership check | by reading | `QueryableRelationColumns.ts` |
-| Snapshot publishing of an `all_columns` slice fails over API-backed open data without a ready `LocalDataset` row (no `.parquet` canonical URL exists). Google Sheets and Postgres tables keep no parquet in Storage, so every slice of theirs is read through the workspace query instead. An uploaded file's `all_columns` slice copies the stored parquet, which keeps the original column names and detected types, so a column renamed or retyped after import does not match the widget SQL a published viewer runs | by reading | `dashboardPublishSnapshots.ts`, `LocalPublicDatasetRawDataClient.ts` |
+| Snapshot publishing of an `all_columns` slice fails over API-backed open data without a ready `LocalDataset` row (no `.parquet` canonical URL exists). Google Sheets and Postgres tables keep no parquet in Storage, so every slice of theirs is read through the workspace query instead. An uploaded file's `all_columns` slice copies the stored parquet, which keeps the original column names and detected types, so a column renamed or retyped after import does not match the widget SQL a published viewer runs | by reading | `dataPagePublishSnapshots.ts`, `LocalPublicDatasetRawDataClient.ts` |
 | `extractReferencedRelations`, `buildCsvFromDatastoreRecords`, `RelationRegistry.resolveAll` and `wrappers` have no production caller | by reading | as named |
 | Concept attributes mapped from two datasets read only the first mapping | by reading | `makeConceptAttributeColumnsFromMetadata.ts` |
 | The `ava_rows_` and `ava_raw_` views outlive their dataset when the dataset is dropped and not reloaded | documented in code | `duckDbParquetLoad.ts` |
@@ -774,7 +774,7 @@ means traced through the source but not run.
   non-QETL layers but is stale: it names eleven paths that no longer exist
   (including `src/clients/qetl/QetlClient.ts`,
   `src/clients/qetl/WorkspaceQetlClient.ts`,
-  `src/clients/dashboards/DashboardClient.ts`, and `seed/SeedConfig.ts`),
+  `src/clients/dataPages/DataPageClient.ts`, and `seed/SeedConfig.ts`),
   describes QETL as "Dice extractors", and omits rows 6, 7, 11, 16 to 23, 29,
   31 and 35 of section 10. Prefer section 10 for anything it covers.
 - [Chat SQL table aliases](../chat-sql-table-aliases.md) for how chat names

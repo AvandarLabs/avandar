@@ -35,7 +35,7 @@ function createProgressRow(
   return {
     progressId: PROGRESS_ID,
     userId: "22222222-2222-4222-8222-222222222222" as NuxProgress.T["userId"],
-    tutorialKey: "first_dashboard",
+    tutorialKey: "first_data_page",
     status: "not_started",
     completedMilestones: [],
     isCatchUpSuppressed: false,
@@ -50,9 +50,9 @@ function createArtifacts(
 ): NuxWorkspaceArtifacts {
   return {
     hasDataset: false,
-    hasDashboard: false,
-    hasPublishedDashboard: false,
-    latestDashboardId: undefined,
+    hasDataPage: false,
+    hasPublishedDataPage: false,
+    latestDataPageId: undefined,
     ...overrides,
   };
 }
@@ -115,8 +115,8 @@ describe("hydrateNuxProgressForWorkspace", () => {
     getWorkspaceArtifactsMock.mockResolvedValue(
       createArtifacts({
         hasDataset: true,
-        hasDashboard: true,
-        hasPublishedDashboard: true,
+        hasDataPage: true,
+        hasPublishedDataPage: true,
       }),
     );
 
@@ -128,26 +128,26 @@ describe("hydrateNuxProgressForWorkspace", () => {
         status: "not_started",
         completedMilestones: [
           "add_dataset",
-          "build_dashboard",
-          "share_dashboard",
+          "build_data_page",
+          "share_data_page",
         ],
       },
     });
     expect(result.status).toBe("not_started");
     expect(result.completedMilestones).toEqual([
       "add_dataset",
-      "build_dashboard",
-      "share_dashboard",
+      "build_data_page",
+      "share_data_page",
     ]);
   });
 
-  it("does not catch-up share_dashboard when the dashboard is still draft", async () => {
+  it("does not catch-up share_data_page when the dashboard is still draft", async () => {
     ensureForCurrentUserMock.mockResolvedValue(createProgressRow());
     getWorkspaceArtifactsMock.mockResolvedValue(
       createArtifacts({
         hasDataset: true,
-        hasDashboard: true,
-        hasPublishedDashboard: false,
+        hasDataPage: true,
+        hasPublishedDataPage: false,
       }),
     );
 
@@ -157,12 +157,12 @@ describe("hydrateNuxProgressForWorkspace", () => {
       progressId: PROGRESS_ID,
       data: {
         status: "not_started",
-        completedMilestones: ["add_dataset", "build_dashboard"],
+        completedMilestones: ["add_dataset", "build_data_page"],
       },
     });
     expect(result.completedMilestones).toEqual([
       "add_dataset",
-      "build_dashboard",
+      "build_data_page",
     ]);
   });
 
@@ -234,16 +234,16 @@ describe("hydrateNuxProgressForWorkspace", () => {
         completedMilestones: [
           "add_dataset",
           "run_query",
-          "build_dashboard",
-          "share_dashboard",
+          "build_data_page",
+          "share_data_page",
         ],
       }),
     );
     getWorkspaceArtifactsMock.mockResolvedValue(
       createArtifacts({
         hasDataset: true,
-        hasDashboard: true,
-        hasPublishedDashboard: true,
+        hasDataPage: true,
+        hasPublishedDataPage: true,
       }),
     );
 

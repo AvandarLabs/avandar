@@ -188,7 +188,10 @@ function _buildPwaRuntimeCaching(
             urlPattern: supabaseRestUrlPattern,
             handler: "NetworkFirst" as const,
             options: {
-              cacheName: "supabase-rest",
+              // Replies are kept by address and hold stored names. Change
+              // this cache name when the database renames one, so that a
+              // reply with the previous name is never served.
+              cacheName: "supabase-rest-v2",
               networkTimeoutSeconds: 4,
               expiration: {
                 maxEntries: 500,
@@ -218,6 +221,10 @@ function _buildPwaPlugin(supabaseApiUrl: string): PluginOption {
       navigateFallback: "/index.html",
       navigateFallbackDenylist: [/^\/functions\//, /^\/auth\//],
       runtimeCaching: _buildPwaRuntimeCaching(supabaseApiUrl),
+      // Only for the release that renames the main table: the version before it
+      // cannot work any more, so there is no work to protect from an update.
+      // Remove this with the next release.
+      skipWaiting: true,
     },
     manifest: {
       name: "Avandar",

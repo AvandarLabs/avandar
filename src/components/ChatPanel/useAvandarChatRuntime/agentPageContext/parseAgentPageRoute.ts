@@ -1,12 +1,12 @@
 import type { AgentPageApp } from "$/agent/pageContext/AgentPageContext";
 
-type AgentPageAppWithId = "dashboard" | "dataset" | "map" | "case-type";
+type AgentPageAppWithId = "data_page" | "dataset" | "map" | "case-type";
 
 /**
  * The page a pathname shows, and the ids in it. The chat runtime reads this
  * on every turn to decide what the agent's page block describes. A
- * dashboard's `id` may be a slug: `/d/<slugOrId>` is the viewer URL of a
- * published dashboard.
+ * data page's `id` may be a slug: `/d/<slugOrId>` is the viewer URL of a
+ * published data page.
  */
 export type AgentPageRoute =
   | { app: AgentPageAppWithId; id: string }
@@ -22,7 +22,7 @@ type RouteEntry = {
 const UUID = "([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})";
 const END = "(?:/|$)";
 
-function _appRoute(app: "data-explorer" | "dashboards" | "case-manager") {
+function _appRoute(app: "data-explorer" | "data_pages" | "case-manager") {
   return (): AgentPageRoute => {
     return { app };
   };
@@ -45,15 +45,15 @@ const ROUTES: readonly RouteEntry[] = [
       `^/[^/]+/dashboards/(?:edit|preview)/${UUID}${END}`,
       "i",
     ),
-    toRoute: _idRoute("dashboard"),
+    toRoute: _idRoute("data_page"),
   },
   {
     pattern: new RegExp(`^/[^/]+/d/([^/]+)${END}`),
-    toRoute: _idRoute("dashboard"),
+    toRoute: _idRoute("data_page"),
   },
   {
     pattern: new RegExp(`^/[^/]+/dashboards${END}`),
-    toRoute: _appRoute("dashboards"),
+    toRoute: _appRoute("data_pages"),
   },
   {
     pattern: new RegExp(`^/[^/]+/data-manager/${UUID}${END}`, "i"),

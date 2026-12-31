@@ -3,7 +3,7 @@ import { NuxExplorerSaveMenu } from "@/components/Nux/NuxTour/NuxExplorerSaveMen
 import { useNuxStepFacts } from "@/components/Nux/NuxTour/useNuxStepFacts";
 
 /**
- * NUX flags the Data Explorer Save menu needs while `build_dashboard` is
+ * NUX flags the Data Explorer Save menu needs while `build_data_page` is
  * open. Must run under `NuxStateManager`, on the menu itself.
  */
 export function useNuxExplorerSaveMenu(): {

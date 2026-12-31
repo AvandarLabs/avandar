@@ -2,7 +2,7 @@
  * Layout for the react-querybuilder tree.
  *
  * Two hosts render this: the Data Explorer drawer (wide, `layout="columns"`)
- * and the dashboard query panel (narrow, `layout="stacked"`). Everything below
+ * and the data page query panel (narrow, `layout="stacked"`). Everything below
  * is expressed as flex behaviour with minimum widths so one rule occupies one
  * row when there is room and wraps to two when there is not, instead of
  * stacking one control per line.

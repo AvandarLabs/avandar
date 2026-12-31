@@ -1,4 +1,4 @@
--- Covers the `dataset.deleted` and `dashboard.deleted` delete triggers.
+-- Covers the `dataset.deleted` and `data_page.deleted` delete triggers.
 --
 -- The point of instrumenting deletion in the database rather than the client is
 -- that it catches every path, so these tests delete rows directly, the way a
@@ -64,8 +64,8 @@ values (
 
 -- `is_public` is generated from `visibility`, so a public fixture is declared
 -- through `visibility` and needs the settled `snapshot_revision` that
--- `dashboards__settled_snapshot_consistent` requires of a published dashboard.
-insert into public.dashboards (id, workspace_id, owner_id, owner_profile_id, name, config, visibility, snapshot_revision, created_at)
+-- `data_pages__settled_snapshot_consistent` requires of a published data page.
+insert into public.data_pages (id, workspace_id, owner_id, owner_profile_id, name, config, visibility, snapshot_revision, created_at)
 values (
   'ad005001-0000-4000-8000-000000000001'::uuid,
   'ad001001-0000-4000-8000-000000000001'::uuid,
@@ -73,7 +73,7 @@ values (
   'ad003001-0000-4000-8000-000000000001'::uuid,
   'ad dashboard',
   '{}'::jsonb,
-  'public'::public.dashboard_visibility,
+  'public'::public.data_page_visibility,
   'ad006001-0000-4000-8000-000000000001'::uuid,
   now() - interval '3 days'
 );
@@ -88,14 +88,14 @@ select has_function(
 
 select has_function(
   'public',
-  'dashboards__log_deleted_analytics_event',
+  'data_pages__log_deleted_analytics_event',
   'the dashboards delete emitter exists'
 );
 
 delete from public.datasets
 where id = 'ad007001-0000-4000-8000-000000000001'::uuid;
 
-delete from public.dashboards
+delete from public.data_pages
 where id = 'ad005001-0000-4000-8000-000000000001'::uuid;
 
 select is(
@@ -150,11 +150,11 @@ select is(
   (
     select payload
     from public.usage_analytics_events
-    where event_name = 'dashboard.deleted'
-      and payload ->> 'dashboardId' = 'ad005001-0000-4000-8000-000000000001'
+    where event_name = 'data_page.deleted'
+      and payload ->> 'dataPageId' = 'ad005001-0000-4000-8000-000000000001'
   ),
   jsonb_build_object(
-    'dashboardId', 'ad005001-0000-4000-8000-000000000001',
+    'dataPageId', 'ad005001-0000-4000-8000-000000000001',
     'wasPublic', true,
     'ageDays', 3
   ),
@@ -165,8 +165,8 @@ select is(
   (
     select workspace_id
     from public.usage_analytics_events
-    where event_name = 'dashboard.deleted'
-      and payload ->> 'dashboardId' = 'ad005001-0000-4000-8000-000000000001'
+    where event_name = 'data_page.deleted'
+      and payload ->> 'dataPageId' = 'ad005001-0000-4000-8000-000000000001'
   ),
   'ad001001-0000-4000-8000-000000000001'::uuid,
   'the event is scoped to the deleted resource workspace'
@@ -179,8 +179,8 @@ select is(
   (
     select user_id
     from public.usage_analytics_events
-    where event_name = 'dashboard.deleted'
-      and payload ->> 'dashboardId' = 'ad005001-0000-4000-8000-000000000001'
+    where event_name = 'data_page.deleted'
+      and payload ->> 'dataPageId' = 'ad005001-0000-4000-8000-000000000001'
   ),
   null,
   'a delete with no authenticated actor is still recorded, with a null user_id'

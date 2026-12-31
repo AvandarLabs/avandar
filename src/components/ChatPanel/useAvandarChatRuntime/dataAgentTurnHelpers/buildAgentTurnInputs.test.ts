@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
+import { AgentDataPageCardStore } from "@/components/ChatPanel/AgentDataPageCardStore/AgentDataPageCardStore";
 import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 import type {
@@ -34,7 +34,7 @@ function _conversation(): DataAgentConversation {
   return createPartialDoubleForTest<DataAgentConversation>({
     sqlVault: createSqlPlaceholderVault(),
     results: [],
-    dashboardCards: [],
+    dataPageCards: [],
   });
 }
 
@@ -48,8 +48,8 @@ function _turn(): DataAgentTurnOptions {
 }
 
 const PAGE = {
-  app: "dashboard" as const,
-  dashboard: {
+  app: "data_page" as const,
+  dataPage: {
     id: "d-1",
     name: "Clinic visits",
     tiles: [_tile("a"), _tile("b"), _tile("c"), _tile("d")],
@@ -149,10 +149,10 @@ describe("buildAgentTurnInputs", () => {
   });
 
   it("sends each resolved card once, after the reply", () => {
-    AgentDashboardCardStore.setStatus(IDENTITY, "card-1", {
+    AgentDataPageCardStore.setStatus(IDENTITY, "card-1", {
       status: "confirmed",
-      dashboardId: "d-1",
-      dashboardName: "COVID 2022",
+      dataPageId: "d-1",
+      dataPageName: "COVID 2022",
       isUnsaved: false,
       isReported: false,
     });
@@ -165,19 +165,19 @@ describe("buildAgentTurnInputs", () => {
     };
 
     const first = buildAgentTurnInputs(options);
-    expect(first.dashboardCardLines).toEqual([
+    expect(first.dataPageCardLines).toEqual([
       '<dashboard_card>Confirmed: added to "COVID 2022".</dashboard_card>',
     ]);
-    expect(buildAgentTurnInputs(options).dashboardCardLines).toHaveLength(1);
+    expect(buildAgentTurnInputs(options).dataPageCardLines).toHaveLength(1);
 
     first.onReplied?.();
 
-    expect(buildAgentTurnInputs(options).dashboardCardLines).toEqual([]);
+    expect(buildAgentTurnInputs(options).dataPageCardLines).toEqual([]);
   });
 
   it("writes nothing and notifies no card after a reply with no card to report", () => {
     const onWrite = vi.fn();
-    const unsubscribe = AgentDashboardCardStore.subscribe(onWrite);
+    const unsubscribe = AgentDataPageCardStore.subscribe(onWrite);
     const inputs = buildAgentTurnInputs({
       conversation: _conversation(),
       datasets: DATASETS,
@@ -189,7 +189,7 @@ describe("buildAgentTurnInputs", () => {
     inputs.onReplied?.();
     unsubscribe();
 
-    expect(inputs.dashboardCardLines).toEqual([]);
+    expect(inputs.dataPageCardLines).toEqual([]);
     expect(onWrite).not.toHaveBeenCalled();
     expect(window.localStorage.length).toBe(0);
   });
@@ -197,8 +197,8 @@ describe("buildAgentTurnInputs", () => {
   describe("names that hold a personal value", () => {
     const JANE_CARD = {
       status: "confirmed",
-      dashboardId: "d-1",
-      dashboardName: "Jane Doe visits",
+      dataPageId: "d-1",
+      dataPageName: "Jane Doe visits",
       isUnsaved: false,
       isReported: false,
     } as const;
@@ -231,7 +231,7 @@ describe("buildAgentTurnInputs", () => {
       privacy: "hosted" | "device";
       conversation?: DataAgentConversation;
     }) {
-      AgentDashboardCardStore.setStatus(IDENTITY, "card-1", JANE_CARD);
+      AgentDataPageCardStore.setStatus(IDENTITY, "card-1", JANE_CARD);
       const turn = _janeTurn();
       return {
         turn,
@@ -248,7 +248,7 @@ describe("buildAgentTurnInputs", () => {
     it("masks the dashboard name in a hosted card line", () => {
       const { inputs } = _build({ privacy: "hosted" });
 
-      expect(inputs.dashboardCardLines).toEqual([
+      expect(inputs.dataPageCardLines).toEqual([
         '<dashboard_card>Confirmed: added to "<value 1> visits".</dashboard_card>',
       ]);
     });
@@ -256,7 +256,7 @@ describe("buildAgentTurnInputs", () => {
     it("keeps the dashboard name in a device card line", () => {
       const { inputs } = _build({ privacy: "device" });
 
-      expect(inputs.dashboardCardLines).toEqual([
+      expect(inputs.dataPageCardLines).toEqual([
         '<dashboard_card>Confirmed: added to "Jane Doe visits".</dashboard_card>',
       ]);
     });
@@ -265,9 +265,9 @@ describe("buildAgentTurnInputs", () => {
       const EMAIL_NAME = "jane.doe@example.com";
 
       function _cardLines(privacy: "hosted" | "device") {
-        AgentDashboardCardStore.setStatus(IDENTITY, "card-1", {
+        AgentDataPageCardStore.setStatus(IDENTITY, "card-1", {
           ...JANE_CARD,
-          dashboardName: EMAIL_NAME,
+          dataPageName: EMAIL_NAME,
         });
         return buildAgentTurnInputs({
           conversation: _conversation(),
@@ -275,7 +275,7 @@ describe("buildAgentTurnInputs", () => {
           pageContext: undefined,
           turn: _turn(),
           privacy,
-        }).dashboardCardLines;
+        }).dataPageCardLines;
       }
 
       it("is hidden in a hosted card line", () => {
@@ -303,14 +303,14 @@ describe("buildAgentTurnInputs", () => {
 
       const { inputs } = _build({ privacy: "device", conversation });
 
-      expect(inputs.dashboardCardLines?.[0]).toContain("Jane Doe visits");
+      expect(inputs.dataPageCardLines?.[0]).toContain("Jane Doe visits");
       expect(inputs.maskAssistantText("Jane Doe had 2")).toBe("Jane Doe had 2");
     });
 
     it("names a personal-looking chart title only on a device turn", () => {
       const tileRef = {
         ...JANE_REF,
-        gadgetType: "dashboard_tile",
+        gadgetType: "data_page_tile",
         subId: "t1",
       } as const;
       const email = "jane.doe@example.com";
@@ -322,9 +322,9 @@ describe("buildAgentTurnInputs", () => {
             [
               ChatMentionToken.buildRefKey(tileRef),
               {
-                kind: "dashboard_tile",
+                kind: "data_page_tile",
                 ref: tileRef,
-                dashboardName: "Visits",
+                dataPageName: "Visits",
                 tile: { title: email, chartType: "bar", sql: "" },
               },
             ],

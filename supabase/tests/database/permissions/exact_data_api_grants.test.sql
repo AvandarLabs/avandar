@@ -197,7 +197,7 @@ with public_tables as (
     unnest(array['DELETE', 'INSERT', 'SELECT']) as privileges (privilege_type)
   union all
   select
-    'dashboards',
+    'data_pages',
     'anon',
     'SELECT',
     false

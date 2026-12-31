@@ -26,7 +26,7 @@ export type MentionMenuItem =
 
 /** Which heading a group of `@` menu rows sits under. */
 export type MentionMenuGroupKey =
-  | "dashboards"
+  | "data_pages"
   | "datasets"
   | "maps"
   | "caseTypes"
@@ -46,7 +46,7 @@ const MAX_ITEMS_PER_GROUP = 5;
 // default highlight from shifting.
 const GROUP_ORDER: readonly MentionMenuGroupKey[] = [
   "people",
-  "dashboards",
+  "data_pages",
   "datasets",
   "maps",
   "caseTypes",
@@ -56,8 +56,8 @@ const GROUP_ORDER: readonly MentionMenuGroupKey[] = [
 const GROUP_KEY_BY_GADGET_TYPE: Readonly<
   Record<Gadget.Type, MentionMenuGroupKey>
 > = {
-  dashboard: "dashboards",
-  dashboard_tile: "dashboards",
+  data_page: "data_pages",
+  data_page_tile: "data_pages",
   dataset: "datasets",
   map: "maps",
   concept: "caseTypes",
@@ -87,7 +87,7 @@ function _buildPersonItem(candidate: MentionCandidate): MentionMenuItem {
 
 /**
  * Sorts the `@` menu's people and gadget search results into its groups:
- * People, then Dashboards (with their tiles), Datasets, Maps, Case types,
+ * People, then Data pages (with their tiles), Datasets, Maps, Case types,
  * and Cases. Keeps each group's search order, caps each group at five rows,
  * and leaves out empty groups. Used by the mention menu
  * suggestion every time its people or gadget results change.

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /** Tests fresh map eligibility and transport vs denial error handling. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MAX_DASHBOARD_MAP_DATASETS } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps";
+import { MAX_DATA_PAGE_MAP_DATASETS } from "$/agent/dataPageMaps/DataPageMaps/DataPageMaps";
 import { readChatMap } from "@/clients/maps/readChatMap/readChatMap";
 
 const { fromMock } = vi.hoisted(() => {
@@ -274,7 +274,7 @@ describe("readChatMap", () => {
 
   it("returns unavailable for a map over the shared dataset cap", async () => {
     const oversizedLayers = Array.from(
-      { length: MAX_DASHBOARD_MAP_DATASETS + 1 },
+      { length: MAX_DATA_PAGE_MAP_DATASETS + 1 },
       (_, index) => {
         return {
           source: {

@@ -25,7 +25,7 @@ describe("usePrivateResourceRemovalState", () => {
       [
         {
           userId: "user-1",
-          privateDashboardCount: 2,
+          privateDataPageCount: 2,
           privateDatasetCount: 3,
           privateMapCount: 0,
         },
@@ -53,7 +53,7 @@ describe("usePrivateResourceRemovalState", () => {
       [
         {
           userId: "user-1",
-          privateDashboardCount: 0,
+          privateDataPageCount: 0,
           privateDatasetCount: 0,
           privateMapCount: 1,
         },

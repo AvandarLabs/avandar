@@ -37,175 +37,18 @@
  * was lost and we should clear the IndexedDB database and try to seed it as
  * much as possible with defaults or data we can get from the backend.
  */
-import { clearOpfs } from "@avandar/browser-utils";
-import { prop } from "@avandar/utils";
-import { Dexie } from "dexie";
-import { AvaSupabase } from "$/db/supabase/AvaSupabase";
-import { DexieDBVersionManager } from "@/clients/dexie/DexieDBVersionManager";
-import { deleteObsoleteIndexedDBs } from "@/db/dexie/deleteObsoleteIndexedDBs";
-import { Logger } from "@/utils/Logger";
+import { AvaDexieVersionManager, avaDexieDb } from "./avaDexieDatabase";
+import { LEGACY_DEXIE_VERSIONS } from "./legacyDexieVersions";
 import type { AvaDexieSchemas } from "./dexieVersions.types";
 
-const db = new Dexie("AvandarDB");
+const db = avaDexieDb;
 
-/** Ava dexie version manager available to dexie versions callers. */
-export const AvaDexieVersionManager =
-  DexieDBVersionManager.make<AvaDexieSchemas>();
+export { AvaDexieVersionManager } from "./avaDexieDatabase";
 
 // All Dexie versions. The order of these operations matter.
 // Versions should be registered from oldest to newest.
 const DBDefinitions = [
-  AvaDexieVersionManager.defineVersion<1>({
-    db,
-    version: 1,
-    models: { LocalDatasetEntry: { primaryKey: "datasetId" } },
-  }),
-
-  AvaDexieVersionManager.defineVersion<2>({
-    db,
-    version: 2,
-    models: {
-      LocalDataset: {
-        primaryKey: "datasetId",
-        columnsToIndex: ["userId", "workspaceId"],
-      },
-    },
-
-    // Going for a full reset of all data. This should not be common,
-    // but it's safe right now since we have not launched the platform yet.
-    upgrader: async (tx) => {
-      // clear the local dataset entry table
-      await tx.table("LocalDatasetEntry").clear();
-      await clearOpfs();
-
-      // delete all datasets from the backend. We should try to never do backend
-      // operations in a local database upgrade (because it is not idempotent.
-      // When a user upgardes the database in a different browser, this will run
-      // again). But this is safe right now because we have not launched the
-      // platform yet.
-      const { data: datasets } = await AvaSupabase.db()
-        .from("datasets")
-        .select("*")
-        .throwOnError();
-      const datasetIds = datasets.map(prop("id"));
-      await AvaSupabase.db().from("datasets").delete().in("id", datasetIds);
-    },
-  }),
-
-  AvaDexieVersionManager.defineVersion<3>({
-    db,
-    version: 3,
-    models: {
-      LocalDataset: {
-        primaryKey: "datasetId",
-        columnsToIndex: ["userId", "workspaceId"],
-      },
-      LocalPublicDataset: {
-        primaryKey: "datasetId",
-      },
-    },
-
-    upgrader: async () => {},
-  }),
-
-  /**
-   * Adds a secondary index on `dashboardId` for `LocalPublicDataset` so
-   * filters and upserts can target that column without full-table scans.
-   */
-  AvaDexieVersionManager.defineVersion<4>({
-    db,
-    version: 4,
-    models: {
-      LocalDataset: {
-        primaryKey: "datasetId",
-        columnsToIndex: ["userId", "workspaceId"],
-      },
-      LocalPublicDataset: {
-        primaryKey: "datasetId",
-        columnsToIndex: ["dashboardId"],
-      },
-    },
-
-    upgrader: async () => {},
-  }),
-
-  AvaDexieVersionManager.defineVersion<5>({
-    db,
-    version: 5,
-    models: {
-      LocalDataset: {
-        primaryKey: "datasetId",
-        columnsToIndex: ["userId", "workspaceId"],
-      },
-      LocalPublicDataset: {
-        primaryKey: "datasetId",
-        columnsToIndex: ["dashboardId"],
-      },
-      ConsentAuditEntry: {
-        primaryKey: "id",
-        columnsToIndex: [
-          "workspaceId",
-          "userId",
-          "timestamp",
-          "context",
-          "decision",
-        ],
-      },
-      ClarificationAuditEntry: {
-        primaryKey: "id",
-        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
-      },
-    },
-
-    upgrader: async () => {},
-  }),
-
-  /**
-   * Removes retired feature tables and deletes their older standalone
-   * databases. Planning data is intentionally discarded.
-   */
-  AvaDexieVersionManager.defineVersion<7>({
-    db,
-    version: 7,
-    models: {
-      LocalDataset: {
-        primaryKey: "datasetId",
-        columnsToIndex: ["userId", "workspaceId"],
-      },
-      LocalPublicDataset: {
-        primaryKey: "datasetId",
-        columnsToIndex: ["dashboardId"],
-      },
-      ConsentAuditEntry: {
-        primaryKey: "id",
-        columnsToIndex: [
-          "workspaceId",
-          "userId",
-          "timestamp",
-          "context",
-          "decision",
-        ],
-      },
-      ClarificationAuditEntry: {
-        primaryKey: "id",
-        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
-      },
-    },
-
-    upgrader: () => {
-      // Deliberately not awaited. `deleteObsoleteIndexedDBs` deletes *other*
-      // IndexedDB databases, so awaiting it suspends this upgrader on a task
-      // that is outside the version-change transaction. The browser then
-      // auto-commits the transaction early and silently drops every schema
-      // change belonging to a later version, leaving the database stamped
-      // with the newest version number but carrying an older shape.
-      void deleteObsoleteIndexedDBs().catch((error: unknown) => {
-        // Detached work cannot fail the upgrade, and an unhandled rejection
-        // here would surface as a spurious app-level error.
-        Logger.error("Failed to delete obsolete IndexedDB databases", error);
-      });
-    },
-  }),
+  ...LEGACY_DEXIE_VERSIONS,
 
   // Deletes the public snapshot cache so that v9 can recreate it keyed on
   // [dashboardId+datasetId]. IndexedDB cannot re-key a store in place, and
@@ -240,10 +83,10 @@ const DBDefinitions = [
   }),
 
   // Recreates the public snapshot cache keyed on [dashboardId+datasetId]. A
-  // dataset ID cannot identify a dashboard snapshot because dashboards may
+  // dataset ID cannot identify a data page snapshot because data pages may
   // publish different slices of the same dataset, so keying by dataset alone
-  // lets one dashboard's snapshot overwrite another's, including serving a
-  // private snapshot into a public dashboard's render.
+  // lets one data page's snapshot overwrite another's, including serving a
+  // private snapshot into a public data page's render.
   AvaDexieVersionManager.defineVersion<9>({
     db,
     version: 9,
@@ -366,10 +209,91 @@ const DBDefinitions = [
       await tx.table("RelationCachePayload").clear();
     },
   }),
+
+  // Deletes the public snapshot cache so that v13 can create it again with
+  // `dataPageId` in its key instead of `dashboardId`. The rows are copies of
+  // files that can be downloaded again.
+  AvaDexieVersionManager.defineVersion<12>({
+    db,
+    version: 12,
+    models: {
+      LocalDataset: {
+        primaryKey: "datasetId",
+        columnsToIndex: ["userId", "workspaceId"],
+      },
+      ConsentAuditEntry: {
+        primaryKey: "id",
+        columnsToIndex: [
+          "workspaceId",
+          "userId",
+          "timestamp",
+          "context",
+          "decision",
+        ],
+      },
+      ClarificationAuditEntry: {
+        primaryKey: "id",
+        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
+      },
+      RelationCacheEntry: {
+        primaryKey: "identityKey",
+        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
+        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
+        // the handful of `tableName` candidates in JS instead of indexing a
+        // compound (principalKey, tableName) key.
+        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
+      },
+      RelationCachePayload: {
+        primaryKey: "identityKey",
+      },
+    },
+    modelsToDelete: ["LocalPublicDataset"],
+  }),
+
+  // Creates the public snapshot cache again, keyed on [dataPageId+datasetId].
+  AvaDexieVersionManager.defineVersion<13>({
+    db,
+    version: 13,
+    models: {
+      LocalDataset: {
+        primaryKey: "datasetId",
+        columnsToIndex: ["userId", "workspaceId"],
+      },
+      LocalPublicDataset: {
+        primaryKey: ["dataPageId", "datasetId"],
+        columnsToIndex: ["dataPageId"],
+      },
+      ConsentAuditEntry: {
+        primaryKey: "id",
+        columnsToIndex: [
+          "workspaceId",
+          "userId",
+          "timestamp",
+          "context",
+          "decision",
+        ],
+      },
+      ClarificationAuditEntry: {
+        primaryKey: "id",
+        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
+      },
+      RelationCacheEntry: {
+        primaryKey: "identityKey",
+        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
+        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
+        // the handful of `tableName` candidates in JS instead of indexing a
+        // compound (principalKey, tableName) key.
+        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
+      },
+      RelationCachePayload: {
+        primaryKey: "identityKey",
+      },
+    },
+  }),
 ] as const;
 
 AvaDexieVersionManager.registerVersions(DBDefinitions);
 
 /** Registry key for the current AvaDexie schema version. */
 export const CURRENT_AVA_DEXIE_VERSION =
-  "v11" as const satisfies keyof AvaDexieSchemas;
+  "v13" as const satisfies keyof AvaDexieSchemas;

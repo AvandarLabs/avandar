@@ -1,6 +1,6 @@
 import { prop } from "@avandar/utils";
 import { splitAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
-import { getDashboardContextFromTurnBlocks } from "$/agent/pageContext/getDashboardContextFromTurnBlocks/getDashboardContextFromTurnBlocks";
+import { getDataPageContextFromTurnBlocks } from "$/agent/pageContext/getDataPageContextFromTurnBlocks/getDataPageContextFromTurnBlocks";
 import {
   buildOfflineDataAgentSystemPrompt,
   buildOfflineQuestionMessage,
@@ -9,12 +9,12 @@ import {
   classifyOfflineMessage,
   isOfflineMapFollowUp,
   isOfflineMapRequest,
-  namesDashboard,
+  namesDataPage,
   stripKnownDatasetMentions,
 } from "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers";
 import { findQuestionValues } from "@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues";
 import { profileOfflineDatasets } from "@/lib/agent/dataAgent/offline/profileOfflineDatasets/profileOfflineDatasets";
-import type { TurnDashboardContext } from "$/agent/pageContext/getDashboardContextFromTurnBlocks/getDashboardContextFromTurnBlocks";
+import type { TurnDataPageContext } from "$/agent/pageContext/getDataPageContextFromTurnBlocks/getDataPageContextFromTurnBlocks";
 import type { DataAgentPriorUserTurn } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { OfflineMessageRoute } from "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers";
 import type { CreateOfflineDataAgentOptions } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
@@ -23,11 +23,11 @@ import type { OfflineDatasetProfile } from "@/lib/agent/dataAgent/offline/profil
 /** What the offline agent remembers between questions. */
 export type OfflineSession = {
   route: { current: OfflineMessageRoute };
-  hasDashboardContext: boolean;
+  hasDataPageContext: boolean;
   isMapRequest: boolean;
   hasProcessedTurn: boolean;
   wasPreviousTurnMapRequest: boolean;
-  dashboardContext: TurnDashboardContext;
+  dataPageContext: TurnDataPageContext;
   profiles?: Promise<OfflineDatasetProfile[]>;
   previousMessage?: string;
 };
@@ -36,7 +36,7 @@ export type OfflineSession = {
 export type PreparedOfflineQuestion = {
   systemPrompt: string;
   messageText: string;
-  dashboardContext: TurnDashboardContext;
+  dataPageContext: TurnDataPageContext;
   isMapRequest: boolean;
 };
 
@@ -50,7 +50,7 @@ function _withBlocks({
   return blocks ? `${blocks}\n\n${text}` : text;
 }
 
-function _readDashboardContext({
+function _readDataPageContext({
   session,
   blocks,
   question,
@@ -58,18 +58,18 @@ function _readDashboardContext({
   session: OfflineSession;
   blocks: string;
   question: string;
-}): { context: TurnDashboardContext; hasDashboardContext: boolean } {
-  const context = getDashboardContextFromTurnBlocks(
+}): { context: TurnDataPageContext; hasDataPageContext: boolean } {
+  const context = getDataPageContextFromTurnBlocks(
     blocks,
-    session.dashboardContext,
+    session.dataPageContext,
   );
   return {
     context,
-    hasDashboardContext:
-      context.isPageDashboard ||
-      context.isAttachedDashboard ||
-      context.hasDashboardInTurn ||
-      namesDashboard(question),
+    hasDataPageContext:
+      context.isPageDataPage ||
+      context.isAttachedDataPage ||
+      context.hasDataPageInTurn ||
+      namesDataPage(question),
   };
 }
 
@@ -286,19 +286,19 @@ export async function prepareOfflineQuestion(
       previousUserText: options.previousUserText,
       priorUserTurns: options.priorUserTurns,
     });
-  const { context, hasDashboardContext } = _readDashboardContext({
+  const { context, hasDataPageContext } = _readDataPageContext({
     session,
     blocks,
     question: intentText,
   });
-  session.hasDashboardContext = hasDashboardContext;
+  session.hasDataPageContext = hasDataPageContext;
   session.isMapRequest = isMapRequest;
   const systemPrompt = buildOfflineDataAgentSystemPrompt({
     datasets: agentOptions.datasets,
     profiles,
     today: agentOptions.today,
     queryStyle: agentOptions.queryStyle,
-    hasDashboardContext,
+    hasDataPageContext,
     isMapRequest,
     workspaceSlug: agentOptions.workspaceSlug,
   });
@@ -310,5 +310,5 @@ export async function prepareOfflineQuestion(
     latestQuestion,
     isPlainReply: session.route.current === "chat" || isMapRequest,
   });
-  return { systemPrompt, messageText, dashboardContext: context, isMapRequest };
+  return { systemPrompt, messageText, dataPageContext: context, isMapRequest };
 }

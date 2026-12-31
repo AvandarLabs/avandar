@@ -4,9 +4,9 @@ import type {
   AnalyticsEventPayloads,
 } from "$/analytics/AnalyticsEvents/AnalyticsEvents.types";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
-import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
+import type { ChatGeneratedDataPageBlock } from "$/types/chat.types";
 import type { ChatRuntimeMode } from "$/types/offlineChat.types";
-import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type { DataPageEditorAppState } from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 
 type FromMessageOptions = {
   /** The message as the model reads it, with mentions named. */
@@ -41,7 +41,7 @@ const ANALYTICS_APP_BY_PAGE_APP: Partial<
   Record<ChatPageContext.ChatApp, AnalyticsApp>
 > = {
   "data-explorer": "data_explorer",
-  dashboards: "dashboards",
+  data_pages: "data_pages",
   "data-sources": "data_sources",
 };
 
@@ -53,22 +53,22 @@ function _toAnalyticsApp(
 }
 
 /**
- * A block that reached a dashboard. `blockCountAfter` is set when the
- * editor state is given and the editor shows that dashboard.
+ * A block that reached a data page. `blockCountAfter` is set when the
+ * editor state is given and the editor shows that data page.
  */
-function _fromDashboardBlock(
+function _fromDataPageBlock(
   options: Readonly<{
-    block: ChatGeneratedDashboardBlock;
-    dashboardId: string | undefined;
+    block: ChatGeneratedDataPageBlock;
+    dataPageId: string | undefined;
     editorState?: Pick<
-      DashboardEditorAppState,
-      "activeDashboardId" | "editorData"
+      DataPageEditorAppState,
+      "activeDataPageId" | "editorData"
     >;
   }>,
-): AnalyticsEventPayloads["dashboard.block_added_via_chat"] {
-  const { dashboardId, editorState } = options;
+): AnalyticsEventPayloads["data_page.block_added_via_chat"] {
+  const { dataPageId, editorState } = options;
   const editorData =
-    editorState && dashboardId === editorState.activeDashboardId
+    editorState && dataPageId === editorState.activeDataPageId
       ? editorState.editorData
       : undefined;
   const blockCountAfter = editorData
@@ -79,7 +79,7 @@ function _fromDashboardBlock(
     blockKind: options.block.kind,
     vizType:
       options.block.kind === "DataViz" ? options.block.vizType : undefined,
-    dashboardId: dashboardId || undefined,
+    dataPageId: dataPageId || undefined,
     blockCountAfter,
   });
 }
@@ -90,8 +90,8 @@ export const ChatAnalyticsPayloads = {
   fromMessage: _fromMessage,
   /** From SQL exposed by `ChatAnalyticsPayloads`. */
   fromSql: _fromSql,
-  /** From dashboard block exposed by `ChatAnalyticsPayloads`. */
-  fromDashboardBlock: _fromDashboardBlock,
+  /** From data page block exposed by `ChatAnalyticsPayloads`. */
+  fromDataPageBlock: _fromDataPageBlock,
   /** Converts the input to analytics app. */
   toAnalyticsApp: _toAnalyticsApp,
 };

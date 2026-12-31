@@ -38,7 +38,7 @@ export const GlobalAppConfig = {
      * read again.
      *
      * A read-throttle on the version check, not a staleness allowance. Without
-     * it a dashboard with six Sheets-backed charts issues six metadata calls
+     * it a data page with six Sheets-backed charts issues six metadata calls
      * per render pass. The cost is that an edit made inside the window is not
      * noticed until it closes, and the explicit "Refresh from Google Sheets"
      * action is the escape hatch that makes that acceptable.

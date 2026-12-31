@@ -10,20 +10,20 @@ import type { SubscriptionRead } from "$/models/Subscription/Subscription.types.
 export function getEffectiveEntitlementLimits(subscription: SubscriptionRead): {
   maxSeatsAllowed: number;
   maxDatasetsAllowed: number | undefined;
-  maxShareableDashboardsAllowed: number | undefined;
+  maxShareableDataPagesAllowed: number | undefined;
 } {
   if (doesSubscriptionGrantEntitlements(subscription)) {
     return {
       maxSeatsAllowed: subscription.maxSeatsAllowed,
       maxDatasetsAllowed: subscription.maxDatasetsAllowed,
-      maxShareableDashboardsAllowed: subscription.maxShareableDashboardsAllowed,
+      maxShareableDataPagesAllowed: subscription.maxShareableDataPagesAllowed,
     };
   }
 
   return {
     maxSeatsAllowed: FreePlanLimitsConfig.maxSeatsAllowed,
     maxDatasetsAllowed: FreePlanLimitsConfig.maxDatasetsAllowed,
-    maxShareableDashboardsAllowed:
-      FreePlanLimitsConfig.maxShareableDashboardsAllowed,
+    maxShareableDataPagesAllowed:
+      FreePlanLimitsConfig.maxShareableDataPagesAllowed,
   };
 }

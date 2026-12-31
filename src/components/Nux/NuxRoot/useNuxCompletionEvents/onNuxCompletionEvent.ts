@@ -1,5 +1,5 @@
 import { matchLiteral } from "@avandar/utils";
-import { FIRST_DASHBOARD_PREREQUISITES } from "@/components/Nux/NuxPrerequisites/firstDashboard/firstDashboardPrerequisites/firstDashboardPrerequisites";
+import { FIRST_DATA_PAGE_PREREQUISITES } from "@/components/Nux/NuxPrerequisites/firstDataPage/firstDataPagePrerequisites/firstDataPagePrerequisites";
 import { NuxPrerequisiteJudge } from "@/components/Nux/NuxPrerequisites/NuxPrerequisiteJudge/NuxPrerequisiteJudge";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -17,7 +17,7 @@ type Options = {
 
 function _completePrerequisiteFromEvent(
   options: Options & {
-    prerequisite: (typeof FIRST_DASHBOARD_PREREQUISITES)[number];
+    prerequisite: (typeof FIRST_DATA_PAGE_PREREQUISITES)[number];
   },
 ): void {
   const isAlreadyComplete = options.latestState.completedMilestones.includes(
@@ -29,10 +29,10 @@ function _completePrerequisiteFromEvent(
       options.event.name === "dataset.saved"
         ? options.event.payload.datasetId
         : undefined,
-    dashboardId:
-      options.event.name === "dashboard.created" ||
-      options.event.name === "dashboard.published"
-        ? options.event.payload.dashboardId
+    dataPageId:
+      options.event.name === "data_page.created" ||
+      options.event.name === "data_page.published"
+        ? options.event.payload.dataPageId
         : undefined,
   });
   if (isAlreadyComplete) {
@@ -50,17 +50,17 @@ export function onNuxCompletionEvent(options: Options): void {
   if (options.latestState.status === "dismissed") {
     return;
   }
-  if (options.event.name === "dashboard.shareBlocked") {
+  if (options.event.name === "data_page.shareBlocked") {
     options.dispatch.setBlockedReason(
       matchLiteral(options.event.payload.reason, {
-        shareable_dashboard_limit: options.shareBlockedReason,
+        shareable_data_page_limit: options.shareBlockedReason,
       }),
     );
     return;
   }
-  if (options.event.name === "dashboard.deleted") {
-    options.dispatch.forgetRecentDashboardIfMatches(
-      options.event.payload.dashboardId,
+  if (options.event.name === "data_page.deleted") {
+    options.dispatch.forgetRecentDataPageIfMatches(
+      options.event.payload.dataPageId,
     );
     return;
   }
@@ -68,7 +68,7 @@ export function onNuxCompletionEvent(options: Options): void {
     options.dispatch.closeGatedPayoffOnEvent(options.event.name);
     return;
   }
-  const prerequisite = FIRST_DASHBOARD_PREREQUISITES.find((candidate) => {
+  const prerequisite = FIRST_DATA_PAGE_PREREQUISITES.find((candidate) => {
     return NuxPrerequisiteJudge.matchesLiveEvent(options.event, candidate);
   });
   if (!prerequisite) {

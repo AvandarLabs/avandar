@@ -15,17 +15,11 @@ export const WorkspaceInviteRoleOverrideSchema = z.object({
   role: z.enum(Constants.public.Enums.role_level),
 });
 
-const RoleOverridesSchema = z
-  .unknown()
-  .transform((raw): Array<{ app: AppType; role: RoleLevel }> => {
-    if (!Array.isArray(raw)) {
-      return [];
-    }
-    return raw.flatMap((row) => {
-      const parsed = WorkspaceInviteRoleOverrideSchema.safeParse(row);
-      return parsed.success ? [parsed.data] : [];
-    });
-  });
+// All or nothing: applying only the readable part of a list would give the
+// member a role the inviter did not choose.
+const InviteRoleOverridesSchema = z.object({
+  role_overrides: z.array(WorkspaceInviteRoleOverrideSchema),
+});
 
 async function _loadBaseRoleMatrix({
   supabaseAdminClient,
@@ -111,7 +105,7 @@ export async function makeRoleGroupIdFromAcceptedInvite(
     supabaseAdminClient,
     baseGroupId,
   });
-  const overrides = RoleOverridesSchema.parse(invite.role_overrides);
+  const { role_overrides: overrides } = InviteRoleOverridesSchema.parse(invite);
   const merged =
     overrides.length === 0
       ? baseMatrix

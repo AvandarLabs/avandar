@@ -15,10 +15,10 @@ create table public.user_nux_progress (
   updated_at timestamptz not null default now(),
   -- The user this progress belongs to
   user_id uuid not null default auth.uid () references auth.users (id) on update cascade on delete cascade,
-  -- Which tutorial this row tracks. Only 'first_dashboard' exists today. The
+  -- Which tutorial this row tracks. Only 'first_data_page' exists today. The
   -- column plus the unique constraint below are what make a tutorial catalog
   -- additive later rather than another migration.
-  tutorial_key text not null default 'first_dashboard',
+  tutorial_key text not null default 'first_data_page',
   -- Lifecycle state. See `public.nux_status`.
   status public.nux_status not null default 'not_started',
   -- Milestone keys already finished, so a partial run resumes in place.

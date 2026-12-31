@@ -1,6 +1,6 @@
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
-import { applyOfflineTurnInstructions } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/offlineDashboardInstructionsHelpers";
+import { applyOfflineTurnInstructions } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/offlineDataPageInstructionsHelpers";
 import { OFFLINE_PLAN_INSTRUCTIONS } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/offlinePlanInstructions";
 import {
   hasListedCodes,
@@ -322,8 +322,8 @@ type BuildOfflineDataAgentSystemPromptOptions = {
   today: string;
   /** `plan` teaches `plan_query`; `sql` (default) teaches SQL. */
   queryStyle?: "sql" | "plan";
-  /** True when the turn can be about a dashboard. Default false. */
-  hasDashboardContext?: boolean;
+  /** True when the turn can be about a data page. Default false. */
+  hasDataPageContext?: boolean;
   /** True when the turn asks for a saved map or follows up on one offline. */
   isMapRequest?: boolean;
   /** Trusted active workspace slug used to format Maps creation links. */
@@ -343,7 +343,7 @@ export function buildOfflineDataAgentSystemPrompt(
       : OFFLINE_INSTRUCTIONS;
   const instructions = applyOfflineTurnInstructions({
     baseInstructions,
-    hasDashboardContext: options.hasDashboardContext ?? false,
+    hasDataPageContext: options.hasDataPageContext ?? false,
     isMapRequest: options.isMapRequest ?? false,
     datasets: options.datasets,
     workspaceSlug: options.workspaceSlug,

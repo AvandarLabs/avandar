@@ -55,7 +55,7 @@ describe("QueryAnalyticsPayloads.fromError", () => {
 
   it("classifies a missing table", () => {
     const payload = QueryAnalyticsPayloads.fromError({
-      surface: "dashboard_block",
+      surface: "data_page_block",
       runMetadata: _failedRun({
         error: new Error(
           "Catalog Error: Table with name orders does not exist!",

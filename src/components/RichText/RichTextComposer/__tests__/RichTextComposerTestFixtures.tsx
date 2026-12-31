@@ -22,8 +22,8 @@ vi.mock(
       return { status: "unavailable" };
     };
     return {
-      useDashboardSummary: unavailable,
-      useDashboardTileSummary: unavailable,
+      useDataPageSummary: unavailable,
+      useDataPageTileSummary: unavailable,
       useDatasetSummary: unavailable,
       useMapSummary: unavailable,
       useConceptSummary: unavailable,
@@ -42,7 +42,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
     useRouter: () => {
       return {
         buildLocation: () => {
-          return { href: "/nyc-doh/dashboards/preview/dashboard" };
+          return { href: "/nyc-doh/dashboards/preview/data_page" };
         },
       };
     },
@@ -142,22 +142,22 @@ function _paragraphDocument(text: string): RichTextDocument.T {
 }
 
 const WORKSPACE_ID = "33333333-3333-4333-8333-333333333333";
-const DASHBOARD_ID = "44444444-4444-4444-8444-444444444444";
+const DATA_PAGE_ID = "44444444-4444-4444-8444-444444444444";
 
-const MEASLES_DASHBOARD: GadgetSearchResult = {
-  ref: { gadgetType: "dashboard", gadgetId: DASHBOARD_ID, subId: null },
+const MEASLES_DATA_PAGE: GadgetSearchResult = {
+  ref: { gadgetType: "data_page", gadgetId: DATA_PAGE_ID, subId: null },
   label: "Measles by borough",
   subLabel: undefined,
   hasLimitedAudience: false,
 };
 
-const GADGET_ATTRS_JSON = `{"gadgetType":"dashboard","gadgetId":"${DASHBOARD_ID}","subId":null}`;
+const GADGET_ATTRS_JSON = `{"gadgetType":"data_page","gadgetId":"${DATA_PAGE_ID}","subId":null}`;
 
-/** Types `@meas` in an empty composer and waits for the dashboard row. */
+/** Types `@meas` in an empty composer and waits for the data page row. */
 async function _openGadgetMenu(
   onSubmit: ComponentProps<typeof RichTextComposer>["onSubmit"],
 ): Promise<void> {
-  mocks.searchGadgets.mockResolvedValue([MEASLES_DASHBOARD]);
+  mocks.searchGadgets.mockResolvedValue([MEASLES_DATA_PAGE]);
   _renderComposer({
     onSubmit,
     initialContent: undefined,
@@ -187,9 +187,9 @@ type PendingSearch = {
   resolve: (results: GadgetSearchResult[]) => void;
 };
 
-const MEXICO_DASHBOARD: GadgetSearchResult = {
-  ...MEASLES_DASHBOARD,
-  ref: { ...MEASLES_DASHBOARD.ref, gadgetId: WORKSPACE_ID },
+const MEXICO_DATA_PAGE: GadgetSearchResult = {
+  ...MEASLES_DATA_PAGE,
+  ref: { ...MEASLES_DATA_PAGE.ref, gadgetId: WORKSPACE_ID },
   label: "Mexico imports",
 };
 
@@ -246,12 +246,12 @@ export const RichTextComposerTestFixtures = {
   CANDIDATES,
   /** Workspace ID used by the rich text composer test assertions. */
   WORKSPACE_ID,
-  /** Dashboard ID used by the rich text composer test assertions. */
-  DASHBOARD_ID,
-  /** Measles dashboard used by the rich text composer test assertions. */
-  MEASLES_DASHBOARD,
-  /** Mexico dashboard used by the rich text composer test assertions. */
-  MEXICO_DASHBOARD,
+  /** Data page ID used by the rich text composer test assertions. */
+  DATA_PAGE_ID,
+  /** Measles data page used by the rich text composer test assertions. */
+  MEASLES_DATA_PAGE,
+  /** Mexico data page used by the rich text composer test assertions. */
+  MEXICO_DATA_PAGE,
   /** Gadget attrs JSON used by the rich text composer test assertions. */
   GADGET_ATTRS_JSON,
   /** Renders composer. */

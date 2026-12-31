@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   configureSuccessfulRemove,
-  DASHBOARD_ID,
+  DATA_PAGE_ID,
   DATASET_ID,
   DATASET_PATH,
   fromMock,
@@ -35,10 +35,10 @@ describe("PublicDatasetParquetStorageClient cleanup", () => {
       });
     configureSuccessfulRemove();
 
-    await PublicDatasetParquetStorageClient.deleteDatasetsForDashboard({
+    await PublicDatasetParquetStorageClient.deleteDatasetsForDataPage({
       assertCanDelete: vi.fn().mockResolvedValue(undefined),
       bucket: SnapshotStorageUtils.PRIVATE_BUCKET_NAME,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
     });
 
     expect(fromMock).toHaveBeenNthCalledWith(
@@ -51,14 +51,14 @@ describe("PublicDatasetParquetStorageClient cleanup", () => {
     );
     expect(listMock).toHaveBeenNthCalledWith(
       1,
-      `dashboards/${DASHBOARD_ID}/revisions`,
+      `data-pages/${DATA_PAGE_ID}/revisions`,
       expect.objectContaining({ limit: 1000 }),
     );
     expect(removeMock).toHaveBeenCalledWith([
-      `dashboards/${DASHBOARD_ID}/datasets/${DATASET_ID}.parquet`,
+      `data-pages/${DATA_PAGE_ID}/datasets/${DATASET_ID}.parquet`,
     ]);
     expect(removeMock).toHaveBeenCalledWith([
-      `dashboards/${DASHBOARD_ID}/revisions/${SNAPSHOT_REVISION}/datasets/${STALE_DATASET_ID}.parquet`,
+      `data-pages/${DATA_PAGE_ID}/revisions/${SNAPSHOT_REVISION}/datasets/${STALE_DATASET_ID}.parquet`,
     ]);
   });
 
@@ -68,7 +68,7 @@ describe("PublicDatasetParquetStorageClient cleanup", () => {
     });
     const finalRevision = "revision-1000";
     listMock.mockImplementation(async (folderPath, options) => {
-      if (folderPath === `dashboards/${DASHBOARD_ID}/revisions`) {
+      if (folderPath === `data-pages/${DATA_PAGE_ID}/revisions`) {
         return {
           data:
             options.offset === 1000
@@ -87,18 +87,18 @@ describe("PublicDatasetParquetStorageClient cleanup", () => {
     });
     configureSuccessfulRemove();
 
-    await PublicDatasetParquetStorageClient.deleteDatasetsForDashboard({
+    await PublicDatasetParquetStorageClient.deleteDatasetsForDataPage({
       assertCanDelete: vi.fn().mockResolvedValue(undefined),
       bucket: SnapshotStorageUtils.PRIVATE_BUCKET_NAME,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
     });
 
     expect(listMock).toHaveBeenCalledWith(
-      `dashboards/${DASHBOARD_ID}/revisions`,
+      `data-pages/${DATA_PAGE_ID}/revisions`,
       expect.objectContaining({ offset: 1000 }),
     );
     expect(removeMock).toHaveBeenCalledWith([
-      `dashboards/${DASHBOARD_ID}/revisions/${finalRevision}/datasets/${STALE_DATASET_ID}.parquet`,
+      `data-pages/${DATA_PAGE_ID}/revisions/${finalRevision}/datasets/${STALE_DATASET_ID}.parquet`,
     ]);
   });
 
@@ -120,9 +120,9 @@ describe("PublicDatasetParquetStorageClient cleanup", () => {
       });
 
     await expect(
-      PublicDatasetParquetStorageClient.deleteDatasetsForDashboard({
+      PublicDatasetParquetStorageClient.deleteDatasetsForDataPage({
         bucket: SnapshotStorageUtils.PUBLIC_BUCKET_NAME,
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         assertCanDelete,
       }),
     ).rejects.toThrow("cleanup transition changed");
@@ -138,7 +138,7 @@ describe("PublicDatasetParquetStorageClient cleanup", () => {
       exposeReplacementRevision = resolve;
     });
     listMock.mockImplementation(async (folderPath) => {
-      if (folderPath === `dashboards/${DASHBOARD_ID}/revisions`) {
+      if (folderPath === `data-pages/${DATA_PAGE_ID}/revisions`) {
         await replacementRevisionReady;
         return { data: [{ name: SNAPSHOT_REVISION }], error: null };
       }
@@ -148,14 +148,14 @@ describe("PublicDatasetParquetStorageClient cleanup", () => {
       return { data: [], error: null };
     });
     const staleCleanupPromise =
-      PublicDatasetParquetStorageClient.deleteDatasetsForDashboard({
+      PublicDatasetParquetStorageClient.deleteDatasetsForDataPage({
         assertCanDelete: async () => {
           if (activeTransitionRevision !== OLD_SNAPSHOT_REVISION) {
             throw new Error("Dashboard snapshot cleanup transition changed.");
           }
         },
         bucket: SnapshotStorageUtils.PUBLIC_BUCKET_NAME,
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
       });
 
     activeTransitionRevision = undefined;
@@ -178,15 +178,15 @@ describe("PublicDatasetParquetStorageClient cleanup", () => {
     });
     configureSuccessfulRemove();
 
-    await PublicDatasetParquetStorageClient.reconcileDatasetsForDashboard({
+    await PublicDatasetParquetStorageClient.reconcileDatasetsForDataPage({
       bucket: SnapshotStorageUtils.PUBLIC_BUCKET_NAME,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       snapshotRevision: SNAPSHOT_REVISION,
       datasetIds: [DATASET_ID],
     });
 
     expect(removeMock).toHaveBeenCalledWith([
-      `dashboards/${DASHBOARD_ID}/revisions/${SNAPSHOT_REVISION}/datasets/${STALE_DATASET_ID}.parquet`,
+      `data-pages/${DATA_PAGE_ID}/revisions/${SNAPSHOT_REVISION}/datasets/${STALE_DATASET_ID}.parquet`,
     ]);
   });
 
@@ -200,7 +200,7 @@ describe("PublicDatasetParquetStorageClient cleanup", () => {
     await expect(
       PublicDatasetParquetStorageClient.deleteSnapshotGeneration({
         bucket: SnapshotStorageUtils.PUBLIC_BUCKET_NAME,
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         snapshotRevision: OLD_SNAPSHOT_REVISION,
       }),
     ).rejects.toThrow("removed 0 of 1 requested objects");
@@ -222,7 +222,7 @@ describe("PublicDatasetParquetStorageClient cleanup", () => {
     await expect(
       PublicDatasetParquetStorageClient.deleteSnapshotGeneration({
         bucket: SnapshotStorageUtils.PUBLIC_BUCKET_NAME,
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         snapshotRevision: SNAPSHOT_REVISION,
       }),
     ).rejects.toThrow("removed 1 of 2 requested objects");
@@ -242,13 +242,13 @@ describe("PublicDatasetParquetStorageClient cleanup", () => {
 
     await PublicDatasetParquetStorageClient.deleteSnapshotGeneration({
       bucket: SnapshotStorageUtils.PUBLIC_BUCKET_NAME,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       snapshotRevision: OLD_SNAPSHOT_REVISION,
     });
 
     expect(removeMock).toHaveBeenCalledWith([
-      `dashboards/${DASHBOARD_ID}/revisions/${OLD_SNAPSHOT_REVISION}/datasets/${DATASET_ID}.parquet`,
-      `dashboards/${DASHBOARD_ID}/revisions/${OLD_SNAPSHOT_REVISION}/datasets/${STALE_DATASET_ID}.parquet`,
+      `data-pages/${DATA_PAGE_ID}/revisions/${OLD_SNAPSHOT_REVISION}/datasets/${DATASET_ID}.parquet`,
+      `data-pages/${DATA_PAGE_ID}/revisions/${OLD_SNAPSHOT_REVISION}/datasets/${STALE_DATASET_ID}.parquet`,
     ]);
     expect(removeMock).not.toHaveBeenCalledWith(
       expect.arrayContaining([
@@ -266,17 +266,17 @@ describe("PublicDatasetParquetStorageClient cleanup", () => {
 
     await PublicDatasetParquetStorageClient.deleteSnapshotGeneration({
       bucket: SnapshotStorageUtils.PUBLIC_BUCKET_NAME,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       snapshotRevision: SnapshotStorageUtils.LEGACY_SNAPSHOT_REVISION,
     });
 
     expect(removeMock).toHaveBeenCalledWith([
-      `dashboards/${DASHBOARD_ID}/datasets/${STALE_DATASET_ID}.parquet`,
+      `data-pages/${DATA_PAGE_ID}/datasets/${STALE_DATASET_ID}.parquet`,
     ]);
   });
 
   it("removes a generation's map snapshots along with its datasets", async () => {
-    const mapPath = `dashboards/${DASHBOARD_ID}/revisions/${OLD_SNAPSHOT_REVISION}/maps/66666666-6666-4666-8666-666666666666.json`;
+    const mapPath = `data-pages/${DATA_PAGE_ID}/revisions/${OLD_SNAPSHOT_REVISION}/maps/66666666-6666-4666-8666-666666666666.json`;
     listMock.mockImplementation(async (folderPath: string) => {
       if (folderPath.endsWith("/datasets")) {
         return { data: [{ name: `${DATASET_ID}.parquet` }], error: null };
@@ -293,7 +293,7 @@ describe("PublicDatasetParquetStorageClient cleanup", () => {
 
     await PublicDatasetParquetStorageClient.deleteSnapshotGeneration({
       bucket: SnapshotStorageUtils.PUBLIC_BUCKET_NAME,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       snapshotRevision: OLD_SNAPSHOT_REVISION,
     });
 

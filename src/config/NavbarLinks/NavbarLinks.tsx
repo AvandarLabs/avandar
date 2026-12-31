@@ -72,10 +72,10 @@ export const NavbarLinks = {
       icon: <IconTable size={DEFAULT_ICON_SIZE} stroke={1.5} />,
     };
   },
-  /** Dashboards exposed by `NavbarLinks`. */
-  dashboards: (workspaceSlug: string) => {
+  /** Data pages exposed by `NavbarLinks`. */
+  dataPages: (workspaceSlug: string) => {
     return {
-      link: AppLinks.dashboards(workspaceSlug),
+      link: AppLinks.dataPages(workspaceSlug),
       icon: <IconLayoutDashboard size={DEFAULT_ICON_SIZE} stroke={1.5} />,
     };
   },

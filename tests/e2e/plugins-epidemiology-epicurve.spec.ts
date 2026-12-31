@@ -4,12 +4,12 @@ import {
   dismissBlockingOverlays,
   openDataExplorerDrawerTab,
 } from "./helpers/dataExplorerFlow";
-import { parseDashboardIdFromEditorUrl } from "./helpers/parseDashboardIdFromEditorUrl";
+import { parseDataPageIdFromEditorUrl } from "./helpers/parseDataPageIdFromEditorUrl";
 import { installPluginThroughWizard } from "./helpers/pluginFlow";
 import {
-  deleteAllDashboardsForOwner,
-  deleteDashboardsByIds,
-} from "./helpers/seedDashboard";
+  deleteAllDataPagesForOwner,
+  deleteDataPagesByIds,
+} from "./helpers/seedDataPage";
 import { openShareModal } from "./helpers/shareModalFlow";
 import {
   createSupabaseAdminClient,
@@ -70,35 +70,35 @@ async function _pickEpicurve(
 }
 
 /**
- * Saves the chart on screen to a new dashboard, then opens that dashboard's
+ * Saves the chart on screen to a new data page, then opens that data page's
  * editor from the confirmation.
  *
- * @returns The new dashboard's id, read from the editor's URL.
+ * @returns The new data page's id, read from the editor's URL.
  */
-async function _saveToNewDashboard(
-  options: Readonly<{ page: Page; dashboardName: string }>,
+async function _saveToNewDataPage(
+  options: Readonly<{ page: Page; dataPageName: string }>,
 ): Promise<string> {
-  const { page, dashboardName } = options;
+  const { page, dataPageName } = options;
   await page.getByRole("button", { name: /^save$/i }).click();
   await page.getByRole("menuitem", { name: /save to dashboard/i }).click();
-  await page.getByLabel(/dashboard name/i).fill(dashboardName);
+  await page.getByLabel(/dashboard name/i).fill(dataPageName);
   await page.getByRole("button", { name: /create dashboard & save/i }).click();
-  await expect(page.getByText(`Created "${dashboardName}"`)).toBeVisible({
+  await expect(page.getByText(`Created "${dataPageName}"`)).toBeVisible({
     timeout: LONG_WAIT,
   });
   await page.getByText("Open dashboard", { exact: true }).click();
   await expect(page).toHaveURL(/\/dashboards\/edit\/[0-9a-f-]{36}/i, {
     timeout: LONG_WAIT,
   });
-  const dashboardId = parseDashboardIdFromEditorUrl(page.url());
-  if (dashboardId === undefined) {
+  const dataPageId = parseDataPageIdFromEditorUrl(page.url());
+  if (dataPageId === undefined) {
     throw new Error(`Could not parse a dashboard id from ${page.url()}`);
   }
-  return dashboardId;
+  return dataPageId;
 }
 
 /**
- * Publishes the open dashboard to the web through the share modal. Saves
+ * Publishes the open data page to the web through the share modal. Saves
  * first, because publishing copies the saved config and the modal refuses to
  * publish while the editor holds unsaved changes.
  */
@@ -138,38 +138,38 @@ async function _openVisitorContext(
 }
 
 /**
- * Deletes the dashboards this spec created, found by their unique name, with
+ * Deletes the data pages this spec created, found by their unique name, with
  * every share row pointing at them, which unpublishes them. Their query reads
  * no dataset, so publishing uploaded no snapshot files to remove.
  */
-async function _deleteDashboardsNamed(
+async function _deleteDataPagesNamed(
   options: Readonly<{
     admin: AvaSupabaseDBClient;
     workspaceId: string;
-    dashboardName: string;
+    dataPageName: string;
   }>,
 ): Promise<void> {
-  const { admin, workspaceId, dashboardName } = options;
-  const { data: dashboards } = await admin
-    .from("dashboards")
+  const { admin, workspaceId, dataPageName } = options;
+  const { data: dataPages } = await admin
+    .from("data_pages")
     .select("id")
     .eq("workspace_id", workspaceId)
-    .eq("name", dashboardName);
-  const dashboardIds = (dashboards ?? []).map((dashboard) => {
-    return dashboard.id;
+    .eq("name", dataPageName);
+  const dataPageIds = (dataPages ?? []).map((dataPage) => {
+    return dataPage.id;
   });
-  if (dashboardIds.length === 0) {
+  if (dataPageIds.length === 0) {
     return;
   }
   const { error } = await admin
     .from("resource_shares")
     .delete()
-    .eq("resource_type", "dashboard")
-    .in("resource_id", dashboardIds);
+    .eq("resource_type", "data_page")
+    .in("resource_id", dataPageIds);
   if (error) {
     console.warn(`[e2e] epicurve dashboard share cleanup: ${error.message}`);
   }
-  await deleteDashboardsByIds({ admin, dashboardIds });
+  await deleteDataPagesByIds({ admin, dataPageIds });
 }
 
 test.describe("Epidemiology plugin epicurve", () => {
@@ -185,11 +185,11 @@ test.describe("Epidemiology plugin epicurve", () => {
       supabaseAdminClient: admin,
       slug: workspaceSlug,
     });
-    const dashboardName = `E2E epicurve ${crypto.randomUUID().slice(0, 8)}`;
+    const dataPageName = `E2E epicurve ${crypto.randomUUID().slice(0, 8)}`;
     let visitorContext: BrowserContext | undefined;
-    // "Save to dashboard" opens on its create form only for a user with no
-    // dashboards, and the free plan allows one shareable dashboard.
-    await deleteAllDashboardsForOwner({
+    // "Save to data page" opens on its create form only for a user with no
+    // data pages, and the free plan allows one shareable data page.
+    await deleteAllDataPagesForOwner({
       admin,
       workspaceId,
       ownerEmail: primaryUser.email,
@@ -209,7 +209,7 @@ test.describe("Epidemiology plugin epicurve", () => {
         timeout: MEDIUM_WAIT,
       });
 
-      const dashboardId = await _saveToNewDashboard({ page, dashboardName });
+      const dataPageId = await _saveToNewDataPage({ page, dataPageName });
       const editorFrame = page.locator("iframe").first().contentFrame();
       await expect(_getBars(editorFrame)).toHaveCount(EPICURVE_BAR_COUNT, {
         timeout: LONG_WAIT,
@@ -218,7 +218,7 @@ test.describe("Epidemiology plugin epicurve", () => {
 
       visitorContext = await _openVisitorContext({ browser, baseURL });
       const visitorPage = await visitorContext.newPage();
-      await visitorPage.goto(`/d/${dashboardId}`, {
+      await visitorPage.goto(`/d/${dataPageId}`, {
         waitUntil: "domcontentloaded",
       });
       await expect(_getBars(visitorPage)).toHaveCount(EPICURVE_BAR_COUNT, {
@@ -227,10 +227,10 @@ test.describe("Epidemiology plugin epicurve", () => {
     } finally {
       // Each cleanup step runs even when an earlier one fails.
       await visitorContext?.close().catch(() => {});
-      await _deleteDashboardsNamed({
+      await _deleteDataPagesNamed({
         admin,
         workspaceId,
-        dashboardName,
+        dataPageName,
       }).catch((error: unknown) => {
         console.warn(`[e2e] epicurve dashboard cleanup: ${String(error)}`);
       });

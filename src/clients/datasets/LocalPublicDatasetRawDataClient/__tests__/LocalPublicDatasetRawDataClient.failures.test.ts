@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   configureRevisionRace,
   createDeferred,
-  DASHBOARD_A_ID,
+  DATA_PAGE_A_ID,
   DATASET_ID,
   dropTableViewAndFileMock,
   fetchPublicDatasetToIndexedDBMock,
@@ -39,7 +39,7 @@ function _startSnapshotPair(
       operation: async (datasetDuckDbLease) => {
         await options.client.loadDatasetsToMemory({
           bucket: PRIVATE_BUCKET,
-          dashboardId: DASHBOARD_A_ID,
+          dataPageId: DATA_PAGE_A_ID,
           datasetIds: [DATASET_ID, DATASET_B_ID],
           snapshotRevision: FIRST_REVISION,
           datasetDuckDbLease,
@@ -132,7 +132,7 @@ describe("LocalPublicDatasetRawDataClient load failures", () => {
     await expect(
       LocalPublicDatasetRawDataClient.loadDatasetsToMemory({
         bucket: PUBLIC_BUCKET,
-        dashboardId: DASHBOARD_A_ID,
+        dataPageId: DATA_PAGE_A_ID,
         datasetIds: [DATASET_ID],
         snapshotRevision: FIRST_REVISION,
       }),
@@ -153,7 +153,7 @@ describe("LocalPublicDatasetRawDataClient load failures", () => {
     await expect(
       LocalPublicDatasetRawDataClient.loadDatasetsToMemory({
         bucket: PUBLIC_BUCKET,
-        dashboardId: DASHBOARD_A_ID,
+        dataPageId: DATA_PAGE_A_ID,
         datasetIds: [DATASET_ID],
         snapshotRevision: FIRST_REVISION,
       }),
@@ -169,7 +169,7 @@ describe("LocalPublicDatasetRawDataClient load failures", () => {
         datasetId: DATASET_ID,
         owner: {
           bucket: PUBLIC_BUCKET,
-          dashboardId: DASHBOARD_A_ID,
+          dataPageId: DATA_PAGE_A_ID,
           snapshotRevision: FIRST_REVISION,
         },
       }),

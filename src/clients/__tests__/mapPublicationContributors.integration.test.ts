@@ -1,6 +1,6 @@
 import { vi, describe, expect, it } from "vitest";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import { loadPublishMapInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
+import { loadPublishMapInputs } from "@/clients/dataPages/DataPageClient/dataPageSnapshotHelpers/dataPageMapReadHelpers";
 import { getSentSql } from "@/clients/maps/MapSnapshot/compileMapSnapshot/__tests__/compileMapSnapshot.testHelpers";
 import { createMapSnapshotFromMapId } from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
 import {
@@ -17,7 +17,7 @@ import {
   getMappingsMock,
   runQueryMock,
   fixture,
-  dashboard,
+  dataPage,
   map,
   dataset,
   datasetColumns,
@@ -53,7 +53,7 @@ describe("map publication reads", () => {
         ...contributor.datasetColumns,
       ]);
 
-      const maps = await readPublishMaps({ dashboard, visibility: "public" });
+      const maps = await readPublishMaps({ dataPage, visibility: "public" });
       await createMapSnapshotFromMapId({
         mapId: map.id,
         workspaceId: map.workspaceId,
@@ -118,7 +118,7 @@ describe("map publication reads", () => {
       getConceptAttributesMock.mockResolvedValue(concept.conceptAttributes);
       getMappingsMock.mockResolvedValue(concept.datasetColumnMappings);
 
-      const maps = await readPublishMaps({ dashboard, visibility: "public" });
+      const maps = await readPublishMaps({ dataPage, visibility: "public" });
       await createMapSnapshotFromMapId({
         mapId: map.id,
         workspaceId: map.workspaceId,
@@ -185,7 +185,7 @@ describe("map publication reads", () => {
       }),
     );
 
-    const maps = await readPublishMaps({ dashboard, visibility: "public" });
+    const maps = await readPublishMaps({ dataPage, visibility: "public" });
     await createMapSnapshotFromMapId({
       mapId: map.id,
       workspaceId: map.workspaceId,
@@ -244,14 +244,14 @@ describe("map publication reads", () => {
   it("stops public planning for a query with dynamic relation inputs", async () => {
     getMapByIdMock.mockResolvedValue(dynamicMap);
     await expect(
-      readPublishMaps({ dashboard, visibility: "public" }),
+      readPublishMaps({ dataPage, visibility: "public" }),
     ).rejects.toThrow();
   });
 
   it("leaves workspace maps live even when their query inputs are dynamic", async () => {
     getMapByIdMock.mockResolvedValue(dynamicMap);
     await expect(
-      readPublishMaps({ dashboard, visibility: "workspace" }),
+      readPublishMaps({ dataPage, visibility: "workspace" }),
     ).resolves.toEqual([]);
     expect(getMapByIdMock).not.toHaveBeenCalled();
   });
@@ -259,7 +259,7 @@ describe("map publication reads", () => {
   it("allows a known public map when restrictions concern another dataset", async () => {
     const other = createMapPublicationFixture();
     getDatasetsMock.mockResolvedValue([dataset, other.dataset]);
-    const maps = await readPublishMaps({ dashboard, visibility: "public" });
+    const maps = await readPublishMaps({ dataPage, visibility: "public" });
     expect(
       getPublicationBlockers({
         maps,

@@ -10,9 +10,9 @@ const ID = "11111111-1111-4111-8111-111111111111";
 describe("getAgentGadgetName", () => {
   it("names a tile by its title", () => {
     const context: AgentGadgetContext = {
-      kind: "dashboard_tile",
-      ref: { gadgetType: "dashboard_tile", gadgetId: ID, subId: "b1" },
-      dashboardName: "COVID",
+      kind: "data_page_tile",
+      ref: { gadgetType: "data_page_tile", gadgetId: ID, subId: "b1" },
+      dataPageName: "COVID",
       tile: { title: "Weekly cases", chartType: "line", sql: "" },
     };
     expect(getAgentGadgetName(context)).toBe("Weekly cases");
@@ -40,8 +40,8 @@ describe("getAgentGadgetName", () => {
 
 describe("getGadgetTypeName", () => {
   it.each([
-    ["dashboard", "a dashboard"],
-    ["dashboard_tile", "a chart"],
+    ["data_page", "a dashboard"],
+    ["data_page_tile", "a chart"],
     ["dataset", "a dataset"],
     ["map", "a map"],
     ["concept", "a case type"],

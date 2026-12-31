@@ -7,7 +7,7 @@ import { OfflineModeStore } from "@/stores/OfflineModeStore/OfflineModeStore";
 import {
   askWithMention,
   createTestAdapter,
-  DASHBOARD_REF,
+  DATA_PAGE_REF,
   DATASET_REF,
   DATASET_TOKEN,
   LOADED_CONTEXTS,
@@ -182,14 +182,14 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
   it("counts an empty tray as zero with the agent on", async () => {
     isAgentEnabledMock.mockReturnValue(true);
 
-    await askWithMention("dashboards");
+    await askWithMention("data_pages");
 
     const event = vi.mocked(AnalyticsClient.logEvent).mock.calls[0]![0];
     expect(event.payload).toMatchObject({ attachedCount: 0 });
   });
 
   it("leaves the attached count out with the switch off", async () => {
-    await askWithMention("dashboards", [DASHBOARD_REF]);
+    await askWithMention("data_pages", [DATA_PAGE_REF]);
 
     const event = vi.mocked(AnalyticsClient.logEvent).mock.calls[0]![0];
     expect(event.payload).not.toHaveProperty("attachedCount");
@@ -198,7 +198,7 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
   it("leaves the attached count out in the case designer", async () => {
     isAgentEnabledMock.mockReturnValue(true);
 
-    await askWithMention("case-manager", [DASHBOARD_REF], {
+    await askWithMention("case-manager", [DATA_PAGE_REF], {
       sessionKindRef: { current: "case-design" },
     } as Partial<CreateChatModelAdapterOptions>);
 
@@ -209,7 +209,7 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
   it("loads no gadgets when nothing is mentioned or attached", async () => {
     isAgentEnabledMock.mockReturnValue(true);
 
-    await createTestAdapter("dashboards", {
+    await createTestAdapter("data_pages", {
       contextTrayRef: { current: [] },
     }).run(
       _runOptionsFromTurns([
@@ -228,7 +228,7 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
   it("counts mentions in the last question, not an earlier one", async () => {
     isAgentEnabledMock.mockReturnValue(true);
 
-    await createTestAdapter("dashboards", {
+    await createTestAdapter("data_pages", {
       contextTrayRef: { current: [] },
     }).run(
       _runOptionsFromTurns([
@@ -255,7 +255,7 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
   });
 
   it("leaves the mention count out with the switch off", async () => {
-    await askWithMention("dashboards");
+    await askWithMention("data_pages");
 
     const event = vi.mocked(AnalyticsClient.logEvent).mock.calls[0]![0];
     expect(event.payload).not.toHaveProperty("mentionCount");
@@ -275,7 +275,7 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
   it("does not load the tray in the case designer", async () => {
     isAgentEnabledMock.mockReturnValue(true);
 
-    await askWithMention("case-manager", [DASHBOARD_REF], {
+    await askWithMention("case-manager", [DATA_PAGE_REF], {
       sessionKindRef: { current: "case-design" },
     } as Partial<CreateChatModelAdapterOptions>);
 
@@ -283,7 +283,7 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
   });
 
   it("labels today's chat result with mention names", async () => {
-    await askWithMention("dashboards");
+    await askWithMention("data_pages");
 
     expect(applyResponseMock).toHaveBeenCalledWith(
       expect.objectContaining({ questionLabel: "Show @US deaths" }),
@@ -302,8 +302,8 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
   });
 
   it("ignores the tray with the switch off", async () => {
-    await createTestAdapter("dashboards", {
-      contextTrayRef: { current: [DASHBOARD_REF] },
+    await createTestAdapter("data_pages", {
+      contextTrayRef: { current: [DATA_PAGE_REF] },
     }).run(
       _runOptionsFromTurns([
         {
@@ -325,7 +325,7 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
       return LOADED_CONTEXTS;
     });
 
-    const result = await askWithMention("dashboards", [], {
+    const result = await askWithMention("data_pages", [], {
       chatGenerationRef,
     } satisfies Partial<CreateChatModelAdapterOptions>);
 

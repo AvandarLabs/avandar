@@ -1,19 +1,19 @@
 import { makePrincipalKeyFromPublicSession } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { SnapshotStorageUtils } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { RelationCacheKey } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 import type { RelationCacheWrite } from "$/models/relations/RelationCachePort/RelationCachePort.types";
 
-/** Dashboard ID available to local public dataset relation cache tests. */
-export const DASHBOARD_ID =
-  "44444444-4444-4444-8444-444444444444" as Dashboard.Id;
+/** Data page ID available to local public dataset relation cache tests. */
+export const DATA_PAGE_ID =
+  "44444444-4444-4444-8444-444444444444" as DataPage.Id;
 /**
- * Other dashboard ID available to local public dataset relation cache tests.
+ * Other data page ID available to local public dataset relation cache tests.
  */
-export const OTHER_DASHBOARD_ID =
-  "55555555-5555-4555-8555-555555555555" as Dashboard.Id;
+export const OTHER_DATA_PAGE_ID =
+  "55555555-5555-4555-8555-555555555555" as DataPage.Id;
 /** User ID available to local public dataset relation cache tests. */
 export const USER_ID = "66666666-6666-4666-8666-666666666666";
 
@@ -37,7 +37,7 @@ export const BUCKET = SnapshotStorageUtils.PUBLIC_BUCKET_NAME;
 /** Public principal available to local public dataset relation cache tests. */
 export const PUBLIC_PRINCIPAL = makePrincipalKeyFromPublicSession({
   bucket: BUCKET,
-  dashboardId: DASHBOARD_ID,
+  dataPageId: DATA_PAGE_ID,
   snapshotRevision: SNAPSHOT_REVISION,
 });
 

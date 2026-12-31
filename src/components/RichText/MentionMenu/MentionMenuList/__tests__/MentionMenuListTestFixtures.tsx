@@ -15,9 +15,9 @@ const PEOPLE = [
   { userId: "2", displayName: "Priscilla Owusu", email: "p.owusu@example.org" },
 ];
 
-const DASHBOARD: GadgetSearchResult = {
+const DATA_PAGE: GadgetSearchResult = {
   ref: {
-    gadgetType: "dashboard",
+    gadgetType: "data_page",
     gadgetId: "11111111-1111-4111-8111-111111111111",
     subId: null,
   },
@@ -98,8 +98,8 @@ function _createEditingArea(): HTMLElement {
 export const MentionMenuListTestFixtures = {
   /** People used by the mention menu list test assertions. */
   PEOPLE,
-  /** Dashboard used by the mention menu list test assertions. */
-  DASHBOARD,
+  /** Data page used by the mention menu list test assertions. */
+  DATA_PAGE,
   /** Dataset used by the mention menu list test assertions. */
   DATASET,
   /** Limited hint used by the mention menu list test assertions. */

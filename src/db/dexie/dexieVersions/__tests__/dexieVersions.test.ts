@@ -1,0 +1,290 @@
+// @vitest-environment happy-dom
+import "fake-indexeddb/auto";
+import { Dexie } from "dexie";
+import { afterAll, describe, expect, it, vi } from "vitest";
+import {
+  AvaDexieVersionManager,
+  CURRENT_AVA_DEXIE_VERSION,
+} from "../dexieVersions";
+import {
+  seedV6Database,
+  seedV7Database,
+  seedV9DatabaseWithParquetData,
+  seedV10DatabaseWithRelationCache,
+  seedV11Database,
+} from "./dexieVersions.testFixtures";
+
+const db = AvaDexieVersionManager.getVersion(CURRENT_AVA_DEXIE_VERSION);
+
+const v5Schemas = {
+  LocalDatasetEntry: {
+    primaryKey: "datasetId",
+    indexes: [],
+  },
+  LocalDataset: {
+    primaryKey: "datasetId",
+    indexes: ["userId", "workspaceId"],
+  },
+  LocalPublicDataset: {
+    primaryKey: "datasetId",
+    indexes: ["dashboardId"],
+  },
+  ConsentAuditEntry: {
+    primaryKey: "id",
+    indexes: ["workspaceId", "userId", "timestamp", "context", "decision"],
+  },
+  ClarificationAuditEntry: {
+    primaryKey: "id",
+    indexes: ["workspaceId", "timestamp", "outcome", "turnNumber"],
+  },
+} as const;
+
+const v7Schemas = v5Schemas;
+
+// v8 drops `LocalPublicDataset` entirely and v9 recreates it with a compound
+// primary key, because IndexedDB cannot re-key a store in place.
+// v12 and v13 do the same to give the key its current name.
+const v13PublicSchemas = {
+  ...v7Schemas,
+  LocalPublicDataset: {
+    primaryKey: "[dataPageId+datasetId]",
+    indexes: ["dataPageId"],
+  },
+} as const;
+
+// v10 adds the relation cache's two tables and deletes nothing.
+const currentSchemas = {
+  ...v13PublicSchemas,
+  RelationCacheEntry: {
+    primaryKey: "identityKey",
+    indexes: ["tableName", "principalKey", "lastQueriedAt"],
+  },
+  RelationCachePayload: {
+    primaryKey: "identityKey",
+    indexes: [],
+  },
+} as const;
+
+/** The store names IndexedDB physically holds, as opposed to Dexie's schema. */
+function _readStoredTableNames(): readonly string[] {
+  return Array.from(db.backendDB().objectStoreNames);
+}
+
+/**
+ * The key path IndexedDB physically stored for a table.
+ *
+ * `table.schema.primKey.keyPath` only reports the schema Dexie *declared*, so
+ * it shows the intended key even when the upgrade never reached the backing
+ * store. Reading the object store from the same open connection is the only
+ * way to prove the store was really rebuilt.
+ */
+function _readStoredKeyPath(
+  tableName: string,
+): string | readonly string[] | null {
+  return db.backendDB().transaction(tableName).objectStore(tableName).keyPath;
+}
+
+/**
+ * Replaces the database with one written by an older release, then reopens the
+ * current version through the real Dexie upgrade path.
+ */
+async function _upgradeFromLegacyDatabase(
+  seed: (legacyDatabase: Dexie) => Promise<void>,
+): Promise<void> {
+  db.close();
+  await Dexie.delete("AvandarDB");
+
+  const legacyDatabase = new Dexie("AvandarDB");
+  await seed(legacyDatabase);
+  legacyDatabase.close();
+
+  const consoleError = vi.spyOn(console, "error").mockImplementation(() => {
+    // JSDOM does not implement the application reload triggered by upgrades.
+  });
+  try {
+    await db.open();
+  } finally {
+    consoleError.mockRestore();
+  }
+}
+
+/**
+ * A store that was rebuilt has to be usable, not merely present. Writing and
+ * reading back by compound key is the positive control for the emptiness
+ * assertions, which would also pass against a store that does not exist.
+ */
+async function _assertCompoundKeyRoundTrips(): Promise<void> {
+  const table = db.table("LocalPublicDataset");
+  await table.put({
+    dataPageId: "new-page",
+    datasetId: "new-dataset",
+    downloadedAt: "2026-01-01T00:00:00.000Z",
+  });
+  await expect(table.get(["new-page", "new-dataset"])).resolves.toMatchObject({
+    dataPageId: "new-page",
+  });
+  await table.clear();
+}
+
+afterAll(async () => {
+  await db.delete();
+});
+
+describe("AvaDexie v11 schema", () => {
+  it("clears relation-cache rows that predate stale-at times, so live sources are acquired again, and keeps everything that cannot be downloaded again", async () => {
+    await _upgradeFromLegacyDatabase(seedV10DatabaseWithRelationCache);
+
+    await expect(db.table("RelationCacheEntry").count()).resolves.toBe(0);
+    await expect(db.table("RelationCachePayload").count()).resolves.toBe(0);
+    await expect(
+      db.table("LocalDataset").get("staged-dataset"),
+    ).resolves.toBeDefined();
+    await expect(
+      db.table("ConsentAuditEntry").get("kept-consent"),
+    ).resolves.toBeDefined();
+    await expect(
+      db.table("ClarificationAuditEntry").get("kept-clarification"),
+    ).resolves.toBeDefined();
+  });
+});
+
+describe("AvaDexie v13 schema", () => {
+  it("creates the public snapshot cache again under its current key", async () => {
+    await _upgradeFromLegacyDatabase(seedV10DatabaseWithRelationCache);
+
+    expect(_readStoredKeyPath("LocalPublicDataset")).toEqual([
+      "dataPageId",
+      "datasetId",
+    ]);
+    await expect(db.table("LocalPublicDataset").count()).resolves.toBe(0);
+    await _assertCompoundKeyRoundTrips();
+  });
+
+  it("upgrades a v11 database and keeps the rows of every other table", async () => {
+    await _upgradeFromLegacyDatabase(seedV11Database);
+
+    await expect(
+      db.table("LocalDataset").get("staged-dataset"),
+    ).resolves.toBeDefined();
+    await expect(
+      db.table("ConsentAuditEntry").get("kept-consent"),
+    ).resolves.toBeDefined();
+    await expect(
+      db.table("ClarificationAuditEntry").get("kept-clarification"),
+    ).resolves.toBeDefined();
+    await expect(
+      db.table("RelationCacheEntry").get("w:ws:u|sheet|v0|d0"),
+    ).resolves.toBeDefined();
+    await expect(
+      db.table("RelationCachePayload").get("w:ws:u|sheet|v0|d0"),
+    ).resolves.toBeDefined();
+    expect(_readStoredKeyPath("LocalPublicDataset")).toEqual([
+      "dataPageId",
+      "datasetId",
+    ]);
+    await _assertCompoundKeyRoundTrips();
+  });
+});
+
+describe("AvaDexie tables", () => {
+  it("has every table of every earlier version", async () => {
+    await db.open();
+
+    expect(
+      db.tables
+        .map(({ name }) => {
+          return name;
+        })
+        .sort(),
+    ).toEqual([...Object.keys(currentSchemas), "meta"].sort());
+
+    Object.entries(currentSchemas).forEach(
+      ([tableName, { primaryKey, indexes }]) => {
+        const table = db.table(tableName);
+
+        expect(table.schema.primKey.name).toBe(primaryKey);
+        expect(
+          table.schema.indexes.map(({ name }) => {
+            return name;
+          }),
+        ).toEqual(indexes);
+      },
+    );
+  });
+
+  it("adds the relation cache tables without deleting anything", async () => {
+    await _upgradeFromLegacyDatabase(seedV9DatabaseWithParquetData);
+
+    const storedTableNames = _readStoredTableNames();
+    expect(storedTableNames).toContain("RelationCacheEntry");
+    expect(storedTableNames).toContain("RelationCachePayload");
+
+    await expect(db.table("RelationCacheEntry").count()).resolves.toBe(0);
+    await expect(db.table("RelationCachePayload").count()).resolves.toBe(0);
+
+    // The resumable-upload staging blob survives untouched: v10 must not
+    // treat `LocalDataset.parquetData` as a cache it is free to clear. (Not
+    // asserting `instanceof Blob`: fake-indexeddb's structured clone
+    // downgrades a Blob to a plain object, which no browser does. The key
+    // surviving, rather than being stripped by the migration, is what this
+    // covers.)
+    const stagedRow = await db.table("LocalDataset").get("staged-dataset");
+    expect(stagedRow).toBeDefined();
+    expect(Object.keys(stagedRow!)).toContain("parquetData");
+    expect(stagedRow!.parquetData).toBeDefined();
+  });
+
+  it("keys the public snapshot cache by data page and dataset together", () => {
+    // Two data pages can publish the same dataset with different slices. Keyed
+    // by datasetId alone they overwrite each other, so a private snapshot can
+    // be served into a public data page's render.
+    expect(db.LocalPublicDataset.schema.primKey.keyPath).toEqual([
+      "dataPageId",
+      "datasetId",
+    ]);
+    expect(_readStoredKeyPath("LocalPublicDataset")).toEqual([
+      "dataPageId",
+      "datasetId",
+    ]);
+  });
+
+  it("rebuilds the public snapshot store when upgrading a populated v6 database", async () => {
+    await _upgradeFromLegacyDatabase(seedV6Database);
+
+    // The store must be physically recreated. Dexie reports the declared
+    // compound key either way, so only the backing store proves the rebuild.
+    expect(_readStoredKeyPath("LocalPublicDataset")).toEqual([
+      "dataPageId",
+      "datasetId",
+    ]);
+    await expect(db.table("LocalPublicDataset").count()).resolves.toBe(0);
+    await _assertCompoundKeyRoundTrips();
+
+    // Unrelated data survives the rebuild.
+    await expect(
+      db.table("ConsentAuditEntry").get("preserved-entry"),
+    ).resolves.toMatchObject({ id: "preserved-entry" });
+
+    const storedTableNames = _readStoredTableNames();
+    expect(storedTableNames).not.toContain("PlanAnnotation");
+    expect(storedTableNames).not.toContain("PlanStepBlob");
+  });
+
+  it("rebuilds the public snapshot store when upgrading a populated v7 database", async () => {
+    // A v7 database is the common case in the wild. Re-keying the store in
+    // place made Dexie abort the whole upgrade with "Not yet support for
+    // changing primary key", so the database never opened at all.
+    await _upgradeFromLegacyDatabase(seedV7Database);
+
+    expect(_readStoredKeyPath("LocalPublicDataset")).toEqual([
+      "dataPageId",
+      "datasetId",
+    ]);
+    await expect(db.table("LocalPublicDataset").count()).resolves.toBe(0);
+    await _assertCompoundKeyRoundTrips();
+
+    await expect(
+      db.table("ConsentAuditEntry").get("preserved-entry"),
+    ).resolves.toMatchObject({ id: "preserved-entry" });
+  });
+});

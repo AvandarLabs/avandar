@@ -79,8 +79,8 @@ const BLOCK_CONTAINER_TYPES: ReadonlySet<string> = new Set([
  * displayed, so it is English like the "member" mention fallback.
  */
 const GADGET_PLAIN_TEXT_NOUNS: Readonly<Record<Gadget.Type, string>> = {
-  dashboard: "dashboard",
-  dashboard_tile: "tile",
+  data_page: "dashboard",
+  data_page_tile: "tile",
   dataset: "dataset",
   map: "map",
   concept: "case type",

@@ -61,7 +61,7 @@ describe("ShareResourceModal general access", () => {
     render(
       <ShareResourceModal
         resourceName="Q3 Revenue"
-        resourceType="dashboard"
+        resourceType="data_page"
         resourceId="dash-1"
         onClose={vi.fn()}
       />,
@@ -85,7 +85,7 @@ describe("ShareResourceModal general access", () => {
         {
           id: "s-1",
           workspaceId: "workspace-id-1",
-          resourceType: "dashboard",
+          resourceType: "data_page",
           resourceId: "dash-1",
           principalType: "workspace",
           principalId: null,
@@ -98,7 +98,7 @@ describe("ShareResourceModal general access", () => {
     render(
       <ShareResourceModal
         resourceName="Q3 Revenue"
-        resourceType="dashboard"
+        resourceType="data_page"
         resourceId="dash-1"
         onClose={vi.fn()}
       />,
@@ -170,7 +170,7 @@ describe("ShareResourceModal general access", () => {
   });
 
   it("warns about publication for a live public resource whose target has moved off public", async () => {
-    // The dangerous case: the dashboard IS public, the user has since picked
+    // The dangerous case: the data page IS public, the user has since picked
     // "Restricted", and going private now revokes shares while the whole
     // internet keeps reading it. Suppressing the warning here would be silent.
     renderShareResourceModal({

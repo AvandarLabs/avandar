@@ -17,9 +17,9 @@ create table public.comment_gadget_refs (
   workspace_id uuid not null references public.workspaces (id) on update cascade on delete cascade,
   -- Which kind of gadget
   gadget_type public.gadget_type not null,
-  -- The gadget's id. For a dashboard tile, the dashboard's id.
+  -- The gadget's id. For a data page tile, the data page's id.
   gadget_id uuid not null,
-  -- The tile's block id for a dashboard tile, else null
+  -- The tile's block id for a data page tile, else null
   sub_id text,
   -- Whether the comment shows the gadget as an inline link or an embed card
   display text not null,

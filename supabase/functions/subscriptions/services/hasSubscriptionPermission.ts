@@ -1,5 +1,5 @@
 import { camelCaseKeysShallow, matchLiteral, prop } from "@avandar/utils";
-import { countShareableDashboards } from "$/models/Dashboard/countShareableDashboards/countShareableDashboards.ts";
+import { countShareableDataPages } from "$/models/DataPage/countShareableDataPages/countShareableDataPages.ts";
 import { Subscription } from "$/models/Subscription/Subscription.ts";
 import type { UserId } from "$/models/User/User.types.ts";
 import type { Workspace } from "$/models/Workspace/Workspace.ts";
@@ -102,10 +102,10 @@ async function _canInviteUsers(
 }
 
 /**
- * Whether the workspace is still under its plan's allowance of dashboards that
+ * Whether the workspace is still under its plan's allowance of data pages that
  * somebody other than their owner can reach.
  */
-async function _canPublishShareableDashboard(
+async function _canPublishShareableDataPage(
   options: Readonly<{
     supabaseAdminClient: AvaSupabaseClient;
     subscription: Subscription.T;
@@ -113,33 +113,33 @@ async function _canPublishShareableDashboard(
 ): Promise<boolean> {
   const { supabaseAdminClient, subscription } = options;
 
-  // The counting rule itself lives in `countShareableDashboards`, in
+  // The counting rule itself lives in `countShareableDataPages`, in
   // `shared/`, because nothing type-checks, lints or tests this file. Only
   // the two queries belong here.
-  const { data: dashboards } = await supabaseAdminClient
-    .from("dashboards")
+  const { data: dataPages } = await supabaseAdminClient
+    .from("data_pages")
     .select("id, owner_id, visibility, is_restricted")
     .eq("workspace_id", subscription.workspaceId)
     .neq("visibility", "draft")
     .throwOnError();
 
-  if (dashboards === null) {
+  if (dataPages === null) {
     return false;
   }
 
-  // Only restricted workspace dashboards need the share lookup; public
+  // Only restricted workspace data pages need the share lookup; public
   // ones count regardless, and unrestricted workspace ones are reachable
   // by every tag-based app role by default.
-  const candidateIds = dashboards
-    .filter((dashboard) => {
-      return dashboard.visibility === "workspace" && dashboard.is_restricted;
+  const candidateIds = dataPages
+    .filter((dataPage) => {
+      return dataPage.visibility === "workspace" && dataPage.is_restricted;
     })
     .map(prop("id"));
 
   const { data: shares } = await supabaseAdminClient
     .from("resource_shares")
     .select("resource_id, principal_type, principal_id")
-    .eq("resource_type", "dashboard")
+    .eq("resource_type", "data_page")
     // Mirrors the `rs.workspace_id = p_workspace_id` predicate in
     // `util__has_non_owner_share`. Not redundant with the resource_id
     // filter: without it a share row carrying a mismatched workspace_id
@@ -151,18 +151,18 @@ async function _canPublishShareableDashboard(
 
   // Both selects name exactly the columns the counter's two row shapes
   // declare, so camel-casing the keys is the whole conversion.
-  const numShareable = countShareableDashboards({
-    dashboards: dashboards.map((dashboard) => {
-      return camelCaseKeysShallow(dashboard);
+  const numShareable = countShareableDataPages({
+    dataPages: dataPages.map((dataPage) => {
+      return camelCaseKeysShallow(dataPage);
     }),
     shares: (shares ?? []).map((share) => {
       return camelCaseKeysShallow(share);
     }),
   });
 
-  return Subscription.canPublishShareableDashboard({
+  return Subscription.canPublishShareableDataPage({
     subscription,
-    numShareableDashboardsInWorkspace: numShareable,
+    numShareableDataPagesInWorkspace: numShareable,
   });
 }
 
@@ -247,8 +247,8 @@ export async function hasSubscriptionPermission(
     can_invite_users: () => {
       return _canInviteUsers({ supabaseAdminClient, subscription });
     },
-    can_publish_shareable_dashboard: () => {
-      return _canPublishShareableDashboard({
+    can_publish_shareable_data_page: () => {
+      return _canPublishShareableDataPage({
         supabaseAdminClient,
         subscription,
       });

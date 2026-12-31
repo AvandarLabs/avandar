@@ -1,4 +1,4 @@
-/** Helpers that apply baseline chat SQL and dashboard responses in evals. */
+/** Helpers that apply baseline chat SQL and data page responses in evals. */
 
 import { reviewGeneratedSqlAssumptions } from "@/components/privacy/privacy-helpers/generatedSqlAssumptions/generatedSqlAssumptions";
 import { runEvalSql } from "../../runtime/runEvalSql";
@@ -17,8 +17,8 @@ export const BASELINE_COPY = {
   empty: "I ran the query, but no data matched it.",
   /** Failed exposed by `BASELINE_COPY`. */
   failed: "I ran the query, but it failed.",
-  /** Dashboard only exposed by `BASELINE_COPY`. */
-  dashboardOnly:
+  /** Data page only exposed by `BASELINE_COPY`. */
+  dataPageOnly:
     "I can only add that to a dashboard. Open a dashboard and ask me again there.",
 };
 
@@ -56,7 +56,7 @@ export function getAppliedBaselineSql(
   if (result.generatedSql?.sql) {
     return { sql: result.generatedSql.sql };
   }
-  const block = result.dashboardBlock;
+  const block = result.dataPageBlock;
   if (
     block?.kind === "DataViz" &&
     getBaselineBlockOutcome(context, block).kind === "explorer_chart"
@@ -67,11 +67,11 @@ export function getAppliedBaselineSql(
 }
 
 /**
- * Applies a baseline response's dashboard block to the active eval state when
- * the block targets a dashboard editor or drop outcome. Returns true when the
+ * Applies a baseline response's data page block to the active eval state when
+ * the block targets a data page editor or drop outcome. Returns true when the
  * turn is handled. Called by `BaselineHarness`.
  */
-export async function applyBaselineDashboardBlock(
+export async function applyBaselineDataPageBlock(
   options: Readonly<{
     state: BaselineTurnTarget;
     result: NonNullable<DenoChatTurnResponse["result"]>;
@@ -79,12 +79,12 @@ export async function applyBaselineDashboardBlock(
   }>,
 ): Promise<boolean> {
   const { state, result, answer } = options;
-  const block = result.dashboardBlock;
+  const block = result.dataPageBlock;
   if (!block) {
     return false;
   }
   const outcome = getBaselineBlockOutcome(state.context, block);
-  if (outcome.kind === "explorer_chart" || outcome.kind === "dashboard_only") {
+  if (outcome.kind === "explorer_chart" || outcome.kind === "data_page_only") {
     return false;
   }
   state.messages.push({ role: "assistant", content: result.assistantText });
@@ -97,8 +97,8 @@ export async function applyBaselineDashboardBlock(
     block.kind === "DataViz"
       ? await runEvalSql(state.database, block.sql)
       : undefined;
-  answer.dashboardWrites?.push({
-    dashboardId: outcome.dashboardId,
+  answer.dataPageWrites?.push({
+    dataPageId: outcome.dataPageId,
     via: "editor",
     block,
     ...(sqlOutcome?.kind === "failed"

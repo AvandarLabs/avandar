@@ -161,7 +161,7 @@ export type QetlRunnerOptions = {
    * map a query's column names to Parquet headers, and they rename and cast
    * columns as a relation loads into DuckDB. `stored` trusts the relation's
    * own Parquet: query names are its headers, and nothing is renamed or cast.
-   * A published dashboard snapshot is `stored`, because its Parquet is written
+   * A published data page snapshot is `stored`, because its Parquet is written
    * with the names its queries use, and its visitor may hold no grant on
    * `dataset_columns`.
    */

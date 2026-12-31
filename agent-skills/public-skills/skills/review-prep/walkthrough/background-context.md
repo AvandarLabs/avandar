@@ -39,17 +39,17 @@ exists.
 
 ```text
 shared/models/
-├── Dashboard/                                     (changed)
+├── DataPage/                                      (changed)
 ├── queries/
 │   ├── StructuredQuery/                           (changed)
 │   └── QueryColumnBindings/                       (new)
 └── vizs/
     └── makeOutputNameVizConfigFromColumnIdConfig/ (new)
-src/clients/dashboards/
-└── DashboardClient/
+src/clients/dataPages/
+└── DataPageClient/
 src/views/
 ├── DataExplorerApp/                               (changed)
-└── DashboardApp/AvaPage/pblocks/
+└── DataPagesApp/AvaPage/pblocks/
     └── DataVizPBlock/                             (changed)
 ```
 
@@ -57,11 +57,11 @@ src/views/
 
 | Unit | What it is |
 | --- | --- |
-| `Dashboard` | The model that holds everything about one dashboard, including its page and the charts on it. Written to the `dashboards` table through `DashboardClient`. |
+| `DataPage` | The model that holds everything about one dashboard, including its page and the charts on it. Written to the `data_pages` table through `DataPageClient`. |
 | `StructuredQuery` | The model for a query a user builds with the Query tab's form instead of typing SQL. `structuredQueryToSql` turns it into the SQL that runs. |
 | `QueryColumnBindings` | Matches each column of a query's results to the column ID that chart settings and filters saved. |
 | `makeOutputNameVizConfigFromColumnIdConfig` | Just before a chart draws, swaps each saved column ID for that column's current name in the results. |
-| `DashboardClient` | Reads and writes rows of the `dashboards` table. |
+| `DataPageClient` | Reads and writes rows of the `data_pages` table. |
 | `DataExplorerApp` | The Data Explorer page, where a user writes a query and charts its results. |
 | `DataVizPBlock` | One chart on a dashboard page. It runs its own query and draws the result. |
 

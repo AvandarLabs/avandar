@@ -8,7 +8,7 @@ import {
   withoutMilestoneKey,
 } from "@/components/Nux/NuxStateManager/nuxActions/nuxActionHelpers";
 import { nuxSelectors } from "@/components/Nux/NuxStateManager/nuxSelectors/nuxSelectors";
-import { FIRST_DASHBOARD_MILESTONES } from "@/components/Nux/tutorials/firstDashboard/firstDashboard";
+import { FIRST_DATA_PAGE_MILESTONES } from "@/components/Nux/tutorials/firstDataPage/firstDataPage";
 import type { NuxProgress } from "$/models/NuxProgress/NuxProgress";
 import type { NuxEventName } from "@/components/Nux/NuxEvents/NuxEvents";
 import type { NuxAppState } from "@/components/Nux/NuxStateManager/NuxAppState.types";
@@ -79,7 +79,7 @@ export const nuxActions = {
     state: NuxAppState,
     key: NuxProgress.MilestoneKey,
   ): NuxAppState => {
-    const milestone = FIRST_DASHBOARD_MILESTONES.find(propEq("key", key));
+    const milestone = FIRST_DATA_PAGE_MILESTONES.find(propEq("key", key));
     if (
       milestone &&
       !nuxSelectors.areMilestonePrerequisitesMet(
@@ -123,7 +123,7 @@ export const nuxActions = {
     payload: {
       key: NuxProgress.MilestoneKey;
       datasetId?: string;
-      dashboardId?: string;
+      dataPageId?: string;
     },
   ): NuxAppState => {
     if (state.completedMilestones.includes(payload.key)) {
@@ -160,7 +160,7 @@ export const nuxActions = {
       isPanelExpanded: true,
       blockedReason: undefined,
       recentDatasetId: INITIAL_NUX_STATE.recentDatasetId,
-      recentDashboardId: INITIAL_NUX_STATE.recentDashboardId,
+      recentDataPageId: INITIAL_NUX_STATE.recentDataPageId,
       isCatchUpSuppressed: true,
       userUnmarkedMilestones: [],
     };
@@ -192,25 +192,25 @@ export const nuxActions = {
   },
 
   /**
-   * Clears the captured tutorial dashboard when that row is deleted, and closes
-   * `share_dashboard` if it was open on a dashboard that no longer exists.
+   * Clears the captured tutorial data page when that row is deleted, and closes
+   * `share_data_page` if it was open on a data page that no longer exists.
    */
-  forgetRecentDashboardIfMatches: (
+  forgetRecentDataPageIfMatches: (
     state: NuxAppState,
-    dashboardId: string,
+    dataPageId: string,
   ): NuxAppState => {
-    if (state.recentDashboardId !== dashboardId) {
+    if (state.recentDataPageId !== dataPageId) {
       return state;
     }
     return {
       ...state,
-      recentDashboardId: undefined,
+      recentDataPageId: undefined,
       activeMilestoneKey:
-        state.activeMilestoneKey === "share_dashboard"
+        state.activeMilestoneKey === "share_data_page"
           ? undefined
           : state.activeMilestoneKey,
       activeStepIndex:
-        state.activeMilestoneKey === "share_dashboard"
+        state.activeMilestoneKey === "share_data_page"
           ? 0
           : state.activeStepIndex,
     };
@@ -231,7 +231,7 @@ export const nuxActions = {
    * Marks the open milestone done without its real outcome having happened.
    *
    * The escape hatch for a milestone the user genuinely cannot finish, which
-   * today means exactly one case: the free plan allows one shared dashboard
+   * today means exactly one case: the free plan allows one shared data page
    * and this user already spent it. Without this the checklist would sit at
    * 3/4 forever, which is a worse experience than an honest "you've seen how
    * this works".

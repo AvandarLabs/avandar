@@ -2,8 +2,8 @@ import { Model } from "@avandar/models";
 import { useLingui } from "@lingui/react";
 import { Render } from "@puckeditor/core";
 import { memo } from "react";
-import { useDashboardPuckConfig } from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig";
-import { DashboardPreviewBanner } from "@/views/DashboardApp/DashboardViewerView/DashboardPreviewBanner/DashboardPreviewBanner";
+import { useDataPagePuckConfig } from "@/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/useDataPagePuckConfig";
+import { DataPagePreviewBanner } from "@/views/DataPagesApp/DataPageViewerView/DataPagePreviewBanner/DataPagePreviewBanner";
 import {
   chartConfig,
   chartColumns,
@@ -11,12 +11,12 @@ import {
   DASHBOARD_SQL,
 } from "../shims/import-dashboard/DashboardFixtureContext";
 import { Editor } from "./Editor/Editor";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
+import type { DataPage } from "$/models/DataPage/DataPage";
+import type { AvaPageData } from "@/views/DataPagesApp/AvaPage/AvaPage.types";
 import type { ReactNode } from "react";
 
 type Props = { isPreview: boolean; height: number };
-const dashboard = Model.make("Dashboard", {
+const dashboard = Model.make("DataPage", {
   id: "film-harborfield-dashboard",
   workspaceId: "film-workspace",
   name: DASHBOARD_NAME,
@@ -24,7 +24,7 @@ const dashboard = Model.make("Dashboard", {
   visibility: "draft",
   createdAt: "2026-10-14T21:53:32Z",
   updatedAt: "2026-10-14T21:53:32Z",
-}) as Dashboard.T;
+}) as DataPage.T;
 const data: AvaPageData = {
   root: {
     props: {
@@ -80,16 +80,16 @@ export const DashboardCanvas = memo(function DashboardCanvas({
   height,
 }: Readonly<Props>): ReactNode {
   const { i18n } = useLingui();
-  const config = useDashboardPuckConfig({
-    dashboardTitle: DASHBOARD_NAME,
+  const config = useDataPagePuckConfig({
+    dataPageTitle: DASHBOARD_NAME,
     workspaceId: dashboard.workspaceId,
-    dashboardId: dashboard.id,
+    dataPageId: dashboard.id,
     i18n,
   });
   return isPreview ? (
     <>
-      <DashboardPreviewBanner
-        dashboard={dashboard}
+      <DataPagePreviewBanner
+        dataPage={dashboard}
         workspaceSlug="avandar-labs"
         canEdit
       />
@@ -99,7 +99,7 @@ export const DashboardCanvas = memo(function DashboardCanvas({
     <Editor
       config={config}
       data={data}
-      dashboardId={dashboard.id}
+      dataPageId={dashboard.id}
       height={height}
     />
   );

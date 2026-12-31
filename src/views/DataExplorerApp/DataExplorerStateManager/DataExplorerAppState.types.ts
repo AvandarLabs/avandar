@@ -61,7 +61,7 @@ export type DataExplorerAppState = {
    * The column bindings of the latest bound query result, which keep each
    * `QueryResult` column on the same column ID across runs. Written by
    * `setColumnBindings`. Read by `DataExplorerApp` to bind the next result
-   * and by `DataExplorerSaveAsMenuItems` to save the chart to a dashboard.
+   * and by `DataExplorerSaveAsMenuItems` to save the chart to a data page.
    */
   columnBindings?: QueryResultColumnBindingRegistry;
 
@@ -82,7 +82,7 @@ export type DataExplorerAppState = {
 
   /**
    * The natural-language prompt that produced the current `rawSql`, if any.
-   * Persisted in state so downstream actions (e.g. saving to a dashboard as
+   * Persisted in state so downstream actions (e.g. saving to a data page as
    * a DataViz block) can carry the prompt alongside the generated SQL.
    */
   nlPrompt: string | undefined;

@@ -137,7 +137,7 @@ function _createSignedInAdapter(
   overrides: Record<string, unknown> = {},
 ): ChatModelAdapter {
   return createTestAdapter(
-    "dashboards",
+    "data_pages",
     createPartialDoubleForTest<Partial<CreateChatModelAdapterOptions>>({
       userRef: { current: { id: "user-1" } },
       ...overrides,
@@ -170,7 +170,7 @@ describe("createChatModelAdapter with the agent on", () => {
     window.localStorage.clear();
   });
 
-  it.each(["data-explorer", "dashboards", "data-sources", "other"] as const)(
+  it.each(["data-explorer", "data_pages", "data-sources", "other"] as const)(
     "answers on %s with the agent",
     async (app) => {
       await askSimple(createTestAdapter(app));
@@ -184,25 +184,25 @@ describe("createChatModelAdapter with the agent on", () => {
     const queuePendingBlock = vi.fn();
     await askSimple(
       createTestAdapter(
-        "dashboards",
+        "data_pages",
         createPartialDoubleForTest<Partial<CreateChatModelAdapterOptions>>({
-          dashboardEditorStateRef: { current: { activeDashboardId: "d-open" } },
-          dashboardEditorDispatch: { queuePendingBlock },
+          dataPageEditorStateRef: { current: { activeDataPageId: "d-open" } },
+          dataPageEditorDispatch: { queuePendingBlock },
           activeSessionIdRef: { current: "s-1" },
         }),
       ),
     );
 
     const turn = runDataAgentTurnMock.mock.calls[0]![0];
-    expect(turn.dashboardEditor.activeDashboardId).toBe("d-open");
-    expect(turn.dashboardEditor.dispatch.queuePendingBlock).toBe(
+    expect(turn.dataPageEditor.activeDataPageId).toBe("d-open");
+    expect(turn.dataPageEditor.dispatch.queuePendingBlock).toBe(
       queuePendingBlock,
     );
     expect(turn.sessionId).toBe("s-1");
   });
 
   it("gives the agent the translated chart-not-built copy", async () => {
-    await askSimple(createTestAdapter("dashboards"));
+    await askSimple(createTestAdapter("data_pages"));
 
     expect(runDataAgentTurnMock.mock.calls[0]![0].copy).toEqual({
       chartNotBuilt: CHART_NOT_BUILT,
@@ -210,7 +210,7 @@ describe("createChatModelAdapter with the agent on", () => {
   });
 
   it("keeps a stored case id out of the agent's messages", async () => {
-    await askAfterStoredCaseView(createTestAdapter("dashboards"));
+    await askAfterStoredCaseView(createTestAdapter("data_pages"));
 
     const turn = runDataAgentTurnMock.mock.calls[0]![0];
     expect(JSON.stringify(turn.apiMessages)).not.toContain(CASE_INDIVIDUAL_ID);
@@ -225,7 +225,7 @@ describe("createChatModelAdapter with the agent on", () => {
       },
     };
 
-    await askSimple(createTestAdapter("dashboards", { titleMaskRef }));
+    await askSimple(createTestAdapter("data_pages", { titleMaskRef }));
 
     expect(runDataAgentTurnMock.mock.calls[0]![0].titleMaskRef).toBe(
       titleMaskRef,
@@ -236,9 +236,9 @@ describe("createChatModelAdapter with the agent on", () => {
   it("passes the page state to the agent", async () => {
     await askSimple(
       createTestAdapter(
-        "dashboards",
+        "data_pages",
         createPartialDoubleForTest<Partial<CreateChatModelAdapterOptions>>({
-          dashboardEditorStateRef: { current: { selectedItem: "tile-1" } },
+          dataPageEditorStateRef: { current: { selectedItem: "tile-1" } },
         }),
       ),
     );
@@ -247,8 +247,8 @@ describe("createChatModelAdapter with the agent on", () => {
       expect.objectContaining({ workspaceId: "workspace-1" }),
       expect.objectContaining({
         pathname: "/acme/dashboards",
-        chatPageContext: expect.objectContaining({ app: "dashboards" }),
-        dashboardEditorState: { selectedItem: "tile-1" },
+        chatPageContext: expect.objectContaining({ app: "data_pages" }),
+        dataPageEditorState: { selectedItem: "tile-1" },
       }),
     );
   });
@@ -259,7 +259,7 @@ describe("createChatModelAdapter with the agent on", () => {
     };
     await askSimple(
       createTestAdapter(
-        "dashboards",
+        "data_pages",
         createPartialDoubleForTest<Partial<CreateChatModelAdapterOptions>>({
           activePluginsRef,
         }),
@@ -278,7 +278,7 @@ describe("createChatModelAdapter with the agent on", () => {
   });
 
   it("offers the agent no plugin AI tools without active plugins", async () => {
-    await askSimple(createTestAdapter("dashboards"));
+    await askSimple(createTestAdapter("data_pages"));
 
     const { getPluginAiTools } = runDataAgentTurnMock.mock.calls[0]![0];
     expect(getPluginAiTools()).toEqual([]);
@@ -289,7 +289,7 @@ describe("createChatModelAdapter with the agent on", () => {
     loadGadgetsMock.mockClear().mockReturnValueOnce(load.promise);
     const controller = new AbortController();
     const run = Promise.resolve(
-      createTestAdapter("dashboards").run(
+      createTestAdapter("data_pages").run(
         createPartialDoubleForTest<Parameters<ChatModelAdapter["run"]>[0]>({
           messages: [
             {
@@ -345,12 +345,12 @@ describe("createChatModelAdapter with the agent on", () => {
 
   it("keeps the page from when the turn started after a navigation", async () => {
     const pathnameRef = { current: "/acme/dashboards" };
-    const dashboardEditorStateRef = { current: { selectedItem: "tile-1" } };
+    const dataPageEditorStateRef = { current: { selectedItem: "tile-1" } };
     // The user navigates while the adapter waits on consent acks.
     vi.mocked(PendingAcks.prepareAckForText).mockImplementationOnce(
       async () => {
         pathnameRef.current = "/acme/data-explorer";
-        dashboardEditorStateRef.current = { selectedItem: "tile-2" };
+        dataPageEditorStateRef.current = { selectedItem: "tile-2" };
         return () => {
           return undefined;
         };
@@ -358,14 +358,14 @@ describe("createChatModelAdapter with the agent on", () => {
     );
 
     await askSimple(
-      _createSignedInAdapter({ pathnameRef, dashboardEditorStateRef }),
+      _createSignedInAdapter({ pathnameRef, dataPageEditorStateRef }),
     );
 
     expect(runDataAgentTurnMock).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
         pathname: "/acme/dashboards",
-        dashboardEditorState: { selectedItem: "tile-1" },
+        dataPageEditorState: { selectedItem: "tile-1" },
       }),
     );
   });

@@ -36,9 +36,9 @@ values
   ('a7003002-0000-4000-8000-000000000002'::uuid, 'a7000002-0000-4000-8000-000000000002'::uuid, 'a7001001-0000-4000-8000-000000000001'::uuid, 'a7002002-0000-4000-8000-000000000002'::uuid, 'A7 Admin', 'A7 Admin'),
   ('a7003003-0000-4000-8000-000000000003'::uuid, 'a7000003-0000-4000-8000-000000000003'::uuid, 'a7001001-0000-4000-8000-000000000001'::uuid, 'a7002003-0000-4000-8000-000000000003'::uuid, 'A7 Plain', 'A7 Plain');
 
--- a7000001 owns: 2 private dashboards, 1 public+restricted (must NOT count),
+-- a7000001 owns: 2 private data pages, 1 public+restricted (must NOT count),
 -- 1 unrestricted (must not count), and 1 private dataset.
-insert into public.dashboards (
+insert into public.data_pages (
   id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted,
   visibility, snapshot_revision
 )
@@ -110,7 +110,7 @@ select set_config(
 
 select is(
   (
-    select private_dashboard_count
+    select private_data_page_count
     from public.rpc_workspaces__private_resource_counts ('a7001001-0000-4000-8000-000000000001'::uuid)
     where user_id = 'a7000001-0000-4000-8000-000000000001'::uuid
   ),
@@ -140,7 +140,7 @@ select is(
 
 select is(
   (
-    select private_dashboard_count
+    select private_data_page_count
     from public.rpc_workspaces__private_resource_counts ('a7001001-0000-4000-8000-000000000001'::uuid)
     where user_id = 'a7000003-0000-4000-8000-000000000003'::uuid
   ),

@@ -27,14 +27,14 @@ function _appendShareButton({
 }): HTMLElement {
   const element = document.createElement("button");
   element.id = id;
-  element.setAttribute("data-nux", NuxAnchors.ids.dashboardShareButton);
+  element.setAttribute("data-nux", NuxAnchors.ids.dataPageShareButton);
   vi.spyOn(element, "getBoundingClientRect").mockReturnValue(rect);
   document.body.append(element);
   return element;
 }
 
 function JoyrideTargetEpoch(): ReactNode {
-  const epoch = useNuxJoyrideTargetEpoch(NuxAnchors.ids.dashboardShareButton);
+  const epoch = useNuxJoyrideTargetEpoch(NuxAnchors.ids.dataPageShareButton);
   return <span data-testid="target-epoch">{String(epoch)}</span>;
 }
 

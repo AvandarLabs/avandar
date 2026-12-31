@@ -8,8 +8,8 @@ import type {
 /** Workspace artifact facts used for durable catch-up. */
 export type NuxPrerequisiteFacts = {
   hasDataset: boolean;
-  hasDashboard: boolean;
-  hasPublishedDashboard: boolean;
+  hasDataPage: boolean;
+  hasPublishedDataPage: boolean;
 };
 
 /** Strategy object that decides when a milestone is already complete. */

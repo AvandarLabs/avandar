@@ -10,15 +10,15 @@ import type { Gadget } from "$/models/gadgets/Gadget/Gadget.ts";
  */
 export type AgentGadgetContext =
   | {
-      kind: "dashboard";
+      kind: "data_page";
       ref: Gadget.Ref;
       name: string;
       tiles: readonly AgentPageTile[];
     }
   | {
-      kind: "dashboard_tile";
+      kind: "data_page_tile";
       ref: Gadget.Ref;
-      dashboardName: string;
+      dataPageName: string;
       tile: AgentPageTile;
     }
   | { kind: "dataset"; ref: Gadget.Ref; name: string }
@@ -49,8 +49,8 @@ export const MAX_GADGET_BLOCK_TILES = 24;
 export const MAX_CASE_TYPE_FIELDS = 40;
 
 const UNAVAILABLE_NAMES: Readonly<Record<Gadget.Type, string>> = {
-  dashboard: "an unavailable dashboard",
-  dashboard_tile: "an unavailable chart",
+  data_page: "an unavailable dashboard",
+  data_page_tile: "an unavailable chart",
   dataset: "an unavailable dataset",
   map: "an unavailable map",
   concept: "an unavailable case type",
@@ -63,8 +63,8 @@ export function getUnavailableGadgetName(ref: Gadget.Ref): string {
 }
 
 const TYPE_NAMES: Readonly<Record<Gadget.Type, string>> = {
-  dashboard: "a dashboard",
-  dashboard_tile: "a chart",
+  data_page: "a dashboard",
+  data_page_tile: "a chart",
   dataset: "a dataset",
   map: "a map",
   concept: "a case type",
@@ -88,7 +88,7 @@ export function getGadgetTypeName(ref: Gadget.Ref): string {
  */
 export function getAgentGadgetName(context: AgentGadgetContext): string {
   switch (context.kind) {
-    case "dashboard_tile":
+    case "data_page_tile":
       return context.tile.title;
     case "unavailable":
       return getUnavailableGadgetName(context.ref);

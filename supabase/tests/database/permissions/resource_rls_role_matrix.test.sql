@@ -1,7 +1,7 @@
 \set ON_ERROR_STOP on
 
 /**
- * RLS matrix for dashboards and datasets by effective resource role
+ * RLS matrix for data pages and datasets by effective resource role
  * (viewer / editor / admin via direct user shares on restricted resources).
  *
  *   viewer: SELECT
@@ -165,7 +165,7 @@ values
   )
 on conflict (id) do nothing;
 
-insert into public.dashboards (
+insert into public.data_pages (
   id,
   workspace_id,
   owner_id,
@@ -181,7 +181,7 @@ values
   (
     -- Published to the workspace, not a draft: this row is the subject of the
     -- viewer-share SELECT case below, and the draft gate in
-    -- `util__auth_user_may_select_dashboard` denies a viewer-level grant on a
+    -- `util__auth_user_may_select_data_page` denies a viewer-level grant on a
     -- draft regardless of the share. Publishing keeps the matrix measuring the
     -- share ladder rather than the publication state.
     'e200b001-0000-4000-8000-000000000001'::uuid,
@@ -260,7 +260,7 @@ values
   (
     'e2005011-0000-4000-8000-000000000011'::uuid,
     'e2001001-0000-4000-8000-000000000001'::uuid,
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     'e200b001-0000-4000-8000-000000000001'::uuid,
     'user'::public.share_principal_type,
     'e2000002-0000-4000-8000-000000000002'::uuid,
@@ -269,7 +269,7 @@ values
   (
     'e2005012-0000-4000-8000-000000000012'::uuid,
     'e2001001-0000-4000-8000-000000000001'::uuid,
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     'e200b001-0000-4000-8000-000000000001'::uuid,
     'user'::public.share_principal_type,
     'e2000003-0000-4000-8000-000000000003'::uuid,
@@ -278,7 +278,7 @@ values
   (
     'e2005013-0000-4000-8000-000000000013'::uuid,
     'e2001001-0000-4000-8000-000000000001'::uuid,
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     'e200b001-0000-4000-8000-000000000001'::uuid,
     'user'::public.share_principal_type,
     'e2000004-0000-4000-8000-000000000004'::uuid,
@@ -287,7 +287,7 @@ values
   (
     'e2005014-0000-4000-8000-000000000014'::uuid,
     'e2001001-0000-4000-8000-000000000001'::uuid,
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     'e200b002-0000-4000-8000-000000000002'::uuid,
     'user'::public.share_principal_type,
     'e2000004-0000-4000-8000-000000000004'::uuid,
@@ -493,7 +493,7 @@ select
     $del_ds_admin$
   );
 
--- Dashboard SELECT
+-- Data page SELECT
 select
   lives_ok (
     $sel_dash_viewer$
@@ -512,7 +512,7 @@ select
         select
           count(*)::int
         from
-          public.dashboards d
+          public.data_pages d
         where
           d.id = 'e200b001-0000-4000-8000-000000000001'::uuid
       ) <> 1 then
@@ -540,7 +540,7 @@ select
         select
           count(*)::int
         from
-          public.dashboards d
+          public.data_pages d
         where
           d.id = 'e200b001-0000-4000-8000-000000000001'::uuid
       ) <> 1 then
@@ -568,7 +568,7 @@ select
         select
           count(*)::int
         from
-          public.dashboards d
+          public.data_pages d
         where
           d.id = 'e200b001-0000-4000-8000-000000000001'::uuid
       ) <> 1 then
@@ -578,7 +578,7 @@ select
     $sel_dash_admin$
   );
 
--- Dashboard UPDATE / DELETE
+-- Data page UPDATE / DELETE
 select
   lives_ok (
     $upd_dash_viewer$
@@ -595,7 +595,7 @@ select
     declare
       v_updated int;
     begin
-      update public.dashboards
+      update public.data_pages
       set
         name = 'viewer tried update'
       where
@@ -622,7 +622,7 @@ select
         true
       );
 
-    update public.dashboards
+    update public.data_pages
     set
       name = 'editor updated dashboard'
     where
@@ -646,7 +646,7 @@ select
     declare
       v_deleted int;
     begin
-      delete from public.dashboards
+      delete from public.data_pages
       where
         id = 'e200b001-0000-4000-8000-000000000001'::uuid;
 
@@ -675,7 +675,7 @@ select
     declare
       v_deleted int;
     begin
-      update public.dashboards
+      update public.data_pages
       set
         snapshot_transition_kind = 'delete',
         snapshot_transition_revision = 'e2009002-0000-4000-8000-000000000002'::uuid,
@@ -685,7 +685,7 @@ select
       where
         id = 'e200b002-0000-4000-8000-000000000002'::uuid;
 
-      delete from public.dashboards
+      delete from public.data_pages
       where
         id = 'e200b002-0000-4000-8000-000000000002'::uuid;
 
@@ -776,7 +776,7 @@ select
         true
       );
 
-    insert into public.dashboards (
+    insert into public.data_pages (
       id,
       workspace_id,
       owner_id,
@@ -811,7 +811,7 @@ select
         true
       );
 
-    insert into public.dashboards (
+    insert into public.data_pages (
       id,
       workspace_id,
       owner_id,

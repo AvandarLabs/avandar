@@ -224,7 +224,7 @@ describe("PluginVizRenderer: rendering and loading", () => {
 
   it("draws a stored plugin chart with no plugin host or workspace mounted", async () => {
     // This file provides no ActivePluginsContext, so no plugin is installed,
-    // and useCurrentWorkspace throws, as on a public dashboard link.
+    // and useCurrentWorkspace throws, as on a public data page link.
     _renderChart({
       vizConfig: makePluginVizConfig({ pluginId: _addBundledPlugin() }),
     });

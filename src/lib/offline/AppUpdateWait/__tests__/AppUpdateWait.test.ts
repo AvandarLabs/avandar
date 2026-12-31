@@ -38,7 +38,7 @@ const MINUTE_MS = 60 * SECOND_MS;
 const APP_FILES_CACHE = "workbox-precache-v2-https://avandar.test/";
 
 const MAIN_TABLE_IS_MISSING = Object.assign(
-  new Error("Could not find the table 'public.dashboards' in the schema cache"),
+  new Error("Could not find the table 'public.data_pages' in the schema cache"),
   { code: "PGRST205" },
 );
 

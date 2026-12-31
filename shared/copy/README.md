@@ -30,7 +30,7 @@ map, or helper that copy calls goes with the code it converts.
 
 **Only copy that is used by more than one sub-system.** A sub-system is a
 top-level product area or cross-cutting feature, for example
-`src/views/GisApp/`, `src/views/DashboardApp/`, `src/views/DataExplorerApp/`,
+`src/views/GisApp/`, `src/views/DataPagesApp/`, `src/views/DataExplorerApp/`,
 or the permissions components under `src/components/permissions/`.
 
 Use this decision order:

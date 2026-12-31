@@ -23,7 +23,7 @@
  * 'map'; an unhandled arm falls through to the raise below and that resource
  * cannot be made private at all.
  *
- * Does not touch `is_public`. For now, a published dashboard stays
+ * Does not touch `is_public`. For now, a published data page stays
  * world-readable after this runs, because the anon SELECT policy keys on
  * `is_public` alone; publishing is a separate control.
  */
@@ -39,10 +39,10 @@ declare
 begin
   -- `for update` on an RLS table also applies the UPDATE policy's USING
   -- clause, not just the SELECT policy. The owner satisfies both.
-  if p_resource_type = 'dashboard' then
+  if p_resource_type = 'data_page' then
     select d.owner_id, d.workspace_id
     into v_owner_id, v_workspace_id
-    from public.dashboards d
+    from public.data_pages d
     where d.id = p_resource_id
     for update;
   elsif p_resource_type = 'dataset' then
@@ -84,8 +84,8 @@ begin
       rs.principal_id is distinct from v_owner_id
     );
 
-  if p_resource_type = 'dashboard' then
-    update public.dashboards
+  if p_resource_type = 'data_page' then
+    update public.data_pages
        set is_restricted = true
      where id = p_resource_id;
   elsif p_resource_type = 'dataset' then

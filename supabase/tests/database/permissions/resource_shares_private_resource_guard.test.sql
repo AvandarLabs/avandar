@@ -32,7 +32,7 @@ values ('a500cf01-0000-4000-8000-000000000001'::uuid, 'a5001001-0000-4000-8000-0
 insert into public.role_group_app_roles (role_group_id, app, role)
 values
   ('a500cf01-0000-4000-8000-000000000001'::uuid, 'settings'::public.app_type, 'admin'::public.role_level),
-  ('a500cf01-0000-4000-8000-000000000001'::uuid, 'dashboards'::public.app_type, 'admin'::public.role_level);
+  ('a500cf01-0000-4000-8000-000000000001'::uuid, 'data_pages'::public.app_type, 'admin'::public.role_level);
 
 insert into public.workspace_memberships (id, workspace_id, user_id, role_group_id)
 values
@@ -55,7 +55,7 @@ values (
 );
 
 -- d_private is private to a5000001. d_open is unrestricted.
-insert into public.dashboards (id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted, visibility)
+insert into public.data_pages (id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted, visibility)
 values
   ('a5005001-0000-4000-8000-000000000001'::uuid, 'a5001001-0000-4000-8000-000000000001'::uuid, 'a5000001-0000-4000-8000-000000000001'::uuid, 'a5003001-0000-4000-8000-000000000001'::uuid, 'private', '{}'::jsonb, true, 'draft'),
   ('a5005002-0000-4000-8000-000000000002'::uuid, 'a5001001-0000-4000-8000-000000000001'::uuid, 'a5000001-0000-4000-8000-000000000001'::uuid, 'a5003001-0000-4000-8000-000000000001'::uuid, 'open', '{}'::jsonb, false, 'draft');
@@ -71,12 +71,12 @@ values (
   true
 );
 
--- An existing share on the open dashboard, for the UPDATE-repoint test.
+-- An existing share on the open data page, for the UPDATE-repoint test.
 insert into public.resource_shares (id, workspace_id, resource_type, resource_id, principal_type, principal_id, role)
 values (
   'a5006002-0000-4000-8000-000000000002'::uuid,
   'a5001001-0000-4000-8000-000000000001'::uuid,
-  'dashboard',
+  'data_page',
   'a5005002-0000-4000-8000-000000000002'::uuid,
   'user',
   'a5000003-0000-4000-8000-000000000003'::uuid,
@@ -99,7 +99,7 @@ select throws_ok(
       workspace_id, resource_type, resource_id, principal_type, principal_id, role
     ) values (
       'a5001001-0000-4000-8000-000000000001'::uuid,
-      'dashboard',
+      'data_page',
       'a5005001-0000-4000-8000-000000000001'::uuid,
       'user',
       'a5000002-0000-4000-8000-000000000002'::uuid,
@@ -127,7 +127,7 @@ select throws_ok(
 -- resource that actually exists and is not private, the OTHER disjunct
 -- (util__auth_user_can_access_resource(..., 'admin')) is already true for a
 -- settings admin: util__resource_effective_role short-circuits to 'admin' for
--- them. Stripping the admin's dashboards app role does not change that.
+-- them. Stripping the admin's data pages app role does not change that.
 -- So this assertion is a regression test for "legitimate sharing still works",
 -- not proof of the gated disjunct. Assertions 1 and 2 are what prove the
 -- escalation is closed; both were confirmed to fail against the pre-fix policy.
@@ -136,7 +136,7 @@ select lives_ok(
       workspace_id, resource_type, resource_id, principal_type, principal_id, role
     ) values (
       'a5001001-0000-4000-8000-000000000001'::uuid,
-      'dashboard',
+      'data_page',
       'a5005002-0000-4000-8000-000000000002'::uuid,
       'user',
       'a5000002-0000-4000-8000-000000000002'::uuid,
@@ -160,7 +160,7 @@ select lives_ok(
       workspace_id, resource_type, resource_id, principal_type, principal_id, role
     ) values (
       'a5001001-0000-4000-8000-000000000001'::uuid,
-      'dashboard',
+      'data_page',
       'a5005001-0000-4000-8000-000000000001'::uuid,
       'user',
       'a5000003-0000-4000-8000-000000000003'::uuid,
@@ -174,7 +174,7 @@ select throws_ok(
       workspace_id, resource_type, resource_id, principal_type, principal_id, role
     ) values (
       'a5001002-0000-4000-8000-000000000002'::uuid,
-      'dashboard',
+      'data_page',
       'a5005001-0000-4000-8000-000000000001'::uuid,
       'user',
       'a5000003-0000-4000-8000-000000000003'::uuid,
@@ -190,7 +190,7 @@ select throws_ok(
       workspace_id, resource_type, resource_id, principal_type, principal_id, role
     ) values (
       'a5001001-0000-4000-8000-000000000001'::uuid,
-      'dashboard',
+      'data_page',
       'a5005001-0000-4000-8000-000000000001'::uuid,
       'user_group',
       'a5004001-0000-4000-8000-000000000001'::uuid,
@@ -206,7 +206,7 @@ select throws_ok(
       workspace_id, resource_type, resource_id, principal_type, principal_id, role
     ) values (
       'a5001001-0000-4000-8000-000000000001'::uuid,
-      'dashboard',
+      'data_page',
       'a5005001-0000-4000-8000-000000000001'::uuid,
       'user',
       'a5000004-0000-4000-8000-000000000004'::uuid,
@@ -228,7 +228,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$update public.dashboards
+  $$update public.data_pages
        set workspace_id = 'a5001002-0000-4000-8000-000000000002'::uuid
      where id = 'a5005001-0000-4000-8000-000000000001'::uuid$$,
   '23514',

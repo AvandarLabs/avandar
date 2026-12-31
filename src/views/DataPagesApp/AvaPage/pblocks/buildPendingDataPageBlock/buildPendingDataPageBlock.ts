@@ -1,0 +1,177 @@
+import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
+import { makePendingMapBlockFromMapId } from "@/views/DataPagesApp/AvaPage/pblocks/buildPendingDataPageBlock/makePendingMapBlockFromMapId";
+import { DataVizFilters } from "@/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizFilters/DataVizFilters";
+import type { ChatGeneratedDataPageBlock } from "$/types/chat.types";
+import type { AvaPageData } from "@/views/DataPagesApp/AvaPage/AvaPage.types";
+
+type PuckContentItem = AvaPageData["content"][number];
+
+function createBlockId(type: string): string {
+  return `${type}-${crypto.randomUUID()}`;
+}
+
+function buildDataVizItem(
+  block: Extract<ChatGeneratedDataPageBlock, { kind: "DataViz" }>,
+): PuckContentItem {
+  const id = createBlockId("DataViz");
+  return {
+    type: "DataViz",
+    props: {
+      id,
+      columnBindingVersion: 1,
+      columnBindings: { version: 1, scopeKey: id, sqlKey: "", columns: [] },
+      globalFilterTargets: {},
+      nlQuery: {
+        prompt: block.prompt,
+        rawSql: block.sql,
+        generations: [
+          {
+            prompt: block.prompt,
+            rawSql: block.sql,
+          },
+        ],
+      },
+      vizType: block.vizType,
+      vizConfig: AvaVizConfigs.makeEmptyConfig(block.vizType),
+      globalFilterSubscription: DataVizFilters.defaultGlobalFilterSubscription,
+      localFilters: [],
+    },
+  };
+}
+
+function _buildTypographyBlock(
+  block: Extract<
+    ChatGeneratedDataPageBlock,
+    { kind: "HeadingBlock" | "ParagraphBlock" | "QuoteBlock" | "DividerBlock" }
+  >,
+): PuckContentItem {
+  switch (block.kind) {
+    case "HeadingBlock":
+      return {
+        type: "HeadingBlock",
+        props: {
+          id: createBlockId("HeadingBlock"),
+          text: block.text,
+          level: block.level ?? 2,
+          align: block.align ?? "left",
+        },
+      };
+    case "ParagraphBlock":
+      return {
+        type: "ParagraphBlock",
+        props: {
+          id: createBlockId("ParagraphBlock"),
+          text: block.text,
+          align: block.align ?? "left",
+        },
+      };
+    case "QuoteBlock":
+      return {
+        type: "QuoteBlock",
+        props: {
+          id: createBlockId("QuoteBlock"),
+          quote: block.quote,
+          cite: block.cite ?? "",
+        },
+      };
+    case "DividerBlock":
+      return {
+        type: "DividerBlock",
+        props: { id: createBlockId("DividerBlock") },
+      };
+  }
+}
+
+function _buildContentBlock(
+  block: Extract<
+    ChatGeneratedDataPageBlock,
+    { kind: "CalloutBlock" | "ListBlock" | "CodeBlock" }
+  >,
+): PuckContentItem {
+  switch (block.kind) {
+    case "CalloutBlock":
+      return {
+        type: "CalloutBlock",
+        props: {
+          id: createBlockId("CalloutBlock"),
+          title: block.title,
+          body: block.body,
+          tone: block.tone ?? "neutral",
+        },
+      };
+    case "ListBlock":
+      return {
+        type: "ListBlock",
+        props: {
+          id: createBlockId("ListBlock"),
+          type: block.listType ?? "unordered",
+          items: block.items.map((text) => {
+            return { text };
+          }),
+        },
+      };
+    case "CodeBlock":
+      return {
+        type: "CodeBlock",
+        props: {
+          id: createBlockId("CodeBlock"),
+          code: block.code,
+          language: block.language ?? "",
+        },
+      };
+  }
+}
+
+function _buildTableOrCardBlock(
+  block: Extract<ChatGeneratedDataPageBlock, { kind: "TableBlock" | "Card" }>,
+): PuckContentItem {
+  if (block.kind === "TableBlock") {
+    return {
+      type: "TableBlock",
+      props: {
+        id: createBlockId("TableBlock"),
+        data: block.data,
+        delimiter: block.delimiter ?? "comma",
+        hasHeader: block.hasHeader ?? true,
+      },
+    };
+  }
+  return {
+    type: "Card",
+    props: { id: createBlockId("Card"), title: block.title, content: [] },
+  };
+}
+
+/**
+ * Convert a chat-generated data page block into a Puck content item ready to
+ * append to `AvaPageData.content`.
+ */
+export function buildPendingDataPageBlock(
+  block: ChatGeneratedDataPageBlock,
+): PuckContentItem {
+  switch (block.kind) {
+    case "DataViz":
+      return buildDataVizItem(block);
+    case "HeadingBlock":
+    case "ParagraphBlock":
+    case "QuoteBlock":
+    case "DividerBlock":
+      return _buildTypographyBlock(block);
+    case "CalloutBlock":
+    case "ListBlock":
+    case "CodeBlock":
+      return _buildContentBlock(block);
+    case "TableBlock":
+    case "Card":
+      return _buildTableOrCardBlock(block);
+    case "Map":
+      return makePendingMapBlockFromMapId({
+        mapId: block.mapId,
+        blockId: createBlockId("Map"),
+      });
+    default: {
+      const _exhaustive: never = block;
+      return _exhaustive;
+    }
+  }
+}

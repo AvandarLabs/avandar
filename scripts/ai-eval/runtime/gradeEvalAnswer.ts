@@ -1,4 +1,4 @@
-import { gradeDashboardWrites } from "./gradeDashboardWrites";
+import { gradeDataPageWrites } from "./gradeDataPageWrites";
 import { isRepeatedAttempt } from "./isRepeatedAttempt";
 import type { EvalQuestion } from "../EvalQuestion";
 import type { EvalAnswer } from "../harnesses/EvalHarness";
@@ -118,7 +118,7 @@ function _gradeResult({
   if (question.fitRegression) {
     return _gradeFitRegression({ slope: question.fitRegression.slope, answer });
   }
-  const writeVerdict = gradeDashboardWrites(question, answer, truth);
+  const writeVerdict = gradeDataPageWrites(question, answer, truth);
   if (writeVerdict) {
     return writeVerdict;
   }

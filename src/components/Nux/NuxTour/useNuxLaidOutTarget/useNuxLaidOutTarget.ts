@@ -40,7 +40,7 @@ function _subscribeToLaidOutTarget({
  * viewport origin.
  *
  * Subscribes to DOM mutations so replacing that node (Puck remounts the
- * dashboard header) re-renders the tour instead of measuring a detached
+ * data page header) re-renders the tour instead of measuring a detached
  * copy at 0,0.
  */
 export function useNuxLaidOutTarget(

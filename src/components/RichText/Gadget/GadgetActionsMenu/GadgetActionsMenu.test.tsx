@@ -7,7 +7,7 @@ import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { Editor } from "@tiptap/core";
 
 const mocks = vi.hoisted(() => {
-  return { useDashboardSummary: vi.fn(), buildLocation: vi.fn() };
+  return { useDataPageSummary: vi.fn(), buildLocation: vi.fn() };
 });
 
 vi.mock(
@@ -17,8 +17,8 @@ vi.mock(
       return { status: "unavailable" };
     };
     return {
-      useDashboardSummary: mocks.useDashboardSummary,
-      useDashboardTileSummary: unavailable,
+      useDataPageSummary: mocks.useDataPageSummary,
+      useDataPageTileSummary: unavailable,
       useDatasetSummary: unavailable,
       useMapSummary: unavailable,
       useConceptSummary: unavailable,
@@ -38,19 +38,19 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
   };
 });
 
-const DASHBOARD_ID = "11111111-1111-4111-8111-111111111111";
-const DASHBOARD_HREF = `/nyc-doh/dashboards/preview/${DASHBOARD_ID}`;
+const DATA_PAGE_ID = "11111111-1111-4111-8111-111111111111";
+const DATA_PAGE_HREF = `/nyc-doh/dashboards/preview/${DATA_PAGE_ID}`;
 const NODE_POSITION = 12;
 
-const DASHBOARD_REF: Gadget.Ref = {
-  gadgetType: "dashboard",
-  gadgetId: DASHBOARD_ID,
+const DATA_PAGE_REF: Gadget.Ref = {
+  gadgetType: "data_page",
+  gadgetId: DATA_PAGE_ID,
   subId: null,
 };
 
-const DASHBOARD_LINK = {
-  to: "/$workspaceSlug/dashboards/preview/$dashboardId",
-  params: { workspaceSlug: "nyc-doh", dashboardId: DASHBOARD_ID },
+const DATA_PAGE_LINK = {
+  to: "/$workspaceSlug/dashboards/preview/$dataPageId",
+  params: { workspaceSlug: "nyc-doh", dataPageId: DATA_PAGE_ID },
 };
 
 /**
@@ -104,7 +104,7 @@ function _renderMenu({
   const menuEditor = createPartialDoubleForTest<Editor>(editor);
   render(
     <GadgetActionsMenu
-      gadgetRef={DASHBOARD_REF}
+      gadgetRef={DATA_PAGE_REF}
       display={display}
       editor={menuEditor}
       getPos={getPos}
@@ -119,14 +119,14 @@ async function _findEmbedMenuItem(label: string): Promise<HTMLElement> {
 }
 
 beforeEach(() => {
-  mocks.useDashboardSummary.mockReset();
+  mocks.useDataPageSummary.mockReset();
   mocks.buildLocation.mockReset();
-  mocks.buildLocation.mockReturnValue({ href: DASHBOARD_HREF });
-  mocks.useDashboardSummary.mockReturnValue({
+  mocks.buildLocation.mockReturnValue({ href: DATA_PAGE_HREF });
+  mocks.useDataPageSummary.mockReturnValue({
     status: "available",
     name: "Measles by borough",
     facts: [],
-    link: DASHBOARD_LINK,
+    link: DATA_PAGE_LINK,
   });
 });
 
@@ -152,8 +152,8 @@ describe("GadgetActionsMenu on an embed", () => {
     const { editor } = _createEditor();
     _renderMenu({ display: "embed", editor });
     fireEvent.click(await _findEmbedMenuItem("Open dashboard"));
-    expect(mocks.buildLocation).toHaveBeenCalledWith(DASHBOARD_LINK);
-    expect(open).toHaveBeenCalledWith(DASHBOARD_HREF, "_blank", "noopener");
+    expect(mocks.buildLocation).toHaveBeenCalledWith(DATA_PAGE_LINK);
+    expect(open).toHaveBeenCalledWith(DATA_PAGE_HREF, "_blank", "noopener");
   });
 
   it("copies the gadget's absolute address", async () => {
@@ -167,7 +167,7 @@ describe("GadgetActionsMenu on an embed", () => {
     _renderMenu({ display: "embed", editor });
     fireEvent.click(await _findEmbedMenuItem("Copy link"));
     expect(writeText).toHaveBeenCalledWith(
-      `${window.location.origin}${DASHBOARD_HREF}`,
+      `${window.location.origin}${DATA_PAGE_HREF}`,
     );
     expect(await screen.findByText("Link copied")).toBeInTheDocument();
   });
@@ -182,7 +182,7 @@ describe("GadgetActionsMenu on an embed", () => {
   });
 
   it("offers only the display switch for a gadget the reader cannot open", async () => {
-    mocks.useDashboardSummary.mockReturnValue({ status: "unavailable" });
+    mocks.useDataPageSummary.mockReturnValue({ status: "unavailable" });
     const { editor } = _createEditor();
     _renderMenu({ display: "embed", editor });
     await _findEmbedMenuItem("Show as link");

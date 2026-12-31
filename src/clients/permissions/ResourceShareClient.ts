@@ -181,7 +181,7 @@ async function _getResourceSharingState({
   logger.log("fetch sharing state", options);
 
   const resourceTable = matchLiteral(options.resourceType, {
-    dashboard: "dashboards",
+    data_page: "data_pages",
     dataset: "datasets",
     map: "maps",
   } as const);
@@ -275,7 +275,7 @@ async function _setResourceRestricted({
   const logger = baseLogger.appendName("setResourceRestricted");
   logger.log("set restricted", options);
   const resourceTable = matchLiteral(options.resourceType, {
-    dashboard: "dashboards",
+    data_page: "data_pages",
     dataset: "datasets",
     map: "maps",
   } as const);

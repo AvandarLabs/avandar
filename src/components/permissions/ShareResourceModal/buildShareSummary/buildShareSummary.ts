@@ -3,7 +3,7 @@ import { t } from "@lingui/core/macro";
 import { appLabel } from "$/copy/appLabel";
 import { resourceTypeLabel } from "$/copy/resourceTypeLabel";
 import { getAppTypeFromResourceType } from "../getAppTypeFromResourceType/getAppTypeFromResourceType";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { RoleLevel } from "$/models/Permissions/Permissions.types";
 import type {
   ResourceShareRow,
@@ -36,9 +36,9 @@ type BuildShareSummaryOptions = {
   /**
    * Publication state, for resource types that have one. `undefined` means the
    * resource has no published form at all, which is every type except
-   * dashboards today, and produces no publication span.
+   * data pages today, and produces no publication span.
    */
-  publication?: Dashboard.Visibility;
+  publication?: DataPage.Visibility;
 };
 
 /**
@@ -219,14 +219,14 @@ function buildGeneralAccessFragment({
  * The publication sentence appended to every summary for a resource that can
  * be published.
  *
- * The public case carries the warning deliberately: while a dashboard is
+ * The public case carries the warning deliberately: while a data page is
  * public, the people list below governs who can EDIT it, not who can read it.
  * That is the one place the two axes of this modal stop being independent, and
  * it is worth a sentence rather than a footnote.
  */
 function _buildPublicationSpans(
   options: Readonly<{
-    publication: Dashboard.Visibility;
+    publication: DataPage.Visibility;
     workspaceName: string;
   }>,
 ): SummarySpan[] {

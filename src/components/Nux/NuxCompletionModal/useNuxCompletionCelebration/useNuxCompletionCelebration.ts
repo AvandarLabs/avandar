@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { shouldCelebrateFirstDashboardCompletion } from "@/components/Nux/NuxCompletionModal/shouldCelebrateFirstDashboardCompletion/shouldCelebrateFirstDashboardCompletion";
+import { shouldCelebrateFirstDataPageCompletion } from "@/components/Nux/NuxCompletionModal/shouldCelebrateFirstDataPageCompletion/shouldCelebrateFirstDataPageCompletion";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManager";
 import type { NuxEvent } from "@/components/Nux/NuxEvents/NuxEvents";
@@ -30,10 +30,10 @@ export function useNuxCompletionCelebration(): NuxCompletionCelebration {
     [state.completedMilestones, state.status],
   );
 
-  useEffect(function subscribeToFirstDashboardFinale() {
+  useEffect(function subscribeToFirstDataPageFinale() {
     return NuxEvents.subscribe((event: NuxEvent) => {
       if (
-        shouldCelebrateFirstDashboardCompletion({
+        shouldCelebrateFirstDataPageCompletion({
           completedMilestones: latestStateRef.current.completedMilestones,
           eventName: event.name,
           status: latestStateRef.current.status,

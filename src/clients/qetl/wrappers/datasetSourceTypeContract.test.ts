@@ -8,7 +8,7 @@
  *
  * Which refresh each source type offers is checked in
  * `getDatasetRefreshFromSourceType.test.ts`, and how each one publishes in
- * `DashboardClient.publishSnapshotSources.test.ts`.
+ * `DataPageClient.publishSnapshotSources.test.ts`.
  */
 
 import { createWebLogger } from "@avandar/logger";

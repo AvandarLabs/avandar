@@ -139,9 +139,9 @@ function _mockTileMention(tile: { title: string; sql: string }): void {
       [
         ChatMentionToken.buildRefKey(PERSONAL_TILE_REF),
         {
-          kind: "dashboard_tile",
+          kind: "data_page_tile",
           ref: PERSONAL_TILE_REF,
-          dashboardName: "Clinic",
+          dataPageName: "Clinic",
           tile: { ...tile, chartType: "bar" },
         } satisfies AgentGadgetContext,
       ],
@@ -188,7 +188,7 @@ async function _askAfterTileMention({
 
 /** Posts a follow-up after an assistant reply stored with the offline mark. */
 async function _postAfterOfflineReply(reply: string): Promise<string> {
-  await createTestAdapter("dashboards").run(
+  await createTestAdapter("data_pages").run(
     createPartialDoubleForTest<Parameters<ChatModelAdapter["run"]>[0]>({
       messages: [
         {
@@ -242,7 +242,7 @@ describe("createChatModelAdapter mention privacy leaks", () => {
     isAgentEnabledMock.mockReturnValue(false);
 
     const sent = await _askAfterTileMention({
-      app: "dashboards",
+      app: "data_pages",
       tile: {
         title: "Calls to jane.doe@example.com",
         sql: "SELECT 1",

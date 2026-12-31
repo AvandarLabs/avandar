@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-  DASHBOARD_A_ID,
-  DASHBOARD_B_ID,
+  DATA_PAGE_A_ID,
+  DATA_PAGE_B_ID,
   DATASET_ID,
   dropTableViewAndFileMock,
   fetchPublicDatasetToIndexedDBMock,
@@ -32,13 +32,13 @@ describe("LocalPublicDatasetRawDataClient snapshot ownership", () => {
 
     await LocalPublicDatasetRawDataClient.loadDatasetsToMemory({
       bucket: PRIVATE_BUCKET,
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetIds: [DATASET_ID],
       snapshotRevision: FIRST_REVISION,
     });
     await LocalPublicDatasetRawDataClient.loadDatasetsToMemory({
       bucket: PRIVATE_BUCKET,
-      dashboardId: DASHBOARD_B_ID,
+      dataPageId: DATA_PAGE_B_ID,
       datasetIds: [DATASET_ID],
       snapshotRevision: FIRST_REVISION,
     });
@@ -56,13 +56,13 @@ describe("LocalPublicDatasetRawDataClient snapshot ownership", () => {
 
     await LocalPublicDatasetRawDataClient.loadDatasetsToMemory({
       bucket: PRIVATE_BUCKET,
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetIds: [DATASET_ID],
       snapshotRevision: FIRST_REVISION,
     });
     await LocalPublicDatasetRawDataClient.loadDatasetsToMemory({
       bucket: PRIVATE_BUCKET,
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetIds: [DATASET_ID],
       snapshotRevision: FIRST_REVISION,
     });
@@ -79,17 +79,17 @@ describe("LocalPublicDatasetRawDataClient snapshot ownership", () => {
 
     await LocalPublicDatasetRawDataClient.loadDatasetsToMemory({
       bucket: PRIVATE_BUCKET,
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetIds: [DATASET_ID],
       snapshotRevision: FIRST_REVISION,
     });
 
     expect(getByIdMock).toHaveBeenCalledWith({
-      id: [DASHBOARD_A_ID, DATASET_ID],
+      id: [DATA_PAGE_A_ID, DATASET_ID],
     });
     expect(fetchPublicDatasetToIndexedDBMock).toHaveBeenCalledWith({
       bucket: PRIVATE_BUCKET,
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetId: DATASET_ID,
       snapshotRevision: FIRST_REVISION,
     });
@@ -99,7 +99,7 @@ describe("LocalPublicDatasetRawDataClient snapshot ownership", () => {
     const { LocalPublicDatasetRawDataClient } = await getRawDataClient();
     hasTableOrViewMock.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     getByIdMock.mockResolvedValue({
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetId: DATASET_ID,
       bucket: PUBLIC_BUCKET,
       snapshotRevision: FIRST_REVISION,
@@ -112,20 +112,20 @@ describe("LocalPublicDatasetRawDataClient snapshot ownership", () => {
 
     await LocalPublicDatasetRawDataClient.loadDatasetsToMemory({
       bucket: PUBLIC_BUCKET,
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetIds: [DATASET_ID],
       snapshotRevision: FIRST_REVISION,
     });
     await LocalPublicDatasetRawDataClient.loadDatasetsToMemory({
       bucket: PRIVATE_BUCKET,
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetIds: [DATASET_ID],
       snapshotRevision: SECOND_REVISION,
     });
 
     expect(fetchPublicDatasetToIndexedDBMock).toHaveBeenCalledWith({
       bucket: PRIVATE_BUCKET,
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetId: DATASET_ID,
       snapshotRevision: SECOND_REVISION,
     });
@@ -140,7 +140,7 @@ describe("LocalPublicDatasetRawDataClient snapshot ownership", () => {
     const { LocalPublicDatasetRawDataClient } = await getRawDataClient();
     hasTableOrViewMock.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     getByIdMock.mockResolvedValue({
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetId: DATASET_ID,
       bucket: PUBLIC_BUCKET,
       snapshotRevision: SECOND_REVISION,
@@ -150,13 +150,13 @@ describe("LocalPublicDatasetRawDataClient snapshot ownership", () => {
 
     await LocalPublicDatasetRawDataClient.loadDatasetsToMemory({
       bucket: PUBLIC_BUCKET,
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetIds: [DATASET_ID],
       snapshotRevision: FIRST_REVISION,
     });
     await LocalPublicDatasetRawDataClient.loadDatasetsToMemory({
       bucket: PUBLIC_BUCKET,
-      dashboardId: DASHBOARD_A_ID,
+      dataPageId: DATA_PAGE_A_ID,
       datasetIds: [DATASET_ID],
       snapshotRevision: SECOND_REVISION,
     });

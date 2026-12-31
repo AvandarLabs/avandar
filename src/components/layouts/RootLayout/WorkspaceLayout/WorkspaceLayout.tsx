@@ -34,7 +34,7 @@ function useWorkspaceNavPermissions() {
   return {
     canAccessDataSources: useHasPermission("data_sources__can_list_sources"),
     canAccessDataExplorer: useHasPermission("data_explorer__can_run_query"),
-    canAccessDashboards: useHasPermission("dashboards__can_view_dashboard"),
+    canAccessDataPages: useHasPermission("data_pages__can_view_data_page"),
     canAccessMaps: useHasPermission("gis__can_view_map"),
     canAccessCaseTypes: useHasPermission("case_types__can_view_case_type"),
     canAccessCaseRecords: useHasPermission("case_records__can_view_record"),
@@ -97,7 +97,7 @@ export function WorkspaceLayout({ children = <Outlet /> }: Props): JSX.Element {
   // workspace-scoped store below them. Do not remove the key: the workspace
   // switcher only changes `$workspaceSlug`, which the router does not remount
   // on, so the Data Explorer query, the chat thread and its persisted copy,
-  // the dashboard editor and the tutorial would carry one workspace's state
+  // the data page editor and the tutorial would carry one workspace's state
   // into the next.
   return (
     <WorkspaceI18nProvider locale={locale}>

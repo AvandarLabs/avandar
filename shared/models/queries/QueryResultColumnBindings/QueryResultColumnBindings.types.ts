@@ -74,7 +74,7 @@ export type QueryResultColumnBinding = QueryResult.Column & {
 /**
  * The column bindings of the latest result for one query owner. Passed back
  * as `previous` on the next run so the same columns keep the same IDs, and
- * saved with whatever refers to those IDs, such as a chart on a dashboard.
+ * saved with whatever refers to those IDs, such as a chart on a data page.
  */
 export type QueryResultColumnBindingRegistry = {
   version: 1;

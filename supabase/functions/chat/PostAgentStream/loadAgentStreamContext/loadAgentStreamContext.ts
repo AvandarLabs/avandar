@@ -2,9 +2,9 @@ import { buildDataAgentProxyContext } from "@sbfn/chat/PostAgentStream/buildData
 import { loadDataAgentDatasets } from "@sbfn/chat/PostAgentStream/loadDataAgentDatasets.ts";
 import { loadInstalledPluginAiTools } from "@sbfn/chat/PostAgentStream/loadInstalledPluginAiTools.ts";
 import {
-  fetchDashboardMapCatalog,
-  makeDashboardMapContextFromCatalog,
-} from "@sbfn/chat/utils/loadDashboardMaps/loadDashboardMapsHelpers/loadDashboardMapsHelpers.ts";
+  fetchDataPageMapCatalog,
+  makeDataPageMapContextFromCatalog,
+} from "@sbfn/chat/utils/loadDataPageMaps/loadDataPageMapsHelpers/loadDataPageMapsHelpers.ts";
 import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools.ts";
 import type { Context } from "@earendil-works/pi-ai";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
@@ -35,14 +35,14 @@ export async function loadAgentStreamContext(
       workspaceId: options.workspaceId,
     }),
     options.promptId === "data-agent-v7"
-      ? fetchDashboardMapCatalog({
+      ? fetchDataPageMapCatalog({
           supabaseClient: options.supabaseClient,
           workspaceId: options.workspaceId,
         })
       : Promise.resolve(undefined),
   ]);
-  const dashboardMaps = catalog
-    ? makeDashboardMapContextFromCatalog({ catalog, datasets })
+  const dataPageMaps = catalog
+    ? makeDataPageMapContextFromCatalog({ catalog, datasets })
     : undefined;
   return buildDataAgentProxyContext({
     clientMessages: options.clientMessages,
@@ -50,7 +50,7 @@ export async function loadAgentStreamContext(
     today: options.today ?? new Date().toISOString().slice(0, 10),
     promptId: options.promptId,
     pluginTools,
-    dashboardMaps,
+    dataPageMaps,
     conversationDatasetIds: options.conversationDatasetIds,
   });
 }

@@ -35,12 +35,12 @@ where
 insert into public.role_groups (id, workspace_id, name, is_builtin)
 values
   ('ca002001-0000-4000-8000-000000000001'::uuid, 'ca001001-0000-4000-8000-000000000001'::uuid, 'Backfill data editor', false),
-  ('ca002002-0000-4000-8000-000000000002'::uuid, 'ca001001-0000-4000-8000-000000000001'::uuid, 'Backfill dashboards only', false),
+  ('ca002002-0000-4000-8000-000000000002'::uuid, 'ca001001-0000-4000-8000-000000000001'::uuid, 'Backfill data pages only', false),
   ('ca002003-0000-4000-8000-000000000003'::uuid, 'ca001001-0000-4000-8000-000000000001'::uuid, 'Backfill existing case role', false);
 
 insert into public.role_group_app_roles (role_group_id, app, role)
 values
   ('ca002001-0000-4000-8000-000000000001'::uuid, 'data_sources', 'editor'),
-  ('ca002002-0000-4000-8000-000000000002'::uuid, 'dashboards', 'viewer'),
+  ('ca002002-0000-4000-8000-000000000002'::uuid, 'data_pages', 'viewer'),
   ('ca002003-0000-4000-8000-000000000003'::uuid, 'data_sources', 'admin'),
   ('ca002003-0000-4000-8000-000000000003'::uuid, 'case_types', 'viewer');

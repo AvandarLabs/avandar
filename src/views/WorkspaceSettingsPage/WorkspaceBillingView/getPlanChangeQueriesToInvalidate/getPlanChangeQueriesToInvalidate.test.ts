@@ -30,10 +30,10 @@ describe("getPlanChangeQueriesToInvalidate", () => {
   // Matched by prefix rather than by the exact key because the verdict is
   // cached per subscription id, and switching to the native Free plan mints a
   // NEW subscription: the entry that has to go belongs to the old one.
-  it("drops the shareable-dashboard verdict for any subscription", () => {
+  it("drops the shareable-data-page verdict for any subscription", () => {
     expect(
       invalidates(
-        SubscriptionPermissionsClient.QueryKeys.canPublishShareableDashboard({
+        SubscriptionPermissionsClient.QueryKeys.canPublishShareableDataPage({
           subscriptionId: "the-subscription-being-replaced",
         }),
       ),

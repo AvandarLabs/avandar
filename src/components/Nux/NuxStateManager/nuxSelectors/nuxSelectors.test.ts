@@ -14,7 +14,7 @@ describe("getFirstUnfinishedMilestoneKey", () => {
 
   it("respects tutorial order over completion order", () => {
     expect(
-      nuxSelectors.getFirstUnfinishedMilestoneKey(["build_dashboard"]),
+      nuxSelectors.getFirstUnfinishedMilestoneKey(["build_data_page"]),
     ).toBe("add_dataset");
   });
 
@@ -23,8 +23,8 @@ describe("getFirstUnfinishedMilestoneKey", () => {
       nuxSelectors.getFirstUnfinishedMilestoneKey([
         "add_dataset",
         "run_query",
-        "build_dashboard",
-        "share_dashboard",
+        "build_data_page",
+        "share_data_page",
       ]),
     ).toBeUndefined();
   });
@@ -44,8 +44,8 @@ describe("areAllMilestonesComplete", () => {
       nuxSelectors.areAllMilestonesComplete([
         "add_dataset",
         "run_query",
-        "build_dashboard",
-        "share_dashboard",
+        "build_data_page",
+        "share_data_page",
       ]),
     ).toBe(true);
   });

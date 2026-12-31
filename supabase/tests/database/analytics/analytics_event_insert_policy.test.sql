@@ -42,7 +42,7 @@ values (
   'b6000001-0000-4000-8000-000000000001'::uuid
 );
 
-select plan(8);
+select plan(9);
 
 set local role authenticated;
 
@@ -67,6 +67,23 @@ select lives_ok(
     )
   $$,
   'an authenticated member can record a client-owned event'
+);
+
+select lives_ok(
+  $$
+    insert into public.usage_analytics_events (
+      event_name,
+      workspace_id,
+      user_id,
+      client
+    ) values (
+      'data_page.unpublished',
+      'b6001001-0000-4000-8000-000000000001'::uuid,
+      'b6000001-0000-4000-8000-000000000001'::uuid,
+      'web'
+    )
+  $$,
+  'an authenticated member can record that a data page was unpublished'
 );
 
 select throws_ok(

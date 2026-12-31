@@ -7,7 +7,7 @@ import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
  * lines: clarification answers, view changes, and the case design kickoff.
  *
  * Use it wherever a question labels a result, such as the Data Explorer's
- * "From your prompt" banner or a chart saved to a dashboard, so the label is
+ * "From your prompt" banner or a chart saved to a data page, so the label is
  * the user's words rather than "[Clarification answer: US]". A mention reads
  * as `@Name` when `nameOf` is given; without it the text keeps its ref
  * tokens.

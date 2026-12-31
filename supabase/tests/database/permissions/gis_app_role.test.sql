@@ -114,16 +114,16 @@ select is(
   'Global Viewer is seeded with gis viewer'
 );
 
--- The backfill invariant: every dashboards role has the same gis role.
+-- The backfill invariant: every data pages role has the same gis role.
 select is(
   (
     select count(*)
-    from public.role_group_app_roles dashboards_role
+    from public.role_group_app_roles data_pages_role
       left join public.role_group_app_roles gis_role on
-        gis_role.role_group_id = dashboards_role.role_group_id and
+        gis_role.role_group_id = data_pages_role.role_group_id and
         gis_role.app = 'gis'
-    where dashboards_role.app = 'dashboards' and
-      gis_role.role is distinct from dashboards_role.role
+    where data_pages_role.app = 'data_pages' and
+      gis_role.role is distinct from data_pages_role.role
   ),
   0::bigint,
   'every dashboards role is mirrored exactly by gis'

@@ -1,16 +1,16 @@
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
-import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
+import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import {
-  extractSavedDashboardTile,
-  extractSavedDashboardTiles,
-} from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/extractDashboardTiles";
+  extractSavedDataPageTile,
+  extractSavedDataPageTiles,
+} from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/extractDataPageTiles";
 import type { AgentGadgetContext } from "$/agent/mentions/AgentGadgetContext";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { Concept } from "$/models/ontology/Concept/Concept";
@@ -36,27 +36,27 @@ type InWorkspace = <T extends { workspaceId: string }>(
   row: T | undefined,
 ) => T | undefined;
 
-async function _loadDashboard(options: {
+async function _loadDataPage(options: {
   ref: Gadget.Ref;
   inWorkspace: InWorkspace;
 }): Promise<Loaded> {
   const { ref, inWorkspace } = options;
-  const dashboard = inWorkspace(
-    await DashboardClient.getById({ id: ref.gadgetId as Dashboard.Id }),
+  const dataPage = inWorkspace(
+    await DataPageClient.getById({ id: ref.gadgetId as DataPage.Id }),
   );
-  if (!dashboard) {
+  if (!dataPage) {
     return undefined;
   }
   if (ref.subId === null) {
     return {
-      kind: "dashboard",
-      name: dashboard.name,
-      tiles: extractSavedDashboardTiles(dashboard.config),
+      kind: "data_page",
+      name: dataPage.name,
+      tiles: extractSavedDataPageTiles(dataPage.config),
     };
   }
-  const tile = extractSavedDashboardTile(dashboard.config, ref.subId);
+  const tile = extractSavedDataPageTile(dataPage.config, ref.subId);
   return tile
-    ? { kind: "dashboard_tile", dashboardName: dashboard.name, tile }
+    ? { kind: "data_page_tile", dataPageName: dataPage.name, tile }
     : undefined;
 }
 
@@ -123,9 +123,9 @@ function _loadByType(options: {
 }): Promise<Loaded> {
   const { ref } = options;
   switch (ref.gadgetType) {
-    case "dashboard":
-    case "dashboard_tile":
-      return _loadDashboard(options);
+    case "data_page":
+    case "data_page_tile":
+      return _loadDataPage(options);
     case "dataset":
       return _loadDataset(options);
     case "map":

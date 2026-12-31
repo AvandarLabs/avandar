@@ -21,7 +21,7 @@ describe("PrivateResourceAdminClient", () => {
       data: [
         {
           user_id: "user-1",
-          private_dashboard_count: 2,
+          private_data_page_count: 2,
           private_dataset_count: 5,
           private_map_count: 7,
         },
@@ -40,7 +40,7 @@ describe("PrivateResourceAdminClient", () => {
     expect(result).toEqual([
       {
         userId: "user-1",
-        privateDashboardCount: 2,
+        privateDataPageCount: 2,
         privateDatasetCount: 5,
         privateMapCount: 7,
       },
@@ -64,13 +64,13 @@ describe("PrivateResourceAdminClient", () => {
     rpcMock.mockResolvedValueOnce({ data: null, error: null });
 
     await PrivateResourceAdminClient.transferResourceOwnership({
-      resourceType: "dashboard",
+      resourceType: "data_page",
       resourceId: "dash-1",
       newOwnerId: "user-2",
     });
 
     expect(rpcMock).toHaveBeenCalledWith("rpc_resources__transfer_ownership", {
-      p_resource_type: "dashboard",
+      p_resource_type: "data_page",
       p_resource_id: "dash-1",
       p_new_owner_id: "user-2",
     });

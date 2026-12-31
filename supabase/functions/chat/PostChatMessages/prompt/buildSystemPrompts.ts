@@ -1,4 +1,4 @@
-import { DASHBOARD_MAP_RULES } from "$/agent/dashboardMaps/dashboardMapRules.constants.ts";
+import { DATA_PAGE_MAP_RULES } from "$/agent/dataPageMaps/dataPageMapRules.constants.ts";
 import type { ChatRetryContext } from "$/types/chat.types.ts";
 
 /**
@@ -225,7 +225,7 @@ today, so a period counted back from today can hold no data at all.
 If the user asks something else that is not a data question, answer it
 concisely without calling any tool.`;
 
-const dashboardBlockRules = `To add dashboard content, call
+const dataPageBlockRules = `To add dashboard content, call
 \`addDashboardBlock\` with a \`kind\` and the fields for that block. The
 editor appends the block to the page immediately.
 
@@ -261,7 +261,7 @@ text without calling the tool.`;
  */
 export const unifiedSystemPrefix = `${avandarPersonaPrefix}${sqlAndClarifyRules}
 
-${dashboardBlockRules}
+${dataPageBlockRules}
 
 [View changed] client messages tell you the active app, route, open dataset, and dashboard. Tools listed are always available.`;
 
@@ -269,11 +269,11 @@ ${dashboardBlockRules}
  * Additional static rules appended for hosted clients that opt into saved-map
  * discovery and `addDashboardBlock({ kind: "Map", mapId })` placement.
  */
-export const dashboardMapCapableAddendum = `Additional \`addDashboardBlock\` kind for capable clients:
+export const dataPageMapCapableAddendum = `Additional \`addDashboardBlock\` kind for capable clients:
 - \`Map\` — saved workspace map (requires \`mapId\`: exact UUID from \`<dashboard_maps>\`).
   Example: \`addDashboardBlock({ "kind": "Map", "mapId": "<uuid from dashboard_maps>" })\`
 
-${DASHBOARD_MAP_RULES}`;
+${DATA_PAGE_MAP_RULES}`;
 
 /**
  * Builds the trailing turn-suffix fragment sent when the user clicked
@@ -297,9 +297,9 @@ export function buildRetryContextNote(
       `Previously asked clarification: "${retryContext.priorClarificationQuestion}"`,
     );
   }
-  if (retryContext.priorDashboardBlockKind) {
+  if (retryContext.priorDataPageBlockKind) {
     lines.push(
-      `Previously appended dashboard block kind: ${retryContext.priorDashboardBlockKind}`,
+      `Previously appended dashboard block kind: ${retryContext.priorDataPageBlockKind}`,
     );
   }
   if (retryContext.priorAssistantText) {

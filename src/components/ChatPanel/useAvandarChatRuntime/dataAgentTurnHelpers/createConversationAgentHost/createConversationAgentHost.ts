@@ -1,5 +1,4 @@
 import { recordClarificationShown } from "@/components/ChatPanel/recordClarificationShown/recordClarificationShown";
-import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/addAgentDashboardBlock";
 import {
   createExplorerShowQuery,
   getTurnQuestionLabel,
@@ -8,6 +7,7 @@ import {
   checkQueryOnDevice,
   showQueryInChat,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/showQueryInChat";
+import { addAgentDataPageBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dataPageBlocks/addAgentDataPageBlock/addAgentDataPageBlock";
 import { buildClarificationTurnNumber } from "@/components/privacy/privacy-helpers/generatedSqlAssumptions/generatedSqlAssumptions";
 import { createBrowserDataAgentHost } from "@/lib/agent/dataAgent/browser/createBrowserDataAgentHost";
 import { createPlaceholderRestoringHost } from "@/lib/agent/dataAgent/pagePrivacy/createPlaceholderRestoringHost/createPlaceholderRestoringHost";
@@ -135,10 +135,10 @@ export function createConversationAgentHost(
         signal,
       });
     },
-    addDashboardBlock: (request) => {
-      return addAgentDashboardBlock({
+    addDataPageBlock: (request) => {
+      return addAgentDataPageBlock({
         turn: state.turnRef.current,
-        cards: state.dashboardCards,
+        cards: state.dataPageCards,
         request,
       });
     },
@@ -166,7 +166,7 @@ export function createAgentConversation(
     results: [],
     resultsByTurn: [],
     sqlVault: createSqlPlaceholderVault(),
-    dashboardCards: [],
+    dataPageCards: [],
   };
   const host = createConversationAgentHost(state);
   return Object.assign(state, {

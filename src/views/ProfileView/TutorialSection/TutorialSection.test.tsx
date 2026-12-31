@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { restartFirstDashboardTutorial } from "@/components/Nux/NuxRoot/restartFirstDashboardTutorial/restartFirstDashboardTutorial";
+import { restartFirstDataPageTutorial } from "@/components/Nux/NuxRoot/restartFirstDataPageTutorial/restartFirstDataPageTutorial";
 import { useNuxNavigation } from "@/components/Nux/NuxRoot/useNuxNavigation";
 import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManager";
 import { useNuxEligibility } from "@/components/Nux/useNuxEligibility/useNuxEligibility";
@@ -18,9 +18,9 @@ vi.mock("@/components/Nux/NuxRoot/useNuxNavigation", () => {
 });
 
 vi.mock(
-  "@/components/Nux/NuxRoot/restartFirstDashboardTutorial/restartFirstDashboardTutorial",
+  "@/components/Nux/NuxRoot/restartFirstDataPageTutorial/restartFirstDataPageTutorial",
   () => {
-    return { restartFirstDashboardTutorial: vi.fn() };
+    return { restartFirstDataPageTutorial: vi.fn() };
   },
 );
 
@@ -58,7 +58,7 @@ function renderWithNuxState(
             isPanelExpanded: false,
             blockedReason: undefined,
             recentDatasetId: "ds-1",
-            recentDashboardId: undefined,
+            recentDataPageId: undefined,
             isCatchUpSuppressed: false,
             ...stateOverrides,
           } as NuxAppState
@@ -77,7 +77,7 @@ beforeEach(() => {
   vi.mocked(useCurrentWorkspace).mockReturnValue({
     id: WORKSPACE_ID,
   } as ReturnType<typeof useCurrentWorkspace>);
-  vi.mocked(restartFirstDashboardTutorial).mockClear();
+  vi.mocked(restartFirstDataPageTutorial).mockClear();
   logEventMock.mockClear();
   openMilestoneMock.mockClear();
 });
@@ -111,7 +111,7 @@ describe("TutorialSection", () => {
     renderWithNuxState();
     fireEvent.click(screen.getByRole("button", { name: "Restart tutorial" }));
 
-    expect(restartFirstDashboardTutorial).toHaveBeenCalledWith({
+    expect(restartFirstDataPageTutorial).toHaveBeenCalledWith({
       restart: expect.any(Function),
       openMilestone: openMilestoneMock,
     });

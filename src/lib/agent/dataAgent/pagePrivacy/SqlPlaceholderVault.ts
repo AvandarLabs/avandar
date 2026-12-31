@@ -85,7 +85,7 @@ export type SqlPlaceholderVault = {
    */
   maskText: (text: string) => string;
   /**
-   * Text the model wrote (a dashboard name, a chart title) with each held
+   * Text the model wrote (a data page name, a chart title) with each held
    * placeholder swapped back for its value, for the user's own screen. An
    * unknown placeholder is left as written. Never send the result to a
    * hosted model.

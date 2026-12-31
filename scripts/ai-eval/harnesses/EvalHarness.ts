@@ -1,4 +1,4 @@
-import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
+import type { ChatGeneratedDataPageBlock } from "$/types/chat.types";
 import type { EvalQuestion } from "../EvalQuestion";
 import type { EvalQueryResult } from "../runtime/EvalDatabase";
 
@@ -21,15 +21,15 @@ export type EvalClarification = {
   isAutomatic: boolean;
 };
 
-/** A block the assistant added to a dashboard, as the harness recorded it. */
-export type EvalDashboardWrite = {
-  dashboardId: string;
+/** A block the assistant added to a data page, as the harness recorded it. */
+export type EvalDataPageWrite = {
+  dataPageId: string;
   /**
-   * `editor`: added unsaved to the dashboard open in the editor. `card`:
-   * saved to another dashboard after the user confirmed its card.
+   * `editor`: added unsaved to the data page open in the editor. `card`:
+   * saved to another data page after the user confirmed its card.
    */
   via: "editor" | "card";
-  block: ChatGeneratedDashboardBlock;
+  block: ChatGeneratedDataPageBlock;
   /** A DataViz block's result, from its SQL run in DuckDB. */
   result?: EvalQueryResult;
   /** Why a DataViz block's SQL has no result. */
@@ -55,8 +55,8 @@ export type EvalAnswer = {
   toolNames: readonly string[];
   usage: EvalUsage;
   latencyMs: number;
-  /** Blocks added to dashboards while answering, in order. */
-  dashboardWrites?: EvalDashboardWrite[];
+  /** Blocks added to data pages while answering, in order. */
+  dataPageWrites?: EvalDataPageWrite[];
   /**
    * On a Try again question, the first attempt. The answer itself is the
    * second attempt's.

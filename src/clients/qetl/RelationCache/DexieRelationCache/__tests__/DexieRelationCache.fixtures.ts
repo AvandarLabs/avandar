@@ -19,8 +19,8 @@ export const OTHER_WORKSPACE_ID = "55555555-5555-4555-8555-555555555555";
 export const USER_ID = "66666666-6666-4666-8666-666666666666";
 /** Other user ID available to dexie relation cache tests. */
 export const OTHER_USER_ID = "77777777-7777-4777-8777-777777777777";
-/** Dashboard ID available to dexie relation cache tests. */
-export const DASHBOARD_ID = "88888888-8888-4888-8888-888888888888";
+/** Data page ID available to dexie relation cache tests. */
+export const DATA_PAGE_ID = "88888888-8888-4888-8888-888888888888";
 
 /** Workspace principal available to dexie relation cache tests. */
 export const WORKSPACE_PRINCIPAL = makePrincipalKeyFromWorkspaceSession({
@@ -35,7 +35,7 @@ export const OTHER_WORKSPACE_PRINCIPAL = makePrincipalKeyFromWorkspaceSession({
 /** Public principal available to dexie relation cache tests. */
 export const PUBLIC_PRINCIPAL = makePrincipalKeyFromPublicSession({
   bucket: "published",
-  dashboardId: DASHBOARD_ID,
+  dataPageId: DATA_PAGE_ID,
   snapshotRevision: "1",
 });
 

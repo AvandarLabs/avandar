@@ -5,7 +5,7 @@ import { VideoRouteContext } from "./VideoRouteContext";
 export { createLink } from "./createLink";
 
 /** The fixed route params every fixture screen renders under. */
-type VideoRouteParams = { workspaceSlug: string; dashboardId: string };
+type VideoRouteParams = { workspaceSlug: string; dataPageId: string };
 
 /** The router location shape the product reads. */
 type VideoLocation = { pathname: string };
@@ -42,7 +42,7 @@ export function useRouter(): VideoRouter {
 export function useParams(): VideoRouteParams {
   return {
     workspaceSlug: "avandar-labs",
-    dashboardId: "video-dashboard",
+    dataPageId: "video-dashboard",
   };
 }
 

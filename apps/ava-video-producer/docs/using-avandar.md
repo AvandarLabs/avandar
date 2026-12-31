@@ -38,9 +38,9 @@ Replace `:workspace` and all IDs with values from the actual session. `_auth` an
 | Records | `/:workspace/individual-manager/:conceptId` | `src/routes/_auth/$workspaceSlug/individual-manager/$conceptId/index.tsx` |
 | Record details | `/:workspace/individual-manager/:conceptId/:individualId` | `src/routes/_auth/$workspaceSlug/individual-manager/$conceptId/$individualId.tsx` |
 | Dashboards | `/:workspace/dashboards` | `src/routes/_auth/$workspaceSlug/dashboards/index.tsx` |
-| Edit / owner preview | `/:workspace/dashboards/edit/:dashboardId`, `/:workspace/dashboards/preview/:dashboardId` | `src/routes/_auth/$workspaceSlug/dashboards/` |
+| Edit / owner preview | `/:workspace/dashboards/edit/:dataPageId`, `/:workspace/dashboards/preview/:dataPageId` | `src/routes/_auth/$workspaceSlug/dashboards/` |
 | Maps list / editor | `/:workspace/map`, `/:workspace/map/:mapId` | `src/routes/_auth/$workspaceSlug/map/` |
-| Published viewer | `/d/:slugOrId`, `/:workspace/d/:slugOrId`, `/public/dashboards/:workspace/:dashboardId` | `src/routes/d/`, workspace `d/`, public dashboard route |
+| Published viewer | `/d/:slugOrId`, `/:workspace/d/:slugOrId`, `/public/dashboards/:workspace/:dataPageId` | `src/routes/d/`, workspace `d/`, public dashboard route |
 | Settings / profile | `/:workspace/settings/:tabName`, `/:workspace/profile` | Workspace settings/profile routes |
 
 The sidebar, raised slate, toolbar, optional lower settings drawer and Ask Avandar aside are distinct regions. The map uses a floating toolbar. Prefer the current rendered UI over the older GIS screenshots in `docs/design/gis/current-state/`.
@@ -100,11 +100,11 @@ Use explicit `AS` aliases and qualified fields in multi-source SQL. The QETL arc
 4. Open the success link or the saved dashboard from **Dashboards**. Verify the visualization renders in the editor and owner preview. Add text explaining the fictional source and the missing West Marsh reports using the actual editor controls.
 5. Inspect **Share** only when that story needs it. Publication is separate from saving an editor draft and requires explicit authorization. A video ending on a prepared local preview is complete without publishing.
 
-The current editor supports DataViz and content blocks, filtering, chart settings, and a share/publishing surface. The older feature inventory says no unpublish, but current `DashboardShareModal/PublishingActions/PublishingActions.tsx` explicitly supports `unpublish`; its private-dashboard umbrella says all phases landed. Describe current controls after browser inspection. Never use the historical inventory's public-only wording as the final authority.
+The current editor supports DataViz and content blocks, filtering, chart settings, and a share/publishing surface. The older feature inventory says no unpublish, but current `DataPageShareModal/PublishingActions/PublishingActions.tsx` explicitly supports `unpublish`; its private-dashboard umbrella says all phases landed. Describe current controls after browser inspection. Never use the historical inventory's public-only wording as the final authority.
 
 Public and internal viewers have different permission and snapshot paths. The QETL audit documents anonymous loading and concept-relation gaps. A successful owner preview does not establish public viewer functionality. Rehearse a signed-out viewer separately before making a public-sharing claim, and do not publish as part of ordinary recording preparation.
 
-Sources: `src/views/DataExplorerApp/SaveToDashboardModal/`, `src/views/DashboardApp/DashboardEditorView/`, `src/views/DashboardApp/DashboardShareModal/`, `tests/e2e/save-to-dashboard.spec.ts`, `tests/e2e/save-to-dashboard-renders-in-editor.spec.ts`.
+Sources: `src/views/DataExplorerApp/SaveToDataPageModal/`, `src/views/DataPagesApp/DataPageEditorView/`, `src/views/DataPagesApp/DataPageShareModal/`, `tests/e2e/save-to-data-page.spec.ts`, `tests/e2e/save-to-data-page-renders-in-editor.spec.ts`.
 
 ## Create a dataset-backed case type and browse records
 

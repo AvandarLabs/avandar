@@ -1,7 +1,7 @@
 /**
- * A chart request in the Data Explorer can come back as a dashboard chart
- * block. With no dashboard open, the explorer runs the chart's SQL and shows
- * it as that chart type, rather than claiming a dashboard got a block.
+ * A chart request in the Data Explorer can come back as a data page chart
+ * block. With no data page open, the explorer runs the chart's SQL and shows
+ * it as that chart type, rather than claiming a data page got a block.
  */
 import { Model } from "@avandar/models";
 import { waitFor } from "@testing-library/react";
@@ -50,7 +50,7 @@ describe("useAvandarChatRuntime chart blocks in the Data Explorer", () => {
     apiPostMock.mockResolvedValueOnce(
       Model.make("ChatResponse", {
         assistantText: "Weekly cases over the whole period.",
-        dashboardBlock: {
+        dataPageBlock: {
           kind: "DataViz",
           prompt: "Cases over time",
           sql: makeSqlFromDatasetId(DATASET_A_ID),
@@ -79,7 +79,7 @@ describe("useAvandarChatRuntime chart blocks in the Data Explorer", () => {
     apiPostMock.mockResolvedValueOnce(
       Model.make("ChatResponse", {
         assistantText: "Cases by region.",
-        dashboardBlock: {
+        dataPageBlock: {
           kind: "DataViz",
           prompt: "Cases by region",
           sql: makeSqlFromDatasetId(DATASET_A_ID),
@@ -124,7 +124,7 @@ describe("useAvandarChatRuntime chart blocks in the Data Explorer", () => {
     apiPostMock.mockResolvedValueOnce(
       Model.make("ChatResponse", {
         assistantText: "Added a heading to your dashboard.",
-        dashboardBlock: { kind: "HeadingBlock", text: "COVID in the US" },
+        dataPageBlock: { kind: "HeadingBlock", text: "COVID in the US" },
       }),
     );
 
@@ -140,7 +140,7 @@ describe("useAvandarChatRuntime chart blocks in the Data Explorer", () => {
     apiPostMock.mockResolvedValueOnce(
       Model.make("ChatResponse", {
         assistantText: "Added a map to your dashboard.",
-        dashboardBlock: {
+        dataPageBlock: {
           kind: "Map",
           mapId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
         },

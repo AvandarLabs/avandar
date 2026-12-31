@@ -117,7 +117,7 @@ insert into public.role_group_app_roles (role_group_id, app, role) values
   ),
   (
     '91003001-0000-4000-8000-000000000001'::uuid,
-    'dashboards'::public.app_type,
+    'data_pages'::public.app_type,
     'viewer'::public.role_level
   ),
   (
@@ -132,7 +132,7 @@ insert into public.role_group_app_roles (role_group_id, app, role) values
   ),
   (
     '91003002-0000-4000-8000-000000000002'::uuid,
-    'dashboards'::public.app_type,
+    'data_pages'::public.app_type,
     'viewer'::public.role_level
   ),
   (

@@ -1,4 +1,4 @@
-import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
+import { AgentDataPageCardStore } from "@/components/ChatPanel/AgentDataPageCardStore/AgentDataPageCardStore";
 import { ChatContextTrayStore } from "@/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore";
 import {
   addChatSession,
@@ -65,7 +65,7 @@ function _clearSession({
 }): void {
   ChatThreadStore.clear({ ...identity, sessionId });
   ChatContextTrayStore.clear({ ...identity, sessionId });
-  AgentDashboardCardStore.clear({ ...identity, sessionId });
+  AgentDataPageCardStore.clear({ ...identity, sessionId });
 }
 
 function _migrateLegacyChat(
@@ -132,7 +132,7 @@ export function loadChatSessions(
 
 /**
  * Archives a session, persists its replacement index, and removes the
- * thread, tray, and dashboard card statuses of any archived session evicted
+ * thread, tray, and data page card statuses of any archived session evicted
  * by the cap after that write succeeds.
  */
 export function archiveStoredChatSession(
@@ -162,7 +162,7 @@ export function commitChatSessionIndex(
 
 /**
  * Deletes an archived session from the index and clears its stored thread,
- * tray, and dashboard card statuses only after the updated index is
+ * tray, and data page card statuses only after the updated index is
  * persisted.
  */
 export function deleteStoredChatSession(

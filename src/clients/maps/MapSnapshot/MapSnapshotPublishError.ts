@@ -1,7 +1,7 @@
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 
 /**
- * Why a map cannot be published to a public dashboard.
+ * Why a map cannot be published to a public data page.
  * - `filtersNoLongerApply`: a layer's saved filters name columns its data no
  *   longer has, so the map would publish more rows than its author limited
  *   it to. The author opens the map and fixes the filters first.
@@ -45,7 +45,7 @@ function _buildPublishErrorMessage(
 }
 
 /**
- * Thrown while compiling a map for a public dashboard when publishing it
+ * Thrown while compiling a map for a public data page when publishing it
  * would show less restricted data than the map is saved with, or data that
  * never goes public. The publish UI checks `instanceof` and translates
  * `reason` into copy. The message is for logs only.

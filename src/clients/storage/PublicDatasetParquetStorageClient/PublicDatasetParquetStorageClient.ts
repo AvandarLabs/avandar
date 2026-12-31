@@ -2,7 +2,7 @@ import { MIMEType, prop } from "@avandar/utils";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { SnapshotStorageUtils } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 import { PublicMapSnapshotStorageClient } from "@/clients/storage/PublicMapSnapshotStorageClient/PublicMapSnapshotStorageClient";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 
@@ -16,7 +16,7 @@ type CollectDatasetIdsOptions = {
 
 type SnapshotDatasetOptions = {
   bucket: SnapshotBucketName;
-  dashboardId: Dashboard.Id;
+  dataPageId: DataPage.Id;
   snapshotRevision: string;
   datasetId: Dataset.Id;
 };
@@ -35,36 +35,36 @@ type DeleteSnapshotGenerationOptions = Omit<
   "datasetIds"
 >;
 
-/** Gets the folder containing a dashboard's immutable generations. */
-function _getDashboardRevisionsFolder(dashboardId: Dashboard.Id): string {
-  return `dashboards/${dashboardId}/revisions`;
+/** Gets the folder containing a data page's immutable generations. */
+function _getDataPageRevisionsFolder(dataPageId: DataPage.Id): string {
+  return `data-pages/${dataPageId}/revisions`;
 }
 
-/** Gets the snapshot generation folder containing a dashboard's datasets. */
-function _getDashboardDatasetsFolder(
+/** Gets the snapshot generation folder containing a data page's datasets. */
+function _getDataPageDatasetsFolder(
   options: Readonly<{
-    dashboardId: Dashboard.Id;
+    dataPageId: DataPage.Id;
     snapshotRevision: string;
   }>,
 ): string {
-  const { dashboardId, snapshotRevision } = options;
+  const { dataPageId, snapshotRevision } = options;
 
   if (snapshotRevision === SnapshotStorageUtils.LEGACY_SNAPSHOT_REVISION) {
-    return `dashboards/${dashboardId}/datasets`;
+    return `data-pages/${dataPageId}/datasets`;
   }
 
-  return `${_getDashboardRevisionsFolder(dashboardId)}/${snapshotRevision}/datasets`;
+  return `${_getDataPageRevisionsFolder(dataPageId)}/${snapshotRevision}/datasets`;
 }
 
 /** Uploads a published dataset Parquet blob to a snapshot bucket. */
 async function _uploadDataset(
   options: Readonly<UploadDatasetOptions>,
 ): Promise<void> {
-  const { bucket, dashboardId, snapshotRevision, datasetId, parquetBlob } =
+  const { bucket, dataPageId, snapshotRevision, datasetId, parquetBlob } =
     options;
 
   const objectPath = SnapshotStorageUtils.getPublicDatasetParquetStoragePath({
-    dashboardId,
+    dataPageId,
     snapshotRevision,
     datasetId,
   });
@@ -86,7 +86,7 @@ async function _uploadDataset(
  *
  * @param options The options for downloading the dataset's Parquet file.
  * @param options.bucket Which snapshot bucket to read from.
- * @param options.dashboardId The dashboard ID that owns this published copy.
+ * @param options.dataPageId The data page ID that owns this published copy.
  * @param options.snapshotRevision The committed snapshot generation UUID.
  * @param options.datasetId The ID of the dataset to download the Parquet file
  * for.
@@ -102,13 +102,13 @@ async function _downloadDataset(
 ): Promise<Blob>;
 async function _downloadDataset({
   bucket,
-  dashboardId,
+  dataPageId,
   snapshotRevision,
   datasetId,
   throwIfNotFound = false,
 }: Readonly<DownloadDatasetOptions>): Promise<Blob | undefined> {
   const objectPath = SnapshotStorageUtils.getPublicDatasetParquetStoragePath({
-    dashboardId,
+    dataPageId,
     snapshotRevision,
     datasetId,
   });
@@ -171,27 +171,27 @@ async function _collectDatasetIdsFromOffset(
 }
 
 /**
- * Lists dataset IDs that have a published Parquet object under the dashboard's
+ * Lists dataset IDs that have a published Parquet object under the data page's
  * generation prefix in the given bucket.
  *
  * @param options.bucket Which snapshot bucket to list.
- * @param options.dashboardId The dashboard whose published datasets to list.
+ * @param options.dataPageId The data page whose published datasets to list.
  * @param options.snapshotRevision The snapshot generation to list.
  */
-async function _listDatasetIdsForDashboard(
+async function _listDatasetIdsForDataPage(
   options: Readonly<{
     bucket: SnapshotBucketName;
-    dashboardId: Dashboard.Id;
+    dataPageId: DataPage.Id;
     snapshotRevision: string;
   }>,
 ): Promise<Dataset.Id[]> {
-  const { bucket, dashboardId, snapshotRevision } = options;
-  const folderPath = _getDashboardDatasetsFolder({
-    dashboardId,
+  const { bucket, dataPageId, snapshotRevision } = options;
+  const folderPath = _getDataPageDatasetsFolder({
+    dataPageId,
     snapshotRevision,
   });
 
-  // TODO(jpsyx): we are limiting to 1000 datasets per dashboard for now, but
+  // TODO(jpsyx): we are limiting to 1000 datasets per data page for now, but
   // when we switch to data cubes and dice we may need to change to something
   // more dynamic
   const pageSize = 1000;
@@ -208,7 +208,7 @@ async function _listDatasetIdsForDashboard(
 async function _deleteDatasets(
   options: Readonly<DeleteDatasetsOptions>,
 ): Promise<void> {
-  const { assertCanDelete, bucket, dashboardId, snapshotRevision, datasetIds } =
+  const { assertCanDelete, bucket, dataPageId, snapshotRevision, datasetIds } =
     options;
 
   if (datasetIds.length === 0) {
@@ -217,7 +217,7 @@ async function _deleteDatasets(
 
   const objectPaths = datasetIds.map((datasetId) => {
     return SnapshotStorageUtils.getPublicDatasetParquetStoragePath({
-      dashboardId,
+      dataPageId,
       snapshotRevision,
       datasetId,
     });
@@ -229,7 +229,7 @@ async function _deleteDatasets(
 
   if (error) {
     throw new Error(
-      `Failed to clear snapshots from ${bucket} for dashboard ${dashboardId}: ${error.message}`,
+      `Failed to clear snapshots from ${bucket} for dashboard ${dataPageId}: ${error.message}`,
     );
   }
 
@@ -239,20 +239,20 @@ async function _deleteDatasets(
   });
   if (missingObjectPaths.length > 0) {
     throw new Error(
-      `Failed to clear snapshots from ${bucket} for dashboard ${dashboardId}: removed ${removedObjectNames.size} of ${objectPaths.length} requested objects.`,
+      `Failed to clear snapshots from ${bucket} for dashboard ${dataPageId}: removed ${removedObjectNames.size} of ${objectPaths.length} requested objects.`,
     );
   }
 }
 
-/** Removes snapshots that are absent from the dashboard's current config. */
-async function _reconcileDatasetsForDashboard(
+/** Removes snapshots that are absent from the data page's current config. */
+async function _reconcileDatasetsForDataPage(
   options: Readonly<ReconcileDatasetsOptions>,
 ): Promise<void> {
-  const { bucket, dashboardId, snapshotRevision, datasetIds } = options;
+  const { bucket, dataPageId, snapshotRevision, datasetIds } = options;
   const expectedDatasetIds = new Set(datasetIds);
-  const storedDatasetIds = await _listDatasetIdsForDashboard({
+  const storedDatasetIds = await _listDatasetIdsForDataPage({
     bucket,
-    dashboardId,
+    dataPageId,
     snapshotRevision,
   });
   const obsoleteDatasetIds = storedDatasetIds.filter((datasetId) => {
@@ -261,7 +261,7 @@ async function _reconcileDatasetsForDashboard(
 
   await _deleteDatasets({
     bucket,
-    dashboardId,
+    dataPageId,
     snapshotRevision,
     datasetIds: obsoleteDatasetIds,
   });
@@ -270,10 +270,10 @@ async function _reconcileDatasetsForDashboard(
 async function _listSnapshotRevisions(
   options: Readonly<{
     bucket: SnapshotBucketName;
-    dashboardId: Dashboard.Id;
+    dataPageId: DataPage.Id;
   }>,
 ): Promise<string[]> {
-  const { bucket, dashboardId } = options;
+  const { bucket, dataPageId } = options;
   const pageSize = 1000;
   const collectFromOffset = async (
     pagination: Readonly<{
@@ -284,7 +284,7 @@ async function _listSnapshotRevisions(
     const { offset, collectedRevisions } = pagination;
     const { data, error } = await AvaSupabase.db()
       .storage.from(bucket)
-      .list(_getDashboardRevisionsFolder(dashboardId), {
+      .list(_getDataPageRevisionsFolder(dataPageId), {
         limit: pageSize,
         offset,
         sortBy: { column: "name", order: "asc" },
@@ -316,21 +316,21 @@ async function _listSnapshotRevisions(
 async function _deleteSnapshotGeneration(
   options: Readonly<DeleteSnapshotGenerationOptions>,
 ): Promise<void> {
-  const datasetIds = await _listDatasetIdsForDashboard(options);
+  const datasetIds = await _listDatasetIdsForDataPage(options);
   await _deleteDatasets({ ...options, datasetIds });
   await PublicMapSnapshotStorageClient.deleteMapSnapshotsForGeneration(options);
 }
 
-/** Removes every snapshot object for a dashboard from one bucket. */
-async function _deleteDatasetsForDashboard(
+/** Removes every snapshot object for a data page from one bucket. */
+async function _deleteDatasetsForDataPage(
   options: Readonly<{
     bucket: SnapshotBucketName;
-    dashboardId: Dashboard.Id;
+    dataPageId: DataPage.Id;
     assertCanDelete: () => Promise<void>;
   }>,
 ): Promise<void> {
-  const { assertCanDelete, bucket, dashboardId } = options;
-  const revisions = await _listSnapshotRevisions({ bucket, dashboardId });
+  const { assertCanDelete, bucket, dataPageId } = options;
+  const revisions = await _listSnapshotRevisions({ bucket, dataPageId });
   for (const snapshotRevision of revisions) {
     // Generations are deleted one at a time: every `_deleteSnapshotGeneration`
     // re-checks the caller's transition claim through `assertCanDelete` and
@@ -339,7 +339,7 @@ async function _deleteDatasetsForDashboard(
     await _deleteSnapshotGeneration({
       assertCanDelete,
       bucket,
-      dashboardId,
+      dataPageId,
       snapshotRevision,
     });
   }
@@ -353,15 +353,15 @@ export const PublicDatasetParquetStorageClient = {
   /** Downloads a published dataset Parquet blob from a snapshot bucket. */
   downloadDataset: _downloadDataset,
 
-  /** Lists published dataset IDs for a dashboard in a snapshot bucket. */
-  listDatasetIdsForDashboard: _listDatasetIdsForDashboard,
+  /** Lists published dataset IDs for a data page in a snapshot bucket. */
+  listDatasetIdsForDataPage: _listDatasetIdsForDataPage,
 
-  /** Removes target-bucket snapshots absent from the current dashboard. */
-  reconcileDatasetsForDashboard: _reconcileDatasetsForDashboard,
+  /** Removes target-bucket snapshots absent from the current data page. */
+  reconcileDatasetsForDataPage: _reconcileDatasetsForDataPage,
 
   /** Removes one immutable snapshot generation. */
   deleteSnapshotGeneration: _deleteSnapshotGeneration,
 
-  /** Removes a dashboard's published dataset snapshots from one bucket. */
-  deleteDatasetsForDashboard: _deleteDatasetsForDashboard,
+  /** Removes a data page's published dataset snapshots from one bucket. */
+  deleteDatasetsForDataPage: _deleteDatasetsForDataPage,
 };

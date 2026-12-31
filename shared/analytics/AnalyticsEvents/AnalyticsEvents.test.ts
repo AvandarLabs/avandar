@@ -102,9 +102,9 @@ type ProductEventPayloads = {
     errorMessage: string;
     isOffline: boolean;
   };
-  "dashboard.pdf_export_opened": { dashboardId: string; blockCount: number };
-  "dashboard.pdf_exported": {
-    dashboardId: string;
+  "data_page.pdf_export_opened": { dataPageId: string; blockCount: number };
+  "data_page.pdf_exported": {
+    dataPageId: string;
     blockCount: number;
     durationMs: number;
     mode: "direct" | "annotated";

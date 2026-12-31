@@ -16,31 +16,31 @@ import type { QueryKey, WithQueryHooks } from "@avandar/query-hooks";
 /** What already exists in the workspace, used once per user for catch-up. */
 export type NuxWorkspaceArtifacts = {
   hasDataset: boolean;
-  hasDashboard: boolean;
-  hasPublishedDashboard: boolean;
+  hasDataPage: boolean;
+  hasPublishedDataPage: boolean;
   /**
-   * Newest dashboard in the workspace, so `share_dashboard` can route after a
-   * create that did not go through `dashboard.created`.
+   * Newest data page in the workspace, so `share_data_page` can route after a
+   * create that did not go through `data_page.created`.
    */
-  latestDashboardId: string | undefined;
+  latestDataPageId: string | undefined;
 };
 
 /**
  * Maps artifact query counts onto the flags the prerequisite judge reads.
  *
- * `hasPublishedDashboard` is `visibility` not `draft`, not `is_restricted`.
- * New dashboards default to `draft`, so create alone must not complete Share.
+ * `hasPublishedDataPage` is `visibility` not `draft`, not `is_restricted`.
+ * New data pages default to `draft`, so create alone must not complete Share.
  */
 export function createNuxWorkspaceArtifacts(options: {
   datasetCount: number;
-  latestDashboardId: string | undefined;
-  publishedDashboardCount: number;
+  latestDataPageId: string | undefined;
+  publishedDataPageCount: number;
 }): NuxWorkspaceArtifacts {
   return {
     hasDataset: options.datasetCount > 0,
-    hasDashboard: options.latestDashboardId !== undefined,
-    hasPublishedDashboard: options.publishedDashboardCount > 0,
-    latestDashboardId: options.latestDashboardId,
+    hasDataPage: options.latestDataPageId !== undefined,
+    hasPublishedDataPage: options.publishedDataPageCount > 0,
+    latestDataPageId: options.latestDataPageId,
   };
 }
 
@@ -62,7 +62,7 @@ export const NuxProgressDBReadToModelReadSchema: z.ZodType<
   .object({
     id: z.uuid(),
     user_id: z.uuid(),
-    tutorial_key: z.literal(NuxProgress.firstDashboardTutorialKey),
+    tutorial_key: z.literal(NuxProgress.firstDataPageTutorialKey),
     status: z.enum(NuxProgress.statuses),
     completed_milestones: z.array(z.string()),
     catch_up_suppressed: z.boolean(),
@@ -96,7 +96,7 @@ async function _fetchProgressRow({
     .from("user_nux_progress")
     .select("*")
     .eq("user_id", userId)
-    .eq("tutorial_key", NuxProgress.firstDashboardTutorialKey)
+    .eq("tutorial_key", NuxProgress.firstDataPageTutorialKey)
     .maybeSingle()
     .throwOnError();
   return data ? NuxProgressDBReadToModelReadSchema.parse(data) : undefined;
@@ -157,21 +157,21 @@ async function _getWorkspaceArtifacts({
   workspaceId: Workspace.Id;
 }): Promise<NuxWorkspaceArtifacts> {
   const logger = baseLogger.appendName("getWorkspaceArtifacts");
-  const [datasets, latestDashboards, publishedDashboards] = await Promise.all([
+  const [datasets, latestDataPages, publishedDataPages] = await Promise.all([
     dbClient
       .from("datasets")
       .select("id", { count: "exact", head: true })
       .eq("workspace_id", workspaceId)
       .throwOnError(),
     dbClient
-      .from("dashboards")
+      .from("data_pages")
       .select("id")
       .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: false })
       .limit(1)
       .throwOnError(),
     dbClient
-      .from("dashboards")
+      .from("data_pages")
       .select("id", { count: "exact", head: true })
       .eq("workspace_id", workspaceId)
       .neq("visibility", "draft")
@@ -179,8 +179,8 @@ async function _getWorkspaceArtifacts({
   ]);
   const artifacts = createNuxWorkspaceArtifacts({
     datasetCount: datasets.count ?? 0,
-    latestDashboardId: latestDashboards.data?.[0]?.id,
-    publishedDashboardCount: publishedDashboards.count ?? 0,
+    latestDataPageId: latestDataPages.data?.[0]?.id,
+    publishedDataPageCount: publishedDataPages.count ?? 0,
   });
   logger.log("Workspace artifacts retrieved", artifacts);
   return artifacts;
@@ -201,7 +201,7 @@ async function _ensureForCurrentUser({
     .upsert(
       {
         user_id: userId,
-        tutorial_key: NuxProgress.firstDashboardTutorialKey,
+        tutorial_key: NuxProgress.firstDataPageTutorialKey,
       },
       { onConflict: "user_id,tutorial_key", ignoreDuplicates: true },
     )
@@ -285,9 +285,9 @@ function _createNuxProgressClient(): WithLogger<
 export const NuxProgressClient = _createNuxProgressClient();
 
 /**
- * Prefix that matches every `getWorkspaceArtifacts` cache entry. Dashboard
+ * Prefix that matches every `getWorkspaceArtifacts` cache entry. Data page
  * create/delete must invalidate this: those mutations only refresh
- * `DashboardClient.getAll()`, which this query does not share.
+ * `DataPageClient.getAll()`, which this query does not share.
  */
 export function getNuxWorkspaceArtifactsQueryKey(): QueryKey {
   return [NuxProgressClient.getClientName(), "getWorkspaceArtifacts"];

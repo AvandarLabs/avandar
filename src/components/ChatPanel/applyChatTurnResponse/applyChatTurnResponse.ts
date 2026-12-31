@@ -8,10 +8,10 @@ import type { ChatModelRunResult } from "@assistant-ui/react";
 export type ApplyChatTurnResponseOptions = {
   response: ChatResponse.T;
   /**
-   * Localized reply shown when the response carries a dashboard block and the
+   * Localized reply shown when the response carries a data page block and the
    * assistant did not provide other prose.
    */
-  dashboardBlockFallback?: string;
+  dataPageBlockFallback?: string;
   /**
    * How the explorer query for the generated SQL ended, or `undefined` when
    * the SQL was not applied.
@@ -23,8 +23,8 @@ export type ApplyChatTurnResponseOptions = {
    */
   sqlOutcomeCopy: Readonly<Record<AppliedSqlOutcome, string>>;
   handlers: {
-    queueDashboardBlock: (
-      block: NonNullable<ChatResponse.T["dashboardBlock"]>,
+    queueDataPageBlock: (
+      block: NonNullable<ChatResponse.T["dataPageBlock"]>,
     ) => void;
     applyCreatedCaseTypes: (
       caseTypes: NonNullable<ChatResponse.T["createdCaseTypes"]>,
@@ -53,7 +53,7 @@ function _buildAssistantThreadText(
   options: Readonly<
     Pick<
       ApplyChatTurnResponseOptions,
-      "response" | "dashboardBlockFallback" | "sqlOutcome" | "sqlOutcomeCopy"
+      "response" | "dataPageBlockFallback" | "sqlOutcome" | "sqlOutcomeCopy"
     >
   >,
 ): string {
@@ -61,7 +61,7 @@ function _buildAssistantThreadText(
   const hasNoOtherProse =
     withoutSql.length === 0 || _isSqlAnnouncement(withoutSql);
   if (!options.response.generatedSql || !options.sqlOutcome) {
-    return withoutSql || options.dashboardBlockFallback || "";
+    return withoutSql || options.dataPageBlockFallback || "";
   }
   const outcomeCopy = options.sqlOutcomeCopy[options.sqlOutcome];
   const text = hasNoOtherProse
@@ -71,7 +71,7 @@ function _buildAssistantThreadText(
       options.sqlOutcome === "empty" || options.sqlOutcome === "failed"
       ? `${outcomeCopy}\n\n${withoutSql}`
       : withoutSql;
-  return text || options.dashboardBlockFallback || "";
+  return text || options.dataPageBlockFallback || "";
 }
 
 /**
@@ -83,8 +83,8 @@ export async function applyChatTurnResponse(
 ): Promise<ChatModelRunResult> {
   const { response, handlers } = options;
 
-  if (response.dashboardBlock) {
-    handlers.queueDashboardBlock(response.dashboardBlock);
+  if (response.dataPageBlock) {
+    handlers.queueDataPageBlock(response.dataPageBlock);
   }
 
   if (response.createdCaseTypes && response.createdCaseTypes.length > 0) {

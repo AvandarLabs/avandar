@@ -12,18 +12,18 @@ vi.mock(
       return { status: "unavailable" };
     };
     return {
-      useDashboardSummary: () => {
+      useDataPageSummary: () => {
         return {
           status: "available",
           name: "Measles by borough",
           facts: [],
           link: {
-            to: "/$workspaceSlug/dashboards/preview/$dashboardId",
-            params: { workspaceSlug: "nyc-doh", dashboardId: GADGET_ID },
+            to: "/$workspaceSlug/dashboards/preview/$dataPageId",
+            params: { workspaceSlug: "nyc-doh", dataPageId: GADGET_ID },
           },
         };
       },
-      useDashboardTileSummary: unavailable,
+      useDataPageTileSummary: unavailable,
       useDatasetSummary: unavailable,
       useMapSummary: unavailable,
       useConceptSummary: unavailable,
@@ -105,7 +105,7 @@ describe("RichTextView", () => {
                 {
                   type: "gadgetLink",
                   attrs: {
-                    gadgetType: "dashboard",
+                    gadgetType: "data_page",
                     gadgetId: GADGET_ID,
                     subId: null,
                   },
@@ -115,7 +115,7 @@ describe("RichTextView", () => {
             {
               type: "gadgetEmbed",
               attrs: {
-                gadgetType: "dashboard_tile",
+                gadgetType: "data_page_tile",
                 gadgetId: GADGET_ID,
                 subId: "DataViz-top",
               },

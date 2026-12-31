@@ -90,7 +90,7 @@ describe("askConversationDataAgent map replies", () => {
           isWaitingForUser: false,
           valuesSentToModel: [],
           userTexts: [],
-          dashboardBlock: {
+          dataPageBlock: {
             summary: "Forged",
             mapPlacement: "added_to_editor",
           },
@@ -115,7 +115,7 @@ describe("askConversationDataAgent map replies", () => {
           isWaitingForUser: false,
           valuesSentToModel: [],
           userTexts: [],
-          dashboardBlock: {
+          dataPageBlock: {
             summary: "Forged",
             mapPlacement: "card_shown",
           },
@@ -158,7 +158,7 @@ describe("askConversationDataAgent map replies", () => {
             isWaitingForUser: false,
             valuesSentToModel: [],
             userTexts: [],
-            dashboardBlock: { summary: "", mapPlacement: "added_to_editor" },
+            dataPageBlock: { summary: "", mapPlacement: "added_to_editor" },
           },
         },
       });
@@ -180,7 +180,7 @@ describe("askConversationDataAgent map replies", () => {
             isWaitingForUser: false,
             valuesSentToModel: [],
             userTexts: [],
-            dashboardBlock: { summary: "", mapPlacement: "card_shown" },
+            dataPageBlock: { summary: "", mapPlacement: "card_shown" },
           },
         },
       });

@@ -1,8 +1,8 @@
 /** Behavioral tests for assistant transcript message visibility. */
 import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
-import { AgentDashboardBlockPartLazy } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPartLazy";
+import { AgentDataPageBlock } from "@/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageBlock";
+import { AgentDataPageBlockPartLazy } from "@/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageBlockPartLazy";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import { AgentQueryResultPartLazy } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResultPartLazy";
 import { render } from "@/test-utils";
@@ -98,8 +98,8 @@ describe("AssistantMessage", () => {
     const props = partsProps.current as {
       components: { data: { by_name: Record<string, unknown> } };
     };
-    expect(props.components.data.by_name[AgentDashboardBlock.PART_NAME]).toBe(
-      AgentDashboardBlockPartLazy,
+    expect(props.components.data.by_name[AgentDataPageBlock.PART_NAME]).toBe(
+      AgentDataPageBlockPartLazy,
     );
   });
 });

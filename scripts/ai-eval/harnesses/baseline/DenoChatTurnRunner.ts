@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import type {
-  ChatGeneratedDashboardBlock,
+  ChatGeneratedDataPageBlock,
   ChatRetryContext,
 } from "$/types/chat.types";
 import type { EvalUsage } from "../EvalHarness";
@@ -54,7 +54,7 @@ export type DenoChatTurnResponse = {
             candidateGroups?: string[][];
           };
     };
-    dashboardBlock?: ChatGeneratedDashboardBlock;
+    dataPageBlock?: ChatGeneratedDataPageBlock;
   };
   usage?: EvalUsage;
   error?: string;

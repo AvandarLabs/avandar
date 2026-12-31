@@ -16,7 +16,7 @@ export function usePrivateResourceRemovalState(workspaceId: Workspace.Id): {
     privateResourceCounts.map((privateResourceCount): [string, number] => {
       return [
         privateResourceCount.userId,
-        privateResourceCount.privateDashboardCount +
+        privateResourceCount.privateDataPageCount +
           privateResourceCount.privateDatasetCount +
           privateResourceCount.privateMapCount,
       ];

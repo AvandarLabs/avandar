@@ -10,7 +10,7 @@ import type {
  * "Entitlements" is the SaaS-billing term for the features and numeric
  * caps a subscription unlocks. In our `subscriptions` row those caps
  * live in `max_seats_allowed`, `max_datasets_allowed`,
- * `max_dashboards_allowed`, and `max_shareable_dashboards_allowed`;
+ * `max_dashboards_allowed`, and `max_shareable_data_pages_allowed`;
  * the `feature_plan_type` enum is just the human label they map to.
  * This predicate decides whether those stored caps actually apply
  * (`active`/`trialing`) or whether the workspace should be treated as

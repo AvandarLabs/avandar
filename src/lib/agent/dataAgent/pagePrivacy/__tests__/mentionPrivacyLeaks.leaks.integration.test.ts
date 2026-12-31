@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildTurn,
   makeDataset,
-  makeFullDashboard,
+  makeFullDataPage,
   makeRef,
   makeTile,
   PERSONAL_SQL,
@@ -30,8 +30,8 @@ describe("mention privacy leaks", () => {
 
   it("masks a mentioned dashboard's name when only its own SQL filters on the value, as the sixth mention", () => {
     const sixth: AgentGadgetContext = {
-      kind: "dashboard",
-      ref: makeRef("dashboard"),
+      kind: "data_page",
+      ref: makeRef("data_page"),
       name: "Jane Doe follow-up",
       tiles: [{ title: "Visits", chartType: "bar", sql: PERSONAL_SQL }],
     };
@@ -51,11 +51,11 @@ describe("mention privacy leaks", () => {
   });
 
   it("masks a mentioned tile's title once the 24-chart budget is spent", () => {
-    // Two attached dashboards of 12 charts spend the whole budget, so the
+    // Two attached data pages of 12 charts spend the whole budget, so the
     // mentioned tile is listed by title only and its SQL never reaches the
     // vault.
     const turn = buildTurn({
-      attached: [makeFullDashboard("North"), makeFullDashboard("South")],
+      attached: [makeFullDataPage("North"), makeFullDataPage("South")],
       mentioned: [makeTile("Visits by Jane Doe", PERSONAL_SQL)],
     });
 
@@ -64,8 +64,8 @@ describe("mention privacy leaks", () => {
 
   it("masks titles of attached charts listed past the 24-chart budget", () => {
     const third: AgentGadgetContext = {
-      kind: "dashboard",
-      ref: makeRef("dashboard"),
+      kind: "data_page",
+      ref: makeRef("data_page"),
       name: "West",
       tiles: [
         { title: "Visits by Jane Doe", chartType: "bar", sql: PERSONAL_SQL },
@@ -73,7 +73,7 @@ describe("mention privacy leaks", () => {
     };
 
     const turn = buildTurn({
-      attached: [makeFullDashboard("North"), makeFullDashboard("South"), third],
+      attached: [makeFullDataPage("North"), makeFullDataPage("South"), third],
     });
 
     expect(turn).toContain('"Visits by');
@@ -84,7 +84,7 @@ describe("mention privacy leaks", () => {
     const tile = makeTile("Visits by Jane Doe", PERSONAL_SQL);
 
     const turn = buildTurn({
-      attached: [makeFullDashboard("North"), makeFullDashboard("South"), tile],
+      attached: [makeFullDataPage("North"), makeFullDataPage("South"), tile],
       mentioned: [tile],
     });
 
@@ -93,11 +93,11 @@ describe("mention privacy leaks", () => {
   });
 
   it("masks a dashboard's name when only a chart past its first 12 filters on the value", () => {
-    const ordinary = makeFullDashboard("x") as Extract<
+    const ordinary = makeFullDataPage("x") as Extract<
       AgentGadgetContext,
-      { kind: "dashboard" }
+      { kind: "data_page" }
     >;
-    const dashboard: AgentGadgetContext = {
+    const dataPage: AgentGadgetContext = {
       ...ordinary,
       name: "Jane Doe follow-up",
       tiles: [
@@ -106,7 +106,7 @@ describe("mention privacy leaks", () => {
       ],
     };
 
-    const turn = buildTurn({ mentioned: [dashboard] });
+    const turn = buildTurn({ mentioned: [dataPage] });
 
     expect(turn).toContain("1 more chart not listed.");
     expect(turn).not.toContain("Jane");

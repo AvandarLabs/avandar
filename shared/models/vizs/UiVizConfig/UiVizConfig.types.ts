@@ -108,7 +108,7 @@ export type BuiltInUiVizConfig =
  * `AvaVizConfig.T` with each column ID replaced by its `QueryResult` column
  * name, the key each result row is read by. `makeUiVizConfigFromAvaVizConfig`
  * builds one. Chart renderers consume it. It also holds charts where there
- * are no column IDs yet, for example in Explorer URLs and in dashboards saved
+ * are no column IDs yet, for example in Explorer URLs and in data pages saved
  * before column IDs, until they bind.
  *
  * A `QueryResult` column name is not always the source column's name. An

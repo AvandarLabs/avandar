@@ -33,8 +33,8 @@ export type ChatAPI = APITypeDef<
           model?: string;
           consentAcks?: ConsentAck[];
           retryContext?: ChatRetryContext;
-          /** Opts into saved-map discovery and Map dashboard blocks. */
-          supportsDashboardMaps?: boolean;
+          /** Opts into saved-map discovery and Map data page blocks. */
+          supportsDataPageMaps?: boolean;
         };
         returnType: ChatResponse.T;
       };

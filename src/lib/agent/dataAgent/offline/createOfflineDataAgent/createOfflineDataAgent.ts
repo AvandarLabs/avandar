@@ -115,7 +115,7 @@ async function _askPrepared({
     agent: dataAgent.agent,
     systemPrompt: prepared.systemPrompt,
   });
-  session.dashboardContext = prepared.dashboardContext;
+  session.dataPageContext = prepared.dataPageContext;
   session.hasProcessedTurn = true;
   session.wasPreviousTurnMapRequest = prepared.isMapRequest;
   return dataAgent.ask({ message: prepared.messageText, signal });
@@ -137,14 +137,14 @@ function _createLocalChoice({
 function _createOfflineSession(route: OfflineSession["route"]): OfflineSession {
   return {
     route,
-    hasDashboardContext: false,
+    hasDataPageContext: false,
     isMapRequest: false,
     hasProcessedTurn: false,
     wasPreviousTurnMapRequest: false,
-    dashboardContext: {
-      isPageDashboard: false,
-      isAttachedDashboard: false,
-      hasDashboardInTurn: false,
+    dataPageContext: {
+      isPageDataPage: false,
+      isAttachedDataPage: false,
+      hasDataPageInTurn: false,
     },
   };
 }
@@ -184,8 +184,8 @@ export function createOfflineDataAgent(
     today: options.today,
     previewRowCount: OFFLINE_PREVIEW_ROW_COUNT,
     queryTools: options.queryStyle ?? "sql",
-    shouldOfferDashboardTool: () => {
-      return session.hasDashboardContext && !session.isMapRequest;
+    shouldOfferDataPageTool: () => {
+      return session.hasDataPageContext && !session.isMapRequest;
     },
   });
   return {

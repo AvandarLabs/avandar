@@ -13,7 +13,7 @@
  * `--questions M` runs the mention questions (gadgets the user mentions or
  * attaches). `--questions R` runs the fitRegression question, which calls the
  * epidemiology plugin's tool on a result the Data Explorer shows.
- * `--questions D` runs the dashboard questions (adding a block).
+ * `--questions D` runs the data page questions (adding a block).
  * `--questions T` runs the Try again questions: each is asked, then asked
  * again as a Try again, and the second attempt is graded. T06 follows
  * T01's second attempt.

@@ -33,8 +33,8 @@ export type QueryAnalyticsObserverState = Pick<
 function _getAppFromSurface(surface: QueryAnalyticsSurface): AnalyticsApp {
   return matchLiteral(surface, {
     data_explorer: "data_explorer",
-    dashboard_block: "dashboards",
-    viz_config: "dashboards",
+    data_page_block: "data_pages",
+    viz_config: "data_pages",
     chat_result: "data_explorer",
   } as const);
 }
@@ -79,12 +79,12 @@ function _logQueryRunAnalytics(params: {
  * what keeps an error still sitting in the cache from being reported again
  * every time the component remounts.
  *
- * `query.ran` is deliberately restricted to the Data Explorer. A dashboard
+ * `query.ran` is deliberately restricted to the Data Explorer. A data page
  * with twelve blocks would otherwise report twelve queries per page view.
  *
  * Failures are recorded from workspace-authenticated surfaces only. Both
  * snapshot modes (`public` and `workspace_published`) identify themselves by
- * dashboard rather than workspace, so there is no workspace to attribute their
+ * data page rather than workspace, so there is no workspace to attribute their
  * events to and they record nothing, even though `workspace_published` does
  * carry a session.
  */
@@ -92,7 +92,7 @@ export function useDataQueryAnalytics(
   options: Readonly<{
     surface: QueryAnalyticsSurface;
     /**
-     * Undefined on both snapshot modes, which identify themselves by dashboard
+     * Undefined on both snapshot modes, which identify themselves by data page
      * and so have no workspace to attribute an event to.
      */
     workspaceId: Workspace.Id | undefined;

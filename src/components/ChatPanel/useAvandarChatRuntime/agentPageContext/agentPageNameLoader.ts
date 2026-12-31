@@ -1,8 +1,8 @@
-import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
+import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AgentPageNameLoader } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/createAgentPageContext";
@@ -11,12 +11,12 @@ const UUID_SHAPED =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 /**
- * Loads the dashboard, map, and case type names that the chat runtime's
+ * Loads the data page, map, and case type names that the chat runtime's
  * per-turn page block shows, with the user's own session, so RLS decides
  * what the agent may name. A row from another workspace counts as missing,
- * as in the gadget summaries: a route can name any uuid or slug. A dashboard
+ * as in the gadget summaries: a route can name any uuid or slug. A data page
  * route segment that is not a uuid is a slug, looked up among this
- * workspace's workspace-visibility dashboards, the only ones the `/d/` route
+ * workspace's workspace-visibility data pages, the only ones the `/d/` route
  * renders by slug.
  */
 export function createAgentPageNameLoader(
@@ -28,11 +28,11 @@ export function createAgentPageNameLoader(
     return row?.workspaceId === workspaceId ? row : undefined;
   };
   return {
-    getDashboard: async (idOrSlug) => {
+    getDataPage: async (idOrSlug) => {
       const row = UUID_SHAPED.test(idOrSlug)
-        ? await DashboardClient.getById({ id: idOrSlug as Dashboard.Id })
+        ? await DataPageClient.getById({ id: idOrSlug as DataPage.Id })
         : (
-            await DashboardClient.getAll({
+            await DataPageClient.getAll({
               where: {
                 slug: { eq: idOrSlug },
                 visibility: { eq: "workspace" },
@@ -40,12 +40,12 @@ export function createAgentPageNameLoader(
               },
             })
           )[0];
-      const dashboard = inWorkspace(row);
-      return dashboard
+      const dataPage = inWorkspace(row);
+      return dataPage
         ? {
-            id: dashboard.id,
-            name: dashboard.name,
-            config: dashboard.config,
+            id: dataPage.id,
+            name: dataPage.name,
+            config: dataPage.config,
           }
         : undefined;
     },

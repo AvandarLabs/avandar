@@ -36,7 +36,7 @@ values
   ('b3003001-0000-4000-8000-000000000001'::uuid, 'b3000001-0000-4000-8000-000000000001'::uuid, 'b3001001-0000-4000-8000-000000000001'::uuid, 'b3002001-0000-4000-8000-000000000001'::uuid, 'B3 Owner', 'B3 Owner'),
   ('b3003002-0000-4000-8000-000000000002'::uuid, 'b3000002-0000-4000-8000-000000000002'::uuid, 'b3001001-0000-4000-8000-000000000001'::uuid, 'b3002002-0000-4000-8000-000000000002'::uuid, 'B3 Other', 'B3 Other');
 
-insert into public.dashboards (id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted)
+insert into public.data_pages (id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted)
 values (
   'b3005001-0000-4000-8000-000000000001'::uuid,
   'b3001001-0000-4000-8000-000000000001'::uuid,
@@ -57,8 +57,8 @@ values ('b3004001-0000-4000-8000-000000000001'::uuid, 'b3001001-0000-4000-8000-0
 -- statement did not roll back, it would be gone.
 insert into public.resource_shares (id, workspace_id, resource_type, resource_id, principal_type, principal_id, role)
 values
-  ('b3006001-0000-4000-8000-000000000001'::uuid, 'b3001001-0000-4000-8000-000000000001'::uuid, 'dashboard', 'b3005001-0000-4000-8000-000000000001'::uuid, 'user', 'b3000002-0000-4000-8000-000000000002'::uuid, 'viewer'),
-  ('b3006002-0000-4000-8000-000000000002'::uuid, 'b3001001-0000-4000-8000-000000000001'::uuid, 'dashboard', 'b3005001-0000-4000-8000-000000000001'::uuid, 'user_group', 'b3004001-0000-4000-8000-000000000001'::uuid, 'viewer');
+  ('b3006001-0000-4000-8000-000000000001'::uuid, 'b3001001-0000-4000-8000-000000000001'::uuid, 'data_page', 'b3005001-0000-4000-8000-000000000001'::uuid, 'user', 'b3000002-0000-4000-8000-000000000002'::uuid, 'viewer'),
+  ('b3006002-0000-4000-8000-000000000002'::uuid, 'b3001001-0000-4000-8000-000000000001'::uuid, 'data_page', 'b3005001-0000-4000-8000-000000000001'::uuid, 'user_group', 'b3004001-0000-4000-8000-000000000001'::uuid, 'viewer');
 
 -- Reproduce the failure mode the post-condition guards against, rather than
 -- stubbing the predicate: a restrictive DELETE policy is ANDed with the
@@ -78,7 +78,7 @@ select set_config('request.jwt.claims', '{"sub":"b3000001-0000-4000-8000-0000000
 
 select throws_ok(
   $$select public.rpc_resources__make_private (
-      'dashboard', 'b3005001-0000-4000-8000-000000000001'::uuid
+      'data_page', 'b3005001-0000-4000-8000-000000000001'::uuid
     )$$,
   'make_private_incomplete',
   'a share that survives the RLS-filtered delete raises make_private_incomplete'
@@ -91,14 +91,14 @@ set local role postgres;
 
 select is(
   (select count(*)::int from public.resource_shares
-    where resource_type = 'dashboard' and
+    where resource_type = 'data_page' and
       resource_id = 'b3005001-0000-4000-8000-000000000001'::uuid),
   2,
   'the delete rolled back: the group share it did remove is back'
 );
 
 select is(
-  (select is_restricted from public.dashboards
+  (select is_restricted from public.data_pages
     where id = 'b3005001-0000-4000-8000-000000000001'::uuid),
   false,
   'the update rolled back: is_restricted is still false'

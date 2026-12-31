@@ -8,7 +8,7 @@ import {
   vi,
 } from "vitest";
 import { makePrincipalKeyFromPublicSession } from "$/models/relations/RelationCacheKey/RelationCacheKey";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryMediatorFactory } from "@/clients/qetl/QueryMediator/QueryMediator";
 
@@ -20,7 +20,7 @@ type QueryMediatorCreateParameters = Parameters<
   typeof QueryMediatorFactory.create
 >;
 
-const DASHBOARD_ID = "11111111-1111-4111-8111-111111111111" as Dashboard.Id;
+const DATA_PAGE_ID = "11111111-1111-4111-8111-111111111111" as DataPage.Id;
 const DATASET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
 const FIRST_REVISION = "2026-08-14T00:00:00.000Z";
 const SECOND_REVISION = "2026-08-14T01:00:00.000Z";
@@ -32,7 +32,7 @@ const {
   datasetColumnGetAllMock,
   getTableOrViewNamesMock,
   hasTableOrViewMock,
-  listDatasetIdsForDashboardMock,
+  listDatasetIdsForDataPageMock,
   runRawQueryMock,
 } = vi.hoisted(() => {
   return {
@@ -41,7 +41,7 @@ const {
     datasetColumnGetAllMock: vi.fn(),
     getTableOrViewNamesMock: vi.fn(),
     hasTableOrViewMock: vi.fn(),
-    listDatasetIdsForDashboardMock: vi.fn(),
+    listDatasetIdsForDataPageMock: vi.fn(),
     runRawQueryMock: vi.fn(),
   };
 });
@@ -81,7 +81,7 @@ vi.mock(
   () => {
     return {
       PublicDatasetParquetStorageClient: {
-        listDatasetIdsForDashboard: listDatasetIdsForDashboardMock,
+        listDatasetIdsForDataPage: listDatasetIdsForDataPageMock,
       },
     };
   },
@@ -99,7 +99,7 @@ vi.mock(
 beforeEach(() => {
   vi.clearAllMocks();
   hasTableOrViewMock.mockResolvedValue(true);
-  listDatasetIdsForDashboardMock.mockResolvedValue([DATASET_ID]);
+  listDatasetIdsForDataPageMock.mockResolvedValue([DATASET_ID]);
   createMock.mockImplementation(
     (
       _name: QueryMediatorCreateParameters[0],
@@ -136,7 +136,7 @@ describe("PublicQuerySession.runQuery", () => {
     await expect(
       PublicQuerySession.runQuery({
         rawSql: `SELECT * FROM query_table('${DATASET_ID}')`,
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         visibility: "public",
         snapshotRevision: FIRST_REVISION,
       }),
@@ -151,7 +151,7 @@ describe("PublicQuerySession.runQuery", () => {
     await expect(
       PublicQuerySession.runQuery({
         rawSql: "SELECT * FROM query_table(dataset_name)",
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         visibility: "public",
         snapshotRevision: FIRST_REVISION,
       }),
@@ -159,7 +159,7 @@ describe("PublicQuerySession.runQuery", () => {
     await expect(
       PublicQuerySession.runQuery({
         rawSql: `SELECT * FROM read_parquet('${DATASET_ID}.parquet')`,
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         visibility: "public",
         snapshotRevision: FIRST_REVISION,
       }),
@@ -178,7 +178,7 @@ describe("PublicQuerySession.runQuery", () => {
           `SELECT '${DATASET_ID}' AS dataset_id`,
           `) SELECT * FROM "${DATASET_ID}"`,
         ].join(" "),
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         visibility: "public",
         snapshotRevision: FIRST_REVISION,
       }),
@@ -192,26 +192,26 @@ describe("PublicQuerySession.runQuery", () => {
 
     await PublicQuerySession.runQuery({
       rawSql: `select * from ${DATASET_ID}`,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       visibility: "public",
       snapshotRevision: FIRST_REVISION,
     });
     await PublicQuerySession.runQuery({
       rawSql: `select * from ${DATASET_ID}`,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       visibility: "workspace",
       snapshotRevision: FIRST_REVISION,
     });
 
     expect(createMock).toHaveBeenCalledTimes(2);
-    expect(listDatasetIdsForDashboardMock).toHaveBeenNthCalledWith(1, {
+    expect(listDatasetIdsForDataPageMock).toHaveBeenNthCalledWith(1, {
       bucket: "published",
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       snapshotRevision: FIRST_REVISION,
     });
-    expect(listDatasetIdsForDashboardMock).toHaveBeenNthCalledWith(2, {
+    expect(listDatasetIdsForDataPageMock).toHaveBeenNthCalledWith(2, {
       bucket: "published-private",
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       snapshotRevision: FIRST_REVISION,
     });
   });
@@ -223,19 +223,19 @@ describe("PublicQuerySession.runQuery", () => {
 
     await PublicQuerySession.runQuery({
       rawSql: `select * from ${DATASET_ID}`,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       visibility: "public",
       snapshotRevision: FIRST_REVISION,
     });
     await PublicQuerySession.runQuery({
       rawSql: `select * from ${DATASET_ID}`,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       visibility: "workspace",
       snapshotRevision: SECOND_REVISION,
     });
     await PublicQuerySession.runQuery({
       rawSql: `select * from ${DATASET_ID}`,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       visibility: "public",
       snapshotRevision: THIRD_REVISION,
     });
@@ -259,12 +259,12 @@ describe("PublicQuerySession.runQuery", () => {
     runRawQueryMock.mockResolvedValue({ data: [{ region: "North" }] });
     const { DatasetDuckDbCoordinator } =
       await import("@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator");
-    // What the dashboard viewer's preload records once it loads the snapshot.
+    // What the data page viewer's preload records once it loads the snapshot.
     DatasetDuckDbCoordinator.setPublicSnapshotDatasetOwner({
       datasetId: DATASET_ID,
       owner: {
         bucket: "published",
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         snapshotRevision: THIRD_REVISION,
       },
     });
@@ -273,7 +273,7 @@ describe("PublicQuerySession.runQuery", () => {
 
     const result = await PublicQuerySession.runQuery({
       rawSql: `SELECT "region" FROM "${DATASET_ID}"`,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       visibility: "public",
       snapshotRevision: THIRD_REVISION,
     });
@@ -293,7 +293,7 @@ describe("PublicQuerySession.runQuery", () => {
 
     await PublicQuerySession.runQuery({
       rawSql: `select * from ${DATASET_ID}`,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       visibility: "public",
       snapshotRevision: THIRD_REVISION,
     });
@@ -312,7 +312,7 @@ describe("PublicQuerySession.runQuery", () => {
     expect(qetlOptions.principalKey).toBe(
       makePrincipalKeyFromPublicSession({
         bucket: "published",
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         snapshotRevision: THIRD_REVISION,
       }),
     );
@@ -321,7 +321,7 @@ describe("PublicQuerySession.runQuery", () => {
     expect(qetlOptions.principalKey).not.toBe(
       makePrincipalKeyFromPublicSession({
         bucket: "published",
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         snapshotRevision: `${THIRD_REVISION}-other`,
       }),
     );

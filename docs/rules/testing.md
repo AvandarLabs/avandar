@@ -272,7 +272,7 @@ an integration test or a mistake.
 
 When the test also runs under a runner that selects files by suffix,
 `.integration` goes before the runner's suffix so the runner still matches
-it: `dashboardFilterColumnBindings.integration.executed.test.ts`.
+it: `dataPageFilterColumnBindings.integration.executed.test.ts`.
 
 A test that keeps a module's name (a split suite, or the executed-test
 exception above) is not an integration test and takes no `.integration`.

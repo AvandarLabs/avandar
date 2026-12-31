@@ -19,14 +19,14 @@ const {
   explorerShowQueryMock,
   runQueryMock,
   checkQueryOnDeviceMock,
-  addAgentDashboardBlockMock,
+  addAgentDataPageBlockMock,
   recordClarificationShownMock,
 } = vi.hoisted(() => {
   return {
     recordClarificationShownMock: vi.fn().mockResolvedValue("audit-1"),
     runQueryMock: vi.fn(),
     checkQueryOnDeviceMock: vi.fn(),
-    addAgentDashboardBlockMock: vi.fn(),
+    addAgentDataPageBlockMock: vi.fn(),
     showQueryInChatMock: vi
       .fn()
       .mockResolvedValue({ kind: "empty", columns: [], rowCount: 0 }),
@@ -58,9 +58,9 @@ vi.mock(
 );
 
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/addAgentDashboardBlock",
+  "@/components/ChatPanel/useAvandarChatRuntime/dataPageBlocks/addAgentDataPageBlock/addAgentDataPageBlock",
   () => {
-    return { addAgentDashboardBlock: addAgentDashboardBlockMock };
+    return { addAgentDataPageBlock: addAgentDataPageBlockMock };
   },
 );
 
@@ -95,7 +95,7 @@ describe("createAgentConversation", () => {
         return dataAgent;
       },
     });
-    conversation.turnRef.current = makeAgentTurn("dashboard");
+    conversation.turnRef.current = makeAgentTurn("data_page");
     await agentHost!.showQuery(HOST_REQUEST);
 
     expect(conversation.dataAgent).toBe(dataAgent);
@@ -109,13 +109,13 @@ describe("createAgentConversation", () => {
   });
 
   it("adds dashboard cards to the conversation's list", async () => {
-    addAgentDashboardBlockMock.mockImplementation(async ({ cards }) => {
+    addAgentDataPageBlockMock.mockImplementation(async ({ cards }) => {
       cards.push({ cardId: "card-1" });
       return { kind: "card_shown" };
     });
     let agentHost: DataAgentHost | undefined;
     const conversation = createAgentConversation({
-      turnRef: { current: makeAgentTurn("dashboard") },
+      turnRef: { current: makeAgentTurn("data_page") },
       datasets: [],
       createDataAgent: (host) => {
         agentHost = host;
@@ -123,12 +123,12 @@ describe("createAgentConversation", () => {
       },
     });
 
-    await agentHost!.addDashboardBlock!({
-      dashboard: "Mortality",
+    await agentHost!.addDataPageBlock!({
+      dataPage: "Mortality",
       block: { kind: "HeadingBlock", text: "Deaths" },
     });
 
-    expect(conversation.dashboardCards).toEqual([{ cardId: "card-1" }]);
+    expect(conversation.dataPageCards).toEqual([{ cardId: "card-1" }]);
   });
 });
 
@@ -141,7 +141,7 @@ describe("createConversationAgentHost question cards", () => {
   } as const;
 
   it("sets an ask_user card with the audit id its row got", async () => {
-    const turn = makeAgentTurn("dashboard");
+    const turn = makeAgentTurn("data_page");
 
     await createConversationAgentHost(makeAgentState(turn)).askUser(CHOICE);
 
@@ -152,7 +152,7 @@ describe("createConversationAgentHost question cards", () => {
 
   it("records a value card as a discovery card", async () => {
     await createConversationAgentHost(
-      makeAgentState(makeAgentTurn("dashboard")),
+      makeAgentState(makeAgentTurn("data_page")),
     ).askUser({
       question: "Which county?",
       options: ["Kings"],
@@ -175,7 +175,7 @@ describe("createConversationAgentHost question cards", () => {
 
   it("numbers a card after two card answers as the third", async () => {
     const turn = makeAgentTurn(
-      "dashboard",
+      "data_page",
       createPartialDoubleForTest<Partial<DataAgentTurnOptions>>({
         apiMessages: [
           { role: "user", content: "show me deaths in georgia" },
@@ -199,7 +199,7 @@ describe("createConversationAgentHost question cards", () => {
   it("sets no card when the run stops while its audit row is written", async () => {
     const audit = Promise.withResolvers<string>();
     recordClarificationShownMock.mockReturnValueOnce(audit.promise);
-    const turn = makeAgentTurn("dashboard");
+    const turn = makeAgentTurn("data_page");
     const controller = new AbortController();
     const card = createConversationAgentHost(makeAgentState(turn)).askUser({
       ...CHOICE,
@@ -217,7 +217,7 @@ describe("createConversationAgentHost question cards", () => {
 
   it("sets no card when the turn went stale while its row was written", async () => {
     let isStale = false;
-    const turn = makeAgentTurn("dashboard", {
+    const turn = makeAgentTurn("data_page", {
       isStale: () => {
         return isStale;
       },
@@ -235,9 +235,9 @@ describe("createConversationAgentHost question cards", () => {
   });
 
   it("sets no card when a newer turn took the conversation while its row was written", async () => {
-    const turn = makeAgentTurn("dashboard");
+    const turn = makeAgentTurn("data_page");
     const state = makeAgentState(turn);
-    const newerTurn = makeAgentTurn("dashboard");
+    const newerTurn = makeAgentTurn("data_page");
     recordClarificationShownMock.mockImplementationOnce(async () => {
       state.turnRef.current = newerTurn;
       return "audit-1";
@@ -255,7 +255,7 @@ describe("createConversationAgentHost question cards", () => {
 
   it("records the restored clarification question the user reads", async () => {
     await createConversationAgentHost(
-      makeAgentStateWithKings(makeAgentTurn("dashboard")),
+      makeAgentStateWithKings(makeAgentTurn("data_page")),
     ).askUser({
       question: "Did you mean <value 1>?",
       options: ["<value 1>", "Queens"],
@@ -293,14 +293,14 @@ describe("createConversationAgentHost shown queries", () => {
 
   it("notes the turn's app for a query shown in the chat", async () => {
     const state = makeAgentState(
-      makeAgentTurn("dashboard", { analyticsApp: "dashboards" }),
+      makeAgentTurn("data_page", { analyticsApp: "data_pages" }),
     );
 
     await createConversationAgentHost(state).showQuery(HOST_REQUEST);
 
     expect(state.lastShownQuery).toEqual({
       sql: HOST_REQUEST.sql,
-      app: "dashboards",
+      app: "data_pages",
     });
   });
 

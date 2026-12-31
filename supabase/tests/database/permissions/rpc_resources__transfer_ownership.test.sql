@@ -37,7 +37,7 @@ values
   ('a8003002-0000-4000-8000-000000000002'::uuid, 'a8000002-0000-4000-8000-000000000002'::uuid, 'a8001001-0000-4000-8000-000000000001'::uuid, 'a8002002-0000-4000-8000-000000000002'::uuid, 'A8 Admin', 'A8 Admin'),
   ('a8003003-0000-4000-8000-000000000003'::uuid, 'a8000003-0000-4000-8000-000000000003'::uuid, 'a8001001-0000-4000-8000-000000000001'::uuid, 'a8002003-0000-4000-8000-000000000003'::uuid, 'A8 Target', 'A8 Target');
 
-insert into public.dashboards (id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted, visibility)
+insert into public.data_pages (id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted, visibility)
 values (
   'a8005001-0000-4000-8000-000000000001'::uuid,
   'a8001001-0000-4000-8000-000000000001'::uuid,
@@ -110,7 +110,7 @@ select set_config(
 
 select lives_ok(
   $$select public.rpc_resources__transfer_ownership (
-      'dashboard',
+      'data_page',
       'a8005001-0000-4000-8000-000000000001'::uuid,
       'a8000003-0000-4000-8000-000000000003'::uuid
     )$$,
@@ -120,13 +120,13 @@ select lives_ok(
 set local role postgres;
 
 select is(
-  (select owner_id from public.dashboards where id = 'a8005001-0000-4000-8000-000000000001'::uuid),
+  (select owner_id from public.data_pages where id = 'a8005001-0000-4000-8000-000000000001'::uuid),
   'a8000003-0000-4000-8000-000000000003'::uuid,
   'dashboard owner_id moved'
 );
 
 select is(
-  (select owner_profile_id from public.dashboards where id = 'a8005001-0000-4000-8000-000000000001'::uuid),
+  (select owner_profile_id from public.data_pages where id = 'a8005001-0000-4000-8000-000000000001'::uuid),
   'a8003003-0000-4000-8000-000000000003'::uuid,
   'dashboard owner_profile_id moved too, or removal stays blocked'
 );
@@ -151,7 +151,7 @@ select set_config(
 );
 
 select is(
-  public.util__auth_user_may_select_dashboard ('a8005001-0000-4000-8000-000000000001'::uuid),
+  public.util__auth_user_may_select_data_page ('a8005001-0000-4000-8000-000000000001'::uuid),
   false,
   'the transferring admin still cannot read the resource'
 );
@@ -213,11 +213,11 @@ select set_config(
 );
 
 -- Transferring to the current owner must be a genuine no-op that writes NO
--- audit row, so the log records only real custody changes. The dashboard is
+-- audit row, so the log records only real custody changes. The data page is
 -- already owned by a8000003 from the transfer above.
 select lives_ok(
   $$select public.rpc_resources__transfer_ownership (
-      'dashboard',
+      'data_page',
       'a8005001-0000-4000-8000-000000000001'::uuid,
       'a8000003-0000-4000-8000-000000000003'::uuid
     )$$,
@@ -247,7 +247,7 @@ select set_config(
 
 select throws_ok(
   $$select public.rpc_resources__transfer_ownership (
-      'dashboard',
+      'data_page',
       'a8005001-0000-4000-8000-000000000001'::uuid,
       'a8000004-0000-4000-8000-000000000004'::uuid
     )$$,
@@ -265,7 +265,7 @@ select set_config(
 
 select throws_ok(
   $$select public.rpc_resources__transfer_ownership (
-      'dashboard',
+      'data_page',
       'a8005001-0000-4000-8000-000000000001'::uuid,
       'a8000003-0000-4000-8000-000000000003'::uuid
     )$$,
@@ -313,7 +313,7 @@ select isnt(
 -- property being pinned.
 select throws_ok(
   $$select public.rpc_resources__transfer_ownership (
-      'dashboard',
+      'data_page',
       'a8009999-0000-4000-8000-000000009999'::uuid,
       'a8000003-0000-4000-8000-000000000003'::uuid
     )$$,

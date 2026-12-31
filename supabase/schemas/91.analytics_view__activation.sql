@@ -1,6 +1,6 @@
 /**
  * Per-workspace activation: how long each workspace took to import its first
- * dataset, run its first query, and publish its first dashboard.
+ * dataset, run its first query, and publish its first data page.
  *
  * Built from `public.workspaces` with a LEFT JOIN rather than from the events
  * alone, so a workspace that has done nothing at all still appears with nulls.
@@ -24,8 +24,8 @@ select
   ) as first_query_at,
   min(e.created_at) filter (
     where
-      e.event_name = 'dashboard.published'
-  ) as first_dashboard_published_at,
+      e.event_name = 'data_page.published'
+  ) as first_data_page_published_at,
   extract(
     epoch
     from
@@ -52,10 +52,10 @@ select
       (
         min(e.created_at) filter (
           where
-            e.event_name = 'dashboard.published'
+            e.event_name = 'data_page.published'
         ) - w.created_at
       )
-  ) / 86400 as days_to_first_dashboard_published
+  ) / 86400 as days_to_first_data_page_published
 from
   public.workspaces w
   left join public.usage_analytics_events e on e.workspace_id = w.id

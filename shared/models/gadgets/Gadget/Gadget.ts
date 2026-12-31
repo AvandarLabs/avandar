@@ -8,8 +8,8 @@ import type { Enums } from "$/types/database.types.ts";
  * or checking a stored gadget node.
  */
 export const GADGET_TYPES = [
-  "dashboard",
-  "dashboard_tile",
+  "data_page",
+  "data_page_tile",
   "dataset",
   "map",
   "concept",
@@ -19,8 +19,8 @@ export const GADGET_TYPES = [
 type GadgetType = (typeof GADGET_TYPES)[number];
 
 /**
- * A pointer to one gadget. For a dashboard tile, `gadgetId` is the
- * dashboard's id and `subId` is the tile's block id; every other type has
+ * A pointer to one gadget. For a data page tile, `gadgetId` is the
+ * data page's id and `subId` is the tile's block id; every other type has
  * no `subId`.
  */
 type GadgetRef = {
@@ -43,7 +43,7 @@ export const GadgetRefSchema: z.ZodType<GadgetRef> = z
   })
   .refine(
     (ref) => {
-      return (ref.gadgetType === "dashboard_tile") === (ref.subId !== null);
+      return (ref.gadgetType === "data_page_tile") === (ref.subId !== null);
     },
     { message: "Only a dashboard tile ref has a sub id" },
   );
@@ -57,7 +57,7 @@ export function isGadgetRef(value: unknown): value is GadgetRef {
 }
 
 /**
- * Anything a comment can reference: a dashboard, a dashboard tile, a
+ * Anything a comment can reference: a data page, a data page tile, a
  * dataset, a map, a case type, or a case. See `docs/architecture/gadgets.md`.
  */
 export namespace Gadget {

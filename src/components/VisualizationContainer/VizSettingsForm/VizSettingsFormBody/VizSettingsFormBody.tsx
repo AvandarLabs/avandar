@@ -16,7 +16,7 @@ type Props = {
 
   /**
    * How each subform arranges its setting groups. Defaults to a vertical
-   * stack, which suits narrow hosts like the dashboard settings panel.
+   * stack, which suits narrow hosts like the data page settings panel.
    */
   layout?: SettingsColumnsLayout;
 };
@@ -25,7 +25,7 @@ type Props = {
  * Renders the settings subform for an `AvaVizConfig`'s viz type, without the
  * viz type selector, so any place that edits a chart's settings can pair it
  * with its own viz type picker, for example the Data Explorer drawer's
- * visualization tab or the dashboard editor's chart settings field.
+ * visualization tab or the data page editor's chart settings field.
  *
  * Bar, line, area, and radar share the descriptor-driven
  * `SeriesAwareVizForm`. Pie, funnel, scatter, and bubble have their own forms.

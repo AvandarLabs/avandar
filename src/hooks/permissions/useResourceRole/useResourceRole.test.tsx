@@ -5,7 +5,7 @@ import { useResourceRole } from "@/hooks/permissions/useResourceRole/useResource
 import { renderHook, waitFor } from "@/test-utils";
 import type { ReactNode } from "react";
 
-const DASHBOARD_ID = "cccccccc-cccc-cccc-cccc-cccccccccccc";
+const DATA_PAGE_ID = "cccccccc-cccc-cccc-cccc-cccccccccccc";
 
 const { rpcMock } = vi.hoisted(() => {
   return { rpcMock: vi.fn() };
@@ -47,8 +47,8 @@ describe("useResourceRole", () => {
     const { result } = renderHook(
       () => {
         return useResourceRole({
-          resourceType: "dashboard",
-          resourceId: DASHBOARD_ID,
+          resourceType: "data_page",
+          resourceId: DATA_PAGE_ID,
         });
       },
       { wrapper: _wrapperForHook },
@@ -60,8 +60,8 @@ describe("useResourceRole", () => {
 
     expect(result.current[0]).toBe("editor");
     expect(rpcMock).toHaveBeenCalledWith("util__resource_effective_role", {
-      p_resource_type: "dashboard",
-      p_resource_id: DASHBOARD_ID,
+      p_resource_type: "data_page",
+      p_resource_id: DATA_PAGE_ID,
     });
   });
 

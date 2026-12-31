@@ -70,7 +70,7 @@ const ACTIVE_SUBSCRIPTION = Model.make("Subscription", {
   maxSeatsAllowed: 1,
   maxDatasetsAllowed: 100,
   maxDashboardsAllowed: undefined,
-  maxShareableDashboardsAllowed: undefined,
+  maxShareableDataPagesAllowed: undefined,
   startedAt: new Date("2026-01-01T00:00:00.000Z"),
   endsAt: undefined,
   endedAt: undefined,

@@ -1,5 +1,5 @@
 import type {
-  FIRST_DASHBOARD_TUTORIAL_KEY,
+  FIRST_DATA_PAGE_TUTORIAL_KEY,
   NUX_MILESTONE_KEYS,
 } from "$/models/NuxProgress/NuxProgress.constants.ts";
 import type { UserId } from "$/models/User/User.types.ts";
@@ -12,11 +12,11 @@ export type NuxProgressId = UUID<"NuxProgress">;
 /** Mirrors the `nux_status` enum in `supabase/schemas/40.enum.nux_status`. */
 export type NuxStatus = Database["public"]["Enums"]["nux_status"];
 
-/** One milestone of the `first_dashboard` tutorial. */
+/** One milestone of the `first_data_page` tutorial. */
 export type NuxMilestoneKey = (typeof NUX_MILESTONE_KEYS)[number];
 
 /** The only tutorial key that exists today. */
-export type NuxTutorialKey = typeof FIRST_DASHBOARD_TUTORIAL_KEY;
+export type NuxTutorialKey = typeof FIRST_DATA_PAGE_TUTORIAL_KEY;
 
 /**
  * A user's progress through one tutorial.

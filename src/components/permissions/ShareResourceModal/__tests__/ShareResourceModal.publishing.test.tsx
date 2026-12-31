@@ -65,7 +65,7 @@ describe("ShareResourceModal publishing prop", () => {
     // would be false reassurance. The pending change is the status alert's job
     // to report.
     renderShareResourceModal({
-      resourceType: "dashboard",
+      resourceType: "data_page",
       publishing: makeTestPublishing({
         currentVisibility: "draft",
         targetVisibility: "public",
@@ -80,7 +80,7 @@ describe("ShareResourceModal publishing prop", () => {
 
   it("renders the publishing section and actions when supplied", async () => {
     renderShareResourceModal({
-      resourceType: "dashboard",
+      resourceType: "data_page",
       publishing: makeTestPublishing({
         targetVisibility: "workspace",
         currentVisibility: "draft",

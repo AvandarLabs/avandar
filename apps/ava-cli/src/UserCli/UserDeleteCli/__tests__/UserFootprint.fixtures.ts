@@ -11,7 +11,7 @@ import type {
 export const ZERO_RESOURCE_COUNTS: Readonly<Record<OwnedResourceKind, number>> =
   {
     dataset: 0,
-    dashboard: 0,
+    data_page: 0,
     map: 0,
     concept: 0,
     dataDictionary: 0,
@@ -23,7 +23,7 @@ export const NO_RESOURCES_IN_OTHER_WORKSPACES: Readonly<
   Record<OwnedResourceKind, readonly WorkspaceRowCount[]>
 > = {
   dataset: [],
-  dashboard: [],
+  data_page: [],
   map: [],
   concept: [],
   dataDictionary: [],

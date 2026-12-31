@@ -14,7 +14,7 @@ type Props = {
 };
 
 const GROUP_TITLES: Readonly<Record<MentionMenuGroupKey, MessageDescriptor>> = {
-  dashboards: msg`Dashboards`,
+  data_pages: msg`Dashboards`,
   datasets: msg`Datasets`,
   maps: msg`Maps`,
   caseTypes: msg`Case types`,

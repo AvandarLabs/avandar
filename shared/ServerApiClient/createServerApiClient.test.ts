@@ -270,12 +270,12 @@ describe("APIClient imported before the desktop marker is set", () => {
     const APIClient = await _importThenMarkDesktop();
     await expect(
       APIClient.post({
-        route: "dashboards/validate-slug",
+        route: "data-pages/validate-slug",
         body: SLUG_BODY,
       }),
     ).resolves.toEqual({ isValid: true });
     expect(fakeDbClient.functions.invoke).toHaveBeenCalledWith(
-      "dashboards/validate-slug",
+      "data-pages/validate-slug",
       expect.objectContaining({ body: JSON.stringify(SLUG_BODY) }),
     );
     expect(fakeCallIpc).not.toHaveBeenCalled();

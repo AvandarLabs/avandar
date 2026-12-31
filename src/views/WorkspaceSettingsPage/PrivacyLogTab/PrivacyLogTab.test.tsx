@@ -79,7 +79,7 @@ vi.mock(
             [
               {
                 userId: "user-1",
-                privateDashboardCount: 0,
+                privateDataPageCount: 0,
                 privateDatasetCount: 0,
                 privateMapCount: 0,
               },

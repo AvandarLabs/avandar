@@ -2,13 +2,13 @@ import { execFileSync } from "node:child_process";
 import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
 import { openAgentChat } from "./helpers/openAgentChat";
-import { parseDashboardIdFromEditorUrl } from "./helpers/parseDashboardIdFromEditorUrl";
-import { deleteDashboardsByIds } from "./helpers/seedDashboard";
+import { parseDataPageIdFromEditorUrl } from "./helpers/parseDataPageIdFromEditorUrl";
+import { deleteDataPagesByIds } from "./helpers/seedDataPage";
 import { createSupabaseAdminClient } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
 
 /**
- * The agent answers on a dashboard page and shows its result in the chat,
+ * The agent answers on a data page and shows its result in the chat,
  * without leaving the page. The model is mocked at the agent proxy, so the
  * test checks the browser's side: the page block reaches the proxy, the
  * query runs in DuckDB-Wasm, the result card draws, and it runs again after
@@ -99,7 +99,7 @@ test.describe("agent results in the chat", () => {
     );
 
     const admin = createSupabaseAdminClient();
-    const createdDashboardIds: string[] = [];
+    const createdDataPageIds: string[] = [];
     try {
       await signInWithEmailPassword(page, {
         email: e2eWorkerDb.primaryUser.email,
@@ -114,10 +114,10 @@ test.describe("agent results in the chat", () => {
       await expect(page).toHaveURL(/\/dashboards\/edit\//, {
         timeout: LONG_WAIT,
       });
-      const dashboardUrl = page.url();
-      const dashboardId = parseDashboardIdFromEditorUrl(dashboardUrl);
-      if (dashboardId) {
-        createdDashboardIds.push(dashboardId);
+      const dataPageUrl = page.url();
+      const dataPageId = parseDataPageIdFromEditorUrl(dataPageUrl);
+      if (dataPageId) {
+        createdDataPageIds.push(dataPageId);
       }
 
       await openAgentChat(page);
@@ -139,7 +139,7 @@ test.describe("agent results in the chat", () => {
         timeout: MEDIUM_WAIT,
       });
       await expect(page.getByText("Cases in California.")).toBeVisible();
-      expect(page.url()).toBe(dashboardUrl);
+      expect(page.url()).toBe(dataPageUrl);
       expect(proxyBodies[0]).toContain("<current_page>");
       expect(proxyBodies[0]).toContain("Page: Dashboard");
       await page.screenshot({
@@ -155,7 +155,7 @@ test.describe("agent results in the chat", () => {
         timeout: MEDIUM_WAIT,
       });
     } finally {
-      await deleteDashboardsByIds({ admin, dashboardIds: createdDashboardIds });
+      await deleteDataPagesByIds({ admin, dataPageIds: createdDataPageIds });
     }
   });
 

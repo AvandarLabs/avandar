@@ -5,13 +5,13 @@ import type { NuxMilestoneRoute } from "@/components/Nux/tutorials/NuxTutorial.t
  * Whether the browser is already on the page a milestone's checklist click
  * would navigate to.
  *
- * Navigating anyway re-runs the dashboard editor loader, remounts Puck, and
+ * Navigating anyway re-runs the data page editor loader, remounts Puck, and
  * reloads the canvas table. The tour still opens; it just does not move.
  */
 export function isNuxMilestoneRouteCurrent(options: {
   route: NuxMilestoneRoute;
   pathname: string;
-  recentDashboardId: string | undefined;
+  recentDataPageId: string | undefined;
 }): boolean {
   return matchLiteral(options.route.kind, {
     data_import: () => {
@@ -20,12 +20,12 @@ export function isNuxMilestoneRouteCurrent(options: {
     data_explorer: () => {
       return options.pathname.includes("/data-explorer");
     },
-    dashboard_editor: () => {
-      if (options.recentDashboardId === undefined) {
+    data_page_editor: () => {
+      if (options.recentDataPageId === undefined) {
         return false;
       }
       return options.pathname.includes(
-        `/dashboards/edit/${options.recentDashboardId}`,
+        `/dashboards/edit/${options.recentDataPageId}`,
       );
     },
   });

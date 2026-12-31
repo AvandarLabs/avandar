@@ -79,7 +79,7 @@ async function _runRawSql({
     .with({ auth: "public" }, async ({ publicAvaPageId, snapshotRevision }) => {
       return await PublicQuerySession.runQuery({
         rawSql: sqlToRun,
-        dashboardId: publicAvaPageId,
+        dataPageId: publicAvaPageId,
         visibility: "public",
         snapshotRevision,
       });
@@ -89,7 +89,7 @@ async function _runRawSql({
       async ({ publicAvaPageId, snapshotRevision }) => {
         return await PublicQuerySession.runQuery({
           rawSql: sqlToRun,
-          dashboardId: publicAvaPageId,
+          dataPageId: publicAvaPageId,
           visibility: "workspace",
           snapshotRevision,
         });

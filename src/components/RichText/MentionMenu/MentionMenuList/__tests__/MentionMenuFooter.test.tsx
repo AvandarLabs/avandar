@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { screen } from "@/test-utils";
 import { MentionMenuListTestFixtures } from "./MentionMenuListTestFixtures";
 
-const { DASHBOARD, LIMITED_HINT, _renderList } = MentionMenuListTestFixtures;
-const LIMITED_RESULT = { ...DASHBOARD, hasLimitedAudience: true };
+const { DATA_PAGE, LIMITED_HINT, _renderList } = MentionMenuListTestFixtures;
+const LIMITED_RESULT = { ...DATA_PAGE, hasLimitedAudience: true };
 
 describe("MentionMenuFooter, comment variant", () => {
   it("shows the audience hint and both key hints", async () => {

@@ -6,7 +6,7 @@ import {
 } from "$/config/FeaturePlansConfig.ts";
 import { canAddDatasets } from "$/models/Subscription/SubscriptionModule/subscriptionEntitlements/canAddDatasets.ts";
 import { canInviteMembers } from "$/models/Subscription/SubscriptionModule/subscriptionEntitlements/canInviteMembers.ts";
-import { canPublishShareableDashboard } from "$/models/Subscription/SubscriptionModule/subscriptionEntitlements/canPublishShareableDashboard.ts";
+import { canPublishShareableDataPage } from "$/models/Subscription/SubscriptionModule/subscriptionEntitlements/canPublishShareableDataPage.ts";
 import { doesSubscriptionGrantEntitlements } from "$/models/Subscription/SubscriptionModule/subscriptionEntitlements/doesSubscriptionGrantEntitlements.ts";
 import { getEffectiveEntitlementLimits } from "$/models/Subscription/SubscriptionModule/subscriptionEntitlements/getEffectiveEntitlementLimits.ts";
 import type {
@@ -45,7 +45,7 @@ export const SubscriptionModule = {
   Permissions: registry<SubscriptionPermission>().keys(
     "can_add_datasets",
     "can_invite_users",
-    "can_publish_shareable_dashboard",
+    "can_publish_shareable_data_page",
   ),
 
   /**
@@ -72,8 +72,8 @@ export const SubscriptionModule = {
   getEffectiveEntitlementLimits,
   /** Checks whether add datasets applies. */
   canAddDatasets,
-  /** Checks whether publish shareable dashboard applies. */
-  canPublishShareableDashboard,
+  /** Checks whether publish shareable data page applies. */
+  canPublishShareableDataPage,
   /** Checks whether invite members applies. */
   canInviteMembers,
 
@@ -248,15 +248,15 @@ export const SubscriptionModule = {
     max_seats_allowed: number;
     max_datasets_allowed: number | null;
     max_dashboards_allowed: number | null;
-    max_shareable_dashboards_allowed: number | null;
+    max_shareable_data_pages_allowed: number | null;
   } => {
     if (featurePlan === "free") {
       return {
         max_seats_allowed: FreePlanLimitsConfig.maxSeatsAllowed,
         max_datasets_allowed: FreePlanLimitsConfig.maxDatasetsAllowed,
         max_dashboards_allowed: FreePlanLimitsConfig.maxDashboardsAllowed,
-        max_shareable_dashboards_allowed:
-          FreePlanLimitsConfig.maxShareableDashboardsAllowed,
+        max_shareable_data_pages_allowed:
+          FreePlanLimitsConfig.maxShareableDataPagesAllowed,
       };
     }
 
@@ -270,8 +270,8 @@ export const SubscriptionModule = {
         limitsConfig.maxDatasetsBase +
         additionalSeats * limitsConfig.datasetsPerAdditionalSeat,
       max_dashboards_allowed: limitsConfig.maxDashboardsAllowed,
-      max_shareable_dashboards_allowed:
-        limitsConfig.maxShareableDashboardsAllowed,
+      max_shareable_data_pages_allowed:
+        limitsConfig.maxShareableDataPagesAllowed,
     };
   },
 
@@ -307,8 +307,8 @@ export const SubscriptionModule = {
       maxSeatsAllowed: row.max_seats_allowed,
       maxDatasetsAllowed: row.max_datasets_allowed ?? undefined,
       maxDashboardsAllowed: row.max_dashboards_allowed ?? undefined,
-      maxShareableDashboardsAllowed:
-        row.max_shareable_dashboards_allowed ?? undefined,
+      maxShareableDataPagesAllowed:
+        row.max_shareable_data_pages_allowed ?? undefined,
       startedAt: row.started_at != null ? new Date(row.started_at) : undefined,
       endsAt: row.ends_at != null ? new Date(row.ends_at) : undefined,
       endedAt: row.ended_at != null ? new Date(row.ended_at) : undefined,

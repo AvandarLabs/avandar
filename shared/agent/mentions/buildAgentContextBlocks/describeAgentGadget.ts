@@ -82,11 +82,11 @@ function _conceptText({
     : name;
 }
 
-function _dashboardLines({
+function _dataPageLines({
   context,
   render,
 }: {
-  context: Extract<ListedGadget, { kind: "dashboard" }>;
+  context: Extract<ListedGadget, { kind: "data_page" }>;
   render: BlockRenderOptions;
 }): string[] {
   const hiddenCount = context.hiddenTileCount ?? 0;
@@ -109,14 +109,14 @@ function _tileText({
   context,
   render,
 }: {
-  context: Extract<AgentGadgetContext, { kind: "dashboard_tile" }>;
+  context: Extract<AgentGadgetContext, { kind: "data_page_tile" }>;
   render: BlockRenderOptions;
 }): string {
   const { tile } = context;
   const title = quoteBlockText(formatTileTitle(tile.title, render));
-  const dashboardName = _quoted({ text: context.dashboardName, render });
+  const dataPageName = _quoted({ text: context.dataPageName, render });
   const chartType = inlineBlockText(tile.chartType);
-  const heading = `Chart ${title} on dashboard ${dashboardName} (${chartType})`;
+  const heading = `Chart ${title} on dashboard ${dataPageName} (${chartType})`;
   return tile.sql === ""
     ? heading
     : `${heading}: ${formatBlockSql(tile.sql, render.aliases)}`;
@@ -131,9 +131,9 @@ export function describeAgentGadget(
   render: BlockRenderOptions,
 ): string[] {
   switch (context.kind) {
-    case "dashboard":
-      return _dashboardLines({ context, render });
-    case "dashboard_tile":
+    case "data_page":
+      return _dataPageLines({ context, render });
+    case "data_page_tile":
       return [_tileText({ context, render })];
     case "dataset":
       return [_datasetText({ context, render })];

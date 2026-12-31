@@ -7,15 +7,15 @@ import type { Placement, Step } from "react-joyride";
 /**
  * Where the checklist sends the user when a milestone is opened.
  *
- * `dashboard_editor` routes using the id captured from `dashboard.created`.
- * It is needed because `SaveToDashboardModal` does NOT navigate on create: it
- * shows a toast with an "Open dashboard" link and closes itself, so after
- * `build_dashboard` the user is still standing in the Data Explorer.
+ * `data_page_editor` routes using the id captured from `data_page.created`.
+ * It is needed because `SaveToDataPageModal` does NOT navigate on create: it
+ * shows a toast with an "Open data page" link and closes itself, so after
+ * `build_data_page` the user is still standing in the Data Explorer.
  */
 export type NuxMilestoneRoute =
   | { kind: "data_import" }
   | { kind: "data_explorer" }
-  | { kind: "dashboard_editor" };
+  | { kind: "data_page_editor" };
 
 /**
  * Live facts a step's `when` is evaluated against.
@@ -109,7 +109,7 @@ export type NuxStep = {
   scrollParentToTop?: boolean;
   /**
    * Hide Back. Use after an irreversible outcome (saved a dataset, shared a
-   * dashboard) where the previous tooltip's target is gone or cannot be
+   * data page) where the previous tooltip's target is gone or cannot be
    * undone. Defaults to showing Back whenever this is not the first tooltip.
    */
   hideBack?: boolean;

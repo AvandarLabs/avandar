@@ -11,7 +11,7 @@ import type { ILogger } from "@avandar/logger";
 /** Per-member counts of resources private to that member. */
 export type PrivateResourceCount = {
   userId: string;
-  privateDashboardCount: number;
+  privateDataPageCount: number;
   privateDatasetCount: number;
   privateMapCount: number;
 };
@@ -42,7 +42,7 @@ function _createGetPrivateResourceCounts({
     return (data ?? []).map((row) => {
       return {
         userId: row.user_id,
-        privateDashboardCount: row.private_dashboard_count,
+        privateDataPageCount: row.private_data_page_count,
         privateDatasetCount: row.private_dataset_count,
         privateMapCount: row.private_map_count,
       };

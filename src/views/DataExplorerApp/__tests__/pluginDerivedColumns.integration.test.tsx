@@ -183,23 +183,23 @@ vi.mock("@/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawer", () => {
 });
 /**
  * The block the Save menu stand-in built on its last click, as "Save to
- * dashboard" would hand it to the dashboard insert or update.
+ * data page" would hand it to the data page insert or update.
  */
 const savedBlockRef = vi.hoisted((): { current: unknown } => {
   return { current: undefined };
 });
 
 /**
- * A stand-in for the Save menu that builds the dashboard block from the
+ * A stand-in for the Save menu that builds the data page block from the
  * `savableSql` the explorer passes and the explorer state, the same inputs
- * `DataExplorerSaveAsMenuItems` gives `SaveToDashboardModal`. The modal's own
+ * `DataExplorerSaveAsMenuItems` gives `SaveToDataPageModal`. The modal's own
  * test covers that it saves the block it builds.
  */
 vi.mock(
   "@/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveMenu",
   async () => {
     const { createDataVizBlock } =
-      await import("@/views/DataExplorerApp/SaveToDashboardModal/createDataVizBlock/createDataVizBlock");
+      await import("@/views/DataExplorerApp/SaveToDataPageModal/createDataVizBlock/createDataVizBlock");
     const { DataExplorerStateManager: StateManager } =
       await import("@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager");
     return {

@@ -125,23 +125,23 @@ describe("SnapshotBootstrap.bootstrapSnapshotIfNeeded", () => {
     runMigrations(db, [
       {
         name: "001.sql",
-        sql: "create table dashboards (id text primary key, config text not null);",
+        sql: "create table data_pages (id text primary key, config text not null);",
       },
     ]);
     const { rest } = makeRest({
-      dashboards: [{ id: "d1", config: { layout: "grid", widgets: [1, 2] } }],
+      dataPages: [{ id: "d1", config: { layout: "grid", widgets: [1, 2] } }],
     });
 
     await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
       db,
       rest,
       accessToken: "token",
-      tables: ["dashboards"],
+      tables: ["data_pages"],
     });
 
     const rows = db
       .query<{ id: string; config: string }, []>(
-        "select id, config from dashboards",
+        "select id, config from data_pages",
       )
       .all();
     expect(rows[0]?.id).toBe("d1");
@@ -225,7 +225,7 @@ describe("SnapshotBootstrap.bootstrapSnapshotIfNeeded", () => {
     runMigrations(db, [
       {
         name: "001.sql",
-        sql: `create table dashboards (
+        sql: `create table data_pages (
           id text primary key,
           visibility text not null,
           is_public integer generated always as (
@@ -235,7 +235,7 @@ describe("SnapshotBootstrap.bootstrapSnapshotIfNeeded", () => {
       },
     ]);
     const { rest } = makeRest({
-      dashboards: [
+      dataPages: [
         { id: "public", visibility: "public", is_public: true },
         { id: "draft", visibility: "draft", is_public: false },
       ],
@@ -245,12 +245,12 @@ describe("SnapshotBootstrap.bootstrapSnapshotIfNeeded", () => {
       db,
       rest,
       accessToken: "token",
-      tables: ["dashboards"],
+      tables: ["data_pages"],
     });
 
     const rows = db
       .query<{ id: string; is_public: number; visibility: string }, []>(
-        "select id, visibility, is_public from dashboards order by id",
+        "select id, visibility, is_public from data_pages order by id",
       )
       .all();
     expect(rows).toEqual([
