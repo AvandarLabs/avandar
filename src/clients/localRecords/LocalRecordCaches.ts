@@ -1,11 +1,11 @@
 import { noop } from "@avandar/utils";
+import { CHAT_RECORD_KINDS } from "@/clients/localRecords/browserStorageNames";
 import {
   BROWSER_PROJECT,
-  CHAT_RECORD_KINDS,
   createBrowserStorageLocalStore,
 } from "@/clients/localRecords/createBrowserStorageLocalStore";
 import { createLocalRecordCache } from "@/clients/localRecords/createLocalRecordCache";
-import type { ChatRecordKind } from "@/clients/localRecords/createBrowserStorageLocalStore";
+import type { ChatRecordKind } from "@/clients/localRecords/browserStorageNames";
 import type {
   LocalRecordCache,
   LocalRecordCacheStatus,

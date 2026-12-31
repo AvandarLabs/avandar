@@ -1,16 +1,16 @@
+import { LocalStoreError } from "@sync/src/LocalStoreError.ts";
 /**
  * In-memory local storage with the rules of the desktop's SQLite files, shared
  * by the tests of `createLocalCrudClient` and of the app's local clients.
  */
 import { vi } from "vitest";
-import { LocalStoreError } from "@sync/src/LocalStoreError.ts";
 import type {
   LocalFileStore,
   LocalOwner,
   LocalRecord,
   LocalScope,
   LocalStore,
-} from "@sync/src/createLocalCrudClient.ts";
+} from "@sync/src/LocalStore.types.ts";
 import type { Mock } from "vitest";
 
 /** One SQLite file: the JSON text of each record, by key. */
@@ -86,9 +86,9 @@ function _openProfile(options: {
 
 /** Returns the file a scope names: a workspace's, or else the account's. */
 function _getFile(
-  profile: InMemoryProfile,
-  scope: Readonly<LocalScope>,
+  options: Readonly<{ profile: InMemoryProfile; scope: Readonly<LocalScope> }>,
 ): InMemoryFile {
+  const { profile, scope } = options;
   const file = profile.get(scope.workspace ?? ACCOUNT_FILE);
   if (!file) {
     throw new LocalStoreError({
@@ -101,24 +101,22 @@ function _getFile(
 
 /** Returns the file of one workspace, or every file without a workspace. */
 function _getFiles(
-  profile: InMemoryProfile,
-  scope: Readonly<LocalScope>,
+  options: Readonly<{ profile: InMemoryProfile; scope: Readonly<LocalScope> }>,
 ): InMemoryFile[] {
-  return scope.workspace === undefined
-    ? [...profile.values()]
-    : [_getFile(profile, scope)];
+  return options.scope.workspace === undefined
+    ? [...options.profile.values()]
+    : [_getFile(options)];
 }
 
 function _listFromFiles(
-  files: readonly InMemoryFile[],
-  prefix: string,
+  options: Readonly<{ files: readonly InMemoryFile[]; prefix: string }>,
 ): LocalRecord[] {
-  return files
+  return options.files
     .flatMap((file) => {
       return [...file.entries()];
     })
     .filter(([key]) => {
-      return key.startsWith(prefix);
+      return key.startsWith(options.prefix);
     })
     .map(([key, text]) => {
       return { key, value: JSON.parse(text) as unknown };
@@ -128,12 +126,21 @@ function _listFromFiles(
     });
 }
 
-function _openStore(options: {
+type ProfileAccess = {
   profile: InMemoryProfile;
-  owner: Readonly<LocalOwner>;
-  files: LocalFileStore | undefined;
-}): LocalStore {
-  const { profile, owner, files } = options;
+  /** Returns the files of a scope, and none for somebody else's. */
+  getFiles: (scope: Readonly<LocalScope>) => InMemoryFile[];
+  /** Throws unless the scope belongs to the person the store is open for. */
+  assertOwner: (scope: Readonly<LocalScope>) => void;
+};
+
+function _createAccess(
+  options: Readonly<{
+    profile: InMemoryProfile;
+    owner: Readonly<LocalOwner>;
+  }>,
+): ProfileAccess {
+  const { profile, owner } = options;
   const isOwner = (scope: Readonly<LocalScope>) => {
     return (
       owner.person !== undefined &&
@@ -141,20 +148,26 @@ function _openStore(options: {
       scope.person === owner.person
     );
   };
-  const getFiles = (scope: Readonly<LocalScope>) => {
-    return isOwner(scope) ? _getFiles(profile, scope) : [];
+  return {
+    profile,
+    getFiles: (scope) => {
+      return isOwner(scope) ? _getFiles({ profile, scope }) : [];
+    },
+    assertOwner: (scope) => {
+      if (!isOwner(scope)) {
+        throw new LocalStoreError({
+          code: owner.person === undefined ? "no_person" : "wrong_person",
+          message: "This store is open for somebody else.",
+        });
+      }
+    },
   };
-  const assertOwner = (scope: Readonly<LocalScope>) => {
-    if (!isOwner(scope)) {
-      throw new LocalStoreError({
-        code: owner.person === undefined ? "no_person" : "wrong_person",
-        message: "This store is open for somebody else.",
-      });
-    }
-  };
-  const update: LocalStore["update"] = async (scope, key, change) => {
-    assertOwner(scope);
-    const file = _getFile(profile, scope);
+}
+
+function _createUpdate(access: ProfileAccess): LocalStore["update"] {
+  return async (scope, key, change) => {
+    access.assertOwner(scope);
+    const file = _getFile({ profile: access.profile, scope });
     const text = file.get(key);
     const value = change(
       text === undefined ? undefined : (JSON.parse(text) as unknown),
@@ -164,11 +177,15 @@ function _openStore(options: {
       file.set(key, JSON.stringify(value));
     }
   };
+}
+
+function _createReads(
+  access: ProfileAccess,
+): Pick<LocalStore, "read" | "list"> {
   return {
-    owner,
-    ...(files ? { files } : {}),
     read: async (scope, key) => {
-      const text = getFiles(scope)
+      const text = access
+        .getFiles(scope)
         .map((file) => {
           return file.get(key);
         })
@@ -177,29 +194,52 @@ function _openStore(options: {
         });
       return text === undefined ? undefined : (JSON.parse(text) as unknown);
     },
+    list: async (scope, prefix) => {
+      return _listFromFiles({ files: access.getFiles(scope), prefix });
+    },
+  };
+}
+
+function _createRemovals(
+  access: ProfileAccess,
+): Pick<LocalStore, "remove" | "removeAll"> {
+  return {
+    remove: async (scope, key) => {
+      access.assertOwner(scope);
+      access.getFiles(scope).forEach((file) => {
+        file.delete(key);
+      });
+    },
+    removeAll: async (scope, prefix) => {
+      access.assertOwner(scope);
+      access.getFiles(scope).forEach((file) => {
+        _listFromFiles({ files: [file], prefix }).forEach(({ key }) => {
+          file.delete(key);
+        });
+      });
+    },
+  };
+}
+
+function _openStore(options: {
+  profile: InMemoryProfile;
+  owner: Readonly<LocalOwner>;
+  files: LocalFileStore | undefined;
+}): LocalStore {
+  const { owner, files } = options;
+  const access = _createAccess(options);
+  const update = _createUpdate(access);
+  return {
+    owner,
+    ...(files ? { files } : {}),
+    ..._createReads(access),
+    ..._createRemovals(access),
     write: (scope, key, value) => {
       return update(scope, key, () => {
         return value;
       });
     },
     update,
-    list: async (scope, prefix) => {
-      return _listFromFiles(getFiles(scope), prefix);
-    },
-    remove: async (scope, key) => {
-      assertOwner(scope);
-      getFiles(scope).forEach((file) => {
-        file.delete(key);
-      });
-    },
-    removeAll: async (scope, prefix) => {
-      assertOwner(scope);
-      getFiles(scope).forEach((file) => {
-        _listFromFiles([file], prefix).forEach(({ key }) => {
-          file.delete(key);
-        });
-      });
-    },
   };
 }
 
@@ -222,7 +262,7 @@ function _createProfiles(
       profiles.get(_profileKey(owner))?.delete(workspace);
     },
     allRecords: () => {
-      return _listFromFiles(allFiles(), "");
+      return _listFromFiles({ files: allFiles(), prefix: "" });
     },
     storedText: () => {
       return allFiles()

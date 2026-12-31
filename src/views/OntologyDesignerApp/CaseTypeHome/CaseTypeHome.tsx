@@ -1,8 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { Loader, Text, Title } from "@mantine/core";
-import { CaseTypeCard } from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeCard";
+import { CaseTypeGrid } from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeGrid";
 import css from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.module.css";
-import { NewCaseTypeCard } from "@/views/OntologyDesignerApp/CaseTypeHome/NewCaseTypeCard";
 import type { ReactNode } from "react";
 
 /** Public type for case type home item. */
@@ -49,32 +48,13 @@ export function CaseTypeHome({
       {isLoading ? (
         <Loader m="md" size="sm" />
       ) : (
-        <div className={css.grid}>
-          {caseTypes.map((caseType) => {
-            return (
-              <CaseTypeCard
-                key={caseType.id}
-                caseType={caseType}
-                onOpen={() => {
-                  onOpenCaseType(caseType);
-                }}
-                onDelete={
-                  onDeleteCaseType
-                    ? () => {
-                        onDeleteCaseType(caseType);
-                      }
-                    : undefined
-                }
-              />
-            );
-          })}
-          {onCreate ? (
-            <NewCaseTypeCard
-              onCreate={onCreate}
-              isDisabled={isCreateDisabled}
-            />
-          ) : null}
-        </div>
+        <CaseTypeGrid
+          caseTypes={caseTypes}
+          onCreate={onCreate}
+          isCreateDisabled={isCreateDisabled}
+          onOpenCaseType={onOpenCaseType}
+          onDeleteCaseType={onDeleteCaseType}
+        />
       )}
     </div>
   );

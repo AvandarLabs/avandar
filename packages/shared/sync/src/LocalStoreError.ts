@@ -23,7 +23,9 @@ export type LocalStoreErrorCode =
 export class LocalStoreError extends Error {
   readonly code: LocalStoreErrorCode;
 
-  constructor(options: Readonly<{ code: LocalStoreErrorCode; message: string }>) {
+  constructor(
+    options: Readonly<{ code: LocalStoreErrorCode; message: string }>,
+  ) {
     super(options.message);
     this.name = "LocalStoreError";
     this.code = options.code;

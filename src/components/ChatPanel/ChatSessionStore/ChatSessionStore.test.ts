@@ -78,9 +78,7 @@ describe("loadChatSessions", () => {
     expect(ChatThreadStore.read(IDENTITY)).toEqual([
       { role: "user", content: "kept" },
     ]);
-    expect(
-      window.localStorage.getItem(STORED_INDEX_NAME),
-    ).toBeNull();
+    expect(window.localStorage.getItem(STORED_INDEX_NAME)).toBeNull();
   });
 
   it("retries migration after the session thread write fails", async () => {
@@ -96,9 +94,7 @@ describe("loadChatSessions", () => {
     loadChatSessions(IDENTITY);
     await _settleWrites();
 
-    expect(
-      window.localStorage.getItem(STORED_INDEX_NAME),
-    ).toBeNull();
+    expect(window.localStorage.getItem(STORED_INDEX_NAME)).toBeNull();
     writeRecord.mockRestore();
     const retried = loadChatSessions(IDENTITY);
     expect(
@@ -128,9 +124,7 @@ describe("loadChatSessions", () => {
     loadChatSessions(IDENTITY);
     await _settleWrites();
 
-    expect(
-      window.localStorage.getItem(STORED_INDEX_NAME),
-    ).toBeNull();
+    expect(window.localStorage.getItem(STORED_INDEX_NAME)).toBeNull();
     writeTray.mockRestore();
     const retried = loadChatSessions(IDENTITY);
     expect(
@@ -184,10 +178,7 @@ describe("loadChatSessions", () => {
       openIds: [],
       selectedId: "",
     };
-    window.localStorage.setItem(
-      STORED_INDEX_NAME,
-      JSON.stringify(stored),
-    );
+    window.localStorage.setItem(STORED_INDEX_NAME, JSON.stringify(stored));
     const loaded = loadChatSessions(IDENTITY);
     expect(loaded.openIds).toHaveLength(1);
     expect(loaded.sessions[loaded.selectedId]?.kind).toBe("data");
@@ -234,10 +225,7 @@ describe("archiveStoredChatSession", () => {
         },
       };
     }, loadChatSessions(IDENTITY));
-    window.localStorage.setItem(
-      STORED_INDEX_NAME,
-      JSON.stringify(index),
-    );
+    window.localStorage.setItem(STORED_INDEX_NAME, JSON.stringify(index));
     const nextIndex = archiveStoredChatSession(
       IDENTITY,
       index,

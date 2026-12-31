@@ -120,6 +120,26 @@ function _loadAndApplySession(
   });
 }
 
+/** Returns the open chat's owner if the run that ended started in it. */
+function _getFinishedRunOwner(
+  options: Readonly<{
+    refs: ChatRuntimeRefs;
+    runStartOwner: ChatSessionOwner | undefined;
+  }>,
+): ChatSessionOwner | undefined {
+  const { refs, runStartOwner } = options;
+  const owner = getChatSessionOwner(refs.activeSessionSnapshotRef.current);
+  const matchesCurrentRefs =
+    owner !== undefined &&
+    owner.workspaceId === refs.workspaceIdRef.current &&
+    owner.userId === refs.userRef.current?.id &&
+    owner.sessionId === refs.activeSessionIdRef.current;
+  return matchesCurrentRefs &&
+    isSameChatSessionOwner({ left: owner, right: runStartOwner })
+    ? owner
+    : undefined;
+}
+
 function _persistCompletedRunThread(
   options: Readonly<{
     refs: ChatRuntimeRefs;
@@ -128,17 +148,8 @@ function _persistCompletedRunThread(
   }>,
 ): void {
   const { refs, runtime, runStartOwner } = options;
-  const owner = getChatSessionOwner(refs.activeSessionSnapshotRef.current);
-  const matchesCurrentRefs =
-    owner !== undefined &&
-    owner.workspaceId === refs.workspaceIdRef.current &&
-    owner.userId === refs.userRef.current?.id &&
-    owner.sessionId === refs.activeSessionIdRef.current;
-  if (
-    !owner ||
-    !matchesCurrentRefs ||
-    !isSameChatSessionOwner({ left: owner, right: runStartOwner })
-  ) {
+  const owner = _getFinishedRunOwner({ refs, runStartOwner });
+  if (!owner) {
     return;
   }
   const messages = serializeOwnedSessionMessages({ refs, runtime, owner });

@@ -7,7 +7,7 @@ import { makeObjectFromEntries, promiseMapSequential } from "@avandar/utils";
 import { InMemoryLocalProfiles } from "@sync/src/__tests__/InMemoryLocalProfiles";
 import { createDexieLocalStore } from "@/clients/localRecords/createDexieLocalStore";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
-import type { LocalStore } from "@avandar/sync";
+import type { LocalFileStore, LocalStore } from "@avandar/sync";
 
 const PROJECT = "project-1";
 
@@ -77,57 +77,80 @@ function _createDexieHarness(): LocalStoreHarness {
   };
 }
 
+/** Returns a row with `mapField` applied to each column that holds bytes. */
+async function _mapByteFields(
+  options: Readonly<{
+    row: Readonly<LocalRow>;
+    mapField: (value: unknown) => Promise<unknown>;
+  }>,
+): Promise<LocalRow> {
+  const entries = await promiseMapSequential(
+    Object.entries(options.row),
+    async ([field, value]): Promise<[string, unknown]> => {
+      return BYTE_FIELDS.includes(field) && value
+        ? [field, await options.mapField(value)]
+        : [field, value];
+    },
+  );
+  return makeObjectFromEntries(entries);
+}
+
+/** Writes rows as the app would, with bytes kept as files. */
+async function _seedSqliteRows(
+  options: Readonly<{
+    open: (person: string | undefined) => LocalStore;
+    files: LocalFileStore;
+    modelName: LocalModelName;
+    rows: ReadonlyArray<Readonly<object>>;
+  }>,
+): Promise<void> {
+  const { open, files, modelName } = options;
+  await promiseMapSequential(options.rows, async (row) => {
+    const { userId, workspaceId, id, datasetId } = row as Record<
+      string,
+      string
+    >;
+    const scope = {
+      project: PROJECT,
+      person: userId,
+      workspace: workspaceId,
+    };
+    await open(userId).write(
+      scope,
+      `${modelName}/${id ?? datasetId}`,
+      await _mapByteFields({
+        row: row as LocalRow,
+        mapField: (bytes) => {
+          return files.put(scope, bytes as Blob);
+        },
+      }),
+    );
+  });
+}
+
 function _createSqliteRulesHarness(): LocalStoreHarness {
   let profiles = InMemoryLocalProfiles.create({ workspaces: WORKSPACES });
   let { files } = InMemoryLocalProfiles.createFileStore();
   const open = (person: string | undefined) => {
     return profiles.openStore({ project: PROJECT, person }, { files });
   };
-  const mapByteFields = async (
-    row: Readonly<LocalRow>,
-    mapField: (value: unknown) => Promise<unknown>,
-  ): Promise<LocalRow> => {
-    const entries = await promiseMapSequential(
-      Object.entries(row),
-      async ([field, value]): Promise<[string, unknown]> => {
-        return BYTE_FIELDS.includes(field) && value
-          ? [field, await mapField(value)]
-          : [field, value];
-      },
-    );
-    return makeObjectFromEntries(entries);
-  };
   return {
     name: "in memory with the SQLite rules",
     refusesUnknownWorkspaces: true,
     open,
     seed: async (modelName, rows) => {
-      await promiseMapSequential(rows, async (row) => {
-        const { userId, workspaceId, id, datasetId } = row as Record<
-          string,
-          string
-        >;
-        const scope = {
-          project: PROJECT,
-          person: userId,
-          workspace: workspaceId,
-        };
-        await open(userId).write(
-          scope,
-          `${modelName}/${id ?? datasetId}`,
-          await mapByteFields(row as LocalRow, (bytes) => {
-            return files.put(scope, bytes as Blob);
-          }),
-        );
-      });
+      await _seedSqliteRows({ open, files, modelName, rows });
     },
     getRows: (modelName) => {
       const records = profiles.allRecords().filter(({ key }) => {
         return key.startsWith(`${modelName}/`);
       });
       return promiseMapSequential(records, ({ value }) => {
-        return mapByteFields(value as LocalRow, (fileId) => {
-          return files.get({ project: PROJECT, person: "" }, String(fileId));
+        return _mapByteFields({
+          row: value as LocalRow,
+          mapField: (fileId) => {
+            return files.get({ project: PROJECT, person: "" }, String(fileId));
+          },
         });
       });
     },

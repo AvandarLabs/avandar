@@ -53,6 +53,21 @@ function _flushPendingDraft({
   }
 }
 
+function useDraftScope(
+  options: Readonly<{
+    userId: CaseActivityDraftScope["userId"] | undefined;
+    workspaceId: Workspace.Id;
+    individualId: Individual.Id;
+  }>,
+): CaseActivityDraftScope | undefined {
+  const { userId, workspaceId, individualId } = options;
+  return useMemo(() => {
+    return userId === undefined
+      ? undefined
+      : { userId, workspaceId, individualId };
+  }, [userId, workspaceId, individualId]);
+}
+
 /**
  * The signed-in member's unsent update for a case on this device, saved as
  * they type. Without a signed-in member nothing is loaded or saved, and the
@@ -65,11 +80,7 @@ export function useCaseActivityDraft(
   const userId = useCurrentUser()?.id;
   const records = useLocalRecords({ workspaceId, userId: userId ?? "" });
   const status = userId === undefined ? "ready" : records.status;
-  const scope = useMemo((): CaseActivityDraftScope | undefined => {
-    return userId === undefined
-      ? undefined
-      : { userId, workspaceId, individualId };
-  }, [userId, workspaceId, individualId]);
+  const scope = useDraftScope({ userId, workspaceId, individualId });
   const initialDraft = useMemo(() => {
     return scope === undefined || status !== "ready"
       ? undefined

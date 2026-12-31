@@ -270,6 +270,35 @@ function _remoteCall(options: {
   return _recordRemoteCall(options);
 }
 
+/** Records a client whose records stay on the device. */
+function _recordDeviceClient(options: {
+  context: Readonly<CoverageContext>;
+  node: ts.CallExpression;
+  kind: "local" | "registered";
+  transport: "dexie" | "local";
+}): void {
+  const { context, node, kind, transport } = options;
+  context.calls.push(
+    _site({
+      context,
+      node,
+      data: {
+        method: "crud",
+        kind,
+        transport,
+        target:
+          _values({
+            context,
+            expression: _property({
+              node: node.arguments[0],
+              name: "modelName",
+            }),
+          })[0] ?? "dynamic:modelName",
+      },
+    }),
+  );
+}
+
 function _visitCall(options: {
   context: Readonly<CoverageContext>;
   node: ts.CallExpression;
@@ -283,45 +312,14 @@ function _visitCall(options: {
   } else if (access.method === "createRdbCrudClient") {
     CoverageFactories.collect({ context, node });
   } else if (access.method === "createDexieCrudClient") {
-    context.calls.push(
-      _site({
-        context,
-        node,
-        data: {
-          method: "crud",
-          kind: "local",
-          transport: "dexie",
-          target:
-            _values({
-              context,
-              expression: _property({
-                node: node.arguments[0],
-                name: "modelName",
-              }),
-            })[0] ?? "dynamic:modelName",
-        },
-      }),
-    );
+    _recordDeviceClient({ context, node, kind: "local", transport: "dexie" });
   } else if (CoverageLocalStore.isClientFactoryCall(node)) {
-    context.calls.push(
-      _site({
-        context,
-        node,
-        data: {
-          method: "crud",
-          kind: "registered",
-          transport: "local",
-          target:
-            _values({
-              context,
-              expression: _property({
-                node: node.arguments[0],
-                name: "modelName",
-              }),
-            })[0] ?? "dynamic:modelName",
-        },
-      }),
-    );
+    _recordDeviceClient({
+      context,
+      node,
+      kind: "registered",
+      transport: "local",
+    });
   } else if (!_remoteCall({ context, node, access })) {
     CoverageDirect.call({ context, node, method: access.method });
   }

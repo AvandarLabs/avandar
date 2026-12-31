@@ -4,11 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { LOCAL_STORE_HARNESSES } from "@/clients/localRecords/__tests__/LocalStoreHarnesses";
 import { createConsentAuditEntryClient } from "@/clients/privacy/ConsentAuditEntryClient/ConsentAuditEntryClient";
-import type { LocalDataset } from "@/models/LocalDataset/LocalDataset.types";
-import type { ConsentAuditEntry } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntry";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { LocalDataset } from "@/models/LocalDataset/LocalDataset.types";
+import type { ConsentAuditEntry } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntry";
 import type { LocalScope } from "@avandar/sync";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -79,20 +79,27 @@ function _createDataset(userId: User.Id): LocalDataset {
 describe.each(LOCAL_STORE_HARNESSES)("local records on $name", (harness) => {
   const fetchSpy = vi.fn();
 
-  const getScope = (
-    person: string | undefined,
-    workspace?: string,
-  ): LocalScope => {
+  const getScope = ({
+    person,
+    workspace,
+  }: {
+    person: string | undefined;
+    workspace?: string;
+  }): LocalScope => {
     return { ...harness.open(person).owner, workspace };
   };
-  const listKeys = async (
-    person: string | undefined,
-    options: { workspace?: string; prefix?: string } = {},
-  ): Promise<string[]> => {
-    const { workspace, prefix = PREFIX } = options;
+  const listKeys = async ({
+    person,
+    workspace,
+    prefix = PREFIX,
+  }: {
+    person: string | undefined;
+    workspace?: string;
+    prefix?: string;
+  }): Promise<string[]> => {
     const records = await harness
       .open(person)
-      .list(getScope(person, workspace), prefix);
+      .list(getScope({ person, workspace }), prefix);
     return records.map(prop("key"));
   };
 
@@ -108,47 +115,53 @@ describe.each(LOCAL_STORE_HARNESSES)("local records on $name", (harness) => {
   });
 
   it("lists each person's own records, in one workspace or in all", async () => {
-    await expect(listKeys(USER_A)).resolves.toEqual([
+    await expect(listKeys({ person: USER_A })).resolves.toEqual([
       `${PREFIX}${A_1}`,
       `${PREFIX}${A_2}`,
     ]);
     await expect(
-      listKeys(USER_B, { workspace: "workspace-2" }),
+      listKeys({ person: USER_B, workspace: "workspace-2" }),
     ).resolves.toEqual([`${PREFIX}${B_2}`]);
   });
 
   it("lists by prefix, in the order of the keys", async () => {
     await harness.seed("ConsentAuditEntry", [
-      _createEntry({ id: "a1000000-0000-4000-8000-000000000003" as ConsentAuditEntry.Id, userId: USER_A }),
+      _createEntry({
+        id: "a1000000-0000-4000-8000-000000000003" as ConsentAuditEntry.Id,
+        userId: USER_A,
+      }),
     ]);
 
     await expect(
-      listKeys(USER_A, { prefix: `${PREFIX}a1` }),
-    ).resolves.toEqual([`${PREFIX}${A_1}`, `${PREFIX}a1000000-0000-4000-8000-000000000003`]);
+      listKeys({ person: USER_A, prefix: `${PREFIX}a1` }),
+    ).resolves.toEqual([
+      `${PREFIX}${A_1}`,
+      `${PREFIX}a1000000-0000-4000-8000-000000000003`,
+    ]);
     await expect(
-      listKeys(USER_A, { prefix: "ClarificationAuditEntry/" }),
+      listKeys({ person: USER_A, prefix: "ClarificationAuditEntry/" }),
     ).resolves.toEqual([]);
   });
 
   it("holds nothing and saves nothing while nobody is signed in", async () => {
     const store = harness.open(undefined);
 
-    await expect(listKeys(undefined)).resolves.toEqual([]);
+    await expect(listKeys({ person: undefined })).resolves.toEqual([]);
     await expect(
-      store.read(getScope(undefined), `${PREFIX}${A_1}`),
+      store.read(getScope({ person: undefined }), `${PREFIX}${A_1}`),
     ).resolves.toBeUndefined();
     await expect(
-      store.write(getScope(undefined), `${PREFIX}new`, ENTRIES[0]),
+      store.write(getScope({ person: undefined }), `${PREFIX}new`, ENTRIES[0]),
     ).rejects.toMatchObject({ code: "no_person" });
     await expect(
-      store.removeAll(getScope(undefined), PREFIX),
+      store.removeAll(getScope({ person: undefined }), PREFIX),
     ).rejects.toMatchObject({ code: "no_person" });
     await expect(harness.getRows("ConsentAuditEntry")).resolves.toHaveLength(4);
   });
 
   it("refuses a scope that names another person", async () => {
     const store = harness.open(USER_A);
-    const otherScope = getScope(USER_B, "workspace-1");
+    const otherScope = getScope({ person: USER_B, workspace: "workspace-1" });
 
     await expect(
       store.read(otherScope, `${PREFIX}${B_1}`),
@@ -160,19 +173,17 @@ describe.each(LOCAL_STORE_HARNESSES)("local records on $name", (harness) => {
     await expect(
       store.remove(otherScope, `${PREFIX}${B_1}`),
     ).rejects.toMatchObject({ code: "wrong_person" });
-    await expect(
-      store.removeAll(otherScope, PREFIX),
-    ).rejects.toMatchObject({ code: "wrong_person" });
+    await expect(store.removeAll(otherScope, PREFIX)).rejects.toMatchObject({
+      code: "wrong_person",
+    });
     await expect(harness.getRows("ConsentAuditEntry")).resolves.toHaveLength(4);
   });
 
   it("clears one person's log in every workspace and keeps everybody else's", async () => {
-    await createConsentAuditEntryClient(
-      harness.open(USER_A),
-    ).clearConsentLog();
+    await createConsentAuditEntryClient(harness.open(USER_A)).clearConsentLog();
 
-    await expect(listKeys(USER_A)).resolves.toEqual([]);
-    await expect(listKeys(USER_B)).resolves.toEqual([
+    await expect(listKeys({ person: USER_A })).resolves.toEqual([]);
+    await expect(listKeys({ person: USER_B })).resolves.toEqual([
       `${PREFIX}${B_1}`,
       `${PREFIX}${B_2}`,
     ]);
@@ -204,9 +215,9 @@ describe.each(LOCAL_STORE_HARNESSES)("local records on $name", (harness) => {
             { status: "fulfilled", value: entry },
           ],
     );
-    expect((await listKeys(USER_A)).includes(`${PREFIX}${id}`)).toBe(
-      !harness.refusesUnknownWorkspaces,
-    );
+    expect(
+      (await listKeys({ person: USER_A })).includes(`${PREFIX}${id}`),
+    ).toBe(!harness.refusesUnknownWorkspaces);
   });
 
   it("refuses an update that moves a record to another workspace", async () => {
@@ -279,7 +290,10 @@ describe.each(LOCAL_STORE_HARNESSES)("local records on $name", (harness) => {
           id: DATASET_ID,
           data: { parquetData: new Blob(["parsed"]), parseStatus: "ready" },
         }),
-        second.update({ id: DATASET_ID, data: { lastSourceAccessedAt: 2_000 } }),
+        second.update({
+          id: DATASET_ID,
+          data: { lastSourceAccessedAt: 2_000 },
+        }),
       ]);
 
       const dataset = await first.getById({ id: DATASET_ID });

@@ -149,11 +149,11 @@ describe("switching during a turn on a slow device", () => {
     ["another account", { ...ANA_CHAT, userId: "ben" }],
   ])(
     "keeps the question with its author after a switch to %s",
-    async (_label, next) => {
+    async (_label, nextOwner) => {
       const { harness, finishReply } = await startAnaTurn();
-      await openRecords(next);
+      await openRecords(nextOwner);
       const letGo = device.hold("writes");
-      harness.switchTo(next);
+      harness.switchTo(nextOwner);
       expect(
         JSON.stringify(harness.getRuntime().thread.getState().messages),
       ).not.toContain(QUESTION);
@@ -175,9 +175,9 @@ describe("switching during a turn on a slow device", () => {
       );
       harness.unmount();
       await flushAsyncTasks();
-      expect(JSON.stringify((await _readStoredChat(next)) ?? {})).not.toContain(
-        QUESTION,
-      );
+      expect(
+        JSON.stringify((await _readStoredChat(nextOwner)) ?? {}),
+      ).not.toContain(QUESTION);
       expect(device.storedText()).not.toContain(LATE_REPLY);
       expect(Logger.error).not.toHaveBeenCalled();
     },

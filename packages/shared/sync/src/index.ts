@@ -28,14 +28,16 @@ export type {
 export { createLocalCrudClient } from "@sync/src/createLocalCrudClient.ts";
 export type {
   LocalCrud,
+  LocalRecords,
+  LocalSpec,
+} from "@sync/src/createLocalCrudClient.ts";
+export type {
   LocalFileStore,
   LocalOwner,
   LocalRecord,
-  LocalRecords,
   LocalScope,
-  LocalSpec,
   LocalStore,
-} from "@sync/src/createLocalCrudClient.ts";
+} from "@sync/src/LocalStore.types.ts";
 export { LocalStoreError } from "@sync/src/LocalStoreError.ts";
 export type { LocalStoreErrorCode } from "@sync/src/LocalStoreError.ts";
 export { collect, register } from "@sync/src/register/register.ts";

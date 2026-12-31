@@ -32,75 +32,78 @@ function _createRow(overrides: Partial<LocalDataset> = {}): LocalDataset {
   };
 }
 
-describe.each(LOCAL_STORE_HARNESSES)("dropLocalDatasetData on $name", (harness) => {
-  const putRow = (overrides?: Partial<LocalDataset>) => {
-    return harness.seed("LocalDataset", [_createRow(overrides)]);
-  };
-  const getRow = async () => {
-    return (await harness.getRows("LocalDataset"))[0];
-  };
-  const drop = () => {
-    return dropLocalDatasetData({
-      records: openLocalDatasetRecords(harness.open(userId)),
-      datasetId,
+describe.each(LOCAL_STORE_HARNESSES)(
+  "dropLocalDatasetData on $name",
+  (harness) => {
+    const putRow = (overrides?: Partial<LocalDataset>) => {
+      return harness.seed("LocalDataset", [_createRow(overrides)]);
+    };
+    const getRow = async () => {
+      return (await harness.getRows("LocalDataset"))[0];
+    };
+    const drop = () => {
+      return dropLocalDatasetData({
+        records: openLocalDatasetRecords(harness.open(userId)),
+        datasetId,
+      });
+    };
+
+    beforeEach(async () => {
+      await harness.reset();
     });
-  };
+    it("keeps a pinned row's retained original and the metadata needed to rebuild from it", async () => {
+      await putRow();
 
-  beforeEach(async () => {
-    await harness.reset();
-  });
-  it("keeps a pinned row's retained original and the metadata needed to rebuild from it", async () => {
-    await putRow();
+      // This is the cache-bust that fires on something as innocuous as editing
+      // a column description. For an offline-only PDF the pinned bytes are the
+      // only copy of the user's document in existence, so it must survive.
+      const result = await drop();
 
-    // This is the cache-bust that fires on something as innocuous as editing
-    // a column description. For an offline-only PDF the pinned bytes are the
-    // only copy of the user's document in existence, so it must survive.
-    const result = await drop();
-
-    const row = await getRow();
-    expect(result.retainedOriginal).toBe(true);
-    expect(row).toBeDefined();
-    expect(row?.sourceBytes).toBeDefined();
-    expect(row?.sourceFileName).toBe("contract.pdf");
-    expect(row?.sourceFileType).toBe("pdf");
-    expect(row?.sourceFileSize).toBe(16);
-    expect(row?.isSourcePinned).toBe(true);
-  });
-
-  it("clears a pinned row's derived data so it re-materializes", async () => {
-    await putRow();
-
-    await drop();
-
-    const row = await getRow();
-    expect(row?.parquetData).toBeUndefined();
-    expect(row?.parseStatus).toBe("parsing");
-  });
-
-  it("fully drops an unpinned row", async () => {
-    // CSV / XLSX source bytes are only ever a resume cache and the parquet can
-    // be re-downloaded or re-uploaded, so losing the row is a recoverable
-    // cache miss and the old behaviour must not change.
-    await putRow({
-      sourceFileName: "sales.csv",
-      sourceFileType: "csv",
-      isSourcePinned: undefined,
+      const row = await getRow();
+      expect(result.retainedOriginal).toBe(true);
+      expect(row).toBeDefined();
+      expect(row?.sourceBytes).toBeDefined();
+      expect(row?.sourceFileName).toBe("contract.pdf");
+      expect(row?.sourceFileType).toBe("pdf");
+      expect(row?.sourceFileSize).toBe(16);
+      expect(row?.isSourcePinned).toBe(true);
     });
 
-    const result = await drop();
+    it("clears a pinned row's derived data so it re-materializes", async () => {
+      await putRow();
 
-    expect(result.retainedOriginal).toBe(false);
-    await expect(getRow()).resolves.toBeUndefined();
-  });
+      await drop();
 
-  it("fully drops a pinned row whose bytes are already gone", async () => {
-    // Nothing left to protect, so there's no reason to keep a husk of a row
-    // around blocking a re-fetch.
-    await putRow({ sourceBytes: undefined });
+      const row = await getRow();
+      expect(row?.parquetData).toBeUndefined();
+      expect(row?.parseStatus).toBe("parsing");
+    });
 
-    const result = await drop();
+    it("fully drops an unpinned row", async () => {
+      // CSV / XLSX source bytes are only ever a resume cache and the parquet
+      // can be re-downloaded or re-uploaded, so losing the row is a recoverable
+      // cache miss and the old behaviour must not change.
+      await putRow({
+        sourceFileName: "sales.csv",
+        sourceFileType: "csv",
+        isSourcePinned: undefined,
+      });
 
-    expect(result.retainedOriginal).toBe(false);
-    await expect(getRow()).resolves.toBeUndefined();
-  });
-});
+      const result = await drop();
+
+      expect(result.retainedOriginal).toBe(false);
+      await expect(getRow()).resolves.toBeUndefined();
+    });
+
+    it("fully drops a pinned row whose bytes are already gone", async () => {
+      // Nothing left to protect, so there's no reason to keep a husk of a row
+      // around blocking a re-fetch.
+      await putRow({ sourceBytes: undefined });
+
+      const result = await drop();
+
+      expect(result.retainedOriginal).toBe(false);
+      await expect(getRow()).resolves.toBeUndefined();
+    });
+  },
+);

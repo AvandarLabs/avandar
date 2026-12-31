@@ -59,10 +59,7 @@ describe("ChatContextTrayStore", () => {
   });
 
   it("returns nothing for corrupt JSON", () => {
-    window.localStorage.setItem(
-      LEGACY_TRAY_NAME,
-      "{not json",
-    );
+    window.localStorage.setItem(LEGACY_TRAY_NAME, "{not json");
 
     expect(ChatContextTrayStore.read(IDENTITY)).toEqual([]);
   });
@@ -72,9 +69,7 @@ describe("ChatContextTrayStore", () => {
 
     ChatContextTrayStore.write({ ...IDENTITY, refs: [refWithName] });
 
-    const raw = window.localStorage.getItem(
-      LEGACY_TRAY_NAME,
-    );
+    const raw = window.localStorage.getItem(LEGACY_TRAY_NAME);
     expect(JSON.parse(raw ?? "")).toEqual({ refs: [DATASET_REF] });
   });
 
@@ -84,9 +79,7 @@ describe("ChatContextTrayStore", () => {
     ChatContextTrayStore.clear(IDENTITY);
 
     expect(ChatContextTrayStore.read(IDENTITY)).toEqual([]);
-    expect(
-      window.localStorage.getItem(LEGACY_TRAY_NAME),
-    ).toBeNull();
+    expect(window.localStorage.getItem(LEGACY_TRAY_NAME)).toBeNull();
   });
 
   it("does nothing without a workspace or user", () => {

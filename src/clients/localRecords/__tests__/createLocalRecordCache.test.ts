@@ -18,10 +18,13 @@ async function _flushAsyncTasks(): Promise<void> {
 describe("createLocalRecordCache", () => {
   let device: LocalDevice;
 
-  const openCache = (
-    onStatusChange: () => void = noop,
-    onIdle: () => void = noop,
-  ): LocalRecordCache => {
+  const openCache = ({
+    onStatusChange = noop,
+    onIdle = noop,
+  }: {
+    onStatusChange?: () => void;
+    onIdle?: () => void;
+  } = {}): LocalRecordCache => {
     return createLocalRecordCache({
       store: device.openStore({ person: SCOPE.person }),
       scope: SCOPE,
@@ -47,8 +50,10 @@ describe("createLocalRecordCache", () => {
     await openCache().write(KEY, { text: "stored" });
     const letGo = device.hold("lists");
     const statuses: string[] = [];
-    const cache = openCache(() => {
-      statuses.push(cache.getStatus());
+    const cache = openCache({
+      onStatusChange: () => {
+        statuses.push(cache.getStatus());
+      },
     });
     const load = cache.load();
     expect(cache.getStatus()).toBe("loading");
@@ -185,7 +190,7 @@ describe("createLocalRecordCache", () => {
 
   it("is idle only once the last change has been stored", async () => {
     const onIdle = vi.fn();
-    const cache = openCache(noop, onIdle);
+    const cache = openCache({ onIdle });
     const letGo = device.hold("writes");
     const writes = [cache.write(KEY, { a: 1 }), cache.write(KEY, { a: 2 })];
     expect(cache.isIdle()).toBe(false);

@@ -12,6 +12,20 @@ import { ChatViewTranscriptSync } from "@/components/ChatPanel/useChatViewTransc
 import { NuxOpenChatPanelEffect } from "@/components/Nux/NuxTour/useNuxOpenChatPanel/NuxOpenChatPanelEffect";
 import css from "./ChatPanel.module.css";
 
+// Somebody else's chats can load next. Their first render must not have the
+// attachments and open cards of the chat before.
+function useForgetChatWhileNoneIsLoaded(hasSessions: boolean): void {
+  const dispatch = ChatPanelStateManager.useDispatch();
+  useEffect(
+    function forgetChatWhileNoneIsLoaded() {
+      if (!hasSessions) {
+        dispatch.clearChat();
+      }
+    },
+    [dispatch, hasSessions],
+  );
+}
+
 /**
  * The right-side chat panel ("Ask Avandar") rendered inside the AppShell's
  * Aside slot. Owns the Assistant UI runtime and renders the thread + composer.
@@ -24,17 +38,7 @@ export function ChatPanel(): React.ReactNode {
   const dispatch = ChatPanelStateManager.useDispatch();
   const { layout } = ChatPanelStateManager.useState();
   const sessions = useChatSessions();
-  const hasSessions = sessions !== undefined;
-  // Somebody else's chats can load next. Their first render must not have the
-  // attachments and open cards of the chat before.
-  useEffect(
-    function forgetChatWhileNoneIsLoaded() {
-      if (!hasSessions) {
-        dispatch.clearChat();
-      }
-    },
-    [dispatch, hasSessions],
-  );
+  useForgetChatWhileNoneIsLoaded(sessions !== undefined);
 
   return (
     <>

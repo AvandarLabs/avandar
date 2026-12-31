@@ -22,6 +22,7 @@ const SECOND_PERSON_ID = "44444444-4444-4444-8444-444444444444" as User.Id;
 // Node's Blob and not the one of happy-dom.
 await vi.hoisted(async () => {
   const { Blob: NodeBlob } = await import("node:buffer");
+  // oxlint-disable-next-line avandar/no-double-assertion -- two Blob types
   globalThis.Blob = NodeBlob as unknown as typeof Blob;
 });
 

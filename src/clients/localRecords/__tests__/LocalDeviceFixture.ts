@@ -6,11 +6,6 @@
 import { InMemoryLocalProfiles } from "@sync/src/__tests__/InMemoryLocalProfiles";
 import type { LocalStore } from "@avandar/sync";
 
-type DeviceOptions = {
-  project: string;
-  workspaces: readonly string[];
-};
-
 /** One computer. Its files outlive the app that a test loads. */
 export type LocalDevice = {
   /** Opens a person's store, as the app does. */
@@ -25,15 +20,45 @@ export type LocalDevice = {
   storedText: () => string;
 };
 
-function _createDevice(options: Readonly<DeviceOptions>): LocalDevice {
-  const { project, workspaces } = options;
-  const profiles = InMemoryLocalProfiles.create({ workspaces });
-  const gates = { lists: Promise.resolve(), writes: Promise.resolve() };
-  const failures = {
-    lists: new Set<string>(),
-    writes: new Set<string>(),
+type Calls = "lists" | "writes";
+
+type Faults = Pick<LocalDevice, "hold" | "fail"> & {
+  /** Returns the store with its calls held or failed as asked. */
+  wrap: (store: LocalStore) => LocalStore;
+};
+
+function _wrapStore(
+  options: Readonly<{
+    store: LocalStore;
+    pass: (calls: Calls, key: string) => Promise<void>;
+  }>,
+): LocalStore {
+  const { store, pass } = options;
+  return {
+    ...store,
+    write: async (scope, key, value) => {
+      await pass("writes", key);
+      return store.write(scope, key, value);
+    },
+    update: async (scope, key, change) => {
+      await pass("writes", key);
+      return store.update(scope, key, change);
+    },
+    remove: async (scope, key) => {
+      await pass("writes", key);
+      return store.remove(scope, key);
+    },
+    list: async (scope, prefix) => {
+      await pass("lists", prefix);
+      return store.list(scope, prefix);
+    },
   };
-  const pass = async (calls: "lists" | "writes", key: string) => {
+}
+
+function _createFaults(): Faults {
+  const gates = { lists: Promise.resolve(), writes: Promise.resolve() };
+  const failures = { lists: new Set<string>(), writes: new Set<string>() };
+  const pass = async (calls: Calls, key: string) => {
     await gates[calls];
     const isFailing = [...failures[calls]].some((prefix) => {
       return key.startsWith(prefix);
@@ -43,27 +68,8 @@ function _createDevice(options: Readonly<DeviceOptions>): LocalDevice {
     }
   };
   return {
-    openStore: ({ person }) => {
-      const store = profiles.openStore({ project, person });
-      return {
-        ...store,
-        write: async (scope, key, value) => {
-          await pass("writes", key);
-          return store.write(scope, key, value);
-        },
-        update: async (scope, key, change) => {
-          await pass("writes", key);
-          return store.update(scope, key, change);
-        },
-        remove: async (scope, key) => {
-          await pass("writes", key);
-          return store.remove(scope, key);
-        },
-        list: async (scope, prefix) => {
-          await pass("lists", prefix);
-          return store.list(scope, prefix);
-        },
-      };
+    wrap: (store) => {
+      return _wrapStore({ store, pass });
     },
     hold: (calls) => {
       let release = () => {};
@@ -78,6 +84,22 @@ function _createDevice(options: Readonly<DeviceOptions>): LocalDevice {
         failures[calls].delete(prefix);
       };
     },
+  };
+}
+
+function _createDevice(
+  options: Readonly<{ project: string; workspaces: readonly string[] }>,
+): LocalDevice {
+  const { project, workspaces } = options;
+  const profiles = InMemoryLocalProfiles.create({ workspaces });
+  const faults = _createFaults();
+  return {
+    openStore: ({ person }) => {
+      const store = profiles.openStore({ project, person });
+      return faults.wrap(store);
+    },
+    hold: faults.hold,
+    fail: faults.fail,
     removeWorkspace: ({ person, workspace }) => {
       profiles.removeWorkspace({ project, person }, workspace);
     },
@@ -86,4 +108,7 @@ function _createDevice(options: Readonly<DeviceOptions>): LocalDevice {
 }
 
 /** Creates the computer that a test runs the app on. */
-export const LocalDeviceFixture = { create: _createDevice };
+export const LocalDeviceFixture = {
+  /** Creates an empty computer with the given workspaces on it. */
+  create: _createDevice,
+};

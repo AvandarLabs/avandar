@@ -151,11 +151,7 @@ function _createConsentLogMutations(
  */
 export function createConsentAuditEntryClient(
   store: LocalStore,
-): LocalCrud<
-  ConsentAuditEntry.Model,
-  ConsentLogQueries,
-  ConsentLogMutations
-> {
+): LocalCrud<ConsentAuditEntry.Model, ConsentLogQueries, ConsentLogMutations> {
   return createLocalCrudClient(
     {
       modelName: "ConsentAuditEntry",

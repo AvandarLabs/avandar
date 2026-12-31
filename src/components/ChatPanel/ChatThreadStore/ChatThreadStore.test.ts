@@ -67,10 +67,7 @@ describe("ChatThreadStore", () => {
         userId: USER_ID,
       }),
     ).toEqual([]);
-    window.localStorage.setItem(
-      LEGACY_THREAD_NAME,
-      "{not-json",
-    );
+    window.localStorage.setItem(LEGACY_THREAD_NAME, "{not-json");
     expect(
       ChatThreadStore.read({
         workspaceId: WORKSPACE_ID,

@@ -196,16 +196,19 @@ describe("clients and stores of records on this computer", () => {
       export function getStore(): LocalStore {
         return { read: (scope, key) => AvaDexie.DB.Note.count() };
       }`,
-  ])("still reports database access outside a declared store in %s", (source) => {
-    const root = _fixture({ "src/store.ts": source });
+  ])(
+    "still reports database access outside a declared store in %s",
+    (source) => {
+      const root = _fixture({ "src/store.ts": source });
 
-    expect(inventory(root)).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ method: "import", kind: "import" }),
-        expect.objectContaining({ method: "count", kind: "local" }),
-      ]),
-    );
-  });
+      expect(inventory(root)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ method: "import", kind: "import" }),
+          expect.objectContaining({ method: "count", kind: "local" }),
+        ]),
+      );
+    },
+  );
 
   it.each([
     [
@@ -218,22 +221,25 @@ describe("clients and stores of records on this computer", () => {
       `import { APIClient } from "@/clients/APIClient";`,
       "APIClient.baseUrl",
     ],
-  ])("still reports an import of %s that only a declared store uses", (module, statement, use) => {
-    const root = _fixture({
-      "src/store.ts": `${statement} ${STORE_TYPE}
+  ])(
+    "still reports an import of %s that only a declared store uses",
+    (module, statement, use) => {
+      const root = _fixture({
+        "src/store.ts": `${statement} ${STORE_TYPE}
         export function getStore(): LocalStore {
           return { read: async (scope, key) => ${use} };
         }`,
-    });
+      });
 
-    expect(inventory(root)).toEqual([
-      expect.objectContaining({
-        method: "import",
-        target: module,
-        kind: "import",
-      }),
-    ]);
-  });
+      expect(inventory(root)).toEqual([
+        expect.objectContaining({
+          method: "import",
+          target: module,
+          kind: "import",
+        }),
+      ]);
+    },
+  );
 
   it("registers the declaration of a database version", () => {
     const root = _fixture({
@@ -244,7 +250,10 @@ describe("clients and stores of records on this computer", () => {
 
     expect(inventory(root)).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ method: "defineVersion", kind: "registered" }),
+        expect.objectContaining({
+          method: "defineVersion",
+          kind: "registered",
+        }),
       ]),
     );
   });

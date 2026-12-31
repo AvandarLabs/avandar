@@ -8,7 +8,9 @@ import type { Query } from "@tanstack/react-query";
  * Tells whether a cached query was answered from the records on this
  * computer. Its answer belongs to the person who is signed in.
  */
-function _isLocalRecordQuery(query: Readonly<Pick<Query, "queryKey">>): boolean {
+function _isLocalRecordQuery(
+  query: Readonly<Pick<Query, "queryKey">>,
+): boolean {
   const [clientName] = query.queryKey;
   return [
     ClarificationAuditEntryClient,

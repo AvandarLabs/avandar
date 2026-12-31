@@ -37,156 +37,158 @@ function _createEntry(
   };
 }
 
-describe.each(LOCAL_STORE_HARNESSES)("ConsentAuditEntryClient on $name", (harness) => {
-  let client: ReturnType<typeof createConsentAuditEntryClient>;
+describe.each(LOCAL_STORE_HARNESSES)(
+  "ConsentAuditEntryClient on $name",
+  (harness) => {
+    let client: ReturnType<typeof createConsentAuditEntryClient>;
 
-  beforeEach(async () => {
-    await harness.reset();
-    client = createConsentAuditEntryClient(harness.open("user-1"));
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(NOW);
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.useRealTimers();
-  });
-
-  it("records computed warnings and consent metadata", async () => {
-    const parserSpy = vi.spyOn(
-      ConsentAuditEntryParsers,
-      "fromModelInsertToDBInsert",
-    );
-
-    await client.recordConsentDecision({
-      workspaceId: "workspace-1",
-      userId: "user-1",
-      threadId: "thread-1",
-      context: "user_message_text",
-      decision: "cancelled",
-      mode: "composite",
-      detectedPii: ["email"] as const,
-      detectedBias: ["gender"] as const,
-      sourceColumn: "notes",
-      valueCount: 3,
-      contentLengthChars: 42,
-      isMedical: true,
-      typedConfirmationCorrect: false,
-      ackTokenNonce: "nonce-1",
+    beforeEach(async () => {
+      await harness.reset();
+      client = createConsentAuditEntryClient(harness.open("user-1"));
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(NOW);
     });
 
-    expect(await harness.getRows("ConsentAuditEntry")).toEqual([
-      expect.objectContaining({
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    });
+
+    it("records computed warnings and consent metadata", async () => {
+      const parserSpy = vi.spyOn(
+        ConsentAuditEntryParsers,
+        "fromModelInsertToDBInsert",
+      );
+
+      await client.recordConsentDecision({
         workspaceId: "workspace-1",
         userId: "user-1",
         threadId: "thread-1",
-        timestamp: NOW,
-        decision: "cancelled",
         context: "user_message_text",
+        decision: "cancelled",
         mode: "composite",
-        detectedPii: ["email"],
-        detectedBias: ["gender"],
+        detectedPii: ["email"] as const,
+        detectedBias: ["gender"] as const,
         sourceColumn: "notes",
         valueCount: 3,
         contentLengthChars: 42,
-        warningShown: ["pii", "bias", "medical"],
-        warningDismissed: ["pii", "bias", "medical"],
-        suggestionUsed: false,
-        patternLocale: "en",
-        detectorVersion: "1.0.0",
-        medicalTierTriggeredBy: "column",
+        isMedical: true,
         typedConfirmationCorrect: false,
         ackTokenNonce: "nonce-1",
-      }),
-    ]);
-    expect(parserSpy).toHaveBeenCalledOnce();
-  });
+      });
 
-  it("excludes entries older than the default 90-day retention window", async () => {
-    await harness.seed("ConsentAuditEntry", [
-      _createEntry({ timestamp: NOW - 90 * DAY_IN_MILLISECONDS - 1 }),
-      _createEntry({ timestamp: NOW - 90 * DAY_IN_MILLISECONDS + 1 }),
-    ]);
-
-    expect(await client.listConsentLog()).toHaveLength(1);
-  });
-
-  it("composes workspace, context, and decision filters", async () => {
-    await harness.seed("ConsentAuditEntry", [
-      _createEntry({
-        workspaceId: "workspace-1",
-        context: "user_message_text",
-        decision: "approved",
-      }),
-      _createEntry({
-        workspaceId: "workspace-2",
-        context: "user_message_text",
-        decision: "approved",
-      }),
-      _createEntry({
-        workspaceId: "workspace-1",
-        context: "discovery_clarification",
-        decision: "approved",
-      }),
-      _createEntry({
-        workspaceId: "workspace-1",
-        context: "user_message_text",
-        decision: "cancelled",
-      }),
-    ]);
-
-    const entries = await client.listConsentLog({
-      workspaceId: "workspace-1",
-      context: "user_message_text",
-      decision: "approved",
+      expect(await harness.getRows("ConsentAuditEntry")).toEqual([
+        expect.objectContaining({
+          workspaceId: "workspace-1",
+          userId: "user-1",
+          threadId: "thread-1",
+          timestamp: NOW,
+          decision: "cancelled",
+          context: "user_message_text",
+          mode: "composite",
+          detectedPii: ["email"],
+          detectedBias: ["gender"],
+          sourceColumn: "notes",
+          valueCount: 3,
+          contentLengthChars: 42,
+          warningShown: ["pii", "bias", "medical"],
+          warningDismissed: ["pii", "bias", "medical"],
+          suggestionUsed: false,
+          patternLocale: "en",
+          detectorVersion: "1.0.0",
+          medicalTierTriggeredBy: "column",
+          typedConfirmationCorrect: false,
+          ackTokenNonce: "nonce-1",
+        }),
+      ]);
+      expect(parserSpy).toHaveBeenCalledOnce();
     });
 
-    expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({
-      workspaceId: "workspace-1",
-      context: "user_message_text",
-      decision: "approved",
+    it("excludes entries older than the default 90-day retention window", async () => {
+      await harness.seed("ConsentAuditEntry", [
+        _createEntry({ timestamp: NOW - 90 * DAY_IN_MILLISECONDS - 1 }),
+        _createEntry({ timestamp: NOW - 90 * DAY_IN_MILLISECONDS + 1 }),
+      ]);
+
+      expect(await client.listConsentLog()).toHaveLength(1);
     });
-  });
 
-  it("returns newest entries first", async () => {
-    const parserSpy = vi.spyOn(
-      ConsentAuditEntryParsers,
-      "fromDBReadToModelRead",
-    );
-    await harness.seed("ConsentAuditEntry", [
-      _createEntry({ timestamp: NOW - 1 }),
-      _createEntry({ timestamp: NOW - 3 }),
-      _createEntry({ timestamp: NOW - 2 }),
-    ]);
+    it("composes workspace, context, and decision filters", async () => {
+      await harness.seed("ConsentAuditEntry", [
+        _createEntry({
+          workspaceId: "workspace-1",
+          context: "user_message_text",
+          decision: "approved",
+        }),
+        _createEntry({
+          workspaceId: "workspace-2",
+          context: "user_message_text",
+          decision: "approved",
+        }),
+        _createEntry({
+          workspaceId: "workspace-1",
+          context: "discovery_clarification",
+          decision: "approved",
+        }),
+        _createEntry({
+          workspaceId: "workspace-1",
+          context: "user_message_text",
+          decision: "cancelled",
+        }),
+      ]);
 
-    expect(
-      (await client.listConsentLog()).map((entry) => {
-        return entry.timestamp;
-      }),
-    ).toEqual([NOW - 1, NOW - 2, NOW - 3]);
-    expect(parserSpy).toHaveBeenCalledTimes(3);
-  });
+      const entries = await client.listConsentLog({
+        workspaceId: "workspace-1",
+        context: "user_message_text",
+        decision: "approved",
+      });
 
-  it("rejects invalid rows read from IndexedDB", async () => {
-    await harness.seed("ConsentAuditEntry", [{
-      ..._createEntry(),
-      decision: "invalid",
-    }]);
+      expect(entries).toHaveLength(1);
+      expect(entries[0]).toMatchObject({
+        workspaceId: "workspace-1",
+        context: "user_message_text",
+        decision: "approved",
+      });
+    });
 
-    await expect(client.listConsentLog()).rejects.toThrow(
-      "[ConsentAuditEntry:DBReadSchema]",
-    );
-  });
+    it("returns newest entries first", async () => {
+      const parserSpy = vi.spyOn(
+        ConsentAuditEntryParsers,
+        "fromDBReadToModelRead",
+      );
+      await harness.seed("ConsentAuditEntry", [
+        _createEntry({ timestamp: NOW - 1 }),
+        _createEntry({ timestamp: NOW - 3 }),
+        _createEntry({ timestamp: NOW - 2 }),
+      ]);
 
-  it("clears every consent audit entry", async () => {
-    await harness.seed("ConsentAuditEntry", [
-      _createEntry(),
-      _createEntry(),
-    ]);
+      expect(
+        (await client.listConsentLog()).map((entry) => {
+          return entry.timestamp;
+        }),
+      ).toEqual([NOW - 1, NOW - 2, NOW - 3]);
+      expect(parserSpy).toHaveBeenCalledTimes(3);
+    });
 
-    await client.clearConsentLog();
+    it("rejects invalid rows read from IndexedDB", async () => {
+      await harness.seed("ConsentAuditEntry", [
+        {
+          ..._createEntry(),
+          decision: "invalid",
+        },
+      ]);
 
-    expect(await harness.getRows("ConsentAuditEntry")).toHaveLength(0);
-  });
-});
+      await expect(client.listConsentLog()).rejects.toThrow(
+        "[ConsentAuditEntry:DBReadSchema]",
+      );
+    });
+
+    it("clears every consent audit entry", async () => {
+      await harness.seed("ConsentAuditEntry", [_createEntry(), _createEntry()]);
+
+      await client.clearConsentLog();
+
+      expect(await harness.getRows("ConsentAuditEntry")).toHaveLength(0);
+    });
+  },
+);

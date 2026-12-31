@@ -34,7 +34,7 @@ async function _isSignedInAs(userId: User.Id): Promise<boolean> {
  */
 async function _fetchServerDatasetIds(
   options: Readonly<{ workspaceId: Workspace.Id; userId: User.Id }>,
-): Promise<Array<Dataset.Id> | undefined> {
+): Promise<Dataset.Id[] | undefined> {
   const { workspaceId, userId } = options;
   // The desktop app answers from its own copy, which can be behind the server.
   if (!getIsOnline() || (await waitForPlatform()) === "desktop") {

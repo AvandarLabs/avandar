@@ -4,18 +4,18 @@ import {
   dehydrate,
   QueryClient,
   QueryClientProvider,
-  useIsRestoring,
 } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { clear, set } from "idb-keyval";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ConsentAuditEntryClient } from "@/clients/privacy/ConsentAuditEntryClient/ConsentAuditEntryClient";
 import { SignedInPerson } from "@/clients/localRecords/SignedInPerson";
+import { ConsentAuditEntryClient } from "@/clients/privacy/ConsentAuditEntryClient/ConsentAuditEntryClient";
 import { UserClient } from "@/clients/UserClient";
 import { AvandarQueryClientProvider } from "@/components/providers/AvandarQueryClientProvider/AvandarQueryClientProvider";
 import { makeCacheBuster } from "@/components/providers/AvandarQueryClientProvider/queryPersister/queryPersister";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
+import { AuthRestoreProbe } from "@/hooks/auth/__tests__/AuthRestoreProbe";
 import { useAuth } from "@/hooks/auth/useAuth";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ConsentAuditEntry } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntry";
@@ -66,6 +66,10 @@ const PROFILE_KEY = UserClient.QueryKeys.getProfile({
   workspaceId: WORKSPACE_ID as Workspace.Id,
 });
 
+/* oxlint-disable-next-line avandar/no-double-assertion --
+ * useAuth reads only these members of the router, which TypeScript cannot
+ * prove is enough.
+ */
 const router = {
   state: { location: { search: "" } },
   invalidate: vi.fn(),
@@ -111,7 +115,10 @@ function _setConnection(isOnline: boolean): void {
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(isOnline);
 }
 
-function _announce(event: AuthChangeEvent, session?: Session): void {
+function _announce(
+  options: Readonly<{ event: AuthChangeEvent; session?: Session }>,
+): void {
+  const { event, session } = options;
   act(() => {
     authListeners.forEach((listener) => {
       listener(event, session);
@@ -161,16 +168,11 @@ async function _saveProfileOf(userId: string): Promise<void> {
   earlierClient.clear();
 }
 
-function AuthProbe(): JSX.Element {
-  useAuth(router);
-  return <p>{useIsRestoring() ? "restoring" : "restored"}</p>;
-}
-
 /** Opens the app and returns before the saved cache has been restored. */
 function _renderWhileCacheIsRestored(): void {
   render(
     <AvandarQueryClientProvider userId={undefined}>
-      <AuthProbe />
+      <AuthRestoreProbe router={router} />
     </AvandarQueryClientProvider>,
   );
   expect(screen.getByText("restoring")).toBeInTheDocument();
@@ -201,12 +203,12 @@ describe("useAuth and the records on this computer", () => {
     async ({ isOnline }) => {
       _setConnection(isOnline);
       const shown = _renderProbe();
-      _announce("SIGNED_IN", _createSession("person-a"));
+      _announce({ event: "SIGNED_IN", session: _createSession("person-a") });
       await screen.findByText(`person-a: ${ENTRY_OF_A}`);
 
-      _announce("SIGNED_OUT");
+      _announce({ event: "SIGNED_OUT" });
       await screen.findByText("nobody:");
-      _announce("SIGNED_IN", _createSession("person-b"));
+      _announce({ event: "SIGNED_IN", session: _createSession("person-b") });
       await screen.findByText(`person-b: ${ENTRY_OF_B}`);
 
       const shownToOthers = shown.filter(({ userId, entryIds }) => {
@@ -219,13 +221,13 @@ describe("useAuth and the records on this computer", () => {
   it("forgets the log of a screen the previous person has left", async () => {
     _setConnection(true);
     _renderProbe();
-    _announce("SIGNED_IN", _createSession("person-a"));
+    _announce({ event: "SIGNED_IN", session: _createSession("person-a") });
     const otherListKey = ConsentAuditEntryClient.QueryKeys.listConsentLog({
       workspaceId: "workspace-2",
     });
     AvaQueryClient.setQueryData(otherListKey, [{ id: ENTRY_OF_A }]);
 
-    _announce("SIGNED_IN", _createSession("person-b"));
+    _announce({ event: "SIGNED_IN", session: _createSession("person-b") });
 
     expect(AvaQueryClient.getQueryData(otherListKey)).toBeUndefined();
   });
@@ -239,11 +241,11 @@ describe("useAuth and the records on this computer", () => {
       _setConnection(true);
       _renderProbe();
       if (isSignedInFirst) {
-        _announce("SIGNED_IN", _createSession("person-a"));
+        _announce({ event: "SIGNED_IN", session: _createSession("person-a") });
       }
       AvaQueryClient.setQueryData(PROFILE_KEY, { userId: "person-a" });
 
-      _announce("SIGNED_IN", _createSession("person-b"));
+      _announce({ event: "SIGNED_IN", session: _createSession("person-b") });
 
       expect(AvaQueryClient.getQueryData(PROFILE_KEY)).toBeUndefined();
     },
@@ -252,7 +254,7 @@ describe("useAuth and the records on this computer", () => {
   it("keeps only the signed-in person's profile when the saved cache is restored after the sign-in", async () => {
     await _saveProfileOf("person-a");
     _renderWhileCacheIsRestored();
-    _announce("SIGNED_IN", _createSession("person-b"));
+    _announce({ event: "SIGNED_IN", session: _createSession("person-b") });
     await screen.findByText("restored");
 
     expect(AvaQueryClient.getQueryData(PROFILE_KEY)).toBeUndefined();
@@ -267,11 +269,11 @@ describe("useAuth and the records on this computer", () => {
       await _saveProfileOf("person-a");
       _renderWhileCacheIsRestored();
       if (isSignedInFirst) {
-        _announce("SIGNED_IN", _createSession("person-a"));
+        _announce({ event: "SIGNED_IN", session: _createSession("person-a") });
       }
       await screen.findByText("restored");
       if (!isSignedInFirst) {
-        _announce("SIGNED_IN", _createSession("person-a"));
+        _announce({ event: "SIGNED_IN", session: _createSession("person-a") });
       }
 
       expect(AvaQueryClient.getQueryData(PROFILE_KEY)).toEqual({
@@ -285,7 +287,7 @@ describe("useAuth and the records on this computer", () => {
     _renderProbe();
     AvaQueryClient.setQueryData(PROFILE_KEY, { userId: "person-a" });
 
-    _announce("SIGNED_IN", _createSession("person-a"));
+    _announce({ event: "SIGNED_IN", session: _createSession("person-a") });
 
     expect(AvaQueryClient.getQueryData(PROFILE_KEY)).toEqual({
       userId: "person-a",
@@ -296,28 +298,33 @@ describe("useAuth and the records on this computer", () => {
     _setConnection(false);
     isManuallySignedOutMock.mockReturnValue(false);
     _renderProbe();
-    _announce("SIGNED_IN", _createSession("person-a"));
+    _announce({ event: "SIGNED_IN", session: _createSession("person-a") });
     await screen.findByText(`person-a: ${ENTRY_OF_A}`);
 
-    _announce("SIGNED_OUT");
+    _announce({ event: "SIGNED_OUT" });
     await act(async () => {
       await AvaQueryClient.resetQueries();
     });
 
-    await screen.findByText(`person-a: ${ENTRY_OF_A}`);
+    expect(
+      await screen.findByText(`person-a: ${ENTRY_OF_A}`),
+    ).toBeInTheDocument();
   });
 
   it("does not load the log again when the same person's session is renewed", async () => {
     _setConnection(true);
     _renderProbe();
-    _announce("SIGNED_IN", _createSession("person-a"));
+    _announce({ event: "SIGNED_IN", session: _createSession("person-a") });
     await screen.findByText(`person-a: ${ENTRY_OF_A}`);
     const queryKey = ConsentAuditEntryClient.QueryKeys.listConsentLog({
       workspaceId: WORKSPACE_ID,
     });
     const countBefore = AvaQueryClient.getQueryState(queryKey)?.dataUpdateCount;
 
-    _announce("TOKEN_REFRESHED", _createSession("person-a"));
+    _announce({
+      event: "TOKEN_REFRESHED",
+      session: _createSession("person-a"),
+    });
 
     await waitFor(() => {
       expect(AvaQueryClient.isFetching({ queryKey })).toBe(0);

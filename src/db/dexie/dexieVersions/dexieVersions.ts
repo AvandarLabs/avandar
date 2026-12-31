@@ -43,6 +43,7 @@ import { Dexie } from "dexie";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { DexieDBVersionManager } from "@/clients/dexie/DexieDBVersionManager";
 import { deleteObsoleteIndexedDBs } from "@/db/dexie/deleteObsoleteIndexedDBs";
+import { V11_MODELS } from "@/db/dexie/dexieVersions/dexieV11Models";
 import { Logger } from "@/utils/Logger";
 import type { AvaDexieSchemas } from "./dexieVersions.types";
 
@@ -326,41 +327,7 @@ const DBDefinitions = [
   AvaDexieVersionManager.defineVersion<11>({
     db,
     version: 11,
-    models: {
-      LocalDataset: {
-        primaryKey: "datasetId",
-        columnsToIndex: ["userId", "workspaceId"],
-      },
-      LocalPublicDataset: {
-        primaryKey: ["dashboardId", "datasetId"],
-        columnsToIndex: ["dashboardId"],
-      },
-      ConsentAuditEntry: {
-        primaryKey: "id",
-        columnsToIndex: [
-          "workspaceId",
-          "userId",
-          "timestamp",
-          "context",
-          "decision",
-        ],
-      },
-      ClarificationAuditEntry: {
-        primaryKey: "id",
-        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
-      },
-      RelationCacheEntry: {
-        primaryKey: "identityKey",
-        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
-        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
-        // the handful of `tableName` candidates in JS instead of indexing a
-        // compound (principalKey, tableName) key.
-        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
-      },
-      RelationCachePayload: {
-        primaryKey: "identityKey",
-      },
-    },
+    models: V11_MODELS,
     upgrader: async (tx) => {
       await tx.table("RelationCacheEntry").clear();
       await tx.table("RelationCachePayload").clear();
@@ -374,24 +341,7 @@ const DBDefinitions = [
     db,
     version: 12,
     models: {
-      LocalDataset: {
-        primaryKey: "datasetId",
-        columnsToIndex: ["userId", "workspaceId"],
-      },
-      LocalPublicDataset: {
-        primaryKey: ["dashboardId", "datasetId"],
-        columnsToIndex: ["dashboardId"],
-      },
-      ConsentAuditEntry: {
-        primaryKey: "id",
-        columnsToIndex: [
-          "workspaceId",
-          "userId",
-          "timestamp",
-          "context",
-          "decision",
-        ],
-      },
+      ...V11_MODELS,
       ClarificationAuditEntry: {
         primaryKey: "id",
         columnsToIndex: [
@@ -401,17 +351,6 @@ const DBDefinitions = [
           "outcome",
           "turnNumber",
         ],
-      },
-      RelationCacheEntry: {
-        primaryKey: "identityKey",
-        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
-        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
-        // the handful of `tableName` candidates in JS instead of indexing a
-        // compound (principalKey, tableName) key.
-        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
-      },
-      RelationCachePayload: {
-        primaryKey: "identityKey",
       },
     },
   }),

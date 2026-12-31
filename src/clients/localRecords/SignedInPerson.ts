@@ -16,7 +16,7 @@ export const SignedInPerson = {
     return signedInPersonId;
   },
 
-  /** Records who is signed in and returns whether that is a different person. */
+  /** Records who is signed in and returns whether the person changed. */
   setId: (id: User.Id | undefined): boolean => {
     const hasChanged = id !== signedInPersonId;
     signedInPersonId = id;

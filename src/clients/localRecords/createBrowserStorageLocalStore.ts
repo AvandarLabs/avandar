@@ -1,4 +1,9 @@
 import { LocalStoreError } from "@avandar/sync";
+import {
+  getNamesFromKey,
+  getRowIdsFromStorageNames,
+  makeStorageNameFromKey,
+} from "@/clients/localRecords/browserStorageNames";
 import type { LocalScope, LocalStore } from "@avandar/sync";
 
 /**
@@ -6,123 +11,6 @@ import type { LocalScope, LocalStore } from "@avandar/sync";
  * one web address, which serves one project.
  */
 export const BROWSER_PROJECT = "browser";
-
-/** The names in local storage of one kind of record, in one workspace. */
-type StorageNames = {
-  /** The names of rows that do not follow `rowPrefix`, by row ID. */
-  namedRows?: Record<string, string>;
-  /** What the name of every other row starts with. Its row ID follows. */
-  rowPrefix?: string;
-};
-
-type StorageOwner = { person: string; workspace: string };
-
-/**
- * Where local storage keeps each kind of record. Chats already use these
- * names, so changing one hides what people have stored under it.
- *
- * A `legacy` row is the only chat a person had in a workspace before chats
- * had a list.
- */
-const STORAGE_NAMES = {
-  AgentDashboardCards: ({ person, workspace }: StorageOwner): StorageNames => {
-    return { rowPrefix: `ava.chat.dashboardCards.${workspace}.${person}.` };
-  },
-  CaseActivityDraft: ({ person, workspace }: StorageOwner): StorageNames => {
-    return { rowPrefix: `ava:case-activity-draft:${person}:${workspace}:` };
-  },
-  ChatContextTray: ({ person, workspace }: StorageOwner): StorageNames => {
-    return {
-      namedRows: { legacy: `ava.chat.context.${workspace}.${person}` },
-      rowPrefix: `ava.chat.tray.${workspace}.${person}.`,
-    };
-  },
-  ChatSessionIndex: ({ person, workspace }: StorageOwner): StorageNames => {
-    return {
-      namedRows: { index: `ava.chat.sessions.${workspace}.${person}` },
-    };
-  },
-  ChatThread: ({ person, workspace }: StorageOwner): StorageNames => {
-    const legacyName = `ava.chat.thread.${workspace}.${person}`;
-    return {
-      namedRows: { legacy: legacyName },
-      rowPrefix: `${legacyName}.`,
-    };
-  },
-};
-
-/** A kind of chat or draft record. It starts the key of each of its rows. */
-export type ChatRecordKind = keyof typeof STORAGE_NAMES;
-
-/** Every kind of chat and draft record, for loading all of them. */
-export const CHAT_RECORD_KINDS = Object.keys(STORAGE_NAMES) as ChatRecordKind[];
-
-function _throwUnknownRecord(): never {
-  throw new LocalStoreError({
-    code: "unknown_record_type",
-    message: "Browser storage has no name for this kind of record.",
-  });
-}
-
-/** Splits a key or a prefix, `<kind>/<row ID>`, into its names and row ID. */
-function _getNamesFromKey(options: {
-  scope: Readonly<LocalScope>;
-  key: string;
-}): { kind: string; rowId: string; names: StorageNames } {
-  const { scope, key } = options;
-  const { person, workspace } = scope;
-  const slashIndex = key.indexOf("/");
-  const kind = key.slice(0, slashIndex);
-  if (!Object.hasOwn(STORAGE_NAMES, kind)) {
-    return _throwUnknownRecord();
-  }
-  if (person === undefined || workspace === undefined) {
-    throw new LocalStoreError({
-      code: "unsupported_operation",
-      message: "Records in browser storage are named by person and workspace.",
-    });
-  }
-  return {
-    kind,
-    rowId: key.slice(slashIndex + 1),
-    names: STORAGE_NAMES[kind as ChatRecordKind]({ person, workspace }),
-  };
-}
-
-function _makeStorageNameFromKey(options: {
-  scope: Readonly<LocalScope>;
-  key: string;
-}): string {
-  const { rowId, names } = _getNamesFromKey(options);
-  const { namedRows = {}, rowPrefix } = names;
-  return (
-    namedRows[rowId] ??
-    (rowPrefix === undefined ? _throwUnknownRecord() : `${rowPrefix}${rowId}`)
-  );
-}
-
-/** Returns the row IDs that a list of storage names holds for one kind. */
-function _getRowIdsFromStorageNames(options: {
-  storageNames: readonly string[];
-  names: StorageNames;
-}): string[] {
-  const { storageNames, names } = options;
-  const { namedRows = {}, rowPrefix } = names;
-  const namedRowIds = Object.keys(namedRows).filter((rowId) => {
-    return storageNames.includes(namedRows[rowId] ?? "");
-  });
-  const otherRowIds =
-    rowPrefix === undefined
-      ? []
-      : storageNames
-          .filter((name) => {
-            return name.startsWith(rowPrefix);
-          })
-          .map((name) => {
-            return name.slice(rowPrefix.length);
-          });
-  return [...namedRowIds, ...otherRowIds];
-}
 
 /**
  * Returns the value that stored text describes. Text that is not JSON is
@@ -156,6 +44,7 @@ function _makeRefusalFromStorageError(error: unknown): Error {
  * The person stays the same for the life of the store. A chat that is saved
  * while somebody else signs in is therefore still saved for its own author.
  */
+// oxlint-disable-next-line avandar/function-length -- one declared store
 export function createBrowserStorageLocalStore(
   options: Readonly<{ person: string }>,
 ): LocalStore {
@@ -180,7 +69,7 @@ export function createBrowserStorageLocalStore(
       if (!isOwner(scope)) {
         return undefined;
       }
-      const name = _makeStorageNameFromKey({ scope, key });
+      const name = makeStorageNameFromKey({ scope, key });
       const text = window.localStorage.getItem(name);
       if (text === null) {
         parsed.delete(name);
@@ -208,7 +97,7 @@ export function createBrowserStorageLocalStore(
       if (value === undefined) {
         return;
       }
-      const name = _makeStorageNameFromKey({ scope, key });
+      const name = makeStorageNameFromKey({ scope, key });
       const text = JSON.stringify(value);
       try {
         window.localStorage.setItem(name, text);
@@ -221,8 +110,8 @@ export function createBrowserStorageLocalStore(
       if (!isOwner(scope)) {
         return [];
       }
-      const { kind, rowId, names } = _getNamesFromKey({ scope, key: prefix });
-      return _getRowIdsFromStorageNames({
+      const { kind, rowId, names } = getNamesFromKey({ scope, key: prefix });
+      return getRowIdsFromStorageNames({
         storageNames: Object.keys(window.localStorage),
         names,
       })
@@ -237,7 +126,7 @@ export function createBrowserStorageLocalStore(
     },
     remove: async (scope, key) => {
       assertOwner(scope);
-      const name = _makeStorageNameFromKey({ scope, key });
+      const name = makeStorageNameFromKey({ scope, key });
       window.localStorage.removeItem(name);
       parsed.delete(name);
     },
@@ -245,7 +134,7 @@ export function createBrowserStorageLocalStore(
       assertOwner(scope);
       const records = await store.list(scope, prefix);
       records.forEach(({ key }) => {
-        window.localStorage.removeItem(_makeStorageNameFromKey({ scope, key }));
+        window.localStorage.removeItem(makeStorageNameFromKey({ scope, key }));
       });
     },
   };

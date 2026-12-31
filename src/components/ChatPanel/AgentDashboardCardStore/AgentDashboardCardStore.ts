@@ -110,9 +110,12 @@ function _notify(): void {
  * workspace, for example when a dashboard is saved late.
  */
 async function _update(
-  identity: AgentDashboardCardIdentity,
-  change: (cards: StoredCards) => StoredCards,
+  options: Readonly<{
+    identity: AgentDashboardCardIdentity;
+    change: (cards: StoredCards) => StoredCards;
+  }>,
 ): Promise<boolean> {
+  const { identity, change } = options;
   if (!_hasIdentity(identity)) {
     return false;
   }
@@ -150,8 +153,11 @@ export const AgentDashboardCardStore = {
     cardId: string,
     status: AgentDashboardCardStatus,
   ): Promise<boolean> => {
-    return _update(identity, (cards) => {
-      return { ...cards, [cardId]: status };
+    return _update({
+      identity,
+      change: (cards) => {
+        return { ...cards, [cardId]: status };
+      },
     });
   },
   /** Confirmed and cancelled cards the agent has not heard about, in order. */
@@ -170,14 +176,17 @@ export const AgentDashboardCardStore = {
     cardIds: readonly string[],
   ): Promise<boolean> => {
     const reportedIds = new Set(cardIds);
-    return _update(identity, (cards) => {
-      return Object.fromEntries(
-        Object.entries(cards).map(([cardId, status]) => {
-          return reportedIds.has(cardId) && status.status !== "failed"
-            ? [cardId, { ...status, isReported: true }]
-            : [cardId, status];
-        }),
-      ) as StoredCards;
+    return _update({
+      identity,
+      change: (cards) => {
+        return Object.fromEntries(
+          Object.entries(cards).map(([cardId, status]) => {
+            return reportedIds.has(cardId) && status.status !== "failed"
+              ? [cardId, { ...status, isReported: true }]
+              : [cardId, status];
+          }),
+        ) as StoredCards;
+      },
     });
   },
   /** Makes a card pending again, as Retry does after a failed save. */
@@ -185,12 +194,15 @@ export const AgentDashboardCardStore = {
     identity: AgentDashboardCardIdentity,
     cardId: string,
   ): Promise<boolean> => {
-    return _update(identity, (cards) => {
-      return Object.fromEntries(
-        Object.entries(cards).filter(([storedId]) => {
-          return storedId !== cardId;
-        }),
-      );
+    return _update({
+      identity,
+      change: (cards) => {
+        return Object.fromEntries(
+          Object.entries(cards).filter(([storedId]) => {
+            return storedId !== cardId;
+          }),
+        );
+      },
     });
   },
   /** Deletes the whole session's record, as closing the session does. */

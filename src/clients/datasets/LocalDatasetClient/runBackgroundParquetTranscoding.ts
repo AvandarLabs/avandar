@@ -232,6 +232,27 @@ type RunBackgroundParquetTranscodingParams = {
   source: BackgroundTranscodeSource;
 };
 
+/** Records on the row and in the job list that parsing has started. */
+async function _markParsing(
+  options: Readonly<{
+    records: LocalDatasetRecords;
+    datasetId: DatasetId;
+    startedAt: number;
+    sourceFileSize: number;
+  }>,
+): Promise<void> {
+  const { records, datasetId, startedAt, sourceFileSize } = options;
+  await records.update({
+    id: datasetId,
+    data: {
+      parseStatus: "parsing",
+      parseStartedAt: startedAt,
+      parseFailedReason: undefined,
+    },
+  });
+  ImportJobsManager.startJob({ datasetId, sourceFileSize, startedAt });
+}
+
 /**
  * The background parquet transcoding engine. Updates the LocalDataset row
  * through its parsing -> ready lifecycle, drives the DuckDB transcode,
@@ -244,18 +265,11 @@ export async function runBackgroundParquetTranscoding(
   const startedAt = Date.now();
   const displayName = params.displayName ?? params.source.file.name;
 
-  await records.update({
-    id: datasetId,
-    data: {
-      parseStatus: "parsing",
-      parseStartedAt: startedAt,
-      parseFailedReason: undefined,
-    },
-  });
-  ImportJobsManager.startJob({
+  await _markParsing({
+    records,
     datasetId,
-    sourceFileSize: params.source.file.size,
     startedAt,
+    sourceFileSize: params.source.file.size,
   });
 
   try {
