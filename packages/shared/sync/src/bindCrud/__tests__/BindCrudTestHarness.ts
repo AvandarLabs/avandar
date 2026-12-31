@@ -3,19 +3,6 @@
  * `createRdbCrudClient` sync integration tests.
  */
 import { propEq } from "@avandar/utils";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import {
-  getSyncOperationOutcomeFromState,
-  type Operation,
-  type Read,
-  type SyncChange,
-  type SyncHost,
-  type SyncOperationState,
-  type SyncPendingOutcome,
-  type SyncReceipt,
-  type SyncRow,
-} from "../bindCrud.ts";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
 import {
   TEST_AUTHOR_ID,
   TEST_BASE_TIMESTAMP,
@@ -28,7 +15,18 @@ import {
   type WireStructuredDocument,
   type WireValues,
   type WireValuesFixture,
-} from "./BindCrudWireFixture.ts";
+} from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
+import {
+  getSyncOperationOutcomeFromState,
+  type Operation,
+  type Read,
+  type SyncChange,
+  type SyncHost,
+  type SyncOperationState,
+  type SyncPendingOutcome,
+  type SyncReceipt,
+  type SyncRow,
+} from "@sync/src/bindCrud/bindCrud.ts";
 
 export {
   TEST_AUTHOR_ID,

@@ -95,16 +95,15 @@ async function savePublishSettings({
 }
 
 function createPublishSettingsClient() {
-  const dbClient = AvaSupabase.db();
   const base = createServiceClient("PublishSettingsClient");
   return withLogger(base, () => {
     const client: Client = {
       ...base,
       getPublishSettings: (params) => {
-        return getPublishSettings({ ...params, dbClient });
+        return getPublishSettings({ ...params, dbClient: AvaSupabase.db() });
       },
       savePublishSettings: (params) => {
-        return savePublishSettings({ ...params, dbClient });
+        return savePublishSettings({ ...params, dbClient: AvaSupabase.db() });
       },
     };
     const hooks = withQueryHooks(client, {

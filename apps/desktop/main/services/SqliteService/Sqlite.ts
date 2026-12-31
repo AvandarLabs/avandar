@@ -1,22 +1,15 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import type { Migration } from "../loadMigrations/loadMigrations";
+
+export type { Migration } from "../loadMigrations/loadMigrations";
 
 /**
  * The bun:sqlite Database handle the rest of the desktop main process
  * works with. Aliased so call sites only depend on this module.
  */
 export type AvaSqliteDatabase = Database;
-
-/**
- * A single migration step. `name` is the filename (used both for ordering
- * and as the primary key in `_schema_migrations`); `sql` is the raw SQL
- * the runner will execute.
- */
-export type Migration = Readonly<{
-  name: string;
-  sql: string;
-}>;
 
 /**
  * Opens (creating if needed) a bun:sqlite database file at `filePath`.

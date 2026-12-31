@@ -7,13 +7,23 @@ it, not the history of how it got there. Never edit it by hand.
 
 ## Until the first desktop release
 
-No installed copy of the app holds data anyone needs, so there is one file and
-it is rewritten in place. Postgres migrations have no SQLite counterpart.
+The baseline is regenerated in place. The two timestamped crosswalk files
+remain in filename order after it. The loader recognizes only the matching
+composite membership-index transition already included in a fresh baseline;
+unrelated migration errors still fail startup.
+
+The old desktop app keeps its frozen 34-table `SYNCABLE_TABLES` snapshot and
+baseline until `apps/desktop/main` is removed. Every other schema table is
+excluded automatically. Do not add new table names to this list.
+
+New-core tables come from discovered client contracts in
+`shared/sync/catalog.gen.json`. `generateTables` produces their isolated DDL;
+that output does not belong in this legacy migrations directory.
 
 After a schema change:
 
-1. If you added a table, list it in `SYNCABLE_TABLES` or `EXCLUDED_TABLES` in
-   `apps/desktop/sync/syncable-tables.ts`.
+1. Add the normal model, parsers and client. Run `pnpm sync:generate` to
+   discover the new contract. The legacy table selection stays frozen.
 2. Run `pnpm desktop:sqlite:gen-migrations`.
 3. Commit the regenerated file.
 4. Delete your local `metadata.sqlite`. The runner records migrations by file

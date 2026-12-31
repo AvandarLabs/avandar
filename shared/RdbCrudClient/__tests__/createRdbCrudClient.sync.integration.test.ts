@@ -1,4 +1,23 @@
 import { createModelCrudClient } from "@avandar/clients";
+import {
+  bindCrud,
+  type SyncHost,
+  type SyncPendingOutcome,
+} from "@avandar/sync";
+import {
+  BindCrudTestHarness,
+  TEST_AUTHOR_ID,
+  TEST_BASE_TIMESTAMP,
+  TEST_COMMENT_ID,
+  TEST_INDIVIDUAL_ID,
+  TEST_WORKSPACE_ID,
+} from "@sync/src/bindCrud/__tests__/BindCrudTestHarness.ts";
+/**
+ * Verifies `createRdbCrudClient` test-only `SyncHost` injection, REST fallback
+ * for unbound tables, PROD/dev guards, and `CommentParsers` round-trip parity
+ * against `packages/shared/sync/fixtures/wire.json`.
+ */
+import { BindCrudWireFixture } from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CommentParsers } from "$/models/comments/Comment/Comment.ts";
 import { CommentReactionParsers } from "$/models/comments/CommentReaction/CommentReaction.ts";
@@ -7,28 +26,6 @@ import {
   getSyncPendingOutcomesForTable,
   SYNC_TEST_HOST_GLOBAL_KEY,
 } from "$/RdbCrudClient/createRdbCrudClient.ts";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import {
-  BindCrudTestHarness,
-  TEST_AUTHOR_ID,
-  TEST_BASE_TIMESTAMP,
-  TEST_COMMENT_ID,
-  TEST_INDIVIDUAL_ID,
-  TEST_WORKSPACE_ID,
-} from "../../../packages/shared/sync/src/bindCrud/__tests__/BindCrudTestHarness.ts";
-/**
- * Verifies `createRdbCrudClient` test-only `SyncHost` injection, REST fallback
- * for unbound tables, PROD/dev guards, and `CommentParsers` round-trip parity
- * against `packages/shared/sync/fixtures/wire.json`.
- */
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import { BindCrudWireFixture } from "../../../packages/shared/sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import {
-  bindCrud,
-  type SyncHost,
-  type SyncPendingOutcome,
-} from "../../../packages/shared/sync/src/bindCrud/bindCrud.ts";
 import type { Comment } from "$/models/comments/Comment/Comment.ts";
 import type { CommentReaction } from "$/models/comments/CommentReaction/CommentReaction.ts";
 import type { Individual } from "$/models/ontology/Individual/Individual.ts";

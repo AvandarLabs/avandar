@@ -12,6 +12,8 @@ function _getSharedPackageVitestAliases(
 ): Record<string, string> {
   return {
     $: resolve(rootDir, "shared"),
+    "@avandar/sync": resolve(rootDir, "packages/shared/sync/src/index.ts"),
+    "@sync": resolve(rootDir, "packages/shared/sync"),
     "@clients": resolve(rootDir, "packages/shared/clients/src"),
     "@logger": resolve(rootDir, "packages/shared/logger/src"),
     "@models": resolve(rootDir, "packages/shared/models/src"),

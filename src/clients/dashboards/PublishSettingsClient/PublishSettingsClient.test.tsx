@@ -14,17 +14,19 @@ const { from, select, eq, insert, update, maybeSingle } = vi.hoisted(() => {
     maybeSingle: vi.fn(),
   };
 });
+const db = vi.hoisted(() => {
+  return vi.fn(() => {
+    return { from };
+  });
+});
 vi.mock("$/db/supabase/AvaSupabase", () => {
   return {
-    AvaSupabase: {
-      db: () => {
-        return { from };
-      },
-    },
+    AvaSupabase: { db },
   };
 });
 
 const { PublishSettingsClient } = await import("./PublishSettingsClient");
+const dbCallsAtImport = db.mock.calls.length;
 const { PublishSettingsConflictError } =
   await import("./PublishSettingsConflictError");
 const { PublishSettingsUnreadableError } =
@@ -53,6 +55,10 @@ describe("PublishSettingsClient", () => {
     insert.mockReturnValue(chain);
     update.mockReturnValue(chain);
     maybeSingle.mockResolvedValue({ data: null, error: null });
+  });
+
+  it("imports without obtaining a database client", () => {
+    expect(dbCallsAtImport).toBe(0);
   });
 
   it("keeps query data fresh and out of persistent cache", async () => {

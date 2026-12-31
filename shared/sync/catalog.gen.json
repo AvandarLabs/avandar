@@ -1,0 +1,6442 @@
+{
+  "contract": 1,
+  "tables": [
+    {
+      "name": "activity_events",
+      "modelName": "ActivityEvent",
+      "primaryKey": "id",
+      "uniqueKeys": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "actor_user_id"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "comment_id"
+          ],
+          "schema": "public",
+          "table": "comments",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "individual_id"
+          ],
+          "schema": "public",
+          "table": "individuals",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "actor_user_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "comment_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "individual_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "kind",
+          "type": "public.activity_events__kind",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "comment_created",
+            "comment_edited",
+            "comment_deleted"
+          ]
+        },
+        {
+          "name": "occurred_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "payload",
+          "type": "jsonb",
+          "nullable": false,
+          "defaultSql": "'{}' ::jsonb",
+          "columnType": "json",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "literal",
+            "value": {}
+          }
+        },
+        {
+          "name": "payload_version",
+          "type": "smallint",
+          "nullable": false,
+          "defaultSql": "1",
+          "columnType": "integer",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "literal",
+            "value": 1
+          }
+        },
+        {
+          "name": "recorded_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "source",
+          "type": "public.activity_events__source",
+          "nullable": false,
+          "defaultSql": "'avandar'",
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "avandar",
+            "external"
+          ],
+          "defaultValue": {
+            "kind": "literal",
+            "value": "avandar"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": false,
+      "deletable": false,
+      "standard": false
+    },
+    {
+      "name": "attribute_mappings__dataset_column",
+      "modelName": "DatasetColumnMapping",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "concept_attribute_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "concept_attribute_id"
+          ],
+          "schema": "public",
+          "table": "concept_attributes",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "bucket_column_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "concept_attribute_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "dataset_column_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "dataset_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "value_picker_rule_type",
+          "type": "public.attribute_mappings__value_picker_rule_type",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable",
+          "enumValues": [
+            "most_frequent",
+            "first",
+            "sum",
+            "avg",
+            "count",
+            "max",
+            "min"
+          ]
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": true
+    },
+    {
+      "name": "attribute_mappings__manual_entry",
+      "modelName": "ManualEntryMapping",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "concept_attribute_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "concept_attribute_id"
+          ],
+          "schema": "public",
+          "table": "concept_attributes",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "concept_attribute_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": true
+    },
+    {
+      "name": "comment_reactions",
+      "modelName": "CommentReaction",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "comment_id",
+          "user_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "comment_id"
+          ],
+          "schema": "public",
+          "table": "comments",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "user_id"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "comment_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "kind",
+          "type": "public.comment_reactions__kind",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable",
+          "enumValues": [
+            "like",
+            "celebrate",
+            "support",
+            "love",
+            "insightful",
+            "funny"
+          ]
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "auth.uid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "person_id"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": true
+    },
+    {
+      "name": "comments",
+      "modelName": "Comment",
+      "primaryKey": "id",
+      "uniqueKeys": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "author_user_id"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "individual_id"
+          ],
+          "schema": "public",
+          "table": "individuals",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      ],
+      "columns": [
+        {
+          "name": "author_user_id",
+          "type": "uuid",
+          "nullable": true,
+          "defaultSql": "auth.uid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "person_id"
+          }
+        },
+        {
+          "name": "body",
+          "type": "jsonb",
+          "nullable": true,
+          "columnType": "json",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "body_schema_version",
+          "type": "smallint",
+          "nullable": false,
+          "defaultSql": "1",
+          "columnType": "integer",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": 1
+          }
+        },
+        {
+          "name": "body_text",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "edited_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "individual_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "insert_optional"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": false,
+      "standard": true
+    },
+    {
+      "name": "concept_attributes",
+      "modelName": "ConceptAttribute",
+      "primaryKey": "id",
+      "uniqueKeys": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "concept_id"
+          ],
+          "schema": "public",
+          "table": "concepts",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "allow_manual_edit",
+          "type": "boolean",
+          "nullable": false,
+          "columnType": "boolean",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "bucket_grain",
+          "type": "public.concept_attributes__bucket_grain",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable",
+          "enumValues": [
+            "day",
+            "week",
+            "month",
+            "quarter",
+            "year"
+          ]
+        },
+        {
+          "name": "concept_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "data_type",
+          "type": "public.datasets__ava_data_type",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable",
+          "enumValues": [
+            "boolean",
+            "bigint",
+            "double",
+            "time",
+            "date",
+            "timestamp",
+            "varchar"
+          ]
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "is_array",
+          "type": "boolean",
+          "nullable": false,
+          "columnType": "boolean",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "is_identifier",
+          "type": "boolean",
+          "nullable": false,
+          "columnType": "boolean",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "is_label",
+          "type": "boolean",
+          "nullable": false,
+          "columnType": "boolean",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "mapping_type",
+          "type": "public.concept_attributes__mapping_type",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable",
+          "enumValues": [
+            "dataset_column",
+            "manual_entry"
+          ]
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": false
+    },
+    {
+      "name": "concept_statuses",
+      "modelName": "ConceptStatus",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "id",
+          "concept_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "concept_id"
+          ],
+          "schema": "public",
+          "table": "concepts",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "color",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "concept_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "nullable": false,
+          "columnType": "integer",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": false
+    },
+    {
+      "name": "concepts",
+      "modelName": "Concept",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "id",
+          "workspace_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "default_status_id",
+            "id"
+          ],
+          "schema": "public",
+          "table": "concept_statuses",
+          "references": [
+            "id",
+            "concept_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        {
+          "columns": [
+            "owner_id"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "allow_manual_creation",
+          "type": "boolean",
+          "nullable": false,
+          "columnType": "boolean",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "default_status_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "auth.uid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "person_id"
+          }
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": false
+    },
+    {
+      "name": "crosswalks",
+      "modelName": "Crosswalk",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "id",
+          "workspace_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "output_dataset_id"
+          ],
+          "schema": "public",
+          "table": "datasets",
+          "references": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "owner_id"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "owner_profile_id"
+          ],
+          "schema": "public",
+          "table": "user_profiles",
+          "references": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "adds_source_column",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "true",
+          "columnType": "boolean",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": true
+          }
+        },
+        {
+          "name": "codes_output_as",
+          "type": "public.crosswalks__codes_output",
+          "nullable": false,
+          "defaultSql": "'labels'",
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable",
+          "enumValues": [
+            "labels",
+            "codes"
+          ],
+          "defaultValue": {
+            "kind": "literal",
+            "value": "labels"
+          }
+        },
+        {
+          "name": "compiled_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "compiled_code_lists",
+          "type": "jsonb",
+          "nullable": true,
+          "columnType": "json",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "output_dataset_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "auth.uid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "person_id"
+          }
+        },
+        {
+          "name": "owner_profile_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": false
+    },
+    {
+      "name": "crosswalks__columns",
+      "modelName": "CrosswalkColumn",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "id",
+          "crosswalk_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "crosswalk_id",
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "crosswalks",
+          "references": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "entry_id"
+          ],
+          "schema": "public",
+          "table": "data_dictionaries__entries",
+          "references": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "crosswalk_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "data_type",
+          "type": "public.datasets__ava_data_type",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "boolean",
+            "bigint",
+            "double",
+            "time",
+            "date",
+            "timestamp",
+            "varchar"
+          ]
+        },
+        {
+          "name": "entry_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "nullable": false,
+          "columnType": "integer",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": false,
+      "deletable": false,
+      "standard": true
+    },
+    {
+      "name": "crosswalks__datasets",
+      "modelName": "CrosswalkDataset",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "crosswalk_id",
+          "dataset_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "crosswalk_id",
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "crosswalks",
+          "references": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "dataset_id"
+          ],
+          "schema": "public",
+          "table": "datasets",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "layout_id",
+            "crosswalk_id"
+          ],
+          "schema": "public",
+          "table": "crosswalks__layouts",
+          "references": [
+            "id",
+            "crosswalk_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "crosswalk_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "dataset_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "layout_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": false,
+      "deletable": false,
+      "standard": true
+    },
+    {
+      "name": "crosswalks__layouts",
+      "modelName": "CrosswalkLayout",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "crosswalk_id",
+          "signature"
+        ],
+        [
+          "id",
+          "crosswalk_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "crosswalk_id",
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "crosswalks",
+          "references": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "column_names",
+          "type": "text[]",
+          "nullable": false,
+          "columnType": "json",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "crosswalk_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "is_reference",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "false",
+          "columnType": "boolean",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "signature",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "status",
+          "type": "public.crosswalks__layout_status",
+          "nullable": false,
+          "defaultSql": "'to_do'",
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "to_do",
+            "review",
+            "mapped",
+            "skipped"
+          ],
+          "defaultValue": {
+            "kind": "literal",
+            "value": "to_do"
+          }
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": false,
+      "deletable": false,
+      "standard": true
+    },
+    {
+      "name": "crosswalks__mappings",
+      "modelName": "CrosswalkMapping",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "layout_id",
+          "column_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "column_id",
+            "crosswalk_id"
+          ],
+          "schema": "public",
+          "table": "crosswalks__columns",
+          "references": [
+            "id",
+            "crosswalk_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "crosswalk_id",
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "crosswalks",
+          "references": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "layout_id",
+            "crosswalk_id"
+          ],
+          "schema": "public",
+          "table": "crosswalks__layouts",
+          "references": [
+            "id",
+            "crosswalk_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "column_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "confidence",
+          "type": "numeric",
+          "nullable": true,
+          "columnType": "real",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "crosswalk_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "fill",
+          "type": "jsonb",
+          "nullable": false,
+          "columnType": "json",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "layout_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "reason",
+          "type": "public.crosswalks__mapping_reason",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "name_and_type",
+            "same_values",
+            "similar_layout",
+            "meaning"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "public.crosswalks__mapping_status",
+          "nullable": false,
+          "defaultSql": "'suggested'",
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "suggested",
+            "confirmed"
+          ],
+          "defaultValue": {
+            "kind": "literal",
+            "value": "suggested"
+          }
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": false,
+      "deletable": false,
+      "standard": true
+    },
+    {
+      "name": "dashboards",
+      "modelName": "Dashboard",
+      "primaryKey": "id",
+      "uniqueKeys": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "owner_id"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "owner_profile_id"
+          ],
+          "schema": "public",
+          "table": "user_profiles",
+          "references": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "config",
+          "type": "jsonb",
+          "nullable": false,
+          "columnType": "json",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "is_public",
+          "type": "boolean",
+          "nullable": false,
+          "generatedSql": "visibility = 'public'::public.dashboard_visibility",
+          "columnType": "boolean",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "is_restricted",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "false",
+          "columnType": "boolean",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "auth.uid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "person_id"
+          }
+        },
+        {
+          "name": "owner_profile_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "slug",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "snapshot_revision",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "snapshot_transition_kind",
+          "type": "public.dashboard_snapshot_transition_kind",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable",
+          "enumValues": [
+            "publish",
+            "abort_publish",
+            "unpublish",
+            "delete"
+          ]
+        },
+        {
+          "name": "snapshot_transition_prior_revision",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "snapshot_transition_prior_visibility",
+          "type": "public.dashboard_visibility",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable",
+          "enumValues": [
+            "draft",
+            "workspace",
+            "public"
+          ]
+        },
+        {
+          "name": "snapshot_transition_revision",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "snapshot_transition_target_visibility",
+          "type": "public.dashboard_visibility",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable",
+          "enumValues": [
+            "draft",
+            "workspace",
+            "public"
+          ]
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "visibility",
+          "type": "public.dashboard_visibility",
+          "nullable": false,
+          "defaultSql": "'draft'",
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable",
+          "enumValues": [
+            "draft",
+            "workspace",
+            "public"
+          ],
+          "defaultValue": {
+            "kind": "literal",
+            "value": "draft"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": false
+    },
+    {
+      "name": "data_catalog_drives",
+      "modelName": "DataCatalogDrive",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "pipeline_name",
+          "drive_key"
+        ]
+      ],
+      "foreignKeys": [],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "drive_key",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "organization1_label",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "organization2_label",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "organization3_label",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "organization4_label",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "pipeline_name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        }
+      ],
+      "scope": {
+        "account": true
+      },
+      "writable": false,
+      "deletable": false,
+      "standard": true
+    },
+    {
+      "name": "data_catalog_listings",
+      "modelName": "DataCatalogListing",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "parquet_file_name",
+          "pipeline_name"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "drive_id"
+          ],
+          "schema": "public",
+          "table": "data_catalog_drives",
+          "references": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      ],
+      "columns": [
+        {
+          "name": "access_kind",
+          "type": "public.data_catalog_listings__access_kind",
+          "nullable": false,
+          "defaultSql": "'pipeline_parquet'",
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "pipeline_parquet",
+            "api_resource"
+          ],
+          "defaultValue": {
+            "kind": "literal",
+            "value": "pipeline_parquet"
+          }
+        },
+        {
+          "name": "additional_source_metadata",
+          "type": "jsonb",
+          "nullable": true,
+          "columnType": "json",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "api_base_url",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "api_freshness_probe",
+          "type": "jsonb",
+          "nullable": true,
+          "columnType": "json",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "api_resource_format",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "api_resource_id",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "api_service",
+          "type": "public.data_catalog_listings__api_service",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "ckan",
+            "socrata",
+            "odata"
+          ]
+        },
+        {
+          "name": "canonical_urls",
+          "type": "text[]",
+          "nullable": true,
+          "columnType": "json",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "companion_listings",
+          "type": "jsonb",
+          "nullable": false,
+          "defaultSql": "'[]' ::jsonb",
+          "columnType": "json",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "literal",
+            "value": []
+          }
+        },
+        {
+          "name": "coverage_end_date",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "coverage_start_date",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "date_column_type_last_verified",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "date_of_last_sync",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "date_of_last_update",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "display_name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "domains",
+          "type": "text[]",
+          "nullable": true,
+          "columnType": "json",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "drive_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "external_dataset_id",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "external_service_name",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "invalid_dataset_reason",
+          "type": "public.data_catalog_listings__invalid_dataset_reason",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "empty_dataset",
+            "dataset_not_found",
+            "authorization_required",
+            "unsupported_format",
+            "external_host",
+            "unparseable_dataset",
+            "unreachable_dataset"
+          ]
+        },
+        {
+          "name": "is_invalid",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "false",
+          "columnType": "boolean",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "is_workspace_loadable",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "true",
+          "columnType": "boolean",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "literal",
+            "value": true
+          }
+        },
+        {
+          "name": "license",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "nullable": true,
+          "columnType": "json",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "organization1_name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "organization2_name",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "organization3_name",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "organization4_name",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "parquet_cache_build_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "parquet_cache_build_started_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "parquet_cache_built_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "parquet_cache_byte_size",
+          "type": "bigint",
+          "nullable": true,
+          "columnType": "integer",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "parquet_cache_checked_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "parquet_cache_checked_source_version",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "parquet_cache_failure_code",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "parquet_cache_folder_path",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "parquet_cache_part_count",
+          "type": "integer",
+          "nullable": true,
+          "columnType": "integer",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "parquet_cache_row_count",
+          "type": "bigint",
+          "nullable": true,
+          "columnType": "integer",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "parquet_cache_source_version",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "parquet_cache_status",
+          "type": "public.data_catalog_listings__parquet_cache_status",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "building",
+            "ready",
+            "failed"
+          ]
+        },
+        {
+          "name": "parquet_file_name",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "pipeline_name",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "pipeline_run_id",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "pipeline_scope_keys",
+          "type": "text[]",
+          "nullable": false,
+          "defaultSql": "'{}'",
+          "columnType": "json",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "literal",
+            "value": []
+          }
+        },
+        {
+          "name": "search_vector",
+          "type": "tsvector",
+          "nullable": true,
+          "generatedSql": "setweight(\n      to_tsvector(\n        'english'::regconfig,\n        coalesce(display_name, '')\n      ),\n      'A'\n    ) || setweight(\n      to_tsvector(\n        'english'::regconfig,\n        coalesce(organization1_name, '') || ' ' || coalesce(organization2_name, '') || ' ' || coalesce(organization3_name, '') || ' ' || coalesce(organization4_name, '') || ' ' || public.util__text_array_to_text (domains) || ' ' || public.util__text_array_to_text (tags) || ' ' || coalesce(external_service_name, '') || ' ' || coalesce(pipeline_name, '')\n      ),\n      'B'\n    ) || setweight(\n      to_tsvector(\n        'english'::regconfig,\n        coalesce(description, '') || ' ' || coalesce(notes, '')\n      ),\n      'C'\n    )",
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "source_asset_type",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "source_download_url",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "source_url",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "tags",
+          "type": "text[]",
+          "nullable": true,
+          "columnType": "json",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "update_frequency",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        }
+      ],
+      "scope": {
+        "account": true
+      },
+      "writable": false,
+      "deletable": false,
+      "standard": false
+    },
+    {
+      "name": "data_catalog_listings__relation_columns",
+      "modelName": "DataCatalogRelationColumn",
+      "primaryKey": "id",
+      "uniqueKeys": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "catalog_listing_id"
+          ],
+          "schema": "public",
+          "table": "data_catalog_listings",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      ],
+      "columns": [
+        {
+          "name": "cast_data_type",
+          "type": "public.datasets__duckdb_data_type",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "BOOLEAN",
+            "TINYINT",
+            "SMALLINT",
+            "INTEGER",
+            "BIGINT",
+            "UBIGINT",
+            "UTINYINT",
+            "USMALLINT",
+            "UINTEGER",
+            "FLOAT",
+            "DOUBLE",
+            "DECIMAL",
+            "DATE",
+            "TIME",
+            "TIMESTAMP",
+            "TIMESTAMP_TZ",
+            "TIMESTAMP WITH TIME ZONE",
+            "INTERVAL",
+            "VARCHAR",
+            "BLOB",
+            "UUID",
+            "HUGEINT",
+            "BIT",
+            "ENUM",
+            "MAP",
+            "STRUCT",
+            "LIST",
+            "UNION",
+            "JSON",
+            "GEOMETRY"
+          ]
+        },
+        {
+          "name": "catalog_listing_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "column_name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": true,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "display_order",
+          "type": "integer",
+          "nullable": true,
+          "columnType": "integer",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "original_data_type",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": true,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        }
+      ],
+      "scope": {
+        "account": true
+      },
+      "writable": false,
+      "deletable": false,
+      "standard": true
+    },
+    {
+      "name": "data_dictionaries",
+      "modelName": "DataDictionary",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "id",
+          "workspace_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "owner_id"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "owner_profile_id"
+          ],
+          "schema": "public",
+          "table": "user_profiles",
+          "references": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "created_from_dataset_ids",
+          "type": "uuid[]",
+          "nullable": false,
+          "defaultSql": "'{}'",
+          "columnType": "json",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": []
+          }
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "auth.uid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "person_id"
+          }
+        },
+        {
+          "name": "owner_profile_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "version",
+          "type": "integer",
+          "nullable": false,
+          "defaultSql": "1",
+          "columnType": "integer",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": 1
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": false
+    },
+    {
+      "name": "data_dictionaries__code_lists",
+      "modelName": "DataDictionaryCodeList",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "id",
+          "dictionary_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "dictionary_id",
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "data_dictionaries",
+          "references": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "dictionary_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "is_ordered",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "false",
+          "columnType": "boolean",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "pairs",
+          "type": "jsonb",
+          "nullable": false,
+          "defaultSql": "'[]' ::jsonb",
+          "columnType": "json",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "literal",
+            "value": []
+          }
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": false,
+      "deletable": false,
+      "standard": true
+    },
+    {
+      "name": "data_dictionaries__entries",
+      "modelName": "DataDictionaryEntry",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "id",
+          "dictionary_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "dictionary_id",
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "data_dictionaries",
+          "references": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "column_names",
+          "type": "text[]",
+          "nullable": false,
+          "defaultSql": "'{}'",
+          "columnType": "json",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "literal",
+            "value": []
+          }
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "dictionary_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "kind",
+          "type": "public.data_dictionaries__entry_kind",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "categorical",
+            "ordered",
+            "number",
+            "date",
+            "text",
+            "identifier"
+          ]
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "nullable": false,
+          "columnType": "integer",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "unit",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "valid_max",
+          "type": "numeric",
+          "nullable": true,
+          "columnType": "real",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "valid_min",
+          "type": "numeric",
+          "nullable": true,
+          "columnType": "real",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": false,
+      "deletable": false,
+      "standard": true
+    },
+    {
+      "name": "data_dictionaries__entry_codings",
+      "modelName": "DataDictionaryEntryCoding",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "entry_id",
+          "code_list_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "code_list_id",
+            "dictionary_id"
+          ],
+          "schema": "public",
+          "table": "data_dictionaries__code_lists",
+          "references": [
+            "id",
+            "dictionary_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "dictionary_id",
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "data_dictionaries",
+          "references": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "entry_id",
+            "dictionary_id"
+          ],
+          "schema": "public",
+          "table": "data_dictionaries__entries",
+          "references": [
+            "id",
+            "dictionary_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "code_list_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "dictionary_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "entry_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "is_primary",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "false",
+          "columnType": "boolean",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": false,
+      "deletable": false,
+      "standard": true
+    },
+    {
+      "name": "dataset_columns",
+      "modelName": "DatasetColumn",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "id",
+          "dataset_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "dataset_id"
+          ],
+          "schema": "public",
+          "table": "datasets",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "dictionary_binding_id"
+          ],
+          "schema": "public",
+          "table": "dataset_columns__dictionary_bindings",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "column_idx",
+          "type": "integer",
+          "nullable": false,
+          "columnType": "integer",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "data_type",
+          "type": "public.datasets__ava_data_type",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable",
+          "enumValues": [
+            "boolean",
+            "bigint",
+            "double",
+            "time",
+            "date",
+            "timestamp",
+            "varchar"
+          ]
+        },
+        {
+          "name": "dataset_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "detected_data_type",
+          "type": "public.datasets__duckdb_data_type",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable",
+          "enumValues": [
+            "BOOLEAN",
+            "TINYINT",
+            "SMALLINT",
+            "INTEGER",
+            "BIGINT",
+            "UBIGINT",
+            "UTINYINT",
+            "USMALLINT",
+            "UINTEGER",
+            "FLOAT",
+            "DOUBLE",
+            "DECIMAL",
+            "DATE",
+            "TIME",
+            "TIMESTAMP",
+            "TIMESTAMP_TZ",
+            "TIMESTAMP WITH TIME ZONE",
+            "INTERVAL",
+            "VARCHAR",
+            "BLOB",
+            "UUID",
+            "HUGEINT",
+            "BIT",
+            "ENUM",
+            "MAP",
+            "STRUCT",
+            "LIST",
+            "UNION",
+            "JSON",
+            "GEOMETRY"
+          ]
+        },
+        {
+          "name": "dictionary_binding_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "original_data_type",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "original_name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": true
+    },
+    {
+      "name": "dataset_columns__dictionary_bindings",
+      "modelName": "DictionaryBinding",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "dataset_column_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "code_list_id"
+          ],
+          "schema": "public",
+          "table": "data_dictionaries__code_lists",
+          "references": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "dataset_column_id"
+          ],
+          "schema": "public",
+          "table": "dataset_columns",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "dataset_id",
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "datasets",
+          "references": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "dictionary_id"
+          ],
+          "schema": "public",
+          "table": "data_dictionaries",
+          "references": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "entry_id"
+          ],
+          "schema": "public",
+          "table": "data_dictionaries__entries",
+          "references": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "applied_dictionary_version",
+          "type": "integer",
+          "nullable": false,
+          "columnType": "integer",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "code_list_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "dataset_column_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "dataset_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "dictionary_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "direction",
+          "type": "public.dataset_columns__binding_direction",
+          "nullable": false,
+          "defaultSql": "'decode'",
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "decode",
+            "encode"
+          ],
+          "defaultValue": {
+            "kind": "literal",
+            "value": "decode"
+          }
+        },
+        {
+          "name": "entry_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "keeps_original",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "false",
+          "columnType": "boolean",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "mode",
+          "type": "public.dataset_columns__binding_mode",
+          "nullable": false,
+          "defaultSql": "'reference'",
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "reference",
+            "convert"
+          ],
+          "defaultValue": {
+            "kind": "literal",
+            "value": "reference"
+          }
+        },
+        {
+          "name": "pinned_is_ordered",
+          "type": "boolean",
+          "nullable": true,
+          "columnType": "boolean",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "pinned_pairs",
+          "type": "jsonb",
+          "nullable": true,
+          "columnType": "json",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "replaced_data_type",
+          "type": "public.datasets__ava_data_type",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "boolean",
+            "bigint",
+            "double",
+            "time",
+            "date",
+            "timestamp",
+            "varchar"
+          ]
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "value_overrides",
+          "type": "jsonb",
+          "nullable": false,
+          "defaultSql": "'[]' ::jsonb",
+          "columnType": "json",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "literal",
+            "value": []
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": false,
+      "deletable": false,
+      "standard": false
+    },
+    {
+      "name": "datasets",
+      "modelName": "Dataset",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "id",
+          "workspace_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "owner_id"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "owner_profile_id"
+          ],
+          "schema": "public",
+          "table": "user_profiles",
+          "references": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "date_of_last_sync",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "is_restricted",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "false",
+          "columnType": "boolean",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "auth.uid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "person_id"
+          }
+        },
+        {
+          "name": "owner_profile_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "source_type",
+          "type": "public.datasets__source_type",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable",
+          "enumValues": [
+            "csv_file",
+            "google_sheets",
+            "virtual",
+            "open_data",
+            "xlsx_file",
+            "pdf_file",
+            "postgres_table"
+          ]
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": false
+    },
+    {
+      "name": "datasets__csv_file",
+      "modelName": "CsvFileDataset",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "dataset_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "dataset_id"
+          ],
+          "schema": "public",
+          "table": "datasets",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "comment_char",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "dataset_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "date_format",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "delimiter",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "escape_char",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "has_header",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "true",
+          "columnType": "boolean",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": true
+          }
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "is_in_cloud_storage",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "false",
+          "columnType": "boolean",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "newline_delimiter",
+          "type": "text",
+          "nullable": false,
+          "defaultSql": "E'\\n'",
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": "\n"
+          }
+        },
+        {
+          "name": "quote_char",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "rows_to_skip",
+          "type": "integer",
+          "nullable": false,
+          "defaultSql": "0",
+          "columnType": "integer",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": 0
+          }
+        },
+        {
+          "name": "size_in_bytes",
+          "type": "bigint",
+          "nullable": false,
+          "columnType": "integer",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "timestamp_format",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": true
+    },
+    {
+      "name": "datasets__geocoding_bindings",
+      "modelName": "DatasetGeocodingBinding",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "dataset_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "dataset_id",
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "datasets",
+          "references": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "latitude_column_id",
+            "dataset_id"
+          ],
+          "schema": "public",
+          "table": "dataset_columns",
+          "references": [
+            "id",
+            "dataset_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        {
+          "columns": [
+            "longitude_column_id",
+            "dataset_id"
+          ],
+          "schema": "public",
+          "table": "dataset_columns",
+          "references": [
+            "id",
+            "dataset_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        {
+          "columns": [
+            "match_column_id",
+            "dataset_id"
+          ],
+          "schema": "public",
+          "table": "dataset_columns",
+          "references": [
+            "id",
+            "dataset_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      ],
+      "columns": [
+        {
+          "name": "address_column_ids",
+          "type": "uuid[]",
+          "nullable": false,
+          "columnType": "json",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "consented_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "columnType": "timestamp",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "consented_by",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "country_code",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "dataset_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "language",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "latitude_column_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "longitude_column_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "match_column_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": false,
+      "deletable": false,
+      "standard": false
+    },
+    {
+      "name": "datasets__google_sheets",
+      "modelName": "GoogleSheetsDataset",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "dataset_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "dataset_id"
+          ],
+          "schema": "public",
+          "table": "datasets",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "google_account_id"
+          ],
+          "schema": "public",
+          "table": "tokens__google",
+          "references": [
+            "google_account_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "dataset_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "google_account_id",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "google_document_id",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "rows_to_skip",
+          "type": "integer",
+          "nullable": false,
+          "defaultSql": "0",
+          "columnType": "integer",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": 0
+          }
+        },
+        {
+          "name": "sheet_name",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": true
+    },
+    {
+      "name": "datasets__open_data",
+      "modelName": "OpenDataDataset",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "dataset_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "catalog_listing_id"
+          ],
+          "schema": "public",
+          "table": "data_catalog_listings",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "dataset_id"
+          ],
+          "schema": "public",
+          "table": "datasets",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "catalog_listing_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "dataset_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": true
+    },
+    {
+      "name": "datasets__pdf_file",
+      "modelName": "PdfFileDataset",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "dataset_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "dataset_id"
+          ],
+          "schema": "public",
+          "table": "datasets",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "dataset_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "fingerprint",
+          "type": "jsonb",
+          "nullable": false,
+          "columnType": "json",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "has_original_file",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "false",
+          "columnType": "boolean",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "is_in_cloud_storage",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "false",
+          "columnType": "boolean",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "llm_model",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "output_mode",
+          "type": "public.datasets__pdf_output_mode",
+          "nullable": false,
+          "defaultSql": "'natural'",
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable",
+          "enumValues": [
+            "natural",
+            "observations"
+          ],
+          "defaultValue": {
+            "kind": "literal",
+            "value": "natural"
+          }
+        },
+        {
+          "name": "page_range_end",
+          "type": "integer",
+          "nullable": true,
+          "columnType": "integer",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "page_range_start",
+          "type": "integer",
+          "nullable": true,
+          "columnType": "integer",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "regions",
+          "type": "jsonb",
+          "nullable": false,
+          "columnType": "json",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "size_in_bytes",
+          "type": "bigint",
+          "nullable": false,
+          "columnType": "integer",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": true
+    },
+    {
+      "name": "datasets__postgres_table",
+      "modelName": "PostgresTableDataset",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "dataset_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "connection_id",
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "connections",
+          "references": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "dataset_id",
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "datasets",
+          "references": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "connection_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "dataset_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "relation_kind",
+          "type": "public.datasets__postgres_table_relation_kind",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required",
+          "enumValues": [
+            "table",
+            "view"
+          ]
+        },
+        {
+          "name": "schema_name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required"
+        },
+        {
+          "name": "table_name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": true
+    },
+    {
+      "name": "datasets__virtual",
+      "modelName": "VirtualDataset",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "dataset_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "dataset_id"
+          ],
+          "schema": "public",
+          "table": "datasets",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "linked_source_dataset_id"
+          ],
+          "schema": "public",
+          "table": "datasets",
+          "references": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "dataset_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "is_places",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "false",
+          "columnType": "boolean",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "linked_source_dataset_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "raw_sql",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": true
+    },
+    {
+      "name": "datasets__xlsx_file",
+      "modelName": "XlsxFileDataset",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "dataset_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "dataset_id"
+          ],
+          "schema": "public",
+          "table": "datasets",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "dataset_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "date_format",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "has_header",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "true",
+          "columnType": "boolean",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": true
+          }
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "is_in_cloud_storage",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "false",
+          "columnType": "boolean",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "rows_to_skip",
+          "type": "integer",
+          "nullable": false,
+          "defaultSql": "0",
+          "columnType": "integer",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": 0
+          }
+        },
+        {
+          "name": "sheet_name",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "size_in_bytes",
+          "type": "bigint",
+          "nullable": false,
+          "columnType": "integer",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "timestamp_format",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": true
+    },
+    {
+      "name": "individuals",
+      "modelName": "Individual",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "concept_id",
+          "external_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "assigned_to"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "concept_id"
+          ],
+          "schema": "public",
+          "table": "concepts",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "status_id",
+            "concept_id"
+          ],
+          "schema": "public",
+          "table": "concept_statuses",
+          "references": [
+            "id",
+            "concept_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "assigned_to",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "concept_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "external_id",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "missing_from_source_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "status_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": true
+    },
+    {
+      "name": "maps",
+      "modelName": "AvaMap",
+      "primaryKey": "id",
+      "uniqueKeys": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "owner_id"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "owner_profile_id"
+          ],
+          "schema": "public",
+          "table": "user_profiles",
+          "references": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "config",
+          "type": "jsonb",
+          "nullable": false,
+          "columnType": "json",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "is_public",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "false",
+          "columnType": "boolean",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "is_restricted",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "false",
+          "columnType": "boolean",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "auth.uid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "person_id"
+          }
+        },
+        {
+          "name": "owner_profile_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "slug",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": false
+    },
+    {
+      "name": "plugin_content_imports",
+      "modelName": "PluginContentImport",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "workspace_id",
+          "plugin_id",
+          "content_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "dataset_id",
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "datasets",
+          "references": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "imported_by"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "content_id",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "dataset_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "imported_by",
+          "type": "uuid",
+          "nullable": true,
+          "defaultSql": "auth.uid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "person_id"
+          }
+        },
+        {
+          "name": "plugin_id",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required"
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": true
+    },
+    {
+      "name": "plugin_data_slot_bindings",
+      "modelName": "PluginDataSlotBinding",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "installation_id",
+          "slot_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "bound_by"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "concept_id",
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "concepts",
+          "references": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "dataset_id",
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "datasets",
+          "references": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "installation_id",
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "plugin_installations",
+          "references": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "attribute_map",
+          "type": "jsonb",
+          "nullable": false,
+          "defaultSql": "'{}' ::jsonb",
+          "columnType": "json",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": {}
+          }
+        },
+        {
+          "name": "bound_by",
+          "type": "uuid",
+          "nullable": true,
+          "defaultSql": "auth.uid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "person_id"
+          }
+        },
+        {
+          "name": "concept_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "dataset_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "installation_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        },
+        {
+          "name": "slot_id",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required"
+        },
+        {
+          "name": "source_type",
+          "type": "public.plugin_data_slot_bindings__source_type",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable",
+          "enumValues": [
+            "concept",
+            "dataset"
+          ]
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": false
+    },
+    {
+      "name": "plugin_installations",
+      "modelName": "PluginInstallation",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "id",
+          "workspace_id"
+        ],
+        [
+          "workspace_id",
+          "plugin_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "installed_by"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "granted_permissions",
+          "type": "text[]",
+          "nullable": false,
+          "defaultSql": "'{}'",
+          "columnType": "json",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": []
+          }
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "installed_by",
+          "type": "uuid",
+          "nullable": true,
+          "defaultSql": "auth.uid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "person_id"
+          }
+        },
+        {
+          "name": "installed_version",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "is_enabled",
+          "type": "boolean",
+          "nullable": false,
+          "defaultSql": "true",
+          "columnType": "boolean",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "literal",
+            "value": true
+          }
+        },
+        {
+          "name": "plugin_id",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "insert_required"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": false
+    },
+    {
+      "name": "subscriptions",
+      "modelName": "Subscription",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "polar_subscription_id"
+        ],
+        [
+          "workspace_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "subscription_owner_id"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "current_period_end",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "current_period_start",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "ended_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "ends_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "feature_plan_type",
+          "type": "public.subscriptions__feature_plan_type",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "free",
+            "basic",
+            "premium"
+          ]
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "max_dashboards_allowed",
+          "type": "integer",
+          "nullable": true,
+          "columnType": "integer",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "max_datasets_allowed",
+          "type": "integer",
+          "nullable": true,
+          "columnType": "integer",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "max_seats_allowed",
+          "type": "integer",
+          "nullable": false,
+          "columnType": "integer",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "max_shareable_dashboards_allowed",
+          "type": "integer",
+          "nullable": true,
+          "columnType": "integer",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "polar_customer_email",
+          "type": "text",
+          "nullable": true,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "polar_customer_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "polar_product_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "polar_subscription_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "started_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "subscription_owner_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "subscription_status",
+          "type": "public.subscriptions__status",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "incomplete",
+            "incomplete_expired",
+            "trialing",
+            "active",
+            "past_due",
+            "canceled",
+            "unpaid"
+          ]
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": false,
+      "deletable": false,
+      "standard": false
+    },
+    {
+      "name": "workspace_invites",
+      "modelName": "WorkspaceInvite",
+      "primaryKey": "id",
+      "uniqueKeys": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "invited_by"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "role_group_id"
+          ],
+          "schema": "public",
+          "table": "role_groups",
+          "references": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "user_id"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "invite_status",
+          "type": "public.workspace_invites__status",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only",
+          "enumValues": [
+            "pending",
+            "accepted"
+          ]
+        },
+        {
+          "name": "invite_user_group_ids",
+          "type": "uuid[]",
+          "nullable": false,
+          "defaultSql": "'{}' ::uuid[]",
+          "columnType": "json",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "literal",
+            "value": []
+          }
+        },
+        {
+          "name": "invited_by",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "role",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "role_group_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "role_overrides",
+          "type": "jsonb",
+          "nullable": false,
+          "defaultSql": "'[]' ::jsonb",
+          "columnType": "json",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "literal",
+            "value": []
+          }
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": false,
+      "deletable": false,
+      "standard": false
+    },
+    {
+      "name": "workspaces",
+      "modelName": "Workspace",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "slug"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "owner_id"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "auth.uid()",
+          "columnType": "uuid",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "person_id"
+          }
+        },
+        {
+          "name": "slug",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "insert_required_updatable"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "insert_optional_updatable",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        }
+      ],
+      "scope": {
+        "account": true
+      },
+      "writable": true,
+      "deletable": true,
+      "standard": false
+    }
+  ],
+  "views": [],
+  "commands": [
+    {
+      "table": "resource_shares",
+      "kind": "command-only",
+      "owner": "sharing",
+      "reason": "Shares change who can reach a resource."
+    },
+    {
+      "table": "workspace_memberships",
+      "kind": "command-only",
+      "owner": "memberships",
+      "reason": "Memberships change workspace access."
+    },
+    {
+      "table": "role_groups",
+      "kind": "command-only",
+      "owner": "permissions",
+      "reason": "Role presets determine application access."
+    },
+    {
+      "table": "role_group_app_roles",
+      "kind": "command-only",
+      "owner": "permissions",
+      "reason": "Role matrices determine application access."
+    },
+    {
+      "table": "user_groups",
+      "kind": "command-only",
+      "owner": "permissions",
+      "reason": "Groups are resource-share principals."
+    },
+    {
+      "table": "user_group_memberships",
+      "kind": "command-only",
+      "owner": "permissions",
+      "reason": "Group memberships change inherited access."
+    },
+    {
+      "table": "subscriptions",
+      "kind": "command-only",
+      "owner": "subscriptions",
+      "reason": "Subscription changes require server confirmation."
+    },
+    {
+      "table": "workspace_invites",
+      "kind": "command-only",
+      "owner": "invitations",
+      "reason": "Invitations grant membership and roles."
+    }
+  ],
+  "live": []
+}

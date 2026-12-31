@@ -1,7 +1,5 @@
 import { isDefined, isNonNullish, makeObjectFromEntries } from "@avandar/utils";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import { SyncBindError } from "./SyncBindError.ts";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
+import { SyncBindError } from "@sync/src/bindCrud/SyncBindError.ts";
 import type {
   Operation,
   Read,
@@ -15,7 +13,7 @@ import type {
   SyncPendingOutcome,
   SyncRow,
   SyncWhereFilters,
-} from "./bindCrud.types.ts";
+} from "@sync/src/bindCrud/bindCrud.types.ts";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

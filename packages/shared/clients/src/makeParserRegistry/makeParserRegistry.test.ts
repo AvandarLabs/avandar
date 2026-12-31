@@ -153,3 +153,36 @@ describe("makeParserRegistry", () => {
     }).toThrow();
   });
 });
+
+it("exposes immutable parser keys computed from an object schema", () => {
+  const parsers = _makeSparseParsers();
+  expect(parsers.dbKeys).toEqual(["id", "label", "note", "count"]);
+  expect(Object.isFrozen(parsers.dbKeys)).toBe(true);
+});
+
+it("uses the same captured keys for discovery, inserts, and updates", () => {
+  const dbKeys: Array<keyof SparseRow> = ["id", "label", "note", "count"];
+  const parsers = makeParserRegistry<SparseModelSpec>().build({
+    modelName: "SparseModel",
+    DBReadSchema: SparseDBReadSchema,
+    dbKeys,
+    fromDBReadToModelRead: (row) => {
+      return row;
+    },
+    fromModelInsertToDBInsert: (row) => {
+      return row;
+    },
+    fromModelUpdateToDBUpdate: (row) => {
+      return row;
+    },
+  });
+
+  dbKeys.splice(1);
+
+  expect(parsers.dbKeys).toEqual(["id", "label", "note", "count"]);
+  const row = { id: "a", label: "A", note: "Note", count: 2 };
+  expect(parsers.fromModelInsertToDBInsert(row)).toEqual(row);
+  expect(parsers.fromModelUpdateToDBUpdate({ label: "B" })).toEqual({
+    label: "B",
+  });
+});

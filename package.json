@@ -8,6 +8,9 @@
     "node": "24.x"
   },
   "scripts": {
+    "sync:generate": "node shared/sync/collect.ts",
+    "sync:check": "node shared/sync/collect.ts --check",
+    "sync:check-growth": "node shared/sync/checkExceptionGrowth.ts",
     "dev": "./scripts/startAvandar.sh",
     "showcase": "pnpm --filter @avandar/ava-video-producer showcase",
     "dev:desktop": "./scripts/devDesktop.sh",
@@ -114,6 +117,7 @@
     "@assistant-ui/react-syntax-highlighter": "^0.14.0",
     "@avandar/browser-utils": "workspace:*",
     "@avandar/clients": "workspace:*",
+    "@avandar/sync": "workspace:*",
     "@avandar/etl": "workspace:*",
     "@avandar/hooks": "workspace:*",
     "@avandar/logger": "workspace:*",

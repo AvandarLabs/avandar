@@ -439,6 +439,24 @@
     },
     {
       "files": [
+        "apps/desktop/scripts/gen-sqlite-migrations/readSchemaFacts/readSchemaFacts.ts"
+      ],
+      "rules": {
+        "import/extensions": [
+          "error",
+          "ignorePackages",
+          {
+            "js": "always",
+            "jsx": "always",
+            "ts": "always",
+            "tsx": "always",
+            "checkTypeImports": true
+          }
+        ]
+      }
+    },
+    {
+      "files": [
         "supabase/**/*.{js,jsx,ts,tsx}",
         "shared/**/*.{js,jsx,ts,tsx}",
         "packages/shared/**/*.{js,jsx,ts,tsx}"
@@ -634,6 +652,108 @@
       "files": ["plugins/**/*.{js,jsx,ts,tsx}"],
       "rules": {
         "plugin-restrictions/no-restricted-paths": "error"
+      }
+    },
+    {
+      "files": [
+        "src/components/**/*.{ts,tsx}",
+        "src/views/**/*.{ts,tsx}",
+        "src/hooks/**/*.{ts,tsx}",
+        "src/routes/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@/lib/privacy/sessionSecret",
+                "importNames": ["issueAckToken"],
+                "message": "Privacy chokepoint: ack tokens must only be minted inside decideIfDataCanCrossBoundary.tsx. Route your call through decideIfDataCanCrossBoundary() instead."
+              },
+              {
+                "name": "@/lib/privacy/pendingAcks",
+                "importNames": ["registerAck"],
+                "message": "Privacy chokepoint: pending acks must only be registered inside decideIfDataCanCrossBoundary.tsx. Route your call through decideIfDataCanCrossBoundary() instead."
+              },
+              {
+                "name": "@supabase/supabase-js",
+                "allowTypeImports": true,
+                "message": "Use a registered client. New direct data imports fail sync coverage."
+              },
+              {
+                "name": "dexie",
+                "allowTypeImports": true,
+                "message": "Use a registered client. New direct data imports fail sync coverage."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@tauri-apps/**"],
+                "message": "Use the platform adapter. New native imports fail sync coverage."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/shared/sync/src/**/*.{ts,tsx}"],
+      "excludeFiles": ["packages/shared/sync/src/hooks/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@avandar/etl",
+                "message": "Deno-allowable code: @avandar/etl is Node-only and is not in the deno.json import maps."
+              },
+              {
+                "name": "@avandar/query-hooks",
+                "message": "Deno-allowable code: @avandar/query-hooks is browser-only and is not in the deno.json import maps."
+              },
+              {
+                "name": "@avandar/browser-utils",
+                "message": "Deno-allowable code: @avandar/browser-utils is browser-only and is not in the deno.json import maps."
+              },
+              {
+                "name": "@avandar/hooks",
+                "message": "Deno-allowable code: @avandar/hooks is browser-only and is not in the deno.json import maps."
+              },
+              {
+                "name": "@avandar/ui",
+                "message": "Deno-allowable code: @avandar/ui is browser-only and is not in the deno.json import maps."
+              },
+              {
+                "name": "@avandar/plugin-sdk",
+                "message": "Deno-allowable code: @avandar/plugin-sdk is browser-only and is not in the deno.json import maps."
+              },
+              {
+                "name": "@avandar/plugin-ui",
+                "message": "Deno-allowable code: @avandar/plugin-ui is browser-only and is not in the deno.json import maps."
+              },
+              {
+                "name": "react",
+                "message": "The generic sync core cannot depend on React. Put React integrations in hooks."
+              },
+              {
+                "name": "react-dom",
+                "message": "The generic sync core cannot depend on React. Put React integrations in hooks."
+              }
+            ],
+            "patterns": [
+              {
+                "regex": "^\\.{1,2}/",
+                "message": "Deno-allowable code: this file may run under Deno; use absolute path-alias imports instead of relative imports (no ./ or ../)."
+              },
+              {
+                "group": ["@/*", "$/*"],
+                "message": "Publishable packages cannot import app code. `@/*` (src) and `$/*` (shared) resolve here but would be bundled into the published tarball. Move what you need into a package, or take it as a parameter."
+              }
+            ]
+          }
+        ]
       }
     }
   ],

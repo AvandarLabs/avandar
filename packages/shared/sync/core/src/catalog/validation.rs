@@ -1,0 +1,219 @@
+//! Validates and normalizes catalog contracts before creating local tables.
+
+use std::collections::BTreeSet;
+
+use super::{Catalog, ColumnDefault, ColumnSpec, ColumnType, TableScope, TableSpec};
+use crate::store::{SyncError, TimestampValidation, validate_and_normalize_value};
+
+const RESERVED_TABLES: &[&str] = &[
+    "operations",
+    "operation_keys",
+    "base_rows",
+    "state",
+    "answers",
+    "files",
+];
+
+pub(crate) fn validate_and_normalize_catalog(catalog: &mut Catalog) -> Result<(), SyncError> {
+    if catalog.contract != 1 {
+        return Err(SyncError::InvalidCatalog {
+            detail: format!("unsupported contract version {}", catalog.contract),
+        });
+    }
+    if catalog.tables.is_empty() {
+        return Err(SyncError::InvalidCatalog {
+            detail: "catalog must define at least one table".to_owned(),
+        });
+    }
+
+    let mut seen_tables = BTreeSet::new();
+    for table in &mut catalog.tables {
+        if !is_valid_identifier(&table.name) {
+            return Err(SyncError::InvalidCatalog {
+                detail: format!("invalid table identifier: {}", table.name),
+            });
+        }
+        if RESERVED_TABLES.contains(&table.name.as_str()) || table.name.starts_with("sqlite_") {
+            return Err(SyncError::InvalidCatalog {
+                detail: format!("reserved table name: {}", table.name),
+            });
+        }
+        if !seen_tables.insert(table.name.clone()) {
+            return Err(SyncError::InvalidCatalog {
+                detail: format!("duplicate table name: {}", table.name),
+            });
+        }
+
+        validate_scope(table)?;
+        validate_columns(table)?;
+
+        let pk = table
+            .column(&table.primary_key)
+            .ok_or_else(|| SyncError::InvalidCatalog {
+                detail: format!(
+                    "table {} missing primary key column {}",
+                    table.name, table.primary_key
+                ),
+            })?;
+        if pk.column_type != ColumnType::Uuid || pk.nullable {
+            return Err(SyncError::InvalidCatalog {
+                detail: format!(
+                    "primary key {}.{} must be a non-null UUID",
+                    table.name, pk.name
+                ),
+            });
+        }
+        if pk.write_policy.is_writable_on_update() {
+            return Err(SyncError::InvalidCatalog {
+                detail: format!(
+                    "primary key {}.{} cannot be writable on update",
+                    table.name, pk.name
+                ),
+            });
+        }
+
+        if let Some(ws_col_name) = &table.workspace_column {
+            let ws_col = table
+                .column(ws_col_name)
+                .ok_or_else(|| SyncError::InvalidCatalog {
+                    detail: format!(
+                        "table {} missing workspace column {ws_col_name}",
+                        table.name
+                    ),
+                })?;
+            if ws_col.column_type != ColumnType::Uuid || ws_col.nullable {
+                return Err(SyncError::InvalidCatalog {
+                    detail: format!(
+                        "workspace column {}.{ws_col_name} must be a non-null UUID",
+                        table.name
+                    ),
+                });
+            }
+            if ws_col.write_policy.is_writable_on_update() {
+                return Err(SyncError::InvalidCatalog {
+                    detail: format!(
+                        "workspace column {}.{ws_col_name} cannot be writable on update",
+                        table.name
+                    ),
+                });
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn validate_columns(table: &mut TableSpec) -> Result<(), SyncError> {
+    let mut seen_cols = BTreeSet::new();
+    for col in &mut table.columns {
+        if !is_valid_identifier(&col.name) {
+            return Err(SyncError::InvalidCatalog {
+                detail: format!("invalid column identifier: {}.{}", table.name, col.name),
+            });
+        }
+        if !seen_cols.insert(col.name.clone()) {
+            return Err(SyncError::InvalidCatalog {
+                detail: format!("duplicate column: {}.{}", table.name, col.name),
+            });
+        }
+        if col.default_value == Some(ColumnDefault::GeneratedUuid) && col.name != table.primary_key
+        {
+            return Err(SyncError::InvalidCatalog {
+                detail: format!(
+                    "generated UUID default must be the preassigned primary key: {}.{}",
+                    table.name, col.name
+                ),
+            });
+        }
+        if let Some(values) = &col.enum_values {
+            if col.column_type != ColumnType::Text
+                || values.is_empty()
+                || values.iter().collect::<BTreeSet<_>>().len() != values.len()
+            {
+                return Err(SyncError::InvalidCatalog {
+                    detail: format!("invalid enum for {}.{}", table.name, col.name),
+                });
+            }
+        }
+        validate_and_normalize_column_default(&table.name, col)?;
+    }
+
+    Ok(())
+}
+
+fn validate_and_normalize_column_default(
+    table_name: &str,
+    col: &mut ColumnSpec,
+) -> Result<(), SyncError> {
+    match col.default_value.as_ref() {
+        Some(ColumnDefault::Literal(default_val)) => {
+            let normalized = validate_and_normalize_value(
+                table_name,
+                col,
+                default_val,
+                TimestampValidation::StrictRfc3339,
+            )?;
+            col.default_value = Some(ColumnDefault::Literal(normalized));
+        }
+        Some(ColumnDefault::SubmittedAt) if col.column_type != ColumnType::Timestamp => {
+            return Err(SyncError::InvalidCatalog {
+                detail: format!(
+                    "column {table_name}.{} uses submitted_at default but is not a timestamp",
+                    col.name
+                ),
+            });
+        }
+        Some(ColumnDefault::PersonId | ColumnDefault::GeneratedUuid)
+            if col.column_type != ColumnType::Uuid =>
+        {
+            return Err(SyncError::InvalidCatalog {
+                detail: format!(
+                    "column {table_name}.{} uses a UUID default on a non-UUID column",
+                    col.name
+                ),
+            });
+        }
+        Some(
+            ColumnDefault::SubmittedAt | ColumnDefault::PersonId | ColumnDefault::GeneratedUuid,
+        )
+        | None => {}
+    }
+    Ok(())
+}
+
+fn is_valid_identifier(ident: &str) -> bool {
+    let bytes = ident.as_bytes();
+    if bytes.is_empty() || bytes.len() > 63 {
+        return false;
+    }
+    bytes[0].is_ascii_lowercase()
+        && bytes[1..]
+            .iter()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'_')
+}
+
+fn validate_scope(table: &TableSpec) -> Result<(), SyncError> {
+    let valid = match &table.scope {
+        TableScope::Workspace { column } => {
+            column == "workspace_id" && table.workspace_column.as_ref() == Some(column)
+        }
+        TableScope::Account { account } => *account && table.workspace_column.is_none(),
+        TableScope::Through { through, column } => {
+            column == "workspace_id"
+                && table.workspace_column.is_none()
+                && !through.is_empty()
+                && through.iter().collect::<BTreeSet<_>>().len() == through.len()
+                && through.iter().all(|name| {
+                    table
+                        .column(name)
+                        .is_some_and(|col| col.column_type == ColumnType::Uuid && !col.nullable)
+                })
+        }
+    };
+    if !valid {
+        return Err(SyncError::InvalidCatalog {
+            detail: format!("invalid scope for {}", table.name),
+        });
+    }
+    Ok(())
+}

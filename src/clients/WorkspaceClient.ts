@@ -225,6 +225,7 @@ async function _removeWorkspaceMember({
 /** Client for workspace CRUD, member listing, and slug checks. */
 export const WorkspaceClient = createUsableServiceClient(
   createRdbCrudClient({
+    syncScope: "account",
     modelName: "Workspace",
     tableName: "workspaces",
     dbTablePrimaryKey: "id",

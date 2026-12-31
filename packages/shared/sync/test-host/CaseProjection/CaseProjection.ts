@@ -1,12 +1,9 @@
 import { makeMap } from "@avandar/utils";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
 import {
   CASE_ACTIVITY_EVENT_KINDS,
   CASE_ACTIVITY_EVENT_SOURCES,
-} from "./CaseProjection.constants.ts";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import { observeCaseActivityHost } from "./observeCaseActivityHost.ts";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
+} from "@sync/test-host/CaseProjection/CaseProjection.constants.ts";
+import { observeCaseActivityHost } from "@sync/test-host/CaseProjection/observeCaseActivityHost.ts";
 import type {
   CaseActivityCursor,
   CaseActivityEventKind,
@@ -17,7 +14,7 @@ import type {
   CaseActivityRawEventRow,
   CaseProjectionJson,
   CaseProjectionSyncHost,
-} from "./CaseProjection.types.ts";
+} from "@sync/test-host/CaseProjection/CaseProjection.types.ts";
 
 export type {
   CaseActivityCursor,
