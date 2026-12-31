@@ -2,6 +2,7 @@ import { NodeSelection } from "@tiptap/pm/state";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
 import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
+import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
 import type { CanvasItemBox } from "@/views/DataPageView/layout/CanvasGeometry/CanvasGeometry";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
@@ -17,8 +18,12 @@ const NEW_ITEM = { width: 480, height: 120 };
 const CASCADE = { x: 48, y: 28 };
 const CASCADE_LENGTH = 6;
 
-/** How far a copy lies from what it was copied from. */
-const COPY_OFFSET = 24;
+/**
+ * How far a copy lies from what it was copied from: further along, or back
+ * when it is against the end or the bottom. The small steps are for an item
+ * that has almost no room around it.
+ */
+const COPY_OFFSETS = [24, -24, 1, -1];
 
 type ItemSize = Pick<CanvasItemBox, "width" | "height">;
 
@@ -150,6 +155,33 @@ function _getItemPosition(options: {
     }, areaPosition + 1);
 }
 
+/**
+ * A copy of an item for an area, where it does not hide anything that is there
+ * already. Only an item that fills its area has nowhere else to go.
+ */
+function _makeCopy({
+  item,
+  area,
+}: Readonly<Pick<CanvasPlace, "item" | "area">>): ProseMirrorNode {
+  const { x, y, ...size } = _getBox(item);
+  const boxes = COPY_OFFSETS.flatMap((step) => {
+    return Array.from({ length: area.childCount + 1 }, (_, index) => {
+      const offset = step * (index + 1);
+      return _fitInArea({
+        area,
+        box: { x: x + offset, y: y + offset, ...size },
+      });
+    });
+  });
+  const freeBox = boxes.find((box) => {
+    return !area.children.some(({ attrs }) => {
+      return attrs.x === box.x && attrs.y === box.y;
+    });
+  });
+  const attrs = { ...item.attrs, ...(freeBox ?? boxes[0]) };
+  return item.type.create(attrs, item.content);
+}
+
 /** What an item holds, for the page. A gadget keeps the height it had. */
 function _getBlocks(item: ProseMirrorNode): ProseMirrorNode[] {
   return item.children.map((node) => {
@@ -243,29 +275,10 @@ export const CanvasItems = {
   },
 
   /**
-   * A copy of an item for an area, a little further along so that both can be
-   * seen, and further still when something already lies there.
+   * A copy of an item for an area, a little way off so that both can be seen,
+   * and further still when something already lies there.
    */
-  makeCopy: ({
-    item,
-    area,
-  }: Readonly<Pick<CanvasPlace, "item" | "area">>): ProseMirrorNode => {
-    const { x, y, ...size } = _getBox(item);
-    const boxes = Array.from({ length: area.childCount + 1 }, (_, index) => {
-      const offset = COPY_OFFSET * (index + 1);
-      return _fitInArea({
-        area,
-        box: { x: x + offset, y: y + offset, ...size },
-      });
-    });
-    const freeBox = boxes.find((box) => {
-      return !area.children.some(({ attrs }) => {
-        return attrs.x === box.x && attrs.y === box.y;
-      });
-    });
-    const attrs = { ...item.attrs, ...(freeBox ?? boxes[0]) };
-    return item.type.create(attrs, item.content);
-  },
+  makeCopy: _makeCopy,
 
   /** What an item holds, for the page. A gadget keeps the height it had. */
   getBlocks: _getBlocks,
@@ -302,7 +315,11 @@ export const CanvasItems = {
     const below = areaPosition + area.nodeSize;
     tr.insert(below, _getBlocks(item));
     tr.delete(position, position + item.nodeSize);
-    const landed = below - item.nodeSize;
+    // A box that left the item becomes one that can hold rows. That replaces
+    // it, so it happens before it is selected.
+    const firstRepair = tr.mapping.maps.length;
+    PageRows.normalize(tr);
+    const landed = tr.mapping.slice(firstRepair).map(below - item.nodeSize);
     tr.setSelection(NodeSelection.create(tr.doc, landed));
     return true;
   },

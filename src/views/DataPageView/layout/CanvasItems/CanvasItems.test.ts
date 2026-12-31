@@ -1,10 +1,17 @@
-import { EditorState } from "@tiptap/pm/state";
+// @vitest-environment happy-dom
+import { Editor } from "@tiptap/core";
+import { EditorState, NodeSelection } from "@tiptap/pm/state";
 import { describe, expect, it } from "vitest";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
+import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
 import { BlockSizes } from "@/views/DataPageView/layout/BlockSizes/BlockSizes";
 import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
+import type { CanvasItemBox } from "@/views/DataPageView/layout/CanvasGeometry/CanvasGeometry";
 import type { LayoutPart } from "@/views/DataPageView/layout/fixtures/LayoutPages";
+import type { Json } from "$/types/database.types";
 
 const BOTTOM = { x: 0, y: 0, width: 600, height: 200 };
 const MIDDLE = { x: 900, y: 0, width: 300, height: 100 };
@@ -41,7 +48,167 @@ describe("CanvasItems.restack", () => {
   });
 });
 
+describe("CanvasItems.restack", () => {
+  it("sends the top of three overlapping items behind one only", () => {
+    const tr = _open([
+      { canvas: [["a"], ["b"], ["c"]], boxes: [BOTTOM, BOTTOM, BOTTOM] },
+    ]);
+    const position = LayoutPages.find(tr.doc, "item-page-0-2");
+
+    const isChanged = CanvasItems.restack(tr, { position, side: "back" });
+
+    expect(isChanged).toBe(true);
+    expect(LayoutPages.describe(tr.doc)).toEqual([
+      { canvas: [["a"], ["c"], ["b"]] },
+    ]);
+  });
+});
+
+describe("CanvasItems.makeRoomFor", () => {
+  function _makeRoom(options: {
+    blocks: LayoutPart[];
+    box: CanvasItemBox;
+  }): CanvasItemBox {
+    const tr = _open([{ canvas: [options.blocks], boxes: [options.box] }]);
+    const id = String(options.blocks[0]);
+
+    CanvasItems.makeRoomFor(tr, LayoutPages.find(tr.doc, id));
+
+    return CanvasItems.getBox(tr.doc.firstChild!.firstChild!);
+  }
+
+  it("makes the item of a lone gadget as large as the gadget needs", () => {
+    const box = { x: 0, y: 0, width: 200, height: 120 };
+
+    expect(_makeRoom({ blocks: ["#a"], box })).toEqual({
+      x: 0,
+      y: 0,
+      width: 480,
+      height: 200,
+    });
+  });
+
+  it("moves the item back from the edge when it has to", () => {
+    const box = { x: 1000, y: 280, width: 200, height: 120 };
+
+    expect(_makeRoom({ blocks: ["#a"], box })).toEqual({
+      x: 720,
+      y: 200,
+      width: 480,
+      height: 200,
+    });
+  });
+
+  it("leaves an item with two blocks as it is", () => {
+    const box = { x: 0, y: 0, width: 200, height: 120 };
+
+    expect(_makeRoom({ blocks: ["#a", "b"], box })).toEqual(box);
+  });
+});
+
+describe("CanvasItems.makeCopy", () => {
+  function _copy(boxes: CanvasItemBox[]): CanvasItemBox {
+    const blocks = boxes.map((_, index) => {
+      return [`${index}`];
+    });
+    const area = _open([{ canvas: blocks, boxes }]).doc.firstChild!;
+    return CanvasItems.getBox(
+      CanvasItems.makeCopy({ item: area.firstChild!, area }),
+    );
+  }
+
+  it.each([
+    { x: 720, y: 280, width: 480, height: 120 },
+    { x: 720, y: 0, width: 480, height: 400 },
+    { x: 0, y: 300, width: 1200, height: 100 },
+  ])("shows a copy of an item in a corner, at $x, $y", (box) => {
+    const copy = _copy([box]);
+
+    expect([copy.x, copy.y]).not.toEqual([box.x, box.y]);
+    expect(copy).toEqual({
+      x: Math.max(0, Math.min(copy.x, 1200 - box.width)),
+      y: Math.max(0, Math.min(copy.y, 400 - box.height)),
+      width: box.width,
+      height: box.height,
+    });
+  });
+
+  it("finds room for a copy when less than a step is left", () => {
+    const boxes = [10, 0].map((y) => {
+      return { x: 0, y, width: 1200, height: 390 };
+    });
+
+    const copy = _copy(boxes);
+
+    expect([0, 10]).not.toContain(copy.y);
+  });
+
+  it("lays a copy of an item that fills its area on top of it", () => {
+    const box = { x: 0, y: 0, width: 1200, height: 400 };
+
+    expect(_copy([box])).toEqual(box);
+  });
+});
+
 describe("CanvasItems.takeOut", () => {
+  it("leaves a box it took off selected once upkeep has run", () => {
+    const editor = new Editor({
+      element: document.createElement("div"),
+      extensions: [...createDataPageNodes(), DataPageUpkeep],
+      content: LayoutPages.make([
+        { canvas: [[{ box: ["a"] }], ["b"]] },
+        "z",
+      ]).toJSON(),
+    });
+    const { tr, doc } = editor.state;
+
+    CanvasItems.takeOut(tr, LayoutPages.find(doc, "item-page-0-0"));
+    editor.view.dispatch(tr);
+
+    const { selection } = editor.state;
+    expect(selection).toBeInstanceOf(NodeSelection);
+    expect((selection as NodeSelection).node.type.name).toBe("container");
+    expect(LayoutPages.getSelected(selection)).toEqual({ box: ["a"] });
+    editor.destroy();
+  });
+
+  it("keeps an item whose content could not be saved outside it", () => {
+    const columns = ["left", "right"].map((id) => {
+      return { id, width: 600, blocks: [{ type: "divider", id: `${id}-a` }] };
+    });
+    const doc = LayoutPages.open({
+      ...DataPageDocument.makeEmpty(),
+      blocks: [
+        {
+          type: "canvas",
+          id: "area",
+          height: 400,
+          items: [
+            {
+              ...BOTTOM,
+              id: "item",
+              blocks: [
+                {
+                  type: "unknown",
+                  raw: { type: "row", id: "stored", columns } as Json,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const { tr } = EditorState.create({ doc });
+
+    const isTaken = CanvasItems.takeOut(
+      tr,
+      LayoutPages.find(tr.doc, "item"),
+    );
+
+    expect(isTaken).toBe(false);
+    expect(tr.docChanged).toBe(false);
+  });
+
   it("puts what an item held below the area, as tall as it was", () => {
     const tr = _open([CANVAS, "z"]);
 

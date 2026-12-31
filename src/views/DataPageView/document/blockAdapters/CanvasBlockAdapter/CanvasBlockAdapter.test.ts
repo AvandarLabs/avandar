@@ -1,6 +1,10 @@
+// @vitest-environment happy-dom
+import { getSchema } from "@tiptap/core";
+import { DOMParser as EditorDOMParser } from "@tiptap/pm/model";
 import { describe, expect, it } from "vitest";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
-import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 
 const AREA: DataPageDocument.CanvasBlock = {
   type: "canvas",
@@ -55,4 +59,22 @@ describe("CanvasBlockAdapter", () => {
 
     expect(DataPageEditorAdapter.fromEditorBlock(node)).toEqual(empty);
   });
+
+  it.each(["height", "x", "y", "width"])(
+    "stays storable when a pasted %s is too large to store",
+    (name) => {
+      const element = document.createElement("div");
+      element.innerHTML = `<div data-page-canvas data-page-${name}="1e20">
+        <div data-page-canvas-item data-page-${name}="1e20"><p>a</p></div>
+      </div>`;
+
+      const doc = EditorDOMParser.fromSchema(
+        getSchema(createDataPageNodes()),
+      ).parse(element);
+      const page = DataPageEditorAdapter.fromEditor(doc.toJSON());
+
+      expect(page.blocks[0]?.type).toBe("canvas");
+      expect(DataPageDocument.getStorageProblems(page)).toEqual([]);
+    },
+  );
 });

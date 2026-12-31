@@ -13,7 +13,7 @@ const DEFAULT_HEIGHT_PX = 380;
 
 function _isWholeFrom(min: number): (value: unknown) => boolean {
   return (value) => {
-    return Number.isInteger(value) && Number(value) >= min;
+    return Number.isSafeInteger(value) && Number(value) >= min;
   };
 }
 
