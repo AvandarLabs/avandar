@@ -1,0 +1,141 @@
+/**
+ * What every page filter spec starts from: three imported datasets and a saved
+ * map, removed afterwards, and a page over them.
+ */
+import { withDataPageContext } from "../../dataPagePublicLinkTestHelpers";
+import { expect, test } from "../../fixtures/e2e.fixture";
+import { deleteDatasetFixture } from "../deleteDatasetFixture";
+import { deleteMapsByIds } from "../deleteMapsByIds";
+import { openDevDataPage } from "../openDevDataPage";
+import { seedAvaMap } from "../seedAvaMap";
+import {
+  createSupabaseAdminClient,
+  getWorkspaceIdBySlug,
+} from "../supabaseAdminClient";
+import { MEDIUM_WAIT } from "../timeouts";
+import { installDataHold } from "./dataHold";
+import { importCsvRows } from "./importCsvRows";
+import { getPageFilterBlock, makePageFilterBlocks } from "./pageFilterBlocks";
+import {
+  BED_ROWS,
+  BEDS_FILE,
+  CASE_ROWS,
+  CASES_FILE,
+  CLINIC_ROWS,
+  CLINICS_FILE,
+  TOTAL,
+} from "./pageFilterRows";
+import type { E2EWorkerDb } from "../../fixtures/e2e.fixture";
+import type { DevDataPage } from "../openDevDataPage";
+import type { SeededPageFilterData } from "./pageFilterBlocks";
+import type { Browser, Page } from "@playwright/test";
+
+type WithPageOptions = {
+  browser: Browser;
+  baseURL: string | undefined;
+  e2eWorkerDb: E2EWorkerDb;
+  language?: "ar";
+  run: (page: Page, devPage: DevDataPage) => Promise<void>;
+};
+
+/** Opens the page in a context that can keep the datasets' rows. */
+async function _withPage(
+  options: Readonly<WithPageOptions & { seeded: SeededPageFilterData }>,
+): Promise<void> {
+  const { browser, baseURL, e2eWorkerDb, language, run, seeded } = options;
+  await withDataPageContext({
+    browser,
+    baseURL,
+    run: async (context) => {
+      const page = await context.newPage();
+      await installDataHold(page);
+      const devPage = await openDevDataPage(page, {
+        e2eWorkerDb,
+        blocks: makePageFilterBlocks(seeded),
+        language,
+      });
+      await expect(
+        getPageFilterBlock({ page, name: "total" }).getByText(String(TOTAL)),
+      ).toBeVisible({
+        timeout: MEDIUM_WAIT,
+      });
+      await run(page, devPage);
+    },
+  });
+}
+
+/** Saves a map and imports the datasets before the specs of a suite run. */
+function _seedBeforeAll(seeded: SeededPageFilterData): void {
+  test.beforeAll(async ({ e2eWorkerDb }) => {
+    const admin = createSupabaseAdminClient();
+    seeded.workspaceId = await getWorkspaceIdBySlug({
+      supabaseAdminClient: admin,
+      slug: e2eWorkerDb.workspaceSlug,
+    });
+    seeded.mapId = await seedAvaMap({
+      admin,
+      workspaceId: seeded.workspaceId,
+      ownerEmail: e2eWorkerDb.primaryUser.email,
+      name: "Where cases are",
+    });
+  });
+
+  // One hook for each import, so that each has a timeout of its own.
+  [
+    { fileName: CASES_FILE, rows: CASE_ROWS },
+    { fileName: BEDS_FILE, rows: BED_ROWS },
+    { fileName: CLINICS_FILE, rows: CLINIC_ROWS },
+  ].forEach(({ fileName, rows }) => {
+    test.beforeAll(async ({ browser, e2eWorkerDb }, testInfo) => {
+      const datasetId = await importCsvRows({
+        browser,
+        baseURL: testInfo.project.use.baseURL,
+        e2eWorkerDb,
+        fileName,
+        rows,
+      });
+      seeded.datasetIds[fileName] = datasetId!;
+    });
+  });
+}
+
+/** Removes what was seeded, whichever of it was. */
+function _removeAfterAll(seeded: SeededPageFilterData): void {
+  test.afterAll(async () => {
+    const admin = createSupabaseAdminClient();
+    const { workspaceId, mapId, datasetIds } = seeded;
+    const deletions = await Promise.allSettled([
+      ...(mapId ? [deleteMapsByIds({ admin, mapIds: [mapId] })] : []),
+      ...Object.values(datasetIds).map((datasetId) => {
+        return deleteDatasetFixture({
+          admin,
+          datasetId,
+          workspaceId: workspaceId!,
+        });
+      }),
+    ]);
+    const errors = deletions.flatMap((deletion) => {
+      return deletion.status === "rejected" ? [deletion.reason] : [];
+    });
+    if (errors.length > 0) {
+      throw new AggregateError(errors, "Page filter fixture cleanup failed");
+    }
+  });
+}
+
+/**
+ * Registers the hooks that seed and remove a suite's data. Call it inside a
+ * `test.describe`, and open the page with what it returns.
+ */
+export function setUpPageFilterSuite(): {
+  withPage: (options: Readonly<WithPageOptions>) => Promise<void>;
+} {
+  const seeded: SeededPageFilterData = { datasetIds: {} };
+  _seedBeforeAll(seeded);
+  _removeAfterAll(seeded);
+  return {
+    withPage: async (options) => {
+      await _withPage({ ...options, seeded });
+    },
+  };
+}

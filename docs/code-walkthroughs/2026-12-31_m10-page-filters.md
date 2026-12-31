@@ -104,7 +104,7 @@ whether or not a block's query returns it.
 | Bar, editors, block settings | `src/views/DataPageView/page/filters/` |
 | What a block says | `src/views/DataPageView/gadgets/GadgetFrame/` |
 | Loading with filters | `src/views/DataPageView/gadgets/data/` |
-| The whole flow | `tests/e2e/data-page-filters.spec.ts` |
+| The whole flow | `tests/e2e/data-page-filters.spec.ts`, `tests/e2e/data-page-filter-layout.spec.ts` |
 
 ## Smaller changes on the way
 
