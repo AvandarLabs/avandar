@@ -153,6 +153,17 @@ fn sample_parquet(importer: &Fixture) -> PathBuf {
     importer.store_parquet("sample.parquet", "SELECT 7::BIGINT AS id", "")
 }
 
+/// A table with so many columns that the engine has no room for all its rows when
+/// it writes them together.
+const WIDE_ROWS: usize = 4_200;
+const WIDE_COLUMNS: usize = 700;
+
+/// The cells of a row of the wide table. Texts that repeat take the most memory,
+/// because the engine first collects the different ones of each column.
+fn wide_row(row: usize) -> impl Iterator<Item = String> {
+    (0..WIDE_COLUMNS).map(move |column| format!("text {}", (row + column) % 600))
+}
+
 /// Rows that take long to import and stay large when compressed.
 fn large_parquet(importer: &Fixture) -> FileHandle {
     importer.admit_parquet(

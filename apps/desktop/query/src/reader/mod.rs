@@ -25,10 +25,15 @@ use crate::engine::{Engine, failure, literal};
 /// How many rows a preview has at most.
 const PREVIEW_ROWS: u32 = 200;
 
-/// How many rows are written together. The engine collects them in memory first,
-/// and six times as many when nobody says so. Rows with long texts then need
-/// more than a session has.
-const ROW_GROUP_ROWS: u32 = 20_480;
+/// The limits for how many rows are written together. The engine collects them
+/// in memory first, and six times as many as the upper limit when nobody says
+/// so. Rows with long texts then need more than a session has. Groups below the
+/// lower limit make later queries slow.
+const LEAST_GROUP_ROWS: u64 = 2_048;
+const MOST_GROUP_ROWS: u64 = 20_480;
+
+/// About how many cells are written together in a table of more than 100 columns.
+const GROUP_CELLS: u64 = 2_048_000;
 
 /// Does `task` with the engine of its session. `is_cancelled` is asked between
 /// two steps.
@@ -110,10 +115,14 @@ impl Reader<'_> {
     /// Does the same as [`Reader::stage`]. `options` follow the ones that every
     /// format has, for example `, PRESERVE_ORDER false`.
     fn stage_with(&self, select: &str, options: &str) -> Result<(), Failure> {
+        let num_columns = self.value(&format!(
+            "SELECT count(*)::UBIGINT FROM (DESCRIBE {select})"
+        ))?;
         self.execute(&format!(
             "COPY ({select}) TO {} \
-             (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE {ROW_GROUP_ROWS}{options})",
-            literal(&self.staged_file().to_string_lossy())
+             (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE {}{options})",
+            literal(&self.staged_file().to_string_lossy()),
+            group_rows(num_columns)
         ))
     }
 
@@ -174,6 +183,14 @@ impl Reader<'_> {
     }
 }
 
+/// Returns how many rows of a table are written together. A table with many
+/// columns gets smaller groups, because each column takes memory of its own.
+fn group_rows(num_columns: u64) -> u64 {
+    let rows = GROUP_CELLS / num_columns.max(1);
+    // The engine handles this many rows at once.
+    (rows - rows % LEAST_GROUP_ROWS).clamp(LEAST_GROUP_ROWS, MOST_GROUP_ROWS)
+}
+
 /// How the engine's messages start when a file cannot be written, when access
 /// is denied and when a run is interrupted. None of these is the fault of the
 /// chosen file.
@@ -198,5 +215,27 @@ fn reason(error: duckdb::Error) -> ImportError {
     match failure(error) {
         QueryError::StatementFailed if !is_other_fault => ImportError::BrokenFile,
         other => other.into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_table_with_more_columns_is_written_in_smaller_groups_up_to_a_limit() {
+        for (num_columns, expected) in [
+            (0, 20_480),
+            (1, 20_480),
+            (100, 20_480),
+            (101, 18_432),
+            (300, 6_144),
+            (500, 4_096),
+            (501, 2_048),
+            (1_000, 2_048),
+            (16_384, 2_048),
+        ] {
+            assert_eq!(group_rows(num_columns), expected, "{num_columns} columns");
+        }
     }
 }

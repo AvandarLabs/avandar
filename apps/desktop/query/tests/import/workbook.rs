@@ -135,6 +135,23 @@ fn a_late_text_changes_the_type_in_the_preview_too() {
     assert_eq!(rows(&importer, &staged)[..200], shown);
 }
 
+#[test]
+fn a_sheet_with_many_columns_of_texts_fits_the_memory() {
+    let importer = importer();
+    let mut sheet = Sheet::new("Wide");
+    // The first row has the headers.
+    for row in 0..=WIDE_ROWS {
+        let cells = wide_row(row).map(|text| format!("<c t=\"str\"><v>{text}</v></c>"));
+        sheet.row(&[&cells.collect::<String>()]);
+    }
+    let file = admit_workbook(&importer, &workbook(&[sheet]));
+
+    let staged = convert(&importer, file).unwrap();
+
+    assert_eq!(staged.rows(), WIDE_ROWS as u64);
+    assert_eq!(staged.columns().len(), WIDE_COLUMNS);
+}
+
 /// 18 digits, a number above 2^53 and its negative, each also beside text.
 #[test]
 fn whole_numbers_that_lose_digits_are_counted() {

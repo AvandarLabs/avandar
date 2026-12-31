@@ -220,6 +220,23 @@ fn a_workbook_whose_shared_texts_need_too_much_memory_names_the_limit() {
     importer.assert_nothing_left();
 }
 
+/// Every value fits its column, so the engine can only run out of room while it
+/// keeps the rows.
+#[test]
+fn a_sheet_whose_rows_need_too_much_memory_names_the_limit() {
+    let importer = importer_with(Limits {
+        memory_bytes: 64 * 1024 * 1024,
+        ..Limits::for_import()
+    });
+    let file = admit(&importer, &workbook(&[numbers(2_500, 500)]));
+
+    assert_eq!(
+        convert(&importer, file).err(),
+        Some(ImportError::MemoryLimit)
+    );
+    importer.assert_nothing_left();
+}
+
 /// 1 GiB of zeros in one part that claims to be 1 KiB.
 #[cfg(target_os = "macos")]
 fn oversized_workbook() -> Vec<u8> {

@@ -142,6 +142,21 @@ fn a_cancelled_helper_stops_keeping_rows() {
     );
 }
 
+/// The helper itself says so here, because no broker watches its folder.
+#[test]
+fn rows_that_need_too_much_scratch_space_name_the_limit() {
+    let folder = tempfile::tempdir().unwrap();
+    let limits = Limits {
+        scratch_bytes: 2 * MEBIBYTE,
+        ..small_engine()
+    };
+    let mut helper = helper_with(&folder, &workbook(&[long_texts(LONG_ROWS)]), limits);
+
+    helper.start_import();
+
+    assert_eq!(helper.outcome().0.err(), Some(ImportError::ScratchLimit));
+}
+
 #[test]
 fn a_cancelled_helper_stops_writing_the_result() {
     let sheet = long_texts(250_000);

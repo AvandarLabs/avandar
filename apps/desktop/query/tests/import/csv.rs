@@ -509,6 +509,21 @@ fn a_rejected_row_has_its_lines_in_the_file() {
 }
 
 #[test]
+fn a_file_with_many_columns_of_texts_fits_the_memory() {
+    let importer = importer();
+    // The first row has the headers.
+    let lines: Vec<_> = (0..=WIDE_ROWS)
+        .map(|row| wide_row(row).collect::<Vec<_>>().join(","))
+        .collect();
+    let file = admit_csv(&importer, lines.join("\n"));
+
+    let staged = convert(&importer, file).unwrap();
+
+    assert_eq!(staged.rows(), WIDE_ROWS as u64);
+    assert_eq!(staged.columns().len(), WIDE_COLUMNS);
+}
+
+#[test]
 fn a_row_that_the_engine_drops_before_a_comment_refuses_the_file() {
     let importer = importer();
     let rows = "1,a\n".repeat(20_500);

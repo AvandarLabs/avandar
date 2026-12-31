@@ -219,15 +219,26 @@ fn encode(schema: &SchemaRef, batches: &[RecordBatch]) -> Result<Vec<u8>, QueryE
 /// Says which limit a statement passed, if any. The engine's message can name a
 /// path or repeat the statement, so it goes no further.
 pub fn failure(error: duckdb::Error) -> QueryError {
-    let duckdb::Error::DuckDBFailure(_, Some(message)) = error else {
-        return QueryError::StatementFailed;
-    };
-    if !message.starts_with("Out of Memory Error") {
-        QueryError::StatementFailed
-    } else if message.contains("max_temp_directory_size") {
-        QueryError::ScratchLimit
-    } else {
-        QueryError::MemoryLimit
+    limit_or_failure(error, |message| message.starts_with("Out of Memory Error"))
+}
+
+/// Does the same as [`failure`] for an error of an appender. Its message does
+/// not name the kind of the error, but one about a limit advises to raise the
+/// memory limit.
+pub fn append_failure(error: duckdb::Error) -> QueryError {
+    limit_or_failure(error, |message| message.contains("SET memory_limit"))
+}
+
+fn limit_or_failure(error: duckdb::Error, is_about_limit: impl Fn(&str) -> bool) -> QueryError {
+    match error {
+        duckdb::Error::DuckDBFailure(_, Some(message)) if is_about_limit(&message) => {
+            if message.contains("max_temp_directory_size") {
+                QueryError::ScratchLimit
+            } else {
+                QueryError::MemoryLimit
+            }
+        }
+        _ => QueryError::StatementFailed,
     }
 }
 
@@ -253,4 +264,27 @@ fn configured(scratch: &Path, limits: Limits) -> duckdb::Result<Config> {
 
 pub fn literal(text: &str) -> String {
     format!("'{}'", text.replace('\'', "''"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_row_that_an_appender_refuses_for_another_reason_passes_no_limit() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection
+            .execute_batch("CREATE TABLE filled (id BIGINT NOT NULL)")
+            .unwrap();
+        let mut appender = connection.appender("filled").unwrap();
+
+        let result = appender
+            .append_row([None::<i64>])
+            .and_then(|()| appender.flush());
+
+        assert_eq!(
+            result.map_err(append_failure),
+            Err(QueryError::StatementFailed)
+        );
+    }
 }

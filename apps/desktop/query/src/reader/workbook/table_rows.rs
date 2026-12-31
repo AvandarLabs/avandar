@@ -12,10 +12,14 @@ use super::{
     sheet_cells::{SheetCells, Value},
     sheet_table::{SheetTable, TableColumn},
 };
-use crate::reader::{Failure, Reader};
+use crate::{
+    engine::append_failure,
+    reader::{Failure, Reader},
+};
 
 /// Creates a temporary table and fills it with the first rows of the sheet's
-/// table.
+/// table. Every value has the type of its column before the engine gets it, so
+/// a row that the engine does not keep is never the fault of the file.
 pub(super) fn keep_rows(
     reader: &Reader<'_>,
     mut cells: SheetCells<'_>,
@@ -25,7 +29,9 @@ pub(super) fn keep_rows(
 ) -> Result<(), Failure> {
     create_table(reader, &table.columns, name)?;
     let connection = reader.engine.connection();
-    let mut appender = connection.appender_to_catalog_and_db(name, "temp", "main")?;
+    let mut appender = connection
+        .appender_to_catalog_and_db(name, "temp", "main")
+        .map_err(not_kept)?;
     let empty = || ToSqlOutput::Owned(SqlValue::Null);
     let mut values: Vec<_> = table.columns.iter().map(|_| empty()).collect();
     let end_row = table.end_row.min(table.first_row + u64::from(most_rows));
@@ -39,15 +45,24 @@ pub(super) fn keep_rows(
         };
         // Every row of the table has a value, so none is left out here.
         if cell.row > row {
-            appender.append_row(appender_params_from_iter(&values))?;
+            appender
+                .append_row(appender_params_from_iter(&values))
+                .map_err(not_kept)?;
             values.fill_with(empty);
             row = cell.row;
         }
         let index = cell.column - table.first_column;
         values[index] = typed(value, table.columns[index].data_type)?;
     }
-    appender.append_row(appender_params_from_iter(&values))?;
-    Ok(appender.flush()?)
+    appender
+        .append_row(appender_params_from_iter(&values))
+        .and_then(|()| appender.flush())
+        .map_err(not_kept)?;
+    Ok(())
+}
+
+fn not_kept(error: duckdb::Error) -> ImportError {
+    append_failure(error).into()
 }
 
 fn create_table(reader: &Reader<'_>, columns: &[TableColumn], name: &str) -> Result<(), Failure> {
