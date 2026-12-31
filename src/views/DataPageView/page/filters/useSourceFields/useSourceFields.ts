@@ -29,10 +29,17 @@ export function useSourceFields({
   const { user } = ROOT_ROUTE.useRouteContext();
   const [fields, , query] = useQuery({
     enabled: isEnabled,
-    queryKey: ["data-page-source-fields", data.key, user?.id, sources],
+    // While not wanted it holds no list, so the next read is a new one.
+    queryKey: [
+      "data-page-source-fields",
+      data.key,
+      user?.id,
+      isEnabled ? sources : "released",
+    ],
     queryFn: () => {
       return data.getFields(sources);
     },
+    gcTime: 0,
     meta: { persist: false },
   });
   const hasFailed = isEnabled && !fields && query.isError;

@@ -17,9 +17,15 @@ export function useFieldValues({
   targets: readonly DataPageDocument.FieldTarget[];
   search?: string;
   limit: number;
-}>): { values: string[]; hasMore: boolean; isLoading: boolean } {
+}>): {
+  values: string[];
+  hasMore: boolean;
+  isLoading: boolean;
+  hasFailed: boolean;
+  retry: () => void;
+} {
   const { user } = ROOT_ROUTE.useRouteContext();
-  const [found, isLoading] = useQuery({
+  const [found, isLoading, query] = useQuery({
     queryKey: [
       "data-page-field-values",
       data.key,
@@ -31,11 +37,16 @@ export function useFieldValues({
     queryFn: () => {
       return data.getFieldValues({ targets, search, limit });
     },
+    gcTime: 0,
     meta: { persist: false },
   });
   return {
     values: found?.values ?? NO_VALUES,
     hasMore: found?.hasMore ?? false,
     isLoading,
+    hasFailed: !found && query.isError,
+    retry: () => {
+      void query.refetch();
+    },
   };
 }

@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { renderHook, waitFor } from "@/test-utils";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@/test-utils";
 import { makeStubDataSource } from "@/views/DataPageView/gadgets/data/makeStubDataSource.testUtils";
 import { QueryWrapper } from "@/views/DataPageView/gadgets/__tests__/QueryWrapper";
 import { useSourceFields } from "./useSourceFields";
@@ -52,4 +53,40 @@ it("asks for nothing while it is not wanted", () => {
   );
   expect(hook.result.current.isLoading).toBe(false);
   expect(data.getFields).not.toHaveBeenCalled();
+});
+
+it("reads again after it was last shown", async () => {
+  const data = makeStubDataSource({ load: vi.fn() });
+  vi.mocked(data.getFields).mockResolvedValue(FIELDS);
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: 60_000 } },
+  });
+  const show = () => {
+    return renderHook(
+      () => {
+        return useSourceFields({ data, sources: SOURCES, isEnabled: true });
+      },
+      {
+        wrapper: ({ children }) => {
+          return (
+            <QueryClientProvider client={client}>
+              {children}
+            </QueryClientProvider>
+          );
+        },
+      },
+    );
+  };
+  const first = show();
+  await waitFor(() => {
+    return expect(first.result.current.isLoading).toBe(false);
+  });
+  first.unmount();
+  await waitFor(() => {
+    return expect(client.getQueryCache().getAll()).toHaveLength(0);
+  });
+  show();
+  await waitFor(() => {
+    return expect(data.getFields).toHaveBeenCalledTimes(2);
+  });
 });

@@ -154,6 +154,7 @@ function _map(mapId: string): DataPageDocument.GadgetBlock {
 function _setup(options: {
   block: DataPageDocument.GadgetBlock;
   first: GadgetLoad;
+  mode?: "edit" | "read";
 }) {
   const second = Promise.withResolvers<GadgetLoad>();
   const data = makeStubDataSource({ load: vi.fn() });
@@ -170,7 +171,12 @@ function _setup(options: {
   ): ReactNode => {
     return (
       <QueryClientProvider client={client}>
-        <GadgetFrame block={block} data={data} mode="read" scope={scope} />
+        <GadgetFrame
+          block={block}
+          data={data}
+          mode={options.mode ?? "read"}
+          scope={scope}
+        />
       </QueryClientProvider>
     );
   };
@@ -279,4 +285,43 @@ it("shows a typed title at once", async () => {
     return expect(screen.getByText("Outcomes")).toBeVisible();
   });
   expect(screen.getByText("1,200")).toBeVisible();
+});
+
+it("forgets the old drawing once it is gone", async () => {
+  const test = _setup({
+    block: _number("cases"),
+    first: _rows({ cases: 1200 }),
+    mode: "edit",
+  });
+  await screen.findByText("1,200");
+  test.change({
+    ..._number("cases"),
+    settings: { query: { sql: "" } },
+  });
+  expect(screen.queryByText("Total cases")).toBeNull();
+  expect(screen.getByRole("region", { name: "Number" })).toBeVisible();
+
+  test.change(_number("deaths"));
+  expect(screen.getByRole("region", { name: "Total deaths" })).toBeVisible();
+  expect(screen.queryByText("Total cases")).toBeNull();
+  await test.settle(_rows({ deaths: 34 }));
+  expect(await screen.findByText("34")).toBeVisible();
+  expect(test.data.load).toHaveBeenCalledTimes(2);
+});
+
+it("does not load again when a filter is only renamed", async () => {
+  const test = _setup({
+    block: _number("cases"),
+    first: _rows({ cases: 1200 }),
+  });
+  await screen.findByText("1,200");
+  test.change(_number("cases"), KERN);
+  await test.settle(_rows({ cases: 7 }));
+  await screen.findByText("7");
+  test.change(_number("cases"), {
+    ...KERN,
+    applied: [{ ...KERN.applied[0]!, label: "Where" }],
+  });
+  expect(screen.getByText("7")).toBeVisible();
+  expect(test.data.load).toHaveBeenCalledTimes(2);
 });

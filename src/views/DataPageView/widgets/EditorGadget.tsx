@@ -42,7 +42,8 @@ export const EditorGadget = memo(function EditorGadget({
       mode="edit"
       scope={scope}
       isScopeLoading={isLoading}
-      scopeFailure={hasFailed ? { retry } : undefined}
+      hasScopeFailed={hasFailed}
+      retryScope={retry}
       onChange={onChange}
     />
   );

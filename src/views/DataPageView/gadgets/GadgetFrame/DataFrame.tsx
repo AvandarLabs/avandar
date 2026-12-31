@@ -14,6 +14,7 @@ import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetD
 import type { NumberGadgetSettings } from "$/models/DataPage/gadgets/NumberGadgetDescriptor/NumberGadgetDescriptor";
 import type { Json } from "$/types/database.types";
 import type { GadgetFrameProps } from "./GadgetFrame.types";
+import type { GadgetLoad } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 import type { AnyGadgetView } from "@/views/DataPageView/gadgets/GadgetView.types";
 import type { ReactNode } from "react";
 
@@ -77,23 +78,36 @@ type Inputs = Pick<GadgetFrameProps, "block" | "scope">;
 
 /**
  * The block and filters that what is on screen was loaded with, so that it is
- * never drawn under the names of what is still loading.
+ * never drawn under the names of what is still loading. Once nothing of it is
+ * on screen, the earlier result is not shown again.
  */
-function useShownInputs({
+function useShownLoad({
   block,
   scope,
-  isLoaded,
+  load,
   isPlaceholderData,
-}: Inputs & { isLoaded: boolean; isPlaceholderData: boolean }): Inputs {
-  const [loaded, setLoaded] = useState<Inputs>({ block, scope });
-  const isNewer =
-    isLoaded &&
-    !isPlaceholderData &&
-    (loaded.block !== block || loaded.scope !== scope);
-  if (isNewer) {
-    setLoaded({ block, scope });
+  isRemoved,
+}: Inputs & {
+  load: GadgetLoad | undefined;
+  isPlaceholderData: boolean;
+
+  /** True when the block is drawing no result, ready or not. */
+  isRemoved: boolean;
+}): { shown: Inputs; shownLoad: GadgetLoad | undefined } {
+  const [onScreen, setOnScreen] = useState<Inputs>();
+  const current = load ? { block, scope } : undefined;
+  const next = isRemoved
+    ? undefined
+    : isPlaceholderData
+      ? onScreen
+      : current;
+  if (next?.block !== onScreen?.block || next?.scope !== onScreen?.scope) {
+    setOnScreen(next);
   }
-  return isPlaceholderData ? loaded : { block, scope };
+  return {
+    shown: (isPlaceholderData && onScreen) || { block, scope },
+    shownLoad: isPlaceholderData && !onScreen ? undefined : load,
+  };
 }
 
 function useDataFrame({
@@ -102,7 +116,8 @@ function useDataFrame({
   mode,
   scope,
   isScopeLoading = false,
-  scopeFailure,
+  hasScopeFailed = false,
+  retryScope,
   onChange,
   view,
 }: DataFrameProps) {
@@ -112,24 +127,25 @@ function useDataFrame({
     block,
     data,
     filters: scope.applied,
-    isReady: (opened?.isReady ?? false) && !isScopeLoading && !scopeFailure,
+    isReady: (opened?.isReady ?? false) && !isScopeLoading && !hasScopeFailed,
+  });
+  const { shown, shownLoad } = useShownLoad({
+    block,
+    scope,
+    load,
+    isPlaceholderData,
+    isRemoved: !opened?.isReady || hasScopeFailed,
   });
   const state = makeGadgetFrameStateFromLoad({
     opened,
     load:
-      scopeFailure && opened?.isReady
+      hasScopeFailed && opened?.isReady
         ? { status: "unavailable", reason: "failed" }
-        : load,
+        : shownLoad,
     isLoading: isLoading || isScopeLoading,
     isPlaceholderData,
   });
   const drawing = view?.drawing.type === "data" ? view.drawing : undefined;
-  const shown = useShownInputs({
-    block,
-    scope,
-    isLoaded: load !== undefined,
-    isPlaceholderData,
-  });
   const automatic = _getAutomaticTitle({
     block: shown.block,
     hasDescriptor: !!GadgetDescriptors.openBlock(shown.block),
@@ -146,7 +162,13 @@ function useDataFrame({
     ...editor,
     shown,
     state,
-    retry: scopeFailure?.retry ?? retry,
+    retry: () => {
+      retryScope?.();
+      // Without its filters known there is nothing to load yet.
+      if (!hasScopeFailed) {
+        retry();
+      }
+    },
     drawing,
     automatic,
     privateUnavailable,

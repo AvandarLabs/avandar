@@ -10,13 +10,23 @@ import type {
 
 const ROOT_ROUTE = getRouteApi("__root__");
 
+function _isFailed(load: GadgetLoad | undefined): boolean {
+  return load?.status === "unavailable" && load.reason === "failed";
+}
+
 function _retryFailedMount(cached: {
   state: { data?: GadgetLoad };
 }): "always" | true {
-  return cached.state.data?.status === "unavailable" &&
-    cached.state.data.reason === "failed"
-    ? "always"
-    : true;
+  return _isFailed(cached.state.data) ? "always" : true;
+}
+
+/**
+ * A result is kept until its inputs change: without this, waiting for a
+ * filter's fields, or a second reader of the same result, would load it again.
+ * A failure is loaded again by whoever next asks for it.
+ */
+function _getStaleTime(cached: { state: { data?: GadgetLoad } }): number {
+  return _isFailed(cached.state.data) ? 0 : Number.POSITIVE_INFINITY;
 }
 
 function _makePlaceholderLoad({
@@ -35,7 +45,7 @@ function _makePlaceholderLoad({
     if (
       previousQuery?.queryKey[1] !== dataKey ||
       previousQuery.queryKey[2] !== actorId ||
-      (previous?.status === "unavailable" && previous.reason === "failed")
+      _isFailed(previous)
     ) {
       return undefined;
     }
@@ -49,11 +59,18 @@ export function useGadgetResult({
   data,
   filters,
   isReady,
+  isReleased = false,
 }: Readonly<{
   block: DataPageDocument.GadgetBlock;
   data: GadgetDataSource;
   filters: readonly AppliedFilter[];
   isReady: boolean;
+
+  /**
+   * Holds on to no result at all, for a caller that only sometimes reads along.
+   * A result nothing else shows is then dropped.
+   */
+  isReleased?: boolean;
 }>): {
   load: GadgetLoad | undefined;
   isLoading: boolean;
@@ -65,16 +82,24 @@ export function useGadgetResult({
   const request = makeGadgetDataRequestFromBlock(block);
   const [load, , query] = useQuery({
     enabled: isReady,
-    queryKey: ["data-page-gadget", data.key, actorId, request, filters],
+    queryKey: isReleased
+      ? ["data-page-gadget-released"]
+      : [
+          "data-page-gadget",
+          data.key,
+          actorId,
+          request,
+          // Only what narrows the rows, so that renaming a filter loads nothing.
+          filters.map(({ target, test }) => {
+            return { target, test };
+          }),
+        ],
     queryFn: () => {
       return data.load(request, filters);
     },
     placeholderData: _makePlaceholderLoad({ dataKey: data.key, actorId }),
     gcTime: 0,
-    // A result on screen is kept until its inputs change. Without this, waiting
-    // for a filter's fields, or a second reader of the same result, would load
-    // it again.
-    staleTime: Number.POSITIVE_INFINITY,
+    staleTime: _getStaleTime,
     refetchOnMount: _retryFailedMount,
     meta: { persist: false },
   });

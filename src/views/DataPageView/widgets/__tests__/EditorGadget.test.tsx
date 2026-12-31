@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Editor } from "@tiptap/core";
 import { afterEach, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import { act, render, screen, waitFor } from "@/test-utils";
+import { QueryResult } from "$/models/queries/QueryResult/QueryResult";
+import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
 import { setDataPageAttribute } from "@/views/DataPageView/editor/dataPageAttributes";
@@ -88,8 +89,42 @@ const COUNTY: DataPageDocument.Filter = {
 
 let editor: Editor;
 afterEach(() => {
-  return editor?.destroy();
+  editor?.destroy();
+  vi.resetAllMocks();
 });
+
+const READY = {
+  status: "ready",
+  result: {
+    type: "rows",
+    rows: {
+      ...QueryResult.makeEmpty(),
+      columns: [{ name: "county", dataType: "varchar" }],
+      data: [{}],
+      numRows: 1,
+    },
+  },
+} as const;
+const FAILED = { status: "unavailable", reason: "failed" } as const;
+const FIELDS = {
+  datasets: { [A]: ["county"], [B]: ["district"] },
+  caseTypes: {},
+};
+
+function _choose(defaults: string[]): void {
+  act(() => {
+    setDataPageAttribute(editor, {
+      name: "filters",
+      value: [{ ...COUNTY, defaults }],
+    });
+  });
+}
+
+function _unfilteredLoadsOf(datasetId: string) {
+  return _loadsOf(datasetId).filter(([, filters]) => {
+    return filters.length === 0;
+  });
+}
 
 function _chart(id: string, datasetId: string): DataPageDocument.GadgetBlock {
   return {
@@ -103,7 +138,7 @@ function _chart(id: string, datasetId: string): DataPageDocument.GadgetBlock {
   };
 }
 
-function _setup(): void {
+function _setup(blocks = [_chart("chartA", A), _chart("chartB", B)]): void {
   const widgetHosts = createWidgetHostRegistry();
   const element = document.body.appendChild(document.createElement("div"));
   editor = new Editor({
@@ -118,14 +153,12 @@ function _setup(): void {
     content: DataPageEditorAdapter.toEditor({
       ...DataPageDocument.makeEmpty(),
       filters: [COUNTY],
-      blocks: [
-        { id: "text", type: "paragraph", content: [] },
-        _chart("chartA", A),
-        _chart("chartB", B),
-      ],
+      blocks: [{ id: "text", type: "paragraph", content: [] }, ...blocks],
     }),
   });
-  const client = new QueryClient();
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   render(
     <QueryClientProvider client={client}>
       <DataPageEditorSessionContext.Provider
@@ -174,4 +207,88 @@ it("reloads only the chart that has the chosen field", async () => {
     editor.commands.insertContentAt(1, "Hello");
   });
   expect(source.load).toHaveBeenCalledTimes(3);
+});
+
+const PLAIN_SQL = `SELECT count(*) AS n FROM "${A}"`;
+const UNREADABLE_SQL = `SELECT "county", count(*) FROM "${A}" GROUP BY ALL`;
+
+it.each([
+  { outcome: "a failure", sql: PLAIN_SQL, first: FAILED },
+  { outcome: "a failure", sql: UNREADABLE_SQL, first: FAILED },
+  { outcome: "a result", sql: PLAIN_SQL, first: READY },
+])(
+  "loads again instead of bringing back $outcome: $sql",
+  async ({ sql, first }) => {
+    const chart = _chart("chartA", A);
+    source.load.mockResolvedValueOnce(first).mockResolvedValue(READY);
+    source.getFields.mockResolvedValue(FIELDS);
+    _setup([
+      { ...chart, settings: { ...(chart.settings as object), query: { sql } } },
+    ]);
+    await waitFor(() => {
+      return expect(source.load).toHaveBeenCalledTimes(1);
+    });
+    await screen.findByText(
+      first === FAILED ? "This couldn't load." : "Drawing chartA",
+    );
+
+    _choose(["Kern"]);
+    await waitFor(() => {
+      return expect(source.getFields).toHaveBeenCalled();
+    });
+    // The filtered numbers are on screen before the filter is cleared.
+    await waitFor(() => {
+      expect(screen.getByRole("region")).not.toHaveAttribute("aria-busy");
+      expect(source.load.mock.lastCall![1]).toHaveLength(1);
+    });
+    await screen.findByText("Drawing chartA");
+    _choose([]);
+
+    await waitFor(() => {
+      return expect(_unfilteredLoadsOf(A)).toHaveLength(2);
+    });
+    expect(await screen.findByText("Drawing chartA")).toBeVisible();
+  },
+);
+
+it("says it could not load when fields cannot be read, and tries again", async () => {
+  source.load.mockResolvedValue(READY);
+  source.getFields.mockRejectedValueOnce(new Error("offline"));
+  source.getFields.mockResolvedValue(FIELDS);
+  _setup([_chart("chartA", A)]);
+  await screen.findByText("Drawing chartA");
+
+  _choose(["Kern"]);
+  expect(await screen.findByText("This couldn't load.")).toBeVisible();
+  expect(screen.queryByText("Drawing chartA")).toBeNull();
+  expect(source.load).toHaveBeenCalledTimes(1);
+
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("Drawing chartA")).toBeVisible();
+  expect(source.load).toHaveBeenCalledTimes(2);
+  expect(source.load.mock.calls[1]![1]).toMatchObject([
+    { test: { in: ["Kern"] } },
+  ]);
+});
+
+it("reads the fields again when a filtered number is tried again", async () => {
+  source.load
+    .mockResolvedValueOnce(READY)
+    .mockResolvedValueOnce(FAILED)
+    .mockResolvedValue(READY);
+  source.getFields
+    .mockResolvedValueOnce(FIELDS)
+    .mockResolvedValue({ datasets: { [A]: [] }, caseTypes: {} });
+  _setup([_chart("chartA", A)]);
+  await screen.findByText("Drawing chartA");
+  _choose(["Kern"]);
+  await screen.findByText("This couldn't load.");
+
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+  await waitFor(() => {
+    return expect(source.getFields).toHaveBeenCalledTimes(2);
+  });
+  expect(await screen.findByText("Drawing chartA")).toBeVisible();
+  expect(source.load.mock.lastCall![1]).toEqual([]);
 });

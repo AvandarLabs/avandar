@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
 import { GadgetSql } from "$/models/DataPage/gadgets/GadgetSql/GadgetSql";
 import { useSourceFields } from "@/views/DataPageView/page/filters/useSourceFields/useSourceFields";
 import { bindChartColumns } from "@/views/DataPageView/gadgets/ChartGadget/bindChartColumns/bindChartColumns";
 import { useGadgetResult } from "@/views/DataPageView/gadgets/data/useGadgetResult/useGadgetResult";
+import { Logger } from "@/utils/Logger";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
 import type { OpenedGadgetDescriptor } from "$/models/DataPage/gadgets/defineGadgetDescriptor/defineGadgetDescriptor";
@@ -15,6 +16,7 @@ import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSo
 
 const NO_SOURCES = { datasetIds: [], caseTypeIds: [], mapIds: [] };
 const NO_FILTERS: never[] = [];
+const NO_FIELDS = { datasets: {}, caseTypes: {} };
 
 /** A chart whose SQL cannot be read is matched to what it returns. */
 function _needsResultColumns(
@@ -27,7 +29,10 @@ function _needsResultColumns(
   );
 }
 
-/** A copy of a chart whose stored columns are those of its current result. */
+/**
+ * A copy of a chart whose stored columns are those of its current result, or
+ * the chart as it is when its saved drawing is too incomplete to match.
+ */
 function _matchToResult({
   block,
   result,
@@ -36,27 +41,33 @@ function _matchToResult({
   result: QueryResult.T;
 }>): DataPageDocument.GadgetBlock {
   const settings = block.settings as ChartGadgetSettings;
-  const bound = bindChartColumns({
-    blockId: block.id,
-    settings,
-    columns: result.columns,
-  });
-  return {
-    ...block,
-    settings: {
-      ...settings,
-      columns: {
-        keyedBy: "columnId",
-        vizConfig: bound.vizConfig,
-        registry: bound.registry,
-      },
-    } as unknown as Json,
-  };
+  try {
+    const bound = bindChartColumns({
+      blockId: block.id,
+      settings,
+      columns: result.columns,
+    });
+    return {
+      ...block,
+      settings: {
+        ...settings,
+        columns: {
+          keyedBy: "columnId",
+          vizConfig: bound.vizConfig,
+          registry: bound.registry,
+        },
+      } as unknown as Json,
+    };
+  } catch (error) {
+    Logger.error(error, { devMsg: "Matching a chart to its result failed" });
+    return block;
+  }
 }
 
 /**
  * The block as its filters are matched to it. It reads the result without
  * filters only for a chart that needs it, and the copy is never stored.
+ * `matched` is undefined when such a chart has no rows to tell its fields by.
  */
 function _useMatchedBlock({
   block,
@@ -66,30 +77,30 @@ function _useMatchedBlock({
   block: DataPageDocument.GadgetBlock;
   data: GadgetDataSource;
   isEnabled: boolean;
-}>): { matched: DataPageDocument.GadgetBlock; isLoading: boolean } {
+}>): {
+  matched: DataPageDocument.GadgetBlock | undefined;
+  isLoading: boolean;
+} {
   const { load, isPlaceholderData } = useGadgetResult({
     block,
     data,
     filters: NO_FILTERS,
     isReady: isEnabled,
+    isReleased: !isEnabled,
   });
+  const result =
+    !isPlaceholderData &&
+    (load?.status === "ready" || load?.status === "paused") &&
+    load.result?.type === "rows"
+      ? load.result.rows
+      : undefined;
+  const copy = useMemo(() => {
+    return result && _matchToResult({ block, result });
+  }, [block, result]);
   if (!isEnabled) {
     return { matched: block, isLoading: false };
   }
-  if (!load || isPlaceholderData) {
-    return { matched: block, isLoading: true };
-  }
-  const result =
-    load.status === "ready" || load.status === "paused"
-      ? load.result
-      : undefined;
-  return {
-    matched:
-      result?.type === "rows"
-        ? _matchToResult({ block, result: result.rows })
-        : block,
-    isLoading: false,
-  };
+  return { matched: copy, isLoading: !load || isPlaceholderData };
 }
 
 /**
@@ -119,10 +130,12 @@ export function useBlockFilterScope({
     [...filters, ...(block.ownFilters ?? [])].some((filter) => {
       return choices[filter.id] !== undefined;
     });
+  // A block that reads no rows follows nothing whatever its data holds.
+  const readsFields = isFiltering && opened.loadRequest.type === "rows";
   const source = useSourceFields({
     data,
     sources: opened?.sources ?? NO_SOURCES,
-    isEnabled: isFiltering,
+    isEnabled: readsFields,
   });
   const result = _useMatchedBlock({
     block,
@@ -130,13 +143,14 @@ export function useBlockFilterScope({
     isEnabled: isFiltering && _needsResultColumns(opened),
   });
   const isLoading = source.isLoading || result.isLoading;
+  const fields = readsFields ? source.fields : NO_FIELDS;
   const next =
-    isFiltering && source.fields
+    isFiltering && fields && result.matched
       ? BlockFilterScope.get({
           block: result.matched,
           filters,
           choices,
-          fields: source.fields,
+          fields,
         })
       : BlockFilterScope.empty;
   const [scope, setScope] = useState(BlockFilterScope.empty);
@@ -152,6 +166,10 @@ export function useBlockFilterScope({
     scope,
     isLoading,
     hasFailed: source.hasFailed,
-    retry: source.retry,
+    retry: () => {
+      if (readsFields) {
+        source.retry();
+      }
+    },
   };
 }
