@@ -2,13 +2,17 @@ import { Extension } from "@tiptap/core";
 import { Fragment, Slice } from "@tiptap/pm/model";
 import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
 import { PageStartPaste } from "@/views/DataPageView/editor/BlockGuards/PageStartPaste";
+import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
 import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import type { Node as ProseMirrorNode, ResolvedPos } from "@tiptap/pm/model";
-import type { EditorState } from "@tiptap/pm/state";
+import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
 /** Before `BlockGuards`, which pastes below a selected block. */
 const PRIORITY = 1010;
+
+/** The blocks that no item of a canvas area can hold. */
+const PAGE_ONLY_BLOCKS = ["row", "canvasArea", "container"];
 
 /** What was copied, when it is nothing but items of canvas areas. */
 function _getItems({ content }: Slice): readonly ProseMirrorNode[] {
@@ -42,20 +46,26 @@ function _runsAcrossItems({ selection }: EditorState): boolean {
 
 /**
  * What a slice would put down. A block around all of the dragged text, such as
- * the area or row that the text is in, stays behind.
+ * the area, row or callout that the text is in, stays behind.
  */
 function _getCarried({ content, openStart, openEnd }: Slice): Fragment {
   const only = content.childCount === 1 ? content.firstChild! : undefined;
-  return only?.childCount === 1 && openStart > 0 && openEnd > 0
+  const isAround =
+    only !== undefined &&
+    openStart > 0 &&
+    openEnd > 0 &&
+    // A callout stays behind even when the text is several of its lines.
+    (only.childCount === 1 || BlockFit.isBox(only));
+  return isAround
     ? _getCarried(new Slice(only.content, openStart - 1, openEnd - 1))
     : content;
 }
 
 /** Whether a slice brings a block that no item of a canvas area can hold. */
-function _holdsWideBlock(slice: Slice): boolean {
+function _holdsPageBlock(slice: Slice): boolean {
   let found = false;
   _getCarried(slice).descendants((node) => {
-    if (["row", "canvasArea"].includes(node.type.name)) {
+    if (PAGE_ONLY_BLOCKS.includes(node.type.name)) {
       found = true;
     }
   });
@@ -73,17 +83,56 @@ function _getAreaAround($position: ResolvedPos): number | undefined {
   return undefined;
 }
 
-/** Whether something let go of here would land in a canvas area. */
-function _isDropInArea(options: {
+/** Pages as they were when something was let go of inside one of their items. */
+const droppedIntoItem = new WeakSet<ProseMirrorNode>();
+
+/**
+ * Whether letting go of a slice here would damage a canvas area. Between its
+ * items the editor would split the area or make up an item, whatever is
+ * dropped. An item takes only blocks that it can hold.
+ */
+function _isRefusedByArea(options: {
   view: EditorView;
   event: DragEvent;
+  slice: Slice;
 }): boolean {
-  const { view, event } = options;
+  const { view, event, slice } = options;
+  const { doc } = view.state;
+  droppedIntoItem.delete(doc);
   const target = view.posAtCoords({ left: event.clientX, top: event.clientY });
-  return (
-    target !== null &&
-    _getAreaAround(view.state.doc.resolve(target.pos)) !== undefined
-  );
+  if (target === null) {
+    return false;
+  }
+  const $target = doc.resolve(target.pos);
+  if (_getAreaAround($target) === undefined) {
+    return false;
+  }
+  if (_getItemAround($target) === undefined || _holdsPageBlock(slice)) {
+    return true;
+  }
+  droppedIntoItem.add(doc);
+  return false;
+}
+
+/**
+ * Whether a drop into an item changed more than the inside of one item. To fit
+ * some selections of lines, lists and callouts in, the editor would add an item
+ * or put part of them below the area.
+ */
+function _isDamagingDrop(tr: Transaction): boolean {
+  if (tr.getMeta("uiEvent") !== "drop" || !droppedIntoItem.has(tr.before)) {
+    return false;
+  }
+  // What moves is taken out first. Putting it down is the last step.
+  const taken = tr.docs.at(-1)!;
+  const start = taken.content.findDiffStart(tr.doc.content);
+  const end = taken.content.findDiffEnd(tr.doc.content);
+  if (start === null || end === null) {
+    return false;
+  }
+  const item = _getItemAround(taken.resolve(start));
+  const endItem = _getItemAround(taken.resolve(Math.max(start, end.a)));
+  return item === undefined || item !== endItem;
 }
 
 /** Where the canvas area starts that is selected or being worked in. */
@@ -142,9 +191,10 @@ function _handleItemPaste(options: {
  * Pastes items of a canvas area. On an area they lie beside what they were
  * copied from. Anywhere else the page gets what they hold. An item is never
  * dropped as text is: it moves by its edge and grip. For the same reason,
- * selected text that runs across the edge of an item cannot be dragged. Text
- * that holds a whole row or area cannot be dropped into an area, which would
- * be split around it.
+ * selected text that runs across the edge of an item cannot be dragged. In an
+ * area, something dragged can only be let go of inside an item, and a row,
+ * area or callout not even there: the area would be split around it. A drop
+ * into an item changes what is in one item and nothing around it.
  */
 export const CanvasPaste = Extension.create({
   name: "canvasPaste",
@@ -153,6 +203,9 @@ export const CanvasPaste = Extension.create({
     return [
       new Plugin({
         key: new PluginKey("canvasPaste"),
+        filterTransaction: (tr) => {
+          return !_isDamagingDrop(tr);
+        },
         props: {
           transformPasted: (slice, view) => {
             const items = _getItems(slice);
@@ -168,7 +221,7 @@ export const CanvasPaste = Extension.create({
             // Outside an area, the editor would make a new one around an item.
             return (
               slice.content.content.some(CanvasItems.isItem) ||
-              (_holdsWideBlock(slice) && _isDropInArea({ view, event }))
+              _isRefusedByArea({ view, event, slice })
             );
           },
           handleDOMEvents: {

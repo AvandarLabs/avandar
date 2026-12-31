@@ -9,6 +9,7 @@ import { CanvasPaste } from "@/views/DataPageView/editor/CanvasPaste/CanvasPaste
 import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import type { LayoutPart } from "@/views/DataPageView/layout/fixtures/LayoutPages";
+import type { JSONContent } from "@tiptap/core";
 
 const editors: Editor[] = [];
 
@@ -46,8 +47,12 @@ function _openAndCopy(options: {
     describe: () => {
       return LayoutPages.describe(editor.state.doc);
     },
-    /** Lets go of the copied block over the line with an id. */
-    drop: ({ id, from }: { id: string; from: DropSource }) => {
+    /**
+     * Lets go of the copied block over the line with an id, or at another
+     * offset from where the block with that id starts.
+     */
+    drop: (options: { id: string; from: DropSource; offset?: number }) => {
+      const { id, from, offset = 1 } = options;
       const dataTransfer = new DataTransfer();
       if (from === "another window") {
         dataTransfer.setData("text/html", dom.innerHTML);
@@ -55,7 +60,7 @@ function _openAndCopy(options: {
         view.dragging = { slice: copied, move: from === "a move" };
       }
       vi.spyOn(view, "posAtCoords").mockReturnValue({
-        pos: find(id) + 1,
+        pos: find(id) + offset,
         inside: -1,
       });
       const event = new DragEvent("drop", { cancelable: true });
@@ -336,5 +341,183 @@ describe("dragging selected text", () => {
     });
 
     expect(dropped).toEqual(expected);
+  });
+});
+
+describe("dropping dragged text on a canvas area", () => {
+  const page: LayoutPart[] = [
+    "above",
+    "more",
+    { box: ["note", "noted"] },
+    "below",
+    { canvas: [["other"], ["last"]] },
+  ];
+
+  /** Places in the area that are not inside any item. */
+  const outsideItems = [
+    {
+      place: "between two items",
+      getTarget: (doc: Editor["state"]["doc"]) => {
+        return LayoutPages.find(doc, "item-page-4-1");
+      },
+    },
+    {
+      place: "at the area's start",
+      getTarget: (doc: Editor["state"]["doc"]) => {
+        return LayoutPages.find(doc, "canvas-page-4") + 1;
+      },
+    },
+  ];
+  const insideItem = {
+    place: "into an item",
+    getTarget: (doc: Editor["state"]["doc"]) => {
+      return LayoutPages.find(doc, "other") + 3;
+    },
+  };
+
+  const lines = [
+    { dragged: "part of one line", from: "above", to: "above" },
+    { dragged: "two lines", from: "above", to: "more" },
+    { dragged: "two lines of one callout", from: "note", to: "noted" },
+  ];
+
+  it.each(
+    lines.flatMap((text) => {
+      return outsideItems.map((target) => {
+        return { ...text, ...target };
+      });
+    }),
+  )(
+    "leaves the page as it is when $dragged is dropped $place",
+    ({ from, to, getTarget }) => {
+      expect(_dropText({ parts: page, from, to, getTarget })).toEqual(page);
+    },
+  );
+
+  it.each(
+    [
+      { dragged: "a callout between lines", from: "more", to: "below" },
+      { dragged: "text that ends in a callout", from: "more", to: "note" },
+    ].flatMap((text) => {
+      return [insideItem, ...outsideItems].map((target) => {
+        return { ...text, ...target };
+      });
+    }),
+  )(
+    "leaves the page as it is when $dragged is dropped $place",
+    ({ from, to, getTarget }) => {
+      expect(_dropText({ parts: page, from, to, getTarget })).toEqual(page);
+    },
+  );
+
+  it("moves two lines of one callout into an item", () => {
+    const dropped = _dropText({
+      parts: page,
+      from: "note",
+      to: "noted",
+      getTarget: insideItem.getTarget,
+    });
+
+    // The selection ends one letter into the second line.
+    expect(dropped).toEqual([
+      "above",
+      "more",
+      { box: ["oted"] },
+      "below",
+      { canvas: [["otnote", "nher"], ["last"]] },
+    ]);
+  });
+
+  it("leaves the page as it is when a line from another window is dropped between items", () => {
+    const parts: LayoutPart[] = [{ canvas: [["a"], ["b"]] }, "c"];
+    const opened = _openAndCopy({ parts, copiedId: "c" });
+
+    const dropped = opened.drop({
+      id: "item-page-0-1",
+      offset: 0,
+      from: "another window",
+    });
+
+    expect(dropped).toEqual(parts);
+  });
+});
+
+function _line(text: string): JSONContent {
+  return { type: "paragraph", content: [{ type: "text", text }] };
+}
+
+const LINE_AND_LIST: JSONContent[] = [
+  _line("first"),
+  {
+    type: "bulletList",
+    content: ["one", "two"].map((text) => {
+      return { type: "listItem", content: [_line(text)] };
+    }),
+  },
+];
+
+const QUOTE_AND_CALLOUT: JSONContent[] = [
+  { type: "quote", content: [{ type: "text", text: "first" }] },
+  { type: "cellContainer", content: [_line("one"), _line("two")] },
+];
+
+/** Opens a page whose area has an item with some blocks, and another. */
+function _openItems(blocks: JSONContent[]): Editor {
+  const items = [blocks, [_line("other")]].map((content, index) => {
+    return {
+      type: "canvasItem",
+      attrs: { x: 0, y: index * 200, width: 400, height: 160 },
+      content,
+    };
+  });
+  const editor = new Editor({
+    element: document.createElement("div"),
+    extensions: [...createDataPageNodes(), BlockGuards, CanvasPaste],
+    content: {
+      type: "doc",
+      content: [{ type: "canvasArea", content: items }],
+    },
+  });
+  editors.push(editor);
+  return editor;
+}
+
+/** Where a line of text starts. */
+function _findText(editor: Editor, text: string): number {
+  let found = -1;
+  editor.state.doc.descendants((node, position) => {
+    if (node.isText && node.text === text) {
+      found = position;
+    }
+  });
+  return found;
+}
+
+describe("dragging all the text of an item", () => {
+  it.each([
+    { blocks: LINE_AND_LIST, unwanted: "an item is added" },
+    { blocks: QUOTE_AND_CALLOUT, unwanted: "part of it lands below the area" },
+  ])("leaves the page as it is when $unwanted otherwise", ({ blocks }) => {
+    const editor = _openItems(blocks);
+    const { view } = editor;
+    const before = editor.getJSON();
+    const end = _findText(editor, "two") + "two".length;
+    view.dispatch(
+      view.state.tr.setSelection(
+        TextSelection.create(view.state.doc, _findText(editor, "first"), end),
+      ),
+    );
+    view.dragging = { slice: view.state.selection.content(), move: true };
+    // Below the last line, still inside the list or callout that holds it.
+    vi.spyOn(view, "posAtCoords").mockReturnValue({
+      pos: end + 1,
+      inside: -1,
+    });
+    const event = new DragEvent("drop", { cancelable: true });
+    Object.defineProperty(event, "dataTransfer", { value: new DataTransfer() });
+
+    view.dom.dispatchEvent(event);
+
+    expect(editor.getJSON()).toEqual(before);
   });
 });
