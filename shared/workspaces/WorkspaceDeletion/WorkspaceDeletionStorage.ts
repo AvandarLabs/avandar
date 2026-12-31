@@ -173,9 +173,14 @@ async function _sweepDataPagePictures(options: {
 
 /** Lists and clears Storage folders for WorkspaceDeletion. */
 export const WorkspaceDeletionStorage = {
+  /** Lists every file beneath one Storage prefix, including subfolders. */
   listPaths: _listFilePaths,
+  /** Lists existing files under a set of bucket and prefix pairs. */
   listFolders: _listFilesInFolders,
+  /** Removes listed files in batches and reports confirmed removals. */
   remove: _removeFiles,
+  /** Lists and removes the files beneath the given Storage prefixes. */
   removeFolders: _removeFilesInFolders,
+  /** Clears drafted pictures for deleted pages and reports failed prefixes. */
   sweepPictureFolders: _sweepDataPagePictures,
 };

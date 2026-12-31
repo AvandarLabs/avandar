@@ -1,4 +1,4 @@
-/** Covers failed uploads and desktop picture availability in the page header. */
+/** Covers header picture upload errors and desktop availability. */
 import { act, fireEvent } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import * as desktop from "$/platform/isDesktop";

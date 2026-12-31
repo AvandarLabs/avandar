@@ -12,21 +12,11 @@ import type { DataPage } from "$/models/DataPage/DataPage";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { Page } from "@playwright/test";
 
-async function _prepareFailedPictureReplacement(options: {
+async function _failFirstPictureUpload(options: {
   page: Page;
   dataPageId: DataPage.Id;
-}) {
+}): Promise<() => number> {
   const { page, dataPageId } = options;
-  const original = await makeSmallPicture({ page, width: 31, color: "red" });
-  const replacement = await makeSmallPicture({
-    page,
-    width: 47,
-    color: "blue",
-  });
-  const spot = await addPictureSpot(page);
-  await choosePicture({ page, file: original, button: spot });
-  await expectPictureWidths({ page, widths: [31] });
-
   let uploads = 0;
   const objectRoute = new RegExp(
     `/storage/v1/object/${DataPagePictures.BUCKET}/${dataPageId}/`,
@@ -41,7 +31,27 @@ async function _prepareFailedPictureReplacement(options: {
     }
     await route.fallback();
   });
+  return () => {
+    return uploads;
+  };
+}
 
+async function _prepareFailedPictureReplacement(options: {
+  page: Page;
+  dataPageId: DataPage.Id;
+}) {
+  const { page } = options;
+  const original = await makeSmallPicture({ page, width: 31, color: "red" });
+  const replacement = await makeSmallPicture({
+    page,
+    width: 47,
+    color: "blue",
+  });
+  const spot = await addPictureSpot(page);
+  await choosePicture({ page, file: original, button: spot });
+  await expectPictureWidths({ page, widths: [31] });
+
+  const getUploadCount = await _failFirstPictureUpload(options);
   const content = page.getByLabel("Page content");
   const menu = content.getByRole("button", { name: "Change this picture" });
   await menu.click();
@@ -55,12 +65,7 @@ async function _prepareFailedPictureReplacement(options: {
   await expectPictureWidths({ page, widths: [31] });
   await expect(menu).toBeVisible();
 
-  return {
-    retry,
-    getUploadCount: () => {
-      return uploads;
-    },
-  };
+  return { retry, getUploadCount };
 }
 
 /** Checks that a failed replacement can be retried and saved. */
