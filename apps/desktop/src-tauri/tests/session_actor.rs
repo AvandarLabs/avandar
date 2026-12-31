@@ -181,6 +181,8 @@ async fn wake_and_reconnect_renew_the_session() {
     for (count, kind) in [(2, SignalKind::Wake), (3, SignalKind::Network)] {
         app.signals.record_now(kind);
         until("a renewal", || server.renewals().len() == count).await;
+        // A signal during a renewal would share it instead of starting one.
+        app.settled().await;
     }
 }
 
@@ -490,16 +492,90 @@ async fn a_new_session_that_cannot_be_stored_opens_no_profile_until_it_can() {
 }
 
 #[tokio::test]
-async fn sign_out_ends_only_this_apps_session_on_the_server() {
+async fn a_refused_code_leaves_the_signed_in_person_online() {
     let server = SignInServer::start().await;
     let computer = Computer::with_session(&server);
     let app = computer.start_settled(&server).await;
+    let before = app.session.state();
+    assert_eq!(before.state, State::Online);
+    assert_eq!(
+        app.session.sign_in("another-code", VERIFIER).await,
+        Err(SessionError::Rejected)
+    );
+    assert_eq!(app.session.state(), before);
+}
+
+#[tokio::test]
+async fn a_refused_code_does_not_answer_those_who_wait_for_a_renewal() {
+    let server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    let app = computer.start_settled(&server).await;
+    let running = server.pause_next_request();
+    let (renewed, refused) = tokio::join!(app.session.refresh(RefreshReason::Work), async {
+        running.entered().await;
+        // The code is on its way to the actor before the paused reply is.
+        let (refused, ()) = tokio::join!(app.session.sign_in("another-code", VERIFIER), async {
+            running.resume();
+        });
+        refused
+    });
+    assert_eq!(refused, Err(SessionError::Rejected));
+    assert_eq!(renewed, Ok(State::Online));
+    assert_eq!(app.state(), State::Online);
+    assert_eq!(server.renewals().len(), 3, "the renewal was not repeated");
+}
+
+#[tokio::test]
+async fn sign_out_ends_only_this_apps_session_on_the_server() {
+    let server = SignInServer::start().await;
+    let mut computer = Computer::with_session(&server);
+    // Longer than the pause, so that no time limit can end the wait for it.
+    computer.request_limit = Duration::from_secs(60);
+    let app = computer.start_settled(&server).await;
     let bearer = format!("Bearer {}", server.newest_access_token());
-    app.session.sign_out().await.expect("signed out");
-    assert_eq!(computer.store.entry(), None);
+    let logout = server.pause_next_request();
+    let (signed_out, ()) = tokio::join!(app.session.sign_out(), async {
+        logout.entered().await;
+        assert_eq!(computer.store.entry(), None, "the server came first");
+        computer
+            .open_profile(&server)
+            .expect("closed profile")
+            .close();
+    });
+    assert_eq!(signed_out, Ok(()));
     assert_eq!(app.session.state(), SessionStatus::default());
+    assert_eq!(server.logouts(), [], "sign-out waited for the server");
+    logout.resume();
     until("the server hears of it", || !server.logouts().is_empty()).await;
     assert_eq!(server.logouts(), [("scope=local".to_owned(), bearer)]);
+}
+
+#[tokio::test]
+async fn sign_out_without_a_working_access_token_renews_only_on_the_server() {
+    for has_expired in [true, false] {
+        let server = SignInServer::start().await;
+        let mut computer = Computer::with_session(&server);
+        computer.request_limit = Duration::from_secs(60);
+        if has_expired {
+            server.set_token_lifetime(0);
+        } else {
+            server.answer_renewals(Some(ResponseTemplate::new(503)));
+        }
+        let app = computer.start_settled(&server).await;
+        server.set_token_lifetime(3600);
+        server.answer_renewals(None);
+
+        let request = server.pause_next_request();
+        app.session.sign_out().await.expect("signed out");
+        assert_eq!(computer.store.entry(), None);
+        request.entered().await;
+        request.resume();
+        until("the server hears of it", || !server.logouts().is_empty()).await;
+        let bearer = format!("Bearer {}", server.newest_access_token());
+        assert_eq!(server.logouts(), [("scope=local".to_owned(), bearer)]);
+        assert_eq!(server.renewals().len(), 2, "expired: {has_expired}");
+        assert_eq!(computer.store.entry(), None);
+    }
 }
 
 #[tokio::test]

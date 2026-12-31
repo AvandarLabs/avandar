@@ -51,6 +51,8 @@ pub struct Signal {
 const QUEUE_CAPACITY: usize = 64;
 const FIRST_WATCHER_PAUSE: Duration = Duration::from_secs(1);
 const LONGEST_WATCHER_PAUSE: Duration = Duration::from_secs(60);
+/// A watcher that lasted this long worked, also when no address changed.
+const HEALTHY_WATCH: Duration = LONGEST_WATCHER_PAUSE;
 
 struct Subscriber {
     sender: Sender<Signal>,
@@ -226,8 +228,8 @@ pub fn subscribe_signals() -> Receiver<Signal> {
     app_signals().subscribe()
 }
 
-/// Follows one watcher until it fails or ends. Returns whether it worked at
-/// all.
+/// Follows one watcher until it fails or ends. Returns whether it worked, which
+/// only a real change or a long enough watch proves. A start alone does not.
 ///
 /// The addresses that a watcher starts with are not a change, unless they
 /// differ from the ones that an earlier watcher left in `known`.
@@ -240,6 +242,7 @@ async fn observe_network<W>(
 where
     W: Stream<Item = std::io::Result<IfEvent>> + Unpin,
 {
+    let started = tokio::time::Instant::now();
     // Windows populates iter() and queues existing addresses on the first
     // poll. If it returns Pending, keep the first future change observable.
     if matches!(watcher.next().now_or_never(), Some(None | Some(Err(_)))) {
@@ -251,20 +254,23 @@ where
     if was_missed {
         on_change(None);
     }
+    let mut has_changed = false;
     while let Some(Ok(event)) = watcher.next().await {
         let changed = match event {
             IfEvent::Up(address) => addresses.insert(address),
             IfEvent::Down(address) => addresses.remove(&address),
         };
         if changed {
+            has_changed = true;
             on_change(Some(event));
         }
     }
-    true
+    has_changed || started.elapsed() >= HEALTHY_WATCH
 }
 
 /// Follows the network for as long as the returned future is polled. After a
-/// failure or an unexpected end it starts a new watcher, following a pause.
+/// failure or an unexpected end it starts a new watcher, following a pause that
+/// grows until a watcher works again.
 async fn observe_with_recovery<W>(
     mut start: impl FnMut() -> std::io::Result<W>,
     mut inventory: impl FnMut(&W) -> HashSet<IpNet>,
@@ -542,6 +548,72 @@ mod tests {
         )
         .await;
         assert_eq!(change, Some(None));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn only_a_watcher_that_worked_shortens_the_next_pause() {
+        let failure = || Err(std::io::Error::other("lost"));
+        let home = address("192.0.2.1/24");
+        // The first event is the inventory, which proves nothing yet.
+        let short = || ending_watcher(vec![Ok(IfEvent::Up(home)), failure()]);
+        let changing = ending_watcher(vec![
+            Ok(IfEvent::Up(home)),
+            Ok(IfEvent::Down(home)),
+            failure(),
+        ]);
+        let lasting = futures_util::stream::once(async {
+            tokio::time::sleep(LONGEST_WATCHER_PAUSE).await;
+            Err(std::io::Error::other("lost"))
+        })
+        .boxed();
+        let mut watchers = [
+            short(),
+            short(),
+            short(),
+            changing,
+            short(),
+            lasting,
+            short(),
+        ]
+        .into_iter();
+        let mut starts = Vec::new();
+        let observation = observe_with_recovery(
+            || {
+                starts.push(tokio::time::Instant::now());
+                Ok(watchers.next().unwrap_or_else(|| open_watcher(vec![])))
+            },
+            |_| HashSet::from([home]),
+            |_| {},
+            Backoff::new(FIRST_WATCHER_PAUSE, LONGEST_WATCHER_PAUSE),
+        );
+        let long_enough = Duration::from_secs(3600);
+        assert!(
+            tokio::time::timeout(long_enough, observation)
+                .await
+                .is_err()
+        );
+        let between_starts: Vec<_> = starts
+            .windows(2)
+            .map(|pair| (pair[1] - pair[0]).as_secs())
+            .collect();
+        assert_eq!(between_starts, [1, 2, 4, 1, 2, 61, 2]);
+    }
+
+    #[test]
+    fn a_watcher_failure_is_reported_without_its_details() {
+        let output = std::process::Command::new(std::env::current_exe().expect("test executable"))
+            .args([
+                "--exact",
+                "signals::tests::network_observation_recovers_from_every_watcher_failure",
+                "--nocapture",
+            ])
+            .output()
+            .expect("second process");
+        assert!(output.status.success());
+        let shown = [output.stdout, output.stderr].concat();
+        let shown = String::from_utf8_lossy(&shown);
+        assert!(shown.contains("native network observation interrupted"));
+        assert!(!shown.contains("PRIVATE_WATCHER_FAILURE"));
     }
 
     #[tokio::test]

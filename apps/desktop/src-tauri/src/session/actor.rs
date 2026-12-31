@@ -3,6 +3,7 @@
 use std::convert::Infallible;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::SystemTime;
 
 use tokio::sync::mpsc;
 use tokio::task::{JoinSet, spawn_blocking};
@@ -32,7 +33,12 @@ pub(super) struct Service {
 struct Person {
     stored: StoredSession,
     /// Missing until the server confirmed the session in this run.
-    access_token: Option<Token>,
+    access: Option<Access>,
+}
+
+struct Access {
+    token: Token,
+    expires_at: SystemTime,
 }
 
 /// Why the session part cannot go on, and what the app shows meanwhile.
@@ -152,7 +158,7 @@ impl Actor {
         self.open_profile(&identity).await?;
         self.person = Some(Person {
             stored,
-            access_token: None,
+            access: None,
         });
         self.publish(SessionState::Refreshing, Some(identity));
         Ok(())
@@ -226,8 +232,12 @@ impl Actor {
                 request = self.requests.recv() => match request {
                     Some(Request::Refresh { reason, reply }) => self.join_renewal(reason, reply),
                     // Leaving drops the renewal, so a late result cannot bring
-                    // the session back. The vault orders a running save.
-                    other => return Ok(other),
+                    // the session back. The vault orders a running save. If the
+                    // session outlives the request, the renewal starts over.
+                    other => {
+                        self.retry_at = Some(Instant::now());
+                        return Ok(other);
+                    }
                 },
                 renewed = &mut renewal => break renewed,
             }
@@ -280,7 +290,10 @@ impl Actor {
         self.publish(SessionState::Online, Some(session.stored.identity.clone()));
         self.person = Some(Person {
             stored: session.stored,
-            access_token: Some(session.access_token),
+            access: Some(Access {
+                token: session.access_token,
+                expires_at: session.expires_at,
+            }),
         });
         self.answer(Ok(SessionState::Online));
     }
@@ -316,12 +329,9 @@ impl Actor {
                 self.waiters.push(reply);
                 self.adopt(session).await
             }
+            // This says nothing about a person who is already signed in.
             Err(error) => {
                 let _ = reply.send(Err(error));
-                // This request may have ended a renewal of the person before.
-                if self.person.is_some() {
-                    self.go_offline(error);
-                }
                 Ok(())
             }
         }
@@ -434,9 +444,14 @@ async fn renew(
     Ok(renewed)
 }
 
+/// Renews the session first when its access token no longer works, because the
+/// server refuses a sign-out with such a token. The result is not stored.
 async fn end_on_server(server: &AuthServer, person: Person) -> Result<(), SessionError> {
-    let access_token = match person.access_token {
-        Some(token) => token,
+    let working = person
+        .access
+        .filter(|access| SystemTime::now() < access.expires_at);
+    let access_token = match working {
+        Some(access) => access.token,
         None => {
             server
                 .renew(&person.stored.refresh_token)

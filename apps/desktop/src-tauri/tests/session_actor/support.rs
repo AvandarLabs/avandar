@@ -110,6 +110,8 @@ struct Issued {
     /// PKCE challenge of the newest approved request.
     challenge: Option<String>,
     remembers_consent: bool,
+    /// Seconds for which a new access token works.
+    token_lifetime: u64,
     /// Whether the person approved a request on the page.
     was_approved: bool,
 }
@@ -136,7 +138,7 @@ impl Rules {
         issued.newest += 1;
         ResponseTemplate::new(200).set_body_json(json!({
             "access_token": access_token(issued.person, issued.newest),
-            "expires_in": 3600,
+            "expires_in": issued.token_lifetime,
             "refresh_token": refresh_token(issued.newest),
         }))
     }
@@ -251,6 +253,7 @@ impl SignInServer {
                 logouts: Vec::new(),
                 challenge: None,
                 remembers_consent: false,
+                token_lifetime: 3600,
                 was_approved: false,
             }),
             gate: Mutex::new(None),
@@ -308,6 +311,10 @@ impl SignInServer {
     pub fn newest_access_token(&self) -> String {
         let issued = lock(&self.rules.issued);
         access_token(issued.person, issued.newest)
+    }
+
+    pub fn set_token_lifetime(&self, seconds: u64) {
+        lock(&self.rules.issued).token_lifetime = seconds;
     }
 
     /// Lets the server send a code without asking the person again.
@@ -398,6 +405,8 @@ pub struct Computer {
     folder: TempDir,
     pub store: Arc<FakeStore>,
     pub limits: SessionLimits,
+    /// How long the app waits for one reply of the server.
+    pub request_limit: Duration,
 }
 
 impl Computer {
@@ -410,6 +419,7 @@ impl Computer {
                 // No repeat unless a test asks for one.
                 first_retry: Duration::from_secs(3600),
             },
+            request_limit: Duration::from_millis(700),
         }
     }
 
@@ -441,7 +451,7 @@ impl Computer {
         let server = AuthServer::with_timeout(
             &server.settings(),
             "avandar-test://auth",
-            Duration::from_millis(700),
+            self.request_limit,
         )
         .expect("local client");
         App::start(
