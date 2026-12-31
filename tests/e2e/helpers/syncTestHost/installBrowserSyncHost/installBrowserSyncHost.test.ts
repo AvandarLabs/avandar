@@ -1,5 +1,6 @@
 /**
- * Covers browser sync host errors from interrupted and invalid response bodies.
+ * Covers browser sync host errors from interrupted and invalid response bodies,
+ * and the position from which it asks for changes.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SYNC_TEST_HOST_GLOBAL_KEY } from "$/RdbCrudClient/createRdbCrudClient";
@@ -78,5 +79,36 @@ describe("installBrowserSyncHost response classification", () => {
       code: "host_protocol_error",
       status: 200,
     });
+  });
+});
+
+describe("installBrowserSyncHost change polling", () => {
+  it("continues from the host's sequence when that is lower than before", async () => {
+    const replies = [7, 2].map((seq) => {
+      return { changeSeq: seq, events: [{ seq, tables: ["comments"] }] };
+    });
+    const requestedUrls: string[] = [];
+    const host = _installHostWithMockFetch(
+      vi.fn(async (url) => {
+        requestedUrls.push(String(url));
+        const reply = replies.shift();
+        // Without another change the host keeps the request open.
+        return reply === undefined
+          ? await new Promise<Response>(() => {})
+          : Response.json(reply);
+      }),
+    );
+    const receivedSeqs: number[] = [];
+
+    const stopObserving = host.observe((seq) => {
+      receivedSeqs.push(seq);
+    });
+    await vi.waitFor(() => {
+      expect(requestedUrls).toHaveLength(3);
+    });
+    stopObserving();
+
+    expect(receivedSeqs).toEqual([7, 2]);
+    expect(requestedUrls[2]).toContain("since=2&");
   });
 });

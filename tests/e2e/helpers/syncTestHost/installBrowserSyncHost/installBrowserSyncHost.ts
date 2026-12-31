@@ -56,13 +56,14 @@ export function installBrowserSyncHost(config: BrowserSyncHostConfig): void {
           return;
         }
         (data.events ?? []).forEach((ev) => {
-          lastSeq = Math.max(lastSeq, ev.seq);
+          lastSeq = ev.seq;
           listeners.forEach((fn) => {
             fn(ev.seq, ev.tables);
           });
         });
         if (typeof data.changeSeq === "number") {
-          lastSeq = Math.max(lastSeq, data.changeSeq);
+          // The host counts lower than before once a workspace was removed.
+          lastSeq = data.changeSeq;
         }
       } else {
         await sleep(250);

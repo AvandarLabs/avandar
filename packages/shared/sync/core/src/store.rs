@@ -1,7 +1,8 @@
 //! Catalog-driven local `SQLite` store and atomic operation persistence.
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeSet, VecDeque};
 use std::path::Path;
+use std::str::FromStr;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use rusqlite::types::{Value as SqlValue, ValueRef};
@@ -11,7 +12,12 @@ use serde_json::{Map, Number, Value};
 use thiserror::Error;
 use uuid::Uuid;
 
+pub use crate::catalog::{
+    Catalog, ColumnDefault, ColumnSpec, ColumnType, ColumnWritePolicy, TableScope, TableSpec,
+};
+use crate::catalog::{validate_and_normalize_catalog, validate_store_scope};
 use crate::ports::{DeliveryError, Host, HostStatus};
+use crate::pull::staging;
 
 /// JSON object representing a single typed table row.
 pub type Row = Map<String, Value>;
@@ -22,161 +28,10 @@ use timestamps::{compare_rfc3339_utc, format_rfc3339_utc_micros, parse_rfc3339_u
 
 const MAX_RETAINED_CHANGE_EVENTS: usize = 256;
 
-const RESERVED_TABLES: &[&str] = &[
-    "operations",
-    "operation_keys",
-    "base_rows",
-    "state",
-    "answers",
-    "files",
-];
+/// Largest pull request that the server accepts, in bytes.
+const MAX_PULL_REQUEST_BYTES: usize = 16 * 1024 * 1024;
 
 const RFC3339_UTC_COLLATION: &str = "RFC3339_UTC";
-
-/// Supported catalog column types.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ColumnType {
-    /// RFC 4122 UUID encoded as a lowercase string.
-    Uuid,
-    /// UTF-8 string value.
-    Text,
-    /// Signed 64-bit integer value.
-    Integer,
-    /// Boolean value.
-    Boolean,
-    /// Timestamp string. Local writes, catalog literal defaults, and read filters require
-    /// strict RFC 3339. Pulled rows accept server-stored timestamp text verbatim.
-    Timestamp,
-    /// Arbitrary JSON value.
-    Json,
-    /// Structured JSON object value.
-    JsonObject,
-}
-
-/// Writeability policy for a catalog column.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ColumnWritePolicy {
-    /// Server-managed column; clients may only read it.
-    ReadOnly,
-    /// Clients may set it on insert when desired, never on update.
-    InsertOptional,
-    /// Clients must supply it on insert, never on update.
-    InsertRequired,
-    /// Clients may set it on insert when desired and modify it on update.
-    InsertOptionalUpdatable,
-    /// Clients must supply it on insert and may modify it on update.
-    InsertRequiredUpdatable,
-}
-
-impl ColumnWritePolicy {
-    /// Returns whether clients may supply this column on insert.
-    #[must_use]
-    pub const fn is_writable_on_insert(self) -> bool {
-        !matches!(self, Self::ReadOnly)
-    }
-
-    /// Returns whether clients may modify this column on update.
-    #[must_use]
-    pub const fn is_writable_on_update(self) -> bool {
-        matches!(
-            self,
-            Self::InsertOptionalUpdatable | Self::InsertRequiredUpdatable
-        )
-    }
-
-    /// Returns whether clients must supply this column on insert.
-    #[must_use]
-    pub const fn is_required_on_insert(self) -> bool {
-        matches!(self, Self::InsertRequired | Self::InsertRequiredUpdatable)
-    }
-}
-
-/// Local default value rule applied on insert when a column is omitted.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
-pub enum ColumnDefault {
-    /// Fixed JSON literal normalized against the column type when opening the catalog.
-    Literal(Value),
-    /// Strictly monotonic RFC 3339 UTC timestamp captured when the operation is submitted.
-    SubmittedAt,
-}
-
-/// Column definition inside a catalog table.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ColumnSpec {
-    /// Column name matching the wire representation.
-    pub name: String,
-    /// Expected data type.
-    pub column_type: ColumnType,
-    /// Whether `null` is permitted for this column.
-    pub nullable: bool,
-    /// Writeability rules for insert and update operations.
-    pub write_policy: ColumnWritePolicy,
-    /// Optional local default applied on insert when omitted.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_value: Option<ColumnDefault>,
-}
-
-/// Table definition supplied by the host catalog.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TableSpec {
-    /// Table name matching the wire envelope.
-    pub name: String,
-    /// Name of the UUID primary key column.
-    pub primary_key: String,
-    /// Optional workspace scope column name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub workspace_column: Option<String>,
-    /// Whether local writes are permitted on this table.
-    pub writable: bool,
-    /// Ordered column definitions.
-    pub columns: Vec<ColumnSpec>,
-}
-
-impl TableSpec {
-    /// Finds a column specification by name.
-    #[must_use]
-    pub fn column(&self, name: &str) -> Option<&ColumnSpec> {
-        self.columns.iter().find(|col| col.name == name)
-    }
-}
-
-/// Host-supplied schema and identity scope for a local workspace database.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Catalog {
-    /// Wire contract version.
-    pub contract: u32,
-    /// Workspace scope owned by this database.
-    pub workspace_id: Uuid,
-    /// Authenticated person scope owned by this database.
-    pub person_id: Uuid,
-    /// Synced table definitions.
-    pub tables: Vec<TableSpec>,
-}
-
-impl Catalog {
-    /// Creates a contract v1 catalog for a workspace and person.
-    #[must_use]
-    pub const fn new(workspace_id: Uuid, person_id: Uuid, tables: Vec<TableSpec>) -> Self {
-        Self {
-            contract: 1,
-            workspace_id,
-            person_id,
-            tables,
-        }
-    }
-
-    /// Looks up a table specification by name.
-    #[must_use]
-    pub fn table(&self, name: &str) -> Option<&TableSpec> {
-        self.tables.iter().find(|table| table.name == name)
-    }
-}
 
 /// Row mutation kind inside a sync operation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -609,7 +464,34 @@ pub enum SyncError {
         /// In-flight operation UUID.
         operation_id: Uuid,
     },
-    /// Pull response was incomplete (`complete != true`) or omitted catalog tables.
+    /// No complete pull has been installed yet, so a read has no answer.
+    #[error("workspace data is not downloaded yet")]
+    NotDownloaded,
+    /// The person removed this workspace from the computer.
+    #[error("workspace was removed from this computer")]
+    StoreRemoved,
+    /// Removal would discard edits that the server has not accepted.
+    #[error("{count} edits have not reached the server")]
+    UnsentEdits {
+        /// Number of edits that would be lost.
+        count: u32,
+    },
+    /// The server no longer accepts this app's sync contract.
+    #[error("server requires a newer version of the app")]
+    UpdateRequired,
+    /// A table kept changing for as long as the pull compared it.
+    #[error("table changed too often to finish the pull: {table}")]
+    TableBusy {
+        /// Table that did not settle.
+        table: String,
+    },
+    /// The comparison cannot fit in the largest request the server accepts.
+    #[error("pull request exceeds the size limit")]
+    RequestTooLarge,
+    /// A newer pull replaced the one this reply belongs to.
+    #[error("pull was replaced by a newer one")]
+    PullSuperseded,
+    /// Comparison with the server ended without a complete snapshot.
     #[error("incomplete pull response: {detail}")]
     IncompletePull {
         /// Reason the pull could not be installed.
@@ -701,6 +583,9 @@ pub struct Core {
     catalog: Catalog,
     change_seq: u64,
     events: VecDeque<ChangeEvent>,
+    pub(crate) pull_attempt: Option<Uuid>,
+    /// Largest pull request to send. It shrinks when the server refuses one.
+    pub(crate) pull_request_limit: usize,
 }
 
 impl Core {
@@ -715,6 +600,7 @@ impl Core {
     /// mismatches, or `SQLite` initialization fails.
     pub fn open(path: &Path, mut catalog: Catalog) -> Result<Self, SyncError> {
         validate_and_normalize_catalog(&mut catalog)?;
+        validate_store_scope(&catalog)?;
 
         let mut conn = Connection::open(path)?;
         configure_connection(&conn)?;
@@ -732,6 +618,8 @@ impl Core {
             catalog,
             change_seq,
             events: VecDeque::new(),
+            pull_attempt: None,
+            pull_request_limit: MAX_PULL_REQUEST_BYTES,
         })
     }
 
@@ -750,9 +638,7 @@ impl Core {
     pub fn submit(&mut self, op: Operation) -> Result<Receipt, SyncError> {
         let validated = validate_operation(&self.catalog, op)?;
 
-        let tx = self
-            .conn
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let (tx, catalog) = self.write_transaction()?;
 
         if let Some(existing) = load_operation_by_id(&tx, validated.operation_id)? {
             if existing.request_bytes != validated.request_bytes {
@@ -760,7 +646,7 @@ impl Core {
                     operation_id: validated.operation_id,
                 });
             }
-            let rows = load_rows_for_changes(&tx, &self.catalog, &validated.changes)?;
+            let rows = load_rows_for_changes(&tx, catalog, &validated.changes)?;
             let change_seq = read_state_change_seq(&tx)?;
             tx.commit()?;
             return Ok(Receipt {
@@ -805,24 +691,18 @@ impl Core {
             )?;
 
             let table_spec =
-                self.catalog
+                catalog
                     .table(&change.table)
                     .ok_or_else(|| SyncError::UnknownTable {
                         table: change.table.clone(),
                     })?;
 
             snapshot_base_row_if_absent(&tx, table_spec, change.key)?;
-            apply_change_strict(
-                &tx,
-                table_spec,
-                self.catalog.workspace_id,
-                change,
-                &submitted_at,
-            )?;
+            apply_change_strict(&tx, table_spec, catalog, change, &submitted_at)?;
             affected_tables.insert(change.table.clone());
         }
 
-        let rows = load_rows_for_changes(&tx, &self.catalog, &validated.changes)?;
+        let rows = load_rows_for_changes(&tx, catalog, &validated.changes)?;
         let change_seq = bump_state_change_seq(&tx)?;
         tx.commit()?;
 
@@ -903,6 +783,10 @@ impl Core {
 
         append_limit_offset(&table_spec.name, limit, offset, &mut sql, &mut params)?;
 
+        ensure_not_removed(&self.conn)?;
+        if !is_downloaded(&self.conn)? {
+            return Err(SyncError::NotDownloaded);
+        }
         let mut stmt = self.conn.prepare(&sql)?;
         let mut rows = Vec::new();
         let mut raw_rows = stmt.query(params_from_iter(params))?;
@@ -998,12 +882,6 @@ impl Core {
             }
         }
 
-        let last_pull_complete: i64 = self.conn.query_row(
-            "SELECT last_pull_complete FROM state WHERE id = 1",
-            [],
-            |r| r.get(0),
-        )?;
-
         Ok(HostStatus {
             waiting_count,
             sending_count,
@@ -1011,14 +889,12 @@ impl Core {
             refused_count,
             blocked_count,
             change_seq: self.change_seq,
-            last_pull_complete: last_pull_complete != 0,
+            last_pull_complete: is_downloaded(&self.conn)?,
         })
     }
 
     pub(crate) fn claim_next_for_send(&mut self) -> Result<Option<ClaimedSend>, SyncError> {
-        let tx = self
-            .conn
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let (tx, _) = self.write_transaction()?;
 
         let next = tx
             .query_row(
@@ -1068,9 +944,7 @@ impl Core {
         } else {
             OperationState::Waiting
         };
-        let tx = self
-            .conn
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let (tx, _) = self.write_transaction()?;
         tx.execute(
             "UPDATE operations SET state = ?1, last_error = ?2 WHERE seq = ?3",
             (next_state.as_str(), detail, seq),
@@ -1084,9 +958,7 @@ impl Core {
         seq: i64,
         detail: &str,
     ) -> Result<(), SyncError> {
-        let tx = self
-            .conn
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let (tx, _) = self.write_transaction()?;
         tx.execute(
             "UPDATE operations SET state = 'sending', last_error = ?1 WHERE seq = ?2",
             (detail, seq),
@@ -1096,9 +968,7 @@ impl Core {
     }
 
     pub(crate) fn mark_operation_accepted(&mut self, seq: i64) -> Result<(), SyncError> {
-        let tx = self
-            .conn
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let (tx, _) = self.write_transaction()?;
         tx.execute(
             "UPDATE operations
              SET state = 'accepted', last_error = NULL, refusal_reason = NULL
@@ -1115,9 +985,7 @@ impl Core {
         operation_id: Uuid,
         reason: &str,
     ) -> Result<(), SyncError> {
-        let tx = self
-            .conn
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let (tx, catalog) = self.write_transaction()?;
 
         tx.execute(
             "UPDATE operations
@@ -1145,36 +1013,16 @@ impl Core {
 
         let mut affected_tables = BTreeSet::new();
         for (table_name, row_key_str) in &affected_keys {
-            let table_spec =
-                self.catalog
-                    .table(table_name)
-                    .ok_or_else(|| SyncError::UnknownTable {
-                        table: table_name.clone(),
-                    })?;
+            let table_spec = catalog
+                .table(table_name)
+                .ok_or_else(|| SyncError::UnknownTable {
+                    table: table_name.clone(),
+                })?;
             let row_key = parse_uuid("row_key", row_key_str)?;
 
             restore_visible_row_from_base(&tx, table_spec, row_key)?;
 
-            let remaining_ops = load_active_ops_for_key(&tx, table_name, row_key_str)?;
-            for (req_bytes, submitted_at) in &remaining_ops {
-                let wire: WireApplyRequest = serde_json::from_slice(req_bytes)?;
-                for wire_change in &wire.changes {
-                    if wire_change.table == *table_name && wire_change.key == *row_key_str {
-                        let change_key = parse_uuid("key", &wire_change.key)?;
-                        apply_overlay_change(
-                            &tx,
-                            table_spec,
-                            self.catalog.workspace_id,
-                            change_key,
-                            wire_change.kind,
-                            &wire_change.data,
-                            submitted_at,
-                        )?;
-                    }
-                }
-            }
-
-            if remaining_ops.is_empty() {
+            if !replay_operations(&tx, catalog, table_spec, row_key)? {
                 tx.execute(
                     "DELETE FROM base_rows WHERE table_name = ?1 AND row_key = ?2",
                     (table_name.as_str(), row_key_str.as_str()),
@@ -1197,85 +1045,55 @@ impl Core {
         Ok(())
     }
 
-    pub(crate) fn in_flight_operation_id(&self) -> Result<Option<Uuid>, SyncError> {
-        let raw: Option<String> = self
-            .conn
-            .query_row(
-                "SELECT operation_id FROM operations WHERE state = 'sending' ORDER BY seq ASC LIMIT 1",
-                [],
-                |row| row.get(0),
-            )
-            .optional()?;
-        raw.map(|id| parse_uuid("operation_id", &id)).transpose()
-    }
-
-    pub(crate) fn accepted_operation_seqs(&self) -> Result<Vec<i64>, SyncError> {
-        let mut stmt = self
-            .conn
-            .prepare("SELECT seq FROM operations WHERE state = 'accepted' ORDER BY seq ASC")?;
-        let mut seqs = Vec::new();
-        let mut rows = stmt.query([])?;
-        while let Some(row) = rows.next()? {
-            seqs.push(row.get(0)?);
-        }
-        Ok(seqs)
-    }
-
-    pub(crate) fn install_pull_snapshot(
-        &mut self,
-        validated_tables: &BTreeMap<String, Vec<Row>>,
-        retire_accepted_seqs: &[i64],
-    ) -> Result<(), SyncError> {
+    /// Ends all use of this store, so that the host can delete its files.
+    ///
+    /// Every later read, save, send and pull returns
+    /// [`SyncError::StoreRemoved`], also in another process or after a restart.
+    /// Calling it again succeeds, so an interrupted removal can be finished.
+    /// Once it returns, the main database file records the removal without the
+    /// help of its write-ahead log.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SyncError::UnsentEdits`] and changes nothing if edits have not
+    /// reached the server, unless `discard_unsent` is true. Returns another
+    /// [`SyncError`] if storage fails, for example because another connection
+    /// is still reading. A removal recorded by then stands, but the files must
+    /// stay until a repeated call succeeds.
+    pub fn prepare_removal(&mut self, discard_unsent: bool) -> Result<(), SyncError> {
         let tx = self
             .conn
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-
-        if let Some(in_flight) = tx
-            .query_row(
-                "SELECT operation_id FROM operations WHERE state = 'sending' ORDER BY seq ASC LIMIT 1",
+        if !is_removed(&tx)? {
+            let num_unsent: u32 = tx.query_row(
+                "SELECT count(*) FROM operations WHERE state <> 'accepted'",
                 [],
-                |row| row.get::<_, String>(0),
-            )
-            .optional()?
-        {
-            return Err(SyncError::UnknownOperationInFlight {
-                operation_id: parse_uuid("operation_id", &in_flight)?,
-            });
-        }
-
-        let before_rows = self
-            .catalog
-            .tables
-            .iter()
-            .map(|table| load_all_rows_by_pk(&tx, table))
-            .collect::<Result<Vec<_>, _>>()?;
-
-        for seq in retire_accepted_seqs {
-            tx.execute(
-                "DELETE FROM operations WHERE seq = ?1 AND state = 'accepted'",
-                [seq],
+                |row| row.get(0),
             )?;
+            if num_unsent > 0 && !discard_unsent {
+                return Err(SyncError::UnsentEdits { count: num_unsent });
+            }
+            tx.execute("UPDATE state SET removed = 1 WHERE id = 1", [])?;
         }
-
-        replace_pull_snapshot_rows(&tx, &self.catalog, validated_tables)?;
-        let changed_tables = diff_snapshot_tables(&tx, &self.catalog.tables, before_rows)?;
-
-        tx.execute("UPDATE state SET last_pull_complete = 1 WHERE id = 1", [])?;
-        let event = if changed_tables.is_empty() {
-            None
-        } else {
-            Some(ChangeEvent {
-                seq: bump_state_change_seq(&tx)?,
-                tables: changed_tables,
-            })
-        };
         tx.commit()?;
+        empty_write_ahead_log(&self.conn)
+    }
 
+    /// Starts a write that commits as a unit or leaves the store unchanged.
+    pub(crate) fn write_transaction(&mut self) -> Result<(Transaction<'_>, &Catalog), SyncError> {
+        let tx = self
+            .conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        ensure_not_removed(&tx)?;
+        Ok((tx, &self.catalog))
+    }
+
+    /// Announces a change that has been committed.
+    pub(crate) fn publish_change(&mut self, event: Option<ChangeEvent>) {
         if let Some(event) = event {
             self.change_seq = event.seq;
             self.push_event(event);
         }
-        Ok(())
     }
 }
 
@@ -1320,15 +1138,29 @@ fn configure_connection(conn: &Connection) -> Result<(), SyncError> {
     Ok(())
 }
 
+/// Moves every committed change into the main database file.
+fn empty_write_ahead_log(conn: &Connection) -> Result<(), SyncError> {
+    let is_blocked: bool =
+        conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0))?;
+    if is_blocked {
+        // SQLite reports this in the result row instead of as an error.
+        let busy = rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY);
+        return Err(rusqlite::Error::SqliteFailure(busy, None).into());
+    }
+    Ok(())
+}
+
 fn initialize_schema(tx: &Transaction<'_>, catalog: &Catalog) -> Result<(), SyncError> {
     tx.execute_batch(
         "CREATE TABLE IF NOT EXISTS state (
             id INTEGER PRIMARY KEY CHECK (id = 1),
             contract INTEGER NOT NULL,
-            workspace_id TEXT NOT NULL,
+            workspace_id TEXT,
             person_id TEXT NOT NULL,
             change_seq INTEGER NOT NULL DEFAULT 0,
             last_pull_complete INTEGER NOT NULL DEFAULT 0,
+            server_id TEXT,
+            removed INTEGER NOT NULL DEFAULT 0,
             last_submitted_at TEXT
         ) STRICT;
 
@@ -1364,6 +1196,7 @@ fn initialize_schema(tx: &Transaction<'_>, catalog: &Catalog) -> Result<(), Sync
             PRIMARY KEY (table_name, row_key)
         ) STRICT;",
     )?;
+    tx.execute_batch(staging::SCHEMA)?;
 
     for table in &catalog.tables {
         let mut col_defs = Vec::with_capacity(table.columns.len());
@@ -1375,6 +1208,7 @@ fn initialize_schema(tx: &Transaction<'_>, catalog: &Catalog) -> Result<(), Sync
                 | ColumnType::Json
                 | ColumnType::JsonObject => "TEXT",
                 ColumnType::Integer | ColumnType::Boolean => "INTEGER",
+                ColumnType::Real => "REAL",
             };
             if col.name == table.primary_key {
                 col_defs.push(format!("\"{}\" {sql_type} PRIMARY KEY NOT NULL", col.name));
@@ -1402,7 +1236,7 @@ fn initialize_schema(tx: &Transaction<'_>, catalog: &Catalog) -> Result<(), Sync
 }
 
 fn initialize_or_verify_state(tx: &Transaction<'_>, catalog: &Catalog) -> Result<u64, SyncError> {
-    let existing: Option<(i64, String, String, i64)> = tx
+    let existing: Option<(i64, Option<String>, String, i64)> = tx
         .query_row(
             "SELECT contract, workspace_id, person_id, change_seq FROM state WHERE id = 1",
             [],
@@ -1411,14 +1245,14 @@ fn initialize_or_verify_state(tx: &Transaction<'_>, catalog: &Catalog) -> Result
         .optional()?;
 
     let expected_contract = i64::from(catalog.contract);
-    let expected_ws = catalog.workspace_id.to_string();
+    let expected_ws = catalog.workspace_id.map(|id| id.to_string());
     let expected_person = catalog.person_id.to_string();
 
     if let Some((contract, ws, person, seq)) = existing {
         if contract != expected_contract || ws != expected_ws || person != expected_person {
             return Err(SyncError::IdentityMismatch {
                 detail: format!(
-                    "stored (contract={contract}, workspace={ws}, person={person}) != catalog (contract={expected_contract}, workspace={expected_ws}, person={expected_person})"
+                    "stored (contract={contract}, workspace={ws:?}, person={person}) != catalog (contract={expected_contract}, workspace={expected_ws:?}, person={expected_person})"
                 ),
             });
         }
@@ -1433,145 +1267,6 @@ fn initialize_or_verify_state(tx: &Transaction<'_>, catalog: &Catalog) -> Result
         (expected_contract, expected_ws, expected_person),
     )?;
     Ok(0)
-}
-
-fn validate_and_normalize_catalog(catalog: &mut Catalog) -> Result<(), SyncError> {
-    if catalog.contract != 1 {
-        return Err(SyncError::InvalidCatalog {
-            detail: format!("unsupported contract version {}", catalog.contract),
-        });
-    }
-    if catalog.tables.is_empty() {
-        return Err(SyncError::InvalidCatalog {
-            detail: "catalog must define at least one table".to_owned(),
-        });
-    }
-
-    let mut seen_tables = BTreeSet::new();
-    for table in &mut catalog.tables {
-        if !is_valid_identifier(&table.name) {
-            return Err(SyncError::InvalidCatalog {
-                detail: format!("invalid table identifier: {}", table.name),
-            });
-        }
-        if RESERVED_TABLES.contains(&table.name.as_str()) || table.name.starts_with("sqlite_") {
-            return Err(SyncError::InvalidCatalog {
-                detail: format!("reserved table name: {}", table.name),
-            });
-        }
-        if !seen_tables.insert(table.name.clone()) {
-            return Err(SyncError::InvalidCatalog {
-                detail: format!("duplicate table name: {}", table.name),
-            });
-        }
-
-        let mut seen_cols = BTreeSet::new();
-        for col in &mut table.columns {
-            if !is_valid_identifier(&col.name) {
-                return Err(SyncError::InvalidCatalog {
-                    detail: format!("invalid column identifier: {}.{}", table.name, col.name),
-                });
-            }
-            if !seen_cols.insert(col.name.clone()) {
-                return Err(SyncError::InvalidCatalog {
-                    detail: format!("duplicate column: {}.{}", table.name, col.name),
-                });
-            }
-            validate_and_normalize_column_default(&table.name, col)?;
-        }
-
-        let pk = table
-            .column(&table.primary_key)
-            .ok_or_else(|| SyncError::InvalidCatalog {
-                detail: format!(
-                    "table {} missing primary key column {}",
-                    table.name, table.primary_key
-                ),
-            })?;
-        if pk.column_type != ColumnType::Uuid || pk.nullable {
-            return Err(SyncError::InvalidCatalog {
-                detail: format!(
-                    "primary key {}.{} must be a non-null UUID",
-                    table.name, pk.name
-                ),
-            });
-        }
-        if pk.write_policy.is_writable_on_update() {
-            return Err(SyncError::InvalidCatalog {
-                detail: format!(
-                    "primary key {}.{} cannot be writable on update",
-                    table.name, pk.name
-                ),
-            });
-        }
-
-        if let Some(ws_col_name) = &table.workspace_column {
-            let ws_col = table
-                .column(ws_col_name)
-                .ok_or_else(|| SyncError::InvalidCatalog {
-                    detail: format!(
-                        "table {} missing workspace column {ws_col_name}",
-                        table.name
-                    ),
-                })?;
-            if ws_col.column_type != ColumnType::Uuid || ws_col.nullable {
-                return Err(SyncError::InvalidCatalog {
-                    detail: format!(
-                        "workspace column {}.{ws_col_name} must be a non-null UUID",
-                        table.name
-                    ),
-                });
-            }
-            if ws_col.write_policy.is_writable_on_update() {
-                return Err(SyncError::InvalidCatalog {
-                    detail: format!(
-                        "workspace column {}.{ws_col_name} cannot be writable on update",
-                        table.name
-                    ),
-                });
-            }
-        }
-    }
-
-    Ok(())
-}
-
-fn validate_and_normalize_column_default(
-    table_name: &str,
-    col: &mut ColumnSpec,
-) -> Result<(), SyncError> {
-    match col.default_value.as_ref() {
-        Some(ColumnDefault::Literal(default_val)) => {
-            let normalized = validate_and_normalize_value(
-                table_name,
-                col,
-                default_val,
-                TimestampValidation::StrictRfc3339,
-            )?;
-            col.default_value = Some(ColumnDefault::Literal(normalized));
-        }
-        Some(ColumnDefault::SubmittedAt) if col.column_type != ColumnType::Timestamp => {
-            return Err(SyncError::InvalidCatalog {
-                detail: format!(
-                    "column {table_name}.{} uses submitted_at default but is not a timestamp",
-                    col.name
-                ),
-            });
-        }
-        Some(ColumnDefault::SubmittedAt) | None => {}
-    }
-    Ok(())
-}
-
-fn is_valid_identifier(ident: &str) -> bool {
-    let bytes = ident.as_bytes();
-    if bytes.is_empty() || bytes.len() > 63 {
-        return false;
-    }
-    bytes[0].is_ascii_lowercase()
-        && bytes[1..]
-            .iter()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'_')
 }
 
 pub(crate) fn parse_uuid(field: &str, raw: &str) -> Result<Uuid, SyncError> {
@@ -1591,9 +1286,9 @@ fn validate_operation(catalog: &Catalog, op: Operation) -> Result<ValidatedOpera
     let operation_id = parse_uuid("operation_id", &op.operation_id)?;
     let workspace_id = parse_uuid("workspace_id", &op.workspace_id)?;
 
-    if workspace_id != catalog.workspace_id {
+    if let Some(expected) = catalog.workspace_id.filter(|id| *id != workspace_id) {
         return Err(SyncError::WorkspaceMismatch {
-            expected: catalog.workspace_id,
+            expected,
             actual: workspace_id,
         });
     }
@@ -1609,7 +1304,8 @@ fn validate_operation(catalog: &Catalog, op: Operation) -> Result<ValidatedOpera
             .ok_or(SyncError::UnknownTable {
                 table: change.table,
             })?;
-        if !table_spec.writable {
+        // Edits are sent for one workspace, which account data does not have.
+        if !table_spec.writable || table_spec.is_account() {
             return Err(SyncError::TableNotWritable {
                 table: table_spec.name.clone(),
             });
@@ -1695,12 +1391,8 @@ fn validate_change_data(
             });
         }
 
-        let clean = validate_and_normalize_value(
-            &table_spec.name,
-            col_spec,
-            value,
-            TimestampValidation::StrictRfc3339,
-        )?;
+        let clean =
+            validate_and_normalize_value(&table_spec.name, col_spec, value, ValueOrigin::Local)?;
 
         if kind == ChangeKind::Insert {
             if col_name == &table_spec.primary_key {
@@ -1753,7 +1445,7 @@ fn validate_change_data(
 
 pub(crate) fn validate_pulled_row(
     table_spec: &TableSpec,
-    expected_workspace_id: Uuid,
+    expected_workspace_id: Option<Uuid>,
     raw: &Row,
 ) -> Result<Row, SyncError> {
     let mut normalized = Row::new();
@@ -1764,12 +1456,8 @@ pub(crate) fn validate_pulled_row(
                 table: table_spec.name.clone(),
                 column: col_name.clone(),
             })?;
-        let clean = validate_and_normalize_value(
-            &table_spec.name,
-            col_spec,
-            value,
-            TimestampValidation::AllowServerStored,
-        )?;
+        let clean =
+            validate_and_normalize_value(&table_spec.name, col_spec, value, ValueOrigin::Server)?;
         normalized.insert(col_name.clone(), clean);
     }
 
@@ -1805,9 +1493,9 @@ pub(crate) fn validate_pulled_row(
                 detail: "pulled row missing workspace UUID".to_owned(),
             })?;
         let actual_ws = parse_uuid(ws_col_name, ws_val)?;
-        if actual_ws != expected_workspace_id {
+        if let Some(expected) = expected_workspace_id.filter(|id| *id != actual_ws) {
             return Err(SyncError::WorkspaceMismatch {
-                expected: expected_workspace_id,
+                expected,
                 actual: actual_ws,
             });
         }
@@ -1816,17 +1504,26 @@ pub(crate) fn validate_pulled_row(
     Ok(normalized)
 }
 
-#[derive(Clone, Copy)]
-enum TimestampValidation {
-    StrictRfc3339,
-    AllowServerStored,
+/// Source of a value, which decides how strictly it is checked.
+///
+/// A server can be newer than this app. Its values are stored as they arrive
+/// when the column type can hold them, so that one new enum value does not
+/// stop the whole workspace from updating.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ValueOrigin {
+    /// Local edit or catalog default. It must satisfy every catalog rule.
+    Local,
+    /// Value to compare with stored ones, which may be newer than the catalog.
+    Filter,
+    /// Row that the server already accepted.
+    Server,
 }
 
-fn validate_and_normalize_value(
+pub(crate) fn validate_and_normalize_value(
     table_name: &str,
     col: &ColumnSpec,
     value: &Value,
-    timestamp_validation: TimestampValidation,
+    origin: ValueOrigin,
 ) -> Result<Value, SyncError> {
     if value.is_null() {
         if col.nullable {
@@ -1853,28 +1550,33 @@ fn validate_and_normalize_value(
             })?;
             Ok(Value::String(parsed.to_string()))
         }
-        ColumnType::Text => {
-            let s = value.as_str().ok_or_else(|| SyncError::InvalidValue {
-                table: table_name.to_owned(),
-                column: col.name.clone(),
-                detail: "expected string".to_owned(),
-            })?;
-            if s.contains('\0') {
-                return Err(SyncError::InvalidValue {
+        ColumnType::Text => validate_text_value(table_name, col, value, origin),
+        ColumnType::Real => {
+            let number = value
+                .as_f64()
+                .or_else(|| parse_server_number(value, origin))
+                .and_then(Number::from_f64)
+                .ok_or_else(|| SyncError::InvalidValue {
                     table: table_name.to_owned(),
                     column: col.name.clone(),
-                    detail: "null character (U+0000) is not allowed".to_owned(),
-                });
-            }
-            Ok(Value::String(s.to_owned()))
+                    detail: "expected finite number".to_owned(),
+                })?;
+            // A saved number keeps its spelling, because it is sent as written.
+            Ok(match origin {
+                ValueOrigin::Server => Value::Number(number),
+                ValueOrigin::Local | ValueOrigin::Filter => value.clone(),
+            })
         }
         ColumnType::Integer => {
-            let n = value.as_i64().ok_or_else(|| SyncError::InvalidValue {
+            let number = value
+                .as_i64()
+                .or_else(|| parse_server_number(value, origin));
+            let integer = number.ok_or_else(|| SyncError::InvalidValue {
                 table: table_name.to_owned(),
                 column: col.name.clone(),
                 detail: "expected signed 64-bit integer".to_owned(),
             })?;
-            Ok(Value::Number(Number::from(n)))
+            Ok(Value::Number(Number::from(integer)))
         }
         ColumnType::Boolean => {
             let b = value.as_bool().ok_or_else(|| SyncError::InvalidValue {
@@ -1884,9 +1586,7 @@ fn validate_and_normalize_value(
             })?;
             Ok(Value::Bool(b))
         }
-        ColumnType::Timestamp => {
-            validate_timestamp_value(table_name, col, value, timestamp_validation)
-        }
+        ColumnType::Timestamp => validate_timestamp_value(table_name, col, value, origin),
         ColumnType::Json => {
             if contains_nul_in_json(value) {
                 return Err(SyncError::InvalidValue {
@@ -1917,11 +1617,51 @@ fn validate_and_normalize_value(
     }
 }
 
+/// Reads a number that the server sent as text to keep every digit.
+fn parse_server_number<N: FromStr>(value: &Value, origin: ValueOrigin) -> Option<N> {
+    match origin {
+        ValueOrigin::Server => value.as_str()?.parse().ok(),
+        ValueOrigin::Local | ValueOrigin::Filter => None,
+    }
+}
+
+fn validate_text_value(
+    table_name: &str,
+    col: &ColumnSpec,
+    value: &Value,
+    origin: ValueOrigin,
+) -> Result<Value, SyncError> {
+    let s = value.as_str().ok_or_else(|| SyncError::InvalidValue {
+        table: table_name.to_owned(),
+        column: col.name.clone(),
+        detail: "expected string".to_owned(),
+    })?;
+    if s.contains('\0') {
+        return Err(SyncError::InvalidValue {
+            table: table_name.to_owned(),
+            column: col.name.clone(),
+            detail: "null character (U+0000) is not allowed".to_owned(),
+        });
+    }
+    let is_outside_enum = col
+        .enum_values
+        .as_ref()
+        .is_some_and(|values| !values.iter().any(|value| value == s));
+    if origin == ValueOrigin::Local && is_outside_enum {
+        return Err(SyncError::InvalidValue {
+            table: table_name.to_owned(),
+            column: col.name.clone(),
+            detail: "value is outside the catalog enum".to_owned(),
+        });
+    }
+    Ok(Value::String(s.to_owned()))
+}
+
 fn validate_timestamp_value(
     table_name: &str,
     col: &ColumnSpec,
     value: &Value,
-    timestamp_validation: TimestampValidation,
+    origin: ValueOrigin,
 ) -> Result<Value, SyncError> {
     let invalid_timestamp = |detail: &str| SyncError::InvalidValue {
         table: table_name.to_owned(),
@@ -1934,16 +1674,16 @@ fn validate_timestamp_value(
     if s.contains('\0') {
         return Err(invalid_timestamp("null character (U+0000) is not allowed"));
     }
-    match timestamp_validation {
-        TimestampValidation::StrictRfc3339 if parse_rfc3339_utc_nanos(s).is_none() => {
+    match origin {
+        ValueOrigin::Local | ValueOrigin::Filter if parse_rfc3339_utc_nanos(s).is_none() => {
             return Err(invalid_timestamp(
                 "expected RFC 3339 timestamp with timezone offset",
             ));
         }
-        TimestampValidation::AllowServerStored if s.is_empty() => {
+        ValueOrigin::Server if s.is_empty() => {
             return Err(invalid_timestamp("expected nonempty timestamp string"));
         }
-        _ => {}
+        ValueOrigin::Local | ValueOrigin::Filter | ValueOrigin::Server => {}
     }
     Ok(Value::String(s.to_owned()))
 }
@@ -2005,6 +1745,11 @@ fn encode_sql_value(col: &ColumnSpec, value: &Value) -> Result<SqlValue, SyncErr
                 })?
                 .to_owned(),
         )),
+        ColumnType::Real => Ok(SqlValue::Real(value.as_f64().ok_or_else(|| {
+            SyncError::CorruptState {
+                detail: format!("expected number for column {}", col.name),
+            }
+        })?)),
         ColumnType::Integer => Ok(SqlValue::Integer(value.as_i64().ok_or_else(|| {
             SyncError::CorruptState {
                 detail: format!("expected integer value for column {}", col.name),
@@ -2046,13 +1791,18 @@ fn decode_sql_row(table_spec: &TableSpec, raw: &rusqlite::Row<'_>) -> Result<Row
                         Value::String(s.to_owned())
                     }
                     ColumnType::Json | ColumnType::JsonObject => serde_json::from_str(s)?,
-                    ColumnType::Integer | ColumnType::Boolean => {
+                    ColumnType::Integer | ColumnType::Boolean | ColumnType::Real => {
                         return Err(SyncError::CorruptState {
                             detail: format!("unexpected text in {}.{}", table_spec.name, col.name),
                         });
                     }
                 }
             }
+            ValueRef::Real(number) if col.column_type == ColumnType::Real => Value::Number(
+                Number::from_f64(number).ok_or_else(|| SyncError::CorruptState {
+                    detail: format!("non-finite number in {}.{}", table_spec.name, col.name),
+                })?,
+            ),
             ValueRef::Real(_) | ValueRef::Blob(_) => {
                 return Err(SyncError::CorruptState {
                     detail: format!(
@@ -2181,92 +1931,11 @@ fn encode_filter_value(
             detail: "use IsNull or IsNotNull filter for NULL comparisons".to_owned(),
         });
     }
-    let normalized =
-        validate_and_normalize_value(table_name, col, value, TimestampValidation::StrictRfc3339)?;
+    let normalized = validate_and_normalize_value(table_name, col, value, ValueOrigin::Filter)?;
     encode_sql_value(col, &normalized)
 }
 
-fn replace_pull_snapshot_rows(
-    tx: &Transaction<'_>,
-    catalog: &Catalog,
-    validated_tables: &BTreeMap<String, Vec<Row>>,
-) -> Result<(), SyncError> {
-    tx.execute("DELETE FROM base_rows", [])?;
-
-    for table_spec in &catalog.tables {
-        tx.execute(&format!("DELETE FROM \"{}\"", table_spec.name), [])?;
-        let rows =
-            validated_tables
-                .get(&table_spec.name)
-                .ok_or_else(|| SyncError::IncompletePull {
-                    detail: format!("missing table {} in pull snapshot", table_spec.name),
-                })?;
-        for row in rows {
-            insert_full_row(tx, table_spec, row)?;
-        }
-    }
-
-    let overlay_ops = load_overlay_operations(tx)?;
-    for (req_bytes, submitted_at) in overlay_ops {
-        let wire: WireApplyRequest = serde_json::from_slice(&req_bytes)?;
-        for wire_change in &wire.changes {
-            let table_spec =
-                catalog
-                    .table(&wire_change.table)
-                    .ok_or_else(|| SyncError::UnknownTable {
-                        table: wire_change.table.clone(),
-                    })?;
-            let row_key = parse_uuid("key", &wire_change.key)?;
-            snapshot_base_row_if_absent(tx, table_spec, row_key)?;
-            apply_overlay_change(
-                tx,
-                table_spec,
-                catalog.workspace_id,
-                row_key,
-                wire_change.kind,
-                &wire_change.data,
-                &submitted_at,
-            )?;
-        }
-    }
-    Ok(())
-}
-
-fn diff_snapshot_tables(
-    tx: &Transaction<'_>,
-    tables: &[TableSpec],
-    before_rows: Vec<Vec<Row>>,
-) -> Result<Vec<String>, SyncError> {
-    let mut changed_tables = Vec::new();
-    for (table, before) in tables.iter().zip(before_rows) {
-        if load_all_rows_by_pk(tx, table)? != before {
-            changed_tables.push(table.name.clone());
-        }
-    }
-    changed_tables.sort();
-    Ok(changed_tables)
-}
-
-fn load_all_rows_by_pk(
-    tx: &Transaction<'_>,
-    table_spec: &TableSpec,
-) -> Result<Vec<Row>, SyncError> {
-    let sql = format!(
-        "SELECT {} FROM \"{}\" ORDER BY \"{}\" ASC",
-        quoted_column_list(table_spec),
-        table_spec.name,
-        table_spec.primary_key
-    );
-    let mut stmt = tx.prepare(&sql)?;
-    let mut raw_rows = stmt.query([])?;
-    let mut rows = Vec::new();
-    while let Some(raw) = raw_rows.next()? {
-        rows.push(decode_sql_row(table_spec, raw)?);
-    }
-    Ok(rows)
-}
-
-fn load_row_by_pk(
+pub(crate) fn load_row_by_pk(
     tx: &Transaction<'_>,
     table_spec: &TableSpec,
     key: Uuid,
@@ -2277,7 +1946,7 @@ fn load_row_by_pk(
         table_spec.name,
         table_spec.primary_key
     );
-    let mut stmt = tx.prepare(&sql)?;
+    let mut stmt = tx.prepare_cached(&sql)?;
     let mut rows = stmt.query([key.to_string()])?;
     match rows.next()? {
         Some(raw) => Ok(Some(decode_sql_row(table_spec, raw)?)),
@@ -2304,31 +1973,36 @@ fn snapshot_base_row_if_absent(
         return Ok(());
     }
 
-    match load_row_by_pk(tx, table_spec, key)? {
-        Some(existing) => {
-            let row_json = serde_json::to_string(&existing)?;
-            tx.execute(
-                "INSERT INTO base_rows (table_name, row_key, existed, row_json)
-                 VALUES (?1, ?2, 1, ?3)",
-                (table_spec.name.as_str(), key_str, row_json),
-            )?;
-        }
-        None => {
-            tx.execute(
-                "INSERT INTO base_rows (table_name, row_key, existed, row_json)
-                 VALUES (?1, ?2, 0, NULL)",
-                (table_spec.name.as_str(), key_str),
-            )?;
-        }
-    }
+    let row = load_row_by_pk(tx, table_spec, key)?;
+    store_base_row(tx, table_spec, key, row.as_ref())
+}
 
+/// Records the server's version of a row that local edits cover. `None` means
+/// that the server has no readable row.
+pub(crate) fn store_base_row(
+    tx: &Transaction<'_>,
+    table_spec: &TableSpec,
+    key: Uuid,
+    row: Option<&Row>,
+) -> Result<(), SyncError> {
+    let row_json = row.map(serde_json::to_string).transpose()?;
+    tx.execute(
+        "INSERT OR REPLACE INTO base_rows (table_name, row_key, existed, row_json)
+         VALUES (?1, ?2, ?3, ?4)",
+        (
+            table_spec.name.as_str(),
+            key.to_string(),
+            row.is_some(),
+            row_json,
+        ),
+    )?;
     Ok(())
 }
 
 fn apply_change_strict(
     tx: &Transaction<'_>,
     table_spec: &TableSpec,
-    workspace_id: Uuid,
+    catalog: &Catalog,
     change: &ValidatedChange,
     submitted_at: &str,
 ) -> Result<(), SyncError> {
@@ -2340,13 +2014,8 @@ fn apply_change_strict(
                     key: change.key,
                 });
             }
-            let row = build_local_insert_row(
-                table_spec,
-                workspace_id,
-                change.key,
-                &change.data,
-                submitted_at,
-            );
+            let row =
+                build_local_insert_row(table_spec, catalog, change.key, &change.data, submitted_at);
             insert_full_row(tx, table_spec, &row)
         }
         ChangeKind::Update => {
@@ -2364,7 +2033,7 @@ fn apply_change_strict(
 fn apply_overlay_change(
     tx: &Transaction<'_>,
     table_spec: &TableSpec,
-    workspace_id: Uuid,
+    catalog: &Catalog,
     key: Uuid,
     kind: ChangeKind,
     data: &Row,
@@ -2375,7 +2044,7 @@ fn apply_overlay_change(
             if load_row_by_pk(tx, table_spec, key)?.is_some() {
                 update_partial_row(tx, table_spec, key, data)
             } else {
-                let row = build_local_insert_row(table_spec, workspace_id, key, data, submitted_at);
+                let row = build_local_insert_row(table_spec, catalog, key, data, submitted_at);
                 insert_full_row(tx, table_spec, &row)
             }
         }
@@ -2391,7 +2060,7 @@ fn apply_overlay_change(
 
 fn build_local_insert_row(
     table_spec: &TableSpec,
-    workspace_id: Uuid,
+    catalog: &Catalog,
     key: Uuid,
     data: &Row,
     submitted_at: &str,
@@ -2401,13 +2070,17 @@ fn build_local_insert_row(
         let value = if col.name == table_spec.primary_key {
             Value::String(key.to_string())
         } else if table_spec.workspace_column.as_deref() == Some(col.name.as_str()) {
-            Value::String(workspace_id.to_string())
+            catalog
+                .workspace_id
+                .map_or(Value::Null, |id| Value::String(id.to_string()))
         } else if let Some(provided) = data.get(&col.name) {
             provided.clone()
         } else {
             match &col.default_value {
                 Some(ColumnDefault::Literal(default_val)) => default_val.clone(),
                 Some(ColumnDefault::SubmittedAt) => Value::String(submitted_at.to_owned()),
+                Some(ColumnDefault::PersonId) => Value::String(catalog.person_id.to_string()),
+                Some(ColumnDefault::GeneratedUuid) => Value::String(key.to_string()),
                 None => Value::Null,
             }
         };
@@ -2416,7 +2089,7 @@ fn build_local_insert_row(
     row
 }
 
-fn insert_full_row(
+pub(crate) fn insert_full_row(
     tx: &Transaction<'_>,
     table_spec: &TableSpec,
     row: &Row,
@@ -2433,7 +2106,20 @@ fn insert_full_row(
         let val = row.get(&col.name).unwrap_or(&Value::Null);
         params.push(encode_sql_value(col, val)?);
     }
-    tx.execute(&sql, params_from_iter(params))?;
+    tx.prepare_cached(&sql)?.execute(params_from_iter(params))?;
+    Ok(())
+}
+
+pub(crate) fn delete_row(
+    tx: &Transaction<'_>,
+    table_spec: &TableSpec,
+    key: Uuid,
+) -> Result<(), SyncError> {
+    tx.prepare_cached(&format!(
+        "DELETE FROM \"{}\" WHERE \"{}\" = ?1",
+        table_spec.name, table_spec.primary_key
+    ))?
+    .execute([key.to_string()])?;
     Ok(())
 }
 
@@ -2475,37 +2161,71 @@ fn restore_visible_row_from_base(
     table_spec: &TableSpec,
     key: Uuid,
 ) -> Result<(), SyncError> {
-    let key_str = key.to_string();
-    let base: Option<(i64, Option<String>)> = tx
+    match load_base_row(tx, table_spec, key)? {
+        BaseRow::Present(row) => insert_full_row(tx, table_spec, &row),
+        BaseRow::Missing => delete_row(tx, table_spec, key),
+        BaseRow::Unedited => Ok(()),
+    }
+}
+
+/// Server version kept beneath local edits of a row.
+pub(crate) enum BaseRow {
+    /// No edit covers the row, so none is kept.
+    Unedited,
+    /// The server has no row that the person can read.
+    Missing,
+    Present(Row),
+}
+
+pub(crate) fn load_base_row(
+    tx: &Transaction<'_>,
+    table_spec: &TableSpec,
+    key: Uuid,
+) -> Result<BaseRow, SyncError> {
+    let base: Option<(bool, Option<String>)> = tx
         .query_row(
             "SELECT existed, row_json FROM base_rows WHERE table_name = ?1 AND row_key = ?2",
-            (table_spec.name.as_str(), key_str.as_str()),
+            (table_spec.name.as_str(), key.to_string()),
             |row| Ok((row.get(0)?, row.get(1)?)),
         )
         .optional()?;
-
     match base {
-        Some((0, _)) => {
-            tx.execute(
-                &format!(
-                    "DELETE FROM \"{}\" WHERE \"{}\" = ?1",
-                    table_spec.name, table_spec.primary_key
-                ),
-                [key_str],
-            )?;
-        }
-        Some((1, Some(row_json))) => {
-            let row: Row = serde_json::from_str(&row_json)?;
-            insert_full_row(tx, table_spec, &row)?;
-        }
-        Some(_) => {
-            return Err(SyncError::CorruptState {
-                detail: format!("invalid base_rows entry for {}({key})", table_spec.name),
-            });
-        }
-        None => {}
+        None => Ok(BaseRow::Unedited),
+        Some((false, _)) => Ok(BaseRow::Missing),
+        Some((true, Some(row_json))) => Ok(BaseRow::Present(serde_json::from_str(&row_json)?)),
+        Some((true, None)) => Err(SyncError::CorruptState {
+            detail: format!("invalid base_rows entry for {}({key})", table_spec.name),
+        }),
     }
-    Ok(())
+}
+
+/// Applies the edits that still cover a row on top of its visible version, in
+/// queue order. Returns whether any edit covers the row.
+pub(crate) fn replay_operations(
+    tx: &Transaction<'_>,
+    catalog: &Catalog,
+    table_spec: &TableSpec,
+    key: Uuid,
+) -> Result<bool, SyncError> {
+    let key_text = key.to_string();
+    let operations = load_active_ops_for_key(tx, &table_spec.name, &key_text)?;
+    for (request_bytes, submitted_at) in &operations {
+        let wire: WireApplyRequest = serde_json::from_slice(request_bytes)?;
+        for change in &wire.changes {
+            if change.table == table_spec.name && change.key == key_text {
+                apply_overlay_change(
+                    tx,
+                    table_spec,
+                    catalog,
+                    key,
+                    change.kind,
+                    &change.data,
+                    submitted_at,
+                )?;
+            }
+        }
+    }
+    Ok(!operations.is_empty())
 }
 
 fn load_rows_for_changes(
@@ -2605,19 +2325,38 @@ fn load_active_ops_for_key(
     rows.collect::<Result<_, _>>().map_err(SyncError::from)
 }
 
-fn load_overlay_operations(tx: &Transaction<'_>) -> Result<Vec<(Vec<u8>, String)>, SyncError> {
-    let mut stmt = tx.prepare(
-        "SELECT request_bytes, submitted_at
-         FROM operations
-         WHERE state IN ('accepted', 'waiting')
-         ORDER BY seq ASC",
-    )?;
-    let mut ops = Vec::new();
-    let mut rows = stmt.query([])?;
-    while let Some(row) = rows.next()? {
-        ops.push((row.get(0)?, row.get(1)?));
+pub(crate) fn in_flight_operation_id(conn: &Connection) -> Result<Option<Uuid>, SyncError> {
+    let raw: Option<String> = conn
+        .query_row(
+            "SELECT operation_id FROM operations WHERE state = 'sending' ORDER BY seq ASC LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .optional()?;
+    raw.map(|id| parse_uuid("operation_id", &id)).transpose()
+}
+
+fn is_removed(conn: &Connection) -> Result<bool, SyncError> {
+    Ok(
+        conn.query_row("SELECT removed FROM state WHERE id = 1", [], |row| {
+            row.get(0)
+        })?,
+    )
+}
+
+fn ensure_not_removed(conn: &Connection) -> Result<(), SyncError> {
+    if is_removed(conn)? {
+        return Err(SyncError::StoreRemoved);
     }
-    Ok(ops)
+    Ok(())
+}
+
+pub(crate) fn is_downloaded(conn: &Connection) -> Result<bool, SyncError> {
+    Ok(conn.query_row(
+        "SELECT last_pull_complete FROM state WHERE id = 1",
+        [],
+        |row| row.get(0),
+    )?)
 }
 
 fn read_state_change_seq(tx: &Transaction<'_>) -> Result<u64, SyncError> {
@@ -2629,7 +2368,7 @@ fn read_state_change_seq(tx: &Transaction<'_>) -> Result<u64, SyncError> {
     })
 }
 
-fn bump_state_change_seq(tx: &Transaction<'_>) -> Result<u64, SyncError> {
+pub(crate) fn bump_state_change_seq(tx: &Transaction<'_>) -> Result<u64, SyncError> {
     tx.execute(
         "UPDATE state SET change_seq = change_seq + 1 WHERE id = 1",
         [],
@@ -2642,7 +2381,7 @@ mod tests {
     use tempfile::TempDir;
     use uuid::Uuid;
 
-    use super::{Catalog, ColumnSpec, ColumnType, ColumnWritePolicy, Core, TableSpec};
+    use super::{Catalog, ColumnSpec, ColumnType, ColumnWritePolicy, Core, TableScope, TableSpec};
 
     fn minimal_catalog() -> Catalog {
         Catalog::new(
@@ -2652,9 +2391,14 @@ mod tests {
                 name: "items".to_owned(),
                 primary_key: "id".to_owned(),
                 workspace_column: Some("workspace_id".to_owned()),
+                scope: TableScope::Workspace {
+                    column: "workspace_id".to_owned(),
+                },
+                deletable: false,
                 writable: true,
                 columns: vec![
                     ColumnSpec {
+                        enum_values: None,
                         name: "id".to_owned(),
                         column_type: ColumnType::Uuid,
                         nullable: false,
@@ -2662,6 +2406,7 @@ mod tests {
                         default_value: None,
                     },
                     ColumnSpec {
+                        enum_values: None,
                         name: "workspace_id".to_owned(),
                         column_type: ColumnType::Uuid,
                         nullable: false,

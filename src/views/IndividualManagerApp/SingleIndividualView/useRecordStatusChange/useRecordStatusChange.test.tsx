@@ -1,13 +1,14 @@
-import { PostgrestError } from "@supabase/supabase-js";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, TestProviders } from "@/test-utils";
+import { SupabaseFixtures } from "@/test-utils/__tests__/SupabaseFixtures";
 import { useRecordStatusChange } from "@/views/IndividualManagerApp/SingleIndividualView/useRecordStatusChange/useRecordStatusChange";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { PostgrestError } from "@supabase/supabase-js";
 import type { ReactNode } from "react";
 
 type UpdateOptions = {
@@ -159,15 +160,14 @@ describe("useRecordStatusChange", () => {
   it("explains a refused change in terms of the Case Records editor role", () => {
     _renderStatusChange();
 
+    const error: PostgrestError = SupabaseFixtures.createPostgrestError({
+      message: "permission denied to change a record's status",
+      details: "",
+      hint: "case_records_editor_required",
+      code: "42501",
+    });
     act(() => {
-      updateOptionsRef.current?.onError(
-        new PostgrestError({
-          message: "permission denied to change a record's status",
-          details: "",
-          hint: "case_records_editor_required",
-          code: "42501",
-        }),
-      );
+      updateOptionsRef.current?.onError(error);
     });
 
     expect(notifyErrorMock).toHaveBeenCalledWith(

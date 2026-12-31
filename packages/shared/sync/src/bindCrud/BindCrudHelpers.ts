@@ -1,7 +1,5 @@
 import { isDefined, isNonNullish, makeObjectFromEntries } from "@avandar/utils";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import { SyncBindError } from "./SyncBindError.ts";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
+import { SyncBindError } from "@sync/src/bindCrud/SyncBindError.ts";
 import type {
   Operation,
   Read,
@@ -15,7 +13,7 @@ import type {
   SyncPendingOutcome,
   SyncRow,
   SyncWhereFilters,
-} from "./bindCrud.types.ts";
+} from "@sync/src/bindCrud/bindCrud.types.ts";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -86,6 +84,9 @@ function _classifyHostRequestError(error: unknown): {
   }
   if (hostCode === "invalid_input" || hostCode === "invalid_request") {
     return { code: "invalid_input", detail: "Sync host rejected input" };
+  }
+  if (hostCode === "not_downloaded") {
+    return { code: "not_downloaded", detail: "Rows are not downloaded yet" };
   }
   if (hostCode === "transport_error") {
     return { code: "transport_error", detail: "Sync host transport failed" };
@@ -283,15 +284,15 @@ function _makeInsertChangeFromRow(options: {
   };
 }
 
-async function _submitSyncOperation<DBRead extends SyncRow>(options: {
-  ctx: Readonly<SyncBindingContext>;
-  operation: Operation;
-  expectedCount: number;
-}): Promise<DBRead[]> {
-  const { ctx, operation, expectedCount } = options;
-  let raw: unknown;
+async function _sendHostRequest(
+  options: Readonly<{
+    ctx: Readonly<SyncBindingContext>;
+    request: Readonly<Read | Operation>;
+  }>,
+): Promise<unknown> {
+  const { ctx, request } = options;
   try {
-    raw = await ctx.host.request(operation);
+    return await ctx.host.request(request);
   } catch (error) {
     if (isSyncBindError(error)) {
       throw error;
@@ -300,11 +301,20 @@ async function _submitSyncOperation<DBRead extends SyncRow>(options: {
     failSyncBind({
       code: classified.code,
       message: `${classified.detail} on ${ctx.tableName}.`,
-      operationId: operation.operationId,
+      operationId: "operationId" in request ? request.operationId : undefined,
       table: ctx.tableName,
       cause: error,
     });
   }
+}
+
+async function _submitSyncOperation<DBRead extends SyncRow>(options: {
+  ctx: Readonly<SyncBindingContext>;
+  operation: Operation;
+  expectedCount: number;
+}): Promise<DBRead[]> {
+  const { ctx, operation, expectedCount } = options;
+  const raw = await _sendHostRequest({ ctx, request: operation });
   return _validateSyncRows<DBRead>({
     rows: _isPlainObject(raw) ? raw.rows : undefined,
     table: ctx.tableName,
@@ -347,6 +357,9 @@ export const BindCrudHelpers = {
 
   /** Returns the shared workspace ID, or undefined when no row supplies one. */
   getSharedWorkspaceIdFromRows: _getSharedWorkspaceIdFromRows,
+
+  /** Sends a request to a `SyncHost` and gives its failure a stable code. */
+  sendHostRequest: _sendHostRequest,
 
   /** Submits a write `Operation` to a `SyncHost` and validates reply rows. */
   submitSyncOperation: _submitSyncOperation,

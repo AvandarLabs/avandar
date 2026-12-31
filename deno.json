@@ -2,6 +2,9 @@
   "__comment": "Local Deno/VS Code config only. Supabase edge bundler also reads this file: shared/ resolves here, so npm imports must match supabase/functions/*/deno.json. Do not add a workspace array \u2014 it breaks Supabase Preview.",
   "imports": {
     "$/": "./shared/",
+    "@desktop/scripts/gen-sqlite-migrations/readSchemaFacts/readSchemaFacts.ts": "./apps/desktop/scripts/gen-sqlite-migrations/readSchemaFacts/readSchemaFacts.ts",
+    "@avandar/sync": "./packages/shared/sync/src/index.ts",
+    "@sync/": "./packages/shared/sync/",
     "@avandar/clients": "./packages/shared/clients/src/index.ts",
     "@avandar/logger": "./packages/shared/logger/src/index.ts",
     "@avandar/models": "./packages/shared/models/src/index.ts",

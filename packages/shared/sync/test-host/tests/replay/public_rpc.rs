@@ -31,6 +31,11 @@ fn public_pull_installs_records_from_both_pages_in_the_local_store() {
         start_disconnected: false,
     });
     assert_eq!(host.control_post("/control/sync").0, 200);
+    let log = std::fs::read_to_string(dir.path().join("dispatch.jsonl")).expect("dispatch log");
+    let pulls = log
+        .lines()
+        .filter(|line| line.contains(r#""route":"pull""#));
+    assert_eq!(pulls.count(), 3, "server identity, then one request a page");
     let (status, rows) = host.page_request(&json!({ "table": "individuals" }));
     assert_eq!(status, 200);
     assert_eq!(rows.as_array().map(Vec::len), Some(1001));

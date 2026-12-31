@@ -1,7 +1,10 @@
+#[path = "support/comparison_server.rs"]
+mod comparison_server;
+
 #[path = "commit/ports.rs"]
 mod ports;
 
-#[path = "commit/timestamps.rs"]
+#[path = "commit/timestamps/mod.rs"]
 mod timestamps;
 
 use std::cell::RefCell;
@@ -19,13 +22,17 @@ use sync_core::{
     ColumnWritePolicy, Core, DeliveryError, Files, Filter, FilterOp, Host, LocalDataEngine,
     Operation, OperationState, Profile, PullRequest, PullResponse, Read, Receipt, Route, Session,
     SessionState, SignalControl, SignalKind, SortDirection, StubFiles, StubLocalDataEngine,
-    StubProfile, StubSession, SyncError, TableSpec, Transport, observe_signals, pull, send_next,
+    StubProfile, StubSession, SyncError, TableScope, TableSpec, Transport, observe_signals, pull,
+    send_next,
 };
 use tempfile::TempDir;
 use uuid::Uuid;
 
+use comparison_server::{ComparisonServer, ServerRows};
+
 const WORKSPACE_ID: &str = "22222222-2222-4222-8222-222222222222";
 const PERSON_ID: &str = "11111111-1111-4111-8111-111111111111";
+const SERVER_ID: &str = "77777777-7777-4777-8777-777777777777";
 const PARENT_ID: &str = "44444444-4444-4444-8444-444444444444";
 const NOTE_ID: &str = "33333333-3333-4333-8333-333333333331";
 const NOTE_ID_TWO: &str = "33333333-3333-4333-8333-333333333332";
@@ -43,6 +50,7 @@ fn parse_uuid(s: &str) -> Uuid {
 
 fn col(name: &str, column_type: ColumnType, nullable: bool) -> ColumnSpec {
     ColumnSpec {
+        enum_values: None,
         name: name.to_owned(),
         column_type,
         nullable,
@@ -59,6 +67,7 @@ fn writable_col(
     default_value: Option<ColumnDefault>,
 ) -> ColumnSpec {
     ColumnSpec {
+        enum_values: None,
         name: name.to_owned(),
         column_type,
         nullable,
@@ -72,6 +81,10 @@ fn records_table_spec() -> TableSpec {
         name: "records".to_owned(),
         primary_key: "id".to_owned(),
         workspace_column: Some("workspace_id".to_owned()),
+        scope: TableScope::Workspace {
+            column: "workspace_id".to_owned(),
+        },
+        deletable: false,
         writable: false,
         columns: vec![
             col("id", ColumnType::Uuid, false),
@@ -88,6 +101,10 @@ fn notes_table_spec() -> TableSpec {
         name: "notes".to_owned(),
         primary_key: "id".to_owned(),
         workspace_column: Some("workspace_id".to_owned()),
+        scope: TableScope::Workspace {
+            column: "workspace_id".to_owned(),
+        },
+        deletable: false,
         writable: true,
         columns: vec![
             writable_col(
@@ -165,6 +182,10 @@ fn events_table_spec() -> TableSpec {
         name: "events".to_owned(),
         primary_key: "id".to_owned(),
         workspace_column: Some("workspace_id".to_owned()),
+        scope: TableScope::Workspace {
+            column: "workspace_id".to_owned(),
+        },
+        deletable: false,
         writable: false,
         columns: vec![
             col("id", ColumnType::Uuid, false),
@@ -301,21 +322,24 @@ fn refused_response(op_id: &str, reason: &str) -> Vec<u8> {
     .expect("refused response must serialize")
 }
 
-fn pull_response_bytes(
-    records: &[Value],
-    notes: &[Value],
-    events: &[Value],
-    complete: bool,
-) -> Vec<u8> {
-    serde_json::to_vec(&json!({
-        "rows": {
-            "records": records,
-            "notes": notes,
-            "events": events
-        },
-        "complete": complete
-    }))
-    .expect("pull response must serialize")
+/// One server whose readable rows are exactly these. Equal rows keep their
+/// version, so a repeated snapshot counts as unchanged.
+fn server_with(records: &[Value], notes: &[Value], events: &[Value]) -> ComparisonServer {
+    let mut rows = ServerRows::new();
+    rows.server_id = parse_uuid(SERVER_ID);
+    for (table, table_rows) in [("records", records), ("notes", notes), ("events", events)] {
+        for row in table_rows {
+            rows.put_version(table, row.clone(), &row.to_string());
+        }
+    }
+    ComparisonServer::new(rows)
+}
+
+/// Opens a workspace whose first download found no rows.
+fn open_downloaded(path: &Path, catalog: Catalog) -> Core {
+    let mut core = Core::open(path, catalog).expect("open core");
+    pull(&mut core, &server_with(&[], &[], &[])).expect("download an empty workspace");
+    core
 }
 
 fn server_record_row() -> Value {
@@ -370,7 +394,7 @@ fn wire_fixture_path() -> PathBuf {
 #[test]
 fn commit_survives_reopen_as_a_unit() {
     if let Ok(db_path) = std::env::var(CHILD_AFTER_COMMIT_ENV) {
-        let mut core = Core::open(Path::new(&db_path), fixture_catalog()).expect("child open core");
+        let mut core = open_downloaded(Path::new(&db_path), fixture_catalog());
         core.submit(insert_note_op(INSERT_ID, NOTE_ID, "first"))
             .expect("child insert commit");
         core.submit(edit_note_op(EDIT_ID, NOTE_ID, "edited"))
@@ -446,7 +470,7 @@ fn kill_before_commit_leaves_nothing_saved() {
     let db_path = dir.path().join("workspace.sqlite");
 
     {
-        let mut init = Core::open(&db_path, fixture_catalog()).expect("init core");
+        let mut init = open_downloaded(&db_path, fixture_catalog());
         init.submit(insert_note_op(THIRD_OP_ID, NOTE_ID_TWO, "baseline"))
             .expect("commit baseline note");
     }
@@ -502,7 +526,8 @@ fn kill_before_commit_leaves_nothing_saved() {
 fn forced_rollback_leaves_nothing_partially_saved() {
     let dir = TempDir::new().expect("tempdir");
     let db_path = dir.path().join("workspace.sqlite");
-    let mut core = Core::open(&db_path, fixture_catalog()).expect("open core");
+    let mut core = open_downloaded(&db_path, fixture_catalog());
+    let seq = core.change_seq();
 
     let mut insert_data = Map::new();
     insert_data.insert("id".to_owned(), json!(NOTE_ID));
@@ -527,7 +552,7 @@ fn forced_rollback_leaves_nothing_partially_saved() {
         .submit(failing_op)
         .expect_err("second change targeting missing row must fail");
     assert!(matches!(err, SyncError::RowNotFound { .. }));
-    assert_eq!(core.change_seq(), 0);
+    assert_eq!(core.change_seq(), seq);
     assert!(
         core.read(Read::table("notes"))
             .expect("read notes")
@@ -552,7 +577,7 @@ fn forced_rollback_leaves_nothing_partially_saved() {
     assert!(matches!(err, SyncError::Storage(_)));
 
     let reopened = Core::open(&db_path, fixture_catalog()).expect("reopen after rollback");
-    assert_eq!(reopened.change_seq(), 0);
+    assert_eq!(reopened.change_seq(), seq);
     assert!(
         reopened
             .read(Read::table("notes"))
@@ -713,7 +738,7 @@ fn refusal_reverts_visible_rows_blocks_dependents_and_allows_independent_ops() {
     let db_path = dir.path().join("workspace.sqlite");
     let mut core = Core::open(&db_path, fixture_catalog()).expect("open core");
 
-    let initial_pull = RecordingTransport::new(vec![Ok(pull_response_bytes(
+    let initial_pull = server_with(
         &[],
         &[server_note_row(
             NOTE_ID_TWO,
@@ -722,8 +747,7 @@ fn refusal_reverts_visible_rows_blocks_dependents_and_allows_independent_ops() {
             None,
         )],
         &[],
-        true,
-    ))]);
+    );
     pull(&mut core, &initial_pull).expect("initial pull");
 
     core.submit(insert_note_op(INSERT_ID, NOTE_ID, "draft"))
@@ -767,7 +791,7 @@ fn refusal_reverts_visible_rows_blocks_dependents_and_allows_independent_ops() {
 fn refused_edit_after_accepted_insert_reverts_to_accepted_version() {
     let dir = TempDir::new().expect("tempdir");
     let db_path = dir.path().join("workspace.sqlite");
-    let mut core = Core::open(&db_path, fixture_catalog()).expect("open core");
+    let mut core = open_downloaded(&db_path, fixture_catalog());
 
     core.submit(insert_note_op(INSERT_ID, NOTE_ID, "accepted body"))
         .expect("submit insert");
@@ -798,7 +822,7 @@ fn pull_hides_waiting_update_when_server_removed_row_and_reopen_enforces_identit
     let db_path = dir.path().join("workspace.sqlite");
     let mut core = Core::open(&db_path, fixture_catalog()).expect("open core");
 
-    let seed_pull = RecordingTransport::new(vec![Ok(pull_response_bytes(
+    let seed_pull = server_with(
         &[],
         &[server_note_row(
             NOTE_ID,
@@ -807,14 +831,13 @@ fn pull_hides_waiting_update_when_server_removed_row_and_reopen_enforces_identit
             None,
         )],
         &[],
-        true,
-    ))]);
+    );
     pull(&mut core, &seed_pull).expect("seed pull");
 
     core.submit(edit_note_op(EDIT_ID, NOTE_ID, "waiting edit"))
         .expect("submit waiting edit");
 
-    let removal_pull = RecordingTransport::new(vec![Ok(pull_response_bytes(&[], &[], &[], true))]);
+    let removal_pull = server_with(&[], &[], &[]);
     pull(&mut core, &removal_pull).expect("removal pull");
 
     assert!(
@@ -849,11 +872,14 @@ fn pull_installs_complete_snapshot_retires_accepted_and_preserves_waiting_overla
     let send_transport = RecordingTransport::new(vec![Ok(accepted_response(INSERT_ID))]);
     send_next(&mut core, &send_transport).expect("accept insert");
 
-    let incomplete_transport =
-        RecordingTransport::new(vec![Ok(pull_response_bytes(&[], &[], &[], false))]);
+    let interrupted = server_with(&[server_record_row()], &[], &[]);
+    interrupted.before_answer(|count, _| match count {
+        1 => Ok(()),
+        _ => Err(DeliveryError::never_sent("offline")),
+    });
     assert!(matches!(
-        pull(&mut core, &incomplete_transport),
-        Err(SyncError::IncompletePull { .. })
+        pull(&mut core, &interrupted),
+        Err(SyncError::Delivery(DeliveryError::NeverSent { .. }))
     ));
     assert_eq!(core.operations().expect("ops").len(), 2);
 
@@ -866,7 +892,7 @@ fn pull_installs_complete_snapshot_retires_accepted_and_preserves_waiting_overla
         "occurred_at": "2026-12-29T12:00:00.123456+00:00",
         "payload": {}
     });
-    let complete_pull = RecordingTransport::new(vec![Ok(pull_response_bytes(
+    let complete_pull = server_with(
         &[server_record_row()],
         &[server_note_row(
             NOTE_ID,
@@ -875,14 +901,12 @@ fn pull_installs_complete_snapshot_retires_accepted_and_preserves_waiting_overla
             None,
         )],
         &[event_row],
-        true,
-    ))]);
+    );
     pull(&mut core, &complete_pull).expect("complete pull");
 
-    let pull_req: PullRequest =
-        serde_json::from_slice(&complete_pull.calls()[0].1).expect("parse pull request");
-    assert_eq!(pull_req.contract, 1);
-    assert_eq!(pull_req.workspace_id, WORKSPACE_ID);
+    let request = &complete_pull.take_requests()[0];
+    assert_eq!(request["contract"], 1);
+    assert_eq!(request["workspaceId"], WORKSPACE_ID);
 
     let ops = core.operations().expect("ops after pull");
     assert_eq!(ops.len(), 1);
@@ -906,7 +930,7 @@ fn pull_installs_complete_snapshot_retires_accepted_and_preserves_waiting_overla
     send_next(&mut core, &send_edit).expect("accept edit");
     assert_eq!(core.operations().expect("ops before final pull").len(), 1);
 
-    let final_pull = RecordingTransport::new(vec![Ok(pull_response_bytes(
+    let final_pull = server_with(
         &[server_record_row()],
         &[server_note_row(
             NOTE_ID,
@@ -915,8 +939,7 @@ fn pull_installs_complete_snapshot_retires_accepted_and_preserves_waiting_overla
             Some("2026-12-29T12:05:00.000000+00:00"),
         )],
         &[],
-        true,
-    ))]);
+    );
     pull(&mut core, &final_pull).expect("final pull");
 
     assert!(core.operations().expect("empty ops").is_empty());
@@ -966,23 +989,23 @@ fn wire_envelopes_deserialize_to_wire_types() {
     .expect("parse ApplyResponse refused");
     assert_eq!(apply_refused.status, ApplyStatus::Refused);
 
-    let pull_request: PullRequest = serde_json::from_value(json!({
-        "contract": 1,
-        "workspaceId": WORKSPACE_ID
-    }))
-    .expect("parse PullRequest");
-    assert_eq!(pull_request.contract, 1);
-
-    let pull_response: PullResponse = serde_json::from_value(json!({
-        "rows": {
-            "records": [server_record_row()],
-            "notes": [server_note_row(NOTE_ID, "edited", "2026-12-29T12:00:00Z", None)],
-            "events": []
-        },
-        "complete": true
-    }))
-    .expect("parse PullResponse");
-    assert!(pull_response.complete);
+    let raw = std::fs::read_to_string(wire_fixture_path()).expect("read wire.json");
+    let fixture: Value = serde_json::from_str(&raw).expect("parse wire.json");
+    let examples = &fixture["examples"];
+    for name in ["pullRequest", "pullContinuationRequest"] {
+        let parsed: PullRequest =
+            serde_json::from_value(examples[name].clone()).expect("parse PullRequest");
+        assert_eq!(json!(parsed), examples[name], "{name}");
+    }
+    for name in [
+        "pullIdentityResponse",
+        "pullResponse",
+        "pullCompleteResponse",
+    ] {
+        let parsed: PullResponse =
+            serde_json::from_value(examples[name].clone()).expect("parse PullResponse");
+        assert_eq!(json!(parsed), examples[name], "{name}");
+    }
 }
 
 #[test]
@@ -1059,7 +1082,7 @@ fn pull_rejects_cross_workspace_rows_without_mutating_sqlite() {
     let db_path = dir.path().join("workspace-isolation.sqlite");
     let mut core = Core::open(&db_path, fixture_catalog()).expect("open core");
 
-    let good_pull = RecordingTransport::new(vec![Ok(pull_response_bytes(
+    let good_pull = server_with(
         &[server_record_row()],
         &[server_note_row(
             NOTE_ID,
@@ -1068,8 +1091,7 @@ fn pull_rejects_cross_workspace_rows_without_mutating_sqlite() {
             None,
         )],
         &[],
-        true,
-    ))]);
+    );
     pull(&mut core, &good_pull).expect("initial valid pull");
     let seq_before = core.change_seq();
 
@@ -1088,12 +1110,7 @@ fn pull_rejects_cross_workspace_rows_without_mutating_sqlite() {
         "deleted_at": null,
         "pinned": false
     });
-    let cross_ws_pull = RecordingTransport::new(vec![Ok(pull_response_bytes(
-        &[server_record_row()],
-        &[foreign_note],
-        &[],
-        true,
-    ))]);
+    let cross_ws_pull = server_with(&[server_record_row()], &[foreign_note], &[]);
 
     let err = pull(&mut core, &cross_ws_pull).expect_err("cross-workspace pull must fail");
     assert!(matches!(err, SyncError::WorkspaceMismatch { .. }));
@@ -1132,8 +1149,7 @@ fn catalog_rejects_updatable_identity_columns_and_normalizes_defaults() {
     upper_catalog.tables[1].columns[3].default_value =
         Some(ColumnDefault::Literal(json!(uppercase_author)));
 
-    let mut core = Core::open(&dir.path().join("norm-default.sqlite"), upper_catalog)
-        .expect("open catalog with uppercase UUID default");
+    let mut core = open_downloaded(&dir.path().join("norm-default.sqlite"), upper_catalog);
     assert_eq!(
         core.catalog().tables[1].columns[3].default_value,
         Some(ColumnDefault::Literal(json!(expected_lowercase)))
@@ -1278,7 +1294,7 @@ fn wire_fixture_values_round_trip_through_sqlite_without_loss() {
 
     let dir = TempDir::new().expect("tempdir");
     let db_path = dir.path().join("wire-values.sqlite");
-    let mut core = Core::open(&db_path, fixture_catalog()).expect("open core");
+    let mut core = open_downloaded(&db_path, fixture_catalog());
 
     let structured_doc = values
         .get("structuredDocument")
@@ -1393,7 +1409,7 @@ fn assert_invalid_value(res: Result<Receipt, SyncError>, expected_column: &str) 
 fn submit_rejects_nul_character_in_text_json_values_and_keys_but_allows_literal_escape() {
     let dir = TempDir::new().expect("tempdir");
     let db_path = dir.path().join("nul-validation.sqlite");
-    let mut core = Core::open(&db_path, catalog_with_json_note_column()).expect("open core");
+    let mut core = open_downloaded(&db_path, catalog_with_json_note_column());
 
     let mut plain_text_op = insert_note_op(INSERT_ID, NOTE_ID, "clean");
     plain_text_op.changes[0]
@@ -1475,8 +1491,7 @@ fn submit_rejects_nul_character_in_text_json_values_and_keys_but_allows_literal_
 #[test]
 fn change_events_are_bounded_and_noop_pull_emits_no_event() {
     let dir = TempDir::new().expect("tempdir");
-    let mut core =
-        Core::open(&dir.path().join("workspace.sqlite"), fixture_catalog()).expect("open core");
+    let mut core = open_downloaded(&dir.path().join("workspace.sqlite"), fixture_catalog());
     core.submit(insert_note_op(INSERT_ID, NOTE_ID, "first"))
         .expect("insert note");
     for index in 0..300 {
@@ -1491,16 +1506,15 @@ fn change_events_are_bounded_and_noop_pull_emits_no_event() {
         Some(core.change_seq())
     );
 
-    let snapshot = pull_response_bytes(&[server_record_row()], &[], &[], true);
-    let transport = RecordingTransport::new(vec![Ok(snapshot.clone()), Ok(snapshot)]);
+    let server = server_with(&[server_record_row()], &[], &[]);
     let seq_before_first_pull = core.change_seq();
-    pull(&mut core, &transport).expect("install initial snapshot with waiting overlays");
+    pull(&mut core, &server).expect("install a new row with waiting overlays");
     assert_eq!(
         core.changes_since(seq_before_first_pull)[0].tables,
         ["records"]
     );
     let seq_before = core.change_seq();
-    pull(&mut core, &transport).expect("install identical snapshot with waiting overlays");
+    pull(&mut core, &server).expect("install identical snapshot with waiting overlays");
     assert_eq!(core.change_seq(), seq_before);
     assert!(core.changes_since(seq_before).is_empty());
 }

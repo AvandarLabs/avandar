@@ -1,5 +1,4 @@
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import type { CaseProjectionSyncHost } from "./CaseProjection.types.ts";
+import type { CaseProjectionSyncHost } from "@sync/test-host/CaseProjection/CaseProjection.types.ts";
 
 const OBSERVED_HOSTS = new WeakSet<CaseProjectionSyncHost>();
 

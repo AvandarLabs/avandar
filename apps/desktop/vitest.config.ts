@@ -1,15 +1,18 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+import { getAppVitestAliases } from "../../tests/vitestAliases";
 
 /** Configures the package's Vitest environment and test discovery. */
 export default defineConfig({
   resolve: {
-    alias: {
-      $: fileURLToPath(new URL("../../shared", import.meta.url)),
-      "@utils": fileURLToPath(
-        new URL("../../packages/shared/utils/src", import.meta.url),
-      ),
-    },
+    alias: getAppVitestAliases({
+      repoRootDir: fileURLToPath(new URL("../../", import.meta.url)),
+      include: ["shared"],
+      moreAliases: {
+        "@desktop/scripts/gen-sqlite-migrations/readSchemaFacts/readSchemaFacts.ts":
+          "apps/desktop/scripts/gen-sqlite-migrations/readSchemaFacts/readSchemaFacts.ts",
+      },
+    }),
   },
   test: {
     environment: "node",

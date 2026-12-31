@@ -2,7 +2,9 @@
 
 //! Loopback-only local sync test host binary.
 //!
-//! Supports two modes:
+//! Supports three modes:
+//! - `--standard-cases-stdio`: runs scripted replies against a generated catalog
+//!   and a local `SQLite` file, without opening a network connection.
 //! - `--signals-stdio`: reads a JSON array of lifecycle signal names on stdin,
 //!   feeds them through `sync-core`'s `Signals` port, and writes the observed
 //!   JSON array on stdout without touching any database.
@@ -13,7 +15,10 @@ mod case_catalog;
 mod change_feed;
 mod crash_barrier;
 mod local_transport;
+mod schedule;
 mod signals_stdio;
+mod standard_cases;
+mod stores;
 
 use std::io::{self, Read as IoRead, Write as IoWrite};
 use std::net::Ipv4Addr;
@@ -26,9 +31,10 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use sync_core::pull::{PullResponse, PullStep, install, prepare};
 use sync_core::{
-    Change, Core, DeliveryError, Filter, Host, HostStatus, Operation, OperationRecord,
-    OperationState, OrderBy, Read, SyncError, pull, send_next,
+    Catalog, Change, Core, DeliveryError, Filter, Host, HostStatus, Operation, OperationRecord,
+    OperationState, OrderBy, Read, Receipt, Route, SignalKind, SyncError, Transport, send_next,
 };
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 use uuid::Uuid;
@@ -39,13 +45,17 @@ use crate::crash_barrier::{BarrierHook, BarrierPoint};
 use crate::local_transport::{
     LocalPostgresTransport, TransportError, validate_loopback_bind_addr, validate_loopback_origin,
 };
+use crate::schedule::{ACTIVE_POLL_INTERVAL_MS, Schedule};
 use crate::signals_stdio::run_signals_stdio;
+use crate::stores::{Store, Stores, table_names};
 
 const MAX_WAIT_MS: u64 = 15_000;
 const MAX_REQUEST_BODY_BYTES: usize = 2 * 1024 * 1024;
 
 struct ServerConfig {
     db_path: PathBuf,
+    /// Generated catalog to serve instead of the three comment tables.
+    catalog_path: Option<PathBuf>,
     workspace_id: Uuid,
     person_id: Uuid,
     bind_ip: Ipv4Addr,
@@ -83,6 +93,19 @@ struct PageOperationInput {
     changes: Vec<Change>,
 }
 
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RemoveInput {
+    #[serde(default)]
+    discard_unsent: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SignalInput {
+    signal: SignalKind,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct PendingOutcomeSummary {
@@ -113,8 +136,16 @@ struct StatusResponsePayload {
     pending_outcomes: Vec<PendingOutcomeSummary>,
 }
 
+/// State shared by the request threads and the sync schedule.
+///
+/// Lock order: `sync_turn`, then one store, then `change_feed`. The two stores
+/// are never held together.
 struct HostState {
-    core: Mutex<Core>,
+    stores: Stores,
+    /// Held for one whole sync attempt, so that attempts run one at a time.
+    /// Reads and saves never wait for it.
+    sync_turn: Mutex<()>,
+    schedule: Schedule,
     transport: LocalPostgresTransport,
     page_token: String,
     control_token: String,
@@ -123,80 +154,85 @@ struct HostState {
     change_feed: Mutex<ChangeFeed>,
     change_cond: Condvar,
     shutdown: AtomicBool,
-    shutdown_lock: Mutex<bool>,
-    shutdown_cond: Condvar,
 }
 
 impl HostState {
     fn trigger_shutdown(&self) {
         self.shutdown.store(true, Ordering::SeqCst);
-        {
-            let mut stopped = self
-                .shutdown_lock
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            *stopped = true;
-        }
-        self.shutdown_cond.notify_all();
+        self.schedule.stop();
 
-        {
-            // Hold the feed lock so a long poll cannot miss the shutdown
-            // notification.
-            let _feed = self
-                .change_feed
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            self.change_cond.notify_all();
-        }
+        // Hold the feed lock so a long poll cannot miss the shutdown
+        // notification.
+        let _feed = self
+            .change_feed
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.change_cond.notify_all();
     }
 
-    fn spawn_sync_poller(
-        state: &Arc<Self>,
-        poll_interval_ms: u64,
-    ) -> Option<thread::JoinHandle<()>> {
-        (poll_interval_ms > 0).then(|| {
-            let poll_state = Arc::clone(state);
-            let interval = Duration::from_millis(poll_interval_ms);
-            thread::spawn(move || {
-                while let Ok(stopped) = poll_state.shutdown_lock.lock() {
-                    let Ok((stopped, _)) =
-                        poll_state
-                            .shutdown_cond
-                            .wait_timeout_while(stopped, interval, |stopped| !*stopped)
-                    else {
-                        break;
-                    };
-                    if *stopped || poll_state.shutdown.load(Ordering::SeqCst) {
-                        break;
-                    }
-                    drop(stopped);
-                    if poll_state.transport.is_connected() {
-                        let _ = poll_state.sync_cycle();
-                    }
+    fn spawn_scheduled_sync(state: &Arc<Self>) -> thread::JoinHandle<()> {
+        let state = Arc::clone(state);
+        thread::spawn(move || {
+            while state.schedule.wait_until_due() {
+                if state.transport.is_connected()
+                    && matches!(state.sync_cycle(), Err(SyncError::StoreRemoved))
+                {
+                    state.schedule.stop();
                 }
-            })
+            }
         })
     }
 
-    // The caller holds the core lock so committed events reach the feed in order.
-    fn publish_core_changes(&self, core: &Core) {
+    /// Runs one step on a store and announces what it committed, also when the
+    /// step fails. The store stays locked until then, so that its changes reach
+    /// the feed in commit order.
+    fn with_core<T>(
+        &self,
+        store: &Store,
+        step: impl FnOnce(&mut Core) -> Result<T, SyncError>,
+    ) -> Result<T, SyncError> {
+        let mut guard = store.lock()?;
+        let core = guard.as_mut().ok_or(SyncError::StoreRemoved)?;
+        let result = step(core);
+        self.publish_core_changes(store, core);
+        drop(guard);
+        result
+    }
+
+    fn publish_core_changes(&self, store: &Store, core: &Core) {
         let Ok(mut feed) = self.change_feed.lock() else {
             return;
         };
-        let new_events = core.changes_since(feed.change_seq);
-        let has_new_events = !new_events.is_empty();
-        for event in new_events {
-            feed.push(event);
-        }
-        feed.change_seq = feed.change_seq.max(core.change_seq());
-        if has_new_events {
+        let events = core.changes_since(feed.store_seq(store.feed_index));
+        let has_events = !events.is_empty();
+        feed.publish(store.feed_index, core.change_seq(), events);
+        drop(feed);
+        if has_events {
             self.change_cond.notify_all();
         }
     }
 
-    fn status_payload(&self, core: &Core) -> Result<StatusResponsePayload, SyncError> {
-        let status = core.status()?;
-        let operations = core.list_operations()?;
+    fn change_seq(&self) -> Result<u64, SyncError> {
+        let feed = self.change_feed.lock();
+        feed.map(|feed| feed.change_seq)
+            .map_err(|_| SyncError::CorruptState {
+                detail: "change feed lock poisoned".to_owned(),
+            })
+    }
+
+    fn list_operations(&self) -> Result<Vec<OperationRecord>, SyncError> {
+        self.with_core(&self.stores.workspace, |core| core.list_operations())
+    }
+
+    fn status_payload(&self) -> Result<StatusResponsePayload, SyncError> {
+        let (mut status, operations) = self.with_core(&self.stores.workspace, |core| {
+            Ok((core.status()?, core.list_operations()?))
+        })?;
+        if let Some(account) = &self.stores.account {
+            let account = self.with_core(account, |core| core.status())?;
+            status.last_pull_complete &= account.last_pull_complete;
+        }
+        status.change_seq = self.change_seq()?;
         let pending_outcomes = operations
             .iter()
             .map(|op| PendingOutcomeSummary {
@@ -212,30 +248,79 @@ impl HostState {
         })
     }
 
-    fn sync_cycle(&self) -> Result<StatusResponsePayload, SyncError> {
-        let mut core = self.core.lock().map_err(|_| SyncError::CorruptState {
-            detail: "core lock poisoned".to_owned(),
+    /// Runs `attempt` once every earlier sync attempt has ended.
+    fn sync_in_turn(
+        &self,
+        attempt: impl FnOnce() -> Result<(), SyncError>,
+    ) -> Result<StatusResponsePayload, SyncError> {
+        let turn = self.sync_turn.lock().map_err(|_| SyncError::CorruptState {
+            detail: "sync turn lock poisoned".to_owned(),
         })?;
-        let max_sends = core.list_operations()?.len().saturating_add(4);
+        attempt()?;
+        drop(turn);
+        self.status_payload()
+    }
+
+    /// Sends the waiting edits, then pulls. An edit that cannot be sent keeps
+    /// the workspace from updating, but not the account, which has no edits.
+    /// The send error is the one reported.
+    fn sync_cycle(&self) -> Result<StatusResponsePayload, SyncError> {
+        self.sync_in_turn(|| {
+            let sent = self.send_waiting();
+            let account = self.pull_account();
+            sent?;
+            self.pull_store(&self.stores.workspace).and(account)
+        })
+    }
+
+    fn send_waiting(&self) -> Result<(), SyncError> {
+        let max_sends = self.list_operations()?.len().saturating_add(4);
         for _ in 0..max_sends {
-            let has_sendable = core
-                .list_operations()?
-                .iter()
-                .any(|op| matches!(op.state, OperationState::Sending | OperationState::Waiting));
-            if !has_sendable {
+            let has_sent = self.with_core(&self.stores.workspace, |core| {
+                let has_sendable = core.list_operations()?.iter().any(|op| {
+                    matches!(op.state, OperationState::Sending | OperationState::Waiting)
+                });
+                if has_sendable {
+                    send_next(core, &self.transport)?;
+                }
+                Ok(has_sendable)
+            })?;
+            if !has_sent {
                 break;
             }
-            let send_result = send_next(&mut core, &self.transport);
-            self.publish_core_changes(&core);
-            send_result?;
         }
+        Ok(())
+    }
 
-        let pull_result = pull(&mut core, &self.transport);
-        self.publish_core_changes(&core);
-        pull_result?;
-        let payload = self.status_payload(&core);
-        drop(core);
-        payload
+    /// Pulls the account first. A failure there does not keep the workspace
+    /// from updating.
+    fn pull_stores(&self) -> Result<(), SyncError> {
+        let account = self.pull_account();
+        self.pull_store(&self.stores.workspace).and(account)
+    }
+
+    fn pull_account(&self) -> Result<(), SyncError> {
+        let account = self.stores.account.as_ref();
+        account.map_or(Ok(()), |store| self.pull_store(store))
+    }
+
+    /// Pulls one store without holding it while the server answers.
+    fn pull_store(&self, store: &Store) -> Result<(), SyncError> {
+        let mut state = self.with_core(store, prepare)?;
+        loop {
+            let bytes = Transport::request(&self.transport, Route::Pull, state.request_bytes())?;
+            let response = PullResponse::parse(&bytes)?;
+            match self.with_core(store, |core| install(core, state, response))? {
+                PullStep::Continue(next) => state = next,
+                PullStep::Installed => return Ok(()),
+            }
+        }
+    }
+
+    fn remove_workspace(&self, discard_unsent: bool) -> Result<(), SyncError> {
+        self.stores.workspace.remove(discard_unsent)?;
+        self.schedule.stop();
+        Ok(())
     }
 }
 
@@ -251,6 +336,9 @@ const fn outcome_for_state(state: OperationState) -> &'static str {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|arg| arg == "--standard-cases-stdio") {
+        return standard_cases::run_standard_cases_stdio();
+    }
     if args.iter().any(|arg| arg == "--signals-stdio") {
         return run_signals_stdio();
     }
@@ -272,6 +360,7 @@ fn main() -> ExitCode {
 
 fn parse_server_config(args: &[String]) -> Result<ServerConfig, String> {
     let mut db_path: Option<PathBuf> = None;
+    let mut catalog_path: Option<PathBuf> = None;
     let mut workspace_id: Option<Uuid> = None;
     let mut person_id: Option<Uuid> = None;
     let mut bind_host = "127.0.0.1".to_owned();
@@ -284,6 +373,10 @@ fn parse_server_config(args: &[String]) -> Result<ServerConfig, String> {
             "--db-path" => {
                 let value = next_arg_value(args, &mut idx, "--db-path")?;
                 db_path = Some(PathBuf::from(value));
+            }
+            "--catalog" => {
+                let value = next_arg_value(args, &mut idx, "--catalog")?;
+                catalog_path = Some(PathBuf::from(value));
             }
             "--workspace-id" => {
                 let value = next_arg_value(args, &mut idx, "--workspace-id")?;
@@ -343,27 +436,14 @@ fn parse_server_config(args: &[String]) -> Result<ServerConfig, String> {
         .filter(|v| !v.trim().is_empty())
         .map(PathBuf::from);
 
-    let barrier = match (
-        std::env::var("SYNC_TEST_HOST_BARRIER_POINT").ok(),
-        std::env::var("SYNC_TEST_HOST_BARRIER_DIR").ok(),
-    ) {
-        (Some(point_raw), Some(dir_raw))
-            if !point_raw.trim().is_empty() && !dir_raw.trim().is_empty() =>
-        {
-            let point = BarrierPoint::from_env_value(&point_raw)
-                .ok_or_else(|| format!("unknown barrier point: {point_raw}"))?;
-            Some(Arc::new(BarrierHook::new(point, PathBuf::from(dir_raw))))
-        }
-        _ => None,
-    };
-
     let poll_interval_ms = std::env::var("SYNC_TEST_HOST_POLL_INTERVAL_MS")
         .ok()
         .and_then(|v| v.parse::<u64>().ok())
-        .unwrap_or(0);
+        .unwrap_or(ACTIVE_POLL_INTERVAL_MS);
 
     Ok(ServerConfig {
         db_path: db_path.ok_or_else(|| "--db-path is required".to_owned())?,
+        catalog_path,
         workspace_id: workspace_id.ok_or_else(|| "--workspace-id is required".to_owned())?,
         person_id: person_id.ok_or_else(|| "--person-id is required".to_owned())?,
         bind_ip,
@@ -374,9 +454,27 @@ fn parse_server_config(args: &[String]) -> Result<ServerConfig, String> {
         control_token,
         allowed_origin,
         dispatch_log,
-        barrier,
+        barrier: read_barrier_from_env()?,
         poll_interval_ms,
     })
+}
+
+/// Returns the point at which a test wants the host to wait, if it set one.
+fn read_barrier_from_env() -> Result<Option<Arc<BarrierHook>>, String> {
+    match (
+        std::env::var("SYNC_TEST_HOST_BARRIER_POINT").ok(),
+        std::env::var("SYNC_TEST_HOST_BARRIER_DIR").ok(),
+    ) {
+        (Some(point_raw), Some(dir_raw))
+            if !point_raw.trim().is_empty() && !dir_raw.trim().is_empty() =>
+        {
+            let point = BarrierPoint::from_env_value(&point_raw)
+                .ok_or_else(|| format!("unknown barrier point: {point_raw}"))?;
+            let hook = BarrierHook::new(point, PathBuf::from(dir_raw));
+            Ok(Some(Arc::new(hook)))
+        }
+        _ => Ok(None),
+    }
 }
 
 fn next_arg_value<'a>(args: &'a [String], idx: &mut usize, flag: &str) -> Result<&'a str, String> {
@@ -386,7 +484,20 @@ fn next_arg_value<'a>(args: &'a [String], idx: &mut usize, flag: &str) -> Result
         .ok_or_else(|| format!("missing value for {flag}"))
 }
 
+fn load_catalog(config: &ServerConfig) -> Result<Catalog, String> {
+    let Some(path) = &config.catalog_path else {
+        return Ok(build_case_comment_catalog(
+            config.workspace_id,
+            config.person_id,
+        ));
+    };
+    let bytes =
+        std::fs::read(path).map_err(|err| format!("could not read catalog ({:?})", err.kind()))?;
+    Catalog::parse(&bytes, config.workspace_id, config.person_id).map_err(|err| err.to_string())
+}
+
 fn run_server(config: ServerConfig) -> Result<(), String> {
+    let catalog = load_catalog(&config)?;
     let transport = LocalPostgresTransport::new(
         &config.db_url,
         config.person_id,
@@ -402,9 +513,14 @@ fn run_server(config: ServerConfig) -> Result<(), String> {
             .map_err(|err| err.to_string())?;
     }
 
-    let catalog = build_case_comment_catalog(config.workspace_id, config.person_id);
-    let core = Core::open(&config.db_path, catalog).map_err(|err| err.to_string())?;
-    let initial_seq = core.change_seq();
+    let stores = Stores::open(&config.db_path, config.workspace_id, &catalog)
+        .map_err(|err| err.to_string())?;
+    let mut store_seqs = Vec::new();
+    for store in stores.iter() {
+        let core = store.lock().map_err(|err| err.to_string())?;
+        store_seqs.push(core.as_ref().map_or(0, Core::change_seq));
+    }
+    let change_feed = ChangeFeed::new(store_seqs, table_names(&catalog).collect());
 
     let server = Arc::new(
         Server::http((config.bind_ip, config.port))
@@ -417,20 +533,20 @@ fn run_server(config: ServerConfig) -> Result<(), String> {
         .ok_or_else(|| "loopback server did not report an IP socket address".to_owned())?;
 
     let state = Arc::new(HostState {
-        core: Mutex::new(core),
+        stores,
+        sync_turn: Mutex::new(()),
+        schedule: Schedule::new(config.poll_interval_ms),
         transport,
         page_token: config.page_token,
         control_token: config.control_token,
         allowed_origin: config.allowed_origin,
         barrier: config.barrier,
-        change_feed: Mutex::new(ChangeFeed::new(initial_seq)),
+        change_feed: Mutex::new(change_feed),
         change_cond: Condvar::new(),
         shutdown: AtomicBool::new(false),
-        shutdown_lock: Mutex::new(false),
-        shutdown_cond: Condvar::new(),
     });
 
-    let poll_handle = HostState::spawn_sync_poller(&state, config.poll_interval_ms);
+    let scheduled_sync = HostState::spawn_scheduled_sync(&state);
 
     {
         let mut stdout = io::stdout().lock();
@@ -456,9 +572,7 @@ fn run_server(config: ServerConfig) -> Result<(), String> {
     }
 
     state.trigger_shutdown();
-    if let Some(handle) = poll_handle {
-        let _ = handle.join();
-    }
+    let _ = scheduled_sync.join();
     worker_handles
         .into_iter()
         .map(thread::JoinHandle::join)
@@ -597,33 +711,26 @@ fn handle_control_route(
         (Method::Post, "/control/sync") => {
             respond_sync_result(request, state.sync_cycle(), cors_origin);
         }
-        (Method::Post, "/control/send-next" | "/control/pull") => {
-            let res = state
-                .core
-                .lock()
-                .map_err(|_| SyncError::CorruptState {
-                    detail: "core lock poisoned".to_owned(),
+        (Method::Post, "/control/pull") => {
+            let result = state.sync_in_turn(|| state.pull_stores());
+            respond_sync_result(request, result, cors_origin);
+        }
+        (Method::Post, "/control/send-next") => {
+            let result = state.sync_in_turn(|| {
+                state.with_core(&state.stores.workspace, |core| {
+                    send_next(core, &state.transport)
                 })
-                .and_then(|mut core| {
-                    let result = if path == "/control/send-next" {
-                        send_next(&mut core, &state.transport)
-                    } else {
-                        pull(&mut core, &state.transport)
-                    };
-                    state.publish_core_changes(&core);
-                    result?;
-                    state.status_payload(&core)
-                });
-            respond_sync_result(request, res, cors_origin);
+            });
+            respond_sync_result(request, result, cors_origin);
+        }
+        (Method::Post, "/control/remove") => {
+            handle_remove(state, request, cors_origin);
+        }
+        (Method::Post, "/control/signal") => {
+            handle_signal(state, request, cors_origin);
         }
         (Method::Get, "/control/operations") => {
-            let result = state
-                .core
-                .lock()
-                .map_err(|_| SyncError::CorruptState {
-                    detail: "core lock poisoned".to_owned(),
-                })
-                .and_then(|core| core.list_operations());
+            let result = state.list_operations();
             match result {
                 Ok(ops) => {
                     let payload: Vec<OperationRecordPayload> =
@@ -631,12 +738,7 @@ fn handle_control_route(
                     let _ = respond_json(request, 200, &payload, cors_origin);
                 }
                 Err(err) => {
-                    let _ = respond_json(
-                        request,
-                        500,
-                        &json!({ "code": "storage_error", "error": safe_sync_error_detail(&err) }),
-                        cors_origin,
-                    );
+                    respond_sync_error(request, &err, (500, "storage_error"), cors_origin);
                 }
             }
         }
@@ -657,6 +759,44 @@ fn handle_control_route(
             );
         }
     }
+}
+
+/// Reads a JSON control body, or answers the request when it is not valid.
+fn read_control_input<T: serde::de::DeserializeOwned>(
+    mut request: Request,
+    cors_origin: Option<&str>,
+) -> Option<(Request, T)> {
+    let input = read_request_body(&mut request).and_then(|body| {
+        serde_json::from_slice(&body).map_err(|err| sanitized_json_parse_error(&err))
+    });
+    match input {
+        Ok(input) => Some((request, input)),
+        Err(error) => {
+            let body = json!({ "code": "invalid_request", "error": error });
+            let _ = respond_json(request, 400, &body, cors_origin);
+            None
+        }
+    }
+}
+
+fn handle_remove(state: &HostState, request: Request, cors_origin: Option<&str>) {
+    let Some((request, input)) = read_control_input::<RemoveInput>(request, cors_origin) else {
+        return;
+    };
+    match state.remove_workspace(input.discard_unsent) {
+        Ok(()) => {
+            let _ = respond_json(request, 200, &json!({ "removed": true }), cors_origin);
+        }
+        Err(err) => respond_sync_error(request, &err, (500, "storage_error"), cors_origin),
+    }
+}
+
+fn handle_signal(state: &HostState, request: Request, cors_origin: Option<&str>) {
+    let Some((request, input)) = read_control_input::<SignalInput>(request, cors_origin) else {
+        return;
+    };
+    let body = json!({ "syncs": state.schedule.signal(input.signal) });
+    let _ = respond_json(request, 200, &body, cors_origin);
 }
 
 fn handle_page_request(state: &HostState, mut request: Request, cors_origin: Option<&str>) {
@@ -748,6 +888,13 @@ const fn safe_sync_error_detail(err: &SyncError) -> &'static str {
         SyncError::UnknownOperationInFlight { .. } => {
             "cannot pull while an operation has an unconfirmed delivery outcome"
         }
+        SyncError::NotDownloaded => "workspace data is not downloaded yet",
+        SyncError::StoreRemoved => "workspace was removed from this computer",
+        SyncError::UnsentEdits { .. } => "edits have not reached the server",
+        SyncError::UpdateRequired => "server requires a newer version of the app",
+        SyncError::TableBusy { .. } => "a table changed too often to finish the pull",
+        SyncError::RequestTooLarge => "pull request exceeds the size limit",
+        SyncError::PullSuperseded => "pull was replaced by a newer one",
         SyncError::IncompletePull { .. } => "incomplete pull response",
         SyncError::Delivery(DeliveryError::NeverSent { .. }) => "upstream request not sent",
         SyncError::Delivery(DeliveryError::Unknown { .. }) => "upstream delivery outcome unknown",
@@ -755,6 +902,35 @@ const fn safe_sync_error_detail(err: &SyncError) -> &'static str {
         SyncError::Storage(_) => "local storage error",
         SyncError::Json(_) => "JSON encoding error",
     }
+}
+
+/// HTTP status and code of an error that means the same on every route.
+const fn shared_error_code(err: &SyncError) -> Option<(u16, &'static str)> {
+    match err {
+        SyncError::NotDownloaded => Some((409, "not_downloaded")),
+        SyncError::StoreRemoved => Some((410, "store_removed")),
+        SyncError::UnsentEdits { .. } => Some((409, "unsent_edits")),
+        SyncError::UpdateRequired => Some((426, "update_required")),
+        SyncError::TableBusy { .. } => Some((503, "table_busy")),
+        SyncError::RequestTooLarge => Some((413, "request_too_large")),
+        _ => None,
+    }
+}
+
+/// Answers with the error's own code, or with the route's code for errors that
+/// have none.
+fn respond_sync_error(
+    request: Request,
+    err: &SyncError,
+    route_code: (u16, &'static str),
+    cors_origin: Option<&str>,
+) {
+    let (status, code) = shared_error_code(err).unwrap_or(route_code);
+    let mut body = json!({ "code": code, "error": safe_sync_error_detail(err) });
+    if let SyncError::UnsentEdits { count } = err {
+        body["count"] = json!(count);
+    }
+    let _ = respond_json(request, status, &body, cors_origin);
 }
 
 fn handle_page_operation(
@@ -778,25 +954,24 @@ fn handle_page_operation(
     let validated_op_id = Uuid::parse_str(&parsed.operation_id)
         .ok()
         .map(|id| id.to_string());
+    let store = state
+        .stores
+        .holding(parsed.changes.iter().map(|change| change.table.as_str()));
+    let operation = Operation {
+        operation_id: parsed.operation_id,
+        workspace_id: parsed
+            .workspace_id
+            .filter(|id| !id.trim().is_empty())
+            .unwrap_or_else(|| state.stores.workspace_id.to_string()),
+        changes: parsed.changes,
+    };
     let submit_result = state
-        .core
-        .lock()
-        .map_err(|_| SyncError::CorruptState {
-            detail: "core lock poisoned".to_owned(),
-        })
-        .and_then(|mut core| {
-            let ws_id = match parsed.workspace_id {
-                Some(ws) if !ws.trim().is_empty() => ws,
-                _ => core.catalog().workspace_id.to_string(),
-            };
-            let op = Operation {
-                operation_id: parsed.operation_id,
-                workspace_id: ws_id,
-                changes: parsed.changes,
-            };
-            let receipt = core.submit(op)?;
-            state.publish_core_changes(&core);
-            Ok(receipt)
+        .with_core(store, |core| core.submit(operation))
+        .and_then(|receipt| {
+            Ok(Receipt {
+                change_seq: state.change_seq()?,
+                ..receipt
+            })
         });
 
     match submit_result {
@@ -807,8 +982,9 @@ fn handle_page_operation(
             let _ = respond_json(request, 200, &receipt, cors_origin);
         }
         Err(err) => {
+            let (status, code) = shared_error_code(&err).unwrap_or((422, "local_commit_failed"));
             let mut body = Map::from_iter([
-                ("code".to_owned(), Value::from("local_commit_failed")),
+                ("code".to_owned(), Value::from(code)),
                 (
                     "error".to_owned(),
                     Value::from(safe_sync_error_detail(&err)),
@@ -817,7 +993,7 @@ fn handle_page_operation(
             if let Some(valid_id) = validated_op_id {
                 body.insert("operationId".to_owned(), Value::from(valid_id));
             }
-            let _ = respond_json(request, 422, &body, cors_origin);
+            let _ = respond_json(request, status, &body, cors_origin);
         }
     }
 }
@@ -847,50 +1023,23 @@ fn handle_page_read(
         limit: parsed.limit,
         offset: parsed.offset,
     };
-    let read_result = state
-        .core
-        .lock()
-        .map_err(|_| SyncError::CorruptState {
-            detail: "core lock poisoned".to_owned(),
-        })
-        .and_then(|core| core.read(read));
+    let store = state.stores.holding(std::iter::once(read.table.as_str()));
+    let read_result = state.with_core(store, |core| core.read(read));
 
     match read_result {
         Ok(rows) => {
             let _ = respond_json(request, 200, &rows, cors_origin);
         }
-        Err(err) => {
-            let _ = respond_json(
-                request,
-                400,
-                &json!({ "code": "invalid_read", "error": safe_sync_error_detail(&err) }),
-                cors_origin,
-            );
-        }
+        Err(err) => respond_sync_error(request, &err, (400, "invalid_read"), cors_origin),
     }
 }
 
 fn handle_status(state: &HostState, request: Request, cors_origin: Option<&str>) {
-    let result = state
-        .core
-        .lock()
-        .map_err(|_| SyncError::CorruptState {
-            detail: "core lock poisoned".to_owned(),
-        })
-        .and_then(|core| state.status_payload(&core));
-
-    match result {
+    match state.status_payload() {
         Ok(payload) => {
             let _ = respond_json(request, 200, &payload, cors_origin);
         }
-        Err(err) => {
-            let _ = respond_json(
-                request,
-                500,
-                &json!({ "code": "storage_error", "error": safe_sync_error_detail(&err) }),
-                cors_origin,
-            );
-        }
+        Err(err) => respond_sync_error(request, &err, (500, "storage_error"), cors_origin),
     }
 }
 
@@ -976,14 +1125,7 @@ fn respond_sync_result(
                 cors_origin,
             );
         }
-        Err(err) => {
-            let _ = respond_json(
-                request,
-                500,
-                &json!({ "code": "sync_failed", "error": safe_sync_error_detail(&err) }),
-                cors_origin,
-            );
-        }
+        Err(err) => respond_sync_error(request, &err, (500, "sync_failed"), cors_origin),
     }
 }
 

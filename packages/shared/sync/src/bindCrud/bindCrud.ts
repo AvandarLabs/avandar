@@ -1,5 +1,4 @@
 import { pickProps, prop } from "@avandar/utils";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
 import {
   BindCrudHelpers,
   failSyncBind,
@@ -7,10 +6,8 @@ import {
   getSyncPendingOutcomesFromStatusPayload,
   isSyncBindError,
   SYNC_OPERATION_OUTCOME_BY_STATE,
-} from "./BindCrudHelpers.ts";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import { SyncBindError } from "./SyncBindError.ts";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
+} from "@sync/src/bindCrud/BindCrudHelpers.ts";
+import { SyncBindError } from "@sync/src/bindCrud/SyncBindError.ts";
 import type {
   Operation,
   Read,
@@ -30,7 +27,7 @@ import type {
   SyncReceipt,
   SyncRow,
   SyncWhereFilters,
-} from "./bindCrud.types.ts";
+} from "@sync/src/bindCrud/bindCrud.types.ts";
 
 export {
   getSyncOperationOutcomeFromState,
@@ -124,12 +121,15 @@ async function _runGetPage<M extends SyncCrudSpecTypes>(
     table: ctx.tableName,
   });
   const order = (orderBy ?? []).map(pickProps(["column", "direction"]));
-  const raw = await ctx.host.request({
-    table: ctx.tableName,
-    ...(filters.length > 0 ? { filters } : {}),
-    ...(order.length > 0 ? { orderBy: order } : {}),
-    limit: pageSize,
-    offset: pageNum * pageSize,
+  const raw = await BindCrudHelpers.sendHostRequest({
+    ctx,
+    request: {
+      table: ctx.tableName,
+      ...(filters.length > 0 ? { filters } : {}),
+      ...(order.length > 0 ? { orderBy: order } : {}),
+      limit: pageSize,
+      offset: pageNum * pageSize,
+    },
   });
   return BindCrudHelpers.validateSyncRows<M["DBRead"]>({
     rows: raw,
@@ -150,10 +150,13 @@ async function _runGetById<M extends SyncCrudSpecTypes>(options: {
     label: ctx.primaryKey,
     table: ctx.tableName,
   });
-  const raw = await ctx.host.request({
-    table: ctx.tableName,
-    filters: [{ column: ctx.primaryKey, op: { type: "eq", value: key } }],
-    limit: 1,
+  const raw = await BindCrudHelpers.sendHostRequest({
+    ctx,
+    request: {
+      table: ctx.tableName,
+      filters: [{ column: ctx.primaryKey, op: { type: "eq", value: key } }],
+      limit: 1,
+    },
   });
   return BindCrudHelpers.validateSyncRows<M["DBRead"]>({
     rows: raw,
@@ -170,9 +173,12 @@ async function _runGetCount<M extends SyncCrudSpecTypes>(options: {
     where,
     table: ctx.tableName,
   });
-  const raw = await ctx.host.request({
-    table: ctx.tableName,
-    ...(filters.length > 0 ? { filters } : {}),
+  const raw = await BindCrudHelpers.sendHostRequest({
+    ctx,
+    request: {
+      table: ctx.tableName,
+      ...(filters.length > 0 ? { filters } : {}),
+    },
   });
   return BindCrudHelpers.validateSyncRows<M["DBRead"]>({
     rows: raw,

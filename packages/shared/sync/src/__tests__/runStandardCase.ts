@@ -1,0 +1,176 @@
+import { matchLiteral, pickProps } from "@avandar/utils";
+import { TEST_AUTHOR_ID } from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
+import { expect } from "vitest";
+import type { StandardHostControls } from "@sync/src/__tests__/StandardCasesHost.ts";
+import type { SyncRow } from "@sync/src/bindCrud/bindCrud.ts";
+import type { CatalogTable } from "@sync/src/register/register.types.ts";
+import type { ClientCaseName } from "@sync/src/standardCases.ts";
+
+type CaseContext = {
+  controls: StandardHostControls;
+  table: CatalogTable;
+  row: SyncRow;
+  id: string;
+  field: string;
+  api: ReturnType<StandardHostControls["client"]>;
+};
+
+async function _runCreate({
+  api,
+  row,
+  id,
+  controls,
+  table,
+  field,
+}: CaseContext): Promise<void> {
+  expect(await api.getById({ id })).toEqual(row);
+  expect(row.author_id).toBe(TEST_AUTHOR_ID);
+  const sent = await controls.accept();
+  expect(
+    JSON.parse(Buffer.from(sent.requests[0]!.bytes).toString()).changes[0],
+  ).toMatchObject({
+    table: table.name,
+    kind: "insert",
+    data: { [field]: "North" },
+  });
+}
+async function _runEdit({
+  api,
+  id,
+  controls,
+  table,
+  field,
+}: CaseContext): Promise<void> {
+  expect(await api.getById({ id })).toMatchObject({ [field]: "South" });
+  await controls.accept();
+  const sent = await controls.accept();
+  expect(
+    JSON.parse(Buffer.from(sent.requests[0]!.bytes).toString()).changes[0],
+  ).toMatchObject({
+    table: table.name,
+    kind: "update",
+    data: { [field]: "South" },
+  });
+}
+async function _runRestart({
+  api,
+  row,
+  id,
+  controls,
+  field,
+}: CaseContext): Promise<void> {
+  const before = await controls.operations();
+  await controls.command({ kind: "restart" });
+  expect(await api.getById({ id })).toMatchObject({
+    [field]: "South",
+    author_id: row.author_id,
+    created_at: row.created_at,
+  });
+  expect(await controls.operations()).toEqual(before);
+}
+async function _runRepeat({
+  api,
+  id,
+  controls,
+  field,
+}: CaseContext): Promise<void> {
+  const lost = await controls.send({ unknown: true });
+  expect(lost.error).toContain("scripted reply lost");
+  await controls.command({ kind: "restart" });
+  const retry = await controls.accept();
+  expect(retry.requests[0]!.bytes).toEqual(lost.requests[0]!.bytes);
+  await controls.accept();
+  expect(await api.getCount({})).toBe(1);
+  expect(await api.getById({ id })).toMatchObject({ [field]: "South" });
+}
+async function _runRefuse({
+  api,
+  id,
+  controls,
+  table,
+  field,
+}: CaseContext): Promise<void> {
+  await controls.accept();
+  await api.update({ id, data: { [field]: "West" } });
+  const other = await controls.seed(table);
+  const edit = (await controls.operations())[1]!;
+  const refusal = await controls.send({
+    operationId: edit.operationId,
+    status: "refused",
+    reason: "forbidden",
+  });
+  expect(refusal.error).toBeNull();
+  expect(await api.getById({ id })).toMatchObject({ [field]: "North" });
+  expect(
+    (await controls.operations()).map(pickProps(["state", "refusalReason"])),
+  ).toEqual([
+    { state: "accepted", refusalReason: null },
+    { state: "refused", refusalReason: "forbidden" },
+    { state: "blocked", refusalReason: `blocked_by:${edit.operationId}` },
+    { state: "waiting", refusalReason: null },
+  ]);
+  await controls.accept();
+  expect(await api.getById({ id: String(other.id) })).toEqual(other);
+  expect((await controls.operations())[3]!.state).toBe("accepted");
+}
+async function _runNamedCase({
+  context,
+  name,
+}: {
+  context: CaseContext;
+  name: Exclude<ClientCaseName, "create">;
+}): Promise<void> {
+  const { api } = context;
+  await api.update({ id: context.id, data: { [context.field]: "South" } });
+  const unavailable = () => {
+    throw new Error(`No runnable capability for ${name}`);
+  };
+  const handlers = {
+    edit: () => {
+      return _runEdit(context);
+    },
+    restart: () => {
+      return _runRestart(context);
+    },
+    repeat: () => {
+      return _runRepeat(context);
+    },
+    refuse: () => {
+      return _runRefuse(context);
+    },
+    delete: unavailable,
+    conflict: unavailable,
+    lostAccess: unavailable,
+  } satisfies Record<typeof name, () => Promise<void>>;
+  if (!Object.hasOwn(handlers, name)) {
+    unavailable();
+  }
+  await matchLiteral(name, handlers);
+}
+
+/** Seeds one row and runs the named client contract case against it. */
+export async function runStandardCase({
+  controls,
+  table,
+  name,
+}: Readonly<{
+  controls: StandardHostControls;
+  table: CatalogTable;
+  name: ClientCaseName;
+}>): Promise<void> {
+  const api = controls.client(table.name);
+  const row = await controls.seed(table);
+  const context = {
+    controls,
+    table,
+    api,
+    row,
+    id: String(row.id),
+    field: table.name === "chart_labels" ? "text" : "title",
+  };
+  if (name === "create") {
+    await _runCreate(context);
+    return;
+  }
+  await _runNamedCase({ context, name });
+}

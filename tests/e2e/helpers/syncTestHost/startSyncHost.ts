@@ -76,6 +76,9 @@ function _buildHostProcessConfig(
       controlToken: randomBytes(32).toString("hex"),
       allowedOrigin: options.allowedOrigin,
       pollIntervalMs: options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS,
+      catalogPath: options.hasGeneratedCatalog
+        ? join(repoRoot, "shared/sync/catalog.gen.json")
+        : undefined,
     };
   } catch (error) {
     rmSync(tempDir, { recursive: true, force: true });

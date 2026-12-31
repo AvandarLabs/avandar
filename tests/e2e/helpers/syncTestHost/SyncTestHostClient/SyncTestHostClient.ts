@@ -222,6 +222,7 @@ function _spawnSyncHostProcess(options: {
     "--port",
     String(port),
     ...(startDisconnected ? ["--start-disconnected"] : []),
+    ...(config.catalogPath ? ["--catalog", config.catalogPath] : []),
   ];
   const child = spawn(config.binaryPath, args, {
     env: {

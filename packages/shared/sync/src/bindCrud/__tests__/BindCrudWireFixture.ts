@@ -6,13 +6,12 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createModelCrudClient, makeParserRegistry } from "@avandar/clients";
-import { z } from "zod";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
 import {
   bindCrud,
   type SyncCrudFunctions,
   type SyncHost,
-} from "../bindCrud.ts";
+} from "@sync/src/bindCrud/bindCrud.ts";
+import { z } from "zod";
 
 /** Synthetic workspace UUID shared across sync binding tests. */
 export const TEST_WORKSPACE_ID = "22222222-2222-4222-8222-222222222222";

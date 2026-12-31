@@ -24,6 +24,9 @@
 
     /* Paths aliases */
     "paths": {
+      "@desktop/scripts/gen-sqlite-migrations/readSchemaFacts/readSchemaFacts.ts": [
+        "./apps/desktop/scripts/gen-sqlite-migrations/readSchemaFacts/readSchemaFacts.ts"
+      ],
       "scripts/*": ["./scripts/*"],
       "seed/*": ["./seed/*"],
       "$/*": ["./shared/*"],
@@ -35,6 +38,8 @@
       /* Packages */
       "@etl": ["./packages/node/etl/src/index.ts"],
       "@etl/*": ["./packages/node/etl/src/*"],
+      "@avandar/sync": ["./packages/shared/sync/src/index.ts"],
+      "@sync/*": ["./packages/shared/sync/*"],
       "@clients": ["./packages/shared/clients/src/index.ts"],
       "@clients/*": ["./packages/shared/clients/src/*"],
       "@logger": ["./packages/shared/logger/src/index.ts"],

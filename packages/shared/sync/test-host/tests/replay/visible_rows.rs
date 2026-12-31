@@ -1,0 +1,309 @@
+//! Compares every table of the generated catalog, as one person's computer
+//! holds it, with what the server lets the same person read directly.
+
+#[path = "visible_rows/compare.rs"]
+mod compare;
+#[path = "visible_rows/removal.rs"]
+mod removal;
+#[path = "visible_rows/roles.rs"]
+mod roles;
+#[path = "visible_rows/shared_workspace.rs"]
+mod shared_workspace;
+
+use super::held_pull::Workspace;
+use super::*;
+use compare::*;
+use roles::Role;
+use shared_workspace::SharedWorkspace;
+
+/// Name of the dataset that follows the workspace-wide roles.
+const OPEN_DATASET: &str = "Open list";
+
+/// Name of the dataset that only its owner and shares can open.
+const RESTRICTED_DATASET: &str = "Restricted list";
+
+/// Comparable rows by table and row ID.
+type TableRows = BTreeMap<String, BTreeMap<String, Value>>;
+
+fn read_table(host: &SpawnedHost, table: &str) -> Vec<Value> {
+    let (status, rows) = host.page_request(&json!({ "table": table }));
+    assert_eq!(status, 200, "read {table}: {rows}");
+    rows.as_array().expect("rows").clone()
+}
+
+fn has_row(host: &SpawnedHost, table: &str, column: &str, id: Uuid) -> bool {
+    read_table(host, table)
+        .iter()
+        .any(|row| row[column] == json!(id))
+}
+
+/// Tells whether the person sees the layout, and checks its mapping agrees.
+fn has_layout(host: &SpawnedHost, layout_id: Uuid) -> bool {
+    let is_visible = has_row(host, "crosswalks__layouts", "id", layout_id);
+    let has_mapping = has_row(host, "crosswalks__mappings", "layout_id", layout_id);
+    assert_eq!(has_mapping, is_visible, "a mapping follows its layout");
+    is_visible
+}
+
+#[test]
+fn account_and_workspace_tables_answer_only_after_their_first_download() {
+    let shared = SharedWorkspace::new();
+    let host = shared.spawn(false);
+    for table in ["workspaces", "concepts"] {
+        let (status, body) = host.page_request(&json!({ "table": table }));
+        assert_eq!((status, &body["code"]), (409, &json!("not_downloaded")));
+    }
+
+    host.download();
+
+    let workspace_id = shared.fixture().workspace_id;
+    assert!(has_row(&host, "workspaces", "id", workspace_id));
+    assert!(!has_row(
+        &host,
+        "workspaces",
+        "id",
+        shared.other_workspace_id
+    ));
+    assert_eq!(read_table(&host, "concepts").len(), 1);
+    shared.assert_same_as_server(&host);
+}
+
+#[test]
+fn a_save_to_an_account_table_is_refused_and_leaves_nothing_waiting() {
+    let shared = SharedWorkspace::new();
+    let host = shared.spawn(false);
+    host.download();
+    let workspace_id = shared.fixture().workspace_id;
+
+    let (status, body) = host.page_request(&json!({
+        "operationId": Uuid::new_v4(),
+        "workspaceId": workspace_id,
+        "changes": [{
+            "table": "workspaces",
+            "key": workspace_id,
+            "kind": "update",
+            "data": { "name": "Renamed" },
+        }],
+    }));
+
+    assert_eq!(
+        (status, &body["code"]),
+        (422, &json!("local_commit_failed"))
+    );
+    let (_, operations) = host.control_get("/control/operations");
+    assert_eq!(operations, json!([]));
+}
+
+#[test]
+fn account_data_updates_while_a_workspace_edit_cannot_be_sent() {
+    let shared = SharedWorkspace::new();
+    let host = shared.spawn(false);
+    host.download();
+    shared.rename_dataset_locally(&host, "Unsendable");
+    // The server cannot read this request, so every attempt to send it fails.
+    let damaged = rusqlite::Connection::open(shared.workspace.db_path())
+        .expect("open the store")
+        .execute(
+            "UPDATE operations SET request_bytes = CAST('{}' AS BLOB)",
+            [],
+        )
+        .expect("damage the waiting request");
+    assert_eq!(damaged, 1);
+    shared.rename_workspaces(&mut shared.connect(), "Renamed on the server");
+
+    let (status, body) = host.control_post("/control/sync");
+
+    assert_eq!(status, 503, "the send error is still reported: {body}");
+    let names: Vec<Value> = read_table(&host, "workspaces")
+        .iter()
+        .map(|row| row["name"].clone())
+        .collect();
+    assert_eq!(names, ["Renamed on the server"]);
+    let (_, operations) = host.control_get("/control/operations");
+    assert_eq!(operations[0]["state"], "waiting", "{operations}");
+}
+
+#[test]
+fn a_new_share_brings_the_dataset_and_its_layout() {
+    let shared = SharedWorkspace::new();
+
+    let host = shared.assert_follows(|_| shared.share_restricted_dataset());
+
+    assert!(has_row(&host, "datasets", "id", shared.restricted_dataset));
+    assert!(has_layout(&host, shared.restricted_layout));
+}
+
+#[test]
+fn a_withdrawn_share_removes_the_dataset_and_its_layout() {
+    let shared = SharedWorkspace::new();
+    shared.share_restricted_dataset();
+
+    let host = shared.assert_follows(|client| {
+        client
+            .execute(
+                "DELETE FROM public.resource_shares WHERE principal_id = $1",
+                &[&shared.person_id],
+            )
+            .expect("withdraw the share");
+    });
+
+    assert!(!has_row(&host, "datasets", "id", shared.restricted_dataset));
+    assert!(!has_layout(&host, shared.restricted_layout));
+    assert!(has_layout(&host, shared.mixed_layout));
+}
+
+#[test]
+fn a_changed_plan_replaces_the_old_one() {
+    let shared = SharedWorkspace::new();
+    shared
+        .connect()
+        .execute(
+            "INSERT INTO public.subscriptions (
+               workspace_id, subscription_owner_id, feature_plan_type, subscription_status,
+               max_seats_allowed
+             ) VALUES ($1, $2, 'free', 'active', 2)",
+            &[&shared.fixture().workspace_id, &shared.fixture().author_id],
+        )
+        .expect("insert the plan");
+
+    let host = shared.assert_follows(|client| {
+        client
+            .execute(
+                "UPDATE public.subscriptions
+                 SET feature_plan_type = 'premium', max_seats_allowed = 9
+                 WHERE workspace_id = $1",
+                &[&shared.fixture().workspace_id],
+            )
+            .expect("change the plan");
+    });
+
+    let plans = read_table(&host, "subscriptions");
+    assert_eq!(plans.len(), 1);
+    assert_eq!(plans[0]["feature_plan_type"], "premium");
+}
+
+#[test]
+fn moving_a_dataset_to_another_layout_hides_the_old_layout() {
+    let shared = SharedWorkspace::new();
+    let new_layout = Uuid::new_v4();
+    shared
+        .connect()
+        .execute(
+            "INSERT INTO public.crosswalks__layouts
+               (id, workspace_id, crosswalk_id, signature, column_names)
+             SELECT $1, workspace_id, crosswalk_id, 'l1.0000000000000002', array['CaseNo']
+             FROM public.crosswalks__layouts WHERE id = $2",
+            &[&new_layout, &shared.mixed_layout],
+        )
+        .expect("insert the new layout");
+
+    let host = shared.assert_follows(|client| {
+        client
+            .execute(
+                "UPDATE public.crosswalks__datasets SET layout_id = $1 WHERE dataset_id = $2",
+                &[&new_layout, &shared.readable_dataset],
+            )
+            .expect("move the dataset");
+    });
+
+    assert!(!has_layout(&host, shared.mixed_layout));
+    assert!(has_row(&host, "crosswalks__layouts", "id", new_layout));
+}
+
+#[test]
+fn a_restored_server_replaces_what_the_computer_held() {
+    let shared = SharedWorkspace::new();
+    shared.share_restricted_dataset();
+    let host = shared.spawn(false);
+    host.download();
+    host.shutdown();
+
+    // A restored server has a new identity and lacks the later changes.
+    for name in ["workspace.sqlite", "account.sqlite"] {
+        let path = shared.workspace.dir.path().join(name);
+        let updated = rusqlite::Connection::open(path)
+            .expect("open the store")
+            .execute(
+                "UPDATE state SET server_id = ?1",
+                [Uuid::new_v4().to_string()],
+            )
+            .expect("replace the known server");
+        assert_eq!(updated, 1);
+    }
+    shared
+        .connect()
+        .execute(
+            "DELETE FROM public.datasets WHERE id = $1",
+            &[&shared.restricted_dataset],
+        )
+        .expect("lose the later dataset");
+    let host = shared.spawn(false);
+    assert!(has_row(&host, "datasets", "id", shared.restricted_dataset));
+
+    host.download();
+    shared.assert_same_as_server(&host);
+    host.shutdown();
+    shared.assert_same_as_server(&shared.spawn(true));
+}
+
+#[test]
+fn a_deleted_dataset_takes_its_dependent_rows_with_it() {
+    let shared = SharedWorkspace::new();
+    shared
+        .connect()
+        .execute(
+            "INSERT INTO public.dataset_columns (
+               dataset_id, workspace_id, original_name, name, original_data_type,
+               detected_data_type, data_type, column_idx
+             ) VALUES ($1, $2, 'case_id', 'case_id', 'VARCHAR', 'VARCHAR', 'varchar', 0)",
+            &[&shared.readable_dataset, &shared.fixture().workspace_id],
+        )
+        .expect("insert a dataset column");
+
+    let host = shared.assert_follows(|client| {
+        client
+            .execute(
+                "DELETE FROM public.datasets WHERE id = $1",
+                &[&shared.readable_dataset],
+            )
+            .expect("delete the dataset");
+    });
+
+    for table in ["datasets", "dataset_columns", "crosswalks__datasets"] {
+        assert_eq!(read_table(&host, table), Vec::<Value>::new(), "{table}");
+    }
+}
+
+#[test]
+fn losing_the_last_readable_dataset_hides_its_layout_while_an_edit_waits() {
+    let shared = SharedWorkspace::new();
+    let host = shared.spawn(false);
+    host.download();
+    assert!(has_layout(&host, shared.mixed_layout));
+    shared.rename_dataset_locally(&host, "Renamed offline");
+
+    shared
+        .connect()
+        .execute(
+            "DELETE FROM public.crosswalks__datasets WHERE layout_id = $1 AND dataset_id = $2",
+            &[&shared.mixed_layout, &shared.readable_dataset],
+        )
+        .expect("remove the last readable dataset");
+    host.download();
+
+    // Only the computer knows the edit, so it alone may differ from the server.
+    let mut expected = shared.read_server();
+    let dataset = expected
+        .get_mut("datasets")
+        .and_then(|rows| rows.get_mut(&shared.readable_dataset.to_string()))
+        .expect("the dataset itself stays readable");
+    dataset["name"] = json!("Renamed offline");
+    let assert_expected = |host: &SpawnedHost| {
+        assert!(!has_layout(host, shared.mixed_layout));
+        let differences = differing_tables(&expected, &read_computer(host));
+        assert_eq!(differences, Vec::<String>::new());
+    };
+    assert_expected(&host);
+    host.shutdown();
+    assert_expected(&shared.spawn(true));
+}

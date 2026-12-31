@@ -417,6 +417,19 @@ of each role group, once per deletion, and `p_past` carries what the person was
 then. Their own role group counts only if they got it before the deletion.
 `public.sync_apply` asks again when the same request is repeated.
 
+The SELECT policies on `datasets` and on the tables under it that follow
+dataset access have two forms, which must accept the same rows. Normally they
+ask the access rule about each row. While `sync.reads_in_bulk` is `on`, which
+only `public.sync_pull` does, they compare against a set of dataset ids
+computed once per query. `supabase/tests/database/sync/pull_visibility.test.sql`
+compares both forms with the rule.
+
+The set starts from `private.datasets__auth_user_access_facts` in
+`supabase/schemas/17.rls.datasets.sql`, which considers only the datasets that
+the person owns and those in workspaces they belong to. A rule that admits
+anyone else must widen that function too. Otherwise a pull leaves those rows
+out, and the person's computer deletes its copies of them.
+
 ### 5.1 `rpc_resources__make_private`
 
 Clears every non-owner share and sets `is_restricted`, atomically, producing

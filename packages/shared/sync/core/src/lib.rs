@@ -2,6 +2,7 @@
 
 //! Catalog-driven local-first sync core.
 
+pub mod catalog;
 pub mod ports;
 pub mod pull;
 pub mod send;
@@ -18,5 +19,5 @@ pub use send::{ApplyResponse, ApplyStatus, send_next};
 pub use store::{
     Catalog, Change, ChangeEvent, ChangeKind, ColumnDefault, ColumnSpec, ColumnType,
     ColumnWritePolicy, Core, Filter, FilterOp, Operation, OperationRecord, OperationState, OrderBy,
-    Read, Receipt, Row, SortDirection, SyncError, TableSpec,
+    Read, Receipt, Row, SortDirection, SyncError, TableScope, TableSpec,
 };

@@ -14,7 +14,8 @@ nursery = "warn"
 [dependencies]
 postgres = { version = "=0.19.15", features = ["with-uuid-1"] }
 serde = { version = "=1.0.230", features = ["derive"] }
-serde_json = "=1.0.145"
+# Stored rows pass through JSON text, which must not change a number.
+serde_json = { version = "=1.0.145", features = ["float_roundtrip"] }
 sha2 = "=0.11.0"
 sync-core = { path = "../core" }
 thiserror = "=2.0.20"
@@ -23,4 +24,10 @@ url = "=2.5.9"
 uuid = { version = "=1.24.0", features = ["rng", "serde", "v4"] }
 
 [dev-dependencies]
+rusqlite = { version = "=0.40.0", features = ["bundled", "collation"] }
 tempfile = "=3.27.0"
+
+# Tests time the core and SQLite against the limits of a shipped build. Their
+# debug assertions and overflow checks stay on.
+[profile.test.package."*"]
+opt-level = 3

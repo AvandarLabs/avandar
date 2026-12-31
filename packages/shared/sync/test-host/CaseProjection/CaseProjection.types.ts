@@ -1,8 +1,7 @@
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
 import type {
   CASE_ACTIVITY_EVENT_KINDS,
   CASE_ACTIVITY_EVENT_SOURCES,
-} from "./CaseProjection.constants.ts";
+} from "@sync/test-host/CaseProjection/CaseProjection.constants.ts";
 
 /** JSON value shape stored in synced rows. */
 export type CaseProjectionJson =

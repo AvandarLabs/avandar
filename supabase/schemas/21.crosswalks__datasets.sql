@@ -48,11 +48,20 @@ select
       'data_sources'::public.app_type,
       'viewer'::public.role_level
     ) and
-    public.util__auth_user_can_access_resource (
-      'dataset'::public.resource_type,
-      public.crosswalks__datasets.dataset_id,
-      'viewer'::public.role_level
-    )
+    case
+      when (
+        select
+          current_setting('sync.reads_in_bulk', true) = 'on'
+      ) then public.crosswalks__datasets.dataset_id in (
+        select
+          private.datasets__auth_user_viewable_ids ()
+      )
+      else public.util__auth_user_can_access_resource (
+        'dataset'::public.resource_type,
+        public.crosswalks__datasets.dataset_id,
+        'viewer'::public.role_level
+      )
+    end
   );
 
 -- Deleting a dataset, and a combined dataset's staleness lookups, find its

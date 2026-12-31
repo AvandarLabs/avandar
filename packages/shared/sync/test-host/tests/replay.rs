@@ -3,6 +3,12 @@
 #[path = "replay/connections.rs"]
 mod connections;
 
+#[path = "replay/held_pull.rs"]
+mod held_pull;
+
+#[path = "replay/schedule.rs"]
+mod schedule;
+
 #[path = "replay/public_rpc.rs"]
 mod public_rpc;
 
@@ -11,6 +17,9 @@ mod signals;
 
 #[path = "replay/timestamps.rs"]
 mod timestamps;
+
+#[path = "replay/visible_rows.rs"]
+mod visible_rows;
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -248,6 +257,14 @@ impl SpawnedHost {
     }
 
     fn spawn_with_poll_interval(spec: &HostSpawnSpec<'_>, poll_interval_ms: u64) -> Self {
+        Self::spawn_configured(spec, poll_interval_ms, |_| {})
+    }
+
+    fn spawn_configured(
+        spec: &HostSpawnSpec<'_>,
+        poll_interval_ms: u64,
+        configure: impl FnOnce(&mut Command),
+    ) -> Self {
         let bin = env!("CARGO_BIN_EXE_sync-test-host");
         let mut cmd = Command::new(bin);
         cmd.args([
@@ -279,6 +296,7 @@ impl SpawnedHost {
                 .env("SYNC_TEST_HOST_BARRIER_DIR", barrier_dir);
         }
 
+        configure(&mut cmd);
         let mut child = cmd.spawn().expect("spawn sync-test-host binary");
         let stdout = child.stdout.take().expect("capture host stdout");
         let mut reader = BufReader::new(stdout);
@@ -353,13 +371,23 @@ impl SpawnedHost {
     }
 
     fn control_post(&self, path: &str) -> (u16, Value) {
+        self.control_post_body(path, &json!({}))
+    }
+
+    fn control_post_body(&self, path: &str, body: &Value) -> (u16, Value) {
         http_json(
             self.port,
             "POST",
             path,
             &[("X-Sync-Control-Token", &self.control_token)],
-            Some(&json!({})),
+            Some(body),
         )
+    }
+
+    /// Gives a new store a complete snapshot, without which it answers no read.
+    fn download(&self) {
+        let (status, body) = self.control_post("/control/pull");
+        assert_eq!(status, 200, "download a complete snapshot: {body}");
     }
 
     fn control_get(&self, path: &str) -> (u16, Value) {
@@ -1640,6 +1668,7 @@ fn disconnect_cuts_upstream_only_while_loopback_stays_reachable() {
         start_disconnected: false,
     });
 
+    host.download();
     let (disc_status, _) = host.control_post("/control/disconnect");
     assert_eq!(disc_status, 200);
 
@@ -1832,6 +1861,7 @@ fn failed_local_commit_returns_typed_error_and_saves_nothing_through_restart() {
         start_disconnected: false,
     });
     let port = host.port;
+    host.download();
 
     let bad_insert_op_id = Uuid::new_v4();
     let bad_comment_id = Uuid::new_v4();
@@ -2096,6 +2126,7 @@ fn refusal_publishes_change_event_on_send_next_and_when_later_send_or_pull_fails
             start_disconnected: false,
         });
 
+        host.download();
         submit_comment(&host, &fixture, Uuid::new_v4());
         let surviving_id =
             queue_second.then(|| submit_comment(&host, &fixture, fixture.individual_id));

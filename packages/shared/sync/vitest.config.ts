@@ -17,6 +17,10 @@ export default defineConfig({
     alias: getAppVitestAliases({
       repoRootDir,
       include: ["shared"],
+      moreAliases: {
+        "@desktop/scripts/gen-sqlite-migrations/readSchemaFacts/readSchemaFacts.ts":
+          "apps/desktop/scripts/gen-sqlite-migrations/readSchemaFacts/readSchemaFacts.ts",
+      },
     }),
   },
 });

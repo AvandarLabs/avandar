@@ -21,8 +21,6 @@ use uuid::Uuid;
 
 use crate::crash_barrier::{BarrierHook, BarrierPoint};
 
-mod grouped_pull;
-
 /// Errors produced while configuring or verifying the local `PostgreSQL` transport.
 #[derive(Debug, Error)]
 pub enum TransportError {
@@ -310,30 +308,14 @@ impl LocalPostgresTransport {
         )
         .map_err(|_| DeliveryError::never_sent("failed to configure caller JWT claims"))?;
 
-        let response_text = if route == Route::Pull {
-            let request = serde_json::from_str(payload_str)
-                .map_err(|error| pull_codec_error("invalid pull request", &error))?;
-            let snapshot = grouped_pull::collect_grouped_pull(&request, self.person_id, |page| {
-                let row = tx
-                    .query_one(
-                        "SELECT public.sync_pull(($1::text)::jsonb)::text",
-                        &[&page.to_string()],
-                    )
-                    .map_err(|error| delivery_error_from_postgres_error(&error))?;
-                let text: String = row.get(0);
-                serde_json::from_str(&text)
-                    .map_err(|error| pull_codec_error("invalid pull response", &error))
-            })?;
-            serde_json::to_string(&snapshot)
-                .map_err(|error| pull_codec_error("invalid pull snapshot", &error))?
-        } else {
-            tx.query_one(
-                "SELECT public.sync_apply(($1::text)::jsonb)::text",
-                &[&payload_str],
-            )
-            .map_err(|error| delivery_error_from_postgres_error(&error))?
-            .get::<_, String>(0)
+        let rpc = match route {
+            Route::Apply => "SELECT public.sync_apply(($1::text)::jsonb)::text",
+            Route::Pull => "SELECT public.sync_pull(($1::text)::jsonb)::text",
         };
+        let response_text: String = tx
+            .query_one(rpc, &[&payload_str])
+            .map_err(|error| delivery_error_from_postgres_error(&error))?
+            .get(0);
         if route == Route::Apply {
             if let Some(barrier) = &self.barrier {
                 barrier.trigger_if(BarrierPoint::AfterDispatch);
@@ -378,8 +360,11 @@ impl Transport for LocalPostgresTransport {
         {
             self.set_connected(false);
         }
-        if let Some(barrier) = self.barrier.as_ref().filter(|_| route == Route::Apply) {
-            barrier.trigger_if(BarrierPoint::AfterServerCommit);
+        if let Some(barrier) = &self.barrier {
+            barrier.trigger_if(match route {
+                Route::Apply => BarrierPoint::AfterServerCommit,
+                Route::Pull => BarrierPoint::AfterPullReply,
+            });
         }
 
         Ok(response_bytes)
@@ -437,15 +422,6 @@ fn encode_hex(bytes: &[u8]) -> String {
         let _ = write!(&mut out, "{byte:02x}");
     }
     out
-}
-
-fn pull_codec_error(stage: &str, error: &serde_json::Error) -> DeliveryError {
-    DeliveryError::never_sent(format!(
-        "{stage} ({:?} at line {}, column {})",
-        error.classify(),
-        error.line(),
-        error.column(),
-    ))
 }
 
 fn delivery_error_from_postgres_error(error: &postgres::Error) -> DeliveryError {

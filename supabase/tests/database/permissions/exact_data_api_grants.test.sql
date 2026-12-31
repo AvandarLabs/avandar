@@ -518,6 +518,7 @@ select set_eq(
       and (acl.grantee=0 or acl.grantee::regrole::text in ('anon','authenticated','service_role'))$q$,
   $q$select signature,'authenticated'::text as grantee,'EXECUTE'::text as privilege_type,false as is_grantable from (values
     ('public.sync_pull(jsonb)'), ('public.sync_apply(jsonb)'),
+    ('private.datasets__auth_user_selectable_ids()'), ('private.datasets__auth_user_viewable_ids()'),
     ('private.util__auth_user_can_write_dashboard_snapshot_object(text, text)'),
     ('private.util__auth_user_can_delete_dashboard_snapshot_object(text, text)'),
     ('private.sync_receipts__claim(uuid, text)'), ('private.sync_receipts__settle(uuid, text, text, text, integer)'),

@@ -43,11 +43,20 @@ service_role;
 create policy "User can select datasets__virtual in their workspace" on public.datasets__virtual for
 select
   to authenticated using (
-    public.util__auth_user_can_access_resource (
-      'dataset',
-      public.datasets__virtual.dataset_id,
-      'viewer'
-    )
+    case
+      when (
+        select
+          current_setting('sync.reads_in_bulk', true) = 'on'
+      ) then public.datasets__virtual.dataset_id in (
+        select
+          private.datasets__auth_user_viewable_ids ()
+      )
+      else public.util__auth_user_can_access_resource (
+        'dataset',
+        public.datasets__virtual.dataset_id,
+        'viewer'
+      )
+    end
   );
 
 create policy "User can insert datasets__virtual in their workspace" on public.datasets__virtual for insert to authenticated

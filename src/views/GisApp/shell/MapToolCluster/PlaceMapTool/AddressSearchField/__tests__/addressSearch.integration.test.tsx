@@ -1,4 +1,3 @@
-import { createClient } from "@supabase/supabase-js";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@/test-utils";
@@ -24,11 +23,10 @@ vi.mock("$/platform/ipc/client.ts", () => {
   return { callIpc: mocks.callIpc };
 });
 
-vi.mock("$/db/supabase/AvaSupabase.ts", () => {
-  const supabase = createClient("https://api.example.test", "test-key", {
-    global: { fetch: mocks.fetch },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+vi.mock("$/db/supabase/AvaSupabase.ts", async () => {
+  const { SupabaseFixtures } =
+    await import("@/test-utils/__tests__/SupabaseFixtures");
+  const supabase = SupabaseFixtures.createClient(mocks.fetch);
   return {
     AvaSupabase: {
       db: () => {
