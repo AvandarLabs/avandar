@@ -1,5 +1,28 @@
 # @avandar/ui
 
+## 0.6.0
+
+### Minor Changes
+
+- feat: Added comment and documentation lint rules ([#355](https://github.com/AvandarLabs/avandar/issues/355))
+
+- feat(ui)!: edit EditableDisplayText by clicking it, with no pencil button ([#371](https://github.com/AvandarLabs/avandar/issues/371))
+
+### Patch Changes
+
+- chore: upgrade Mantine to 10.0.0-alpha.0 ([#359](https://github.com/AvandarLabs/avandar/issues/359))
+
+- chore(lint): enable name-large-inline-object-type and fix backlog ([#366](https://github.com/AvandarLabs/avandar/issues/366))
+
+- chore(lint): enable no-double-assertion and fix backlog ([#367](https://github.com/AvandarLabs/avandar/issues/367))
+
+- chore(lint): enable function-signature-shape and fix backlog ([#368](https://github.com/AvandarLabs/avandar/issues/368))
+
+- Updated dependencies []:
+  - @avandar/utils@0.6.0
+  - @avandar/browser-utils@0.6.0
+  - @avandar/hooks@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes
