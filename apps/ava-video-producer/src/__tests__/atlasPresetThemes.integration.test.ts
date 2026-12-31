@@ -30,7 +30,7 @@ import {
   type VideoThemeSnapshot,
 } from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { ThemeDrafts } from "../videoThemeEditor/ThemeDrafts/ThemeDrafts";
-import { APPROVED_OVERRIDES } from "./atlasPresetThemes.fixtures";
+import { APPROVED_OVERRIDES, NIGHT_CITRON } from "./atlasPresetThemes.fixtures";
 import type { StockPresetId } from "../stock/contracts/StockContract.types";
 import type { ResolvedVideoTheme } from "../videoTheme/videoTheme.types";
 
@@ -199,6 +199,44 @@ APPROVED_PAIRS.forEach(({ themeId, preset }) => {
     assert.deepEqual(report.issues, []);
     assert.equal(report.ok, true);
     assert.ok(Object.keys(report.layouts).length > 0);
+  });
+});
+
+NIGHT_CITRON.forEach(({ preset, frame, role }) => {
+  test(`Atlas presets: Night paints the citron ${role} in ${preset}`, () => {
+    const themeId = "avandar-night";
+    const drawing = _drawing({ themeId, preset, frame });
+    const marks = drawing.all('[fill="#f0ec7c"], [stroke="#f0ec7c"]');
+    assert.ok(
+      marks.some((mark) => {
+        return drawing.opacity(mark) > 0;
+      }),
+      preset,
+    );
+
+    const edited = makeResolvedVideoThemeFromLibrary({
+      library: BUILT_IN_VIDEO_THEMES,
+      themeId,
+      scope: {
+        overrideIds: [preset],
+        patches: [
+          { other: { video: { atomic: { swatch: { citron: "#f8df75" } } } } },
+        ],
+      },
+    });
+    assert.equal(edited.semantic.color[role], "#f8df75");
+  });
+});
+
+test("Atlas presets: other Night animations retain blue accents and gold highlights", () => {
+  const selected = new Set<string>(NIGHT_CITRON.map(prop("preset")));
+  Object.keys(stockContracts).forEach((preset) => {
+    if (!selected.has(preset)) {
+      const { color } = _theme({ themeId: "avandar-night", preset }).semantic;
+      assert.equal(color.accent, "#75baff", preset);
+      assert.equal(color.highlight, "#eac589", preset);
+      assert.equal(color.categorical[3], "#eac589", preset);
+    }
   });
 });
 

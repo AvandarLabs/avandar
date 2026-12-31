@@ -24,6 +24,7 @@
           "mint": "#84d8bc",
           "cyan": "#74d4ed",
           "orange": "#eac589",
+          "citron": "#f0ec7c",
           "rose": "#f0b383",
           "lavender": "#cabafd",
           "sand": "#e7d7b1",
@@ -450,12 +451,13 @@
     "metric-counter": {
       "other": {
         "video": {
-          "atomic": {
-            "swatch": {
-              "orange": "#f0ec7c"
-            }
-          },
           "semantic": {
+            "color": {
+              "highlight": "$atomic.swatch.citron",
+              "categorical": {
+                "3": "$atomic.swatch.citron"
+              }
+            },
             "text": {
               "graphic": {
                 "eyebrow": {
@@ -481,14 +483,13 @@
     "word-reveal": {
       "other": {
         "video": {
-          "atomic": {
-            "swatch": {
-              "orange": "#f0ec7c"
-            }
-          },
           "semantic": {
             "color": {
-              "accent": "$color.highlight"
+              "accent": "$color.highlight",
+              "highlight": "$atomic.swatch.citron",
+              "categorical": {
+                "3": "$atomic.swatch.citron"
+              }
             },
             "text": {
               "graphic": {
@@ -504,14 +505,13 @@
     "decision-fork": {
       "other": {
         "video": {
-          "atomic": {
-            "swatch": {
-              "orange": "#f0ec7c"
-            }
-          },
           "semantic": {
             "color": {
-              "accent": "$color.highlight"
+              "accent": "$color.highlight",
+              "highlight": "$atomic.swatch.citron",
+              "categorical": {
+                "3": "$atomic.swatch.citron"
+              }
             },
             "text": {
               "graphic": {
@@ -545,6 +545,296 @@
       "other": {
         "video": {
           "semantic": {
+            "text": {
+              "graphic": {
+                "eyebrow": {
+                  "color": "$color.textMuted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "node-traversal": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "accent": "$atomic.swatch.citron"
+            },
+            "text": {
+              "graphic": {
+                "eyebrow": {
+                  "color": "$color.textMuted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "dot-matrix": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "accent": "$atomic.swatch.citron"
+            },
+            "text": {
+              "graphic": {
+                "eyebrow": {
+                  "color": "$color.textMuted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "scan-lines": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "accent": "$atomic.swatch.citron"
+            },
+            "text": {
+              "graphic": {
+                "eyebrow": {
+                  "color": "$color.textMuted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "status-cycle": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "accent": "$atomic.swatch.citron"
+            },
+            "text": {
+              "graphic": {
+                "eyebrow": {
+                  "color": "$color.textMuted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "exception-detour": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "highlight": "$atomic.swatch.citron"
+            }
+          }
+        }
+      }
+    },
+    "readiness-latch": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "highlight": "$atomic.swatch.citron"
+            }
+          }
+        }
+      }
+    },
+    "schedule-buffer": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "highlight": "$atomic.swatch.citron"
+            }
+          }
+        }
+      }
+    },
+    "pipeline-step-splice": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "accent": "$atomic.swatch.citron"
+            },
+            "text": {
+              "graphic": {
+                "eyebrow": {
+                  "color": "$color.textMuted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "expiring-lease": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "accent": "$atomic.swatch.citron"
+            },
+            "text": {
+              "graphic": {
+                "eyebrow": {
+                  "color": "$color.textMuted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "uncertainty-unfold": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "highlight": "$atomic.swatch.citron"
+            }
+          }
+        }
+      }
+    },
+    "priority-insertion": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "highlight": "$atomic.swatch.citron"
+            }
+          }
+        }
+      }
+    },
+    "feedback-refinement": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "highlight": "$atomic.swatch.citron"
+            }
+          }
+        }
+      }
+    },
+    "travel-time-network-frontier": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "accent": "$atomic.swatch.citron"
+            },
+            "text": {
+              "graphic": {
+                "eyebrow": {
+                  "color": "$color.textMuted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "location-uncertainty-boundary": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "accent": "$atomic.swatch.citron"
+            },
+            "text": {
+              "graphic": {
+                "eyebrow": {
+                  "color": "$color.textMuted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "gis-layer-intersection-tally": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "accent": "$atomic.swatch.citron"
+            },
+            "text": {
+              "graphic": {
+                "eyebrow": {
+                  "color": "$color.textMuted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "convoy-route-detour": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "highlight": "$atomic.swatch.citron"
+            }
+          }
+        }
+      }
+    },
+    "document-region-drift-check": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "highlight": "$atomic.swatch.citron"
+            }
+          }
+        }
+      }
+    },
+    "late-type-evidence": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "highlight": "$atomic.swatch.citron"
+            }
+          }
+        }
+      }
+    },
+    "invalid-table-quarantine": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "highlight": "$atomic.swatch.citron"
+            }
+          }
+        }
+      }
+    },
+    "wide-table-to-observations": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "accent": "$atomic.swatch.citron"
+            },
             "text": {
               "graphic": {
                 "eyebrow": {

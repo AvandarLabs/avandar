@@ -11,7 +11,7 @@ choices are read-only built-ins in this order. Custom themes follow them.
 | Choice | Stable ID | Use |
 | --- | --- | --- |
 | Avandar Daylight | `avandar-daylight` | Cobalt on white for introductions and comparisons. |
-| Avandar Night | `avandar-night` | Navy and blue for process diagrams. |
+| Avandar Night | `avandar-night` | Navy and blue with citron to draw attention to a path, selection or change. |
 | Paper | `folio` | A light sheet with green paths for grouped inputs and results. |
 | Charcoal | `soundings` | Graphite, sage and mono labels for technical comparisons. |
 | Copper | `meridian` | Ink and copper for a headline value. |
@@ -33,10 +33,20 @@ resolve to Classic, and existing film defaults remain authored as before.
 Built-ins cannot be overwritten. Use **Save as new theme** to make an
 editable custom theme. The saved child inherits theme-level values, while
 item overrides belong only to the theme that declares them. For example,
-Night's citron treatments are local to Metric Counter, Word Reveal and
-Decision Fork. Its Data Pipeline stays blue. Review the new child's actual
-preview before saving or downloading it. The rules in
+a copy of Night inherits its `citron` swatch but needs its own item overrides
+to use it. Review the new child's preview before saving or downloading it.
+The rules in
 [Making a theme in the Atlas](#making-a-theme-in-the-atlas) also cover drafts.
+
+### Citron in Avandar Night
+
+Night uses `$atomic.swatch.citron` (`#f0ec7c`) in 23 stock animations.
+Use a local `color.accent` when the main action should stand out, as in
+the route in Follow the connection or the selected dots and count in
+Cohort matrix. Use a local `color.highlight` for a detail alongside blue,
+such as the gate in Wait for every required branch or the closed road in
+Keep the delivery moving. The shared accent stays sky blue and the shared
+highlight stays gold. Data Pipeline keeps its blue progress indicators.
 
 ## Keeping composition and film posters current
 
