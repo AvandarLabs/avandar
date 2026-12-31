@@ -74,9 +74,10 @@
 
 /*
  * Shown too while an item that is a gadget or a picture is selected, as such an
- * item may cover the whole area.
+ * item may cover the whole area. A page that lost focus does not show them.
  */
-.canvasArea:has(
+[class~="ProseMirror-focused"]
+  .canvasArea:has(
     [data-page-canvas-item][data-lone-drawing][class~="ProseMirror-selectednode"]
   )
   > .canvasAreaBar {

@@ -171,6 +171,14 @@ test.describe("Data page: canvas areas", () => {
     await canvas.selectByEdge("cover");
     await item.hover();
     await expect(buttonBar).toHaveCSS("opacity", "1");
+    // A page nobody is in shows no buttons.
+    await page.locator("[data-page-title]").click();
+    await page.mouse.move(0, 0);
+    await expect(buttonBar).toHaveCSS("opacity", "0");
+    await canvas.selectByEdge("cover");
+    await item.hover();
+    await expect(buttonBar).toHaveCSS("opacity", "1");
+
     await buttonBar.getByRole("button", { name: "Text" }).click();
     await page.keyboard.type("Wards");
 
