@@ -1,6 +1,7 @@
 //! What a build may contain, and what survives a restart.
 
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -18,6 +19,44 @@ use file_session_store::FileSessionStore;
 
 const CLIENT_ID: &str = "11111111-1111-4111-8111-111111111111";
 
+#[derive(Debug, Eq, PartialEq)]
+enum State {
+    SignedOut,
+    StoreLocked,
+    Known(Identity),
+}
+
+#[derive(Default)]
+struct FakeStore {
+    is_locked: AtomicBool,
+    entry: Mutex<Option<Vec<u8>>>,
+}
+
+impl FakeStore {
+    fn entry(&self) -> Result<std::sync::MutexGuard<'_, Option<Vec<u8>>>, SessionError> {
+        if self.is_locked.load(Ordering::SeqCst) {
+            return Err(SessionError::StoreLocked);
+        }
+        Ok(self.entry.lock().unwrap())
+    }
+}
+
+impl SessionStore for FakeStore {
+    fn load(&self) -> Result<Option<StoredSession>, SessionError> {
+        Ok(self.entry()?.as_deref().and_then(StoredSession::from_entry))
+    }
+
+    fn save(&self, session: &StoredSession) -> Result<(), SessionError> {
+        *self.entry()? = Some(session.to_entry());
+        Ok(())
+    }
+
+    fn clear(&self) -> Result<(), SessionError> {
+        *self.entry()? = None;
+        Ok(())
+    }
+}
+
 fn stored_session() -> StoredSession {
     StoredSession {
         refresh_token: Token::new("refresh-1"),
@@ -28,6 +67,28 @@ fn stored_session() -> StoredSession {
             last_check: 1_800_000_000_000,
         },
     }
+}
+
+async fn start(store: &Arc<FakeStore>) -> State {
+    match with_store(store.clone(), |store| store.load()).await {
+        Ok(Some(session)) => State::Known(session.identity),
+        Ok(None) => State::SignedOut,
+        Err(SessionError::StoreLocked) => State::StoreLocked,
+        Err(error) => panic!("unexpected store failure: {error}"),
+    }
+}
+
+#[tokio::test]
+async fn a_locked_store_preserves_identity_for_retry() {
+    let store = Arc::new(FakeStore::default());
+    assert_eq!(start(&store).await, State::SignedOut);
+    store.save(&stored_session()).expect("unlocked store");
+
+    store.is_locked.store(true, Ordering::SeqCst);
+    assert_eq!(start(&store).await, State::StoreLocked);
+
+    store.is_locked.store(false, Ordering::SeqCst);
+    assert_eq!(start(&store).await, State::Known(stored_session().identity));
 }
 
 /// A store whose prompt stays open until the test answers it.

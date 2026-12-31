@@ -111,16 +111,11 @@ describe("verifyRelease (release isolation guard)", () => {
     },
   );
 
-  it("points the release check at hosts that cannot exist", () => {
-    const hosts = [
-      RELEASE_FRONTEND_STANDIN_ENV.VITE_SUPABASE_API_URL,
-      RELEASE_FRONTEND_STANDIN_ENV.VITE_APP_URL,
-    ].map((address) => {
-      return new URL(address ?? "").hostname;
-    });
-
-    hosts.forEach((host) => {
-      expect(host).toMatch(/\.invalid$/);
+  it("builds the release check with stand-ins that reach no real service", () => {
+    expect(RELEASE_FRONTEND_STANDIN_ENV).toMatchObject({
+      VITE_SUPABASE_API_URL: "https://supabase.standin.invalid",
+      VITE_APP_URL: "https://app.standin.invalid/",
+      AVANDAR_DESKTOP_OAUTH_CLIENT_ID: "00000000-0000-4000-8000-000000000002",
     });
   });
 
