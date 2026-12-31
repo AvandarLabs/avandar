@@ -18,7 +18,10 @@ import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { UserId } from "$/models/User/User.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
-import type { ConceptSpineRestriction } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type {
+  QueryRelationAssertion,
+  ConceptSpineRestriction,
+} from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator";
 import type {
   NeededColumnsByDatasetId,
@@ -41,6 +44,8 @@ export type IWorkspaceQetlClient = Module<
           signal?: AbortSignal;
           neededColumnsByDatasetId?: NeededColumnsByDatasetId;
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+          assertQueryRelations?: QueryRelationAssertion;
+          derivedDatasetId?: Dataset.Id;
           onRelationFetched?: RelationFetchedListener;
         }>,
       ): Promise<QueryResult.T<RowObject>>;
@@ -52,6 +57,8 @@ export type IWorkspaceQetlClient = Module<
           signal?: AbortSignal;
           neededColumnsByDatasetId?: NeededColumnsByDatasetId;
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+          assertQueryRelations?: QueryRelationAssertion;
+          derivedDatasetId?: Dataset.Id;
           onRelationFetched?: RelationFetchedListener;
         }>,
       ): Promise<Blob>;
@@ -75,19 +82,9 @@ async function _getAllWorkspaceDatasetIds(
 }
 
 /**
- * Every concept id the workspace owns.
- *
- * This is the other half of the relation allowlist, and the highest-risk line
- * in this file: a concept relation is named
- * `concept_<uuid>` in SQL, and without an intersection against this list a
- * `concept_<uuid>` belonging to another workspace would be planned and loaded
- * from a session that has no business reading it. The dataset half of the gate
- * has always existed; adding concepts to the loading path without adding them
- * here would open exactly the hole the dataset half closes.
- *
- * Read through the shared query cache for the same reason the dataset list is:
- * it is consulted once per query that names a concept, and a concept-free query
- * never reaches it at all.
+ * Concept IDs the workspace authorizes for query planning and guarded leases.
+ * `_createWorkspaceQetlClient` uses them to authorize direct concept reads and
+ * coordinate spines needed by nested virtual queries.
  */
 async function _getAllWorkspaceConceptIds(
   workspaceId: Workspace.Id,
@@ -118,6 +115,25 @@ async function _prepareWorkspaceDatasets(
       });
     }),
   );
+}
+
+async function _getWorkspaceDuckDbLeaseConceptIds({
+  workspaceId,
+  queryDependencies,
+}: Readonly<{
+  workspaceId: Workspace.Id;
+  queryDependencies: readonly Dataset.Id[];
+}>): Promise<Concept.Id[]> {
+  const datasets = await DatasetClient.withCache(AvaQueryClient)
+    .withEnsureQueryData()
+    .getAll(where("workspace_id", "eq", workspaceId));
+  return datasets.some((dataset) => {
+    return (
+      dataset.sourceType === "virtual" && queryDependencies.includes(dataset.id)
+    );
+  })
+    ? await _getAllWorkspaceConceptIds(workspaceId)
+    : [];
 }
 
 function _createWorkspaceQetlClient(
@@ -152,6 +168,12 @@ function _createWorkspaceQetlClient(
         });
       },
       getDuckDbLeaseDatasetIds: getAllDatasetIds,
+      getDuckDbLeaseConceptIds: async (queryDependencies) => {
+        return await _getWorkspaceDuckDbLeaseConceptIds({
+          workspaceId: options.workspaceId,
+          queryDependencies,
+        });
+      },
       // The workspace tier, scoped to this workspace and this user. A public
       // session holds `LocalPublicDatasetRelationCache` instead, so neither can
       // reach the other's entries by construction rather than by a predicate.
@@ -190,6 +212,8 @@ type RunQueryOptions = {
   signal?: AbortSignal;
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+  assertQueryRelations?: QueryRelationAssertion;
+  derivedDatasetId?: Dataset.Id;
   onRelationFetched?: RelationFetchedListener;
 };
 
@@ -206,6 +230,8 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
         signal,
         neededColumnsByDatasetId,
         conceptSpineRestrictions,
+        assertQueryRelations,
+        derivedDatasetId,
         onRelationFetched,
       }: Readonly<RunQueryOptions>): Promise<
         QueryResult.T<RowObject> | Blob
@@ -225,6 +251,9 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
             signal,
             neededColumnsByDatasetId,
             conceptSpineRestrictions,
+            ...(assertQueryRelations
+              ? { assertQueryRelations, derivedDatasetId }
+              : {}),
             onRelationFetched,
           });
         }
@@ -235,6 +264,9 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
           signal,
           neededColumnsByDatasetId,
           conceptSpineRestrictions,
+          ...(assertQueryRelations
+            ? { assertQueryRelations, derivedDatasetId }
+            : {}),
           onRelationFetched,
         });
       },

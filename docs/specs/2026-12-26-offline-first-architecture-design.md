@@ -57,7 +57,7 @@ Actions that reach other people or cost money are different. They can be prepare
 
 ## What was checked
 
-### The current code
+### Code at the start of the migration
 
 | Checked in this branch | What it means |
 | --- | --- |
@@ -83,7 +83,7 @@ A throwaway proof ran the two server functions on Postgres 15 with the 60 tables
 | Do row triggers see the real caller? | Yes. A trigger that depends on the caller's role refused an edit the same way through `sync_apply` and directly. |
 | What is slow? | Policies that call a function for each row. Comparing 40,000 dataset columns took 0.5 to 3.1 seconds. With the policy written as one set test on the datasets the person can see, it took 0.06 to 0.18 seconds. The database stops a signed-in person's statement after 8 seconds, so S04 rewrites those policies. |
 
-Not tested yet: the REST layer in front of the functions, a real network, SQLite, the Rust core, and the billing and email providers.
+That proof did not cover the REST layer, a real network, SQLite, the Rust core or the billing and email providers. S01 exercises Rust and SQLite with a local Postgres connection for comments. S02 checks the public functions through REST.
 
 ## Boundaries
 
@@ -113,6 +113,8 @@ The core defines six small ports. The [desktop design](2026-08-11-tauri-desktop-
 | **Signals** | Start, foreground, wake, network change, before close, before update. |
 | **Local data engine** | Import a file to Parquet and query complete local files. The desktop design owns DuckDB. This layer only says which files are complete and allowed. |
 
+**Local work continues during a request.** Prepare a pull or claim a send while holding the core lock. Finish the transaction and release the lock before contacting the server. Pulls and sends still take turns within a workspace, in the [order of a sync](#pulling-what-this-person-may-see). Take the lock again before applying a reply. Apply it only if the same person is still signed in, the workspace it was for is still on this computer and no newer request has replaced it. Renewing the session does not make a reply stale. A dropped send reply is an unknown result, so the same bytes are sent again. Install a complete pull underneath any edits made while it was in flight. A newly saved edit does not invalidate the pull.
+
 Until a client has moved to the binding, the desktop may send its old calls through the shell's checked transport as **online only** calls with a clear offline message. The list of these calls is checked in and may only get shorter. A call that has moved cannot use the old route.
 
 ## What a developer writes
@@ -136,7 +138,7 @@ await ChartLabelClient.update({ from: label, data: { text: "South" } });
 await ChartLabelClient.delete({ from: label });
 ```
 
-**One change to the CRUD calls: an edit names the record it changes.** `update({ id, data })` becomes `update({ from: record, data })`, and delete works the same way. The compiler requires it. The binding takes the changed fields from `from`, runs them through the same update parser as `data`, and sends both. Plain values survive a copy, a cache refresh, a saved draft and a restart. For a save that must fail if anything changed, pass `onlyIfUnchanged: true`. This keeps the [dashboard](../../src/clients/dashboards/updateDashboardRowIfUnchanged.ts) and [map](../../src/clients/maps/AvaMapClient/AvaMapClient.ts) rules.
+**One change to the CRUD calls: an edit names the record it changes.** `update({ id, data })` becomes `update({ from: record, data })`, and delete works the same way. The compiler requires it. The binding takes the changed fields from `from`, runs them through the same update parser as `data`, and sends both. Plain values survive a copy, a cache refresh, a saved draft and a restart. For a save that must fail if anything changed, pass `onlyIfUnchanged: true`. It sends every field this version of the app knows, and the server compares exactly those. A column added later does not refuse a save that was already waiting. This keeps the [dashboard](../../src/clients/dashboards/updateDashboardRowIfUnchanged.ts) and [map](../../src/clients/maps/AvaMapClient/AvaMapClient.ts) rules.
 
 Return types stay as they are today. A read that cannot be answered throws a typed reason: not downloaded yet, needs a connection, or locked. One boundary around the [signed-in routes](../../src/routes/_auth/route.tsx) shows it, so a missing answer never looks like an empty list.
 
@@ -175,7 +177,7 @@ export const inviteMember = defineCommand({
 
 **A preview is not a second implementation of the procedure.** It lists the rows the person edited, in the shape the screen already has. The server procedure stays the only authority for hidden members, audit records and rules. A command must have a preview or say `preview: "none"`, and the type requires one of the two. A test runs each command locally and on the server with the same input and compares the fields the preview promised. If a preview is wrong, the person briefly sees the wrong value until the next pull. The server's data is not affected.
 
-**The layer finds clients by itself.** A build step imports the client modules, collects what they registered, and joins it with facts from the Postgres schema: keys, foreign keys, defaults, delete rules and column types. The result is one generated catalog. A table syncs because a client uses it. The columns are the ones in the model's read schema. A table or column that must never reach a computer is marked `serverOnly` with a reason, for example a secret or licensed data. No other list is kept by hand.
+**The layer finds clients by itself.** A build step imports the client modules, collects what they registered, and joins it with facts from the Postgres schema: keys, foreign keys, defaults, delete rules, column types and what a signed-in person may write. The result is one generated catalog. A table syncs because a client uses it. The columns are the ones in the model's read schema. A table or column that must never reach a computer is marked `serverOnly` with a reason, for example a secret or licensed data. No other list is kept by hand.
 
 **Tables that decide access are the one special group.** Shares, memberships, roles, groups, invitations and subscriptions can only change through commands. The type of their clients has no insert, update or delete. The list sits beside the [permission helpers](../architecture/permissions-architecture.md). A test reads those helpers and fails if one uses a table that is not listed.
 
@@ -230,10 +232,10 @@ Each workspace has its own folder with one SQLite file and its data files. One m
 
 `sync_apply` does the following in one transaction, as the signed-in person:
 
-1. **Claim the id.** Insert `(person, operation id, request digest)` under a unique key. If the id was used before with the same request, return the stored answer. A second copy sent at the same moment waits for the first. The same id with a different request is an error.
-2. **Compare.** Lock each record that will change. Compare the fields being changed with the values the person saw. Keep any value that is about to be replaced, as described in [conflicts](#conflicts-both-versions-are-kept).
+1. **Claim the id.** Insert `(person, operation id, request digest)` under a unique key. If the id was used before with the same request, return the stored answer. Only the answer "deleted" is checked again, because it depends on [proof](#proof-of-deletion-px5) that this person may still have. Without it, the repeat says that the record is unavailable. The check stores nothing. A second copy sent at the same moment waits for the first. It then gets the same answer, either at once or after a temporary error that stores nothing, when it is sent again. The same id with a different request is an error.
+2. **Compare.** Lock each record that will change. The whole operation works from the data as it was when it started. If someone else changes one of those records in the meantime, or adds or changes a record that a delete would remove with its parent, the operation stops with a temporary error and stores nothing. Compare the fields being changed with the values the person saw. Keep any value that is about to be replaced, as described in [conflicts](#conflicts-both-versions-are-kept).
 3. **Apply.** Run the row changes, or call the named procedure with its typed input. Policies, triggers and checks run as for any other caller. A change that reaches no row is a refusal, never a success. So is an upsert whose unique key now belongs to another record.
-4. **Answer.** Store and return `accepted`, or `refused` with a safe reason. An accepted reply also carries the rows as they are now, read with the caller's rights, so web calls return what they return today. A refusal undoes every change in the operation. For a missing record it says "deleted" only with [proof of deletion](#proof-of-deletion-px5). Otherwise it says that the record is unavailable. Problems that will pass, such as a lock timeout, store nothing, and the core tries again.
+4. **Answer.** Store and return `accepted`, or `refused` with a safe reason. An accepted reply also carries the rows as they are now, read with the caller's rights, so web calls return what they return today. A refusal undoes every change in the operation. For a missing record it says "deleted" only with [proof of deletion](#proof-of-deletion-px5). Otherwise it says that the record is unavailable. Both answers name the change that was refused. Problems that will pass, such as a lock timeout or another save at the same moment, store nothing, and the core sends the same request again.
 
 The stored answers hold no content and are kept as long as the account exists, so a repeat is safe years later. `sync_apply` can call only procedures the person could already call.
 
@@ -262,7 +264,8 @@ This one method covers everything a change feed tends to miss: rows deleted, old
 
 - **One consistent picture.** `sync_pull` is a read-only function marked `STABLE`, so all of its queries [see one snapshot](https://www.postgresql.org/docs/15/xfunc-volatility.html). The computer collects rows to one side and switches to them in a single transaction once an answer says nothing is missing. The result is exactly what the server showed in that last answer. After three rounds the computer sends every key of a busy table, so the comparison finishes even while others keep writing.
 - **Pending edits stay on top.** The switch updates `base_rows`, then applies waiting operations again in order. An accepted edit stays visible until the next pull, which always starts after it was accepted. No pull is installed while a request has an unknown result, so an edit is never shown twice or lost between the two.
-- **Children follow their parent.** The catalog knows which table each row belongs to. A child row is pulled only if its parent is visible to the same person in the same snapshot.
+- **Row policies decide for children too.** A child row is pulled exactly when an ordinary read returns it in the same snapshot. Most children follow their parent, so a hidden parent hides them. A few can be read on their own, such as the code list of a linked dataset, and arrive without the parent.
+- **Each table has one scope.** A required `workspace_id` places a row in its workspace. A table without one follows its single required, cascading foreign key to a table that has it. The list of workspaces and the shared data catalog belong to the account, and their clients say so. A view has a `workspace_id` or belongs to the account. The server checks the scope against the real columns and foreign keys. It can only narrow what the person may already read.
 - **What is pulled.** The account data and the list of workspaces first. Then every workspace the person has opened on this computer, in full. It stays in sync until they choose **Remove from this computer**. Permitted cloud data files follow in the background, within the person's limits for space and connection.
 - **First time.** Until a table's first pull has finished, reads from it say **Not downloaded yet**. They never return an empty list.
 - **When.** At start, foreground, wake and reconnect, after sending, on request, and once a minute while the window is in use. A live notification from Supabase could be added later as a hint to pull sooner. It would never carry data.
@@ -279,7 +282,7 @@ Transaction numbers are 32 bits. A wrong match needs a row to be rewritten exact
 - **A time limit.** After a completed check, the workspace opens without a connection for 7 days (O1). Then the app keeps the data and the unsent work, and asks for a connection. An end date the server already sent, such as the end of a plan, still applies. The clock used is the later of the system clock and the latest time the app has ever seen. If the system clock goes back, the app asks for an online check. An administrator of the computer can defeat this, and it does not claim otherwise. A limit set by a workspace admin, or per person, is later work (AVA-989). The limit is one stored value, so adding that needs no redesign.
 - **Checks come first.** At start, wake and reconnect the core refreshes the session before it pulls or sends. A session that was ended on the server cannot be refreshed, so an old token that has not expired yet is not enough. A rejected session locks the app. A failed connection does not.
 - **Losing a workspace.** When a workspace is no longer in the list, the app closes it at once, records that it must be deleted, and deletes its folder. That removes the database, files, temporary data and upgrade copy together. If the app stops halfway, it finishes before it opens anything.
-- **Losing one record.** The pull removes the record and its children, plus their files, saved answers and kept versions. Unsent edits to it are hidden until the server says what happened. Only [proof of deletion](#proof-of-deletion-px5) lets the person keep their text and save it as a copy. If the server answers that the record is unavailable, remove the edits too. A refusal for any other reason keeps them. A failed request leaves them hidden and intact. SQLite overwrites deleted content (`secure_delete`) and the write-ahead log is emptied afterwards. The person sees how many items were removed, not what they were. The app does not promise to defeat forensic tools, system backups or files the person exported.
+- **Losing one record.** The pull removes every row an ordinary read no longer returns: the record, the children hidden with it and anything the person could read only through it. Their files, saved answers and kept versions go too. A child the person may still read stays, as on the web. Unsent edits to a removed record are hidden until the server says what happened. Only [proof of deletion](#proof-of-deletion-px5) lets the person keep their text and save it as a copy. If the server answers that the record is unavailable, remove the edits too. A refusal for any other reason keeps them. A failed request leaves them hidden and intact. SQLite overwrites deleted content (`secure_delete`) and the write-ahead log is emptied afterwards. The person sees how many items were removed, not what they were. The app does not promise to defeat forensic tools, system backups or files the person exported.
 - **Signing out.** The app warns about unsent work and offers to cancel, to keep it locked for the same person, or to discard it. Kept work never runs for another person. Discarding the only copy of a file needs a separate yes.
 - **Secrets stay out.** No token, signed link, provider credential, card data or server-only value enters the catalog, the local database, logs or crash reports. Logs carry ids and error codes, not the person's data.
 - **Said up front.** Before the first sync the app explains that the workspace will be stored on this computer, and that anyone who can use this computer account can read it.
@@ -296,17 +299,17 @@ Transaction numbers are 32 bits. A wrong match needs a row to be rewritten exact
 | The same, but the offline edit changed another field | Both apply. No conflict. |
 | Offline: rename, then a new description. Meanwhile the web changed the description | The web description is kept, even though the rename was accepted in between, because values are compared and not versions. |
 | Two people edit offline and reconnect | The second to arrive wins. If both changed the same field, the first value is kept. |
-| A delete arrives after someone else's newer edit | The delete wins. The record and the rows deleted with it are kept together. The delete request carries a digest for each child table, so a new child counts as a change. |
-| An edit arrives for a record that was deleted | Refused. With proof of deletion, the text is kept with **Save as a copy**. The copy gets a new id and no old shares, links or publication. |
+| A delete arrives after someone else's newer edit | The delete wins. The record and the rows deleted with it are kept together. The delete request carries a digest for each child table and names the columns it covers, so a new child counts as a change and a new column does not. |
+| An edit arrives for a record that was deleted | Refused. With proof of deletion, the text is kept with **Save as a copy**. The copy gets a new id and no old shares, links or publication. From a save of several records, it covers only those proved deleted. |
 | Prices, seats, permissions, uniqueness, `onlyIfUnchanged` | The rule wins. The edit is refused and kept on the computer. |
 
 **Who can see a kept version.** The person whose value was replaced and the person who replaced it, while they can still read the record (O4). If the record was deleted, the server checks before deletion that the earlier writer could still read it. S02 supplies the [private access check](#proof-of-deletion-px5).
 
 **Restoring** is a normal new edit, with all normal checks. Nothing restores sharing, publication or payment.
 
-**How long they stay.** Until one of the two people reviews it, then 30 more days (O3). A required deletion of content always comes first. Deleting a comment also deletes its kept versions.
+**How long they stay.** Until one of the two people reviews it, then 30 more days (O3). A required deletion of content always comes first. Kept versions go with their workspace. Deleting a comment also deletes its kept versions.
 
-**Kept versions are an ordinary synced table**, so they appear on the web and on every computer through the same pull. This is why web edits must go through `sync_apply` too. Without it, a web edit could replace an offline one and nobody would know. The web calls it directly, has no queue, and throws the same errors as today.
+**Kept versions are an ordinary synced table**, so they appear on the web and on every computer through the same pull. This is why web edits must go through `sync_apply` too. Without it, a web edit could replace an offline one and nobody would know. The web calls it directly, has no queue, and throws the same errors as today. If another save got in the way, it first repeats the same request a few times, for a second or two at most.
 
 Merging two edits to one value is a later question (AVA-987). Keeping both versions means it can be added without changing how data is stored.
 
@@ -325,15 +328,13 @@ server can prove it to this person.
   read it. Check just that writer before any row disappears. Do this for
   deletes through `sync_apply`, their cascades and procedures that delete
   synced records for a person. Skip internal delete-and-rewrite steps.
-- **Evidence.** Keep record, parent and workspace IDs, time, owner ID, public
-  and restricted flags and grants as IDs and roles. Keep no names or content.
+- **Evidence.** Keep record, parent and workspace IDs, time, owner ID, public and restricted flags and grants as IDs and roles. For access that comes from a role, keep the workspace owner's ID and the roles of each role group, once per deletion. Never keep a list of the people who had access. Keep no names or content.
   A child follows its parent or the parent's evidence. Keep the facts for
   the life of the workspace. Required erasure removes them along with any
   kept version and any option to copy.
 - **Only an answer.** The private schema exposes no evidence to the REST
   interface. Nobody can list or read it. Only a refusal can say that the
-  record was deleted and the caller could read it. Check the stored facts
-  and require current membership with today's roles and groups. Losing access
+  record was deleted and the caller could read it. Two things must hold. The stored facts show that this person could read the record when it was deleted. They are still a member, and today's roles and groups would allow it. If access came from a role and their own role changed since, the past cannot be shown, and the record is unavailable. Losing access
   later hides kept versions too. Without proof, say the record is unavailable,
   offer no copy and report the count of removed items. A temporary failure
   decides nothing.
@@ -431,7 +432,7 @@ The [form](../../src/views/WorkspaceSettingsPage/WorkspaceUsersForm/useWorkspace
 
 ### Publishing a dashboard
 
-Edits to the dashboard sync like any record. Publishing is prepared with the version the person saw. After reconnecting, the app shows the audience and the data that would become public, waits for missing files, and runs the [existing publish steps](../../src/clients/dashboards/DashboardClient/publishDashboard.ts). If they stop halfway, the last public version stays up.
+Edits to the dashboard sync like any record. Publishing is prepared with the version the person saw and the columns and rows they chose for each dataset. New choices stay on this computer until the person says yes to publishing. Offline, the app uses the last known choices and shows their age. If it never fetched them for this dashboard, it asks for a connection. After reconnecting, the app shows the audience and the data that would become public, waits for missing files, and runs the [existing publish steps](../../src/clients/dashboards/DashboardClient/publishDashboard.ts). If they stop halfway, the last public version stays up.
 
 ## The web, upgrades and later schema changes
 
@@ -460,13 +461,15 @@ A rule nobody checks will be forgotten, so a missing piece must fail the build.
 | Catalog test | A table, procedure or server route that a client uses and the catalog does not describe. A synced column that is marked `serverOnly`. An access table used outside commands. A stale generated file. |
 | Standard tests | Every client in the catalog gets the same generated tests: create, edit, delete, restart, repeat, refuse, conflict, lost access. A new client is included automatically. |
 | Rust core | Any operation, table or field that is not in the catalog |
-| List of exceptions | Any growth. The target is zero before release. |
+| List of exceptions | A call that is not on the list, or an entry whose call is gone. A separate check compares the list with the base of the change, before review and before publishing, and fails if it grew. The target is zero before release. |
 
 The tests also prove that the checks work: they add a client with no offline code and expect it to sync, then break one rule at a time and expect a failure.
 
 **During development (D1).** These checks cannot stop a change on `develop`.
-Each time `develop` is brought into `feat/tauri`, the catalog test lists what is
-new. Cover it as part of the update. The checks protect changes on `develop`
+Each time `develop` is brought into `feat/tauri`, the catalog test and the list
+of exceptions show what is new. Cover it as part of the update. A call that the
+layer cannot carry yet joins the list, and the update names the milestone that
+moves it. The checks protect changes on `develop`
 after the owner's merge in U2.
 
 ## Testing
@@ -584,7 +587,7 @@ and checks for its part of the offline core.
   [translated message](../rules/i18n.md) names the action, explains the
   cause when known and offers the right next step. Include an unknown reason
   and an uncertain result where applicable. Keep internal errors private.
-- **The list of exceptions may only get shorter.** It starts in S03.
+- **The list of exceptions may only get shorter.** It starts in S03. A milestone never adds a call of its own. Only code that was written without the list, such as an update from `develop`, may bring new entries, and S21 removes the last one.
 - **The test host.** Until the desktop shell is ready, the core runs in a small test program. It gives the web page in a headless browser the same typed calls the shell will give, over a local connection, with a local test user's session. It is never part of a release. This lets most of the work start before the shell and lets a browser test drive it.
 
 ### What they need from the desktop shell
@@ -606,8 +609,8 @@ The other milestones, 18 of the 23, need nothing from the shell.
 | ID | Outcome | Depends on | Shell |
 | --- | --- | --- | --- |
 | S01 | One comment makes the whole trip: offline, restart, server, web and back | None | No |
-| S02 | The server functions are complete and tested for every role | S01 | No |
-| S03 | Every client is found by itself, and the exceptions are listed | S01 | No |
+| S02 | The server functions are complete and tested for every role | S01, T03 | No |
+| S03 | Every client is found by itself, and the exceptions are listed | S01, T01 | No |
 | S04 | A whole workspace arrives and stays correct | S02, S03 | No |
 | S05 | The queue survives refusals, lost answers and crashes | S02, S03, S04 | No |
 | S06 | Conflicts keep both versions, from the web too | S05 | No |
@@ -669,7 +672,7 @@ S06 and S07 both touch shared clients. S06 changes how records are edited, S07 h
 ### S02. The server functions are complete
 
 - **Outcome:** For every role and every table that can sync, pulling returns exactly what a normal read returns, and applying allows exactly what a normal write allows.
-- **Depends on:** S01.
+- **Depends on:** S01 and T03 for the generated database types and grant checks.
 - **Scope:** `sync_pull` for all column types, views, tables without a workspace column and children by parent, with limits by rows and bytes. `sync_apply` for insert, update, delete, upsert, bulk changes, `onlyIfUnchanged` and `requires`. Stored answers, last writer per field, replaced versions and the 30 day cleanup. Contract number, server id and **Update required**. The kit as SQL that another project can install.
 - **Out of scope:** Named procedures (S12). Any screen.
 - **Done when:**
@@ -685,12 +688,12 @@ S06 and S07 both touch shared clients. S06 changes how records are edited, S07 h
 ### S03. Every client is found by itself
 
 - **Outcome:** Adding a normal model, parser and client is enough for it to be in the catalog. Nothing else is registered.
-- **Depends on:** S01.
+- **Depends on:** S01 and T01 for the workspace lockfile.
 - **Scope:** The build step that imports the clients and joins them with schema facts from the existing generator. The generated catalog and local tables from it, replacing the hand-kept table list. `serverOnly` marks. The list of tables that decide access and its test. The generated standard tests. The checked-in list of exceptions: every custom query, custom write, procedure call, server route and direct import that has not moved yet.
 - **Out of scope:** Moving those exceptions.
 - **Package.** Use `@avandar/sync` at the public boundary. Keep dynamic defaults in the catalog as expressions evaluated on insert.
 - **Done when:**
-  1. A test adds a made-up model with a client only. It appears in the catalog and passes the standard tests on the test host.
+  1. A test adds a made-up model with a client only. It appears in the catalog and passes the standard tests on the test host. The tests for deletes and conflicts join in S06 and the test for lost access in S13. Until then they are listed as pending.
   2. Removing a parser field, adding an unlisted table, calling an unknown route or importing Supabase in a feature each fail a named check with a message that says how to fix it.
   3. The same input always gives the same generated files, and a stale file fails.
   4. The 23 clients with no custom methods are in the catalog.
@@ -711,11 +714,12 @@ S06 and S07 both touch shared clients. S06 changes how records are edited, S07 h
   1. After one sync the network is cut, and the main screens of the seeded workspace show the same data as the web.
   2. A new share on an old record, a withdrawn share, a role change, a deletion with children and a moved record all arrive in one sync. Each leaves the computer equal to the server for that person.
   3. Stopping the core at any point of a first or later pull leaves the previous complete data in place.
-  4. For every rewritten policy, a test lists what each role gets before and after. Any difference is explained, and a child row is returned only with its visible parent.
+  4. For every rewritten policy, a test lists what each role gets before and after. Any difference is explained, and a child whose policy follows its parent is returned only when that parent is visible.
   5. With 100,000 rows, no single request takes over 4 seconds on the development Mac, an unchanged check takes under 1 second, and the window keeps responding. If this fails, stop and report the numbers before continuing.
   6. For a dashboard that references a map with separate source and boundary
      datasets, each record follows its own visibility rules.
   7. After a grant or withdrawal, the offline copy has exactly the layouts, memberships and mappings the server returns. Test an empty layout, a mixed layout and one with no readable dataset.
+  8. While the server delays a pull on a previously downloaded workspace, a local read and a new save each finish within 250 ms. When the pull completes, the saved edit is still visible.
 
 ### S05. The queue survives anything
 
@@ -730,6 +734,7 @@ S06 and S07 both touch shared clients. S06 changes how records are edited, S07 h
   4. The lost answer, reload and send again case makes one comment.
   5. With a full disk, a save fails with a clear reason and earlier work is intact.
   6. A slow reader can detect a gap and refresh after the event buffer fills. The change sequence never goes backwards.
+  7. With a send held open, a local read and a new save each finish within 250 ms. Release that request and stop before the next dispatch. The original edit settles once and the new one is still waiting.
 
 ### S06. Conflicts keep both versions
 
@@ -786,6 +791,7 @@ S06 and S07 both touch shared clients. S06 changes how records are edited, S07 h
   4. Killing the app and reloading its window during a save both end correctly.
   5. Open a synced crosswalk offline after restarting the app. Only permitted mappings appear, even without a fresh hidden-layout count.
   6. An update without a workspace ID uses the active workspace. An update naming another workspace is refused before it is queued.
+  7. Repeat the S04 and S05 delayed-request checks through the packaged app. A reply from a previous session cannot change the current workspace.
 
 ### S10. Records for this computer only
 
@@ -935,10 +941,10 @@ S06 and S07 both touch shared clients. S06 changes how records are edited, S07 h
 
 - **Outcome:** Publishing can be prepared offline. Jobs can be requested offline, and their last results stay available.
 - **Depends on:** S16, S17. Shell: Files.
-- **Scope:** Publish, unpublish and the address check for the current dashboards. Requests for finding locations and remote imports, their progress, and the question before using a paid allowance.
+- **Scope:** Publish, with the chosen columns and rows, unpublish and the address check for the current dashboards. Requests for finding locations and remote imports, their progress, and the question before using a paid allowance.
 - **Out of scope:** Data Pages. New kinds of jobs.
 - **Done when:**
-  1. A dashboard prepared offline publishes once after a yes, with exactly the version and data shown.
+  1. A dashboard prepared offline publishes once after a yes, with exactly the version, columns, rows and data shown. If any of them changed, the app shows it again and asks again.
   2. Publishing waits for a missing file and names it. A stop halfway leaves the last public version up.
   3. A job requested offline starts once. Restarting or reloading does not start another.
   4. Nothing is sent to an outside service before the consent that the web asks for today.

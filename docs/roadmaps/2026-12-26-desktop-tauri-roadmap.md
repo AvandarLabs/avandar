@@ -163,8 +163,10 @@ Owner       U1 -> U2 (merge feat/tauri into develop) -> U3
 Start wave 2 with T35, S02 and S03. T35 brings the packaged driver and host
 together before T06. S02 needs T03’s database changes and S03 needs T01’s
 package lock. In wave 3, S04 updates the shared store before S05. Keep the
-pull and send paths separate. S16 needs both the desktop file path through
-T11 and the offline work through S12.
+pull and send paths separate. Neither path holds the core lock during a
+network request. S09 repeats the 250 ms read and save checks in the packaged
+app. S16 needs both the desktop file path through T11 and the offline work
+through S12.
 
 ### When each offline milestone can start in the app
 
@@ -305,6 +307,8 @@ as done for the work that depends on it.
 | T02 | Drag the title bar with a real pointer | Needs direct interaction | U2 |
 | T02 | Check the window on real Intel hardware and macOS 15 | Local Intel checks use Rosetta | T33 |
 | T34 | Build the Windows kit and run its offline check. Repeat the Intel check on hardware | Requires the native runners | T33 |
+| T35 | On Windows x64 as a standard user, check owner-only access, exclusion from indexing, refusal of a second process and of reparse points, recovery after deleting a profile with a file open, faults at each file publication step, network change signals, and that the app can start listening for wake. Repeat the folder checks with the app started from PowerShell 7. Check that the window still opens when only this user can read the app folder. Repeat the Mac checks on real Intel hardware and macOS 15 | Requires the native runners | T33 |
+| T35 | Put a Mac and a Windows PC to sleep, then wake them. On each, an open profile must receive exactly one wake signal. On the Mac, Spotlight must find an ordinary file and must not find one in the private profile folder | Nobody can put a GitHub computer to sleep and wake it. The Spotlight check needs an active index | U2, with a build that has the test driver, apart from the clean installs |
 
 ### Checks every milestone passes
 
@@ -366,6 +370,7 @@ the new editor (PX6).
 | Supabase Auth accepts an app link as the exact return address and requires PKCE | No relay server is needed (T14) | Read from its source. T06 proves it |
 | A newly signed Windows app is flagged at first. Store apps are not | Decision D12 | [Microsoft](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) |
 | The Store accepts our own installer if it is signed, silent and downloads nothing | T29 builds that form too | [Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements) |
+| The production release refuses a database migration dated before the last one it applied. The staging release accepts it and runs it after the newer ones | Before the merge in U2, the owner compares the order of the migrations with both environments and chooses how to release them. The T32 guide has the steps | Read from the workflows |
 | Pushing to `develop` starts the staging release | In U2 the owner holds the new web pages until the database migration finishes | Read from the workflows |
 | GitHub ends Intel Mac runners in fall 2027 | Intel checks need another home after that | [GitHub notice](https://github.blog/changelog/2025-09-19-github-actions-macos-13-runner-image-is-closing-down/) |
 
@@ -1227,8 +1232,9 @@ are separate from the owner's decisions above.
   - The DuckDB build from T34 for Windows, and the confined helper there.
     Verify the runtime library in every archive, compare offline results with
     the reference and repeat T29’s relinking check on Windows.
-  - Before U2, make the web checks build the sync test host before using it
-    or keep its specs in a separate job with Rust.
+  - Before U2, verify that the web jobs running the comment sync test have
+    Rust for its automatic host build, or run those specs in a separate job
+    with Rust. Check a clean run with no prebuilt binary.
   - Every automated test, the T31 feature list, the update test and the installer and signing tests on each target.
   - The release rehearsal from T32 on all targets, through the release workflow. Its files stay with the GitHub run
     and are never published as a release. The repository is public, so anyone signed in to GitHub can download them for
@@ -1328,7 +1334,7 @@ has the exact clicks and commands for U1 through U3.
 
 | # | Step, done by the owner |
 | --- | --- |
-| 1 | After one final sync and passing desktop and web checks, **the owner approves the pull request from `feat/tauri` into `develop`**, arranges to hold the new staging web pages and **merges the pull request**. The merge starts the staging release at once |
+| 1 | After one final sync, [a settled migration order](#facts-that-shape-the-plan) and then passing desktop and web checks, **the owner approves the pull request from `feat/tauri` into `develop`**, arranges to hold the new staging web pages and **merges the pull request**. The merge starts the staging release at once |
 | 2 | On staging, wait for the database migration, including `usage_analytics_events.build_id`, to finish before promoting the new web pages. Confirm the hosted build succeeds and reports the released commit. Check saves, conflicts and versioned dataset files |
 | 3 | Release `develop` to production with the same hold. Finish the database migration, deploy the server functions and verify the hosted build before promoting the web pages. Check the released commit on the live site |
 | 4 | Supabase Auth: turn on the OAuth server, set the address of the sign-in page, and register the desktop app with its one exact return address. Captcha stays on |
@@ -1349,6 +1355,7 @@ has the exact clicks and commands for U1 through U3.
 | 8 | Update from the first beta version to the second, from GitHub Releases. Still signed in with no new prompt, data intact |
 | 9 | Uninstall and check what remains |
 
+- **Also in this stage:** Every line in [Checks that wait](#checks-that-wait) that names U2.
 - **Out of scope:** New features. After a fix, the owner repeats the affected checks on a new beta version.
 - **Acceptance criteria:**
   - Nothing reached `develop`, staging or production before the approval in step 1.
