@@ -7,6 +7,16 @@ type Inputs = Pick<GadgetFrameProps, "block" | "scope">;
 /** The inputs of what is on screen, and the choices its block's chips read. */
 type Shown = Inputs & { saidChoices: GadgetFrameProps["choices"] };
 
+type Options = Inputs & {
+  choices: GadgetFrameProps["choices"];
+  isScopeLoading: boolean;
+  load: GadgetLoad | undefined;
+  isPlaceholderData: boolean;
+
+  /** True when the block is drawing no result, ready or not. */
+  isRemoved: boolean;
+};
+
 /**
  * The block, filters and choices that what is on screen was loaded with, so
  * that it is never drawn under the names of what is still loading. Once
@@ -20,15 +30,7 @@ export function useShownLoad({
   load,
   isPlaceholderData,
   isRemoved,
-}: Inputs & {
-  choices: GadgetFrameProps["choices"];
-  isScopeLoading: boolean;
-  load: GadgetLoad | undefined;
-  isPlaceholderData: boolean;
-
-  /** True when the block is drawing no result, ready or not. */
-  isRemoved: boolean;
-}): { shown: Shown; shownLoad: GadgetLoad | undefined } {
+}: Options): { shown: Shown; shownLoad: GadgetLoad | undefined } {
   const [onScreen, setOnScreen] = useState<Shown>();
   // While the scope is still being read, a newer choice has narrowed nothing.
   const saidChoices =

@@ -1,4 +1,4 @@
-/** What an open page keeps when a page filter makes the editor draw it again. */
+/** What an open page keeps when a filter makes the editor redraw. */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Editor } from "@tiptap/core";
 import { afterEach, expect, it, vi } from "vitest";

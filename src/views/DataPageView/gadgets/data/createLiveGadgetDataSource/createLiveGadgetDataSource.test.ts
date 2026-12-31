@@ -308,11 +308,12 @@ describe("live gadget data with filters", () => {
     expect(mocks.query).not.toHaveBeenCalled();
   });
 
+  const countyColumns = [COUNTY_COLUMN, { ...COUNTY_COLUMN, datasetId: B }];
+  const countyTargets = [A, B].map((datasetId) => {
+    return { datasetId, columnName: "county" };
+  });
   it("lists the values of every target once, most common first", async () => {
-    mocks.columns.mockResolvedValue([
-      COUNTY_COLUMN,
-      { ...COUNTY_COLUMN, datasetId: B },
-    ]);
+    mocks.columns.mockResolvedValue(countyColumns);
     mocks.distinct
       .mockResolvedValueOnce({
         values: [
@@ -329,10 +330,7 @@ describe("live gadget data with filters", () => {
         hasMore: true,
       });
     const listed = await source.getFieldValues({
-      targets: [
-        { datasetId: A, columnName: "county" },
-        { datasetId: B, columnName: "county" },
-      ],
+      targets: countyTargets,
       search: "e",
       limit: 100,
     });
@@ -349,11 +347,8 @@ describe("live gadget data with filters", () => {
     );
   });
 
-  it("adds up each value's counts before it cuts the list", async () => {
-    mocks.columns.mockResolvedValue([
-      COUNTY_COLUMN,
-      { ...COUNTY_COLUMN, datasetId: B },
-    ]);
+  it("sums counts and breaks ties by name before cutting the list", async () => {
+    mocks.columns.mockResolvedValue(countyColumns);
     mocks.distinct
       .mockResolvedValueOnce({
         values: [
@@ -369,16 +364,9 @@ describe("live gadget data with filters", () => {
         ],
         hasMore: false,
       });
-    // Butte and Yolo are level, so their names order them.
-    expect(
-      await source.getFieldValues({
-        targets: [
-          { datasetId: A, columnName: "county" },
-          { datasetId: B, columnName: "county" },
-        ],
-        limit: 2,
-      }),
-    ).toEqual({ values: ["Kern", "Butte"], hasMore: true });
+    const request = { targets: countyTargets, limit: 2 };
+    const listed = await source.getFieldValues(request);
+    expect(listed).toEqual({ values: ["Kern", "Butte"], hasMore: true });
   });
 
   it("says there are more when the joined values pass the limit", async () => {

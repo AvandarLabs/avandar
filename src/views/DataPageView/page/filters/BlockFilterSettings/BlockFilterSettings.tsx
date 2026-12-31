@@ -20,6 +20,24 @@ type Props = {
   onAdded?: (filterId: string) => void;
 };
 
+/** Adds a filter for its target, or selects the block's existing filter. */
+function _addOwnFilter({
+  block,
+  filter,
+  onChange,
+  onAdded,
+}: Pick<Props, "block" | "onChange" | "onAdded"> & {
+  filter: DataPageDocument.Filter;
+}): void {
+  const filters = block.ownFilters ?? [];
+  const [target] = filter.targets;
+  const kept = DataPageFilters.findByTarget({ filters, target });
+  if (!kept) {
+    onChange({ ownFilters: [...filters, filter] });
+  }
+  onAdded?.((kept ?? filter).id);
+}
+
 /**
  * The "Filters" section of a block's settings: which page filters it follows,
  * and adding a filter for this block alone.
@@ -61,13 +79,7 @@ export function BlockFilterSettings({
             return opened.sources;
           }}
           onAdd={(filter) => {
-            const filters = block.ownFilters ?? [];
-            const [target] = filter.targets;
-            const kept = DataPageFilters.findByTarget({ filters, target });
-            if (!kept) {
-              onChange({ ownFilters: [...filters, filter] });
-            }
-            onAdded?.((kept ?? filter).id);
+            _addOwnFilter({ block, filter, onChange, onAdded });
           }}
         />
       ) : null}

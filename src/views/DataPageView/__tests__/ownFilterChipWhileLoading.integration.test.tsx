@@ -156,6 +156,12 @@ function _setup({
       ],
     }),
   });
+  _renderWidgetHosts(widgetHosts);
+}
+
+function _renderWidgetHosts(
+  widgetHosts: ReturnType<typeof createWidgetHostRegistry>,
+): void {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
