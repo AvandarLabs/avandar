@@ -8,4 +8,4 @@
 [data-lone-drawing] .frame { flex: 1; min-block-size: 0; }
 
 .error { color: var(--mantine-color-error); font-size: 13px; }
-.error button { border: 0; background: transparent; color: var(--mantine-color-primary-7); cursor: pointer; }
+.error button { border: 0; background: transparent; color: var(--mantine-color-neutral-7); cursor: pointer; }

@@ -20,4 +20,4 @@ header:has(.add) .logo { margin-block-end: 28px; }
 .cover:has(> .frame:empty), .logo:has(> .frame:empty) { display: none; }
 
 .error { color: var(--mantine-color-error); font-size: 13px; }
-.error button { border: 0; background: transparent; color: var(--mantine-color-primary-7); cursor: pointer; }
+.error button { border: 0; background: transparent; color: var(--mantine-color-neutral-7); cursor: pointer; }
