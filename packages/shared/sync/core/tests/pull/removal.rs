@@ -1,5 +1,8 @@
+use std::time::Instant;
+
 use rusqlite::Connection;
 use sync_core::pull::{PullResponse, install, prepare};
+use sync_core::send::claim;
 
 use super::*;
 
@@ -10,8 +13,22 @@ fn assert_removed(core: &mut Core, server: &ComparisonServer) {
     assert!(matches!(save, Err(SyncError::StoreRemoved)), "{save:?}");
     let send = send_next(core, &Script::new([]));
     assert!(matches!(send, Err(SyncError::StoreRemoved)), "{send:?}");
+    let claimed = claim(core, Instant::now());
+    assert!(
+        matches!(claimed, Err(SyncError::StoreRemoved)),
+        "{claimed:?}"
+    );
     let pulled = pull(core, server);
     assert!(matches!(pulled, Err(SyncError::StoreRemoved)), "{pulled:?}");
+    let operations = core.operations();
+    assert!(
+        matches!(operations, Err(SyncError::StoreRemoved)),
+        "{operations:?}"
+    );
+    let next = core.next_pending_bytes();
+    assert!(matches!(next, Err(SyncError::StoreRemoved)), "{next:?}");
+    let status = core.status();
+    assert!(matches!(status, Err(SyncError::StoreRemoved)), "{status:?}");
 }
 
 #[test]
@@ -37,9 +54,18 @@ fn removal_counts_refused_and_blocked_edits_but_not_accepted_ones() {
     core.submit(edit("labels", 11, "text", "accepted"))
         .expect("save");
     settle(&mut core, "accepted");
-    core.submit(edit("folders", 1, "title", "refused"))
-        .expect("save");
-    core.submit(edit("folders", 1, "title", "blocked"))
+    let folder = Change::insert(
+        "folders",
+        uuid(&id(3)),
+        Map::from_iter([("title".to_owned(), json!("refused"))]),
+    );
+    core.submit(Operation::new(
+        Uuid::new_v4(),
+        uuid(WORKSPACE_ID),
+        vec![folder],
+    ))
+    .expect("save");
+    core.submit(edit("folders", 3, "title", "blocked"))
         .expect("save");
     settle(&mut core, "refused");
     let states: Vec<_> = core

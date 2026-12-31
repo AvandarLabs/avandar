@@ -1,12 +1,20 @@
-//! Ordered single-operation sender using stored immutable wire bytes.
+//! Sends saved edits one at a time and settles each attempt once.
+//!
+//! [`claim`] records that an edit is being sent and hands out its bytes, and
+//! [`settle`] records what the reply means. A host can therefore release the
+//! core while the server answers. It must settle every attempt it claims, also
+//! after an error, because the line waits for it.
 
 use std::collections::BTreeMap;
+use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::ports::{DeliveryError, Route, Transport};
-use crate::store::{Core, Row, SyncError};
+use crate::store::{ClaimedOperation, Core, Row, SyncError};
+
+pub(crate) mod scheduler;
 
 /// Settlement status returned by the remote apply endpoint.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -16,6 +24,8 @@ pub enum ApplyStatus {
     Accepted,
     /// Operation was deterministically refused and rolled back on the server.
     Refused,
+    /// The server no longer accepts this contract. It stored nothing.
+    UpdateRequired,
 }
 
 /// Wire response returned by the remote apply route.
@@ -29,74 +39,196 @@ pub struct ApplyResponse {
     /// Machine-readable refusal reason when refused.
     #[serde(default)]
     pub reason: Option<String>,
+    /// Position of the refused change in the operation, from 0, if the server
+    /// names one.
+    #[serde(default)]
+    pub change: Option<u32>,
     /// Current readable rows keyed by table name when accepted.
     #[serde(default)]
     pub rows: Option<BTreeMap<String, Vec<Row>>>,
 }
 
-/// Sends one in-flight (`sending`) or next `waiting` operation using its stored immutable
-/// request bytes.
+/// One edit on its way to the server. It owns its bytes, so no core borrow is
+/// held while the server answers.
 ///
-/// Any operation in `sending` state (unknown prior delivery) is always retried with its
-/// exact stored bytes before any later waiting operation is sent. Accepted operations remain
-/// recorded until retired by the following successful pull; refused operations revert their
-/// visible rows from `base_rows` while keeping the refusal record intact.
+/// It cannot be cloned, because each attempt is settled once.
+#[derive(Debug)]
+pub struct SendAttempt {
+    /// Fresh for every attempt and kept only in the memory of the core that
+    /// claimed it. A reply for an earlier process or attempt never matches.
+    id: Uuid,
+    operation: ClaimedOperation,
+}
+
+impl SendAttempt {
+    /// Exact bytes to send on [`Route::Apply`]. A repeat sends the same ones.
+    #[must_use]
+    pub fn request_bytes(&self) -> &[u8] {
+        &self.operation.request_bytes
+    }
+
+    /// ID of the operation being sent.
+    #[must_use]
+    pub const fn operation_id(&self) -> Uuid {
+        self.operation.operation_id
+    }
+}
+
+/// What a reply, or its absence, says about one attempt.
+#[derive(Debug)]
+pub(crate) enum Outcome {
+    Accepted,
+    Refused {
+        reason: String,
+        change: Option<u32>,
+    },
+    /// This attempt stored nothing on the server.
+    NothingStored(SyncError),
+    /// The server may have stored the edit.
+    Unknown(SyncError),
+}
+
+impl Outcome {
+    fn from_result(operation_id: Uuid, result: Result<Vec<u8>, DeliveryError>) -> Self {
+        match result {
+            Ok(bytes) => Self::parse(operation_id, &bytes).unwrap_or_else(Self::Unknown),
+            Err(error @ DeliveryError::NeverSent { .. }) => Self::NothingStored(error.into()),
+            Err(error @ DeliveryError::Unknown { .. }) => Self::Unknown(error.into()),
+        }
+    }
+
+    fn parse(operation_id: Uuid, bytes: &[u8]) -> Result<Self, SyncError> {
+        let reply: ApplyResponse =
+            serde_json::from_slice(bytes).map_err(|err| SyncError::InvalidResponse {
+                detail: format!(
+                    "malformed apply response ({:?} at line {}, column {})",
+                    err.classify(),
+                    err.line(),
+                    err.column(),
+                ),
+            })?;
+        let replied_id =
+            Uuid::parse_str(&reply.operation_id).map_err(|_| SyncError::InvalidResponse {
+                detail: "invalid operationId in apply response".to_owned(),
+            })?;
+        if replied_id != operation_id {
+            return Err(SyncError::InvalidResponse {
+                detail: format!(
+                    "apply response operationId mismatch: expected {operation_id}, got {replied_id}"
+                ),
+            });
+        }
+        Ok(match reply.status {
+            ApplyStatus::Accepted => Self::Accepted,
+            ApplyStatus::Refused => Self::Refused {
+                reason: reply.reason.unwrap_or_else(|| "refused".to_owned()),
+                change: reply.change,
+            },
+            ApplyStatus::UpdateRequired => Self::NothingStored(SyncError::UpdateRequired),
+        })
+    }
+}
+
+/// Claims the next edit to send, or returns `None` if none may be sent now.
+///
+/// An edit whose delivery is unknown is always repeated before any other. None
+/// may be sent while an earlier attempt of this core is not settled, or during
+/// the wait after a failure.
 ///
 /// # Errors
 ///
-/// Returns [`SyncError`] on transport delivery failure, malformed or mismatched server
-/// responses, or local `SQLite` storage failure.
+/// Returns [`SyncError::StoreRemoved`] if the workspace was removed, or another
+/// [`SyncError`] if storage fails. Nothing may be sent then.
+pub fn claim(core: &mut Core, now: Instant) -> Result<Option<SendAttempt>, SyncError> {
+    core.ensure_in_use()?;
+    if !core.send_line.finish_wait(now) {
+        return Ok(None);
+    }
+    let claimed = core
+        .claim_next_operation()
+        .inspect_err(|error| core.send_line.note_full_disk(error))?;
+    Ok(claimed.map(|operation| SendAttempt {
+        id: core.send_line.start_attempt(),
+        operation,
+    }))
+}
+
+/// Records the result of an attempt.
+///
+/// An accepted edit stays visible until a pull contains it. A refused one keeps
+/// its reason, and the rows show the server's version again. If the attempt
+/// stored nothing, the edit waits for its next turn. If that is not certain, or
+/// was not for an earlier attempt, the same bytes must be sent again before
+/// anything else.
+///
+/// # Errors
+///
+/// Returns [`SyncError::SendSuperseded`] and changes nothing if the attempt is
+/// not the open one of this core, or [`SyncError::StoreRemoved`] if the
+/// workspace was removed meanwhile. Returns the failure of an edit that the
+/// server neither accepted nor refused: [`SyncError::Delivery`],
+/// [`SyncError::InvalidResponse`] or [`SyncError::UpdateRequired`]. If the
+/// result cannot be stored, the same bytes are sent again. The attempt is over
+/// in every case, so an error never keeps the line waiting for it.
+pub fn settle(
+    core: &mut Core,
+    attempt: SendAttempt,
+    result: Result<Vec<u8>, DeliveryError>,
+    now: Instant,
+) -> Result<(), SyncError> {
+    let SendAttempt { id, operation } = attempt;
+    // First, so that no later failure can keep the line waiting.
+    let is_open = core.send_line.end_attempt(id);
+    core.ensure_in_use()?;
+    if !is_open {
+        return Err(SyncError::SendSuperseded);
+    }
+
+    let outcome = Outcome::from_result(operation.operation_id, result);
+    let error = match core.settle_operation(&operation, &outcome) {
+        Ok(()) => match outcome {
+            Outcome::Accepted | Outcome::Refused { .. } => {
+                core.send_line.reset();
+                return Ok(());
+            }
+            Outcome::NothingStored(error) | Outcome::Unknown(error) => error,
+        },
+        Err(error @ (SyncError::StoreRemoved | SyncError::SendSuperseded)) => return Err(error),
+        Err(error) => error,
+    };
+    core.send_line.postpone(operation.seq, &error, now);
+    Err(error)
+}
+
+/// Returns when the wait after a failure ends, or `None` if nothing delays the
+/// next edit.
+///
+/// The time can be in the past until the next [`claim`].
+#[must_use]
+pub const fn next_send_at(core: &Core) -> Option<Instant> {
+    core.send_line.wait_until()
+}
+
+/// Ends the wait after a failure, for example when the connection returns. A
+/// longer time that the server asked for still applies.
+pub const fn retry_now(core: &mut Core) {
+    core.send_line.skip_wait();
+}
+
+/// Sends the next edit while holding the core for the whole exchange, without
+/// waiting after an earlier failure.
+///
+/// Use it only where nothing else needs the core, such as in tests. Other hosts
+/// call [`claim`] and [`settle`] around their own requests.
+///
+/// # Errors
+///
+/// Returns the [`SyncError`] of [`claim`] or [`settle`].
 pub fn send_next(core: &mut Core, transport: &dyn Transport) -> Result<(), SyncError> {
-    let Some(claimed) = core.claim_next_for_send()? else {
+    retry_now(core);
+    let Some(attempt) = claim(core, Instant::now())? else {
         return Ok(());
     };
-
-    let response_bytes = match transport.request(Route::Apply, &claimed.record.request_bytes) {
-        Ok(bytes) => bytes,
-        Err(DeliveryError::NeverSent { detail }) => {
-            core.record_never_sent(claimed.record.seq, claimed.was_already_sending, &detail)?;
-            return Err(SyncError::Delivery(DeliveryError::NeverSent { detail }));
-        }
-        Err(DeliveryError::Unknown { detail }) => {
-            core.record_unknown_delivery(claimed.record.seq, &detail)?;
-            return Err(SyncError::Delivery(DeliveryError::Unknown { detail }));
-        }
-    };
-
-    let response: ApplyResponse = match serde_json::from_slice(&response_bytes) {
-        Ok(parsed) => parsed,
-        Err(err) => {
-            let detail = format!(
-                "malformed apply response ({:?} at line {}, column {})",
-                err.classify(),
-                err.line(),
-                err.column(),
-            );
-            core.record_unknown_delivery(claimed.record.seq, &detail)?;
-            return Err(SyncError::InvalidResponse { detail });
-        }
-    };
-
-    let Ok(response_op_id) = Uuid::parse_str(&response.operation_id) else {
-        let detail = "invalid operationId in apply response".to_owned();
-        core.record_unknown_delivery(claimed.record.seq, &detail)?;
-        return Err(SyncError::InvalidResponse { detail });
-    };
-
-    if response_op_id != claimed.record.operation_id {
-        let detail = format!(
-            "apply response operationId mismatch: expected {}, got {response_op_id}",
-            claimed.record.operation_id
-        );
-        core.record_unknown_delivery(claimed.record.seq, &detail)?;
-        return Err(SyncError::InvalidResponse { detail });
-    }
-
-    match response.status {
-        ApplyStatus::Accepted => core.mark_operation_accepted(claimed.record.seq),
-        ApplyStatus::Refused => {
-            let reason = response.reason.as_deref().unwrap_or("refused");
-            core.settle_operation_refused(claimed.record.seq, claimed.record.operation_id, reason)
-        }
-    }
+    let result = transport.request(Route::Apply, attempt.request_bytes());
+    settle(core, attempt, result, Instant::now())
 }

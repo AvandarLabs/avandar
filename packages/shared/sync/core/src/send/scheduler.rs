@@ -1,0 +1,159 @@
+//! When a line of edits may send again after a failure.
+
+use std::time::{Duration, Instant};
+
+use uuid::Uuid;
+
+use crate::ports::{DeliveryError, PauseReason};
+use crate::store::SyncError;
+
+/// Longest wait after failures, unless the server asks for a longer one.
+const MAX_RETRY_SECS: u64 = 300;
+
+/// Wait before asking again whether the server accepts this version.
+const UPDATE_RETRY: Duration = Duration::from_mins(5);
+
+/// Failures in a row after which an edit counts as a problem.
+const MIN_REPEATED_FAILURES: u32 = 5;
+
+/// Progress of one line of edits between two sends. Only memory holds it, so
+/// a restart tries again at once.
+#[derive(Debug, Default)]
+pub struct SendLine {
+    /// The attempt that still waits for its settlement.
+    attempt: Option<Uuid>,
+    /// Failures since the server last accepted or refused an edit.
+    failures: u32,
+    /// The edit that the last failure belongs to.
+    failed_seq: Option<i64>,
+    wait_until: Option<Instant>,
+    /// The part of the wait that the server asked for.
+    server_wait_until: Option<Instant>,
+    pause: Option<PauseReason>,
+}
+
+impl SendLine {
+    /// Returns whether an edit may be sent now, and forgets a wait that is over.
+    pub fn finish_wait(&mut self, now: Instant) -> bool {
+        let is_waiting = self.wait_until.is_some_and(|until| now < until);
+        if self.attempt.is_some() || is_waiting {
+            return false;
+        }
+        self.wait_until = None;
+        self.server_wait_until = None;
+        true
+    }
+
+    /// Opens an attempt, which the store has already recorded.
+    pub fn start_attempt(&mut self) -> Uuid {
+        if self.pause == Some(PauseReason::NoSpace) {
+            self.pause = None;
+        }
+        *self.attempt.insert(Uuid::new_v4())
+    }
+
+    /// Closes an attempt. Returns `false` and changes nothing if another one,
+    /// or none, is open.
+    pub fn end_attempt(&mut self, id: Uuid) -> bool {
+        self.attempt.take_if(|open| *open == id).is_some()
+    }
+
+    /// Starts afresh after the server accepted or refused an edit.
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+
+    /// Plans the next attempt after `error` kept an edit from being settled.
+    pub fn postpone(&mut self, seq: i64, error: &SyncError, now: Instant) {
+        self.note_full_disk(error);
+        let retry_after = match error {
+            SyncError::UpdateRequired => {
+                self.pause = Some(PauseReason::UpdateRequired);
+                self.wait_until = Some(now + UPDATE_RETRY);
+                return;
+            }
+            // Nothing answered, so there is no server to spare. The next save,
+            // signal or interval of the host tries again.
+            SyncError::Delivery(DeliveryError::NeverSent {
+                is_answered: false, ..
+            }) => return,
+            SyncError::Delivery(
+                DeliveryError::NeverSent { retry_after, .. }
+                | DeliveryError::Unknown { retry_after, .. },
+            ) => *retry_after,
+            _ => None,
+        };
+        self.failures = self.failures.saturating_add(1);
+        self.failed_seq = Some(seq);
+        let (_, random) = Uuid::new_v4().as_u64_pair();
+        self.server_wait_until = retry_after.and_then(|wait| now.checked_add(wait));
+        self.wait_until =
+            Some(now + retry_delay(self.failures, random)).max(self.server_wait_until);
+    }
+
+    /// Pauses the line if `error` means that the disk is full.
+    pub fn note_full_disk(&mut self, error: &SyncError) {
+        if let SyncError::Storage(error) = error
+            && error.sqlite_error_code() == Some(rusqlite::ErrorCode::DiskFull)
+        {
+            self.pause = Some(PauseReason::NoSpace);
+        }
+    }
+
+    /// Ends the wait, except for the part that the server asked for.
+    pub const fn skip_wait(&mut self) {
+        self.wait_until = self.server_wait_until;
+    }
+
+    pub const fn wait_until(&self) -> Option<Instant> {
+        self.wait_until
+    }
+
+    pub const fn pause(&self) -> Option<PauseReason> {
+        self.pause
+    }
+
+    /// Returns whether sending this edit keeps failing.
+    pub fn has_repeated_failures(&self, seq: i64) -> bool {
+        self.failures >= MIN_REPEATED_FAILURES && self.failed_seq == Some(seq)
+    }
+}
+
+/// Returns a random wait between half and all of a limit that doubles with
+/// each failure, from one second up to five minutes.
+fn retry_delay(failures: u32, random: u64) -> Duration {
+    let limit_secs = 2_u64.saturating_pow(failures).min(MAX_RETRY_SECS);
+    let half_ms = limit_secs * 1000 / 2;
+    let delay_ms = half_ms + random % (half_ms + 1);
+    Duration::from_millis(delay_ms).max(Duration::from_secs(1))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_wait_lies_between_half_and_all_of_a_limit_that_doubles_up_to_five_minutes() {
+        for (failures, limit_secs) in [(1, 2), (2, 4), (5, 32), (8, 256), (9, 300), (u32::MAX, 300)]
+        {
+            let limit = Duration::from_secs(limit_secs);
+            // The remainder of a division by one more than half is smallest
+            // for zero and largest for that half.
+            let half_ms = limit_secs * 500;
+            assert_eq!(retry_delay(failures, 0), limit / 2, "{failures} failures");
+            assert_eq!(retry_delay(failures, half_ms), limit, "{failures} failures");
+            let random = retry_delay(failures, 0x9E37_79B9_7F4A_7C15);
+            assert!(
+                limit / 2 <= random && random <= limit,
+                "{failures} failures: {random:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_wait_is_never_shorter_than_a_second() {
+        for random in [0, 1, 499, u64::MAX] {
+            assert_eq!(retry_delay(0, random), Duration::from_secs(1));
+        }
+    }
+}

@@ -56,10 +56,10 @@ impl ChangeFeed {
     }
 
     fn push(&mut self, event: ChangeEvent) {
-        if self.events.len() >= MAX_RETAINED_CHANGE_EVENTS {
-            if let Some(evicted) = self.events.pop_front() {
-                self.evicted_through_seq = self.evicted_through_seq.max(evicted.seq);
-            }
+        if self.events.len() >= MAX_RETAINED_CHANGE_EVENTS
+            && let Some(evicted) = self.events.pop_front()
+        {
+            self.evicted_through_seq = self.evicted_through_seq.max(evicted.seq);
         }
         self.events.push_back(event);
     }

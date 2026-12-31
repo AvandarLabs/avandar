@@ -1,0 +1,207 @@
+//! The line of saved edits through the public core interface.
+
+#[path = "queue/order.rs"]
+mod order;
+#[path = "queue/settle.rs"]
+mod settle;
+
+use std::path::PathBuf;
+use std::time::Instant;
+
+use serde_json::{Value, json};
+use sync_core::send::{SendAttempt, claim};
+use sync_core::{
+    Catalog, Change, Core, DeliveryError, Operation, OperationState, Read, Route, Row, Transport,
+    pull, send_next,
+};
+use tempfile::TempDir;
+use uuid::Uuid;
+
+const WORKSPACE: Uuid = id(1);
+const PERSON: Uuid = id(2);
+const SERVER: Uuid = id(3);
+const NOTE: Uuid = id(10);
+const OTHER: Uuid = id(20);
+const COMMENT: Uuid = id(30);
+const REACTION: Uuid = id(40);
+const COMMENT_OPERATION: Uuid = id(100);
+const REACTION_OPERATION: Uuid = id(101);
+
+/// Stable ID, so that a failure names the same row in every run.
+const fn id(number: u128) -> Uuid {
+    Uuid::from_u128(0x4000_0000_0000_0000_8000_0000_0000_0000 | number)
+}
+
+fn column(name: &str, column_type: &str, write_policy: &str) -> Value {
+    json!({"name": name, "columnType": column_type, "nullable": true,
+        "writePolicy": write_policy})
+}
+
+fn foreign_key(columns: &[&str], table: &str, references: &[&str]) -> Value {
+    json!({"columns": columns, "schema": "public", "table": table, "references": references})
+}
+
+fn table(name: &str, foreign_keys: &[Value], columns: Vec<Value>) -> Value {
+    let mut all = vec![
+        json!({"name": "id", "columnType": "uuid", "nullable": false,
+            "writePolicy": "insert_optional"}),
+        json!({"name": "workspace_id", "columnType": "uuid", "nullable": false,
+            "writePolicy": "insert_optional"}),
+    ];
+    all.extend(columns);
+    json!({"name": name, "primaryKey": "id", "writable": true, "deletable": false,
+        "scope": {"column": "workspace_id"}, "foreignKeys": foreign_keys, "columns": all})
+}
+
+fn catalog() -> Catalog {
+    catalog_with(Vec::new())
+}
+
+/// The tables of these tests and `more` ones.
+fn catalog_with(more: Vec<Value>) -> Catalog {
+    let text = |name| column(name, "text", "insert_optional_updatable");
+    let uuid = |name| column(name, "uuid", "insert_optional_updatable");
+    let mut tables = vec![
+        table("individuals", &[], vec![text("name")]),
+        table(
+            "comments",
+            &[foreign_key(&["individual_id"], "individuals", &["id"])],
+            vec![uuid("individual_id"), text("body_text")],
+        ),
+        table(
+            "comment_reactions",
+            &[foreign_key(&["comment_id"], "comments", &["id"])],
+            vec![uuid("comment_id"), text("kind")],
+        ),
+        table("notes", &[], vec![text("title")]),
+    ];
+    tables.extend(more);
+    parse_catalog(&json!({"contract": 1, "tables": tables}).to_string())
+}
+
+fn parse_catalog(json: &str) -> Catalog {
+    Catalog::parse(json.as_bytes(), WORKSPACE, PERSON).expect("valid catalog")
+}
+
+fn insert(operation: Uuid, table: &str, key: Uuid, data: Value) -> Operation {
+    let change = Change::insert(table, key, object(data));
+    Operation::new(operation, WORKSPACE, vec![change])
+}
+
+fn update(table: &str, key: Uuid, data: Value) -> Operation {
+    let change = Change::update(table, key, object(data));
+    Operation::new(Uuid::new_v4(), WORKSPACE, vec![change])
+}
+
+fn object(data: Value) -> Row {
+    serde_json::from_value(data).expect("column values")
+}
+
+fn insert_comment(key: Uuid) -> Operation {
+    let data = json!({"individual_id": OTHER, "body_text": "Called the family"});
+    insert(COMMENT_OPERATION, "comments", key, data)
+}
+
+fn insert_reaction(key: Uuid, comment: Uuid) -> Operation {
+    let data = json!({"comment_id": comment, "kind": "like"});
+    insert(REACTION_OPERATION, "comment_reactions", key, data)
+}
+
+fn edit_individual(key: Uuid) -> Operation {
+    update("individuals", key, json!({"name": "Edited"}))
+}
+
+fn edit_title(key: Uuid, title: &str) -> Operation {
+    update("notes", key, json!({"title": title}))
+}
+
+/// One computer's store file, reopened as often as a test needs.
+struct Computer {
+    _dir: TempDir,
+    path: PathBuf,
+    catalog: Catalog,
+}
+
+impl Computer {
+    fn new(catalog: Catalog) -> Self {
+        let dir = TempDir::new().expect("tempdir");
+        Self {
+            path: dir.path().join("data.sqlite"),
+            _dir: dir,
+            catalog,
+        }
+    }
+
+    fn open(&self) -> Core {
+        Core::open(&self.path, self.catalog.clone()).expect("open store")
+    }
+
+    /// Opens the store and downloads one note and one individual.
+    fn download(&self) -> Core {
+        let mut core = self.open();
+        let note = json!({"id": NOTE, "workspace_id": WORKSPACE, "title": "on the server"});
+        let other = json!({"id": OTHER, "workspace_id": WORKSPACE, "name": "on the server"});
+        let changes = json!({
+            "notes": [{"key": NOTE, "version": "1", "row": note}],
+            "individuals": [{"key": OTHER, "version": "1", "row": other}],
+        });
+        download(&mut core, &changes);
+        core
+    }
+}
+
+fn downloaded_core() -> (Core, Computer) {
+    let computer = Computer::new(catalog());
+    (computer.download(), computer)
+}
+
+fn download(core: &mut Core, changes: &Value) {
+    let server = Answers(|request: &Value| {
+        let is_known = request["serverId"] == json!(SERVER);
+        let changes = if is_known { changes } else { &json!({}) };
+        Ok(
+            json!({"serverId": SERVER, "changes": changes, "gone": {}, "more": {},
+            "complete": is_known}),
+        )
+    });
+    pull(core, &server).expect("download the workspace");
+}
+
+/// Answers every request from its content.
+struct Answers<F>(F);
+
+impl<F: Fn(&Value) -> Result<Value, DeliveryError>> Transport for Answers<F> {
+    fn request(&self, _: Route, bytes: &[u8]) -> Result<Vec<u8>, DeliveryError> {
+        let request = serde_json::from_slice(bytes).expect("request JSON");
+        (self.0)(&request).map(|reply| reply.to_string().into_bytes())
+    }
+}
+
+fn refuse_next(core: &mut Core, reason: &str) {
+    let server = Answers(|request: &Value| {
+        Ok(
+            json!({"operationId": request["operationId"], "status": "refused",
+            "reason": reason, "change": 0}),
+        )
+    });
+    send_next(core, &server).expect("settle the refusal");
+}
+
+fn claimed(core: &mut Core, now: Instant) -> SendAttempt {
+    let attempt = claim(core, now).expect("claim");
+    attempt.expect("an edit that may be sent")
+}
+
+fn states(core: &Core) -> Vec<OperationState> {
+    let operations = core.operations().expect("operations");
+    operations.iter().map(|operation| operation.state).collect()
+}
+
+fn row(core: &Core, table: &str, key: Uuid) -> Option<Row> {
+    let read = Read::table(table).filter_eq("id", json!(key));
+    core.read(read).expect("read the row").pop()
+}
+
+fn title(core: &Core, key: Uuid) -> Value {
+    row(core, "notes", key).expect("a visible note")["title"].clone()
+}

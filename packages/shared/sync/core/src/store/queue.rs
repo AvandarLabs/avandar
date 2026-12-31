@@ -3,17 +3,35 @@
 use std::collections::BTreeSet;
 
 use rusqlite::{Connection, OptionalExtension, Transaction};
+use serde_json::Value;
 use uuid::Uuid;
 
 use super::{
-    ChangeEvent, Core, OperationRecord, OperationState, SyncError, bump_state_change_seq,
-    is_downloaded, parse_uuid, replay_operations, restore_visible_row_from_base,
+    Catalog, ChangeEvent, Core, OperationRecord, OperationState, SyncError, ValidatedChange,
+    ValidatedOperation, bump_state_change_seq, is_downloaded, parse_uuid, replay_operations,
+    restore_visible_row_from_base,
 };
-use crate::ports::HostStatus;
+use crate::ports::{DeliveryError, HostStatus};
+use crate::send::Outcome;
 
-pub(crate) struct ClaimedSend {
-    pub(crate) record: OperationRecord,
-    pub(crate) was_already_sending: bool,
+/// Every operation with the ID of the refused one that blocks it.
+const SELECT_OPERATIONS: &str = "
+    SELECT o.seq, o.operation_id, o.workspace_id, o.state, o.request_bytes, o.attempts,
+           o.last_error, o.refusal_reason, o.refused_change, blocker.operation_id
+    FROM operations o
+    LEFT JOIN operations blocker ON blocker.seq = o.blocked_by_seq";
+
+/// Table name and key of a record, as the queue stores them.
+type RecordKey = (String, String);
+
+/// An operation whose state in the store is `sending`.
+#[derive(Debug)]
+pub struct ClaimedOperation {
+    pub(crate) seq: i64,
+    pub(crate) operation_id: Uuid,
+    pub(crate) request_bytes: Vec<u8>,
+    /// Whether an earlier attempt may have reached the server.
+    pub(crate) is_repeat: bool,
 }
 
 impl Core {
@@ -21,17 +39,19 @@ impl Core {
     ///
     /// # Errors
     ///
-    /// Returns [`SyncError`] if reading persisted operations fails.
+    /// Returns [`SyncError::StoreRemoved`] if the workspace was removed, or
+    /// another [`SyncError`] if reading persisted operations fails.
     pub fn operations(&self) -> Result<Vec<OperationRecord>, SyncError> {
-        let mut stmt = self.conn.prepare(
-            "SELECT seq, operation_id, workspace_id, state, request_bytes, attempts, last_error, refusal_reason
-             FROM operations
-             ORDER BY seq ASC",
-        )?;
+        self.ensure_in_use()?;
+        let mut stmt = self
+            .conn
+            .prepare(&format!("{SELECT_OPERATIONS} ORDER BY o.seq"))?;
         let mut out = Vec::new();
         let mut rows = stmt.query([])?;
         while let Some(row) = rows.next()? {
-            out.push(decode_operation_record(row)?);
+            let mut record = decode_operation_record(row)?;
+            record.has_repeated_failures = self.send_line.has_repeated_failures(record.seq);
+            out.push(record);
         }
         Ok(out)
     }
@@ -40,28 +60,20 @@ impl Core {
     ///
     /// # Errors
     ///
-    /// Returns [`SyncError`] if reading persisted operations fails.
+    /// Returns [`SyncError::StoreRemoved`] if the workspace was removed, or
+    /// another [`SyncError`] if reading persisted operations fails.
     pub fn next_pending_bytes(&self) -> Result<Option<Vec<u8>>, SyncError> {
-        let bytes: Option<Vec<u8>> = self
-            .conn
-            .query_row(
-                "SELECT request_bytes
-                 FROM operations
-                 WHERE state IN ('sending', 'waiting')
-                 ORDER BY CASE state WHEN 'sending' THEN 0 ELSE 1 END, seq ASC
-                 LIMIT 1",
-                [],
-                |row| row.get(0),
-            )
-            .optional()?;
-        Ok(bytes)
+        self.ensure_in_use()?;
+        let next = load_next_operation(&self.conn)?;
+        Ok(next.map(|operation| operation.request_bytes))
     }
 
     /// Returns a summary of queue counts and pull status.
     ///
     /// # Errors
     ///
-    /// Returns [`SyncError`] if reading persisted state fails.
+    /// Returns [`SyncError::StoreRemoved`] if the workspace was removed, or
+    /// another [`SyncError`] if reading persisted state fails.
     pub fn status(&self) -> Result<HostStatus, SyncError> {
         let ops = self.operations()?;
         let mut waiting_count = 0usize;
@@ -88,160 +100,280 @@ impl Core {
             blocked_count,
             change_seq: self.change_seq,
             last_pull_complete: is_downloaded(&self.conn)?,
+            pause: self.send_line.pause(),
         })
     }
 
-    pub(crate) fn claim_next_for_send(&mut self) -> Result<Option<ClaimedSend>, SyncError> {
+    /// Records that the next operation is being sent, before any byte leaves.
+    pub(crate) fn claim_next_operation(&mut self) -> Result<Option<ClaimedOperation>, SyncError> {
         let (tx, _) = self.write_transaction()?;
-
-        let next = tx
-            .query_row(
-                "SELECT seq, operation_id, workspace_id, state, request_bytes, attempts, last_error, refusal_reason
-                 FROM operations
-                 WHERE state IN ('sending', 'waiting')
-                 ORDER BY CASE state WHEN 'sending' THEN 0 ELSE 1 END, seq ASC
-                 LIMIT 1",
-                [],
-                |row| Ok(decode_operation_record(row)),
-            )
-            .optional()?
-            .transpose()?;
-
-        let Some(mut record) = next else {
-            tx.commit()?;
+        let Some(next) = load_next_operation(&tx)? else {
             return Ok(None);
         };
-
-        let was_already_sending = record.state == OperationState::Sending;
         tx.execute(
             "UPDATE operations
              SET state = 'sending', attempts = attempts + 1, last_error = NULL
              WHERE seq = ?1",
-            [record.seq],
+            [next.seq],
         )?;
         tx.commit()?;
-
-        record.state = OperationState::Sending;
-        record.attempts += 1;
-        record.last_error = None;
-
-        Ok(Some(ClaimedSend {
-            record,
-            was_already_sending,
+        Ok(Some(ClaimedOperation {
+            seq: next.seq,
+            operation_id: next.operation_id,
+            request_bytes: next.request_bytes,
+            is_repeat: next.state == OperationState::Sending,
         }))
     }
 
-    pub(crate) fn record_never_sent(
+    /// Stores the outcome of an attempt, unless the operation is not the one
+    /// being sent any more.
+    pub(crate) fn settle_operation(
         &mut self,
-        seq: i64,
-        was_already_sending: bool,
-        detail: &str,
+        operation: &ClaimedOperation,
+        outcome: &Outcome,
     ) -> Result<(), SyncError> {
-        let next_state = if was_already_sending {
-            OperationState::Sending
-        } else {
-            OperationState::Waiting
+        let (state, last_error, reason, change) = match outcome {
+            Outcome::Accepted => (OperationState::Accepted, None, None, None),
+            Outcome::Refused { reason, change } => {
+                (OperationState::Refused, None, Some(reason), *change)
+            }
+            Outcome::NothingStored(error) if !operation.is_repeat => {
+                let detail = error_detail(error);
+                (OperationState::Waiting, Some(detail), None, None)
+            }
+            Outcome::NothingStored(error) | Outcome::Unknown(error) => {
+                let detail = error_detail(error);
+                (OperationState::Sending, Some(detail), None, None)
+            }
         };
-        let (tx, _) = self.write_transaction()?;
-        tx.execute(
-            "UPDATE operations SET state = ?1, last_error = ?2 WHERE seq = ?3",
-            (next_state.as_str(), detail, seq),
-        )?;
-        tx.commit()?;
-        Ok(())
-    }
 
-    pub(crate) fn record_unknown_delivery(
-        &mut self,
-        seq: i64,
-        detail: &str,
-    ) -> Result<(), SyncError> {
-        let (tx, _) = self.write_transaction()?;
-        tx.execute(
-            "UPDATE operations SET state = 'sending', last_error = ?1 WHERE seq = ?2",
-            (detail, seq),
-        )?;
-        tx.commit()?;
-        Ok(())
-    }
-
-    pub(crate) fn mark_operation_accepted(&mut self, seq: i64) -> Result<(), SyncError> {
-        let (tx, _) = self.write_transaction()?;
-        tx.execute(
-            "UPDATE operations
-             SET state = 'accepted', last_error = NULL, refusal_reason = NULL
-             WHERE seq = ?1",
-            [seq],
-        )?;
-        tx.commit()?;
-        Ok(())
-    }
-
-    pub(crate) fn settle_operation_refused(
-        &mut self,
-        seq: i64,
-        operation_id: Uuid,
-        reason: &str,
-    ) -> Result<(), SyncError> {
         let (tx, catalog) = self.write_transaction()?;
-
-        tx.execute(
+        let num_settled = tx.execute(
             "UPDATE operations
-             SET state = 'refused', refusal_reason = ?1, last_error = NULL
-             WHERE seq = ?2",
-            (reason, seq),
+             SET state = ?1, last_error = ?2, refusal_reason = ?3, refused_change = ?4
+             WHERE seq = ?5 AND operation_id = ?6 AND state = 'sending'",
+            (
+                state.as_str(),
+                last_error,
+                reason,
+                change,
+                operation.seq,
+                operation.operation_id.to_string(),
+            ),
         )?;
-
-        let mut affected_keys = load_operation_key_pairs(&tx, seq)?;
-        let later_waiting = load_later_waiting_seqs(&tx, seq)?;
-        let block_reason = format!("blocked_by:{operation_id}");
-
-        for later_seq in later_waiting {
-            let later_keys = load_operation_key_pairs(&tx, later_seq)?;
-            if later_keys.iter().any(|pair| affected_keys.contains(pair)) {
-                tx.execute(
-                    "UPDATE operations
-                     SET state = 'blocked', refusal_reason = ?1, last_error = NULL
-                     WHERE seq = ?2",
-                    (block_reason.as_str(), later_seq),
-                )?;
-                affected_keys.extend(later_keys);
-            }
+        if num_settled == 0 {
+            return Err(SyncError::SendSuperseded);
         }
-
-        let mut affected_tables = BTreeSet::new();
-        for (table_name, row_key_str) in &affected_keys {
-            let table_spec = catalog
-                .table(table_name)
-                .ok_or_else(|| SyncError::UnknownTable {
-                    table: table_name.clone(),
-                })?;
-            let row_key = parse_uuid("row_key", row_key_str)?;
-
-            restore_visible_row_from_base(&tx, table_spec, row_key)?;
-
-            if !replay_operations(&tx, catalog, table_spec, row_key)? {
-                tx.execute(
-                    "DELETE FROM base_rows WHERE table_name = ?1 AND row_key = ?2",
-                    (table_name.as_str(), row_key_str.as_str()),
-                )?;
-            }
-
-            affected_tables.insert(table_name.clone());
-        }
-
-        let change_seq = bump_state_change_seq(&tx)?;
+        let event = if state == OperationState::Refused {
+            Some(revert_refused(&tx, catalog, operation.seq)?)
+        } else {
+            None
+        };
         tx.commit()?;
-
-        self.change_seq = change_seq;
-        if !affected_tables.is_empty() {
-            self.push_event(ChangeEvent {
-                seq: change_seq,
-                tables: affected_tables.into_iter().collect(),
-            });
-        }
+        self.publish_change(event);
         Ok(())
     }
+}
+
+/// Adds an operation at the end of the line and returns its place and state.
+pub(super) fn enqueue(
+    tx: &Transaction<'_>,
+    catalog: &Catalog,
+    operation: &ValidatedOperation,
+    submitted_at: &str,
+) -> Result<(i64, OperationState), SyncError> {
+    let references = find_references(catalog, &operation.changes);
+    let blocked_by_seq = find_blocker(tx, &operation.changes, &references)?;
+    let state = if blocked_by_seq.is_some() {
+        OperationState::Blocked
+    } else {
+        OperationState::Waiting
+    };
+    tx.execute(
+        "INSERT INTO operations
+           (operation_id, workspace_id, state, request_bytes, submitted_at, blocked_by_seq)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        (
+            operation.operation_id.to_string(),
+            operation.workspace_id.to_string(),
+            state.as_str(),
+            operation.request_bytes.as_slice(),
+            submitted_at,
+            blocked_by_seq,
+        ),
+    )?;
+    let seq = tx.last_insert_rowid();
+
+    for (idx, change) in operation.changes.iter().enumerate() {
+        let change_index = i64::try_from(idx).map_err(|_| SyncError::CorruptState {
+            detail: "change index overflow".to_owned(),
+        })?;
+        tx.execute(
+            "INSERT INTO operation_keys (operation_seq, change_index, table_name, row_key, change_kind)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            (
+                seq,
+                change_index,
+                change.table.as_str(),
+                change.key.to_string(),
+                change.kind.as_str(),
+            ),
+        )?;
+    }
+    for (table_name, row_key) in &references {
+        tx.execute(
+            "INSERT INTO operation_references (operation_seq, table_name, row_key)
+             VALUES (?1, ?2, ?3)",
+            (seq, table_name, row_key),
+        )?;
+    }
+    Ok((seq, state))
+}
+
+/// Records of this store that the new values refer to.
+fn find_references(catalog: &Catalog, changes: &[ValidatedChange]) -> BTreeSet<RecordKey> {
+    let mut references = BTreeSet::new();
+    for change in changes {
+        let Some(table) = catalog.table(&change.table) else {
+            continue;
+        };
+        for (column, target) in catalog.row_references(table) {
+            if let Some(key) = change.data.get(column).and_then(Value::as_str) {
+                references.insert((target.name.clone(), key.to_owned()));
+            }
+        }
+    }
+    references
+}
+
+/// Returns the oldest refused operation without which one of these records does
+/// not exist.
+fn find_blocker(
+    tx: &Transaction<'_>,
+    changes: &[ValidatedChange],
+    references: &BTreeSet<RecordKey>,
+) -> Result<Option<i64>, SyncError> {
+    let mut statement = tx.prepare(
+        "SELECT min(coalesce(o.blocked_by_seq, o.seq))
+         FROM operation_keys k
+         JOIN operations o ON o.seq = k.operation_seq
+         WHERE k.table_name = ?1 AND k.row_key = ?2 AND k.change_kind = 'insert'
+           AND o.state IN ('refused', 'blocked')",
+    )?;
+    let mut blocker: Option<i64> = None;
+    let edited = changes
+        .iter()
+        .map(|change| (change.table.clone(), change.key.to_string()));
+    for record in edited.chain(references.iter().cloned()) {
+        let found: Option<i64> = statement.query_row(record, |row| row.get(0))?;
+        blocker = blocker.into_iter().chain(found).min();
+    }
+    Ok(blocker)
+}
+
+/// Takes the changes of a refused operation, and of all that depend on it, off
+/// the visible rows.
+fn revert_refused(
+    tx: &Transaction<'_>,
+    catalog: &Catalog,
+    refused_seq: i64,
+) -> Result<ChangeEvent, SyncError> {
+    let mut hidden = load_changed_records(tx, refused_seq)?;
+    for seq in load_dependent_seqs(tx, refused_seq)? {
+        tx.execute(
+            "UPDATE operations
+             SET state = 'blocked', blocked_by_seq = ?1, last_error = NULL
+             WHERE seq = ?2",
+            [refused_seq, seq],
+        )?;
+        hidden.extend(load_changed_records(tx, seq)?);
+    }
+    show_remaining_edits(tx, catalog, &hidden)?;
+    let tables: BTreeSet<_> = hidden.into_iter().map(|(table, _)| table).collect();
+    Ok(ChangeEvent {
+        seq: bump_state_change_seq(tx)?,
+        tables: tables.into_iter().collect(),
+    })
+}
+
+/// Waiting operations, in queue order, that use a record which the given one or
+/// another of them creates. An operation can use only what an earlier one
+/// created, so one pass finds them all.
+fn load_dependent_seqs(tx: &Transaction<'_>, seq: i64) -> Result<Vec<i64>, SyncError> {
+    let mut created = load_created_records(tx, seq)?;
+    let mut dependents = Vec::new();
+    if created.is_empty() {
+        return Ok(dependents);
+    }
+    for later_seq in load_later_waiting_seqs(tx, seq)? {
+        if load_used_records(tx, later_seq)?.is_disjoint(&created) {
+            continue;
+        }
+        created.extend(load_created_records(tx, later_seq)?);
+        dependents.push(later_seq);
+    }
+    Ok(dependents)
+}
+
+/// Takes the changes of an operation that is not shown off the visible rows.
+pub(super) fn hide_operation(
+    tx: &Transaction<'_>,
+    catalog: &Catalog,
+    seq: i64,
+) -> Result<(), SyncError> {
+    show_remaining_edits(tx, catalog, &load_changed_records(tx, seq)?)
+}
+
+/// Makes each record the server's version with the edits that still cover it.
+fn show_remaining_edits(
+    tx: &Transaction<'_>,
+    catalog: &Catalog,
+    records: &BTreeSet<RecordKey>,
+) -> Result<(), SyncError> {
+    for (table_name, row_key_text) in records {
+        let table_spec = catalog
+            .table(table_name)
+            .ok_or_else(|| SyncError::UnknownTable {
+                table: table_name.clone(),
+            })?;
+        let row_key = parse_uuid("row_key", row_key_text)?;
+        restore_visible_row_from_base(tx, table_spec, row_key)?;
+        if !replay_operations(tx, catalog, table_spec, row_key)? {
+            tx.execute(
+                "DELETE FROM base_rows WHERE table_name = ?1 AND row_key = ?2",
+                (table_name, row_key_text),
+            )?;
+        }
+    }
+    Ok(())
+}
+
+/// Describes a failed attempt for the operation record.
+fn error_detail(error: &SyncError) -> String {
+    match error {
+        SyncError::Delivery(
+            DeliveryError::NeverSent { detail, .. } | DeliveryError::Unknown { detail, .. },
+        )
+        | SyncError::InvalidResponse { detail } => detail.clone(),
+        other => other.to_string(),
+    }
+}
+
+/// Loads the operation to send next. One with an unknown delivery goes first,
+/// because its bytes must be repeated before anything else happens.
+fn load_next_operation(conn: &Connection) -> Result<Option<OperationRecord>, SyncError> {
+    conn.query_row(
+        &format!(
+            "{SELECT_OPERATIONS}
+             WHERE o.state IN ('sending', 'waiting')
+             ORDER BY o.state = 'waiting', o.seq
+             LIMIT 1"
+        ),
+        [],
+        |row| Ok(decode_operation_record(row)),
+    )
+    .optional()?
+    .transpose()
 }
 
 pub(super) fn load_operation_by_id(
@@ -249,9 +381,7 @@ pub(super) fn load_operation_by_id(
     operation_id: Uuid,
 ) -> Result<Option<OperationRecord>, SyncError> {
     tx.query_row(
-        "SELECT seq, operation_id, workspace_id, state, request_bytes, attempts, last_error, refusal_reason
-         FROM operations
-         WHERE operation_id = ?1",
+        &format!("{SELECT_OPERATIONS} WHERE o.operation_id = ?1"),
         [operation_id.to_string()],
         |row| Ok(decode_operation_record(row)),
     )
@@ -259,41 +389,69 @@ pub(super) fn load_operation_by_id(
     .transpose()
 }
 
+/// Decodes a row of [`SELECT_OPERATIONS`]. Failures in a row are not stored, so
+/// `has_repeated_failures` is `false` here.
 fn decode_operation_record(row: &rusqlite::Row<'_>) -> Result<OperationRecord, SyncError> {
-    let seq: i64 = row.get(0)?;
     let op_id_str: String = row.get(1)?;
     let ws_id_str: String = row.get(2)?;
     let state_str: String = row.get(3)?;
-    let request_bytes: Vec<u8> = row.get(4)?;
-    let attempts: i64 = row.get(5)?;
-    let last_error: Option<String> = row.get(6)?;
-    let refusal_reason: Option<String> = row.get(7)?;
+    let blocked_by: Option<String> = row.get(9)?;
 
     Ok(OperationRecord {
-        seq,
+        seq: row.get(0)?,
         operation_id: parse_uuid("operation_id", &op_id_str)?,
         workspace_id: parse_uuid("workspace_id", &ws_id_str)?,
         state: OperationState::parse(&state_str)?,
-        request_bytes,
-        attempts,
-        last_error,
-        refusal_reason,
+        request_bytes: row.get(4)?,
+        attempts: row.get(5)?,
+        last_error: row.get(6)?,
+        refusal_reason: row.get(7)?,
+        refused_change: row.get(8)?,
+        blocked_by: blocked_by
+            .map(|id| parse_uuid("blocked_by", &id))
+            .transpose()?,
+        has_repeated_failures: false,
     })
 }
 
-fn load_operation_key_pairs(
+/// Records that an operation creates or edits.
+fn load_changed_records(tx: &Transaction<'_>, seq: i64) -> Result<BTreeSet<RecordKey>, SyncError> {
+    load_records(
+        tx,
+        "SELECT table_name, row_key FROM operation_keys WHERE operation_seq = ?1",
+        seq,
+    )
+}
+
+/// Records that an operation creates.
+fn load_created_records(tx: &Transaction<'_>, seq: i64) -> Result<BTreeSet<RecordKey>, SyncError> {
+    load_records(
+        tx,
+        "SELECT table_name, row_key FROM operation_keys
+         WHERE operation_seq = ?1 AND change_kind = 'insert'",
+        seq,
+    )
+}
+
+/// Records that an operation creates, edits or refers to.
+fn load_used_records(tx: &Transaction<'_>, seq: i64) -> Result<BTreeSet<RecordKey>, SyncError> {
+    load_records(
+        tx,
+        "SELECT table_name, row_key FROM operation_keys WHERE operation_seq = ?1
+         UNION
+         SELECT table_name, row_key FROM operation_references WHERE operation_seq = ?1",
+        seq,
+    )
+}
+
+fn load_records(
     tx: &Transaction<'_>,
+    sql: &str,
     seq: i64,
-) -> Result<BTreeSet<(String, String)>, SyncError> {
-    let mut stmt = tx.prepare(
-        "SELECT table_name, row_key FROM operation_keys WHERE operation_seq = ?1 ORDER BY change_index ASC",
-    )?;
-    let mut pairs = BTreeSet::new();
-    let mut rows = stmt.query([seq])?;
-    while let Some(row) = rows.next()? {
-        pairs.insert((row.get(0)?, row.get(1)?));
-    }
-    Ok(pairs)
+) -> Result<BTreeSet<RecordKey>, SyncError> {
+    let mut stmt = tx.prepare_cached(sql)?;
+    let rows = stmt.query_map([seq], |row| Ok((row.get(0)?, row.get(1)?)))?;
+    rows.collect::<Result<_, _>>().map_err(SyncError::from)
 }
 
 fn load_later_waiting_seqs(tx: &Transaction<'_>, after_seq: i64) -> Result<Vec<i64>, SyncError> {
@@ -322,7 +480,7 @@ pub(super) fn load_active_ops_for_key(
     rows.collect::<Result<_, _>>().map_err(SyncError::from)
 }
 
-pub(crate) fn in_flight_operation_id(conn: &Connection) -> Result<Option<Uuid>, SyncError> {
+pub fn in_flight_operation_id(conn: &Connection) -> Result<Option<Uuid>, SyncError> {
     let raw: Option<String> = conn
         .query_row(
             "SELECT operation_id FROM operations WHERE state = 'sending' ORDER BY seq ASC LIMIT 1",

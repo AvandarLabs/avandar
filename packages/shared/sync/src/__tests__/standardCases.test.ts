@@ -152,7 +152,7 @@ const runnable = {
   edit: "keeps the edited row and sends its update",
   restart: "restores the edited row and queue after restart",
   repeat: "retries identical bytes and retains one edited row",
-  refuse: "restores the accepted row and preserves independent work",
+  refuse: "shows and sends the later edit of a refused row before other work",
 } satisfies Partial<Record<ClientCaseName, string>>;
 ["chart_folders", "chart_labels"].forEach((table) => {
   objectKeys(runnable).forEach((name) => {

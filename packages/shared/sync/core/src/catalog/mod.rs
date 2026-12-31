@@ -131,6 +131,20 @@ pub enum TableScope {
     Account { account: bool },
 }
 
+/// Columns of one table that hold the key of a row in another.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ForeignKeySpec {
+    /// Referring columns, in the order of `references`.
+    pub columns: Vec<String>,
+    /// Database schema of the other table.
+    pub schema: String,
+    /// Name of the other table.
+    pub table: String,
+    /// Columns of the other table that they refer to.
+    pub references: Vec<String>,
+}
+
 /// Table definition supplied by the host catalog.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -150,6 +164,9 @@ pub struct TableSpec {
     pub scope: TableScope,
     /// Ordered column definitions.
     pub columns: Vec<ColumnSpec>,
+    /// Foreign keys, also those to tables outside this catalog.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub foreign_keys: Vec<ForeignKeySpec>,
 }
 
 impl TableSpec {
@@ -252,6 +269,25 @@ impl Catalog {
     /// Returns whether a relation is a view on the server.
     pub(crate) fn is_view(&self, name: &str) -> bool {
         self.views.contains(name)
+    }
+
+    /// Returns each column of `table` that holds the primary key of a row in
+    /// this catalog, with the table of that row.
+    ///
+    /// The other columns of a key, and keys to anything else, name no row that
+    /// an operation can create.
+    pub(crate) fn row_references<'a>(
+        &'a self,
+        table: &'a TableSpec,
+    ) -> impl Iterator<Item = (&'a str, &'a TableSpec)> {
+        table.foreign_keys.iter().filter_map(|key| {
+            let target = self.table(&key.table).filter(|_| key.schema == "public")?;
+            let position = key
+                .references
+                .iter()
+                .position(|column| *column == target.primary_key)?;
+            Some((key.columns.get(position)?.as_str(), target))
+        })
     }
 
     /// Looks up a table specification by name.

@@ -316,10 +316,10 @@ impl LocalPostgresTransport {
             .query_one(rpc, &[&payload_str])
             .map_err(|error| delivery_error_from_postgres_error(&error))?
             .get(0);
-        if route == Route::Apply {
-            if let Some(barrier) = &self.barrier {
-                barrier.trigger_if(BarrierPoint::AfterDispatch);
-            }
+        if route == Route::Apply
+            && let Some(barrier) = &self.barrier
+        {
+            barrier.trigger_if(BarrierPoint::AfterDispatch);
         }
         tx.commit().map_err(|err| {
             err.as_db_error().map_or_else(

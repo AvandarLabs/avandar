@@ -84,6 +84,7 @@ fn records_table_spec() -> TableSpec {
         scope: TableScope::Workspace {
             column: "workspace_id".to_owned(),
         },
+        foreign_keys: Vec::new(),
         deletable: false,
         writable: false,
         columns: vec![
@@ -104,6 +105,7 @@ fn notes_table_spec() -> TableSpec {
         scope: TableScope::Workspace {
             column: "workspace_id".to_owned(),
         },
+        foreign_keys: Vec::new(),
         deletable: false,
         writable: true,
         columns: vec![
@@ -185,6 +187,7 @@ fn events_table_spec() -> TableSpec {
         scope: TableScope::Workspace {
             column: "workspace_id".to_owned(),
         },
+        foreign_keys: Vec::new(),
         deletable: false,
         writable: false,
         columns: vec![
@@ -1501,6 +1504,12 @@ fn change_events_are_bounded_and_noop_pull_emits_no_event() {
     }
     let events = core.changes_since(0);
     assert!(events.len() <= 256, "retained {} events", events.len());
+    assert!(
+        events[0].seq > 1,
+        "a caller at 0 can see that events are gone"
+    );
+    let oldest = events[0].seq;
+    assert_eq!(core.changes_since(oldest)[0].seq, oldest + 1);
     assert_eq!(
         events.last().map(|event| event.seq),
         Some(core.change_seq())

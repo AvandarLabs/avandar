@@ -18,6 +18,7 @@ pub use crate::catalog::{
 use crate::catalog::{validate_and_normalize_catalog, validate_store_scope};
 use crate::ports::{DeliveryError, Host, HostStatus};
 use crate::pull::staging;
+use crate::send::scheduler::SendLine;
 
 /// JSON object representing a single typed table row.
 pub type Row = Map<String, Value>;
@@ -25,8 +26,8 @@ pub type Row = Map<String, Value>;
 mod queue;
 mod timestamps;
 
-pub(crate) use queue::in_flight_operation_id;
-use queue::{load_active_ops_for_key, load_operation_by_id};
+pub(crate) use queue::{ClaimedOperation, in_flight_operation_id};
+use queue::{enqueue, hide_operation, load_active_ops_for_key, load_operation_by_id};
 use timestamps::{compare_rfc3339_utc, format_rfc3339_utc_micros, parse_rfc3339_utc_nanos};
 
 const MAX_RETAINED_CHANGE_EVENTS: usize = 256;
@@ -132,7 +133,8 @@ pub enum OperationState {
     Accepted,
     /// Refused by the server; visible rows reverted and record retained.
     Refused,
-    /// Blocked behind an earlier refused operation on a shared record.
+    /// Uses a record that a refused operation would have created. Not shown and
+    /// not sent.
     Blocked,
 }
 
@@ -179,8 +181,16 @@ pub struct OperationRecord {
     pub attempts: i64,
     /// Last transient transport or protocol error detail, if any.
     pub last_error: Option<String>,
-    /// Server refusal reason, if refused or blocked.
+    /// Server refusal reason, if refused.
     pub refusal_reason: Option<String>,
+    /// Position of the refused change in the operation, from 0, if the server
+    /// named one.
+    pub refused_change: Option<u32>,
+    /// The refused operation that this one depends on, if blocked.
+    pub blocked_by: Option<Uuid>,
+    /// Whether sending keeps failing although the server can be reached. The
+    /// operation is never dropped.
+    pub has_repeated_failures: bool,
 }
 
 /// Receipt returned only after the local `SQLite` commit succeeds.
@@ -195,7 +205,9 @@ pub struct Receipt {
     pub state: OperationState,
     /// Current local change sequence when the receipt is returned.
     pub change_seq: u64,
-    /// Current visible rows for the keys affected by the operation.
+    /// Current rows for the keys affected by the operation. A new operation that
+    /// is blocked at once returns the rows as it leaves them, although reads do
+    /// not show them.
     pub rows: Vec<Row>,
 }
 
@@ -491,6 +503,10 @@ pub enum SyncError {
     /// The comparison cannot fit in the largest request the server accepts.
     #[error("pull request exceeds the size limit")]
     RequestTooLarge,
+    /// The attempt this result belongs to is over, for example because the app
+    /// was restarted.
+    #[error("send attempt is no longer open")]
+    SendSuperseded,
     /// A newer pull replaced the one this reply belongs to.
     #[error("pull was replaced by a newer one")]
     PullSuperseded,
@@ -584,6 +600,7 @@ pub struct Core {
     pub(crate) pull_attempt: Option<Uuid>,
     /// Largest pull request to send. It shrinks when the server refuses one.
     pub(crate) pull_request_limit: usize,
+    pub(crate) send_line: SendLine,
 }
 
 impl Core {
@@ -618,6 +635,7 @@ impl Core {
             events: VecDeque::new(),
             pull_attempt: None,
             pull_request_limit: MAX_PULL_REQUEST_BYTES,
+            send_line: SendLine::default(),
         })
     }
 
@@ -629,6 +647,9 @@ impl Core {
 
     /// Commits an operation atomically with its visible row updates, base row snapshots,
     /// operation keys, and immutable wire bytes in a single `SQLite` transaction.
+    ///
+    /// An operation that uses a record of a refused one is stored as blocked and
+    /// is not shown.
     ///
     /// # Errors
     ///
@@ -658,36 +679,10 @@ impl Core {
 
         let submitted_at = next_submitted_at(&tx)?;
 
-        tx.execute(
-            "INSERT INTO operations (operation_id, workspace_id, state, request_bytes, submitted_at, attempts)
-             VALUES (?1, ?2, ?3, ?4, ?5, 0)",
-            (
-                validated.operation_id.to_string(),
-                validated.workspace_id.to_string(),
-                OperationState::Waiting.as_str(),
-                validated.request_bytes.as_slice(),
-                submitted_at.as_str(),
-            ),
-        )?;
-        let seq = tx.last_insert_rowid();
+        let (seq, state) = enqueue(&tx, catalog, &validated, &submitted_at)?;
 
         let mut affected_tables = BTreeSet::new();
-        for (idx, change) in validated.changes.iter().enumerate() {
-            let change_index = i64::try_from(idx).map_err(|_| SyncError::CorruptState {
-                detail: "change index overflow".to_owned(),
-            })?;
-            tx.execute(
-                "INSERT INTO operation_keys (operation_seq, change_index, table_name, row_key, change_kind)
-                 VALUES (?1, ?2, ?3, ?4, ?5)",
-                (
-                    seq,
-                    change_index,
-                    change.table.as_str(),
-                    change.key.to_string(),
-                    change.kind.as_str(),
-                ),
-            )?;
-
+        for change in &validated.changes {
             let table_spec =
                 catalog
                     .table(&change.table)
@@ -701,6 +696,9 @@ impl Core {
         }
 
         let rows = load_rows_for_changes(&tx, catalog, &validated.changes)?;
+        if state == OperationState::Blocked {
+            hide_operation(&tx, catalog, seq)?;
+        }
         let change_seq = bump_state_change_seq(&tx)?;
         tx.commit()?;
 
@@ -713,7 +711,7 @@ impl Core {
         Ok(Receipt {
             operation_id: validated.operation_id,
             seq,
-            state: OperationState::Waiting,
+            state,
             change_seq,
             rows,
         })
@@ -808,6 +806,10 @@ impl Core {
     }
 
     /// Returns retained local change events strictly after `seq`.
+    ///
+    /// Only the latest events are kept, and none survive a restart. A caller
+    /// behind [`Core::change_seq`] whose first event is not `seq + 1` has missed
+    /// some and must reload everything.
     #[must_use]
     pub fn changes_since(&self, seq: u64) -> Vec<ChangeEvent> {
         self.events
@@ -849,6 +851,11 @@ impl Core {
         }
         tx.commit()?;
         empty_write_ahead_log(&self.conn)
+    }
+
+    /// Returns [`SyncError::StoreRemoved`] once the person removed the store.
+    pub(crate) fn ensure_in_use(&self) -> Result<(), SyncError> {
+        ensure_not_removed(&self.conn)
     }
 
     /// Starts a write that commits as a unit or leaves the store unchanged.
@@ -945,8 +952,13 @@ fn initialize_schema(tx: &Transaction<'_>, catalog: &Catalog) -> Result<(), Sync
             submitted_at TEXT NOT NULL,
             attempts INTEGER NOT NULL DEFAULT 0,
             last_error TEXT,
-            refusal_reason TEXT
+            refusal_reason TEXT,
+            refused_change INTEGER,
+            blocked_by_seq INTEGER REFERENCES operations(seq)
         ) STRICT;
+
+        CREATE INDEX IF NOT EXISTS idx_operations__blocked_by_seq
+            ON operations (blocked_by_seq);
 
         CREATE TABLE IF NOT EXISTS operation_keys (
             operation_seq INTEGER NOT NULL REFERENCES operations(seq) ON DELETE CASCADE,
@@ -959,6 +971,13 @@ fn initialize_schema(tx: &Transaction<'_>, catalog: &Catalog) -> Result<(), Sync
 
         CREATE INDEX IF NOT EXISTS idx_operation_keys__table_key
             ON operation_keys (table_name, row_key);
+
+        CREATE TABLE IF NOT EXISTS operation_references (
+            operation_seq INTEGER NOT NULL REFERENCES operations(seq) ON DELETE CASCADE,
+            table_name TEXT NOT NULL,
+            row_key TEXT NOT NULL,
+            PRIMARY KEY (operation_seq, table_name, row_key)
+        ) STRICT;
 
         CREATE TABLE IF NOT EXISTS base_rows (
             table_name TEXT NOT NULL,
@@ -2061,10 +2080,18 @@ pub(crate) fn bump_state_change_seq(tx: &Transaction<'_>) -> Result<u64, SyncErr
 
 #[cfg(test)]
 mod tests {
+    use std::time::Instant;
+
+    use serde_json::json;
     use tempfile::TempDir;
     use uuid::Uuid;
 
-    use super::{Catalog, ColumnSpec, ColumnType, ColumnWritePolicy, Core, TableScope, TableSpec};
+    use super::{
+        Catalog, Change, ColumnSpec, ColumnType, ColumnWritePolicy, Core, Operation,
+        OperationState, Row, SyncError, TableScope, TableSpec,
+    };
+    use crate::ports::PauseReason;
+    use crate::send::{claim, retry_now, settle};
 
     fn minimal_catalog() -> Catalog {
         Catalog::new(
@@ -2079,6 +2106,7 @@ mod tests {
                 },
                 deletable: false,
                 writable: true,
+                foreign_keys: Vec::new(),
                 columns: vec![
                     ColumnSpec {
                         enum_values: None,
@@ -2133,5 +2161,56 @@ mod tests {
         assert_eq!(fullfsync, 1);
         assert_eq!(foreign_keys, 1);
         assert_eq!(busy_timeout, 5_000);
+    }
+
+    #[test]
+    fn a_full_disk_pauses_the_line_until_an_attempt_can_be_recorded_again() {
+        let dir = TempDir::new().expect("create tempdir");
+        let catalog = minimal_catalog();
+        let workspace_id = catalog.workspace_id.expect("a workspace store");
+        let mut core = Core::open(&dir.path().join("data.sqlite"), catalog).expect("open core");
+        let operation_id = Uuid::new_v4();
+        let change = Change::insert("items", Uuid::new_v4(), Row::new());
+        core.submit(Operation::new(operation_id, workspace_id, vec![change]))
+            .expect("save");
+        // The reason needs pages that the full disk does not have.
+        let refusal = json!({"operationId": operation_id, "status": "refused",
+            "reason": "x".repeat(100_000)});
+        let refusal = refusal.to_string().into_bytes();
+        let pause = |core: &Core| core.status().expect("status").pause;
+
+        let attempt = claim(&mut core, Instant::now()).expect("claim");
+        let num_pages: i64 = core
+            .conn
+            .pragma_query_value(None, "page_count", |row| row.get(0))
+            .expect("query page_count");
+        let set_limit = |core: &Core, limit: i64| {
+            core.conn
+                .pragma_update_and_check(None, "max_page_count", limit, |_| Ok(()))
+                .expect("limit the size of the store");
+        };
+        set_limit(&core, num_pages);
+        let result = settle(
+            &mut core,
+            attempt.expect("an edit to send"),
+            Ok(refusal.clone()),
+            Instant::now(),
+        );
+        assert!(matches!(result, Err(SyncError::Storage(_))), "{result:?}");
+        assert_eq!(pause(&core), Some(PauseReason::NoSpace));
+
+        set_limit(&core, num_pages + 1000);
+        retry_now(&mut core);
+        let attempt = claim(&mut core, Instant::now()).expect("claim");
+        assert_eq!(pause(&core), None);
+        settle(
+            &mut core,
+            attempt.expect("the same edit"),
+            Ok(refusal),
+            Instant::now(),
+        )
+        .expect("store the refusal");
+        let operations = core.operations().expect("operations");
+        assert_eq!(operations[0].state, OperationState::Refused);
     }
 }

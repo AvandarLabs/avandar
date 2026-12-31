@@ -126,6 +126,9 @@ struct OperationRecordPayload {
     attempts: i64,
     last_error: Option<String>,
     refusal_reason: Option<String>,
+    refused_change: Option<u32>,
+    blocked_by: Option<String>,
+    has_repeated_failures: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -894,6 +897,7 @@ const fn safe_sync_error_detail(err: &SyncError) -> &'static str {
         SyncError::UpdateRequired => "server requires a newer version of the app",
         SyncError::TableBusy { .. } => "a table changed too often to finish the pull",
         SyncError::RequestTooLarge => "pull request exceeds the size limit",
+        SyncError::SendSuperseded => "send attempt is no longer open",
         SyncError::PullSuperseded => "pull was replaced by a newer one",
         SyncError::IncompletePull { .. } => "incomplete pull response",
         SyncError::Delivery(DeliveryError::NeverSent { .. }) => "upstream request not sent",
@@ -913,6 +917,7 @@ const fn shared_error_code(err: &SyncError) -> Option<(u16, &'static str)> {
         SyncError::UpdateRequired => Some((426, "update_required")),
         SyncError::TableBusy { .. } => Some((503, "table_busy")),
         SyncError::RequestTooLarge => Some((413, "request_too_large")),
+        SyncError::SendSuperseded => Some((409, "send_superseded")),
         _ => None,
     }
 }
@@ -1140,6 +1145,9 @@ fn to_operation_payload(record: OperationRecord) -> OperationRecordPayload {
         attempts: record.attempts,
         last_error: record.last_error,
         refusal_reason: record.refusal_reason,
+        refused_change: record.refused_change,
+        blocked_by: record.blocked_by.map(|id| id.to_string()),
+        has_repeated_failures: record.has_repeated_failures,
     }
 }
 

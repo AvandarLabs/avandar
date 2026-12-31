@@ -2,6 +2,7 @@
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -23,37 +24,90 @@ pub enum Route {
     Pull,
 }
 
-/// Transport delivery failure distinguishing unsent requests from unknown outcomes.
+/// Why an attempt to send a request brought no usable reply.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum DeliveryError {
-    /// The request failed before any bytes could leave the local process.
-    #[error("request never sent: {detail}")]
+    /// This attempt stored nothing on the server. Either no request left this
+    /// computer, or the server answered that it rolled everything back.
+    #[error("nothing stored: {detail}")]
     NeverSent {
-        /// Structured reason describing why dispatch did not happen.
+        /// Structured reason describing why nothing was stored.
         detail: String,
+        /// Whether the server answered. Without an answer the computer may
+        /// simply have no connection, which is not a problem of the edit.
+        is_answered: bool,
+        /// Time the server asked to wait before the next request.
+        retry_after: Option<Duration>,
     },
-    /// The request may have reached the server and committed; retry the exact bytes.
+    /// The server may have stored the request. Only the exact same bytes may be
+    /// sent again.
     #[error("delivery outcome unknown: {detail}")]
     Unknown {
         /// Structured reason describing the uncertain delivery boundary.
         detail: String,
+        /// Time the server asked to wait before the next request.
+        retry_after: Option<Duration>,
     },
 }
 
 impl DeliveryError {
-    /// Constructs a `NeverSent` delivery error.
+    /// Describes a request that got no answer and stored nothing, such as one
+    /// that could not leave this computer.
     #[must_use]
     pub fn never_sent(detail: impl Into<String>) -> Self {
         Self::NeverSent {
             detail: detail.into(),
+            is_answered: false,
+            retry_after: None,
         }
     }
 
-    /// Constructs an `Unknown` delivery error.
+    /// Describes a request that the server may have stored.
     #[must_use]
     pub fn unknown(detail: impl Into<String>) -> Self {
         Self::Unknown {
             detail: detail.into(),
+            retry_after: None,
+        }
+    }
+
+    /// Reads the error code in a server's reply.
+    ///
+    /// A Postgres code means that the transaction was rolled back, so nothing
+    /// was stored. Two groups say only that the connection ended, which can
+    /// happen after the commit: class `08` and `57P…`. The outcome is then
+    /// unknown, and so it is for text that is no Postgres code.
+    #[must_use]
+    pub fn from_database_code(code: &str, detail: impl Into<String>) -> Self {
+        let is_postgres_code = code.len() == 5
+            && code
+                .bytes()
+                .all(|byte| byte.is_ascii_uppercase() || byte.is_ascii_digit());
+        let is_connection_loss = code.starts_with("08") || code.starts_with("57P");
+        if !is_postgres_code || is_connection_loss {
+            return Self::unknown(detail);
+        }
+        Self::NeverSent {
+            detail: detail.into(),
+            is_answered: true,
+            retry_after: None,
+        }
+    }
+
+    /// Adds the time after which the server wants the next request, which also
+    /// means that it answered.
+    #[must_use]
+    pub fn with_retry_after(self, wait: Duration) -> Self {
+        match self {
+            Self::NeverSent { detail, .. } => Self::NeverSent {
+                detail,
+                is_answered: true,
+                retry_after: Some(wait),
+            },
+            Self::Unknown { detail, .. } => Self::Unknown {
+                detail,
+                retry_after: Some(wait),
+            },
         }
     }
 }
@@ -64,9 +118,21 @@ pub trait Transport {
     ///
     /// # Errors
     ///
-    /// Returns [`DeliveryError::NeverSent`] if no bytes left the host, or
-    /// [`DeliveryError::Unknown`] if the server may have received the request.
+    /// Returns [`DeliveryError::NeverSent`] if this attempt stored nothing on the
+    /// server, or [`DeliveryError::Unknown`] if it may have stored the request.
     fn request(&self, route: Route, bytes: &[u8]) -> Result<Vec<u8>, DeliveryError>;
+}
+
+/// Why nothing is sent although edits wait.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PauseReason {
+    /// The server requires a newer version of the app.
+    UpdateRequired,
+    /// The disk is full, so the progress of a send cannot be recorded.
+    NoSpace,
+    /// No signed-in session can send. Only the host knows this and sets it.
+    NoSession,
 }
 
 /// Summary of the local core's queue and sync progress.
@@ -81,12 +147,14 @@ pub struct HostStatus {
     pub accepted_count: usize,
     /// Number of refused operations kept for inspection.
     pub refused_count: usize,
-    /// Number of operations blocked behind a refused dependency.
+    /// Number of operations that use a record of a refused operation.
     pub blocked_count: usize,
     /// Monotonic local change sequence number.
     pub change_seq: u64,
     /// Whether at least one complete pull has been installed.
     pub last_pull_complete: bool,
+    /// Why nothing is sent, if there is a reason besides a failed attempt.
+    pub pause: Option<PauseReason>,
 }
 
 /// Host port exposing typed reads, submissions, change sequence, and status.
@@ -185,7 +253,8 @@ pub trait Session {
     ///
     /// # Errors
     ///
-    /// Returns [`DeliveryError`] indicating whether the request left the host.
+    /// Returns [`DeliveryError`], which says whether the server may have stored
+    /// the request.
     fn request(&self, route: Route, bytes: &[u8]) -> Result<Vec<u8>, DeliveryError>;
 }
 
