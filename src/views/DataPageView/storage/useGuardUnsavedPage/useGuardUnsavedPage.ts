@@ -156,8 +156,7 @@ async function _saveBeforeLeaving(
   let wake: (() => void) | undefined;
   let changed = false;
   const shouldWait = !options.picturesOnly &&
-    latest.current.saving.getSnapshot().status !== "refused" &&
-    latest.current.pictures.getWorkingCount() > 0;
+    latest.current.saving.getSnapshot().status !== "refused";
   const unsubscribe = shouldWait ? latest.current.pictures.subscribe(() => {
     changed = true;
     wake?.();
