@@ -271,5 +271,7 @@ fn blocked_deletion_retains_its_marker_and_finishes_on_next_open() {
 
 mod lifecycle;
 mod settings;
+#[cfg(unix)]
+mod signals;
 #[cfg(windows)]
 mod windows;

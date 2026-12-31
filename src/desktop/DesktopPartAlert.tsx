@@ -1,12 +1,12 @@
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { DesktopAlertCard } from "./DesktopAlertCard";
-import { getDesktopPartErrorCopyFromCode } from "./DesktopPartErrorCopy";
+import { getDesktopPartErrorCopyFromCode } from "./getDesktopPartErrorCopyFromCode";
 import type {
   HostErrorCode,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
-import type { DesktopPartErrorCopy } from "./DesktopPartErrorCopy";
+import type { DesktopPartErrorCopy } from "./getDesktopPartErrorCopyFromCode";
 import type { MessageDescriptor } from "@lingui/core";
 import type { ReactNode } from "react";
 
@@ -57,9 +57,6 @@ const PART_FAILURE_COPY: Record<Part, PartFailureCopy> = {
     manualDescription: msg`You cannot run local queries or analyze local data right now, and retrying will not fix this automatically. Close other apps using heavy memory and restart Avandar. If this keeps happening, reinstall Avandar Desktop or contact support.`,
   },
 };
-
-/** Follows a cause and its steps, which a person may already have tried. */
-const FAILED_RETRY_NOTE = msg`The last try did not work. If it fails again after these steps, restart your computer. If that does not help, contact support.`;
 
 type GetPartFailureDescriptionOptions = {
   copy: PartFailureCopy;
@@ -207,7 +204,14 @@ export function DesktopPartAlert({
     <DesktopAlertCard
       title={i18n._(title)}
       description={i18n._(description)}
-      note={hasFailedRetryNote ? i18n._(FAILED_RETRY_NOTE) : undefined}
+      // Follows a cause and its steps, which a person may already have tried.
+      note={
+        hasFailedRetryNote
+          ? i18n._(
+              msg`The last try did not work. If it fails again after these steps, restart your computer. If that does not help, contact support.`,
+            )
+          : undefined
+      }
       actionLabel={isStatusUnconfirmed ? i18n._(msg`Check status`) : undefined}
       isRetrying={isRetrying}
       onRetry={onAction}

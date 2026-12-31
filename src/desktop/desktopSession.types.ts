@@ -1,14 +1,14 @@
 /**
  * Mutable session state shared by `DesktopResnapshot`, `DesktopPartRetry`,
- * `DesktopAccount`, and `startDesktop` to track snapshot refreshes, close
- * requests, retries, and who is signed in.
+ * `DesktopAccount`, `DesktopCloseReply`, and `startDesktop` to track snapshot
+ * refreshes, close requests, retries, and who is signed in.
  */
 
 import type {
   HostClosePayload,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
-import type { SessionSnapshot } from "$/platform/ipc/contracts/SessionContracts";
+import type { SessionSnapshot } from "$/platform/ipc/contracts/SessionContracts/SessionContracts";
 import type { PartRetryUiState } from "./DesktopErrorClassification";
 import type { HostReconcilerState } from "./HostEventReconciler";
 

@@ -10,7 +10,7 @@ import type {
   PART_STATES,
   PARTS,
 } from "$/platform/ipc/contracts/HostContracts.ts";
-import type { SessionState } from "$/platform/ipc/contracts/SessionContracts.ts";
+import type { SessionState } from "$/platform/ipc/contracts/SessionContracts/SessionContracts.ts";
 
 /** Native desktop subsystem whose startup readiness is reported to the UI. */
 export type Part = (typeof PARTS)[number];

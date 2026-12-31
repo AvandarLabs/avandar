@@ -2,9 +2,9 @@ import { Trans } from "@lingui/react/macro";
 import { DesktopAlertCard } from "./DesktopAlertCard";
 import type { ReactNode } from "react";
 
-type Props = {
+type Props = Readonly<{
   onRefreshAccount?: () => Promise<void>;
-};
+}>;
 
 /**
  * Says that the sign-in could not be checked, and offers to check again.

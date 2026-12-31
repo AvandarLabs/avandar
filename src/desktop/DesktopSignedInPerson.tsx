@@ -1,16 +1,16 @@
 import { Trans } from "@lingui/react/macro";
 import { Button, Stack, Text } from "@mantine/core";
 import { DesktopUnconfirmedSignOutAlert } from "./DesktopUnconfirmedSignOutAlert";
-import type { SessionSnapshot } from "$/platform/ipc/contracts/SessionContracts";
+import type { SessionSnapshot } from "$/platform/ipc/contracts/SessionContracts/SessionContracts";
 import type { ReactNode } from "react";
 
-type Props = {
+type Props = Readonly<{
   session: SessionSnapshot;
   isOffline: boolean;
   isSigningOut: boolean;
   hasSignOutError: boolean;
   onSignOut?: () => Promise<void>;
-};
+}>;
 
 /**
  * Names the signed-in person and offers to sign out.

@@ -25,7 +25,7 @@ import {
   serveSession,
 } from "./bootstrap.session.fixtures";
 import type { HostError } from "$/platform/ipc/contracts/HostContracts";
-import type { SessionSnapshot } from "$/platform/ipc/contracts/SessionContracts";
+import type { SessionSnapshot } from "$/platform/ipc/contracts/SessionContracts/SessionContracts";
 import type { MockDesktopHost } from "./bootstrap.fixtures";
 
 const STORE_LOCKED_ERROR: HostError = {

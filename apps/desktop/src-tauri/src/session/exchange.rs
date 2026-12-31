@@ -161,12 +161,15 @@ impl AuthServer {
             .bearer_auth(access_token.expose())
             .send()
             .await
-            .map_err(|error| connection_error(&error))?;
+            .map_err(|error| session_error_from_reqwest(&error))?;
         let status = response.status();
         if status.is_success() {
             return Ok(());
         }
-        Err(refusal(status, &read_reply(response).await?))
+        Err(session_error_from_refusal(
+            status,
+            &read_reply(response).await?,
+        ))
     }
 
     /// Identifies the project whose sessions this server issues.
@@ -188,18 +191,18 @@ impl AuthServer {
             .body(body)
             .send()
             .await
-            .map_err(|error| connection_error(&error))?;
+            .map_err(|error| session_error_from_reqwest(&error))?;
         let status = response.status();
         let reply = read_reply(response).await?;
         if status.is_success() {
             session_from_reply(self.project, &reply).ok_or(SessionError::Proxy)
         } else {
-            Err(refusal(status, &reply))
+            Err(session_error_from_refusal(status, &reply))
         }
     }
 }
 
-fn connection_error(error: &reqwest::Error) -> SessionError {
+fn session_error_from_reqwest(error: &reqwest::Error) -> SessionError {
     if error.is_timeout() {
         SessionError::Timeout
     } else {
@@ -213,7 +216,7 @@ async fn read_reply(mut response: Response) -> Result<Vec<u8>, SessionError> {
     while let Some(chunk) = response
         .chunk()
         .await
-        .map_err(|error| connection_error(&error))?
+        .map_err(|error| session_error_from_reqwest(&error))?
     {
         if reply.len() + chunk.len() > MAX_REPLY_BYTES {
             return Err(SessionError::Proxy);
@@ -223,7 +226,7 @@ async fn read_reply(mut response: Response) -> Result<Vec<u8>, SessionError> {
     Ok(reply)
 }
 
-fn refusal(status: StatusCode, reply: &[u8]) -> SessionError {
+fn session_error_from_refusal(status: StatusCode, reply: &[u8]) -> SessionError {
     let code = serde_json::from_slice::<Refusal>(reply)
         .ok()
         .and_then(|refusal| refusal.error.or(refusal.error_code));

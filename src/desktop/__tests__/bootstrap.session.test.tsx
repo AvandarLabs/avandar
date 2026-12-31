@@ -117,7 +117,7 @@ describe("desktop account session", () => {
     await expectCauseKeptAfterFailedRetry(hostController);
   });
 
-  it("signs out from the window and explains a missing answer", async () => {
+  it("signs out on a second try after explaining a missing answer", async () => {
     await expectSignOutFromWindow(hostController);
   });
 

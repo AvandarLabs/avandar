@@ -1,6 +1,6 @@
 /**
- * Startup failures of `bootstrap.test.tsx` by error code, with the Spanish
- * cause and next step that each alert must show.
+ * Startup failures of `bootstrap.test.tsx` and `bootstrap.session.test.tsx` by
+ * error code, with the Spanish cause and next step that each alert must show.
  */
 
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";

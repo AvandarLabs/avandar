@@ -26,7 +26,7 @@ import {
 import type {
   SessionSnapshot,
   SessionState,
-} from "$/platform/ipc/contracts/SessionContracts";
+} from "$/platform/ipc/contracts/SessionContracts/SessionContracts";
 import type { MockDesktopHost } from "./bootstrap.fixtures";
 
 const OFFLINE_TEXT = /cannot reach its server/i;

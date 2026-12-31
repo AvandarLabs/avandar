@@ -9,6 +9,7 @@ use super::super::state::{GuardRelease, GuardReleases};
 use super::super::{CallerContext, HostError, HostErrorCode, HostEvent, HostState, Part};
 use crate::session::{Session, SessionChange};
 
+mod launch_worker;
 mod part_reporter;
 #[cfg(test)]
 mod tests;
@@ -155,59 +156,18 @@ impl ManagedHost {
         for work in launches {
             let (completed, completion) = tokio::sync::oneshot::channel();
             completions.push(completion);
-            let state = Arc::downgrade(&self.state);
-            let guard_releases = Arc::clone(&self.guard_releases);
-            let sink = self.sink.clone();
-            let spawn = self.spawn;
             let part = work.part;
             let generation = work.generation;
+            let attempt = PartReporter {
+                state: Arc::downgrade(&self.state),
+                guard_releases: Arc::clone(&self.guard_releases),
+                sink: self.sink.clone(),
+                spawn: self.spawn,
+                part,
+                generation,
+            };
             let result = (self.spawn)(Box::new(move || {
-                // The part's previous attempt or guard may still own what this
-                // attempt opens, such as a profile lock.
-                guard_releases.wait_for_part(part);
-                // Dispatch releases the state lock before spawning. Close or
-                // replacement may have won the race to start this attempt.
-                let admitted = state.upgrade().and_then(|state| {
-                    let state = state.lock().ok()?;
-                    state.admit_launch(part, generation)
-                });
-                let Some(attempt) = admitted else {
-                    return;
-                };
-                let mut outcome = catch_unwind(AssertUnwindSafe(work.run)).unwrap_or_else(|_| {
-                    crate::window::startup::LaunchedPart::new(
-                        super::super::state::PartTransition::failed(HostError::internal()),
-                    )
-                });
-                let on_accepted = outcome.on_accepted.take();
-                let (accepted, releases) = {
-                    let Some(state) = state.upgrade() else {
-                        return;
-                    };
-                    let Ok(mut state) = state.lock() else {
-                        return;
-                    };
-                    let settled = state.finish_launch(part, generation, outcome);
-                    if let Some(sink) = &sink {
-                        Self::emit_queued(&mut state, |event| sink(event));
-                    }
-                    (settled.ok().flatten(), state.take_releases())
-                };
-                if let (Some(on_accepted), Some(generation)) = (on_accepted, accepted) {
-                    on_accepted(PartReporter {
-                        state: Weak::clone(&state),
-                        guard_releases,
-                        sink,
-                        spawn,
-                        part,
-                        generation,
-                    });
-                }
-                for release in releases {
-                    release_guard(&state, release);
-                }
-                drop(attempt);
-                let _ = completed.send(());
+                launch_worker::run_launch(attempt, work.run, completed);
             }));
             if let Err(error) = result {
                 let _ = self.with_state(|state| {

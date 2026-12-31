@@ -32,7 +32,12 @@ fn setup_app(app: &tauri::App) {
     let window_state = window::ManagedWindowState::new(geometry_path);
     app.manage(window_state);
     app.manage(signals::SystemSignals::start());
+    manage_host(app);
+}
 
+/// Builds the host with its session launcher and window handlers, and hands it
+/// to Tauri.
+fn manage_host(app: &tauri::App) {
     let policy = host::policy_from_config(app.config());
     let mut host_state =
         window::build_host_state(Arc::new(session::launcher(app.handle())), policy);

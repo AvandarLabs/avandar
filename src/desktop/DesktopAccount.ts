@@ -1,3 +1,4 @@
+import { sleep } from "@avandar/utils";
 import { DesktopDiagnostics } from "./DesktopDiagnostics";
 import { DesktopErrorClassification } from "./DesktopErrorClassification";
 import { DesktopHostRuntime } from "./DesktopHostRuntime";
@@ -5,7 +6,7 @@ import type { HostEvent } from "$/platform/ipc/contracts/HostContracts";
 import type {
   SessionSnapshot,
   SessionState,
-} from "$/platform/ipc/contracts/SessionContracts";
+} from "$/platform/ipc/contracts/SessionContracts/SessionContracts";
 import type {
   DesktopAccountSession,
   DesktopAccountState,
@@ -145,9 +146,7 @@ async function _refresh(session: DesktopAccountSession): Promise<void> {
     } else if (failedReads < MAX_READ_RETRIES) {
       failedReads += 1;
       const delay = READ_BACKOFF_MS * failedReads;
-      await new Promise((resolve) => {
-        setTimeout(resolve, delay);
-      });
+      await sleep(delay);
       session.isAccountReadWanted = true;
     } else if (!session.disposed) {
       _update({ session, patch: { hasReadError: true } });
@@ -156,10 +155,9 @@ async function _refresh(session: DesktopAccountSession): Promise<void> {
   session.isReadingAccount = false;
 }
 
-function _applyEvent(options: {
-  session: DesktopAccountSession;
-  event: HostEvent;
-}): void {
+function _applyEvent(
+  options: Readonly<{ session: DesktopAccountSession; event: HostEvent }>,
+): void {
   const { session, event } = options;
   if (event.kind !== "session" || _isOutdated({ session, seq: event.seq })) {
     return;

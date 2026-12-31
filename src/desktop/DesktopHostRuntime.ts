@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { HostContracts } from "$/platform/ipc/contracts/HostContracts";
-import { SessionContracts } from "$/platform/ipc/contracts/SessionContracts";
+import { SessionContracts } from "$/platform/ipc/contracts/SessionContracts/SessionContracts";
 import { InvalidHostSnapshotError } from "./InvalidHostSnapshotError";
 import type {
   HostCloseReplyRequest,
@@ -10,7 +10,7 @@ import type {
   MenuLabels,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
-import type { SessionSnapshot } from "$/platform/ipc/contracts/SessionContracts";
+import type { SessionSnapshot } from "$/platform/ipc/contracts/SessionContracts/SessionContracts";
 import type { ReactNode } from "react";
 import type { Root } from "react-dom/client";
 

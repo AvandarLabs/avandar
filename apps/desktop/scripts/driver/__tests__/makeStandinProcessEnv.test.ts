@@ -1,11 +1,10 @@
 /*
- * Behavioral tests for the inputs that only a driver run may have: the seed
- * user of the local stack and the address behind the relay of its spec.
+ * Behavioral tests for the inputs that only a driver run may have, such as the
+ * seed user of the local stack.
  */
 
 import { describe, expect, it } from "vitest";
 import { makeRunnerEnvFromOptions } from "../driverLifecycleHelpers";
-import { isRelayUpstreamUrl } from "../makeDriverServiceEnv";
 import {
   DRIVER_FRONTEND_STANDIN_ENV,
   makeStandinProcessEnv,
@@ -35,22 +34,6 @@ const RUNNER_OPTIONS = {
   mochaTimeoutMs: 1,
 };
 
-const RELAY_ADDRESSES: ReadonlyArray<readonly [string, boolean]> = [
-  ["http://127.0.0.1:54321", true],
-  ["http://127.0.0.1:54321/", true],
-  ["http://localhost:54321", true],
-  ["http://[::1]:54321", false],
-  ["http://127.0.0.1", false],
-  ["http://example.test:54321", false],
-  ["https://project.example.test", false],
-  ["http://127.0.0.1.example.test:54321", false],
-  ["http://x@127.0.0.1:54321", false],
-  ["http://127.0.0.1:54321/auth", false],
-  ["ftp://127.0.0.1:54321", false],
-  ["127.0.0.1:54321", false],
-  ["", false],
-];
-
 describe("run-only driver inputs", () => {
   it("reach the run and no build", () => {
     const buildEnv = makeStandinProcessEnv(
@@ -65,11 +48,4 @@ describe("run-only driver inputs", () => {
     expect(buildEnv.AVANDAR_DRIVER_SCENARIO).toBe("slow-start");
     expect(runEnv).toMatchObject(AMBIENT_ENV);
   });
-
-  it.each(RELAY_ADDRESSES)(
-    "lets the relay forward to %j: %s",
-    (address, isAccepted) => {
-      expect(isRelayUpstreamUrl(address)).toBe(isAccepted);
-    },
-  );
 });

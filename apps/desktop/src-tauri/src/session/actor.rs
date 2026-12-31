@@ -2,10 +2,10 @@
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use tokio::sync::mpsc;
-use tokio::task::spawn_blocking;
+use tokio::task::{JoinSet, spawn_blocking};
 use tokio::time::Instant;
 
 use super::failure::Failure;
@@ -30,6 +30,10 @@ pub(super) struct Service {
     pub profiles: Result<PathBuf, HostError>,
     pub signals: Arc<SignalBus>,
     pub retry: Backoff,
+    /// The sign-outs that still wait for the server's answer. They end with the
+    /// process, because a refused removal leaves only the server to end the
+    /// session.
+    pub server_sign_outs: Mutex<JoinSet<()>>,
 }
 
 pub(super) struct Actor {
@@ -214,9 +218,12 @@ impl Actor {
                     // Leaving drops the renewal, so a late result cannot bring
                     // the session back. The vault orders a running save. If the
                     // session outlives the request, the renewal starts over.
-                    other => {
+                    request @ (
+                        Some(Request::SignIn { .. } | Request::SignOut { .. })
+                        | None
+                    ) => {
                         self.retry_at = Some(Instant::now());
-                        self.postponed.extend(other);
+                        self.postponed.extend(request);
                         return Ok(());
                     }
                 },

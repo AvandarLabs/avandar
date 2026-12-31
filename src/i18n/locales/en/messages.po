@@ -1832,7 +1832,7 @@ msgstr "Attached to this chat"
 msgid "Request a data source connection via feedback"
 msgstr "Request a data source connection via feedback"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Another open copy of Avandar is using your data on this computer. Close "
 "that copy, then select Retry."
 msgstr "Another open copy of Avandar is using your data on this computer. Close "
@@ -3096,7 +3096,7 @@ msgstr "These datasets could not be fully deleted. Their data may already be "
 "gone. Check them in Data Sources and delete them again: "
 "{incompleteList}"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "This computer does not have enough free disk space to open your Avandar "
 "data. Free up some space, then select Retry."
 msgstr "This computer does not have enough free disk space to open your Avandar "
@@ -3680,7 +3680,7 @@ msgstr "Something went wrong while running this query."
 msgid "What are source and target values?"
 msgstr "What are source and target values?"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Your computer's password storage is locked, so Avandar cannot use your "
 "saved sign-in. Unlock it, then restart Avandar. On a Mac, open Keychain "
 "Access and unlock the login keychain."
@@ -4332,7 +4332,7 @@ msgstr "Type or paste an email below. Your workspace will be billed per member."
 msgid "{0} was deleted."
 msgstr "{0} was deleted."
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use your computer's password storage or its own app "
 "data folder. Check that both are available and that you have permission "
 "to use them, then select Retry. On a Mac, the password storage is the "
@@ -4506,7 +4506,7 @@ msgstr "Could not save the place."
 msgid "is before"
 msgstr "is before"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "This copy of Avandar is missing its sign-in settings, so you cannot sign "
 "in with it. Download Avandar again and install the new copy. If this "
 "keeps happening, contact support."
@@ -5086,7 +5086,7 @@ msgstr "Collapse the layers panel"
 msgid "Hidden"
 msgstr "Hidden"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopStartLead.tsx
 msgid "Check local desktop readiness below."
 msgstr "Check local desktop readiness below."
 
@@ -6364,7 +6364,7 @@ msgstr "Padding"
 msgid "Through {crosswalkName}"
 msgstr "Through {crosswalkName}"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use its storage on this computer. Check that you have "
 "permission to open the Avandar app data folder, then select Retry."
 msgstr "Avandar could not use its storage on this computer. Check that you have "
@@ -6991,7 +6991,7 @@ msgstr "Save failed"
 msgid "Months to years"
 msgstr "Months to years"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Another open copy of Avandar is using your data on this computer. Close "
 "that copy, then restart Avandar."
 msgstr "Another open copy of Avandar is using your data on this computer. Close "
@@ -7227,7 +7227,7 @@ msgstr "No values to summarize."
 msgid "Dashboard not ready"
 msgstr "Dashboard not ready"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use its storage on this computer. Check that you have "
 "permission to open the Avandar app data folder, then restart Avandar. If "
 "this keeps happening, contact support."
@@ -8645,7 +8645,7 @@ msgstr "Generated SQL assumptions"
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
 msgstr "Added \"{prompt}\" to your dashboard as a line chart."
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Your computer's password storage is locked, so Avandar cannot use your "
 "saved sign-in. Unlock it, then select Retry. On a Mac, open Keychain "
 "Access and unlock the login keychain."
@@ -8895,7 +8895,7 @@ msgstr "Color"
 msgid "That map is no longer available in this workspace."
 msgstr "That map is no longer available in this workspace."
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use your computer's password storage or its own app "
 "data folder. Check that both are available and that you have permission "
 "to use them, then restart Avandar. On a Mac, the password storage is the "
@@ -9311,7 +9311,7 @@ msgstr "New field"
 msgid "Workspace created successfully!"
 msgstr "Workspace created successfully!"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopStartLead.tsx
 msgid "Sign in to open your workspaces, or check local desktop readiness below."
 msgstr "Sign in to open your workspaces, or check local desktop readiness "
 "below."
@@ -9423,7 +9423,7 @@ msgstr "Type your answer..."
 msgid "Built by hand"
 msgstr "Built by hand"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar was not allowed to use your saved sign-in in your computer's "
 "password storage. Select Retry, then allow access when your computer "
 "asks."
@@ -15051,7 +15051,7 @@ msgstr "Center"
 msgid "Missing"
 msgstr "Missing"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar is not allowed to use your computer's password storage, so it "
 "cannot use your saved sign-in. On a Mac, open Keychain Access and allow "
 "Avandar to use its saved item. On Windows, ask the person who manages "
@@ -15343,7 +15343,7 @@ msgstr "You're on the Free plan"
 msgid "Suggestions did not come back. You can still map values without them."
 msgstr "Suggestions did not come back. You can still map values without them."
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "This computer does not have enough free disk space to open your Avandar "
 "data. Free up some space, then restart Avandar."
 msgstr "This computer does not have enough free disk space to open your Avandar "
@@ -16172,7 +16172,7 @@ msgstr "{title} couldn't render"
 msgid "Reset chart settings"
 msgstr "Reset chart settings"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar lost its protected access to your data on this computer and "
 "stopped using it. It did not delete or reset anything. Quit every open "
 "copy of Avandar, then open it again."

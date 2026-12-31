@@ -1,7 +1,7 @@
 //! Starts the session part.
 
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use tauri::{AppHandle, Manager, Runtime};
@@ -89,6 +89,7 @@ impl SessionPartLauncher {
                 profiles,
                 signals,
                 retry: Backoff::new(limits.first_retry, LONGEST_RETRY_PAUSE),
+                server_sign_outs: Mutex::default(),
             })
         });
         let state = match &service {

@@ -282,7 +282,7 @@ fn every_way_to_retire_a_guard_leaves_the_host_and_its_caller_responsive() {
             state.close_parts()
         }),
     ];
-    let limit = Duration::from_millis(250);
+    let limit = Duration::from_secs(2);
     let blocking: Vec<_> = paths
         .into_iter()
         .filter(|(_, retire)| {

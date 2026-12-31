@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SESSION_STATES } from "$/platform/ipc/contracts/SessionContracts.ts";
+import { SESSION_STATES } from "$/platform/ipc/contracts/SessionContracts/SessionContracts.ts";
 import { ValidatedIpcContracts } from "$/platform/ipc/contracts/ValidatedIpcContracts.ts";
 import type {
   CloseReason,

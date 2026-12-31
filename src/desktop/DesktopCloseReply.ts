@@ -4,10 +4,12 @@ import { DesktopHostRuntime } from "./DesktopHostRuntime";
 import type { HostCloseReplyRequest } from "$/platform/ipc/contracts/HostContracts";
 import type { DesktopResnapshotSession } from "./desktopSession.types";
 
-async function _send(options: {
-  session: DesktopResnapshotSession;
-  reply: HostCloseReplyRequest;
-}): Promise<void> {
+async function _send(
+  options: Readonly<{
+    session: DesktopResnapshotSession;
+    reply: HostCloseReplyRequest;
+  }>,
+): Promise<void> {
   const { session, reply } = options;
   if (session.disposed) {
     return;

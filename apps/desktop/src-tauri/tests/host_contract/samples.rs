@@ -31,31 +31,6 @@ fn shared_valid_samples_match_rust_wire_contract() {
         samples.wire.max_error_detail_entries
     );
 
-    let event_kinds = [
-        HostEventKind::Parts,
-        HostEventKind::Close,
-        HostEventKind::Menu,
-        HostEventKind::Session,
-    ];
-    assert_eq!(
-        event_kinds.map(|kind| serde_json::json!(kind)).to_vec(),
-        samples.wire.event_kinds
-    );
-    let session_states = [
-        SessionState::SignedOut,
-        SessionState::Refreshing,
-        SessionState::Online,
-        SessionState::OfflineKnown,
-        SessionState::Rejected,
-        SessionState::StoreLocked,
-    ];
-    assert_eq!(
-        session_states
-            .map(|state| serde_json::json!(state))
-            .to_vec(),
-        samples.wire.session_states
-    );
-
     for sample in &samples.valid.snapshots {
         let json = serde_json::to_string(sample).expect("sample must serialize");
         let parsed = parse_snapshot_json(&json).expect("valid snapshot sample must parse");
@@ -90,6 +65,36 @@ fn shared_valid_samples_match_rust_wire_contract() {
         let json = serde_json::to_string(sample).expect("sample must serialize");
         parse_close_reply_request_json(&json).expect("valid closeReply sample must parse");
     }
+}
+
+#[test]
+fn shared_session_samples_match_rust_wire_contract() {
+    let samples = load_samples();
+    let event_kinds = [
+        HostEventKind::Parts,
+        HostEventKind::Close,
+        HostEventKind::Menu,
+        HostEventKind::Session,
+    ];
+    assert_eq!(
+        event_kinds.map(|kind| serde_json::json!(kind)).to_vec(),
+        samples.wire.event_kinds
+    );
+    let session_states = [
+        SessionState::SignedOut,
+        SessionState::Refreshing,
+        SessionState::Online,
+        SessionState::OfflineKnown,
+        SessionState::Rejected,
+        SessionState::StoreLocked,
+    ];
+    assert_eq!(
+        session_states
+            .map(|state| serde_json::json!(state))
+            .to_vec(),
+        samples.wire.session_states
+    );
+
     for sample in &samples.valid.session_snapshots {
         let json = serde_json::to_string(sample).expect("sample must serialize");
         let parsed = parse_session_snapshot_json(&json).expect("valid session sample must parse");

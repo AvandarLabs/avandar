@@ -2,7 +2,7 @@
 
 use std::convert::Infallible;
 use std::future::Future;
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError};
 
 use super::SessionError;
 use super::actor::Service;
@@ -96,8 +96,16 @@ fn finish_removal(
 
 /// Ends the sessions of `people` on the server, each on its own.
 pub(super) fn end_on_server(service: &Arc<Service>, people: Vec<Person>) {
+    let runtime = tauri::async_runtime::handle();
+    let mut sign_outs = service
+        .server_sign_outs
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    // Drops the sign-outs that the server has answered since the last call.
+    while sign_outs.try_join_next().is_some() {}
     for person in people {
-        tauri::async_runtime::spawn(end_session(Arc::clone(service), person));
+        let ending = end_session(Arc::clone(service), person);
+        sign_outs.spawn_on(ending, runtime.inner());
     }
 }
 

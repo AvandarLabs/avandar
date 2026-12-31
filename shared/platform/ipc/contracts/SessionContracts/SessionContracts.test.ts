@@ -8,7 +8,7 @@ import { SAMPLES } from "$/platform/ipc/contracts/__tests__/HostContracts.fixtur
 import {
   SESSION_STATES,
   SessionContracts,
-} from "$/platform/ipc/contracts/SessionContracts.ts";
+} from "$/platform/ipc/contracts/SessionContracts/SessionContracts.ts";
 
 const TOKEN = "MARKER_SECRET_TOKEN_001";
 const VALID_SNAPSHOT = {
@@ -65,13 +65,16 @@ describe("SessionContracts", () => {
     },
   );
 
-  it("takes no arguments and acknowledges a sign-out without a value", () => {
+  it("refuses arguments to either session command", () => {
     expect(SessionContracts.snapshot.parseRequest({})).toEqual({});
     expect(SessionContracts.signOut.parseRequest({})).toEqual({});
-    expect(SessionContracts.signOut.parseResponse(null)).toBeUndefined();
     expect(() => {
       SessionContracts.signOut.parseRequest({ person: "somebody" });
     }).toThrow();
+  });
+
+  it("acknowledges a sign-out without a value", () => {
+    expect(SessionContracts.signOut.parseResponse(null)).toBeUndefined();
     expect(() => {
       SessionContracts.signOut.parseResponse({ token: TOKEN });
     }).toThrow();

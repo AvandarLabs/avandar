@@ -1871,7 +1871,7 @@ msgstr "Adjuntos a este chat"
 msgid "Request a data source connection via feedback"
 msgstr "Solicitar una conexión de fuente de datos a través de comentarios"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Another open copy of Avandar is using your data on this computer. Close "
 "that copy, then select Retry."
 msgstr "Otra copia abierta de Avandar está usando tus datos en este equipo. "
@@ -3158,7 +3158,7 @@ msgstr "No se pudieron eliminar por completo estos conjuntos de datos. Es "
 "posible que sus datos ya no existan. Revíselos en Fuentes de datos y "
 "elimínelos de nuevo: {incompleteList}"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "This computer does not have enough free disk space to open your Avandar "
 "data. Free up some space, then select Retry."
 msgstr "Este equipo no tiene suficiente espacio libre en disco para abrir tus "
@@ -3750,7 +3750,7 @@ msgstr "Algo salió mal al ejecutar esta consulta."
 msgid "What are source and target values?"
 msgstr "¿Qué son los valores de origen y de destino?"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Your computer's password storage is locked, so Avandar cannot use your "
 "saved sign-in. Unlock it, then restart Avandar. On a Mac, open Keychain "
 "Access and unlock the login keychain."
@@ -4418,7 +4418,7 @@ msgstr "Escribe o pega un correo electrónico a continuación. Tu espacio de "
 msgid "{0} was deleted."
 msgstr "Se eliminó {0}."
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use your computer's password storage or its own app "
 "data folder. Check that both are available and that you have permission "
 "to use them, then select Retry. On a Mac, the password storage is the "
@@ -4593,7 +4593,7 @@ msgstr "No se pudo guardar el lugar."
 msgid "is before"
 msgstr "es anterior a"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "This copy of Avandar is missing its sign-in settings, so you cannot sign "
 "in with it. Download Avandar again and install the new copy. If this "
 "keeps happening, contact support."
@@ -5181,7 +5181,7 @@ msgstr "Contraer el panel de capas"
 msgid "Hidden"
 msgstr "Oculto"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopStartLead.tsx
 msgid "Check local desktop readiness below."
 msgstr "Revisa el estado local de escritorio abajo."
 
@@ -6486,7 +6486,7 @@ msgstr "Relleno"
 msgid "Through {crosswalkName}"
 msgstr "A través de {crosswalkName}"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use its storage on this computer. Check that you have "
 "permission to open the Avandar app data folder, then select Retry."
 msgstr "Avandar no pudo usar su almacenamiento en este equipo. Comprueba que "
@@ -7125,7 +7125,7 @@ msgstr "Error al guardar"
 msgid "Months to years"
 msgstr "Meses a años"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Another open copy of Avandar is using your data on this computer. Close "
 "that copy, then restart Avandar."
 msgstr "Otra copia abierta de Avandar está usando tus datos en este equipo. "
@@ -7364,7 +7364,7 @@ msgstr "No hay valores para resumir."
 msgid "Dashboard not ready"
 msgstr "Panel no listo"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use its storage on this computer. Check that you have "
 "permission to open the Avandar app data folder, then restart Avandar. If "
 "this keeps happening, contact support."
@@ -8803,7 +8803,7 @@ msgstr "Suposiciones de SQL generadas"
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
 msgstr "Se agregó \"{prompt}\" a su panel como gráfico de líneas."
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Your computer's password storage is locked, so Avandar cannot use your "
 "saved sign-in. Unlock it, then select Retry. On a Mac, open Keychain "
 "Access and unlock the login keychain."
@@ -9060,7 +9060,7 @@ msgstr "Color"
 msgid "That map is no longer available in this workspace."
 msgstr "Ese mapa ya no está disponible en este espacio de trabajo."
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use your computer's password storage or its own app "
 "data folder. Check that both are available and that you have permission "
 "to use them, then restart Avandar. On a Mac, the password storage is the "
@@ -9484,7 +9484,7 @@ msgstr "Nuevo campo"
 msgid "Workspace created successfully!"
 msgstr "¡Espacio de trabajo creado exitosamente!"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopStartLead.tsx
 msgid "Sign in to open your workspaces, or check local desktop readiness below."
 msgstr "Inicia sesión para abrir tus espacios de trabajo o revisa el estado "
 "local de escritorio abajo."
@@ -9597,7 +9597,7 @@ msgstr "Escribe tu respuesta..."
 msgid "Built by hand"
 msgstr "Creado manualmente"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar was not allowed to use your saved sign-in in your computer's "
 "password storage. Select Retry, then allow access when your computer "
 "asks."
@@ -15328,7 +15328,7 @@ msgstr "Centro"
 msgid "Missing"
 msgstr "Faltante"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar is not allowed to use your computer's password storage, so it "
 "cannot use your saved sign-in. On a Mac, open Keychain Access and allow "
 "Avandar to use its saved item. On Windows, ask the person who manages "
@@ -15626,7 +15626,7 @@ msgstr "Estás en el plan Gratuito"
 msgid "Suggestions did not come back. You can still map values without them."
 msgstr "No se recibieron sugerencias. Aún puedes asignar los valores sin ellas."
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "This computer does not have enough free disk space to open your Avandar "
 "data. Free up some space, then restart Avandar."
 msgstr "Este equipo no tiene suficiente espacio libre en disco para abrir tus "
@@ -16467,7 +16467,7 @@ msgstr "No se pudo renderizar {title}"
 msgid "Reset chart settings"
 msgstr "Restablecer configuración del gráfico"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar lost its protected access to your data on this computer and "
 "stopped using it. It did not delete or reset anything. Quit every open "
 "copy of Avandar, then open it again."

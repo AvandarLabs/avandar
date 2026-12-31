@@ -92,8 +92,9 @@ const OVERRIDE_RULES: Readonly<
  * this computer is refused, so a driver can never reach a real project.
  *
  * `buildDriver` gives the result to the web bundle, the native build and the
- * cache key. `runApp` gives it to the spec. Errors name the override and never
- * repeat its value.
+ * cache key, and `makeRunnerEnvFromOptions` gives it to the spec.
+ * `parseBuildDriverCliArgs`, `parseRunAppCliArgs` and `runApp` call it to
+ * refuse a value early. Errors name the override and never repeat its value.
  */
 export function makeDriverServiceEnv(
   overrides: Readonly<DriverServiceOverrides> = {},

@@ -1770,7 +1770,7 @@ msgstr "已附加到此聊天"
 msgid "Request a data source connection via feedback"
 msgstr "通过反馈请求数据源连接"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Another open copy of Avandar is using your data on this computer. Close "
 "that copy, then select Retry."
 msgstr "另一个已打开的 Avandar 正在使用你在这台电脑上的数据。请关闭它，然后选择“重试”。"
@@ -2990,7 +2990,7 @@ msgid "These datasets could not be fully deleted. Their data may already be "
 "gone. Check them in Data Sources and delete them again: {incompleteList}"
 msgstr "这些数据集未能完全删除。它们的数据可能已经不存在。请在数据源中检查并再次删除：{incompleteList}"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "This computer does not have enough free disk space to open your Avandar "
 "data. Free up some space, then select Retry."
 msgstr "这台电脑的可用磁盘空间不足，无法打开你的 Avandar 数据。请释放一些空间，然后选择“重试”。"
@@ -3559,7 +3559,7 @@ msgstr "运行此查询时出现问题。"
 msgid "What are source and target values?"
 msgstr "什么是源值和目标值？"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Your computer's password storage is locked, so Avandar cannot use your "
 "saved sign-in. Unlock it, then restart Avandar. On a Mac, open Keychain "
 "Access and unlock the login keychain."
@@ -4190,7 +4190,7 @@ msgstr "在下面输入或粘贴电子邮件。您的工作区将按成员收费
 msgid "{0} was deleted."
 msgstr "已删除 {0}。"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use your computer's password storage or its own app "
 "data folder. Check that both are available and that you have permission "
 "to use them, then select Retry. On a Mac, the password storage is the "
@@ -4358,7 +4358,7 @@ msgstr "无法保存地点。"
 msgid "is before"
 msgstr "早于"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "This copy of Avandar is missing its sign-in settings, so you cannot sign "
 "in with it. Download Avandar again and install the new copy. If this "
 "keeps happening, contact support."
@@ -4912,7 +4912,7 @@ msgstr "收起图层面板"
 msgid "Hidden"
 msgstr "已隐藏"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopStartLead.tsx
 msgid "Check local desktop readiness below."
 msgstr "在下方查看本地桌面就绪状态。"
 
@@ -6146,7 +6146,7 @@ msgstr "内边距"
 msgid "Through {crosswalkName}"
 msgstr "通过 {crosswalkName}"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use its storage on this computer. Check that you have "
 "permission to open the Avandar app data folder, then select Retry."
 msgstr "Avandar 无法使用它在这台电脑上的存储空间。请确认你有权打开 Avandar 应用数据文件夹，然后选择“重试”。"
@@ -6751,7 +6751,7 @@ msgstr "保存失败"
 msgid "Months to years"
 msgstr "月转换为年"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Another open copy of Avandar is using your data on this computer. Close "
 "that copy, then restart Avandar."
 msgstr "另一个已打开的 Avandar 正在使用你在这台电脑上的数据。请关闭它，然后重启 Avandar。"
@@ -6981,7 +6981,7 @@ msgstr "没有值可汇总。"
 msgid "Dashboard not ready"
 msgstr "仪表板尚未准备好"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use its storage on this computer. Check that you have "
 "permission to open the Avandar app data folder, then restart Avandar. If "
 "this keeps happening, contact support."
@@ -8352,7 +8352,7 @@ msgstr "生成的 SQL 假设"
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
 msgstr "已将“{prompt}”作为折线图添加到您的仪表板。"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Your computer's password storage is locked, so Avandar cannot use your "
 "saved sign-in. Unlock it, then select Retry. On a Mac, open Keychain "
 "Access and unlock the login keychain."
@@ -8593,7 +8593,7 @@ msgstr "颜色"
 msgid "That map is no longer available in this workspace."
 msgstr "该地图已不再在此工作区中可用。"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use your computer's password storage or its own app "
 "data folder. Check that both are available and that you have permission "
 "to use them, then restart Avandar. On a Mac, the password storage is the "
@@ -8997,7 +8997,7 @@ msgstr "新字段"
 msgid "Workspace created successfully!"
 msgstr "工作区创建成功！"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopStartLead.tsx
 msgid "Sign in to open your workspaces, or check local desktop readiness below."
 msgstr "登录以打开你的工作区，或在下方查看本地桌面就绪状态。"
 
@@ -9105,7 +9105,7 @@ msgstr "输入您的答案..."
 msgid "Built by hand"
 msgstr "手动创建"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar was not allowed to use your saved sign-in in your computer's "
 "password storage. Select Retry, then allow access when your computer "
 "asks."
@@ -14549,7 +14549,7 @@ msgstr "居中"
 msgid "Missing"
 msgstr "缺失"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar is not allowed to use your computer's password storage, so it "
 "cannot use your saved sign-in. On a Mac, open Keychain Access and allow "
 "Avandar to use its saved item. On Windows, ask the person who manages "
@@ -14831,7 +14831,7 @@ msgstr "您正在使用免费计划"
 msgid "Suggestions did not come back. You can still map values without them."
 msgstr "未返回建议。您仍然可以在没有建议的情况下映射值。"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "This computer does not have enough free disk space to open your Avandar "
 "data. Free up some space, then restart Avandar."
 msgstr "这台电脑的可用磁盘空间不足，无法打开你的 Avandar 数据。请释放一些空间，然后重启 Avandar。"
@@ -15623,7 +15623,7 @@ msgstr "无法渲染“{title}”"
 msgid "Reset chart settings"
 msgstr "重置图表设置"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar lost its protected access to your data on this computer and "
 "stopped using it. It did not delete or reset anything. Quit every open "
 "copy of Avandar, then open it again."

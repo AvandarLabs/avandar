@@ -1862,7 +1862,7 @@ msgstr "Vilivyoambatishwa kwenye gumzo hili"
 msgid "Request a data source connection via feedback"
 msgstr "Omba muunganisho wa chanzo cha data kupitia maoni"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Another open copy of Avandar is using your data on this computer. Close "
 "that copy, then select Retry."
 msgstr "Nakala nyingine ya Avandar iliyo wazi inatumia data yako kwenye "
@@ -3144,7 +3144,7 @@ msgstr "Seti hizi za data hazikuweza kufutwa kikamilifu. Data yake huenda "
 "tayari imeondoka. Zikague katika Vyanzo vya Data na uzifute tena: "
 "{incompleteList}"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "This computer does not have enough free disk space to open your Avandar "
 "data. Free up some space, then select Retry."
 msgstr "Kompyuta hii haina nafasi ya kutosha kwenye diski ili kufungua data "
@@ -3735,7 +3735,7 @@ msgstr "Hitilafu imetokea wakati wa kuendesha hoja hii."
 msgid "What are source and target values?"
 msgstr "Thamani chanzo na lengwa ni nini?"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Your computer's password storage is locked, so Avandar cannot use your "
 "saved sign-in. Unlock it, then restart Avandar. On a Mac, open Keychain "
 "Access and unlock the login keychain."
@@ -4402,7 +4402,7 @@ msgstr "Andika au bandika barua pepe hapa chini. Eneo lako la kazi litatozwa "
 msgid "{0} was deleted."
 msgstr "{0} ilifutwa."
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use your computer's password storage or its own app "
 "data folder. Check that both are available and that you have permission "
 "to use them, then select Retry. On a Mac, the password storage is the "
@@ -4578,7 +4578,7 @@ msgstr "Haikuweza kuhifadhi eneo."
 msgid "is before"
 msgstr "ni kabla ya"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "This copy of Avandar is missing its sign-in settings, so you cannot sign "
 "in with it. Download Avandar again and install the new copy. If this "
 "keeps happening, contact support."
@@ -5164,7 +5164,7 @@ msgstr "Kunja paneli ya tabaka"
 msgid "Hidden"
 msgstr "Imefichwa"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopStartLead.tsx
 msgid "Check local desktop readiness below."
 msgstr "Angalia utayari wa ndani wa kompyuta hapa chini."
 
@@ -6459,7 +6459,7 @@ msgstr "Pengo la ndani"
 msgid "Through {crosswalkName}"
 msgstr "Kupitia {crosswalkName}"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use its storage on this computer. Check that you have "
 "permission to open the Avandar app data folder, then select Retry."
 msgstr "Avandar haikuweza kutumia hifadhi yake kwenye kompyuta hii. Hakikisha "
@@ -7094,7 +7094,7 @@ msgstr "Kuokoa kumeshindwa"
 msgid "Months to years"
 msgstr "Miezi hadi miaka"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Another open copy of Avandar is using your data on this computer. Close "
 "that copy, then restart Avandar."
 msgstr "Nakala nyingine ya Avandar iliyo wazi inatumia data yako kwenye "
@@ -7333,7 +7333,7 @@ msgstr "Hakuna thamani za kujumlisha."
 msgid "Dashboard not ready"
 msgstr "Dashibodi haijakamilika"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use its storage on this computer. Check that you have "
 "permission to open the Avandar app data folder, then restart Avandar. If "
 "this keeps happening, contact support."
@@ -8765,7 +8765,7 @@ msgstr "Kukadiria dhana za SQL"
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
 msgstr "Imeongeza \"{prompt}\" kwenye dashibodi yako kama chati ya mistari."
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Your computer's password storage is locked, so Avandar cannot use your "
 "saved sign-in. Unlock it, then select Retry. On a Mac, open Keychain "
 "Access and unlock the login keychain."
@@ -9020,7 +9020,7 @@ msgstr "Rangi"
 msgid "That map is no longer available in this workspace."
 msgstr "Ramani hiyo haipatikani tena katika nafasi hii ya kazi."
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use your computer's password storage or its own app "
 "data folder. Check that both are available and that you have permission "
 "to use them, then restart Avandar. On a Mac, the password storage is the "
@@ -9439,7 +9439,7 @@ msgstr "Uwanja mpya"
 msgid "Workspace created successfully!"
 msgstr "Ofisi imeundwa kwa mafanikio!"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopStartLead.tsx
 msgid "Sign in to open your workspaces, or check local desktop readiness below."
 msgstr "Ingia ili kufungua nafasi zako za kazi, au angalia utayari wa ndani wa "
 "kompyuta hapa chini."
@@ -9552,7 +9552,7 @@ msgstr "Andika jibu lako..."
 msgid "Built by hand"
 msgstr "Imeundwa kwa mkono"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar was not allowed to use your saved sign-in in your computer's "
 "password storage. Select Retry, then allow access when your computer "
 "asks."
@@ -15247,7 +15247,7 @@ msgstr "Katikati"
 msgid "Missing"
 msgstr "Inakosekana"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar is not allowed to use your computer's password storage, so it "
 "cannot use your saved sign-in. On a Mac, open Keychain Access and allow "
 "Avandar to use its saved item. On Windows, ask the person who manages "
@@ -15542,7 +15542,7 @@ msgstr "Uko kwenye mpango wa Bure"
 msgid "Suggestions did not come back. You can still map values without them."
 msgstr "Mapendekezo hayakurudi. Bado unaweza kupanga thamani bila hayo."
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "This computer does not have enough free disk space to open your Avandar "
 "data. Free up some space, then restart Avandar."
 msgstr "Kompyuta hii haina nafasi ya kutosha kwenye diski ili kufungua data "
@@ -16380,7 +16380,7 @@ msgstr "{title} haikuweza kuonyeshwa"
 msgid "Reset chart settings"
 msgstr "Weka upya mipangilio ya chati"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar lost its protected access to your data on this computer and "
 "stopped using it. It did not delete or reset anything. Quit every open "
 "copy of Avandar, then open it again."

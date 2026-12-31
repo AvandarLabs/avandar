@@ -6,7 +6,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect } from "vitest";
 import { HostContracts } from "$/platform/ipc/contracts/HostContracts";
-import { SessionContracts } from "$/platform/ipc/contracts/SessionContracts";
+import { SessionContracts } from "$/platform/ipc/contracts/SessionContracts/SessionContracts";
 import { isDesktop } from "$/platform/isDesktop";
 import { activateLocale } from "@/i18n/i18n";
 import { startDesktop } from "../bootstrap";

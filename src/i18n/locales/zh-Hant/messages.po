@@ -1770,7 +1770,7 @@ msgstr "已附加到此聊天"
 msgid "Request a data source connection via feedback"
 msgstr "通過反饋請求數據源連接"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Another open copy of Avandar is using your data on this computer. Close "
 "that copy, then select Retry."
 msgstr "另一個已開啟的 Avandar 正在使用你在這部電腦上的資料。請關閉它，然後選擇「重試」。"
@@ -2989,7 +2989,7 @@ msgid "These datasets could not be fully deleted. Their data may already be "
 "gone. Check them in Data Sources and delete them again: {incompleteList}"
 msgstr "這些資料集未能完全刪除。它們的資料可能已經不存在。請在資料來源中檢查並再次刪除：{incompleteList}"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "This computer does not have enough free disk space to open your Avandar "
 "data. Free up some space, then select Retry."
 msgstr "這部電腦的可用磁碟空間不足，無法開啟你的 Avandar 資料。請釋出一些空間，然後選擇「重試」。"
@@ -3558,7 +3558,7 @@ msgstr "執行此查詢時發生錯誤。"
 msgid "What are source and target values?"
 msgstr "什麼是來源值和目標值？"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Your computer's password storage is locked, so Avandar cannot use your "
 "saved sign-in. Unlock it, then restart Avandar. On a Mac, open Keychain "
 "Access and unlock the login keychain."
@@ -4189,7 +4189,7 @@ msgstr "在下方輸入或粘貼電子郵件。您的工作區將按成員計費
 msgid "{0} was deleted."
 msgstr "已刪除 {0}。"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use your computer's password storage or its own app "
 "data folder. Check that both are available and that you have permission "
 "to use them, then select Retry. On a Mac, the password storage is the "
@@ -4357,7 +4357,7 @@ msgstr "無法儲存地點。"
 msgid "is before"
 msgstr "早於"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "This copy of Avandar is missing its sign-in settings, so you cannot sign "
 "in with it. Download Avandar again and install the new copy. If this "
 "keeps happening, contact support."
@@ -4911,7 +4911,7 @@ msgstr "收合圖層面板"
 msgid "Hidden"
 msgstr "已隱藏"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopStartLead.tsx
 msgid "Check local desktop readiness below."
 msgstr "在下方查看本機桌面就緒狀態。"
 
@@ -6145,7 +6145,7 @@ msgstr "內距"
 msgid "Through {crosswalkName}"
 msgstr "透過 {crosswalkName}"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use its storage on this computer. Check that you have "
 "permission to open the Avandar app data folder, then select Retry."
 msgstr "Avandar 無法使用它在這部電腦上的儲存空間。請確認你有權開啟 Avandar 應用程式資料夾，然後選擇「重試」。"
@@ -6749,7 +6749,7 @@ msgstr "儲存失敗"
 msgid "Months to years"
 msgstr "月轉年"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Another open copy of Avandar is using your data on this computer. Close "
 "that copy, then restart Avandar."
 msgstr "另一個已開啟的 Avandar 正在使用你在這部電腦上的資料。請關閉它，然後重新啟動 Avandar。"
@@ -6979,7 +6979,7 @@ msgstr "沒有值可供總結。"
 msgid "Dashboard not ready"
 msgstr "儀表板尚未準備好"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use its storage on this computer. Check that you have "
 "permission to open the Avandar app data folder, then restart Avandar. If "
 "this keeps happening, contact support."
@@ -8350,7 +8350,7 @@ msgstr "生成的 SQL 假設"
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
 msgstr "已將「{prompt}」以折線圖新增至您的儀表板。"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Your computer's password storage is locked, so Avandar cannot use your "
 "saved sign-in. Unlock it, then select Retry. On a Mac, open Keychain "
 "Access and unlock the login keychain."
@@ -8591,7 +8591,7 @@ msgstr "顏色"
 msgid "That map is no longer available in this workspace."
 msgstr "該地圖已不再提供於此工作區。"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar could not use your computer's password storage or its own app "
 "data folder. Check that both are available and that you have permission "
 "to use them, then restart Avandar. On a Mac, the password storage is the "
@@ -8995,7 +8995,7 @@ msgstr "新增欄位"
 msgid "Workspace created successfully!"
 msgstr "工作區成功建立！"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopStartLead.tsx
 msgid "Sign in to open your workspaces, or check local desktop readiness below."
 msgstr "登入以開啟你的工作區，或在下方查看本機桌面就緒狀態。"
 
@@ -9103,7 +9103,7 @@ msgstr "輸入您的答案..."
 msgid "Built by hand"
 msgstr "手動建立"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar was not allowed to use your saved sign-in in your computer's "
 "password storage. Select Retry, then allow access when your computer "
 "asks."
@@ -14547,7 +14547,7 @@ msgstr "置中"
 msgid "Missing"
 msgstr "缺少"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar is not allowed to use your computer's password storage, so it "
 "cannot use your saved sign-in. On a Mac, open Keychain Access and allow "
 "Avandar to use its saved item. On Windows, ask the person who manages "
@@ -14829,7 +14829,7 @@ msgstr "您目前使用的是免費方案"
 msgid "Suggestions did not come back. You can still map values without them."
 msgstr "未收到建議結果。您仍可在沒有建議的情況下對應值。"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "This computer does not have enough free disk space to open your Avandar "
 "data. Free up some space, then restart Avandar."
 msgstr "這部電腦的可用磁碟空間不足，無法開啟你的 Avandar 資料。請釋出一些空間，然後重新啟動 Avandar。"
@@ -15621,7 +15621,7 @@ msgstr "{title} 無法呈現"
 msgid "Reset chart settings"
 msgstr "重設圖表設定"
 
-#: src/desktop/DesktopPartErrorCopy.ts
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
 msgid "Avandar lost its protected access to your data on this computer and "
 "stopped using it. It did not delete or reset anything. Quit every open "
 "copy of Avandar, then open it again."

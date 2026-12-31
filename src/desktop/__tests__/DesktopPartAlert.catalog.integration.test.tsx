@@ -1,9 +1,8 @@
-import { noop } from "@avandar/utils";
+import { noop, prop } from "@avandar/utils";
 import { setupI18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { MantineProvider } from "@mantine/core";
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { prop } from "@utils/objects/hofs/prop/prop";
 import { afterEach, expect, it } from "vitest";
 import { messages as arabic } from "@/i18n/locales/ar/messages";
 import { messages as english } from "@/i18n/locales/en/messages";

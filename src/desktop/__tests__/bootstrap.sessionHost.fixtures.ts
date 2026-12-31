@@ -3,7 +3,7 @@
  * Nobody is signed in until a test sets another answer.
  */
 
-import { SessionContracts } from "$/platform/ipc/contracts/SessionContracts";
+import { SessionContracts } from "$/platform/ipc/contracts/SessionContracts/SessionContracts";
 
 /** Counts and answers the session commands that the window sends. */
 export type MockSessionHost = {

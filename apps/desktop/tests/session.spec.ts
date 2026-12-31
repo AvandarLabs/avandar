@@ -51,7 +51,6 @@ const CREDENTIAL_FILE = join(HOME_DIR, "driver-session");
 const STARTED_APP_LOG = /^wdio-\d{4}-.*\.log$/;
 const PERSON_SELECTOR = '[role="status"] p';
 const SIGNED_IN = /^Signed in as \S/;
-const OFFLINE_TEXT = "Avandar cannot reach its server right now.";
 const STEP_TIMEOUT_MS = 30000;
 /** Outlasts the longest pause between two renewals here, 32 seconds. */
 const RENEWAL_TIMEOUT_MS = 75000;
@@ -151,7 +150,7 @@ async function _isOfflineTextShown(): Promise<boolean> {
     !body.includes("Continue in your browser"),
     "A known person must never see the sign-in screen",
   );
-  return body.includes(OFFLINE_TEXT);
+  return body.includes("Avandar cannot reach its server right now.");
 }
 
 /**
@@ -165,7 +164,7 @@ async function _readStoredSession(): Promise<StoredSession> {
 }
 
 /** Reads what each of the two app processes of this run has printed. */
-async function _readAppLogs(app: ReopenedApp): Promise<readonly string[]> {
+async function _readAppLogs(app: ReopenedApp): Promise<string[]> {
   const names = (await readdir(WDIO_LOG_DIR)).filter((name) => {
     return STARTED_APP_LOG.test(name);
   });

@@ -15,7 +15,7 @@ import {
   HOST_EVENT_KINDS,
   HostContracts,
 } from "$/platform/ipc/contracts/HostContracts.ts";
-import { SessionContracts } from "$/platform/ipc/contracts/SessionContracts.ts";
+import { SessionContracts } from "$/platform/ipc/contracts/SessionContracts/SessionContracts.ts";
 
 function _captureThrownError(action: () => unknown): Error {
   try {

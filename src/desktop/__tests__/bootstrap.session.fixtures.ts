@@ -21,7 +21,7 @@ import type { HostSnapshot } from "$/platform/ipc/contracts/HostContracts";
 import type {
   SessionSnapshot,
   SessionState,
-} from "$/platform/ipc/contracts/SessionContracts";
+} from "$/platform/ipc/contracts/SessionContracts/SessionContracts";
 import type { MockDesktopHost } from "./bootstrap.fixtures";
 
 const PERSON_NAME = "Zoë Example";
@@ -179,7 +179,7 @@ export async function expectSessionReadLeavesEventOrderAlone(
 }
 
 /** Makes the next retry open the store and read the signed-in person. */
-function unlockStoreOnRetry(hostController: MockDesktopHost): void {
+function _unlockStoreOnRetry(hostController: MockDesktopHost): void {
   hostController.setRetryHandler(async () => {
     serveSession({ hostController, seq: 4, state: "online" });
     hostController.emitHostEvent({
@@ -227,7 +227,7 @@ export async function expectLockedStoreIsNotSignedOut(
     screen.queryByRole("button", { name: "Continue in your browser" }),
   ).toBeNull();
 
-  unlockStoreOnRetry(hostController);
+  _unlockStoreOnRetry(hostController);
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   await waitFor(expectPersonShown);
   expect(screen.queryByRole("alert")).toBeNull();
