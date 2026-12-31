@@ -5,22 +5,23 @@ import { EditorState } from "@tiptap/pm/state";
 import { describe, expect, it, vi } from "vitest";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { updatePictureBlock } from "./updatePictureBlock";
-import type { Editor } from "@tiptap/core";
+import type { Schema } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
 
-function open(withPicture = true) {
+function _makeImage(schema: Schema) {
+  return schema.nodes.image!.create({
+    id: "picture",
+    picture: { fileId: "old.png" },
+    alt: "",
+  });
+}
+
+function _open(withPicture = true) {
   const schema = getSchema(createDataPageNodes());
-  const image = () => {
-    return schema.nodes.image!.create({
-      id: "picture",
-      picture: { fileId: "old.png" },
-      alt: "",
-    });
-  };
   let state = EditorState.create({
     doc: schema.nodes.doc!.create(
       null,
-      withPicture ? [image()] : [schema.nodes.paragraph!.create()],
+      withPicture ? [_makeImage(schema)] : [schema.nodes.paragraph!.create()],
     ),
     plugins: [history()],
   });
@@ -29,6 +30,7 @@ function open(withPicture = true) {
   });
   let isEditable = true;
   const editor = {
+    isDestroyed: false,
     get state() {
       return state;
     },
@@ -36,11 +38,13 @@ function open(withPicture = true) {
       return isEditable;
     },
     view: { dispatch },
-  } as unknown as Editor;
+  } satisfies Parameters<typeof updatePictureBlock>[0];
   return {
     editor,
     dispatch,
-    image,
+    image: () => {
+      return _makeImage(schema);
+    },
     disable: () => {
       isEditable = false;
     },
@@ -58,7 +62,7 @@ function open(withPicture = true) {
 
 describe("updatePictureBlock", () => {
   it("undoes and redoes a replacement as one change", () => {
-    const page = open();
+    const page = _open();
     expect(
       updatePictureBlock(page.editor, {
         id: "picture",
@@ -75,7 +79,7 @@ describe("updatePictureBlock", () => {
     });
   });
   it("includes the completed picture when adding a block is redone", () => {
-    const page = open(false);
+    const page = _open(false);
     page.dispatch(page.state.tr.insert(0, page.image()));
     updatePictureBlock(page.editor, {
       id: "picture",
@@ -90,7 +94,7 @@ describe("updatePictureBlock", () => {
     });
   });
   it("clears the left-behind notice when a picture is stored", () => {
-    const page = open();
+    const page = _open();
     page.dispatch(
       page.state.tr.setNodeAttribute(0, "isPictureLeftBehind", true),
     );
@@ -101,7 +105,7 @@ describe("updatePictureBlock", () => {
     expect(page.state.doc.firstChild?.attrs.isPictureLeftBehind).toBe(false);
   });
   it("does not dispatch when the block is gone or editing is disabled", () => {
-    const page = open();
+    const page = _open();
     expect(
       updatePictureBlock(page.editor, { id: "gone", changes: { alt: "a" } }),
     ).toBe(false);

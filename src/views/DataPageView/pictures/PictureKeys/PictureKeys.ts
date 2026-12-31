@@ -23,7 +23,13 @@ function _selectedPicture({
   return undefined;
 }
 
-function _focusControl(view: EditorView, position: number): boolean {
+function _focusControl({
+  view,
+  position,
+}: {
+  view: EditorView;
+  position: number;
+}): boolean {
   const element = view.nodeDOM(position);
   const control =
     element instanceof HTMLElement
@@ -46,14 +52,14 @@ export const PictureKeys = Extension.create({
         const picture = _selectedPicture(editor.state);
         return (
           picture?.isInItem === false &&
-          _focusControl(editor.view, picture.position)
+          _focusControl({ view: editor.view, position: picture.position })
         );
       },
       Enter: () => {
         const picture = _selectedPicture(editor.state);
         return (
           picture?.isInItem === true &&
-          _focusControl(editor.view, picture.position)
+          _focusControl({ view: editor.view, position: picture.position })
         );
       },
     };

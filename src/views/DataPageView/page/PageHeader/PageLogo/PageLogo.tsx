@@ -1,4 +1,4 @@
-import { HeaderPicture } from "@/views/DataPageView/pictures/HeaderPicture";
+import { HeaderPicture } from "@/views/DataPageView/pictures/HeaderPicture/HeaderPicture";
 import type { ReactNode } from "react";
 
 /** The logo above the page title. */

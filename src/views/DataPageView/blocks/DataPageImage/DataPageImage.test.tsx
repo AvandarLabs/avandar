@@ -323,9 +323,10 @@ it("keeps ordinary pictures at intrinsic width and scales their height responsiv
     "src/views/DataPageView/blocks/DataPageImage/DataPageImage.module.css",
     "utf8",
   );
-  expect(css).toMatch(
-    /\.dataPageImagePicture\s*\{[^}]*inline-size:\s*auto;[^}]*max-inline-size:\s*100%;[^}]*block-size:\s*auto/,
-  );
+  const [, pictureRule] = css.match(/\.dataPageImagePicture\s*\{([^}]*)\}/) ?? [];
+  expect(pictureRule).toMatch(/^\s*inline-size:\s*auto;/m);
+  expect(pictureRule).toMatch(/^\s*max-inline-size:\s*100%;/m);
+  expect(pictureRule).toMatch(/^\s*block-size:\s*auto;/m);
   expect(css).toMatch(/\.dataPageImageCover\s*\{[^}]*block-size:\s*260px/);
   expect(css).toMatch(/\.dataPageImageLogo\s*\{[^}]*block-size:\s*44px/);
 });

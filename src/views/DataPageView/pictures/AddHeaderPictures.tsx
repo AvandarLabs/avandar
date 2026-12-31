@@ -1,5 +1,5 @@
-import { HeaderPicture } from "@/views/DataPageView/pictures/HeaderPicture";
-import css from "./HeaderPicture.module.css";
+import { HeaderPicture } from "@/views/DataPageView/pictures/HeaderPicture/HeaderPicture";
+import css from "./HeaderPicture/HeaderPicture.module.css";
 import type { ReactNode } from "react";
 
 /** Renders the cover and logo, including their add actions. */

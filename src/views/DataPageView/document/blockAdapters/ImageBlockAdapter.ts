@@ -15,10 +15,15 @@ const canStore = createFieldCheck({
 
 /** Maps stored picture fields to their editor attributes. */
 export const PICTURE_ATTRIBUTES = {
+  /** Stores the file reference or external address. */
   picture: "picture",
+  /** Stores the accessible description. */
   alt: "alt",
+  /** Stores the text displayed below the picture. */
   caption: "caption",
+  /** Stores intrinsic width independently of layout dimensions. */
   width: "pictureWidth",
+  /** Stores intrinsic height independently of layout dimensions. */
   height: "pictureHeight",
 } as const;
 

@@ -14,6 +14,10 @@ type PictureBlockChanges = Partial<
   >
 >;
 
+type PictureBlockEditor = Pick<Editor, "state" | "isEditable" | "isDestroyed"> & {
+  view: Pick<Editor["view"], "dispatch">;
+};
+
 function _getPictureAttributes(
   changes: PictureBlockChanges,
 ): Readonly<Record<string, unknown>> {
@@ -50,7 +54,7 @@ export function findPictureBlock(
  * Applies a picture edit to an editable page and preserves editor undo history.
  */
 export function updatePictureBlock(
-  editor: Editor,
+  editor: PictureBlockEditor,
   options: {
     id: string;
     changes: PictureBlockChanges;

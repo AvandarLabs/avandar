@@ -27,10 +27,13 @@ afterEach(() => {
   });
 });
 
-function _setup(
-  header: Record<string, unknown> = { title: "" },
+function _setup({
+  header = { title: "" },
   isReadOnly = false,
-) {
+}: {
+  header?: Record<string, unknown>;
+  isReadOnly?: boolean;
+} = {}) {
   const editor = new Editor({
     element: document.createElement("div"),
     extensions: [...createDataPageNodes(), PictureFilesExtension],
@@ -124,10 +127,7 @@ it.each(["cover", "logo"] as const)(
 it.each(["cover", "logo"] as const)(
   "shows an empty %s spot and saves only its description",
   (part) => {
-    const { editor, view } = _setup({
-      title: "Title",
-      [part]: { picture: null, alt: "" },
-    });
+    const { editor, view } = _setup({ header: { title: "Title", [part]: { picture: null, alt: "" } } });
     expect(
       view.queryByRole("button", {
         name: part === "cover" ? "Add a cover picture" : "Add a logo",
@@ -149,10 +149,7 @@ it.each(["cover", "logo"] as const)(
 it.each(["cover", "logo"] as const)(
   "hides an empty %s and editing actions from readers",
   (part) => {
-    const { view } = _setup(
-      { title: "Title", [part]: { picture: null, alt: "" } },
-      true,
-    );
+    const { view } = _setup({ header: { title: "Title", [part]: { picture: null, alt: "" } }, isReadOnly: true });
     expect(view.queryByRole("button")).toBeNull();
     expect(
       view.queryByRole("textbox", { name: "Describe this picture" }),
@@ -164,7 +161,7 @@ it.each(["cover", "logo"] as const)(
   "removes the %s field and restores its description on undo",
   async (part) => {
     const original = { picture: { fileId: "missing" }, alt: "A view" };
-    const { editor, view } = _setup({ title: "Title", [part]: original });
+    const { editor, view } = _setup({ header: { title: "Title", [part]: original } });
     fireEvent.click(view.getByRole("button", { name: "Change this picture" }));
     fireEvent.click((await view.findAllByText("Remove")).at(-1)!);
     expect(getDataPageAttribute(editor.state, "header")[part]).toBeUndefined();
@@ -180,10 +177,7 @@ it.each(["cover", "logo"] as const)(
 it.each(["cover", "logo"] as const)(
   "lets an author choose a missing undescribed %s again",
   (part) => {
-    const { view } = _setup({
-      title: "Title",
-      [part]: { picture: { fileId: "missing" }, alt: "" },
-    });
+    const { view } = _setup({ header: { title: "Title", [part]: { picture: { fileId: "missing" }, alt: "" } } });
     const input = view.container.querySelector<HTMLInputElement>(
       `input[data-header-picture-input="${part}"]`,
     )!;
@@ -199,10 +193,7 @@ it.each(["cover", "logo"] as const)(
   "does not restore a %s changed and undone while an upload waits",
   (part) => {
     const original = { picture: { fileId: "old" }, alt: "" };
-    const { editor, start, view } = _setup({
-      title: "Title",
-      [part]: original,
-    });
+    const { editor, start, view } = _setup({ header: { title: "Title", [part]: original } });
     const input = view.container.querySelector<HTMLInputElement>(
       `input[data-header-picture-input="${part}"]`,
     )!;
@@ -251,10 +242,7 @@ it.each(["cover", "logo"] as const)(
 it.each(["cover", "logo"] as const)(
   "hides a missing undescribed %s from readers",
   (part) => {
-    const { view } = _setup(
-      { title: "Title", [part]: { picture: { fileId: "missing" }, alt: "" } },
-      true,
-    );
+    const { view } = _setup({ header: { title: "Title", [part]: { picture: { fileId: "missing" }, alt: "" } }, isReadOnly: true });
     expect(view.queryByText("Picture without a description")).toBeNull();
     expect(view.queryByRole("button")).toBeNull();
   },
@@ -264,7 +252,7 @@ it.each(["cover", "logo"] as const)(
   "removes an empty %s in one undo and keeps its spot actionable",
   (part) => {
     const original = { picture: null, alt: "Existing description" };
-    const { editor, view } = _setup({ title: "Title", [part]: original });
+    const { editor, view } = _setup({ header: { title: "Title", [part]: original } });
     const input = view.container.querySelector<HTMLInputElement>(
       `input[data-header-picture-input="${part}"]`,
     )!;
@@ -286,10 +274,7 @@ it.each(["cover", "logo"] as const)(
   "shows a failed %s replacement and offers retry",
   (part) => {
     const original = { picture: { fileId: "old" }, alt: "A view" };
-    const { editor, storage, view } = _setup({
-      title: "Title",
-      [part]: original,
-    });
+    const { editor, storage, view } = _setup({ header: { title: "Title", [part]: original } });
     const failed = { status: "failed" } as const;
     vi.spyOn(storage.uploads, "get").mockImplementation((key) => {
       return key === `header-${part}` ? failed : undefined;
@@ -315,10 +300,7 @@ it.each(["cover", "logo"] as const)(
 it.each(["cover", "logo"] as const)(
   "does not suggest dropping onto a %s spot",
   (part) => {
-    const { view } = _setup({
-      title: "Title",
-      [part]: { picture: null, alt: "" },
-    });
+    const { view } = _setup({ header: { title: "Title", [part]: { picture: null, alt: "" } } });
     expect(view.queryByText("or drop one here")).toBeNull();
   },
 );
@@ -339,10 +321,7 @@ it.each([
     } else {
       upload.mockResolvedValue({ status: "refused", reason: "wrong_type" });
     }
-    const { editor, storage, start, view } = _setup({
-      title: "Title",
-      [part]: { picture: { fileId: "old" }, alt: "A view" },
-    });
+    const { editor, storage, start, view } = _setup({ header: { title: "Title", [part]: { picture: { fileId: "old" }, alt: "A view" } } });
     start.mockRestore();
     const input = view.container.querySelector<HTMLInputElement>(
       `input[data-header-picture-input="${part}"]`,

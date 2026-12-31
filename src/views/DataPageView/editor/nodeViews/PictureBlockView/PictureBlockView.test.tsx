@@ -2,44 +2,52 @@
 /** Exercises the editor's picture controls and file choice. */
 import { I18nProvider } from "@lingui/react";
 import { MantineProvider } from "@mantine/core";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { Editor } from "@tiptap/core";
+import { afterEach, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n/i18n";
+import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
+import { PictureFilesExtension } from "@/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension";
 import { PictureBlockView } from "./PictureBlockView";
 import type { DataPage } from "$/models/DataPage/DataPage";
-import type { ReactNodeViewProps } from "@tiptap/react";
+import type { User } from "$/models/User/User";
+import type { PictureUpload } from "@/views/DataPageView/pictures/PictureUploads/PictureUploads";
 
-function open(editable = true) {
-  const start = vi.fn();
-  const uploads = {
-    start,
-    get: () => {
-      return undefined;
+const editors: Editor[] = [];
+afterEach(() => {
+  cleanup();
+  editors.splice(0).forEach((editor) => {
+    editor.destroy();
+  });
+});
+
+function _makePictureViewProps(editable = true) {
+  const editor = new Editor({
+    editable,
+    extensions: [...createDataPageNodes(), PictureFilesExtension],
+    content: {
+      type: "doc",
+      content: [{ type: "image", attrs: { id: "image", picture: null, alt: "" } }],
     },
-    subscribe: () => {
-      return () => {};
-    },
-    tryAgain: vi.fn(),
-  };
-  const editor = {
-    isEditable: editable,
-    storage: {
-      pictureFiles: {
-        uploads,
-        dataPageId: "page",
-        expectedAccountId: "account",
-      },
-    },
-    view: {},
-    commands: { deleteRange: vi.fn() },
-  };
-  const props = {
-    node: { attrs: { id: "image", picture: null, alt: "" }, nodeSize: 1 },
+  });
+  editors.push(editor);
+  const storage = editor.storage.pictureFiles;
+  storage.dataPageId = "page" as DataPage.Id;
+  storage.expectedAccountId = "account" as User.Id;
+  return {
     editor,
+    node: editor.state.doc.firstChild!,
+    decorations: [],
     getPos: () => {
       return 0;
     },
-  } as unknown as ReactNodeViewProps;
+  };
+}
+
+function _open(editable = true) {
+  const props = _makePictureViewProps(editable);
+  const start = vi.spyOn(props.editor.storage.pictureFiles.uploads, "start");
+  start.mockImplementation(() => {});
   const result = render(
     <MantineProvider>
       <I18nProvider i18n={i18n}>
@@ -51,7 +59,7 @@ function open(editable = true) {
 }
 
 it("chooses a file with the editor's opening account", () => {
-  const { container, start } = open();
+  const { container, start } = _open();
   const input =
     container.querySelector<HTMLInputElement>('input[type="file"]')!;
   const click = vi.spyOn(input, "click");
@@ -70,7 +78,7 @@ it("chooses a file with the editor's opening account", () => {
 });
 
 it("leaves an empty read-only picture without controls", () => {
-  open(false);
+  _open(false);
   expect(screen.queryByRole("button")).toBeNull();
 });
 
@@ -161,29 +169,11 @@ it("mounts a node view for an inserted picture and prevents dragging it", async 
 it("hides the working preview and controls when the session becomes read-only", async () => {
   const { DataPageEditorSessionContext } =
     await import("@/views/DataPageView/page/DataPageEditorSession");
-  const working = { status: "working", previewAddress: "blob:preview" };
-  const uploads = {
-    start: vi.fn(),
-    get: () => {
-      return working;
-    },
-    subscribe: () => {
-      return () => {};
-    },
-    tryAgain: vi.fn(),
-  };
-  const editor = {
-    isEditable: true,
-    storage: { pictureFiles: { uploads, dataPageId: "page" } },
-    view: {},
-  };
-  const props = {
-    node: { attrs: { id: "image", picture: null, alt: "" }, nodeSize: 1 },
-    editor,
-    getPos: () => {
-      return 0;
-    },
-  } as unknown as ReactNodeViewProps;
+  const props = _makePictureViewProps();
+  vi.spyOn(props.editor.storage.pictureFiles.uploads, "get").mockReturnValue({
+    status: "working",
+    previewAddress: "blob:preview",
+  });
   const page = (isReadOnly: boolean) => {
     return (
       <MantineProvider>
@@ -212,33 +202,13 @@ it("does not announce an earlier success after a replacement fails", async () =>
   const updates =
     await import("@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock");
   const update = vi.spyOn(updates, "updatePictureBlock").mockReturnValue(true);
-  let state:
-    | { status: "working"; previewAddress: string }
-    | { status: "failed" }
-    | undefined;
-  const start = vi.fn();
-  const uploads = {
-    start,
-    get: () => {
-      return state;
-    },
-    subscribe: () => {
-      return () => {};
-    },
-    tryAgain: vi.fn(),
-  };
-  const editor = {
-    isEditable: true,
-    storage: { pictureFiles: { uploads, dataPageId: "page" } },
-    view: {},
-  };
-  const props = {
-    node: { attrs: { id: "image", picture: null, alt: "" }, nodeSize: 1 },
-    editor,
-    getPos: () => {
-      return 0;
-    },
-  } as unknown as ReactNodeViewProps;
+  let state: PictureUpload | undefined;
+  const props = _makePictureViewProps();
+  const { uploads } = props.editor.storage.pictureFiles;
+  const start = vi.spyOn(uploads, "start").mockImplementation(() => {});
+  vi.spyOn(uploads, "get").mockImplementation(() => {
+    return state;
+  });
   const page = () => {
     return (
       <MantineProvider>
