@@ -1,10 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import { ActionIcon, Box, Button, Text, VisuallyHidden } from "@mantine/core";
-import { IconChevronDown, IconX } from "@tabler/icons-react";
-import { useRef } from "react";
+import { Box, Text, VisuallyHidden } from "@mantine/core";
 import { describeFilterTest } from "@/views/DataPageView/page/filters/describeFilterTest";
-import { FilterPopover } from "@/views/DataPageView/page/filters/FilterEditors/FilterPopover";
-import { FilterPopoverShell } from "@/views/DataPageView/page/filters/FilterEditors/FilterPopoverShell";
+import { ChoosableFilterChip } from "./ChoosableFilterChip";
 import css from "./FilterBar.module.css";
 import { FilterValueText } from "./FilterValueText";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -31,23 +28,17 @@ type Props = {
 
 /** One filter: its name, what it keeps, and a popover to choose. */
 export function FilterChip({
-  filter,
-  test,
-  data,
   onChoose,
-  editing,
-  isOpen,
-  onOpenChange,
   isCompact = false,
+  ...chipProps
 }: Readonly<Props>): ReactNode {
-  const { t, i18n } = useLingui();
-  const chip = useRef<HTMLButtonElement>(null);
-  const { label } = filter;
+  const { i18n } = useLingui();
+  const { filter, test } = chipProps;
   const value = describeFilterTest({ test, i18n });
   const contents = (
     <>
-      <Text span inherit className={css.label} title={label}>
-        {label}
+      <Text span inherit className={css.label} title={filter.label}>
+        {filter.label}
       </Text>
       <VisuallyHidden>, </VisuallyHidden>
       <FilterValueText text={value} isInUse={!!test} />
@@ -66,70 +57,14 @@ export function FilterChip({
       </Box>
     );
   }
-  const close = () => {
-    onOpenChange(false);
-    chip.current?.focus();
-  };
   return (
-    <Box
-      className={css.chip}
-      data-compact={isCompact || undefined}
-      data-in-use={test ? true : undefined}
+    <ChoosableFilterChip
+      {...chipProps}
+      onChoose={onChoose}
+      isCompact={isCompact}
+      value={value}
     >
-      <FilterPopoverShell
-        isOpen={isOpen}
-        onOpenChange={onOpenChange}
-        onEscape={close}
-        label={label}
-        target={
-          <Button
-            ref={chip}
-            variant="default"
-            size={isCompact ? "compact-xs" : "sm"}
-            h={isCompact ? 24 : undefined}
-            className={css.chipButton}
-            classNames={{ label: css.chipLabel }}
-            aria-label={`${label}, ${value}`}
-            data-filter-chip={filter.id}
-            rightSection={<IconChevronDown size={14} aria-hidden />}
-            onClick={() => {
-              onOpenChange(!isOpen);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "ArrowDown") {
-                event.preventDefault();
-                onOpenChange(true);
-              }
-            }}
-          >
-            {contents}
-          </Button>
-        }
-      >
-        <FilterPopover
-          filter={filter}
-          test={test}
-          data={data}
-          onChoose={onChoose}
-          editing={editing}
-          onDone={close}
-        />
-      </FilterPopoverShell>
-      {test ? (
-        <ActionIcon
-          variant="subtle"
-          color="neutral"
-          size={isCompact ? "xs" : "sm"}
-          className={css.clear}
-          aria-label={t`Clear ${label}`}
-          onClick={() => {
-            onChoose(undefined);
-            chip.current?.focus();
-          }}
-        >
-          <IconX size={14} aria-hidden />
-        </ActionIcon>
-      ) : null}
-    </Box>
+      {contents}
+    </ChoosableFilterChip>
   );
 }
