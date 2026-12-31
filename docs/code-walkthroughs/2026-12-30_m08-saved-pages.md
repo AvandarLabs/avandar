@@ -13,6 +13,217 @@
 
 </small>
 
+## Decisions made for you
+
+Made during planning and building so that work could continue. The owner has not
+confirmed them.
+
+### PX1. The author's own version after "Show their version" (2026-12-26)
+
+**Question.** Two people edit one page. The second one to save is stopped and can
+choose "Show their version" or "Keep mine as a copy". The spec says nothing is
+dropped, but not what happens to the author's own version after "Show their
+version".
+
+**Chosen.** Their version is kept in memory, and a line at the top of the page says
+so and offers "Keep mine as a copy". Closing the line or leaving the page asks
+first: keep it as a copy, delete it, or stay. A second conflict never replaces a
+version that is still held. Each has its own line.
+
+| Also considered | Why not |
+| --- | --- |
+| Keep it in memory until the page is closed, without asking (recommended) | Closing the page would drop it without a word |
+| Save it as a separate page every time | Fills the list with pages nobody asked for |
+| Drop it after a confirmation | The spec says nothing is dropped |
+| Keep it in the browser's storage, to survive a crash | Leaves private text behind on shared computers |
+
+**Recommendation followed:** in part. The same idea, and it now asks before
+anything is lost.
+
+**Affects.** The message about a conflict, and what happens on leaving the page. A
+crash of the browser still loses a held version.
+
+**To change it.** Only the conflict message and the leave warning change. Nothing is
+stored.
+
+### PX2. Name of a copy, and where the author lands (2026-12-26)
+
+**Question.** "Keep mine as a copy" makes a new private page. What is it called, and
+does the author go to it?
+
+**Chosen.** "`<title>` (copy)", translated, and the author moves to the copy, because
+it holds the text they were working on. The title inside the page changes too, since
+the name in the list follows it. A page without a title keeps its empty title. Two
+pages may have the same name, as today.
+
+| Also considered | Why not |
+| --- | --- |
+| "Copy of `<title>`", and the author stays on the original | Copies sort away from their originals, and the author is left in front of someone else's text |
+
+**Recommendation followed:** yes.
+
+**Affects.** Copies made after a conflict, and later "Make a copy" in the list.
+
+**To change it.** One translated text and one step of navigation. Copies already made
+keep their name.
+
+**Later.** The page list (M15) shows the title of a page, not its name. From
+then on a copy of a page without a title is called "Untitled page (copy)" in
+both places (PX124).
+
+### PX3. Save status on the desktop app (2026-12-26)
+
+**Question.** Does the page bar on the desktop app say "Saved" or "Saved on this
+computer"?
+
+**Chosen.** "Saved on this computer", on the desktop only. Changes made there are not
+sent to the workspace today, so "Saved" would let someone believe colleagues can see
+them.
+
+| Also considered | Why not |
+| --- | --- |
+| "Saved" everywhere | Says more than is true |
+
+**Recommendation followed:** yes.
+
+**Affects.** One extra text. It has to change when the desktop app learns to send
+changes.
+
+**To change it.** One text.
+
+### PX26. Opening a page made by a newer version of the app (2026-12-26)
+
+**Question.** A page saved by a newer version of the app "opens to read only".
+What does someone see?
+
+**Chosen.** Everything this version can read, with a locked note in place of
+blocks it does not know, and an offer to reload. If the title, style or list of
+blocks cannot be read, only the message. Such a page is never saved or published
+from here.
+
+**Why.** Someone who needs a number now can read it. Nothing can be damaged,
+because nothing is written.
+
+| Also considered | Why not |
+| --- | --- |
+| Always only the message | Hides a page that is mostly readable |
+
+**Recommendation followed:** yes.
+
+**Affects.** Reading a page returns the readable part as a best effort, marked
+as not for saving.
+
+**To change it.** Show only the message. Stored pages are not affected.
+
+### PX63. Copying a page that only some people can open (2026-12-26)
+
+**Question.** A page is limited to chosen people. One of them, who may edit it,
+makes a copy. Who can open the copy?
+
+**Chosen.** Only the person who made it, until they share it. The people the
+original was shared with are not carried over, and workspace admins cannot open
+it either. A copy of a page that is not limited starts like any new page: a
+draft that is not published, which workspace admins can also open.
+
+**Why.** Someone limited the page on purpose, and a copy holds the same content.
+Under the other choice the limit is gone without a word: once the copy is
+published to the workspace, every member who may read pages could open it. And
+if the original is shared with nobody, workspace admins could open the copy of a
+page they cannot open themselves.
+
+| Also considered | Why not |
+| --- | --- |
+| The copy starts like every new page, which workspace admins can also open | Could open content to people the original keeps out |
+| Copy the list of people as well | Shows an unfinished copy to others before its author has decided to |
+
+**Recommendation followed:** yes, and settled what happens to pages that are not
+limited.
+
+**Affects.** The column in the list that says who can open a page shows this for
+the copy.
+
+**To change it.** One value in one database function. Copies already made keep
+their setting.
+
+### PX104. When the known faults of typing on a page are fixed (2026-12-26)
+
+**Question.** Typing on a page (M05) has 13 known faults, listed in its pull
+request: ten in undo, redo and the line that the plus opens, and three in lists.
+From M08 on, pages are saved in the workspace, so a fault can reach a saved
+page. When are they fixed?
+
+**Chosen.** All 13 are fixed before anyone does real work in the new editor.
+That is before the first test with people (S1), which begins with rebuilding a
+real dashboard on staging. The work comes right after the first run (M01 to
+M18), before anything else that the run leaves over. It has two parts: one for
+undo and the plus, one for lists. M08 does not wait for it and does not contain
+it. Until then the new editor stays off in production, as planned, and pages on
+staging are for trying things out.
+
+**Why.** Most of the faults need an unusual order of steps. Of the two, only one
+leaves something out of the saved page without showing it: someone takes back
+what they wrote, opens the plus on that line, types a search and presses redo.
+The other leaves letters that people can see and delete. The most serious of the
+13 is not one of the two: after certain edits, undo stops working until the page
+is opened again. Ten of them are in the same code and have one repair, so
+choosing two saves little. And the five people in the test can see the editor
+for the first time only once. Faults that are already known should not decide
+how it goes.
+
+| Also considered | Why not |
+| --- | --- |
+| Fix the two before M08 is switched on (recommended) | Before the test, M08 is switched on only on staging, and every page in the new editor there was made to try it out |
+| Fix them inside M08 | M08 is about saving. The repair is difficult and earlier attempts did not hold, so it could hold up M08 and everything that needs it |
+| A pull request of its own during the first run | The owner asked that what a milestone leaves over is done after the run. They can bring it forward at any time |
+| Only before production, after the test | Five people would meet faults that are already known. When a test fails, it takes five new people to repeat it |
+
+**Recommendation followed:** in part, they are fixed before real work, but all
+13 and before the test with people, not only two before M08.
+
+**Affects.** The first test with people can start only when this work is done.
+The pull request of M08 names the faults and does not repair them. No other
+milestone waits.
+
+**To change it.** The repair can be brought forward at any time, as a pull
+request on top of M05: the planned repair keeps the names that other milestones
+use. Or the test can start without it.
+
+### PX119. Charts on a saved page without internet (2026-12-30)
+
+**Question.** A page has to open without internet, as a dashboard does. The part
+that loads data for charts, numbers and maps does not use the copy on this
+computer yet, so without internet each of them says that it could not load. M08
+saves pages, but it is built beside the charts and does not contain them. Where
+is this repaired?
+
+**Chosen.** **In M15, and M15 is not done without it.** Without internet, the
+charts, numbers, maps and filters of a page that was opened before use what is
+on this computer, as far as a dashboard can today, and ask no server. With
+internet nothing changes, so deleted data and data that is not shared are still
+noticed at once. M08 shows that a saved page with text opens without internet,
+and says that charts follow in M15.
+
+**Why.** The spec says: "Whatever a dashboard can do without internet today, a
+page can do too." M15 writes "Offline ready" beside a page. That label would not
+be true if the page opened and its charts stayed empty. M15 is built on both the
+charts and the saved pages, and it is the milestone that is tried in the desktop
+app.
+
+| Also considered | Why not |
+| --- | --- |
+| In M08 (planned at first) | M08 does not contain the charts |
+| In M13, the first milestone with both | M13 is about templates and page setup, and has no test without internet |
+| After the first run | M15 would ship a label that is not true |
+
+**Recommendation followed:** yes.
+
+**Affects.** M15 gets one more change, in the file that loads data. Between M08
+and M15, a saved page without internet shows its text, and its charts say that
+they could not load.
+
+**To change it.** Make it a change of its own on top of M13. Then the label for
+pages with charts has to wait as well.
+
 ## 1. Purpose
 
 Avandar's new page editor<sup> G10</sup> lets an author type a title and text on a page (a
