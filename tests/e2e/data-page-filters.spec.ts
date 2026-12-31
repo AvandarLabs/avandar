@@ -319,15 +319,17 @@ async function _chooseCounty(page: Page, county: string): Promise<void> {
 
 /** The last cell of each row of a table block, without its header. */
 async function _readLastColumn(block: Locator): Promise<number[]> {
-  const rows = await block
+  // Read in one step: a table that is being redrawn takes rows away, and a
+  // row asked about afterwards would be waited for.
+  const cells = await block
     .getByRole("row")
     .filter({ has: block.page().getByRole("gridcell") })
-    .all();
-  const cells = await Promise.all(
-    rows.map((row) => {
-      return row.getByRole("gridcell").last().innerText();
-    }),
-  );
+    .evaluateAll((rows) => {
+      return rows.map((row) => {
+        const rowCells = row.querySelectorAll('[role="gridcell"]');
+        return rowCells[rowCells.length - 1]?.textContent ?? "";
+      });
+    });
   return cells.map(Number);
 }
 
