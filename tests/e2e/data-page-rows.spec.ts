@@ -185,6 +185,31 @@ test.describe("Data page: rows that line up", () => {
     ]);
   });
 
+  test("four empty numbers show what to choose without scrolling", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    await openDevDataPage(page, { e2eWorkerDb });
+    await page.getByLabel("Page content").focus();
+
+    await _addByName({ page, name: "four numbers" });
+    await expect(
+      page.getByRole("button", { name: "Ask in your own words" }),
+    ).toHaveCount(4);
+
+    // How much of each setup card is out of sight.
+    const hidden = await page
+      .getByText("Which number?")
+      .evaluateAll((titles) => {
+        return titles.map((title) => {
+          const card = title.parentElement!;
+          return card.scrollHeight - card.clientHeight;
+        });
+      });
+    expect(hidden).toEqual([0, 0, 0, 0]);
+    expect(new Set(await _getGadgetHeights(page)).size).toBe(1);
+  });
+
   test("a row stays level, in whatever order it is filled", async ({
     page,
     e2eWorkerDb,

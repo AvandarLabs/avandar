@@ -21,6 +21,9 @@ type TemplateColumn = {
   blocks: DataPageDocument.CellBlock[];
 };
 
+/** Tall enough for an empty number to show what to choose without scrolling. */
+const NUMBER_HEIGHT = 196;
+
 /** Two charts and the space between them end level with the map. */
 const SIDE_CHART_HEIGHT = 240;
 const TALL_MAP_HEIGHT = SIDE_CHART_HEIGHT * 2 + 24;
@@ -92,7 +95,8 @@ export const RowTemplates: readonly RowTemplate[] = [
     makeBlock: () => {
       return _makeRow(
         Array.from({ length: 4 }, () => {
-          return { share: 1 / 4, blocks: [_makeGadget({ kind: "number" })] };
+          const number = { kind: "number", height: NUMBER_HEIGHT };
+          return { share: 1 / 4, blocks: [_makeGadget(number)] };
         }),
       );
     },
