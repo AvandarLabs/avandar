@@ -1,6 +1,6 @@
 import { Group, Text } from "@mantine/core";
 import { IconFilter } from "@tabler/icons-react";
-import { formatValueList } from "@/views/DataPageView/page/filters/describeAppliedValues";
+import { formatValueList } from "@/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues";
 import css from "./GadgetFrame.module.css";
 import type { ReactNode } from "react";
 

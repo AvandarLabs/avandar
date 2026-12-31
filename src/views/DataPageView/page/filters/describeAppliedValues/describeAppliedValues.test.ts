@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   describeAppliedValues,
   formatValueList,
-} from "@/views/DataPageView/page/filters/describeAppliedValues";
+} from "@/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types";
 
 function _applied(test: FilterTest) {

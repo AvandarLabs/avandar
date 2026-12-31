@@ -2754,7 +2754,7 @@ msgstr "Username"
 msgid "Column name in SQL"
 msgstr "Column name in SQL"
 
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
 msgid "Search fields"
 msgstr "Search fields"
 
@@ -3439,7 +3439,7 @@ msgstr "Subtitle"
 msgid "Map values"
 msgstr "Map values"
 
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
 #: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchButton.tsx
 msgid "Search"
@@ -11148,7 +11148,7 @@ msgstr "Dictionaries failed to load"
 msgid "It may have been deleted. Open another one from Data Sources."
 msgstr "It may have been deleted. Open another one from Data Sources."
 
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
 msgid "No fields found."
 msgstr "No fields found."
 
@@ -13287,7 +13287,7 @@ msgstr "We should join data into the same {conceptName} when…"
 msgid "Pay What You Want"
 msgstr "Pay What You Want"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartResultPeriod.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartResultPeriod/ChartResultPeriod.tsx
 msgid "{first} to {last}"
 msgstr "{first} to {last}"
 
@@ -13572,7 +13572,7 @@ msgstr "Apply calibration"
 msgid "Could not generate QR code"
 msgstr "Could not generate QR code"
 
-#: src/views/DataPageView/page/filters/describeAppliedValues.ts
+#: src/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues.ts
 msgid "{label}: {described}"
 msgstr "{label}: {described}"
 
@@ -14990,7 +14990,7 @@ msgid "Smallest heading"
 msgstr "Smallest heading"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupFieldSelect.tsx
 msgid "Fields"
 msgstr "Fields"

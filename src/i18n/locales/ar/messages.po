@@ -2753,7 +2753,7 @@ msgstr "اسم المستخدم"
 msgid "Column name in SQL"
 msgstr "اسم العمود في SQL"
 
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
 msgid "Search fields"
 msgstr "البحث في الحقول"
 
@@ -3440,7 +3440,7 @@ msgstr "العنوان الفرعي"
 msgid "Map values"
 msgstr "مطابقة القيم"
 
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
 #: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchButton.tsx
 msgid "Search"
@@ -11141,7 +11141,7 @@ msgstr "تعذّر تحميل القواميس"
 msgid "It may have been deleted. Open another one from Data Sources."
 msgstr "ربما تم حذفه. افتح قاموسًا آخر من مصادر البيانات."
 
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
 msgid "No fields found."
 msgstr "لم يتم العثور على حقول."
 
@@ -13273,7 +13273,7 @@ msgstr "يجب علينا دمج البيانات في نفس {conceptName} عن
 msgid "Pay What You Want"
 msgstr "ادفع ما تريد"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartResultPeriod.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartResultPeriod/ChartResultPeriod.tsx
 msgid "{first} to {last}"
 msgstr "من {first} إلى {last}"
 
@@ -13558,7 +13558,7 @@ msgstr "تطبيق المعايرة"
 msgid "Could not generate QR code"
 msgstr "تعذر إنشاء رمز الاستجابة السريعة"
 
-#: src/views/DataPageView/page/filters/describeAppliedValues.ts
+#: src/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues.ts
 msgid "{label}: {described}"
 msgstr "{label}: {described}"
 
@@ -14973,7 +14973,7 @@ msgid "Smallest heading"
 msgstr "عنوان أصغر"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupFieldSelect.tsx
 msgid "Fields"
 msgstr "الحقول"

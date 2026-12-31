@@ -2669,7 +2669,7 @@ msgstr "使用者名稱"
 msgid "Column name in SQL"
 msgstr "SQL 中的列名"
 
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
 msgid "Search fields"
 msgstr "搜尋欄位"
 
@@ -3334,7 +3334,7 @@ msgstr "副標題"
 msgid "Map values"
 msgstr "對應值"
 
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
 #: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchButton.tsx
 msgid "Search"
@@ -10813,7 +10813,7 @@ msgstr "字典載入失敗"
 msgid "It may have been deleted. Open another one from Data Sources."
 msgstr "它可能已被刪除。請從資料來源開啟其他字典。"
 
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
 msgid "No fields found."
 msgstr "找不到任何欄位。"
 
@@ -12879,7 +12879,7 @@ msgstr "當…時，我們應將數據合併到同一 {conceptName}"
 msgid "Pay What You Want"
 msgstr "隨意支付"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartResultPeriod.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartResultPeriod/ChartResultPeriod.tsx
 msgid "{first} to {last}"
 msgstr "{first} 至 {last}"
 
@@ -13158,7 +13158,7 @@ msgstr "套用校準"
 msgid "Could not generate QR code"
 msgstr "無法生成 QR 碼"
 
-#: src/views/DataPageView/page/filters/describeAppliedValues.ts
+#: src/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues.ts
 msgid "{label}: {described}"
 msgstr "{label}：{described}"
 
@@ -14535,7 +14535,7 @@ msgid "Smallest heading"
 msgstr "最小標題"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupFieldSelect.tsx
 msgid "Fields"
 msgstr "欄位"

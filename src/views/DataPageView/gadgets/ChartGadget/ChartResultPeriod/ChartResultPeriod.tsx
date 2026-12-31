@@ -4,7 +4,7 @@ import { formatQueryResultDate } from "@/lib/ui/viz/formatQueryResultDate/format
 import {
   describeAppliedValues,
   formatValueList,
-} from "@/views/DataPageView/page/filters/describeAppliedValues";
+} from "@/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues";
 import type { AppliedFilter } from "$/models/DataPage/filters/AppliedFilter.types";
 import type { getPeriodField } from "../getPeriodField/getPeriodField";
 import type { getResultPeriodFromRows } from "../getResultPeriodFromRows/getResultPeriodFromRows";

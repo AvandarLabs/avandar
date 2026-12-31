@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { Stack } from "@mantine/core";
 import { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
-import { describeAppliedValues } from "@/views/DataPageView/page/filters/describeAppliedValues";
+import { describeAppliedValues } from "@/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues";
 import { FollowedValues } from "./FollowedValues";
 import { OwnFilterChips } from "./OwnFilterChips";
 import { SkippedFilterLines } from "./SkippedFilterLines";

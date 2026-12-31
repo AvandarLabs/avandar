@@ -2,10 +2,10 @@ import { msg } from "@lingui/core/macro";
 import {
   formatValueList,
   isFewValues,
-} from "@/views/DataPageView/page/filters/describeAppliedValues";
+} from "@/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues";
 import { formatFilterDays } from "@/views/DataPageView/page/filters/formatFilterDays";
 import type { I18n } from "@lingui/core";
-import type { describeAppliedValues } from "@/views/DataPageView/page/filters/describeAppliedValues";
+import type { describeAppliedValues } from "@/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues";
 
 type Choice = ReturnType<typeof describeAppliedValues>[number];
 
