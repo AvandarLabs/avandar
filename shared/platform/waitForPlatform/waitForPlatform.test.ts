@@ -12,6 +12,14 @@ import {
 
 const fakeBridge = { send: vi.fn(), once: vi.fn() };
 
+function _publishMarker(): void {
+  document.documentElement.dataset.avaPlatform = "desktop";
+}
+
+function _publishBridge(): void {
+  __setIpcBridgeForTests(fakeBridge);
+}
+
 describe("waitForPlatform", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -112,5 +120,78 @@ describe("waitForPlatform", () => {
 
     await expect(waiting).rejects.toMatchObject({ name: "AbortError" });
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each([
+    ["marker", "bridge", _publishMarker, _publishBridge],
+    ["bridge", "marker", _publishBridge, _publishMarker],
+  ])(
+    "holds a page with Electrobun ID 0 until the %s and then the %s exist",
+    async (_firstName, _secondName, publishFirst, publishSecond) => {
+      vi.stubGlobal("__electrobunWebviewId", 0);
+      expect(isDesktopHost()).toBe(true);
+      const onSettled = vi.fn();
+      const platform = waitForPlatform();
+      void platform.finally(onSettled);
+
+      publishFirst();
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(onSettled).not.toHaveBeenCalled();
+
+      publishSecond();
+      await vi.advanceTimersByTimeAsync(25);
+      await expect(platform).resolves.toBe("desktop");
+    },
+  );
+
+  it("removes every abort listener it added once the desktop page is ready", async () => {
+    vi.stubGlobal("__electrobunWebviewId", 1);
+    const { signal } = new AbortController();
+    const addListener = vi.spyOn(signal, "addEventListener");
+    const removeListener = vi.spyOn(signal, "removeEventListener");
+    const platform = waitForPlatform(signal);
+
+    await vi.advanceTimersByTimeAsync(100);
+    _publishMarker();
+    _publishBridge();
+    await vi.advanceTimersByTimeAsync(25);
+    await expect(platform).resolves.toBe("desktop");
+
+    const listenersOf = (calls: ReadonlyArray<readonly unknown[]>) => {
+      return calls.map(([, listener]) => {
+        return listener;
+      });
+    };
+    expect(addListener).toHaveBeenCalled();
+    expect(listenersOf(removeListener.mock.calls)).toEqual(
+      listenersOf(addListener.mock.calls),
+    );
+  });
+
+  it("leaves no abort listener behind after an abort while polling", async () => {
+    vi.stubGlobal("__electrobunWebviewId", 1);
+    const controller = new AbortController();
+    const waiting = waitForPlatform(controller.signal);
+    await vi.advanceTimersByTimeAsync(50);
+    controller.abort();
+    await expect(waiting).rejects.toMatchObject({ name: "AbortError" });
+
+    // A listener still attached would clear its timer again on a second event.
+    const clearTimer = vi.spyOn(globalThis, "clearTimeout");
+    controller.signal.dispatchEvent(new Event("abort"));
+
+    expect(clearTimer).not.toHaveBeenCalled();
+    clearTimer.mockRestore();
+  });
+
+  it("rejects a ready desktop wait that is aborted before it returns", async () => {
+    _publishMarker();
+    _publishBridge();
+    const controller = new AbortController();
+
+    const platform = waitForPlatform(controller.signal);
+    controller.abort();
+
+    await expect(platform).rejects.toMatchObject({ name: "AbortError" });
   });
 });

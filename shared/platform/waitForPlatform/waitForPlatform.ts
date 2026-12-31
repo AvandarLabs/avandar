@@ -1,5 +1,6 @@
 import { isIpcBridgeAvailable } from "$/platform/ipc/client.ts";
 import { isDesktop } from "$/platform/isDesktop.ts";
+import { isElectrobunPage } from "$/platform/isElectrobunPage/isElectrobunPage.ts";
 import type { Platform } from "$/platform/types/Platform.types.ts";
 
 const POLL_INTERVAL_MS = 25;
@@ -13,20 +14,6 @@ const READY_TIMEOUT_MS = 30_000;
 
 function _createAbortError(): Error {
   return new DOMException("Platform wait aborted.", "AbortError");
-}
-
-/**
- * Whether Electrobun hosts this page, including before `isDesktop()` is true.
- *
- * Electrobun's own preload assigns `window.__electrobunWebviewId`, a plain
- * counter, in the page main world at document start. It is therefore set
- * before any page script runs, on every navigation and reload.
- */
-function _isElectrobunPage(): boolean {
-  const { window: pageWindow } = globalThis as {
-    window?: { __electrobunWebviewId?: number };
-  };
-  return pageWindow?.__electrobunWebviewId !== undefined;
 }
 
 function _sleep(options: { ms: number; signal?: AbortSignal }): Promise<void> {
@@ -58,7 +45,7 @@ function _sleep(options: { ms: number; signal?: AbortSignal }): Promise<void> {
  * never falls back to browser-only web services.
  */
 export function isDesktopHost(): boolean {
-  return isDesktop() || _isElectrobunPage();
+  return isDesktop() || isElectrobunPage();
 }
 
 /**
@@ -102,5 +89,9 @@ export async function waitForPlatform(signal?: AbortSignal): Promise<Platform> {
   };
 
   await waitUntilReady();
+  // The caller can abort while this continuation is still queued.
+  if (signal?.aborted) {
+    throw _createAbortError();
+  }
   return "desktop";
 }

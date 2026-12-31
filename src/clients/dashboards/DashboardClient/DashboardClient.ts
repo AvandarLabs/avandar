@@ -7,6 +7,8 @@ import {
   fullDeleteDashboard,
   unpublishDashboard,
 } from "@/clients/dashboards/DashboardClient/unpublishDashboard";
+import { PublishSettingsClient } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
+import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
@@ -40,20 +42,32 @@ async function _validateDashboardSlug(
   });
 }
 
-function _createDashboardMutations(
+function _createDashboardMutationContext(
   config: Readonly<DashboardMutationConfig>,
-): DashboardMutations {
+): DashboardMutationContext {
   // The reads are resolved lazily through the exported client so the mutation
   // units never have to import the client they are wired into.
-  const context: DashboardMutationContext = {
+  return {
     ...config,
     getDashboardById: async (dashboardId) => {
       return await DashboardClient.getById({ id: dashboardId });
+    },
+    getPublishSettings: async (dashboardId) => {
+      return await PublishSettingsClient.getPublishSettings({ dashboardId });
+    },
+    savePublishSettings: async (options) => {
+      return await PublishSettingsClient.savePublishSettings(options);
     },
     validateDashboardSlug: async (options) => {
       return await DashboardClient.validateDashboardSlug(options);
     },
   };
+}
+
+function _createDashboardMutations(
+  config: Readonly<DashboardMutationConfig>,
+): DashboardMutations {
+  const context = _createDashboardMutationContext(config);
   return {
     publishDashboard: async (
       params: Readonly<PublishDashboardParams>,
@@ -94,8 +108,43 @@ const DashboardCrudClient = createRdbCrudClient({
   mutations: _createDashboardMutations,
 });
 
+function _withUpdateErrorReporting<Args extends readonly unknown[], Result>(
+  fn: (...args: Args) => Promise<Result>,
+): (...args: Args) => Promise<Result> {
+  return async (...args: Args): Promise<Result> => {
+    try {
+      return await fn(...args);
+    } catch (error) {
+      AppUpdateWait.reportError(error);
+      throw error;
+    }
+  };
+}
+
+const DashboardCrudClientWithUpdateReporting: typeof DashboardCrudClient = {
+  ...DashboardCrudClient,
+  getById: _withUpdateErrorReporting(DashboardCrudClient.getById),
+  getCount: _withUpdateErrorReporting(DashboardCrudClient.getCount),
+  getPage: _withUpdateErrorReporting(DashboardCrudClient.getPage),
+  getAll: _withUpdateErrorReporting(DashboardCrudClient.getAll),
+  getOne: _withUpdateErrorReporting(DashboardCrudClient.getOne),
+  insert: _withUpdateErrorReporting(DashboardCrudClient.insert),
+  bulkInsert: _withUpdateErrorReporting(DashboardCrudClient.bulkInsert),
+  update: _withUpdateErrorReporting(DashboardCrudClient.update),
+  publishDashboard: _withUpdateErrorReporting(
+    DashboardCrudClient.publishDashboard,
+  ),
+  unpublishDashboard: _withUpdateErrorReporting(
+    DashboardCrudClient.unpublishDashboard,
+  ),
+  validateDashboardSlug: _withUpdateErrorReporting(
+    DashboardCrudClient.validateDashboardSlug,
+  ),
+  fullDelete: _withUpdateErrorReporting(DashboardCrudClient.fullDelete),
+};
+
 const DashboardClientWithRawDelete = createUsableServiceClient(
-  DashboardCrudClient,
+  DashboardCrudClientWithUpdateReporting,
   {
     mutationFns: [
       "publishDashboard",

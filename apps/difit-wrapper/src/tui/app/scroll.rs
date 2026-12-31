@@ -34,15 +34,6 @@ impl App {
         }
     }
 
-    /// The markdown view the main pane is showing (the diff guide unless the
-    /// test plan is active).
-    pub(super) const fn active_markdown_ref(&self) -> &Guide {
-        match self.active_diff_view {
-            MainDiffView::TestPlan => &self.test_plan,
-            _ => &self.guide,
-        }
-    }
-
     /// The PTY behind `panel`, if it exists.
     pub(super) const fn pane_for(&self, panel: Panel) -> Option<&PtyPane> {
         match panel {
