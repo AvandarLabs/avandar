@@ -196,8 +196,9 @@ fn delete(folder: &Path) -> io::Result<()> {
     fs::remove_dir_all(folder)
 }
 
-/// Deletes the scratch folders in `scratch_root`, which are the entries named
-/// after a session, whatever they are now.
+/// Deletes the entries of `scratch_root` that are named after a session. They
+/// were made as folders. On Unix it does not matter what they are now, and
+/// elsewhere only folders are deleted.
 pub(super) fn delete_leftovers(scratch_root: &Path) -> io::Result<()> {
     fs::read_dir(scratch_root)?.try_for_each(|entry| {
         let entry = entry?;

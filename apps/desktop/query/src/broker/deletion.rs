@@ -7,7 +7,7 @@
 //! so nothing outside changes.
 
 use std::{
-    ffi::CString,
+    ffi::{CStr, CString},
     fs::File,
     io::{self, ErrorKind},
     os::fd::{AsFd, OwnedFd},
@@ -17,9 +17,8 @@ use std::{
 use nix::{
     NixPath,
     dir::{Dir, Type},
-    errno::Errno,
-    fcntl::{OFlag, openat, renameat},
-    sys::stat::{FchmodatFlags, Mode, fchmodat},
+    fcntl::{AtFlags, OFlag, openat, renameat},
+    sys::stat::{FchmodatFlags, Mode, SFlag, fchmodat, fstatat},
     unistd::{UnlinkatFlags, unlinkat},
 };
 use uuid::Uuid;
@@ -36,12 +35,10 @@ pub(super) fn delete(path: &Path) -> io::Result<()> {
         return Err(ErrorKind::InvalidInput.into());
     };
     let parent = File::open(parent)?;
-    let root = match open_folder(&parent, name) {
-        Err(Errno::ENOTDIR | Errno::ELOOP) => {
-            return Ok(unlinkat(&parent, name, UnlinkatFlags::NoRemoveDir)?);
-        }
-        opened => opened?,
-    };
+    if !is_folder(&parent, name)? {
+        return Ok(unlinkat(&parent, name, UnlinkatFlags::NoRemoveDir)?);
+    }
+    let root = open_folder(&parent, name)?;
     let mut waiting = Vec::new();
     let mut result = empty(&root, &root, &mut waiting);
     while let Some(moved) = waiting.pop() {
@@ -58,33 +55,54 @@ pub(super) fn delete(path: &Path) -> io::Result<()> {
 /// their new names to `waiting`.
 fn empty(folder: &OwnedFd, root: &OwnedFd, waiting: &mut Vec<String>) -> nix::Result<()> {
     let mut result = Ok(());
-    for (name, is_folder) in entries(folder)? {
-        let name = name.as_c_str();
-        let done = if is_folder {
-            let moved = Uuid::new_v4().to_string();
-            // A folder moves only when its owner may write to it.
-            allow_owner(folder, name)
-                .and_then(|()| renameat(folder, name, root, moved.as_str()))
-                .map(|()| waiting.push(moved))
-        } else {
-            unlinkat(folder, name, UnlinkatFlags::NoRemoveDir)
-        };
-        result = result.and(done);
+    for (name, kind) in entries(folder)? {
+        let removed = remove(folder, &name, kind, root, waiting);
+        result = result.and(removed);
     }
     result
 }
 
-/// Returns the name of everything in `folder`, and whether it is a folder.
-fn entries(folder: &OwnedFd) -> nix::Result<Vec<(CString, bool)>> {
+/// Deletes one entry of `folder`, or moves it when it is a folder.
+fn remove(
+    folder: &OwnedFd,
+    name: &CStr,
+    kind: Option<Type>,
+    root: &OwnedFd,
+    waiting: &mut Vec<String>,
+) -> nix::Result<()> {
+    let is_folder = match kind {
+        Some(kind) => kind == Type::Directory,
+        None => is_folder(folder, name)?,
+    };
+    if !is_folder {
+        return unlinkat(folder, name, UnlinkatFlags::NoRemoveDir);
+    }
+    let moved = Uuid::new_v4().to_string();
+    // A folder moves only when its owner may write to it.
+    allow_owner(folder, name)?;
+    renameat(folder, name, root, moved.as_str())?;
+    waiting.push(moved);
+    Ok(())
+}
+
+/// Returns the name of everything in `folder`, and what it is. Not every disk
+/// says that in its listings.
+fn entries(folder: &OwnedFd) -> nix::Result<Vec<(CString, Option<Type>)>> {
     let mut entries = Vec::new();
     for entry in Dir::openat(folder, ".", FOLDER, Mode::empty())?.iter() {
         let entry = entry?;
         let name = entry.file_name();
         if name != c"." && name != c".." {
-            entries.push((name.to_owned(), entry.file_type() == Some(Type::Directory)));
+            entries.push((name.to_owned(), entry.file_type()));
         }
     }
     Ok(entries)
+}
+
+/// Reports whether an entry is a folder itself and not a link to one.
+fn is_folder<N: NixPath + ?Sized>(parent: impl AsFd, name: &N) -> nix::Result<bool> {
+    let entry = fstatat(parent, name, AtFlags::AT_SYMLINK_NOFOLLOW)?;
+    Ok(SFlag::from_bits_truncate(entry.st_mode) & SFlag::S_IFMT == SFlag::S_IFDIR)
 }
 
 fn open_folder<N: NixPath + ?Sized>(parent: impl AsFd, name: &N) -> nix::Result<OwnedFd> {
@@ -92,7 +110,8 @@ fn open_folder<N: NixPath + ?Sized>(parent: impl AsFd, name: &N) -> nix::Result<
     openat(parent, name, FOLDER, Mode::empty())
 }
 
-/// Lets the owner of an entry read, change and open it.
+/// Lets the owner of a folder read, change and open it. Never call it for a
+/// file, because that can have another name outside.
 fn allow_owner<N: NixPath + ?Sized>(parent: impl AsFd, name: &N) -> nix::Result<()> {
     fchmodat(parent, name, Mode::S_IRWXU, FchmodatFlags::NoFollowSymlink)
 }
@@ -104,10 +123,13 @@ mod tests {
     use std::{
         fs,
         os::unix::fs::{PermissionsExt, symlink},
+        path::PathBuf,
         thread,
     };
 
     use nix::sys::stat::mkdirat;
+    #[cfg(target_os = "macos")]
+    use nix::{sys::stat::FileFlag, unistd::chflags};
 
     /// Makes `depth` folders called `name`, each in the one before it, and a
     /// file in the last one. That one then gets `mode`. No path gets long here,
@@ -191,12 +213,75 @@ mod tests {
     #[test]
     fn a_file_in_the_place_of_the_folder_is_deleted() {
         let parent = tempfile::tempdir().unwrap();
-        let file = parent.path().join("scratch");
+        let [file, other_name] = ["scratch", "other"].map(|name| parent.path().join(name));
         fs::write(&file, "text").unwrap();
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o640)).unwrap();
+        fs::hard_link(&file, &other_name).unwrap();
 
         delete(&file).unwrap();
 
         assert!(!file.exists());
+        let mode = fs::metadata(&other_name).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o640, "the file changed under its other name");
         assert!(delete(&file).is_err(), "nothing is left to delete");
+    }
+
+    #[test]
+    fn an_entry_of_an_unknown_kind_is_looked_at_before_it_is_deleted() {
+        let parent = tempfile::tempdir().unwrap();
+        let folder = parent.path().join("scratch");
+        nest(&folder, "folder", 1, 0o700);
+        fs::write(folder.join("file"), "text").unwrap();
+        let root: OwnedFd = fs::File::open(&folder).unwrap().into();
+        let mut waiting = Vec::new();
+
+        for name in [c"folder", c"file"] {
+            remove(&root, name, None, &root, &mut waiting).unwrap();
+        }
+
+        assert_eq!(waiting.len(), 1, "only the folder waits");
+        assert!(folder.join(&waiting[0]).join("file").exists());
+        assert!(!folder.join("file").exists());
+    }
+
+    /// The files in `folder` and below it.
+    #[cfg(target_os = "macos")]
+    fn files_in(folder: &Path) -> Vec<PathBuf> {
+        let entries = fs::read_dir(folder).unwrap();
+        let paths = entries.map(|entry| entry.unwrap().path());
+        paths
+            .flat_map(|path| {
+                if path.is_dir() {
+                    files_in(&path)
+                } else {
+                    vec![path]
+                }
+            })
+            .collect()
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_file_that_cannot_be_deleted_does_not_keep_the_rest() {
+        let parent = tempfile::tempdir().unwrap();
+        let folder = parent.path().join("scratch");
+        nest(&folder, "folder", 2, 0o700);
+        let locked = folder.join("folder").join("locked");
+        for file in [&locked, &folder.join("a"), &folder.join("z")] {
+            fs::write(file, "text").unwrap();
+        }
+        chflags(&locked, FileFlag::UF_IMMUTABLE).unwrap();
+
+        let deleted = delete(&folder);
+
+        let left = files_in(&folder);
+        for file in &left {
+            chflags(file, FileFlag::empty()).unwrap();
+        }
+        assert!(deleted.is_err());
+        assert_eq!(left.len(), 1, "{left:?}");
+        assert!(left[0].ends_with("locked"), "{left:?}");
+        delete(&folder).unwrap();
+        assert!(!folder.exists());
     }
 }

@@ -75,8 +75,9 @@ impl Broker {
     /// folder inside `scratch_root`.
     ///
     /// The broker owns `scratch_root`, so no other broker may use it at the
-    /// same time. Scratch folders that are already there belong to sessions
-    /// that were never closed, and are deleted. Anything else in it stays.
+    /// same time. What is already there under the name of a session belongs to
+    /// one that was never closed, and is deleted. On Unix that includes files
+    /// and links with such a name. Anything else stays.
     ///
     /// # Errors
     ///
