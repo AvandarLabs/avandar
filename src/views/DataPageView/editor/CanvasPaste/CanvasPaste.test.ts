@@ -176,3 +176,58 @@ describe("CanvasPaste", () => {
     ]);
   });
 });
+
+/**
+ * Selects from the line with one id to the line with another, and starts to
+ * drag what is selected. Returns whether the drag was refused.
+ */
+function _dragText(options: {
+  parts: readonly LayoutPart[];
+  from: string;
+  to: string;
+}): boolean {
+  const { parts, from, to } = options;
+  const editor = new Editor({
+    element: document.createElement("div"),
+    extensions: [...createDataPageNodes(), BlockGuards, CanvasPaste],
+    content: LayoutPages.make(parts).toJSON(),
+  });
+  editors.push(editor);
+  const { doc, tr } = editor.state;
+  const anchor = LayoutPages.find(doc, from) + 1;
+  const head = LayoutPages.find(doc, to) + 2;
+  editor.view.dispatch(
+    tr.setSelection(TextSelection.create(doc, anchor, head)),
+  );
+  const line = editor.view.nodeDOM(LayoutPages.find(doc, from)) as HTMLElement;
+  const event = new DragEvent("dragstart", {
+    bubbles: true,
+    cancelable: true,
+  });
+  Object.defineProperty(event, "dataTransfer", { value: new DataTransfer() });
+  line.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+describe("dragging selected text", () => {
+  const parts: LayoutPart[] = [
+    "above",
+    { canvas: [["one", "two"], ["three"]] },
+    "below",
+  ];
+
+  it.each([
+    { between: "two items", from: "two", to: "three" },
+    { between: "the page and an item", from: "above", to: "one" },
+    { between: "an item and the page", from: "three", to: "below" },
+  ])("does not start when it runs across $between", ({ from, to }) => {
+    expect(_dragText({ parts, from, to })).toBe(true);
+  });
+
+  it.each([
+    { where: "stays in one item", from: "one", to: "two" },
+    { where: "holds a whole area", from: "above", to: "below" },
+  ])("starts when it $where", ({ from, to }) => {
+    expect(_dragText({ parts, from, to })).toBe(false);
+  });
+});

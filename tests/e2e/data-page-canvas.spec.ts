@@ -414,4 +414,68 @@ test.describe("Data page: canvas areas", () => {
       expect(await canvas.getItems()).toHaveLength(items.length);
     });
   }
+
+  test("text selected across two items cannot be dragged apart", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const [first] = AREA.items;
+    const blocks: DataPageDocument.Block[] = [
+      {
+        ...AREA,
+        type: "canvas",
+        items: [
+          first!,
+          {
+            ...first!,
+            id: "other",
+            y: 200,
+            blocks: [_makeLine("more", "Staff are short")],
+          },
+        ],
+      },
+      _makeLine("after", "Below the area"),
+    ];
+    const devPage = await openDevDataPage(page, { e2eWorkerDb, blocks });
+    const canvas = _createCanvasPage({ page, devPage });
+    const getPointInLine = async (id: string, inset: number) => {
+      const start = await getPointIn(canvas.getBlock(id), { x: 0, y: 0.5 });
+      return { x: start.x + inset, y: start.y };
+    };
+
+    const anchor = await getPointInLine("words", 30);
+    const head = await getPointInLine("more", 70);
+    await page.mouse.click(anchor.x, anchor.y);
+    await page.keyboard.down("Shift");
+    await page.mouse.click(head.x, head.y);
+    await page.keyboard.up("Shift");
+    const from = await getPointInLine("words", 70);
+    const to = await getPointInLine("after", 30);
+    // Records whether the drag that starts next was refused.
+    await page.evaluate(() => {
+      document.addEventListener(
+        "dragstart",
+        (event) => {
+          setTimeout(() => {
+            document.body.dataset.wasRefused = String(event.defaultPrevented);
+          });
+        },
+        { once: true },
+      );
+    });
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    // On macOS selected text is dragged only once the button has been held
+    // for a moment. A quicker move selects anew.
+    await page.waitForTimeout(400);
+    await page.mouse.move(from.x + 12, from.y + 4, { steps: 4 });
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+    await page.mouse.up();
+
+    await expect(page.locator("body")).toHaveAttribute(
+      "data-was-refused",
+      "true",
+    );
+    expect((await devPage.read()).blocks).toEqual(blocks);
+  });
 });

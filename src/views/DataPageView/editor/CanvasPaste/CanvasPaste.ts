@@ -3,7 +3,7 @@ import { Fragment, Slice } from "@tiptap/pm/model";
 import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
 import { PageStartPaste } from "@/views/DataPageView/editor/BlockGuards/PageStartPaste";
 import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import type { Node as ProseMirrorNode, ResolvedPos } from "@tiptap/pm/model";
 import type { EditorState } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
@@ -20,6 +20,24 @@ function _getItems({ content }: Slice): readonly ProseMirrorNode[] {
 /** What items hold, to put on the page. */
 function _toBlockSlice(items: readonly ProseMirrorNode[]): Slice {
   return new Slice(Fragment.from(items.flatMap(CanvasItems.getBlocks)), 0, 0);
+}
+
+/** Where the canvas item starts that a position is inside, or undefined. */
+function _getItemAround($position: ResolvedPos): number | undefined {
+  for (let { depth } = $position; depth > 0; depth -= 1) {
+    if (CanvasItems.isItem($position.node(depth))) {
+      return $position.before(depth);
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Whether the selection has an end in a canvas item that does not hold the
+ * other end. Dropping it would split the area, or make another one.
+ */
+function _runsAcrossItems({ selection }: EditorState): boolean {
+  return _getItemAround(selection.$from) !== _getItemAround(selection.$to);
 }
 
 /** Where the canvas area starts that is selected or being worked in. */
@@ -83,7 +101,8 @@ function _handleItemPaste(options: {
 /**
  * Pastes items of a canvas area. On an area they lie beside what they were
  * copied from. Anywhere else the page gets what they hold. An item is never
- * dropped as text is: it moves by its edge and grip.
+ * dropped as text is: it moves by its edge and grip. For the same reason,
+ * selected text that runs across the edge of an item cannot be dragged.
  */
 export const CanvasPaste = Extension.create({
   name: "canvasPaste",
@@ -106,6 +125,15 @@ export const CanvasPaste = Extension.create({
           // Outside an area, the editor would make a new one around it.
           handleDrop: (_view, _event, slice) => {
             return slice.content.content.some(CanvasItems.isItem);
+          },
+          handleDOMEvents: {
+            dragstart: (view, event) => {
+              const isRefused = _runsAcrossItems(view.state);
+              if (isRefused) {
+                event.preventDefault();
+              }
+              return isRefused;
+            },
           },
         },
       }),
