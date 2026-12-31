@@ -14,6 +14,7 @@ mod store;
 
 pub use app::App;
 pub use computer::Computer;
+pub use gate::Paused;
 pub use server::{SignInServer, refused};
 pub use store::FakeStore;
 

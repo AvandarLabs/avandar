@@ -15,6 +15,7 @@ mod person;
 mod record;
 mod service;
 mod settings;
+mod sign_in_watch;
 mod sign_out;
 mod store;
 mod vault;

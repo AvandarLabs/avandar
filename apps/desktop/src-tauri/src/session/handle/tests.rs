@@ -21,7 +21,7 @@ use super::super::{
     StoredSession, Token,
 };
 use super::*;
-use crate::host::{CloseReason, ManagedHost, PartState, TrustedOriginPolicy};
+use crate::host::{CallerContext, CloseReason, ManagedHost, PartState, TrustedOriginPolicy};
 use crate::profile::Profile;
 use crate::signals::SignalBus;
 use crate::window::{DEFAULT_CLEANUP_TIMEOUT, ManagedWindowState, build_host_state};
@@ -36,6 +36,8 @@ struct MemoryStore {
     refuses_removal: AtomicBool,
     /// The next removal lasts until the sender is dropped.
     paused_removal: Mutex<Option<Receiver<()>>>,
+    /// The next save lasts until the sender is dropped.
+    paused_save: Mutex<Option<Receiver<()>>>,
 }
 
 impl MemoryStore {
@@ -65,6 +67,12 @@ impl MemoryStore {
         resume
     }
 
+    fn pause_save(&self) -> Sender<()> {
+        let (resume, resumed) = channel();
+        *self.paused_save.lock().expect("pause") = Some(resumed);
+        resume
+    }
+
     fn entry(&self) -> MutexGuard<'_, Option<StoredSession>> {
         self.entry.lock().expect("entry")
     }
@@ -76,6 +84,10 @@ impl SessionStore for MemoryStore {
     }
 
     fn save(&self, session: &StoredSession) -> Result<(), SessionError> {
+        let paused = self.paused_save.lock().expect("pause").take();
+        if let Some(resumed) = paused {
+            let _ = resumed.recv();
+        }
         *self.entry() = Some(session.clone());
         Ok(())
     }
@@ -137,6 +149,16 @@ impl App {
         profiles: &Path,
         store: &Arc<MemoryStore>,
     ) -> Self {
+        Self::start_settled_within(Duration::from_secs(5), settings, profiles, store).await
+    }
+
+    /// Lets the app wait for one store call for at most `store_wait`.
+    async fn start_settled_within(
+        store_wait: Duration,
+        settings: &NativeSettings,
+        profiles: &Path,
+        store: &Arc<MemoryStore>,
+    ) -> Self {
         let signals = Arc::new(SignalBus::default());
         let launcher = Arc::new(SessionPartLauncher::new(Ok(SessionResources {
             server: AuthServer::new(settings, "avandar-test://auth").expect("local client"),
@@ -144,7 +166,7 @@ impl App {
             profiles: Ok(profiles.to_path_buf()),
             signals: Arc::clone(&signals),
             limits: SessionLimits {
-                store_wait: Duration::from_secs(5),
+                store_wait,
                 // No repeat during a test.
                 first_retry: Duration::from_secs(3600),
                 longest_sign_out_pause: Duration::from_secs(3600),
@@ -164,11 +186,7 @@ impl App {
             session,
             signals,
         };
-        until("the app settles", || {
-            app.part() != PartState::Starting
-                && app.session.state().state != SessionState::Refreshing
-        })
-        .await;
+        app.settled().await;
         app
     }
 
@@ -180,6 +198,32 @@ impl App {
         self.host
             .with_state(|state| Ok(state.snapshot().parts.session))
             .expect("snapshot")
+    }
+
+    /// Asks for a retry as the window does, and waits for its outcome.
+    async fn retry(&self) {
+        let caller = CallerContext {
+            window_label: "main".into(),
+            webview_label: "main".into(),
+            origin_url: if cfg!(windows) {
+                "https://tauri.localhost/"
+            } else {
+                "tauri://localhost/"
+            }
+            .into(),
+            is_main_frame: true,
+        };
+        let body = tauri::ipc::InvokeBody::Json(json!({ "part": "session" }));
+        self.host.retry(&caller, &body).await.expect("retry");
+        self.settled().await;
+    }
+
+    async fn settled(&self) {
+        until("the app settles", || {
+            self.part() != PartState::Starting
+                && self.session.state().state != SessionState::Refreshing
+        })
+        .await;
     }
 
     fn quit(&self) {
@@ -317,7 +361,8 @@ async fn a_quit_while_a_rejected_profile_closes_still_ends_signed_out() {
 
 /// A server that issues a session for every code.
 async fn issuing_server() -> MockServer {
-    let server = MockServer::start().await;
+    // A plain `start` would hand out a pooled server that never closes.
+    let server = MockServer::builder().start().await;
     let claims = URL_SAFE_NO_PAD.encode(json!({ "sub": PERSON }).to_string());
     let session = json!({
         "access_token": format!("header.{claims}.signature"),
@@ -355,4 +400,63 @@ async fn a_session_that_nobody_takes_ends_on_the_server() {
         is_signed_out(&server).now_or_never() == Some(true)
     })
     .await;
+}
+
+#[tokio::test]
+async fn quitting_keeps_a_new_session_that_was_saved_late() {
+    for has_retried in [false, true] {
+        let folder = TempDir::new().expect("folder");
+        let profiles = folder.path().canonicalize().expect("path").join("profiles");
+        let server = issuing_server().await;
+        let settings = settings_of(&server.uri());
+        let store = Arc::new(MemoryStore::default());
+        let store_wait = Duration::from_millis(200);
+        let app = App::start_settled_within(store_wait, &settings, &profiles, &store).await;
+        let saving = store.pause_save();
+        assert_eq!(
+            app.session.sign_in("code", "verifier").await,
+            Err(SessionError::StoreLocked)
+        );
+        until("the part fails", || app.part() == PartState::Failed).await;
+        drop(saving);
+        // Its turn comes after the late save.
+        assert_eq!(app.service().vault.finish_change().await, Ok(()));
+        if has_retried {
+            app.retry().await;
+            assert_eq!(app.part(), PartState::Ready);
+        }
+        app.quit();
+        assert!(!is_signed_out(&server).await, "retried: {has_retried}");
+        assert!(!profiles.join(".signed-out").exists());
+
+        drop(server);
+        let restarted = App::start_settled_with(&settings, &profiles, &store).await;
+        let status = restarted.session.state();
+        assert_eq!(status.state, SessionState::OfflineKnown);
+        assert_eq!(status.identity.expect("the new person").person, PERSON);
+        restarted.quit();
+    }
+}
+
+#[tokio::test]
+async fn a_session_that_arrives_during_the_quit_is_cancelled_too() {
+    let folder = TempDir::new().expect("folder");
+    let profiles = folder.path().canonicalize().expect("path").join("profiles");
+    let server = issuing_server().await;
+    let settings = settings_of(&server.uri());
+    let store = Arc::new(MemoryStore::default());
+    let app = App::start_settled_with(&settings, &profiles, &store).await;
+    app.signals.finish_close(false);
+    let saving = store.pause_save();
+    let (_, ()) = tokio::join!(app.session.sign_in("code", "verifier"), async {
+        until("the server hears of it", || {
+            is_signed_out(&server).now_or_never() == Some(true)
+        })
+        .await;
+        drop(saving);
+    });
+    app.quit();
+    let restarted = App::start_settled_with(&settings, &profiles, &store).await;
+    assert_eq!(restarted.session.state(), SessionStatus::default());
+    restarted.quit();
 }

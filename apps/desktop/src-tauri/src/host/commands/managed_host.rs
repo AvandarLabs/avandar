@@ -219,8 +219,9 @@ impl ManagedHost {
     /// status at once. The state must already read this session as its source.
     ///
     /// A sign-out beside a stopped session part also starts that part again. A
-    /// quit waits until a sign-out is recorded, and for every request to end a
-    /// session on the server that is on its way, whatever state the part is in.
+    /// quit waits until a sign-out is recorded or an unsaved sign-in is
+    /// cancelled, and for every request to end a session on the server that is on
+    /// its way, whatever state the part is in.
     pub fn follow_session(&self, session: &Session) {
         let state = Arc::downgrade(&self.state);
         let guard_releases = Arc::clone(&self.guard_releases);

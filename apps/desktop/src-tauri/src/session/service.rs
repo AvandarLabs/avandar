@@ -1,12 +1,13 @@
 //! What the session part keeps across its attempts.
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use tokio::task::JoinSet;
 
 use super::AuthServer;
 use super::person::People;
+use super::sign_in_watch::SignInWatch;
 use super::vault::Vault;
 use crate::backoff::Backoff;
 use crate::host::HostError;
@@ -32,6 +33,9 @@ pub(super) struct Service {
     pub server_sign_outs: Mutex<JoinSet<()>>,
     /// Comes from the host that follows the session.
     pub quit_delay: Mutex<Option<QuitDelay>>,
+    /// Present while the store has not confirmed the first save of the current
+    /// session. It outlives the actor that signed in.
+    pub sign_in_watch: Mutex<Option<SignInWatch>>,
     /// The next profile stays open until the sender is dropped.
     #[cfg(test)]
     pub profile_release: Mutex<Option<std::sync::mpsc::Receiver<()>>>,
@@ -47,6 +51,21 @@ impl Service {
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
         delay.map(|delay| delay())
+    }
+
+    pub fn keep_sign_in_watch(&self, watch: SignInWatch) {
+        *self.known_sign_in_watch() = Some(watch);
+    }
+
+    /// Takes over the session that is not saved yet, if there is one.
+    pub fn take_sign_in_watch(&self) -> Option<SignInWatch> {
+        self.known_sign_in_watch().take()
+    }
+
+    fn known_sign_in_watch(&self) -> MutexGuard<'_, Option<SignInWatch>> {
+        self.sign_in_watch
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 }
 

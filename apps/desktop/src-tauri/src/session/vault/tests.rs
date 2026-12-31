@@ -123,6 +123,39 @@ async fn a_late_save_keeps_the_record_of_a_newer_removal() {
 }
 
 #[tokio::test]
+async fn only_a_first_save_can_be_cancelled() {
+    let (_folder, profiles) = profiles();
+    let (store, saves, answer) = prompting_store();
+    let vault = Vault::new(store.clone(), record_in(&profiles), Duration::from_secs(5));
+    let has_record = || record_in(&profiles).exists().expect("record");
+    let (outcome, ()) = tokio::join!(vault.save(session()), async {
+        wait_for_save(&saves);
+        assert_eq!(vault.cancel_first_save().await, Ok(false));
+        assert!(!has_record());
+        answer.send(()).expect("answered prompt");
+    });
+    assert_eq!(outcome, Ok(()));
+    assert_eq!(store.load(), Ok(Some(session())));
+
+    vault.request_first_save(session());
+    let (outcome, ()) = tokio::join!(vault.finish_change(), async {
+        wait_for_save(&saves);
+        assert_eq!(vault.cancel_first_save().await, Ok(true));
+        answer.send(()).expect("answered prompt");
+    });
+    assert_eq!(outcome, Ok(()));
+    assert!(has_record(), "the late save removed the record");
+    assert_eq!(vault.load().await, Ok(None));
+    assert!(!has_record());
+
+    vault.request_first_save(session());
+    answer.send(()).expect("answered prompt");
+    assert_eq!(vault.finish_change().await, Ok(()));
+    assert_eq!(vault.cancel_first_save().await, Ok(false));
+    assert_eq!(vault.load().await, Ok(Some(session())));
+}
+
+#[tokio::test]
 async fn the_record_stays_until_the_last_of_two_sign_outs_has_ended() {
     let (_folder, profiles) = profiles();
     let (store, _saves, _answer) = prompting_store();

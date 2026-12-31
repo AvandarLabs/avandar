@@ -97,6 +97,7 @@ impl SessionPartLauncher {
                 sign_out_retry: Backoff::new(limits.first_retry, limits.longest_sign_out_pause),
                 server_sign_outs: Mutex::default(),
                 quit_delay: Mutex::default(),
+                sign_in_watch: Mutex::default(),
                 #[cfg(test)]
                 profile_release: Mutex::default(),
             })

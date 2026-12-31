@@ -97,9 +97,12 @@ fn finish_removal(
     ended: Vec<Person>,
 ) -> impl Future<Output = Result<(), SessionError>> + Send + use<> {
     let service = Arc::clone(service);
+    // `ended` holds the watched session too, so no quit has to cancel it.
+    let sign_in_watch = service.take_sign_in_watch();
     let removal = tauri::async_runtime::spawn(async move {
         let removed = if service.vault.record_removal().await {
             end_on_server(&service, ended);
+            drop(sign_in_watch);
             service.vault.finish_change().await
         } else {
             let removed = service.vault.finish_change().await;

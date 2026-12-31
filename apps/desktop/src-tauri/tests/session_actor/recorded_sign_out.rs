@@ -16,7 +16,7 @@ type State = SessionState;
 ///
 /// Another process holds the person's profile meanwhile, so the session part
 /// would fail if it opened that profile.
-async fn assert_restart_ends_signed_out(computer: &Computer, server: &SignInServer) {
+pub async fn assert_restart_ends_signed_out(computer: &Computer, server: &SignInServer) {
     let record = computer.sign_out_record();
     let recorded_bytes = fs::metadata(&record).map(|file| file.len()).ok();
     let other = computer.open_profile(server).expect("closed profile");

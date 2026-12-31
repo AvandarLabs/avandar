@@ -17,6 +17,9 @@ const RECORD_LIMIT: Duration = Duration::from_secs(5);
 /// What the store should hold.
 #[derive(Clone)]
 enum Change {
+    /// Saves a new session, of which the store has nothing yet.
+    FirstSave(StoredSession),
+    /// Saves a later state of a session that the store has.
     Save(StoredSession),
     Clear,
 }
@@ -68,7 +71,18 @@ impl Unconfirmed {
     /// Whether somebody signed in after the last sign-out, and the store has
     /// not confirmed it.
     const fn has_later_sign_in(&self) -> bool {
-        !self.awaits_sign_out() && matches!(self.change, Some(Change::Save(_)))
+        !self.awaits_sign_out()
+            && matches!(self.change, Some(Change::FirstSave(_) | Change::Save(_)))
+    }
+
+    /// Replaces a first save with the removal of the entry. Returns whether
+    /// there was one.
+    fn cancel_first_save(&mut self) -> bool {
+        let is_unconfirmed = matches!(self.change, Some(Change::FirstSave(_)));
+        if is_unconfirmed {
+            self.replace_change(Change::Clear);
+        }
+        is_unconfirmed
     }
 }
 
@@ -150,6 +164,30 @@ impl Vault {
         self.call_unprepared(|store| store.load()).await
     }
 
+    /// Lets every later call save a new session first. [`Self::finish_change`]
+    /// saves it now.
+    pub(super) fn request_first_save(&self, session: StoredSession) {
+        lock(&self.unconfirmed).replace_change(Change::FirstSave(session));
+    }
+
+    /// Requests a removal instead of a first save that the store has not
+    /// confirmed, and records it. Returns whether there was one. This does not
+    /// call the store, and does not wait for a save that runs.
+    ///
+    /// # Errors
+    /// Returns a storage failure when the removal could not be recorded.
+    pub(super) async fn cancel_first_save(&self) -> Result<bool, SessionError> {
+        self.with_record(|record, unconfirmed| {
+            let is_cancelled = lock(unconfirmed).cancel_first_save();
+            if is_cancelled {
+                record.write()?;
+            }
+            Ok(is_cancelled)
+        })
+        .await
+    }
+
+    /// Saves a later state of a session that the store has.
     pub(super) async fn save(&self, session: StoredSession) -> Result<(), SessionError> {
         lock(&self.unconfirmed).replace_change(Change::Save(session));
         self.finish_change().await
@@ -301,7 +339,7 @@ fn finish_in_store(
     };
     let is_save = match change {
         None => return Ok(None),
-        Some(Change::Save(session)) => {
+        Some(Change::FirstSave(session) | Change::Save(session)) => {
             store.save(&session)?;
             true
         }

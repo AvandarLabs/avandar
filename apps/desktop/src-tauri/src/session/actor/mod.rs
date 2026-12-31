@@ -12,6 +12,7 @@ use super::handle::{Reply, Request};
 use super::open_profile::OpenProfile;
 use super::person::Exchange;
 use super::service::Service;
+use super::sign_in_watch::SignInWatch;
 use super::sign_out::{Holder, end_on_server, finish_sign_out, sign_out};
 use super::vault::AnnouncedSignOut;
 use super::{
@@ -122,7 +123,7 @@ impl Actor {
             .map_err(|error| Failure::store(error, None))?
             .filter(|stored| stored.identity.project == self.service.server.project());
         // Loading also saved what an earlier attempt could not save.
-        end_on_server(&self.service, self.service.people.take_replaced());
+        self.finish_saved_sign_in();
         let identity = stored.as_ref().map(|stored| stored.identity.clone());
         self.service.people.set_current(stored.map(Into::into));
         let Some(identity) = identity else {
@@ -256,20 +257,30 @@ impl Actor {
     }
 
     /// Stores a new session, and only then ends the one before it and opens the
-    /// person's profile.
+    /// person's profile. A quit before the session is stored cancels the
+    /// sign-in.
     async fn adopt(&mut self, session: NativeSession) -> Result<(), Failure> {
         let stored = session.stored.clone();
         let identity = stored.identity.clone();
         self.service.people.replace_current(session.into());
+        self.service.vault.request_first_save(stored);
+        SignInWatch::start(&self.service);
         self.service
             .vault
-            .save(stored)
+            .finish_change()
             .await
             .map_err(|error| Failure::store(error, Some(identity.clone())))?;
-        end_on_server(&self.service, self.service.people.take_replaced());
+        self.finish_saved_sign_in();
         self.open_profile(&identity).await?;
         self.go_online(identity);
         Ok(())
+    }
+
+    /// Ends the sessions before the one that the store has just confirmed. From
+    /// here on a quit keeps that one.
+    fn finish_saved_sign_in(&self) {
+        end_on_server(&self.service, self.service.people.take_replaced());
+        drop(self.service.take_sign_in_watch());
     }
 
     async fn sign_out(
