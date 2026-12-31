@@ -4,8 +4,9 @@ Every visual and animation value a motion or composition draws comes from a vide
 
 ## Choosing an Atlas theme
 
-A fresh Motion Atlas opens in **Avandar Daylight**. The five ordinary choices
-are read-only built-ins in this order. Custom themes follow them.
+Use **Atlas theme** in the header to change the theme for the gallery and its
+previews. A fresh Motion Atlas opens in **Avandar Daylight**. The five ordinary
+choices are read-only built-ins in this order. Custom themes follow them.
 
 | Choice | Stable ID | Use |
 | --- | --- | --- |

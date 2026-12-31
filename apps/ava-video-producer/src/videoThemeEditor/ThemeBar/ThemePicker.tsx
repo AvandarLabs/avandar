@@ -1,22 +1,24 @@
 import { Badge, Group } from "@mantine/core";
+import { AtlasSelect } from "../../gallery/AtlasSelect/AtlasSelect";
 import { ATLAS_PRESET_THEME_IDS } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { getAtlasThemeChoices } from "../getAtlasThemeChoices/getAtlasThemeChoices";
-import { AtlasSelect } from "../../gallery/AtlasSelect/AtlasSelect";
 import type { ThemeSummary } from "../ThemeApi/ThemeApi";
 import type { ReactNode } from "react";
 
 type Props = Readonly<{
   themes: readonly ThemeSummary[];
   themeId: string;
-  isDirty: boolean;
+  label?: string;
+  isDirty?: boolean;
   isDisabled: boolean;
   onSelectTheme: (themeId: string) => void;
 }>;
 
-/** The theme select, with an unsaved-changes badge beside it. */
+/** Selects the active Atlas theme from the gallery header or the editor. */
 export function ThemePicker({
   themes,
   themeId,
+  label: pickerLabel,
   isDirty,
   isDisabled,
   onSelectTheme,
@@ -24,11 +26,13 @@ export function ThemePicker({
   return (
     <Group gap="xs" wrap="nowrap">
       <AtlasSelect
-        aria-label="Theme"
+        aria-label={pickerLabel === undefined ? "Theme" : undefined}
+        label={pickerLabel}
         data={getAtlasThemeChoices(themes, themeId).map(
           ({ id, label, builtIn }) => {
-            const isPreset = (ATLAS_PRESET_THEME_IDS as readonly string[])
-              .includes(id);
+            const isPreset = (
+              ATLAS_PRESET_THEME_IDS as readonly string[]
+            ).includes(id);
             const kind = isPreset ? "built-in" : "legacy";
             return {
               value: id,

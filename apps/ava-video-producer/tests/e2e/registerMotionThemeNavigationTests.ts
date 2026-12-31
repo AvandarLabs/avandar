@@ -290,8 +290,50 @@ function _registerRememberedTheme({
   });
 }
 
+function _registerHeaderThemePick(): void {
+  test("the Atlas header changes the theme without a preview", async ({
+    page,
+  }) => {
+    await page.goto("/motion.html");
+    const picker = page.getByRole("banner").getByRole("combobox", {
+      name: "Atlas theme",
+      exact: true,
+    });
+    await expect(picker).toHaveValue("Avandar Daylight (built-in)");
+    await picker.click();
+    await page
+      .getByRole("option", { name: "Avandar Night (built-in)" })
+      .click();
+    await expect(page).toHaveURL(/theme=avandar-night/);
+    await page.getByRole("link", { name: "Compositions", exact: true }).click();
+    await expect(picker).toHaveValue("Avandar Night (built-in)");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const poster = page
+      .getByRole("button", {
+        name: "Explore Brand lockup and call to action",
+        exact: true,
+      })
+      .locator("img");
+    await expect(poster).toHaveAttribute(
+      "src",
+      "assets/atlas/avandar-night/brand-lockup.jpg",
+    );
+    await picker.click();
+    await page
+      .getByRole("option", { name: "Paper (built-in)", exact: true })
+      .click();
+    await expect(poster).toHaveAttribute(
+      "src",
+      "assets/atlas/folio/brand-lockup.jpg",
+    );
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+}
+
 /** Registers the theme navigation scenarios after the base navigation tests. */
 export function registerMotionThemeNavigationTests(): void {
+  _registerHeaderThemePick();
   ["compositions", "films", "helpers"].forEach((section) => {
     ["classic", "warm", undefined].forEach((theme) => {
       _registerSectionTheme({ section, theme });
