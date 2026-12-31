@@ -25,7 +25,9 @@ export async function copyDataPage(
 ): Promise<CopiedDataPage> {
   const { sourceDataPageId, document, expectedAccountId } = options;
   const fileIds =
-    document === undefined ? [] : DataPagePictures.getFileIds(document);
+    document === undefined
+      ? []
+      : DataPagePictures.getFileIdsFromDocument(document);
   const shouldCopyPictures = fileIds.length > 0 && !isDesktop();
   if (shouldCopyPictures && expectedAccountId === undefined) {
     throw new Error(

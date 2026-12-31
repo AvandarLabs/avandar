@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 /** Checks file drop placement, feedback and undo in the page editor. */
+import { prop } from "@avandar/utils";
 import { waitFor } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
 import { redo, undo } from "@tiptap/pm/history";
@@ -379,11 +380,10 @@ it("keeps a typed add line on an unsupported drop and consumes it after a suppor
     }),
   ).toEqual(["Hello", "image", "After"]);
   expect(undo(editor.state, editor.view.dispatch)).toBe(true);
-  expect(
-    editor.state.doc.children.map((node) => {
-      return node.textContent;
-    }),
-  ).toEqual(["Hello", "After"]);
+  expect(editor.state.doc.children.map(prop("textContent"))).toEqual([
+    "Hello",
+    "After",
+  ]);
   editor.destroy();
   notifyError.mockRestore();
 });

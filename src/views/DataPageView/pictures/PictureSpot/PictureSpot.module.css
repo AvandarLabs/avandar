@@ -1,4 +1,4 @@
-.spot {
+.pictureSpotButton {
   align-items: center;
   background: var(--mantine-color-neutral-1);
   border: 1px dashed var(--ava-border-default);
@@ -14,59 +14,39 @@
   min-block-size: 180px;
 }
 
-[data-page-column] .spot {
+[data-page-column] .pictureSpotButton {
   min-block-size: 120px;
 }
 
-.spot:disabled {
+.pictureSpotButton:disabled {
   cursor: not-allowed;
 }
 
-[data-drop-on-spot] .spot {
+[data-drop-on-spot] .pictureSpotButton {
   border-color: var(--mantine-color-primary-6);
 }
 
-.hint {
+.pictureSpotHint {
   color: var(--mantine-color-dimmed);
   font-size: 13px;
   font-weight: 400;
 }
 
-.preview {
-  overflow: hidden;
-  position: relative;
-}
-
-.preview img {
-  display: block;
-  max-inline-size: 100%;
-  opacity: 0.6;
-}
-
-.preview::after {
-  background: var(--mantine-color-neutral-7);
-  block-size: 2px;
-  content: "";
-  inset-block-end: 0;
-  inset-inline: 0;
-  position: absolute;
-}
-
-[data-lone-drawing] .container {
+[data-lone-drawing] .pictureSpot {
   block-size: 100%;
 }
 
-[data-lone-drawing] .spot {
+[data-lone-drawing] .pictureSpotButton {
   block-size: 100%;
 }
 
-.error {
+.pictureSpotError {
   color: var(--mantine-color-error);
   font-size: 13px;
   font-weight: 400;
 }
 
-.retry {
+.pictureSpotRetry {
   background: transparent;
   border: 0;
   color: var(--mantine-color-neutral-7);

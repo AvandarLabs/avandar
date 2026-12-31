@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import {
   useCallback,
@@ -85,9 +86,7 @@ function _lockEditorPage(editor: Editor): () => void {
       return element != null;
     },
   );
-  const previous = elements.map((element) => {
-    return element.inert;
-  });
+  const previous = elements.map(prop("inert"));
   elements.forEach((element) => {
     element.inert = true;
   });

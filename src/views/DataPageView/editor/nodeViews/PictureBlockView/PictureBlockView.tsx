@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { NodeViewWrapper } from "@tiptap/react";
-import { PictureBlockContent } from "./PictureBlockContent";
+import { PictureBlockContent } from "./PictureBlockContent/PictureBlockContent";
 import css from "./PictureBlockView.module.css";
 import { usePictureBlockEdits } from "./usePictureBlockEdits";
 import { usePictureBlockUpload } from "./usePictureBlockUpload";
@@ -30,7 +30,7 @@ export function PictureBlockView({
         : "";
   return (
     <NodeViewWrapper
-      className={css.block}
+      className={css.pictureBlockView}
       contentEditable={false}
       onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
         if (event.key === "Escape" && !edits.opened) {

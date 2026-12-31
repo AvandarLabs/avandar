@@ -1159,7 +1159,8 @@ msgid "+ Group"
 msgstr "+ Kikundi"
 
 #: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/useHeaderPicture.ts
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotPreview/PictureSpotPreview.tsx
 msgid "Adding picture"
 msgstr "Picha inaongezwa"
 
@@ -9249,10 +9250,10 @@ msgstr "Unda Mahali pa Kazi"
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/DataPageView/page/PageBar/SaveStatus/RetrySaveButton.tsx
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError/HeaderPictureUploadError.tsx
 #: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
@@ -9790,8 +9791,8 @@ msgid "Offline mode answers your questions with models that run on this "
 msgstr "Hali ya nje ya mtandao hujibu maswali yako kwa kutumia modeli "
 "zinazoendeshwa kwenye kompyuta hii badala ya seva za Avandar."
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError/HeaderPictureUploadError.tsx
 #: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "This picture is too large. Use one under 50 MB"
 msgstr "Picha hii ni kubwa mno. Tumia picha iliyo chini ya MB 50"
@@ -10511,7 +10512,7 @@ msgstr "Hii ni Google Sheet. Iongeze kutoka kwenye Viunganishi ili ibaki "
 msgid "Detected"
 msgstr "Imetambuliwa"
 
-#: src/views/DataPageView/blocks/DataPageImage/DataPageImagePlaceholder.tsx
+#: src/views/DataPageView/blocks/DataPageImage/DataPageImagePlaceholder/DataPageImagePlaceholder.tsx
 msgid "Picture without a description"
 msgstr "Picha isiyo na maelezo"
 
@@ -13715,8 +13716,9 @@ msgstr "{label}, tokeo la {ordinal}"
 msgid "Only match"
 msgstr "Linganisha pekee"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/useHeaderPicture.ts
 #: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "The picture was not added."
 msgstr "Picha haikuongezwa."
@@ -13788,7 +13790,7 @@ msgstr "Kwanza"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 #: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureSlot.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureSlot/HeaderPictureSlot.tsx
 #: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
@@ -16312,8 +16314,8 @@ msgstr "Jumlisha huchora maeneo tu baada ya angalau rekodi {0} zinazochangia. "
 msgid "Dataset saved"
 msgstr "Dataset imehifadhiwa"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError/HeaderPictureUploadError.tsx
 #: src/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension.ts
 #: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "Use a PNG, JPEG or WebP picture"
@@ -17465,6 +17467,7 @@ msgid "Bottom left"
 msgstr "Chini kushoto"
 
 #: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/useHeaderPicture.ts
 msgid "Picture added"
 msgstr "Picha imeongezwa"
 
@@ -17739,8 +17742,8 @@ msgstr "Hifadhi mahali"
 msgid "Reactions"
 msgstr "Miitikio"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError/HeaderPictureUploadError.tsx
 #: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "We couldn't read this picture. Try another one"
 msgstr "Hatukuweza kusoma picha hii. Jaribu picha nyingine"

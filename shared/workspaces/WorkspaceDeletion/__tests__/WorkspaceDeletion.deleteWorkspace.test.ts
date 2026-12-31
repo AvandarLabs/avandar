@@ -1,4 +1,5 @@
 /** Covers workspace deletion and its best-effort storage cleanup. */
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { OLD_SNAPSHOT_FOLDER } from "$/models/DataPage/translateStoredNames/translateStoredNames.ts";
 import {
@@ -211,11 +212,7 @@ describe("WorkspaceDeletion.deleteWorkspace", () => {
       },
     });
 
-    expect(
-      failures.map((failure) => {
-        return failure.step;
-      }),
-    ).toEqual(["workspaceFiles"]);
+    expect(failures.map(prop("step"))).toEqual(["workspaceFiles"]);
     expect(store.calls).toContain("delete:workspaces");
   });
 

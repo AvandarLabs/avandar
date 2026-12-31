@@ -1,6 +1,6 @@
 import { Flex } from "@mantine/core";
 import css from "@/components/layouts/AppSlate/AppSlate.module.css";
-import { AppSlateContent } from "@/components/layouts/AppSlate/AppSlateContent";
+import { AppSlateContent } from "@/components/layouts/AppSlate/AppSlateContent/AppSlateContent";
 import { usePlatformInfo } from "@/hooks/usePlatformInfo/usePlatformInfo";
 import type { ContainerProps, FlexProps } from "@mantine/core";
 import type { CSSProperties, ReactNode } from "react";
@@ -61,7 +61,7 @@ export function AppSlate({
     <Flex
       {...frameProps}
       direction="column"
-      className={css.frame}
+      className={css.appSlateFrame}
       // On desktop, drop the Flex's top padding so the drag spacer below
       // sits flush against the bottom of the AppShell header: otherwise the
       // 8px gap between them is a dead zone in the title-bar drag region.

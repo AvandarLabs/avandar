@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { SavedPageSignOutGuard } from "@/lib/auth/SavedPageSignOutGuard";
-import { updatePictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
+import { PictureBlockUpdates } from "@/views/DataPageView/pictures/PictureBlockUpdates/PictureBlockUpdates";
 import { startPicture } from "./pictureLeavingFixtures";
 import {
   conflictFixtureState,
@@ -217,7 +217,7 @@ it("locks an already open picture menu through the final leave save", async () =
     startPicture({
       key: "one",
       onStored: () => {
-        updatePictureBlock(conflictFixtureState.session!.editor, {
+        PictureBlockUpdates.update(conflictFixtureState.session!.editor, {
           id: "stored",
           changes: { width: 20 },
         });

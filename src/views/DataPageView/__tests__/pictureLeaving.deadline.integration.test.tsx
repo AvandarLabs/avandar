@@ -1,7 +1,7 @@
 import { act, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
-import { updatePictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
+import { PictureBlockUpdates } from "@/views/DataPageView/pictures/PictureBlockUpdates/PictureBlockUpdates";
 import { startPicture } from "./pictureLeavingFixtures";
 import {
   conflictFixtureState,
@@ -102,7 +102,7 @@ it("saves an arrival while another picture is still working", async () => {
     startPicture({
       key: "one",
       onStored: () => {
-        updatePictureBlock(conflictFixtureState.session!.editor, {
+        PictureBlockUpdates.update(conflictFixtureState.session!.editor, {
           id: "fast-picture",
           changes: { picture: { fileId: "one.png" }, width: 20, height: 20 },
         });
@@ -167,7 +167,7 @@ it("waits for a picture started during the first leave save", async () => {
     startPicture({
       key: "one",
       onStored: () => {
-        updatePictureBlock(conflictFixtureState.session!.editor, {
+        PictureBlockUpdates.update(conflictFixtureState.session!.editor, {
           id: "late-start",
           changes: { picture: { fileId: "late.png" }, width: 20, height: 20 },
         });

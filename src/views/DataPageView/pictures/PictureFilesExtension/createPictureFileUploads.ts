@@ -3,14 +3,14 @@ import { isDesktop } from "$/platform/isDesktop";
 import { PictureFiles } from "@/clients/dataPages/pictures/PictureFiles/PictureFiles";
 import { Logger } from "@/utils/Logger";
 import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
-import { updatePictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
+import { PictureBlockUpdates } from "@/views/DataPageView/pictures/PictureBlockUpdates/PictureBlockUpdates";
 import { createChosenPictureUploads } from "./createChosenPictureUploads";
 import { PictureFileInsertion } from "./PictureFileInsertion";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { PictureInsertion } from "./PictureFileInsertion";
 import type { PictureFilesStorage } from "./PictureFilesExtension";
-import type { PictureUploadToken } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter";
+import type { PictureUploadToken } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter/ImageBlockAdapter";
 import type { StoredPicture } from "@/views/DataPageView/pictures/PictureUploads/PictureUploads";
 import type { Editor } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
@@ -162,7 +162,7 @@ function _startUpload({
     if (!_canApplyToOpeningPage({ context, opening: intent })) {
       return;
     }
-    const applied = updatePictureBlock(editor, {
+    const applied = PictureBlockUpdates.update(editor, {
       id,
       changes: { picture: { fileId }, width, height },
       isPartOfAdding: true,

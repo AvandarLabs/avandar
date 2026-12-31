@@ -5,7 +5,7 @@ import { redo, undo } from "@tiptap/pm/history";
 import { afterEach, expect, it, vi } from "vitest";
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
-import { updatePictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
+import { PictureBlockUpdates } from "@/views/DataPageView/pictures/PictureBlockUpdates/PictureBlockUpdates";
 import {
   choosePictureReplacement,
   completePictureUpload,
@@ -211,7 +211,7 @@ it.each([false, true])(
     });
     try {
       act(() => {
-        updatePictureBlock(editor, {
+        PictureBlockUpdates.update(editor, {
           id: "image",
           changes: { picture: { fileId: "middle.png" } },
         });
@@ -311,7 +311,7 @@ it("keeps the restored picture when a retry finishes after undo", async () => {
   const queue = editor.storage.pictureFiles.uploads;
   try {
     act(() => {
-      updatePictureBlock(editor, {
+      PictureBlockUpdates.update(editor, {
         id: "image",
         changes: { picture: { fileId: "middle.png" } },
       });

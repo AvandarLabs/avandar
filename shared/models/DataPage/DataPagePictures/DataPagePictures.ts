@@ -58,7 +58,7 @@ export const DataPagePictures = {
   },
 
   /** Lists the distinct valid stored picture names used in a document. */
-  getFileIds: (document: DataPageDocument.T): string[] => {
+  getFileIdsFromDocument: (document: DataPageDocument.T): string[] => {
     return [
       ...new Set(
         DataPageDocument.getPictures(document).flatMap(({ picture }) => {

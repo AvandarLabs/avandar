@@ -1,6 +1,6 @@
 import cx from "clsx";
 import css from "./DataPageImage.module.css";
-import { DataPageImagePlaceholder } from "./DataPageImagePlaceholder";
+import { DataPageImagePlaceholder } from "./DataPageImagePlaceholder/DataPageImagePlaceholder";
 import { usePictureImage } from "./usePictureImage";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { CSSProperties, ReactNode } from "react";

@@ -1138,7 +1138,8 @@ msgid "+ Group"
 msgstr "+ Group"
 
 #: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/useHeaderPicture.ts
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotPreview/PictureSpotPreview.tsx
 msgid "Adding picture"
 msgstr "Adding picture"
 
@@ -9128,10 +9129,10 @@ msgstr "Create Workspace"
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/DataPageView/page/PageBar/SaveStatus/RetrySaveButton.tsx
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError/HeaderPictureUploadError.tsx
 #: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
@@ -9663,8 +9664,8 @@ msgid "Offline mode answers your questions with models that run on this "
 msgstr "Offline mode answers your questions with models that run on this "
 "computer instead of on Avandar's servers."
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError/HeaderPictureUploadError.tsx
 #: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "This picture is too large. Use one under 50 MB"
 msgstr "This picture is too large. Use one under 50 MB"
@@ -10376,7 +10377,7 @@ msgstr "This is a Google Sheet. Add it from Connectors so it stays connected."
 msgid "Detected"
 msgstr "Detected"
 
-#: src/views/DataPageView/blocks/DataPageImage/DataPageImagePlaceholder.tsx
+#: src/views/DataPageView/blocks/DataPageImage/DataPageImagePlaceholder/DataPageImagePlaceholder.tsx
 msgid "Picture without a description"
 msgstr "Picture without a description"
 
@@ -13546,8 +13547,9 @@ msgstr "{label}, match {ordinal}"
 msgid "Only match"
 msgstr "Only match"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/useHeaderPicture.ts
 #: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "The picture was not added."
 msgstr "The picture was not added."
@@ -13618,7 +13620,7 @@ msgstr "First"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 #: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureSlot.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureSlot/HeaderPictureSlot.tsx
 #: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
@@ -16118,8 +16120,8 @@ msgstr "Aggregate only draws areas after at least {0} contributing records. "
 msgid "Dataset saved"
 msgstr "Dataset saved"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError/HeaderPictureUploadError.tsx
 #: src/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension.ts
 #: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "Use a PNG, JPEG or WebP picture"
@@ -17261,6 +17263,7 @@ msgid "Bottom left"
 msgstr "Bottom left"
 
 #: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/useHeaderPicture.ts
 msgid "Picture added"
 msgstr "Picture added"
 
@@ -17532,8 +17535,8 @@ msgstr "Save place"
 msgid "Reactions"
 msgstr "Reactions"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError/HeaderPictureUploadError.tsx
 #: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "We couldn't read this picture. Try another one"
 msgstr "We couldn't read this picture. Try another one"

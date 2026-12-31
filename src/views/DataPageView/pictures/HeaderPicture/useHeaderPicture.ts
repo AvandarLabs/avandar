@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { isDesktop } from "$/platform/isDesktop";
 import {
@@ -76,7 +77,7 @@ function useHeaderPictureRevision({
   part: HeaderPicturePart;
 }): RefObject<number> {
   const revision = useRef(0);
-  useEffect(() => {
+  const trackHeaderPictureRevision = () => {
     const onTransaction = ({ transaction }: { transaction: Transaction }) => {
       const before = transaction.before.attrs.header?.[part];
       const after = transaction.doc.attrs.header?.[part];
@@ -91,7 +92,8 @@ function useHeaderPictureRevision({
     return () => {
       editor.off("transaction", onTransaction);
     };
-  }, [editor, part]);
+  };
+  useEffect(trackHeaderPictureRevision, [editor, part]);
   return revision;
 }
 
@@ -119,10 +121,12 @@ type HeaderUpload = {
   part: HeaderPicturePart;
   revision: RefObject<number>;
   file: File;
+  onAdded: () => void;
 };
 
 function _startHeaderUpload(options: HeaderUpload): void {
-  const { editor, storage, sessionRef, part, revision, file } = options;
+  const { editor, storage, sessionRef, part, revision, file, onAdded } =
+    options;
   const uploads = storage?.uploads;
   if (!storage?.dataPageId || !uploads) {
     return;
@@ -151,23 +155,63 @@ function _startHeaderUpload(options: HeaderUpload): void {
           alt: getDataPageAttribute(editor.state, "header")[part]?.alt ?? "",
         },
       });
+      onAdded();
     },
   });
 }
 
-function useHeaderPictureFile({
-  editor,
-  sessionRef,
-  part,
-}: {
+function useHeaderUploadAnnouncements(options: {
+  editor: Editor;
+  sessionRef: RefObject<DataPageEditorSession>;
+  announceProgress: boolean;
+  uploadStatus: PictureUpload["status"] | undefined;
+}): () => void {
+  const { editor, sessionRef, announceProgress, uploadStatus } = options;
+  const { t } = useLingui();
+  const announceUploadProgress = () => {
+    if (
+      !announceProgress ||
+      sessionRef.current.isReadOnly ||
+      !editor.isEditable
+    ) {
+      return;
+    }
+    const { interactions } = sessionRef.current;
+    if (uploadStatus === "working") {
+      interactions?.announce(t`Adding picture`);
+    } else if (uploadStatus === "refused" || uploadStatus === "failed") {
+      interactions?.announce(t`The picture was not added.`);
+    }
+  };
+  useEffect(announceUploadProgress, [
+    announceProgress,
+    editor,
+    sessionRef,
+    t,
+    uploadStatus,
+  ]);
+  return () => {
+    sessionRef.current.interactions?.announce(t`Picture added`);
+  };
+}
+
+function useHeaderPictureFile(options: {
   editor: Editor;
   sessionRef: RefObject<DataPageEditorSession>;
   part: HeaderPicturePart;
+  announceProgress: boolean;
 }): HeaderPictureFile {
+  const { editor, sessionRef, part, announceProgress } = options;
   const revision = useHeaderPictureRevision({ editor, part });
   const storage = editor.storage.pictureFiles;
   const uploads = storage?.uploads;
   const upload = usePictureUpload({ uploads, key: HEADER_UPLOAD_KEYS[part] });
+  const onAdded = useHeaderUploadAnnouncements({
+    editor,
+    sessionRef,
+    announceProgress,
+    uploadStatus: upload?.status,
+  });
   const unavailable = isDesktop()
     ? "desktop"
     : !storage?.dataPageId
@@ -185,6 +229,7 @@ function useHeaderPictureFile({
           part,
           revision,
           file,
+          onAdded,
         });
       }
     },
@@ -238,15 +283,24 @@ function useHeaderPictureEdits({
 }
 
 /** Connects HeaderPicture's chooser and edits to the live editor session. */
-export function useHeaderPicture(
-  part: HeaderPicturePart,
-): HeaderPictureControls {
+export function useHeaderPicture({
+  part,
+  announceProgress,
+}: Readonly<{
+  part: HeaderPicturePart;
+  announceProgress: boolean;
+}>): HeaderPictureControls {
   const session = useDataPageEditorSession();
   const sessionRef = useRef(session);
   sessionRef.current = session;
   const { editor, isReadOnly } = session;
   const value = useDataPageAttribute("header")[part];
-  const pictureFile = useHeaderPictureFile({ editor, sessionRef, part });
+  const pictureFile = useHeaderPictureFile({
+    editor,
+    sessionRef,
+    part,
+    announceProgress,
+  });
   const edits = useHeaderPictureEdits({ editor, sessionRef, part });
   const inputRef = useRef<HTMLInputElement>(null);
   return {

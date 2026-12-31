@@ -328,8 +328,18 @@ it("keeps ordinary pictures at intrinsic width and scales their height responsiv
   expect(pictureRule).toMatch(/^\s*inline-size:\s*auto;/m);
   expect(pictureRule).toMatch(/^\s*max-inline-size:\s*100%;/m);
   expect(pictureRule).toMatch(/^\s*block-size:\s*auto;/m);
-  expect(css).toMatch(/\.dataPageImageCover\s*\{[^}]*block-size:\s*260px/);
-  expect(css).toMatch(/\.dataPageImageLogo\s*\{[^}]*block-size:\s*44px/);
+  expect(
+    readFileSync(
+      "src/views/DataPageView/blocks/PageCoverPicture/PageCoverPicture.module.css",
+      "utf8",
+    ),
+  ).toMatch(/\.pageCoverPictureImage\s*\{[^}]*block-size:\s*260px/);
+  expect(
+    readFileSync(
+      "src/views/DataPageView/blocks/PageLogoPicture/PageLogoPicture.module.css",
+      "utf8",
+    ),
+  ).toMatch(/\.pageLogoPictureImage\s*\{[^}]*block-size:\s*44px/);
 });
 
 it("shows the accessible description after a source rejects", async () => {

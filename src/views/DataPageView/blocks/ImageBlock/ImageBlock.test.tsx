@@ -3,10 +3,11 @@ import { readFileSync } from "node:fs";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
+import { preProcessFile } from "typescript";
 import { afterEach, expect, it } from "vitest";
 import { i18n } from "@/i18n/i18n";
-import { PageCoverPicture } from "../PageCoverPicture";
-import { PageLogoPicture } from "../PageLogoPicture";
+import { PageCoverPicture } from "../PageCoverPicture/PageCoverPicture";
+import { PageLogoPicture } from "../PageLogoPicture/PageLogoPicture";
 import { ImageBlock } from "./ImageBlock";
 import type { ReactNode } from "react";
 
@@ -55,18 +56,29 @@ it.each([PageCoverPicture, PageLogoPicture])(
 );
 
 it("does not couple reader blocks to the editor", () => {
-  const files = import.meta.glob("../**/*.{ts,tsx}", {
-    eager: true,
-    query: "?raw",
-    import: "default",
+  const files = import.meta.glob<string>(
+    ["../**/*.{ts,tsx}", "!../CanvasArea.tsx", "!../**/*.test.{ts,tsx}"],
+    { eager: true, query: "?raw", import: "default" },
+  );
+  expect(Object.keys(files)).toEqual(
+    expect.arrayContaining([
+      "./ImageBlock.tsx",
+      "../PageCoverPicture/PageCoverPicture.tsx",
+      "../PageLogoPicture/PageLogoPicture.tsx",
+    ]),
+  );
+
+  const editorImports = Object.entries(files).flatMap(([filename, source]) => {
+    const { importedFiles } = preProcessFile(source, true, true);
+    return importedFiles
+      .filter(({ fileName }) => {
+        return fileName.startsWith("@tiptap/");
+      })
+      .map(({ fileName }) => {
+        return `${filename}: ${fileName}`;
+      });
   });
-  Object.entries(files)
-    .filter(([name]) => {
-      return !name.endsWith("CanvasArea.tsx") && !name.includes(".test.");
-    })
-    .forEach(([, source]) => {
-      expect(source).not.toMatch(/from ["']@tiptap/);
-    });
+  expect(editorImports).toEqual([]);
 });
 
 it.each([PageCoverPicture, PageLogoPicture])(

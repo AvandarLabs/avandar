@@ -44,7 +44,10 @@ function _getType(bytes: Uint8Array): PictureFileType | undefined {
   });
 }
 
-function _getStoredSize(size: { width: number; height: number }): {
+function _makeStoredSizeFromOriginalSize(size: {
+  width: number;
+  height: number;
+}): {
   width: number;
   height: number;
 } {
@@ -106,7 +109,7 @@ async function _drawAgain(options: {
     const image = new Image();
     image.src = address;
     await image.decode();
-    const size = _getStoredSize({
+    const size = _makeStoredSizeFromOriginalSize({
       width: image.naturalWidth,
       height: image.naturalHeight,
     });
@@ -136,7 +139,7 @@ export const PictureFiles = {
   getType: _getType,
 
   /** Fits a picture inside the storage dimensions without scaling it up. */
-  getStoredSize: _getStoredSize,
+  makeStoredSizeFromOriginalSize: _makeStoredSizeFromOriginalSize,
 
   /**
    * Returns a newly encoded picture for upload or the reason it was refused.

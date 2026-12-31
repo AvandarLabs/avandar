@@ -17,11 +17,12 @@ function useFinalizingFocus(
   isFinalizingPictures: boolean,
 ): RefObject<HTMLDivElement | null> {
   const content = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  const focusFinalizingContent = () => {
     if (isFinalizingPictures) {
       content.current?.focus();
     }
-  }, [isFinalizingPictures]);
+  };
+  useEffect(focusFinalizingContent, [isFinalizingPictures]);
   return content;
 }
 

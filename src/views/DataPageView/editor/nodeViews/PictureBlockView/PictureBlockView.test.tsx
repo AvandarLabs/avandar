@@ -197,9 +197,9 @@ it("hides the working preview and controls when the session becomes read-only", 
 });
 
 it("does not announce an earlier success after a replacement fails", async () => {
-  const updates =
-    await import("@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock");
-  const update = vi.spyOn(updates, "updatePictureBlock").mockReturnValue(true);
+  const { PictureBlockUpdates } =
+    await import("@/views/DataPageView/pictures/PictureBlockUpdates/PictureBlockUpdates");
+  const update = vi.spyOn(PictureBlockUpdates, "update").mockReturnValue(true);
   let state: PictureUpload | undefined;
   const props = _makePictureViewProps();
   const { uploads } = props.editor.storage.pictureFiles;

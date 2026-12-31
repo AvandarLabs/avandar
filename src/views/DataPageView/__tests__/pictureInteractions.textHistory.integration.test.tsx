@@ -5,7 +5,7 @@ import { getDataPageAttribute } from "@/views/DataPageView/editor/dataPageAttrib
 import {
   cleanupHeaderPicturesFixtures,
   createHeaderPicturesFixture,
-} from "@/views/DataPageView/page/PageHeader/HeaderPictures.fixtures";
+} from "./headerPictures.fixtures";
 import {
   choosePictureReplacement,
   completePictureUpload,

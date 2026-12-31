@@ -31,7 +31,7 @@ export function PictureDescription({
       keepMounted={false}
       transitionDuration={COLLAPSE_DURATION_MS}
     >
-      <div className={css.description}>
+      <div className={css.pictureDescription}>
         <input
           aria-label={t`Describe this picture`}
           aria-describedby={id}

@@ -1,10 +1,10 @@
-.description {
+.pictureDescription {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.description input {
+.pictureDescription input {
   background: transparent;
   border: 0;
   border-radius: 6px;
@@ -13,12 +13,12 @@
   padding: 6px 8px;
 }
 
-.description input:hover,
-.description input:focus {
+.pictureDescription input:hover,
+.pictureDescription input:focus {
   background: var(--mantine-color-neutral-0);
 }
 
-.description span {
+.pictureDescription span {
   color: var(--mantine-color-dimmed);
   font-size: 13px;
   padding-inline: 8px;

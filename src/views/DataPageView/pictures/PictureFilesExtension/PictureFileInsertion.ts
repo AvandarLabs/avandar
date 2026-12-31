@@ -7,7 +7,7 @@ import { placeBlock } from "@/views/DataPageView/layout/BlockMoves/placeBlock";
 import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import { PictureFileDrop } from "./PictureFileDrop";
 import type { PictureDropSpot } from "./PictureFileDrop";
-import type { PictureUploadToken } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter";
+import type { PictureUploadToken } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter/ImageBlockAdapter";
 import type { BlockDropTarget } from "@/views/DataPageView/layout/PageGeometry.types";
 import type { Range } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";

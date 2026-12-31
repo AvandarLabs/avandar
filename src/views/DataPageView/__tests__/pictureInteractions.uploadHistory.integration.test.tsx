@@ -4,12 +4,12 @@ import { closeHistory, redo, undo } from "@tiptap/pm/history";
 import { afterEach, expect, it } from "vitest";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
+import { PictureBlockUpdates } from "@/views/DataPageView/pictures/PictureBlockUpdates/PictureBlockUpdates";
 import {
   dragFiles,
   pasteFiles,
   pictureFile,
 } from "@/views/DataPageView/pictures/PictureFilesExtension/__tests__/PictureFilesExtension.fixtures";
-import { findPictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
 import {
   choosePictureReplacement,
   completePictureUpload,
@@ -35,7 +35,7 @@ const STORED = {
 };
 
 function _picture({ editor, id }: { editor: Editor; id: string }) {
-  const position = findPictureBlock(editor.state.doc, id);
+  const position = PictureBlockUpdates.findById(editor.state.doc, id);
   return position === undefined
     ? undefined
     : editor.state.doc.nodeAt(position)?.attrs;

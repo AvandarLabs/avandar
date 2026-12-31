@@ -2,7 +2,7 @@ import { closeHistory } from "@tiptap/pm/history";
 import { useState } from "react";
 import { removeDataPageBlock } from "@/views/DataPageView/editor/removeDataPageBlock";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
-import { updatePictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
+import { PictureBlockUpdates } from "@/views/DataPageView/pictures/PictureBlockUpdates/PictureBlockUpdates";
 import type { ReactNodeViewProps } from "@tiptap/react";
 
 type PictureBlockEdits = {
@@ -61,10 +61,10 @@ export function usePictureBlockEdits({
     },
     onAlt: (alt) => {
       const burst = opened ? "alt" : undefined;
-      updatePictureBlock(editor, { id, changes: { alt }, burst });
+      PictureBlockUpdates.update(editor, { id, changes: { alt }, burst });
     },
     onCaption: (caption) => {
-      updatePictureBlock(editor, {
+      PictureBlockUpdates.update(editor, {
         id,
         changes: { caption },
         burst: "caption",

@@ -51,7 +51,7 @@ describe("PictureFiles.getType", () => {
   });
 });
 
-describe("PictureFiles.getStoredSize", () => {
+describe("PictureFiles.makeStoredSizeFromOriginalSize", () => {
   it.each([
     { width: 4000, height: 3000, storedWidth: 2000, storedHeight: 1500 },
     { width: 40, height: 40, storedWidth: 40, storedHeight: 40 },
@@ -60,7 +60,9 @@ describe("PictureFiles.getStoredSize", () => {
   ])(
     "fits $width by $height to $storedWidth by $storedHeight",
     ({ width, height, storedWidth, storedHeight }) => {
-      expect(PictureFiles.getStoredSize({ width, height })).toEqual({
+      expect(
+        PictureFiles.makeStoredSizeFromOriginalSize({ width, height }),
+      ).toEqual({
         width: storedWidth,
         height: storedHeight,
       });

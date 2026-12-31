@@ -5,7 +5,7 @@ import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
 import { MAX_ROW_COLUMNS } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
 import { findDropTarget } from "@/views/DataPageView/layout/findDropTarget/findDropTarget";
 import overlayCss from "@/views/DataPageView/page/PageOverlays/PageOverlays.module.css";
-import { findPictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
+import { PictureBlockUpdates } from "@/views/DataPageView/pictures/PictureBlockUpdates/PictureBlockUpdates";
 import type { PictureFileUploads } from "./createPictureFileUploads";
 import type { BlockDrop } from "@/views/DataPageView/layout/findDropTarget/findDropTarget";
 import type { BlockDropTarget } from "@/views/DataPageView/layout/PageGeometry.types";
@@ -58,7 +58,7 @@ function _getEmptySpot({
   if (!id || uploads.isWorking(id)) {
     return undefined;
   }
-  const position = findPictureBlock(view.state.doc, id);
+  const position = PictureBlockUpdates.findById(view.state.doc, id);
   return position !== undefined &&
     view.state.doc.nodeAt(position)?.attrs.picture === null
     ? { id, position }

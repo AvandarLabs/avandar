@@ -13,7 +13,7 @@ type PictureImage = {
 
 function useObjectAddress(file: Blob | undefined): string | undefined {
   const [entry, setEntry] = useState<{ file: Blob; address: string }>();
-  useEffect(() => {
+  const managePictureObjectUrl = () => {
     if (file === undefined) {
       setEntry(undefined);
       return undefined;
@@ -23,7 +23,8 @@ function useObjectAddress(file: Blob | undefined): string | undefined {
     return () => {
       URL.revokeObjectURL(address);
     };
-  }, [file]);
+  };
+  useEffect(managePictureObjectUrl, [file]);
   return entry?.file === file ? entry?.address : undefined;
 }
 

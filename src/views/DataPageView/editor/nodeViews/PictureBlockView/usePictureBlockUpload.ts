@@ -1,9 +1,9 @@
 import { useContext, useRef, useState } from "react";
 import { isDesktop } from "$/platform/isDesktop";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
+import { PictureBlockUpdates } from "@/views/DataPageView/pictures/PictureBlockUpdates/PictureBlockUpdates";
 import { usePictureUpload } from "@/views/DataPageView/pictures/PictureUploads/usePictureUpload";
-import { updatePictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
-import type { PictureUploadToken } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter";
+import type { PictureUploadToken } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter/ImageBlockAdapter";
 import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import type {
   PictureUpload,
@@ -38,7 +38,7 @@ function _applyStoredPicture(options: ApplyStoredPictureOptions): boolean {
     return false;
   }
   const pending = editor.storage.pictureFiles.pendingAdditions;
-  const applied = updatePictureBlock(editor, {
+  const applied = PictureBlockUpdates.update(editor, {
     id,
     changes: {
       picture: { fileId: stored.fileId },

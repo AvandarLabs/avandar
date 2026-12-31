@@ -137,11 +137,12 @@ async function _shouldBlockNavigation(
 
 function useLeaveSaveCancellation(isActive: boolean): LeaveSaveCancellation {
   const cancellation = useRef<LeaveSaveCancellation>({}).current;
-  useEffect(() => {
+  const cancelSaveOnCleanup = () => {
     return () => {
-      cancellation.cancel?.();
+      return cancellation.cancel?.();
     };
-  }, [cancellation, isActive]);
+  };
+  useEffect(cancelSaveOnCleanup, [cancellation, isActive]);
   return cancellation;
 }
 

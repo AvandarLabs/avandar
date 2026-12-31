@@ -1,10 +1,10 @@
 import { uuid } from "$/lib/uuid";
 import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
-import { findPictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
+import { PictureBlockUpdates } from "@/views/DataPageView/pictures/PictureBlockUpdates/PictureBlockUpdates";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { CompletedPictureAddition } from "./createPictureFileUploads";
 import type { PictureFilesStorage } from "./PictureFilesExtension";
-import type { PictureUploadToken } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter";
+import type { PictureUploadToken } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter/ImageBlockAdapter";
 import type {
   PictureUploads,
   StoredPicture,
@@ -51,7 +51,7 @@ function _stillTargetsPicture(options: {
   if (editor.isDestroyed || !canAdd(editor.view)) {
     return false;
   }
-  const position = findPictureBlock(editor.state.doc, id);
+  const position = PictureBlockUpdates.findById(editor.state.doc, id);
   const attrs =
     position === undefined
       ? undefined
@@ -65,7 +65,7 @@ function _stillTargetsPicture(options: {
 }
 
 function _tagPictureBlock({ editor, id }: { editor: Editor; id: string }) {
-  const position = findPictureBlock(editor.state.doc, id);
+  const position = PictureBlockUpdates.findById(editor.state.doc, id);
   if (position === undefined) {
     return;
   }

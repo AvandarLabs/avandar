@@ -98,7 +98,7 @@ describe("DataPagePictures", () => {
         },
       ],
     };
-    expect(DataPagePictures.getFileIds(document)).toEqual([
+    expect(DataPagePictures.getFileIdsFromDocument(document)).toEqual([
       COVER,
       LOGO,
       IN_COLUMN,

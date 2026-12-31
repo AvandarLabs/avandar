@@ -1,7 +1,8 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
 import { IconPhoto } from "@tabler/icons-react";
 import css from "./PictureSpot.module.css";
 import { PictureSpotHint } from "./PictureSpotHint";
+import { PictureSpotPreview } from "./PictureSpotPreview/PictureSpotPreview";
 import type { PictureUpload } from "@/views/DataPageView/pictures/PictureUploads/PictureUploads";
 import type { ReactNode } from "react";
 
@@ -15,60 +16,41 @@ type Props = {
   isDropTarget?: boolean;
 };
 
-function _workingPreview({
-  previewAddress,
-  label,
-}: {
-  previewAddress: string;
-  label: string;
-}): ReactNode {
-  return (
-    <div
-      className={css.preview}
-      data-picture-preview=""
-      aria-busy="true"
-      aria-label={label}
-    >
-      <img src={previewAddress} alt="" />
-    </div>
-  );
-}
-
 /** A place to choose a picture and see its upload state. */
 export function PictureSpot(props: Props): ReactNode {
-  const { t } = useLingui();
-  const { upload, unavailable, onChoose, onRetry, ...hint } = props;
+  const { upload, unavailable, onChoose, onRetry, ...pictureSpotHint } = props;
   if (upload?.status === "working") {
-    return _workingPreview({
-      previewAddress: upload.previewAddress,
-      label: t`Adding picture`,
-    });
+    return <PictureSpotPreview address={upload.previewAddress} />;
   }
   const hasError =
-    !hint.isDropTarget &&
+    !pictureSpotHint.isDropTarget &&
     (upload?.status === "refused" || upload?.status === "failed");
   return (
-    <div className={css.container}>
+    <div className={css.pictureSpot}>
       <button
         type="button"
         data-picture-spot=""
-        className={css.spot}
+        className={css.pictureSpotButton}
         disabled={unavailable !== undefined}
         onClick={onChoose}
       >
         <span>
           <IconPhoto size={20} aria-hidden /> <Trans>Choose a picture</Trans>
         </span>
-        <span className={hasError ? css.error : css.hint}>
+        <span className={hasError ? css.pictureSpotError : css.pictureSpotHint}>
           <PictureSpotHint
-            {...hint}
+            {...pictureSpotHint}
             upload={upload}
             unavailable={unavailable}
           />
         </span>
       </button>
       {upload?.status === "failed" && onRetry ? (
-        <button type="button" className={css.retry} onClick={onRetry}>
+        <button
+          type="button"
+          className={css.pictureSpotRetry}
+          onClick={onRetry}
+        >
           <Trans>Try again</Trans>
         </button>
       ) : null}

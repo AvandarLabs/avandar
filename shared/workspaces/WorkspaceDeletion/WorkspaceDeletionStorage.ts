@@ -11,10 +11,10 @@ const STORAGE_REMOVE_LIMIT = 1000;
 export const DATA_PAGE_PICTURES_BUCKET = "data-page-pictures";
 
 /** Stored files in one bucket. */
-export type WorkspaceFileList = Readonly<{
+export type WorkspaceFileList = {
   bucket: string;
-  paths: readonly string[];
-}>;
+  paths: string[];
+};
 
 /**
  * Every file path under `prefix`, descending into folders and paginating each
@@ -86,7 +86,9 @@ async function _listFilesInFolders(
 async function _removeFiles(
   options: Readonly<{
     supabaseAdminClient: AvaSupabaseDBClient;
-    fileLists: readonly WorkspaceFileList[];
+    fileLists: ReadonlyArray<
+      Readonly<{ bucket: string; paths: readonly string[] }>
+    >;
     onBatchRemoved?: (count: number) => void;
   }>,
 ): Promise<number> {

@@ -1,56 +1,15 @@
-.block {
+.pictureBlockView {
   position: relative;
 }
 
-.frame {
-  position: relative;
-}
-
-.change {
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-  inset: 0;
-  position: absolute;
-}
-
-.change:focus-visible {
-  outline: 1px solid var(--ava-border-focus);
-  outline-offset: 4px;
-}
-
-[class~="ProseMirror-selectednode"] > .block {
+[class~="ProseMirror-selectednode"] > .pictureBlockView {
   outline: 1px solid var(--selected-border, var(--ava-border-focus));
   outline-offset: 4px;
 }
 
-[data-lone-drawing] .block {
+[data-lone-drawing] .pictureBlockView {
   block-size: 100%;
   display: flex;
   flex-direction: column;
   outline: none;
-}
-
-[data-lone-drawing] .content {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-block-size: 0;
-}
-
-[data-lone-drawing] .frame {
-  flex: 1;
-  min-block-size: 0;
-}
-
-.error {
-  color: var(--mantine-color-error);
-  font-size: 13px;
-}
-
-.error button {
-  background: transparent;
-  border: 0;
-  color: var(--mantine-color-neutral-7);
-  cursor: pointer;
 }

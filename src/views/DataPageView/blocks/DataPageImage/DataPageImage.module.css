@@ -6,38 +6,3 @@
   inline-size: auto;
   max-inline-size: 100%;
 }
-
-.dataPageImagePlace {
-  align-items: center;
-  aspect-ratio: var(--picture-ratio, auto);
-  background: var(--mantine-color-neutral-1);
-  border-radius: 6px;
-  color: var(--mantine-color-neutral-7);
-  display: flex;
-  font-size: 14px;
-  inline-size: 100%;
-  justify-content: center;
-  max-inline-size: var(--picture-width, 100%);
-  text-align: center;
-}
-
-.dataPageImageCover {
-  block-size: 260px;
-  border-radius: 6px;
-  inline-size: 100%;
-  margin-block-end: 28px;
-  max-inline-size: none;
-}
-
-.dataPageImageLogo {
-  block-size: 44px;
-  inline-size: auto;
-  margin-block-end: 20px;
-  max-inline-size: 280px;
-}
-
-@container (max-width: 720px) {
-  .dataPageImageCover {
-    block-size: 180px;
-  }
-}

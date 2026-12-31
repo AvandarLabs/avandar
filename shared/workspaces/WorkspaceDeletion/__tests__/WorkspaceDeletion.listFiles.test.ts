@@ -1,4 +1,5 @@
 /** Covers the files listed in the workspace deletion preview. */
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import {
   createFakeClient,
@@ -35,12 +36,8 @@ describe("WorkspaceDeletion.listFiles", () => {
       workspaceId: WORKSPACE_ID,
     });
 
-    expect(
-      fileLists
-        .flatMap((fileList) => {
-          return fileList.paths;
-        })
-        .toSorted(),
-    ).toEqual(paths.toSorted());
+    expect(fileLists.flatMap(prop("paths")).toSorted()).toEqual(
+      paths.toSorted(),
+    );
   });
 });
