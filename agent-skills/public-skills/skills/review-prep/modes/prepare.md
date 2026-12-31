@@ -66,15 +66,15 @@ round: follow [Writing the walkthrough](#writing-the-walkthrough) after step
 ## Writing the walkthrough
 
 A controller round, per
-[`contracts/orchestration.md`](../contracts/orchestration.md): the session
+[`contracts/subagents.md`](../contracts/subagents.md): the session
 writes none of the artifacts.
 
 1. **Begin.** Pick the pass tier, per
    [Pass tiers](walkthrough.md#pass-tiers). Make the scratch directory, begin
    the round with `--mode prepare` and that `--pass-tier`, and write the
    intent brief, per
-   [Running a dispatch](../contracts/orchestration.md#running-a-dispatch) and
-   [What each role is told](../contracts/orchestration.md#what-each-role-is-told).
+   [Running a dispatch](../contracts/subagents.md#running-a-dispatch) and
+   [What each role is told](../contracts/subagents.md#what-each-role-is-told).
 2. **Dispatch the author,** per [`roles/author.md`](../roles/author.md). Ask
    it for the guide when step 2 found it stale or absent, for `summary.md` and
    `test-plan.md` when absent, and to judge an existing one against a guide
@@ -90,7 +90,7 @@ writes none of the artifacts.
    [`roles/thread-writer.md`](../roles/thread-writer.md), telling it that
    this round wrote the walkthrough. Give it the `pendingThreads` path from
    `start`. Check coverage with the pending batch per
-   [Acceptance checks](../contracts/orchestration.md#acceptance-checks).
+   [Acceptance checks](../contracts/subagents.md#acceptance-checks).
    Continue only when `finish` returns `done` and `acceptedThreads`. A wrong
    claim it reports in the
    [Open questions](../walkthrough/structure.md#open-questions) section,
