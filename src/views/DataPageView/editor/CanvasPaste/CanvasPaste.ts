@@ -1,6 +1,7 @@
 import { Extension } from "@tiptap/core";
 import { Fragment, Slice } from "@tiptap/pm/model";
 import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
+import { PageStartPaste } from "@/views/DataPageView/editor/BlockGuards/PageStartPaste";
 import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorState } from "@tiptap/pm/state";
@@ -16,6 +17,11 @@ function _getItems({ content }: Slice): readonly ProseMirrorNode[] {
     : [];
 }
 
+/** What items hold, to put on the page. */
+function _toBlockSlice(items: readonly ProseMirrorNode[]): Slice {
+  return new Slice(Fragment.from(items.flatMap(CanvasItems.getBlocks)), 0, 0);
+}
+
 /** Where the canvas area starts that is selected or being worked in. */
 function _getAreaPosition({ selection }: EditorState): number | undefined {
   const { $from, from } = selection;
@@ -25,9 +31,13 @@ function _getAreaPosition({ selection }: EditorState): number | undefined {
   ) {
     return from;
   }
-  return $from.depth > 0 && $from.node(1).type.name === "canvasArea"
-    ? $from.before(1)
-    : undefined;
+  // An area can be inside a box, so it is not always right below the page.
+  for (let { depth } = $from; depth > 0; depth -= 1) {
+    if ($from.node(depth).type.name === "canvasArea") {
+      return $from.before(depth);
+    }
+  }
+  return undefined;
 }
 
 /** Adds copies of items to an area and selects the last one. */
@@ -47,9 +57,33 @@ function _pasteItems(options: {
   view.dispatch(tr.scrollIntoView().setMeta("paste", true));
 }
 
+/** Pastes items onto the area being worked in. False when there is none. */
+function _handleItemPaste(options: {
+  view: EditorView;
+  event: ClipboardEvent;
+  slice: Slice;
+}): boolean {
+  const { view, event, slice } = options;
+  const items = _getItems(slice);
+  if (items.length === 0) {
+    return false;
+  }
+  // Pasting above the first block selects it, which is not working in it.
+  if (PageStartPaste.isPageStartPaste(event)) {
+    return PageStartPaste.insertSlice({ view, slice: _toBlockSlice(items) });
+  }
+  const areaPosition = _getAreaPosition(view.state);
+  if (areaPosition === undefined) {
+    return false;
+  }
+  _pasteItems({ view, areaPosition, items });
+  return true;
+}
+
 /**
  * Pastes items of a canvas area. On an area they lie beside what they were
- * copied from. Anywhere else the page gets what they hold.
+ * copied from. Anywhere else the page gets what they hold. An item is never
+ * dropped as text is: it moves by its edge and grip.
  */
 export const CanvasPaste = Extension.create({
   name: "canvasPaste",
@@ -64,20 +98,14 @@ export const CanvasPaste = Extension.create({
             return items.length === 0 ||
               _getAreaPosition(view.state) !== undefined
               ? slice
-              : new Slice(
-                  Fragment.from(items.flatMap(CanvasItems.getBlocks)),
-                  0,
-                  0,
-                );
+              : _toBlockSlice(items);
           },
-          handlePaste: (view, _event, slice) => {
-            const items = _getItems(slice);
-            const areaPosition = _getAreaPosition(view.state);
-            if (items.length === 0 || areaPosition === undefined) {
-              return false;
-            }
-            _pasteItems({ view, areaPosition, items });
-            return true;
+          handlePaste: (view, event, slice) => {
+            return _handleItemPaste({ view, event, slice });
+          },
+          // Outside an area, the editor would make a new one around it.
+          handleDrop: (_view, _event, slice) => {
+            return slice.content.content.some(CanvasItems.isItem);
           },
         },
       }),

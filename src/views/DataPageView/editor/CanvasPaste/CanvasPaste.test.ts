@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { Editor } from "@tiptap/core";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { BlockGuards } from "@/views/DataPageView/editor/BlockGuards/BlockGuards";
+import { PageStartPaste } from "@/views/DataPageView/editor/BlockGuards/PageStartPaste";
 import { CanvasPaste } from "@/views/DataPageView/editor/CanvasPaste/CanvasPaste";
 import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
@@ -38,9 +39,41 @@ function _openAndCopy(options: {
     view.dispatch(tr.setSelection(NodeSelection.create(doc, find(id))));
   };
   select(copiedId);
-  const { dom } = view.serializeForClipboard(editor.state.selection.content());
+  const copied = editor.state.selection.content();
+  const { dom } = view.serializeForClipboard(copied);
   return {
     select,
+    describe: () => {
+      return LayoutPages.describe(editor.state.doc);
+    },
+    /** Lets go of the copied block over the line with an id. */
+    drop: ({ id, from }: { id: string; from: DropSource }) => {
+      const dataTransfer = new DataTransfer();
+      if (from === "another window") {
+        dataTransfer.setData("text/html", dom.innerHTML);
+      } else {
+        view.dragging = { slice: copied, move: from === "a move" };
+      }
+      vi.spyOn(view, "posAtCoords").mockReturnValue({
+        pos: find(id) + 1,
+        inside: -1,
+      });
+      const event = new DragEvent("drop", { cancelable: true });
+      Object.defineProperty(event, "dataTransfer", { value: dataTransfer });
+      Object.defineProperty(event, "altKey", { value: from === "a copy" });
+      view.dom.dispatchEvent(event);
+      return LayoutPages.describe(editor.state.doc);
+    },
+    /** Pastes as someone does on the line above the first block. */
+    pasteAtPageStart: () => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/html", dom.innerHTML);
+      PageStartPaste.pasteAtPageStart(
+        view,
+        new ClipboardEvent("paste", { clipboardData }),
+      );
+      return LayoutPages.describe(editor.state.doc);
+    },
     putCaretIn: (id: string) => {
       const { tr, doc } = editor.state;
       view.dispatch(tr.setSelection(TextSelection.create(doc, find(id) + 1)));
@@ -57,6 +90,9 @@ function _openAndCopy(options: {
     },
   };
 }
+
+/** Where a dragged block comes from, and what dropping it should do. */
+type DropSource = "a move" | "a copy" | "another window";
 
 describe("CanvasPaste", () => {
   it("lays a copied item in the same area, where it can be seen", () => {
@@ -101,6 +137,42 @@ describe("CanvasPaste", () => {
       "d",
       "a",
       "b",
+    ]);
+  });
+
+  it.each(["a move", "a copy", "another window"] as const)(
+    "leaves the page as it is when an item is dropped on a line: %s",
+    (from) => {
+      const parts: LayoutPart[] = [{ canvas: [["a"], ["#b"]] }, "c"];
+      const page = _openAndCopy({ parts, copiedId: "item-page-0-0" });
+
+      expect(page.drop({ id: "c", from })).toEqual(parts);
+    },
+  );
+
+  it("lays a copied item in its area when that is inside a box", () => {
+    const page = _openAndCopy({
+      parts: [{ box: [{ canvas: [["a"], ["b"]] }] }, "c"],
+      copiedId: "item-page-0-0-0",
+    });
+
+    expect(page.paste()).toEqual([
+      { box: [{ canvas: [["a"], ["b"], ["a"]] }] },
+      "c",
+    ]);
+  });
+
+  it("puts an item's blocks above the page's first area", () => {
+    const page = _openAndCopy({
+      parts: [{ canvas: [["a", "b"], ["#c"]] }, "d"],
+      copiedId: "item-page-0-0",
+    });
+
+    expect(page.pasteAtPageStart()).toEqual([
+      "a",
+      "b",
+      { canvas: [["a", "b"], ["#c"]] },
+      "d",
     ]);
   });
 });
