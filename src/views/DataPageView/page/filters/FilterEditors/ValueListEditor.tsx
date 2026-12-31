@@ -1,5 +1,5 @@
 import { Combobox, Stack, useCombobox } from "@mantine/core";
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useValueList } from "./useValueList";
 import { ValueListNotes } from "./ValueListNotes";
 import { ValueOptions } from "./ValueOptions";
@@ -48,6 +48,14 @@ export function ValueListEditor({
   const list = useValueList({ filter, data, chosen });
   const searchInput = useRef<HTMLInputElement>(null);
   const combobox = useCombobox({ opened: true });
+  // The library keeps the mark as a row number, so it is read again from the
+  // marked value whenever the list may have changed.
+  useLayoutEffect(
+    function keepMarkOnItsValue() {
+      combobox.updateSelectedOptionIndex("selected");
+    },
+    [combobox, list.listed],
+  );
   const isMulti = mode === "select_multi";
   const choose = (value: string) => {
     onChoose(isMulti ? _toggleValue({ chosen, value }) : { in: [value] });

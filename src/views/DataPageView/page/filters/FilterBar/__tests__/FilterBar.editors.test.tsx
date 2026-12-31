@@ -124,14 +124,17 @@ it("moves focus to the search after trying again", async () => {
   expect(screen.getByRole("combobox", { name: "Search County" })).toHaveFocus();
 });
 
-it("searches once typing stops, and keeps the list meanwhile", async () => {
+it("searches once typing stops, and keeps what matches meanwhile", async () => {
   renderFilterBar();
   await openChip();
   await screen.findByRole("option", { name: "Alpine" });
   const search = screen.getByRole("combobox", { name: "Search County" });
   fireEvent.change(search, { target: { value: "K" } });
   fireEvent.change(search, { target: { value: "Ke" } });
-  expect(screen.getByRole("option", { name: "Alpine" })).toBeInTheDocument();
+  expect(screen.getByRole("option", { name: "Kern" })).toBeInTheDocument();
+  expect(
+    screen.queryByRole("option", { name: "Alpine" }),
+  ).not.toBeInTheDocument();
   await waitFor(() => {
     return expect(data.getFieldValues).toHaveBeenCalledWith(
       expect.objectContaining({ search: "Ke" }),

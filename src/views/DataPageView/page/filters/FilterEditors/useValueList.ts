@@ -34,13 +34,22 @@ function useOfferedValues({
     search: settledSearch || undefined,
     limit: ROW_LIMIT,
   });
+  const needle = search.toLowerCase();
+  const matchesSearch = (value: string) => {
+    return value.toLowerCase().includes(needle);
+  };
   if (!isListed) {
     // A search that typing has not settled on yet is still to be answered.
-    return { ...found, isLoading: found.isLoading || search !== settledSearch };
+    const isLoading = found.isLoading || search !== settledSearch;
+    // Until it is, an earlier search's values are narrowed here. An answer is
+    // not: the database matches some text that this comparison would not.
+    const values = isLoading
+      ? found.values.filter(matchesSearch)
+      : found.values;
+    return { ...found, values, isLoading };
   }
-  const needle = search.toLowerCase();
   const matches = filter.options.filter((value) => {
-    return value !== "" && value.toLowerCase().includes(needle);
+    return value !== "" && matchesSearch(value);
   });
   return {
     values: matches.slice(0, ROW_LIMIT),
