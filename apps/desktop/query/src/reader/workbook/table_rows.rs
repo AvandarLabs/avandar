@@ -1,5 +1,7 @@
 //! Keeps the rows of a sheet's table in the engine, each value in the type of its
-//! column.
+//! column, and writes them to files.
+
+use std::path::PathBuf;
 
 use avandar_query::ImportError;
 use duckdb::{
@@ -9,56 +11,103 @@ use duckdb::{
 
 use super::{
     column_type::ColumnType,
-    sheet_cells::{SheetCells, Value},
+    sheet_cells::{Cell, SheetCells, Value},
     sheet_table::{SheetTable, TableColumn},
 };
 use crate::{
     engine::append_failure,
-    reader::{Failure, Reader},
+    reader::{Failure, Reader, group_rows},
 };
 
-/// Creates a temporary table and fills it with the first rows of the sheet's
-/// table. Every value has the type of its column before the engine gets it, so
-/// a row that the engine does not keep is never the fault of the file.
-pub(super) fn keep_rows(
-    reader: &Reader<'_>,
-    mut cells: SheetCells<'_>,
-    table: &SheetTable,
-    name: &str,
-    most_rows: u32,
-) -> Result<(), Failure> {
-    create_table(reader, &table.columns, name)?;
-    let connection = reader.engine.connection();
-    let mut appender = connection
-        .appender_to_catalog_and_db(name, "temp", "main")
-        .map_err(not_kept)?;
-    let empty = || ToSqlOutput::Owned(SqlValue::Null);
-    let mut values: Vec<_> = table.columns.iter().map(|_| empty()).collect();
-    let end_row = table.end_row.min(table.first_row + u64::from(most_rows));
-    let mut row = table.first_row;
-    while let Some(cell) = cells.next()? {
-        if cell.row >= end_row {
-            break;
+/// The temporary table that has the rows of one part before they are written.
+const ROWS_TABLE: &str = "import_rows";
+
+/// The rows of a sheet's table from the first to the last.
+pub(super) struct TableRows<'a> {
+    reader: &'a Reader<'a>,
+    cells: SheetCells<'a>,
+    table: &'a SheetTable,
+    /// The next row, and the first of its cells when that was already read.
+    row: u64,
+    cell: Option<Cell<'a>>,
+}
+
+impl<'a> TableRows<'a> {
+    pub(super) const fn new(
+        reader: &'a Reader<'a>,
+        cells: SheetCells<'a>,
+        table: &'a SheetTable,
+    ) -> Self {
+        Self {
+            reader,
+            cells,
+            table,
+            row: table.first_row,
+            cell: None,
         }
-        let Some(value) = cell.value.filter(|_| cell.row >= table.first_row) else {
-            continue;
-        };
-        // Every row of the table has a value, so none is left out here.
-        if cell.row > row {
+    }
+
+    /// Creates the temporary table `name` and fills it with the next rows, at
+    /// most `most_rows`. Every value has the type of its column before the engine
+    /// gets it, so a row that the engine does not keep is never the fault of the
+    /// file.
+    pub(super) fn keep(&mut self, name: &str, most_rows: u64) -> Result<(), Failure> {
+        create_table(self.reader, &self.table.columns, name)?;
+        let connection = self.reader.engine.connection();
+        let mut appender = connection
+            .appender_to_catalog_and_db(name, "temp", "main")
+            .map_err(not_kept)?;
+        let end_row = self.table.end_row.min(self.row + most_rows);
+        while self.row < end_row {
+            let values = self.next_row()?;
             appender
                 .append_row(appender_params_from_iter(&values))
                 .map_err(not_kept)?;
-            values.fill_with(empty);
-            row = cell.row;
         }
-        let index = cell.column - table.first_column;
-        values[index] = typed(value, table.columns[index].data_type)?;
+        Ok(appender.flush().map_err(not_kept)?)
     }
-    appender
-        .append_row(appender_params_from_iter(&values))
-        .and_then(|()| appender.flush())
-        .map_err(not_kept)?;
-    Ok(())
+
+    /// Writes every row to files that belong together in this order. Each has as
+    /// many rows as the result has in one group. The engine takes so much memory
+    /// for a table with many columns that it cannot keep more rows of it.
+    pub(super) fn write_parts(mut self) -> Result<Vec<PathBuf>, Failure> {
+        let num_columns = self.table.columns.len() as u64;
+        let mut parts = Vec::new();
+        while self.row < self.table.end_row {
+            self.keep(ROWS_TABLE, group_rows(num_columns))?;
+            let select = format!("FROM temp.main.{ROWS_TABLE}");
+            self.reader.write_part(&select, num_columns, &mut parts)?;
+            // Removing only the rows would not give the memory back.
+            self.reader
+                .execute(&format!("DROP TABLE temp.main.{ROWS_TABLE}"))?;
+        }
+        Ok(parts)
+    }
+
+    /// Reads one row, with an empty value where the sheet has no cell.
+    fn next_row(&mut self) -> Result<Vec<ToSqlOutput<'a>>, ImportError> {
+        let empty = || ToSqlOutput::Owned(SqlValue::Null);
+        let mut values: Vec<_> = self.table.columns.iter().map(|_| empty()).collect();
+        while let Some(cell) = self.next_cell()? {
+            if cell.row > self.row {
+                self.cell = Some(cell);
+                break;
+            }
+            if let Some(value) = cell.value.filter(|_| cell.row == self.row) {
+                let index = cell.column - self.table.first_column;
+                values[index] = typed(value, self.table.columns[index].data_type)?;
+            }
+        }
+        self.row += 1;
+        Ok(values)
+    }
+
+    fn next_cell(&mut self) -> Result<Option<Cell<'a>>, ImportError> {
+        match self.cell.take() {
+            Some(cell) => Ok(Some(cell)),
+            None => self.cells.next(),
+        }
+    }
 }
 
 fn not_kept(error: duckdb::Error) -> ImportError {

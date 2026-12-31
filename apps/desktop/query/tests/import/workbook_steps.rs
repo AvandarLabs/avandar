@@ -15,28 +15,12 @@ use super::{
 
 const MEBIBYTE: u64 = 1024 * 1024;
 
-/// How many rows [`rows_that_spill`] has.
-const LONG_ROWS: u64 = 300_000;
-const SHORT_ROWS: u64 = 500_000;
+/// The rows of a sheet are written in parts, which are put together in the end.
+/// A part of a table with one column has this many rows.
+const PART_ROWS: u64 = 20_480;
 
-/// So little that the engine has to spill the long rows of [`rows_that_spill`].
-fn small_engine() -> Limits {
-    Limits {
-        memory_bytes: 64 * MEBIBYTE,
-        threads: 1,
-        ..Limits::for_import()
-    }
-}
-
-/// The engine gets the rows in large batches, and spills once it has all the
-/// long ones. Most of the short ones are still to be read then.
-fn rows_that_spill() -> Sheet {
-    let mut sheet = long_texts(LONG_ROWS);
-    for _ in 0..SHORT_ROWS {
-        sheet.raw("<row><c><v>1</v></c></row>");
-    }
-    sheet
-}
+/// How many rows the sheets with several parts have.
+const NUM_ROWS: u64 = 300_000;
 
 fn helper_with(folder: &TempDir, bytes: &[u8], limits: Limits) -> Helper {
     let path = folder.path().join("book.xlsx");
@@ -44,9 +28,10 @@ fn helper_with(folder: &TempDir, bytes: &[u8], limits: Limits) -> Helper {
     Helper::open(&path, limits)
 }
 
-fn has_spilled(helper: &Helper) -> bool {
+fn num_parts(helper: &Helper) -> u64 {
     let files = helper.scratch_files();
-    files.iter().any(|name| name.starts_with("duckdb_temp"))
+    let parts = files.iter().filter(|name| name.starts_with("part"));
+    parts.count() as u64
 }
 
 fn has_result(helper: &Helper) -> bool {
@@ -107,52 +92,54 @@ fn a_cancelled_helper_stops_looking_for_the_table() {
 /// right one on a slow computer too.
 fn assert_stops_when(
     sheet: Sheet,
-    limits: Limits,
     is_time: impl Fn(&Helper) -> bool,
     delay: Duration,
-    is_early: impl Fn(&mut Helper, ImportError) -> bool,
+    is_early: impl Fn(&Helper, ImportError) -> bool,
 ) {
     let folder = tempfile::tempdir().unwrap();
     let bytes = workbook(&[sheet]);
     let has_stopped = (0..10).any(|attempt| {
-        let mut helper = helper_with(&folder, &bytes, limits);
+        let mut helper = helper_with(&folder, &bytes, Limits::for_import());
         helper.start_import();
         wait_until("the import never came that far", || is_time(&helper));
         thread::sleep(delay * 2_u32.pow(attempt));
         helper.cancel();
         let (outcome, is_cancelled) = helper.outcome();
-        is_cancelled && outcome.is_err_and(|error| is_early(&mut helper, error))
+        is_cancelled && outcome.is_err_and(|error| is_early(&helper, error))
     });
     assert!(has_stopped, "no cancel stopped the reader");
 }
 
-/// The engine stops by itself while it spills, and says so in its own way. The
-/// error here comes only from the reader, and the rows that were kept show how
-/// far it got.
+/// The engine stops by itself while it writes a part, and says so in its own
+/// way. The error here comes only from the reader, and the parts that were
+/// written show how far it got.
 #[test]
 fn a_cancelled_helper_stops_keeping_rows() {
     assert_stops_when(
-        rows_that_spill(),
-        small_engine(),
-        has_spilled,
-        Duration::from_millis(40),
+        long_texts(NUM_ROWS, 256),
+        |helper| num_parts(helper) > 0,
+        Duration::from_millis(5),
         |helper, error| {
-            let kept = helper.query("SELECT count(*)::VARCHAR FROM temp.main.import_rows");
             error == ImportError::Engine(QueryError::Cancelled)
-                && kept.parse::<u64>().unwrap() < LONG_ROWS + SHORT_ROWS
+                && num_parts(helper) < NUM_ROWS.div_ceil(PART_ROWS)
         },
     );
 }
 
-/// The helper itself says so here, because no broker watches its folder.
+/// The rows of one part take more memory than the engine has here, so it has to
+/// spill them. The helper itself names the limit, because no broker watches its
+/// folder.
 #[test]
 fn rows_that_need_too_much_scratch_space_name_the_limit() {
     let folder = tempfile::tempdir().unwrap();
     let limits = Limits {
+        memory_bytes: 64 * MEBIBYTE,
+        threads: 1,
         scratch_bytes: 2 * MEBIBYTE,
-        ..small_engine()
+        ..Limits::for_import()
     };
-    let mut helper = helper_with(&folder, &workbook(&[long_texts(LONG_ROWS)]), limits);
+    let bytes = workbook(&[long_texts(PART_ROWS, 8 * 1024)]);
+    let mut helper = helper_with(&folder, &bytes, limits);
 
     helper.start_import();
 
@@ -161,25 +148,21 @@ fn rows_that_need_too_much_scratch_space_name_the_limit() {
 
 #[test]
 fn a_cancelled_helper_stops_writing_the_result() {
-    let sheet = long_texts(250_000);
-    let delay = Duration::ZERO;
-    assert_stops_when(sheet, Limits::for_import(), has_result, delay, |_, _| true);
+    let sheet = long_texts(NUM_ROWS, 256);
+    assert_stops_when(sheet, has_result, Duration::ZERO, |_, _| true);
 }
 
 #[test]
 fn a_finished_import_leaves_only_its_result() {
     let folder = tempfile::tempdir().unwrap();
-    let bytes = workbook(&[rows_that_spill()]);
-    let mut helper = helper_with(&folder, &bytes, small_engine());
+    let bytes = workbook(&[long_texts(NUM_ROWS, 256)]);
+    let mut helper = helper_with(&folder, &bytes, Limits::for_import());
 
     helper.start_import();
-    wait_until("no row was spilled", || has_spilled(&helper));
+    wait_until("no part was written", || num_parts(&helper) > 0);
 
     let (outcome, _) = helper.outcome();
-    assert_eq!(
-        outcome.map(|imported| imported.rows),
-        Ok(LONG_ROWS + SHORT_ROWS)
-    );
+    assert_eq!(outcome.map(|imported| imported.rows), Ok(NUM_ROWS));
     assert_eq!(
         helper.query("SELECT count(*)::VARCHAR FROM duckdb_tables()"),
         "0"

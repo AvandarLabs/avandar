@@ -154,6 +154,67 @@ fn a_sheet_with_many_columns_of_texts_fits_the_memory() {
     assert_eq!(staged.columns().len(), WIDE_COLUMNS);
 }
 
+/// The engine keeps room for every column of a table that it fills.
+#[test]
+fn a_sheet_with_many_columns_fits_a_small_budget() {
+    const NUM_ROWS: u32 = 20_000;
+    let importer = importer_with(Limits {
+        memory_bytes: 128 * 1024 * 1024,
+        ..Limits::for_import()
+    });
+    let file = admit_workbook(&importer, &workbook(&[numbers(NUM_ROWS, 250)]));
+
+    let staged = convert(&importer, file).unwrap();
+
+    assert_eq!(staged.columns().len(), 250);
+    let in_place = query_staged(
+        &importer,
+        &staged,
+        "SELECT count(*) FILTER (n0 = place AND n249 = place + 249)::VARCHAR \
+         FROM (SELECT n0, n249, row_number() OVER () - 1 AS place FROM staged)",
+    );
+    assert_eq!(in_place, Some(NUM_ROWS.to_string()));
+}
+
+/// A person can hardly find such a value, so the reason has to name the
+/// columns. Counted with its gaps, this table has 32,768 cells.
+#[test]
+fn a_column_far_to_the_right_is_named() {
+    let mut sheet = Sheet::new("Forgotten");
+    sheet.row(&[HEADER, "<c t=\"str\"><v>name</v></c>"]);
+    sheet.row(&["<c><v>1</v></c>", "<c r=\"XFD2\"><v>7</v></c>"]);
+    sheet.row(&["<c><v>2</v></c>"]);
+    let bytes = workbook(&[sheet]);
+    for workbook_cells in [Limits::for_import().workbook_cells, 10] {
+        let importer = importer_with(Limits {
+            import_columns: 5,
+            workbook_cells,
+            ..Limits::for_import()
+        });
+        let file = admit_workbook(&importer, &bytes);
+
+        let expected = Err(ImportError::ColumnLimit { columns: 16_384 });
+        assert_eq!(both(&importer, file), [expected; 2], "{workbook_cells}");
+        importer.assert_nothing_left();
+    }
+}
+
+#[test]
+fn a_sheet_may_have_as_many_columns_as_the_limit_and_no_more() {
+    let importer = importer_with(Limits {
+        import_columns: 5,
+        ..Limits::for_import()
+    });
+    for (num_columns, expected) in [
+        (5, Ok(())),
+        (6, Err(ImportError::ColumnLimit { columns: 6 })),
+    ] {
+        let file = admit_workbook(&importer, &workbook(&[numbers(3, num_columns)]));
+
+        assert_eq!(both(&importer, file), [expected; 2]);
+    }
+}
+
 /// Nothing stops the reader while it looks at a format, so a long one must not
 /// take long. Here no bracket is ever closed.
 #[test]

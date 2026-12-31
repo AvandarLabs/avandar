@@ -72,6 +72,12 @@ pub(super) struct Sniffed {
     timestamp_format: Option<String>,
 }
 
+impl Sniffed {
+    pub(super) const fn num_columns(&self) -> u64 {
+        self.columns.len() as u64
+    }
+}
+
 #[derive(Deserialize)]
 struct SniffedColumn {
     name: String,

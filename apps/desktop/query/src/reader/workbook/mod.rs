@@ -20,11 +20,8 @@ use avandar_query::{
     wire::{ImportAction, ImportTask, Imported, PREVIEW_TABLE},
 };
 
-use self::{sheet_cells::SheetCells, sheet_table::SheetContents, table_rows::keep_rows};
-use super::{Failure, Kept, PREVIEW_ROWS, Reader};
-
-/// The temporary table that has every row before they are written.
-const ROWS_TABLE: &str = "import_rows";
+use self::{sheet_cells::SheetCells, sheet_table::SheetContents, table_rows::TableRows};
+use super::{Failure, PREVIEW_ROWS, Reader, parquet::table_of};
 
 /// Keeps the rows of one sheet.
 pub(super) fn import(
@@ -50,15 +47,15 @@ pub(super) fn import(
         (ImportAction::Convert, None) => return Err(ImportError::NoRows.into()),
         (ImportAction::Inspect, Some(table)) => {
             let cells = SheetCells::open(reader, &mut book, &sheet)?;
-            keep_rows(reader, cells, table, PREVIEW_TABLE, PREVIEW_ROWS)?;
+            TableRows::new(reader, cells, table).keep(PREVIEW_TABLE, PREVIEW_ROWS.into())?;
             reader.describe(&format!("FROM temp.main.{PREVIEW_TABLE}"))?
         }
         (ImportAction::Convert, Some(table)) => {
             let cells = SheetCells::open(reader, &mut book, &sheet)?;
-            keep_rows(reader, cells, table, ROWS_TABLE, u32::MAX)?;
+            let parts = TableRows::new(reader, cells, table).write_parts()?;
             // Its texts can take most of the helper's memory.
             drop(book);
-            stage(reader)?
+            reader.stage_parts(&format!("FROM {}", table_of(&parts)), &parts)?
         }
     };
     Ok(Imported {
@@ -71,12 +68,4 @@ pub(super) fn import(
             rows_below,
         }),
     })
-}
-
-/// Writes the rows to the result and leaves nothing of them in the engine or in
-/// its spilled data.
-fn stage(reader: &Reader<'_>) -> Result<Kept, Failure> {
-    reader.stage(&format!("FROM temp.main.{ROWS_TABLE}"))?;
-    reader.execute(&format!("DROP TABLE temp.main.{ROWS_TABLE}"))?;
-    reader.staged()
 }

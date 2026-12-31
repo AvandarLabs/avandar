@@ -19,6 +19,7 @@ mod workbook_steps;
 use std::{
     fs,
     io::Read,
+    iter,
     ops::Deref,
     path::{Path, PathBuf},
     sync::Arc,
@@ -32,7 +33,7 @@ use arrow::{
 use avandar_query::{
     Broker, CsvOptions, Details, FileHandle, HelperProgram, ImportError, ImportJob, ImportOptions,
     ImportStep, Importer, Limits, Preview, QueryError, SourceFormat, StagedDataset,
-    WorkbookOptions,
+    WorkbookOptions, wire::ImportAction,
 };
 use common::{batches, scope, sql_literal_from_path, wait_until};
 use helper::Helper;
@@ -92,10 +93,12 @@ impl Fixture {
     /// Runs `copy`, which starts with `COPY` or ends with it, and returns the
     /// Parquet file it writes.
     fn parquet(&self, copy: &str, options: &str) -> Vec<u8> {
-        let session = self
-            .broker
-            .open(scope("samples"), &[], Limits::default())
-            .unwrap();
+        self.parquet_with(Limits::default(), copy, options)
+    }
+
+    /// Does the same as [`Fixture::parquet`] in a session with these limits.
+    fn parquet_with(&self, limits: Limits, copy: &str, options: &str) -> Vec<u8> {
+        let session = self.broker.open(scope("samples"), &[], limits).unwrap();
         let written = common::scratch_folder(&self.broker, session).join("sample");
         let sql = format!(
             "{copy} TO {} (FORMAT PARQUET{options})",

@@ -69,6 +69,14 @@ pub enum ImportError {
     /// The sheet has more cells than [`Limits::workbook_cells`].
     #[error("the sheet has too many cells")]
     CellLimit,
+    /// The table has more columns than [`Limits::import_columns`]. In a sheet,
+    /// one value far to the right makes a table this wide.
+    #[error("the table has {columns} columns, which is too many")]
+    ColumnLimit {
+        /// How many columns the table has. In a sheet with too many cells as
+        /// well, it is how many were found up to that limit.
+        columns: u64,
+    },
     /// The import needs more than [`Limits::memory_bytes`] or
     /// [`Limits::helper_memory_bytes`].
     #[error("the import needs too much memory")]

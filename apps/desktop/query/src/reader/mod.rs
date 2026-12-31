@@ -11,7 +11,10 @@ mod parquet;
 mod utf8_text;
 mod workbook;
 
-use std::{fs::File, path::PathBuf};
+use std::{
+    fs::{self, File},
+    path::{Path, PathBuf},
+};
 
 use avandar_query::{
     Column, ImportError, ImportOptions, QueryError,
@@ -20,6 +23,7 @@ use avandar_query::{
 
 use duckdb::types::FromSql;
 
+use self::parquet::table_of;
 use crate::engine::{Engine, failure, literal};
 
 /// How many rows a preview has at most.
@@ -100,10 +104,16 @@ type Kept = (Vec<Column>, u64);
 impl Reader<'_> {
     /// Keeps the first rows of `select` in [`PREVIEW_TABLE`].
     fn keep_preview(&self, select: &str) -> Result<Kept, Failure> {
-        self.execute(&format!(
-            "CREATE TEMP TABLE {PREVIEW_TABLE} AS FROM ({select}) LIMIT {PREVIEW_ROWS}"
-        ))?;
+        self.keep_first_rows(select, PREVIEW_TABLE)?;
         self.describe(&format!("FROM temp.main.{PREVIEW_TABLE}"))
+    }
+
+    /// Creates the temporary table `name` with as many rows of `select` as a
+    /// preview has.
+    fn keep_first_rows(&self, select: &str, name: &str) -> Result<(), Failure> {
+        self.execute(&format!(
+            "CREATE TEMP TABLE {name} AS FROM ({select}) LIMIT {PREVIEW_ROWS}"
+        ))
     }
 
     /// Writes every row of `select` to [`STAGED_FILE`]. Nothing of the chosen
@@ -115,21 +125,71 @@ impl Reader<'_> {
     /// Does the same as [`Reader::stage`]. `options` follow the ones that every
     /// format has, for example `, PRESERVE_ORDER false`.
     fn stage_with(&self, select: &str, options: &str) -> Result<(), Failure> {
-        let num_columns = self.value(&format!(
-            "SELECT count(*)::UBIGINT FROM (DESCRIBE {select})"
-        ))?;
+        let num_columns = self.count_columns(select)?;
+        self.write(select, &self.staged_file(), num_columns, options)
+    }
+
+    /// Writes a part of a table with `num_columns` columns to a file of its own
+    /// in the scratch folder. `parts` are the ones before it.
+    fn write_part(
+        &self,
+        select: &str,
+        num_columns: u64,
+        parts: &mut Vec<PathBuf>,
+    ) -> Result<(), Failure> {
+        let name = format!("part-{}.parquet", parts.len());
+        let part = self.engine.scratch().join(name);
+        self.write(select, &part, num_columns, "")?;
+        parts.push(part);
+        Ok(())
+    }
+
+    /// Writes the result with a `select` that puts `parts` together, deletes
+    /// them and describes the result.
+    fn stage_parts(&self, select: &str, parts: &[PathBuf]) -> Result<Kept, Failure> {
+        self.stage(select)?;
+        for part in parts {
+            // The rest of the scratch folder goes later in any case.
+            let _ = fs::remove_file(part);
+        }
+        self.staged()
+    }
+
+    /// Writes rows of a table with `num_columns` columns to a Parquet file.
+    fn write(
+        &self,
+        select: &str,
+        path: &Path,
+        num_columns: u64,
+        options: &str,
+    ) -> Result<(), Failure> {
         self.execute(&format!(
             "COPY ({select}) TO {} \
              (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE {}{options})",
-            literal(&self.staged_file().to_string_lossy()),
+            literal(&path.to_string_lossy()),
             group_rows(num_columns)
         ))
+    }
+
+    fn count_columns(&self, select: &str) -> Result<u64, Failure> {
+        self.value(&format!(
+            "SELECT count(*)::UBIGINT FROM (DESCRIBE {select})"
+        ))
+    }
+
+    /// Refuses a table that is wider than an import takes. Each column needs
+    /// memory of its own, here and in every query that reads the result.
+    const fn check_columns(&self, columns: u64) -> Result<(), ImportError> {
+        if columns > self.engine.limits().import_columns {
+            return Err(ImportError::ColumnLimit { columns });
+        }
+        Ok(())
     }
 
     /// Describes what [`Reader::stage`] wrote. A file without rows is not worth
     /// keeping.
     fn staged(&self) -> Result<Kept, Failure> {
-        let kept = self.describe(&parquet::rows_of(&self.staged_file()))?;
+        let kept = self.describe(&format!("FROM {}", table_of(&[self.staged_file()])))?;
         if kept.1 == 0 {
             return Err(ImportError::NoRows.into());
         }

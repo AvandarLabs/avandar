@@ -194,6 +194,7 @@ impl CsvFile<'_> {
         ))?;
         let sniffed: Sniffed =
             serde_json::from_str(&sniffed).map_err(|_| ImportError::BrokenFile)?;
+        self.reader.check_columns(sniffed.num_columns())?;
         let mut quote = token(Some(&sniffed.quote));
         // The engine did not look at the whole file.
         if quote.is_none() && self.text.has_quote()? {

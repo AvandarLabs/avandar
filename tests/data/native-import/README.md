@@ -63,6 +63,11 @@ repository, so `expected.json` does not have them:
   cells. The desktop has no limit for the file. It reads a workbook that unpacks
   to 4 GiB at most, and a table of up to 100 million cells.
 
+The desktop refuses a table with more than 1,000 columns, in any format, and says
+how many it has. In a sheet, one value far to the right makes a table that wide.
+The web has no limit for columns. The Rust tests use a smaller limit, so
+`expected.json` has no sample for this either.
+
 More are not there because no known program writes such a file. The Rust tests
 build these workbooks. The desktop refuses the whole file, and the web reads it:
 

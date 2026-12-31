@@ -524,6 +524,25 @@ fn a_file_with_many_columns_of_texts_fits_the_memory() {
 }
 
 #[test]
+fn a_file_may_have_as_many_columns_as_the_limit_and_no_more() {
+    let importer = importer_with(Limits {
+        import_columns: 5,
+        ..Limits::for_import()
+    });
+    for (contents, expected) in [
+        ("a,b,c,d,e\n1,2,3,4,5\n", Ok(())),
+        (
+            "a,b,c,d,e,f\n1,2,3,4,5,6\n",
+            Err(ImportError::ColumnLimit { columns: 6 }),
+        ),
+    ] {
+        let file = admit_csv(&importer, contents);
+
+        assert_eq!(both(&importer, file), [expected; 2]);
+    }
+}
+
+#[test]
 fn a_row_that_the_engine_drops_before_a_comment_refuses_the_file() {
     let importer = importer();
     let rows = "1,a\n".repeat(20_500);

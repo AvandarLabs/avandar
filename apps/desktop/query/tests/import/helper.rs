@@ -3,7 +3,7 @@
 
 use avandar_query::{
     sandbox::Confined,
-    wire::{ImportAction, ImportTask, Imported, Reply, Request, receive_reply, send},
+    wire::{ImportTask, Imported, Reply, Request, receive_reply, send},
 };
 
 #[cfg(target_os = "macos")]
@@ -33,13 +33,24 @@ impl Helper {
         }
     }
 
-    /// Starts to convert the workbook that this helper can read.
+    /// Starts to convert the file that this helper can read.
     pub fn start_import(&mut self) {
+        self.start(ImportAction::Convert);
+    }
+
+    /// Starts an import of the file that this helper can read, which is a
+    /// workbook or a Parquet file.
+    pub fn start(&mut self, action: ImportAction) {
         self.run += 1;
+        let is_workbook = self.source.extension().is_some_and(|name| name == "xlsx");
         let job = ImportTask {
-            action: ImportAction::Convert,
+            action,
             source: self.source.clone(),
-            options: ImportOptions::Workbook(WorkbookOptions::default()),
+            options: if is_workbook {
+                ImportOptions::Workbook(WorkbookOptions::default())
+            } else {
+                ImportOptions::Parquet
+            },
         };
         self.send(&Request::Import { run: self.run, job });
     }

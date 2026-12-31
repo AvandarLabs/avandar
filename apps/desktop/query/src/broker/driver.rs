@@ -383,6 +383,7 @@ const fn can_come_from_helper(reason: ImportError) -> bool {
         | ImportError::SheetMissing
         | ImportError::UnpackedLimit
         | ImportError::CellLimit
+        | ImportError::ColumnLimit { .. }
         | ImportError::MemoryLimit
         | ImportError::ScratchLimit
         | ImportError::TimeLimit

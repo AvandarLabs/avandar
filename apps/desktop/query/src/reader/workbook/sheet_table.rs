@@ -56,10 +56,12 @@ impl SheetContents {
             }
             scan.add(reader, cell)?;
         }
+        let scan = scan.filter(|scan| scan.end_row > scan.first_row);
+        if let Some(scan) = &scan {
+            reader.check_columns(scan.num_columns())?;
+        }
         Ok(Self {
-            table: scan
-                .filter(|scan| scan.end_row > scan.first_row)
-                .map(|scan| scan.into_table(options)),
+            table: scan.map(|scan| scan.into_table(options)),
             rows_below,
         })
     }
@@ -129,8 +131,11 @@ impl Scan {
             self.headers.push((cell.column, header(reader, value)?));
             return Ok(());
         }
-        let num_cells = (cell.row - self.first_row + 1) * (last - first + 1) as u64;
+        let num_cells = (cell.row - self.first_row + 1) * self.num_columns();
         if num_cells > reader.engine.limits().workbook_cells {
+            // One value far to the right adds cells to every row, so the width
+            // explains more.
+            reader.check_columns(self.num_columns())?;
             return Err(ImportError::CellLimit.into());
         }
         self.end_row = cell.row + 1;
@@ -144,6 +149,12 @@ impl Scan {
             self.rounded_numbers += 1;
         }
         Ok(())
+    }
+
+    /// How many columns there are from the first to the last one.
+    fn num_columns(&self) -> u64 {
+        self.borders
+            .map_or(0, |(first, last)| (last - first + 1) as u64)
     }
 
     fn into_table(self, options: &WorkbookOptions) -> SheetTable {

@@ -208,6 +208,8 @@ pub struct Limits {
     /// How many cells the table of an Excel sheet may have, empty ones
     /// included.
     pub workbook_cells: u64,
+    /// How many columns a file of any format may have to be imported.
+    pub import_columns: u64,
 }
 
 impl Default for Limits {
@@ -222,6 +224,7 @@ impl Default for Limits {
             run_time: Duration::from_secs(120),
             workbook_bytes: 4 * 1024 * 1024 * 1024,
             workbook_cells: 100_000_000,
+            import_columns: 1_000,
         }
     }
 }
