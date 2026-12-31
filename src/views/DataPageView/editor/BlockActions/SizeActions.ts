@@ -39,7 +39,8 @@ function _applyLayoutChanges({
 }
 
 type StepOptions = Pick<BlockAction, "id" | "label" | "icon"> &
-  Required<Pick<BlockAction, "announce">> & {
+  Required<Pick<BlockAction, "announce">> &
+  Pick<Parameters<typeof createBlockAction>[0], "needsPlaces"> & {
     step: SizeStep;
     isShown: (context: BlockActionContext) => boolean;
   };
@@ -60,6 +61,7 @@ function _createStep({ step, ...action }: StepOptions): BlockAction {
 }
 
 const WIDTH = {
+  needsPlaces: true,
   isShown: ({ state, position, node }: BlockActionContext): boolean => {
     return (
       BlockMoves.getColumnPlace(state.doc, position) !== undefined ||
@@ -84,9 +86,10 @@ const WIDTH = {
     });
     return t`Column width ${share}`;
   },
-};
+} as const;
 
 const HEIGHT = {
+  needsPlaces: true,
   isShown: ({ node }: BlockActionContext): boolean => {
     return BlockSizes.getHeight(node) !== undefined;
   },
@@ -94,7 +97,7 @@ const HEIGHT = {
     const height = BlockSizes.getHeight(node) ?? 0;
     return t`Height ${height} pixels`;
   },
-};
+} as const;
 
 const SPACE = {
   isShown: ({ state, position }: BlockActionContext): boolean => {

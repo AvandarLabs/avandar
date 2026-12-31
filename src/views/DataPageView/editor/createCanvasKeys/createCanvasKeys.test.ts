@@ -2,7 +2,7 @@
 import { i18n } from "@lingui/core";
 import { Editor } from "@tiptap/core";
 import { GapCursor } from "@tiptap/pm/gapcursor";
-import { NodeSelection } from "@tiptap/pm/state";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { notifySuccess } from "@/utils/notifications/notify";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
@@ -179,5 +179,111 @@ describe("canvas areas from the keyboard", () => {
     page.press("Delete");
 
     expect(page.describe()).toEqual([{ canvas: [["b"]] }]);
+  });
+});
+
+/** A list item with a line, and a list below that line when one is given. */
+type ListLine = string | { text: string; below: readonly string[] };
+
+/** A page of empty areas and bulleted lists, with the caret on one line. */
+function _openWithList(options: {
+  parts: ReadonlyArray<"area" | readonly ListLine[] | string>;
+  caretIn: string;
+}) {
+  const page = _open([""]);
+  const { state, view } = page.editor;
+  const { bulletList, listItem, paragraph, canvasArea } = state.schema.nodes;
+  const makeLine = (text: string) => {
+    return paragraph!.create(null, state.schema.text(text));
+  };
+  const makeList = (lines: readonly ListLine[]) => {
+    return bulletList!.create(
+      null,
+      lines.map((line) => {
+        return listItem!.create(
+          null,
+          typeof line === "string"
+            ? makeLine(line)
+            : [makeLine(line.text), makeList(line.below)],
+        );
+      }),
+    );
+  };
+  const nodes = options.parts.map((part) => {
+    if (part === "area") {
+      return canvasArea!.create({ height: 400 });
+    }
+    return typeof part === "string" ? makeLine(part) : makeList(part);
+  });
+  view.dispatch(state.tr.replaceWith(0, state.doc.content.size, nodes));
+  let caret = 0;
+  page.editor.state.doc.descendants((node, position) => {
+    if (node.text === options.caretIn) {
+      caret = position + 1;
+    }
+  });
+  const { tr, doc } = page.editor.state;
+  view.dispatch(tr.setSelection(TextSelection.create(doc, caret)));
+  // The caret is on the first and on the last row of its line.
+  vi.spyOn(view, "endOfTextblock").mockReturnValue(true);
+  return {
+    ...page,
+    isAreaSelected: () => {
+      const { selection } = page.editor.state;
+      return (
+        selection instanceof NodeSelection &&
+        selection.node.type.name === "canvasArea"
+      );
+    },
+  };
+}
+
+describe("canvas areas next to a list", () => {
+  it.each([
+    { parts: [["one", "two"], "area"] },
+    { parts: [["one", "two"], "area", "after"] },
+    { parts: [[{ text: "one", below: ["two"] }], "area", "after"] },
+  ] as const)("selects the area below from the last line, $parts", (given) => {
+    const page = _openWithList({ parts: given.parts, caretIn: "two" });
+
+    page.press("ArrowDown");
+
+    expect(page.isAreaSelected()).toBe(true);
+  });
+
+  it("selects the area above from the first item", () => {
+    const page = _openWithList({
+      parts: ["before", "area", ["one", "two"]],
+      caretIn: "one",
+    });
+
+    page.press("ArrowUp");
+
+    expect(page.isAreaSelected()).toBe(true);
+  });
+
+  it.each(["ArrowUp", "ArrowDown"])(
+    "does not jump from a middle item with %s",
+    (key) => {
+      const page = _openWithList({
+        parts: ["area", ["one", "two", "three"], "area"],
+        caretIn: "two",
+      });
+
+      page.press(key);
+
+      expect(page.isAreaSelected()).toBe(false);
+    },
+  );
+
+  it("does not jump from a line that has a list below it", () => {
+    const page = _openWithList({
+      parts: [[{ text: "one", below: ["two"] }], "area"],
+      caretIn: "one",
+    });
+
+    page.press("ArrowDown");
+
+    expect(page.isAreaSelected()).toBe(false);
   });
 });

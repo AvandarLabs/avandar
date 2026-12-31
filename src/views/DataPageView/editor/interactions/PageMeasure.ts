@@ -105,6 +105,9 @@ export const PageMeasure = {
   /** The element a page node is drawn in. */
   getNodeElement: _getNodeElement,
 
+  /** Whether the items of the canvas area at a position are stacked. */
+  isStackedArea: _isStackedArea,
+
   /** Where a page node is on screen. All zeros when it is not drawn. */
   measureNode: _measureNode,
 

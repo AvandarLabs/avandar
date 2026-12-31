@@ -4,6 +4,8 @@ import { Editor } from "@tiptap/core";
 import { undoDepth } from "@tiptap/pm/history";
 import { NodeSelection } from "@tiptap/pm/state";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { BlockActionRunner } from "@/views/DataPageView/editor/BlockActions/BlockActionRunner";
+import { BlockActions } from "@/views/DataPageView/editor/BlockActions/BlockActions";
 import { createCanvasKeys } from "@/views/DataPageView/editor/createCanvasKeys/createCanvasKeys";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
 import { ColumnGap } from "@/views/DataPageView/editor/interactions/ColumnGap";
@@ -224,17 +226,33 @@ describe("dropping onto an area whose items are stacked", () => {
   });
 });
 
-/** An area 600 pixels wide, on which items have places of their own. */
-function _openArea(box: { x: number; y: number }) {
+/**
+ * An area 600 pixels wide. Its items have places of their own, or follow each
+ * other as on a narrow page.
+ */
+function _openArea(
+  box: { x: number; y: number },
+  {
+    isStacked = false,
+    hasNeighbor = false,
+  }: { isStacked?: boolean; hasNeighbor?: boolean } = {},
+) {
+  const sized = { ...box, width: 400, height: 80 };
+  // A neighbor lies right on top, so there is an order to change.
   const page = _open([
-    { canvas: [["#a"]], boxes: [{ ...box, width: 400, height: 80 }] },
+    {
+      canvas: hasNeighbor ? [["#a"], ["b"]] : [["#a"]],
+      boxes: [sized, sized],
+    },
     "end",
   ]);
   const area = page.dom("canvas-page-0");
   Object.defineProperty(area, "clientWidth", { value: 600 });
-  // What a wide page's CSS does. It outlasts the item being drawn again.
+  // What the page's CSS does. It outlasts the item being drawn again.
   const styles = document.head.appendChild(document.createElement("style"));
-  styles.textContent = "[data-page-canvas-item] { position: absolute; }";
+  styles.textContent = isStacked
+    ? "[data-page-canvas] { display: flex; }"
+    : "[data-page-canvas-item] { position: absolute; }";
   fixtures.push(() => {
     styles.remove();
   });
@@ -316,10 +334,21 @@ describe("moving something on an area", () => {
     expect(editor.state.selection).toBe(initialSelection);
   });
 
-  it.each(["editing is switched off", "the press is cancelled"])(
-    "opens no menu when %s before the pointer is released",
-    (ending) => {
-      const { editor, position } = _openArea({ x: 200, y: 40 });
+  it.each(
+    [false, true].flatMap((isStacked) => {
+      return [
+        "editing is switched off",
+        "the press is cancelled",
+        "the page changes",
+        "the pointer has moved",
+      ].map((ending) => {
+        return { ending, isStacked };
+      });
+    }),
+  )(
+    "opens no menu when $ending before release, stacked: $isStacked",
+    ({ ending, isStacked }) => {
+      const { editor, position } = _openArea({ x: 200, y: 40 }, { isStacked });
       const onClick = vi.fn();
       startCanvasItemDrag({
         view: editor.view,
@@ -331,12 +360,148 @@ describe("moving something on an area", () => {
 
       if (ending === "editing is switched off") {
         editor.setEditable(false);
-        window.dispatchEvent(_pointer({ type: "pointerup" }));
-      } else {
-        window.dispatchEvent(_pointer({ type: "pointercancel" }));
       }
+      if (ending === "the page changes") {
+        editor.commands.insertContentAt(editor.state.doc.content.size, "more");
+      }
+      if (ending === "the pointer has moved") {
+        window.dispatchEvent(_pointer({ type: "pointermove", x: 460 }));
+      }
+      window.dispatchEvent(
+        _pointer({
+          type:
+            ending === "the press is cancelled"
+              ? "pointercancel"
+              : "pointerup",
+        }),
+      );
 
       expect(onClick).not.toHaveBeenCalled();
     },
   );
+
+  it.each([false, true])(
+    "opens the menu on release without movement, stacked: %s",
+    (isStacked) => {
+      const { editor, position } = _openArea({ x: 200, y: 40 }, { isStacked });
+      const onClick = vi.fn();
+      startCanvasItemDrag({
+        view: editor.view,
+        position,
+        event: _pointer({ type: "pointerdown" }),
+        mode: "move",
+        onClick,
+      });
+      expect(onClick).not.toHaveBeenCalled();
+
+      window.dispatchEvent(_pointer({ type: "pointerup" }));
+
+      expect(onClick).toHaveBeenCalledOnce();
+    },
+  );
+});
+
+/** Chooses an entry of the block menu for the selected block. */
+function _choose(
+  options: Pick<ReturnType<typeof _open>, "editor" | "interactions"> & {
+    id: string;
+  },
+): boolean {
+  const { editor, interactions, id } = options;
+  const action = BlockActions.all.find((candidate) => {
+    return candidate.id === id;
+  })!;
+  return BlockActionRunner.run({ view: editor.view, interactions, action });
+}
+
+describe("what is said about a copy", () => {
+  it.each([
+    { isStacked: false, said: /^On the canvas area/ },
+    { isStacked: true, said: /^Block 2 of 2$/ },
+  ])(
+    "says where a copy of an item is, stacked: $isStacked",
+    ({ isStacked, said }) => {
+      const page = _openArea({ x: 200, y: 40 }, { isStacked });
+      _select(page.editor, page.position);
+
+      _choose({ ...page, id: "duplicate" });
+
+      expect(page.interactions.getSnapshot().announcement.text).toMatch(said);
+    },
+  );
+
+  it("says that a copy of another block is below", () => {
+    const page = _openArea({ x: 200, y: 40 });
+    _select(page.editor, page.find("end"));
+
+    _choose({ ...page, id: "duplicate" });
+
+    expect(page.interactions.getSnapshot().announcement.text).toBe(
+      "Copy added below",
+    );
+  });
+});
+
+/** The entries that change a place, size or order that only places show. */
+const PLACE_ENTRIES = [
+  "widerColumn",
+  "narrowerColumn",
+  "taller",
+  "shorter",
+  "bringForward",
+  "sendBack",
+];
+
+function _getOfferedIds(editor: Editor): string[] {
+  const context = BlockActionRunner.getViewContext(editor.view)!;
+  return BlockActions.all.flatMap((action) => {
+    return action.getState(context) ? [action.id] : [];
+  });
+}
+
+describe("the block menu while items are stacked", () => {
+  it("leaves out what would change an item where nobody sees it", () => {
+    const page = _openArea({ x: 200, y: 40 }, { isStacked: true });
+    _select(page.editor, page.position);
+
+    const offered = _getOfferedIds(page.editor);
+
+    expect(offered).toEqual(["takeOffCanvas", "duplicate", "delete"]);
+  });
+
+  it("offers all of them where items have places", () => {
+    const page = _openArea({ x: 200, y: 40 });
+    _select(page.editor, page.position);
+
+    expect(_getOfferedIds(page.editor)).toEqual(
+      expect.arrayContaining(PLACE_ENTRIES),
+    );
+  });
+
+  it.each([false, true])(
+    "offers a height for the area only where it shows, stacked: %s",
+    (isStacked) => {
+      const page = _openArea({ x: 200, y: 40 }, { isStacked });
+      _select(page.editor, page.find("canvas-page-0"));
+
+      expect(_getOfferedIds(page.editor).includes("taller")).toBe(!isStacked);
+    },
+  );
+
+  it.each(PLACE_ENTRIES)("changes nothing when asked for %s", (id) => {
+    const page = _openArea(
+      { x: 200, y: 40 },
+      { isStacked: true, hasNeighbor: true },
+    );
+    _select(
+      page.editor,
+      id === "sendBack" ? page.find("item-page-0-1") : page.position,
+    );
+    const initialDoc = page.editor.state.doc;
+
+    const didRun = _choose({ ...page, id });
+
+    expect(didRun).toBe(false);
+    expect(page.editor.state.doc).toBe(initialDoc);
+  });
 });

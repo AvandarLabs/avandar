@@ -29,7 +29,7 @@ function useMenuTarget(): {
     },
   });
   const context = isMenuOpen
-    ? BlockActionRunner.getContext(editor.state)
+    ? BlockActionRunner.getViewContext(editor.view)
     : undefined;
   const { view } = editor;
   return {

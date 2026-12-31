@@ -1,8 +1,10 @@
 import { closeHistory } from "@tiptap/pm/history";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { getDataPageBlockPosition } from "@/views/DataPageView/editor/getDataPageBlockPosition";
+import { PageMeasure } from "@/views/DataPageView/editor/interactions/PageMeasure";
 import { joinUndoBurst } from "@/views/DataPageView/editor/joinUndoBurst/joinUndoBurst";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
+import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import type {
   BlockAction,
   BlockActionContext,
@@ -39,6 +41,27 @@ function _getBlockActionContext(
     state.selection.to <= position + node.nodeSize
     ? { state, position, node }
     : undefined;
+}
+
+/** A context with what only the screen can tell about its layout. */
+function _withLayout(
+  view: EditorView,
+  context: BlockActionContext,
+): BlockActionContext {
+  const { state, position, node } = context;
+  const areaPosition =
+    node.type.name === "canvasArea"
+      ? position
+      : CanvasItems.getPlace(state.doc, position)?.areaPosition;
+  const isStacked =
+    areaPosition !== undefined &&
+    PageMeasure.isStackedArea({ view, position: areaPosition });
+  return { ...context, isStacked };
+}
+
+function _getViewContext(view: EditorView): BlockActionContext | undefined {
+  const context = _getBlockActionContext(view.state);
+  return context && _withLayout(view, context);
 }
 
 function _restoreTextSelection(options: {
@@ -92,7 +115,7 @@ function _announceAction(options: AnnounceActionOptions): void {
       ? { state: view.state, position: restoredAt, node: movedNode }
       : _getBlockActionContext(view.state);
   if (after) {
-    interactions.announce(action.announce(after));
+    interactions.announce(action.announce(_withLayout(view, after)));
   }
 }
 
@@ -109,7 +132,7 @@ function _runBlockAction(options: Readonly<RunBlockActionOptions>): boolean {
   if (!node) {
     return false;
   }
-  const context = { state: view.state, position, node };
+  const context = _withLayout(view, { state: view.state, position, node });
   const priorSelection = view.state.selection;
   const { tr } = view.state;
   if (!action.apply(tr, context)) {
@@ -142,6 +165,9 @@ export const BlockActionRunner = {
 
   /** The block that actions apply to: the one selected, or around the caret. */
   getContext: _getBlockActionContext,
+
+  /** `getContext` with what the screen adds, for offering actions. */
+  getViewContext: _getViewContext,
 
   /**
    * Does something to the selected block, as one undo step, and has screen

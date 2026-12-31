@@ -11,6 +11,7 @@ import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems
 import type { PageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import type { CanvasNudgeKey } from "@/views/DataPageView/layout/CanvasGeometry/CanvasGeometry";
 import type { Editor } from "@tiptap/core";
+import type { ResolvedPos } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
@@ -26,6 +27,9 @@ const VERTICAL_KEYS: Partial<Record<CanvasNudgeKey, "up" | "down">> = {
   ArrowUp: "up",
   ArrowDown: "down",
 };
+
+/** What a list is made of. */
+const LIST_NODE_NAMES = ["bulletList", "orderedList", "listItem"];
 
 type CanvasKeysOptions = Readonly<{
   interactions: PageInteractions;
@@ -145,13 +149,35 @@ function _enterItem(
   return true;
 }
 
+/**
+ * Where the caret's line ends, going down or up. The last or first line of a
+ * list ends where the list does.
+ */
+function _getLineEdge(options: {
+  $side: ResolvedPos;
+  isDown: boolean;
+}): ResolvedPos {
+  const { $side, isDown } = options;
+  let { depth } = $side;
+  while (depth > 1) {
+    const parent = $side.node(depth - 1);
+    const outermostIndex = isDown ? parent.childCount - 1 : 0;
+    const isOutermost = $side.index(depth - 1) === outermostIndex;
+    if (!isOutermost || !LIST_NODE_NAMES.includes(parent.type.name)) {
+      break;
+    }
+    depth -= 1;
+  }
+  return $side.doc.resolve(isDown ? $side.after(depth) : $side.before(depth));
+}
+
 /** Selects an area as a whole when the caret comes to it from outside. */
 function _selectArea(options: {
   view: EditorView;
   direction: "up" | "down";
 }): boolean {
   const { view, direction } = options;
-  const { selection, doc } = view.state;
+  const { selection } = view.state;
   const { $from, $to } = selection;
   const isDown = direction === "down";
   // a selected block and the gap between two blocks have no lines of their own
@@ -164,9 +190,7 @@ function _selectArea(options: {
     return false;
   }
   const $side = isDown ? $to : $from;
-  const $edge = isInText
-    ? doc.resolve(isDown ? $side.after() : $side.before())
-    : $side;
+  const $edge = isInText ? _getLineEdge({ $side, isDown }) : $side;
   const area = isDown ? $edge.nodeAfter : $edge.nodeBefore;
   if (area?.type.name !== "canvasArea") {
     return false;

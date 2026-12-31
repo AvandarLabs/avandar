@@ -87,6 +87,7 @@ export const CanvasActions: readonly BlockAction[] = [
     label: msg`Bring forward`,
     icon: IconLayersSelected,
     isRepeatable: true,
+    needsPlaces: true,
     announce: _describeStack,
     isShown: _isItem,
     apply: (tr, { position }) => {
@@ -99,6 +100,7 @@ export const CanvasActions: readonly BlockAction[] = [
     label: msg`Send back`,
     icon: IconLayersSelectedBottom,
     isRepeatable: true,
+    needsPlaces: true,
     announce: _describeStack,
     isShown: _isItem,
     apply: (tr, { position }) => {

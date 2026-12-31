@@ -36,7 +36,7 @@ function _selectBlockMenuItem(options: {
     keepMenuOpen: true,
   });
   if (action.isRepeatable && didRun) {
-    const after = BlockActionRunner.getContext(editor.state);
+    const after = BlockActionRunner.getViewContext(editor.view);
     if (!after || action.getState(after) === undefined) {
       interactions.closeMenu();
       editor.view.focus();

@@ -10,6 +10,12 @@ export type BlockActionContext = {
   /** Where the block starts. */
   position: number;
   node: ProseMirrorNode;
+
+  /**
+   * Set when the block is a canvas area, or lies on one, whose items are
+   * stacked, as on a narrow page. Only the screen can tell.
+   */
+  isStacked?: boolean;
 };
 
 /** The parts of the block menu, in the order it shows them. */

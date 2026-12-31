@@ -56,10 +56,6 @@ export function startCanvasItemDrag(
   }
   const surface = measureCanvasSurface({ view, position });
   selectDataPageBlock(view, position);
-  if (!surface) {
-    onClick?.();
-    return;
-  }
   const direction = PageMeasure.getPageDirection(view);
   const box = CanvasItems.getBox(view.state.doc.nodeAt(position)!);
   const isMove = mode === "move";
@@ -67,14 +63,16 @@ export function startCanvasItemDrag(
     ? CanvasGeometry.getMovedBox
     : CanvasGeometry.getResizedBox;
   const corner = direction === "ltr" ? "nwse-resize" : "nesw-resize";
+  const dragCursor = isMove ? "grabbing" : corner;
   let hasMoved = false;
+  // A stacked item is followed too, to tell a click from anything else.
   startLayoutDrag({
     view,
     event,
-    cursor: isMove ? "grabbing" : corner,
+    cursor: surface ? dragCursor : "default",
     getChanges: ({ delta }) => {
       hasMoved ||= Math.hypot(delta.x, delta.y) >= DRAG_THRESHOLD_PX;
-      return hasMoved
+      return hasMoved && surface
         ? [{ position, attributes: getBox({ box, delta, surface, direction }) }]
         : [];
     },

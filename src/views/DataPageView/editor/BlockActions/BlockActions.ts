@@ -3,9 +3,11 @@ import { IconCopy, IconTrash } from "@tabler/icons-react";
 import { BoxActions } from "@/views/DataPageView/editor/BlockActions/BoxActions";
 import { CanvasActions } from "@/views/DataPageView/editor/BlockActions/CanvasActions";
 import { createBlockAction } from "@/views/DataPageView/editor/BlockActions/createBlockAction";
+import { describePlace } from "@/views/DataPageView/editor/BlockActions/describePlace";
 import { MoveActions } from "@/views/DataPageView/editor/BlockActions/MoveActions";
 import { SizeActions } from "@/views/DataPageView/editor/BlockActions/SizeActions";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
+import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import type {
   BlockAction,
   BlockActionGroup,
@@ -17,8 +19,11 @@ const COMMON_ACTIONS: readonly BlockAction[] = [
     group: "block",
     label: msg`Duplicate`,
     icon: IconCopy,
-    announce: () => {
-      return t`Copy added below`;
+    announce: (context) => {
+      // A copy of a canvas item lies in front of it, a little way off.
+      return CanvasItems.isItem(context.node)
+        ? describePlace(context)
+        : t`Copy added below`;
     },
     apply: (tr, { position }) => {
       return BlockMoves.duplicateBlock(tr, position) !== undefined;

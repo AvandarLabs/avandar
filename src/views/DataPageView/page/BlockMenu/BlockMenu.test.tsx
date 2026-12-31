@@ -225,3 +225,17 @@ it("closes the menu when the space handle is pressed", () => {
     window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 8 }));
   });
 });
+
+it("offers no sizes for an item while its area is stacked", async () => {
+  const { editor, view, select } = _open([{ canvas: [["#a"]] }, "end"]);
+  const area = editor.view.nodeDOM(0) as HTMLElement;
+  area.style.display = "flex";
+
+  select("item-page-0-0");
+
+  expect(
+    await view.findByRole("menuitem", { name: "Duplicate" }),
+  ).not.toBeNull();
+  expect(view.queryByRole("menuitem", { name: "Wider" })).toBeNull();
+  expect(view.queryByRole("menuitem", { name: "Taller" })).toBeNull();
+});
