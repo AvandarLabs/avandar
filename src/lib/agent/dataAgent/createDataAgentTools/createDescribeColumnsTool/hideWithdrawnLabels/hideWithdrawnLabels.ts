@@ -1,5 +1,8 @@
 import { DESCRIBE_COLUMNS_TOOL } from "$/agent/dataAgent/dataAgentTools";
-import { DETAILS_UNAVAILABLE_TEXT } from "@/lib/agent/dataAgent/createDataAgentTools/createDescribeColumnsTool/createDescribeColumnsTool.constants";
+import {
+  DESCRIBE_VALIDATION_TEXT,
+  DETAILS_UNAVAILABLE_TEXT,
+} from "@/lib/agent/dataAgent/createDataAgentTools/createDescribeColumnsTool/createDescribeColumnsTool.constants";
 import { makeColumnDescriptionText } from "@/lib/agent/dataAgent/createDataAgentTools/createDescribeColumnsTool/makeColumnDescriptionText/makeColumnDescriptionText";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { DescribedColumns } from "@/lib/agent/dataAgent/DataAgentRunState";
@@ -33,10 +36,14 @@ function _hideWithdrawnToolResult({
   const block = message.content.length === 1 ? message.content[0] : undefined;
   const originalText = block?.type === "text" ? block.text : undefined;
   if (
-    originalText === DETAILS_UNAVAILABLE_TEXT &&
-    message.details === undefined
+    originalText === DETAILS_UNAVAILABLE_TEXT ||
+    (message.isError &&
+      (originalText === DESCRIBE_VALIDATION_TEXT.unknownAlias ||
+        originalText === DESCRIBE_VALIDATION_TEXT.unknownColumn))
   ) {
-    return message;
+    return message.details === undefined
+      ? message
+      : _replaceToolResultText({ message, text: originalText });
   }
 
   // Providers may reuse or omit IDs, so the whole result must match too.

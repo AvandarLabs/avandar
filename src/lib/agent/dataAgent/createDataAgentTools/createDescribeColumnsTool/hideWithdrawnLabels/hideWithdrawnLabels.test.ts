@@ -9,6 +9,9 @@ const COLUMN = { filledCount: 90, distinctCount: 2, isDistinctExact: true };
 const UNAVAILABLE_TEXT =
   "Column details are not available right now. Carry on without them: use lookup_values for a value the user named, or ask_user.";
 
+const VALIDATION_TEXT =
+  "Unknown column name. Use the exact column names listed under DATASETS.";
+
 const DESCRIBED: DescribedColumns = {
   toolCallId: "call-1",
   datasetId: "requests",
@@ -71,6 +74,39 @@ function _hide(sharedColumnNames: readonly string[]): AgentMessage[] {
 }
 
 describe("hideWithdrawnLabels", () => {
+  it.each([
+    [[], VALIDATION_TEXT],
+    [
+      [{ type: "text" as const, text: "private sentinel Recibida" }],
+      UNAVAILABLE_TEXT,
+    ],
+  ])(
+    "allows validation text only as the whole result with %j appended",
+    (extraContent, text) => {
+      const message = {
+        ..._result(DESCRIBED),
+        isError: true,
+        content: [
+          { type: "text" as const, text: VALIDATION_TEXT },
+          ...extraContent,
+        ],
+        details: { value: "private sentinel Recibida" },
+      };
+
+      const [result] = hideWithdrawnLabels({
+        messages: [message],
+        describedColumns: undefined,
+        isColumnShared: undefined,
+      });
+
+      expect(result).toEqual({
+        ...message,
+        content: [{ type: "text", text }],
+        details: undefined,
+      });
+    },
+  );
+
   it("returns the same messages while every list is still shared", () => {
     const messages = _hide(["Estado", "Tipo"]);
 

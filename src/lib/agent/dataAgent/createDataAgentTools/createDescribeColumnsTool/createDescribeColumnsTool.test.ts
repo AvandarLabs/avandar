@@ -276,8 +276,8 @@ describe("describe_columns", () => {
   });
 
   it.each([
-    [{ table: "t9", columns: ["Estado"] }, `Unknown table alias "t9"`],
-    [{ columns: ["Status"] }, `t0 has no column named "Status"`],
+    [{ table: "t9", columns: ["Estado"] }, "Unknown table alias."],
+    [{ columns: ["Status"] }, "Unknown column name."],
   ])("rejects names it does not know: %j", async (params, message) => {
     await expect(
       _describe({

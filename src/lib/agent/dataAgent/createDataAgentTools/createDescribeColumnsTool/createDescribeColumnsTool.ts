@@ -4,7 +4,10 @@ import {
 } from "$/agent/dataAgent/dataAgentTools";
 import { fitLabelListsToBudget } from "@/lib/agent/dataAgent/columnLabels/fitLabelListsToBudget/fitLabelListsToBudget";
 import { isLabelListSafe } from "@/lib/agent/dataAgent/columnLabels/isLabelListSafe/isLabelListSafe";
-import { DETAILS_UNAVAILABLE_TEXT } from "@/lib/agent/dataAgent/createDataAgentTools/createDescribeColumnsTool/createDescribeColumnsTool.constants";
+import {
+  DESCRIBE_VALIDATION_TEXT,
+  DETAILS_UNAVAILABLE_TEXT,
+} from "@/lib/agent/dataAgent/createDataAgentTools/createDescribeColumnsTool/createDescribeColumnsTool.constants";
 import { makeColumnDescriptionText } from "@/lib/agent/dataAgent/createDataAgentTools/createDescribeColumnsTool/makeColumnDescriptionText/makeColumnDescriptionText";
 import { createStoppableHost } from "@/lib/agent/dataAgent/createStoppableHost/createStoppableHost";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
@@ -78,9 +81,7 @@ function _findTarget({
     return alias?.kind === "dataset" && entry.id === alias.datasetId;
   });
   if (!alias || !dataset) {
-    throw new Error(
-      `Unknown table alias "${params.table}". Use one of the aliases under DATASETS.`,
-    );
+    throw new Error(DESCRIBE_VALIDATION_TEXT.unknownAlias);
   }
   const names = [...new Set(params.columns)];
   const columns = names.flatMap((name) => {
@@ -94,13 +95,7 @@ function _findTarget({
     });
   });
   if (unknownNames.length > 0) {
-    throw new Error(
-      `${params.table} has no column named ${unknownNames
-        .map((name) => {
-          return JSON.stringify(name);
-        })
-        .join(", ")}. Use the exact names under DATASETS.`,
-    );
+    throw new Error(DESCRIBE_VALIDATION_TEXT.unknownColumn);
   }
   return { alias: alias.alias, tableName: alias.tableName, dataset, columns };
 }
