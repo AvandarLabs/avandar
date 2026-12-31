@@ -33,7 +33,7 @@ by cloning [its repository](https://github.com/jpsyx/markdown-to-pdf) and
 running `./install.sh` there, then confirm `command -v markdown-to-pdf`
 succeeds. A round that writes a walkthrough and cannot start subagents stops
 and says so, per
-[No inline fallback](contracts/orchestration.md#no-inline-fallback). POSIX
+[No inline fallback](contracts/subagents.md#no-inline-fallback). POSIX
 only (macOS and Linux).
 
 ## Select a mode
@@ -64,8 +64,8 @@ lists them.
 | Mode | Read |
 | --- | --- |
 | Prepare, walkthrough exists | [`modes/prepare.md`](modes/prepare.md), [`contracts/artifacts.md`](contracts/artifacts.md), [`contracts/guide.md`](contracts/guide.md), [`contracts/explainers.md`](contracts/explainers.md), [`contracts/reporting.md`](contracts/reporting.md), [`contracts/prose.md`](contracts/prose.md) |
-| Prepare, no walkthrough yet | [`modes/prepare.md`](modes/prepare.md), [`contracts/orchestration.md`](contracts/orchestration.md), [`contracts/artifacts.md`](contracts/artifacts.md), [`contracts/reporting.md`](contracts/reporting.md), [`modes/walkthrough.md`](modes/walkthrough.md) |
-| Walkthrough | [`modes/walkthrough.md`](modes/walkthrough.md), [`contracts/orchestration.md`](contracts/orchestration.md), [`contracts/artifacts.md`](contracts/artifacts.md), [`contracts/reporting.md`](contracts/reporting.md) |
+| Prepare, no walkthrough yet | [`modes/prepare.md`](modes/prepare.md), [`contracts/subagents.md`](contracts/subagents.md), [`contracts/artifacts.md`](contracts/artifacts.md), [`contracts/reporting.md`](contracts/reporting.md), [`modes/walkthrough.md`](modes/walkthrough.md) |
+| Walkthrough | [`modes/walkthrough.md`](modes/walkthrough.md), [`contracts/subagents.md`](contracts/subagents.md), [`contracts/artifacts.md`](contracts/artifacts.md), [`contracts/reporting.md`](contracts/reporting.md) |
 | Guide | [`modes/guide.md`](modes/guide.md), [`contracts/artifacts.md`](contracts/artifacts.md), [`contracts/guide.md`](contracts/guide.md), [`contracts/reporting.md`](contracts/reporting.md) |
 | Summary | [`modes/summary.md`](modes/summary.md), [`contracts/artifacts.md`](contracts/artifacts.md), [`contracts/reporting.md`](contracts/reporting.md) |
 | Cleanup | [`modes/cleanup.md`](modes/cleanup.md), [`contracts/reporting.md`](contracts/reporting.md) |
