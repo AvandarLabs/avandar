@@ -144,6 +144,48 @@ describe("DataPageFilters", () => {
     });
   });
 
+  it("keeps the first value that is not blank when one is kept", () => {
+    expect(
+      DataPageFilters.withMode(
+        multi({ defaults: ["", "  ", "Alpine", "Kern"] }),
+        "select_single",
+      ),
+    ).toMatchObject({ defaults: ["Alpine"] });
+  });
+
+  it("drops the chosen values and options when values become dates", () => {
+    expect(
+      DataPageFilters.withMode(multi({ defaults: ["Kern"] }), "date_range"),
+    ).toStrictEqual({
+      id: "f",
+      label: "County",
+      targets: [{ datasetId: A, columnName: "county" }],
+      keepOutOfLinks: true,
+      mode: "date_range",
+    });
+  });
+
+  it.each([
+    { mode: "contains" as const, default: "fever" },
+    { mode: "date_range" as const, start: "2020-05-01", end: "2020-12-31" },
+  ])(
+    "starts a list of values with only its own settings (from $mode)",
+    (settings) => {
+      const filter = { id: "f", label: "County", targets: [], ...settings };
+
+      expect(
+        DataPageFilters.withMode(filter, "select_multi"),
+      ).toStrictEqual({
+        id: "f",
+        label: "County",
+        targets: [],
+        mode: "select_multi",
+        options: [],
+        defaults: [],
+      });
+    },
+  );
+
   it("leaves a filter alone when its kind does not change", () => {
     const filter = multi({ defaults: ["Kern"] });
 

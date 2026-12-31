@@ -65,6 +65,52 @@ describe("FilterChoices", () => {
   });
 
   it.each([
+    {
+      filter: multi({ defaults: ["Kern"] }),
+      test: { in: ["Alpine"] },
+      expected: multi({ defaults: ["Alpine"] }),
+    },
+    {
+      filter: text({ default: "fever" }),
+      test: { contains: "cough" },
+      expected: text({ default: "cough" }),
+    },
+    {
+      filter: dates({ start: "2020-05-01" }),
+      test: { to: "2020-12-31" },
+      expected: dates({ end: "2020-12-31" }),
+    },
+  ])(
+    "replaces the start with a new choice ($filter.mode)",
+    ({ filter, test, expected }) => {
+      expect(FilterChoices.toDefaults(filter, test)).toStrictEqual(expected);
+    },
+  );
+
+  it.each([
+    {
+      filter: multi({ defaults: ["Kern"] }),
+      test: { contains: "Alpine" },
+      expected: multi({ defaults: [] }),
+    },
+    {
+      filter: text({ default: "fever" }),
+      test: { in: ["cough"] },
+      expected: text({ default: "" }),
+    },
+    {
+      filter: dates({ start: "2020-05-01", end: "2020-12-31" }),
+      test: { in: ["2020-06-01"] },
+      expected: dates({}),
+    },
+  ])(
+    "clears the start on a choice of another kind ($filter.mode)",
+    ({ filter, test, expected }) => {
+      expect(FilterChoices.toDefaults(filter, test)).toStrictEqual(expected);
+    },
+  );
+
+  it.each([
     multi({ defaults: ["Kern"] }),
     text({ default: "fever" }),
     dates({ end: "2020-12-31" }),

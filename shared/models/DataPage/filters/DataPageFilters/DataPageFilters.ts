@@ -11,7 +11,10 @@ export type FilterableField = {
   label: string;
   dataType: AvaDataType.T;
 
-  /** One entry per dataset. */
+  /**
+   * The one dataset field it reads. A name found in several datasets is listed
+   * once for each.
+   */
   target: DataPageDocument.FieldTarget;
 };
 
@@ -126,7 +129,13 @@ export const DataPageFilters = {
           mode: selectMode,
           options: [],
           defaults:
-            selectMode === "select_single" ? defaults.slice(0, 1) : defaults,
+            selectMode === "select_single"
+              ? defaults
+                  .filter((value) => {
+                    return value.trim() !== "";
+                  })
+                  .slice(0, 1)
+              : defaults,
         };
       })
       .with("contains", (textMode) => {
