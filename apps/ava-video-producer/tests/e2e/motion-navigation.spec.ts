@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { getFilteredMotionNames } from "../helpers/getFilteredMotionNames";
 import { ShowcaseScreenshots } from "../helpers/ShowcaseScreenshots";
+import { registerMotionThemeNavigationTests } from "./registerMotionThemeNavigationTests";
 
 test("preview arrows follow filtered catalog order and keep the dialog open", async ({
   page,
@@ -365,3 +366,5 @@ async function _assertMobilePreviewFits({
     }),
   ).toBe(true);
 }
+
+registerMotionThemeNavigationTests();

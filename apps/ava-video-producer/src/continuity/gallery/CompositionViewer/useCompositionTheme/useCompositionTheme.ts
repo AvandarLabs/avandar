@@ -22,7 +22,6 @@ type Options = {
   player: Player;
   snapshot: VideoThemeSnapshot | undefined;
   appearanceKey?: string;
-  isScene: boolean;
   hasDraftIssues: boolean;
 };
 
@@ -160,7 +159,7 @@ function useThemeSender({
 export function useCompositionTheme(
   options: Readonly<Options>,
 ): CompositionThemeState {
-  const { id, player, isScene, hasDraftIssues } = options;
+  const { id, player, hasDraftIssues } = options;
   const { snapshotKey, expectedHash, requestKey, setAttempt } =
     useThemeRequest(options);
   const currentRevision: DraftRevisionIdentity = {
@@ -184,7 +183,6 @@ export function useCompositionTheme(
     });
   }, [setAttempt]);
   return makeCompositionThemeStateFromReplies({
-    isScene,
     hasDraftIssues,
     expectedHash,
     requestKey,

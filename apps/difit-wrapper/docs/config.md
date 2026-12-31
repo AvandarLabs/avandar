@@ -73,7 +73,7 @@ rather than an editable file: the flat, ordered table `PALETTE_COMMANDS` in
 each `PaletteAction` variant is dispatched by `App::execute_palette_action`
 (`src/tui/app/mod.rs`).
 
-The registry has six entries. The direct shortcuts cover "Refresh diff" → `PaletteAction::RestartDifit`
+The registry has seven entries. The direct shortcuts cover "Refresh diff" → `PaletteAction::RestartDifit`
 (`Ctrl+R`), "Regenerate diff guide" → `PaletteAction::RegenerateGuide`
 (`Ctrl+G`), "Open diff in browser" → `PaletteAction::OpenInBrowser`
 (`Ctrl+O`), "New LLM session" → `PaletteAction::NewLlmSession`
@@ -86,6 +86,8 @@ in `execute_palette_action`; add a `shortcut_for` arm if it also gets a direct
 key (and the dimmed hint then renders automatically; keep it current with the
 key, per the shortcut-label rule in `AGENTS.md`). The 1-based number shown next
 to a command is its position in the table.
+
+**Select text** starts keyboard selection in the focused pane.
 
 ## Derived runtime values
 
