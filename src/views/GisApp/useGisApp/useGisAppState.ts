@@ -233,7 +233,7 @@ function useGisAppUiState(
   editor: ReturnType<typeof useAvaMapEditor>,
 ): GisAppUiState {
   const selection = useGisAppLayerSelection(editor.mapConfig);
-  const featureInspector = useFeatureInspector();
+  const featureInspector = useFeatureInspector(editor.mapConfig.layers);
   const chrome = useGisAppChrome();
   const layerPanel = useLayerPanelPage(chrome.expandPanel);
   const inspectorFocus = useGisAppInspectorFocus(layerPanel.openLayerSettings);

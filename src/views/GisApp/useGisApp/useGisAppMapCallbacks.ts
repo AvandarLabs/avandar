@@ -2,9 +2,16 @@ import { useCallback } from "react";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import type {
+  MapFeatureClickHandler,
+  PointHit,
+} from "@/views/GisApp/MapCanvas/useLatestMapValues";
 import type { ClusterSelection } from "@/views/GisApp/MapCanvas/MapInstanceHelpers/MapInstanceHelpers";
 import type { useAvaMapEditor } from "@/views/GisApp/useAvaMapEditor/useAvaMapEditor";
-import type { useFeatureInspector } from "@/views/GisApp/useFeatureInspector";
+import type {
+  PointGroup,
+  useFeatureInspector,
+} from "@/views/GisApp/useFeatureInspector";
 
 type MapCallbackOptions = Readonly<{
   editor: ReturnType<typeof useAvaMapEditor>;
@@ -20,10 +27,7 @@ type MapCallbackOptions = Readonly<{
 
 /** Map canvas callbacks that update the model and selection. */
 export type GisAppMapCallbacks = {
-  onMapFeatureClick: (
-    feature: GeoJSON.Feature,
-    renderedLayerId: string,
-  ) => void;
+  onMapFeatureClick: MapFeatureClickHandler;
   onMapClusterClick: (cluster: ClusterSelection) => void;
   onMapViewChange: (view: AvaMapConfig.ViewState) => void;
 };
@@ -51,22 +55,85 @@ function _selectAnnotationFromClick(
   options.openLayerSettings();
 }
 
+/** Maps each paint id a layer's points can be drawn with to that layer. */
+function _getPointOwners(
+  layers: readonly MapLayer.T[],
+): ReadonlyMap<string, MapLayer.Id> {
+  return new Map(
+    layers.flatMap((layer) => {
+      return [
+        [MapLayerIds.toLayerId(layer.id), layer.id],
+        [MapLayerIds.getUnclusteredLayerIdFromLayerId(layer.id), layer.id],
+      ];
+    }),
+  );
+}
+
+/**
+ * Groups hits by owning layer in hit order, keeping one copy of each row a
+ * layer rendered more than once. Hits without an id are all kept.
+ */
+function _getPointGroups(
+  options: Readonly<{
+    layers: readonly MapLayer.T[];
+    hits: readonly PointHit[];
+  }>,
+): PointGroup[] {
+  const owners = _getPointOwners(options.layers);
+  const groups = new Map<
+    MapLayer.Id,
+    { features: GeoJSON.Feature[]; ids: Set<string | number> }
+  >();
+  options.hits.forEach(({ feature, renderedLayerId }) => {
+    const layerId = owners.get(renderedLayerId);
+    if (layerId === undefined) {
+      return;
+    }
+    const group = groups.get(layerId) ?? { features: [], ids: new Set() };
+    groups.set(layerId, group);
+    if (feature.id !== undefined && feature.id !== null) {
+      if (group.ids.has(feature.id)) {
+        return;
+      }
+      group.ids.add(feature.id);
+    }
+    group.features.push(feature);
+  });
+  return Array.from(groups, ([layerId, { features }]) => {
+    return { layerId, features };
+  });
+}
+
 function _selectLayerFromClick(
   options: MapCallbackOptions & {
     feature: GeoJSON.Feature;
     renderedLayerId: string;
+    additionalPoints: readonly PointHit[];
   },
 ): void {
-  const { feature, renderedLayerId } = options;
-  const layer = options.mapConfig.layers.find((candidate) => {
-    return MapLayerIds.toLayerId(candidate.id) === renderedLayerId;
-  });
-  if (!layer) {
+  const { feature, renderedLayerId, additionalPoints } = options;
+  const { layers } = options.mapConfig;
+  const layerId = _getPointOwners(layers).get(renderedLayerId);
+  if (layerId === undefined) {
     return;
   }
   options.setIsAnnotationRowSelected(false);
   options.setSelectedAnnotationFeatureId(undefined);
-  options.setSelectedLayerId(layer.id);
+  options.setSelectedLayerId(layerId);
+  const groups =
+    feature.geometry.type === "Point" ?
+      _getPointGroups({
+        layers,
+        hits: [{ feature, renderedLayerId }, ...additionalPoints],
+      })
+    : [];
+  const rowCount = groups.reduce((count, group) => {
+    return count + group.features.length;
+  }, 0);
+  if (rowCount > 1) {
+    options.featureInspector.onPointGroupsClick(groups);
+    return;
+  }
   options.featureInspector.onFeatureClick(feature);
 }
 
@@ -98,13 +165,18 @@ export function useGisAppMapCallbacks(
     },
     [options.editor],
   );
-  const onMapFeatureClick = useCallback(
-    (feature: GeoJSON.Feature, renderedLayerId: string) => {
+  const onMapFeatureClick = useCallback<MapFeatureClickHandler>(
+    (feature, renderedLayerId, additionalPoints = []) => {
       if (_isAnnotationRenderedLayer(renderedLayerId)) {
         _selectAnnotationFromClick({ ...options, feature });
         return;
       }
-      _selectLayerFromClick({ ...options, feature, renderedLayerId });
+      _selectLayerFromClick({
+        ...options,
+        feature,
+        renderedLayerId,
+        additionalPoints,
+      });
     },
     [options],
   );
