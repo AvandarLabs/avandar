@@ -1,4 +1,6 @@
+import { expect } from "../fixtures/e2e.fixture";
 import { seedDataPage } from "./seedDataPage";
+import { LONG_WAIT } from "./timeouts";
 import type { Locator, Page } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -43,12 +45,14 @@ export async function openFreshDataPageWithChat(
   });
   await page.goto(`/${workspaceSlug}/dashboards/edit/${dataPageId}`);
   const chatToggle = page.getByRole("button", { name: /^chat$/i });
-  if (await chatToggle.isVisible()) {
+  await expect(chatToggle).toBeVisible({ timeout: LONG_WAIT });
+  if ((await chatToggle.getAttribute("aria-pressed")) !== "true") {
     await chatToggle.click();
   }
   const composer = page
     .getByPlaceholder(/Ask me to add a chart|Pídeme que agregue un gráfico/i)
     .or(page.locator('[data-testid="composer-input"]'))
     .first();
+  await expect(composer).toBeInViewport();
   return { dataPageId, composer };
 }
