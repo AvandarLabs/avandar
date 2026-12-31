@@ -244,6 +244,32 @@ describe("runMigrationChecks", () => {
       expect(check.status).toBe("pass");
     });
 
+    describe("function bodies", () => {
+      const countFiles = [
+        "create function public.count_files () returns bigint",
+        "language plpgsql as $f$ begin",
+        "  return (select count(*) from storage.objects);",
+        "end; $f$;",
+      ].join("\n");
+      const policy = 'create policy "p" on storage.objects using (true);';
+      const doBlock = "do $$ begin delete from storage.objects; end; $$;";
+
+      it.each([
+        ["passes", "only creates a function reading storage", [countFiles]],
+        ["fails", "has the function, then a policy", [countFiles, policy]],
+        ["fails", "has a policy, then the function", [policy, countFiles]],
+        ["fails", "has the function, then a do block", [countFiles, doBlock]],
+      ])("%s an unmarked migration that %s", (verb, _name, statements) => {
+        const results = runMigrationChecks(
+          makeSnapshot({
+            newMigrationContents: { "1_count.sql": statements.join("\n") },
+          }),
+        );
+        const check = findCheck({ results, titleFragment: "Storage" });
+        expect(check.status).toBe(verb === "passes" ? "pass" : "fail");
+      });
+    });
+
     it("fails a marked migration missing from the seed sql_paths", () => {
       const results = runMigrationChecks(
         makeSnapshot({
