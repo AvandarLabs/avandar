@@ -7,7 +7,6 @@ import {
 } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseBuildDriverCliArgs } from "./parseBuildDriverCliArgs";
 import {
   assertLipoArchsMatchTarget,
   cacheKey,
@@ -39,6 +38,7 @@ import {
 } from "./driverStageHelpers";
 import { makeDriverServiceEnv } from "./makeDriverServiceEnv";
 import { makeStandinProcessEnv } from "./makeStandinProcessEnv";
+import { parseBuildDriverCliArgs } from "./parseBuildDriverCliArgs";
 import { readConfinedBundleExecutable } from "./releasePlistHelpers";
 import type {
   CollectCacheInputsOptions,

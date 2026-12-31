@@ -1,4 +1,3 @@
-import { Trans } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { DesktopAboutEvents } from "./DesktopAboutEvents";
 import { DesktopAboutNotice } from "./DesktopAboutNotice/DesktopAboutNotice";

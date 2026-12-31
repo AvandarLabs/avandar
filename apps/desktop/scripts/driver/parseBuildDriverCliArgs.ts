@@ -1,7 +1,3 @@
-/*
- * CLI argument parsing for the `driver:build` package script.
- */
-
 import {
   isDriverBuildFlavor,
   parseDriverTargetTriple,

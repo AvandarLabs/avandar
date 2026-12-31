@@ -19,6 +19,49 @@ type Props = Readonly<{
 }>;
 
 /**
+ * Whether the alert of the session part offers no Retry button, so no text may
+ * ask for one. While a retry runs there is no error, and the text stays.
+ */
+function _isSessionRetryRefused({
+  snapshot,
+  sessionRetryState,
+}: Pick<Props, "snapshot" | "sessionRetryState">): boolean {
+  return (
+    snapshot.partErrors?.session?.retryable === false ||
+    sessionRetryState?.retryable === false ||
+    sessionRetryState?.isStatusUnconfirmed === true
+  );
+}
+
+/** Names the known person, or says that the sign-in is still checked. */
+function _getKnownPersonContent({
+  account,
+  session,
+  snapshot,
+  onSignOut,
+}: {
+  account: DesktopAccountState;
+  session: NonNullable<DesktopAccountState["session"]>;
+  snapshot: HostSnapshot;
+  onSignOut: Props["onSignOut"];
+}): ReactNode {
+  if (session.state === "refreshing" && !session.identity) {
+    return <DesktopSignInCheckNotice />;
+  }
+  return (
+    <DesktopSignedInPerson
+      session={session}
+      // A failed part also stops at the known person, for another reason,
+      // and one that starts again has not asked the server yet.
+      isOffline={account.isOffline && snapshot.parts.session === "ready"}
+      isSigningOut={account.isSigningOut}
+      hasSignOutError={account.hasSignOutError}
+      onSignOut={onSignOut}
+    />
+  );
+}
+
+/**
  * Shows who is signed in on this computer, with a way to sign out, or offers to
  * sign in. While the credential store cannot be used it only says whether a
  * sign-out is unfinished, because the alert of the session part explains the
@@ -42,39 +85,21 @@ export function DesktopAccountSection({
   }
   return match(session.state)
     .with("signedOut", () => {
-      return (
-        <DesktopSignedOutContent account={account} snapshot={snapshot} />
-      );
+      return <DesktopSignedOutContent account={account} snapshot={snapshot} />;
     })
     .with("rejected", () => {
       return <DesktopSessionEndedNotice />;
     })
     .with("refreshing", "online", "offlineKnown", () => {
-      return session.state === "refreshing" && !session.identity ? (
-        <DesktopSignInCheckNotice />
-      ) : (
-        <DesktopSignedInPerson
-          session={session}
-          // A failed part also stops at the known person, for another reason,
-          // and one that starts again has not asked the server yet.
-          isOffline={account.isOffline && snapshot.parts.session === "ready"}
-          isSigningOut={account.isSigningOut}
-          hasSignOutError={account.hasSignOutError}
-          onSignOut={onSignOut}
-        />
-      );
+      return _getKnownPersonContent({ account, session, snapshot, onSignOut });
     })
     .with("storeLocked", () => {
       return account.hasSignOutError ? (
         <DesktopUnfinishedSignOutAlert
-          // While a retry runs there is no error, and the text stays.
-          // The session part's own alert offers no Retry button in these
-          // cases, so the text must not ask for one.
-          isRetryRefused={
-            snapshot.partErrors?.session?.retryable === false ||
-            sessionRetryState?.retryable === false ||
-            sessionRetryState?.isStatusUnconfirmed === true
-          }
+          isRetryRefused={_isSessionRetryRefused({
+            snapshot,
+            sessionRetryState,
+          })}
         />
       ) : null;
     })
