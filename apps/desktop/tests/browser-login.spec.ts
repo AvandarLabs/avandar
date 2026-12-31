@@ -19,9 +19,9 @@ import { existsSync } from "node:fs";
 import { readFile, rm } from "node:fs/promises";
 import { setTimeout as wait } from "node:timers/promises";
 import { $, browser } from "@wdio/globals";
-import { waitUntil } from "../scripts/driver/pollHelpers";
 import { BROWSER_LOGIN_SELECTORS } from "../scripts/driver/browserLoginSelectors.constants";
 import { isRelayUpstreamUrl } from "../scripts/driver/makeDriverServiceEnv";
+import { waitUntil } from "../scripts/driver/pollHelpers";
 import {
   closeSignInPage,
   continueToApp,

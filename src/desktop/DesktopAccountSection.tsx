@@ -63,6 +63,23 @@ function _getKnownPersonContent({
   );
 }
 
+function _getLockedStoreContent({
+  account,
+  snapshot,
+  sessionRetryState,
+}: Readonly<
+  Pick<Props, "snapshot" | "sessionRetryState"> & {
+    account: DesktopAccountState;
+  }
+>): ReactNode {
+  return (
+    <DesktopLockedStoreNotice
+      hasSignOutError={account.hasSignOutError}
+      isRetryRefused={_isSessionRetryRefused({ snapshot, sessionRetryState })}
+    />
+  );
+}
+
 /**
  * Shows who is signed in on this computer, with a way to sign out, or offers to
  * sign in. While the credential store cannot be used it only says whether a
@@ -111,15 +128,7 @@ export function DesktopAccountSection({
       return _getKnownPersonContent({ account, session, snapshot, onSignOut });
     })
     .with("storeLocked", () => {
-      return (
-        <DesktopLockedStoreNotice
-          hasSignOutError={account.hasSignOutError}
-          isRetryRefused={_isSessionRetryRefused({
-            snapshot,
-            sessionRetryState,
-          })}
-        />
-      );
+      return _getLockedStoreContent({ account, snapshot, sessionRetryState });
     })
     .exhaustive();
 }

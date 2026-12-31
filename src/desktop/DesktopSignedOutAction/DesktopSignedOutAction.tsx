@@ -1,4 +1,4 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react/macro";
 import { Stack } from "@mantine/core";
 import { useEffect, useRef } from "react";
 import { DesktopLoginRequestAlert } from "../DesktopLoginRequestAlert";

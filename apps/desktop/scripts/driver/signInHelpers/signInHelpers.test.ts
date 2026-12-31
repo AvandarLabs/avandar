@@ -18,6 +18,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { makeTempWorkspace } from "../__tests__/releaseGuard.fixtures";
 import { DRIVER_RUN_ENV } from "../driverEvidenceHelpers";
 import { sanitizeDriverText } from "../sanitizeDriverText";
 import {
@@ -29,7 +30,6 @@ import {
   restoreSeedPassword,
   signInAsSeedUser,
 } from "./signInHelpers";
-import { makeTempWorkspace } from "../__tests__/releaseGuard.fixtures";
 import type { Page } from "@playwright/test";
 import type { AddressInfo } from "node:net";
 

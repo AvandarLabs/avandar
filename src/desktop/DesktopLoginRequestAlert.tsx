@@ -27,8 +27,8 @@ function _startFailureCopy({
   code,
   retryable,
 }: DesktopLoginFailure): MessageDescriptor {
-  return code === "credential_access_denied" && !retryable ?
-      ACCESS_DENIED_WITHOUT_PROMPT
+  return code === "credential_access_denied" && !retryable
+    ? ACCESS_DENIED_WITHOUT_PROMPT
     : (START_FAILURE_COPY[code] ?? UNKNOWN_START_FAILURE);
 }
 
