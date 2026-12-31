@@ -2,7 +2,7 @@
 import { I18nProvider } from "@lingui/react";
 import { i18n } from "@/i18n/i18n";
 import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useLayoutEffect } from "react";
 import { DataPageImage } from "./DataPageImage";
@@ -90,4 +90,39 @@ it("reserves the specified ratio while loading", () => {
 it.each(["", "   "])("uses the fallback for a missing picture with blank description %j", (alt) => {
   render(<I18nProvider i18n={i18n}><QueryClientProvider client={new QueryClient()}><DataPageImage picture={{ fileId: "missing" }} alt={alt} /></QueryClientProvider></I18nProvider>);
   expect(screen.getByRole("img", { name: "Picture without a description" })).toBeTruthy();
+});
+
+
+it("shows a description during a cold offlineFirst download and recovers after reconnecting", async () => {
+  let isOnline = false;
+  vi.spyOn(navigator, "onLine", "get").mockImplementation(() => isOnline);
+  onlineManager.setOnline(false);
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:reconnected");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  let resolveLoad: (blob: Blob) => void = () => {};
+  const source = { id: "page", load: vi.fn(() => new Promise<Blob>((resolve) => { resolveLoad = resolve; })) };
+  const client = new QueryClient({ defaultOptions: { queries: { networkMode: "offlineFirst" } } });
+  render(<I18nProvider i18n={i18n}><QueryClientProvider client={client}><DataPagePictureSourceContext.Provider value={source}><DataPageImage picture={{ fileId: "one" }} alt="A tree" /></DataPagePictureSourceContext.Provider></QueryClientProvider></I18nProvider>);
+  expect(source.load).toHaveBeenCalledOnce();
+  expect(screen.getByRole("img", { name: "A tree" }).getAttribute("aria-busy")).toBe("false");
+  await act(async () => {
+    isOnline = true;
+    onlineManager.setOnline(true);
+    window.dispatchEvent(new Event("online"));
+    resolveLoad(new Blob(["picture"]));
+  });
+  await waitFor(() => expect(screen.getByAltText("A tree").getAttribute("src")).toBe("blob:reconnected"));
+});
+
+it("keeps a cached picture visible while offline", async () => {
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  onlineManager.setOnline(false);
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:cached");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  const client = new QueryClient({ defaultOptions: { queries: { networkMode: "offlineFirst" } } });
+  client.setQueryData(["data-page-picture", "page", "one"], new Blob(["cached"]));
+  const source = { id: "page", load: vi.fn() };
+  render(<I18nProvider i18n={i18n}><QueryClientProvider client={client}><DataPagePictureSourceContext.Provider value={source}><DataPageImage picture={{ fileId: "one" }} alt="A tree" /></DataPagePictureSourceContext.Provider></QueryClientProvider></I18nProvider>);
+  await waitFor(() => expect(screen.getByAltText("A tree").getAttribute("src")).toBe("blob:cached"));
+  expect(source.load).not.toHaveBeenCalled();
 });

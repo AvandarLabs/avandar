@@ -58,3 +58,9 @@ it("keeps the picture and caption sized within a lone drawing", () => {
   expect(css).toMatch(/\[data-lone-drawing\] \.imageBlockCaption\s*\{[^}]*flex:\s*none/);
   expect(css).toMatch(/\[data-tile-id\]:has\([^}]+--block-gap:\s*24px/);
 });
+
+it("aligns the caption with the start of the centered picture", () => {
+  const css = readFileSync("src/views/DataPageView/blocks/ImageBlock/ImageBlock.module.css", "utf8");
+  expect(css).toMatch(/\.imageBlock\s*\{[^}]*margin:\s*0 auto;[^}]*inline-size:\s*min\(100%, var\(--picture-width, 100%\)\)/);
+  expect(css).toMatch(/\.imageBlockCaption\s*\{[^}]*align-self:\s*start/);
+});
