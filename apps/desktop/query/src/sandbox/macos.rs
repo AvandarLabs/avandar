@@ -46,6 +46,15 @@ const TRANSLATION_RULES: &str = r#"(allow file-read* file-map-executable
 #[cfg(not(target_arch = "x86_64"))]
 const TRANSLATION_RULES: &str = "";
 
+/// Makes the system's allocator give freed memory back sooner, because the app
+/// counts it toward the helper's limit. Apple does not document this variable,
+/// so a test runs many queries in one session. Only for Intel: on Apple Silicon
+/// the limit relies on the default allocator.
+#[cfg(target_arch = "x86_64")]
+const ALLOCATOR_SETTING: Option<(&str, &str)> = Some(("MallocSpaceEfficient", "1"));
+#[cfg(not(target_arch = "x86_64"))]
+const ALLOCATOR_SETTING: Option<(&str, &str)> = None;
+
 /// A confined program. Dropping it ends the program and waits for it.
 #[derive(Debug)]
 pub struct Process {
@@ -103,6 +112,7 @@ pub fn launch(
         .args(arguments)
         .env_clear()
         .envs(ENVIRONMENT)
+        .envs(ALLOCATOR_SETTING)
         .current_dir(&access.scratch)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

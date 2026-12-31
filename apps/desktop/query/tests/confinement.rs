@@ -1300,6 +1300,13 @@ fn inspect_helper() {
 
     assert!(environment(&own_pid).contains("SECRET_TOKEN=inherited"));
     assert!(environment(helper).contains("PROJ_NETWORK=OFF"));
+    let intel_only = cfg!(target_arch = "x86_64").then_some("MallocSpaceEfficient=1");
+    assert_eq!(
+        environment(helper)
+            .split_whitespace()
+            .find(|setting| setting.starts_with("Malloc")),
+        intel_only
+    );
     assert!(!environment(helper).contains("inherited"));
     assert!(open_files(&own_pid).contains("inherited-descriptor"));
     assert!(!open_files(helper).contains("inherited-descriptor"));
