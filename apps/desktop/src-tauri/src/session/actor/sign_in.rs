@@ -96,7 +96,7 @@ impl Actor {
             .await
             .map_err(|error| Failure::store(error, Some(identity.clone())))?;
         self.finish_saved_sign_in();
-        if self.service.people.stored().is_none() {
+        if self.service.vault.has_requested_removal() || self.service.people.stored().is_none() {
             // The app quit during the save, and that signed everyone out.
             self.repeat = None;
             self.close_profile().await;

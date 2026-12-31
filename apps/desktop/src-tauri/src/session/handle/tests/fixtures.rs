@@ -27,12 +27,13 @@ use crate::window::{ManagedWindowState, build_host_state};
 pub(super) const PERSON: Uuid = Uuid::from_u128(7);
 const SIGN_OUT_PATH: &str = "/auth/v1/logout";
 
-/// Keeps both entries in memory. It can refuse to give one up, or take its time.
+/// Keeps both entries in memory. It can refuse a change, or take its time.
 #[derive(Default)]
 pub(super) struct MemoryStore {
     entry: Mutex<Option<StoredSession>>,
     attempt: Mutex<Option<LoginAttempt>>,
     pub(super) refuses_removal: AtomicBool,
+    pub(super) refuses_save: AtomicBool,
     /// The next removal lasts until the sender is dropped.
     paused_removal: Mutex<Option<Receiver<()>>>,
     /// The next save lasts until the sender is dropped.
@@ -72,6 +73,11 @@ impl MemoryStore {
         resume
     }
 
+    /// Whether a save has begun since [`Self::pause_save`].
+    pub(super) fn has_begun_save(&self) -> bool {
+        self.paused_save.lock().expect("pause").is_none()
+    }
+
     pub(super) fn entry(&self) -> MutexGuard<'_, Option<StoredSession>> {
         self.entry.lock().expect("entry")
     }
@@ -102,6 +108,9 @@ impl SessionStore for MemoryStore {
         let paused = self.paused_save.lock().expect("pause").take();
         if let Some(resumed) = paused {
             let _ = resumed.recv();
+        }
+        if self.refuses_save.load(Ordering::SeqCst) {
+            return Err(SessionError::StoreLocked);
         }
         *self.entry() = Some(session.clone());
         Ok(())

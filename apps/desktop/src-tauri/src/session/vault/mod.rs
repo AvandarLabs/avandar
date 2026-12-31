@@ -157,6 +157,12 @@ impl Vault {
         lock(&self.unconfirmed).replace_change(Change::Clear);
     }
 
+    /// Whether the store has yet to confirm a requested removal. A sign-out that
+    /// is only announced has not requested one.
+    pub(super) fn has_requested_removal(&self) -> bool {
+        lock(&self.unconfirmed).has_requested_removal()
+    }
+
     /// Records a requested removal. Returns whether the next start will find
     /// the record.
     pub(super) async fn record_removal(&self) -> bool {

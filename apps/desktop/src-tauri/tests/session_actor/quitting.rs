@@ -210,7 +210,7 @@ async fn a_session_that_is_replaced_while_the_app_quits_ends_on_the_server() {
 }
 
 #[tokio::test]
-async fn a_sign_in_is_cancelled_only_with_a_record() {
+async fn a_sign_in_that_is_not_cancelled_survives_a_restart() {
     let server = SignInServer::start().await;
     let computer = Computer::new();
     let app = computer.start_settled(&server).await;

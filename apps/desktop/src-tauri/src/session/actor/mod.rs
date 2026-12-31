@@ -134,6 +134,11 @@ impl Actor {
             .await
             .map_err(|error| Failure::store(error, None))?
             .filter(|stored| stored.identity.project == self.service.server.project());
+        if self.service.vault.has_requested_removal() {
+            // The app quit during the save, and that signed everyone out.
+            self.publish(SessionState::SignedOut, None);
+            return Ok(());
+        }
         // Loading also saved what an earlier attempt could not save.
         self.finish_saved_sign_in();
         let identity = stored.as_ref().map(|stored| stored.identity.clone());

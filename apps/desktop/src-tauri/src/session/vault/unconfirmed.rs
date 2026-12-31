@@ -59,7 +59,11 @@ impl Unconfirmed {
 
     /// Whether the entry still has to go.
     pub const fn needs_removal(&self) -> bool {
-        self.awaits_sign_out() || matches!(self.change, Some(Change::Clear))
+        self.awaits_sign_out() || self.has_requested_removal()
+    }
+
+    pub const fn has_requested_removal(&self) -> bool {
+        matches!(self.change, Some(Change::Clear))
     }
 
     /// Whether somebody signed in after the last sign-out, and the store has

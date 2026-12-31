@@ -221,3 +221,48 @@ async fn a_session_that_arrives_during_the_quit_is_cancelled_too() {
     assert_eq!(restarted.session.state(), SessionStatus::default());
     restarted.quit();
 }
+
+#[tokio::test]
+async fn a_sign_in_that_a_quit_cancels_during_a_retry_opens_nobody() {
+    let folder = TempDir::new().expect("folder");
+    let profiles = folder.path().canonicalize().expect("path").join("profiles");
+    let server = issuing_server().await;
+    let settings = settings_of(&server.uri());
+    let store = Arc::new(MemoryStore::default());
+    let app = App::start_settled_with(&settings, &profiles, &store).await;
+    store.refuses_save.store(true, Ordering::SeqCst);
+    assert_eq!(
+        app.session.sign_in("code", "verifier").await,
+        Err(SessionError::StoreLocked)
+    );
+    until("the part fails", || app.part() == PartState::Failed).await;
+
+    store.refuses_save.store(false, Ordering::SeqCst);
+    let saving = store.pause_save();
+    tokio::join!(app.retry(), async {
+        until("the retry saves", || store.has_begun_save()).await;
+        app.signals.finish_close(false);
+        until("the server hears of it", || {
+            is_signed_out(&server).now_or_never() == Some(true)
+        })
+        .await;
+        drop(saving);
+    });
+    assert_eq!(app.session.state(), SessionStatus::default());
+    // The answer to this request follows everything that came before it.
+    assert_eq!(
+        app.session.refresh(RefreshReason::Work).await,
+        Ok(SessionState::SignedOut)
+    );
+    let requests = server.received_requests().await.expect("requests");
+    assert_eq!(requests.len(), 2, "more than the code and the sign-out");
+    let _other = Profile::open(&profiles, settings.project(), PERSON).expect("closed profile");
+    app.quit();
+
+    // The profile is in use, so the part would fail if it opened that.
+    let restarted = App::start_settled_with(&settings, &profiles, &store).await;
+    assert_eq!(restarted.session.state(), SessionStatus::default());
+    assert_eq!(restarted.part(), PartState::Ready);
+    assert_eq!(*store.entry(), None);
+    restarted.quit();
+}
