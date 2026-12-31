@@ -29,6 +29,7 @@ This change:
 ```text
 apps/difit-wrapper/
 ├── Cargo.toml                         (changed)
+├── src/pty_pane.rs                    (changed)
 └── src/tui/
     ├── app/                           (changed)
     │   └── select/surfaces.rs         (new)
@@ -36,6 +37,7 @@ apps/difit-wrapper/
     ├── event_loop.rs                  (changed)
     ├── guide.rs                       (changed)
     ├── palette.rs                     (changed)
+    ├── start_review/control.rs        (changed)
     └── terminal.rs                    (new)
 ```
 
@@ -44,7 +46,8 @@ apps/difit-wrapper/
 | Unit | What it is |
 | --- | --- |
 | `Cargo.toml` | The dif<sup>G3</sup> package manifest. It adds the shared `ratatui-mouse` toolkit used to interpret gestures and copy selected text. |
-| `app/` | The state and actions for dif's<sup>G3</sup> terminal interface. It applies input outcomes to the focused view, the agent, and the clipboard. |
+| `pty_pane.rs` | Owns a parser and an input writer for each child process. |
+| `app/` | Routes input to the focused view, the agent, and the clipboard. |
 | `select/surfaces.rs` | Adapters that let the shared controller read and scroll the text displayed by dif's<sup>G3</sup> views. |
 | `draw.rs` | Draws the terminal interface and records the rectangles used to identify views under the pointer. |
 | `event_loop.rs` | Receives terminal input and gives the application and mouse controller opportunities to handle it. |
@@ -145,6 +148,8 @@ stateDiagram-v2
 #### Only the agent receives forwarded bytes
 
 In step 3, the app writes forwarded bytes only for `Target::Agent`. A program writing to **Logs** can emit mouse-mode sequences without gaining an input path.
+
+**Replacing the agent ends the gesture.** When **Ctrl+N** or a review prompt starts a replacement process, the app forgets the old agent's target<sup>G11</sup>. The new parser takes over the main screen and scrollback with default input modes. Late output stays with the old parser. A held button's release cannot reach the new process, which must request mouse input for itself.
 
 ### 4.2 A wheel event can scroll locally, send mouse input, or send arrows
 
@@ -305,7 +310,7 @@ After a local copy, the footer reports the result. The tab controls appear in §
 
 Mouse handling changes in the terminal interface. The browser review and stored review documents keep their existing formats.
 
-The final release suites on macOS and Linux each passed 661 tests and skipped one opt-in live difit test. The 116 focused macOS terminal tests include the 80-column hint, help text and copy notices. An earlier web-shell test hit a port collision in parallel and passed on serial rerun. Windows MSVC hit the same Unix-specific errors on both branches, blocking ConPTY verification.
+The final release suites on macOS and Linux each passed 663 tests and skipped one opt-in live difit test. The 118 focused macOS terminal tests cover both restart paths, the 80-column hint, help text and copy notices. An earlier web-shell test hit a port collision in parallel and passed on serial rerun. Windows MSVC hit the same Unix-specific errors on both branches, blocking ConPTY verification.
 
 Earlier terminal tests exercised xterm.js, Orca, and iTerm2. The real iTerm2 runs used a Tart macOS guest. The reviewed binary also passed direct, stock tmux, and full tmux checks with xterm.js and Orca, and clean copy and exit checks across the five guest iTerm2 profiles. The terminal drivers used a scripted agent. The panic tests across terminals ran before the final selection fixes. On the reviewed revision, a separate regression checks cleanup after a panic in a Unix pseudoterminal.
 
