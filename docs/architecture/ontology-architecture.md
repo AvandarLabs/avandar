@@ -949,7 +949,7 @@ means TypeScript lists the site once the database enum gains the value;
 | 1 | `supabase/schemas/20.concept_attributes.sql` | Add the enum value; decide label and identifier eligibility (the trigger only consults dataset mappings) | Inherent |
 | 2 | New `supabase/schemas/30.attribute_mappings__computed.sql` | Table (`concept_attribute_id unique references concept_attributes on delete cascade`, `workspace_id`, config), four policies with a `using` on `UPDATE`, `updated_at` trigger, index | Inherent |
 | 3 | New `supabase/tests/database/permissions/rls_attribute_mappings__computed.test.sql` | Cross-tenant tests, plus an insider update | Inherent |
-| 4 | `apps/desktop/sync/syncable-tables.ts` | List the table in `SYNCABLE_TABLES` or `EXCLUDED_TABLES` (the SQLite generator errors otherwise) | Inherent |
+| 4 | `shared/sync/catalog.gen.json` | Run `pnpm sync:generate` after adding the model, parsers and client; the legacy 34-table list stays frozen | Generated |
 | 5, 6 | New `shared/models/ontology/AttributeMapping/ComputedMapping/ComputedMapping.types.ts` and `ComputedMappingParsers.ts` | Model and parsers | Inherent |
 | 7 | `shared/models/ontology/AttributeMapping/AttributeMapping.types.ts` | `AttributeMappingModelRegistry` key | Compile |
 | 8 | `shared/models/ontology/ConceptAttribute/ConceptAttributeParsers.ts` | Hard-coded `z.enum` | Compile (zod type test) |
@@ -1065,7 +1065,8 @@ Layers a per-case capability touches:
 1. **Sync first.** Narrow the upsert (section 6) or key the new table on
    `(concept_id, external_id)`.
 2. **Schema**: the new table(s) with membership policies (with a `using` on
-   `UPDATE`), pgTAP tests, and `syncable-tables.ts`.
+   `UPDATE`) and pgTAP tests. The client is discovered into the catalog; the
+   legacy desktop table list stays frozen.
 3. **Models and clients** for the new tables.
 4. **Record page**: controls in `SingleIndividualView`, the way the status
    control sits beside the name; new kinds of activity go through

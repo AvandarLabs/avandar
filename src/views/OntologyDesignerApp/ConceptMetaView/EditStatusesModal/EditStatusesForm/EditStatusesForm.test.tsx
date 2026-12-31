@@ -1,12 +1,13 @@
 import { Model } from "@avandar/models";
-import { PostgrestError } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@/test-utils";
+import { SupabaseFixtures } from "@/test-utils/__tests__/SupabaseFixtures";
 import { pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
 import { EditStatusesForm } from "@/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/EditStatusesForm";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { PostgrestError } from "@supabase/supabase-js";
 
 const CONCEPT_ID = "00000000-0000-4000-8000-0000000000c1" as Concept.Id;
 const ACTIVE_ID = "00000000-0000-4000-8000-0000000000a1" as ConceptStatus.Id;
@@ -97,14 +98,13 @@ describe("EditStatusesForm", () => {
   });
 
   it("explains a refused save without showing the database's message", () => {
-    _renderForm({
-      saveError: new PostgrestError({
-        message: "duplicate key value violates unique constraint",
-        details: "",
-        hint: "status_names_not_unique",
-        code: "P0001",
-      }),
+    const saveError: PostgrestError = SupabaseFixtures.createPostgrestError({
+      message: "duplicate key value violates unique constraint",
+      details: "",
+      hint: "status_names_not_unique",
+      code: "P0001",
     });
+    _renderForm({ saveError });
 
     expect(
       screen.getByText(

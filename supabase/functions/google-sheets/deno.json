@@ -1,6 +1,8 @@
 {
   "imports": {
     "$/": "../../../shared/",
+    "@avandar/sync": "../../../packages/shared/sync/src/index.ts",
+    "@sync/": "../../../packages/shared/sync/",
     "@avandar/clients": "../../../packages/shared/clients/src/index.ts",
     "@avandar/logger": "../../../packages/shared/logger/src/index.ts",
     "@avandar/models": "../../../packages/shared/models/src/index.ts",

@@ -4,25 +4,21 @@
  * restart) without importing application modules.
  */
 import { matchLiteral, noop } from "@avandar/utils";
-import { describe, expect, it } from "vitest";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import {
-  getSyncPendingOutcomesFromStatusPayload,
-  isSyncBindError,
-  SyncBindError,
-  type Operation,
-} from "../bindCrud.ts";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import { BindCrudHelpers } from "../BindCrudHelpers.ts";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import { BindCrudTestHarness } from "./BindCrudTestHarness.ts";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
+import { BindCrudTestHarness } from "@sync/src/bindCrud/__tests__/BindCrudTestHarness.ts";
 import {
   BindCrudWireFixture,
   TEST_AUTHOR_ID,
   TEST_INDIVIDUAL_ID,
   TEST_WORKSPACE_ID,
-} from "./BindCrudWireFixture.ts";
+} from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
+import {
+  getSyncPendingOutcomesFromStatusPayload,
+  isSyncBindError,
+  SyncBindError,
+  type Operation,
+} from "@sync/src/bindCrud/bindCrud.ts";
+import { BindCrudHelpers } from "@sync/src/bindCrud/BindCrudHelpers.ts";
+import { describe, expect, it } from "vitest";
 
 describe("bindCrud", () => {
   const pendingOutcome = {

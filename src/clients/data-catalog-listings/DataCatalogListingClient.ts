@@ -122,6 +122,7 @@ async function _searchTagOptions(
 /** Client for searching and inspecting data catalog listings. */
 export const DataCatalogListingClient = createUsableServiceClient(
   createRdbCrudClient({
+    syncScope: "account",
     modelName: "DataCatalogListing",
     tableName: "data_catalog_listings",
     dbTablePrimaryKey: "id",

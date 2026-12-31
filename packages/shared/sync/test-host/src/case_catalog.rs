@@ -1,11 +1,14 @@
 //! Catalog for the case-comment test host.
 
-use serde_json::{Value, json};
-use sync_core::{Catalog, ColumnDefault, ColumnSpec, ColumnType, ColumnWritePolicy, TableSpec};
+use serde_json::json;
+use sync_core::{
+    Catalog, ColumnDefault, ColumnSpec, ColumnType, ColumnWritePolicy, TableScope, TableSpec,
+};
 use uuid::Uuid;
 
 fn col(name: &str, column_type: ColumnType, nullable: bool) -> ColumnSpec {
     ColumnSpec {
+        enum_values: None,
         name: name.to_owned(),
         column_type,
         nullable,
@@ -22,6 +25,7 @@ fn writable_col(
     default_value: Option<ColumnDefault>,
 ) -> ColumnSpec {
     ColumnSpec {
+        enum_values: None,
         name: name.to_owned(),
         column_type,
         nullable,
@@ -35,6 +39,10 @@ fn individuals_table_spec() -> TableSpec {
         name: "individuals".to_owned(),
         primary_key: "id".to_owned(),
         workspace_column: Some("workspace_id".to_owned()),
+        scope: TableScope::Workspace {
+            column: "workspace_id".to_owned(),
+        },
+        deletable: false,
         writable: false,
         columns: vec![
             col("id", ColumnType::Uuid, false),
@@ -51,11 +59,15 @@ fn individuals_table_spec() -> TableSpec {
     }
 }
 
-fn comments_table_spec(person_id: Uuid) -> TableSpec {
+fn comments_table_spec() -> TableSpec {
     TableSpec {
         name: "comments".to_owned(),
         primary_key: "id".to_owned(),
         workspace_column: Some("workspace_id".to_owned()),
+        scope: TableScope::Workspace {
+            column: "workspace_id".to_owned(),
+        },
+        deletable: false,
         writable: true,
         columns: vec![
             writable_col(
@@ -84,7 +96,7 @@ fn comments_table_spec(person_id: Uuid) -> TableSpec {
                 ColumnType::Uuid,
                 true,
                 ColumnWritePolicy::InsertOptional,
-                Some(ColumnDefault::Literal(Value::String(person_id.to_string()))),
+                Some(ColumnDefault::PersonId),
             ),
             writable_col(
                 "body",
@@ -108,6 +120,7 @@ fn comments_table_spec(person_id: Uuid) -> TableSpec {
                 None,
             ),
             ColumnSpec {
+                enum_values: None,
                 name: "created_at".to_owned(),
                 column_type: ColumnType::Timestamp,
                 nullable: false,
@@ -115,6 +128,7 @@ fn comments_table_spec(person_id: Uuid) -> TableSpec {
                 default_value: Some(ColumnDefault::SubmittedAt),
             },
             ColumnSpec {
+                enum_values: None,
                 name: "updated_at".to_owned(),
                 column_type: ColumnType::Timestamp,
                 nullable: false,
@@ -138,6 +152,10 @@ fn activity_events_table_spec() -> TableSpec {
         name: "activity_events".to_owned(),
         primary_key: "id".to_owned(),
         workspace_column: Some("workspace_id".to_owned()),
+        scope: TableScope::Workspace {
+            column: "workspace_id".to_owned(),
+        },
+        deletable: false,
         writable: false,
         columns: vec![
             col("id", ColumnType::Uuid, false),
@@ -161,7 +179,7 @@ pub fn build_case_comment_catalog(workspace_id: Uuid, person_id: Uuid) -> Catalo
         person_id,
         vec![
             individuals_table_spec(),
-            comments_table_spec(person_id),
+            comments_table_spec(),
             activity_events_table_spec(),
         ],
     )

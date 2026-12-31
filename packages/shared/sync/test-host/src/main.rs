@@ -2,7 +2,9 @@
 
 //! Loopback-only local sync test host binary.
 //!
-//! Supports two modes:
+//! Supports three modes:
+//! - `--standard-cases-stdio`: runs scripted replies against a generated catalog
+//!   and a local `SQLite` file, without opening a network connection.
 //! - `--signals-stdio`: reads a JSON array of lifecycle signal names on stdin,
 //!   feeds them through `sync-core`'s `Signals` port, and writes the observed
 //!   JSON array on stdout without touching any database.
@@ -14,6 +16,7 @@ mod change_feed;
 mod crash_barrier;
 mod local_transport;
 mod signals_stdio;
+mod standard_cases;
 
 use std::io::{self, Read as IoRead, Write as IoWrite};
 use std::net::Ipv4Addr;
@@ -251,6 +254,9 @@ const fn outcome_for_state(state: OperationState) -> &'static str {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|arg| arg == "--standard-cases-stdio") {
+        return standard_cases::run_standard_cases_stdio();
+    }
     if args.iter().any(|arg| arg == "--signals-stdio") {
         return run_signals_stdio();
     }

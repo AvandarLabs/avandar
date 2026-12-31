@@ -486,3 +486,5 @@ fn catalog_rejects_submitted_at_on_non_timestamp_column() {
         ColumnDefault::SubmittedAt
     );
 }
+
+mod generated_catalog_defaults;

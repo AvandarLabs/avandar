@@ -23,6 +23,12 @@ export type RdbCrudModelSpec<
   ExtendedQueriesClient extends ClientReturningOnlyPromises = EmptyObject,
   ExtendedMutationsClient extends ClientReturningOnlyPromises = EmptyObject,
 > = {
+  /** Explicit account scope for a relation without a workspace path. */
+  syncScope?: "account";
+  /** Data excluded from local catalogs, with a reason for every exclusion. */
+  serverOnly?:
+    | { table: string }
+    | { columns: Readonly<Record<string, string>> };
   modelName: M["modelName"];
   tableName: M["tableName"];
   parsers: ModelCrudParserRegistry<M>;

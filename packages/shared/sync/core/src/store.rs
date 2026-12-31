@@ -11,6 +11,10 @@ use serde_json::{Map, Number, Value};
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::catalog::validate_and_normalize_catalog;
+pub use crate::catalog::{
+    Catalog, ColumnDefault, ColumnSpec, ColumnType, ColumnWritePolicy, TableScope, TableSpec,
+};
 use crate::ports::{DeliveryError, Host, HostStatus};
 
 /// JSON object representing a single typed table row.
@@ -22,161 +26,7 @@ use timestamps::{compare_rfc3339_utc, format_rfc3339_utc_micros, parse_rfc3339_u
 
 const MAX_RETAINED_CHANGE_EVENTS: usize = 256;
 
-const RESERVED_TABLES: &[&str] = &[
-    "operations",
-    "operation_keys",
-    "base_rows",
-    "state",
-    "answers",
-    "files",
-];
-
 const RFC3339_UTC_COLLATION: &str = "RFC3339_UTC";
-
-/// Supported catalog column types.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ColumnType {
-    /// RFC 4122 UUID encoded as a lowercase string.
-    Uuid,
-    /// UTF-8 string value.
-    Text,
-    /// Signed 64-bit integer value.
-    Integer,
-    /// Boolean value.
-    Boolean,
-    /// Timestamp string. Local writes, catalog literal defaults, and read filters require
-    /// strict RFC 3339. Pulled rows accept server-stored timestamp text verbatim.
-    Timestamp,
-    /// Arbitrary JSON value.
-    Json,
-    /// Structured JSON object value.
-    JsonObject,
-}
-
-/// Writeability policy for a catalog column.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ColumnWritePolicy {
-    /// Server-managed column; clients may only read it.
-    ReadOnly,
-    /// Clients may set it on insert when desired, never on update.
-    InsertOptional,
-    /// Clients must supply it on insert, never on update.
-    InsertRequired,
-    /// Clients may set it on insert when desired and modify it on update.
-    InsertOptionalUpdatable,
-    /// Clients must supply it on insert and may modify it on update.
-    InsertRequiredUpdatable,
-}
-
-impl ColumnWritePolicy {
-    /// Returns whether clients may supply this column on insert.
-    #[must_use]
-    pub const fn is_writable_on_insert(self) -> bool {
-        !matches!(self, Self::ReadOnly)
-    }
-
-    /// Returns whether clients may modify this column on update.
-    #[must_use]
-    pub const fn is_writable_on_update(self) -> bool {
-        matches!(
-            self,
-            Self::InsertOptionalUpdatable | Self::InsertRequiredUpdatable
-        )
-    }
-
-    /// Returns whether clients must supply this column on insert.
-    #[must_use]
-    pub const fn is_required_on_insert(self) -> bool {
-        matches!(self, Self::InsertRequired | Self::InsertRequiredUpdatable)
-    }
-}
-
-/// Local default value rule applied on insert when a column is omitted.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
-pub enum ColumnDefault {
-    /// Fixed JSON literal normalized against the column type when opening the catalog.
-    Literal(Value),
-    /// Strictly monotonic RFC 3339 UTC timestamp captured when the operation is submitted.
-    SubmittedAt,
-}
-
-/// Column definition inside a catalog table.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ColumnSpec {
-    /// Column name matching the wire representation.
-    pub name: String,
-    /// Expected data type.
-    pub column_type: ColumnType,
-    /// Whether `null` is permitted for this column.
-    pub nullable: bool,
-    /// Writeability rules for insert and update operations.
-    pub write_policy: ColumnWritePolicy,
-    /// Optional local default applied on insert when omitted.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_value: Option<ColumnDefault>,
-}
-
-/// Table definition supplied by the host catalog.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TableSpec {
-    /// Table name matching the wire envelope.
-    pub name: String,
-    /// Name of the UUID primary key column.
-    pub primary_key: String,
-    /// Optional workspace scope column name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub workspace_column: Option<String>,
-    /// Whether local writes are permitted on this table.
-    pub writable: bool,
-    /// Ordered column definitions.
-    pub columns: Vec<ColumnSpec>,
-}
-
-impl TableSpec {
-    /// Finds a column specification by name.
-    #[must_use]
-    pub fn column(&self, name: &str) -> Option<&ColumnSpec> {
-        self.columns.iter().find(|col| col.name == name)
-    }
-}
-
-/// Host-supplied schema and identity scope for a local workspace database.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Catalog {
-    /// Wire contract version.
-    pub contract: u32,
-    /// Workspace scope owned by this database.
-    pub workspace_id: Uuid,
-    /// Authenticated person scope owned by this database.
-    pub person_id: Uuid,
-    /// Synced table definitions.
-    pub tables: Vec<TableSpec>,
-}
-
-impl Catalog {
-    /// Creates a contract v1 catalog for a workspace and person.
-    #[must_use]
-    pub const fn new(workspace_id: Uuid, person_id: Uuid, tables: Vec<TableSpec>) -> Self {
-        Self {
-            contract: 1,
-            workspace_id,
-            person_id,
-            tables,
-        }
-    }
-
-    /// Looks up a table specification by name.
-    #[must_use]
-    pub fn table(&self, name: &str) -> Option<&TableSpec> {
-        self.tables.iter().find(|table| table.name == name)
-    }
-}
 
 /// Row mutation kind inside a sync operation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -812,13 +662,7 @@ impl Core {
                     })?;
 
             snapshot_base_row_if_absent(&tx, table_spec, change.key)?;
-            apply_change_strict(
-                &tx,
-                table_spec,
-                self.catalog.workspace_id,
-                change,
-                &submitted_at,
-            )?;
+            apply_change_strict(&tx, table_spec, &self.catalog, change, &submitted_at)?;
             affected_tables.insert(change.table.clone());
         }
 
@@ -1164,7 +1008,7 @@ impl Core {
                         apply_overlay_change(
                             &tx,
                             table_spec,
-                            self.catalog.workspace_id,
+                            &self.catalog,
                             change_key,
                             wire_change.kind,
                             &wire_change.data,
@@ -1375,6 +1219,7 @@ fn initialize_schema(tx: &Transaction<'_>, catalog: &Catalog) -> Result<(), Sync
                 | ColumnType::Json
                 | ColumnType::JsonObject => "TEXT",
                 ColumnType::Integer | ColumnType::Boolean => "INTEGER",
+                ColumnType::Real => "REAL",
             };
             if col.name == table.primary_key {
                 col_defs.push(format!("\"{}\" {sql_type} PRIMARY KEY NOT NULL", col.name));
@@ -1433,145 +1278,6 @@ fn initialize_or_verify_state(tx: &Transaction<'_>, catalog: &Catalog) -> Result
         (expected_contract, expected_ws, expected_person),
     )?;
     Ok(0)
-}
-
-fn validate_and_normalize_catalog(catalog: &mut Catalog) -> Result<(), SyncError> {
-    if catalog.contract != 1 {
-        return Err(SyncError::InvalidCatalog {
-            detail: format!("unsupported contract version {}", catalog.contract),
-        });
-    }
-    if catalog.tables.is_empty() {
-        return Err(SyncError::InvalidCatalog {
-            detail: "catalog must define at least one table".to_owned(),
-        });
-    }
-
-    let mut seen_tables = BTreeSet::new();
-    for table in &mut catalog.tables {
-        if !is_valid_identifier(&table.name) {
-            return Err(SyncError::InvalidCatalog {
-                detail: format!("invalid table identifier: {}", table.name),
-            });
-        }
-        if RESERVED_TABLES.contains(&table.name.as_str()) || table.name.starts_with("sqlite_") {
-            return Err(SyncError::InvalidCatalog {
-                detail: format!("reserved table name: {}", table.name),
-            });
-        }
-        if !seen_tables.insert(table.name.clone()) {
-            return Err(SyncError::InvalidCatalog {
-                detail: format!("duplicate table name: {}", table.name),
-            });
-        }
-
-        let mut seen_cols = BTreeSet::new();
-        for col in &mut table.columns {
-            if !is_valid_identifier(&col.name) {
-                return Err(SyncError::InvalidCatalog {
-                    detail: format!("invalid column identifier: {}.{}", table.name, col.name),
-                });
-            }
-            if !seen_cols.insert(col.name.clone()) {
-                return Err(SyncError::InvalidCatalog {
-                    detail: format!("duplicate column: {}.{}", table.name, col.name),
-                });
-            }
-            validate_and_normalize_column_default(&table.name, col)?;
-        }
-
-        let pk = table
-            .column(&table.primary_key)
-            .ok_or_else(|| SyncError::InvalidCatalog {
-                detail: format!(
-                    "table {} missing primary key column {}",
-                    table.name, table.primary_key
-                ),
-            })?;
-        if pk.column_type != ColumnType::Uuid || pk.nullable {
-            return Err(SyncError::InvalidCatalog {
-                detail: format!(
-                    "primary key {}.{} must be a non-null UUID",
-                    table.name, pk.name
-                ),
-            });
-        }
-        if pk.write_policy.is_writable_on_update() {
-            return Err(SyncError::InvalidCatalog {
-                detail: format!(
-                    "primary key {}.{} cannot be writable on update",
-                    table.name, pk.name
-                ),
-            });
-        }
-
-        if let Some(ws_col_name) = &table.workspace_column {
-            let ws_col = table
-                .column(ws_col_name)
-                .ok_or_else(|| SyncError::InvalidCatalog {
-                    detail: format!(
-                        "table {} missing workspace column {ws_col_name}",
-                        table.name
-                    ),
-                })?;
-            if ws_col.column_type != ColumnType::Uuid || ws_col.nullable {
-                return Err(SyncError::InvalidCatalog {
-                    detail: format!(
-                        "workspace column {}.{ws_col_name} must be a non-null UUID",
-                        table.name
-                    ),
-                });
-            }
-            if ws_col.write_policy.is_writable_on_update() {
-                return Err(SyncError::InvalidCatalog {
-                    detail: format!(
-                        "workspace column {}.{ws_col_name} cannot be writable on update",
-                        table.name
-                    ),
-                });
-            }
-        }
-    }
-
-    Ok(())
-}
-
-fn validate_and_normalize_column_default(
-    table_name: &str,
-    col: &mut ColumnSpec,
-) -> Result<(), SyncError> {
-    match col.default_value.as_ref() {
-        Some(ColumnDefault::Literal(default_val)) => {
-            let normalized = validate_and_normalize_value(
-                table_name,
-                col,
-                default_val,
-                TimestampValidation::StrictRfc3339,
-            )?;
-            col.default_value = Some(ColumnDefault::Literal(normalized));
-        }
-        Some(ColumnDefault::SubmittedAt) if col.column_type != ColumnType::Timestamp => {
-            return Err(SyncError::InvalidCatalog {
-                detail: format!(
-                    "column {table_name}.{} uses submitted_at default but is not a timestamp",
-                    col.name
-                ),
-            });
-        }
-        Some(ColumnDefault::SubmittedAt) | None => {}
-    }
-    Ok(())
-}
-
-fn is_valid_identifier(ident: &str) -> bool {
-    let bytes = ident.as_bytes();
-    if bytes.is_empty() || bytes.len() > 63 {
-        return false;
-    }
-    bytes[0].is_ascii_lowercase()
-        && bytes[1..]
-            .iter()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'_')
 }
 
 pub(crate) fn parse_uuid(field: &str, raw: &str) -> Result<Uuid, SyncError> {
@@ -1817,12 +1523,12 @@ pub(crate) fn validate_pulled_row(
 }
 
 #[derive(Clone, Copy)]
-enum TimestampValidation {
+pub(crate) enum TimestampValidation {
     StrictRfc3339,
     AllowServerStored,
 }
 
-fn validate_and_normalize_value(
+pub(crate) fn validate_and_normalize_value(
     table_name: &str,
     col: &ColumnSpec,
     value: &Value,
@@ -1853,20 +1559,17 @@ fn validate_and_normalize_value(
             })?;
             Ok(Value::String(parsed.to_string()))
         }
-        ColumnType::Text => {
-            let s = value.as_str().ok_or_else(|| SyncError::InvalidValue {
-                table: table_name.to_owned(),
-                column: col.name.clone(),
-                detail: "expected string".to_owned(),
-            })?;
-            if s.contains('\0') {
-                return Err(SyncError::InvalidValue {
+        ColumnType::Text => validate_text_value(table_name, col, value),
+        ColumnType::Real => {
+            value
+                .as_f64()
+                .filter(|number| number.is_finite())
+                .ok_or_else(|| SyncError::InvalidValue {
                     table: table_name.to_owned(),
                     column: col.name.clone(),
-                    detail: "null character (U+0000) is not allowed".to_owned(),
-                });
-            }
-            Ok(Value::String(s.to_owned()))
+                    detail: "expected finite number".to_owned(),
+                })?;
+            Ok(value.clone())
         }
         ColumnType::Integer => {
             let n = value.as_i64().ok_or_else(|| SyncError::InvalidValue {
@@ -1915,6 +1618,37 @@ fn validate_and_normalize_value(
             Ok(value.clone())
         }
     }
+}
+
+fn validate_text_value(
+    table_name: &str,
+    col: &ColumnSpec,
+    value: &Value,
+) -> Result<Value, SyncError> {
+    let s = value.as_str().ok_or_else(|| SyncError::InvalidValue {
+        table: table_name.to_owned(),
+        column: col.name.clone(),
+        detail: "expected string".to_owned(),
+    })?;
+    if s.contains('\0') {
+        return Err(SyncError::InvalidValue {
+            table: table_name.to_owned(),
+            column: col.name.clone(),
+            detail: "null character (U+0000) is not allowed".to_owned(),
+        });
+    }
+    if col
+        .enum_values
+        .as_ref()
+        .is_some_and(|values| !values.iter().any(|value| value == s))
+    {
+        return Err(SyncError::InvalidValue {
+            table: table_name.to_owned(),
+            column: col.name.clone(),
+            detail: "value is outside the catalog enum".to_owned(),
+        });
+    }
+    Ok(Value::String(s.to_owned()))
 }
 
 fn validate_timestamp_value(
@@ -2005,6 +1739,11 @@ fn encode_sql_value(col: &ColumnSpec, value: &Value) -> Result<SqlValue, SyncErr
                 })?
                 .to_owned(),
         )),
+        ColumnType::Real => Ok(SqlValue::Real(value.as_f64().ok_or_else(|| {
+            SyncError::CorruptState {
+                detail: format!("expected number for column {}", col.name),
+            }
+        })?)),
         ColumnType::Integer => Ok(SqlValue::Integer(value.as_i64().ok_or_else(|| {
             SyncError::CorruptState {
                 detail: format!("expected integer value for column {}", col.name),
@@ -2046,13 +1785,18 @@ fn decode_sql_row(table_spec: &TableSpec, raw: &rusqlite::Row<'_>) -> Result<Row
                         Value::String(s.to_owned())
                     }
                     ColumnType::Json | ColumnType::JsonObject => serde_json::from_str(s)?,
-                    ColumnType::Integer | ColumnType::Boolean => {
+                    ColumnType::Integer | ColumnType::Boolean | ColumnType::Real => {
                         return Err(SyncError::CorruptState {
                             detail: format!("unexpected text in {}.{}", table_spec.name, col.name),
                         });
                     }
                 }
             }
+            ValueRef::Real(number) if col.column_type == ColumnType::Real => Value::Number(
+                Number::from_f64(number).ok_or_else(|| SyncError::CorruptState {
+                    detail: format!("non-finite number in {}.{}", table_spec.name, col.name),
+                })?,
+            ),
             ValueRef::Real(_) | ValueRef::Blob(_) => {
                 return Err(SyncError::CorruptState {
                     detail: format!(
@@ -2221,7 +1965,7 @@ fn replace_pull_snapshot_rows(
             apply_overlay_change(
                 tx,
                 table_spec,
-                catalog.workspace_id,
+                catalog,
                 row_key,
                 wire_change.kind,
                 &wire_change.data,
@@ -2328,7 +2072,7 @@ fn snapshot_base_row_if_absent(
 fn apply_change_strict(
     tx: &Transaction<'_>,
     table_spec: &TableSpec,
-    workspace_id: Uuid,
+    catalog: &Catalog,
     change: &ValidatedChange,
     submitted_at: &str,
 ) -> Result<(), SyncError> {
@@ -2340,13 +2084,8 @@ fn apply_change_strict(
                     key: change.key,
                 });
             }
-            let row = build_local_insert_row(
-                table_spec,
-                workspace_id,
-                change.key,
-                &change.data,
-                submitted_at,
-            );
+            let row =
+                build_local_insert_row(table_spec, catalog, change.key, &change.data, submitted_at);
             insert_full_row(tx, table_spec, &row)
         }
         ChangeKind::Update => {
@@ -2364,7 +2103,7 @@ fn apply_change_strict(
 fn apply_overlay_change(
     tx: &Transaction<'_>,
     table_spec: &TableSpec,
-    workspace_id: Uuid,
+    catalog: &Catalog,
     key: Uuid,
     kind: ChangeKind,
     data: &Row,
@@ -2375,7 +2114,7 @@ fn apply_overlay_change(
             if load_row_by_pk(tx, table_spec, key)?.is_some() {
                 update_partial_row(tx, table_spec, key, data)
             } else {
-                let row = build_local_insert_row(table_spec, workspace_id, key, data, submitted_at);
+                let row = build_local_insert_row(table_spec, catalog, key, data, submitted_at);
                 insert_full_row(tx, table_spec, &row)
             }
         }
@@ -2391,7 +2130,7 @@ fn apply_overlay_change(
 
 fn build_local_insert_row(
     table_spec: &TableSpec,
-    workspace_id: Uuid,
+    catalog: &Catalog,
     key: Uuid,
     data: &Row,
     submitted_at: &str,
@@ -2401,13 +2140,15 @@ fn build_local_insert_row(
         let value = if col.name == table_spec.primary_key {
             Value::String(key.to_string())
         } else if table_spec.workspace_column.as_deref() == Some(col.name.as_str()) {
-            Value::String(workspace_id.to_string())
+            Value::String(catalog.workspace_id.to_string())
         } else if let Some(provided) = data.get(&col.name) {
             provided.clone()
         } else {
             match &col.default_value {
                 Some(ColumnDefault::Literal(default_val)) => default_val.clone(),
                 Some(ColumnDefault::SubmittedAt) => Value::String(submitted_at.to_owned()),
+                Some(ColumnDefault::PersonId) => Value::String(catalog.person_id.to_string()),
+                Some(ColumnDefault::GeneratedUuid) => Value::String(key.to_string()),
                 None => Value::Null,
             }
         };
@@ -2642,7 +2383,7 @@ mod tests {
     use tempfile::TempDir;
     use uuid::Uuid;
 
-    use super::{Catalog, ColumnSpec, ColumnType, ColumnWritePolicy, Core, TableSpec};
+    use super::{Catalog, ColumnSpec, ColumnType, ColumnWritePolicy, Core, TableScope, TableSpec};
 
     fn minimal_catalog() -> Catalog {
         Catalog::new(
@@ -2652,9 +2393,14 @@ mod tests {
                 name: "items".to_owned(),
                 primary_key: "id".to_owned(),
                 workspace_column: Some("workspace_id".to_owned()),
+                scope: TableScope::Workspace {
+                    column: "workspace_id".to_owned(),
+                },
+                deletable: false,
                 writable: true,
                 columns: vec![
                     ColumnSpec {
+                        enum_values: None,
                         name: "id".to_owned(),
                         column_type: ColumnType::Uuid,
                         nullable: false,
@@ -2662,6 +2408,7 @@ mod tests {
                         default_value: None,
                     },
                     ColumnSpec {
+                        enum_values: None,
                         name: "workspace_id".to_owned(),
                         column_type: ColumnType::Uuid,
                         nullable: false,
