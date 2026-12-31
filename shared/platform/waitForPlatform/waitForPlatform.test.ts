@@ -168,7 +168,7 @@ describe("waitForPlatform", () => {
     );
   });
 
-  it("leaves no abort listener behind after an abort while polling", async () => {
+  it("does not clear the poll timer on a second abort", async () => {
     vi.stubGlobal("__electrobunWebviewId", 1);
     const controller = new AbortController();
     const waiting = waitForPlatform(controller.signal);
@@ -178,10 +178,12 @@ describe("waitForPlatform", () => {
 
     // A listener still attached would clear its timer again on a second event.
     const clearTimer = vi.spyOn(globalThis, "clearTimeout");
-    controller.signal.dispatchEvent(new Event("abort"));
-
-    expect(clearTimer).not.toHaveBeenCalled();
-    clearTimer.mockRestore();
+    try {
+      controller.signal.dispatchEvent(new Event("abort"));
+      expect(clearTimer).not.toHaveBeenCalled();
+    } finally {
+      clearTimer.mockRestore();
+    }
   });
 
   it("rejects a ready desktop wait that is aborted before it returns", async () => {
