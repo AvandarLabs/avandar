@@ -32,8 +32,11 @@
   background: var(--ava-border-focus);
 }
 
-:hover > .heightHandle::after,
 [class~="ProseMirror-selectednode"] > .heightHandle::after {
+  opacity: var(--selected-handle-opacity, 1);
+}
+
+:hover > .heightHandle::after {
   opacity: 1;
 }
 

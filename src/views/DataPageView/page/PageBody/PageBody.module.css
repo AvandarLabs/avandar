@@ -114,13 +114,15 @@
 }
 
 /*
- * A page nobody is in has a selection, but should not show it. The block menu
+ * A page nobody is in has a selection, but should not show it, neither its
+ * frame nor the handles that only the selection brings out. The block menu
  * is outside the page, and its block stays marked.
  */
 .pageBody:not(:focus-within, :has([data-block-menu-open]))
   .pageBodyEditor
   [class~="ProseMirror-selectednode"] {
   --selected-border: transparent;
+  --selected-handle-opacity: 0;
 
   outline-color: transparent;
 }

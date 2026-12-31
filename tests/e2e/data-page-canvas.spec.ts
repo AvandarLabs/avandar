@@ -185,6 +185,50 @@ test.describe("Data page: canvas areas", () => {
     );
   });
 
+  test("a page nobody is in shows no handles for its selection", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [AREA],
+    });
+    const canvas = _createCanvasPage({ page, devPage });
+    const note = canvas.getBlock("note");
+    const corner = note.locator('[class*="canvasItemCorner"]');
+    const heightBar = canvas.getBlock("area").locator("> [data-height-handle]");
+    const getHeightBarOpacity = async () => {
+      return heightBar.evaluate((handle) => {
+        return getComputedStyle(handle, "::after").opacity;
+      });
+    };
+    const leavePage = async () => {
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => {
+        (document.activeElement as HTMLElement).blur();
+      });
+    };
+
+    await canvas.selectByEdge("note");
+    await expect(corner).toHaveCSS("opacity", "1");
+    await leavePage();
+
+    await expect(note).toHaveClass(/ProseMirror-selectednode/);
+    await expect(corner).toHaveCSS("opacity", "0");
+    // The pointer still finds it.
+    await note.hover();
+    await expect(corner).toHaveCSS("opacity", "1");
+
+    // From the item to the area around it.
+    await canvas.selectByEdge("note");
+    await page.keyboard.press("Escape");
+    await expect(canvas.getBlock("area")).toHaveClass(
+      /ProseMirror-selectednode/,
+    );
+    await leavePage();
+    await expect.poll(getHeightBarOpacity).toBe("0");
+  });
+
   test("items overlap, change size and order, and undo", async ({
     page,
     e2eWorkerDb,

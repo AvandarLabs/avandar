@@ -47,8 +47,11 @@
   position: absolute;
 }
 
-.canvasItem:hover > .canvasItemCorner,
 .canvasItem[class~="ProseMirror-selectednode"] > .canvasItemCorner {
+  opacity: var(--selected-handle-opacity, 1);
+}
+
+.canvasItem:hover > .canvasItemCorner {
   opacity: 1;
 }
 
