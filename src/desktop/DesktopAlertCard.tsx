@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 type Props = {
   title: ReactNode;
   description: ReactNode;
+  /** One more paragraph below the description. */
+  note?: ReactNode;
   actionLabel?: ReactNode;
   isRetrying?: boolean;
   onRetry?: () => void;
@@ -20,6 +22,7 @@ type Props = {
 export function DesktopAlertCard({
   title,
   description,
+  note,
   actionLabel,
   isRetrying = false,
   onRetry,
@@ -35,6 +38,7 @@ export function DesktopAlertCard({
     >
       <Stack gap="sm">
         <Text size="sm">{description}</Text>
+        {note ? <Text size="sm">{note}</Text> : null}
         {onRetry ? (
           <Group justify="flex-start" align="center" wrap="wrap" gap="sm">
             <Button

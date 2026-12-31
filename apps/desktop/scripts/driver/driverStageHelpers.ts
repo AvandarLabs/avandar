@@ -66,6 +66,9 @@ export const DRIVER_CRATE_VERSION = "=1.5.1";
 /** Capability permission appended only to staged test capabilities. */
 export const DRIVER_ACL_PERMISSION = "wdio-webdriver:default";
 
+/** Link scheme of both driver flavors, apart from every installed app. */
+export const DRIVER_LINK_SCHEME = "avandar-test";
+
 export { DRIVER_BUILDER_ANCHOR, patchLibRsForDriver };
 
 function _toRecord(
@@ -286,6 +289,10 @@ function _buildStagedTauriConfig(
       ..._toOptionalRecord(parsed.bundle),
       active: true,
       targets: ["app"],
+    },
+    plugins: {
+      ..._toOptionalRecord(parsed.plugins),
+      "deep-link": { desktop: { schemes: [DRIVER_LINK_SCHEME] } },
     },
   };
 }

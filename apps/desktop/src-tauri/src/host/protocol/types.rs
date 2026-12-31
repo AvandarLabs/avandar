@@ -6,6 +6,7 @@ use serde::de::Error as DeError;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::super::error::HostError;
+use super::session::HostSessionPayload;
 use super::validation::{
     deserialize_non_negative_safe_int, deserialize_positive_safe_int, is_valid_menu_label,
     validate_part_errors,
@@ -39,23 +40,27 @@ pub const MAX_ERROR_DETAIL_KEY_LENGTH: usize = 32;
 pub const HOST_EVENT_QUEUE_CAPACITY: usize = 64;
 
 /// Exact reviewed list of Tauri commands exposed by the desktop host.
-pub const REVIEWED_HOST_COMMANDS: [&str; 4] = [
+pub const REVIEWED_HOST_COMMANDS: [&str; 6] = [
     "host_snapshot",
     "host_retry",
     "host_set_menu",
     "host_close_reply",
+    "session_snapshot",
+    "session_sign_out",
 ];
 
 /// Exact reviewed list of custom permission identifiers in `permissions/host.toml`.
-pub const REVIEWED_HOST_PERMISSION_IDENTIFIERS: [&str; 4] = [
+pub const REVIEWED_HOST_PERMISSION_IDENTIFIERS: [&str; 6] = [
     "host-snapshot",
     "host-retry",
     "host-set-menu",
     "host-close-reply",
+    "session-snapshot",
+    "session-sign-out",
 ];
 
 /// Exact reviewed list of permissions granted in `capabilities/main.json`.
-pub const REVIEWED_MAIN_CAPABILITY_PERMISSIONS: [&str; 8] = [
+pub const REVIEWED_MAIN_CAPABILITY_PERMISSIONS: [&str; 10] = [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:window:allow-start-dragging",
@@ -64,6 +69,8 @@ pub const REVIEWED_MAIN_CAPABILITY_PERMISSIONS: [&str; 8] = [
     "host-retry",
     "host-set-menu",
     "host-close-reply",
+    "session-snapshot",
+    "session-sign-out",
 ];
 
 /// Platform identifier embedded in [`HostSnapshot`].
@@ -336,6 +343,8 @@ pub enum HostEventKind {
     Close,
     /// Native menu action.
     Menu,
+    /// Change of the session.
+    Session,
 }
 
 /// Per-kind validated payload carried inside [`HostEvent`].
@@ -347,6 +356,8 @@ pub enum HostEventPayload {
     Close(HostClosePayload),
     /// Menu action trigger.
     Menu(HostMenuPayload),
+    /// New state of the session, without the person.
+    Session(HostSessionPayload),
 }
 
 impl HostEventPayload {
@@ -357,6 +368,7 @@ impl HostEventPayload {
             Self::Parts(_) => HostEventKind::Parts,
             Self::Close(_) => HostEventKind::Close,
             Self::Menu(_) => HostEventKind::Menu,
+            Self::Session(_) => HostEventKind::Session,
         }
     }
 }
@@ -401,6 +413,12 @@ impl Serialize for HostEvent {
                 payload: menu,
             }
             .serialize(serializer),
+            HostEventPayload::Session(session) => WireEvent {
+                seq: self.seq,
+                kind: HostEventKind::Session,
+                payload: session,
+            }
+            .serialize(serializer),
         }
     }
 }
@@ -430,6 +448,9 @@ impl<'de> Deserialize<'de> for HostEvent {
             HostEventKind::Menu => HostEventPayload::Menu(
                 serde_json::from_value(raw.payload).map_err(D::Error::custom)?,
             ),
+            HostEventKind::Session => HostEventPayload::Session(
+                serde_json::from_value(raw.payload).map_err(D::Error::custom)?,
+            ),
         };
         Ok(Self {
             seq: raw.seq,
@@ -438,7 +459,8 @@ impl<'de> Deserialize<'de> for HostEvent {
     }
 }
 
-/// Empty request envelope accepted by `host_snapshot`.
+/// Empty request envelope accepted by `host_snapshot`, `session_snapshot` and
+/// `session_sign_out`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HostSnapshotRequest {}

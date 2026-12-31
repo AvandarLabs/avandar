@@ -1293,6 +1293,13 @@ msgstr "Vichwa vya monospace"
 msgid "Only show features inside"
 msgstr "Onyesha tu vipengele vilivyo ndani ya"
 
+#: src/desktop/DesktopSessionReadAlert.tsx
+msgid "Avandar did not get an answer from its desktop services. Select Retry to "
+"check again, or restart Avandar if this keeps happening."
+msgstr "Avandar haikupata jibu kutoka kwa huduma zake za kompyuta. Chagua "
+"Jaribu tena ili kuangalia tena, au anzisha Avandar upya tatizo "
+"likiendelea."
+
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
 msgid "Quarter"
 msgstr "Robo mwaka"
@@ -1855,6 +1862,12 @@ msgstr "Vilivyoambatishwa kwenye gumzo hili"
 msgid "Request a data source connection via feedback"
 msgstr "Omba muunganisho wa chanzo cha data kupitia maoni"
 
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Another open copy of Avandar is using your data on this computer. Close "
+"that copy, then select Retry."
+msgstr "Nakala nyingine ya Avandar iliyo wazi inatumia data yako kwenye "
+"kompyuta hii. Funga nakala hiyo, kisha uchague Jaribu tena."
+
 #: src/components/forms/ResetPasswordForm.tsx
 msgid "Password reset requires an internet connection."
 msgstr "Kurekebisha nenosiri kunahitaji muunganisho wa intaneti."
@@ -1928,6 +1941,12 @@ msgstr "Hatua ambazo rekodi hupitia. Rekodi mpya huanza katika hali "
 #: src/components/privacy/ConsentModal/ConsentPiiPanel.tsx
 msgid "I understand this data will be sent to the AI provider"
 msgstr "Ninaelewa kuwa data hii itatumwa kwa mtoa huduma wa AI"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "The last try did not work. If it fails again after these steps, restart "
+"your computer. If that does not help, contact support."
+msgstr "Jaribio la mwisho halikufaulu. Likishindwa tena baada ya hatua hizi, "
+"anzisha kompyuta yako upya. Hilo lisiposaidia, wasiliana na usaidizi."
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "4326 - WGS 84"
@@ -3125,6 +3144,12 @@ msgstr "Seti hizi za data hazikuweza kufutwa kikamilifu. Data yake huenda "
 "tayari imeondoka. Zikague katika Vyanzo vya Data na uzifute tena: "
 "{incompleteList}"
 
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "This computer does not have enough free disk space to open your Avandar "
+"data. Free up some space, then select Retry."
+msgstr "Kompyuta hii haina nafasi ya kutosha kwenye diski ili kufungua data "
+"yako ya Avandar. Ongeza nafasi, kisha uchague Jaribu tena."
+
 #. placeholder {0}: _formatProducedAt(producedAt)
 #: src/views/GisApp/export/useExportPdfDownload/useExportPdfDownload.ts
 msgid "Produced {0}"
@@ -3709,6 +3734,15 @@ msgstr "Hitilafu imetokea wakati wa kuendesha hoja hii."
 #: src/components/dataDictionaries/ValueSideHint/ValueSideHint.tsx
 msgid "What are source and target values?"
 msgstr "Thamani chanzo na lengwa ni nini?"
+
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Your computer's password storage is locked, so Avandar cannot use your "
+"saved sign-in. Unlock it, then restart Avandar. On a Mac, open Keychain "
+"Access and unlock the login keychain."
+msgstr "Hifadhi ya manenosiri ya kompyuta yako imefungwa, kwa hivyo Avandar "
+"haiwezi kutumia maelezo yako ya kuingia yaliyohifadhiwa. Ifungue, kisha "
+"uanzishe Avandar upya. Kwenye Mac, fungua Keychain Access na ufungue "
+"keychain ya kuingia."
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 #: src/views/GisApp/shell/MapToolCluster/BufferMapTool/BufferDistanceFields.tsx
@@ -4368,6 +4402,16 @@ msgstr "Andika au bandika barua pepe hapa chini. Eneo lako la kazi litatozwa "
 msgid "{0} was deleted."
 msgstr "{0} ilifutwa."
 
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Avandar could not use your computer's password storage or its own app "
+"data folder. Check that both are available and that you have permission "
+"to use them, then select Retry. On a Mac, the password storage is the "
+"login keychain in Keychain Access."
+msgstr "Avandar haikuweza kutumia hifadhi ya manenosiri ya kompyuta yako au "
+"folda yake ya data. Hakikisha zote mbili zinapatikana na una ruhusa ya "
+"kuzitumia, kisha uchague Jaribu tena. Kwenye Mac, hifadhi ya manenosiri "
+"ni keychain ya kuingia iliyo katika Keychain Access."
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "Avandar can only download a public http or https link."
 msgstr "Avandar inaweza kupakua kiungo cha umma cha http au https pekee."
@@ -4533,6 +4577,14 @@ msgstr "Haikuweza kuhifadhi eneo."
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is before"
 msgstr "ni kabla ya"
+
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "This copy of Avandar is missing its sign-in settings, so you cannot sign "
+"in with it. Download Avandar again and install the new copy. If this "
+"keeps happening, contact support."
+msgstr "Nakala hii ya Avandar haina mipangilio yake ya kuingia, kwa hivyo "
+"huwezi kuingia ukiitumia. Pakua Avandar tena na usakinishe nakala mpya. "
+"Tatizo likiendelea, wasiliana na usaidizi."
 
 #: src/views/WorkspaceHomeView/WorkspaceHomeNextSteps.tsx
 msgid "Use the Data Explorer to analyze your datasets, create visualizations, "
@@ -4787,6 +4839,10 @@ msgstr "Kushuka"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "Lowest valid value"
 msgstr "Thamani ya chini kabisa halali"
+
+#: src/desktop/DesktopUnconfirmedSignOutAlert.tsx
+msgid "Could not confirm that you are signed out"
+msgstr "Haikuweza kuthibitisha kuwa umetoka"
 
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeBusyButton.tsx
 msgid "Offline {percent}%"
@@ -5108,6 +5164,10 @@ msgstr "Kunja paneli ya tabaka"
 msgid "Hidden"
 msgstr "Imefichwa"
 
+#: src/desktop/DesktopStartLead.tsx
+msgid "Check local desktop readiness below."
+msgstr "Angalia utayari wa ndani wa kompyuta hapa chini."
+
 #: src/views/DataExplorerApp/SaveAsNewDatasetForm/SaveAsNewDatasetForm.tsx
 msgid "Dataset name is required"
 msgstr "Jina la dataset linahitajika"
@@ -5366,6 +5426,15 @@ msgid "Datasets with the same columns are mapped once, together."
 msgstr "Seti za data zilizo na safu wima zilezile hupangiliwa mara moja, "
 "pamoja."
 
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
+msgid "Avandar could not remove your saved sign-in from your computer's "
+"password storage. Follow the steps below to allow access and restart "
+"Avandar. If you are still signed in, sign out again."
+msgstr "Avandar haikuweza kuondoa maelezo yako ya kuingia yaliyohifadhiwa "
+"kwenye hifadhi ya manenosiri ya kompyuta yako. Fuata hatua zilizo hapa "
+"chini ili kuruhusu ufikiaji na uanzishe Avandar upya. Ikiwa bado "
+"umeingia, toka tena."
+
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Data scope"
@@ -5559,6 +5628,10 @@ msgstr "Maandishi ya maelezo:"
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
 msgid "and is also equal to..."
 msgstr "na pia ni sawa na..."
+
+#: src/desktop/DesktopSessionEndedNotice.tsx
+msgid "Sign in again to open your workspaces."
+msgstr "Ingia tena ili kufungua nafasi zako za kazi."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsFooter.tsx
 msgid "Only column names and the distinct values of short columns are read. "
@@ -5940,6 +6013,10 @@ msgstr "{moreCount, plural, one {{shown} na # zaidi} other {{shown} na # "
 #: src/components/forms/AvaForm/AvaForm.tsx
 msgid "Received a non-string value for a text field"
 msgstr "Kupokea thamani isiyo ya maandiko kwa uwanja wa maandiko"
+
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
+msgid "Could not finish signing you out"
+msgstr "Haikuweza kukamilisha kukutoa"
 
 #: src/views/WorkspaceSettingsPage/DeleteWorkspaceModal.tsx
 msgid "Failed to delete workspace"
@@ -6366,6 +6443,10 @@ msgstr "Inahitaji uangalizi"
 msgid "Create dashboard & save"
 msgstr "Unda dashibodi & hifadhi"
 
+#: src/desktop/DesktopSignedInPerson.tsx
+msgid "Sign out"
+msgstr "Toka"
+
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Your data is summarized"
 msgstr "Data yako imefupishwa"
@@ -6381,6 +6462,13 @@ msgstr "Pengo la ndani"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/HowAppliedCell.tsx
 msgid "Through {crosswalkName}"
 msgstr "Kupitia {crosswalkName}"
+
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Avandar could not use its storage on this computer. Check that you have "
+"permission to open the Avandar app data folder, then select Retry."
+msgstr "Avandar haikuweza kutumia hifadhi yake kwenye kompyuta hii. Hakikisha "
+"una ruhusa ya kufungua folda ya data ya Avandar, kisha uchague Jaribu "
+"tena."
 
 #: src/views/GisApp/layers/BufferDistanceUnit.constants.ts
 msgid "ft"
@@ -7010,6 +7098,12 @@ msgstr "Kuokoa kumeshindwa"
 msgid "Months to years"
 msgstr "Miezi hadi miaka"
 
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Another open copy of Avandar is using your data on this computer. Close "
+"that copy, then restart Avandar."
+msgstr "Nakala nyingine ya Avandar iliyo wazi inatumia data yako kwenye "
+"kompyuta hii. Funga nakala hiyo, kisha uanzishe Avandar upya."
+
 #: src/components/ChatPanel/ChatThread/Composer/Composer.tsx
 msgid "Chat is enabled in Data Explorer and Dashboards"
 msgstr "Chat imewezeshwa katika Data Explorer na Dashboards"
@@ -7242,6 +7336,14 @@ msgstr "Hakuna thamani za kujumlisha."
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "Dashboard not ready"
 msgstr "Dashibodi haijakamilika"
+
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Avandar could not use its storage on this computer. Check that you have "
+"permission to open the Avandar app data folder, then restart Avandar. If "
+"this keeps happening, contact support."
+msgstr "Avandar haikuweza kutumia hifadhi yake kwenye kompyuta hii. Hakikisha "
+"una ruhusa ya kufungua folda ya data ya Avandar, kisha uanzishe Avandar "
+"upya. Tatizo likiendelea, wasiliana na usaidizi."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/planUtils.ts
 msgid "Pay monthly"
@@ -8667,6 +8769,15 @@ msgstr "Kukadiria dhana za SQL"
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
 msgstr "Imeongeza \"{prompt}\" kwenye dashibodi yako kama chati ya mistari."
 
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Your computer's password storage is locked, so Avandar cannot use your "
+"saved sign-in. Unlock it, then select Retry. On a Mac, open Keychain "
+"Access and unlock the login keychain."
+msgstr "Hifadhi ya manenosiri ya kompyuta yako imefungwa, kwa hivyo Avandar "
+"haiwezi kutumia maelezo yako ya kuingia yaliyohifadhiwa. Ifungue, kisha "
+"uchague Jaribu tena. Kwenye Mac, fungua Keychain Access na ufungue "
+"keychain ya kuingia."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeSuggestionsNote.tsx
 msgid "You chose not to send column details to the AI provider, so suggestions "
 "are off for this dictionary. You can still write the descriptions "
@@ -8912,6 +9023,18 @@ msgstr "Rangi"
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "That map is no longer available in this workspace."
 msgstr "Ramani hiyo haipatikani tena katika nafasi hii ya kazi."
+
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Avandar could not use your computer's password storage or its own app "
+"data folder. Check that both are available and that you have permission "
+"to use them, then restart Avandar. On a Mac, the password storage is the "
+"login keychain in Keychain Access. If this keeps happening, contact "
+"support."
+msgstr "Avandar haikuweza kutumia hifadhi ya manenosiri ya kompyuta yako au "
+"folda yake ya data. Hakikisha zote mbili zinapatikana na una ruhusa ya "
+"kuzitumia, kisha uanzishe Avandar upya. Kwenye Mac, hifadhi ya "
+"manenosiri ni keychain ya kuingia iliyo katika Keychain Access. Tatizo "
+"likiendelea, wasiliana na usaidizi."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
@@ -9251,6 +9374,10 @@ msgstr "Hesabu safu katika {datasetName} kwa {groupByColumn}"
 msgid "SQL was not applied. Sign in to approve filter values."
 msgstr "SQL haikutumika. Ingia ili kuidhinisha thamani za kichujio."
 
+#: src/desktop/DesktopSignedInPerson.tsx
+msgid "You are signed in"
+msgstr "Umeingia"
+
 #. placeholder {0}: props.workspace.name
 #: src/views/WorkspaceSettingsPage/DeleteWorkspaceModal.tsx
 msgid "This will permanently delete <0>{0}</0> and all of its data. This action "
@@ -9323,7 +9450,7 @@ msgstr "Uwanja mpya"
 msgid "Workspace created successfully!"
 msgstr "Ofisi imeundwa kwa mafanikio!"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopStartLead.tsx
 msgid "Sign in to open your workspaces, or check local desktop readiness below."
 msgstr "Ingia ili kufungua nafasi zako za kazi, au angalia utayari wa ndani wa "
 "kompyuta hapa chini."
@@ -9435,6 +9562,14 @@ msgstr "Andika jibu lako..."
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
 msgid "Built by hand"
 msgstr "Imeundwa kwa mkono"
+
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Avandar was not allowed to use your saved sign-in in your computer's "
+"password storage. Select Retry, then allow access when your computer "
+"asks."
+msgstr "Avandar haikuruhusiwa kutumia maelezo yako ya kuingia yaliyo kwenye "
+"hifadhi ya manenosiri ya kompyuta yako. Chagua Jaribu tena, kisha "
+"uruhusu ufikiaji kompyuta yako inapoomba."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestAllConfirmDropdown.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestEntryButton.tsx
@@ -9895,6 +10030,15 @@ msgstr "Nini maana ya series?"
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Latitude or longitude is not a number"
 msgstr "Latitudo au longitudo si nambari"
+
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
+msgid "Avandar could not remove your saved sign-in from your computer's "
+"password storage. Unlock that storage or allow access to it, then select "
+"Retry below to finish signing out."
+msgstr "Avandar haikuweza kuondoa maelezo yako ya kuingia yaliyohifadhiwa "
+"kwenye hifadhi ya manenosiri ya kompyuta yako. Fungua hifadhi hiyo au "
+"uruhusu ufikiaji wake, kisha uchague Jaribu tena hapa chini ili "
+"kukamilisha kutoka."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Answering data questions needs access to the Data Explorer in this "
@@ -10804,6 +10948,10 @@ msgstr "Badilisha jina la safu"
 #: src/components/buttons/FeedbackButton/FeedbackButton.tsx
 msgid "Request a feature"
 msgstr "Omba kipengele"
+
+#: src/desktop/DesktopSessionReadAlert.tsx
+msgid "Could not check whether you are signed in"
+msgstr "Haikuweza kuangalia kama umeingia"
 
 #: src/components/caseFields/PeriodControls/PeriodSelect.tsx
 msgid "Period"
@@ -12527,6 +12675,12 @@ msgid "A linked dataset reads this dataset, so converting it here would convert 
 msgstr "Seti data iliyounganishwa inasoma seti hii ya data, kwa hivyo "
 "kuibadilisha hapa kungeibadilisha mara mbili. Badilisha seti ya data "
 "iliyounganishwa badala yake."
+
+#: src/desktop/DesktopUnconfirmedSignOutAlert.tsx
+msgid "Avandar did not get an answer from its desktop services. Select Sign out "
+"to try again, or restart Avandar if this keeps happening."
+msgstr "Avandar haikupata jibu kutoka kwa huduma zake za kompyuta. Chagua Toka "
+"ili kujaribu tena, au anzisha Avandar upya tatizo likiendelea."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldPeriodTable/buildPeriodShowAllLabel.ts
 msgid "{periodCount, plural, one {Show all # week} other {Show all # weeks}}"
@@ -14262,6 +14416,10 @@ msgstr "Mhariri"
 msgid "Open chart settings"
 msgstr "Fungua mipangilio ya chati"
 
+#: src/desktop/DesktopSignedInPerson.tsx
+msgid "Signed in as {personName}"
+msgstr "Umeingia kama {personName}"
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributeChips.tsx
 msgid "Entered manually"
 msgstr "Imeingizwa mwenyewe"
@@ -14298,6 +14456,10 @@ msgstr "Data haiko tayari"
 #: src/views/DashboardApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
 msgid "The map's saved view"
 msgstr "Mwonekano uliohifadhiwa wa ramani"
+
+#: src/desktop/DesktopSignInCheckNotice.tsx
+msgid "Checking your sign-in"
+msgstr "Inaangalia kuingia kwako"
 
 #: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Text contains"
@@ -15102,6 +15264,17 @@ msgstr "Katikati"
 msgid "Missing"
 msgstr "Inakosekana"
 
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Avandar is not allowed to use your computer's password storage, so it "
+"cannot use your saved sign-in. On a Mac, open Keychain Access and allow "
+"Avandar to use its saved item. On Windows, ask the person who manages "
+"this computer for access. Then restart Avandar."
+msgstr "Avandar hairuhusiwi kutumia hifadhi ya manenosiri ya kompyuta yako, kwa "
+"hivyo haiwezi kutumia maelezo yako ya kuingia yaliyohifadhiwa. Kwenye "
+"Mac, fungua Keychain Access na uruhusu Avandar kutumia kipengee chake "
+"kilichohifadhiwa. Kwenye Windows, omba ufikiaji kutoka kwa mtu "
+"anayesimamia kompyuta hii. Kisha uanzishe Avandar upya."
+
 #: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
 msgid "Back to layers"
 msgstr "Rudi kwenye tabaka"
@@ -15385,6 +15558,12 @@ msgstr "Uko kwenye mpango wa Bure"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useSuggestLabels.ts
 msgid "Suggestions did not come back. You can still map values without them."
 msgstr "Mapendekezo hayakurudi. Bado unaweza kupanga thamani bila hayo."
+
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "This computer does not have enough free disk space to open your Avandar "
+"data. Free up some space, then restart Avandar."
+msgstr "Kompyuta hii haina nafasi ya kutosha kwenye diski ili kufungua data "
+"yako ya Avandar. Ongeza nafasi, kisha uanzishe Avandar upya."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ConfirmDataSlotsSummary.tsx
 msgid "{slotTitle}: {sourceLabel}"
@@ -16117,6 +16296,10 @@ msgstr "Haijaingizwa"
 msgid "Invalid email address"
 msgstr "Anwani ya barua pepe isiyo sahihi"
 
+#: src/desktop/DesktopSessionEndedNotice.tsx
+msgid "Your session has ended"
+msgstr "Kipindi chako kimeisha"
+
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 msgid "Not plotted yet"
 msgstr "Bado haijaonyeshwa"
@@ -16213,6 +16396,14 @@ msgstr "{title} haikuweza kuonyeshwa"
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/UnreadablePluginVizSettings.tsx
 msgid "Reset chart settings"
 msgstr "Weka upya mipangilio ya chati"
+
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Avandar lost its protected access to your data on this computer and "
+"stopped using it. It did not delete or reset anything. Quit every open "
+"copy of Avandar, then open it again."
+msgstr "Avandar imepoteza ufikiaji wake uliolindwa wa data yako kwenye kompyuta "
+"hii na imeacha kuitumia. Haikufuta wala kuweka upya chochote. Funga "
+"nakala zote za Avandar zilizo wazi, kisha uifungue tena."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PaidPlanPriceRow.tsx
 msgid "{formattedPriceToDisplay}/seat"
@@ -16828,6 +17019,10 @@ msgid "WHERE clause uses BETWEEN on \"{columnName}\" with a value that the form 
 "cannot represent."
 msgstr "Kifungu cha WHERE kinatumia BETWEEN kwenye \"{columnName}\" chenye "
 "thamani ambayo fomu haiwezi kuwakilisha."
+
+#: src/desktop/DesktopSignedInPerson.tsx
+msgid "Avandar cannot reach its server right now. It will reconnect on its own."
+msgstr "Avandar haiwezi kufikia seva yake kwa sasa. Itaunganishwa tena yenyewe."
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Fill opacity"

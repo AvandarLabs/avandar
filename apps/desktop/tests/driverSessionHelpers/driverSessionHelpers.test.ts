@@ -1,5 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { DesktopStartupChecks } from "./driverSessionHelpers";
+import {
+  DesktopStartupChecks,
+  assertAppLogIsPrivate,
+} from "./driverSessionHelpers";
 
 const { execute, waitUntil } = vi.hoisted(() => {
   return { execute: vi.fn(), waitUntil: vi.fn() };
@@ -66,4 +69,51 @@ it("returns the original trace when the first frame arrives within two seconds",
   await expect(DesktopStartupChecks.waitForDesktopStart()).resolves.toBe(
     JSON.stringify(frames),
   );
+});
+
+const STARTED_LOG =
+  "2026-01-01 INFO service: avandar-driver: isolated observation\n";
+const PRIVATE_TEXTS = { "the name": "Seed Person", "the password": "s3ed-pw" };
+
+it("accepts the log of a started app without private text", () => {
+  expect(() => {
+    assertAppLogIsPrivate({ log: STARTED_LOG, privateTexts: PRIVATE_TEXTS });
+  }).not.toThrow();
+});
+
+it.each([
+  { problem: "an empty log", log: "", message: /did not print/ },
+  {
+    problem: "a log that the app did not write",
+    log: "2026-01-01 WARN webdriver: request failed\n",
+    message: /did not print/,
+  },
+  {
+    problem: "a signed token",
+    log: `${STARTED_LOG}eyJhbGciOiJI.eyJzdWIiOiIx.c2lnbmF0dXJl`,
+    message: /a JWT/,
+  },
+  {
+    problem: "a token whose header is not JSON",
+    log: `${STARTED_LOG}h.eyJzdWIiOiIx.2`,
+    message: /a JWT/,
+  },
+  {
+    problem: "a private text",
+    log: `${STARTED_LOG}login with s3ed-pw`,
+    message: /^The app log contains the password$/,
+  },
+])("rejects $problem", ({ log, message }) => {
+  expect(() => {
+    assertAppLogIsPrivate({ log, privateTexts: PRIVATE_TEXTS });
+  }).toThrow(message);
+});
+
+it("rejects a private text that this run does not know", () => {
+  expect(() => {
+    assertAppLogIsPrivate({
+      log: STARTED_LOG,
+      privateTexts: { "the email address": "" },
+    });
+  }).toThrow(/email address/);
 });

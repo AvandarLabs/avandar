@@ -42,7 +42,11 @@ fn ready_transitions_keep_a_starting_launchs_profile_lease() {
             HostErrorCode::ProfileInUse
         );
     }
-    host.with_state(HostState::close_parts).expect("close");
+    avandar_desktop::window::ManagedWindowState::new(None).finish_native_close(
+        &host,
+        &avandar_desktop::signals::SignalBus::default(),
+        CloseReason::Quit,
+    );
     Profile::open(&root, project, person)
         .expect("close releases ownership")
         .close();
@@ -150,10 +154,10 @@ fn scheduling_retry_releases_host_lock_during_a_delayed_launch() {
             TrustedOriginPolicy::for_runtime(None, false, true),
         ),
         move |event| {
-            if let avandar_desktop::host::HostEventPayload::Parts(parts) = &event.payload {
-                if parts.parts().database == PartState::Failed {
-                    let _ = failed_tx.send(());
-                }
+            if let avandar_desktop::host::HostEventPayload::Parts(parts) = &event.payload
+                && parts.parts().database == PartState::Failed
+            {
+                let _ = failed_tx.send(());
             }
             Ok(())
         },

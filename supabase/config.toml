@@ -142,6 +142,14 @@ minimum_password_length = 6
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
 password_requirements = ""
 
+# Lets the desktop app get a session of its own through the browser.
+[auth.oauth_server]
+enabled = true
+# Path on `site_url` where the server sends a person to approve the app.
+authorization_url_path = "/desktop-authorize"
+# Only an administrator can register an app.
+allow_dynamic_registration = false
+
 [auth.rate_limit]
 # Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
 email_sent = 2

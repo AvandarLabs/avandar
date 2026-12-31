@@ -1,11 +1,11 @@
-import { Trans } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { DesktopAboutEvents } from "./DesktopAboutEvents";
 import { DesktopAboutNotice } from "./DesktopAboutNotice/DesktopAboutNotice";
+import { DesktopAccountSection } from "./DesktopAccountSection";
 import { DesktopCloseDialog } from "./DesktopCloseDialog/DesktopCloseDialog";
 import { DesktopFailedPartsList } from "./DesktopFailedPartsList";
 import { DesktopShellLayout } from "./DesktopShellLayout/DesktopShellLayout";
-import { DesktopSignedOutAction } from "./DesktopSignedOutAction/DesktopSignedOutAction";
+import { DesktopStartLead } from "./DesktopStartLead";
 import { DesktopStatusList } from "./DesktopStatusList/DesktopStatusList";
 import type {
   HostClosePayload,
@@ -14,6 +14,7 @@ import type {
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
 import type { PartRetryUiState } from "./DesktopErrorClassification";
+import type { DesktopAccountState } from "./desktopSession.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -21,6 +22,9 @@ type Props = {
   retry: (part: Part) => Promise<void>;
   onRefreshPartStatus?: (part: Part) => Promise<void>;
   partRetryStates?: Partial<Record<Part, PartRetryUiState>>;
+  account?: DesktopAccountState;
+  onSignOut?: () => Promise<void>;
+  onRefreshAccount?: () => Promise<void>;
   pendingClose?: HostClosePayload;
   hasCloseReplyError?: boolean;
   onReplyClose?: (options: HostCloseReplyRequest) => Promise<void>;
@@ -179,8 +183,8 @@ function useCloseReply({
 
 /**
  * Renders the local desktop start surface from a validated `HostSnapshot`,
- * surfacing pre-mount About events, handling close confirmation prompts, and
- * exposing signed-out and per-part recovery UI.
+ * showing who is signed in, surfacing pre-mount About events, handling close
+ * confirmation prompts, and exposing per-part recovery UI.
  *
  * Rendered by `startDesktop` once the initial desktop handshake succeeds.
  */
@@ -189,6 +193,9 @@ export function DesktopStart({
   retry,
   onRefreshPartStatus,
   partRetryStates,
+  account,
+  onSignOut,
+  onRefreshAccount,
   pendingClose,
   hasCloseReplyError = false,
   onReplyClose,
@@ -207,17 +214,18 @@ export function DesktopStart({
 
   return (
     <DesktopShellLayout
-      lead={
-        <Trans>
-          Sign in to open your workspaces, or check local desktop readiness
-          below.
-        </Trans>
-      }
+      lead={<DesktopStartLead account={account} snapshot={snapshot} />}
       overlay={closeOverlay}
       isInert={Boolean(pendingClose)}
     >
       {isAboutOpen ? <DesktopAboutNotice onDismiss={onDismissAbout} /> : null}
-      <DesktopSignedOutAction />
+      <DesktopAccountSection
+        account={account}
+        snapshot={snapshot}
+        sessionRetryState={partRetryStates?.session}
+        onSignOut={onSignOut}
+        onRefreshAccount={onRefreshAccount}
+      />
       <DesktopFailedPartsList
         snapshot={snapshot}
         partRetryStates={partRetryStates}

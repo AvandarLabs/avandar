@@ -1,0 +1,135 @@
+//! Ends sessions, on this computer first and then on the server.
+
+use std::convert::Infallible;
+use std::future::Future;
+use std::sync::{Arc, PoisonError};
+
+use super::SessionError;
+use super::actor::Service;
+use super::handle::Reply;
+use super::person::Person;
+use super::vault::AnnouncedSignOut;
+
+/// Keeps the release of an actor waiting for as long as it exists.
+pub(super) type Holder = crossbeam_channel::Sender<Infallible>;
+
+/// Removes what the store keeps of a session that the server rejected, and
+/// returns how that ended. The rejection counts from this call on, like a
+/// sign-out.
+pub(super) fn remove_rejected(
+    service: &Arc<Service>,
+    holder: Holder,
+) -> impl Future<Output = Result<(), SessionError>> + Send + use<> {
+    service.vault.request_removal();
+    finish_removal(service, Some(holder), Vec::new())
+}
+
+/// Signs everyone out who is known here. Returns and replies how the removal
+/// from the store ended.
+///
+/// The sign-out counts from this call on, so no later start of the session part
+/// can open the stored session. All of it runs on its own, because a closing
+/// actor must not stop it.
+pub(super) fn sign_out(
+    service: &Arc<Service>,
+    announced: AnnouncedSignOut,
+    holder: Option<Holder>,
+    reply: Reply<()>,
+) -> impl Future<Output = Result<(), SessionError>> + Send + use<> {
+    service.vault.request_sign_out(announced);
+    let removal = finish_removal(service, holder, service.people.take_all());
+    let signing_out = tauri::async_runtime::spawn(async move {
+        let removed = removal.await;
+        let _ = reply.send(removed);
+        removed
+    });
+    async {
+        signing_out
+            .await
+            .unwrap_or(Err(SessionError::StoreUnavailable))
+    }
+}
+
+/// Finishes what an earlier attempt or an earlier run left of a sign-out. Reads
+/// the entry first, because the server may not have heard of the end of its
+/// session. It never hears of a session of another project.
+pub(super) async fn finish_sign_out(
+    service: &Arc<Service>,
+    holder: Holder,
+) -> Result<(), SessionError> {
+    let stored = service.vault.load_for_removal().await?;
+    if let Some(stored) = stored
+        && stored.identity.project == service.server.project()
+    {
+        service.people.replace_current(stored.into());
+    }
+    service.vault.request_removal();
+    finish_removal(service, Some(holder), service.people.take_all()).await
+}
+
+/// Records the requested removal, carries it out, and ends the sessions of
+/// `ended` on the server. Through `holder`, quitting waits for the removal.
+///
+/// This computer always comes first. The server hears of the end as soon as the
+/// record is safe, also when the store makes the person wait or refuses. If the
+/// record cannot be written, the server waits for the store instead.
+fn finish_removal(
+    service: &Arc<Service>,
+    holder: Option<Holder>,
+    ended: Vec<Person>,
+) -> impl Future<Output = Result<(), SessionError>> + Send + use<> {
+    let service = Arc::clone(service);
+    let removal = tauri::async_runtime::spawn(async move {
+        let removed = if service.vault.record_removal().await {
+            end_on_server(&service, ended);
+            service.vault.finish_change().await
+        } else {
+            let removed = service.vault.finish_change().await;
+            end_on_server(&service, ended);
+            removed
+        };
+        drop(holder);
+        removed
+    });
+    async { removal.await.unwrap_or(Err(SessionError::StoreUnavailable)) }
+}
+
+/// Ends the sessions of `people` on the server, each on its own.
+pub(super) fn end_on_server(service: &Arc<Service>, people: Vec<Person>) {
+    let runtime = tauri::async_runtime::handle();
+    let mut sign_outs = service
+        .server_sign_outs
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    // Drops the sign-outs that the server has answered since the last call.
+    while sign_outs.try_join_next().is_some() {}
+    for person in people {
+        let ending = end_session(Arc::clone(service), person);
+        sign_outs.spawn_on(ending, runtime.inner());
+    }
+}
+
+/// Tries again until the server answers. A store that refused the removal still
+/// holds the refresh token, and only the server can make that token worthless.
+///
+/// The access token is used once, while it works. Later attempts renew the
+/// session first, and store nothing. A refused renewal means that the session
+/// has already ended.
+async fn end_session(service: Arc<Service>, person: Person) {
+    let server = &service.server;
+    let (refresh_token, mut working) = person.into_tokens();
+    let mut pause = service.retry;
+    loop {
+        let ended = match working.take() {
+            Some(token) => server.sign_out(&token).await,
+            None => match server.renew(&refresh_token).await {
+                Ok(renewed) => server.sign_out(&renewed.access_token).await,
+                Err(error) => Err(error),
+            },
+        };
+        if matches!(ended, Ok(()) | Err(SessionError::Rejected)) {
+            return;
+        }
+        tokio::time::sleep(pause.next_delay()).await;
+    }
+}

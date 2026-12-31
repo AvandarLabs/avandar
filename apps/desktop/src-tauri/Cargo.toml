@@ -2,7 +2,7 @@
 name = "avandar-desktop"
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 
 [lints.rust]
 unsafe_code = "forbid"
@@ -44,7 +44,8 @@ tokio = { version = "=1.53.1", features = [
   "sync",
   "time",
 ] }
-uuid = { version = "=1.24.0", features = ["rng", "serde", "v4"] }
+url = "=2.5.8"
+uuid = { version = "=1.24.0", features = ["rng", "serde", "v4", "v5"] }
 
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "=1.1.4", features = ["fs", "process"] }
@@ -55,6 +56,9 @@ nsworkspace = "=0.2.0"
 keyring = { version = "=3.6.3", default-features = false, features = [
   "apple-native",
 ] }
+# Reads the status code inside a keyring error, to tell a locked Keychain from
+# denied access.
+security-framework = "=3.7.0"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 atomicwrites = "=0.4.4"
@@ -62,10 +66,17 @@ wmi = { version = "=0.18.1", default-features = false }
 keyring = { version = "=3.6.3", default-features = false, features = [
   "windows-native",
 ] }
+# Keeps the session entry on this computer. The keyring crate above can only
+# write entries that roam with the Windows account.
+keyring-core = "=1.1.1"
+windows-native-keyring-store = { version = "=1.1.0", default-features = false }
 
 [build-dependencies]
 tauri-build = { version = "=2.6.3" }
+url = "=2.5.8"
+uuid = "=1.24.0"
 
 [dev-dependencies]
 tempfile = "=3.27.0"
+tokio = { version = "=1.53.1", features = ["test-util"] }
 wiremock = "=0.6.5"

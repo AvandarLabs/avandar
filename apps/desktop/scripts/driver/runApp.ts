@@ -26,6 +26,7 @@ import {
 import { getIncumbentPidFromExecutablePath } from "./driverRunHelpers";
 import { parseDriverTargetTriple } from "./driverStageHelpers";
 import { executeDriverSession } from "./executeDriverSession";
+import { makeDriverServiceEnv } from "./makeDriverServiceEnv";
 import type { BuildDriverOptions } from "./buildDriver";
 import type {
   DriverInspectOptions,
@@ -40,6 +41,7 @@ import type {
   DriverBuildFlavor,
   DriverTargetTriple,
 } from "./driverStageHelpers";
+import type { DriverServiceOverrides } from "./makeDriverServiceEnv";
 
 export {
   formatCliRunSummary,
@@ -65,6 +67,7 @@ export type RunAppOptions = {
   waitforTimeoutMs?: number;
   runTimeoutMs?: number;
   inspect?: DriverInspectOptions;
+  services?: Readonly<DriverServiceOverrides>;
   buildDriver?: (
     target: string,
     options?: Readonly<BuildDriverOptions>,
@@ -152,6 +155,7 @@ async function _prepareDriverSession(
     waitforTimeoutMs: runOptions.waitforTimeoutMs ?? DEFAULT_WAITFOR_TIMEOUT_MS,
     mochaTimeoutMs: Math.max(5000, runTimeoutMs - 5000),
     inspect: runOptions.inspect,
+    services: runOptions.services,
   });
   return { initialEvidence, runnerEnv, runTimeoutMs };
 }
@@ -264,6 +268,7 @@ export async function runAppCli(
     startTimeoutMs: parsed.startTimeoutMs,
     runTimeoutMs: parsed.runTimeoutMs,
     inspect: parsed.inspect,
+    services: parsed.services,
   });
   const evidence = await readEvidenceReport(evidenceDir);
   const summary = formatCliRunSummary({
@@ -295,9 +300,12 @@ export async function runApp(
   const desktopDir = resolve(repoRoot, "apps/desktop");
   const validatedSpec = await validateDriverSpecPath({ spec, desktopDir });
   const flavor = options.flavor ?? "driver";
+  // Refuse an address outside this computer before a long build starts.
+  makeDriverServiceEnv(options.services);
   const binaryPath = await (options.buildDriver ?? buildDriver)(typedTarget, {
     flavor,
     repoRoot,
+    services: options.services,
   });
   const port = await (options.allocatePort ?? allocateFreeLoopbackPort)();
   const evidenceDir =

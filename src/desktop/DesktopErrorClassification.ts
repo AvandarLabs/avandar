@@ -31,7 +31,7 @@ export type DesktopHandshakeFailure = {
   reason: DesktopHandshakeFailureReason;
 };
 
-/** Classified part, close, or menu failure carrying a code and flag. */
+/** Classified part, close, menu, or session failure with its code and flag. */
 export type PartRetryFailure = {
   code: DesktopDiagnosticCode;
   retryable: boolean;
@@ -71,6 +71,9 @@ function _getHandshakeReasonFromCode(options: {
     storage_unavailable: "manual",
     insufficient_space: "manual",
     profile_lease_lost: "manual",
+    credential_store_locked: "manual",
+    credential_access_denied: "manual",
+    session_not_configured: "manual",
     internal_error: "manual",
   } as const);
 }
@@ -105,6 +108,18 @@ function _getCloseReplyFailureFromError(error: unknown): PartRetryFailure {
 }
 
 function _getMenuSyncFailureFromError(error: unknown): PartRetryFailure {
+  try {
+    const parsed = HostContracts.parseError(error);
+    return { code: parsed.code, retryable: parsed.retryable };
+  } catch {
+    return { code: "host_unavailable", retryable: true };
+  }
+}
+
+function _getSessionFailureFromError(error: unknown): PartRetryFailure {
+  if (error instanceof InvalidHostSnapshotError) {
+    return { code: "invalid_snapshot", retryable: false };
+  }
   try {
     const parsed = HostContracts.parseError(error);
     return { code: parsed.code, retryable: parsed.retryable };
@@ -167,6 +182,12 @@ export const DesktopErrorClassification = {
    * and retryability flag, defaulting unknown errors to `host_unavailable`.
    */
   getMenuSyncFailureFromError: _getMenuSyncFailureFromError,
+  /**
+   * Classifies a rejected session read or sign-out into an allowlisted internal
+   * code and retryability flag, defaulting unknown errors to
+   * `host_unavailable`.
+   */
+  getSessionFailureFromError: _getSessionFailureFromError,
   /**
    * Classifies a desktop handshake failure into an allowlisted internal code,
    * retryability flag, and high-level reason for localized recovery copy.

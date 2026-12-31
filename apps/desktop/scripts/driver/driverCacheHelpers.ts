@@ -1,6 +1,6 @@
 /*
- * Cache keying, macOS architecture validation, and CLI argument parsing
- * helpers for staged desktop driver builds.
+ * Cache keying and macOS architecture validation helpers for staged desktop
+ * driver builds.
  */
 
 import { execFile } from "node:child_process";
@@ -15,13 +15,13 @@ import {
   hashFileContents,
 } from "./driverFileHelpers";
 import {
-  isDriverBuildFlavor,
-  parseDriverTargetTriple,
   patchCapabilityForDriver,
   patchCargoManifestForDriver,
   patchLibRsForDriver,
   patchTauriConfigForDriver,
+  parseDriverTargetTriple,
 } from "./driverStageHelpers";
+import { DRIVER_FRONTEND_STANDIN_ENV } from "./makeStandinProcessEnv";
 import type {
   DriverBuildFlavor,
   DriverTargetTriple,
@@ -39,6 +39,7 @@ export type DriverCacheInputs = {
   stagingOverlayHash: string;
   sourceTreeHash: string;
   frontendDistHash: string;
+  serviceEnvHash: string;
 };
 
 /** Options for hashing host sources, locks, config, and toolchain state. */
@@ -50,13 +51,7 @@ export type CollectCacheInputsOptions = {
   stageSrcTauriDir?: string;
   buildDriverFilePath?: string;
   toolchainVersion?: string;
-};
-
-type CliParseState = {
-  target: string | undefined;
-  flavor: string;
-  forceRebuild: boolean;
-  skipNext: boolean;
+  serviceEnv?: Readonly<Record<string, string>>;
 };
 
 const TARGET_MAC_ARCH: Readonly<
@@ -76,47 +71,6 @@ async function _readRustToolchainVersion(): Promise<string> {
     throw new Error("Unable to determine rustc --version for driver cache key");
   }
   return trimmed;
-}
-
-function _applyCliToken(
-  options: Readonly<{
-    state: CliParseState;
-    tokens: readonly string[];
-    token: string;
-    index: number;
-  }>,
-): void {
-  const { state, tokens, token, index } = options;
-  if (state.skipNext) {
-    state.skipNext = false;
-    return;
-  }
-  if (token === "--") {
-    return;
-  }
-  if (token === "--no-cache") {
-    state.forceRebuild = true;
-    return;
-  }
-  if (token === "--target") {
-    state.target = tokens[index + 1];
-    state.skipNext = true;
-    return;
-  }
-  if (token.startsWith("--target=")) {
-    state.target = token.slice("--target=".length);
-    return;
-  }
-  if (token === "--flavor") {
-    state.flavor = tokens[index + 1] ?? "";
-    state.skipNext = true;
-    return;
-  }
-  if (token.startsWith("--flavor=")) {
-    state.flavor = token.slice("--flavor=".length);
-    return;
-  }
-  throw new Error(`Unknown driver:build argument: ${token}`);
 }
 
 /** Returns the expected macOS `lipo` architecture for a Rust target triple. */
@@ -245,6 +199,7 @@ export function cacheKey(inputs: Readonly<DriverCacheInputs>): string {
     stagingOverlayHash: inputs.stagingOverlayHash,
     sourceTreeHash: inputs.sourceTreeHash,
     frontendDistHash: inputs.frontendDistHash,
+    serviceEnvHash: inputs.serviceEnvHash,
   });
   const digest = createHash("sha256").update(canonicalPayload).digest("hex");
   return `${inputs.target}-${inputs.flavor}-${digest.slice(0, 24)}`;
@@ -303,7 +258,18 @@ async function _hashSourceAndFrontendTrees(
   return { sourceTreeHash, frontendDistHash };
 }
 
-/** Collects host file and toolchain digests used to compute `cacheKey`. */
+function _hashServiceEnv(serviceEnv: Readonly<Record<string, string>>): string {
+  const sortedEntries = Object.entries(serviceEnv).sort(([left], [right]) => {
+    return left.localeCompare(right);
+  });
+  return createHash("sha256")
+    .update(JSON.stringify(sortedEntries))
+    .digest("hex");
+}
+
+/**
+ * Collects the file, toolchain and service digests used to compute `cacheKey`.
+ */
 export async function collectDriverCacheInputs(
   options: Readonly<CollectCacheInputsOptions>,
 ): Promise<DriverCacheInputs> {
@@ -335,39 +301,8 @@ export async function collectDriverCacheInputs(
     versionInputHash,
     stagingOverlayHash,
     ...treeDigests,
-  };
-}
-
-/** Parses CLI arguments accepted by the `driver:build` package script. */
-export function parseBuildDriverCliArgs(argv: readonly string[]): {
-  target: DriverTargetTriple;
-  flavor: DriverBuildFlavor;
-  forceRebuild: boolean;
-} {
-  const tokens = argv.filter((token, index) => {
-    return !(token === "--" && index === 0);
-  });
-  const state: CliParseState = {
-    target: undefined,
-    flavor: "driver",
-    forceRebuild: false,
-    skipNext: false,
-  };
-  tokens.forEach((token, index) => {
-    _applyCliToken({ state, tokens, token, index });
-  });
-  if (state.target === undefined || state.target.length === 0) {
-    throw new Error("Missing required --target <triple> argument");
-  }
-  const target = parseDriverTargetTriple(state.target);
-  if (!isDriverBuildFlavor(state.flavor)) {
-    throw new Error(
-      `Unsupported driver flavor "${state.flavor}". Expected driver or driver-crash`,
-    );
-  }
-  return {
-    target,
-    flavor: state.flavor,
-    forceRebuild: state.forceRebuild,
+    serviceEnvHash: _hashServiceEnv(
+      options.serviceEnv ?? DRIVER_FRONTEND_STANDIN_ENV,
+    ),
   };
 }

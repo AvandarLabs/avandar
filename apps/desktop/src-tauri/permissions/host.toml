@@ -17,3 +17,13 @@ commands.allow = ["host_set_menu"]
 identifier = "host-close-reply"
 description = "Allows answering an active window close confirmation request."
 commands.allow = ["host_close_reply"]
+
+[[permission]]
+identifier = "session-snapshot"
+description = "Allows reading who is signed in, without any token."
+commands.allow = ["session_snapshot"]
+
+[[permission]]
+identifier = "session-sign-out"
+description = "Allows signing the person out on this computer."
+commands.allow = ["session_sign_out"]

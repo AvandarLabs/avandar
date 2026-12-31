@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
 
 use crate::host::{CloseReason, ManagedHost};
 use crate::window::shutdown::run_bounded_cleanup;
@@ -19,6 +20,10 @@ impl ManagedWindowState {
     }
 
     /// Finishes approved native work before releasing active part resources.
+    ///
+    /// Close tasks and guard releases share one deadline. A guard that is still
+    /// being released when it passes is left to the exiting process, whose file
+    /// locks the system frees.
     pub fn finish_native_close(
         &self,
         host: &ManagedHost,
@@ -28,8 +33,11 @@ impl ManagedWindowState {
         if self.cleanup_finished.swap(true, Ordering::AcqRel) {
             return;
         }
+        let deadline = Instant::now() + self.cleanup_timeout;
         // Reject launches before subscribers can observe close. Release the
-        // host lock before checking each subscriber's lease and draining.
+        // host lock before sending the signals and draining. The signals reach
+        // every subscriber whose lease still exists, without checking that the
+        // lease still owns its profile.
         let _ = host.with_state(|state| {
             state.stop_launches();
             Ok(())
@@ -40,7 +48,8 @@ impl ManagedWindowState {
             .lock()
             .map(|mut tasks| std::mem::take(&mut *tasks))
             .unwrap_or_default();
-        let _ = run_bounded_cleanup(self.cleanup_timeout, move |cancelled| {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        let _ = run_bounded_cleanup(remaining, move |cancelled| {
             let mut completed = true;
             for task in tasks {
                 if cancelled.load(Ordering::Acquire) {
@@ -52,5 +61,6 @@ impl ManagedWindowState {
             completed
         });
         let _ = host.with_state(crate::host::HostState::close_parts);
+        host.wait_for_guard_releases(deadline);
     }
 }

@@ -12,7 +12,6 @@ import {
   cacheKey,
   collectDriverCacheInputs,
   getMacArchFromTarget,
-  parseBuildDriverCliArgs,
   verifyExecutableLipoArch,
 } from "./driverCacheHelpers";
 import {
@@ -37,10 +36,9 @@ import {
   patchLibRsForDriver,
   patchTauriConfigForDriver,
 } from "./driverStageHelpers";
-import {
-  DRIVER_FRONTEND_STANDIN_ENV,
-  makeStandinProcessEnv,
-} from "./makeStandinProcessEnv";
+import { makeDriverServiceEnv } from "./makeDriverServiceEnv";
+import { makeStandinProcessEnv } from "./makeStandinProcessEnv";
+import { parseBuildDriverCliArgs } from "./parseBuildDriverCliArgs";
 import { readConfinedBundleExecutable } from "./releasePlistHelpers";
 import type {
   CollectCacheInputsOptions,
@@ -52,6 +50,7 @@ import type {
   DriverTargetTriple,
   StagedTauriConfigResult,
 } from "./driverStageHelpers";
+import type { DriverServiceOverrides } from "./makeDriverServiceEnv";
 
 export {
   assertLipoArchsMatchTarget,
@@ -72,6 +71,7 @@ export type BuildDriverOptions = {
   flavor?: DriverBuildFlavor;
   forceRebuild?: boolean;
   repoRoot?: string;
+  services?: Readonly<DriverServiceOverrides>;
 };
 
 type CachedDriverMetadata = {
@@ -213,6 +213,7 @@ type PrepareFrontendAndCacheKeyOptions = {
   repoRoot: string;
   target: DriverTargetTriple;
   flavor: DriverBuildFlavor;
+  serviceEnv: Readonly<Record<string, string>>;
   standinEnv: NodeJS.ProcessEnv;
   forceRebuild?: boolean;
 };
@@ -245,6 +246,7 @@ async function _prepareFrontendAndCacheKey(
     flavor: options.flavor,
     frontendDistDir: stagedConfig.resolvedFrontendDist,
     stageSrcTauriDir: options.paths.stageSrcTauriDir,
+    serviceEnv: options.serviceEnv,
   });
   return { stagedConfig, expectedKey: cacheKey(cacheInputs) };
 }
@@ -322,6 +324,8 @@ async function _compileAndCacheDriver(
  * the embedded WebDriver plugin and test ACL into the staged copy, builds a
  * debug `.app` with packaged frontend assets and no dev server, verifies the
  * binary architecture with `lipo -archs`, and returns the executable path.
+ * The web bundle and the native build receive the same service values: loopback
+ * `services` where given, unreachable stand-ins otherwise.
  *
  * Used by the `driver:build` CLI and desktop WebdriverIO launch runners so the
  * checked-in `apps/desktop/src-tauri` release tree stays unmodified.
@@ -332,14 +336,16 @@ export async function buildDriver(
 ): Promise<string> {
   const typedTarget = parseDriverTargetTriple(target);
   const flavor = options.flavor ?? "driver";
+  const serviceEnv = makeDriverServiceEnv(options.services);
   const repoRoot =
     options.repoRoot ??
     resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
   const paths = getDriverStagePaths({ repoRoot, target: typedTarget, flavor });
-  const standinEnv = makeStandinProcessEnv(DRIVER_FRONTEND_STANDIN_ENV);
+  const standinEnv = makeStandinProcessEnv(serviceEnv);
   const context = { paths, target: typedTarget, flavor, standinEnv };
   const { stagedConfig, expectedKey } = await _prepareFrontendAndCacheKey({
     ...context,
+    serviceEnv,
     repoRoot,
     forceRebuild: options.forceRebuild,
   });

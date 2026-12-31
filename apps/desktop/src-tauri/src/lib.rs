@@ -1,8 +1,10 @@
 #![forbid(unsafe_code)]
 
+mod backoff;
 pub mod files;
 pub mod host;
 pub mod profile;
+pub mod session;
 pub mod settings;
 pub mod signals;
 pub mod spike;
@@ -30,9 +32,20 @@ fn setup_app(app: &tauri::App) {
     let window_state = window::ManagedWindowState::new(geometry_path);
     app.manage(window_state);
     app.manage(signals::SystemSignals::start());
+    manage_host(app);
+}
 
+/// Builds the host with its session launcher and window handlers, and hands it
+/// to Tauri.
+fn manage_host(app: &tauri::App) {
     let policy = host::policy_from_config(app.config());
-    let mut host_state = window::build_host_state(Arc::new(window::DefaultPartLauncher), policy);
+    let mut host_state =
+        window::build_host_state(Arc::new(session::launcher(app.handle())), policy);
+
+    // The launcher made the session available to the commands.
+    let session = app.state::<session::Session>().inner().clone();
+    let shown_session = session.clone();
+    host_state.set_session_source(move || shown_session.state());
 
     let menu_app_handle = app.handle().clone();
     host_state.set_menu_handler(move |labels| window::apply_menu_labels(&menu_app_handle, labels));
@@ -43,18 +56,17 @@ fn setup_app(app: &tauri::App) {
     });
 
     let event_app = app.handle().clone();
-    app.manage(host::ManagedHost::with_event_sink(
-        host_state,
-        move |event| {
-            event_app
-                .emit_to(
-                    EventTarget::webview(host::MAIN_WEBVIEW_LABEL),
-                    host::HOST_EVENT_CHANNEL,
-                    event,
-                )
-                .map_err(|_| host::HostError::internal())
-        },
-    ));
+    let host = host::ManagedHost::with_event_sink(host_state, move |event| {
+        event_app
+            .emit_to(
+                EventTarget::webview(host::MAIN_WEBVIEW_LABEL),
+                host::HOST_EVENT_CHANNEL,
+                event,
+            )
+            .map_err(|_| host::HostError::internal())
+    });
+    host.follow_session(&session);
+    app.manage(host);
 }
 
 /// Runs the Avandar desktop application with its Tauri configuration.
@@ -82,6 +94,8 @@ pub fn run() -> tauri::Result<()> {
             host::commands::host_retry,
             host::commands::host_set_menu,
             host::commands::host_close_reply,
+            session::commands::session_snapshot,
+            session::commands::session_sign_out,
         ])
         .build(tauri::generate_context!())?;
 

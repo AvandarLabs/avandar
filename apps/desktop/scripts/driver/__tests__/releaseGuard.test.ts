@@ -3,14 +3,13 @@
  * and never builds native code or launches the real desktop app.
  */
 
-import { access, readFile, rm, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { readFile, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { hashDirectoryTree } from "../driverFileHelpers";
 import {
   getHostFrontendDistDir,
-  preparePristineReleaseStage,
   probeNoDriverListener,
+  RELEASE_FRONTEND_STANDIN_ENV,
   verifyRelease,
 } from "../releaseGuard";
 import { readConfinedBundleExecutable } from "../releasePlistHelpers";
@@ -20,12 +19,10 @@ import {
   createSymlinkedBinaryBundle,
   createSyntheticBundle,
   makeCargoMetadataJson,
-  makeHostTauriConfigJson,
   makeTempWorkspace,
   makeUnresolvedCargoGraphs,
   writeCleanExternalReleaseDirs,
   writeDriverProbeScripts,
-  writeHostStageFixture,
 } from "./releaseGuard.fixtures";
 import {
   createHardeningRejectionCases,
@@ -91,6 +88,35 @@ describe("verifyRelease (release isolation guard)", () => {
     const realLike = makeCargoMetadataWithKeyboardTypesJson();
     await expect(verifyRelease(cleanApp, cleanGraph)).resolves.toBeUndefined();
     await expect(verifyRelease(cleanApp, realLike)).resolves.toBeUndefined();
+  });
+
+  it.each(["file_session_store.rs", "profile_driver.rs", "session_sign_in.rs"])(
+    "rejects a release that carries the driver fixture %s",
+    async (file) => {
+      const dir = await _makeWorkspace();
+      const fixtureSource = await readFile(
+        new URL(`../fixtures/${file}`, import.meta.url),
+        "utf8",
+      );
+      expect(fixtureSource).toMatch(/"avandar-driver: /);
+      const bundle = await createSyntheticBundle(dir, {
+        binaryPayload: Buffer.from(
+          `\xcf\xfa\xed\xfe${fixtureSource}`,
+          "latin1",
+        ),
+      });
+      await expect(
+        verifyRelease(bundle, makeCargoMetadataJson([])),
+      ).rejects.toThrow(/driver/i);
+    },
+  );
+
+  it("builds the release check with stand-ins that reach no real service", () => {
+    expect(RELEASE_FRONTEND_STANDIN_ENV).toMatchObject({
+      VITE_SUPABASE_API_URL: "https://supabase.standin.invalid",
+      VITE_APP_URL: "https://app.standin.invalid/",
+      AVANDAR_DESKTOP_OAUTH_CLIENT_ID: "00000000-0000-4000-8000-000000000002",
+    });
   });
 
   it("rejects poisoned copies, spoofed plists, auxiliary binaries, and bad links", async () => {
@@ -260,117 +286,5 @@ describe("verifyRelease (release isolation guard)", () => {
         observationMs: 250,
       }),
     ).rejects.toThrow(/failed to launch/i);
-  });
-
-  it("stages an unmodified release copy with devUrl null and rebased paths without mutating src-tauri", async () => {
-    const dir = await _makeWorkspace();
-    const desktopDir = join(dir, "apps/desktop");
-    const hostSrcTauriDir = join(desktopDir, "src-tauri");
-    const hostCargoToml = '[package]\nname = "avandar-desktop"\n';
-    const hostConfigJson = makeHostTauriConfigJson("../../../dist");
-    await writeHostStageFixture(hostSrcTauriDir);
-    await Promise.all([
-      writeFile(join(hostSrcTauriDir, "Cargo.toml"), hostCargoToml, "utf8"),
-      writeFile(join(hostSrcTauriDir, "Cargo.lock"), "# lock\n", "utf8"),
-      writeFile(
-        join(hostSrcTauriDir, "tauri.conf.json"),
-        hostConfigJson,
-        "utf8",
-      ),
-    ]);
-    const hostHashBefore = await hashDirectoryTree({
-      rootDir: hostSrcTauriDir,
-      excludeNames: [],
-    });
-
-    const stage = await preparePristineReleaseStage({
-      desktopDir,
-      target: "aarch64-apple-darwin",
-    });
-    const override = JSON.parse(stage.configOverrideJson) as {
-      version?: unknown;
-      build: Record<string, unknown>;
-    };
-
-    expect(stage.stageProjectDir).toBe(
-      resolve(desktopDir, "build/release-guard-stage/aarch64-apple-darwin"),
-    );
-    expect(stage.stageSrcTauriDir).toBe(
-      resolve(stage.stageProjectDir, "src-tauri"),
-    );
-    expect(stage.releaseTargetDir).toBe(
-      resolve(desktopDir, "build/release-guard-target/aarch64-apple-darwin"),
-    );
-    expect(stage.beforeBuildCommand).toBe("pnpm --dir ../.. build");
-    expect(stage.beforeBuildCwd).toBe(resolve(desktopDir));
-    expect(stage.resolvedFrontendDist).toBe(resolve(dir, "dist"));
-    expect(Object.keys(override).sort()).toEqual(["build", "version"]);
-    expect(Object.keys(override.build).sort()).toEqual([
-      "beforeBuildCommand",
-      "devUrl",
-      "frontendDist",
-    ]);
-    expect(override.build.devUrl).toBeNull();
-    expect(override.build.beforeBuildCommand).toBe("");
-    expect(
-      resolve(stage.stageSrcTauriDir, String(override.build.frontendDist)),
-    ).toBe(resolve(dir, "dist"));
-    expect(resolve(stage.stageSrcTauriDir, String(override.version))).toBe(
-      resolve(desktopDir, "package.json"),
-    );
-    await expect(
-      readFile(join(stage.stageSrcTauriDir, "Cargo.toml"), "utf8"),
-    ).resolves.toBe(hostCargoToml);
-    await expect(
-      readFile(join(stage.stageSrcTauriDir, "tauri.conf.json"), "utf8"),
-    ).resolves.toBe(hostConfigJson);
-    await expect(
-      access(join(stage.stageSrcTauriDir, "icons/icon.icns")),
-    ).resolves.toBeUndefined();
-    await expect(
-      access(join(stage.stageSrcTauriDir, "target")),
-    ).rejects.toThrow();
-    await expect(access(join(stage.stageSrcTauriDir, "gen"))).rejects.toThrow();
-    await expect(
-      hashDirectoryTree({ rootDir: hostSrcTauriDir, excludeNames: [] }),
-    ).resolves.toBe(hostHashBefore);
-  });
-
-  it("uses object beforeBuildCommand cwd and omits version override for semver strings", async () => {
-    const dir = await _makeWorkspace();
-    const desktopDir = join(dir, "apps/desktop");
-    const hostSrcTauriDir = join(desktopDir, "src-tauri");
-    await writeHostStageFixture(hostSrcTauriDir);
-    await writeFile(
-      join(hostSrcTauriDir, "tauri.conf.json"),
-      JSON.stringify({
-        version: "1.2.3",
-        identifier: "com.avandarlabs.desktop",
-        build: {
-          beforeBuildCommand: { script: "pnpm build", cwd: "../.." },
-          devUrl: "http://127.0.0.1:5173",
-          frontendDist: "../../../dist",
-        },
-      }),
-      "utf8",
-    );
-
-    const stage = await preparePristineReleaseStage({
-      desktopDir,
-      target: "x86_64-apple-darwin",
-    });
-    const override = JSON.parse(stage.configOverrideJson) as {
-      version?: unknown;
-      build: Record<string, unknown>;
-    };
-
-    expect(stage.beforeBuildCommand).toBe("pnpm build");
-    expect(stage.beforeBuildCwd).toBe(resolve(hostSrcTauriDir, "../.."));
-    expect(Object.keys(override)).toEqual(["build"]);
-    expect(override.build.devUrl).toBeNull();
-    expect(override.build.beforeBuildCommand).toBe("");
-    expect(
-      resolve(stage.stageSrcTauriDir, String(override.build.frontendDist)),
-    ).toBe(resolve(dir, "dist"));
   });
 });

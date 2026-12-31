@@ -1,4 +1,11 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "identifier": "com.avandarlabs.desktop.dev"
+  "identifier": "com.avandarlabs.desktop.dev",
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["avandar-dev"]
+      }
+    }
+  }
 }

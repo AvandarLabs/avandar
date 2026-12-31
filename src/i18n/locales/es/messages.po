@@ -1298,6 +1298,13 @@ msgstr "Encabezados en monoespaciado"
 msgid "Only show features inside"
 msgstr "Mostrar solo las entidades dentro de"
 
+#: src/desktop/DesktopSessionReadAlert.tsx
+msgid "Avandar did not get an answer from its desktop services. Select Retry to "
+"check again, or restart Avandar if this keeps happening."
+msgstr "Avandar no recibió respuesta de sus servicios de escritorio. Selecciona "
+"Reintentar para volver a comprobarlo o reinicia Avandar si el problema "
+"continúa."
+
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
 msgid "Quarter"
 msgstr "Trimestre"
@@ -1864,6 +1871,12 @@ msgstr "Adjuntos a este chat"
 msgid "Request a data source connection via feedback"
 msgstr "Solicitar una conexión de fuente de datos a través de comentarios"
 
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Another open copy of Avandar is using your data on this computer. Close "
+"that copy, then select Retry."
+msgstr "Otra copia abierta de Avandar está usando tus datos en este equipo. "
+"Cierra esa copia y selecciona Reintentar."
+
 #: src/components/forms/ResetPasswordForm.tsx
 msgid "Password reset requires an internet connection."
 msgstr "El restablecimiento de contraseña requiere una conexión a internet."
@@ -1937,6 +1950,12 @@ msgstr "Las etapas por las que pasa un registro. Los registros nuevos comienzan 
 #: src/components/privacy/ConsentModal/ConsentPiiPanel.tsx
 msgid "I understand this data will be sent to the AI provider"
 msgstr "Entiendo que estos datos serán enviados al proveedor de IA"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "The last try did not work. If it fails again after these steps, restart "
+"your computer. If that does not help, contact support."
+msgstr "El último intento no funcionó. Si vuelve a fallar después de seguir "
+"estos pasos, reinicia tu equipo. Si eso no ayuda, contacta con soporte."
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "4326 - WGS 84"
@@ -3139,6 +3158,12 @@ msgstr "No se pudieron eliminar por completo estos conjuntos de datos. Es "
 "posible que sus datos ya no existan. Revíselos en Fuentes de datos y "
 "elimínelos de nuevo: {incompleteList}"
 
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "This computer does not have enough free disk space to open your Avandar "
+"data. Free up some space, then select Retry."
+msgstr "Este equipo no tiene suficiente espacio libre en disco para abrir tus "
+"datos de Avandar. Libera espacio y selecciona Reintentar."
+
 #. placeholder {0}: _formatProducedAt(producedAt)
 #: src/views/GisApp/export/useExportPdfDownload/useExportPdfDownload.ts
 msgid "Produced {0}"
@@ -3724,6 +3749,15 @@ msgstr "Algo salió mal al ejecutar esta consulta."
 #: src/components/dataDictionaries/ValueSideHint/ValueSideHint.tsx
 msgid "What are source and target values?"
 msgstr "¿Qué son los valores de origen y de destino?"
+
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Your computer's password storage is locked, so Avandar cannot use your "
+"saved sign-in. Unlock it, then restart Avandar. On a Mac, open Keychain "
+"Access and unlock the login keychain."
+msgstr "El almacén de contraseñas de tu equipo está bloqueado, así que Avandar "
+"no puede usar tu inicio de sesión guardado. Desbloquéalo y reinicia "
+"Avandar. En un Mac, abre Acceso a Llaveros y desbloquea el llavero de "
+"inicio de sesión."
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 #: src/views/GisApp/shell/MapToolCluster/BufferMapTool/BufferDistanceFields.tsx
@@ -4384,6 +4418,16 @@ msgstr "Escribe o pega un correo electrónico a continuación. Tu espacio de "
 msgid "{0} was deleted."
 msgstr "Se eliminó {0}."
 
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Avandar could not use your computer's password storage or its own app "
+"data folder. Check that both are available and that you have permission "
+"to use them, then select Retry. On a Mac, the password storage is the "
+"login keychain in Keychain Access."
+msgstr "Avandar no pudo usar el almacén de contraseñas de tu equipo o su propia "
+"carpeta de datos. Comprueba que ambos están disponibles y que tienes "
+"permiso para usarlos, y selecciona Reintentar. En un Mac, el almacén de "
+"contraseñas es el llavero de inicio de sesión de Acceso a Llaveros."
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "Avandar can only download a public http or https link."
 msgstr "Avandar solo puede descargar un enlace público http o https."
@@ -4548,6 +4592,14 @@ msgstr "No se pudo guardar el lugar."
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is before"
 msgstr "es anterior a"
+
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "This copy of Avandar is missing its sign-in settings, so you cannot sign "
+"in with it. Download Avandar again and install the new copy. If this "
+"keeps happening, contact support."
+msgstr "A esta copia de Avandar le falta la configuración de inicio de sesión, "
+"así que no puedes iniciar sesión con ella. Descarga Avandar de nuevo e "
+"instala la copia nueva. Si el problema continúa, contacta con soporte."
 
 #: src/views/WorkspaceHomeView/WorkspaceHomeNextSteps.tsx
 msgid "Use the Data Explorer to analyze your datasets, create visualizations, "
@@ -4803,6 +4855,10 @@ msgstr "Descendente"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "Lowest valid value"
 msgstr "Valor válido más bajo"
+
+#: src/desktop/DesktopUnconfirmedSignOutAlert.tsx
+msgid "Could not confirm that you are signed out"
+msgstr "No se pudo confirmar que cerraste sesión"
 
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeBusyButton.tsx
 msgid "Offline {percent}%"
@@ -5125,6 +5181,10 @@ msgstr "Contraer el panel de capas"
 msgid "Hidden"
 msgstr "Oculto"
 
+#: src/desktop/DesktopStartLead.tsx
+msgid "Check local desktop readiness below."
+msgstr "Revisa el estado local de escritorio abajo."
+
 #: src/views/DataExplorerApp/SaveAsNewDatasetForm/SaveAsNewDatasetForm.tsx
 msgid "Dataset name is required"
 msgstr "Se requiere el nombre del conjunto de datos"
@@ -5385,6 +5445,15 @@ msgid "Datasets with the same columns are mapped once, together."
 msgstr "Los conjuntos de datos con las mismas columnas se mapean una sola vez, "
 "juntos."
 
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
+msgid "Avandar could not remove your saved sign-in from your computer's "
+"password storage. Follow the steps below to allow access and restart "
+"Avandar. If you are still signed in, sign out again."
+msgstr "Avandar no pudo quitar tu inicio de sesión guardado del almacén de "
+"contraseñas de tu equipo. Sigue los pasos de abajo para permitir el "
+"acceso y reinicia Avandar. Si tu sesión sigue iniciada, ciérrala de "
+"nuevo."
+
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Data scope"
@@ -5578,6 +5647,10 @@ msgstr "Texto de anotación:"
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
 msgid "and is also equal to..."
 msgstr "y también es igual a..."
+
+#: src/desktop/DesktopSessionEndedNotice.tsx
+msgid "Sign in again to open your workspaces."
+msgstr "Vuelve a iniciar sesión para abrir tus espacios de trabajo."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsFooter.tsx
 msgid "Only column names and the distinct values of short columns are read. "
@@ -5961,6 +6034,10 @@ msgstr "{moreCount, plural, one {{shown} y # más} other {{shown} y # más}}"
 #: src/components/forms/AvaForm/AvaForm.tsx
 msgid "Received a non-string value for a text field"
 msgstr "Se recibió un valor no string para un campo de texto"
+
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
+msgid "Could not finish signing you out"
+msgstr "No se pudo terminar de cerrar tu sesión"
 
 #: src/views/WorkspaceSettingsPage/DeleteWorkspaceModal.tsx
 msgid "Failed to delete workspace"
@@ -6393,6 +6470,10 @@ msgstr "Requiere atención"
 msgid "Create dashboard & save"
 msgstr "Crear panel y guardar"
 
+#: src/desktop/DesktopSignedInPerson.tsx
+msgid "Sign out"
+msgstr "Cerrar sesión"
+
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Your data is summarized"
 msgstr "Tus datos están resumidos"
@@ -6408,6 +6489,13 @@ msgstr "Relleno"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/HowAppliedCell.tsx
 msgid "Through {crosswalkName}"
 msgstr "A través de {crosswalkName}"
+
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Avandar could not use its storage on this computer. Check that you have "
+"permission to open the Avandar app data folder, then select Retry."
+msgstr "Avandar no pudo usar su almacenamiento en este equipo. Comprueba que "
+"tienes permiso para abrir la carpeta de datos de Avandar y selecciona "
+"Reintentar."
 
 #: src/views/GisApp/layers/BufferDistanceUnit.constants.ts
 msgid "ft"
@@ -7041,6 +7129,12 @@ msgstr "Error al guardar"
 msgid "Months to years"
 msgstr "Meses a años"
 
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Another open copy of Avandar is using your data on this computer. Close "
+"that copy, then restart Avandar."
+msgstr "Otra copia abierta de Avandar está usando tus datos en este equipo. "
+"Cierra esa copia y reinicia Avandar."
+
 #: src/components/ChatPanel/ChatThread/Composer/Composer.tsx
 msgid "Chat is enabled in Data Explorer and Dashboards"
 msgstr "El chat está habilitado en el Explorador de Datos y en los Tableros"
@@ -7273,6 +7367,14 @@ msgstr "No hay valores para resumir."
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "Dashboard not ready"
 msgstr "Panel no listo"
+
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Avandar could not use its storage on this computer. Check that you have "
+"permission to open the Avandar app data folder, then restart Avandar. If "
+"this keeps happening, contact support."
+msgstr "Avandar no pudo usar su almacenamiento en este equipo. Comprueba que "
+"tienes permiso para abrir la carpeta de datos de Avandar y reinicia "
+"Avandar. Si el problema continúa, contacta con soporte."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/planUtils.ts
 msgid "Pay monthly"
@@ -8705,6 +8807,15 @@ msgstr "Suposiciones de SQL generadas"
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
 msgstr "Se agregó \"{prompt}\" a su panel como gráfico de líneas."
 
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Your computer's password storage is locked, so Avandar cannot use your "
+"saved sign-in. Unlock it, then select Retry. On a Mac, open Keychain "
+"Access and unlock the login keychain."
+msgstr "El almacén de contraseñas de tu equipo está bloqueado, así que Avandar "
+"no puede usar tu inicio de sesión guardado. Desbloquéalo y selecciona "
+"Reintentar. En un Mac, abre Acceso a Llaveros y desbloquea el llavero "
+"de inicio de sesión."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeSuggestionsNote.tsx
 msgid "You chose not to send column details to the AI provider, so suggestions "
 "are off for this dictionary. You can still write the descriptions "
@@ -8952,6 +9063,18 @@ msgstr "Color"
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "That map is no longer available in this workspace."
 msgstr "Ese mapa ya no está disponible en este espacio de trabajo."
+
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Avandar could not use your computer's password storage or its own app "
+"data folder. Check that both are available and that you have permission "
+"to use them, then restart Avandar. On a Mac, the password storage is the "
+"login keychain in Keychain Access. If this keeps happening, contact "
+"support."
+msgstr "Avandar no pudo usar el almacén de contraseñas de tu equipo o su propia "
+"carpeta de datos. Comprueba que ambos están disponibles y que tienes "
+"permiso para usarlos, y reinicia Avandar. En un Mac, el almacén de "
+"contraseñas es el llavero de inicio de sesión de Acceso a Llaveros. Si "
+"el problema continúa, contacta con soporte."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
@@ -9295,6 +9418,10 @@ msgstr "Contar filas en {datasetName} por {groupByColumn}"
 msgid "SQL was not applied. Sign in to approve filter values."
 msgstr "No se aplicó SQL. Inicie sesión para aprobar los valores de filtro."
 
+#: src/desktop/DesktopSignedInPerson.tsx
+msgid "You are signed in"
+msgstr "Has iniciado sesión"
+
 #. placeholder {0}: props.workspace.name
 #: src/views/WorkspaceSettingsPage/DeleteWorkspaceModal.tsx
 msgid "This will permanently delete <0>{0}</0> and all of its data. This action "
@@ -9368,7 +9495,7 @@ msgstr "Nuevo campo"
 msgid "Workspace created successfully!"
 msgstr "¡Espacio de trabajo creado exitosamente!"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopStartLead.tsx
 msgid "Sign in to open your workspaces, or check local desktop readiness below."
 msgstr "Inicia sesión para abrir tus espacios de trabajo o revisa el estado "
 "local de escritorio abajo."
@@ -9480,6 +9607,14 @@ msgstr "Escribe tu respuesta..."
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
 msgid "Built by hand"
 msgstr "Creado manualmente"
+
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Avandar was not allowed to use your saved sign-in in your computer's "
+"password storage. Select Retry, then allow access when your computer "
+"asks."
+msgstr "No se permitió a Avandar usar tu inicio de sesión guardado en el "
+"almacén de contraseñas de tu equipo. Selecciona Reintentar y permite el "
+"acceso cuando tu equipo lo pida."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestAllConfirmDropdown.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestEntryButton.tsx
@@ -9942,6 +10077,14 @@ msgstr "¿Qué es una serie?"
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Latitude or longitude is not a number"
 msgstr "La latitud o longitud no es un número"
+
+#: src/desktop/DesktopUnfinishedSignOutAlert.tsx
+msgid "Avandar could not remove your saved sign-in from your computer's "
+"password storage. Unlock that storage or allow access to it, then select "
+"Retry below to finish signing out."
+msgstr "Avandar no pudo quitar tu inicio de sesión guardado del almacén de "
+"contraseñas de tu equipo. Desbloquea ese almacén o permite el acceso, y "
+"selecciona Reintentar más abajo para terminar de cerrar sesión."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Answering data questions needs access to the Data Explorer in this "
@@ -10851,6 +10994,10 @@ msgstr "Cambiar nombre de la capa"
 #: src/components/buttons/FeedbackButton/FeedbackButton.tsx
 msgid "Request a feature"
 msgstr "Solicitar una función"
+
+#: src/desktop/DesktopSessionReadAlert.tsx
+msgid "Could not check whether you are signed in"
+msgstr "No se pudo comprobar si iniciaste sesión"
 
 #: src/components/caseFields/PeriodControls/PeriodSelect.tsx
 msgid "Period"
@@ -12583,6 +12730,13 @@ msgid "A linked dataset reads this dataset, so converting it here would convert 
 msgstr "Un conjunto de datos vinculado lee este conjunto de datos, por lo que "
 "convertirlo aquí lo convertiría dos veces. Cambie el conjunto de datos "
 "vinculado."
+
+#: src/desktop/DesktopUnconfirmedSignOutAlert.tsx
+msgid "Avandar did not get an answer from its desktop services. Select Sign out "
+"to try again, or restart Avandar if this keeps happening."
+msgstr "Avandar no recibió respuesta de sus servicios de escritorio. Selecciona "
+"Cerrar sesión para volver a intentarlo o reinicia Avandar si el "
+"problema continúa."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldPeriodTable/buildPeriodShowAllLabel.ts
 msgid "{periodCount, plural, one {Show all # week} other {Show all # weeks}}"
@@ -14335,6 +14489,10 @@ msgstr "Editor"
 msgid "Open chart settings"
 msgstr "Abrir configuración del gráfico"
 
+#: src/desktop/DesktopSignedInPerson.tsx
+msgid "Signed in as {personName}"
+msgstr "Sesión iniciada como {personName}"
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributeChips.tsx
 msgid "Entered manually"
 msgstr "Ingresado manualmente"
@@ -14371,6 +14529,10 @@ msgstr "Datos no disponibles"
 #: src/views/DashboardApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
 msgid "The map's saved view"
 msgstr "La vista guardada del mapa"
+
+#: src/desktop/DesktopSignInCheckNotice.tsx
+msgid "Checking your sign-in"
+msgstr "Comprobando tu inicio de sesión"
 
 #: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Text contains"
@@ -15183,6 +15345,17 @@ msgstr "Centro"
 msgid "Missing"
 msgstr "Faltante"
 
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Avandar is not allowed to use your computer's password storage, so it "
+"cannot use your saved sign-in. On a Mac, open Keychain Access and allow "
+"Avandar to use its saved item. On Windows, ask the person who manages "
+"this computer for access. Then restart Avandar."
+msgstr "Avandar no tiene permiso para usar el almacén de contraseñas de tu "
+"equipo, así que no puede usar tu inicio de sesión guardado. En un Mac, "
+"abre Acceso a Llaveros y permite que Avandar use su elemento guardado. "
+"En Windows, pide acceso a la persona que administra este equipo. "
+"Después, reinicia Avandar."
+
 #: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
 msgid "Back to layers"
 msgstr "Volver a las capas"
@@ -15469,6 +15642,12 @@ msgstr "Estás en el plan Gratuito"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useSuggestLabels.ts
 msgid "Suggestions did not come back. You can still map values without them."
 msgstr "No se recibieron sugerencias. Aún puedes asignar los valores sin ellas."
+
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "This computer does not have enough free disk space to open your Avandar "
+"data. Free up some space, then restart Avandar."
+msgstr "Este equipo no tiene suficiente espacio libre en disco para abrir tus "
+"datos de Avandar. Libera espacio y reinicia Avandar."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ConfirmDataSlotsSummary.tsx
 msgid "{slotTitle}: {sourceLabel}"
@@ -16204,6 +16383,10 @@ msgstr "No importado"
 msgid "Invalid email address"
 msgstr "Dirección de correo electrónico inválida"
 
+#: src/desktop/DesktopSessionEndedNotice.tsx
+msgid "Your session has ended"
+msgstr "Tu sesión ha terminado"
+
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 msgid "Not plotted yet"
 msgstr "Aún no se ha trazado"
@@ -16300,6 +16483,14 @@ msgstr "No se pudo renderizar {title}"
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/UnreadablePluginVizSettings.tsx
 msgid "Reset chart settings"
 msgstr "Restablecer configuración del gráfico"
+
+#: src/desktop/getDesktopPartErrorCopyFromCode.ts
+msgid "Avandar lost its protected access to your data on this computer and "
+"stopped using it. It did not delete or reset anything. Quit every open "
+"copy of Avandar, then open it again."
+msgstr "Avandar perdió su acceso protegido a tus datos en este equipo y dejó de "
+"usarlos. No eliminó ni restableció nada. Cierra todas las copias "
+"abiertas de Avandar y vuelve a abrirlo."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PaidPlanPriceRow.tsx
 msgid "{formattedPriceToDisplay}/seat"
@@ -16920,6 +17111,11 @@ msgid "WHERE clause uses BETWEEN on \"{columnName}\" with a value that the form 
 "cannot represent."
 msgstr "La cláusula WHERE usa BETWEEN en \"{columnName}\" con un valor que el "
 "formulario no puede representar."
+
+#: src/desktop/DesktopSignedInPerson.tsx
+msgid "Avandar cannot reach its server right now. It will reconnect on its own."
+msgstr "Avandar no puede conectarse a su servidor en este momento. Se volverá a "
+"conectar automáticamente."
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Fill opacity"

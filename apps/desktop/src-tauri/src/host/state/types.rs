@@ -3,6 +3,7 @@
 use super::super::error::{HostError, HostErrorCode};
 use super::super::protocol::{
     HostCloseReplyRequest, HostRetryRequest, HostSetMenuRequest, HostSnapshot, PartState,
+    SessionSnapshot,
 };
 
 /// Redacted diagnostic record containing only static event labels, enum codes, and numeric counters.
@@ -43,6 +44,8 @@ pub enum HostRequest {
 pub enum HostResponse {
     /// Ordered readiness snapshot.
     Snapshot(HostSnapshot),
+    /// The session, with the person if one is known.
+    Session(SessionSnapshot),
     /// Empty success acknowledgement.
     Ack,
 }

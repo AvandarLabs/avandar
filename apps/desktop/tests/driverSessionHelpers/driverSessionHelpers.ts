@@ -41,7 +41,26 @@ export type SessionInspectConfig = {
   screenshotName: string;
 };
 
+/**
+ * View of the WebdriverIO browser that can add a step to the end of its
+ * session. Stopping the app earlier would fail the run, because the app also
+ * answers the request that ends the session.
+ */
+export type DeleteSessionOverwrite = {
+  overwriteCommand: (
+    name: "deleteSession",
+    callback: (deleteSession: () => Promise<unknown>) => Promise<unknown>,
+  ) => void;
+};
+
 const DEFAULT_WAITFOR_TIMEOUT_MS = 15000;
+
+/** Text that the fixtures of a driver build print at every start of the app. */
+const APP_STARTED_TEXT = "avandar-driver: isolated observation";
+
+/** Encoded JSON and the part after it, also in a token with another header. */
+const JWT_PATTERN = /eyJ[\w-]+\.[\w-]+/;
+
 function _getEvidenceDir(): string {
   return process.env[DRIVER_RUN_ENV.evidenceDir] ?? "";
 }
@@ -136,6 +155,28 @@ export async function readVisibleText(selector: string): Promise<string> {
   }
   const text = await element.getText();
   return text.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Fails unless `log` is the output of a started app, without a JWT and without
+ * any of `privateTexts`. Each private text has the name that a failure shows
+ * instead of it.
+ *
+ * Use it in a spec that signs in, once for each app process of the run.
+ */
+export function assertAppLogIsPrivate(
+  options: Readonly<{
+    log: string;
+    privateTexts: Readonly<Record<string, string>>;
+  }>,
+): void {
+  const { log, privateTexts } = options;
+  // An empty log would pass every check below.
+  assert.ok(log.includes(APP_STARTED_TEXT), "The app did not print its start");
+  assert.ok(!JWT_PATTERN.test(log), "The app log contains a JWT");
+  Object.entries(privateTexts).forEach(([name, text]) => {
+    assert.ok(!log.includes(text), `The app log contains ${name}`);
+  });
 }
 
 /** Returns true when the given selector matches `document.activeElement`. */

@@ -1,6 +1,9 @@
 //! Pure desktop host state machine, request dispatcher, and redacted diagnostic log.
 
 mod dispatch;
+mod launches;
+mod releases;
+mod session;
 #[cfg(test)]
 mod tests;
 mod types;
@@ -17,7 +20,11 @@ use super::protocol::{
     MenuAction, MenuLabels, Part, PartState,
 };
 use super::sequencing::HostEventQueue;
+use crate::session::SessionStatus;
 
+pub(super) use releases::{GuardRelease, GuardReleases, OwnerTicket};
+
+pub(super) use launches::PartLaunchWork;
 pub use types::{HostDiagnosticEntry, HostRequest, HostResponse, PartTransition};
 
 const MAX_DIAGNOSTIC_ENTRIES: usize = 128;
@@ -26,13 +33,9 @@ type RetryHandler = Box<dyn Fn(Part) -> PartTransition + Send + Sync>;
 type MenuHandler = Box<dyn Fn(&MenuLabels) -> Result<(), HostError> + Send + Sync>;
 type CloseReplyHandler = Box<dyn Fn(u64, bool) -> Result<(), HostError> + Send + Sync>;
 
-type BackgroundLauncher = Arc<dyn Fn(Part, bool) -> LaunchedPart + Send + Sync>;
+type SessionSource = Box<dyn Fn() -> SessionStatus + Send + Sync>;
 
-pub(super) struct PartLaunchWork {
-    pub part: Part,
-    pub generation: u64,
-    pub run: Box<dyn FnOnce() -> LaunchedPart + Send>,
-}
+type BackgroundLauncher = Arc<dyn Fn(Part, bool) -> LaunchedPart + Send + Sync>;
 
 /// Pure, testable desktop host state machine, dispatcher, and bounded event sequencer.
 pub struct HostState {
@@ -41,9 +44,14 @@ pub struct HostState {
     pending_launches: Vec<PartLaunchWork>,
     generations: BTreeMap<Part, u64>,
     resources: BTreeMap<Part, Box<dyn Send>>,
+    pending_releases: Vec<GuardRelease>,
+    guard_releases: Arc<GuardReleases>,
     closed: bool,
     pub(super) part_errors: BTreeMap<Part, HostError>,
     pub(super) queue: HostEventQueue,
+    /// What the window was last told, always together with its event.
+    session: SessionStatus,
+    session_source: Option<SessionSource>,
     pub(super) menu_labels: Option<MenuLabels>,
     pub(super) pending_close_id: Option<u64>,
     pub(super) pending_close_reemitted_at_seq: Option<u64>,
@@ -92,9 +100,13 @@ impl HostState {
             pending_launches: Vec::new(),
             generations: BTreeMap::new(),
             resources: BTreeMap::new(),
+            pending_releases: Vec::new(),
+            guard_releases: Arc::default(),
             closed: false,
             part_errors: filtered_errors,
             queue: HostEventQueue::with_capacity(HOST_EVENT_QUEUE_CAPACITY),
+            session: SessionStatus::default(),
+            session_source: None,
             menu_labels: None,
             pending_close_id: None,
             pending_close_reemitted_at_seq: None,
@@ -104,110 +116,6 @@ impl HostState {
             menu_handler: None,
             close_reply_handler: None,
         }
-    }
-
-    /// Configures native work that `ManagedHost` executes outside its state
-    /// lock.
-    pub fn set_background_launcher<F>(&mut self, launcher: F)
-    where
-        F: Fn(Part, bool) -> LaunchedPart + Send + Sync + 'static,
-    {
-        self.background_launcher = Some(Arc::new(launcher));
-    }
-
-    /// Enqueues initial independent native launches without performing their
-    /// work.
-    pub fn start_parts(&mut self) {
-        for part in [Part::Session, Part::Database, Part::Query] {
-            let _ = self.begin_part_launch(part, false);
-        }
-    }
-
-    fn invalidate_part(&mut self, part: Part) {
-        let generation = self.generations.entry(part).or_default();
-        *generation = generation.saturating_add(1);
-    }
-
-    pub(super) fn begin_part_launch(
-        &mut self,
-        part: Part,
-        retry: bool,
-    ) -> Result<HostEvent, HostError> {
-        if self.closed {
-            return Err(HostError::part_not_retryable_with_failed(false));
-        }
-        let launcher = self
-            .background_launcher
-            .clone()
-            .ok_or_else(HostError::internal)?;
-        let event = self.set_part_state(part, PartState::Starting)?;
-        self.resources.remove(&part);
-        let generation = self.generations[&part];
-        self.pending_launches.push(PartLaunchWork {
-            part,
-            generation,
-            run: Box::new(move || launcher(part, retry)),
-        });
-        Ok(event)
-    }
-
-    pub(super) fn take_launches(&mut self) -> Vec<PartLaunchWork> {
-        std::mem::take(&mut self.pending_launches)
-    }
-
-    pub(super) fn accepts_launch(&self, part: Part, generation: u64) -> bool {
-        !self.closed && self.generations.get(&part) == Some(&generation)
-    }
-
-    pub(crate) fn finish_launch(
-        &mut self,
-        part: Part,
-        generation: u64,
-        outcome: LaunchedPart,
-    ) -> Result<(), HostError> {
-        if !self.accepts_launch(part, generation) {
-            return Ok(());
-        }
-        let LaunchedPart {
-            transition,
-            resource,
-        } = outcome;
-        if let Some(error) = transition
-            .error
-            .filter(|_| transition.state == PartState::Failed)
-        {
-            self.set_part_failed(part, error)?;
-        } else {
-            self.set_part_state(part, transition.state)?;
-        }
-        if transition.state != PartState::Failed && transition.state != PartState::Inactive {
-            if let Some(resource) = resource {
-                self.resources.insert(part, resource);
-            }
-        }
-        Ok(())
-    }
-
-    /// Reject new and unfinished work while active services keep their guards.
-    pub(crate) fn stop_launches(&mut self) {
-        self.closed = true;
-        self.pending_launches.clear();
-    }
-
-    /// Invalidates every outstanding attempt and releases current native
-    /// resource guards.
-    /// This never waits for a launcher that is still running.
-    ///
-    /// # Errors
-    /// Returns a redacted sequence-overflow error after ownership is
-    /// invalidated.
-    pub fn close_parts(&mut self) -> Result<(), HostError> {
-        self.stop_launches();
-        self.resources.clear();
-        for part in [Part::Session, Part::Database, Part::Query] {
-            self.set_part_state(part, PartState::Inactive)?;
-        }
-        Ok(())
     }
 
     /// Registers a custom retry transition handler for subsystem recovery or test doubles.
@@ -305,7 +213,7 @@ impl HostState {
         let event = self.queue.push(HostEventPayload::Parts(payload))?;
         self.invalidate_part(part);
         if matches!(state, PartState::Failed | PartState::Inactive) {
-            self.resources.remove(&part);
+            self.retire_guard(part);
         }
         self.parts = candidate_parts;
         self.part_errors = candidate_errors;
@@ -332,7 +240,7 @@ impl HostState {
         let payload = HostPartsPayload::new(candidate_parts, candidate_errors.clone());
         let event = self.queue.push(HostEventPayload::Parts(payload))?;
         self.invalidate_part(part);
-        self.resources.remove(&part);
+        self.retire_guard(part);
         self.parts = candidate_parts;
         self.part_errors = candidate_errors;
         self.record_diagnostic("part_failed", Some(error_code), Some(event.seq), None);

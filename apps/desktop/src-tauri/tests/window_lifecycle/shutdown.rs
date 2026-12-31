@@ -20,6 +20,8 @@ use super::support::{
     offscreen, primary, reemit_and_collect_close_events, reply_stay_and_assert_cleared, visible,
 };
 
+mod guard_releases;
+
 #[test]
 fn stay_preserves_work_and_rejects_stale_answers() {
     let mut h = dirty_import();
@@ -344,7 +346,7 @@ fn lost_close_prompt_recovers_on_repeated_request_and_post_snapshot_without_live
         .expect("snapshot must succeed")
     {
         HostResponse::Snapshot(snapshot) => snapshot,
-        HostResponse::Ack => panic!("expected Snapshot response"),
+        HostResponse::Session(_) | HostResponse::Ack => panic!("expected Snapshot response"),
     };
     assert_eq!(snap.seq, 2);
 

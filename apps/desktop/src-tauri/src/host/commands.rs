@@ -11,7 +11,7 @@ use super::state::HostResponse;
 
 mod managed_host;
 
-pub use managed_host::ManagedHost;
+pub use managed_host::{ManagedHost, PartReporter};
 
 /// Native caller identity and unparsed IPC body extracted from a Tauri command invocation.
 ///
@@ -22,6 +22,20 @@ pub struct HostCommandInput {
     caller: CallerContext,
     body: tauri::ipc::InvokeBody,
     app_handle: tauri::AppHandle,
+}
+
+impl HostCommandInput {
+    /// Authorizes the caller, checks the payload, and runs `operation` on the
+    /// host state. No lock is held when this returns.
+    pub(crate) fn dispatch(self, operation: &str) -> Result<HostResponse, HostError> {
+        self.app_handle
+            .state::<ManagedHost>()
+            .with_state(|state| state.dispatch_invoke_body(&self.caller, operation, &self.body))
+    }
+
+    pub(crate) const fn app_handle(&self) -> &tauri::AppHandle {
+        &self.app_handle
+    }
 }
 
 impl<'de> tauri::ipc::CommandArg<'de, tauri::Wry> for HostCommandInput {
@@ -204,7 +218,7 @@ pub fn host_snapshot(input: HostCommandInput) -> Result<HostSnapshot, HostError>
             .with_state(|state| state.dispatch_invoke_body(&caller, "host_snapshot", &body))?
         {
             HostResponse::Snapshot(snapshot) => snapshot,
-            HostResponse::Ack => return Err(HostError::internal()),
+            HostResponse::Session(_) | HostResponse::Ack => return Err(HostError::internal()),
         }
     };
     crate::window::finish_renderer_snapshot(&app_handle, snapshot.seq);

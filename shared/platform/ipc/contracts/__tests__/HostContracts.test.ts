@@ -9,8 +9,13 @@ import {
   PROFILE_ERROR_CODES,
   SAMPLES,
   SECRET_MARKERS,
+  SESSION_ERRORS,
 } from "$/platform/ipc/contracts/__tests__/HostContracts.fixtures.ts";
-import { HostContracts } from "$/platform/ipc/contracts/HostContracts.ts";
+import {
+  HOST_EVENT_KINDS,
+  HostContracts,
+} from "$/platform/ipc/contracts/HostContracts.ts";
+import { SessionContracts } from "$/platform/ipc/contracts/SessionContracts/SessionContracts.ts";
 
 function _captureThrownError(action: () => unknown): Error {
   try {
@@ -42,7 +47,10 @@ describe("HostContracts wire names and limits", () => {
       HostContracts.retry.name,
       HostContracts.setMenu.name,
       HostContracts.closeReply.name,
+      SessionContracts.snapshot.name,
+      SessionContracts.signOut.name,
     ]).toEqual(SAMPLES.wire.operations);
+    expect(HOST_EVENT_KINDS).toEqual(SAMPLES.wire.eventKinds);
     expect(HostContracts.LIMITS.MAX_SAFE_INTEGER).toBe(
       SAMPLES.wire.maxSafeInteger,
     );
@@ -293,6 +301,12 @@ describe("HostContracts sequence reconciliation", () => {
     expect(
       HostContracts.getSequenceAction({ lastSeq: 7, incomingSeq: 3 }),
     ).toBe("ignore");
+  });
+});
+
+describe("session recovery failures", () => {
+  it.each(SESSION_ERRORS)("preserves $code", (error) => {
+    expect(HostContracts.parseError(error)).toEqual(error);
   });
 });
 

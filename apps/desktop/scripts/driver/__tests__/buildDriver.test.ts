@@ -5,6 +5,7 @@
  */
 
 import { access, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -78,6 +79,37 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
       "com.avandarlabs.desktop",
       "com.avandarlabs.desktop.test",
       "com.avandarlabs.desktop.test.crash",
+    ]);
+  });
+
+  it("gives every application configuration one link scheme", async () => {
+    const hostSrcTauriDir = fileURLToPath(
+      new URL("../../../src-tauri/", import.meta.url),
+    );
+    const [hostConfigJson, devConfigJson] = await Promise.all([
+      readFile(join(hostSrcTauriDir, "tauri.conf.json"), "utf8"),
+      readFile(join(hostSrcTauriDir, "tauri.dev.conf.json"), "utf8"),
+    ]);
+    const stagedConfigJsons = (["driver", "driver-crash"] as const).map(
+      (flavor) => {
+        return patchTauriConfigForDriver({
+          hostConfigJson,
+          hostSrcTauriDir,
+          stagedSrcTauriDir: join(tmpdir(), "avandar-staged/src-tauri"),
+          flavor,
+        }).configJson;
+      },
+    );
+    const schemes = [hostConfigJson, devConfigJson, ...stagedConfigJsons].map(
+      (configJson) => {
+        return JSON.parse(configJson).plugins?.["deep-link"]?.desktop?.schemes;
+      },
+    );
+    expect(schemes).toEqual([
+      ["avandar"],
+      ["avandar-dev"],
+      ["avandar-test"],
+      ["avandar-test"],
     ]);
   });
 
@@ -159,6 +191,34 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
     }).toThrow(/unsupported/i);
   });
 
+  it("accepts the same service flags in driver:build", () => {
+    const target = "--target=aarch64-apple-darwin";
+    expect(
+      parseBuildDriverCliArgs([
+        target,
+        "--supabase-api-url",
+        "http://127.0.0.1:54321",
+        "--supabase-anon-key=public-key",
+        "--app-url=http://localhost:5173",
+        "--oauth-client-id=22222222-2222-4222-8222-222222222222",
+      ]).services,
+    ).toEqual({
+      supabaseApiUrl: "http://127.0.0.1:54321",
+      supabaseAnonKey: "public-key",
+      appUrl: "http://localhost:5173",
+      oauthClientId: "22222222-2222-4222-8222-222222222222",
+    });
+    expect(() => {
+      parseBuildDriverCliArgs([
+        target,
+        "--supabase-api-url=https://project.supabase.co",
+      ]);
+    }).toThrow(/Driver service override supabaseApiUrl/);
+    expect(() => {
+      parseBuildDriverCliArgs([target, "--app-url"]);
+    }).toThrow("Missing value for --app-url");
+  });
+
   it("strips ambient Vite and Tauri env vars from stand-in process env", () => {
     const sanitized = makeStandinProcessEnv(
       { VITE_APP_URL: "http://127.0.0.1:1/" },
@@ -182,7 +242,7 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
     }).toThrow(/must not already contain/i);
   });
 
-  it("adds the profile launcher and observer to the normal driver", async () => {
+  it("gives the normal driver the real session part with its own store", async () => {
     const libRsSource = await readFile(
       fileURLToPath(new URL("../../../src-tauri/src/lib.rs", import.meta.url)),
       "utf8",
@@ -190,11 +250,18 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
     const staged = patchLibRsForDriver({ libRsSource, flavor: "driver" });
     expect(staged).toContain("profile_driver::launcher(app)");
     expect(staged).toContain("profile_driver::observer()");
-    expect(libRsSource).not.toContain("profile_driver");
+    expect(staged).not.toContain("Arc::new(session::launcher(");
+    expect(staged).toContain("session::launcher_with_store(");
+    ["profile_driver", "file_session_store", "session_sign_in"].forEach(
+      (moduleName) => {
+        expect(staged).toContain(`mod ${moduleName} {`);
+        expect(libRsSource).not.toContain(moduleName);
+      },
+    );
     expect(() => {
       return patchLibRsForDriver({
         libRsSource: libRsSource.replace(
-          "window::DefaultPartLauncher",
+          "session::launcher(app.handle())",
           "unknown",
         ),
         flavor: "driver",

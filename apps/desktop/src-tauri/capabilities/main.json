@@ -12,6 +12,8 @@
     "host-snapshot",
     "host-retry",
     "host-set-menu",
-    "host-close-reply"
+    "host-close-reply",
+    "session-snapshot",
+    "session-sign-out"
   ]
 }

@@ -178,7 +178,7 @@ Keep the refresh token and a small identity record (project, person, name, last 
 | No connection | Report **offline, known person**. The [offline core](2026-12-26-offline-first-architecture-design.md#access-and-what-stays-on-the-computer) decides how long that is enough |
 | The server rejects the session | Report **rejected**, which locks the app. A timeout, a proxy error or a server error is never treated as a rejection |
 | The credential store is locked or refuses | Explain how to restore access. Offer retry when it can work. Never open another profile and never reset |
-| Sign out | Stop work, let the core lock the profile, delete the stored entry, then end the session on the server when it can be reached |
+| Sign out | Record that the person signed out, stop work, let the core lock the profile, delete the stored entry, and end the session on the server when it can be reached |
 
 Automated tests use a fake store. A separate test uses the real Keychain with one stable test signature, because every rebuild with a new ad hoc signature would ask for permission again.
 

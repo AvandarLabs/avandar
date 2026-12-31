@@ -9,7 +9,9 @@ use super::super::protocol::{
     MAX_SAFE_WIRE_INT, Part, PartState,
 };
 use super::super::sequencing::HostEventQueue;
-use super::{HostRequest, HostState};
+use super::{HostRequest, HostState, PartTransition};
+use crate::session::{SessionChange, SessionState, SessionStatus};
+use crate::window::startup::LaunchedPart;
 
 fn trusted_caller() -> CallerContext {
     let origin_url = if cfg!(target_os = "windows") {
@@ -74,4 +76,50 @@ fn queue_overflow_leaves_parts_and_pending_close_unchanged() {
         HostErrorCode::InternalError
     );
     assert_eq!(host.pending_close_id(), None);
+}
+
+#[test]
+fn a_sign_out_replaces_a_start_that_has_yet_to_report_its_failure() {
+    let mut host = HostState::default();
+    host.set_background_launcher(|_, _| panic!("the test ends each start itself"));
+    host.begin_part_launch(Part::Session, false)
+        .expect("first start");
+    let first = host.take_launches().remove(0).generation;
+    host.follow_session(SessionChange::SignedOutAlone)
+        .expect("sign-out");
+    let second = host.take_launches().remove(0).generation;
+
+    let failed = PartTransition::failed(HostError::simple(HostErrorCode::ProfileInUse, true));
+    let reported = host.finish_launch(Part::Session, first, LaunchedPart::new(failed));
+    assert_eq!(reported.expect("ignored report"), None);
+    assert_eq!(host.snapshot().parts.session, PartState::Starting);
+    let ready = LaunchedPart::new(PartTransition::from_state(PartState::Ready));
+    host.finish_launch(Part::Session, second, ready)
+        .expect("accepted report");
+    assert_eq!(host.snapshot().parts.session, PartState::Ready);
+}
+
+#[test]
+fn a_start_that_succeeds_leaves_a_later_failure_of_its_actor_to_the_report() {
+    let mut host = HostState::default();
+    host.set_session_source(|| SessionStatus {
+        state: SessionState::StoreLocked,
+        comes_with_failure: true,
+        ..SessionStatus::default()
+    });
+    host.set_background_launcher(|_, _| panic!("the test ends the start itself"));
+    host.begin_part_launch(Part::Session, false).expect("start");
+    let generation = host.take_launches().remove(0).generation;
+
+    let ready = LaunchedPart::new(PartTransition::from_state(PartState::Ready));
+    let accepted = host
+        .finish_launch(Part::Session, generation, ready)
+        .expect("accepted start")
+        .expect("running service");
+    assert_eq!(host.session_snapshot().state, SessionState::SignedOut);
+
+    host.fail_attempt(Part::Session, accepted, HostError::internal())
+        .expect("report");
+    assert_eq!(host.session_snapshot().state, SessionState::StoreLocked);
+    assert_eq!(host.snapshot().parts.session, PartState::Failed);
 }

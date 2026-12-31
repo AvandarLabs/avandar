@@ -230,6 +230,7 @@ export async function createHardeningRejectionCases(
 export const AMBIENT_ENV_WITH_DRIVER_KEYS: Readonly<Record<string, string>> = {
   PATH: "/usr/bin",
   VITE_SUPABASE_API_URL: "https://prod.example.com",
+  AVANDAR_DESKTOP_OAUTH_CLIENT_ID: "11111111-1111-4111-8111-111111111111",
   TAURI_CONFIG: '{"build":{"devUrl":"http://evil"}}',
   TAURI_WEBDRIVER_PORT: "4445",
   WDIO_EMBEDDED_SERVER: "true",
@@ -260,6 +261,7 @@ export function makeMutatedCacheInputVariants(): DriverCacheInputs[] {
     makeCacheInputs({ stagingOverlayHash: "changed" }),
     makeCacheInputs({ sourceTreeHash: "changed" }),
     makeCacheInputs({ frontendDistHash: "changed" }),
+    makeCacheInputs({ serviceEnvHash: "changed" }),
   ];
 }
 

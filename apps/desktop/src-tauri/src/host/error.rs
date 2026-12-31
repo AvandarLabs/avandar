@@ -41,6 +41,12 @@ pub enum HostErrorCode {
     InsufficientSpace,
     /// Storage ownership changed. Never reset or delete in response.
     ProfileLeaseLost,
+    /// The person must unlock the credential store first.
+    CredentialStoreLocked,
+    /// The credential store refused this app.
+    CredentialAccessDenied,
+    /// The build has no complete set of sign-in values.
+    SessionNotConfigured,
     /// Internal host state failure.
     InternalError,
 }

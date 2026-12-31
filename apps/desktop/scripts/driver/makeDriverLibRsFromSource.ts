@@ -121,27 +121,34 @@ function _stageDriverLibRs(
   return `${options.libRsSource.slice(0, options.startIndex)}${replacement}${options.libRsSource.slice(endIndex)}`;
 }
 
-function _inlineProfileDriverFixture(staged: string): string {
-  const launcher = "Arc::new(window::DefaultPartLauncher)";
+function _inlineDriverFixtures(staged: string): string {
+  const launcher = "Arc::new(session::launcher(app.handle()))";
   if (staged.split(launcher).length !== 2) {
     throw new Error(
       "Expected exactly one desktop part launcher in the staged host",
     );
   }
   // Inline the source so the existing overlay digest covers every fixture byte.
-  const fixture = readFileSync(
-    new URL("./fixtures/profile_driver.rs", import.meta.url),
-    "utf8",
-  );
-  return `${staged.replace(
-    launcher,
-    "Arc::new(profile_driver::launcher(app))",
-  )}\n${fixture}`;
+  const fixtures = [
+    "profile_driver.rs",
+    "file_session_store.rs",
+    "session_sign_in.rs",
+  ].map((fileName) => {
+    return readFileSync(
+      new URL(`./fixtures/${fileName}`, import.meta.url),
+      "utf8",
+    );
+  });
+  return [
+    staged.replace(launcher, "Arc::new(profile_driver::launcher(app))"),
+    ...fixtures,
+  ].join("\n");
 }
 
 /**
  * Returns flavor-specific staged Rust with single-instance registered before
- * WebDriver. The normal flavor includes the profile fixture.
+ * WebDriver. The normal flavor includes the profile launcher, which runs the
+ * real session part, the file credential store and the seed user's sign-in.
  * Used by _applyStagedPatches to write and makeStagingOverlayHash to hash it.
  */
 export function makeDriverLibRsFromSource(
@@ -158,7 +165,7 @@ export function makeDriverLibRsFromSource(
   });
   return match(options.flavor)
     .with("driver", () => {
-      return _inlineProfileDriverFixture(staged);
+      return _inlineDriverFixtures(staged);
     })
     .with("driver-crash", () => {
       return staged;

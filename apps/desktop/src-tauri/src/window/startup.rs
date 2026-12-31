@@ -6,9 +6,11 @@ use std::sync::Arc;
 use tauri::{AppHandle, Manager, Runtime};
 
 use crate::host::{
-    HostError, HostParts, HostState, MAIN_WINDOW_LABEL, Part, PartState, PartTransition,
-    TrustedOriginPolicy,
+    HostError, HostParts, HostState, MAIN_WINDOW_LABEL, Part, PartReporter, PartState,
+    PartTransition, TrustedOriginPolicy,
 };
+
+type AcceptedHandler = Box<dyn FnOnce(PartReporter) + Send>;
 
 /// Injected subsystem launcher boundary for production startup and test doubles.
 ///
@@ -42,6 +44,7 @@ pub struct LaunchedPart {
     /// Readiness or failure reported when the attempt finishes.
     pub transition: PartTransition,
     pub(crate) resource: Option<Box<dyn Send>>,
+    pub(crate) on_accepted: Option<AcceptedHandler>,
 }
 
 impl LaunchedPart {
@@ -51,6 +54,7 @@ impl LaunchedPart {
         Self {
             transition,
             resource: None,
+            on_accepted: None,
         }
     }
 
@@ -59,7 +63,17 @@ impl LaunchedPart {
         Self {
             transition,
             resource: Some(Box::new(resource)),
+            on_accepted: None,
         }
+    }
+
+    /// Gives `handler` the means to report a later failure, once the host has
+    /// accepted this attempt. An attempt that the host refuses drops the
+    /// handler without a call. The handler must not block.
+    #[must_use]
+    pub fn on_accepted(mut self, handler: impl FnOnce(PartReporter) + Send + 'static) -> Self {
+        self.on_accepted = Some(Box::new(handler));
+        self
     }
 }
 
@@ -78,10 +92,10 @@ fn record_transition_error(
     part: Part,
     transition: PartTransition,
 ) -> PartState {
-    if transition.state == PartState::Failed {
-        if let Some(error) = transition.error {
-            part_errors.insert(part, error);
-        }
+    if transition.state == PartState::Failed
+        && let Some(error) = transition.error
+    {
+        part_errors.insert(part, error);
     }
     transition.state
 }

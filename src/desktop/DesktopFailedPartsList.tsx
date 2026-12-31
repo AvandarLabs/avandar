@@ -52,6 +52,7 @@ export function DesktopFailedPartsList({
           <DesktopPartAlert
             key={part}
             part={part}
+            errorCode={snapshot.partErrors?.[part]?.code}
             canRetry={canRetry}
             hasFailedRetryAttempt={Boolean(retryState?.hasFailedAttempt)}
             isStatusUnconfirmed={isStatusUnconfirmed}

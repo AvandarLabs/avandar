@@ -11,11 +11,16 @@ import {
   isDriverBuildFlavor,
   parseDriverTargetTriple,
 } from "./driverStageHelpers";
+import {
+  DRIVER_SERVICE_NAME_BY_FLAG,
+  makeDriverServiceEnv,
+} from "./makeDriverServiceEnv";
 import type { DriverRunEvidence } from "./driverEvidenceHelpers";
 import type {
   DriverBuildFlavor,
   DriverTargetTriple,
 } from "./driverStageHelpers";
+import type { DriverServiceOverrides } from "./makeDriverServiceEnv";
 
 /** Optional interactive controls forwarded to the inspect WebDriver spec. */
 export type DriverInspectOptions = {
@@ -36,6 +41,7 @@ export type ParsedRunAppCliArgs = {
   startTimeoutMs?: number;
   runTimeoutMs?: number;
   inspect: DriverInspectOptions;
+  services: DriverServiceOverrides;
 };
 
 type CliParseState = {
@@ -47,6 +53,7 @@ type CliParseState = {
   startTimeoutMs: number | undefined;
   runTimeoutMs: number | undefined;
   inspect: DriverInspectOptions;
+  services: DriverServiceOverrides;
   skipNext: boolean;
 };
 
@@ -106,6 +113,14 @@ const VALUE_FLAG_HANDLERS: Readonly<Record<string, FlagHandler>> = {
   "--screenshot-name": ({ state, value }) => {
     state.inspect.screenshotName = value;
   },
+  ...Object.fromEntries(
+    [...DRIVER_SERVICE_NAME_BY_FLAG].map(([flag, name]) => {
+      const handler: FlagHandler = ({ state, value }) => {
+        state.services[name] = value;
+      };
+      return [flag, handler];
+    }),
+  ),
 };
 
 function _extractFlagAndValue(
@@ -332,6 +347,7 @@ function _parseCliState(argv: readonly string[]): CliParseState {
     startTimeoutMs: undefined,
     runTimeoutMs: undefined,
     inspect: {},
+    services: {},
     skipNext: false,
   };
   argv.forEach((token, index) => {
@@ -364,6 +380,8 @@ export function parseRunAppCliArgs(
       `Unsupported driver flavor "${state.flavor}". Expected driver or driver-crash`,
     );
   }
+  // Refuse an address outside this computer before any other work starts.
+  makeDriverServiceEnv(state.services);
   return {
     mode: state.mode,
     target,
@@ -373,5 +391,6 @@ export function parseRunAppCliArgs(
     startTimeoutMs: state.startTimeoutMs,
     runTimeoutMs: state.runTimeoutMs,
     inspect: state.inspect,
+    services: state.services,
   };
 }

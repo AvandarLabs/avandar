@@ -6,6 +6,9 @@ use crate::window::startup::LaunchedPart;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+mod guard_releases;
+mod part_reports;
+
 fn caller() -> CallerContext {
     CallerContext {
         window_label: "main".into(),
@@ -100,11 +103,11 @@ async fn retry_ack_follows_settlement_even_when_the_final_event_is_lost() {
         LaunchedPart::new(PartTransition::from_state(PartState::Ready))
     });
     let host = Arc::new(ManagedHost::with_event_sink(state, move |event| {
-        if let HostEventPayload::Parts(parts) = &event.payload {
-            if parts.parts().database == PartState::Ready {
-                recorded_final.store(true, Ordering::SeqCst);
-                return Err(HostError::internal());
-            }
+        if let HostEventPayload::Parts(parts) = &event.payload
+            && parts.parts().database == PartState::Ready
+        {
+            recorded_final.store(true, Ordering::SeqCst);
+            return Err(HostError::internal());
         }
         Ok(())
     }));
