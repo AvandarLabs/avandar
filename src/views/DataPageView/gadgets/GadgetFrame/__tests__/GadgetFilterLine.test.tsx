@@ -6,17 +6,19 @@ import { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterCho
 import { fireEvent, render, screen } from "@/test-utils";
 import { makeStubDataSource } from "../../data/makeStubDataSource.testUtils";
 import { GadgetFilterLine } from "../GadgetFilterLine";
+import {
+  A,
+  B,
+  C,
+  COUNTY,
+  FIELDS,
+  makeChart,
+  MAP,
+  MONTH,
+  OWN_COUNTY,
+} from "./GadgetFilterLine.fixtures";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { ReactNode } from "react";
-
-const ids = vi.hoisted(() => {
-  return {
-    A: "00000000-0000-4000-8000-000000000001",
-    B: "00000000-0000-4000-8000-000000000002",
-    C: "00000000-0000-4000-8000-000000000003",
-  };
-});
-const { A, B, C } = ids;
 
 vi.mock("@tanstack/react-router", async (original) => {
   return {
@@ -30,12 +32,13 @@ vi.mock("@tanstack/react-router", async (original) => {
     },
   };
 });
-vi.mock("@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets", () => {
+vi.mock("@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets", async () => {
+  const { C: id } = await import("./GadgetFilterLine.fixtures");
   return {
     useSetupDatasets: () => {
       return [
         {
-          id: ids.C,
+          id,
           name: "Hospital beds",
           columns: [
             { name: "County", detectedDataType: "VARCHAR" },
@@ -46,61 +49,6 @@ vi.mock("@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets", () => {
     },
   };
 });
-
-const COUNTY: DataPageDocument.Filter = {
-  id: "county",
-  label: "County",
-  targets: [{ datasetId: A, columnName: "county" }],
-  mode: "select_multi",
-  options: [],
-  defaults: ["Kern"],
-};
-const MONTH: DataPageDocument.Filter = {
-  id: "month",
-  label: "Month",
-  targets: [{ datasetId: A, columnName: "month" }],
-  mode: "select_multi",
-  options: [],
-  defaults: ["May"],
-};
-const OWN_COUNTY: DataPageDocument.Filter = { ...COUNTY, id: "own" };
-const FIELDS = {
-  datasets: {
-    [A]: ["county", "month", "cases"],
-    [B]: ["beds"],
-    [C]: ["County", "beds"],
-  },
-  caseTypes: {},
-};
-
-function _chart(
-  datasetId: string,
-  more: Partial<DataPageDocument.GadgetBlock> = {},
-  sql = `SELECT count(*) AS n FROM "${datasetId}"`,
-): DataPageDocument.GadgetBlock {
-  return {
-    id: "chart",
-    type: "gadget",
-    kind: "chart",
-    settings: {
-      query: { sql },
-      columns: { keyedBy: "columnName", vizConfig: { vizType: "table" } },
-    },
-    ...more,
-  };
-}
-
-const MAP: DataPageDocument.GadgetBlock = {
-  id: "map",
-  type: "gadget",
-  kind: "map",
-  settings: {
-    mapId: "00000000-0000-4000-8000-00000000000a",
-    view: { type: "saved" },
-    showLegend: true,
-    isInteractive: true,
-  },
-};
 
 const onChange = vi.fn();
 const onChoose = vi.fn();
@@ -176,7 +124,7 @@ describe("what a block says", () => {
   it.each([
     {
       row: "no filter in use",
-      block: _chart(B),
+      block: makeChart({ datasetId: B }),
       filters: [{ ...COUNTY, defaults: [] }],
       author: "",
       reader: "",
@@ -184,14 +132,14 @@ describe("what a block says", () => {
     },
     {
       row: "no such field",
-      block: _chart(B),
+      block: makeChart({ datasetId: B }),
       author: "Not filtered by County. This data has no County.",
       reader: "Not filtered by County.",
       button: undefined,
     },
     {
       row: "same name, other data",
-      block: _chart(C),
+      block: makeChart({ datasetId: C }),
       author:
         "Not filtered by County. The County in Hospital beds isn't linked yet.",
       reader: "Not filtered by County.",
@@ -199,18 +147,14 @@ describe("what a block says", () => {
     },
     {
       row: "turned off here",
-      block: _chart(A, { pageFilters: "none" }),
+      block: makeChart({ datasetId: A, changes: { pageFilters: "none" } }),
       author: "Not filtered by County. It is turned off for this block.",
       reader: "Not filtered by County.",
       button: "Turn on County",
     },
     {
       row: "only has totals",
-      block: _chart(
-        A,
-        {},
-        `SELECT sum("cases") AS "cases" FROM "${A}" GROUP BY ALL`,
-      ),
+      block: makeChart({ datasetId: A, sql: `SELECT sum("cases") AS "cases" FROM "${A}" GROUP BY ALL` }),
       author: "Not filtered by County. This block only has totals.",
       reader: "Not filtered by County.",
       button: undefined,
@@ -224,7 +168,7 @@ describe("what a block says", () => {
     },
     {
       row: "a page filter on the field of its own filter",
-      block: _chart(A, { ownFilters: [{ ...OWN_COUNTY, defaults: [] }] }),
+      block: makeChart({ datasetId: A, changes: { ownFilters: [{ ...OWN_COUNTY, defaults: [] }] } }),
       author: "Not filtered by the page's County. This block has its own.",
       reader: "Not filtered by the page's County.",
       button: undefined,
@@ -252,14 +196,14 @@ describe("what a block says", () => {
   });
 
   it("names several filters together when they share a reason", () => {
-    renderLine({ block: _chart(B), filters: [COUNTY, MONTH], mode: "edit" });
+    renderLine({ block: makeChart({ datasetId: B }), filters: [COUNTY, MONTH], mode: "edit" });
     expect(_text()).toContain("Not filtered by County or Month.");
     expect(_text()).toContain("This data has no County or Month.");
   });
 
   it("gives each filter its own line when the reasons differ", () => {
     renderLine({
-      block: _chart(A, { pageFilters: { except: ["month"] } }),
+      block: makeChart({ datasetId: A, changes: { pageFilters: { except: ["month"] } } }),
       filters: [
         { ...COUNTY, targets: [{ datasetId: B, columnName: "county" }] },
         MONTH,
@@ -298,7 +242,7 @@ describe("what a block offers", () => {
     "turns one filter on again and leaves the others",
     async (pageFilters, expected) => {
       renderLine({
-        block: _chart(A, { pageFilters }),
+        block: makeChart({ datasetId: A, changes: { pageFilters } }),
         filters: [COUNTY, MONTH],
         mode: "edit",
       });
@@ -308,7 +252,7 @@ describe("what a block offers", () => {
   );
 
   it("adds the other data to a filter that does not target it", async () => {
-    renderLine({ block: _chart(C), mode: "edit" });
+    renderLine({ block: makeChart({ datasetId: C }), mode: "edit" });
     fireEvent.click(screen.getByRole("button", { name: "Filter this too" }));
     expect(onChangeFilter).toHaveBeenCalledWith({
       ...COUNTY,
@@ -317,11 +261,11 @@ describe("what a block offers", () => {
   });
 
   it("offers no change on a page that cannot be edited", async () => {
-    const block = _chart(C, {
+    const block = makeChart({ datasetId: C, changes: {
       ownFilters: [
         { ...OWN_COUNTY, targets: [{ datasetId: C, columnName: "County" }] },
       ],
-    });
+    } });
     renderLine({
       block,
       filters: [MONTH, COUNTY],
@@ -336,7 +280,7 @@ describe("what a block offers", () => {
 
   it("shows why a filter was turned off where it cannot be turned on", () => {
     renderLine({
-      block: _chart(A, { pageFilters: "none" }),
+      block: makeChart({ datasetId: A, changes: { pageFilters: "none" } }),
       mode: "edit",
       isReadOnly: true,
     });
@@ -349,7 +293,7 @@ describe("what a block offers", () => {
   it("adds the other data to a block's own filter too", () => {
     const own = { ...OWN_COUNTY, defaults: ["Kern"] };
     renderLine({
-      block: _chart(C, { ownFilters: [own] }),
+      block: makeChart({ datasetId: C, changes: { ownFilters: [own] } }),
       filters: [],
       mode: "edit",
     });
@@ -362,7 +306,7 @@ describe("what a block offers", () => {
 
   it("gives a chip the whole name of its filter, in case it is cut", () => {
     renderLine({
-      block: _chart(A, { ownFilters: [OWN_COUNTY] }),
+      block: makeChart({ datasetId: A, changes: { ownFilters: [OWN_COUNTY] } }),
       filters: [],
       mode: "edit",
     });
@@ -373,7 +317,7 @@ describe("what a block offers", () => {
     "lets a block's own filter be changed, in %s mode",
     async (mode) => {
       renderLine({
-        block: _chart(A, { ownFilters: [OWN_COUNTY] }),
+        block: makeChart({ datasetId: A, changes: { ownFilters: [OWN_COUNTY] } }),
         filters: [],
         mode,
       });
@@ -390,7 +334,7 @@ describe("what a block offers", () => {
 
   it("lets the author remove a block's own filter", async () => {
     renderLine({
-      block: _chart(A, { ownFilters: [OWN_COUNTY] }),
+      block: makeChart({ datasetId: A, changes: { ownFilters: [OWN_COUNTY] } }),
       filters: [],
       mode: "edit",
     });

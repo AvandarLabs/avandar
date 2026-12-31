@@ -153,20 +153,26 @@ function _map(mapId: string): DataPageDocument.GadgetBlock {
   };
 }
 
+/** A source that answers one load, and holds the next one until told to. */
+function _makeHeldData(first: GadgetLoad) {
+  const second = Promise.withResolvers<GadgetLoad>();
+  const data = makeStubDataSource({ load: vi.fn() });
+  vi.mocked(data.load)
+    .mockResolvedValueOnce(first)
+    .mockReturnValue(second.promise);
+  vi.mocked(data.getMapSource).mockImplementation((mapId) => {
+    return { mapId } as ReturnType<typeof data.getMapSource>;
+  });
+  return { data, second };
+}
+
 /** Draws a frame whose second load is held until the test settles it. */
 function _setup(options: {
   block: DataPageDocument.GadgetBlock;
   first: GadgetLoad;
   mode?: "edit" | "read";
 }) {
-  const second = Promise.withResolvers<GadgetLoad>();
-  const data = makeStubDataSource({ load: vi.fn() });
-  vi.mocked(data.load)
-    .mockResolvedValueOnce(options.first)
-    .mockReturnValue(second.promise);
-  vi.mocked(data.getMapSource).mockImplementation((mapId) => {
-    return { mapId } as ReturnType<typeof data.getMapSource>;
-  });
+  const { data, second } = _makeHeldData(options.first);
   const client = new QueryClient();
   const frame = ({
     block,

@@ -121,6 +121,24 @@ function Page({
   );
 }
 
+function _makeBlocks(): DataPageDocument.T["blocks"] {
+  return [
+    { id: "text", type: "paragraph", content: [] },
+    _number({ id: "failed", sql: "SELECT 1" }),
+    _number({ id: "gone", sql: "SELECT 2" }),
+    {
+      id: "blank",
+      type: "gadget",
+      kind: "chart",
+      name: "Name of blank",
+      settings: {
+        query: { sql: "" },
+        columns: { keyedBy: "columnName", vizConfig: { vizType: "table" } },
+      },
+    },
+  ];
+}
+
 function _setup() {
   const widgetHosts = createWidgetHostRegistry();
   const element = document.body.appendChild(document.createElement("div"));
@@ -135,21 +153,7 @@ function _setup() {
     }),
     content: DataPageEditorAdapter.toEditor({
       ...DataPageDocument.makeEmpty(),
-      blocks: [
-        { id: "text", type: "paragraph", content: [] },
-        _number({ id: "failed", sql: "SELECT 1" }),
-        _number({ id: "gone", sql: "SELECT 2" }),
-        {
-          id: "blank",
-          type: "gadget",
-          kind: "chart",
-          name: "Name of blank",
-          settings: {
-            query: { sql: "" },
-            columns: { keyedBy: "columnName", vizConfig: { vizType: "table" } },
-          },
-        },
-      ],
+      blocks: _makeBlocks(),
     }),
   });
   const client = new QueryClient();

@@ -4,7 +4,6 @@ import { Editor } from "@tiptap/core";
 import { afterEach, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
-import { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
@@ -12,11 +11,17 @@ import { setDataPageAttribute } from "@/views/DataPageView/editor/dataPageAttrib
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import { WidgetHostLayer } from "@/views/DataPageView/widgets/WidgetHostLayer";
+import {
+  A,
+  B,
+  COUNTY,
+  FAILED,
+  FIELDS,
+  makeChart,
+  READY,
+} from "./pageFiltersInEditor.fixtures";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
-
-const A = "00000000-0000-4000-8000-000000000001";
-const B = "00000000-0000-4000-8000-000000000002";
 
 const source = vi.hoisted(() => {
   return {
@@ -92,38 +97,11 @@ vi.mock("@/views/DataPageView/gadgets/GadgetViews/GadgetViews", () => {
   };
 });
 
-const COUNTY = {
-  id: "county",
-  label: "County",
-  targets: [{ datasetId: A, columnName: "county" }],
-  mode: "select_multi",
-  options: [],
-  defaults: [],
-} satisfies DataPageDocument.Filter;
-
 let editor: Editor;
 afterEach(() => {
   editor?.destroy();
   vi.resetAllMocks();
 });
-
-const READY = {
-  status: "ready",
-  result: {
-    type: "rows",
-    rows: {
-      ...QueryResult.makeEmpty(),
-      columns: [{ name: "county", dataType: "varchar" }],
-      data: [{}],
-      numRows: 1,
-    },
-  },
-} as const;
-const FAILED = { status: "unavailable", reason: "failed" } as const;
-const FIELDS = {
-  datasets: { [A]: ["county"], [B]: ["district"] },
-  caseTypes: {},
-};
 
 function _choose(defaults: string[]): void {
   act(() => {
@@ -140,31 +118,16 @@ function _unfilteredLoadsOf(datasetId: string) {
   });
 }
 
-function _chart({
-  id,
-  datasetId,
-}: {
-  id: string;
-  datasetId: string;
-}): DataPageDocument.GadgetBlock {
-  return {
-    id,
-    type: "gadget",
-    kind: "chart",
-    settings: {
-      query: { sql: `SELECT count(*) AS n FROM "${datasetId}"` },
-      columns: { keyedBy: "columnName", vizConfig: { vizType: "table" } },
-    },
-  };
-}
-
-function _setup(
+function _setup({
   blocks = [
-    _chart({ id: "chartA", datasetId: A }),
-    _chart({ id: "chartB", datasetId: B }),
+    makeChart({ id: "chartA", datasetId: A }),
+    makeChart({ id: "chartB", datasetId: B }),
   ],
-  { isReadOnly = false } = {},
-): void {
+  isReadOnly = false,
+}: {
+  blocks?: DataPageDocument.GadgetBlock[];
+  isReadOnly?: boolean;
+} = {}): void {
   const widgetHosts = createWidgetHostRegistry();
   const element = document.body.appendChild(document.createElement("div"));
   editor = new Editor({
@@ -245,12 +208,12 @@ it.each([
 ])(
   "loads again instead of bringing back $outcome: $sql",
   async ({ sql, first }) => {
-    const chart = _chart({ id: "chartA", datasetId: A });
+    const chart = makeChart({ id: "chartA", datasetId: A });
     source.load.mockResolvedValueOnce(first).mockResolvedValue(READY);
     source.getFields.mockResolvedValue(FIELDS);
-    _setup([
+    _setup({ blocks: [
       { ...chart, settings: { ...(chart.settings as object), query: { sql } } },
-    ]);
+    ] });
     await waitFor(() => {
       return expect(source.load).toHaveBeenCalledTimes(1);
     });
@@ -281,7 +244,7 @@ it("says it could not load when fields cannot be read, and tries again", async (
   source.load.mockResolvedValue(READY);
   source.getFields.mockRejectedValueOnce(new Error("offline"));
   source.getFields.mockResolvedValue(FIELDS);
-  _setup([_chart({ id: "chartA", datasetId: A })]);
+  _setup({ blocks: [makeChart({ id: "chartA", datasetId: A })] });
   await screen.findByText("Drawing chartA");
 
   _choose(["Kern"]);
@@ -305,7 +268,7 @@ it("reads the fields again when a filtered number is tried again", async () => {
   source.getFields
     .mockResolvedValueOnce(FIELDS)
     .mockResolvedValue({ datasets: { [A]: [] }, caseTypes: {} });
-  _setup([_chart({ id: "chartA", datasetId: A })]);
+  _setup({ blocks: [makeChart({ id: "chartA", datasetId: A })] });
   await screen.findByText("Drawing chartA");
   _choose(["Kern"]);
   await screen.findByText("This couldn't load.");
@@ -326,12 +289,12 @@ it("keeps a block's own choice with that block, not with the page", async () => 
     values: ["Alpine", "Kern"],
     hasMore: false,
   });
-  _setup([
+  _setup({ blocks: [
     {
-      ..._chart({ id: "chartA", datasetId: A }),
+      ...makeChart({ id: "chartA", datasetId: A }),
       ownFilters: [{ ...COUNTY, id: "own", defaults: ["Kern"] }],
     },
-  ]);
+  ] });
   fireEvent.click(await screen.findByRole("button", { name: "County, Kern" }));
   fireEvent.click(await screen.findByRole("option", { name: "Alpine" }));
   await waitFor(() => {
@@ -348,7 +311,7 @@ it("makes other data follow a filter in one undo step", async () => {
     datasets: { [A]: ["county"], [B]: ["County"] },
     caseTypes: {},
   });
-  _setup([_chart({ id: "chartB", datasetId: B })]);
+  _setup({ blocks: [makeChart({ id: "chartB", datasetId: B })] });
   _choose(["Kern"]);
   fireEvent.click(
     await screen.findByRole("button", { name: "Filter this too" }),
@@ -370,12 +333,12 @@ it("gives a copied block's own filter an id and a choice of its own", () => {
   source.load.mockResolvedValue(READY);
   source.getFields.mockResolvedValue(FIELDS);
   source.getFieldValues.mockResolvedValue({ values: [], hasMore: false });
-  _setup([
+  _setup({ blocks: [
     {
-      ..._chart({ id: "chartA", datasetId: A }),
+      ...makeChart({ id: "chartA", datasetId: A }),
       ownFilters: [{ ...COUNTY, id: "own", defaults: ["Kern"] }],
     },
-  ]);
+  ] });
   act(() => {
     editor.commands.insertContentAt(
       editor.state.doc.content.size,
@@ -390,15 +353,15 @@ it("gives a copied block's own filter an id and a choice of its own", () => {
 it("opens nothing from a block's own chip on a page that cannot be edited", async () => {
   source.load.mockResolvedValue(READY);
   source.getFields.mockResolvedValue(FIELDS);
-  _setup(
-    [
+  _setup({
+    blocks: [
       {
-        ..._chart({ id: "chartA", datasetId: A }),
+        ...makeChart({ id: "chartA", datasetId: A }),
         ownFilters: [{ ...COUNTY, id: "own", defaults: ["Kern"] }],
       },
     ],
-    { isReadOnly: true },
-  );
+    isReadOnly: true,
+  });
   fireEvent.click(await screen.findByText("Kern"));
   expect(screen.queryByRole("option")).toBeNull();
   expect(screen.queryByRole("button", { name: /County/ })).toBeNull();

@@ -94,21 +94,8 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-function _renderPageWithFilterBar({
-  filters,
-  isReadOnly = false,
-}: {
-  filters: DataPageDocument.Filter[];
-  isReadOnly?: boolean;
-}): Editor {
-  source.getFields.mockResolvedValue({
-    datasets: { [A]: ["county"], [B]: ["district"] },
-    caseTypes: {},
-  });
-  source.getFieldValues.mockResolvedValue({
-    values: ["Alpine", "Kern"],
-    hasMore: false,
-  });
+/** Opens `editor` on a page with two charts and these filters. */
+function _makeEditor(filters: DataPageDocument.Filter[]) {
   const widgetHosts = createWidgetHostRegistry();
   editor = new Editor({
     element: document.body.appendChild(document.createElement("div")),
@@ -128,6 +115,25 @@ function _renderPageWithFilterBar({
       ],
     }),
   });
+  return { widgetHosts };
+}
+
+function _renderPageWithFilterBar({
+  filters,
+  isReadOnly = false,
+}: {
+  filters: DataPageDocument.Filter[];
+  isReadOnly?: boolean;
+}): Editor {
+  source.getFields.mockResolvedValue({
+    datasets: { [A]: ["county"], [B]: ["district"] },
+    caseTypes: {},
+  });
+  source.getFieldValues.mockResolvedValue({
+    values: ["Alpine", "Kern"],
+    hasMore: false,
+  });
+  const { widgetHosts } = _makeEditor(filters);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
