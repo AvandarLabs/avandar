@@ -62,6 +62,21 @@ describe("applyFiltersToSql", () => {
     });
   });
 
+  it("reads many leading comments without slowing down", () => {
+    const sql = `${"/* c */\n".repeat(200)}${FILTERED_QUERIES.grouping}`;
+    const startedAt = performance.now();
+
+    const result = applyFiltersToSql({ sql, filters: [KERN], fields: FIELDS });
+
+    expect(performance.now() - startedAt).toBeLessThan(1_000);
+    expect(result).toEqual({
+      status: "applied",
+      sql:
+        `WITH "${DATASET_A}" AS (SELECT * FROM "${DATASET_A}" ` +
+        `WHERE ${KERN_CONDITION}) ${sql}`,
+    });
+  });
+
   it("filters the result of a query it cannot parse, when it returns the field", () => {
     const sql = FILTERED_QUERIES.unreadable;
 

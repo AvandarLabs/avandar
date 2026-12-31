@@ -6,7 +6,10 @@ export const DATASET_B = "22222222-2222-4222-8222-222222222222";
 const A = `"${DATASET_A}"`;
 const B = `"${DATASET_B}"`;
 
-/** The queries filtered on their source rows, and the two that cannot be. */
+/**
+ * Queries filtered on their source rows, and some that only their result can
+ * be filtered for.
+ */
 export const FILTERED_QUERIES = {
   grouping: `SELECT "month", sum("cases") AS c FROM ${A} GROUP BY 1 ORDER BY 1`,
   join: `SELECT a."month", sum(b."beds") AS n FROM ${A} a LEFT JOIN ${B} b USING ("county") GROUP BY 1 ORDER BY 1`,
@@ -19,6 +22,12 @@ export const FILTERED_QUERIES = {
   trailingSemicolon: `SELECT count(*) AS n FROM ${A};`,
   trailingComment: `SELECT count(*) AS n FROM ${A} -- all of them`,
   leadingComment: `-- cases by month\n/* all of them */ WITH m AS (SELECT * FROM ${A}) SELECT count(*) AS n FROM m`,
+  commentsAroundInnerWith: `/* a */ SELECT count(*) AS n, (SELECT count(*) FROM ${A}) AS total FROM (/* b */ WITH m AS (SELECT * FROM ${A}) SELECT * FROM m) t`,
+  commentBeforeRecursive: `WITH /* c */ RECURSIVE t(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 3) SELECT t.n, count(*) AS c FROM t CROSS JOIN ${A} GROUP BY 1 ORDER BY 1`,
+  quotedNameAfterWith: `WITH"m" AS (SELECT * FROM ${A}) SELECT count(*) AS n FROM "m"`,
+  commentAfterWith: `WITH/* c */m AS (SELECT * FROM ${A}) SELECT count(*) AS n FROM m`,
+  parenthesisedWith: `(/* c */ (WITH m AS (SELECT "county" FROM ${A}) SELECT "county", count(*) AS n FROM m GROUP BY 1))`,
+  ownCopyOfDataset: `WITH ${A} AS (SELECT * FROM ${A} WHERE "month" > 0) SELECT "county", count(*) AS n FROM ${A} GROUP BY 1`,
   unreadable: `SELECT "county", count(*) AS n FROM ${A} GROUP BY ALL`,
   twoStatements: `SELECT 1; SELECT "county", count(*) AS n FROM ${A} GROUP BY ALL`,
 } as const;

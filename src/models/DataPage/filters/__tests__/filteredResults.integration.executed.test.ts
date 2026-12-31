@@ -55,24 +55,24 @@ async function _createTypedDataset(
     CREATE TABLE "${TYPED}" (
       "id" INTEGER, "double" DOUBLE, "integer" INTEGER, "bigint" BIGINT,
       "text" VARCHAR, "decimal" DECIMAL(10, 2), "timestamp" TIMESTAMP,
-      "date" DATE
+      "date" DATE, "wide_decimal" DECIMAL(20, 0)
     )
   `);
   await connection.run(`
     INSERT INTO "${TYPED}" VALUES
       (1, 12.0, 12, 9007199254740992, '012', 12.50,
-        '2020-12-01 00:00:00', '2020-12-01'),
+        '2020-12-01 00:00:00', '2020-12-01', 9007199254740992),
       (2, 13.0, 13, 9007199254740993, '12', 12.05,
-        '2020-12-31 23:59:59', '2020-12-31'),
-      (3, NULL, NULL, NULL, 'Kern', NULL, '2021-01-01 00:00:00', '2021-01-01'),
-      (4, NULL, NULL, NULL, ' Kern', NULL, NULL, NULL),
-      (5, NULL, NULL, NULL, ${quoteSqlLiteral("Kern\u00A0")}, NULL, NULL, NULL),
-      (6, NULL, NULL, NULL, 'kern', NULL, NULL, NULL),
-      (7, NULL, NULL, NULL, '100%', NULL, NULL, NULL),
-      (8, NULL, NULL, NULL, '1000', NULL, NULL, NULL),
-      (9, NULL, NULL, NULL, 'a_b', NULL, NULL, NULL),
-      (10, NULL, NULL, NULL, 'axb', NULL, NULL, NULL),
-      (11, NULL, NULL, NULL, 'O''Brien', NULL, NULL, NULL)
+        '2020-12-31 23:59:59', '2020-12-31', 9007199254740993),
+      (3, NULL, NULL, NULL, 'Kern', NULL, '2021-01-01 00:00:00', '2021-01-01', NULL),
+      (4, NULL, NULL, NULL, ' Kern', NULL, NULL, NULL, NULL),
+      (5, NULL, NULL, NULL, ${quoteSqlLiteral("Kern\u00A0")}, NULL, NULL, NULL, NULL),
+      (6, NULL, NULL, NULL, 'kern', NULL, NULL, NULL, NULL),
+      (7, NULL, NULL, NULL, '100%', NULL, NULL, NULL, NULL),
+      (8, NULL, NULL, NULL, '1000', NULL, NULL, NULL, NULL),
+      (9, NULL, NULL, NULL, 'a_b', NULL, NULL, NULL, NULL),
+      (10, NULL, NULL, NULL, 'axb', NULL, NULL, NULL, NULL),
+      (11, NULL, NULL, NULL, 'O''Brien', NULL, NULL, NULL, NULL)
   `);
 }
 
@@ -135,6 +135,7 @@ function _applied(
           "decimal",
           "timestamp",
           "date",
+          "wide_decimal",
         ],
       },
       caseTypes: {},
@@ -219,6 +220,32 @@ const CASES: ReadonlyArray<{
     expected: `SELECT count(*) AS n FROM (${KERN_ROWS})`,
   },
   {
+    name: "commentsAroundInnerWith",
+    expected: `SELECT count(*) AS n, (SELECT count(*) FROM (${KERN_ROWS})) AS total FROM (${KERN_ROWS})`,
+  },
+  {
+    name: "commentBeforeRecursive",
+    expected: `SELECT t.n, count(*) AS c FROM (VALUES (1), (2), (3)) t(n) CROSS JOIN (${KERN_ROWS}) k GROUP BY 1 ORDER BY 1`,
+  },
+  {
+    name: "quotedNameAfterWith",
+    expected: `SELECT count(*) AS n FROM (${KERN_ROWS})`,
+  },
+  {
+    name: "commentAfterWith",
+    expected: `SELECT count(*) AS n FROM (${KERN_ROWS})`,
+  },
+  {
+    name: "parenthesisedWith",
+    expected: `SELECT "county", count(*) AS n FROM (${KERN_ROWS}) GROUP BY 1`,
+    resultColumns: ["county", "n"],
+  },
+  {
+    name: "ownCopyOfDataset",
+    expected: `SELECT "county", count(*) AS n FROM (${KERN_ROWS}) GROUP BY 1`,
+    resultColumns: ["county", "n"],
+  },
+  {
     name: "unreadable",
     expected: `SELECT "county", count(*) AS n FROM (${KERN_ROWS}) GROUP BY 1`,
     resultColumns: ["county", "n"],
@@ -265,6 +292,7 @@ describe("filtered results", () => {
     ["text", ["100%", "a_b"], [7, 9]],
     // Past 2^53, two whole numbers are the same DOUBLE.
     ["bigint", ["9007199254740993"], [2]],
+    ["wide_decimal", ["9007199254740993"], [2]],
   ])("finds in %s the values %j", async (columnName, values, ids) => {
     expect(await _keptIds(columnName, { in: values })).toEqual(ids);
   });
@@ -281,6 +309,8 @@ describe("filtered results", () => {
     ["timestamp", { to: "2020-12-31" }, [1, 2]],
     ["timestamp", { from: "2020-12-31" }, [2, 3]],
     ["date", { from: "2020-12-01", to: "2020-12-01" }, [1]],
+    ["timestamp", { from: "2020-02-30", to: "2020-12-31" }, [1, 2]],
+    ["timestamp", { from: "2020-12-31", to: "soon" }, [2, 3]],
   ])(
     "keeps whole days of a %s between %j",
     async (columnName, range, ids) => {

@@ -4,10 +4,6 @@ import { GadgetSql } from "$/models/DataPage/gadgets/GadgetSql/GadgetSql.ts";
 import type { AppliedFilter } from "$/models/DataPage/filters/AppliedFilter.types.ts";
 import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types.ts";
 
-/** The start of a query that has shared table expressions of its own. */
-const WITH_START =
-  /^(?:\s|--[^\n]*\n|\/\*[\s\S]*?\*\/)*with\s+(?:recursive\s+)?/i;
-
 type FilteredSql =
   | { status: "applied"; sql: string }
   | { status: "cannot"; filterIds: string[] };
@@ -48,10 +44,10 @@ function _prependFilteredSources(
   options: Readonly<{ sql: string; sources: readonly string[] }>,
 ): string {
   const { sql, sources } = options;
-  const start = WITH_START.exec(sql)?.[0];
-  return start === undefined
+  const withEnd = GadgetSql.findLeadingWithEnd(sql);
+  return withEnd === undefined
     ? `WITH ${sources.join(", ")} ${sql}`
-    : `${start}${sources.join(", ")}, ${sql.slice(start.length)}`;
+    : `${sql.slice(0, withEnd)} ${sources.join(", ")}, ${sql.slice(withEnd)}`;
 }
 
 /**

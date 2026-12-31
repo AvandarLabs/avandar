@@ -5,6 +5,7 @@ import {
   quoteSqlIdentifier,
   quoteSqlLiteral,
 } from "@avandar/utils/sql";
+import { z } from "zod";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types.ts";
 
 /**
@@ -17,6 +18,9 @@ const WIDE_INTEGER_TYPES = ["BIGINT", "UBIGINT", "HUGEINT", "UHUGEINT"];
 const EXACT_TEXT_TYPES = ["VARCHAR", ...WIDE_INTEGER_TYPES]
   .map(quoteSqlLiteral)
   .join(", ");
+
+/** A `DECIMAL` of more digits than a `DOUBLE` holds, as `typeof` names it. */
+const WIDE_DECIMAL_PATTERN = String.raw`^DECIMAL\((1[6-9]|[23][0-9]),`;
 
 /**
  * Chosen values are text. A column of numbers or times also matches the value
@@ -39,13 +43,25 @@ function _makeInCondition(
     return `TRY_CAST(${text} AS ${type}) IN (${literals.join(", ")})`;
   };
   const exact = `${text} IN (${values.map(quoteSqlLiteral).join(", ")})`;
-  return (
-    `(${exact} OR (typeof(${column}) NOT IN (${EXACT_TEXT_TYPES}) ` +
-    `AND (${castTo("DOUBLE")} OR ${castTo("TIMESTAMP")})))`
-  );
+  const isByMeaning = [
+    `typeof(${column}) NOT IN (${EXACT_TEXT_TYPES})`,
+    `NOT regexp_matches(typeof(${column}), ${quoteSqlLiteral(WIDE_DECIMAL_PATTERN)})`,
+    `(${castTo("DOUBLE")} OR ${castTo("TIMESTAMP")})`,
+  ].join(" AND ");
+  return `(${exact} OR (${isByMeaning}))`;
 }
 
-/** The rows a test keeps. A blank value is kept by no test. */
+/** The bound when it is a real ISO date, such as "2020-02-29". */
+function _toDateBound(bound: string | undefined): string | undefined {
+  return z.iso.date().safeParse(bound).data;
+}
+
+/**
+ * The condition for the rows a test keeps. A test that narrows keeps no `NULL`,
+ * and a range bound that is not a real date is left out, so a range with none
+ * keeps every row. Blank stored values never get here: `FilterChoices` drops
+ * them.
+ */
 export function makeFilterCondition(
   options: Readonly<{ columnName: string; test: FilterTest }>,
 ): string {
@@ -61,13 +77,15 @@ export function makeFilterCondition(
     return `CAST(${column} AS VARCHAR) ILIKE ${pattern} ESCAPE '\\'`;
   }
   const value = `TRY_CAST(${column} AS TIMESTAMP)`;
+  const from = _toDateBound(test.from);
+  const to = _toDateBound(test.to);
   const bounds = [
-    test.from === undefined
+    from === undefined
       ? undefined
-      : `${value} >= CAST(${quoteSqlLiteral(test.from)} AS TIMESTAMP)`,
-    test.to === undefined
+      : `${value} >= CAST(${quoteSqlLiteral(from)} AS TIMESTAMP)`,
+    to === undefined
       ? undefined
-      : `${value} < CAST(${quoteSqlLiteral(test.to)} AS TIMESTAMP) + INTERVAL 1 DAY`,
+      : `${value} < CAST(${quoteSqlLiteral(to)} AS TIMESTAMP) + INTERVAL 1 DAY`,
   ].filter(isDefined);
   return bounds.length > 0 ? bounds.join(" AND ") : "TRUE";
 }

@@ -138,4 +138,47 @@ describe("GadgetSql", () => {
       GadgetSql.canFilterSourceRows(`SELECT * EXCLUDE ("x") FROM "${A}"`),
     ).toBe(false);
   });
+
+  it("cannot filter source rows where the query has its own copy of a dataset", () => {
+    expect(
+      GadgetSql.canFilterSourceRows(
+        `WITH "${A.toUpperCase()}" AS (SELECT * FROM "${A}") SELECT * FROM "${A}"`,
+      ),
+    ).toBe(false);
+    expect(
+      GadgetSql.canFilterSourceRows(
+        `SELECT * FROM (WITH "${A}" AS (SELECT * FROM "${A}") SELECT * FROM "${A}") t`,
+      ),
+    ).toBe(true);
+  });
+
+  it("cannot filter source rows of a parenthesised query with its own WITH", () => {
+    expect(
+      GadgetSql.canFilterSourceRows(
+        `(WITH m AS (SELECT * FROM "${A}") SELECT * FROM m)`,
+      ),
+    ).toBe(false);
+    expect(
+      GadgetSql.canFilterSourceRows(`(SELECT * FROM "${A}") ORDER BY 1`),
+    ).toBe(true);
+  });
+
+  it.each([
+    ["a quoted name", `SELECT 1 AS "a;b"`],
+    ["a block comment", `SELECT 1 /* a; b */ AS x`],
+    ["a dollar-quoted text", `SELECT $$a; -- b$$ AS x`],
+    ["a text with escapes", `SELECT E'a\\'; b' AS x`],
+  ])("does not split a statement at a ; inside %s", (_name, statement) => {
+    expect(GadgetSql.splitLastStatement(`SELECT 0; ${statement};`)).toEqual({
+      earlierStatements: "SELECT 0;",
+      lastStatement: statement,
+    });
+  });
+
+  it("splits off no earlier statement, trailing ; or comment", () => {
+    expect(GadgetSql.splitLastStatement("SELECT 1 ; -- done\n")).toEqual({
+      earlierStatements: "",
+      lastStatement: "SELECT 1",
+    });
+  });
 });

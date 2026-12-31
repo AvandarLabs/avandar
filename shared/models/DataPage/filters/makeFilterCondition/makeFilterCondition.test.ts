@@ -4,6 +4,7 @@ describe("makeFilterCondition", () => {
   it.each([
     ["a list of no values", { in: [] }, "FALSE"],
     ["a range with no ends", {}, "TRUE"],
+    ["a range with no real dates", { from: "2020-02-30", to: "soon" }, "TRUE"],
   ])("keeps the expected rows for %s", (_, test, condition) => {
     expect(makeFilterCondition({ columnName: "county", test })).toBe(condition);
   });
