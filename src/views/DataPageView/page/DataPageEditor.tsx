@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useContext, useLayoutEffect, useMemo, useRef } from "react";
+import { AppDropzoneEditors } from "@/components/AppDropzone/AppDropzoneEditors";
 import { AppSlate } from "@/components/layouts/AppSlate/AppSlate";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
@@ -237,6 +238,8 @@ export function DataPageEditor({
   ...editorOptions
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
+  const registerEditor = useContext(AppDropzoneEditors);
+  useLayoutEffect(registerEditor, [registerEditor]);
   const editorSetup = useOpenEditor({
     ...editorOptions,
     ariaLabel: t`Page content`,
