@@ -117,6 +117,32 @@ it("keeps the menu open when the repeatable move remains available", async () =>
   expect(view.container.querySelector("[data-block-menu-open]")).not.toBeNull();
 });
 
+it.each([
+  { where: "in the menu", isInMenu: true },
+  { where: "somewhere else", isInMenu: false },
+])(
+  "closes for an undo with the focus $where, and the page gets it from the menu",
+  async ({ isInMenu }) => {
+    const { editor, interactions, view, select } = _open([
+      { row: [["A"], ["B"], ["C"]] },
+    ]);
+    const field = document.body.appendChild(document.createElement("input"));
+    select("C");
+    fireEvent.click(await view.findByRole("menuitem", { name: "Move left" }));
+    const entry = view.getByRole("menuitem", { name: "Move left" });
+    const focused = isInMenu ? entry : field;
+    focused.focus();
+
+    act(() => {
+      editor.commands.undo();
+    });
+
+    expect(interactions.getSnapshot().isMenuOpen).toBe(false);
+    expect(document.activeElement).toBe(isInMenu ? editor.view.dom : field);
+    field.remove();
+  },
+);
+
 it("closes on escape or a selection change but keeps temporary add lines", () => {
   const { editor, interactions, select } = _open(["Alpha", "Bravo", "Charlie"]);
   select("Charlie");

@@ -93,7 +93,14 @@ function _createArrangePlugin(interactions: PageInteractions): Plugin<boolean> {
             pluginKey.getState(view.state) &&
             interactions.getSnapshot().isMenuOpen
           ) {
+            // The focused entry goes with the menu. Without this the focus
+            // drops to the document, where the undo keys do nothing.
+            const { activeElement } = view.dom.ownerDocument;
+            const hadFocus = activeElement?.closest('[role="menu"]');
             interactions.closeMenu();
+            if (hadFocus) {
+              view.focus();
+            }
           }
         },
       };
