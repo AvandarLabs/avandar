@@ -210,6 +210,7 @@ account and one for each workspace. The synced tables use the same files.
 | `ChromePanelState` | Device setting | Which map panels are collapsed, under `ava:gis:chrome-panels`. |
 | `aiPanelAutoOpened` | Tab state | Whether the assistant panel already opened by itself. Signing out clears it. |
 | `SessionRecovery` | Tab state | When the app last tried to recover from a broken session. |
+| `SavedWait` | Tab state | How often this tab has tried to load a newer version of the web app, and when it last tried. |
 
 The Data Explorer stores nothing here. Its open query and chart are in the page's address, so a reload keeps them and a new window starts empty.
 
