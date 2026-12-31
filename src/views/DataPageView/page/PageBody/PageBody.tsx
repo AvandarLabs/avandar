@@ -11,7 +11,7 @@ import { PageOverlays } from "@/views/DataPageView/page/PageOverlays/PageOverlay
 import { TextToolbar } from "@/views/DataPageView/page/TextToolbar/TextToolbar";
 import { WidgetHostLayer } from "@/views/DataPageView/widgets/WidgetHostLayer";
 import type { Editor } from "@tiptap/react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
 /** Puts the caret in a blank line at the end of the page. */
 function _writeAtEnd(editor: Editor): void {
@@ -28,12 +28,7 @@ function _writeAtEnd(editor: Editor): void {
   focusDataPage(editor, "end");
 }
 
-/**
- * The blocks of an open page, with everything drawn over them: handles, the
- * text toolbar, the block menu and the live gadgets.
- */
-export function PageBody(): ReactNode {
-  const { editor, isReadOnly } = useDataPageEditorSession();
+function useBodyDropTarget(editor: Editor): RefObject<HTMLDivElement | null> {
   const body = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const area = body.current;
@@ -41,6 +36,16 @@ export function PageBody(): ReactNode {
       ? editor.storage.pictureFiles?.listenForBodyFileDrops?.(area)
       : undefined;
   }, [editor]);
+  return body;
+}
+
+/**
+ * The blocks of an open page, with everything drawn over them: handles, the
+ * text toolbar, the block menu and the live gadgets.
+ */
+export function PageBody(): ReactNode {
+  const { editor, isReadOnly } = useDataPageEditorSession();
+  const body = useBodyDropTarget(editor);
   const { line, inner, onPointerMove, onPointerLeave, onHandlesFocusChange } =
     useBlockHandles(editor);
   return (

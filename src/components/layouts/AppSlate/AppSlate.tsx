@@ -1,6 +1,6 @@
-import { Container, Flex, Paper } from "@mantine/core";
+import { Flex } from "@mantine/core";
 import css from "@/components/layouts/AppSlate/AppSlate.module.css";
-import { AppToolbar } from "@/components/layouts/AppSlate/AppToolbar/AppToolbar";
+import { AppSlateContent } from "@/components/layouts/AppSlate/AppSlateContent";
 import { usePlatformInfo } from "@/hooks/usePlatformInfo/usePlatformInfo";
 import type { ContainerProps, FlexProps } from "@mantine/core";
 import type { CSSProperties, ReactNode } from "react";
@@ -78,25 +78,14 @@ export function AppSlate({
           style={TITLEBAR_DRAG_REGION_STYLE}
         />
       ) : null}
-      <Paper className={css.slate}>
-        <Flex direction="column" mih={0} flex={1} gap={0}>
-          <AppToolbar title={title} floatingToolbar={floatingToolbar}>
-            {toolbarButtonSection}
-          </AppToolbar>
-          <Container
-            w="100%"
-            fluid
-            bg="neutral.0"
-            flex={1}
-            p={0}
-            h="100%"
-            style={{ overflow: "auto" }}
-            {...containerProps}
-          >
-            {children}
-          </Container>
-        </Flex>
-      </Paper>
+      <AppSlateContent
+        title={title}
+        floatingToolbar={floatingToolbar}
+        toolbarButtonSection={toolbarButtonSection}
+        containerProps={containerProps}
+      >
+        {children}
+      </AppSlateContent>
     </Flex>
   );
 }

@@ -19,6 +19,7 @@ import type {
 } from "@/views/DataPageView/page/DataPageEditorSession";
 import type { DataPageStore } from "@/views/DataPageView/storage/DataPageStore.types";
 import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
+import type { Editor } from "@tiptap/react";
 import type { ContextType, ReactNode } from "react";
 
 type Props = {
@@ -39,6 +40,56 @@ type Props = {
   /** Shows the page without a way to change or save it. */
   isReadOnly?: boolean;
 };
+
+function _getPortalMenus(options: {
+  editor: Editor;
+  frame: HTMLElement | null;
+}): Array<HTMLElement | null | undefined> {
+  const { editor, frame } = options;
+  const menus = [
+    ...document.querySelectorAll<HTMLElement>("[data-picture-menu]"),
+  ].filter((menu) => {
+    const id = menu.getAttribute("aria-labelledby");
+    return id !== null && frame?.contains(document.getElementById(id));
+  });
+  const listId = editor.view.dom.getAttribute("aria-controls");
+  const slashMenu = listId
+    ? document.getElementById(listId)?.closest<HTMLElement>("[data-slash-menu]")
+    : null;
+  return [...menus, slashMenu];
+}
+
+function _lockEditorPage(editor: Editor): () => void {
+  const sheet = editor.view.dom.closest<HTMLElement>("[data-page-width]");
+  if (!sheet) {
+    return () => {};
+  }
+  const focused = document.activeElement;
+  if (
+    focused instanceof HTMLInputElement &&
+    sheet.contains(focused) &&
+    focused.hasAttribute("data-picture-description")
+  ) {
+    focused.blur();
+  }
+  const frame = sheet.closest<HTMLElement>("[data-data-page-editor]");
+  const elements = [sheet, frame, ..._getPortalMenus({ editor, frame })].filter(
+    (element): element is HTMLElement => {
+      return element != null;
+    },
+  );
+  const previous = elements.map((element) => {
+    return element.inert;
+  });
+  elements.forEach((element) => {
+    element.inert = true;
+  });
+  return () => {
+    elements.forEach((element, index) => {
+      element.inert = previous[index] ?? false;
+    });
+  };
+}
 
 function useEditorGuardControls(
   options: Readonly<{
@@ -71,47 +122,7 @@ function useEditorGuardControls(
       pictures: editor.storage.pictureFiles.uploads,
       holdCurrentVersion,
       lockPage: () => {
-        const sheet = editor.view.dom.closest<HTMLElement>("[data-page-width]");
-        if (!sheet) {
-          return () => {};
-        }
-        const focused = document.activeElement;
-        if (
-          focused instanceof HTMLInputElement &&
-          sheet.contains(focused) &&
-          focused.hasAttribute("data-picture-description")
-        ) {
-          focused.blur();
-        }
-        const frame = sheet.closest<HTMLElement>("[data-data-page-editor]");
-        const menus = [
-          ...document.querySelectorAll<HTMLElement>("[data-picture-menu]"),
-        ].filter((menu) => {
-          const id = menu.getAttribute("aria-labelledby");
-          return id !== null && frame?.contains(document.getElementById(id));
-        });
-        const listId = editor.view.dom.getAttribute("aria-controls");
-        const slashMenu = listId
-          ? document
-              .getElementById(listId)
-              ?.closest<HTMLElement>("[data-slash-menu]")
-          : null;
-        const elements = [sheet, frame, ...menus, slashMenu].filter(
-          (element): element is HTMLElement => {
-            return element != null;
-          },
-        );
-        const previous = elements.map((element) => {
-          return element.inert;
-        });
-        elements.forEach((element) => {
-          element.inert = true;
-        });
-        return () => {
-          elements.forEach((element, index) => {
-            element.inert = previous[index] ?? false;
-          });
-        };
+        return _lockEditorPage(editor);
       },
     });
     return () => {
@@ -180,27 +191,29 @@ function useEditorSession(
   ]);
 }
 
-/** An open page: its bar, its title and its blocks, all editable. */
-export function DataPageEditor({
-  document: pageDocument,
-  store,
-  revision,
-  heldVersions,
-  onGuardControls,
-  onOpenCopy,
-  isReadOnly = false,
-  startInTitle = false,
-  expectedAccountId,
-  ...sessionOptions
-}: Readonly<Props>): ReactNode {
-  const { t } = useLingui();
+type OpenEditorOptions = Pick<
+  Props,
+  | "document"
+  | "store"
+  | "revision"
+  | "heldVersions"
+  | "onGuardControls"
+  | "expectedAccountId"
+> & {
+  ariaLabel: string;
+  isReadOnly: boolean;
+  dataPageId: DataPageIdentity["dataPageId"] | undefined;
+};
+
+function useOpenEditor(options: Readonly<OpenEditorOptions>) {
+  const { store, revision, isReadOnly, heldVersions, onGuardControls } = options;
   const { editor, widgetHosts, interactions } = useDataPageEditor({
-    document: pageDocument,
-    ariaLabel: t`Page content`,
+    document: options.document,
+    ariaLabel: options.ariaLabel,
     isReadOnly,
     pictureFiles: {
-      dataPageId: sessionOptions.page?.dataPageId,
-      expectedAccountId,
+      dataPageId: options.dataPageId,
+      expectedAccountId: options.expectedAccountId,
     },
     onEnterTitle: () => {
       document.querySelector<HTMLElement>("[data-page-title]")?.focus();
@@ -209,16 +222,35 @@ export function DataPageEditor({
   const saving = useDataPageSaving({ editor, store, revision, isReadOnly });
   useConnectPictures({ editor, getSavingSnapshot: saving.getSnapshot });
   useEditorGuardControls({ editor, saving, heldVersions, onGuardControls });
-  const session = useEditorSession({
-    startInTitle,
-    editor,
-    widgetHosts,
-    interactions,
-    saving,
+  return { editor, widgetHosts, interactions, saving };
+}
+
+/** An open page: its bar, its title and its blocks, all editable. */
+export function DataPageEditor({
+  startInTitle = false,
+  isReadOnly = false,
+  page,
+  onOpenCopy,
+  askToDropHeldVersion,
+  isLeaveDialogActive,
+  ...editorOptions
+}: Readonly<Props>): ReactNode {
+  const { t } = useLingui();
+  const editorSetup = useOpenEditor({
+    ...editorOptions,
+    ariaLabel: t`Page content`,
     isReadOnly,
-    heldVersions,
+    dataPageId: page?.dataPageId,
+  });
+  const session = useEditorSession({
+    ...editorSetup,
+    startInTitle,
+    isReadOnly,
+    heldVersions: editorOptions.heldVersions,
+    page,
     onOpenCopy,
-    ...sessionOptions,
+    askToDropHeldVersion,
+    isLeaveDialogActive,
   });
   return (
     <DataPageEditorSessionContext.Provider value={session}>

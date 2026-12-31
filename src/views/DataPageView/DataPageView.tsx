@@ -70,6 +70,25 @@ function useEditorSavingBridge(
   return saving;
 }
 
+function _makePictureBridge(
+  controls: RefObject<DataPageEditorGuardControls | undefined>,
+): Pick<
+  DataPageEditorGuardControls["pictures"],
+  "getWorkingCount" | "subscribe" | "waitUntilIdle"
+> {
+  return {
+    getWorkingCount: () => {
+      return controls.current?.pictures.getWorkingCount() ?? 0;
+    },
+    subscribe: (listener) => {
+      return controls.current?.pictures.subscribe(listener) ?? (() => {});
+    },
+    waitUntilIdle: () => {
+      return controls.current?.pictures.waitUntilIdle() ?? Promise.resolve();
+    },
+  };
+}
+
 function usePageEditorGuard(
   options: Readonly<{
     heldVersions: ReturnType<typeof useHeldVersions>;
@@ -92,17 +111,7 @@ function usePageEditorGuard(
   const saving = useEditorSavingBridge(controls);
   const guard = useGuardUnsavedPage({
     saving,
-    pictures: {
-      getWorkingCount: () => {
-        return controls.current?.pictures.getWorkingCount() ?? 0;
-      },
-      subscribe: (listener) => {
-        return controls.current?.pictures.subscribe(listener) ?? (() => {});
-      },
-      waitUntilIdle: () => {
-        return controls.current?.pictures.waitUntilIdle() ?? Promise.resolve();
-      },
-    },
+    pictures: _makePictureBridge(controls),
     heldVersions,
     isActive,
     guardSignOut,
@@ -150,28 +159,33 @@ function useEditorPage(
   return { loading, attempt, onLoadAgain, isActive };
 }
 
+function useDraftPictureSource(
+  options: Readonly<{
+    dataPageId: DataPage.Id | undefined;
+    accountId: User.Id | undefined;
+  }>,
+): ReturnType<typeof createDraftPictureSource> | undefined {
+  const { dataPageId, accountId } = options;
+  return useMemo(() => {
+    return dataPageId !== undefined && accountId && !isDesktop()
+      ? createDraftPictureSource({
+          dataPageId,
+          expectedAccountId: accountId,
+        })
+      : undefined;
+  }, [dataPageId, accountId]);
+}
+
 /**
  * Opens a page and protects held versions even while its editor reloads.
  * Give it a new key to open another page or to bind another signed-in account.
  */
-export function DataPageView({
-  store,
-  page,
-  onReady,
-  onOpenCopy,
-  onCopiesSaved,
-  startInTitle,
-}: Readonly<Props>): ReactNode {
+export function DataPageView(props: Readonly<Props>): ReactNode {
+  const { store, page, onReady, onOpenCopy, onCopiesSaved, startInTitle } = props;
   const user = useCurrentUser();
   const [accountId] = useState(user?.id);
-  const source = useMemo(() => {
-    return page && accountId && !isDesktop()
-      ? createDraftPictureSource({
-          dataPageId: page.dataPageId,
-          expectedAccountId: accountId,
-        })
-      : undefined;
-  }, [page?.dataPageId, accountId]);
+  const dataPageId = page?.dataPageId;
+  const source = useDraftPictureSource({ dataPageId, accountId });
   const { loading, attempt, onLoadAgain, isActive } = useEditorPage({
     accountId,
     store,

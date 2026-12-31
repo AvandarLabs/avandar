@@ -1,8 +1,9 @@
 import { Plural, useLingui } from "@lingui/react/macro";
-import { Button, Group, Stack, Text } from "@mantine/core";
+import { Stack, Text } from "@mantine/core";
 import { useEffect, useRef } from "react";
 import { HeldPageDialogActions } from "./HeldPageDialogActions";
-import type { ComponentProps, ReactNode } from "react";
+import { LeavePageDialogActions } from "./LeavePageDialogActions";
+import type { ComponentProps, ReactNode, RefObject } from "react";
 
 type Props = ComponentProps<typeof HeldPageDialogActions> & {
   held: boolean;
@@ -11,6 +12,18 @@ type Props = ComponentProps<typeof HeldPageDialogActions> & {
   error: string | undefined;
   onLeave: () => void;
 };
+
+function useFinalizingFocus(
+  isFinalizingPictures: boolean,
+): RefObject<HTMLDivElement | null> {
+  const content = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (isFinalizingPictures) {
+      content.current?.focus();
+    }
+  }, [isFinalizingPictures]);
+  return content;
+}
 
 /** Renders the warning and choices inside LeavePageDialog. */
 export function LeavePageDialogContent({
@@ -22,18 +35,9 @@ export function LeavePageDialogContent({
   ...actions
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const content = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (isFinalizingPictures) {
-      content.current?.focus();
-    }
-  }, [isFinalizingPictures]);
+  const content = useFinalizingFocus(isFinalizingPictures);
   return (
-    <Stack
-      ref={content}
-      tabIndex={isFinalizingPictures ? 0 : undefined}
-      gap="md"
-    >
+    <Stack ref={content} tabIndex={isFinalizingPictures ? 0 : undefined} gap="md">
       <Text>
         {held ? (
           t`You changed this page, and someone else did too. Your version is not saved yet.`
@@ -55,19 +59,11 @@ export function LeavePageDialogContent({
       {held ? (
         <HeldPageDialogActions {...actions} />
       ) : (
-        <Group justify="end" gap="sm">
-          <Button
-            data-autofocus
-            variant="filled"
-            disabled={actions.isWorking}
-            onClick={actions.onStay}
-          >{t`Stay`}</Button>
-          <Button
-            variant="default"
-            disabled={actions.isWorking}
-            onClick={onLeave}
-          >{t`Leave anyway`}</Button>
-        </Group>
+        <LeavePageDialogActions
+          isWorking={actions.isWorking}
+          onStay={actions.onStay}
+          onLeave={onLeave}
+        />
       )}
     </Stack>
   );

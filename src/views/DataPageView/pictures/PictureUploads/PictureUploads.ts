@@ -5,10 +5,12 @@ import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { PictureRefusal } from "@/clients/dataPages/pictures/PictureFiles/PictureFiles";
 
+/** Drives the preview or error that the picture controls display for a file. */
 export type PictureUpload =
   | { status: "working"; previewAddress: string }
   | { status: "refused"; reason: PictureRefusal }
   | { status: "failed" };
+/** Gives an upload callback the stored picture ID and its dimensions. */
 export type StoredPicture = { fileId: string; width: number; height: number };
 type StartOptions = {
   key: string;
@@ -17,6 +19,9 @@ type StartOptions = {
   expectedAccountId?: User.Id;
   onStored: (picture: StoredPicture) => void;
 };
+/**
+ * Lets an editor queue picture files and lets its leave guard track pending work.
+ */
 export type PictureUploads = {
   /**
    * Counts files while the editor checks them, until the returned release is
@@ -38,184 +43,255 @@ type Entry = {
   state: PictureUpload;
 };
 
+type UploadQueue = {
+  entries: Map<string, Entry>;
+  listeners: Set<() => void>;
+  idleListeners: Set<() => void>;
+  preparing: Map<symbol, number>;
+  chain: Promise<void>;
+  destroyed: boolean;
+};
+
+function _getWorkingCount(queue: UploadQueue): number {
+  const queued = [...queue.entries.values()].filter(({ state }) => {
+    return state.status === "working";
+  }).length;
+  return [...queue.preparing.values()].reduce((count, files) => {
+    return count + files;
+  }, queued);
+}
+
+function _notify(queue: UploadQueue): void {
+  queue.listeners.forEach((listener) => {
+    listener();
+  });
+  if (_getWorkingCount(queue) === 0) {
+    queue.idleListeners.forEach((resolve) => {
+      resolve();
+    });
+    queue.idleListeners.clear();
+  }
+}
+
+function _revokePreview(entry: Entry): void {
+  if (entry.state.status === "working") {
+    URL.revokeObjectURL(entry.state.previewAddress);
+  }
+}
+
+function _isCurrentEntry({
+  queue,
+  entry,
+}: {
+  queue: UploadQueue;
+  entry: Entry;
+}): boolean {
+  return !queue.destroyed && queue.entries.get(entry.options.key) === entry;
+}
+
+function _applyUploadResult(options: {
+  queue: UploadQueue;
+  entry: Entry;
+  result: Awaited<ReturnType<typeof DataPagePictureClient.upload>>;
+}): void {
+  const { queue, entry, result } = options;
+  _revokePreview(entry);
+  if (result.status !== "stored") {
+    entry.state = result;
+    return;
+  }
+  queue.entries.delete(entry.options.key);
+  const { fileId, width, height } = result;
+  try {
+    entry.options.onStored({ fileId, width, height });
+  } catch (error) {
+    Logger.error(error, { devMsg: "A stored picture could not be applied" });
+  }
+}
+
+async function _uploadEntry(options: {
+  queue: UploadQueue;
+  entry: Entry;
+}): Promise<void> {
+  const { queue, entry } = options;
+  if (!_isCurrentEntry(options)) {
+    return;
+  }
+  try {
+    const accountId = await entry.account;
+    if (!_isCurrentEntry(options)) {
+      return;
+    }
+    if (accountId === undefined) {
+      throw new Error("No signed-in account");
+    }
+    const result = await DataPagePictureClient.upload({
+      dataPageId: entry.options.dataPageId,
+      file: entry.options.file,
+      expectedAccountId: accountId,
+    });
+    if (_isCurrentEntry(options)) {
+      _applyUploadResult({ queue, entry, result });
+    }
+  } catch (error) {
+    if (_isCurrentEntry(options)) {
+      Logger.error(error, { devMsg: "A picture could not be uploaded" });
+      _revokePreview(entry);
+      entry.state = { status: "failed" };
+    }
+  } finally {
+    _notify(queue);
+  }
+}
+
+function _enqueue(options: { queue: UploadQueue; entry: Entry }): void {
+  const { queue } = options;
+  queue.chain = queue.chain.then(() => {
+    return _uploadEntry(options);
+  });
+}
+
+function _beginPreparation(options: {
+  queue: UploadQueue;
+  fileCount: number;
+}): () => void {
+  const { queue, fileCount } = options;
+  if (queue.destroyed || fileCount <= 0) {
+    return () => {};
+  }
+  const key = Symbol();
+  queue.preparing.set(key, fileCount);
+  _notify(queue);
+  return () => {
+    if (queue.preparing.delete(key)) {
+      _notify(queue);
+    }
+  };
+}
+
+function _start(options: { queue: UploadQueue; upload: StartOptions }): void {
+  const { queue, upload } = options;
+  if (queue.destroyed) {
+    return;
+  }
+  const previous = queue.entries.get(upload.key);
+  if (previous) {
+    _revokePreview(previous);
+  }
+  const entry: Entry = {
+    options: upload,
+    account:
+      upload.expectedAccountId !== undefined
+        ? Promise.resolve(upload.expectedAccountId)
+        : AuthClient.getCurrentSession()
+            .then((session) => {
+              return session?.user.id as User.Id | undefined;
+            })
+            .catch(() => {
+              return undefined;
+            }),
+    state: {
+      status: "working",
+      previewAddress: URL.createObjectURL(upload.file),
+    },
+  };
+  queue.entries.set(upload.key, entry);
+  _notify(queue);
+  _enqueue({ queue, entry });
+}
+
+function _tryAgain({ queue, key }: { queue: UploadQueue; key: string }): void {
+  const entry = queue.entries.get(key);
+  if (!entry || entry.state.status === "working" || queue.destroyed) {
+    return;
+  }
+  entry.state = {
+    status: "working",
+    previewAddress: URL.createObjectURL(entry.options.file),
+  };
+  _notify(queue);
+  _enqueue({ queue, entry });
+}
+
+function _discard(options: {
+  queue: UploadQueue;
+  key: string;
+  onStored: StartOptions["onStored"] | undefined;
+}): void {
+  const { queue, key, onStored } = options;
+  const entry = queue.entries.get(key);
+  if (
+    !entry ||
+    queue.destroyed ||
+    (onStored !== undefined && entry.options.onStored !== onStored)
+  ) {
+    return;
+  }
+  _revokePreview(entry);
+  queue.entries.delete(key);
+  _notify(queue);
+}
+
+function _waitUntilIdle(queue: UploadQueue): Promise<void> {
+  if (_getWorkingCount(queue) === 0) {
+    return Promise.resolve();
+  }
+  return new Promise<void>((resolve) => {
+    queue.idleListeners.add(resolve);
+  });
+}
+
+function _destroy(queue: UploadQueue): void {
+  queue.destroyed = true;
+  queue.entries.forEach(_revokePreview);
+  queue.entries.clear();
+  queue.preparing.clear();
+  _notify(queue);
+  queue.listeners.clear();
+}
+
 /**
  * Queues chosen pictures for an editor and exposes their previews and outcomes.
  */
 export function createPictureUploads(): PictureUploads {
-  const entries = new Map<string, Entry>();
-  const listeners = new Set<() => void>();
-  const idleListeners = new Set<() => void>();
-  const preparing = new Map<symbol, number>();
-  let chain = Promise.resolve();
-  let destroyed = false;
-  const getWorkingCount = () => {
-    const queued = [...entries.values()].filter(({ state }) => {
-      return state.status === "working";
-    }).length;
-    return [...preparing.values()].reduce((count, files) => {
-      return count + files;
-    }, queued);
-  };
-  const notify = () => {
-    listeners.forEach((listener) => {
-      return listener();
-    });
-    if (getWorkingCount() === 0) {
-      idleListeners.forEach((resolve) => {
-        return resolve();
-      });
-      idleListeners.clear();
-    }
-  };
-  const revoke = (entry: Entry) => {
-    if (entry.state.status === "working") {
-      URL.revokeObjectURL(entry.state.previewAddress);
-    }
-  };
-  const enqueue = (entry: Entry) => {
-    chain = chain.then(async () => {
-      const { options } = entry;
-      if (destroyed || entries.get(options.key) !== entry) {
-        return;
-      }
-      try {
-        const accountId = await entry.account;
-        if (destroyed || entries.get(options.key) !== entry) {
-          return;
-        }
-        if (accountId === undefined) {
-          throw new Error("No signed-in account");
-        }
-        const result = await DataPagePictureClient.upload({
-          dataPageId: options.dataPageId,
-          file: options.file,
-          expectedAccountId: accountId,
-        });
-        if (destroyed || entries.get(options.key) !== entry) {
-          return;
-        }
-        revoke(entry);
-        if (result.status === "stored") {
-          entries.delete(options.key);
-          try {
-            options.onStored({
-              fileId: result.fileId,
-              width: result.width,
-              height: result.height,
-            });
-          } catch (error) {
-            Logger.error(error, {
-              devMsg: "A stored picture could not be applied",
-            });
-          }
-        } else {
-          entry.state = result;
-        }
-      } catch (error) {
-        if (!destroyed && entries.get(options.key) === entry) {
-          Logger.error(error, { devMsg: "A picture could not be uploaded" });
-          revoke(entry);
-          entry.state = { status: "failed" };
-        }
-      } finally {
-        notify();
-      }
-    });
-  };
-  const start = (options: StartOptions) => {
-    if (destroyed) {
-      return;
-    }
-    const previous = entries.get(options.key);
-    if (previous) {
-      revoke(previous);
-    }
-    const entry: Entry = {
-      options,
-      account:
-        options.expectedAccountId !== undefined
-          ? Promise.resolve(options.expectedAccountId)
-          : AuthClient.getCurrentSession()
-              .then((session) => {
-                return session?.user.id as User.Id | undefined;
-              })
-              .catch(() => {
-                return undefined;
-              }),
-      state: {
-        status: "working",
-        previewAddress: URL.createObjectURL(options.file),
-      },
-    };
-    entries.set(options.key, entry);
-    notify();
-    enqueue(entry);
+  const queue: UploadQueue = {
+    entries: new Map(),
+    listeners: new Set(),
+    idleListeners: new Set(),
+    preparing: new Map(),
+    chain: Promise.resolve(),
+    destroyed: false,
   };
   return {
     beginPreparation: (fileCount) => {
-      if (destroyed || fileCount <= 0) {
-        return () => {};
-      }
-      const key = Symbol();
-      preparing.set(key, fileCount);
-      notify();
-      return () => {
-        if (preparing.delete(key)) {
-          notify();
-        }
-      };
+      return _beginPreparation({ queue, fileCount });
     },
-    start,
+    start: (options) => {
+      _start({ queue, upload: options });
+    },
     tryAgain: (key) => {
-      const entry = entries.get(key);
-      if (!entry || entry.state.status === "working" || destroyed) {
-        return;
-      }
-      entry.state = {
-        status: "working",
-        previewAddress: URL.createObjectURL(entry.options.file),
-      };
-      notify();
-      enqueue(entry);
+      _tryAgain({ queue, key });
     },
     discard: (key, onStored) => {
-      const entry = entries.get(key);
-      if (
-        !entry ||
-        destroyed ||
-        (onStored !== undefined && entry.options.onStored !== onStored)
-      ) {
-        return;
-      }
-      revoke(entry);
-      entries.delete(key);
-      notify();
+      _discard({ queue, key, onStored });
     },
     get: (key) => {
-      return entries.get(key)?.state;
+      return queue.entries.get(key)?.state;
     },
     subscribe: (listener) => {
-      listeners.add(listener);
+      queue.listeners.add(listener);
       return () => {
-        listeners.delete(listener);
+        queue.listeners.delete(listener);
       };
     },
-    getWorkingCount,
+    getWorkingCount: () => {
+      return _getWorkingCount(queue);
+    },
     waitUntilIdle: () => {
-      if (getWorkingCount() === 0) {
-        return Promise.resolve();
-      }
-      return new Promise<void>((resolve) => {
-        return idleListeners.add(resolve);
-      });
+      return _waitUntilIdle(queue);
     },
     destroy: () => {
-      destroyed = true;
-      entries.forEach(revoke);
-      entries.clear();
-      preparing.clear();
-      notify();
-      listeners.clear();
+      _destroy(queue);
     },
   };
 }

@@ -1,6 +1,6 @@
 import { Modal } from "@avandar/ui";
-import { Plural, useLingui } from "@lingui/react/macro";
 import { LeavePageDialogContent } from "./LeavePageDialogContent";
+import { LeavePageDialogTitle } from "./LeavePageDialogTitle";
 import type { ReactNode } from "react";
 
 /** The question waiting for an author before dropping edits or leaving. */
@@ -31,7 +31,6 @@ export function LeavePageDialog({
   onExitTransitionEnd,
   ...choices
 }: Readonly<Props>): ReactNode {
-  const { t } = useLingui();
   const count =
     question?.kind === "held"
       ? question.ids.length
@@ -48,23 +47,7 @@ export function LeavePageDialog({
         }
       }}
       onExitTransitionEnd={onExitTransitionEnd}
-      title={
-        held ? (
-          <Plural
-            value={count}
-            one="Keep your version?"
-            other="Keep your # versions?"
-          />
-        ) : question?.kind === "pictures" ? (
-          <Plural
-            value={count}
-            one="A picture is still being added"
-            other="# pictures are still being added"
-          />
-        ) : (
-          t`We couldn't confirm your last save`
-        )
-      }
+      title={<LeavePageDialogTitle question={question} />}
       size={440}
       withCloseButton={false}
       closeOnClickOutside={!isWorking}
