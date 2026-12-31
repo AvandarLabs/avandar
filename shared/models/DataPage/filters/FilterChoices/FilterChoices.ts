@@ -1,6 +1,6 @@
 import { match, P } from "ts-pattern";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
-import { toDateBound } from "$/models/DataPage/filters/toDateBound/toDateBound.ts";
+import { getIsoDateFromText } from "$/models/DataPage/filters/getIsoDateFromText/getIsoDateFromText.ts";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types.ts";
 
 /**
@@ -30,8 +30,8 @@ function _getDefault(
       return contains ? { contains } : undefined;
     })
     .with({ mode: "date_range" }, ({ start, end }) => {
-      const from = toDateBound(start);
-      const to = toDateBound(end);
+      const from = getIsoDateFromText(start);
+      const to = getIsoDateFromText(end);
       return from || to
         ? { ...(from ? { from } : {}), ...(to ? { to } : {}) }
         : undefined;

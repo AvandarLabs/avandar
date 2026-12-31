@@ -3,25 +3,6 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope.ts";
 import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types.ts";
 
-/** A field that filters read, and who reads it. */
-type FilterPublishField = {
-  target: DataPageDocument.FieldTarget;
-  filterIds: string[];
-
-  /** The blocks that follow one of those filters on this field. */
-  blockIds: string[];
-};
-
-function _getTargetKey(
-  target: Readonly<DataPageDocument.FieldTarget>,
-): string {
-  return JSON.stringify(
-    "datasetId" in target
-      ? [target.datasetId, target.columnName]
-      : [target.caseTypeId, target.fieldId],
-  );
-}
-
 /**
  * Lists the fields that a page's filters and its blocks' own filters read, for
  * example so that publishing a page makes those fields readable along with the
@@ -36,7 +17,13 @@ export function getFilterPublishFields(
     document: Readonly<DataPageDocument.T>;
     fields: Readonly<SourceFields>;
   }>,
-): FilterPublishField[] {
+): Array<{
+  target: DataPageDocument.FieldTarget;
+  filterIds: string[];
+
+  /** The blocks that follow one of those filters on this field. */
+  blockIds: string[];
+}> {
   const { document, fields } = options;
   const blocks = DataPageDocument.getGadgetBlocks(document);
   // A block's scope leaves out a filter with no choice, so every filter gets a
@@ -63,8 +50,12 @@ export function getFilterPublishFields(
     });
   });
   const readsByTarget = makeBucketMap(reads, {
-    keyFn: (read) => {
-      return _getTargetKey(read.target);
+    keyFn: ({ target }) => {
+      return JSON.stringify(
+        "datasetId" in target
+          ? [target.datasetId, target.columnName]
+          : [target.caseTypeId, target.fieldId],
+      );
     },
   });
   return [...readsByTarget.values()].map((targetReads) => {

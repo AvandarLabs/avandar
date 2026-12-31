@@ -5,7 +5,7 @@ import {
   quoteSqlIdentifier,
   quoteSqlLiteral,
 } from "@avandar/utils/sql";
-import { toDateBound } from "$/models/DataPage/filters/toDateBound/toDateBound.ts";
+import { getIsoDateFromText } from "$/models/DataPage/filters/getIsoDateFromText/getIsoDateFromText.ts";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types.ts";
 
 /**
@@ -67,8 +67,8 @@ export function makeFilterCondition(
     return `CAST(${column} AS VARCHAR) ILIKE ${pattern} ESCAPE '\\'`;
   }
   const value = `TRY_CAST(${column} AS TIMESTAMP)`;
-  const from = toDateBound(test.from);
-  const to = toDateBound(test.to);
+  const from = getIsoDateFromText(test.from);
+  const to = getIsoDateFromText(test.to);
   const bounds = [
     from === undefined
       ? undefined
