@@ -281,20 +281,17 @@ export async function expectCommentAdapterRestartOutcomes(
     },
     run: async (host) => {
       await host.pull();
-      const offline = await SyncTestHostCase.openSyncCasePage({
-        ...options,
-        casePath: setup.casePath,
-        host,
-      });
-      context = offline.context;
-      const { page } = offline;
+      const { page, context: offlineContext } =
+        await SyncTestHostCase.openSyncCasePage({
+          ...options,
+          casePath: setup.casePath,
+          host,
+        });
+      context = offlineContext;
       await _expectFailedAdapterCommit({ page, host });
       const commentId = await _expectUnconfirmedSend({ page, host, setup });
-      await _expectOneCreatedComment({
-        admin,
-        individualId: setup.individualId,
-        commentId,
-      });
+      const { individualId } = setup;
+      await _expectOneCreatedComment({ admin, individualId, commentId });
     },
     cleanup: () => {
       return SyncTestHostCase.cleanupSyncCaseTest({
