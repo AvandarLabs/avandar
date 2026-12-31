@@ -1,4 +1,10 @@
-import { makeBucketRecord, prop, where } from "@avandar/utils";
+import {
+  makeBucketRecord,
+  makeIdLookupMap,
+  prop,
+  propEq,
+  where,
+} from "@avandar/utils";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { getNeededColumnsFromQuery } from "@/clients/qetl/QueryMediator/getNeededColumnsFromQuery/getNeededColumnsFromQuery";
 import { getParquetColumnNamesFromNeeded } from "@/clients/qetl/QueryMediator/getParquetColumnNamesFromNeeded/getParquetColumnNamesFromNeeded";
@@ -21,6 +27,7 @@ import type {
   QetlRunnerOptions,
   QetlRunQuery,
   RelationFetchedListener,
+  RelationSource,
   RunLeasedQueryOptions,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
@@ -151,7 +158,41 @@ function _reportRelationsInHand(
   });
 }
 
+/** Resolves guarded sources once before cached relations can be served. */
+async function _getGuardedRelationSources(
+  queryOptions: Readonly<RunLeasedQueryOptions>,
+): Promise<{
+  guardedVirtualSources: RelationSource[];
+  prefetchedSourcesByDatasetId: ReadonlyMap<Dataset.Id, RelationSource>;
+}> {
+  if (
+    !queryOptions.assertQueryRelations ||
+    queryOptions.queryDependencies.length === 0
+  ) {
+    return {
+      guardedVirtualSources: [],
+      prefetchedSourcesByDatasetId: new Map(),
+    };
+  }
+  const sources = await getRelationSources(queryOptions.queryDependencies);
+  const sourceIds = new Set(sources.map(prop("dataset.id")));
+  const hasUnavailableSource = queryOptions.queryDependencies.some((id) => {
+    return !sourceIds.has(id);
+  });
+  if (hasUnavailableSource) {
+    throw new Error("Cannot validate sources for every query dataset");
+  }
+  return {
+    guardedVirtualSources: sources.filter(propEq("sourceType", "virtual")),
+    prefetchedSourcesByDatasetId: makeIdLookupMap(sources, {
+      key: "dataset.id",
+    }),
+  };
+}
+
 type AcquireRelationsOptions = {
+  guardedVirtualSources: readonly RelationSource[];
+  prefetchedSourcesByDatasetId: ReadonlyMap<Dataset.Id, RelationSource>;
   datasetIds: readonly Dataset.Id[];
   definitionByDatasetId: Readonly<Record<string, LogicalDefinition>>;
   neededByDatasetId: NeededColumnsByDatasetId;
@@ -159,6 +200,30 @@ type AcquireRelationsOptions = {
   runQuery: QetlRunQuery;
   runnerOptions: QetlRunnerOptions;
 };
+
+async function _getUncachedRelationSources({
+  uncachedDatasetIds,
+  prefetchedSourcesByDatasetId,
+}: Readonly<{
+  uncachedDatasetIds: readonly Dataset.Id[];
+  prefetchedSourcesByDatasetId: ReadonlyMap<Dataset.Id, RelationSource>;
+}>): Promise<RelationSource[]> {
+  const missingSourceIds = uncachedDatasetIds.filter((id) => {
+    return !prefetchedSourcesByDatasetId.has(id);
+  });
+  const additionalSources =
+    missingSourceIds.length > 0
+      ? await getRelationSources(missingSourceIds)
+      : [];
+  const sourcesById = new Map(prefetchedSourcesByDatasetId);
+  additionalSources.forEach((source) => {
+    sourcesById.set(source.dataset.id, source);
+  });
+  return uncachedDatasetIds.flatMap((id) => {
+    const source = sourcesById.get(id);
+    return source ? [source] : [];
+  });
+}
 
 /**
  * Serves the relations the storage tier holds and acquires the rest from
@@ -171,9 +236,14 @@ async function _acquireRelations(
   cachedRelations: AcquiredRelationBytes[];
   fetchedRelationBytes: AcquiredRelationBytes[];
 }> {
+  const guardedIds = new Set(
+    options.guardedVirtualSources.map(prop("dataset.id")),
+  );
   const { cachedRelations, growFromColumnsByDatasetId, uncachedDatasetIds } =
     await RelationLoading.probeStorageRelationCache({
-      datasetIds: options.datasetIds,
+      datasetIds: options.datasetIds.filter((id) => {
+        return !guardedIds.has(id);
+      }),
       definitionByDatasetId: options.definitionByDatasetId,
       neededByDatasetId: options.neededByDatasetId,
       principalKey: options.runnerOptions.principalKey,
@@ -183,19 +253,78 @@ async function _acquireRelations(
     datasetIds: cachedRelations.map(prop("datasetId")),
     onRelationFetched: options.queryOptions.onRelationFetched,
   });
-  const relationSources =
-    uncachedDatasetIds.length > 0
-      ? await getRelationSources(uncachedDatasetIds)
-      : [];
+  const relationSources = await _getUncachedRelationSources({
+    uncachedDatasetIds,
+    prefetchedSourcesByDatasetId: options.prefetchedSourcesByDatasetId,
+  });
   const fetchedRelationBytes = await RelationLoading.fetchRelationBytes({
     datasetDuckDbLease: options.queryOptions.datasetDuckDbLease,
     growFromColumnsByDatasetId,
     neededByDatasetId: options.neededByDatasetId,
-    relationSources,
+    relationSources: relationSources.concat(options.guardedVirtualSources),
     runQuery: options.runQuery,
     onRelationFetched: options.queryOptions.onRelationFetched,
   });
   return { cachedRelations, fetchedRelationBytes };
+}
+
+async function _getDatasetIdsMissingFromQueryableTier(
+  options: Readonly<{
+    queryDependencies: readonly Dataset.Id[];
+    guardedVirtualSources: readonly RelationSource[];
+    neededByDatasetId: NeededColumnsByDatasetId;
+    projectionKeyByDatasetId?: Readonly<Record<string, string>>;
+  }>,
+): Promise<Dataset.Id[]> {
+  const guardedIds = new Set(
+    options.guardedVirtualSources.map(prop("dataset.id")),
+  );
+  // Cached virtual bytes carry no resolved concept plan to validate.
+  return [
+    ...guardedIds,
+    ...(await probeRelationCache(
+      options.queryDependencies.filter((id) => {
+        return !guardedIds.has(id);
+      }),
+      options.neededByDatasetId,
+      options.projectionKeyByDatasetId,
+    )),
+  ];
+}
+
+type AcquireAndLoadRelationsOptions = {
+  queryOptions: RunLeasedQueryOptions;
+  runQuery: QetlRunQuery;
+  runnerOptions: QetlRunnerOptions;
+  notInQueryableTier: readonly Dataset.Id[];
+  guardedVirtualSources: readonly RelationSource[];
+  prefetchedSourcesByDatasetId: ReadonlyMap<Dataset.Id, RelationSource>;
+  catalog: Awaited<ReturnType<typeof _readQueryCatalog>>;
+  neededByDatasetId: NeededColumnsByDatasetId;
+};
+
+async function _acquireAndLoadRelations(
+  options: Readonly<AcquireAndLoadRelationsOptions>,
+): Promise<void> {
+  const { queryOptions, runnerOptions, catalog } = options;
+  const acquired = await _acquireRelations({
+    queryOptions,
+    runQuery: options.runQuery,
+    runnerOptions,
+    datasetIds: options.notInQueryableTier,
+    guardedVirtualSources: options.guardedVirtualSources,
+    prefetchedSourcesByDatasetId: options.prefetchedSourcesByDatasetId,
+    definitionByDatasetId: catalog.definitionByDatasetId,
+    neededByDatasetId: options.neededByDatasetId,
+  });
+  await RelationLoading.loadRelationBytes({
+    columnReplacements: catalog.columnReplacements,
+    datasetDuckDbLease: queryOptions.datasetDuckDbLease,
+    principalKey: runnerOptions.principalKey,
+    relationCache: runnerOptions.relationCache,
+    relations: acquired.cachedRelations.concat(acquired.fetchedRelationBytes),
+    relationsToStore: acquired.fetchedRelationBytes,
+  });
 }
 
 /**
@@ -219,28 +348,26 @@ export async function loadQueryRelations(
     datasetColumnSource,
     queryDependencies: queryOptions.queryDependencies,
   });
-  const notInQueryableTier = await probeRelationCache(
-    queryOptions.queryDependencies,
+  const { guardedVirtualSources, prefetchedSourcesByDatasetId } =
+    await _getGuardedRelationSources(queryOptions);
+  const notInQueryableTier = await _getDatasetIdsMissingFromQueryableTier({
+    queryDependencies: queryOptions.queryDependencies,
+    guardedVirtualSources,
     neededByDatasetId,
-    catalog.columnReplacements?.projectionKeyByDatasetId,
-  );
+    projectionKeyByDatasetId:
+      catalog.columnReplacements?.projectionKeyByDatasetId,
+  });
   _reportRelationsInHand({
     datasetIds: queryOptions.queryDependencies,
     exceptIds: notInQueryableTier,
     onRelationFetched: queryOptions.onRelationFetched,
   });
-  const { cachedRelations, fetchedRelationBytes } = await _acquireRelations({
+  await _acquireAndLoadRelations({
     ...options,
-    datasetIds: notInQueryableTier,
-    definitionByDatasetId: catalog.definitionByDatasetId,
+    notInQueryableTier,
+    guardedVirtualSources,
+    prefetchedSourcesByDatasetId,
+    catalog,
     neededByDatasetId,
-  });
-  await RelationLoading.loadRelationBytes({
-    columnReplacements: catalog.columnReplacements,
-    datasetDuckDbLease: queryOptions.datasetDuckDbLease,
-    principalKey: runnerOptions.principalKey,
-    relationCache: runnerOptions.relationCache,
-    relations: cachedRelations.concat(fetchedRelationBytes),
-    relationsToStore: fetchedRelationBytes,
   });
 }
