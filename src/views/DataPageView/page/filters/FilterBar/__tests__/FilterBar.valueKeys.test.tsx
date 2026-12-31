@@ -61,6 +61,26 @@ async function _waitForAnswer(): Promise<void> {
   });
 }
 
+/**
+ * Presses a key in the box as soon as the list's rows change, which is before
+ * any timer set while they were drawn has run. Returns what is called then.
+ */
+function _pressOnNextRows(
+  search: HTMLElement,
+  key: Readonly<{ key: string; code: string }>,
+): () => void {
+  const press = vi.fn(() => {
+    observer.disconnect();
+    fireEvent.keyDown(search, key);
+  });
+  const observer = new MutationObserver(press);
+  observer.observe(screen.getByRole("listbox"), {
+    childList: true,
+    subtree: true,
+  });
+  return press;
+}
+
 describe.each([
   ["Enter", { key: "Enter", code: "Enter" }],
   ["Space", { key: " ", code: "Space" }],
@@ -109,14 +129,23 @@ describe.each([
     fireEvent.change(search, { target: { value: "" } });
     fireEvent.keyDown(search, arrow);
     await sleep(400);
+    const pressed = _pressOnNextRows(search, chooseKey);
     release();
-    await screen.findByRole("option", { name: "Alpine" });
-    fireEvent.keyDown(search, chooseKey);
+    await waitFor(() => {
+      return expect(pressed).toHaveBeenCalled();
+    });
     expect(onChoose.mock.calls).toEqual(
       chosen.map((values) => {
         return ["f1", { in: values }];
       }),
     );
+    // A screen reader is told of the marked value, and of none once it is gone.
+    await waitFor(() => {
+      const marked = screen.queryByRole("option", { name: "Kern" });
+      return expect(search.getAttribute("aria-activedescendant")).toBe(
+        marked?.id ?? null,
+      );
+    });
   });
 });
 

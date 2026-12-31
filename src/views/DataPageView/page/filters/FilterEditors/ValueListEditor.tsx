@@ -48,11 +48,14 @@ export function ValueListEditor({
   const list = useValueList({ filter, data, chosen });
   const searchInput = useRef<HTMLInputElement>(null);
   const combobox = useCombobox({ opened: true });
-  // The library keeps the mark as a row number, so it is read again from the
-  // marked value whenever the list may have changed.
+  // The library keeps the mark as a row number, and its own reading of it waits
+  // for a timer: a key pressed before then would choose by the old number.
   useLayoutEffect(
     function keepMarkOnItsValue() {
-      combobox.updateSelectedOptionIndex("selected");
+      const row = `#${combobox.getListId()} [data-combobox-option]`;
+      const rows = [...document.querySelectorAll(row)];
+      const marked = document.querySelector(`${row}[data-combobox-selected]`);
+      combobox.updateSelectedOptionIndex(marked ? rows.indexOf(marked) : -1);
     },
     [combobox, list.listed],
   );
