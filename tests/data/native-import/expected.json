@@ -681,7 +681,65 @@
         }
       },
       "desktop": {
-        "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
+        "reason": "Both refuse the file. The desktop names the line with the broken quotation mark.",
+        "table": {"error": "BrokenLine { line: 2 }"},
+        "preview": {
+          "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],
+          "rowCount": 2
+        }
+      }
+    },
+    {
+      "name": "unescaped-quote-late",
+      "file": "tests/data/native-import/unescaped-quote-late.csv",
+      "web": {
+        "table": {
+          "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],
+          "rowCount": 21000,
+          "rowsSha256": "090b9cc4ba92e5ca55afeb12e233849685d2b5735a26dfb6e20f74ba43a240cc"
+        }
+      },
+      "desktop": {
+        "reason": "The web drops the row with the broken quotation mark without a word. The desktop refuses the whole file and names the line.",
+        "table": {"error": "BrokenLine { line: 20502 }"},
+        "preview": {
+          "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],
+          "rowCount": 200
+        }
+      }
+    },
+    {
+      "name": "unclosed-quote-late",
+      "file": "tests/data/native-import/unclosed-quote-late.csv",
+      "web": {
+        "table": {
+          "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],
+          "rowCount": 20500,
+          "rowsSha256": "47ea0b18d1a086911e2937c30a4aa9f0c2cbbed60bcde35473f48339d1020281"
+        }
+      },
+      "desktop": {
+        "reason": "The web drops the row with the open quote and every row after it without a word. The desktop refuses the whole file and names the line.",
+        "table": {"error": "BrokenLine { line: 20502 }"},
+        "preview": {
+          "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],
+          "rowCount": 200
+        }
+      }
+    },
+    {
+      "name": "blank-cell-before-comment",
+      "file": "tests/data/native-import/blank-cell-before-comment.csv",
+      "options": {"comment": "#"},
+      "web": {
+        "table": {
+          "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],
+          "rowCount": 2,
+          "rows": [["1", "a"], ["3", "b"]]
+        }
+      },
+      "desktop": {
+        "reason": "The engine drops a row whose last cell has only spaces before a comment, and the web does not notice. The desktop refuses the whole file.",
         "table": {"error": "BrokenFile"},
         "preview": {
           "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],

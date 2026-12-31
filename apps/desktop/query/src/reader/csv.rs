@@ -13,6 +13,7 @@ use super::{
         QUOTE, Sniffed, dialect_from_options, has_zero_byte, merged, read_arguments,
         sniff_arguments, token,
     },
+    csv_quotes::{Marks, RowLines, check_quotes},
     utf8_text::Utf8Text,
 };
 use crate::engine::literal;
@@ -20,8 +21,12 @@ use crate::engine::literal;
 /// How often a file is read before its last result counts.
 const MOST_ATTEMPTS: u32 = 5;
 
-/// How much of a line that did not become a row is kept.
+/// How much of a row that was kept out is shown.
 const REJECTED_CHARACTERS: u32 = 10_000;
+
+/// One scanner reads the whole file, so its rows arrive in order. Without this
+/// the engine would keep all of them in the scratch folder before it writes.
+const COPY_OPTIONS: &str = ", PRESERVE_ORDER false";
 
 /// Keeps the rows of a CSV file.
 pub(super) fn import(
@@ -94,24 +99,70 @@ impl CsvFile<'_> {
                     !has_quotes && self.has_recoverable_rejects()?
                 }
             };
+            let mut detection = Ok(());
             if can_change && attempt < MOST_ATTEMPTS {
-                dialect = self.sniff(&dialect)?;
+                match self.sniff(&dialect) {
+                    Ok(detected) => dialect = detected,
+                    // Then no attempt follows, and a fault says more than this.
+                    Err(failure) => detection = Err(failure),
+                }
                 attempt += 1;
-                if (&dialect, is_strict) != (&tried.0, tried.1) {
+                if detection.is_ok() && (&dialect, is_strict) != (&tried.0, tried.1) {
                     continue;
                 }
             }
+            let rejects = self.check_result(&result, &Marks::new(&tried.0, tried.1))?;
+            detection?;
             let kept = result?;
-            self.keep_rejects()?;
+            self.keep_rejects(&rejects)?;
             return Ok((kept, tried.0));
         }
+    }
+
+    /// Refuses the file when a broken quotation mark cost the last attempt a
+    /// row. Otherwise returns where the rows are that the engine rejected.
+    fn check_result(
+        &self,
+        result: &Result<Kept, Failure>,
+        marks: &Marks,
+    ) -> Result<Vec<(u64, RowLines)>, Failure> {
+        let positions = match result {
+            Ok(_) | Err(Failure::Known(ImportError::NoRows)) => Some(self.rejected_positions()?),
+            Err(Failure::Engine(error)) if is_cut_in_character(error) => None,
+            Err(_) => return Ok(Vec::new()),
+        };
+        let has_rejects = positions.is_some();
+        let positions = positions.unwrap_or_default();
+        let go_on = || self.reader.go_on();
+        let lines = check_quotes(self.text.read()?, marks, &positions, go_on)?;
+        // Two kinds of line ends in one file can hide a fault from the check
+        // that the engine sees.
+        if has_rejects && self.has_rejects_of("'UNQUOTED VALUE'")? {
+            return Err(ImportError::BrokenFile.into());
+        }
+        Ok(positions.into_iter().zip(lines).collect())
+    }
+
+    /// Returns where the rejected rows start, in ascending order.
+    fn rejected_positions(&self) -> Result<Vec<u64>, Failure> {
+        self.reader.go_on()?;
+        let connection = self.reader.engine.connection();
+        let positions = connection
+            .prepare(
+                "SELECT DISTINCT line_byte_position FROM temp.main.reject_errors \
+                 ORDER BY line_byte_position",
+            )?
+            .query_map([], |row| row.get(0))?
+            .collect::<Result<_, _>>()?;
+        Ok(positions)
     }
 
     /// Makes one attempt. The engine's own tables then have only its errors.
     fn stage(&self, dialect: &CsvDialect, is_strict: bool) -> Result<Kept, Failure> {
         self.reader
             .execute("DROP TABLE IF EXISTS reject_scans; DROP TABLE IF EXISTS reject_errors")?;
-        self.reader.stage(&self.rows(dialect, is_strict))?;
+        self.reader
+            .stage_with(&self.rows(dialect, is_strict), COPY_OPTIONS)?;
         self.reader.staged()
     }
 
@@ -154,21 +205,36 @@ impl CsvFile<'_> {
     /// Follows `refineCsvParseOptionsAfterFailure`: reports whether quotes can
     /// save a line that did not become a row.
     fn has_recoverable_rejects(&self) -> Result<bool, Failure> {
-        self.reader.value(
-            "SELECT count(*) > 0 FROM temp.main.reject_errors \
-             WHERE error_type::VARCHAR IN ('CAST', 'TOO MANY COLUMNS', 'MISSING COLUMNS')",
-        )
+        self.has_rejects_of("'CAST', 'TOO MANY COLUMNS', 'MISSING COLUMNS'")
     }
 
-    /// Keeps the lines that did not become rows in [`REJECTS_TABLE`], without
-    /// the engine's own words about them. Together they fit a result.
-    fn keep_rejects(&self) -> Result<(), Failure> {
+    /// Reports whether the engine rejected a row for one of these reasons,
+    /// which are literals.
+    fn has_rejects_of(&self, reasons: &str) -> Result<bool, Failure> {
+        self.reader.value(&format!(
+            "SELECT count(*) > 0 FROM temp.main.reject_errors \
+             WHERE error_type::VARCHAR IN ({reasons})"
+        ))
+    }
+
+    /// Keeps the rejected rows in [`REJECTS_TABLE`], without the engine's own
+    /// words about them. Together they fit a result. `places` has the position
+    /// of each and its lines in the file, because the engine counts rows.
+    fn keep_rejects(&self, places: &[(u64, RowLines)]) -> Result<(), Failure> {
+        let positions: Vec<_> = places.iter().map(|(position, _)| position).collect();
+        let first: Vec<_> = places.iter().map(|(_, lines)| lines.first).collect();
+        let last: Vec<_> = places.iter().map(|(_, lines)| lines.last).collect();
         self.reader.execute(&format!(
             "CREATE TEMP TABLE {REJECTS_TABLE} AS \
-             SELECT line, line_byte_position, byte_position, column_idx, column_name, \
-             error_type::VARCHAR AS error_type, \
+             SELECT places.line, last_line, line_byte_position, byte_position, \
+             column_idx, column_name, error_type::VARCHAR AS error_type, \
              left(csv_line, {REJECTED_CHARACTERS}) AS csv_line \
-             FROM temp.main.reject_errors"
+             FROM temp.main.reject_errors errors \
+             LEFT JOIN (SELECT unnest({positions:?}::UBIGINT[]) AS position, \
+             unnest({first:?}::UBIGINT[]) AS line, \
+             unnest({last:?}::UBIGINT[]) AS last_line) places \
+             ON position = line_byte_position \
+             ORDER BY errors.rowid"
         ))
     }
 
@@ -224,6 +290,12 @@ fn can_try_again(error: &duckdb::Error) -> bool {
     ["CSV Error", "Could not convert string", "convert column"]
         .iter()
         .any(|part| message.contains(part))
+}
+
+/// Reports whether the engine cut a rejected row inside a character. It keeps
+/// only the start of a long one, and then ends the attempt.
+fn is_cut_in_character(error: &duckdb::Error) -> bool {
+    message_of(error).contains("Invalid unicode")
 }
 
 /// Reports whether the engine refuses an option, or finds nothing in the file

@@ -13,16 +13,22 @@ use super::{
 const MEBIBYTE: u64 = 1024 * 1024;
 
 /// Writes a CSV of at least `length` bytes with text, numbers, dates and quoted
-/// cells, and returns how many rows it has.
+/// cells, and returns how many rows it has. Some notes have three lines, and
+/// the second one looks like a row.
 fn write_large_csv(path: &Path, length: u64) -> u64 {
     let mut file = BufWriter::new(fs::File::create(path).unwrap());
     let mut written = 0;
     let mut num_rows: u64 = 0;
     writeln!(file, "case_id,city,visited_on,seen_at,temperature,notes").unwrap();
     while written < length {
+        let ending = if num_rows.is_multiple_of(1000) {
+            "\n7,City 7,2026-01-01,2026-01-01 07:07:00,37.7,sent home\nlater"
+        } else {
+            "sent home"
+        };
         let row = format!(
             "{num_rows},City {},{}-{:02}-{:02},2026-01-01 {:02}:{:02}:00,{}.{},\
-             \"seen by \"\"{:x}\"\", then sent home\"\n",
+             \"seen by \"\"{:x}\"\", then {ending}\"\n",
             num_rows % 5000,
             2000 + num_rows % 27,
             1 + num_rows % 12,
@@ -52,12 +58,21 @@ fn a_large_csv_is_imported_in_bounded_memory() {
     let path = importer.files().join("large.csv");
     let num_rows = write_large_csv(&path, FILE_BYTES);
 
-    import_and_report("CSV", &importer, &path, num_rows);
+    let (staged, usage) = import_and_report("CSV", &importer, &path, num_rows);
+
+    // More means that the engine keeps the whole file before it writes.
+    let most_scratch = staged.length() / MEBIBYTE + 256;
+    assert!(usage.peak_scratch_mebibytes < most_scratch);
 }
 
 /// Imports a file, prints what that took, and checks that every row arrived
 /// within the limits.
-fn import_and_report(name: &str, importer: &Fixture, path: &Path, num_rows: u64) {
+fn import_and_report(
+    name: &str,
+    importer: &Fixture,
+    path: &Path,
+    num_rows: u64,
+) -> (StagedDataset, common::Usage) {
     let limits = Limits::for_import();
     let file = importer.admit(path).unwrap();
     let helper = || {
@@ -73,6 +88,7 @@ fn import_and_report(name: &str, importer: &Fixture, path: &Path, num_rows: u64)
     assert_eq!(staged.rows(), num_rows);
     assert!(usage.peak_footprint_mebibytes > 0, "nothing was measured");
     assert!(usage.peak_footprint_mebibytes < limits.helper_memory_bytes / MEBIBYTE);
+    (staged, usage)
 }
 
 /// As many cells as the web app takes at most.

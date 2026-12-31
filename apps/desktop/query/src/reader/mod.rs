@@ -9,6 +9,7 @@ mod column_names;
 mod column_type;
 mod csv;
 mod csv_dialect;
+mod csv_quotes;
 mod excel_moment;
 mod number_format;
 mod parquet;
@@ -105,8 +106,14 @@ impl Reader<'_> {
     /// Writes every row of `select` to [`STAGED_FILE`]. Nothing of the chosen
     /// file gets there but its rows, the names and the types of its columns.
     fn stage(&self, select: &str) -> Result<(), Failure> {
+        self.stage_with(select, "")
+    }
+
+    /// Does the same as [`Reader::stage`]. `options` follow the format, for
+    /// example `, ROW_GROUP_SIZE 2048`.
+    fn stage_with(&self, select: &str, options: &str) -> Result<(), Failure> {
         self.execute(&format!(
-            "COPY ({select}) TO {} (FORMAT PARQUET, COMPRESSION ZSTD)",
+            "COPY ({select}) TO {} (FORMAT PARQUET, COMPRESSION ZSTD{options})",
             literal(&self.staged_file().to_string_lossy())
         ))
     }

@@ -193,10 +193,15 @@ pub(super) fn sniff_arguments(dialect: &CsvDialect) -> String {
 
 /// The arguments of `read_csv` after the file. Follows `buildReadCsvArgList`,
 /// which leaves out the line end too.
+///
+/// The engine reads a large file in parts otherwise and guesses where a row
+/// starts. When a quoted cell with line ends lies there, that can lose rows and
+/// invent others.
 pub(super) fn read_arguments(dialect: &CsvDialect, is_strict: bool) -> String {
     let mut arguments = fixed_arguments();
     arguments.extend([
         "auto_detect = false".into(),
+        "parallel = false".into(),
         "encoding = 'utf-8'".into(),
         format!("skip = {}", dialect.skip_rows),
         format!("header = {}", dialect.has_header),

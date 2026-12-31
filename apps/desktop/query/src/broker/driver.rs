@@ -378,6 +378,7 @@ const fn can_come_from_helper(reason: ImportError) -> bool {
         | ImportError::InvalidOptions
         | ImportError::NoRows
         | ImportError::BrokenFile
+        | ImportError::BrokenLine { .. }
         | ImportError::ProtectedWorkbook
         | ImportError::SheetMissing
         | ImportError::UnpackedLimit

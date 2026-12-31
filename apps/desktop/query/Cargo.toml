@@ -29,7 +29,6 @@ helper = [
 name = "avandar-query-helper"
 path = "src/main.rs"
 required-features = ["helper"]
-test = false
 
 [dependencies]
 # The version that duckdb uses.

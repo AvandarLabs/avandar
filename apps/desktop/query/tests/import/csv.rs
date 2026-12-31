@@ -269,6 +269,149 @@ fn a_long_line_that_is_no_row_is_reported_by_its_start() {
 }
 
 #[test]
+fn a_broken_quotation_mark_refuses_the_file_and_names_its_line() {
+    let importer = importer();
+    let long = "é".repeat(6_000);
+    for broken in [
+        "\"abc".to_owned(),
+        "\"he said \"hi\" there\"".to_owned(),
+        // The engine cuts one of these two inside a character.
+        format!("\"a \"b\" {long}\""),
+        format!("\"ax \"b\" {long}\""),
+    ] {
+        let (before, after) = ("1,a\n".repeat(20_500), "1,a\n".repeat(500));
+        let file = admit_csv(&importer, format!("id,name\n{before}1,{broken}\n{after}"));
+
+        let result = convert(&importer, file);
+
+        assert_eq!(result.err(), Some(ImportError::BrokenLine { line: 20_502 }));
+    }
+    importer.assert_nothing_left();
+}
+
+/// The engine then finds no row at all, and does not detect the options again.
+#[test]
+fn a_broken_quotation_mark_at_the_start_of_a_file_names_its_line_too() {
+    let importer = importer();
+    let after = "1,a\n".repeat(500);
+    for (text, line) in [
+        (format!("id,name\n1,\"abc\n{after}"), 2),
+        ("id,name\n1,\"a\"b\n2,\"c\"d\n".to_owned(), 2),
+        (format!("\"id\"x,name\n{after}"), 1),
+        (format!("\"id,name\n{after}"), 1),
+    ] {
+        let file = admit_csv(&importer, &text);
+
+        let result = convert(&importer, file);
+
+        let expected = ImportError::BrokenLine { line };
+        assert_eq!(result.err(), Some(expected), "{}", &text[..12]);
+    }
+}
+
+fn long_row() -> String {
+    format!("1,{}\n", "x".repeat(97))
+}
+
+/// Rows up to a valid cell of 402 lines, which lies across the first place
+/// where the engine would cut the file. Its lines look like rows. Also returns
+/// how many rows stand before the cell.
+fn text_across_a_cut() -> (String, usize) {
+    const CUT: usize = 8_000_000;
+    let cell = format!("2,\"\n{}\"\n", "7,b\n".repeat(400));
+    let num_rows = (CUT - cell.len() / 2) / long_row().len();
+    let rows = long_row().repeat(num_rows);
+    (format!("id,name\n{rows}{cell}"), num_rows)
+}
+
+fn num_rejected(staged: &StagedDataset) -> usize {
+    let pages = csv_details(staged).rejected_rows.clone();
+    let batches = pages.into_iter().flat_map(batches);
+    batches.map(|batch| batch.num_rows()).sum()
+}
+
+#[test]
+fn a_cell_across_a_cut_of_the_engine_costs_no_row() {
+    let importer = importer();
+    let (text, num_before) = text_across_a_cut();
+    let rest = long_row().repeat(25_000);
+    let file = admit_csv(&importer, format!("{text}{rest}9,end\n"));
+
+    let staged = convert(&importer, file).unwrap();
+
+    let lines = lines(&importer, &staged);
+    assert_eq!(lines.len(), num_before + 25_002);
+    assert!(lines[num_before].starts_with(r#"["2","\n7,b\n"#));
+    assert_eq!(lines.last().unwrap(), r#"["9","end"]"#);
+    assert_eq!(num_rejected(&staged), 0);
+}
+
+#[test]
+fn a_long_cell_whose_lines_look_like_rows_invents_no_row() {
+    let importer = importer();
+    let before = "1x,y\n".repeat(1_597_999);
+    let cell = format!("2x,\"{}\"\n", "p,q\n".repeat(5_000));
+    let after = "3x,z\n".repeat(22_000);
+    let file = admit_csv(&importer, format!("a,b\n{before}{cell}{after}"));
+
+    let staged = convert(&importer, file).unwrap();
+
+    assert_eq!((staged.rows(), num_rejected(&staged)), (1_620_000, 0));
+}
+
+#[test]
+fn a_quote_that_is_never_closed_refuses_a_large_file_too() {
+    let importer = importer();
+    let (text, num_before) = text_across_a_cut();
+    let rest = long_row().repeat(5_000);
+    let file = admit_csv(&importer, format!("{text}3,\"abc\n{rest}"));
+
+    let result = convert(&importer, file);
+
+    // The header, the rows, the lines of the valid cell and this one.
+    let line = 1 + num_before as u64 + 402 + 1;
+    assert_eq!(result.err(), Some(ImportError::BrokenLine { line }));
+}
+
+/// The engine counts rows and says 20,505 for this one.
+#[test]
+fn a_rejected_row_has_its_lines_in_the_file() {
+    let importer = importer();
+    let two_lines = "1,\"a\nb\"\n".repeat(3);
+    let rows = "1,a\n".repeat(20_500);
+    let text = format!("id,name\n{two_lines}{rows}x,\"c\nd\"\n");
+
+    let staged = convert(&importer, admit_csv(&importer, text)).unwrap();
+
+    let pages = csv_details(&staged).rejected_rows.clone();
+    let batches: Vec<_> = pages.into_iter().flat_map(batches).collect();
+    let places = ["line", "last_line"].map(|name| batches[0].schema().index_of(name).unwrap());
+    let shown: Vec<_> = cells(&batches)
+        .into_iter()
+        .map(|row| places.map(|place| row[place].clone().unwrap()))
+        .collect();
+    assert_eq!(shown, [["20508", "20509"]]);
+}
+
+#[test]
+fn a_row_that_the_engine_drops_before_a_comment_refuses_the_file() {
+    let importer = importer();
+    let rows = "1,a\n".repeat(20_500);
+    let options = CsvOptions {
+        comment: Some("#".into()),
+        ..CsvOptions::default()
+    };
+    for spaces in [" ", "   "] {
+        let text = format!("id,name\n{rows}2,{spaces}# note\n3,b\n");
+        let file = admit_csv(&importer, text);
+
+        let result = convert_csv(&importer, file, options.clone());
+
+        assert_eq!(result.err(), Some(ImportError::BrokenFile), "{spaces:?}");
+    }
+}
+
+#[test]
 fn the_dialect_has_what_was_chosen_and_what_was_detected() {
     let importer = importer();
     let dialect_of = |name| {

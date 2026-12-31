@@ -103,11 +103,12 @@ pub struct CsvDialect {
 pub struct CsvDetails {
     /// In a box, because it is far larger than what other formats have to say.
     pub dialect: Box<CsvDialect>,
-    /// One entry for each error that kept a line from becoming a row, up to
-    /// 1,001 errors, with the number and the start of the line. A line with
-    /// two errors has two entries, so count different values of `line` to
-    /// count lost lines. A preview has none. These are not serialized, because
-    /// pages are not text.
+    /// One entry for each error that kept a row out, up to 1,001 errors, with
+    /// the start of the row and its place. `line` and `last_line` are the first
+    /// and the last line of the row in the file, counted from one, also where
+    /// cells have line ends. A row with two errors has two entries, so count
+    /// different values of `line` to count lost rows. A preview has none. These
+    /// are not serialized, because pages are not text.
     #[serde(skip)]
     pub rejected_rows: Vec<ArrowPage>,
 }

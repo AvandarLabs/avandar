@@ -1,0 +1,484 @@
+//! Walks through the text of a CSV file and follows its quotation marks by the
+//! engine's own rules.
+//!
+//! When the engine reads a file in one part, it says nothing about a quote that
+//! is still open at the end, and every row after that quote is missing. It also
+//! counts rows, so its numbers are not those of the lines in the file.
+
+use std::io::Read;
+
+use avandar_query::{CsvDialect, ImportError};
+
+use super::csv_dialect::QUOTE;
+
+/// How much of the text is in memory at once.
+const PIECE_BYTES: usize = 64 * 1024;
+
+const BYTE_ORDER_MARK: &[u8] = "\u{feff}".as_bytes();
+
+/// The characters that divide a text into rows and cells, as the engine uses
+/// them in one attempt.
+pub(super) struct Marks {
+    delimiter: Vec<u8>,
+    quote: u8,
+    escape: u8,
+    comment: Option<u8>,
+    skip_rows: u32,
+    is_strict: bool,
+}
+
+impl Marks {
+    /// Uses the engine's own marks where `dialect` has none.
+    pub(super) fn new(dialect: &CsvDialect, is_strict: bool) -> Self {
+        let first_byte = |mark: Option<&str>| mark.and_then(|mark| mark.bytes().next());
+        let quote = |mark: &Option<String>| {
+            first_byte(mark.as_deref())
+                .or_else(|| first_byte(Some(QUOTE)))
+                .unwrap_or_default()
+        };
+        let mut delimiter = dialect.delimiter.replace("\\t", "\t").into_bytes();
+        if delimiter.is_empty() {
+            delimiter.push(0);
+        }
+        Self {
+            delimiter,
+            quote: quote(&dialect.quote),
+            escape: quote(&dialect.escape),
+            comment: first_byte(dialect.comment.as_deref()),
+            skip_rows: dialect.skip_rows,
+            is_strict,
+        }
+    }
+
+    /// How many bytes of a delimiter the text ends with after `byte`, when it
+    /// ended with `before` of them until then.
+    fn delimiter_bytes(&self, before: usize, byte: u8) -> usize {
+        let delimiter = &self.delimiter;
+        (0..=before)
+            .rev()
+            .find(|&kept| {
+                delimiter[kept] == byte && delimiter[..kept] == delimiter[before - kept..before]
+            })
+            .map_or(0, |kept| kept + 1)
+    }
+
+    /// Whether a character outside quotes can be escaped.
+    const fn has_plain_escape(&self) -> bool {
+        !self.is_strict && self.escape != self.quote
+    }
+}
+
+/// What the text before a byte means for that byte.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Place {
+    CellStart,
+    /// After one space at the start of a cell, where a quote still opens it.
+    OneSpace,
+    /// After more spaces at the start of a cell, where a quote is part of it.
+    Spaces,
+    /// In a cell without quotes around it.
+    Plain,
+    /// After an escape outside quotes.
+    PlainEscape,
+    /// After the first bytes of a delimiter that has more.
+    Delimiter {
+        num_bytes: usize,
+        is_after_quote: bool,
+    },
+    Quoted,
+    /// After an escape inside quotes.
+    QuotedEscape,
+    /// After a quote that closes its cell, unless another one follows.
+    Closed,
+    Comment {
+        /// Whether the engine counts the line when it skips rows.
+        is_counted: bool,
+    },
+}
+
+/// The first and the last line of a row in the file, counted from one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct RowLines {
+    pub(super) first: u64,
+    pub(super) last: u64,
+}
+
+/// Walks through `text` from its first byte to its last, and asks `go_on`
+/// between two pieces of it.
+///
+/// Each of the `positions` is where the engine says that a row starts, counted
+/// from one and in ascending order. The result has the lines of these rows in
+/// the same order.
+///
+/// # Errors
+///
+/// Returns [`ImportError::BrokenLine`] for the first cell with a broken
+/// quotation mark, [`ImportError::BrokenFile`] for a row that the engine drops
+/// without a word, and the error of `go_on`.
+pub(super) fn check_quotes(
+    mut text: impl Read,
+    marks: &Marks,
+    positions: &[u64],
+    go_on: impl Fn() -> Result<(), ImportError>,
+) -> Result<Vec<RowLines>, ImportError> {
+    let mut walk = Walk::new(marks, positions);
+    let mut piece = Vec::with_capacity(PIECE_BYTES);
+    loop {
+        go_on()?;
+        piece.clear();
+        text.by_ref()
+            .take(PIECE_BYTES as u64)
+            .read_to_end(&mut piece)
+            .map_err(|_| ImportError::SourceUnreadable)?;
+        if piece.is_empty() {
+            return walk.finish();
+        }
+        if walk.offset == 0 && piece.starts_with(BYTE_ORDER_MARK) {
+            walk.start_after(BYTE_ORDER_MARK.len());
+            piece.drain(..BYTE_ORDER_MARK.len());
+        }
+        for byte in &piece {
+            walk.take(*byte)?;
+        }
+    }
+}
+
+struct Walk<'a> {
+    marks: &'a Marks,
+    place: Place,
+    /// How many bytes came before the next one.
+    offset: u64,
+    /// The line of the next byte.
+    line: u64,
+    /// The line on which the last quoted cell starts.
+    cell_line: u64,
+    row_offset: u64,
+    row_line: u64,
+    is_first_cell: bool,
+    is_after_return: bool,
+    num_rows_to_skip: u32,
+    /// The positions whose rows did not end yet.
+    positions: &'a [u64],
+    rows: Vec<RowLines>,
+}
+
+impl<'a> Walk<'a> {
+    fn new(marks: &'a Marks, positions: &'a [u64]) -> Self {
+        Self {
+            marks,
+            place: Place::CellStart,
+            offset: 0,
+            line: 1,
+            cell_line: 1,
+            row_offset: 0,
+            row_line: 1,
+            is_first_cell: true,
+            is_after_return: false,
+            num_rows_to_skip: marks.skip_rows,
+            positions,
+            rows: Vec::with_capacity(positions.len()),
+        }
+    }
+
+    /// Leaves out bytes at the start of the file.
+    const fn start_after(&mut self, num_bytes: usize) {
+        self.offset = num_bytes as u64;
+        self.row_offset = self.offset;
+    }
+
+    fn take(&mut self, byte: u8) -> Result<(), ImportError> {
+        // Both bytes of `\r\n` are one line end, in quotes and outside them.
+        let is_second_half = byte == b'\n' && self.is_after_return;
+        self.is_after_return = byte == b'\r';
+        if is_second_half {
+            if self.row_offset == self.offset {
+                self.row_offset += 1;
+            }
+            self.offset += 1;
+            return Ok(());
+        }
+        let is_line_end = matches!(byte, b'\n' | b'\r');
+        let place = self.next_place(byte, is_line_end)?;
+        self.offset += 1;
+        if is_line_end {
+            self.line += 1;
+        }
+        match place {
+            Some(place) => self.place = place,
+            None => self.start_row(),
+        }
+        Ok(())
+    }
+
+    /// Returns `None` when `byte` ends the row.
+    fn next_place(&mut self, byte: u8, is_line_end: bool) -> Result<Option<Place>, ImportError> {
+        let marks = self.marks;
+        Ok(Some(match self.place {
+            Place::Quoted if byte == marks.quote => Place::Closed,
+            Place::Quoted if byte == marks.escape => Place::QuotedEscape,
+            Place::Quoted | Place::QuotedEscape => Place::Quoted,
+            Place::PlainEscape => Place::Plain,
+            Place::Comment { is_counted } if is_line_end => {
+                self.end_row(is_counted);
+                return Ok(None);
+            }
+            Place::Comment { .. } => self.place,
+            _ if is_line_end => {
+                self.end_row(true);
+                return Ok(None);
+            }
+            _ => self.next_place_in_row(byte)?,
+        }))
+    }
+
+    /// Goes on outside quotes with anything but a line end.
+    fn next_place_in_row(&mut self, byte: u8) -> Result<Place, ImportError> {
+        let marks = self.marks;
+        let (delimiter_bytes, is_after_quote) = match self.place {
+            Place::Delimiter {
+                num_bytes,
+                is_after_quote,
+            } => (num_bytes, is_after_quote),
+            place => (0, place == Place::Closed),
+        };
+        let num_bytes = marks.delimiter_bytes(delimiter_bytes, byte);
+        if num_bytes == marks.delimiter.len() {
+            self.is_first_cell = false;
+            return Ok(Place::CellStart);
+        }
+        if num_bytes > 0 {
+            return Ok(Place::Delimiter {
+                num_bytes,
+                is_after_quote,
+            });
+        }
+        let is_quote = byte == marks.quote;
+        Ok(match self.place {
+            Place::Delimiter { .. } if is_after_quote => self.fault()?,
+            Place::Delimiter { .. } => Place::Plain,
+            place if marks.comment == Some(byte) => {
+                // The engine takes such a row for a comment, and can also put
+                // the next row together wrongly.
+                let is_blank = matches!(place, Place::OneSpace | Place::Spaces);
+                if is_blank && !self.is_first_cell && self.num_rows_to_skip == 0 {
+                    return Err(ImportError::BrokenFile);
+                }
+                Place::Comment {
+                    is_counted: matches!(place, Place::Plain | Place::Spaces),
+                }
+            }
+            Place::CellStart | Place::OneSpace if is_quote => {
+                self.cell_line = self.line;
+                Place::Quoted
+            }
+            Place::Closed if is_quote && (marks.escape == marks.quote || !marks.is_strict) => {
+                Place::Quoted
+            }
+            Place::Closed if byte == b' ' => Place::Closed,
+            Place::Closed if marks.is_strict => self.fault()?,
+            Place::Closed => Place::Closed,
+            _ if byte == marks.escape && marks.has_plain_escape() => Place::PlainEscape,
+            Place::CellStart if byte == b' ' => Place::OneSpace,
+            Place::OneSpace | Place::Spaces if byte == b' ' => Place::Spaces,
+            _ => Place::Plain,
+        })
+    }
+
+    /// Something else follows the quote that closes a cell. Only a strict
+    /// attempt refuses that, and not in a row that is left out.
+    const fn fault(&self) -> Result<Place, ImportError> {
+        if self.marks.is_strict && self.num_rows_to_skip == 0 {
+            Err(self.broken_line())
+        } else {
+            Ok(Place::Plain)
+        }
+    }
+
+    const fn broken_line(&self) -> ImportError {
+        ImportError::BrokenLine {
+            line: self.cell_line,
+        }
+    }
+
+    /// Ends a row before the byte at the current offset.
+    fn end_row(&mut self, is_counted: bool) {
+        // The engine can point to the empty lines before a row.
+        if self.offset > self.row_offset {
+            let num_ended = self
+                .positions
+                .partition_point(|position| *position <= self.offset);
+            self.give_lines(num_ended);
+        }
+        if is_counted {
+            self.num_rows_to_skip = self.num_rows_to_skip.saturating_sub(1);
+        }
+    }
+
+    const fn start_row(&mut self) {
+        self.place = Place::CellStart;
+        self.is_first_cell = true;
+        self.row_offset = self.offset;
+        self.row_line = self.line;
+    }
+
+    /// Gives the lines of the current row to the next `num_positions`.
+    fn give_lines(&mut self, num_positions: usize) {
+        let lines = RowLines {
+            first: self.row_line,
+            last: self.line,
+        };
+        self.rows.extend(std::iter::repeat_n(lines, num_positions));
+        self.positions = &self.positions[num_positions..];
+    }
+
+    fn finish(mut self) -> Result<Vec<RowLines>, ImportError> {
+        let is_open = match self.place {
+            Place::Quoted | Place::QuotedEscape => true,
+            Place::Delimiter { is_after_quote, .. } => is_after_quote && self.marks.is_strict,
+            _ => false,
+        };
+        if is_open {
+            return Err(self.broken_line());
+        }
+        self.give_lines(self.positions.len());
+        Ok(self.rows)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use duckdb::Connection;
+
+    use super::*;
+
+    fn dialect() -> CsvDialect {
+        CsvDialect {
+            delimiter: ",".into(),
+            ..CsvDialect::default()
+        }
+    }
+
+    fn check(text: &str, dialect: &CsvDialect, is_strict: bool) -> Result<(), ImportError> {
+        let marks = Marks::new(dialect, is_strict);
+        check_quotes(text.as_bytes(), &marks, &[], || Ok(())).map(drop)
+    }
+
+    /// Reads two columns with the engine in a strict attempt. Without
+    /// `parallel = false` it reports the broken quotation marks of a file that
+    /// is this small.
+    fn engine_finds_fault(text: &str, escape: &str) -> bool {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("text.csv");
+        fs::write(&path, text).unwrap();
+        let connection = Connection::open_in_memory().unwrap();
+        connection
+            .execute_batch(&format!(
+                "CREATE TABLE kept AS FROM read_csv('{}', auto_detect = false, \
+                 header = true, columns = {{'h': 'VARCHAR', 'k': 'VARCHAR'}}, \
+                 escape = '{escape}', store_rejects = true)",
+                path.display()
+            ))
+            .unwrap();
+        let select = "SELECT count(*) > 0 FROM reject_errors \
+                      WHERE error_type::VARCHAR = 'UNQUOTED VALUE'";
+        connection.query_row(select, [], |row| row.get(0)).unwrap()
+    }
+
+    #[test]
+    fn the_check_agrees_with_the_engine() {
+        const HEADER: &str = "h,k\n";
+        for (header, rows, escape, has_fault) in [
+            (HEADER, r#"1,"a""#, QUOTE, false),
+            (HEADER, r#"1,"a""b""#, QUOTE, false),
+            (HEADER, r#"1, "a,b""#, QUOTE, false),
+            (HEADER, r#"1,5" pipe"#, QUOTE, false),
+            (HEADER, r#"1,"a" "#, QUOTE, false),
+            (HEADER, r#"1,"a" "b""#, QUOTE, false),
+            (HEADER, "1,\"a\nb\"", QUOTE, false),
+            (HEADER, "1,  \"a\n2,b", QUOTE, false),
+            (HEADER, r#"1,"a\"b""#, "\\", false),
+            ("\u{feff}\"h,\nx\",k\n", "1,a", QUOTE, false),
+            (HEADER, r#"1,"a"b"#, QUOTE, true),
+            (HEADER, r#"1,"a "b" c""#, QUOTE, true),
+            (HEADER, r#"1,"a\"b""#, QUOTE, true),
+            (HEADER, r#"1,"a""b""#, "\\", true),
+            (HEADER, "1,\"a\n2,b", QUOTE, true),
+            (HEADER, "1,\"a\"\"\n2,b", QUOTE, true),
+            (HEADER, "\"", QUOTE, true),
+        ] {
+            let text = format!("{header}{rows}");
+            let dialect = CsvDialect {
+                escape: Some(escape.into()),
+                ..dialect()
+            };
+
+            let result = check(&text, &dialect, true);
+
+            assert_eq!(result.is_err(), has_fault, "{text}");
+            assert_eq!(engine_finds_fault(&text, escape), has_fault, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_relaxed_attempt_refuses_only_a_quote_that_is_never_closed() {
+        let unescaped = check("h,k\n1,\"a \"b\" c\"\n", &dialect(), false);
+        let open = check("h,k\n1,\"a\n2,b\n", &dialect(), false);
+
+        assert_eq!(unescaped, Ok(()));
+        assert_eq!(open, Err(ImportError::BrokenLine { line: 2 }));
+    }
+
+    #[test]
+    fn a_fault_in_a_row_that_is_left_out_does_not_count() {
+        let dialect = CsvDialect {
+            skip_rows: 1,
+            ..dialect()
+        };
+
+        let unescaped = check("\"a\"b\nh,k\n1,a\n", &dialect, true);
+        let later = check("a\nh,k\n1,\"a\"b\n", &dialect, true);
+        let open = check("\"a\nh,k\n1,a\n", &dialect, true);
+
+        assert_eq!(unescaped, Ok(()));
+        assert_eq!(later, Err(ImportError::BrokenLine { line: 3 }));
+        assert_eq!(open, Err(ImportError::BrokenLine { line: 1 }));
+    }
+
+    #[test]
+    fn only_a_blank_cell_before_a_comment_is_a_row_that_the_engine_drops() {
+        let dialect = CsvDialect {
+            comment: Some("#".into()),
+            ..dialect()
+        };
+        for (row, result) in [
+            ("1, # \"note", Err(ImportError::BrokenFile)),
+            ("1,   # \"note", Err(ImportError::BrokenFile)),
+            ("1,# \"note", Ok(())),
+            ("1,a # \"note", Ok(())),
+            ("1,\"\" # \"note", Ok(())),
+            (" # \"note", Ok(())),
+        ] {
+            let text = format!("h,k\n{row}\n2,b\n");
+
+            assert_eq!(check(&text, &dialect, true), result, "{row}");
+        }
+    }
+
+    #[test]
+    fn a_position_gets_the_lines_of_the_row_that_starts_there() {
+        let marks = Marks::new(&dialect(), true);
+        for line_end in ["\n", "\r\n", "\r"] {
+            let text = ["h,k", "1,\"a", "", "b\"", "", "2,b", "3,c"].join(line_end);
+            let place = |row: &str| text.find(row).unwrap() as u64 + 1;
+            // The engine can also point to the empty line before a row.
+            let positions = [place("1,"), place("2,") - 1, place("3,")];
+
+            let lines = check_quotes(text.as_bytes(), &marks, &positions, || Ok(()));
+
+            let expected = [(2, 4), (6, 6), (7, 7)].map(|(first, last)| RowLines { first, last });
+            assert_eq!(lines, Ok(expected.to_vec()), "{line_end:?}");
+        }
+    }
+}

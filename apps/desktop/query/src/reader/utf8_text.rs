@@ -68,10 +68,15 @@ impl Utf8Text {
         &self.path
     }
 
+    /// Opens the text at its first byte.
+    pub(super) fn read(&self) -> Result<File, ImportError> {
+        File::open(&self.path).map_err(unreadable)
+    }
+
     /// Looks for a quote at the start and after each quarter of the file, as
     /// `inferQuoteCharWhenSniffReportsEmpty` does.
     pub(super) fn has_quote(&self) -> Result<bool, ImportError> {
-        let mut file = File::open(&self.path).map_err(unreadable)?;
+        let mut file = self.read()?;
         let length = file.metadata().map_err(unreadable)?.len();
         for quarter in 0..4 {
             let mut probe = Vec::new();

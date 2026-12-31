@@ -26,6 +26,14 @@ const WIDE_CSV = [
 /** In UTF-16, half of its bytes are zero, and all of them are valid UTF-8. */
 const ASCII_CSV = "id,name\n1,Ana\n2,Luz\n";
 
+/** Rows that a reader can lose together with the broken one before them. */
+const ROWS_AFTER_BROKEN_QUOTE: readonly string[] = Array.from(
+  { length: 500 },
+  () => {
+    return "2,b";
+  },
+);
+
 /** Makes a CSV whose last lines come after everything that is sniffed. */
 function _makeLongCsv(options: {
   header: string;
@@ -114,6 +122,17 @@ const CSV_FILES: Readonly<Record<string, string | Buffer>> = {
     lastRows: ['2,"y, z"', '3,"two\nlines"'],
   }),
   "unescaped-quotes": 'id,name\n1,"a"b\n2,"c"d\n',
+  "unescaped-quote-late": _makeLongCsv({
+    header: "id,name",
+    row: "1,a",
+    lastRows: ['1,"he said "hi" there"', ...ROWS_AFTER_BROKEN_QUOTE],
+  }),
+  "unclosed-quote-late": _makeLongCsv({
+    header: "id,name",
+    row: "1,a",
+    lastRows: ['1,"abc', ...ROWS_AFTER_BROKEN_QUOTE],
+  }),
+  "blank-cell-before-comment": "id,name\n1,a\n2, # note\n3,b\n",
   tabs: "name\tcity\nAna\tQuito, Ecuador\nLuz\t\n",
   moments: [
     "at,day,clock",
