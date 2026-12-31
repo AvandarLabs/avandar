@@ -111,16 +111,19 @@ pub(super) enum Request {
 
 type ChangeHandler = Arc<dyn Fn(SessionChange) + Send + Sync>;
 
-#[derive(Default)]
+/// Returns a value for which quitting waits until it is dropped.
+type QuitDelay = Arc<dyn Fn() -> Box<dyn Send> + Send + Sync>;
+
 struct Shared {
     status: SessionStatus,
     /// Identifies the newest actor. Only that one may change the status.
     attempt: u64,
     requests: Option<mpsc::Sender<Request>>,
-    /// Lets a sign-out work without an actor. Missing in a build that cannot
-    /// sign anybody in.
-    service: Option<Arc<Service>>,
+    /// Lets a sign-out work without an actor. Otherwise it says why nobody can
+    /// sign in or out.
+    service: Result<Arc<Service>, SessionError>,
     on_change: Option<ChangeHandler>,
+    quit_delay: Option<QuitDelay>,
 }
 
 impl Shared {
@@ -136,7 +139,7 @@ impl Shared {
 ///
 /// The status outlives a failed part, so that a locked credential store never
 /// looks like a signed-out person.
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct Session {
     shared: Arc<Mutex<Shared>>,
 }
@@ -144,11 +147,14 @@ pub struct Session {
 impl Session {
     /// Prepares the handle. Without a service nobody can sign in, and `state`
     /// says what the app knows about a person then.
-    pub(super) fn new(service: Option<Arc<Service>>, state: SessionState) -> Self {
+    pub(super) fn new(service: Result<Arc<Service>, SessionError>, state: SessionState) -> Self {
         let shared = Shared {
             status: SessionStatus::new(state, None),
+            attempt: 0,
+            requests: None,
             service,
-            ..Shared::default()
+            on_change: None,
+            quit_delay: None,
         };
         Self {
             shared: Arc::new(Mutex::new(shared)),
@@ -165,6 +171,12 @@ impl Session {
     /// handler must not wait for the session.
     pub fn set_change_handler(&self, handler: impl Fn(SessionChange) + Send + Sync + 'static) {
         self.shared().on_change = Some(Arc::new(handler));
+    }
+
+    /// Lets quitting wait, within its limit, for every value that `delay`
+    /// returned until it is dropped.
+    pub(crate) fn set_quit_delay(&self, delay: impl Fn() -> Box<dyn Send> + Send + Sync + 'static) {
+        self.shared().quit_delay = Some(Arc::new(delay));
     }
 
     /// Renews the session. Everyone who asks while a renewal runs shares it.
@@ -207,17 +219,38 @@ impl Session {
     /// recorded, also when the store refuses, and as soon as it can be reached.
     ///
     /// This also works after the session part has failed. The part then starts
-    /// again, so that the next person can sign in.
+    /// again, so that the next person can sign in. Once it has begun, a sign-out
+    /// ends also when nobody waits for this future any more.
     ///
     /// # Errors
-    /// Returns a store failure when the credentials are still on this computer.
+    /// Returns a store failure when the credentials are still on this computer,
+    /// or the reason why this app has no session service.
     /// The session part then fails, and its next start removes them before it
     /// opens anything.
     pub async fn sign_out(&self) -> Result<(), SessionError> {
-        let service = self.shared().service.clone();
-        let service = service.ok_or(SessionError::NotRunning)?;
-        // Before anything that can wait or fail, so that quitting now is safe.
-        let announced = service.vault.announce_sign_out().await;
+        let (service, quit_delay) = {
+            let shared = self.shared();
+            (shared.service.clone()?, shared.quit_delay.clone())
+        };
+        let delayed_quit = quit_delay.map(|delay| delay());
+        let session = self.clone();
+        let signing_out = tauri::async_runtime::spawn(async move {
+            // Before anything that can wait or fail, so that the next start
+            // knows of it.
+            let announced = service.vault.announce_sign_out().await;
+            drop(delayed_quit);
+            session.carry_out_sign_out(&service, announced).await
+        });
+        signing_out
+            .await
+            .unwrap_or(Err(SessionError::StoreUnavailable))
+    }
+
+    async fn carry_out_sign_out(
+        &self,
+        service: &Arc<Service>,
+        announced: AnnouncedSignOut,
+    ) -> Result<(), SessionError> {
         loop {
             match self
                 .ask(|reply| Request::SignOut { announced, reply })
@@ -227,7 +260,7 @@ impl Session {
                 answered => return answered,
             }
             // The actor failed before it came to this request, or none runs.
-            if let Some(attempt) = self.sign_out_without_actor(&service, announced) {
+            if let Some(attempt) = self.sign_out_without_actor(service, announced) {
                 return attempt.finish(self).await;
             }
         }
@@ -350,3 +383,6 @@ impl LoneSignOut {
         removed
     }
 }
+
+#[cfg(test)]
+mod tests;

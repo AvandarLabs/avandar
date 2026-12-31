@@ -96,7 +96,7 @@ impl SessionPartLauncher {
             Ok(_) | Err(_) => SessionState::SignedOut,
         };
         Self {
-            session: Session::new(service.as_ref().ok().cloned(), state),
+            session: Session::new(service.clone(), state),
             service,
         }
     }

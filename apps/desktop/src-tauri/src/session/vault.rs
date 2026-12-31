@@ -1,6 +1,7 @@
 //! One order for all calls to the credential store, and for the record of a
 //! sign-out.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -100,6 +101,9 @@ pub(super) struct Vault {
     unconfirmed: Arc<Mutex<Unconfirmed>>,
     /// Locked only off the async threads, and always before `unconfirmed`.
     record: Arc<Mutex<SignOutRecord>>,
+    /// Whether the call whose turn it is has its answer from the store, and
+    /// now waits for the disk.
+    is_at_disk: Arc<AtomicBool>,
     limit: Duration,
 }
 
@@ -115,6 +119,7 @@ impl Vault {
             turn: Arc::default(),
             unconfirmed: Arc::default(),
             record: Arc::new(Mutex::new(record)),
+            is_at_disk: Arc::default(),
             limit,
         }
     }
@@ -203,8 +208,14 @@ impl Vault {
     ) -> Result<T, SessionError> {
         let unconfirmed = Arc::clone(&self.unconfirmed);
         let record = Arc::clone(&self.record);
+        let is_at_disk = Arc::clone(&self.is_at_disk);
         self.call_unprepared(move |store| {
-            confirm(store, &unconfirmed, &record)?;
+            if let Some(accepted) = finish_in_store(store, &unconfirmed)? {
+                is_at_disk.store(true, Ordering::Relaxed);
+                let settled = settle_record(&accepted, &unconfirmed, &record);
+                is_at_disk.store(false, Ordering::Relaxed);
+                settled?;
+            }
             call(store)
         })
         .await
@@ -223,10 +234,16 @@ impl Vault {
             })
             .await
         };
-        // The system's prompt for the store's password is still open.
         tokio::time::timeout(self.limit, answered)
             .await
-            .unwrap_or(Err(SessionError::StoreLocked))
+            .unwrap_or_else(|_| {
+                Err(if self.is_at_disk.load(Ordering::Relaxed) {
+                    SessionError::StoreUnavailable
+                } else {
+                    // The system's prompt for the store's password is open.
+                    SessionError::StoreLocked
+                })
+            })
     }
 
     /// Works on the record off the async threads. A disk that does not answer
@@ -247,11 +264,34 @@ impl Vault {
     }
 }
 
-fn confirm(
+#[cfg(test)]
+impl Vault {
+    /// Lets the disk answer nobody until the returned sender is dropped.
+    pub(super) fn pause_record(&self) -> std::sync::mpsc::Sender<()> {
+        let (resume, resumed) = std::sync::mpsc::channel();
+        let (pausing, paused) = std::sync::mpsc::channel();
+        let record = Arc::clone(&self.record);
+        std::thread::spawn(move || {
+            let _record = lock(&record);
+            let _ = pausing.send(());
+            let _ = resumed.recv();
+        });
+        paused.recv().expect("paused disk");
+        resume
+    }
+}
+
+/// A change that the store has accepted.
+struct Accepted {
+    number: u64,
+    is_save: bool,
+}
+
+/// Passes the unconfirmed change to the store. Returns nothing without one.
+fn finish_in_store(
     store: &dyn SessionStore,
     unconfirmed: &Mutex<Unconfirmed>,
-    record: &Mutex<SignOutRecord>,
-) -> Result<(), SessionError> {
+) -> Result<Option<Accepted>, SessionError> {
     let (number, change) = {
         let unconfirmed = lock(unconfirmed);
         if let Some(error) = unconfirmed.denied {
@@ -259,8 +299,8 @@ fn confirm(
         }
         (unconfirmed.number, unconfirmed.change.clone())
     };
-    let has_saved = match change {
-        None => return Ok(()),
+    let is_save = match change {
+        None => return Ok(None),
         Some(Change::Save(session)) => {
             store.save(&session)?;
             true
@@ -275,6 +315,17 @@ fn confirm(
             false
         }
     };
+    Ok(Some(Accepted { number, is_save }))
+}
+
+/// Removes the record if the accepted change is the newest one, and forgets the
+/// change.
+fn settle_record(
+    accepted: &Accepted,
+    unconfirmed: &Mutex<Unconfirmed>,
+    record: &Mutex<SignOutRecord>,
+) -> Result<(), SessionError> {
+    let Accepted { number, is_save } = *accepted;
     // A newer sign-out writes its record after it is known here. So it either
     // stops this removal, or waits for the lock and writes the record again.
     let mut record = lock(record);
@@ -284,7 +335,7 @@ fn confirm(
     };
     // With the record, the next start would end the session that was just
     // saved. After a removal it finds nothing to end.
-    if is_newest && record.remove().is_err() && has_saved {
+    if is_newest && record.remove().is_err() && is_save {
         return Err(SessionError::StoreUnavailable);
     }
     // A newer change stays, because its own call has not reached the store.
@@ -421,6 +472,42 @@ mod tests {
         });
         assert_eq!(outcome, Ok(()));
         assert!(record_in(&profiles).exists().expect("record"));
+    }
+
+    #[tokio::test]
+    async fn the_record_stays_until_the_last_of_two_sign_outs_has_ended() {
+        let (_folder, profiles) = profiles();
+        let (store, _saves, _answer) = prompting_store();
+        let vault = Vault::new(store, record_in(&profiles), Duration::from_secs(5));
+        let has_record = || record_in(&profiles).exists().expect("record");
+        let first = vault.announce_sign_out().await;
+        let second = vault.announce_sign_out().await;
+        vault.request_sign_out(first);
+        assert_eq!(vault.finish_change().await, Ok(()));
+        assert!(has_record());
+        vault.request_sign_out(second);
+        assert_eq!(vault.finish_change().await, Ok(()));
+        assert!(!has_record());
+    }
+
+    #[tokio::test]
+    async fn a_slow_disk_is_not_taken_for_a_locked_store() {
+        let (_folder, profiles) = profiles();
+        let (store, _saves, _answer) = prompting_store();
+        let vault = Vault::new(store, record_in(&profiles), Duration::from_millis(500));
+        vault.request_removal();
+        assert!(vault.record_removal().await);
+        let disk = vault.pause_record();
+        // The first call waits for the disk, and the second one for the first.
+        for _ in 0..2 {
+            assert_eq!(
+                vault.finish_change().await,
+                Err(SessionError::StoreUnavailable)
+            );
+        }
+        drop(disk);
+        assert_eq!(vault.finish_change().await, Ok(()));
+        assert!(!record_in(&profiles).exists().expect("record"));
     }
 
     #[tokio::test]

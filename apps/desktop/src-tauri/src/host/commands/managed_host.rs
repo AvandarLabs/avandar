@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, Weak};
 use std::time::Instant;
 
 use super::super::state::{GuardRelease, GuardReleases};
-use super::super::{CallerContext, HostError, HostErrorCode, HostEvent, HostState};
+use super::super::{CallerContext, HostError, HostErrorCode, HostEvent, HostState, Part};
 use crate::session::{Session, SessionChange};
 
 mod part_reporter;
@@ -130,8 +130,8 @@ impl ManagedHost {
         }
     }
 
-    /// Waits until every retired guard is released, or records that `deadline`
-    /// passed first.
+    /// Waits until every retired guard is released and all urgent work has
+    /// finished, or records that `deadline` passed first.
     pub(crate) fn wait_for_guard_releases(&self, deadline: Instant) {
         if self.guard_releases.wait_until(deadline) {
             return;
@@ -257,7 +257,8 @@ impl ManagedHost {
     /// Sends every later change of `session` to the window, and the current
     /// status at once. The state must already read this session as its source.
     ///
-    /// A sign-out beside a stopped session part also starts that part again.
+    /// A sign-out beside a stopped session part also starts that part again. A
+    /// quit waits until a sign-out is recorded, whatever state the part is in.
     pub fn follow_session(&self, session: &Session) {
         let state = Arc::downgrade(&self.state);
         let guard_releases = Arc::clone(&self.guard_releases);
@@ -281,6 +282,8 @@ impl ManagedHost {
                 followed
             });
         };
+        let releases = Arc::clone(&self.guard_releases);
+        session.set_quit_delay(move || Box::new(releases.begin_urgent_work(Part::Session)));
         // In the other order a change in between would be lost.
         session.set_change_handler(follow.clone());
         follow(SessionChange::Status);

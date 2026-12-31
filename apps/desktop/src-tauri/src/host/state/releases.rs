@@ -1,5 +1,5 @@
 //! Release of native part guards outside the host lock, and the wait of a
-//! part's next attempt for its running attempt and retired guards.
+//! part's next attempt, or of a quit, for what still runs.
 
 use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -8,20 +8,32 @@ use std::time::Instant;
 
 use super::super::protocol::Part;
 
-/// What can still own a part's native resource outside the host state.
+/// What still runs for a part outside the host state.
 #[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
 enum Owner {
     /// An admitted attempt whose launcher or settlement is still running.
     Attempt,
     /// A retired guard whose release has not finished.
     RetiredGuard,
+    /// Work that would be lost if the app quit before its end.
+    UrgentWork,
+}
+
+impl Owner {
+    /// A running attempt has nothing to lose, so a quit does not wait for it.
+    const fn delays_quit(self) -> bool {
+        match self {
+            Self::Attempt => false,
+            Self::RetiredGuard | Self::UrgentWork => true,
+        }
+    }
 }
 
 type Unfinished = BTreeMap<(Part, Owner), usize>;
 
-/// Counts the running attempts and unreleased retired guards of each part.
-/// Either can still own what the part's next attempt opens, so that attempt
-/// waits for both.
+/// Counts the running attempts, unreleased retired guards and urgent work of
+/// each part. The part's next attempt waits for all of them, because it needs
+/// what they own or write.
 ///
 /// The host lock may be held while taking this lock, never the reverse.
 #[derive(Default)]
@@ -44,6 +56,11 @@ impl GuardReleases {
         self.register(part, Owner::Attempt)
     }
 
+    /// Registers work that a quit waits for, until the ticket is dropped.
+    pub(in crate::host) fn begin_urgent_work(self: &Arc<Self>, part: Part) -> OwnerTicket {
+        self.register(part, Owner::UrgentWork)
+    }
+
     fn register(self: &Arc<Self>, part: Part, owner: Owner) -> OwnerTicket {
         let key = (part, owner);
         *self.unfinished().entry(key).or_default() += 1;
@@ -53,8 +70,8 @@ impl GuardReleases {
         }
     }
 
-    /// Blocks until the running attempt of `part` has finished and every
-    /// retired guard of `part` is released.
+    /// Blocks until the running attempt and all urgent work of `part` have
+    /// finished, and every retired guard of `part` is released.
     pub(in crate::host) fn wait_for_part(&self, part: Part) {
         drop(
             self.finished
@@ -65,22 +82,19 @@ impl GuardReleases {
         );
     }
 
-    /// Blocks until every retired guard is released or `deadline` passes.
-    /// Returns whether all of them were released. Running attempts do not
-    /// count.
+    /// Blocks until every retired guard is released and all urgent work has
+    /// finished, or `deadline` passes. Returns whether nothing is left. Running
+    /// attempts do not count.
     #[must_use]
     pub(in crate::host) fn wait_until(&self, deadline: Instant) -> bool {
         let remaining = deadline.saturating_duration_since(Instant::now());
-        let has_retired_guard = |unfinished: &mut Unfinished| {
-            unfinished
-                .keys()
-                .any(|(_, owner)| *owner == Owner::RetiredGuard)
-        };
+        let delays_quit =
+            |unfinished: &mut Unfinished| unfinished.keys().any(|(_, owner)| owner.delays_quit());
         let (mut unfinished, _) = self
             .finished
-            .wait_timeout_while(self.unfinished(), remaining, has_retired_guard)
+            .wait_timeout_while(self.unfinished(), remaining, delays_quit)
             .unwrap_or_else(PoisonError::into_inner);
-        !has_retired_guard(&mut unfinished)
+        !delays_quit(&mut unfinished)
     }
 
     fn unfinished(&self) -> MutexGuard<'_, Unfinished> {

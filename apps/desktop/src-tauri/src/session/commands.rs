@@ -21,8 +21,8 @@ pub fn session_snapshot(input: HostCommandInput) -> Result<SessionSnapshot, Host
 }
 
 /// Tauri command that signs the person out, and answers when the credentials
-/// are gone from this computer. The window hears of the new state earlier,
-/// through an event.
+/// are gone from this computer. An event brings the new state, and it comes
+/// before the answer if the sign-out could be recorded.
 ///
 /// # Errors
 ///

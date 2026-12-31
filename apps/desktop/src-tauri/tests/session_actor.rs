@@ -434,6 +434,10 @@ async fn a_store_that_cannot_be_opened_never_looks_signed_out() {
     app.part_settled().await;
     assert_eq!(app.part_error().code, HostErrorCode::StorageUnavailable);
     assert_eq!(app.shown().state, State::StoreLocked);
+    assert_eq!(
+        app.session.sign_out().await,
+        Err(SessionError::StoreUnavailable)
+    );
 }
 
 #[tokio::test]

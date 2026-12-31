@@ -1,6 +1,7 @@
 //! A sign-out that this computer remembers until the stored session is gone.
 
 use std::fs;
+use std::time::Duration;
 
 use avandar_desktop::host::{HostErrorCode, PartState};
 use avandar_desktop::session::{RefreshReason, SessionError, SessionState, SessionStatus};
@@ -62,12 +63,16 @@ async fn a_sign_out_that_the_store_never_answers_ends_after_a_restart() {
             server.disconnect().await;
         }
         let prompt = computer.store.pause_next_call();
+        let signing_out = app.session.sign_out();
+        tokio::pin!(signing_out);
         tokio::select! {
-            _ = app.session.sign_out() => panic!("the store has not answered"),
+            _ = &mut signing_out => panic!("the store has not answered"),
             () = prompt.entered() => {}
         }
         app.quit();
         computer.abandon_store_calls();
+        prompt.resume();
+        assert_eq!(signing_out.await, Err(SessionError::StoreLocked));
         assert_restart_ends_signed_out(&computer, &server).await;
     }
 }
@@ -85,12 +90,16 @@ async fn a_sign_out_during_the_start_ends_after_a_restart() {
         prompt.entered().await;
         assert_eq!(app.part(), PartState::Starting);
         let record = computer.sign_out_record();
+        let signing_out = app.session.sign_out();
+        tokio::pin!(signing_out);
         tokio::select! {
-            _ = app.session.sign_out() => panic!("the part has not started"),
+            _ = &mut signing_out => panic!("the part has not started"),
             () = until("the sign-out is recorded", || record.exists()) => {}
         }
         app.quit();
         computer.abandon_store_calls();
+        prompt.resume();
+        assert_eq!(signing_out.await, Err(SessionError::StoreLocked));
         assert_restart_ends_signed_out(&computer, &server).await;
     }
 }
@@ -178,6 +187,36 @@ async fn a_later_sign_in_removes_the_record_and_survives_an_offline_restart() {
     assert_eq!(status.state, State::OfflineKnown);
     let identity = status.identity.expect("the new person");
     assert_eq!((identity.person, &*identity.name), (PERSON, PERSON_NAME));
+}
+
+#[tokio::test]
+async fn a_sign_in_after_a_sign_out_survives_an_offline_restart() {
+    let mut server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    let app = computer.start_settled(&server).await;
+    assert_eq!(app.session.sign_out().await, Ok(()));
+    assert_eq!(app.session.sign_in(CODE, VERIFIER).await, Ok(State::Online));
+    assert!(!computer.sign_out_record().exists());
+    app.quit();
+
+    server.disconnect().await;
+    let restarted = computer.start_settled(&server).await;
+    let status = restarted.session.state();
+    assert_eq!(status.state, State::OfflineKnown);
+    assert_eq!(status.identity.expect("the new person").person, PERSON);
+}
+
+#[tokio::test]
+async fn a_sign_out_ends_although_its_caller_stopped_waiting() {
+    let server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    let app = computer.start_settled(&server).await;
+    let abandoned = tokio::time::timeout(Duration::ZERO, app.session.sign_out()).await;
+    assert!(abandoned.is_err(), "the caller got an answer");
+    until("the app says so", || app.state() == State::SignedOut).await;
+    until("the entry is removed", || computer.store.entry().is_none()).await;
+    assert_eq!(app.session.sign_in(CODE, VERIFIER).await, Ok(State::Online));
+    assert!(!computer.sign_out_record().exists());
 }
 
 #[tokio::test]
