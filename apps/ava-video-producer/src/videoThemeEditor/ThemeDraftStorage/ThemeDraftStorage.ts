@@ -62,16 +62,20 @@ function _writeStoredThemeDraft(
   }
 }
 
+type GetActiveThemeIdFromLocationOptions = {
+  search: string;
+  storage: ReadableStorage;
+  available: readonly string[];
+  fallbackId?: string;
+  rememberable?: readonly string[];
+};
+
 /**
  * The theme to open: `?theme=` when it names an available theme, then the
  * viewer's last choice, then `classic`.
  */
 function _getActiveThemeIdFromLocation(
-  options: Readonly<{
-    search: string;
-    storage: ReadableStorage;
-    available: readonly string[];
-  }>,
+  options: Readonly<GetActiveThemeIdFromLocationOptions>,
 ): string {
   const fromUrl = new URLSearchParams(options.search).get("theme");
   if (fromUrl && options.available.includes(fromUrl)) {
@@ -84,9 +88,11 @@ function _getActiveThemeIdFromLocation(
       return undefined;
     }
   })();
-  return remembered && options.available.includes(remembered)
+  return remembered &&
+    options.available.includes(remembered) &&
+    (options.rememberable ?? options.available).includes(remembered)
     ? remembered
-    : "classic";
+    : (options.fallbackId ?? "classic");
 }
 
 /** Remembers the viewer's theme choice for their next visit. */

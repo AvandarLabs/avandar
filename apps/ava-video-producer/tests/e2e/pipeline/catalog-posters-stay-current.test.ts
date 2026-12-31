@@ -5,6 +5,7 @@ import test from "node:test";
 import { prop } from "@avandar/utils";
 import { appRoot } from "../../../scripts/showcase/ShowcaseFilms/ShowcaseFilms";
 import { CONTINUITY_CATALOG } from "../../../src/continuity/isSceneEntry";
+import { ATLAS_PRESET_THEME_IDS } from "../../../src/videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 
 const POSTERS = path.join(appRoot, "showcase/assets/atlas");
 
@@ -12,7 +13,11 @@ const POSTERS = path.join(appRoot, "showcase/assets/atlas");
  * Themes with tracked posters. A card in any other theme falls back to
  * `classic`.
  */
-const POSTER_THEME_IDS = ["classic", "avandar"] as const;
+const POSTER_THEME_IDS = [
+  "classic",
+  "avandar",
+  ...ATLAS_PRESET_THEME_IDS,
+] as const;
 
 async function _readPosterNames(themeId: string): Promise<readonly string[]> {
   return fs.readdir(path.join(POSTERS, themeId)).catch(() => {
