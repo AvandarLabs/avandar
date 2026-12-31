@@ -5,7 +5,7 @@
  * numeric counts, positional parts, and error redaction.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AddressChainSql } from "@/clients/DuckDbClient/AddressChainSql/AddressChainSql";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -135,10 +135,14 @@ async function _readWithLease(
   });
 }
 
-afterEach(() => {
+/** Coordinator state is module-wide and can outlive the file that set it. */
+function _resetDatasetState(): void {
   DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(DATASET_ID);
   DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(OTHER_DATASET_ID);
-});
+}
+
+beforeEach(_resetDatasetState);
+afterEach(_resetDatasetState);
 
 describe("readDistinctAddresses", () => {
   it("runs two trusted sensitive reads of the registered file with one lease, numeric counts, and positional parts", async () => {
