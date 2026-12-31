@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Switch } from "@mantine/core";
-import { followPageFilter } from "@/views/DataPageView/page/filters/followPageFilter";
+import { FollowFilterSwitch } from "./FollowFilterSwitch";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { GadgetBlockChanges } from "@/views/DataPageView/widgets/updateGadgetBlock";
 import type { ReactNode } from "react";
@@ -33,26 +33,14 @@ export function FollowSwitches({
           });
         }}
       />
-      {filters.map(({ id, label }) => {
+      {filters.map((filter) => {
         return (
-          <Switch
-            key={id}
-            ms="md"
-            color="neutral.6"
-            label={t`Follow ${label}`}
-            checked={
-              pageFilters !== "none" && !pageFilters?.except.includes(id)
-            }
-            onChange={(event) => {
-              onChange({
-                pageFilters: followPageFilter({
-                  pageFilters,
-                  filterId: id,
-                  isFollowed: event.currentTarget.checked,
-                  filterIds,
-                }),
-              });
-            }}
+          <FollowFilterSwitch
+            key={filter.id}
+            filter={filter}
+            pageFilters={pageFilters}
+            filterIds={filterIds}
+            onChange={onChange}
           />
         );
       })}

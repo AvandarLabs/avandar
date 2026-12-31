@@ -47,6 +47,62 @@ function useMatchedBlock({
 }
 
 /**
+ * What a block's filters are matched against: the fields of its data and the
+ * block itself. Neither is read while no filter is in use.
+ */
+function _useScopeInputs({
+  block,
+  data,
+  opened,
+  isFiltering,
+}: Readonly<{
+  block: DataPageDocument.GadgetBlock;
+  data: GadgetDataSource;
+  opened: ReturnType<typeof GadgetDescriptors.openBlock>;
+  isFiltering: boolean;
+}>) {
+  // A block that reads no rows follows nothing whatever its data holds.
+  const readsFields = isFiltering && opened?.loadRequest.type === "rows";
+  const source = useSourceFields({
+    data,
+    sources: opened?.sources ?? NO_SOURCES,
+    isEnabled: readsFields,
+  });
+  const result = useMatchedBlock({
+    block,
+    data,
+    isEnabled: isFiltering && ChartResultMatch.isNeeded(opened),
+  });
+  return {
+    fields: readsFields ? source.fields : NO_FIELDS,
+    matched: result.matched,
+    isLoading: source.isLoading || result.isLoading,
+    hasFailed: source.hasFailed,
+    retry: () => {
+      if (readsFields) {
+        source.retry();
+      }
+    },
+  };
+}
+
+/** The last scope that could be told, kept while the next one is read. */
+function _useSettledScope({
+  nextScope,
+  isSettled,
+}: Readonly<{
+  nextScope: BlockFilterScope;
+  isSettled: boolean;
+}>): BlockFilterScope {
+  const [scope, setScope] = useState(BlockFilterScope.empty);
+  // Compared by content, so that an equal scope keeps its identity.
+  if (isSettled && JSON.stringify(nextScope) !== JSON.stringify(scope)) {
+    setScope(nextScope);
+  }
+  return scope;
+}
+
+/**
  * Which filters one block follows, reading the fields of its data only while a
  * filter is in use. While that is being read, `scope` stays the one that was
  * there.
@@ -73,46 +129,19 @@ export function useBlockFilterScope({
     [...filters, ...(block.ownFilters ?? [])].some((filter) => {
       return choices[filter.id] !== undefined;
     });
-  // A block that reads no rows follows nothing whatever its data holds.
-  const readsFields = isFiltering && opened.loadRequest.type === "rows";
-  const source = useSourceFields({
-    data,
-    sources: opened?.sources ?? NO_SOURCES,
-    isEnabled: readsFields,
-  });
-  const result = useMatchedBlock({
+  const { fields, matched, isLoading, hasFailed, retry } = _useScopeInputs({
     block,
     data,
-    isEnabled: isFiltering && ChartResultMatch.isNeeded(opened),
+    opened,
+    isFiltering,
   });
-  const isLoading = source.isLoading || result.isLoading;
-  const fields = readsFields ? source.fields : NO_FIELDS;
   const nextScope =
-    isFiltering && fields && result.matched
-      ? BlockFilterScope.get({
-          block: result.matched,
-          filters,
-          choices,
-          fields,
-        })
+    isFiltering && fields && matched
+      ? BlockFilterScope.get({ block: matched, filters, choices, fields })
       : BlockFilterScope.empty;
-  const [scope, setScope] = useState(BlockFilterScope.empty);
-  // Compared by content, so that an equal scope keeps its identity.
-  const isChanged =
-    !isLoading &&
-    !source.hasFailed &&
-    JSON.stringify(nextScope) !== JSON.stringify(scope);
-  if (isChanged) {
-    setScope(nextScope);
-  }
-  return {
-    scope,
-    isLoading,
-    hasFailed: source.hasFailed,
-    retry: () => {
-      if (readsFields) {
-        source.retry();
-      }
-    },
-  };
+  const scope = _useSettledScope({
+    nextScope,
+    isSettled: !isLoading && !hasFailed,
+  });
+  return { scope, isLoading, hasFailed, retry };
 }

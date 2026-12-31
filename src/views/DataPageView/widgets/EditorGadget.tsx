@@ -1,7 +1,6 @@
 import { memo, useMemo } from "react";
 import { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
-import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
-import { createLiveGadgetDataSource } from "@/views/DataPageView/gadgets/data/createLiveGadgetDataSource/createLiveGadgetDataSource";
+import { useLiveGadgetDataSource } from "@/views/DataPageView/gadgets/data/useLiveGadgetDataSource";
 import { GadgetFrame } from "@/views/DataPageView/gadgets/GadgetFrame/GadgetFrame";
 import {
   useDataPageAttribute,
@@ -22,6 +21,24 @@ type Props = {
   /** Absent on a page that cannot be edited. */
   onChange?: (changes: GadgetBlockChanges, burst?: string) => void;
 };
+/** Saves one of a block's own filters through the block. */
+function _saveOwnFilter({
+  block,
+  onChange,
+  filter,
+  isBurst,
+}: {
+  block: DataPageDocument.GadgetBlock;
+  onChange: NonNullable<Props["onChange"]>;
+  filter: DataPageDocument.Filter;
+  isBurst: boolean;
+}): void {
+  const ownFilters = (block.ownFilters ?? []).map((current) => {
+    return current.id === filter.id ? filter : current;
+  });
+  onChange({ ownFilters }, isBurst ? "ownFilters" : undefined);
+}
+
 /**
  * How a block changes filters: the page's through the page, and its own
  * through itself. Nothing on a page that cannot be edited.
@@ -40,27 +57,13 @@ function useEditorFilterChanges({
       return id === filterId;
     });
   };
-  const saveOwn = ({
-    filter,
-    isBurst,
-  }: {
-    filter: DataPageDocument.Filter;
-    isBurst: boolean;
-  }) => {
-    onChange(
-      {
-        ownFilters: ownFilters.map((current) => {
-          return current.id === filter.id ? filter : current;
-        }),
-      },
-      isBurst ? "ownFilters" : undefined,
-    );
-  };
   return {
     onChoose: (filterId, test) => {
       const own = findOwn(filterId);
       if (own) {
-        saveOwn({
+        _saveOwnFilter({
+          block,
+          onChange,
           filter: FilterChoices.toDefaults(own, test),
           isBurst: isTypedChoice(own, test),
         });
@@ -70,7 +73,8 @@ function useEditorFilterChanges({
     },
     onChangeFilter: (filter) => {
       if (findOwn(filter.id)) {
-        saveOwn({ filter, isBurst: isFilterRenamed(ownFilters, filter) });
+        const isBurst = isFilterRenamed(ownFilters, filter);
+        _saveOwnFilter({ block, onChange, filter, isBurst });
       } else {
         makePageFilterChanges(editor).change(filter);
       }
@@ -83,10 +87,7 @@ export const EditorGadget = memo(function EditorGadget({
   block,
   onChange,
 }: Readonly<Props>) {
-  const workspace = useCurrentWorkspace();
-  const data = useMemo(() => {
-    return createLiveGadgetDataSource({ workspaceId: workspace.id });
-  }, [workspace.id]);
+  const data = useLiveGadgetDataSource();
   const filters = useDataPageAttribute("filters");
   const choices = useMemo(() => {
     return FilterChoices.fromDefaults([
