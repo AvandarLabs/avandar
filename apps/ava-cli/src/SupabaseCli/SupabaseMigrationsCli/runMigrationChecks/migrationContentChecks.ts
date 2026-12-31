@@ -31,10 +31,12 @@ const STORAGE_SCHEMA_PATTERN = /"?\bstorage\b"?\s*\./i;
  * The dollar-quoted body of a `create function` or `create procedure`
  * statement. Creating a routine does not run its body, so a body that reads
  * storage does not make the migration touch storage. A `do` block's body runs
- * with the migration, so this pattern leaves it alone.
+ * with the migration, so this pattern leaves it alone. The statement must
+ * start its line, with only spaces or tabs before it, so the words in a
+ * comment or in the middle of a line never start a match.
  */
 const ROUTINE_BODY_PATTERN =
-  /(create\s+(?:or\s+replace\s+)?(?:function|procedure)\b[^;]*?)(\$\w*\$)[\s\S]*?\2/gi;
+  /^([ \t]*create\s+(?:or\s+replace\s+)?(?:function|procedure)\b[^;]*?)(\$\w*\$)[\s\S]*?\2/gim;
 
 type MakeMigrationCheckResultOptions = {
   title: string;

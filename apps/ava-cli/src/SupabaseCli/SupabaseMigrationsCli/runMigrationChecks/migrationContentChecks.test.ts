@@ -68,12 +68,40 @@ describe("checkStorageConventions", () => {
     ].join("\n");
     const policy = 'create policy "p" on storage.objects using (true);';
     const doBlock = "do $$ begin delete from storage.objects; end; $$;";
+    const dollarFunction =
+      "create function public.one () returns int language sql as $$ select 1 $$;";
+    const indentedProcedure = [
+      "  CREATE OR REPLACE PROCEDURE public.count_files_now ()",
+      "  LANGUAGE plpgsql AS $p$ begin",
+      "    perform count(*) from storage.objects;",
+      "  end; $p$;",
+    ].join("\n");
 
     it.each([
       ["passes", "only creates a function reading storage", [countFiles]],
       ["fails", "has the function, then a policy", [countFiles, policy]],
       ["fails", "has a policy, then the function", [policy, countFiles]],
       ["fails", "has the function, then a do block", [countFiles, doBlock]],
+      [
+        "fails",
+        "has a comment saying recreate function, then a do block",
+        ["-- Recreate function count_files", doBlock],
+      ],
+      [
+        "fails",
+        "has a block comment saying create function, then a do block",
+        ["/* create function below */", doBlock],
+      ],
+      [
+        "fails",
+        "has a comment with $$, then a policy, then a $$ function",
+        ["-- create function uses $$ quotes", policy, dollarFunction],
+      ],
+      [
+        "passes",
+        "only creates an indented procedure reading storage",
+        [indentedProcedure],
+      ],
     ])("%s an unmarked migration that %s", (verb, _name, statements) => {
       const check = checkStorageConventions(
         makeSnapshot({
