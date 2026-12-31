@@ -1,18 +1,11 @@
 import { modals, ModalsProvider } from "@mantine/modals";
 import { afterEach, beforeEach, expect, vi } from "vitest";
-import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { selectGeneralAccess } from "@/components/permissions/ShareResourceModal/__tests__/ShareResourceModal.testHelpers";
 import { ShareResourceModalTestMocks } from "@/components/permissions/ShareResourceModal/__tests__/ShareResourceModal.testMocks";
 import { DEFAULT_MODAL_PROPS } from "@/config/Theme";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@/test-utils";
+import { act, fireEvent, render, screen, waitFor, within } from "@/test-utils";
 import { DashboardShareModal } from "@/views/DashboardApp/DashboardShareModal/DashboardShareModal";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishDashboardParams } from "@/clients/dashboards/DashboardClient/DashboardClient.types";

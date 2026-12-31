@@ -33,69 +33,75 @@ function _makeVanitySlug(overrides: Partial<VanitySlug> = {}): VanitySlug {
   };
 }
 
-function renderStatus({
-  visibility,
-  targetVisibility,
-  isUsingVanity = false,
-  vanitySlug,
-}: {
+type HarnessProps = {
   visibility: Dashboard.Visibility;
   targetVisibility: Dashboard.Visibility;
   isUsingVanity?: boolean;
   vanitySlug?: VanitySlug;
-}): void {
-  function Harness(): ReactElement {
-    const [isEditingUrl, setIsEditingUrl] = useState(false);
-    return (
-      <PublishDashboardStatus
-        visibility={visibility}
-        targetVisibility={targetVisibility}
-        isUsingVanity={isUsingVanity}
-        targetUrl={`${PATH_PREFIX}dash-1`}
-        pathPrefix={PATH_PREFIX}
-        vanitySlug={vanitySlug}
-        isEditingUrl={isEditingUrl}
-        onEditingUrlChange={setIsEditingUrl}
-      />
-    );
-  }
-  render(<Harness />);
+
+  /** Keeps the typed slug in state, so the URL follows what is saved. */
+  isSlugLive?: boolean;
+};
+
+function Harness({
+  visibility,
+  targetVisibility,
+  isUsingVanity = false,
+  vanitySlug,
+  isSlugLive = false,
+}: HarnessProps): ReactElement {
+  const [slugInput, setSlugInput] = useState(vanitySlug?.slugInput ?? "");
+  const [isEditingUrl, setIsEditingUrl] = useState(false);
+  const liveVanitySlug =
+    isSlugLive && vanitySlug
+      ? {
+          ...vanitySlug,
+          slugInput,
+          normalisedSlug: slugInput,
+          onChange: (nextSlug: string) => {
+            vanitySlug.onChange(nextSlug);
+            setSlugInput(nextSlug);
+          },
+        }
+      : undefined;
+  return (
+    <PublishDashboardStatus
+      visibility={visibility}
+      targetVisibility={targetVisibility}
+      isUsingVanity={liveVanitySlug ? slugInput !== "" : isUsingVanity}
+      targetUrl={`${PATH_PREFIX}${(liveVanitySlug && slugInput) || "dash-1"}`}
+      pathPrefix={PATH_PREFIX}
+      vanitySlug={liveVanitySlug ?? vanitySlug}
+      isEditingUrl={isEditingUrl}
+      onEditingUrlChange={setIsEditingUrl}
+    />
+  );
+}
+
+function renderStatus(props: Omit<HarnessProps, "isSlugLive">): void {
+  render(<Harness {...props} />);
 }
 
 async function renderPublishedWithLiveSlug(
   vanitySlug: VanitySlug,
 ): Promise<void> {
-  function Harness(): ReactElement {
-    const [slugInput, setSlugInput] = useState(vanitySlug.slugInput);
-    const [isEditingUrl, setIsEditingUrl] = useState(false);
-    return (
-      <PublishDashboardStatus
-        visibility="workspace"
-        targetVisibility="workspace"
-        isUsingVanity={slugInput !== ""}
-        targetUrl={`${PATH_PREFIX}${slugInput || "dash-1"}`}
-        pathPrefix={PATH_PREFIX}
-        vanitySlug={{
-          ...vanitySlug,
-          slugInput,
-          normalisedSlug: slugInput,
-          onChange: (nextSlug) => {
-            vanitySlug.onChange(nextSlug);
-            setSlugInput(nextSlug);
-          },
-        }}
-        isEditingUrl={isEditingUrl}
-        onEditingUrlChange={setIsEditingUrl}
-      />
-    );
-  }
   // Opened through the modals manager, as the share modal is, so losing the
   // edit to a second managed modal would fail these tests.
   render(
     <ModalsProvider modalProps={DEFAULT_MODAL_PROPS}>{null}</ModalsProvider>,
   );
   act(() => {
-    modals.open({ title: "Share", children: <Harness /> });
+    modals.open({
+      title: "Share",
+      children: (
+        <Harness
+          visibility="workspace"
+          targetVisibility="workspace"
+          vanitySlug={vanitySlug}
+          isSlugLive
+        />
+      ),
+    });
   });
   await screen.findByRole("button", { name: "Change URL" });
 }
