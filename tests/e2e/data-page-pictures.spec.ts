@@ -4,7 +4,7 @@ import { DataPagePictures } from "$/models/DataPage/DataPagePictures/DataPagePic
 import { expect, test as viewerTest } from "./fixtures/e2eWithGlobalViewerMembership.fixture";
 import { cleanupTestUser } from "./helpers/cleanupTestUser";
 import { readDraft, seedDataPageWithDraft } from "./helpers/dataPageHelpers";
-import { hasJpegExifGpsTag, makePhonePhoto } from "./helpers/makePhonePhoto";
+import { hasJpegExifGpsTag, hasPictureExif, makePhonePhoto } from "./helpers/makePhonePhoto";
 import { parseDataPageIdFromEditorUrl } from "./helpers/parseDataPageIdFromEditorUrl";
 import { deleteDataPagesByIds } from "./helpers/seedDataPage";
 import { signInToDataPageWorkspace } from "./helpers/signInToDataPageWorkspace";
@@ -126,7 +126,7 @@ test("a stored phone picture is upright, resized, and has no camera or GPS detai
   }
   const stored = Buffer.from(await data.arrayBuffer());
   expect(stored.includes("TestPhone")).toBe(false);
-  expect(hasJpegExifGpsTag(stored)).toBe(false);
+  expect(hasPictureExif(stored)).toBe(false);
   const picture = await _readStoredPhoto({ page, stored, mimeType: data.type });
   expect([picture.width, picture.height]).toEqual([1333, 2000]);
   expect(picture.topRed).toBeGreaterThan(230);

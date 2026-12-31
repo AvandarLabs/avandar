@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
 /** Gives upload tests a landscape phone JPEG with a rotated, private original. */
 export async function makePhonePhoto(page: Page): Promise<Buffer> {
   const jpeg = await page.evaluate(() => {
@@ -21,6 +23,53 @@ export async function makePhonePhoto(page: Page): Promise<Buffer> {
 
 /** Checks JPEG EXIF directories for a GPS pointer when comparing uploads. */
 export function hasJpegExifGpsTag(jpeg: Buffer): boolean {
+  return _hasJpegExif(jpeg, _hasTiffGpsPointer);
+}
+
+/** Checks whether the stored picture carries an EXIF block in its container. */
+export function hasPictureExif(picture: Buffer): boolean {
+  if (picture[0] === 0xff && picture[1] === 0xd8) {
+    return _hasJpegExif(picture, () => true);
+  }
+  if (picture.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) {
+    return _hasPngExif(picture);
+  }
+  if (
+    picture.toString("ascii", 0, 4) === "RIFF" &&
+    picture.toString("ascii", 8, 12) === "WEBP"
+  ) {
+    return _hasWebpExif(picture);
+  }
+  throw new Error("Expected a stored JPEG, PNG, or WebP picture");
+}
+
+function _hasPngExif(png: Buffer): boolean {
+  let offset = PNG_SIGNATURE.length;
+  while (offset + 12 <= png.length) {
+    if (png.toString("ascii", offset + 4, offset + 8) === "eXIf") {
+      return true;
+    }
+    // The length excludes the four-byte length, type, and CRC fields.
+    offset += 12 + png.readUInt32BE(offset);
+  }
+  return false;
+}
+
+function _hasWebpExif(webp: Buffer): boolean {
+  let offset = 12;
+  const end = Math.min(webp.length, 8 + webp.readUInt32LE(4));
+  while (offset + 8 <= end) {
+    if (webp.toString("ascii", offset, offset + 4) === "EXIF") {
+      return true;
+    }
+    const length = webp.readUInt32LE(offset + 4);
+    // RIFF pads odd-length payloads to the next even offset.
+    offset += 8 + length + (length % 2);
+  }
+  return false;
+}
+
+function _hasJpegExif(jpeg: Buffer, matches: (tiff: Buffer) => boolean): boolean {
   let offset = 2;
   while (offset + 4 <= jpeg.length && jpeg[offset] === 0xff) {
     const marker = jpeg[offset + 1];
@@ -36,7 +85,7 @@ export function hasJpegExifGpsTag(jpeg: Buffer): boolean {
     if (
       marker === 0xe1 &&
       body.subarray(0, 6).toString("latin1") === "Exif\0\0" &&
-      _hasTiffGpsPointer(body.subarray(6))
+      matches(body.subarray(6))
     ) {
       return true;
     }
