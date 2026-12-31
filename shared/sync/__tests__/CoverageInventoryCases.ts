@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { CoverageFixtures } from "$/sync/__tests__/CoverageFixtures.ts";
 import { AccessTables } from "$/sync/accessTables.ts";
 import { checkCoverage, inventory } from "$/sync/checkCoverage.ts";
-import { discoverClients, generateCatalog } from "$/sync/collect.ts";
+import { generateCatalog } from "$/sync/collect.ts";
 import type { CallSite } from "$/sync/checkCoverage.ts";
 
 const ROOT = CoverageFixtures.ROOT;
@@ -34,7 +34,7 @@ describe("application inventory", () => {
   it("matches factory registrations to the catalog and records every custom client's operations", () => {
     const catalog = JSON.parse(
       readFileSync(join(ROOT, "shared/sync/catalog.gen.json"), "utf8"),
-    ) as Awaited<ReturnType<typeof discoverClients>>;
+    ) as Awaited<ReturnType<typeof generateCatalog>>;
     const clients = sites.filter((site) => {
       return site.transport === "client";
     });
@@ -298,32 +298,37 @@ describe("application inventory", () => {
     }).not.toThrow();
   });
 
-  it("command-only policy overrides invite grants including delete", async () => {
-    const catalog = await discoverClients({ root: ROOT });
-    const invites = catalog.tables.find((table) => {
-      return table.name === "workspace_invites";
-    })!;
-    expect(invites.writable).toBe(false);
-    expect(invites.deletable).toBe(false);
-    expect(
-      invites.columns.every((column) => {
-        return column.writePolicy === "read_only";
-      }),
-    ).toBe(true);
-  }, 60000);
+  describe("regenerated catalog", () => {
+    const exceptionsPath = join(ROOT, "shared/sync/exceptions.json");
+    let exceptionsBefore: string;
+    let catalog: Awaited<ReturnType<typeof generateCatalog>>;
+    let generatedBytes: string;
 
-  it("catalog regeneration never edits the exception baseline", async () => {
-    const before = readFileSync(
-      join(ROOT, "shared/sync/exceptions.json"),
-      "utf8",
-    );
-    const root = _fixture({});
-    await generateCatalog({ root: ROOT, output: join(root, "catalog.json") });
-    expect(
-      readFileSync(join(ROOT, "shared/sync/exceptions.json"), "utf8"),
-    ).toBe(before);
-    expect(readFileSync(join(root, "catalog.json"), "utf8")).toBe(
-      readFileSync(join(ROOT, "shared/sync/catalog.gen.json"), "utf8"),
-    );
-  }, 60000);
+    beforeAll(async () => {
+      exceptionsBefore = readFileSync(exceptionsPath, "utf8");
+      const output = join(_fixture({}), "catalog.json");
+      catalog = await generateCatalog({ root: ROOT, output });
+      generatedBytes = readFileSync(output, "utf8");
+    }, 120000);
+
+    it("command-only policy overrides invite grants including delete", () => {
+      const invites = catalog.tables.find((table) => {
+        return table.name === "workspace_invites";
+      })!;
+      expect(invites.writable).toBe(false);
+      expect(invites.deletable).toBe(false);
+      expect(
+        invites.columns.every((column) => {
+          return column.writePolicy === "read_only";
+        }),
+      ).toBe(true);
+    });
+
+    it("catalog regeneration never edits the exception baseline", () => {
+      expect(readFileSync(exceptionsPath, "utf8")).toBe(exceptionsBefore);
+      expect(generatedBytes).toBe(
+        readFileSync(join(ROOT, "shared/sync/catalog.gen.json"), "utf8"),
+      );
+    });
+  });
 });
