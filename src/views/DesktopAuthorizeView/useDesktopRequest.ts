@@ -42,7 +42,9 @@ export type DesktopRequestController = {
 };
 
 function _getFailureFromError(error: Error): DesktopRequestFailure {
-  if (isAuthRetryableFetchError(error)) {
+  // The same error with another status stands for an answer of a server that
+  // has a problem of its own.
+  if (isAuthRetryableFetchError(error) && error.status === 0) {
     return "not-reachable";
   }
   return isAuthSessionMissingError(error) ? "signed-out" : "unknown";
@@ -53,9 +55,11 @@ function _getFailureFromError(error: Error): DesktopRequestFailure {
  * browser out for another account. `ActiveDesktopRequest` renders the result.
  */
 export function useDesktopRequest(
-  request: Readonly<Pick<DesktopRequest, "authorizationId" | "openedAt">>,
+  request: Readonly<
+    Pick<DesktopRequest, "authorizationId" | "openedAt" | "userId">
+  >,
 ): DesktopRequestController {
-  const { authorizationId, openedAt } = request;
+  const { authorizationId, openedAt, userId } = request;
   const router = useRouter();
   const isTimeOver = useIsDesktopRequestOver(openedAt);
   const [isRefused, setIsRefused] = useState(false);
@@ -66,10 +70,22 @@ export function useDesktopRequest(
   );
 
   const [approve, isApprovalPending] = useMutation({
-    mutationFn: () => {
-      return AuthClient.approveDesktopAuthorization(authorizationId);
+    mutationFn: async () => {
+      const address = await AuthClient.approveDesktopAuthorization({
+        authorizationId,
+        userId,
+      });
+      if (address === undefined) {
+        // The route reads the session again, so the page names the account that
+        // is signed in now, or the person signs in first.
+        await router.invalidate();
+      }
+      return address;
     },
     onSuccess: (address) => {
+      if (address === undefined) {
+        return;
+      }
       if (!isDesktopReturnLink(address)) {
         Logger.error("The sign-in server answered with an unexpected address");
         setIsRefused(true);
@@ -91,14 +107,23 @@ export function useDesktopRequest(
   });
 
   const [signOut, isSignOutPending] = useMutation({
-    mutationFn: AuthClient.signOut,
-    onSuccess: () => {
-      // The route sends a person without a session to the sign-in page.
-      return router.invalidate();
-    },
-    onError: (error) => {
-      Logger.error(error, { devMsg: "Signing out for another account failed" });
-      setFailure("not-signed-out");
+    mutationFn: async () => {
+      try {
+        await AuthClient.signOut();
+      } catch (error) {
+        Logger.error(error, {
+          devMsg: "Signing out for another account failed",
+        });
+        // The session in this browser usually ends also when the server did not
+        // answer. Then the person can go on.
+        if ((await AuthClient.getCurrentSession()) !== undefined) {
+          setFailure("not-signed-out");
+          return;
+        }
+      }
+      // The route sends a person without a session to the sign-in page. The
+      // buttons stay busy until then.
+      await router.invalidate();
     },
   });
 

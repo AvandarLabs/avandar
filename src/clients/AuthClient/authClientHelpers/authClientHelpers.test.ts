@@ -15,6 +15,7 @@ import type { PlatformImpls } from "@/config/platform/PlatformProvider/PlatformP
 
 const supabaseAuth = vi.hoisted(() => {
   return {
+    getSession: vi.fn(),
     signUp: vi.fn(),
     signInWithPassword: vi.fn(),
     resetPasswordForEmail: vi.fn(),
@@ -28,6 +29,7 @@ const supabaseAuth = vi.hoisted(() => {
 
 const DESKTOP_AUTHORIZE_PATH = "/desktop-authorize?authorization_id=abc123";
 const RETURN_LINK = "avandar://auth?code=c&state=s";
+const DESKTOP_REQUEST = { authorizationId: "abc123", userId: "user-1" };
 
 /** Switches the helpers between the web and the desktop shell per test. */
 const platformState = vi.hoisted(() => {
@@ -58,6 +60,10 @@ describe("authClientHelpers on the web", () => {
     // The value may or may not end in a slash.
     vi.stubEnv("VITE_APP_URL", "https://app.example.com/");
     platformState.isDesktop = false;
+    supabaseAuth.getSession.mockResolvedValue({
+      data: { session: { user: { id: "user-1" } } },
+      error: null,
+    });
     supabaseAuth.signUp.mockResolvedValue({
       data: { user: { id: "user-1" } },
       error: null,
@@ -185,7 +191,9 @@ describe("authClientHelpers on the web", () => {
       error: null,
     });
 
-    expect(await approveDesktopAuthorization("abc123")).toBe(RETURN_LINK);
+    expect(await approveDesktopAuthorization(DESKTOP_REQUEST)).toBe(
+      RETURN_LINK,
+    );
     expect(supabaseAuth.oauth.approveAuthorization).toHaveBeenCalledWith(
       "abc123",
       { skipBrowserRedirect: true },
@@ -198,9 +206,34 @@ describe("authClientHelpers on the web", () => {
       error: null,
     });
 
-    expect(await approveDesktopAuthorization("abc123")).toBe(RETURN_LINK);
+    expect(await approveDesktopAuthorization(DESKTOP_REQUEST)).toBe(
+      RETURN_LINK,
+    );
     expect(supabaseAuth.oauth.approveAuthorization).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["another account", { user: { id: "user-2" } }],
+    ["no account", null],
+  ])(
+    "approves nothing when this browser has %s by now",
+    async (_name, session) => {
+      supabaseAuth.getSession.mockResolvedValue({
+        data: { session },
+        error: null,
+      });
+      supabaseAuth.oauth.getAuthorizationDetails.mockResolvedValue({
+        data: { redirect_url: RETURN_LINK },
+        error: null,
+      });
+
+      expect(await approveDesktopAuthorization(DESKTOP_REQUEST)).toBe(
+        undefined,
+      );
+      expect(supabaseAuth.oauth.getAuthorizationDetails).not.toHaveBeenCalled();
+      expect(supabaseAuth.oauth.approveAuthorization).not.toHaveBeenCalled();
+    },
+  );
 
   it("passes an undefined captcha token to Supabase when none is given", async () => {
     await registerUser({

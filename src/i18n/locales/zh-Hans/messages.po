@@ -2223,7 +2223,7 @@ msgstr "{totalCount, plural, one {已读取 # 个数据集中的 {readLabel}} ot
 msgid "{fieldName} per week"
 msgstr "{fieldName}（每周）"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "Avandar could not be reached. Check your internet connection, then "
 "select Continue again."
 msgstr "无法连接到 Avandar。请检查互联网连接，然后再次选择“继续”。"
@@ -5545,7 +5545,7 @@ msgid "{listCount, plural, one {{doneCount} of # done} other {{doneCount} of # "
 msgstr "{listCount, plural, one {{doneCount} 已完成 # 项} other {{doneCount} 已完成 # "
 "项}}"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "You are still signed in to this browser. Check your internet connection, "
 "then select Use another account again."
 msgstr "你仍在此浏览器中处于登录状态。请检查互联网连接，然后再次选择“使用其他账户”。"
@@ -7367,7 +7367,7 @@ msgstr "{0, plural, one {# 个 Ask Avandar 可使用的工具} other {# 个 Ask 
 msgid "Sized"
 msgstr "大小"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "Use another account"
 msgstr "使用其他账户"
 
@@ -7442,7 +7442,7 @@ msgstr "新版本已准备就绪。立即更新，或关闭此提示稍后更新
 msgid "Tab to import"
 msgstr "要导入的标签页"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "Avandar could not continue to the app. Select Continue again in a "
 "moment. If that does not help, start again from the app."
 msgstr "Avandar 无法继续前往应用。请稍后再次选择“继续”。如果仍然不行，请从应用重新开始。"
@@ -9538,7 +9538,7 @@ msgstr "工具"
 msgid "Not supported yet"
 msgstr "暂不支持"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "You are signed in to this browser as <0>{accountEmail}</0>"
 msgstr "你在此浏览器中登录的账户是 <0>{accountEmail}</0>"
 
@@ -9656,7 +9656,7 @@ msgstr "{periodCount, plural, one {显示全部 # 个季度} other {显示全部
 msgid "Erase annotations"
 msgstr "擦除注释"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "Sign in to the Avandar app"
 msgstr "登录 Avandar 应用"
 
@@ -13496,7 +13496,7 @@ msgstr "几何功能下载完成后即可使用此工具。"
 msgid "Only you have access to this {resource}."
 msgstr "只有你可以访问此 {resource}。"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "Continue only if you just started signing in from the app."
 msgstr "仅当你刚刚从应用开始登录时才继续。"
 
@@ -15361,7 +15361,7 @@ msgstr "第 {rowNum} 行 / 第 {colNum} 列"
 msgid "We could not check for datasets this plugin imported."
 msgstr "我们无法检查此插件导入的数据集。"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "You are no longer signed in to this browser. Select Use another account, "
 "then sign in again."
 msgstr "你在此浏览器中已不再处于登录状态。请选择“使用其他账户”，然后重新登录。"
@@ -15564,7 +15564,7 @@ msgstr "X 轴刻度颜色"
 
 #: src/components/Nux/NuxCompletionModal/NuxCompletionModal.tsx
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetModal.tsx
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Continue"
 msgstr "继续"

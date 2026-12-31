@@ -39,6 +39,7 @@ export const Route = createFileRoute("/desktop-authorize")({
       desktopRequest: {
         authorizationId,
         openedAt,
+        userId: session.user.id,
         accountEmail: session.user.email,
       },
     };

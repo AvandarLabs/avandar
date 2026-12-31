@@ -2349,7 +2349,7 @@ msgstr "{totalCount, plural, one {Leu {readLabel} de # conjunto de dados} other 
 msgid "{fieldName} per week"
 msgstr "{fieldName} por semana"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "Avandar could not be reached. Check your internet connection, then "
 "select Continue again."
 msgstr "Não foi possível acessar o Avandar. Verifique sua conexão com a "
@@ -5846,7 +5846,7 @@ msgid "{listCount, plural, one {{doneCount} of # done} other {{doneCount} of # "
 msgstr "{listCount, plural, one {{doneCount} de # concluído} other {{doneCount} "
 "de # concluídos}}"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "You are still signed in to this browser. Check your internet connection, "
 "then select Use another account again."
 msgstr "Você ainda está conectado à sua conta neste navegador. Verifique sua "
@@ -7755,7 +7755,7 @@ msgstr "{0, plural, one {# ferramenta que o Ask Avandar pode usar} other {# "
 msgid "Sized"
 msgstr "Dimensionado"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "Use another account"
 msgstr "Usar outra conta"
 
@@ -7833,7 +7833,7 @@ msgstr "Uma nova versão está pronta. Atualize agora ou feche esta mensagem par
 msgid "Tab to import"
 msgstr "Aba para importar"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "Avandar could not continue to the app. Select Continue again in a "
 "moment. If that does not help, start again from the app."
 msgstr "O Avandar não conseguiu continuar para o aplicativo. Selecione "
@@ -10039,7 +10039,7 @@ msgstr "Ferramenta"
 msgid "Not supported yet"
 msgstr "Ainda não compatível"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "You are signed in to this browser as <0>{accountEmail}</0>"
 msgstr "Você entrou neste navegador como <0>{accountEmail}</0>"
 
@@ -10164,7 +10164,7 @@ msgstr "{periodCount, plural, one {Mostrar # trimestre} other {Mostrar todos os 
 msgid "Erase annotations"
 msgstr "Apagar anotações"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "Sign in to the Avandar app"
 msgstr "Entrar no aplicativo Avandar"
 
@@ -14200,7 +14200,7 @@ msgstr "Esta ferramenta é ativada quando o suporte de geometria termina de ser 
 msgid "Only you have access to this {resource}."
 msgstr "Somente você tem acesso a este {resource}."
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "Continue only if you just started signing in from the app."
 msgstr "Continue somente se você acabou de começar a entrar pelo aplicativo."
 
@@ -16154,7 +16154,7 @@ msgid "We could not check for datasets this plugin imported."
 msgstr "Não foi possível verificar se há conjuntos de dados importados por este "
 "plugin."
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "You are no longer signed in to this browser. Select Use another account, "
 "then sign in again."
 msgstr "Você não está mais conectado à sua conta neste navegador. Selecione "
@@ -16374,7 +16374,7 @@ msgstr "Cor das marcas do eixo X"
 
 #: src/components/Nux/NuxCompletionModal/NuxCompletionModal.tsx
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetModal.tsx
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Continue"
 msgstr "Continuar"

@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Stack, Text } from "@mantine/core";
+import { Stack, Text, VisuallyHidden } from "@mantine/core";
 import { AuthLayout } from "@/components/layouts/AuthLayout";
 import { AuthFooter } from "@/components/layouts/AuthLayout/AuthFooter";
 import type { ReactNode } from "react";
@@ -12,13 +12,13 @@ import type { ReactNode } from "react";
  */
 export function EndedDesktopRequest(): ReactNode {
   const { t } = useLingui();
+  const title = t`This sign-in request has ended`;
 
   return (
-    <AuthLayout
-      title={t`This sign-in request has ended`}
-      footer={<AuthFooter />}
-    >
+    <AuthLayout title={title} footer={<AuthFooter />}>
       <Stack gap="sm" role="alert">
+        {/* A screen reader announces the alert only, without the heading. */}
+        <VisuallyHidden>{title}</VisuallyHidden>
         <Text>
           <Trans>A request works once and stays open for 10 minutes.</Trans>
         </Text>

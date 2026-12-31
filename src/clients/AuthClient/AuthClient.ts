@@ -65,10 +65,13 @@ type AuthClient = {
   /** Signs out the current user in this browser only. */
   signOut: () => Promise<void>;
   /**
-   * Approves a sign-in to the desktop app for the current user, and returns the
-   * link that opens the app.
+   * Approves a sign-in to the desktop app for the user the person agreed to,
+   * and returns the link that opens the app. Returns undefined, and approves
+   * nothing, when another user or nobody is signed in to this browser by now.
    */
-  approveDesktopAuthorization: (authorizationId: string) => Promise<string>;
+  approveDesktopAuthorization: (
+    params: Readonly<{ authorizationId: string; userId: string }>,
+  ) => Promise<string | undefined>;
   /** Subscribes to auth state changes. */
   onAuthStateChange: (
     callback: (event: AuthChangeEvent, session: Session | null) => void,

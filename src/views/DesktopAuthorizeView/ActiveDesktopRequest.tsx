@@ -1,5 +1,5 @@
 import { ApprovedDesktopRequest } from "@/views/DesktopAuthorizeView/ApprovedDesktopRequest";
-import { DesktopRequestConfirmation } from "@/views/DesktopAuthorizeView/DesktopRequestConfirmation";
+import { DesktopRequestConfirmation } from "@/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation";
 import { EndedDesktopRequest } from "@/views/DesktopAuthorizeView/EndedDesktopRequest";
 import { useDesktopRequest } from "@/views/DesktopAuthorizeView/useDesktopRequest";
 import type { DesktopRequest } from "@/views/DesktopAuthorizeView/DesktopAuthorizeView.types";

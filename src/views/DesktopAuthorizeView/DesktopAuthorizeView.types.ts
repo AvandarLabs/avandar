@@ -10,7 +10,10 @@ export type DesktopRequest = {
   /** When this tab first opened the request, in Unix milliseconds. */
   openedAt: number;
 
-  /** The address of the account that is signed in to this browser. */
+  /** The ID of the account that is signed in to this browser. */
+  userId: string;
+
+  /** The email address of that account, which the page shows. */
   accountEmail: string | undefined;
 };
 

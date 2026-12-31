@@ -227,10 +227,17 @@ export async function signOutUser(state: AuthClientState): Promise<void> {
  * Approves a sign-in to the desktop app for the account of this browser, and
  * returns the link that takes the one-time code to the app. The first request
  * ties the sign-in to this account, so call it only after the person agreed.
+ * Pass the `userId` of the account they agreed to. When this browser has another
+ * account or none by now, nothing is approved and the result is undefined.
  */
 export async function approveDesktopAuthorization(
-  authorizationId: string,
-): Promise<string> {
+  params: Readonly<{ authorizationId: string; userId: string }>,
+): Promise<string | undefined> {
+  const { authorizationId, userId } = params;
+  const session = await getCurrentSession();
+  if (session?.user.id !== userId) {
+    return undefined;
+  }
   const { oauth } = AvaSupabase.db().auth;
   const { data: details, error: detailsError } =
     await oauth.getAuthorizationDetails(authorizationId);

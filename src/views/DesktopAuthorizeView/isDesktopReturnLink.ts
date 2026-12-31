@@ -16,8 +16,8 @@ export function isDesktopReturnLink(address: string): boolean {
   }
   const params = new URLSearchParams(query);
   return (
-    [...params.keys()].sort().join() === "code,state" &&
-    params.get("code") !== "" &&
-    params.get("state") !== ""
+    [...params.keys()].length === 2 &&
+    Boolean(params.get("code")) &&
+    Boolean(params.get("state"))
   );
 }

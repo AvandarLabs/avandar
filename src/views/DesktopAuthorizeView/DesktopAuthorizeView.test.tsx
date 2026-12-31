@@ -54,7 +54,8 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
 function _setSession(email: string | undefined): void {
   supabaseAuth.getSession.mockResolvedValue({
     data: {
-      session: email === undefined ? null : { user: { id: "user-1", email } },
+      session:
+        email === undefined ? null : { user: { id: `id-of-${email}`, email } },
     },
     error: null,
   });
@@ -110,6 +111,7 @@ async function _expectEnded(): Promise<void> {
   expect(
     await screen.findByRole("heading", { name: ENDED_TITLE }),
   ).toBeInTheDocument();
+  expect(screen.getByRole("alert")).toHaveTextContent(ENDED_TITLE);
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
   expect(
     screen.queryByRole("link", { name: "Open Avandar" }),
@@ -152,6 +154,9 @@ describe("DesktopAuthorizeView", () => {
 
     await _continue();
 
+    await waitFor(() => {
+      expect(openAddress).toHaveBeenCalled();
+    });
     expect(supabaseAuth.oauth.getAuthorizationDetails).toHaveBeenCalledTimes(1);
   });
 
@@ -159,6 +164,18 @@ describe("DesktopAuthorizeView", () => {
     _renderAuthorizePage();
 
     expect(await screen.findByText("person@example.com")).toBeInTheDocument();
+  });
+
+  it("names the new account and approves nothing after a switch of accounts", async () => {
+    _renderAuthorizePage();
+    await _findContinueButton();
+    _setSession("other@example.com");
+
+    await _continue();
+
+    expect(await screen.findByText("other@example.com")).toBeInTheDocument();
+    expect(supabaseAuth.oauth.getAuthorizationDetails).not.toHaveBeenCalled();
+    expect(openAddress).not.toHaveBeenCalled();
   });
 
   it("sends a person without a session to sign in and keeps the request", async () => {
@@ -204,6 +221,7 @@ describe("DesktopAuthorizeView", () => {
     "avandar://auth?code=c&state=s#part",
     "avandar://auth?code=c",
     "avandar://auth?code=&state=s",
+    "avandar://auth?code,state=x",
     "avandar://auth?code=c&state=s&state=s",
     "avandar://auth?code=c&state=s&next=x",
     "javascript:alert(1)//avandar://auth?code=c&state=s",
@@ -336,7 +354,7 @@ describe("DesktopAuthorizeView", () => {
     ],
     [
       "an unknown failure",
-      new AuthApiError("The server's own words", 500, "unexpected_failure"),
+      new AuthRetryableFetchError("The server's own words", 500),
       "Avandar could not continue to the app. Select Continue again in a moment. If that does not help, start again from the app.",
     ],
   ])("explains %s and keeps Continue", async (_name, error, message) => {
@@ -369,6 +387,53 @@ describe("DesktopAuthorizeView", () => {
     ).toBeInTheDocument();
     expect(supabaseAuth.signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(supabaseAuth.oauth.getAuthorizationDetails).not.toHaveBeenCalled();
+  });
+
+  it("goes on to sign in when only the server did not answer the sign-out", async () => {
+    supabaseAuth.signOut.mockImplementation(async () => {
+      _setSession(undefined);
+      return { error: new AuthRetryableFetchError("Failed to fetch", 0) };
+    });
+    _renderAuthorizePage();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Use another account" }),
+    );
+
+    expect(
+      await screen.findByText(`Sign-in page for ${AUTHORIZE_PATH}`),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps Continue disabled from the sign-out until the sign-in page", async () => {
+    let answer: (value: unknown) => void = () => {};
+    _renderAuthorizePage();
+    const continueButton = await _findContinueButton();
+    supabaseAuth.getSession.mockClear();
+    supabaseAuth.getSession.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Use another account" }),
+    );
+    await act(async () => {
+      await vi.waitFor(() => {
+        expect(supabaseAuth.getSession).toHaveBeenCalled();
+      });
+      // The page would show the end of the sign-out a moment later.
+      await new Promise((resolve) => {
+        setTimeout(resolve, 20);
+      });
+    });
+    expect(continueButton).toBeDisabled();
+
+    await act(async () => {
+      answer({ data: { session: null }, error: null });
+    });
+    expect(await screen.findByText(/^Sign-in page/)).toBeInTheDocument();
   });
 
   it("explains a sign-out that did not work", async () => {

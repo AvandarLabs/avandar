@@ -4,7 +4,7 @@ import { match } from "ts-pattern";
 import { AuthFormErrorAlert } from "@/components/forms/AuthFormErrorAlert/AuthFormErrorAlert";
 import { AuthLayout } from "@/components/layouts/AuthLayout";
 import { AuthFooter } from "@/components/layouts/AuthLayout/AuthFooter";
-import css from "@/views/DesktopAuthorizeView/DesktopRequestConfirmation.module.css";
+import css from "@/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.module.css";
 import type { DesktopRequest } from "@/views/DesktopAuthorizeView/DesktopAuthorizeView.types";
 import type { DesktopRequestController } from "@/views/DesktopAuthorizeView/useDesktopRequest";
 import type { ReactNode } from "react";

@@ -2299,7 +2299,7 @@ msgstr "{totalCount, plural, one {تمت قراءة {readLabel} من # مجمو�
 msgid "{fieldName} per week"
 msgstr "{fieldName} لكل أسبوع"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "Avandar could not be reached. Check your internet connection, then "
 "select Continue again."
 msgstr "تعذّر الوصول إلى Avandar. تحقّق من اتصالك بالإنترنت، ثم اختر متابعة مرة "
@@ -5740,7 +5740,7 @@ msgid "{listCount, plural, one {{doneCount} of # done} other {{doneCount} of # "
 msgstr "{listCount, plural, one {{doneCount} من # مكتمل} other {{doneCount} من "
 "# مكتمل}}"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "You are still signed in to this browser. Check your internet connection, "
 "then select Use another account again."
 msgstr "ما زلت مسجّل الدخول في هذا المتصفح. تحقّق من اتصالك بالإنترنت، ثم اختر "
@@ -7620,7 +7620,7 @@ msgstr "{0, plural, one {أداة واحدة يمكن لـ Ask Avandar استخ�
 msgid "Sized"
 msgstr "بحجم محدد"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "Use another account"
 msgstr "استخدام حساب آخر"
 
@@ -7697,7 +7697,7 @@ msgstr "يتوفر إصدار جديد. حدّث الآن، أو أغلق هذه
 msgid "Tab to import"
 msgstr "علامة تبويب للاستيراد"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "Avandar could not continue to the app. Select Continue again in a "
 "moment. If that does not help, start again from the app."
 msgstr "تعذّر على Avandar المتابعة إلى التطبيق. اختر متابعة مرة أخرى بعد قليل. "
@@ -9866,7 +9866,7 @@ msgstr "أداة"
 msgid "Not supported yet"
 msgstr "غير مدعوم حتى الآن"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "You are signed in to this browser as <0>{accountEmail}</0>"
 msgstr "أنت مسجّل الدخول في هذا المتصفح باسم <0>{accountEmail}</0>"
 
@@ -9990,7 +9990,7 @@ msgstr "{periodCount, plural, zero {عرض كل الأرباع السنوية} o
 msgid "Erase annotations"
 msgstr "مسح التعليقات التوضيحية"
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "Sign in to the Avandar app"
 msgstr "تسجيل الدخول إلى تطبيق Avandar"
 
@@ -13950,7 +13950,7 @@ msgstr "تصبح هذه الأداة متاحة عند انتهاء تنزيل �
 msgid "Only you have access to this {resource}."
 msgstr "لديك وحدك إمكانية الوصول إلى هذا {resource}."
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "Continue only if you just started signing in from the app."
 msgstr "تابع فقط إذا كنت قد بدأت للتو تسجيل الدخول من التطبيق."
 
@@ -15877,7 +15877,7 @@ msgid "We could not check for datasets this plugin imported."
 msgstr "تعذّر علينا التحقق من مجموعات البيانات التي استوردها هذا المكوّن "
 "الإضافي."
 
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 msgid "You are no longer signed in to this browser. Select Use another account, "
 "then sign in again."
 msgstr "لم تعد مسجّل الدخول في هذا المتصفح. اختر استخدام حساب آخر، ثم سجّل "
@@ -16093,7 +16093,7 @@ msgstr "لون علامات محور X"
 
 #: src/components/Nux/NuxCompletionModal/NuxCompletionModal.tsx
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetModal.tsx
-#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Continue"
 msgstr "متابعة"
