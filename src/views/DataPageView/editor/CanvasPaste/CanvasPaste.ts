@@ -83,7 +83,7 @@ function _getAreaAround($position: ResolvedPos): number | undefined {
   return undefined;
 }
 
-/** Pages as they were when something was let go of inside one of their items. */
+/** Pages as they were when something was dropped inside one of their items. */
 const droppedIntoItem = new WeakSet<ProseMirrorNode>();
 
 /**
@@ -165,7 +165,7 @@ function _pasteItems(options: {
 }
 
 /** Pastes items onto the area being worked in. False when there is none. */
-function _handleItemPaste(options: {
+function _onItemPaste(options: {
   view: EditorView;
   event: ClipboardEvent;
   slice: Slice;
@@ -215,7 +215,7 @@ export const CanvasPaste = Extension.create({
               : _toBlockSlice(items);
           },
           handlePaste: (view, event, slice) => {
-            return _handleItemPaste({ view, event, slice });
+            return _onItemPaste({ view, event, slice });
           },
           handleDrop: (view, event, slice) => {
             // Outside an area, the editor would make a new one around an item.

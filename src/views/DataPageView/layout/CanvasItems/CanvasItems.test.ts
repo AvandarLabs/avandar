@@ -9,9 +9,9 @@ import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
 import { BlockSizes } from "@/views/DataPageView/layout/BlockSizes/BlockSizes";
 import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
+import type { Json } from "$/types/database.types";
 import type { CanvasItemBox } from "@/views/DataPageView/layout/CanvasGeometry/CanvasGeometry";
 import type { LayoutPart } from "@/views/DataPageView/layout/fixtures/LayoutPages";
-import type { Json } from "$/types/database.types";
 
 const BOTTOM = { x: 0, y: 0, width: 600, height: 200 };
 const MIDDLE = { x: 900, y: 0, width: 300, height: 100 };
@@ -200,10 +200,7 @@ describe("CanvasItems.takeOut", () => {
     });
     const { tr } = EditorState.create({ doc });
 
-    const isTaken = CanvasItems.takeOut(
-      tr,
-      LayoutPages.find(tr.doc, "item"),
-    );
+    const isTaken = CanvasItems.takeOut(tr, LayoutPages.find(tr.doc, "item"));
 
     expect(isTaken).toBe(false);
     expect(tr.docChanged).toBe(false);

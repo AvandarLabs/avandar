@@ -1,12 +1,10 @@
 // @vitest-environment happy-dom
 import { Editor } from "@tiptap/core";
-import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+import { TextSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { BlockGuards } from "@/views/DataPageView/editor/BlockGuards/BlockGuards";
-import { PageStartPaste } from "@/views/DataPageView/editor/BlockGuards/PageStartPaste";
 import { CanvasPaste } from "@/views/DataPageView/editor/CanvasPaste/CanvasPaste";
-import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import type { LayoutPart } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import type { JSONContent } from "@tiptap/core";
@@ -16,169 +14,6 @@ const editors: Editor[] = [];
 afterEach(() => {
   editors.splice(0).forEach((editor) => {
     editor.destroy();
-  });
-});
-
-/** Opens a page and copies the block with an id. */
-function _openAndCopy(options: {
-  parts: readonly LayoutPart[];
-  copiedId: string;
-}) {
-  const { parts, copiedId } = options;
-  const editor = new Editor({
-    element: document.createElement("div"),
-    extensions: [...createDataPageNodes(), BlockGuards, CanvasPaste],
-    content: LayoutPages.make(parts).toJSON(),
-  });
-  editors.push(editor);
-  const { view } = editor;
-  const find = (id: string) => {
-    return LayoutPages.find(editor.state.doc, id);
-  };
-  const select = (id: string) => {
-    const { tr, doc } = editor.state;
-    view.dispatch(tr.setSelection(NodeSelection.create(doc, find(id))));
-  };
-  select(copiedId);
-  const copied = editor.state.selection.content();
-  const { dom } = view.serializeForClipboard(copied);
-  return {
-    select,
-    describe: () => {
-      return LayoutPages.describe(editor.state.doc);
-    },
-    /**
-     * Lets go of the copied block over the line with an id, or at another
-     * offset from where the block with that id starts.
-     */
-    drop: (options: { id: string; from: DropSource; offset?: number }) => {
-      const { id, from, offset = 1 } = options;
-      const dataTransfer = new DataTransfer();
-      if (from === "another window") {
-        dataTransfer.setData("text/html", dom.innerHTML);
-      } else {
-        view.dragging = { slice: copied, move: from === "a move" };
-      }
-      vi.spyOn(view, "posAtCoords").mockReturnValue({
-        pos: find(id) + offset,
-        inside: -1,
-      });
-      const event = new DragEvent("drop", { cancelable: true });
-      Object.defineProperty(event, "dataTransfer", { value: dataTransfer });
-      Object.defineProperty(event, "altKey", { value: from === "a copy" });
-      view.dom.dispatchEvent(event);
-      return LayoutPages.describe(editor.state.doc);
-    },
-    /** Pastes as someone does on the line above the first block. */
-    pasteAtPageStart: () => {
-      const clipboardData = new DataTransfer();
-      clipboardData.setData("text/html", dom.innerHTML);
-      PageStartPaste.pasteAtPageStart(
-        view,
-        new ClipboardEvent("paste", { clipboardData }),
-      );
-      return LayoutPages.describe(editor.state.doc);
-    },
-    putCaretIn: (id: string) => {
-      const { tr, doc } = editor.state;
-      view.dispatch(tr.setSelection(TextSelection.create(doc, find(id) + 1)));
-    },
-    paste: () => {
-      view.pasteHTML(dom.innerHTML, new Event("paste") as ClipboardEvent);
-      return LayoutPages.describe(editor.state.doc);
-    },
-    getPlaces: () => {
-      return editor.state.doc.firstChild!.children.map((item) => {
-        const { x, y } = CanvasItems.getBox(item);
-        return [x, y];
-      });
-    },
-  };
-}
-
-/** Where a dragged block comes from, and what dropping it should do. */
-type DropSource = "a move" | "a copy" | "another window";
-
-describe("CanvasPaste", () => {
-  it("lays a copied item in the same area, where it can be seen", () => {
-    const page = _openAndCopy({
-      parts: [{ canvas: [["#a"], ["b"]] }, "c"],
-      copiedId: "item-page-0-0",
-    });
-
-    page.paste();
-
-    expect(page.paste()).toEqual([
-      { canvas: [["#a"], ["b"], ["#a"], ["#a"]] },
-      "c",
-    ]);
-    expect(page.getPlaces()).toEqual([
-      [0, 0],
-      [0, 100],
-      [24, 24],
-      [48, 48],
-    ]);
-  });
-
-  it("lays an item in the area that the caret is in", () => {
-    const page = _openAndCopy({
-      parts: [{ canvas: [["a"], ["b"]] }],
-      copiedId: "item-page-0-0",
-    });
-    page.putCaretIn("b");
-
-    expect(page.paste()).toEqual([{ canvas: [["a"], ["b"], ["a"]] }]);
-  });
-
-  it("puts what an item holds on the page, outside an area", () => {
-    const page = _openAndCopy({
-      parts: [{ canvas: [["a", "b"], ["#c"]] }, "d"],
-      copiedId: "item-page-0-0",
-    });
-    page.select("d");
-
-    expect(page.paste().slice(0, 4)).toEqual([
-      { canvas: [["a", "b"], ["#c"]] },
-      "d",
-      "a",
-      "b",
-    ]);
-  });
-
-  it.each(["a move", "a copy", "another window"] as const)(
-    "leaves the page as it is when an item is dropped on a line: %s",
-    (from) => {
-      const parts: LayoutPart[] = [{ canvas: [["a"], ["#b"]] }, "c"];
-      const page = _openAndCopy({ parts, copiedId: "item-page-0-0" });
-
-      expect(page.drop({ id: "c", from })).toEqual(parts);
-    },
-  );
-
-  it("lays a copied item in its area when that is inside a box", () => {
-    const page = _openAndCopy({
-      parts: [{ box: [{ canvas: [["a"], ["b"]] }] }, "c"],
-      copiedId: "item-page-0-0-0",
-    });
-
-    expect(page.paste()).toEqual([
-      { box: [{ canvas: [["a"], ["b"], ["a"]] }] },
-      "c",
-    ]);
-  });
-
-  it("puts an item's blocks above the page's first area", () => {
-    const page = _openAndCopy({
-      parts: [{ canvas: [["a", "b"], ["#c"]] }, "d"],
-      copiedId: "item-page-0-0",
-    });
-
-    expect(page.pasteAtPageStart()).toEqual([
-      "a",
-      "b",
-      { canvas: [["a", "b"], ["#c"]] },
-      "d",
-    ]);
   });
 });
 
@@ -427,19 +262,6 @@ describe("dropping dragged text on a canvas area", () => {
       { canvas: [["otnote", "nher"], ["last"]] },
     ]);
   });
-
-  it("leaves the page as it is when a line from another window is dropped between items", () => {
-    const parts: LayoutPart[] = [{ canvas: [["a"], ["b"]] }, "c"];
-    const opened = _openAndCopy({ parts, copiedId: "c" });
-
-    const dropped = opened.drop({
-      id: "item-page-0-1",
-      offset: 0,
-      from: "another window",
-    });
-
-    expect(dropped).toEqual(parts);
-  });
 });
 
 function _line(text: string): JSONContent {
@@ -483,7 +305,7 @@ function _openItems(blocks: JSONContent[]): Editor {
 }
 
 /** Where a line of text starts. */
-function _findText(editor: Editor, text: string): number {
+function _findText({ editor, text }: { editor: Editor; text: string }): number {
   let found = -1;
   editor.state.doc.descendants((node, position) => {
     if (node.isText && node.text === text) {
@@ -501,10 +323,14 @@ describe("dragging all the text of an item", () => {
     const editor = _openItems(blocks);
     const { view } = editor;
     const before = editor.getJSON();
-    const end = _findText(editor, "two") + "two".length;
+    const end = _findText({ editor, text: "two" }) + "two".length;
     view.dispatch(
       view.state.tr.setSelection(
-        TextSelection.create(view.state.doc, _findText(editor, "first"), end),
+        TextSelection.create(
+          view.state.doc,
+          _findText({ editor, text: "first" }),
+          end,
+        ),
       ),
     );
     view.dragging = { slice: view.state.selection.content(), move: true };

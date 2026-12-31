@@ -11,6 +11,10 @@ import type { DevDataPage } from "./helpers/openDevDataPage";
 import type { Locator, Page } from "@playwright/test";
 
 type CanvasItem = DataPageDocument.CanvasItem;
+type KnownBlock = Exclude<
+  DataPageDocument.Block,
+  DataPageDocument.UnknownBlock
+>;
 
 /** Two items that lie apart, the first a text and the second a gadget. */
 const AREA = {
@@ -41,9 +45,9 @@ const AREA = {
       blocks: makeSampleGadgets(["a"]),
     },
   ],
-};
+} satisfies DataPageDocument.CanvasBlock;
 
-function _makeLine(id: string, text: string): DataPageDocument.ParagraphBlock {
+function _makeLine(id: string, text: string): DataPageDocument.TextBlock {
   return { type: "paragraph", id, content: [{ type: "text", text }] };
 }
 
@@ -489,7 +493,8 @@ test.describe("Data page: canvas areas", () => {
       const canvas = _createCanvasPage({ page, devPage });
       const area = canvas.getBlock("area");
       const getIds = async () => {
-        return (await devPage.read()).blocks.map(({ id }) => {
+        const blocks = (await devPage.read()).blocks as KnownBlock[];
+        return blocks.map(({ id }) => {
           return id;
         });
       };
@@ -527,7 +532,10 @@ test.describe("Data page: canvas areas", () => {
       blocks: [
         {
           ...AREA,
-          items: [note!, { ...note!, id: "top", blocks: [_makeLine("up", "")] }],
+          items: [
+            note!,
+            { ...note!, id: "top", blocks: [_makeLine("up", "")] },
+          ],
         },
       ],
     });
@@ -616,7 +624,9 @@ test.describe("Data page: canvas areas", () => {
       ],
     });
     const getBox = async (selector: string) => {
-      return (await page.locator(`[contenteditable] ${selector}`).boundingBox())!;
+      return (await page
+        .locator(`[contenteditable] ${selector}`)
+        .boundingBox())!;
     };
     const content = page.locator(
       '[contenteditable] [data-tile-id="note"] > [class*="content"]',

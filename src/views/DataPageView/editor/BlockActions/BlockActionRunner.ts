@@ -44,10 +44,13 @@ function _getBlockActionContext(
 }
 
 /** A context with what only the screen can tell about its layout. */
-function _withLayout(
-  view: EditorView,
-  context: BlockActionContext,
-): BlockActionContext {
+function _withLayout({
+  view,
+  context,
+}: {
+  view: EditorView;
+  context: BlockActionContext;
+}): BlockActionContext {
   const { state, position, node } = context;
   const areaPosition =
     node.type.name === "canvasArea"
@@ -61,7 +64,7 @@ function _withLayout(
 
 function _getViewContext(view: EditorView): BlockActionContext | undefined {
   const context = _getBlockActionContext(view.state);
-  return context && _withLayout(view, context);
+  return context && _withLayout({ view, context });
 }
 
 function _restoreTextSelection(options: {
@@ -115,7 +118,9 @@ function _announceAction(options: AnnounceActionOptions): void {
       ? { state: view.state, position: restoredAt, node: movedNode }
       : _getBlockActionContext(view.state);
   if (after) {
-    interactions.announce(action.announce(_withLayout(view, after)));
+    interactions.announce(
+      action.announce(_withLayout({ view, context: after })),
+    );
   }
 }
 
@@ -132,7 +137,10 @@ function _runBlockAction(options: Readonly<RunBlockActionOptions>): boolean {
   if (!node) {
     return false;
   }
-  const context = _withLayout(view, { state: view.state, position, node });
+  const context = _withLayout({
+    view,
+    context: { state: view.state, position, node },
+  });
   const priorSelection = view.state.selection;
   const { tr } = view.state;
   if (!action.apply(tr, context)) {

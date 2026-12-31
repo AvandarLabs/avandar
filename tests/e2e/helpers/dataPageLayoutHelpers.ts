@@ -10,7 +10,9 @@ type Block = DataPageDocument.Block;
 type Point = { x: number; y: number };
 
 /** Sample gadgets with these ids, one below the other. */
-export function makeSampleGadgets(ids: readonly string[]): object[] {
+export function makeSampleGadgets(
+  ids: readonly string[],
+): DataPageDocument.GadgetBlock[] {
   return ids.map((id) => {
     return { type: "gadget", id, kind: "sample", settings: { label: id } };
   });

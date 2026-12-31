@@ -8,6 +8,7 @@ import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
 import type { PageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import type { Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
 /** Before the browser's own text shortcuts, which the editor falls back to. */
@@ -68,6 +69,15 @@ function _openMenu(options: {
   return true;
 }
 
+function _shouldCloseMenu(tr: Transaction): boolean {
+  const original = tr.getMeta("appendedTransaction") ?? tr;
+  return (
+    (tr.docChanged || tr.selectionSet) &&
+    !BlockActionRunner.isBlockMenuTransaction(original) &&
+    !AddLine.isTemporaryTransaction(original)
+  );
+}
+
 function _createArrangePlugin(interactions: PageInteractions): Plugin<boolean> {
   const pluginKey = new PluginKey<boolean>("arrangeKeys");
   return new Plugin({
@@ -76,14 +86,7 @@ function _createArrangePlugin(interactions: PageInteractions): Plugin<boolean> {
       init: () => {
         return false;
       },
-      apply: (tr) => {
-        const original = tr.getMeta("appendedTransaction") ?? tr;
-        return (
-          (tr.docChanged || tr.selectionSet) &&
-          !BlockActionRunner.isBlockMenuTransaction(original) &&
-          !AddLine.isTemporaryTransaction(original)
-        );
-      },
+      apply: _shouldCloseMenu,
     },
     view: () => {
       return {

@@ -12,6 +12,7 @@ import { createCanvasKeys } from "@/views/DataPageView/editor/createCanvasKeys/c
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import type { LayoutPart } from "@/views/DataPageView/layout/fixtures/LayoutPages";
+import type { Node as ProseMirrorNode, Schema } from "@tiptap/pm/model";
 
 vi.mock("@/utils/notifications/notify", () => {
   return { notifySuccess: vi.fn() };
@@ -185,18 +186,18 @@ describe("canvas areas from the keyboard", () => {
 /** A list item with a line, and a list below that line when one is given. */
 type ListLine = string | { text: string; below: readonly string[] };
 
-/** A page of empty areas and bulleted lists, with the caret on one line. */
-function _openWithList(options: {
-  parts: ReadonlyArray<"area" | readonly ListLine[] | string>;
-  caretIn: string;
-}) {
-  const page = _open([""]);
-  const { state, view } = page.editor;
-  const { bulletList, listItem, paragraph, canvasArea } = state.schema.nodes;
+function _makeListPageNodes({
+  schema,
+  parts,
+}: {
+  schema: Schema;
+  parts: ReadonlyArray<readonly ListLine[] | string>;
+}): ProseMirrorNode[] {
+  const { bulletList, listItem, paragraph, canvasArea } = schema.nodes;
   const makeLine = (text: string) => {
-    return paragraph!.create(null, state.schema.text(text));
+    return paragraph!.create(null, schema.text(text));
   };
-  const makeList = (lines: readonly ListLine[]) => {
+  const makeList = (lines: readonly ListLine[]): ProseMirrorNode => {
     return bulletList!.create(
       null,
       lines.map((line) => {
@@ -209,11 +210,24 @@ function _openWithList(options: {
       }),
     );
   };
-  const nodes = options.parts.map((part) => {
+  return parts.map((part) => {
     if (part === "area") {
       return canvasArea!.create({ height: 400 });
     }
     return typeof part === "string" ? makeLine(part) : makeList(part);
+  });
+}
+
+/** A page of empty areas and bulleted lists, with the caret on one line. */
+function _openWithList(options: {
+  parts: ReadonlyArray<"area" | readonly ListLine[] | string>;
+  caretIn: string;
+}) {
+  const page = _open([""]);
+  const { state, view } = page.editor;
+  const nodes = _makeListPageNodes({
+    schema: state.schema,
+    parts: options.parts,
   });
   view.dispatch(state.tr.replaceWith(0, state.doc.content.size, nodes));
   let caret = 0;

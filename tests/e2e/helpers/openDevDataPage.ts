@@ -85,6 +85,18 @@ async function _readDevDataPage({
   return JSON.parse(value).document;
 }
 
+type OpenDevDataPageOptions = {
+  e2eWorkerDb: E2EWorkerDb;
+  blocks?: readonly object[];
+  language?: "ar" | "fr" | "pt" | "sw";
+  /**
+   * An authenticated tab in the same context when opening a fresh editor
+   * tab.
+   */
+  authenticatedTab?: Page;
+  width?: PageWidth;
+};
+
 /**
  * Signs in and opens the page editor on its development address, with `blocks`
  * already on the page, in the form they are stored in. Without blocks it opens
@@ -92,17 +104,7 @@ async function _readDevDataPage({
  */
 export async function openDevDataPage(
   page: Page,
-  options: Readonly<{
-    e2eWorkerDb: E2EWorkerDb;
-    blocks?: readonly object[];
-    language?: "ar" | "fr" | "sw";
-    /**
-     * An authenticated tab in the same context when opening a fresh editor
-     * tab.
-     */
-    authenticatedTab?: Page;
-    width?: PageWidth;
-  }>,
+  options: Readonly<OpenDevDataPageOptions>,
 ): Promise<DevDataPage> {
   const { e2eWorkerDb, blocks, language, width } = options;
   const { workspaceSlug, primaryUser } = e2eWorkerDb;

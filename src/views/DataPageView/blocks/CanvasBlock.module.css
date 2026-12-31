@@ -18,8 +18,6 @@
  * the labels of a chart stay readable on top of something else.
  */
 .canvasItem {
-  /* A map's legend or buttons stay under whatever lies on the map. */
-  isolation: isolate;
   background: var(--ava-surface-raised);
   block-size: var(--canvas-item-height);
   border: 1px solid var(--ava-border-default);
@@ -28,6 +26,9 @@
   inline-size: calc(var(--canvas-item-width) / 1200 * 100%);
   inset-block-start: var(--canvas-item-y);
   inset-inline-start: calc(var(--canvas-item-x) / 1200 * 100%);
+
+  /* A map's legend or buttons stay under whatever lies on the map. */
+  isolation: isolate;
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
   position: absolute;
 }
@@ -44,6 +45,15 @@
   position: relative;
 }
 
+/* A gadget or picture alone in an item is as tall as the item. */
+.canvasItem[data-lone-drawing] > .content {
+  overflow: visible;
+}
+
+.canvasItem[data-lone-drawing] > .content > * {
+  block-size: 100%;
+}
+
 /*
  * A gadget that shares its item with other blocks has a frame 6px around it and
  * a height handle 12px below. The padding is room for both, and the margin
@@ -58,15 +68,6 @@
 
 .content > :first-child {
   margin-block-start: 0;
-}
-
-/* A gadget or picture alone in an item is as tall as the item. */
-.canvasItem[data-lone-drawing] > .content {
-  overflow: visible;
-}
-
-.canvasItem[data-lone-drawing] > .content > * {
-  block-size: 100%;
 }
 
 /*

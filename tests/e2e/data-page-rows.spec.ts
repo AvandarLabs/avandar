@@ -286,7 +286,7 @@ test.describe("Data page: rows that line up", () => {
     expect(await _getGadgetHeights(page)).toEqual([300, 300]);
   });
 
-  for (const { language, names } of ROW_NAMES) {
+  ROW_NAMES.forEach(({ language, names }) => {
     test(`ready-made rows are found by their whole name in ${language}`, async ({
       page,
       e2eWorkerDb,
@@ -303,5 +303,5 @@ test.describe("Data page: rows that line up", () => {
         await _deleteRow(page);
       }, Promise.resolve());
     });
-  }
+  });
 });
