@@ -376,6 +376,8 @@ unless noted)**
 
 | Function                                        | Purpose                                                                                                                 |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `private.util__person_*`                          | The rules themselves, for a given person. The public helpers below apply them to the signed-in person. No client role may call them. |
+| `private.util__resource_access_facts`             | The ids, roles and flags of a dataset, dashboard or map that those rules read.                                           |
 | `util__resource_effective_role`                  | The resolution algorithm in §4; owner and Settings-Admin short-circuits, then merged shares/app-role.                    |
 | `util__auth_user_can_access_resource`             | Effective role at or above a minimum, used by RLS policies.                                                              |
 | `util__has_non_owner_share`                       | True when any `resource_shares` row grants a principal other than the owner passed in. No row lookup; RLS-hot.          |
@@ -398,6 +400,22 @@ erDiagram
   auth_users ||--o{ workspace_memberships : member
   auth_users ||--o{ user_group_memberships : in
 ```
+
+### 5.0 Rules for sync
+
+`supabase/schemas/50.sync_access.sql` names a read rule for every synced
+table, built from the same `private.util__person_*` functions. Sync uses it to
+decide whether someone may be told that a missing record was deleted. When you
+change a SELECT policy, or add a table that signed-in people can read, update
+`private.sync_access__rule` too. `supabase/tests/database/sync/deletion.test.sql`
+compares both for every table and role.
+
+Someone is told only when they could read the record at the deletion and could
+read it today. Both answers come from the same functions. For access through a
+role, `private.sync_deletion_roles` keeps the workspace owner and the app roles
+of each role group, once per deletion, and `p_past` carries what the person was
+then. Their own role group counts only if they got it before the deletion.
+`public.sync_apply` asks again when the same request is repeated.
 
 ### 5.1 `rpc_resources__make_private`
 

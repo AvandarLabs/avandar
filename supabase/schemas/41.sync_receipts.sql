@@ -1,14 +1,14 @@
 /**
- * Caller-scoped idempotency receipts for `private.sync_apply`.
+ * Caller-scoped idempotency receipts for `public.sync_apply`.
  *
  * Each row binds one `(user_id, operation_id)` pair to the SHA-256 digest of
  * the canonical request JSONB and a content-free settlement status. Receipts
- * never store row bodies or user text: on replay, `private.sync_apply`
+ * never store row bodies or user text: on replay, `public.sync_apply`
  * recomputes readable rows under the caller's own row policies.
  *
  * The table lives in `private`, which PostgREST does not serve, and grants no
  * privileges to any Data API role. Only the private helpers below touch it,
- * and only when invoked directly by `private.sync_apply`.
+ * and only when invoked directly by `public.sync_apply`.
  */
 create table private.sync_receipts (
   -- Authenticated caller who owns this operation receipt
@@ -22,6 +22,9 @@ create table private.sync_receipts (
   status text not null,
   -- Content-free refusal code when `status = 'refused'`; null otherwise
   reason text,
+  -- Position in `changes`, from 0, of a change refused as 'deleted' or
+  -- 'unavailable'. The digest proves which record that is, so no id is kept
+  refused_change integer,
   -- When the receipt was first claimed
   created_at timestamptz not null default now(),
   -- When the receipt was last settled
@@ -41,6 +44,16 @@ create table private.sync_receipts (
       status <> 'refused' and
       reason is null
     )
+  ),
+  constraint sync_receipts__refused_change_has_reason check (
+    refused_change is null or
+    (
+      refused_change >= 0 and
+      coalesce(
+        reason in ('deleted', 'unavailable'),
+        false
+      )
+    )
   )
 );
 
@@ -51,12 +64,12 @@ alter table private.sync_receipts enable row level security;
  * metadata for that caller.
  *
  * Scoped strictly to `auth.uid()` and refuses any call that did not originate
- * directly from `private.sync_apply(jsonb)`, preventing direct receipt reads
+ * directly from `public.sync_apply(jsonb)`, preventing direct receipt reads
  * or fabrication.
  *
  * @param p_operation_id Client-generated operation UUID.
  * @param p_request_digest Lowercase hex SHA-256 digest of the request JSONB.
- * @returns JSONB object `{claimed, status, reason, digestMatches}`.
+ * @returns JSONB object `{claimed, status, reason, change, digestMatches}`.
  */
 create or replace function private.sync_receipts__claim (
   p_operation_id uuid,
@@ -68,15 +81,16 @@ declare
   v_uid uuid := auth.uid ();
   v_stack text;
   v_existing record;
-  v_attempts integer := 0;
 begin
   get diagnostics v_stack = pg_context;
 
   -- `search_path = ''` guarantees Postgres always schema-qualifies the caller.
   -- Because `sync_apply` invokes this helper via PL/pgSQL assignment, line 2
   -- is directly the caller frame with no intervening SQL text frame.
+  -- The database must use lc_messages = 'C' (the managed default), because
+  -- PostgreSQL formats PG_CONTEXT in the server message locale.
   if split_part(v_stack, E'\n', 2) !~
-    '^PL/pgSQL function private\.sync_apply\(jsonb\) line [0-9]+ at assignment$'
+    '^PL/pgSQL function public\.sync_apply\(jsonb\) line [0-9]+ at assignment$'
   then
     raise exception 'Direct receipt helper access is not permitted'
       using errcode = '42501';
@@ -95,59 +109,52 @@ begin
       using errcode = '22023';
   end if;
 
-  loop
-    insert into private.sync_receipts (
-      user_id,
-      operation_id,
-      request_digest,
-      status
-    )
-    values (
-      v_uid,
-      p_operation_id,
-      p_request_digest,
-      'pending'
-    )
-    on conflict (user_id, operation_id) do nothing;
+  -- `sync_apply` runs in REPEATABLE READ or stronger. A copy of this request
+  -- that commits after the snapshot began makes this insert raise 40001. The
+  -- caller rolls back, sends the same bytes again and finds the receipt.
+  insert into private.sync_receipts (
+    user_id,
+    operation_id,
+    request_digest,
+    status
+  )
+  values (
+    v_uid,
+    p_operation_id,
+    p_request_digest,
+    'pending'
+  )
+  on conflict (user_id, operation_id) do nothing;
 
-    if found then
-      return jsonb_build_object(
-        'claimed', true,
-        'status', 'pending',
-        'reason', null,
-        'digestMatches', true
-      );
-    end if;
+  if found then
+    perform private.sync_replaced_versions__cleanup();
+    return jsonb_build_object(
+      'claimed', true,
+      'status', 'pending',
+      'reason', null,
+      'digestMatches', true
+    );
+  end if;
 
-    select
-      r.request_digest,
-      r.status,
-      r.reason
-    into v_existing
-    from private.sync_receipts r
-    where
-      r.user_id = v_uid and
-      r.operation_id = p_operation_id
-    for share;
+  select
+    r.request_digest,
+    r.status,
+    r.reason,
+    r.refused_change
+  into strict v_existing
+  from private.sync_receipts r
+  where
+    r.user_id = v_uid and
+    r.operation_id = p_operation_id
+  for share;
 
-    if found then
-      return jsonb_build_object(
-        'claimed', false,
-        'status', v_existing.status,
-        'reason', v_existing.reason,
-        'digestMatches', v_existing.request_digest = p_request_digest
-      );
-    end if;
-
-    -- Under REPEATABLE READ or SERIALIZABLE isolation, a conflicting row
-    -- committed after this snapshot began is invisible to SELECT. Fail as a
-    -- serialization error so the caller rolls back and retries cleanly.
-    v_attempts := v_attempts + 1;
-    if v_attempts >= 3 then
-      raise exception 'Conflicting sync receipt is not visible in the current snapshot'
-        using errcode = '40001';
-    end if;
-  end loop;
+  return jsonb_build_object(
+    'claimed', false,
+    'status', v_existing.status,
+    'reason', v_existing.reason,
+    'change', v_existing.refused_change,
+    'digestMatches', v_existing.request_digest = p_request_digest
+  );
 end;
 $$;
 
@@ -166,20 +173,22 @@ execute on function private.sync_receipts__claim (uuid, text) to authenticated;
  * `'refused'`.
  *
  * Refuses any call that did not originate directly from
- * `private.sync_apply(jsonb)`, and only transitions a `'pending'` receipt
+ * `public.sync_apply(jsonb)`, and only transitions a `'pending'` receipt
  * matching the same digest, so settled receipts remain immutable.
  *
  * @param p_operation_id Client-generated operation UUID.
  * @param p_request_digest Lowercase hex SHA-256 digest of the request JSONB.
  * @param p_status Final status: `'accepted'` or `'refused'`.
  * @param p_reason Content-free refusal code when `p_status = 'refused'`.
+ * @param p_refused_change Position of a deleted or unavailable change.
  * @returns True once settled.
  */
 create or replace function private.sync_receipts__settle (
   p_operation_id uuid,
   p_request_digest text,
   p_status text,
-  p_reason text default null
+  p_reason text default null,
+  p_refused_change integer default null
 ) returns boolean language plpgsql security definer
 set
   search_path = '' as $$
@@ -190,7 +199,7 @@ begin
   get diagnostics v_stack = pg_context;
 
   if split_part(v_stack, E'\n', 2) !~
-    '^PL/pgSQL function private\.sync_apply\(jsonb\) line [0-9]+ at assignment$'
+    '^PL/pgSQL function public\.sync_apply\(jsonb\) line [0-9]+ at assignment$'
   then
     raise exception 'Direct receipt helper access is not permitted'
       using errcode = '42501';
@@ -215,6 +224,7 @@ begin
   set
     status = p_status,
     reason = p_reason,
+    refused_change = p_refused_change,
     updated_at = now()
   where
     user_id = v_uid and
@@ -231,7 +241,7 @@ begin
 end;
 $$;
 
-revoke all on function private.sync_receipts__settle (uuid, text, text, text)
+revoke all on function private.sync_receipts__settle (uuid, text, text, text, integer)
 from
   public,
   anon,
@@ -239,4 +249,4 @@ from
   service_role;
 
 grant
-execute on function private.sync_receipts__settle (uuid, text, text, text) to authenticated;
+execute on function private.sync_receipts__settle (uuid, text, text, text, integer) to authenticated;

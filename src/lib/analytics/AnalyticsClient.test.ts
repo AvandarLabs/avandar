@@ -79,7 +79,7 @@ describe("AnalyticsClient.logEvent", () => {
     vi.restoreAllMocks();
   });
 
-  it("stamps the row with the web client and the build version", async () => {
+  it("stamps the row with the web client, version, and build identity", async () => {
     await AnalyticsClient.logEvent(FILTER_CHANGED_EVENT);
 
     expect(insertMock).toHaveBeenCalledWith(
@@ -87,18 +87,23 @@ describe("AnalyticsClient.logEvent", () => {
         event_name: "dashboard.filter_changed",
         client: "web",
         app_version: import.meta.env.VITE_APP_VERSION,
+        build_id: import.meta.env.VITE_BUILD_ID,
         user_id: "user-1",
       }),
     );
   });
 
-  it("stamps the row as desktop when running in the desktop shell", async () => {
+  it("stamps the row as desktop with the build identity in the desktop shell", async () => {
     isDesktopMock.mockReturnValue(true);
 
     await AnalyticsClient.logEvent(CHAT_MESSAGE_SENT_EVENT);
 
     expect(insertMock).toHaveBeenCalledWith(
-      expect.objectContaining({ client: "desktop" }),
+      expect.objectContaining({
+        client: "desktop",
+        app_version: import.meta.env.VITE_APP_VERSION,
+        build_id: import.meta.env.VITE_BUILD_ID,
+      }),
     );
   });
 

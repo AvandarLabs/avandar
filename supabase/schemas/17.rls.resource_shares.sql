@@ -20,7 +20,9 @@ select
     public.resource_shares.workspace_id = any (
       array(
         select
-          public.util__get_auth_user_workspaces ()
+          unnest(
+            public.util__get_auth_user_workspaces ()
+          )
       )
     )
   );

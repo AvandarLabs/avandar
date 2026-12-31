@@ -3440,6 +3440,56 @@ export type Database = {
           },
         ]
       }
+      sync_replaced_versions: {
+        Row: {
+          created_at: string
+          field_name: string
+          id: string
+          operation_id: string
+          previous_user_id: string | null
+          replacing_user_id: string
+          reviewed_at: string | null
+          row_id: string
+          table_id: string
+          value: Json
+          workspace_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          field_name: string
+          id?: string
+          operation_id: string
+          previous_user_id?: string | null
+          replacing_user_id: string
+          reviewed_at?: string | null
+          row_id: string
+          table_id: string
+          value: Json
+          workspace_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          field_name?: string
+          id?: string
+          operation_id?: string
+          previous_user_id?: string | null
+          replacing_user_id?: string
+          reviewed_at?: string | null
+          row_id?: string
+          table_id?: string
+          value?: Json
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_replaced_versions__workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tokens__google: {
         Row: {
           access_token: string
@@ -3483,6 +3533,7 @@ export type Database = {
         Row: {
           app: Database["public"]["Enums"]["app_type"] | null
           app_version: string | null
+          build_id: string | null
           client: Database["public"]["Enums"]["usage_analytics_events__client"]
           created_at: string
           event_category: Database["public"]["Enums"]["usage_analytics_events__category"]
@@ -3495,6 +3546,7 @@ export type Database = {
         Insert: {
           app?: Database["public"]["Enums"]["app_type"] | null
           app_version?: string | null
+          build_id?: string | null
           client?: Database["public"]["Enums"]["usage_analytics_events__client"]
           created_at?: string
           event_category?: Database["public"]["Enums"]["usage_analytics_events__category"]
@@ -3507,6 +3559,7 @@ export type Database = {
         Update: {
           app?: Database["public"]["Enums"]["app_type"] | null
           app_version?: string | null
+          build_id?: string | null
           client?: Database["public"]["Enums"]["usage_analytics_events__client"]
           created_at?: string
           event_category?: Database["public"]["Enums"]["usage_analytics_events__category"]
@@ -5321,6 +5374,8 @@ export type Database = {
         }
         Returns: number
       }
+      sync_apply: { Args: { p_request: Json }; Returns: Json }
+      sync_pull: { Args: { p_request: Json }; Returns: Json }
       util__analytics_event_category: {
         Args: { p_event_name: string }
         Returns: Database["public"]["Enums"]["usage_analytics_events__category"]
@@ -5365,15 +5420,6 @@ export type Database = {
         Args: {
           p_resource_id: string
           p_resource_type: Database["public"]["Enums"]["resource_type"]
-        }
-        Returns: boolean
-      }
-      util__auth_user_has_resource_share: {
-        Args: {
-          p_app: Database["public"]["Enums"]["app_type"]
-          p_resource_id: string
-          p_resource_type: Database["public"]["Enums"]["resource_type"]
-          p_workspace_id: string
         }
         Returns: boolean
       }

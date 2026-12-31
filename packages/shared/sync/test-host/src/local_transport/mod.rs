@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use postgres::config::Host as PgHost;
-use postgres::{Config, NoTls};
+use postgres::{Config, IsolationLevel, NoTls};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use sync_core::{DeliveryError, Route, Session, SessionError, SessionState, Transport};
@@ -20,6 +20,8 @@ use url::Url;
 use uuid::Uuid;
 
 use crate::crash_barrier::{BarrierHook, BarrierPoint};
+
+mod grouped_pull;
 
 /// Errors produced while configuring or verifying the local `PostgreSQL` transport.
 #[derive(Debug, Error)]
@@ -154,8 +156,8 @@ fn is_loopback_host(host: &str) -> bool {
     )
 }
 
-/// Local `PostgreSQL` transport executing `private.sync_apply` and `private.sync_pull`
-/// under a verified caller's transaction-scoped `authenticated` role and JWT claims.
+/// Local `PostgreSQL` transport for the public sync RPCs. Executes requests
+/// with the verified caller's transaction-scoped role and JWT claims.
 pub struct LocalPostgresTransport {
     db_config: Config,
     person_id: Uuid,
@@ -269,17 +271,21 @@ impl LocalPostgresTransport {
         }
     }
 
-    fn execute_private_rpc(
-        &self,
-        route: Route,
-        payload_str: &str,
-    ) -> Result<Vec<u8>, DeliveryError> {
+    fn execute_local_rpc(&self, route: Route, payload_str: &str) -> Result<Vec<u8>, DeliveryError> {
         let mut client = self
             .db_config
             .connect(NoTls)
             .map_err(|_| DeliveryError::never_sent("local postgres connection refused"))?;
-        let mut tx = client
-            .transaction()
+        // PostgREST uses the isolation set on `sync_apply`. Direct callers
+        // must set it when beginning the transaction.
+        let transaction = match route {
+            Route::Apply => client
+                .build_transaction()
+                .isolation_level(IsolationLevel::RepeatableRead),
+            Route::Pull => client.build_transaction(),
+        };
+        let mut tx = transaction
+            .start()
             .map_err(|_| DeliveryError::never_sent("failed to begin local postgres transaction"))?;
 
         tx.batch_execute("SET LOCAL ROLE authenticated;")
@@ -304,21 +310,30 @@ impl LocalPostgresTransport {
         )
         .map_err(|_| DeliveryError::never_sent("failed to configure caller JWT claims"))?;
 
-        let sql = match route {
-            Route::Apply => "SELECT private.sync_apply(($1::text)::jsonb)::text",
-            Route::Pull => "SELECT private.sync_pull(($1::text)::jsonb)::text",
-        };
-
-        let row = tx.query_one(sql, &[&payload_str]).map_err(|err| {
-            err.as_db_error().map_or_else(
-                || DeliveryError::unknown("upstream connection dropped during sync rpc"),
-                |db_err| {
-                    DeliveryError::never_sent(format!("postgres sqlstate {}", db_err.code().code()))
-                },
+        let response_text = if route == Route::Pull {
+            let request = serde_json::from_str(payload_str)
+                .map_err(|error| pull_codec_error("invalid pull request", &error))?;
+            let snapshot = grouped_pull::collect_grouped_pull(&request, self.person_id, |page| {
+                let row = tx
+                    .query_one(
+                        "SELECT public.sync_pull(($1::text)::jsonb)::text",
+                        &[&page.to_string()],
+                    )
+                    .map_err(|error| delivery_error_from_postgres_error(&error))?;
+                let text: String = row.get(0);
+                serde_json::from_str(&text)
+                    .map_err(|error| pull_codec_error("invalid pull response", &error))
+            })?;
+            serde_json::to_string(&snapshot)
+                .map_err(|error| pull_codec_error("invalid pull snapshot", &error))?
+        } else {
+            tx.query_one(
+                "SELECT public.sync_apply(($1::text)::jsonb)::text",
+                &[&payload_str],
             )
-        })?;
-
-        let response_text: String = row.get(0);
+            .map_err(|error| delivery_error_from_postgres_error(&error))?
+            .get::<_, String>(0)
+        };
         if route == Route::Apply {
             if let Some(barrier) = &self.barrier {
                 barrier.trigger_if(BarrierPoint::AfterDispatch);
@@ -354,7 +369,7 @@ impl Transport for LocalPostgresTransport {
 
         self.record_dispatch(route, bytes);
 
-        let response_bytes = self.execute_private_rpc(route, payload_str)?;
+        let response_bytes = self.execute_local_rpc(route, payload_str)?;
 
         if route == Route::Apply
             && self
@@ -422,6 +437,22 @@ fn encode_hex(bytes: &[u8]) -> String {
         let _ = write!(&mut out, "{byte:02x}");
     }
     out
+}
+
+fn pull_codec_error(stage: &str, error: &serde_json::Error) -> DeliveryError {
+    DeliveryError::never_sent(format!(
+        "{stage} ({:?} at line {}, column {})",
+        error.classify(),
+        error.line(),
+        error.column(),
+    ))
+}
+
+fn delivery_error_from_postgres_error(error: &postgres::Error) -> DeliveryError {
+    error.as_db_error().map_or_else(
+        || DeliveryError::unknown("upstream connection dropped during sync rpc"),
+        |error| DeliveryError::never_sent(format!("postgres sqlstate {}", error.code().code())),
+    )
 }
 
 #[cfg(test)]

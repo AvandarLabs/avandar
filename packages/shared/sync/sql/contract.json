@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "rpcSchema": "public",
+  "privateSchema": "private",
+  "receiptCaller": "public.sync_apply(jsonb)",
+  "isolation": {
+    "requires": ["repeatable read", "serializable"],
+    "setting": "default_transaction_isolation on public.sync_apply(jsonb), applied by PostgREST",
+    "directCaller": "begins the transaction with a required isolation"
+  },
+  "errors": {
+    "25000": "the transaction has weaker isolation, nothing was stored",
+    "40001": "another save met this one, nothing was stored and the same bytes may be sent again"
+  },
+  "maxRequestBytes": 4194304,
+  "requestBytes": "octet_length(p_request::text). maxRequestBytes is for sync_apply",
+  "maxPullRequestBytes": 16777216,
+  "maxPullChangesBytes": 4194304,
+  "maxChanges": 1000,
+  "key": "single UUID primary key",
+  "request": ["contract", "workspaceId", "operationId", "changes", "requires"],
+  "change": [
+    "table",
+    "key",
+    "kind",
+    "data",
+    "from",
+    "onlyIfUnchanged",
+    "children"
+  ],
+  "kinds": ["insert", "update", "delete", "upsert"],
+  "refusal": { "change": "position from 0, for deleted and unavailable" },
+  "requires": {
+    "table": "public relation",
+    "key": "UUID",
+    "from": "typed observed fields"
+  },
+  "children": {
+    "table": "public child relation",
+    "column": "single foreign key column",
+    "digest": "SHA-256 of JSONB array text, sorted by row JSONB text with C collation"
+  },
+  "hooks": [
+    {
+      "signature": "private.sync_before_delete(text,uuid)",
+      "returns": "void",
+      "missing": "no deletion evidence"
+    },
+    {
+      "signature": "private.sync_missing_reason(text,uuid)",
+      "returns": "text",
+      "allowed": ["deleted", "unavailable"],
+      "missing": "unavailable"
+    }
+  ],
+  "receiptContext": {
+    "searchPath": "",
+    "lcMessages": "C",
+    "call": "direct PL/pgSQL assignment"
+  },
+  "declarations": [
+    "40.sync_state.sql",
+    "40.sync_last_writers.sql",
+    "40.sync_replaced_versions.sql",
+    "41.sync_receipts.sql",
+    "70.sync_pull.sql",
+    "70.sync_apply.sql"
+  ]
+}

@@ -3,6 +3,9 @@
 #[path = "replay/connections.rs"]
 mod connections;
 
+#[path = "replay/public_rpc.rs"]
+mod public_rpc;
+
 #[path = "replay/signals.rs"]
 mod signals;
 
@@ -448,6 +451,7 @@ fn assert_loopback_postgres_url(raw: &str) {
                 ),
                 "refusing non-loopback parsed postgres host `{h}`"
             ),
+            #[cfg(unix)]
             PgHost::Unix(_) => panic!("refusing non-TCP postgres host"),
         }
     }
