@@ -3,7 +3,7 @@
 
 use avandar_query::{
     sandbox::Confined,
-    wire::{ImportTask, Imported, Reply, Request, receive_reply, send},
+    wire::{ImportTask, Imported, Reply, Request, STAGED_FILE, receive_reply, send},
 };
 
 #[cfg(target_os = "macos")]
@@ -94,6 +94,12 @@ impl Helper {
         self.send(&Request::Next { run });
         assert!(matches!(self.receive(), Reply::Done { result: Ok(()), .. }));
         common::first_text(common::batches_in(&page)).unwrap()
+    }
+
+    /// The result of the last import, as a query of this helper names it.
+    pub fn staged_file(&self) -> PathBuf {
+        let folder = fs::canonicalize(self.scratch.path()).unwrap();
+        folder.join(STAGED_FILE)
     }
 
     /// The names of the files in the scratch folder.

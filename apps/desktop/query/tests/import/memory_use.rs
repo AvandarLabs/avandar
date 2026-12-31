@@ -193,10 +193,13 @@ fn a_large_workbook_of_different_texts_is_imported_in_bounded_memory() {
     import_and_report("Workbook of texts", &importer, &path, LARGE.rows);
 }
 
-/// Does the same as [`import_and_report`] for a table as wide as [`WIDE`], and
-/// then reads the first rows of the result as the app does, with the memory of
-/// an ordinary session.
+/// Does the same as [`import_and_report`] for a table as wide as [`WIDE`], with
+/// a preview before it. Then reads the first rows of the result as the app does,
+/// with the memory of an ordinary session.
 fn import_and_open(name: &str, importer: &Fixture, path: &Path, num_rows: u64) {
+    let preview = inspect(importer, importer.admit(path).unwrap()).unwrap();
+    assert_eq!(preview.columns.len() as u64, WIDE.columns);
+
     let (staged, _) = import_and_report(name, importer, path, num_rows);
 
     let batches = read_staged(importer, &staged, "SELECT * FROM staged LIMIT 200");

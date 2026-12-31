@@ -82,6 +82,13 @@ fn column_groups(file: &str, num_columns: u64) -> Vec<String> {
 /// The engine reads such tables together from the first row to the last, and
 /// keeps none of them in memory as a whole.
 fn side_by_side(tables: &[String]) -> String {
+    let tables: Vec<_> = tables
+        .iter()
+        .enumerate()
+        // Each Parquet file has hidden columns, for example `filename`. A column
+        // of that name is ambiguous when the tables share one name.
+        .map(|(index, table)| format!("{table} AS group_{index}"))
+        .collect();
     format!("FROM {}", tables.join(" POSITIONAL JOIN "))
 }
 

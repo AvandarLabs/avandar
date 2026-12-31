@@ -318,6 +318,7 @@ fn an_import_gets_more_time_and_scratch_than_a_query() {
     assert_eq!(import.run_time, Duration::from_secs(30 * 60));
     assert_eq!(import.scratch_bytes, 8 * 1024 * 1024 * 1024);
     assert_eq!(import.scratch_entries, 40_000);
+    assert_eq!(import.import_columns, 1_000);
     let rest = Limits {
         run_time: Limits::default().run_time,
         scratch_bytes: Limits::default().scratch_bytes,

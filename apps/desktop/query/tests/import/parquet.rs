@@ -145,7 +145,8 @@ fn a_file_with_many_columns_fits_a_small_budget() {
         &importer,
         &staged,
         "SELECT count(*) FILTER (first = place AND last = place \
-         AND n0 = hash(place, 0)::DOUBLE AND n249 = hash(place, 249)::DOUBLE)::VARCHAR \
+         AND n0 = hash(place, 0)::DOUBLE AND n150 = hash(place, 150)::DOUBLE \
+         AND n249 = hash(place, 249)::DOUBLE)::VARCHAR \
          FROM (SELECT *, row_number() OVER () - 1 AS place FROM staged)",
     );
     assert_eq!(in_place, Some(NUM_ROWS.to_string()));
@@ -168,6 +169,55 @@ fn an_import_of_many_columns_leaves_only_its_result() {
             helper.query("SELECT coalesce(string_agg(table_name, ', '), '') FROM duckdb_tables()");
         assert_eq!(found, tables.unwrap_or_default());
         assert_eq!(helper.scratch_files(), [STAGED_FILE]);
+    }
+}
+
+/// The engine gives every Parquet file hidden columns with these names.
+#[test]
+fn columns_may_have_the_names_of_hidden_ones() {
+    let importer = importer();
+    // A file with many columns is read in another way.
+    for num_others in [0, 150] {
+        let others: Vec<_> = (0..num_others)
+            .map(|column| format!("i + {column} AS n{column}, "))
+            .collect();
+        let file = importer.admit_parquet(
+            "hidden.parquet",
+            &format!(
+                "SELECT 'name ' || i AS filename, {}i + 1000 AS \"File_Index\", \
+                 i + 2000 AS \"FILE_ROW_NUMBER\" FROM range(3) numbers(i)",
+                others.concat()
+            ),
+        );
+
+        let preview = inspect(&importer, file).unwrap();
+        let staged = convert(&importer, file).unwrap();
+
+        let others = (0..num_others).map(|column| format!("n{column}"));
+        let expected: Vec<_> = iter::once("filename".to_owned())
+            .chain(others)
+            .chain(["File_Index", "FILE_ROW_NUMBER"].map(str::to_owned))
+            .collect();
+        for found in [&preview.columns[..], staged.columns()] {
+            let found: Vec<_> = found.iter().map(|column| &column.name).collect();
+            assert_eq!(found, expected.iter().collect::<Vec<_>>());
+        }
+        let expected: Vec<Vec<_>> = (0..3)
+            .map(|row| {
+                let others = (0..num_others).map(|column| row + column);
+                iter::once(format!("name {row}"))
+                    .chain(
+                        others
+                            .chain([row + 1000, row + 2000])
+                            .map(|n| n.to_string()),
+                    )
+                    .map(Some)
+                    .collect()
+            })
+            .collect();
+        assert_eq!(cells(&preview_batches(preview)), expected);
+        let rows = read_staged(&importer, &staged, "SELECT * FROM staged");
+        assert_eq!(cells(&rows), expected);
     }
 }
 

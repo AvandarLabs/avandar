@@ -19,7 +19,8 @@ const MEBIBYTE: u64 = 1024 * 1024;
 /// A part of a table with one column has this many rows.
 const PART_ROWS: u64 = 20_480;
 
-/// How many rows the sheets with several parts have.
+/// How many rows the sheets with several parts have. These are more than ten
+/// parts, so their names are in another order when they are sorted as text.
 const NUM_ROWS: u64 = 300_000;
 
 fn helper_with(folder: &TempDir, bytes: &[u8], limits: Limits) -> Helper {
@@ -163,6 +164,13 @@ fn a_finished_import_leaves_only_its_result() {
 
     let (outcome, _) = helper.outcome();
     assert_eq!(outcome.map(|imported| imported.rows), Ok(NUM_ROWS));
+    // Each text starts with the number of its row.
+    let in_place = helper.query(&format!(
+        "SELECT count(*) FILTER (split_part(text, ' ', 1) = place::VARCHAR)::VARCHAR \
+         FROM (SELECT text, row_number() OVER () - 1 AS place FROM read_parquet({}))",
+        sql_literal_from_path(&helper.staged_file())
+    ));
+    assert_eq!(in_place, NUM_ROWS.to_string());
     assert_eq!(
         helper.query("SELECT count(*)::VARCHAR FROM duckdb_tables()"),
         "0"
