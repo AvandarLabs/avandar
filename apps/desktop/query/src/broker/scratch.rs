@@ -70,6 +70,14 @@ impl Scratch {
             metadata.is_dir() && is_same
         })
     }
+
+    /// Deletes everything in the folder except the entry with this name.
+    pub fn keep_only(&self, name: &str) -> io::Result<()> {
+        // Deleting while the folder is still being listed can skip entries.
+        let entries: Vec<_> = fs::read_dir(&self.path)?.collect::<Result<_, _>>()?;
+        let mut others = entries.iter().filter(|entry| entry.file_name() != name);
+        others.try_for_each(|entry| delete(&entry.path()))
+    }
 }
 
 impl Drop for Scratch {
@@ -190,15 +198,19 @@ fn size_of_file(metadata: &Metadata) -> u64 {
     metadata.len()
 }
 
-/// Deletes a folder with everything in it.
+/// Deletes a file, or a folder with everything in it.
 #[cfg(not(unix))]
-fn delete(folder: &Path) -> io::Result<()> {
-    fs::remove_dir_all(folder)
+fn delete(path: &Path) -> io::Result<()> {
+    if fs::symlink_metadata(path)?.is_dir() {
+        fs::remove_dir_all(path)
+    } else {
+        fs::remove_file(path)
+    }
 }
 
 /// Deletes the entries of `scratch_root` that are named after a session. They
-/// were made as folders. On Unix it does not matter what they are now, and
-/// elsewhere only folders are deleted.
+/// were made as folders. What they are now does not matter, except that Windows
+/// keeps a link to a folder.
 pub(super) fn delete_leftovers(scratch_root: &Path) -> io::Result<()> {
     fs::read_dir(scratch_root)?.try_for_each(|entry| {
         let entry = entry?;

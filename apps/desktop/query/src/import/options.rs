@@ -15,7 +15,8 @@ pub struct CsvOptions {
     /// How many lines to leave out at the start of the file.
     pub skip_rows: Option<u32>,
     /// What stands between two cells. It is a comma by default, and never
-    /// detected.
+    /// detected. A blank text is passed on as it is, so each line is read as
+    /// one column.
     pub delimiter: Option<String>,
     /// What stands around a cell that contains a delimiter or a line end.
     pub quote: Option<String>,

@@ -11,7 +11,7 @@ use sha2::{Digest, Sha256};
 
 use super::{Column, Details, ImportError, ImportJob};
 use crate::{
-    Limits,
+    Limits, QueryError,
     broker::Scratch,
     wire::{Imported, STAGED_FILE},
 };
@@ -37,6 +37,9 @@ impl StagedDataset {
     /// Takes over the file that a helper left in `scratch`. The helper has to
     /// be gone, because nothing it wrote is trusted before these checks. They
     /// cover the folder and then the file in it.
+    ///
+    /// Whatever else is in the folder is deleted. The helper was ended and did
+    /// not clean up, so rows that the engine spilled can still be there.
     pub(super) fn accept(
         scratch: Scratch,
         imported: Imported,
@@ -47,6 +50,9 @@ impl StagedDataset {
             return Err(ImportError::BrokenFile);
         }
         let (length, digest) = check(&scratch.path().join(STAGED_FILE), limits, job)?;
+        scratch
+            .keep_only(STAGED_FILE)
+            .map_err(|_| QueryError::ScratchUnavailable)?;
         Ok(Self {
             imported,
             length,
@@ -250,13 +256,42 @@ mod tests {
         fs::write(other.join(STAGED_FILE), [FILE, FILE].concat()).unwrap();
         change(&own, &other);
 
+        accept(scratch).map(|staged| staged.length())
+    }
+
+    fn accept(scratch: Scratch) -> Result<StagedDataset, ImportError> {
         let imported = Imported {
             columns: Vec::new(),
             rows: 1,
             details: Details::Parquet,
         };
-        let staged = StagedDataset::accept(scratch, imported, &limits(), &ImportJob::default());
-        staged.map(|staged| staged.length())
+        StagedDataset::accept(scratch, imported, &limits(), &ImportJob::default())
+    }
+
+    #[test]
+    fn only_the_result_stays_in_the_folder() {
+        let root = tempfile::tempdir().unwrap();
+        let chosen = root.path().join("chosen");
+        fs::write(&chosen, "text").unwrap();
+        let scratch = Scratch::create(root.path().join("own")).unwrap();
+        let folder = scratch.path().to_path_buf();
+        for name in [STAGED_FILE, "duckdb_temp_storage_DEFAULT-0.tmp", "a.tmp"] {
+            fs::write(folder.join(name), FILE).unwrap();
+        }
+        fs::create_dir_all(folder.join("deep/deeper")).unwrap();
+        fs::write(folder.join("deep/deeper/rows"), "text").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&chosen, folder.join("source")).unwrap();
+
+        let staged = accept(scratch).unwrap();
+
+        let entries = fs::read_dir(folder).unwrap();
+        let names: Vec<_> = entries.map(|entry| entry.unwrap().file_name()).collect();
+        assert_eq!(names, [STAGED_FILE]);
+        let mut contents = Vec::new();
+        staged.reader().unwrap().read_to_end(&mut contents).unwrap();
+        assert_eq!(contents, FILE);
+        assert_eq!(fs::read(chosen).unwrap(), b"text");
     }
 
     #[test]

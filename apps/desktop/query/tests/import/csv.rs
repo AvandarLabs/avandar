@@ -329,7 +329,7 @@ fn quotes_that_no_search_finds_still_hold_their_cells_together() {
 
 #[cfg(unix)]
 #[test]
-fn the_decoded_copy_of_a_file_is_not_kept_with_the_result() {
+fn only_the_result_of_a_decoded_file_is_kept() {
     let importer = importer();
     let [_, contents, _] = in_every_encoding("a\n1\n");
 
@@ -338,12 +338,11 @@ fn the_decoded_copy_of_a_file_is_not_kept_with_the_result() {
     let [scratch] = &scratch_folders(&importer)[..] else {
         panic!("there is one result");
     };
-    let mut names: Vec<_> = fs::read_dir(scratch)
+    let names: Vec<_> = fs::read_dir(scratch)
         .unwrap()
         .map(|entry| entry.unwrap().file_name())
         .collect();
-    names.sort();
-    assert_eq!(names, ["source", "staged.parquet"]);
+    assert_eq!(names, ["staged.parquet"]);
 }
 
 #[test]
