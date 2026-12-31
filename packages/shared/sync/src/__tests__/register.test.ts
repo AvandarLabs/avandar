@@ -72,6 +72,29 @@ it("collects a client with custom queries without constructing a session", () =>
   expect(AvaSupabase.db).not.toHaveBeenCalled();
 });
 
+it("collects a client whose method is wrapped at module load and throws only when the wrapped method is called", () => {
+  const client: { getById: (params: { id: string }) => unknown } =
+    createRdbCrudClient({
+      modelName: "ChartLabel",
+      tableName: "chart_labels",
+      dbTablePrimaryKey: "id",
+      parsers,
+    } as never);
+  const wrap = (method: typeof client.getById): typeof client.getById => {
+    return (params) => {
+      return method(params);
+    };
+  };
+  const wrappedClient = { ...client, getById: wrap(client.getById) };
+
+  expect(collect(facts).tables).toEqual([
+    expect.objectContaining({ name: "chart_labels" }),
+  ]);
+  expect(() => {
+    return wrappedClient.getById({ id: "label-1" });
+  }).toThrow("Cannot call getById during client collection");
+});
+
 const spec: ClientSpec = {
   modelName: "ChartLabel",
   tableName: "chart_labels",

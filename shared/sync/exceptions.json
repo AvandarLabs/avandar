@@ -1267,7 +1267,7 @@
   },
   {
     "file": "src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts",
-    "symbol": "runBackgroundParquetTranscoding",
+    "symbol": "_runBackgroundParquetTranscoding",
     "owner": "LocalDatasetClient",
     "method": "update",
     "target": "AvaDexie.DB.LocalDataset.update",
@@ -1276,7 +1276,7 @@
   },
   {
     "file": "src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts",
-    "symbol": "runBackgroundParquetTranscoding",
+    "symbol": "_runBackgroundParquetTranscoding",
     "owner": "LocalDatasetClient",
     "method": "get",
     "target": "AvaDexie.DB.LocalDataset.get",
@@ -1285,7 +1285,7 @@
   },
   {
     "file": "src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts",
-    "symbol": "runBackgroundParquetTranscoding",
+    "symbol": "_runBackgroundParquetTranscoding",
     "owner": "LocalDatasetClient",
     "method": "update",
     "target": "AvaDexie.DB.LocalDataset.update",
@@ -3983,6 +3983,60 @@
     "target": "dynamic:url",
     "kind": "live",
     "transport": "fetch"
+  },
+  {
+    "file": "src/lib/offline/AppUpdateWait/SavedWait.ts",
+    "symbol": "_read",
+    "owner": "AppUpdateWait",
+    "method": "getItem",
+    "target": "sessionStorage.getItem",
+    "kind": "local",
+    "transport": "dexie"
+  },
+  {
+    "file": "src/lib/offline/AppUpdateWait/SavedWait.ts",
+    "symbol": "_saveTryCount",
+    "owner": "AppUpdateWait",
+    "method": "setItem",
+    "target": "sessionStorage.setItem",
+    "kind": "local",
+    "transport": "dexie"
+  },
+  {
+    "file": "src/lib/offline/AppUpdateWait/createResumedWaitController.ts",
+    "symbol": "_flushRunOnceOverIfReady",
+    "owner": "AppUpdateWait",
+    "method": "removeItem",
+    "target": "sessionStorage.removeItem",
+    "kind": "local",
+    "transport": "dexie"
+  },
+  {
+    "file": "src/lib/offline/AppUpdateWait/isAppReachable.ts",
+    "symbol": "isAppReachable",
+    "owner": "AppUpdateWait",
+    "method": "HEAD",
+    "target": "/",
+    "kind": "live",
+    "transport": "fetch"
+  },
+  {
+    "file": "src/lib/offline/AppUpdateWait/probeMainTable.ts",
+    "symbol": "module",
+    "owner": "AppUpdateWait",
+    "method": "import",
+    "target": "$/db/supabase/AvaSupabase",
+    "transport": "module",
+    "kind": "import"
+  },
+  {
+    "file": "src/lib/offline/AppUpdateWait/probeMainTable.ts",
+    "symbol": "_runProbeRequest",
+    "owner": "AppUpdateWait",
+    "method": "select",
+    "target": "dashboards",
+    "kind": "query",
+    "transport": "supabase"
   },
   {
     "file": "src/lib/openData/fetchCatalogListingPreview/fetchCatalogListingPreview.ts",
