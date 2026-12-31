@@ -8,9 +8,10 @@ import { useActiveThemeId } from "./useActiveThemeId";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
 
 [false, true].forEach((manual) => {
-  const title = "Atlas choices adopt a late custom URL unless manually selected";
+  const title =
+    "Atlas choices adopt a late custom URL unless manually selected";
   test(`${title}: ${manual}`, async (context) => {
-    const { dom, root } = createTestRoot(context);
+    const { dom, root } = _createTestRoot(context);
     let current = "";
     let select = (_id: string) => {};
     function Harness({ library }: { library: VideoThemeLibrary }) {
@@ -46,7 +47,7 @@ import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
   });
 });
 
-function installTestGlobals(window: JSDOM["window"]): () => void {
+function _installTestGlobals(window: JSDOM["window"]): () => void {
   const previous = Object.getOwnPropertyDescriptors(globalThis);
   const testGlobals = {
     window,
@@ -68,11 +69,11 @@ function installTestGlobals(window: JSDOM["window"]): () => void {
   };
 }
 
-function createTestRoot(context: TestContext) {
+function _createTestRoot(context: TestContext) {
   const dom = new JSDOM("<div id='root'></div>", {
     url: "https://gallery.example/?theme=warm",
   });
-  const restoreGlobals = installTestGlobals(dom.window);
+  const restoreGlobals = _installTestGlobals(dom.window);
   const root = createRoot(dom.window.document.getElementById("root")!);
   context.after(async () => {
     await act(() => {

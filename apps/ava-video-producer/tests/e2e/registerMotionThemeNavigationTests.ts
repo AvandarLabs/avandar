@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 type SectionTheme = {
   section: string;
-  theme: string | null;
+  theme: string | undefined;
 };
 
 async function _assertSectionSource({
@@ -20,7 +20,7 @@ async function _assertSectionSource({
     expect([...target.searchParams.keys()].sort()).toEqual(
       theme ? ["film", "theme"] : ["film"],
     );
-    expect(target.searchParams.get("theme")).toBe(theme);
+    expect(target.searchParams.get("theme") ?? undefined).toBe(theme);
   }
 }
 
@@ -29,9 +29,9 @@ async function _assertSectionLinks({
   theme,
 }: {
   page: Page;
-  theme: string | null;
+  theme: string | undefined;
 }) {
-  const suffix = theme ? "&theme=" + theme : "";
+  const suffix = theme ? `&theme=${theme}` : "";
   const links = page
     .getByRole("navigation", { name: "Atlas sections" })
     .getByRole("link");
@@ -48,12 +48,21 @@ async function _assertSectionLinks({
   }
   await expect(
     page.getByRole("link", { name: "Avandar Motion Atlas home" }),
-  ).toHaveAttribute("href", "motion.html" + (theme ? "?theme=" + theme : ""));
+  ).toHaveAttribute("href", `motion.html${theme ? `?theme=${theme}` : ""}`);
   return links;
 }
 
+function _assertSectionUrlTheme({
+  page,
+  theme,
+}: Readonly<{ page: Page; theme: SectionTheme["theme"] }>): void {
+  expect(new URL(page.url()).searchParams.get("theme") ?? undefined).toBe(
+    theme,
+  );
+}
+
 function _registerSectionTheme({ section, theme }: SectionTheme): void {
-  test(`theme intent through ${section} navigation with ${theme}`, async ({
+  test(`theme intent preserves ${theme ?? "a bare theme URL"} through ${section} navigation and links`, async ({
     page,
   }) => {
     await page.addInitScript(() => {
@@ -61,20 +70,20 @@ function _registerSectionTheme({ section, theme }: SectionTheme): void {
     });
     const discovery = await _holdWarmDiscovery(page);
     await page.goto(
-      `/motion.html?section=${section}${theme ? "&theme=" + theme : ""}`,
+      `/motion.html?section=${section}${theme ? `&theme=${theme}` : ""}`,
     );
     try {
       const cards = page.getByRole("button", { name: /^Explore / });
       await cards.first().click();
-      expect(new URL(page.url()).searchParams.get("theme")).toBe(theme);
+      _assertSectionUrlTheme({ page, theme });
       await _assertSectionSource({ page, section, theme });
       await page.keyboard.press("ArrowRight");
-      expect(new URL(page.url()).searchParams.get("theme")).toBe(theme);
+      _assertSectionUrlTheme({ page, theme });
       await page.keyboard.press("ArrowLeft");
-      expect(new URL(page.url()).searchParams.get("theme")).toBe(theme);
+      _assertSectionUrlTheme({ page, theme });
       await page.keyboard.press("Escape");
       await page.getByRole("complementary").getByRole("button").nth(1).click();
-      expect(new URL(page.url()).searchParams.get("theme")).toBe(theme);
+      _assertSectionUrlTheme({ page, theme });
       const links = await _assertSectionLinks({ page, theme });
       discovery.resolve();
       const copied = await links.first().getAttribute("href");
@@ -133,7 +142,7 @@ function _registerPendingPick({
   id: string;
   label: string;
 }): void {
-  test(`theme intent while warm is pending, pick ${label} with Paper shown`, async ({
+  test(`theme intent keeps ${label} selected after navigation and delayed Warm discovery`, async ({
     page,
   }) => {
     await page.addInitScript(() => {
@@ -148,7 +157,7 @@ function _registerPendingPick({
       await expect(picker).toHaveValue("Paper (built-in)");
       await picker.click();
       await page
-        .getByRole("option", { name: label + " (built-in)", exact: true })
+        .getByRole("option", { name: `${label} (built-in)`, exact: true })
         .click();
       const helpers = page.getByRole("link", { name: "Helpers", exact: true });
       await expect(helpers).toHaveAttribute(
@@ -163,7 +172,7 @@ function _registerPendingPick({
       await listed;
       await page.getByRole("link", { name: "Motions", exact: true }).click();
       await expect(await _openMotionPicker(page)).toHaveValue(
-        label + " (built-in)",
+        `${label} (built-in)`,
       );
     } finally {
       discovery.resolve();
@@ -172,7 +181,7 @@ function _registerPendingPick({
 }
 
 function _registerBack(): void {
-  test("theme intent after picking Paper and pressing Motion Back", async ({
+  test("theme intent keeps Paper in the URL, links and picker after Motion Back", async ({
     page,
   }) => {
     await page.goto("/motion.html?theme=classic");
@@ -253,7 +262,7 @@ function _registerDestination({
   test(`destination selectors resolve ${query} to ${section}`, async ({
     page,
   }) => {
-    await page.goto("/motion.html?" + query + "&theme=classic");
+    await page.goto(`/motion.html?${query}&theme=classic`);
     await expect(
       page.getByRole("link", { name: section, exact: true }),
     ).toHaveAttribute("aria-current", "page");
@@ -284,7 +293,7 @@ function _registerRememberedTheme({
 /** Registers the theme navigation scenarios after the base navigation tests. */
 export function registerMotionThemeNavigationTests(): void {
   ["compositions", "films", "helpers"].forEach((section) => {
-    ["classic", "warm", null].forEach((theme) => {
+    ["classic", "warm", undefined].forEach((theme) => {
       _registerSectionTheme({ section, theme });
     });
   });

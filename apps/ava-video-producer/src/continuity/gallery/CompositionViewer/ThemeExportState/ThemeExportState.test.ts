@@ -9,7 +9,7 @@ const WAITING = {
   acknowledgement: undefined,
   isTimedOut: false,
 } as const;
-test("a scene study with invalid design tokens refuses export", () => {
+test("invalid design tokens cause a draft-issues export refusal", () => {
   assert.deepEqual(
     ThemeExportState.getThemeExportState({
       ...WAITING,

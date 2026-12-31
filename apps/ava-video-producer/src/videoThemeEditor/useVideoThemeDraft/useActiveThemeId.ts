@@ -19,7 +19,7 @@ function _getRememberableKey(library: VideoThemeLibrary): string {
     .join(",");
 }
 
-function writePickedTheme(id: string): void {
+function _writePickedTheme(id: string): void {
   const url = new URL(location.href);
   url.searchParams.set("theme", id);
   try {
@@ -31,11 +31,11 @@ function writePickedTheme(id: string): void {
 }
 
 function useChosenTheme() {
-  const chosen = useRef<string | null>(null);
-  useEffect(() => {
+  const chosen = useRef<string | undefined>(undefined);
+  useEffect(function restorePickOnBack() {
     const restorePick = () => {
-      if (chosen.current !== null) {
-        writePickedTheme(chosen.current);
+      if (chosen.current !== undefined) {
+        _writePickedTheme(chosen.current);
       }
     };
     window.addEventListener("popstate", restorePick);
@@ -69,7 +69,7 @@ export function useActiveThemeId(
     });
   });
   useEffect(() => {
-    if (chosen.current === null) {
+    if (chosen.current === undefined) {
       setThemeId(
         ThemeDraftStorage.getActiveThemeIdFromLocation({
           search: location.search,
@@ -86,7 +86,7 @@ export function useActiveThemeId(
       chosen.current = id;
       setThemeId(id);
       ThemeDraftStorage.rememberActiveThemeId({ storage, themeId: id });
-      writePickedTheme(id);
+      _writePickedTheme(id);
     },
     [chosen, storage],
   );
