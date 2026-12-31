@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Editor } from "@tiptap/core";
 import { afterEach, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import { act, render, screen, waitFor } from "@/test-utils";
+import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
 import { setDataPageAttribute } from "@/views/DataPageView/editor/dataPageAttributes";
@@ -12,6 +12,7 @@ import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWid
 import { WidgetHostLayer } from "@/views/DataPageView/widgets/WidgetHostLayer";
 import {
   A,
+  B,
   COUNTY,
   FIELDS,
   makeChart,
@@ -61,7 +62,9 @@ vi.mock(
 vi.mock("@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets", () => {
   return {
     useSetupDatasets: () => {
-      return [];
+      const columns = [{ name: "County", detectedDataType: "VARCHAR" }];
+      const id = "00000000-0000-4000-8000-000000000002";
+      return [{ id, name: "Hospital beds", columns }];
     },
   };
 });
@@ -92,6 +95,7 @@ let editor: Editor;
 afterEach(() => {
   editor?.destroy();
   vi.resetAllMocks();
+  document.body.replaceChildren();
 });
 
 function _setup(blocks: DataPageDocument.GadgetBlock[]): void {
@@ -125,6 +129,50 @@ function _setup(blocks: DataPageDocument.GadgetBlock[]): void {
     </QueryClientProvider>,
   );
 }
+
+/**
+ * Presses a button in a block with focus on it, and expects the block around
+ * it to have focus once the page is drawn again.
+ */
+async function _expectBlockFocusAfter(name: string): Promise<void> {
+  const button = await screen.findByRole("button", { name });
+  const region = button.closest("section");
+  act(() => {
+    button.focus();
+  });
+  fireEvent.click(button);
+  await waitFor(() => {
+    return expect(button).not.toBeInTheDocument();
+  });
+  expect(region).toHaveFocus();
+}
+
+it("leaves focus on the block once it is made to follow", async () => {
+  _setup([makeChart({ id: "chartB", datasetId: B })]);
+  source.getFields.mockResolvedValue({
+    datasets: { [A]: ["county"], [B]: ["County"] },
+    caseTypes: {},
+  });
+  act(() => {
+    setDataPageAttribute(editor, {
+      name: "filters",
+      value: [{ ...COUNTY, defaults: ["Kern"] }],
+    });
+  });
+  await _expectBlockFocusAfter("Filter this too");
+});
+
+it("leaves focus on the block once its empty choice is cleared", async () => {
+  _setup([makeChart({ id: "chartA", datasetId: A })]);
+  source.load.mockResolvedValue({ status: "empty" });
+  act(() => {
+    setDataPageAttribute(editor, {
+      name: "filters",
+      value: [{ ...COUNTY, defaults: ["Kern"] }],
+    });
+  });
+  await _expectBlockFocusAfter("Clear County");
+});
 
 function _getHosts(): Element[] {
   return [...document.querySelectorAll("[data-gadget-host]")];

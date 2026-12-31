@@ -51,8 +51,10 @@ export function LinkFilterButtons({
         variant="default"
         size="compact-xs"
         onClick={(event) => {
-          focusBlock(event.currentTarget);
           onChangeFilter(linked);
+          // After the change: redrawing the page moves the block, which
+          // takes focus from it.
+          focusBlock(event.currentTarget);
         }}
       >
         {isSingle ? (

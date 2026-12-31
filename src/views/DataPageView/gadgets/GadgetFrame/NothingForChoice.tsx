@@ -36,8 +36,10 @@ export function NothingForChoice({
                 size="compact-sm"
                 className={css.wrapButton}
                 onClick={(event) => {
-                  focusBlock(event.currentTarget);
                   onChoose(filterId, undefined);
+                  // After the choice: redrawing the page moves the block,
+                  // which takes focus from it.
+                  focusBlock(event.currentTarget);
                 }}
               >
                 <Trans>Clear {label}</Trans>
