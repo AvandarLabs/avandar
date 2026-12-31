@@ -646,48 +646,57 @@ test.describe("Data page: canvas areas", () => {
     );
   });
 
-  test("text dragged onto an area lands in an item or nowhere", async ({
-    page,
-    e2eWorkerDb,
-  }) => {
-    const blocks: DataPageDocument.Block[] = [
-      _makeLine("above", "Wards"),
-      { ...AREA, type: "canvas", items: [AREA.items[0]!] },
-    ];
-    const devPage = await openDevDataPage(page, { e2eWorkerDb, blocks });
-    const canvas = _createCanvasPage({ page, devPage });
-    const dragWordTo = async (to: { x: number; y: number }) => {
-      const word = await getPointIn(canvas.getBlock("above"), { x: 0, y: 0.5 });
-      const from = { x: word.x + 20, y: word.y };
+  for (const { name, target, lands } of [
+    {
+      name: "beside an item moves nothing",
+      target: { id: "area", x: 0.8, y: 0.8 },
+      lands: false,
+    },
+    {
+      name: "over an item's text moves into it",
+      target: { id: "words", x: 0.9, y: 0.5 },
+      lands: true,
+    },
+  ]) {
+    test(`a word dragged onto an area and let go ${name}`, async ({
+      page,
+      e2eWorkerDb,
+    }) => {
+      const blocks: DataPageDocument.Block[] = [
+        _makeLine("above", "Wards"),
+        { ...AREA, type: "canvas", items: [AREA.items[0]!] },
+      ];
+      const devPage = await openDevDataPage(page, { e2eWorkerDb, blocks });
+      const canvas = _createCanvasPage({ page, devPage });
+      const line = await getPointIn(canvas.getBlock("above"), {
+        x: 0,
+        y: 0.5,
+      });
+      const from = { x: line.x + 20, y: line.y };
+      const to = await getPointIn(canvas.getBlock(target.id), target);
+
       await page.mouse.dblclick(from.x, from.y);
-      // A third click in quick succession would select the whole line, and on
-      // macOS selected text is dragged only once the button has been held.
+      // A third click in quick succession would select the whole line.
       await page.waitForTimeout(600);
       await page.mouse.move(from.x, from.y);
       await page.mouse.down();
+      // On macOS selected text is dragged only once the button has been held
+      // for a moment.
       await page.waitForTimeout(400);
       await page.mouse.move(from.x + 12, from.y + 4, { steps: 4 });
       await page.mouse.move(to.x, to.y, { steps: 10 });
       await page.mouse.up();
-    };
 
-    await test.step("beside the item nothing happens", async () => {
-      await dragWordTo(
-        await getPointIn(canvas.getBlock("area"), { x: 0.8, y: 0.8 }),
-      );
-      expect((await devPage.read()).blocks).toEqual(blocks);
-    });
-
-    await test.step("over the item's text the word moves into it", async () => {
-      await dragWordTo(
-        await getPointIn(canvas.getBlock("words"), { x: 0.9, y: 0.5 }),
-      );
+      if (!lands) {
+        expect((await devPage.read()).blocks).toEqual(blocks);
+        return;
+      }
       await expect(canvas.getBlock("words")).toContainText("Wards");
-      const [line, area] = (await devPage.read()).blocks;
-      expect(line).toMatchObject({ id: "above", content: [] });
+      const [left, area] = (await devPage.read()).blocks;
+      expect(left).toMatchObject({ id: "above", content: [] });
       expect(area?.type === "canvas" && area.items).toHaveLength(1);
     });
-  });
+  }
 
   test("text selected across two items cannot be dragged apart", async ({
     page,
