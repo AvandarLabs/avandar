@@ -33,6 +33,12 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorState, Selection, Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
+/** Identifies the saved page and account for a newly created editor. */
+export type PictureFilesOptions = {
+  dataPageId: DataPage.Id | undefined;
+  expectedAccountId: User.Id | undefined;
+};
+
 type PictureFilesStorage = {
   uploads: PictureUploads;
   dataPageId: DataPage.Id | undefined;
@@ -280,11 +286,19 @@ async function _hasSupportedType(file: File): Promise<boolean> {
 }
 
 /** Holds the page's picture uploads and accepts file gestures in its editor. */
-export const PictureFilesExtension = Extension.create<never, PictureFilesStorage>({
+export const PictureFilesExtension = Extension.create<PictureFilesOptions, PictureFilesStorage>({
   name: "pictureFiles",
   priority: 1020,
+  addOptions() {
+    return { dataPageId: undefined, expectedAccountId: undefined };
+  },
   addStorage() {
-    return { uploads: createPictureUploads(), dataPageId: undefined, expectedAccountId: undefined, pendingAdditions: new Set<string>() };
+    return {
+      uploads: createPictureUploads(),
+      dataPageId: this.options.dataPageId,
+      expectedAccountId: this.options.expectedAccountId,
+      pendingAdditions: new Set<string>(),
+    };
   },
   addProseMirrorPlugins() {
     const { storage, editor } = this;

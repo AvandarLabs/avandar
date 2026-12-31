@@ -880,6 +880,10 @@ msgstr "Criar conta"
 msgid "No layer can be filtered by this buffer."
 msgstr "Nenhuma camada pode ser filtrada por este buffer."
 
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+msgid "Text under the picture"
+msgstr "Texto abaixo da imagem"
+
 #: src/views/GisApp/shell/MapTopBar/ViewsMenu/ViewsMenu.tsx
 msgid "Views"
 msgstr "Visualizações"
@@ -1156,6 +1160,11 @@ msgstr "Exportar PDF anotado"
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "+ Group"
 msgstr "+ Grupo"
+
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Adding picture"
+msgstr "Adicionando imagem"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftIdentityFields.tsx
 msgid "The column that names each case in the UI"
@@ -2588,6 +2597,10 @@ msgid "Ask the map's owner to share the map and its data with you."
 msgstr "Peça ao proprietário do mapa para compartilhar o mapa e os dados dele "
 "com você."
 
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "The picture itself was not copied. Choose it again."
+msgstr "A imagem não foi copiada. Escolha-a novamente."
+
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldPeriodTable/usePeriodTableCaption.ts
 msgid "{fieldName} per month"
 msgstr "{fieldName} por mês"
@@ -4010,6 +4023,13 @@ msgid "We could not confirm the uninstall. Check the plugin list, then try "
 msgstr "Não foi possível confirmar a desinstalação. Verifique a lista de "
 "plugins e tente novamente."
 
+#. placeholder {0}: actions.count
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
+msgid "{0, plural, one {If you leave now, it will not be on the page.} other "
+"{If you leave now, they will not be on the page.}}"
+msgstr "{0, plural, one {Se você sair agora, a imagem não aparecerá na página.} "
+"other {Se você sair agora, essas imagens não aparecerão na página.}}"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/ValueLabelInput.tsx
 msgid "Target value for {code}"
 msgstr "Valor de destino para {code}"
@@ -5094,6 +5114,12 @@ msgstr "Nenhum tipo de caso ou conjunto de dados corresponde à busca"
 msgid "Grid"
 msgstr "Grade"
 
+#: src/views/DataPageView/editor/BlockGuards/BlockGuards.ts
+msgid "Nothing was deleted. To delete a chart, map or picture, select it by "
+"itself."
+msgstr "Nada foi excluído. Para excluir um gráfico, um mapa ou uma imagem, "
+"selecione apenas esse item."
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "There is nothing to combine yet. Map at least one dataset that isn't "
 "skipped."
@@ -6159,6 +6185,10 @@ msgstr "Vincule uma geometria na camada selecionada para criar um buffer."
 msgid "Attached as reference, values unchanged"
 msgstr "Anexado como referência, valores inalterados"
 
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+msgid "What the picture shows"
+msgstr "O que a imagem mostra"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRow.tsx
 msgid "Bound"
 msgstr "Vinculado"
@@ -6282,6 +6312,10 @@ msgstr "Resultado"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
 msgid "Manage who can view or edit"
 msgstr "Gerenciar quem pode visualizar ou editar"
+
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "or drop one here"
+msgstr "ou solte uma aqui"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 msgid "No entry uses this code list."
@@ -6594,6 +6628,10 @@ msgstr "Mostrar mais"
 msgid "Clarification {turnNumber} of 3"
 msgstr "Esclarecimento {turnNumber} de 3"
 
+#: src/views/DataPageView/pictures/PictureDescription/PictureDescription.tsx
+msgid "Describe this picture"
+msgstr "Descreva esta imagem"
+
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "Keep the address under 500 characters."
 msgstr "Mantenha o endereço com menos de 500 caracteres."
@@ -6762,6 +6800,11 @@ msgstr "+ Adicionar filtro de linha"
 msgid "Chosen from the data"
 msgstr "Escolhido a partir dos dados"
 
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Add pictures in your browser. They show up here as descriptions."
+msgstr "Adicione as imagens no navegador. As descrições delas aparecem aqui."
+
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairFields.tsx
 msgid "Target value {rowNumber}"
 msgstr "Valor de destino {rowNumber}"
@@ -6927,6 +6970,10 @@ msgid "You may not have permission to edit this dataset, or it may have been "
 msgstr "Talvez você não tenha permissão para editar este conjunto de dados ou "
 "ele tenha sido excluído. Se ele ainda estiver em Fontes de dados, peça "
 "a um administrador do workspace acesso para edição."
+
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+msgid "Describe it for people who cannot see it"
+msgstr "Descreva a imagem para quem não pode vê-la"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
@@ -7544,6 +7591,11 @@ msgstr "Essa região não está em uma página que lemos. Mantivemos os resultad
 #: src/views/GisApp/panels/LayerInspector/DataSection/SimplificationControls.tsx
 msgid "Advanced geometry settings"
 msgstr "Configurações avançadas de geometria"
+
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+msgid "Change this picture"
+msgstr "Alterar esta imagem"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsModal/AddableDatasetsList.tsx
 msgid "There are no datasets you can add."
@@ -8520,6 +8572,10 @@ msgstr "Exportar mapeamento"
 msgid "Source value"
 msgstr "Valor de origem"
 
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+msgid "Add a logo"
+msgstr "Adicionar um logotipo"
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "For example, years"
 msgstr "Por exemplo, anos"
@@ -9181,6 +9237,10 @@ msgstr "Adicione colunas calculadas a uma consulta do Data Explorer ao executar 
 msgid "View records"
 msgstr "Ver registros"
 
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Drop to add"
+msgstr "Solte para adicionar"
+
 #: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageListFooter.tsx
 msgid "Create new dashboard"
 msgstr "Criar novo painel"
@@ -9213,8 +9273,11 @@ msgstr "Criar Espaço de Trabalho"
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/DataPageView/page/PageBar/SaveStatus/RetrySaveButton.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9753,6 +9816,12 @@ msgid "Offline mode answers your questions with models that run on this "
 msgstr "O modo offline responde às suas perguntas com modelos executados neste "
 "computador, em vez dos servidores da Avandar."
 
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "This picture is too large. Use one under 50 MB"
+msgstr "Esta imagem é muito grande. Use uma com menos de 50 MB"
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is none of"
 msgstr "não é nenhum de"
@@ -9764,6 +9833,10 @@ msgstr "Outras grafias do valor {rowNumber}"
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/SourceColumnCheckbox.tsx
 msgid "Names the dataset each row came from."
 msgstr "Indica de qual conjunto de dados cada linha veio."
+
+#: src/views/DataPageView/pictures/PictureDescription/PictureDescription.tsx
+msgid "People who cannot see it will hear this."
+msgstr "Quem não puder ver a imagem ouvirá esta descrição."
 
 #: src/views/GisApp/shell/MapToolCluster/GoToMapTool/GoToMapTool.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceCoordinateField.tsx
@@ -10467,6 +10540,10 @@ msgstr "Esta é uma Planilha Google. Adicione-a em Conectores para mantê-la "
 msgid "Detected"
 msgstr "Detectado"
 
+#: src/views/DataPageView/blocks/DataPageImage/DataPageImage.tsx
+msgid "Picture without a description"
+msgstr "Imagem sem descrição"
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Delete Dataset"
@@ -10563,6 +10640,10 @@ msgid "No row filters. The slice will include every row in the dataset (for the 
 "selected columns)."
 msgstr "Sem filtros de linha. A fatia incluirá todas as linhas no conjunto de "
 "dados (para as colunas selecionadas)."
+
+#: src/views/DataPageView/editor/InsertItems/InsertItems.ts
+msgid "Picture"
+msgstr "Imagem"
 
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "\"{datasetName}\" uses {sources}. Under \"Advanced options\", choose "
@@ -11286,6 +11367,14 @@ msgstr "Também aceitar"
 msgid "Upload dataset"
 msgstr "Carregar conjunto de dados"
 
+#: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
+msgid "{missingPictureCount, plural, one {# picture could not be copied. Choose "
+"it again there.} other {# pictures could not be copied. Choose them "
+"again there.}}"
+msgstr "{missingPictureCount, plural, one {Não foi possível copiar # imagem. "
+"Escolha-a novamente lá.} other {Não foi possível copiar # imagens. "
+"Escolha-as novamente lá.}}"
+
 #: src/views/GisApp/shell/MapToolCluster/GoToMapTool/GoToMapTool.tsx
 msgid "No matching P-code."
 msgstr "Nenhum código P correspondente."
@@ -11533,6 +11622,10 @@ msgstr "Atualizar assinatura"
 #: src/views/GisApp/panels/MapStatusCard/MapEmptyStatus.tsx
 msgid "The source has no rows."
 msgstr "A fonte não tem linhas."
+
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+msgid "Choose another picture"
+msgstr "Escolher outra imagem"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Target values become source values"
@@ -12600,6 +12693,10 @@ msgstr "Mover para cima"
 msgid "You can't edit any dataset in this workspace"
 msgstr "Você não pode editar nenhum conjunto de dados neste espaço de trabalho"
 
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Choose a picture"
+msgstr "Escolher uma imagem"
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"
 msgstr "Qualquer pessoa com o link"
@@ -13653,6 +13750,12 @@ msgstr "{label}, resultado {ordinal}"
 msgid "Only match"
 msgstr "Apenas correspondência"
 
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "The picture was not added."
+msgstr "A imagem não foi adicionada."
+
 #: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/usePublishDataPageMutation/usePublishDataPageMutation.ts
 msgid "Could not publish dashboard"
 msgstr "Não foi possível publicar o painel"
@@ -13720,6 +13823,8 @@ msgstr "Primeiro"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 #: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Remove"
@@ -14508,6 +14613,10 @@ msgstr "Não foi possível criar uma cópia. Suas alterações ainda estão aqui
 msgid "Role for new share"
 msgstr "Função para novo compartilhamento"
 
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+msgid "Add a cover picture"
+msgstr "Adicionar uma imagem de capa"
+
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This table has more rows than Avandar can import at once. Try a smaller "
 "table or view."
@@ -14550,6 +14659,12 @@ msgstr "O nome de usuário ou a senha não foram aceitos. Verifique as "
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PlanCardHeader.tsx
 msgid "Current Plan"
 msgstr "Plano Atual"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "{count, plural, one {A picture is still being added} other {# pictures "
+"are still being added}}"
+msgstr "{count, plural, one {Uma imagem ainda está sendo adicionada} other {# "
+"imagens ainda estão sendo adicionadas}}"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
 msgid "We couldn’t reach address search. Try again or choose a point on the "
@@ -16243,6 +16358,13 @@ msgstr "A agregação só desenha áreas após pelo menos {0} registros "
 msgid "Dataset saved"
 msgstr "Conjunto de dados salvo"
 
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension.ts
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Use a PNG, JPEG or WebP picture"
+msgstr "Use uma imagem PNG, JPEG ou WebP"
+
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "Connection timed out"
 msgstr "A conexão expirou"
@@ -16303,6 +16425,15 @@ msgstr "HAVING usa a agregação {funcName} em um argumento complexo; o "
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportActions/DatasetImportActions.tsx
 msgid "Save Dataset"
 msgstr "Salvar Conjunto de Dados"
+
+#. placeholder {0}: copy.missingPictureCount
+#: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
+msgid "{0, plural, one {# picture could not be copied. Choose it again on this "
+"page.} other {# pictures could not be copied. Choose them again on this "
+"page.}}"
+msgstr "{0, plural, one {Não foi possível copiar # imagem. Escolha-a novamente "
+"nesta página.} other {Não foi possível copiar # imagens. Escolha-as "
+"novamente nesta página.}}"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar position"
@@ -16846,6 +16977,12 @@ msgstr "Esta listagem do catálogo não tem metadados de coluna. Ela ainda não 
 msgid "Displaced"
 msgstr "Deslocado"
 
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Pictures can be added once the page is saved in a workspace."
+msgstr "Você pode adicionar imagens depois de salvar a página em um espaço de "
+"trabalho."
+
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "My Drive"
 msgstr "Meu Drive"
@@ -17000,6 +17137,10 @@ msgstr "km"
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/UnmatchedReadyBody.tsx
 msgid "Values with no target value"
 msgstr "Valores sem valor de destino"
+
+#: src/views/DataPageView/editor/InsertItems/InsertItems.ts
+msgid "image photo"
+msgstr "imagem foto"
 
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "The database did not respond in time. Check the address and try again."
@@ -17377,6 +17518,10 @@ msgstr "Excluir local"
 msgid "Bottom left"
 msgstr "Inferior esquerdo"
 
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+msgid "Picture added"
+msgstr "Imagem adicionada"
+
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 #: src/views/DataPageView/page/PageHeader/PageTitle/PageTitle.tsx
 msgid "Page title"
@@ -17651,6 +17796,12 @@ msgstr "Salvar local"
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/ReactionOptions.tsx
 msgid "Reactions"
 msgstr "Reações"
+
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "We couldn't read this picture. Try another one"
+msgstr "Não foi possível ler esta imagem. Tente outra"
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Swap latitude and longitude"

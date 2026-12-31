@@ -174,12 +174,16 @@ export function DataPageEditor({
     document: pageDocument,
     ariaLabel: t`Page content`,
     isReadOnly,
+    pictureFiles: {
+      dataPageId: sessionOptions.page?.dataPageId,
+      expectedAccountId,
+    },
     onEnterTitle: () => {
       document.querySelector<HTMLElement>("[data-page-title]")?.focus();
     },
   });
   const saving = useDataPageSaving({ editor, store, revision, isReadOnly });
-  useConnectPictures({ editor, page: sessionOptions.page, expectedAccountId, getSavingSnapshot: saving.getSnapshot });
+  useConnectPictures({ editor, getSavingSnapshot: saving.getSnapshot });
   useEditorGuardControls({ editor, saving, heldVersions, onGuardControls });
   const session = useEditorSession({
     startInTitle,

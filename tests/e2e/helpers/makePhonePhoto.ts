@@ -1,0 +1,101 @@
+import type { Page } from "@playwright/test";
+
+/** Gives upload tests a landscape phone JPEG with a rotated, private original. */
+export async function makePhonePhoto(page: Page): Promise<Buffer> {
+  const jpeg = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 3000;
+    canvas.height = 2000;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      throw new Error("Could not draw a test photo");
+    }
+    context.fillStyle = "red";
+    context.fillRect(0, 0, 1500, 2000);
+    context.fillStyle = "blue";
+    context.fillRect(1500, 0, 1500, 2000);
+    return canvas.toDataURL("image/jpeg").split(",", 2)[1]!;
+  });
+  return _addPhoneDetails(Buffer.from(jpeg, "base64"));
+}
+
+/** Checks JPEG EXIF directories for a GPS pointer when comparing uploads. */
+export function hasJpegExifGpsTag(jpeg: Buffer): boolean {
+  let offset = 2;
+  while (offset + 4 <= jpeg.length && jpeg[offset] === 0xff) {
+    const marker = jpeg[offset + 1];
+    if (marker === 0xda || marker === 0xd9) {
+      break;
+    }
+    const length = jpeg.readUInt16BE(offset + 2);
+    if (length < 2) {
+      break;
+    }
+    const next = offset + 2 + length;
+    const body = jpeg.subarray(offset + 4, next);
+    if (
+      marker === 0xe1 &&
+      body.subarray(0, 6).toString("latin1") === "Exif\0\0" &&
+      _hasTiffGpsPointer(body.subarray(6))
+    ) {
+      return true;
+    }
+    offset = next;
+  }
+  return false;
+}
+
+function _hasTiffGpsPointer(tiff: Buffer): boolean {
+  const order = tiff.subarray(0, 2).toString("latin1");
+  if (tiff.length < 8 || (order !== "II" && order !== "MM")) {
+    return false;
+  }
+  const readTag = (offset: number) =>
+    order === "II" ? tiff.readUInt16LE(offset) : tiff.readUInt16BE(offset);
+  const directory = order === "II" ? tiff.readUInt32LE(4) : tiff.readUInt32BE(4);
+  if (directory + 2 > tiff.length) {
+    return false;
+  }
+  const count = readTag(directory);
+  return Array.from({ length: count }, (_, index) => {
+    return directory + 2 + index * 12;
+  }).some((offset) => {
+    return offset + 12 <= tiff.length && readTag(offset) === 0x8825;
+  });
+}
+
+function _addPhoneDetails(jpeg: Buffer): Buffer {
+  const model = "TestPhone 9\0";
+  const mainList = 8;
+  const modelAt = mainList + 2 + 3 * 12 + 4;
+  const positionList = modelAt + model.length;
+  const latitudeAt = positionList + 2 + 2 * 12 + 4;
+  const tiff = Buffer.alloc(latitudeAt + 24);
+  const writeEntry = (
+    at: number,
+    [tag, type, count, value]: readonly [number, number, number, number],
+  ): void => {
+    tiff.writeUInt16LE(tag, at);
+    tiff.writeUInt16LE(type, at + 2);
+    tiff.writeUInt32LE(count, at + 4);
+    tiff.writeUInt32LE(value, at + 8);
+  };
+  tiff.write("II*\0", 0, "latin1");
+  tiff.writeUInt32LE(mainList, 4);
+  tiff.writeUInt16LE(3, mainList);
+  writeEntry(mainList + 2, [0x0110, 2, model.length, modelAt]);
+  writeEntry(mainList + 14, [0x0112, 3, 1, 6]);
+  writeEntry(mainList + 26, [0x8825, 4, 1, positionList]);
+  tiff.write(model, modelAt, "latin1");
+  tiff.writeUInt16LE(2, positionList);
+  writeEntry(positionList + 2, [1, 2, 2, "N".charCodeAt(0)]);
+  writeEntry(positionList + 14, [2, 5, 3, latitudeAt]);
+  [37, 1, 46, 1, 30, 1].forEach((value, index) => {
+    tiff.writeUInt32LE(value, latitudeAt + index * 4);
+  });
+  const body = Buffer.concat([Buffer.from("Exif\0\0", "latin1"), tiff]);
+  const header = Buffer.alloc(4);
+  header.writeUInt16BE(0xffe1, 0);
+  header.writeUInt16BE(body.length + 2, 2);
+  return Buffer.concat([jpeg.subarray(0, 2), header, body, jpeg.subarray(2)]);
+}

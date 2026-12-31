@@ -12,6 +12,19 @@ import {
   DataPageDraftClient,
 } from "./savedPageOpeningFixture";
 
+vi.mock(
+  import("@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient"),
+  async (importOriginal) => {
+    const { DataPagePictureClient } = await importOriginal();
+    return {
+      DataPagePictureClient: {
+        ...DataPagePictureClient,
+        deleteUnused: async () => undefined,
+      },
+    };
+  },
+);
+
 it("opens a stored draft through the edit route without stealing title focus", async () => {
   await openSavedPage();
   expect(
@@ -21,6 +34,13 @@ it("opens a stored draft through the edit route without stealing title focus", a
     screen.getByRole("textbox", { name: "Page title" }),
   );
   expect(DataPageDraftClient.saveDraft).not.toHaveBeenCalled();
+});
+it("enables the cover and logo actions when a saved draft opens", async () => {
+  await openSavedPage();
+  expect(
+    await screen.findByRole("button", { name: "Add a cover picture" }),
+  ).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Add a logo" })).toBeEnabled();
 });
 it("focuses the end of a copied title only on the initial opening", async () => {
   await openSavedPage({ startInTitle: true });

@@ -861,6 +861,10 @@ msgstr "Create account"
 msgid "No layer can be filtered by this buffer."
 msgstr "No layer can be filtered by this buffer."
 
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+msgid "Text under the picture"
+msgstr "Text under the picture"
+
 #: src/views/GisApp/shell/MapTopBar/ViewsMenu/ViewsMenu.tsx
 msgid "Views"
 msgstr "Views"
@@ -1132,6 +1136,11 @@ msgstr "Export annotated PDF"
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "+ Group"
 msgstr "+ Group"
+
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Adding picture"
+msgstr "Adding picture"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftIdentityFields.tsx
 msgid "The column that names each case in the UI"
@@ -2542,6 +2551,10 @@ msgstr "Create failed"
 msgid "Ask the map's owner to share the map and its data with you."
 msgstr "Ask the map's owner to share the map and its data with you."
 
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "The picture itself was not copied. Choose it again."
+msgstr "The picture itself was not copied. Choose it again."
+
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldPeriodTable/usePeriodTableCaption.ts
 msgid "{fieldName} per month"
 msgstr "{fieldName} per month"
@@ -3942,6 +3955,13 @@ msgid "We could not confirm the uninstall. Check the plugin list, then try "
 msgstr "We could not confirm the uninstall. Check the plugin list, then try "
 "again."
 
+#. placeholder {0}: actions.count
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
+msgid "{0, plural, one {If you leave now, it will not be on the page.} other "
+"{If you leave now, they will not be on the page.}}"
+msgstr "{0, plural, one {If you leave now, it will not be on the page.} other "
+"{If you leave now, they will not be on the page.}}"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/ValueLabelInput.tsx
 msgid "Target value for {code}"
 msgstr "Target value for {code}"
@@ -5010,6 +5030,12 @@ msgstr "No case types or datasets match"
 msgid "Grid"
 msgstr "Grid"
 
+#: src/views/DataPageView/editor/BlockGuards/BlockGuards.ts
+msgid "Nothing was deleted. To delete a chart, map or picture, select it by "
+"itself."
+msgstr "Nothing was deleted. To delete a chart, map or picture, select it by "
+"itself."
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "There is nothing to combine yet. Map at least one dataset that isn't "
 "skipped."
@@ -6055,6 +6081,10 @@ msgstr "Bind geometry on the selected layer to buffer it."
 msgid "Attached as reference, values unchanged"
 msgstr "Attached as reference, values unchanged"
 
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+msgid "What the picture shows"
+msgstr "What the picture shows"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRow.tsx
 msgid "Bound"
 msgstr "Bound"
@@ -6177,6 +6207,10 @@ msgstr "Outcome"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
 msgid "Manage who can view or edit"
 msgstr "Manage who can view or edit"
+
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "or drop one here"
+msgstr "or drop one here"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 msgid "No entry uses this code list."
@@ -6484,6 +6518,10 @@ msgstr "Show more"
 msgid "Clarification {turnNumber} of 3"
 msgstr "Clarification {turnNumber} of 3"
 
+#: src/views/DataPageView/pictures/PictureDescription/PictureDescription.tsx
+msgid "Describe this picture"
+msgstr "Describe this picture"
+
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "Keep the address under 500 characters."
 msgstr "Keep the address under 500 characters."
@@ -6651,6 +6689,11 @@ msgstr "+ Add row filter"
 msgid "Chosen from the data"
 msgstr "Chosen from the data"
 
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Add pictures in your browser. They show up here as descriptions."
+msgstr "Add pictures in your browser. They show up here as descriptions."
+
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairFields.tsx
 msgid "Target value {rowNumber}"
 msgstr "Target value {rowNumber}"
@@ -6814,6 +6857,10 @@ msgid "You may not have permission to edit this dataset, or it may have been "
 msgstr "You may not have permission to edit this dataset, or it may have been "
 "deleted. If it is still in Data Sources, ask a workspace admin for edit "
 "access."
+
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+msgid "Describe it for people who cannot see it"
+msgstr "Describe it for people who cannot see it"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
@@ -7422,6 +7469,11 @@ msgstr "That region is not on a page we read. Kept the rule-based results."
 #: src/views/GisApp/panels/LayerInspector/DataSection/SimplificationControls.tsx
 msgid "Advanced geometry settings"
 msgstr "Advanced geometry settings"
+
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+msgid "Change this picture"
+msgstr "Change this picture"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsModal/AddableDatasetsList.tsx
 msgid "There are no datasets you can add."
@@ -8385,6 +8437,10 @@ msgstr "Export mapping"
 msgid "Source value"
 msgstr "Source value"
 
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+msgid "Add a logo"
+msgstr "Add a logo"
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "For example, years"
 msgstr "For example, years"
@@ -9038,6 +9094,10 @@ msgstr "Add calculated columns to a Data Explorer query when you run one of its 
 msgid "View records"
 msgstr "View records"
 
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Drop to add"
+msgstr "Drop to add"
+
 #: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageListFooter.tsx
 msgid "Create new dashboard"
 msgstr "Create new dashboard"
@@ -9069,8 +9129,11 @@ msgstr "Create Workspace"
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/DataPageView/page/PageBar/SaveStatus/RetrySaveButton.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9601,6 +9664,12 @@ msgid "Offline mode answers your questions with models that run on this "
 msgstr "Offline mode answers your questions with models that run on this "
 "computer instead of on Avandar's servers."
 
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "This picture is too large. Use one under 50 MB"
+msgstr "This picture is too large. Use one under 50 MB"
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is none of"
 msgstr "is none of"
@@ -9612,6 +9681,10 @@ msgstr "Other spellings of value {rowNumber}"
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/SourceColumnCheckbox.tsx
 msgid "Names the dataset each row came from."
 msgstr "Names the dataset each row came from."
+
+#: src/views/DataPageView/pictures/PictureDescription/PictureDescription.tsx
+msgid "People who cannot see it will hear this."
+msgstr "People who cannot see it will hear this."
 
 #: src/views/GisApp/shell/MapToolCluster/GoToMapTool/GoToMapTool.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceCoordinateField.tsx
@@ -10304,6 +10377,10 @@ msgstr "This is a Google Sheet. Add it from Connectors so it stays connected."
 msgid "Detected"
 msgstr "Detected"
 
+#: src/views/DataPageView/blocks/DataPageImage/DataPageImage.tsx
+msgid "Picture without a description"
+msgstr "Picture without a description"
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Delete Dataset"
@@ -10400,6 +10477,10 @@ msgid "No row filters. The slice will include every row in the dataset (for the 
 "selected columns)."
 msgstr "No row filters. The slice will include every row in the dataset (for "
 "the selected columns)."
+
+#: src/views/DataPageView/editor/InsertItems/InsertItems.ts
+msgid "Picture"
+msgstr "Picture"
 
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "\"{datasetName}\" uses {sources}. Under \"Advanced options\", choose "
@@ -11118,6 +11199,14 @@ msgstr "Also accept"
 msgid "Upload dataset"
 msgstr "Upload dataset"
 
+#: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
+msgid "{missingPictureCount, plural, one {# picture could not be copied. Choose "
+"it again there.} other {# pictures could not be copied. Choose them "
+"again there.}}"
+msgstr "{missingPictureCount, plural, one {# picture could not be copied. "
+"Choose it again there.} other {# pictures could not be copied. Choose "
+"them again there.}}"
+
 #: src/views/GisApp/shell/MapToolCluster/GoToMapTool/GoToMapTool.tsx
 msgid "No matching P-code."
 msgstr "No matching P-code."
@@ -11363,6 +11452,10 @@ msgstr "Update subscription"
 #: src/views/GisApp/panels/MapStatusCard/MapEmptyStatus.tsx
 msgid "The source has no rows."
 msgstr "The source has no rows."
+
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+msgid "Choose another picture"
+msgstr "Choose another picture"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Target values become source values"
@@ -12412,6 +12505,10 @@ msgstr "Move up"
 msgid "You can't edit any dataset in this workspace"
 msgstr "You can't edit any dataset in this workspace"
 
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Choose a picture"
+msgstr "Choose a picture"
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"
 msgstr "Anyone with the link"
@@ -13450,6 +13547,12 @@ msgstr "{label}, match {ordinal}"
 msgid "Only match"
 msgstr "Only match"
 
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "The picture was not added."
+msgstr "The picture was not added."
+
 #: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/usePublishDataPageMutation/usePublishDataPageMutation.ts
 msgid "Could not publish dashboard"
 msgstr "Could not publish dashboard"
@@ -13516,6 +13619,8 @@ msgstr "First"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 #: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Remove"
@@ -14291,6 +14396,10 @@ msgstr "We couldn't make a copy. Your changes are still here. Ask your "
 msgid "Role for new share"
 msgstr "Role for new share"
 
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+msgid "Add a cover picture"
+msgstr "Add a cover picture"
+
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This table has more rows than Avandar can import at once. Try a smaller "
 "table or view."
@@ -14333,6 +14442,12 @@ msgstr "The username or password was not accepted. Check the credentials and "
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PlanCardHeader.tsx
 msgid "Current Plan"
 msgstr "Current Plan"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "{count, plural, one {A picture is still being added} other {# pictures "
+"are still being added}}"
+msgstr "{count, plural, one {A picture is still being added} other {# pictures "
+"are still being added}}"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
 msgid "We couldn’t reach address search. Try again or choose a point on the "
@@ -16004,6 +16119,13 @@ msgstr "Aggregate only draws areas after at least {0} contributing records. "
 msgid "Dataset saved"
 msgstr "Dataset saved"
 
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension.ts
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Use a PNG, JPEG or WebP picture"
+msgstr "Use a PNG, JPEG or WebP picture"
+
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "Connection timed out"
 msgstr "Connection timed out"
@@ -16064,6 +16186,15 @@ msgstr "HAVING uses aggregate {funcName} on a complex argument; mapping kept "
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportActions/DatasetImportActions.tsx
 msgid "Save Dataset"
 msgstr "Save Dataset"
+
+#. placeholder {0}: copy.missingPictureCount
+#: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
+msgid "{0, plural, one {# picture could not be copied. Choose it again on this "
+"page.} other {# pictures could not be copied. Choose them again on this "
+"page.}}"
+msgstr "{0, plural, one {# picture could not be copied. Choose it again on this "
+"page.} other {# pictures could not be copied. Choose them again on this "
+"page.}}"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar position"
@@ -16601,6 +16732,11 @@ msgstr "This catalog listing has no column metadata. It cannot be imported yet."
 msgid "Displaced"
 msgstr "Displaced"
 
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Pictures can be added once the page is saved in a workspace."
+msgstr "Pictures can be added once the page is saved in a workspace."
+
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "My Drive"
 msgstr "My Drive"
@@ -16750,6 +16886,10 @@ msgstr "km"
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/UnmatchedReadyBody.tsx
 msgid "Values with no target value"
 msgstr "Values with no target value"
+
+#: src/views/DataPageView/editor/InsertItems/InsertItems.ts
+msgid "image photo"
+msgstr "image photo"
 
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "The database did not respond in time. Check the address and try again."
@@ -17121,6 +17261,10 @@ msgstr "Delete place"
 msgid "Bottom left"
 msgstr "Bottom left"
 
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+msgid "Picture added"
+msgstr "Picture added"
+
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 #: src/views/DataPageView/page/PageHeader/PageTitle/PageTitle.tsx
 msgid "Page title"
@@ -17388,6 +17532,12 @@ msgstr "Save place"
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/ReactionOptions.tsx
 msgid "Reactions"
 msgstr "Reactions"
+
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "We couldn't read this picture. Try another one"
+msgstr "We couldn't read this picture. Try another one"
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Swap latitude and longitude"

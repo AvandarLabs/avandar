@@ -835,6 +835,10 @@ msgstr "创建账户"
 msgid "No layer can be filtered by this buffer."
 msgstr "没有图层可以使用此缓冲区进行筛选。"
 
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+msgid "Text under the picture"
+msgstr "图片下方的文字"
+
 #: src/views/GisApp/shell/MapTopBar/ViewsMenu/ViewsMenu.tsx
 msgid "Views"
 msgstr "视图"
@@ -1099,6 +1103,11 @@ msgstr "导出带注释的 PDF"
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "+ Group"
 msgstr "+ 分组"
+
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Adding picture"
+msgstr "正在添加图片"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftIdentityFields.tsx
 msgid "The column that names each case in the UI"
@@ -2458,6 +2467,10 @@ msgstr "创建失败"
 #: src/views/GisApp/MapViewer/MapViewerNoAccessMessage.tsx
 msgid "Ask the map's owner to share the map and its data with you."
 msgstr "请联系地图所有者，与您共享地图及其数据。"
+
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "The picture itself was not copied. Choose it again."
+msgstr "图片本身未复制。请重新选择图片。"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldPeriodTable/usePeriodTableCaption.ts
 msgid "{fieldName} per month"
@@ -3824,6 +3837,12 @@ msgid "We could not confirm the uninstall. Check the plugin list, then try "
 "again."
 msgstr "我们无法确认是否已卸载。请查看插件列表，然后重试。"
 
+#. placeholder {0}: actions.count
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
+msgid "{0, plural, one {If you leave now, it will not be on the page.} other "
+"{If you leave now, they will not be on the page.}}"
+msgstr "{0, plural, other {现在离开，这些图片就不会出现在页面上。}}"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/ValueLabelInput.tsx
 msgid "Target value for {code}"
 msgstr "{code} 的目标值"
@@ -4860,6 +4879,11 @@ msgstr "没有匹配的案例类型或数据集"
 msgid "Grid"
 msgstr "网格"
 
+#: src/views/DataPageView/editor/BlockGuards/BlockGuards.ts
+msgid "Nothing was deleted. To delete a chart, map or picture, select it by "
+"itself."
+msgstr "未删除任何内容。要删除图表、地图或图片，请单独选中该项。"
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "There is nothing to combine yet. Map at least one dataset that isn't "
 "skipped."
@@ -5866,6 +5890,10 @@ msgstr "在选定图层上绑定几何图形以创建缓冲区。"
 msgid "Attached as reference, values unchanged"
 msgstr "作为参考附加，值未更改"
 
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+msgid "What the picture shows"
+msgstr "图片展示的内容"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRow.tsx
 msgid "Bound"
 msgstr "已绑定"
@@ -5985,6 +6013,10 @@ msgstr "结果"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
 msgid "Manage who can view or edit"
 msgstr "管理查看或编辑权限"
+
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "or drop one here"
+msgstr "或将图片拖到此处"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 msgid "No entry uses this code list."
@@ -6284,6 +6316,10 @@ msgstr "显示更多"
 msgid "Clarification {turnNumber} of 3"
 msgstr "澄清 {turnNumber} / 3"
 
+#: src/views/DataPageView/pictures/PictureDescription/PictureDescription.tsx
+msgid "Describe this picture"
+msgstr "描述此图片"
+
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "Keep the address under 500 characters."
 msgstr "地址不得超过 500 个字符。"
@@ -6444,6 +6480,11 @@ msgstr "+ 添加行过滤器"
 msgid "Chosen from the data"
 msgstr "从数据中选择"
 
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Add pictures in your browser. They show up here as descriptions."
+msgstr "请在浏览器中添加图片。此处会显示图片的描述。"
+
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairFields.tsx
 msgid "Target value {rowNumber}"
 msgstr "目标值 {rowNumber}"
@@ -6599,6 +6640,10 @@ msgid "You may not have permission to edit this dataset, or it may have been "
 "deleted. If it is still in Data Sources, ask a workspace admin for edit "
 "access."
 msgstr "您可能没有编辑此数据集的权限，或者该数据集已被删除。如果它仍显示在“数据源”中，请向工作区管理员申请编辑权限。"
+
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+msgid "Describe it for people who cannot see it"
+msgstr "为看不到图片的人描述这张图片"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
@@ -7192,6 +7237,11 @@ msgstr "该区域不在我们读取的页面上。已保留基于规则的结果
 #: src/views/GisApp/panels/LayerInspector/DataSection/SimplificationControls.tsx
 msgid "Advanced geometry settings"
 msgstr "高级几何设置"
+
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+msgid "Change this picture"
+msgstr "更改此图片"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsModal/AddableDatasetsList.tsx
 msgid "There are no datasets you can add."
@@ -8125,6 +8175,10 @@ msgstr "导出映射"
 msgid "Source value"
 msgstr "源值"
 
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+msgid "Add a logo"
+msgstr "添加标志"
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "For example, years"
 msgstr "例如，年份"
@@ -8759,6 +8813,10 @@ msgstr "运行 Data Explorer 查询工具时，向查询中添加计算列"
 msgid "View records"
 msgstr "查看记录"
 
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Drop to add"
+msgstr "松开即可添加"
+
 #: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageListFooter.tsx
 msgid "Create new dashboard"
 msgstr "创建新仪表板"
@@ -8788,8 +8846,11 @@ msgstr "创建工作区"
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/DataPageView/page/PageBar/SaveStatus/RetrySaveButton.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9304,6 +9365,12 @@ msgid "Offline mode answers your questions with models that run on this "
 "computer instead of on Avandar's servers."
 msgstr "离线模式使用在此计算机上运行的模型回答问题，而不是使用 Avandar 的服务器。"
 
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "This picture is too large. Use one under 50 MB"
+msgstr "此图片过大。请使用小于 50 MB 的图片"
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is none of"
 msgstr "不属于以下任何一项"
@@ -9315,6 +9382,10 @@ msgstr "值 {rowNumber} 的其他拼写"
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/SourceColumnCheckbox.tsx
 msgid "Names the dataset each row came from."
 msgstr "标明每行数据来源的数据集。"
+
+#: src/views/DataPageView/pictures/PictureDescription/PictureDescription.tsx
+msgid "People who cannot see it will hear this."
+msgstr "看不到图片的人会听到这段描述。"
 
 #: src/views/GisApp/shell/MapToolCluster/GoToMapTool/GoToMapTool.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceCoordinateField.tsx
@@ -9987,6 +10058,10 @@ msgstr "这是 Google Sheet。请从“连接器”中添加，以保持连接�
 msgid "Detected"
 msgstr "已检测到"
 
+#: src/views/DataPageView/blocks/DataPageImage/DataPageImage.tsx
+msgid "Picture without a description"
+msgstr "没有描述的图片"
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Delete Dataset"
@@ -10080,6 +10155,10 @@ msgstr "少于 {MIN_EXACT_APPROXIMATE_COUNT} 个要素"
 msgid "No row filters. The slice will include every row in the dataset (for the "
 "selected columns)."
 msgstr "没有行过滤器。切片将包括数据集中每一行（针对所选列）。"
+
+#: src/views/DataPageView/editor/InsertItems/InsertItems.ts
+msgid "Picture"
+msgstr "图片"
 
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "\"{datasetName}\" uses {sources}. Under \"Advanced options\", choose "
@@ -10777,6 +10856,12 @@ msgstr "同时接受"
 msgid "Upload dataset"
 msgstr "上传数据集"
 
+#: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
+msgid "{missingPictureCount, plural, one {# picture could not be copied. Choose "
+"it again there.} other {# pictures could not be copied. Choose them "
+"again there.}}"
+msgstr "{missingPictureCount, plural, other {有 # 张图片未能复制。请前往该页面重新选择。}}"
+
 #: src/views/GisApp/shell/MapToolCluster/GoToMapTool/GoToMapTool.tsx
 msgid "No matching P-code."
 msgstr "没有匹配的 P-code。"
@@ -11017,6 +11102,10 @@ msgstr "更新订阅"
 #: src/views/GisApp/panels/MapStatusCard/MapEmptyStatus.tsx
 msgid "The source has no rows."
 msgstr "源没有任何行。"
+
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+msgid "Choose another picture"
+msgstr "选择另一张图片"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Target values become source values"
@@ -12034,6 +12123,10 @@ msgstr "上移"
 msgid "You can't edit any dataset in this workspace"
 msgstr "您无法编辑此工作区中的任何数据集"
 
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Choose a picture"
+msgstr "选择一张图片"
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"
 msgstr "任何拥有链接的人"
@@ -13032,6 +13125,12 @@ msgstr "{label}，第 {ordinal} 个结果"
 msgid "Only match"
 msgstr "仅匹配"
 
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "The picture was not added."
+msgstr "未能添加图片。"
+
 #: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/usePublishDataPageMutation/usePublishDataPageMutation.ts
 msgid "Could not publish dashboard"
 msgstr "无法发布仪表板"
@@ -13095,6 +13194,8 @@ msgstr "第一项"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 #: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Remove"
@@ -13851,6 +13952,10 @@ msgstr "无法创建副本。您的更改仍在这里。请向工作区管理员
 msgid "Role for new share"
 msgstr "新共享的角色"
 
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+msgid "Add a cover picture"
+msgstr "添加封面图片"
+
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This table has more rows than Avandar can import at once. Try a smaller "
 "table or view."
@@ -13891,6 +13996,11 @@ msgstr "用户名或密码未被接受。请检查凭据后重试。"
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PlanCardHeader.tsx
 msgid "Current Plan"
 msgstr "当前计划"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "{count, plural, one {A picture is still being added} other {# pictures "
+"are still being added}}"
+msgstr "{count, plural, other {仍有 # 张图片正在添加}}"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
 msgid "We couldn’t reach address search. Try again or choose a point on the "
@@ -15501,6 +15611,13 @@ msgstr "只有在至少有 {0} 条记录参与时，聚合结果才会绘制区�
 msgid "Dataset saved"
 msgstr "数据集已保存"
 
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension.ts
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Use a PNG, JPEG or WebP picture"
+msgstr "请使用 PNG、JPEG 或 WebP 图片"
+
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "Connection timed out"
 msgstr "连接超时"
@@ -15558,6 +15675,13 @@ msgstr "HAVING 使用了复杂参数上的聚合函数 {funcName}；映射将该
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportActions/DatasetImportActions.tsx
 msgid "Save Dataset"
 msgstr "保存数据集"
+
+#. placeholder {0}: copy.missingPictureCount
+#: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
+msgid "{0, plural, one {# picture could not be copied. Choose it again on this "
+"page.} other {# pictures could not be copied. Choose them again on this "
+"page.}}"
+msgstr "{0, plural, other {有 # 张图片未能复制。请在此页面重新选择。}}"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar position"
@@ -16078,6 +16202,11 @@ msgstr "此目录条目没有列元数据，暂时无法导入。"
 msgid "Displaced"
 msgstr "已偏移"
 
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Pictures can be added once the page is saved in a workspace."
+msgstr "将页面保存到工作区后，即可添加图片。"
+
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "My Drive"
 msgstr "我的云端硬盘"
@@ -16219,6 +16348,10 @@ msgstr "km"
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/UnmatchedReadyBody.tsx
 msgid "Values with no target value"
 msgstr "没有目标值的值"
+
+#: src/views/DataPageView/editor/InsertItems/InsertItems.ts
+msgid "image photo"
+msgstr "图片 图像 照片"
 
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "The database did not respond in time. Check the address and try again."
@@ -16585,6 +16718,10 @@ msgstr "删除地点"
 msgid "Bottom left"
 msgstr "左下方"
 
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+msgid "Picture added"
+msgstr "图片已添加"
+
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 #: src/views/DataPageView/page/PageHeader/PageTitle/PageTitle.tsx
 msgid "Page title"
@@ -16843,6 +16980,12 @@ msgstr "保存地点"
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/ReactionOptions.tsx
 msgid "Reactions"
 msgstr "反应"
+
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "We couldn't read this picture. Try another one"
+msgstr "无法读取此图片。请尝试另一张"
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Swap latitude and longitude"

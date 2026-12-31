@@ -8,6 +8,7 @@ import { createPageInteractions } from "@/views/DataPageView/editor/interactions
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { PageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
+import type { PictureFilesOptions } from "@/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension";
 import type { WidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { Editor } from "@tiptap/react";
 
@@ -33,6 +34,7 @@ function _focusGadget(options: {
 function _createEditorSetup(options: {
   document: DataPageDocument.T;
   onEnterTitle: () => void;
+  pictureFiles: PictureFilesOptions;
 }) {
   const widgetHosts = createWidgetHostRegistry({
     maxParkedHosts: MAX_PARKED_HOSTS,
@@ -46,6 +48,7 @@ function _createEditorSetup(options: {
       widgetHosts,
       interactions,
       onEnterTitle: options.onEnterTitle,
+      pictureFiles: options.pictureFiles,
       onEnterGadget: (blockId) => {
         return _focusGadget({ widgetHosts, blockId });
       },
@@ -64,6 +67,7 @@ export function useDataPageEditor(
     ariaLabel: string;
     isReadOnly: boolean;
     onEnterTitle: () => void;
+    pictureFiles: PictureFilesOptions;
   }>,
 ): {
   editor: Editor;
