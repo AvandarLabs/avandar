@@ -88,14 +88,14 @@ pub const ALL: &[Shortcut] = &[
     Shortcut {
         keys: "Wheel",
         label: "scroll",
-        desc: "Scroll the pane under the pointer; a click focuses it",
+        desc: "Scroll under the pointer or send to the agent",
         group: Group::Focus,
         in_footer: false,
     },
     Shortcut {
         keys: "Drag",
         label: "copy",
-        desc: "Select text in a pane and copy it on release (Option-drag for iTerm2's own selection)",
+        desc: "Drag to copy. Shift/Alt overrides agent capture",
         group: Group::Focus,
         in_footer: false,
     },
@@ -103,6 +103,13 @@ pub const ALL: &[Shortcut] = &[
         keys: "2× / 3× click",
         label: "word",
         desc: "Copy the word / the line under the pointer (a line never runs past its pane)",
+        group: Group::Focus,
+        in_footer: false,
+    },
+    Shortcut {
+        keys: "^P Select text",
+        label: "select text",
+        desc: "Arrows move, v/W/V select, y copy, Esc cancel",
         group: Group::Focus,
         in_footer: false,
     },
@@ -320,6 +327,34 @@ mod tests {
                 .iter()
                 .any(|s| s.keys == "Drag" && s.desc.contains("copy"))
         );
+    }
+
+    #[test]
+    fn selection_and_wheel_instructions_fit_the_modal() {
+        use ratatui::{Terminal, backend::TestBackend};
+
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| crate::tui::draw_help::draw_help(f, f.area()))
+            .unwrap();
+        let buffer = terminal.backend().buffer();
+        for label in ["copy", "select text", "scroll"] {
+            let shortcut = in_group(Group::Focus)
+                .into_iter()
+                .find(|s| s.label == label && !s.in_footer)
+                .unwrap();
+            let expected = format!("{} {}", shortcut.keys, shortcut.desc);
+            assert!(
+                (0..24).any(|y| {
+                    let row: String = (0..80).map(|x| buffer[(x, y)].symbol()).collect();
+                    row.split_whitespace()
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                        .contains(&expected)
+                }),
+                "missing or clipped shortcut: {expected}"
+            );
+        }
     }
 
     #[test]

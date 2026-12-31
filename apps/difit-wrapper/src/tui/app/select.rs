@@ -1,15 +1,19 @@
-//! Drag-to-copy text selection over the panes. The selection model and text
-//! extraction live in [`crate::tui::selection`]; this maps mouse cells onto
-//! the pane under them and copies on release.
+//! Route controller outcomes into dif's panes, views, and clipboard.
 
 use std::time::Instant;
 
-use crate::clipboard;
-use crate::tui::mouse::{Overshoot, clamp_into};
-use crate::tui::multi_click::{pty_line_rows, pty_word, text_word};
-use crate::tui::selection::{self, ContentOrigin, Point, Selection, Unit};
+use crossterm::event::{Event, MouseButton};
+use ratatui::layout::Position;
+use ratatui_mouse::{
+    HighlightRects, HitAreas, MouseController, MouseOutcome, MouseReport, SurfaceSet, Vt100Surface,
+};
+
+use crate::tui::{main_diff_view::MainDiffView, mouse::Target};
 
 use super::{App, Panel};
+
+mod surfaces;
+use surfaces::{LogSurface, MarkdownSurface, PaneSurfaces};
 
 impl App {
     /// Whether a keyboard-driven modal (start-review, help, palette) is open.
@@ -18,170 +22,157 @@ impl App {
         self.start_review.is_some() || self.help_open || self.palette.is_some()
     }
 
-    /// How `panel`'s viewport maps onto its content right now.
-    #[must_use]
-    pub fn content_origin(&self, panel: Panel) -> Option<ContentOrigin> {
-        if self.markdown_view_for(panel) {
-            let (line, col) = self.active_markdown_ref().scroll();
-            return Some(ContentOrigin {
-                line_shift: i64::from(line),
-                col_shift: col,
-            });
+    /// Advance the mouse controller while input is idle as well as after events.
+    pub(in crate::tui) fn tick_mouse(&mut self, now: Instant) {
+        if self.modal_open() {
+            self.mouse.cancel_gesture();
         }
-        let pane = self.pane_for(panel)?;
-        let offset = pane.parser.read().ok()?.screen().scrollback();
-        Some(ContentOrigin {
-            line_shift: -i64::try_from(offset).ok()?,
-            col_shift: 0,
+        self.with_surfaces(|mouse, areas, surfaces| {
+            let _ = mouse.tick(now, areas, surfaces);
+        });
+    }
+
+    /// Route input using the last drawn hit areas, with modal input owned by dif.
+    pub(in crate::tui) fn route_mouse(
+        &mut self,
+        event: &Event,
+        now: Instant,
+        copy: &mut impl FnMut(&str) -> anyhow::Result<()>,
+    ) -> bool {
+        if self.modal_open() {
+            self.mouse.cancel_gesture();
+            return false;
+        }
+        let report = self.with_surfaces(|mouse, areas, surfaces| {
+            mouse.handle_event(event, now, areas, surfaces)
+        });
+        let consumed = !matches!(report.outcome, MouseOutcome::Ignored);
+        self.apply_mouse_report(report, now, copy);
+        consumed
+    }
+
+    /// Start keyboard selection in the focused pane.
+    pub(super) fn select_text(&mut self) {
+        let target = match self.focus {
+            Panel::Difit => Target::Main(self.active_diff_view),
+            Panel::Llm => Target::Agent,
+        };
+        self.with_surfaces(|mouse, areas, surfaces| {
+            let _ = mouse.enter_select_mode(target, None, areas, surfaces);
+        });
+    }
+
+    /// Where to draw the keyboard selection cursor in the current frame.
+    pub(in crate::tui) fn select_mode_position(&mut self) -> Option<Position> {
+        if self.modal_open() || self.mouse.select_mode_target().is_none() {
+            return None;
+        }
+        self.with_surfaces(|mouse, areas, surfaces| {
+            let target = mouse.select_mode_target()?;
+            let area = areas.area_of(target)?;
+            let origin = surfaces.surface_mut(target)?.origin();
+            mouse.select_mode_cursor()?.to_screen_position(area, origin)
         })
     }
 
-    /// The selection to paint and its pane's origin, unless the main pane has
-    /// since switched to a view the selection was not made in.
-    #[must_use]
-    pub fn selection_origin(&self) -> Option<(Selection, ContentOrigin)> {
-        let sel = self.selection?;
-        if sel.panel == Panel::Difit && sel.view != self.active_diff_view {
+    fn apply_mouse_report(
+        &mut self,
+        report: MouseReport<Target>,
+        now: Instant,
+        copy: &mut impl FnMut(&str) -> anyhow::Result<()>,
+    ) {
+        match report.pressed_target {
+            Some(Target::Main(_)) => self.focus_difit(),
+            Some(Target::Agent) => self.focus_llm(),
+            _ => {}
+        }
+        match report.outcome {
+            MouseOutcome::Clicked {
+                target: Target::Tab(view),
+                press,
+            } if press.button == MouseButton::Left => {
+                self.set_main_view(view);
+            }
+            MouseOutcome::Wheel { target, rows, .. } => {
+                let panel = match target {
+                    Target::Main(view) if view == self.active_diff_view => Panel::Difit,
+                    Target::Agent => Panel::Llm,
+                    _ => return,
+                };
+                let count = rows.unsigned_abs() as usize;
+                if rows < 0 {
+                    self.scroll_panel_up(panel, count);
+                } else if rows > 0 {
+                    self.scroll_panel_down(panel, count);
+                }
+            }
+            MouseOutcome::Forward {
+                target: Target::Agent,
+                bytes,
+            } => {
+                if let Some(pane) = &self.llm {
+                    pane.send(bytes);
+                }
+            }
+            MouseOutcome::Copy { text, .. } => {
+                let notice = match copy(&text) {
+                    Ok(()) => format!("Copied {} characters", text.chars().count()),
+                    Err(e) => format!("Copy failed: {e:#}"),
+                };
+                self.notice = Some((notice, now));
+            }
+            _ => {}
+        }
+    }
+
+    /// Project only the selection belonging to a currently drawn surface.
+    pub(in crate::tui) fn selection_highlight(&mut self) -> Option<HighlightRects> {
+        if self.modal_open() {
             return None;
         }
-        Some((sel, self.content_origin(sel.panel)?))
+        self.with_surfaces(|mouse, areas, surfaces| {
+            let selection = mouse.selection()?;
+            let target = selection.target();
+            let area = areas.area_of(target)?;
+            let origin = surfaces.surface_mut(target)?.origin();
+            Some(HighlightRects::from_range(selection.range(), origin, area))
+        })
     }
 
-    /// A left-button press, the `clicks`-th in a quick run on one cell: focus
-    /// the pane under the pointer and start a selection there. A double-click
-    /// selects the word under the pointer and a triple-click its line, never
-    /// wider than the pane. A press outside both panes clears the selection.
-    pub fn begin_selection(&mut self, column: u16, row: u16, clicks: u8) {
-        self.selection = None;
-        let Some(panel) = self.pane_areas.panel_at(column, row) else {
-            return;
+    fn with_surfaces<R>(
+        &mut self,
+        f: impl FnOnce(&mut MouseController<Target>, &HitAreas<Target>, &mut PaneSurfaces<'_>) -> R,
+    ) -> R {
+        let mut agent = self.llm.as_ref().and_then(|pane| pane.parser.write().ok());
+        let mut log = (self.active_diff_view == MainDiffView::Log)
+            .then(|| self.difit.parser.write().ok())
+            .flatten();
+        let guide = match self.active_diff_view {
+            MainDiffView::TestPlan => Some(&mut self.test_plan),
+            MainDiffView::Guide => Some(&mut self.guide),
+            MainDiffView::Log => None,
         };
-        self.focus = panel;
-        let area = self.pane_areas.of(panel);
-        let Some(((r, c), _)) = clamp_into(area, column, row) else {
-            return;
+        let main_area = self.hit_areas.area_of(&Target::Main(self.active_diff_view));
+        let mut surfaces = PaneSurfaces {
+            view: self.active_diff_view,
+            agent: agent
+                .as_mut()
+                .map(|parser| Vt100Surface::new(parser.screen_mut())),
+            log: log
+                .as_mut()
+                .map(|parser| LogSurface(Vt100Surface::new(parser.screen_mut()))),
+            markdown: guide
+                .filter(|guide| !guide.lines().is_empty())
+                .zip(main_area)
+                .map(|(guide, area)| MarkdownSurface { guide, area }),
         };
-        let Some(origin) = self.content_origin(panel) else {
-            return;
-        };
-        let view = self.active_diff_view;
-        self.selection = match clicks {
-            2 => self
-                .word_at(panel, origin, (r, c))
-                .map(|(first, last)| Selection::span(panel, view, Unit::Word, first, last)),
-            3 => {
-                let (first, last) = self.line_at(panel, origin, r, area.width);
-                Some(Selection::span(panel, view, Unit::Line, first, last))
-            }
-            _ => Some(Selection::start(panel, view, origin.point_at(r, c))),
-        };
-    }
-
-    /// The word under the viewport cell `(r, c)` of `panel`, as content points.
-    fn word_at(
-        &self,
-        panel: Panel,
-        origin: ContentOrigin,
-        (r, c): (u16, u16),
-    ) -> Option<(Point, Point)> {
-        if self.markdown_view_for(panel) {
-            let at = origin.point_at(r, c);
-            let line = self
-                .active_markdown_ref()
-                .lines()
-                .get(usize::try_from(at.line).ok()?)?;
-            let (first, last) = text_word(line, usize::from(at.col))?;
-            let point = |col: usize| {
-                u16::try_from(col)
-                    .ok()
-                    .map(|col| Point { line: at.line, col })
-            };
-            return Some((point(first)?, point(last)?));
-        }
-        let span = pty_word(self.pane_for(panel)?.parser.read().ok()?.screen(), r, c);
-        let (first, last) = span?;
-        Some((origin.point_at(r, first), origin.point_at(r, last)))
-    }
-
-    /// The line through viewport row `r` of `panel`, clipped to the pane's
-    /// `width`: a terminal row plus its soft-wrapped rows in view, or the
-    /// visible columns of a markdown line.
-    fn line_at(&self, panel: Panel, origin: ContentOrigin, r: u16, width: u16) -> (Point, Point) {
-        let last_col = width.saturating_sub(1);
-        let rows = if self.markdown_view_for(panel) {
-            None
-        } else {
-            self.pane_for(panel)
-                .and_then(|pane| pane.parser.read().ok())
-                .map(|parser| pty_line_rows(parser.screen(), r))
-        };
-        let (first_row, last_row) = rows.unwrap_or((r, r));
-        (
-            origin.point_at(first_row, 0),
-            origin.point_at(last_row, last_col),
-        )
-    }
-
-    /// A drag with the left button held: move the selection's head. Dragging
-    /// past the top or bottom of a terminal pane scrolls it one row, so a
-    /// selection can reach text that is out of view.
-    pub fn extend_selection(&mut self, column: u16, row: u16) {
-        let Some(sel) = self.selection.filter(|sel| sel.unit == Unit::Cell) else {
-            return;
-        };
-        let Some(((r, c), overshoot)) = clamp_into(self.pane_areas.of(sel.panel), column, row)
-        else {
-            return;
-        };
-        if !self.markdown_view_for(sel.panel) {
-            match overshoot {
-                Some(Overshoot::Above) => self.scroll_panel_up(sel.panel, 1),
-                Some(Overshoot::Below) => self.scroll_panel_down(sel.panel, 1),
-                None => {}
-            }
-        }
-        if let Some(origin) = self.content_origin(sel.panel) {
-            self.selection = Some(Selection {
-                head: origin.point_at(r, c),
-                ..sel
-            });
-        }
-    }
-
-    /// The left button came up: copy a dragged selection to the clipboard and
-    /// keep it highlighted. A plain click leaves nothing selected.
-    pub fn finish_selection(&mut self) {
-        let Some(sel) = self.selection else {
-            return;
-        };
-        if sel.is_click() {
-            self.selection = None;
-            return;
-        }
-        let text = self.selected_text(&sel);
-        if text.is_empty() {
-            return;
-        }
-        let notice = match clipboard::copy(&text) {
-            Ok(()) => format!("Copied {} characters", text.chars().count()),
-            Err(e) => format!("Copy failed: {e:#}"),
-        };
-        self.notice = Some((notice, Instant::now()));
-    }
-
-    /// Drop the selection (a key press or resize).
-    pub const fn clear_selection(&mut self) {
-        self.selection = None;
-    }
-
-    fn selected_text(&self, sel: &Selection) -> String {
-        let (start, end) = sel.ordered();
-        if self.markdown_view_for(sel.panel) {
-            return selection::lines_text(self.active_markdown_ref().lines(), start, end);
-        }
-        self.pane_for(sel.panel)
-            .and_then(|pane| pane.parser.write().ok())
-            .map(|mut parser| selection::pty_text(parser.screen_mut(), start, end))
-            .unwrap_or_default()
+        let result = f(&mut self.mouse, &self.hit_areas, &mut surfaces);
+        drop(agent);
+        drop(log);
+        result
     }
 }
+
+#[cfg(test)]
+#[path = "select_tests.rs"]
+mod tests;

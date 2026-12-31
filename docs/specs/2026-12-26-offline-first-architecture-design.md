@@ -106,7 +106,7 @@ The core defines six small ports. The [desktop design](2026-08-11-tauri-desktop-
 
 | Port | What the core needs |
 | --- | --- |
-| **Host** | Run the core inside the app. Let only the main window call its typed operations and receive its events: read, submit, observe, status, list operations, resolve, refresh. The window never sends SQL, a file path, or anything the catalog does not describe. |
+| **Host** | Run the core inside the app. Let only the main window call its typed operations and receive its events: read, submit, observe, status, list operations, resolve, refresh, and remove a workspace from this computer. The window never sends SQL, a file path, or anything the catalog does not describe. |
 | **Session** | Authenticated requests to the project, with no token in the window. States: signed out, refreshing, online, offline with a known person. Refresh the session at start, on wake and on reconnect, even if the old token still has time left, and report a rejected session apart from a failed connection. Say whether a failed request was never sent or has an unknown result. |
 | **Profile** | One private folder per project and person, locked by one process. Open, lock, close and delete it. Keep it out of backups and search indexing where the system allows. |
 | **Files** | Write to a private temporary file, check length and digest, flush, and publish it under a permanent name in one step. Upload and download in pieces that can resume. Report free space. |
@@ -436,7 +436,7 @@ Edits to the dashboard sync like any record. Publishing is prepared with the ver
 
 ## The web, upgrades and later schema changes
 
-**The web shares the contract, not the engine.** It uses the same clients, commands, parsers and errors, with an adapter that calls the server at once. It keeps its session, storage, service worker, DuckDB and query keys. It contains no Rust, no local copy and no queue. Two things change on the web: edits name the record they change, and they go through `sync_apply`.
+**The web shares the contract, not the engine.** It uses the same clients, commands, parsers and errors, with an adapter that calls the server at once. It keeps its session, storage, service worker, DuckDB and query keys. It contains no Rust, no local copy and no queue. Two things change on the web: edits name the record they change, and they go through `sync_apply`. The privacy log there also shows and clears only the signed-in person's entries (S10).
 
 **Query refresh.** On the desktop, TanStack Query runs its functions with no connection, does not retry writes and does not save its cache to disk. The core sends an event after each local save or pull, naming the tables that changed. The hooks refresh the queries that read them. If the window missed an event, it compares a counter and refreshes everything.
 
@@ -801,7 +801,7 @@ S06 and S07 both touch shared clients. S06 changes how records are edited, S07 h
 - **Out of scope:** Moving data from any older desktop app.
 - **Done when:**
   1. The existing tests of the three clients pass on both stores.
-  2. Two people on one computer never see each other's records.
+  2. Two people on one computer never see each other's records, in the web app too.
   3. A test shows that no operation is ever created for them.
   4. Every Dexie store has a recorded home.
   5. Switch chats or accounts during a turn, then restart. Restore the
@@ -843,7 +843,7 @@ S06 and S07 both touch shared clients. S06 changes how records are edited, S07 h
 
 - **Outcome:** The app never shows data the last check no longer allows, and lost data leaves the computer.
 - **Depends on:** S09. Shell: Session, Profile, Signals.
-- **Scope:** The 7 day limit (O1) and the clock rule. Check before pulling and sending. Locking and clearing the window. Losing a workspace or a record. Signing out with unsent work. Two people on one computer.
+- **Scope:** The 7 day limit (O1) and the clock rule. Check before pulling and sending. Locking and clearing the window. Losing a workspace or a record. The **Remove from this computer** action. Signing out with unsent work. Two people on one computer.
 - **Out of scope:** Limits set by an admin or per person (AVA-989).
 - **Done when:**
   1. With a test clock: day 6 opens, day 8 asks for a connection, and setting the clock back does not help. Unsent work is still there after the check.

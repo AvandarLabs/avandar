@@ -36,7 +36,6 @@ export type ReceivedThemeAcknowledgement = ThemeAcknowledgement & {
 };
 
 type ThemeExportStateInput = {
-  isScene: boolean;
   hasDraftIssues: boolean;
   expectedHash: string | undefined;
   expectedRequestKey?: string;
@@ -96,10 +95,7 @@ function _matchesExpectedReadiness(
 function _getThemeExportState(
   input: Readonly<ThemeExportStateInput>,
 ): ThemeExportState {
-  const { isScene, hasDraftIssues, expectedHash, acknowledgement } = input;
-  if (isScene) {
-    return { kind: "ready" };
-  }
+  const { hasDraftIssues, expectedHash, acknowledgement } = input;
   if (hasDraftIssues) {
     return { kind: "refused", reason: "draft-issues" };
   }
