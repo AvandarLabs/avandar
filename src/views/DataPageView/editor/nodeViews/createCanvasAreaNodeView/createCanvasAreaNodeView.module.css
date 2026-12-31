@@ -57,8 +57,14 @@
   pointer-events: auto;
 }
 
-/* Selected on a page nobody is in, the area does not show them. */
-.canvasArea[class~="ProseMirror-selectednode"] > .canvasAreaBar {
+/*
+ * Shown while the area or one of its items is selected, even under the
+ * pointer, as an item may cover the whole area. A page nobody is in does not
+ * show them.
+ */
+.canvasArea[class~="ProseMirror-selectednode"] > .canvasAreaBar,
+.canvasArea:has([data-page-canvas-item][class~="ProseMirror-selectednode"])
+  > .canvasAreaBar {
   opacity: var(--selected-handle-opacity, 1);
   pointer-events: auto;
 }

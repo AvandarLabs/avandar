@@ -141,6 +141,43 @@ test.describe("Data page: canvas areas", () => {
     await expect(buttonBar).toHaveCSS("opacity", "0");
   });
 
+  test("a selected item leaves the area's buttons in reach", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const [note] = AREA.items;
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [
+        {
+          ...AREA,
+          items: [{ ...note!, x: 0, y: 0, width: 1200, height: 400 }],
+        },
+      ],
+    });
+    const canvas = createCanvasPage({ page, devPage });
+    const item = canvas.getBlock("note");
+    const buttonBar = canvas.getBlock("area").locator("> [data-canvas-bar]");
+    // Without the fade, an opacity is the final one as soon as it is read.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    await item.hover();
+    await expect(buttonBar).toHaveCSS("opacity", "0");
+
+    await canvas.selectByEdge("note");
+    await item.hover();
+    await expect(buttonBar).toHaveCSS("opacity", "1");
+    await buttonBar.getByRole("button", { name: "Text" }).click();
+    await page.keyboard.type("Wards");
+
+    await expect
+      .poll(canvas.getItems)
+      .toMatchObject([
+        { id: "note" },
+        { blocks: [{ content: [{ text: "Wards" }] }] },
+      ]);
+  });
+
   test("items overlap, change size and order, and undo", async ({
     page,
     e2eWorkerDb,
