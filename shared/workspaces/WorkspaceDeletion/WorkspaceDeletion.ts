@@ -180,7 +180,10 @@ async function _listDataPageFiles(
   });
 }
 
-/** Removes the files, at most 1,000 per call, and returns how many. */
+/**
+ * Returns the number of requested paths after all batches succeed. The
+ * callback reports only the deletions Storage confirms in each batch.
+ */
 async function _removeFiles(
   options: Readonly<{
     supabaseAdminClient: AvaSupabaseDBClient;
@@ -193,7 +196,7 @@ async function _removeFiles(
   for (const { bucket, paths } of fileLists) {
     for (let start = 0; start < paths.length; start += STORAGE_REMOVE_LIMIT) {
       const batch = paths.slice(start, start + STORAGE_REMOVE_LIMIT);
-      const { error } = await supabaseAdminClient.storage
+      const { data, error } = await supabaseAdminClient.storage
         .from(bucket)
         .remove(batch);
       if (error) {
@@ -201,7 +204,7 @@ async function _removeFiles(
           `Removing files from ${bucket} failed: ${error.message}`,
         );
       }
-      onBatchRemoved?.(batch.length);
+      onBatchRemoved?.(data.length);
     }
   }
   return fileLists.reduce((total, fileList) => {

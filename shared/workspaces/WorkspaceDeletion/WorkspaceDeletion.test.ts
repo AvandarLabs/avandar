@@ -33,6 +33,7 @@ type FakeStore = {
   failingListBucket: string | undefined;
   failingRemoveBucket: string | undefined;
   failingRemovePath: string | undefined;
+  pathRemovedAfterListing: string | undefined;
   calls: string[];
 };
 
@@ -44,6 +45,7 @@ function _createStore(overrides: Partial<FakeStore> = {}): FakeStore {
     failingListBucket: undefined,
     failingRemoveBucket: undefined,
     failingRemovePath: undefined,
+    pathRemovedAfterListing: undefined,
     calls: [],
     ...overrides,
   };
@@ -109,13 +111,15 @@ function _createFakeStorage(store: FakeStore) {
           ) {
             return { data: null, error: { message: "storage is down" } };
           }
-          const removedPaths = new Set(paths);
-          store.filesByBucket[bucket] = (
-            store.filesByBucket[bucket] ?? []
-          ).filter((path) => {
-            return !removedPaths.has(path);
+          const files = new Set(store.filesByBucket[bucket]);
+          if (store.pathRemovedAfterListing !== undefined) {
+            files.delete(store.pathRemovedAfterListing);
+          }
+          const data = paths.flatMap((name) => {
+            return files.delete(name) ? [{ name, id: `file-${name}` }] : [];
           });
-          return { data: [], error: null };
+          store.filesByBucket[bucket] = [...files];
+          return { data, error: null };
         },
       };
     },
@@ -294,6 +298,26 @@ describe("WorkspaceDeletion.deleteWorkspace", () => {
       published: [],
       "data-page-pictures": [otherPagePicture],
     });
+  });
+
+  it("excludes a draft picture removed by another cleanup after listing", async () => {
+    const unusedPicture = `${DRAFT_ONLY_PAGE_ID}/unused.png`;
+    const store = _createStore({
+      dataPageIds: [DRAFT_ONLY_PAGE_ID],
+      filesByBucket: {
+        [PICTURE_BUCKET]: [unusedPicture, `${DRAFT_ONLY_PAGE_ID}/cover.png`],
+      },
+      pathRemovedAfterListing: unusedPicture,
+    });
+
+    const result = await WorkspaceDeletion.deleteWorkspace({
+      supabaseAdminClient: _createFakeClient(store),
+      workspaceId: WORKSPACE_ID,
+      revokePolarSubscription: _createRevoker(store),
+    });
+
+    expect(result.removedFileCount).toBe(1);
+    expect(store.filesByBucket[PICTURE_BUCKET]).toEqual([]);
   });
 
   it("removes more than 1,000 files in calls of at most 1,000 paths", async () => {
