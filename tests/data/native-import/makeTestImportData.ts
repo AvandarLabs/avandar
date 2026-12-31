@@ -132,6 +132,7 @@ const CSV_FILES: Readonly<Record<string, string | Buffer>> = {
     row: "1,a",
     lastRows: ['1,"abc', ...ROWS_AFTER_BROKEN_QUOTE],
   }),
+  "two-quoted-parts": 'id,name\n1,a\n2,"b" "c"\n3,d\n',
   "blank-cell-before-comment": "id,name\n1,a\n2, # note\n3,b\n",
   tabs: "name\tcity\nAna\tQuito, Ecuador\nLuz\t\n",
   moments: [

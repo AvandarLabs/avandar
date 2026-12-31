@@ -728,6 +728,58 @@
       }
     },
     {
+      "name": "two-quoted-parts",
+      "file": "tests/data/native-import/two-quoted-parts.csv",
+      "web": {
+        "table": {
+          "columns": [
+            [
+              "id",
+              "BIGINT"
+            ],
+            [
+              "name",
+              "VARCHAR"
+            ]
+          ],
+          "rowCount": 3,
+          "rows": [
+            [
+              "1",
+              "a"
+            ],
+            [
+              "2",
+              "b c"
+            ],
+            [
+              "3",
+              "d"
+            ]
+          ]
+        }
+      },
+      "desktop": {
+        "reason": "The engine makes one cell of two quoted parts with a space between them, and leaves out the quotation marks inside it without a word. The desktop refuses the whole file and names the line.",
+        "table": {
+          "error": "BrokenLine { line: 3 }"
+        },
+        "preview": {
+          "columns": [
+            [
+              "id",
+              "BIGINT"
+            ],
+            [
+              "name",
+              "VARCHAR"
+            ]
+          ],
+          "rowCount": 3
+        }
+      }
+    },
+    {
       "name": "blank-cell-before-comment",
       "file": "tests/data/native-import/blank-cell-before-comment.csv",
       "options": {"comment": "#"},

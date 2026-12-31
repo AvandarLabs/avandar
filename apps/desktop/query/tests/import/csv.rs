@@ -309,6 +309,25 @@ fn a_broken_quotation_mark_at_the_start_of_a_file_names_its_line_too() {
     }
 }
 
+/// The engine makes one cell of each and leaves out the quotation marks inside
+/// it. It would also take the two rows after the last one into that cell.
+#[test]
+fn a_cell_with_two_quoted_parts_refuses_the_file() {
+    let importer = importer();
+    let rows = "1,a\n".repeat(20_500);
+    for cell in ["\"New York\" \"NY\"", "\"size 5\" \"\n2,b\n3,c\""] {
+        for (before, line) in [("", 2), (rows.as_str(), 20_502)] {
+            let file = admit_csv(&importer, format!("id,name\n{before}1,{cell}\n{rows}"));
+
+            let result = convert(&importer, file);
+
+            let expected = ImportError::BrokenLine { line };
+            assert_eq!(result.err(), Some(expected), "{cell}, line {line}");
+        }
+    }
+    importer.assert_nothing_left();
+}
+
 /// The engine leaves out the rows above the table and the header in its own
 /// way. At a fault there it goes on at its next buffer, after 32,000,000 bytes.
 #[test]

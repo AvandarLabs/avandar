@@ -1,5 +1,6 @@
 //! Walks through the text of a CSV file and follows its quotation marks by the
-//! engine's own rules.
+//! engine's own rules. Only a second quoted part in a cell is a fault here and
+//! not for the engine.
 //!
 //! When the engine reads a file in one part, it says nothing about a quote that
 //! is still open at the end, and every row after that quote is missing. It also
@@ -91,6 +92,8 @@ enum Place {
     QuotedEscape,
     /// After a quote that closes its cell, unless another one follows.
     Closed,
+    /// After such a quote and spaces, where no other quote can follow.
+    ClosedSpaces,
     Comment {
         /// Whether the engine counts the line when it skips rows.
         is_counted: bool,
@@ -279,7 +282,7 @@ impl<'a> Walk<'a> {
                 num_bytes,
                 is_after_quote,
             } => (num_bytes, is_after_quote),
-            place => (0, place == Place::Closed),
+            place => (0, matches!(place, Place::Closed | Place::ClosedSpaces)),
         };
         let num_bytes = marks.delimiter_bytes(delimiter_bytes, byte);
         if num_bytes == marks.delimiter.len() {
@@ -312,8 +315,10 @@ impl<'a> Walk<'a> {
                 Place::Quoted
             }
             Place::Closed if is_quote && marks.escape == marks.quote => Place::Quoted,
-            Place::Closed if byte == b' ' => Place::Closed,
-            Place::Closed => return Err(self.broken_line()),
+            Place::Closed | Place::ClosedSpaces if byte == b' ' => Place::ClosedSpaces,
+            // The engine reads on at another quote after the spaces, but leaves
+            // out these quotation marks without a word.
+            Place::Closed | Place::ClosedSpaces => return Err(self.broken_line()),
             _ if byte == marks.escape && marks.has_plain_escape() => Place::PlainEscape,
             Place::CellStart if byte == b' ' => Place::OneSpace,
             Place::OneSpace | Place::Spaces if byte == b' ' => Place::Spaces,
@@ -425,7 +430,6 @@ mod tests {
             (HEADER, r#"1, "a,b""#, QUOTE, false),
             (HEADER, r#"1,5" pipe"#, QUOTE, false),
             (HEADER, r#"1,"a" "#, QUOTE, false),
-            (HEADER, r#"1,"a" "b""#, QUOTE, false),
             (HEADER, "1,\"a\nb\"", QUOTE, false),
             (HEADER, "1,  \"a\n2,b", QUOTE, false),
             (HEADER, r#"1,"a\"b""#, "\\", false),
@@ -449,6 +453,38 @@ mod tests {
             assert_eq!(result.is_err(), has_fault, "{text}");
             assert_eq!(engine_finds_fault(&text, escape), has_fault, "{text}");
         }
+    }
+
+    /// The engine makes `a b` of the first one, and one cell of the two lines
+    /// of the last one.
+    #[test]
+    fn a_second_quoted_part_in_a_cell_is_a_fault_that_the_engine_hides() {
+        for rows in [
+            "1,\"a\" \"b\"\n",
+            "1,\"a\"  \"b\"\n",
+            "1,\"a\" \"\"\n",
+            "1,\"a\" \"\n2,b\"\n",
+        ] {
+            let text = format!("h,k\n{rows}");
+
+            let results = [true, false].map(|is_strict| check(&text, &dialect(), is_strict));
+
+            let expected = Err(ImportError::BrokenLine { line: 2 });
+            assert_eq!(results, [expected; 2], "{text}");
+            assert!(!engine_finds_fault(&text, QUOTE), "{text}");
+        }
+    }
+
+    #[test]
+    fn two_quoted_cells_can_have_a_space_as_their_delimiter() {
+        let dialect = CsvDialect {
+            delimiter: " ".into(),
+            ..CsvDialect::default()
+        };
+
+        let result = check("\"h\" \"k\"\n\"a\" \"b\"\n", &dialect, true);
+
+        assert_eq!(result, Ok(()));
     }
 
     #[test]
