@@ -6,8 +6,7 @@ mod profile_driver {
         CloseReason, HostError, HostErrorCode, ManagedHost, Part, PartState, PartTransition,
     };
     use crate::profile::{Lease, Profile, ProfileRoot};
-    use crate::session::{self, NativeSettings, OpenBrowser, SessionPartLauncher};
-    use crate::session_sign_in::{self, Credentials};
+    use crate::session::{self, OpenBrowser, SessionPartLauncher};
     use crate::signals::{self, Signal, SignalKind};
     use crate::window::{self, ManagedWindowState, PartLauncher, startup::LaunchedPart};
     use crossbeam_channel::Receiver;
@@ -35,7 +34,7 @@ mod profile_driver {
           const observe = () => {
             const body = document.body;
             if (body && body.innerText.trim() && document.visibilityState === 'visible') {
-              const action = body.querySelector('button[aria-expanded]');
+              const action = body.querySelector('[data-testid="browser-login-continue"]');
               const failed = body.querySelector('[role="alert"]');
               const state = action?.innerText.trim() === 'Continue in your browser'
                 ? (failed ? 'failedPart' : 'signedOut')
@@ -189,36 +188,6 @@ mod profile_driver {
         })
     }
 
-    /// Signs the seed user in when the spec asks for it, if the run has its
-    /// credentials. The spec reads the outcome from the run folder.
-    fn sign_in_on_request(app: AppHandle, home: PathBuf, launcher: &SessionPartLauncher) {
-        let (Ok(email), Ok(password)) = (
-            std::env::var("AVANDAR_DRIVER_SEED_EMAIL"),
-            std::env::var("AVANDAR_DRIVER_SEED_PASSWORD"),
-        ) else {
-            return;
-        };
-        let session = launcher.session();
-        thread::spawn(move || {
-            if !wait_for(|| home.join("request-sign-in").exists()) {
-                return;
-            }
-            let settings = NativeSettings::from_build().expect("driver build settings");
-            let address = session::return_address(app.config()).expect("driver link scheme");
-            let outcome = tauri::async_runtime::block_on(session_sign_in::sign_in(
-                &session,
-                &settings,
-                &address,
-                &Credentials { email, password },
-            ));
-            save(
-                &home,
-                "signed-in",
-                outcome.map_or_else(|error| error, |state| format!("{state:?}")),
-            );
-        });
-    }
-
     /// Quits through the menu when the spec asks for it, so the app ends as it
     /// does for a person. The spec may ask at any time while the app runs.
     fn quit_on_request(app: &AppHandle, home: &Path) {
@@ -254,13 +223,13 @@ mod profile_driver {
             Arc::new(FileSessionStore::in_run_folder(&home)),
             open_browser(home.clone()),
         );
-        sign_in_on_request(handle.clone(), home.clone(), &session);
-        if spec.ends_with("launch.spec.ts") {
+        let has_sign_in = spec.ends_with("browser-login.spec.ts");
+        if spec.ends_with("launch.spec.ts") || has_sign_in {
             let folder = home.clone();
             let original = handle.clone();
             thread::spawn(move || observe_focus(original, folder));
         }
-        if spec.ends_with("session.spec.ts") {
+        if spec.ends_with("session.spec.ts") || has_sign_in {
             let folder = home.clone();
             let original = handle.clone();
             thread::spawn(move || quit_on_request(&original, &folder));

@@ -8,6 +8,8 @@ import type { ReactNode } from "react";
 type Props = Readonly<{
   account: DesktopAccountState;
   snapshot: HostSnapshot;
+  onStartLogin?: () => Promise<void>;
+  onCancelLogin?: (loginId: string) => Promise<void>;
 }>;
 
 /**
@@ -18,11 +20,17 @@ type Props = Readonly<{
 export function DesktopSignedOutContent({
   account,
   snapshot,
+  onStartLogin,
+  onCancelLogin,
 }: Props): ReactNode {
   if (snapshot.parts.session === "starting") {
     return <DesktopSignInCheckNotice />;
   }
   return isDesktopSignInOffered({ account, snapshot }) ? (
-    <DesktopSignedOutAction />
+    <DesktopSignedOutAction
+      account={account}
+      onStartLogin={onStartLogin}
+      onCancelLogin={onCancelLogin}
+    />
   ) : null;
 }

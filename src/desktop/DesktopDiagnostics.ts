@@ -204,8 +204,8 @@ export const DesktopDiagnostics = {
    */
   recordMenu: _recordMenu,
   /**
-   * Records a redacted failure code returned when reading the account session
-   * or signing out.
+   * Records a redacted failure code returned when reading the account session,
+   * signing out, or starting or cancelling a browser sign-in.
    */
   recordSession: _recordSession,
   /** Returns a defensive copy of internal desktop diagnostic state. */

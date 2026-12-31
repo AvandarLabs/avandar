@@ -17,7 +17,5 @@ pub use store::FakeStore;
 
 pub const PERSON: Uuid = Uuid::from_u128(7);
 pub const PERSON_NAME: &str = "Zoë Marker Person";
-pub const EMAIL: &str = "seed@example.test";
-pub const PASSWORD: &str = "seed-password";
 pub const CODE: &str = "one-time-code";
 pub const VERIFIER: &str = "a-verifier-that-is-long-enough-for-the-pkce-rules";

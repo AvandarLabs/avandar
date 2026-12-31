@@ -254,12 +254,12 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
     expect(staged).toContain("session::launcher_with_store(");
     // The driver opens no browser. A spec reads the address from this file.
     expect(staged).toContain('"opened-address"');
-    ["profile_driver", "file_session_store", "session_sign_in"].forEach(
-      (moduleName) => {
-        expect(staged).toContain(`mod ${moduleName} {`);
-        expect(libRsSource).not.toContain(moduleName);
-      },
-    );
+    ["profile_driver", "file_session_store"].forEach((moduleName) => {
+      expect(staged).toContain(`mod ${moduleName} {`);
+      expect(libRsSource).not.toContain(moduleName);
+    });
+    // The seed user signs in on the web page, so the app never gets a password.
+    expect(staged).not.toMatch(/password/i);
     expect(() => {
       return patchLibRsForDriver({
         libRsSource: libRsSource.replace(

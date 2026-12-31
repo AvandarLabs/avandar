@@ -4,6 +4,7 @@
  */
 
 import { access, readFile } from "node:fs/promises";
+import { inspectTextForPasswordSignIn } from "./passwordSignInPatterns";
 import {
   ALLOWED_BUNDLED_SCRIPT_PATTERNS,
   FORBIDDEN_ACL_HOST_PATTERNS,
@@ -328,7 +329,10 @@ export async function inspectCargoGraph(graph: string): Promise<string[]> {
     : _inspectCargoTreeText(loaded.content);
 }
 
-/** Scans text content for driver markers, ACL leaks, and dev addresses. */
+/**
+ * Scans text content for driver markers, ACL leaks, dev addresses, and password
+ * forms or operations.
+ */
 export function inspectTextForForbiddenPatterns(
   options: Readonly<{
     label: string;
@@ -362,5 +366,10 @@ export function inspectTextForForbiddenPatterns(
         return `forbidden development address host in ACL ${options.label}: ${pattern.source}`;
       })
     : [];
-  return [...driverViolations, ...devAddressViolations, ...aclViolations];
+  return [
+    ...driverViolations,
+    ...devAddressViolations,
+    ...aclViolations,
+    ...inspectTextForPasswordSignIn(options),
+  ];
 }

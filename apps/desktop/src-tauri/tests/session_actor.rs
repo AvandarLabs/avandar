@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use avandar_desktop::host::{HostErrorCode, PartState};
 use avandar_desktop::profile::Profile;
 use avandar_desktop::session::{
-    self, RefreshReason, SessionError, SessionLimits, SessionState, SessionStatus, StoredSession,
+    RefreshReason, SessionError, SessionLimits, SessionState, SessionStatus, StoredSession,
 };
 use avandar_desktop::signals::{SignalBus, SignalKind};
 use avandar_desktop::window::DEFAULT_CLEANUP_TIMEOUT;
@@ -37,13 +37,7 @@ mod store_failures;
 #[path = "session_actor/support/mod.rs"]
 mod support;
 
-use support::{
-    App, CODE, Computer, EMAIL, PASSWORD, PERSON, PERSON_NAME, SignInServer, VERIFIER, refused,
-    until,
-};
-
-// The driver build embeds the same file.
-include!("../../scripts/driver/fixtures/session_sign_in.rs");
+use support::{App, CODE, Computer, PERSON, PERSON_NAME, SignInServer, VERIFIER, refused, until};
 
 type State = SessionState;
 

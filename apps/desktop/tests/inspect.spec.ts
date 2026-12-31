@@ -1,11 +1,13 @@
 /*
  * Interactive desktop inspection spec sharing the embedded WebDriver session.
- * Opens the packaged app, reads visible text, optionally clicks a safe
- * control, types disposable text when an input is present, and saves a PNG.
+ * Opens the packaged app, reads visible text, starts and cancels a browser
+ * sign-in or clicks another safe control, types disposable text when an input
+ * is present, and saves a PNG.
  */
 
 import assert from "node:assert/strict";
 import { $, browser } from "@wdio/globals";
+import { BROWSER_LOGIN_SELECTORS } from "../scripts/driver/browserLoginSelectors";
 import {
   sanitizeDriverText,
   shouldRunInspectTypeStep,
@@ -13,7 +15,6 @@ import {
 import {
   DesktopStartupChecks,
   captureSessionScreenshot,
-  CONTINUE_SELECTOR,
   DISPOSABLE_INSPECT_EMAIL,
   getInspectConfigFromEnv,
   getSessionWaitforTimeoutMs,
@@ -22,23 +23,32 @@ import {
 } from "./driverSessionHelpers/driverSessionHelpers";
 import type { SessionInspectConfig } from "./driverSessionHelpers/driverSessionHelpers";
 
+type ClickResult = {
+  activeState: string;
+  /** What the window showed only until the sign-in was cancelled. */
+  waitingText?: string;
+};
+
 async function _runClickStep(
   options: Readonly<{
     config: Readonly<SessionInspectConfig>;
     timeoutMs: number;
   }>,
-): Promise<string> {
+): Promise<ClickResult> {
   if (
     options.config.clickSelector !== undefined &&
-    options.config.clickSelector !== CONTINUE_SELECTOR
+    options.config.clickSelector !==
+      BROWSER_LOGIN_SELECTORS.continueInBrowser
   ) {
     const target = await $(options.config.clickSelector);
     await target.waitForClickable({ timeout: options.timeoutMs });
     await target.click();
-    return `clicked:${options.config.clickSelector}`;
+    return { activeState: `clicked:${options.config.clickSelector}` };
   }
-  await DesktopStartupChecks.verifySignedOutAction();
-  return "clicked:desktop-continue-browser";
+  return {
+    activeState: "clicked:desktop-continue-browser",
+    waitingText: await DesktopStartupChecks.verifySignedOutAction(),
+  };
 }
 
 async function _runTypeStep(
@@ -95,17 +105,17 @@ describe("packaged desktop inspect", () => {
       `Expected non-empty text for selector "${inspectConfig.readSelector}"`,
     );
     await recordSessionPhase({ phase: "interact" });
-    const activeState = await _runClickStep({
+    const { activeState, waitingText } = await _runClickStep({
       config: inspectConfig,
       timeoutMs,
     });
-    const didChangeAfterClick = activeState.startsWith("clicked:")
-      ? await _waitForObservedTextChange({
-          readSelector: inspectConfig.readSelector,
-          observedBefore,
-          timeoutMs,
-        })
-      : false;
+    const didChangeAfterClick =
+      waitingText !== undefined ||
+      (await _waitForObservedTextChange({
+        readSelector: inspectConfig.readSelector,
+        observedBefore,
+        timeoutMs,
+      }));
     if (
       (inspectConfig.typeSelector !== undefined ||
         inspectConfig.typeText !== undefined) &&
@@ -129,7 +139,10 @@ describe("packaged desktop inspect", () => {
         status: "passed",
         activeState,
         observedTextBefore: sanitizeDriverText(observedBefore).slice(0, 250),
-        observedText: sanitizeDriverText(observedAfter).slice(0, 250),
+        observedText: sanitizeDriverText(waitingText ?? observedAfter).slice(
+          0,
+          250,
+        ),
         didTextChange,
       },
     });

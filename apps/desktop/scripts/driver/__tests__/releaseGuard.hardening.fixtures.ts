@@ -226,6 +226,70 @@ export async function createHardeningRejectionCases(
   };
 }
 
+/** A file of a desktop build with a password form or a password operation. */
+export const PASSWORD_SIGN_IN_CASES: ReadonlyArray<{
+  problem: string;
+  files: Readonly<Record<string, string>>;
+}> = [
+  {
+    problem: "a password field",
+    files: {
+      "Contents/Resources/assets/app.js":
+        'e.jsx("input",{name:"password",type:"password"})',
+    },
+  },
+  {
+    problem: "a password field in HTML",
+    files: {
+      "Contents/Resources/assets/form.html": '<input type="password">',
+    },
+  },
+  {
+    problem: "a password field that can show its text",
+    files: {
+      "Contents/Resources/assets/app.js":
+        'e.jsx("input",{type:r?"text":"password"})',
+    },
+  },
+  {
+    problem: "a password field of the component library",
+    files: {
+      "Contents/Resources/assets/app.js": 'n.displayName="@x/PasswordInput";',
+    },
+  },
+  {
+    problem: "a password sign-in of the window",
+    files: {
+      "Contents/Resources/assets/app.js":
+        "await c.auth.signInWithPassword({email:e,password:p});",
+    },
+  },
+  {
+    problem: "a password command that the window may call",
+    files: {
+      "Contents/Resources/capabilities/main.json": JSON.stringify({
+        identifier: "main",
+        permissions: ["core:default", "session-check-password"],
+      }),
+    },
+  },
+  {
+    problem: "a password sign-in of the host",
+    files: {
+      "Contents/MacOS/avandar-desktop":
+        "\xcf\xfa\xed\xfe/auth/v1/token?grant_type=password\0",
+    },
+  },
+];
+
+/** Text of a real desktop build that has no password form. */
+export const PASSWORD_TEXT_WITHOUT_FORM: Readonly<Record<string, string>> = {
+  "Contents/Resources/assets/client.js":
+    'const t={number:!0,password:!0,text:!0};if(l.type==="url"||l.type==="password")u();',
+  "Contents/Resources/assets/messages.js":
+    '{"a":["Reset password"],"b":["Avandar could not use your computer\'s password storage"]}',
+};
+
 /** Ambient process env containing Vite and Tauri vars that must be stripped. */
 export const AMBIENT_ENV_WITH_DRIVER_KEYS: Readonly<Record<string, string>> = {
   PATH: "/usr/bin",

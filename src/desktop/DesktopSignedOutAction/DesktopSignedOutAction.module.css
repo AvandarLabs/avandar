@@ -1,9 +1,13 @@
-/* Inline browser sign-in status note for the signed-out desktop action. */
+/* The part of the desktop window where a person signs in. */
 
-.signedOutBrowserNote {
-  background-color: var(--ava-surface-raised, #fff);
-  border: 1px solid var(--ava-border-default, rgb(16 42 67 / 20%));
+.signedOutAction {
+  /* Without this the panel inside takes the dark edge of the slate. */
+  --ava-paper-border-color: var(--ava-border-default, rgb(16 42 67 / 20%));
+
+  /* The focus ring follows the corners of the panel inside. */
   border-radius: var(--mantine-radius-sm, 6px);
-  padding-block: var(--mantine-spacing-sm, 12px);
-  padding-inline: var(--mantine-spacing-md, 16px);
+}
+
+.continueButton {
+  align-self: flex-start;
 }

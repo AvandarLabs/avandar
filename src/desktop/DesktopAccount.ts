@@ -4,12 +4,15 @@ import { DesktopErrorClassification } from "./DesktopErrorClassification";
 import { DesktopHostRuntime } from "./DesktopHostRuntime";
 import type { HostEvent } from "$/platform/ipc/contracts/HostContracts";
 import type {
+  SessionLogin,
   SessionSnapshot,
   SessionState,
 } from "$/platform/ipc/contracts/SessionContracts/SessionContracts";
 import type {
   DesktopAccountSession,
   DesktopAccountState,
+  DesktopLoginFailure,
+  DesktopLoginRequest,
 } from "./desktopSession.types";
 
 const MAX_READ_RETRIES = 3;
@@ -75,6 +78,24 @@ function _endsUnansweredSignOut(options: {
 }
 
 /**
+ * Whether the next session leaves nothing to explain about a failed start or
+ * cancel: a person is signed in, or the browser sign-in stands differently.
+ */
+function _endsLoginFailure(options: {
+  session: DesktopAccountSession;
+  nextSession: SessionSnapshot;
+}): boolean {
+  const { session, nextSession } = options;
+  const { login, state } = nextSession;
+  const knownLogin = session.account.session?.login;
+  return (
+    !_hidesPerson(state) ||
+    (login !== undefined &&
+      (login.id !== knownLogin?.id || login.status !== knownLogin.status))
+  );
+}
+
+/**
  * Takes over a session from an event or a read. A person who is no longer
  * signed in is dropped, so that no later state can show them again.
  */
@@ -84,15 +105,18 @@ function _applySession(options: {
   patch?: Partial<DesktopAccountState>;
 }): void {
   const { session, nextSession, patch } = options;
-  const { seq, state } = nextSession;
+  const { seq, state, login } = nextSession;
   _update({
     session,
     patch: {
       ...patch,
-      session: _hidesPerson(state) ? { seq, state } : nextSession,
+      session: _hidesPerson(state) ? { seq, state, login } : nextSession,
       isOffline: _isOffline({ session, state }),
       ...(_endsUnansweredSignOut({ session, nextSession })
         ? { hasSignOutError: false }
+        : undefined),
+      ...(_endsLoginFailure({ session, nextSession })
+        ? { loginFailure: undefined }
         : undefined),
     },
   });
@@ -163,12 +187,17 @@ function _applyEvent(
     return;
   }
   const { state } = event.payload;
-  const identity = session.account.session?.identity;
+  const { identity, login } = session.account.session ?? {};
   _applySession({
     session,
-    nextSession: identity
-      ? { seq: event.seq, state, identity }
-      : { seq: event.seq, state },
+    nextSession: {
+      seq: event.seq,
+      state,
+      identity,
+      // The read below says how the browser sign-in stands now. Until then the
+      // window goes on showing the one it knows.
+      login: _hidesPerson(state) ? login : undefined,
+    },
     // The server confirmed the session after the sign-out that had no answer.
     patch: state === "online" ? { hasSignOutError: false } : undefined,
   });
@@ -197,6 +226,93 @@ async function _signOut(session: DesktopAccountSession): Promise<void> {
 }
 
 /**
+ * Whether the session shows that a request without a good answer was carried
+ * out, or that another part of the window explains what happened.
+ */
+function _isLoginRequestSettled(options: {
+  session: DesktopAccountSession;
+  request: DesktopLoginRequest;
+}): boolean {
+  const { session, request } = options;
+  const known = session.account.session;
+  if (!known || !_hidesPerson(known.state)) {
+    return true;
+  }
+  return (
+    request.kind === "start" &&
+    known.login !== undefined &&
+    known.login.id !== request.loginId
+  );
+}
+
+async function _requestLoginChange(options: {
+  session: DesktopAccountSession;
+  request: DesktopLoginRequest;
+  invokeRequest: () => Promise<void>;
+}): Promise<void> {
+  const { session, request, invokeRequest } = options;
+  _update({
+    session,
+    patch: { loginRequest: request, loginFailure: undefined },
+  });
+  let loginFailure: DesktopLoginFailure | undefined;
+  try {
+    await invokeRequest();
+  } catch (error) {
+    if (session.disposed) {
+      return;
+    }
+    _recordFailure(error);
+    const { code, retryable } =
+      DesktopErrorClassification.getSessionFailureFromError(error);
+    loginFailure = { kind: request.kind, code, retryable };
+  }
+  // The event with the new state may be lost.
+  await _refresh(session);
+  // The person may have started the next sign-in while a cancel was answered.
+  if (session.account.loginRequest !== request) {
+    return;
+  }
+  _update({
+    session,
+    patch: {
+      loginRequest: undefined,
+      loginFailure: _isLoginRequestSettled({ session, request })
+        ? undefined
+        : loginFailure,
+    },
+  });
+}
+
+async function _startLogin(session: DesktopAccountSession): Promise<void> {
+  if (session.disposed || session.account.loginRequest?.kind === "start") {
+    return;
+  }
+  await _requestLoginChange({
+    session,
+    request: { kind: "start", loginId: session.account.session?.login?.id },
+    invokeRequest: DesktopHostRuntime.invokeSessionStartLogin,
+  });
+}
+
+async function _cancelLogin(options: {
+  session: DesktopAccountSession;
+  loginId: SessionLogin["id"];
+}): Promise<void> {
+  const { session, loginId } = options;
+  if (session.disposed || session.account.loginRequest) {
+    return;
+  }
+  await _requestLoginChange({
+    session,
+    request: { kind: "cancel", loginId },
+    invokeRequest: () => {
+      return DesktopHostRuntime.invokeSessionCancelLogin({ id: loginId });
+    },
+  });
+}
+
+/**
  * Follows who is signed in to the desktop app. An event brings only the new
  * state, so the person comes from a separate read. Both carry the host's event
  * number, and the newer one always wins.
@@ -222,4 +338,15 @@ export const DesktopAccount = {
    * stays visible in `account.hasSignOutError` until a later state ends it.
    */
   signOut: _signOut,
+  /**
+   * Asks the host to open the sign-in page in the browser, in the place of an
+   * earlier sign-in. A failure stays visible in `account.loginFailure`.
+   */
+  startLogin: _startLogin,
+  /**
+   * Asks the host to end the browser sign-in with this ID. The session can show
+   * the end before the host answers. A failure stays visible in
+   * `account.loginFailure`.
+   */
+  cancelLogin: _cancelLogin,
 } as const;

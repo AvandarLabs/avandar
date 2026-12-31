@@ -24,6 +24,8 @@ type Props = {
   partRetryStates?: Partial<Record<Part, PartRetryUiState>>;
   account?: DesktopAccountState;
   onSignOut?: () => Promise<void>;
+  onStartLogin?: () => Promise<void>;
+  onCancelLogin?: (loginId: string) => Promise<void>;
   onRefreshAccount?: () => Promise<void>;
   pendingClose?: HostClosePayload;
   hasCloseReplyError?: boolean;
@@ -195,6 +197,8 @@ export function DesktopStart({
   partRetryStates,
   account,
   onSignOut,
+  onStartLogin,
+  onCancelLogin,
   onRefreshAccount,
   pendingClose,
   hasCloseReplyError = false,
@@ -224,6 +228,8 @@ export function DesktopStart({
         snapshot={snapshot}
         sessionRetryState={partRetryStates?.session}
         onSignOut={onSignOut}
+        onStartLogin={onStartLogin}
+        onCancelLogin={onCancelLogin}
         onRefreshAccount={onRefreshAccount}
       />
       <DesktopFailedPartsList

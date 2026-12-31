@@ -183,9 +183,9 @@ export const DesktopErrorClassification = {
    */
   getMenuSyncFailureFromError: _getMenuSyncFailureFromError,
   /**
-   * Classifies a rejected session read or sign-out into an allowlisted internal
-   * code and retryability flag, defaulting unknown errors to
-   * `host_unavailable`.
+   * Classifies a rejected session read, sign-out or browser sign-in request
+   * into an allowlisted internal code and retryability flag, defaulting unknown
+   * errors to `host_unavailable`.
    */
   getSessionFailureFromError: _getSessionFailureFromError,
   /**

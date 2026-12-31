@@ -129,16 +129,14 @@ function _inlineDriverFixtures(staged: string): string {
     );
   }
   // Inline the source so the existing overlay digest covers every fixture byte.
-  const fixtures = [
-    "profile_driver.rs",
-    "file_session_store.rs",
-    "session_sign_in.rs",
-  ].map((fileName) => {
-    return readFileSync(
-      new URL(`./fixtures/${fileName}`, import.meta.url),
-      "utf8",
-    );
-  });
+  const fixtures = ["profile_driver.rs", "file_session_store.rs"].map(
+    (fileName) => {
+      return readFileSync(
+        new URL(`./fixtures/${fileName}`, import.meta.url),
+        "utf8",
+      );
+    },
+  );
   return [
     staged.replace(launcher, "Arc::new(profile_driver::launcher(app))"),
     ...fixtures,
@@ -148,7 +146,7 @@ function _inlineDriverFixtures(staged: string): string {
 /**
  * Returns flavor-specific staged Rust with single-instance registered before
  * WebDriver. The normal flavor includes the profile launcher, which runs the
- * real session part, the file credential store and the seed user's sign-in.
+ * real session part, and the file credential store.
  * Used by _applyStagedPatches to write and makeStagingOverlayHash to hash it.
  */
 export function makeDriverLibRsFromSource(

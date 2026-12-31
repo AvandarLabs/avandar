@@ -15,6 +15,8 @@ type Props = Readonly<{
   snapshot: HostSnapshot;
   sessionRetryState?: PartRetryUiState;
   onSignOut?: () => Promise<void>;
+  onStartLogin?: () => Promise<void>;
+  onCancelLogin?: (loginId: string) => Promise<void>;
   onRefreshAccount?: () => Promise<void>;
 }>;
 
@@ -74,6 +76,8 @@ export function DesktopAccountSection({
   snapshot,
   sessionRetryState,
   onSignOut,
+  onStartLogin,
+  onCancelLogin,
   onRefreshAccount,
 }: Props): ReactNode {
   const session = account?.session;
@@ -85,10 +89,23 @@ export function DesktopAccountSection({
   }
   return match(session.state)
     .with("signedOut", () => {
-      return <DesktopSignedOutContent account={account} snapshot={snapshot} />;
+      return (
+        <DesktopSignedOutContent
+          account={account}
+          snapshot={snapshot}
+          onStartLogin={onStartLogin}
+          onCancelLogin={onCancelLogin}
+        />
+      );
     })
     .with("rejected", () => {
-      return <DesktopSessionEndedNotice />;
+      return (
+        <DesktopSessionEndedNotice
+          account={account}
+          onStartLogin={onStartLogin}
+          onCancelLogin={onCancelLogin}
+        />
+      );
     })
     .with("refreshing", "online", "offlineKnown", () => {
       return _getKnownPersonContent({ account, session, snapshot, onSignOut });

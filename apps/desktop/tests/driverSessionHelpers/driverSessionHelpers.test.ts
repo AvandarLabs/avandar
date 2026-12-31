@@ -2,10 +2,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import {
   DesktopStartupChecks,
   assertAppLogIsPrivate,
+  assertNoAlert,
 } from "./driverSessionHelpers";
 
-const { execute, waitUntil } = vi.hoisted(() => {
-  return { execute: vi.fn(), waitUntil: vi.fn() };
+const { execute, waitUntil, isExisting } = vi.hoisted(() => {
+  return { execute: vi.fn(), waitUntil: vi.fn(), isExisting: vi.fn() };
 });
 
 vi.mock("@wdio/globals", () => {
@@ -13,6 +14,7 @@ vi.mock("@wdio/globals", () => {
     browser: { execute, waitUntil },
     $: () => {
       return {
+        isExisting,
         waitForDisplayed: async () => {},
         waitForExist: async () => {},
       };
@@ -69,6 +71,17 @@ it("returns the original trace when the first frame arrives within two seconds",
   await expect(DesktopStartupChecks.waitForDesktopStart()).resolves.toBe(
     JSON.stringify(frames),
   );
+});
+
+it("names the alert that a check did not expect", async () => {
+  isExisting.mockResolvedValue(true);
+  execute.mockResolvedValue("Local query engine needs attention\nRetry");
+  await expect(assertNoAlert()).rejects.toThrow(
+    "Unexpected alert: Local query engine needs attention Retry",
+  );
+
+  isExisting.mockResolvedValue(false);
+  await expect(assertNoAlert()).resolves.toBeUndefined();
 });
 
 const STARTED_LOG =

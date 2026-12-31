@@ -17,7 +17,8 @@ type Props = {
  * Renders a localized desktop failure alert with plain-language guidance and
  * an optional action button defaulting to Retry for temporary failures.
  *
- * Used by `DesktopPartAlert` and `DesktopHandshakeRecovery`.
+ * Used by the alerts of the desktop window, for example `DesktopPartAlert` and
+ * `BrowserLogin`.
  */
 export function DesktopAlertCard({
   title,

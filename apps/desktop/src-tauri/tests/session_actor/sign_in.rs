@@ -28,34 +28,6 @@ async fn a_new_session_survives_a_restart_without_a_connection() {
 }
 
 #[tokio::test]
-async fn the_driver_signs_in_with_and_without_a_remembered_consent() {
-    let credentials = session_sign_in::Credentials {
-        email: EMAIL.to_owned(),
-        password: PASSWORD.to_owned(),
-    };
-    for is_remembered in [false, true] {
-        let server = SignInServer::start().await;
-        if is_remembered {
-            server.remember_consent();
-        }
-        let computer = Computer::new();
-        let app = computer.start_settled(&server).await;
-        assert_eq!(
-            session_sign_in::sign_in(
-                &app.session,
-                &server.settings(),
-                "avandar-test://auth",
-                &credentials,
-            )
-            .await,
-            Ok(State::Online)
-        );
-        assert_eq!(server.was_approved(), !is_remembered);
-        assert!(computer.store.entry().is_some());
-    }
-}
-
-#[tokio::test]
 async fn a_new_session_that_cannot_be_stored_opens_no_profile_until_it_can() {
     let server = SignInServer::start().await;
     let computer = Computer::new();

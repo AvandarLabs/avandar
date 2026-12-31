@@ -13,6 +13,7 @@ import {
 } from "./scripts/driver/driverEvidenceHelpers";
 import { makeIsolatedUserHomeEnv } from "./scripts/driver/driverIsolationHelpers";
 import { decodeAndSavePngScreenshot } from "./scripts/driver/driverScreenshotHelpers";
+import { HIDDEN_RUN_INPUT_ENV } from "./scripts/driver/makeStandinProcessEnv";
 import type { SavedScreenshotResult } from "./scripts/driver/driverEvidenceHelpers";
 import type {
   TauriCapabilities,
@@ -151,10 +152,13 @@ function _makeServiceOptions(
     captureBackendLogs: true,
     backendLogLevel: "trace",
     captureFrontendLogs: false,
-    env: makeIsolatedUserHomeEnv({
-      userDir: parsed.userDir,
-      includeTauriDataDir: true,
-    }),
+    env: {
+      ...makeIsolatedUserHomeEnv({
+        userDir: parsed.userDir,
+        includeTauriDataDir: true,
+      }),
+      ...HIDDEN_RUN_INPUT_ENV,
+    },
   };
 }
 

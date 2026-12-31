@@ -10,7 +10,10 @@ import type {
   MenuLabels,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
-import type { SessionSnapshot } from "$/platform/ipc/contracts/SessionContracts/SessionContracts";
+import type {
+  SessionCancelLoginRequest,
+  SessionSnapshot,
+} from "$/platform/ipc/contracts/SessionContracts/SessionContracts";
 import type { ReactNode } from "react";
 import type { Root } from "react-dom/client";
 
@@ -110,6 +113,20 @@ async function _invokeSessionSignOut(): Promise<void> {
   SessionContracts.signOut.parseResponse(raw);
 }
 
+async function _invokeSessionStartLogin(): Promise<void> {
+  const request = SessionContracts.startLogin.parseRequest({});
+  const raw = await invoke(SessionContracts.startLogin.name, request);
+  SessionContracts.startLogin.parseResponse(raw);
+}
+
+async function _invokeSessionCancelLogin(
+  options: SessionCancelLoginRequest,
+): Promise<void> {
+  const request = SessionContracts.cancelLogin.parseRequest(options);
+  const raw = await invoke(SessionContracts.cancelLogin.name, request);
+  SessionContracts.cancelLogin.parseResponse(raw);
+}
+
 async function _loadDesktopFrameRuntime(): Promise<DesktopFrameRuntime> {
   const [{ createElement, StrictMode }, { createRoot }, { DesktopAppFrame }] =
     await Promise.all([
@@ -199,6 +216,13 @@ export const DesktopHostRuntime = {
   fetchValidatedSessionSnapshot: _fetchValidatedSessionSnapshot,
   /** Signs the person out on this computer and checks ack. */
   invokeSessionSignOut: _invokeSessionSignOut,
+  /**
+   * Opens the sign-in page in the browser and checks the answer. The session
+   * snapshot then says how this sign-in stands.
+   */
+  invokeSessionStartLogin: _invokeSessionStartLogin,
+  /** Ends the browser sign-in with the given ID and checks ack. */
+  invokeSessionCancelLogin: _invokeSessionCancelLogin,
   /** Loads React and `DesktopAppFrame` dynamically after handshake settles. */
   loadDesktopFrameRuntime: _loadDesktopFrameRuntime,
   /**

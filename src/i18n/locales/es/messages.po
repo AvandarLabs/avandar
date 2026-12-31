@@ -1012,6 +1012,14 @@ msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 msgstr "No se pueden agregar mapas guardados sin conexión. Vuelve a conectarte "
 "para ver o agregar mapas guardados."
 
+#: src/desktop/BrowserLogin.tsx
+msgid "Avandar could not complete the sign-in with its server. Check your "
+"internet connection, then select Try again. If you are online, wait a "
+"few minutes first."
+msgstr "Avandar no pudo completar el inicio de sesión con su servidor. "
+"Comprueba tu conexión a internet y selecciona Intenta de nuevo. Si "
+"tienes conexión, espera antes unos minutos."
+
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotPanel/DataSlotSourceSelect.tsx
@@ -2049,6 +2057,7 @@ msgstr "Comprobando qué publica cada mapa"
 
 #: src/components/forms/SignInForm.tsx
 #: src/config/AppLinks/AppLinks.tsx
+#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
 msgid "Sign in"
 msgstr "Iniciar sesión"
 
@@ -2309,6 +2318,13 @@ msgstr "No se pudo volver a serializar la subconsulta JOIN en la posición "
 msgid "Give the crosswalk a name."
 msgstr "Asigne un nombre a la tabla de correspondencias."
 
+#: src/desktop/BrowserLogin.tsx
+msgid "If the browser does not bring you back, select Open Avandar on that "
+"page. If you closed the page, select Try again to open a new one."
+msgstr "Si el navegador no te trae de vuelta, selecciona Abrir Avandar en esa "
+"página. Si cerraste la página, selecciona Intenta de nuevo para abrir "
+"otra."
+
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionarySaveBar/DataDictionarySaveBar.tsx
 msgid "{issueCount, plural, one {# thing to fix before saving} other {# things "
 "to fix before saving}}"
@@ -2322,6 +2338,10 @@ msgstr "Escriba una pregunta y generaré el SQL y lo ejecutaré por usted."
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginImportLookupFeedback.tsx
 msgid "We checked for datasets this plugin imported."
 msgstr "Comprobamos si este plugin importó conjuntos de datos."
+
+#: src/desktop/BrowserLogin.tsx
+msgid "The sign-in was refused"
+msgstr "Se rechazó el inicio de sesión"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeSuggestionsNote.tsx
 msgid "Suggestions need a connection or the offline model. You can still write "
@@ -4723,6 +4743,10 @@ msgstr "No se puede sincronizar este tipo de caso"
 msgid "Recent"
 msgstr "Recientes"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Could not cancel the sign-in"
+msgstr "No se pudo cancelar el inicio de sesión"
+
 #: src/components/buttons/FeedbackButton/FeedbackButton.tsx
 msgid "Report a bug"
 msgstr "Reportar un error"
@@ -5381,6 +5405,7 @@ msgstr "El soporte de geometría se está descargando. Puede tardar un momento "
 #: src/components/privacy/ConsentModal/ConsentActions.tsx
 #: src/components/providers/AvandarAppProvider.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposerFooter.tsx
+#: src/desktop/BrowserLogin.tsx
 #: src/routes/_auth/$workspaceSlug/ontology-designer/index.tsx
 #: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabContent.tsx
 #: src/views/DashboardApp/DashboardEditorView/DeleteDashboardButton.tsx
@@ -5709,6 +5734,12 @@ msgstr "Usando su URL personalizada."
 msgid "Address"
 msgstr "Dirección"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "The sign-in is still open. Select Cancel again, or restart Avandar if "
+"this keeps happening."
+msgstr "El inicio de sesión sigue abierto. Vuelve a seleccionar Cancelar o "
+"reinicia Avandar si el problema continúa."
+
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "You can't save to a dashboard until you've run a query."
 msgstr "No puedes guardar en un panel hasta que hayas ejecutado una consulta."
@@ -5828,6 +5859,10 @@ msgstr "No se reconoció ninguna columna de {0} como coordenada por su nombre. "
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeControl.tsx
 msgid "Assignee unavailable"
 msgstr "El responsable no está disponible"
+
+#: src/desktop/BrowserLogin.tsx
+msgid "Could not finish signing you in"
+msgstr "No se pudo terminar de iniciar tu sesión"
 
 #: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
 msgid "We couldn't check which columns \"{chartName}\" uses from "
@@ -6592,6 +6627,10 @@ msgstr "Método"
 msgid "Converted with version {appliedVersion} of the dictionary."
 msgstr "Convertido con la versión {appliedVersion} del diccionario."
 
+#: src/desktop/BrowserLogin.tsx
+msgid "Finishing your sign-in"
+msgstr "Terminando de iniciar tu sesión"
+
 #: src/views/GisApp/panels/LayerInspector/DataSection/CoordinateColumnSelects.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/PointAggregationControls/PointCoordinateSelect.tsx
 msgid "Longitude"
@@ -6720,6 +6759,16 @@ msgid "Pick columns and add row constraints (enum, number range, date range)."
 msgstr "Seleccione columnas y agregue restricciones de fila (enum, rango de "
 "números, rango de fechas)."
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not use your computer's password storage, and it needs "
+"that storage to sign you in. Check that it is available and that you "
+"have permission to use it, then start the sign-in again. On a Mac, it is "
+"the login keychain in Keychain Access."
+msgstr "Avandar no pudo usar el almacén de contraseñas de tu equipo, y lo "
+"necesita para iniciar tu sesión. Comprueba que está disponible y que "
+"tienes permiso para usarlo, y empieza de nuevo el inicio de sesión. En "
+"un Mac, es el llavero de inicio de sesión de Acceso a Llaveros."
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/UploadedFileBar/UploadedFileReplaceButton.tsx
 msgid "Replace"
 msgstr "Reemplazar"
@@ -6783,6 +6832,13 @@ msgstr "No tiene permiso para eliminar este conjunto de datos, o ya se eliminó.
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftAddColumnSelect.tsx
 msgid "Add a field"
 msgstr "Agregar un campo"
+
+#: src/desktop/BrowserLogin.tsx
+msgid "Your computer did not open the sign-in page. Check that a default "
+"browser is set in your computer's settings, then select Try again."
+msgstr "Tu equipo no abrió la página de inicio de sesión. Comprueba en la "
+"configuración de tu equipo que haya un navegador predeterminado y "
+"selecciona Intenta de nuevo."
 
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "A secure connection is required"
@@ -7470,6 +7526,16 @@ msgstr "Día"
 #: src/views/DashboardApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
 msgid "Apply every global filter on the dashboard."
 msgstr "Aplicar cada filtro global en el panel."
+
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not remove it from this computer. Check that your "
+"computer's password storage is unlocked and that Avandar may use it. If "
+"Avandar waits for the browser again after a restart, select Cancel "
+"there."
+msgstr "Avandar no pudo eliminarlo de este equipo. Comprueba que el almacén de "
+"contraseñas de tu equipo está desbloqueado y que Avandar puede usarlo. "
+"Si Avandar vuelve a esperar al navegador después de reiniciarlo, "
+"selecciona Cancelar allí."
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerCollapseButton.tsx
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
@@ -8760,6 +8826,10 @@ msgstr "{columnName} para {layoutName} se traduce con una lista de códigos que 
 msgid "Your profile is still loading. Try again."
 msgstr "Tu perfil aún se está cargando. Inténtalo de nuevo."
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Could not finish cancelling the sign-in"
+msgstr "No se pudo terminar de cancelar el inicio de sesión"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard.tsx
 msgid "Create a new linked dataset"
 msgstr "Crear un nuevo conjunto de datos vinculado"
@@ -9272,6 +9342,7 @@ msgstr "Crear espacio de trabajo"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/desktop/BrowserLogin.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
@@ -9318,6 +9389,11 @@ msgstr "Área de interés aplicada"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
 msgid "Loading categories..."
 msgstr "Cargando categorías..."
+
+#: src/desktop/BrowserLogin.tsx
+msgid "You are done in the browser. Avandar is signing you in on this computer."
+msgstr "Ya terminaste en el navegador. Avandar está iniciando tu sesión en este "
+"equipo."
 
 #: src/desktop/DesktopPartAlert.tsx
 msgid "Could not start local queries"
@@ -9496,6 +9572,12 @@ msgid "Permanently delete all consent decisions on this device? This action "
 msgstr "¿Eliminar permanentemente todas las decisiones de consentimiento en "
 "este dispositivo? Esta acción no se puede deshacer, y el registro en "
 "otros dispositivos no se ve afectado."
+
+#: src/desktop/BrowserLogin.tsx
+msgid "A sign-in page works only for a short time, and this one has ended. "
+"Select Try again to open a new one."
+msgstr "Una página de inicio de sesión solo funciona durante poco tiempo, y "
+"esta ya no es válida. Selecciona Intenta de nuevo para abrir otra."
 
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuFooter.tsx
 msgid "<0>Enter</0> link"
@@ -10842,16 +10924,13 @@ msgstr "Punto"
 msgid "kind"
 msgstr "tipo"
 
+#: src/desktop/BrowserLogin.tsx
+msgid "Waiting for the browser"
+msgstr "Esperando al navegador"
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/HighlightValuesBelowInput.tsx
 msgid "Below {threshold}%"
 msgstr "Inferior a {threshold}%"
-
-#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
-msgid "Browser sign-in is not available in this desktop build yet. Local "
-"readiness checks remain available below."
-msgstr "El inicio de sesión en el navegador aún no está disponible en esta "
-"compilación de escritorio. Las comprobaciones locales siguen "
-"disponibles abajo."
 
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "All changes saved"
@@ -11758,6 +11837,12 @@ msgstr "Explorador de datos"
 msgid "No basemap"
 msgstr "Sin mapa base"
 
+#: src/desktop/BrowserLogin.tsx
+msgid "Sign in on the page that opened in your browser. Avandar then signs you "
+"in here."
+msgstr "Inicia sesión en la página que se abrió en tu navegador. Después, "
+"Avandar iniciará tu sesión aquí."
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "Suggestions need a connection or the offline model. Mapping still works."
 msgstr "Las sugerencias requieren una conexión o el modelo sin conexión. La "
@@ -12463,6 +12548,12 @@ msgstr "Significa"
 #: src/views/GisApp/shell/MapFurnitureBar/MapFurnitureBar.tsx
 msgid "W"
 msgstr "O"
+
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "No sign-in page opened. Start the sign-in again, or restart Avandar if "
+"this keeps happening."
+msgstr "No se abrió ninguna página de inicio de sesión. Empieza de nuevo el "
+"inicio de sesión o reinicia Avandar si el problema continúa."
 
 #: src/components/VisualizationContainer/VizSettingsForm/BubbleSeriesFieldset/BubbleSeriesFieldset.tsx
 msgid "Each series is one cloud of bubbles. The size column determines bubble "
@@ -13576,6 +13667,15 @@ msgstr "Eje X"
 msgid "Normalized name"
 msgstr "Nombre normalizado"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Your computer's password storage is locked, and Avandar needs it to sign "
+"you in. Unlock it, then start the sign-in again. On a Mac, open Keychain "
+"Access and unlock the login keychain."
+msgstr "El almacén de contraseñas de tu equipo está bloqueado y Avandar lo "
+"necesita para iniciar tu sesión. Desbloquéalo y empieza de nuevo el "
+"inicio de sesión. En un Mac, abre Acceso a Llaveros y desbloquea el "
+"llavero de inicio de sesión."
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "Aggregate references column \"{columnName}\" not present in the dataset."
 msgstr "La agregación hace referencia a la columna \"{columnName}\", que no "
@@ -14008,6 +14108,10 @@ msgstr "Hicieron referencia a columnas que esta fuente de datos no tiene."
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/SelectedAttributesList.tsx
 msgid "{conceptName} fields"
 msgstr "Campos de {conceptName}"
+
+#: src/desktop/BrowserLogin.tsx
+msgid "The sign-in took too long"
+msgstr "El inicio de sesión tardó demasiado"
 
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegend.tsx
 msgid "Collapse the legend"
@@ -14655,6 +14759,17 @@ msgid "We couldn’t reach address search. Try again or choose a point on the "
 msgstr "No pudimos acceder a la búsqueda de direcciones. Inténtalo de nuevo o "
 "elige un punto en el mapa."
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar is not allowed to use your computer's password storage, and it "
+"needs that storage to sign you in. On a Mac, open Keychain Access and "
+"allow Avandar to use its saved item. On Windows, ask the person who "
+"manages this computer for access. Then restart Avandar."
+msgstr "Avandar no tiene permiso para usar el almacén de contraseñas de tu "
+"equipo, y lo necesita para iniciar tu sesión. En un Mac, abre Acceso a "
+"Llaveros y permite que Avandar use su elemento guardado. En Windows, "
+"pide acceso a la persona que administra este equipo. Después, reinicia "
+"Avandar."
+
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
 msgstr "mapa"
@@ -14736,6 +14851,10 @@ msgstr "Algunas filas tienen una latitud o longitud vacía."
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MapLayoutsFooter.tsx
 msgid "Map this dataset"
 msgstr "Asignar este conjunto de datos"
+
+#: src/desktop/BrowserLogin.tsx
+msgid "Could not open your browser"
+msgstr "No se pudo abrir tu navegador"
 
 #. placeholder {0}: capitalize(role)
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
@@ -14861,6 +14980,14 @@ msgstr "Usado por {usedByText}."
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/PluginContentImportStatusText.tsx
 msgid "Waiting"
 msgstr "En espera"
+
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar was not allowed to use your computer's password storage, and it "
+"needs that storage to sign you in. Start the sign-in again, then allow "
+"access when your computer asks."
+msgstr "No se permitió a Avandar usar el almacén de contraseñas de tu equipo, y "
+"lo necesita para iniciar tu sesión. Empieza de nuevo el inicio de "
+"sesión y permite el acceso cuando tu equipo lo pida."
 
 #: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
 msgid "This custom URL is already taken"
@@ -16318,6 +16445,10 @@ msgstr "Tratamiento"
 msgid "Message"
 msgstr "Mensaje"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Could not start the sign-in"
+msgstr "No se pudo empezar el inicio de sesión"
+
 #. placeholder {0}: sensitivity.minCellCount
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/AggregateSensitivityControls.tsx
 msgid "Aggregate only draws areas after at least {0} contributing records. "
@@ -17614,6 +17745,13 @@ msgstr "Incluir conjuntos de datos que no se pueden cargar"
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationMeasureSelect.tsx
 msgid "Select a numeric column"
 msgstr "Seleccione una columna numérica"
+
+#: src/desktop/BrowserLogin.tsx
+msgid "The sign-in service did not accept it, so you are not signed in. Select "
+"Try again to start over. If this keeps happening, contact support."
+msgstr "El servicio de inicio de sesión no lo aceptó, así que no has iniciado "
+"sesión. Selecciona Intenta de nuevo para empezar otra vez. Si el "
+"problema continúa, contacta con soporte."
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/UnseededHiddenReference.tsx
 msgid "The reference layout holds only datasets you can't open, and its columns "

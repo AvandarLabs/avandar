@@ -6,6 +6,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, relative } from "node:path";
 import { inspectSiblingCargoBuildEvidence } from "./inspectSiblingCargoBuildEvidence";
+import { inspectBinaryForPasswordSignIn } from "./passwordSignInPatterns";
 import {
   isBinaryCandidateFile,
   mapWithConcurrency,
@@ -199,7 +200,7 @@ async function _checkFrontendEvidence(
   return ["missing release frontend evidence"];
 }
 
-/** Scans an executable binary buffer for driver markers even if stripped. */
+/** Scans an executable for driver and password markers even if stripped. */
 export async function inspectBinaryForMarkers(
   options: Readonly<{ binaryPath: string; bundleIdentifier?: string }>,
 ): Promise<string[]> {
@@ -238,7 +239,12 @@ export async function inspectBinaryForMarkers(
     .map((marker) => {
       return `forbidden test identifier "${marker}" in executable ${options.binaryPath}`;
     });
-  return [...driverViolations, ...devViolations, ...idViolations];
+  return [
+    ...driverViolations,
+    ...devViolations,
+    ...idViolations,
+    ...inspectBinaryForPasswordSignIn({ label: options.binaryPath, bytes }),
+  ];
 }
 
 async function _inspectSingleBundleFile(

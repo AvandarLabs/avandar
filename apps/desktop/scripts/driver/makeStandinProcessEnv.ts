@@ -20,7 +20,20 @@ export const DRIVER_RUN_ONLY_ENV_KEYS = [
   "AVANDAR_DRIVER_SEED_EMAIL",
   "AVANDAR_DRIVER_SEED_PASSWORD",
   "AVANDAR_DRIVER_UPSTREAM_URL",
+  "AVANDAR_DRIVER_MAILBOX_URL",
 ] as const;
+
+/**
+ * Hides the inputs of a run from the app that the run starts, such as the
+ * password of the seed user. WebdriverIO starts the app with its own variables
+ * and these on top, so only an empty value can hide one.
+ */
+export const HIDDEN_RUN_INPUT_ENV: Readonly<Record<string, string>> =
+  Object.fromEntries(
+    DRIVER_RUN_ONLY_ENV_KEYS.map((key) => {
+      return [key, ""];
+    }),
+  );
 
 const STRIPPED_AMBIENT_ENV_KEYS = new Set<string>([
   ...DRIVER_RUN_ONLY_ENV_KEYS,
