@@ -69,10 +69,12 @@ async function _saveWhilePicturesArrive(
   return state.saved;
 }
 
-function _getSavedResult(options: Readonly<{
-  latest: GuardOptionsRef;
-  saved: SaveResult | undefined;
-}>): SaveResult | undefined {
+function _getSavedResult(
+  options: Readonly<{
+    latest: GuardOptionsRef;
+    saved: SaveResult | undefined;
+  }>,
+): SaveResult | undefined {
   const { latest, saved } = options;
   return saved?.status === "saved" &&
     latest.current.saving.getSnapshot().status === "saved"
