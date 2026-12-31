@@ -7,6 +7,7 @@ import { createHeightHandle } from "@/views/DataPageView/editor/nodeViews/create
 import { createNodeViewPart } from "@/views/DataPageView/editor/nodeViews/createNodeViewPart";
 import { createSelectionMark } from "@/views/DataPageView/editor/nodeViews/createSelectionMark";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
+import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import type { DataPageNodeViewContext } from "@/views/DataPageView/editor/nodeViews/DataPageNodeViewContext.types";
 import type { NodeViewRenderer, NodeViewRendererProps } from "@tiptap/core";
 import type { EditorView } from "@tiptap/pm/view";
@@ -104,12 +105,14 @@ export function createCanvasAreaNodeView(
     const contentDOM = document.createElement("div");
     contentDOM.className = canvasCss.items ?? "";
     const hint = _createHint({ view, itemCount: node.childCount });
-    const { interactions } = context;
-    const controls = _createControls({ editor, view, getPos, interactions });
+    const controls = _createControls({ editor, view, getPos, ...context });
     dom.append(contentDOM, hint.element, ...controls.elements);
+    // The area's empty space, which in a stacked area is also between items.
+    const emptySpace = new Set<EventTarget | null>([dom, contentDOM]);
     dom.addEventListener("mousedown", (event) => {
-      if (event.target === dom) {
+      if (emptySpace.has(event.target)) {
         event.preventDefault();
+        AddLine.close({ view });
       }
     });
     return {
@@ -124,7 +127,7 @@ export function createCanvasAreaNodeView(
       stopEvent: ({ target, type }) => {
         // A press on the area's empty space leaves the selection as it was, so
         // that no cursor lands in an item and nothing typed goes into it.
-        if (type === "mousedown" && target === dom) {
+        if (type === "mousedown" && emptySpace.has(target)) {
           return true;
         }
         return target !== dom && !contentDOM.contains(target as Node);

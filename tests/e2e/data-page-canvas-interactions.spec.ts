@@ -292,65 +292,58 @@ test.describe("Data page: canvas areas", () => {
     });
   });
 
-  test("a click on empty space of an area moves nothing and adds nothing", async ({
+  test("a press between stacked items puts no cursor in either", async ({
     page,
     e2eWorkerDb,
   }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    const [map, number] = makeSampleGadgets(["map", "number"]);
-    const mapItem = { id: "first", x: 24, y: 24, width: 560, height: 300 };
-    const layouts = {
-      "a map alone": [{ ...mapItem, blocks: [map!] }],
-      "a number on a map": [
-        { ...mapItem, blocks: [map!] },
-        { id: "on", x: 400, y: 60, width: 200, height: 100, blocks: [number!] },
-      ],
-    };
-    const points = [
-      { x: 0.85, y: 0.3 },
-      { x: 0.3, y: 0.03 },
-      { x: 0.2, y: 0.9 },
-      { x: 0.93, y: 0.25 },
-    ];
-    await Object.entries(layouts).reduce(async (previous, [name, items]) => {
-      await previous;
-      await test.step(name, async () => {
-        const devPage = await openDevDataPage(page, {
-          e2eWorkerDb,
-          authenticatedTab: name === "a map alone" ? undefined : page,
-          blocks: [
-            makeLine({ id: "above", text: "Above" }),
-            { type: "canvas", id: "area", height: 400, items },
+    const [first, second] = makeSampleGadgets(["map", "other"]);
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [
+        makeLine({ id: "above", text: "Above" }),
+        {
+          type: "canvas",
+          id: "area",
+          height: 400,
+          items: [
+            {
+              id: "top",
+              x: 24,
+              y: 24,
+              width: 560,
+              height: 160,
+              blocks: [first!],
+            },
+            {
+              id: "low",
+              x: 24,
+              y: 200,
+              width: 560,
+              height: 160,
+              blocks: [second!],
+            },
           ],
-        });
-        const canvas = createCanvasPage({ page, devPage });
-        const getMapInset = async () => {
-          const item = (await canvas.getBlock("first").boundingBox())!;
-          const drawing = (await canvas.getBlock("map").boundingBox())!;
-          return { x: drawing.x - item.x, y: drawing.y - item.y };
-        };
-        const describeItems = (
-          stored: readonly DataPageDocument.CanvasItem[],
-        ) => {
-          return stored.map(({ blocks, ...box }) => {
-            return { ...box, blocks: blocks.map(prop("id")) };
-          });
-        };
-        const inset = await getMapInset();
-        await canvas.getBlock("above").click();
-        await points.reduce(async (previousPoint, point) => {
-          await previousPoint;
-          const { x, y } = await getPointIn(canvas.getBlock("area"), point);
-          await page.mouse.click(x, y);
-          const moved = await getMapInset();
-          expect(Math.abs(moved.x - inset.x)).toBeLessThanOrEqual(1);
-          expect(Math.abs(moved.y - inset.y)).toBeLessThanOrEqual(1);
-          await page.keyboard.type("Hi");
-          expect(describeItems(await canvas.getItems())).toEqual(
-            describeItems(items),
-          );
-        }, Promise.resolve());
-      });
+        },
+      ],
+    });
+    const canvas = createCanvasPage({ page, devPage });
+    const area = canvas.getBlock("area");
+    await _narrowPage({ page, area });
+    const stored = (await devPage.read()).blocks[1];
+    const top = (await canvas.getBlock("top").boundingBox())!;
+    const low = (await canvas.getBlock("low").boundingBox())!;
+    const { x, width } = (await area.boundingBox())!;
+    await canvas.getBlock("above").click();
+    await ["Delete", "Added"].reduce(async (previous, keys) => {
+      await previous;
+      await page.mouse.click(x + width * 0.2, (top.y + top.height + low.y) / 2);
+      await expect(
+        area.locator('[class~="ProseMirror-gapcursor"]'),
+      ).toHaveCount(0);
+      await (keys === "Delete"
+        ? page.keyboard.press(keys)
+        : page.keyboard.type(keys));
+      expect((await devPage.read()).blocks[1]).toEqual(stored);
     }, Promise.resolve());
   });
 });
