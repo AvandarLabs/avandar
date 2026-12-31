@@ -156,6 +156,39 @@ describe.each(["edit", "read"] as const)("%s mode", (mode) => {
   );
 });
 
+it.each([
+  { state: "ready", load: { status: "ready", result: { type: "map" } } },
+  { state: "empty", load: { status: "empty" } },
+  { state: "unavailable", load: { status: "unavailable", reason: "failed" } },
+] as const)(
+  "lets a number block grow when it is $state",
+  ({ load }) => {
+    mock.load = load;
+    render(
+      <GadgetFrame
+        block={block}
+        data={data}
+        scope={BlockFilterScope.empty}
+        mode="edit"
+      />,
+    );
+    expect(screen.getByRole("region")).toHaveAttribute("data-grows");
+  },
+);
+
+it("keeps a number block at its height while it loads", () => {
+  mock.isLoading = true;
+  render(
+    <GadgetFrame
+      block={block}
+      data={data}
+      scope={BlockFilterScope.empty}
+      mode="edit"
+    />,
+  );
+  expect(screen.getByRole("region")).not.toHaveAttribute("data-grows");
+});
+
 it.each(["edit", "read"] as const)(
   "handles malformed number settings in %s mode",
   (mode) => {

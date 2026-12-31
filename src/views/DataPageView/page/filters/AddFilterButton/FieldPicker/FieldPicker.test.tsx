@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { makeStubDataSource } from "@/views/DataPageView/gadgets/data/makeStubDataSource.testUtils";
-import { FieldPicker } from "@/views/DataPageView/page/filters/AddFilterButton/FieldPicker";
+import { FieldPicker } from "@/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker";
 import { render, screen } from "@/test-utils";
 
 const A = "00000000-0000-4000-8000-000000000001";
@@ -15,13 +15,10 @@ vi.mock("@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets", () => {
     },
   };
 });
-vi.mock("@/views/DataPageView/page/filters/AddFilterButton/FieldOption", () => {
+vi.mock("@/views/DataPageView/page/filters/useFieldValues/useFieldValues", () => {
   return {
-    FieldOption: () => {
-      return null;
-    },
-    getFieldKey: () => {
-      return "";
+    useFieldValues: () => {
+      return { values: [] };
     },
   };
 });

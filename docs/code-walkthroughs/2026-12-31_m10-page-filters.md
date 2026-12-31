@@ -37,10 +37,11 @@ not rewritten. Grouping, joins and subqueries therefore read filtered rows, and
 a county filter changes "cases by month" even though county is not in its
 result.
 
-Some queries cannot take a copy in front of them: ones DuckDB would reject, or
-that define an expression with a dataset's own name. For those the filter is
-applied to the result, but only when the field is one of the result's columns.
-Otherwise the block says it could not follow. `GadgetSql.canFilterSourceRows`
+Some queries cannot take a filtered copy: ones where DuckDB would reject the
+copy or read past it, ones with several statements, ones our parser cannot read,
+and ones that define an expression with a dataset's own name. For those the
+filter is applied to the result, but only when the field is one of the result's
+columns. Otherwise the block says it could not follow. `GadgetSql.canFilterSourceRows`
 makes this call for both functions, so what a block says and what it runs cannot
 disagree.
 
@@ -70,10 +71,9 @@ stay.
 ## What the author sees
 
 `PageFilterBar` reads and writes the page. `FilterBar` takes plain values and has
-no editor import. Adding a filter is two
-steps in one popover: choose a field, then choose values. The bar sticks to the
-top, and publishes its height so that a block scrolled into view is not hidden
-under it.
+no editor import. Adding a filter is two steps in one popover: choose a field,
+then choose values. The bar sticks to the top, and publishes its height so that a
+block scrolled into view is not hidden under it.
 
 A block says what it did:
 
@@ -86,8 +86,9 @@ A block says what it did:
 | It only has totals, or it is a map | A sentence for each |
 | Nothing is left | "Nothing for Alpine.", with a button that clears |
 
-"Edit chart" and "Edit number" have a "Filters" section: one switch per page
-filter, and filters for this block only.
+"Edit chart" and "Edit number" have a "Filters" section: a "Follow page filters"
+switch for all of the page's filters, one switch for each, and filters for this
+block only.
 
 ## The fields that filters read
 

@@ -23,19 +23,6 @@
   overflow-wrap: anywhere;
 }
 
-/* A button that names a filter is as tall as a long name needs. */
-.wrapButton {
-  block-size: auto;
-  max-inline-size: 100%;
-  min-block-size: var(--button-height);
-}
-
-.wrapButtonLabel {
-  overflow-wrap: anywhere;
-  text-align: start;
-  white-space: normal;
-}
-
 .drawing,
 .refreshing {
   block-size: 100%;

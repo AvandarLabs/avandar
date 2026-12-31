@@ -213,9 +213,11 @@ export function DataFrame({ mode, ...gadgetProps }: DataFrameProps): ReactNode {
       aria-busy={
         state.kind === "ready" && state.isRefreshing ? true : undefined
       }
-      // A number's words can need more than its block's height.
+      // A number's words can need more than its block's height, whether they
+      // are a result, no rows or a reason there is none.
       data-grows={
-        gadgetProps.block.kind === "number" && state.kind === "ready"
+        gadgetProps.block.kind === "number" &&
+        ["ready", "empty", "unavailable"].includes(state.kind)
           ? true
           : undefined
       }

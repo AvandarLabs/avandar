@@ -3,7 +3,7 @@ import { Button, Group, Stack, Text } from "@mantine/core";
 import { describeAppliedValues } from "@/views/DataPageView/page/filters/describeAppliedValues";
 import { describeNothingForChoice } from "@/views/DataPageView/page/filters/describeNothingForChoice";
 import { focusBlock } from "./focusBlock";
-import css from "./GadgetFrame.module.css";
+import css from "../GadgetSetup/GadgetSetup.module.css";
 import type {
   AppliedFilter,
   FilterTest,
@@ -35,7 +35,6 @@ export function NothingForChoice({
                 variant="default"
                 size="compact-sm"
                 className={css.wrapButton}
-                classNames={{ label: css.wrapButtonLabel }}
                 onClick={(event) => {
                   focusBlock(event.currentTarget);
                   onChoose(filterId, undefined);

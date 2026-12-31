@@ -6,8 +6,8 @@ import {
   formatValueList,
 } from "@/views/DataPageView/page/filters/describeAppliedValues";
 import type { AppliedFilter } from "$/models/DataPage/filters/AppliedFilter.types";
-import type { getPeriodField } from "./getPeriodField";
-import type { getResultPeriodFromRows } from "./getResultPeriodFromRows/getResultPeriodFromRows";
+import type { getPeriodField } from "../getPeriodField/getPeriodField";
+import type { getResultPeriodFromRows } from "../getResultPeriodFromRows/getResultPeriodFromRows";
 import type { ReactNode } from "react";
 
 /**

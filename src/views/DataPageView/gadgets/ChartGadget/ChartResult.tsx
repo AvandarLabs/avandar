@@ -8,8 +8,8 @@ import { bindChartColumns } from "@/views/DataPageView/gadgets/ChartGadget/bindC
 import { ChartCutNote } from "@/views/DataPageView/gadgets/ChartGadget/ChartCutNote";
 import { cutToTopGroups } from "@/views/DataPageView/gadgets/ChartGadget/cutToTopGroups/cutToTopGroups";
 import { getResultPeriodFromRows } from "@/views/DataPageView/gadgets/ChartGadget/getResultPeriodFromRows/getResultPeriodFromRows";
-import { ChartResultPeriod } from "./ChartResultPeriod";
-import { getPeriodField } from "./getPeriodField";
+import { ChartResultPeriod } from "./ChartResultPeriod/ChartResultPeriod";
+import { getPeriodField } from "./getPeriodField/getPeriodField";
 import type { AppliedFilter } from "$/models/DataPage/filters/AppliedFilter.types";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";

@@ -210,6 +210,31 @@ it("opens a filter added for the block, and keeps focus in it", async () => {
   expect(popover.contains(document.activeElement)).toBe(true);
 });
 
+it("keeps the settings open as Escape closes the list opened in them", async () => {
+  _renderFrame(BLOCKS.number);
+  await _openSettings("Edit number");
+  const add = await screen.findByRole("button", {
+    name: "Only for this block",
+  });
+  fireEvent.click(add);
+  const list = await screen.findByRole("dialog", {
+    name: "Filter this block by",
+  });
+  await waitFor(() => {
+    expect(list.contains(document.activeElement)).toBe(true);
+  });
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  await _letFocusSettle();
+
+  await waitFor(() => {
+    expect(
+      screen.queryByRole("dialog", { name: "Filter this block by" }),
+    ).toBeNull();
+  });
+  expect(screen.getByRole("switch", { name: "Follow County" })).toBeVisible();
+  expect(add).toHaveFocus();
+});
+
 it("leaves focus on the block as its own filter is removed", async () => {
   _renderFrame({
     ...BLOCKS.number,

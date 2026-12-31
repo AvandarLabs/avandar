@@ -1,12 +1,12 @@
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Button, Popover } from "@mantine/core";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { AnimationTheme } from "@/config/Theme";
 import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
-import { getRoomierSide } from "@/views/DataPageView/page/filters/getRoomierSide/getRoomierSide";
+import { useRoomierSide } from "@/views/DataPageView/page/filters/useRoomierSide/useRoomierSide";
 import css from "./GadgetToolbar.module.css";
-import type { KeyboardEvent, ReactNode, RefObject } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 
 function _closeOnEscape({
   event,
@@ -24,24 +24,6 @@ function _closeOnEscape({
   }
 }
 
-/**
- * Where the settings open: above or below their button, whichever has more of
- * the window. Their content arrives after they open, so it cannot be what
- * decides.
- */
-function _useRoomierSide(
-  button: RefObject<HTMLButtonElement | null>,
-  opened: boolean,
-): "bottom-end" | "top-end" {
-  const [side, setSide] = useState<"bottom-end" | "top-end">("bottom-end");
-  useLayoutEffect(() => {
-    if (opened && button.current) {
-      setSide(`${getRoomierSide(button.current)}-end`);
-    }
-  }, [button, opened]);
-  return side;
-}
-
 /** The editor's immediate settings for one block. */
 export function GadgetToolbar({
   kind,
@@ -57,13 +39,14 @@ export function GadgetToolbar({
   const { i18n } = useLingui();
   const label = i18n._(GadgetViews.get(kind)?.editLabel ?? msg`Edit block`);
   const button = useRef<HTMLButtonElement>(null);
-  const position = _useRoomierSide(button, opened);
+  // Their content arrives after they open, so it cannot be what decides where.
+  const side = useRoomierSide({ target: button, isOpen: opened });
   return (
     <div className={css.toolbar} data-gadget-toolbar="">
       <Popover
         opened={opened}
         onChange={setOpened}
-        position={position}
+        position={`${side}-end`}
         width={340}
         shadow="md"
         returnFocus
