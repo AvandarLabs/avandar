@@ -755,4 +755,76 @@ test.describe("page filters", () => {
       },
     });
   });
+
+  test("a choice too long for its chip is cut before the filter's name is", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await _withPage({
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      run: async (page) => {
+        await _addCountyFilter(page);
+        await page.getByRole("button", { name: "Filter settings" }).click();
+        await page.getByRole("radio", { name: "Text" }).check();
+        await page.getByRole("button", { name: "Back", exact: true }).click();
+        const text = "a county name that is far too long for one chip";
+        await page.getByRole("textbox", { name: "Contains" }).fill(text);
+        await page.keyboard.press("Escape");
+        const chip = page.getByRole("button", {
+          name: `county, contains "${text}"`,
+        });
+        await expect(chip).toBeVisible();
+        // An ellipsis is only painted, so the widths are what show a cut.
+        const cut = await chip.evaluate((button) => {
+          const isCut = (element: Element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const room = element.getBoundingClientRect().width;
+            return range.getBoundingClientRect().width - room > 0.001;
+          };
+          const name = button.querySelector("[title]")!;
+          const choice = button.querySelector("[dir='auto']")!;
+          return { name: isCut(name), choice: isCut(choice) };
+        });
+        expect(cut).toEqual({ name: false, choice: true });
+      },
+    });
+  });
+
+  test("a long field name wraps inside its block on a narrow screen", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await _withPage({
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      run: async (page) => {
+        await _addCountyFilter(page);
+        await page.getByRole("button", { name: "Filter settings" }).click();
+        const name = "reporting_health_jurisdiction_of_the_person_tested";
+        await page.getByRole("textbox", { name: "Name" }).fill(name);
+        await page.getByRole("button", { name: "Back", exact: true }).click();
+        await _chooseCounty(page, "Kern");
+        await page.setViewportSize({ width: 375, height: 700 });
+        const block = _block(page, "doses");
+        for (const sentence of [
+          `Not filtered by ${name}.`,
+          `This data has no ${name}.`,
+        ]) {
+          await expect(async () => {
+            const textBox = (await block.getByText(sentence).boundingBox())!;
+            const blockBox = (await block.boundingBox())!;
+            expect(textBox.x + textBox.width).toBeLessThanOrEqual(
+              blockBox.x + blockBox.width + 1,
+            );
+          }, sentence).toPass({ timeout: MEDIUM_WAIT });
+        }
+      },
+    });
+  });
 });

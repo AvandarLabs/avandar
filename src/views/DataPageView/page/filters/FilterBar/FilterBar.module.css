@@ -58,8 +58,9 @@
 }
 
 /*
- * The value gives way first when room runs out. A name is cut only at a fixed
- * width, never one taken from the chip, which is as wide as its contents.
+ * The value gives way when room runs out. A name does not shrink, because even
+ * a fraction of a pixel less than its text paints an ellipsis. It is cut only
+ * at a fixed width.
  */
 .chipLabel,
 .staticChip {
@@ -85,7 +86,7 @@
 
 .label {
   color: var(--mantine-color-neutral-palette-7);
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   font-weight: 400;
   max-inline-size: 140px;
   min-inline-size: 0;
@@ -102,6 +103,7 @@
 
 /* Half-width chips have less room for a long name. */
 .bar[data-limited] .label {
+  flex-shrink: 1;
   max-inline-size: 72px;
 }
 

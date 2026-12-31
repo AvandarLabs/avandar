@@ -20,6 +20,7 @@
 .filterLine {
   color: var(--mantine-color-dimmed);
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .drawing,
