@@ -23,11 +23,15 @@ import {
   expectNoOfflineNoticeAfterFailedPart,
   expectOfflineNoticeKeptWhileRenewing,
   expectOnlineEventEndsUnansweredSignOut,
+  expectOnlineReadEndsUnansweredSignOut,
   expectRejectedPersonForgotten,
+  expectRepeatedOnlineReadKeepsUnansweredSignOut,
   expectSignedOutReadEndsUnansweredSignOut,
 } from "./bootstrap.sessionOrder.fixtures";
 import {
+  expectRefusedSignOutExplainedAfterLateRead,
   expectRefusedSignOutOfRunningPartExplained,
+  expectSignOutAppliedWithoutEvent,
   expectSignOutFromWindow,
   expectUnfinishedSignOutCompletedByRetry,
   expectUnfinishedSignOutWithoutRetry,
@@ -117,8 +121,26 @@ describe("desktop account session", () => {
     await expectSignOutFromWindow(hostController);
   });
 
+  it.each([
+    { answer: "succeeds", isAnswered: true },
+    { answer: "gets no answer", isAnswered: false },
+  ])(
+    "hides the person when a sign-out $answer and its event is lost",
+    async ({ isAnswered }) => {
+      await expectSignOutAppliedWithoutEvent({ hostController, isAnswered });
+    },
+  );
+
   it("forgets an unanswered sign-out when an online event follows", async () => {
     await expectOnlineEventEndsUnansweredSignOut(hostController);
+  });
+
+  it("forgets an unanswered sign-out when a read shows a renewed session", async () => {
+    await expectOnlineReadEndsUnansweredSignOut(hostController);
+  });
+
+  it("keeps an unanswered sign-out while reads repeat the online state", async () => {
+    await expectRepeatedOnlineReadKeepsUnansweredSignOut(hostController);
   });
 
   it("forgets an unanswered sign-out when a read says it worked", async () => {
@@ -127,6 +149,10 @@ describe("desktop account session", () => {
 
   it("explains a refused sign-out of a running session part", async () => {
     await expectRefusedSignOutOfRunningPartExplained(hostController);
+  });
+
+  it("explains a refused sign-out when a read ends before the part fails", async () => {
+    await expectRefusedSignOutExplainedAfterLateRead(hostController);
   });
 
   it("says that unlocking the store and Retry finish a refused sign-out", async () => {

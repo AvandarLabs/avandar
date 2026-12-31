@@ -4268,14 +4268,6 @@ msgstr "Miundo yote"
 msgid "No columns are available"
 msgstr "Hakuna safu zinazopatikana"
 
-#: src/desktop/DesktopPartErrorCopy.ts
-msgid "Avandar could not use its storage on this computer. Check that you have "
-"permission to open the Avandar app data folder, then select Retry. If "
-"this keeps happening, restart your computer."
-msgstr "Avandar haikuweza kutumia hifadhi yake kwenye kompyuta hii. Hakikisha "
-"una ruhusa ya kufungua folda ya data ya Avandar, kisha uchague Jaribu "
-"tena. Tatizo likiendelea, anzisha kompyuta yako upya."
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ConstantInput.tsx
 msgid "Every row from these datasets gets this value."
 msgstr "Kila safu kutoka kwenye seti hizi za data hupata thamani hii."
@@ -4409,6 +4401,16 @@ msgstr "Andika au bandika barua pepe hapa chini. Eneo lako la kazi litatozwa "
 #: src/views/GisApp/MapListView/DeleteMapButton.tsx
 msgid "{0} was deleted."
 msgstr "{0} ilifutwa."
+
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use your computer's password storage or its own app "
+"data folder. Check that both are available and that you have permission "
+"to use them, then select Retry. On a Mac, the password storage is the "
+"login keychain in Keychain Access."
+msgstr "Avandar haikuweza kutumia hifadhi ya manenosiri ya kompyuta yako au "
+"folda yake ya data. Hakikisha zote mbili zinapatikana na una ruhusa ya "
+"kuzitumia, kisha uchague Jaribu tena. Kwenye Mac, hifadhi ya manenosiri "
+"ni keychain ya kuingia iliyo katika Keychain Access."
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "Avandar can only download a public http or https link."
@@ -6456,6 +6458,13 @@ msgstr "Pengo la ndani"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/HowAppliedCell.tsx
 msgid "Through {crosswalkName}"
 msgstr "Kupitia {crosswalkName}"
+
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use its storage on this computer. Check that you have "
+"permission to open the Avandar app data folder, then select Retry."
+msgstr "Avandar haikuweza kutumia hifadhi yake kwenye kompyuta hii. Hakikisha "
+"una ruhusa ya kufungua folda ya data ya Avandar, kisha uchague Jaribu "
+"tena."
 
 #: src/views/GisApp/layers/BufferDistanceUnit.constants.ts
 msgid "ft"
@@ -14451,18 +14460,6 @@ msgstr "Inahifadhi"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "Zilizopangwa: viwango vilivyo na mpangilio, kama chini hadi juu"
-
-#: src/desktop/DesktopPartErrorCopy.ts
-msgid "Avandar could not use your computer's password storage or its own app "
-"data folder. Check that both are available and that you have permission "
-"to use them, then select Retry. On a Mac, the password storage is the "
-"login keychain in Keychain Access. If this keeps happening, restart your "
-"computer."
-msgstr "Avandar haikuweza kutumia hifadhi ya manenosiri ya kompyuta yako au "
-"folda yake ya data. Hakikisha zote mbili zinapatikana na una ruhusa ya "
-"kuzitumia, kisha uchague Jaribu tena. Kwenye Mac, hifadhi ya manenosiri "
-"ni keychain ya kuingia iliyo katika Keychain Access. Tatizo "
-"likiendelea, anzisha kompyuta yako upya."
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Role for new share"

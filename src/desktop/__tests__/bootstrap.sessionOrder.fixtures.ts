@@ -149,22 +149,61 @@ export async function expectOnlineEventEndsUnansweredSignOut(
   await _expectLockedStoreBlamesNoSignOut({ hostController, seq: 4 });
 }
 
+/** Loses the event before this one, so that only a read reports the state. */
+async function _changeSessionWithoutEvent(options: {
+  hostController: MockDesktopHost;
+  seq: number;
+  state: SessionState;
+}): Promise<void> {
+  const { hostController, seq } = options;
+  hostController.setSnapshotHandler(async () => {
+    return makeHostSnapshot({ seq, parts: READY_HOST_PARTS });
+  });
+  serveSession(options);
+  const reads = hostController.session.readCount;
+  await emitPartsEventInAct({ hostController, seq, parts: READY_HOST_PARTS });
+  await waitFor(() => {
+    expect(hostController.session.readCount).toBeGreaterThan(reads);
+  });
+}
+
+/** Drops an unanswered sign-out once a read shows a renewed session. */
+export async function expectOnlineReadEndsUnansweredSignOut(
+  hostController: MockDesktopHost,
+): Promise<void> {
+  await bootSignedIn(hostController);
+  await _signOutWithoutAnswer(hostController);
+  await _changeSession({ hostController, seq: 2, state: "refreshing" });
+  await _changeSessionWithoutEvent({ hostController, seq: 4, state: "online" });
+  expectPersonShown();
+  expect(screen.queryByRole("alert")).toBeNull();
+  await _expectLockedStoreBlamesNoSignOut({ hostController, seq: 5 });
+}
+
+/** Keeps an unanswered sign-out while reads only repeat the known state. */
+export async function expectRepeatedOnlineReadKeepsUnansweredSignOut(
+  hostController: MockDesktopHost,
+): Promise<void> {
+  await bootSignedIn(hostController);
+  await _signOutWithoutAnswer(hostController);
+  await _changeSessionWithoutEvent({ hostController, seq: 3, state: "online" });
+  expectPersonShown();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Could not confirm that you are signed out",
+  );
+}
+
 /** Drops an unanswered sign-out when only a read says that it worked. */
 export async function expectSignedOutReadEndsUnansweredSignOut(
   hostController: MockDesktopHost,
 ): Promise<void> {
   await bootSignedIn(hostController);
   await _signOutWithoutAnswer(hostController);
-  hostController.setSnapshotHandler(async () => {
-    return makeHostSnapshot({ seq: 3, parts: READY_HOST_PARTS });
-  });
-  serveSession({ hostController, seq: 3, state: "signedOut" });
-  // The event before this one was lost.
-  await emitPartsEventInAct({
+  await _changeSessionWithoutEvent({
     hostController,
     seq: 3,
-    parts: READY_HOST_PARTS,
+    state: "signedOut",
   });
-  await waitFor(expectSignInOffered);
+  expectSignInOffered();
   await _expectLockedStoreBlamesNoSignOut({ hostController, seq: 4 });
 }

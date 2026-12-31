@@ -149,6 +149,40 @@ it.each(CATALOGS)(
   },
 );
 
+it("advises a restart of the computer only once after a failed Retry", () => {
+  const i18n = setupI18n({ locale: "en", messages: { en: english } });
+  render(
+    <I18nProvider i18n={i18n}>
+      <MantineProvider>
+        {PARTS.flatMap((part) => {
+          return CODES_WITH_OWN_COPY.map((errorCode) => {
+            return (
+              <DesktopPartAlert
+                key={`${part}-${errorCode}`}
+                part={part}
+                errorCode={errorCode}
+                canRetry
+                hasFailedRetryAttempt
+                isRetrying={false}
+                onRetry={noop}
+              />
+            );
+          });
+        })}
+      </MantineProvider>
+    </I18nProvider>,
+  );
+  const alerts = screen.getAllByRole("alert").filter((alert) => {
+    return within(alert).queryByRole("button", { name: "Retry" }) !== null;
+  });
+  expect(alerts).toHaveLength(
+    PARTS.length * (CODES_WITH_OWN_COPY.length - CODES_WITHOUT_RETRY.length),
+  );
+  alerts.forEach((alert) => {
+    expect(alert.textContent?.match(/restart your computer/gi)).toHaveLength(1);
+  });
+});
+
 it.each(CATALOGS)(
   "adds the next step after a failed Retry from the $locale catalog",
   ({ locale, catalog }) => {

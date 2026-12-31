@@ -21,13 +21,13 @@ const PROFILE_IN_USE: DesktopPartErrorCopy = {
 };
 
 const STORAGE_UNAVAILABLE: DesktopPartErrorCopy = {
-  retryable: msg`Avandar could not use its storage on this computer. Check that you have permission to open the Avandar app data folder, then select Retry. If this keeps happening, restart your computer.`,
+  retryable: msg`Avandar could not use its storage on this computer. Check that you have permission to open the Avandar app data folder, then select Retry.`,
   manual: msg`Avandar could not use its storage on this computer. Check that you have permission to open the Avandar app data folder, then restart Avandar. If this keeps happening, contact support.`,
 };
 
 /** The session part keeps the sign-in outside the app data folder. */
 const SESSION_STORAGE_UNAVAILABLE: DesktopPartErrorCopy = {
-  retryable: msg`Avandar could not use your computer's password storage or its own app data folder. Check that both are available and that you have permission to use them, then select Retry. On a Mac, the password storage is the login keychain in Keychain Access. If this keeps happening, restart your computer.`,
+  retryable: msg`Avandar could not use your computer's password storage or its own app data folder. Check that both are available and that you have permission to use them, then select Retry. On a Mac, the password storage is the login keychain in Keychain Access.`,
   manual: msg`Avandar could not use your computer's password storage or its own app data folder. Check that both are available and that you have permission to use them, then restart Avandar. On a Mac, the password storage is the login keychain in Keychain Access. If this keeps happening, contact support.`,
 };
 

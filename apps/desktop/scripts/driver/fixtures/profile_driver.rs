@@ -235,6 +235,9 @@ mod profile_driver {
         assert_eq!(app.config().identifier, "com.avandarlabs.desktop.test");
         let home = PathBuf::from(user);
         assert!(home.is_absolute() && home == PathBuf::from(std::env::var_os("HOME").unwrap()));
+        // The app itself prints nothing at a normal start. With this line a
+        // spec can tell that it reads the output of the app.
+        eprintln!("{OBSERVATION}");
         let scenario = std::env::var("AVANDAR_DRIVER_SCENARIO").unwrap_or_default();
         let spec = PathBuf::from(std::env::var_os("AVANDAR_DRIVER_SPEC").unwrap());
         let handle = app.handle().clone();

@@ -4200,14 +4200,6 @@ msgstr "جميع التنسيقات"
 msgid "No columns are available"
 msgstr "لا توجد أعمدة متاحة"
 
-#: src/desktop/DesktopPartErrorCopy.ts
-msgid "Avandar could not use its storage on this computer. Check that you have "
-"permission to open the Avandar app data folder, then select Retry. If "
-"this keeps happening, restart your computer."
-msgstr "تعذّر على Avandar استخدام مساحة التخزين الخاصة به على هذا الكمبيوتر. "
-"تأكد من أن لديك إذنًا لفتح مجلد بيانات Avandar، ثم اختر إعادة المحاولة. "
-"إذا استمرت المشكلة، فأعد تشغيل الكمبيوتر."
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ConstantInput.tsx
 msgid "Every row from these datasets gets this value."
 msgstr "تحصل كل صفوف مجموعات البيانات هذه على هذه القيمة."
@@ -4340,6 +4332,16 @@ msgstr "اكتب أو الصق بريدًا إلكترونيًا أدناه. س�
 #: src/views/GisApp/MapListView/DeleteMapButton.tsx
 msgid "{0} was deleted."
 msgstr "تم حذف {0}."
+
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use your computer's password storage or its own app "
+"data folder. Check that both are available and that you have permission "
+"to use them, then select Retry. On a Mac, the password storage is the "
+"login keychain in Keychain Access."
+msgstr "تعذّر على Avandar استخدام مخزن كلمات المرور على جهازك أو مجلد بياناته "
+"الخاص. تأكد من أن كليهما متاح وأن لديك إذنًا لاستخدامهما، ثم اختر إعادة "
+"المحاولة. على جهاز Mac، مخزن كلمات المرور هو سلسلة مفاتيح تسجيل الدخول "
+"في تطبيق Keychain Access."
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "Avandar can only download a public http or https link."
@@ -6359,6 +6361,12 @@ msgstr "حشوة"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/HowAppliedCell.tsx
 msgid "Through {crosswalkName}"
 msgstr "من خلال {crosswalkName}"
+
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use its storage on this computer. Check that you have "
+"permission to open the Avandar app data folder, then select Retry."
+msgstr "تعذّر على Avandar استخدام مساحة التخزين الخاصة به على هذا الكمبيوتر. "
+"تأكد من أن لديك إذنًا لفتح مجلد بيانات Avandar، ثم اختر إعادة المحاولة."
 
 #: src/views/GisApp/layers/BufferDistanceUnit.constants.ts
 msgid "ft"
@@ -14245,17 +14253,6 @@ msgstr "جارٍ الحفظ"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "ترتيبي: مستويات لها ترتيب، مثل من منخفض إلى مرتفع"
-
-#: src/desktop/DesktopPartErrorCopy.ts
-msgid "Avandar could not use your computer's password storage or its own app "
-"data folder. Check that both are available and that you have permission "
-"to use them, then select Retry. On a Mac, the password storage is the "
-"login keychain in Keychain Access. If this keeps happening, restart your "
-"computer."
-msgstr "تعذّر على Avandar استخدام مخزن كلمات المرور على جهازك أو مجلد بياناته "
-"الخاص. تأكد من أن كليهما متاح وأن لديك إذنًا لاستخدامهما، ثم اختر إعادة "
-"المحاولة. على جهاز Mac، مخزن كلمات المرور هو سلسلة مفاتيح تسجيل الدخول "
-"في تطبيق Keychain Access. إذا استمرت المشكلة، فأعد تشغيل الكمبيوتر."
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Role for new share"

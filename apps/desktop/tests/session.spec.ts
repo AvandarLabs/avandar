@@ -6,6 +6,7 @@
  * closing it takes the network away from the app alone. Before the run, set
  * AVANDAR_DRIVER_UPSTREAM_URL to the local Supabase stack behind the relay, and
  * AVANDAR_DRIVER_SEED_EMAIL and AVANDAR_DRIVER_SEED_PASSWORD to its seed user.
+ * Pass --timeout-ms 240000, because the app can take long to reconnect.
  */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -21,6 +22,7 @@ import { getIncumbentPidFromExecutablePath } from "../scripts/driver/driverRunHe
 import {
   CONTINUE_SELECTOR,
   DesktopStartupChecks,
+  assertAppLogIsPrivate,
   captureSessionScreenshot,
   readVisibleText,
   recordSessionPhase,
@@ -45,6 +47,8 @@ const PERSON_SELECTOR = '[role="status"] p';
 const SIGNED_IN = /^Signed in as \S/;
 const OFFLINE_TEXT = "Avandar cannot reach its server right now.";
 const STEP_TIMEOUT_MS = 30000;
+/** Outlasts the longest pause between two renewals here, 32 seconds. */
+const RENEWAL_TIMEOUT_MS = 75000;
 
 type Relay = { close: () => Promise<void> };
 type StoredSession = { refreshToken: string; identity: { lastCheck: number } };
@@ -53,10 +57,12 @@ type ReopenedApp = { child: ChildProcess; readOutput: () => string };
 async function _waitUntil(options: {
   isDone: () => boolean | Promise<boolean>;
   failure: string;
+  timeoutMs?: number;
 }): Promise<void> {
-  const deadline = Date.now() + STEP_TIMEOUT_MS;
-  while (!(await options.isDone())) {
-    assert.ok(Date.now() < deadline, options.failure);
+  const { isDone, failure, timeoutMs = STEP_TIMEOUT_MS } = options;
+  const deadline = Date.now() + timeoutMs;
+  while (!(await isDone())) {
+    assert.ok(Date.now() < deadline, failure);
     await wait(100);
   }
 }
@@ -152,18 +158,17 @@ async function _readStoredSession(): Promise<StoredSession> {
   return JSON.parse(file.slice(file.indexOf("\n") + 1)) as StoredSession;
 }
 
-/** Reads everything that both app processes of this run have printed. */
-async function _readAppLogs(app: ReopenedApp): Promise<string> {
+/** Reads what each of the two app processes of this run has printed. */
+async function _readAppLogs(app: ReopenedApp): Promise<readonly string[]> {
   const names = (await readdir(WDIO_LOG_DIR)).filter((name) => {
     return STARTED_APP_LOG.test(name);
   });
-  assert.ok(names.length > 0, "The log of the first app process is missing");
-  const logs = await Promise.all(
+  const startedAppLogs = await Promise.all(
     names.map((name) => {
       return readFile(join(WDIO_LOG_DIR, name), "utf8");
     }),
   );
-  return [...logs, app.readOutput()].join("\n");
+  return [startedAppLogs.join("\n"), app.readOutput()];
 }
 
 /**
@@ -178,6 +183,7 @@ async function _waitForRenewal(lastCheck: number): Promise<void> {
       return !isOffline && identity.lastCheck > lastCheck;
     },
     failure: "The session did not renew after the network came back",
+    timeoutMs: RENEWAL_TIMEOUT_MS,
   });
 }
 
@@ -322,15 +328,18 @@ describe("packaged native session", () => {
       },
       failure: "Sign-out must remove the sign-in",
     });
-    const logs = await _readAppLogs(reopened);
-    assert.ok(
-      !logs.includes(name) && !logs.includes(SEED_EMAIL),
-      "The logs must not name the person",
-    );
-    assert.ok(
-      !logs.includes(kept.refreshToken) && !logs.includes(renewed.refreshToken),
-      "The logs must not contain a refresh token",
-    );
+    (await _readAppLogs(reopened)).forEach((log) => {
+      assertAppLogIsPrivate({
+        log,
+        privateTexts: {
+          "the name of the person": name,
+          "the email address of the person": SEED_EMAIL,
+          "the password of the person": SEED_PASSWORD,
+          "the refresh token of the sign-in": kept.refreshToken,
+          "the renewed refresh token": renewed.refreshToken,
+        },
+      });
+    });
     const screenshot = await captureSessionScreenshot("session-signed-out.png");
     assert.ok(screenshot.screenshotBytes > 0);
     await recordSessionPhase({

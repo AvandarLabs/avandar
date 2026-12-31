@@ -4060,13 +4060,6 @@ msgstr "所有格式"
 msgid "No columns are available"
 msgstr "沒有可用的欄位"
 
-#: src/desktop/DesktopPartErrorCopy.ts
-msgid "Avandar could not use its storage on this computer. Check that you have "
-"permission to open the Avandar app data folder, then select Retry. If "
-"this keeps happening, restart your computer."
-msgstr "Avandar 無法使用它在這部電腦上的儲存空間。請確認你有權開啟 Avandar "
-"應用程式資料夾，然後選擇「重試」。如果問題持續發生，請重新啟動電腦。"
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ConstantInput.tsx
 msgid "Every row from these datasets gets this value."
 msgstr "這些資料集的每一列都會取得此值。"
@@ -4195,6 +4188,14 @@ msgstr "在下方輸入或粘貼電子郵件。您的工作區將按成員計費
 #: src/views/GisApp/MapListView/DeleteMapButton.tsx
 msgid "{0} was deleted."
 msgstr "已刪除 {0}。"
+
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use your computer's password storage or its own app "
+"data folder. Check that both are available and that you have permission "
+"to use them, then select Retry. On a Mac, the password storage is the "
+"login keychain in Keychain Access."
+msgstr "Avandar 無法使用你電腦的密碼儲存空間或它自己的應用程式資料夾。請確認兩者皆可使用且你有權使用它們，然後選擇「重試」。在 Mac "
+"上，密碼儲存空間是「鑰匙圈存取」中的登入鑰匙圈。"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "Avandar can only download a public http or https link."
@@ -6143,6 +6144,11 @@ msgstr "內距"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/HowAppliedCell.tsx
 msgid "Through {crosswalkName}"
 msgstr "透過 {crosswalkName}"
+
+#: src/desktop/DesktopPartErrorCopy.ts
+msgid "Avandar could not use its storage on this computer. Check that you have "
+"permission to open the Avandar app data folder, then select Retry."
+msgstr "Avandar 無法使用它在這部電腦上的儲存空間。請確認你有權開啟 Avandar 應用程式資料夾，然後選擇「重試」。"
 
 #: src/views/GisApp/layers/BufferDistanceUnit.constants.ts
 msgid "ft"
@@ -13790,15 +13796,6 @@ msgstr "儲存中"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "有序：具有順序的層級，例如由低至高"
-
-#: src/desktop/DesktopPartErrorCopy.ts
-msgid "Avandar could not use your computer's password storage or its own app "
-"data folder. Check that both are available and that you have permission "
-"to use them, then select Retry. On a Mac, the password storage is the "
-"login keychain in Keychain Access. If this keeps happening, restart your "
-"computer."
-msgstr "Avandar 無法使用你電腦的密碼儲存空間或它自己的應用程式資料夾。請確認兩者皆可使用且你有權使用它們，然後選擇「重試」。在 Mac "
-"上，密碼儲存空間是「鑰匙圈存取」中的登入鑰匙圈。如果問題持續發生，請重新啟動電腦。"
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Role for new share"

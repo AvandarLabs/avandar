@@ -53,6 +53,27 @@ function _isOffline(options: {
 }
 
 /**
+ * Whether the next session tells how an unanswered sign-out ended: nobody is
+ * signed in any more, or the server has confirmed the person again.
+ */
+function _endsUnansweredSignOut(options: {
+  session: DesktopAccountSession;
+  nextSession: SessionSnapshot;
+}): boolean {
+  const { session, nextSession } = options;
+  const { seq, state } = nextSession;
+  const known = session.account.session;
+  // The host can answer a sign-out before it reports the refusal, so a read
+  // that only repeats the known state must not end it.
+  return (
+    known !== undefined &&
+    seq > known.seq &&
+    state !== known.state &&
+    (_hidesPerson(state) || state === "online")
+  );
+}
+
+/**
  * Takes over a session from an event or a read. A person who is no longer
  * signed in is dropped, so that no later state can show them again.
  */
@@ -63,12 +84,16 @@ function _applySession(options: {
 }): void {
   const { session, nextSession, patch } = options;
   const { seq, state } = nextSession;
-  const isOffline = _isOffline({ session, state });
   _update({
     session,
-    patch: _hidesPerson(state)
-      ? { ...patch, session: { seq, state }, isOffline, hasSignOutError: false }
-      : { ...patch, session: nextSession, isOffline },
+    patch: {
+      ...patch,
+      session: _hidesPerson(state) ? { seq, state } : nextSession,
+      isOffline: _isOffline({ session, state }),
+      ...(_endsUnansweredSignOut({ session, nextSession })
+        ? { hasSignOutError: false }
+        : undefined),
+    },
   });
 }
 
@@ -169,6 +194,8 @@ async function _signOut(session: DesktopAccountSession): Promise<void> {
       });
     }
   }
+  // The event with the new state may be lost.
+  await _refresh(session);
 }
 
 /**
@@ -192,6 +219,9 @@ export const DesktopAccount = {
    * retries. A failure stays visible in `account.hasReadError`.
    */
   refresh: _refresh,
-  /** Asks the host to sign out. An event brings the new state. */
+  /**
+   * Asks the host to sign out, and then reads the session again. A failure
+   * stays visible in `account.hasSignOutError` until a later state ends it.
+   */
   signOut: _signOut,
 } as const;

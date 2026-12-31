@@ -21,10 +21,18 @@ import {
   expectPersonHidden,
   expectPersonShown,
   expectSignInOffered,
+  makeSessionSnapshot,
   serveSession,
 } from "./bootstrap.session.fixtures";
 import type { HostError } from "$/platform/ipc/contracts/HostContracts";
+import type { SessionSnapshot } from "$/platform/ipc/contracts/SessionContracts";
 import type { MockDesktopHost } from "./bootstrap.fixtures";
+
+const STORE_LOCKED_ERROR: HostError = {
+  code: "credential_store_locked",
+  retryable: true,
+  details: {},
+};
 
 /** Signs out from the window, and explains an answer that never came. */
 export async function expectSignOutFromWindow(
@@ -106,21 +114,22 @@ async function _signOutWithRefusingStore(options: {
   ).toBeNull();
 }
 
+function _expectUnfinishedSignOutExplained(): void {
+  expect(screen.getByText("Could not finish signing you out")).toBeVisible();
+  expect(
+    screen.getByText(/unlock .* select Retry .* to finish signing out/i),
+  ).toBeVisible();
+}
+
 /** Says that unlocking and Retry finish the sign-out, and then they do. */
 export async function expectUnfinishedSignOutCompletedByRetry(
   hostController: MockDesktopHost,
 ): Promise<void> {
   await _signOutWithRefusingStore({
     hostController,
-    storeError: {
-      code: "credential_store_locked",
-      retryable: true,
-      details: {},
-    },
+    storeError: STORE_LOCKED_ERROR,
   });
-  expect(
-    screen.getByText(/unlock .* select Retry .* to finish signing out/i),
-  ).toBeVisible();
+  _expectUnfinishedSignOutExplained();
   hostController.setRetryHandler(async () => {
     serveSession({ hostController, seq: 5, state: "signedOut" });
     hostController.emitHostEvent({
@@ -147,48 +156,99 @@ export async function expectUnfinishedSignOutCompletedByRetry(
 }
 
 /**
- * Signs out of a running session part. The person disappears first, then the
- * credential store refuses the removal, and the command answers last.
+ * Signs out of a running session part, whose person disappears first. Returns
+ * the step in which the command answers that the credential store refused.
  */
-export async function expectRefusedSignOutOfRunningPartExplained(
+async function _signOutOfRunningPart(
   hostController: MockDesktopHost,
-): Promise<void> {
-  await bootSignedIn(hostController);
+): Promise<() => Promise<void>> {
   const answer = makeDeferred<undefined>();
   hostController.session.onSignOut = () => {
     return answer.promise;
   };
   fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
-  serveSession({ hostController, seq: 2, state: "signedOut" });
   await emitSession({ hostController, seq: 2, state: "signedOut" });
   expectPersonHidden();
   expectSignInOffered();
+  return async () => {
+    await act(async () => {
+      answer.reject(STORE_LOCKED_ERROR);
+      await answer.promise.catch(noop);
+    });
+  };
+}
 
+/** Reports the locked credential store, as a state and then as a cause. */
+async function _failRunningPart(
+  hostController: MockDesktopHost,
+): Promise<void> {
   serveSession({ hostController, seq: 4, state: "storeLocked" });
   await emitSession({ hostController, seq: 3, state: "storeLocked" });
-  const storeError: HostError = {
-    code: "credential_store_locked",
-    retryable: true,
-    details: {},
-  };
   await emitPartsEventInAct({
     hostController,
     seq: 4,
     parts: makeSinglePartState({ part: "session", state: "failed" }),
-    partErrors: { session: storeError },
+    partErrors: { session: STORE_LOCKED_ERROR },
   });
-  await act(async () => {
-    answer.reject(storeError);
-    await answer.promise.catch(noop);
-  });
-  expect(screen.getByText("Could not finish signing you out")).toBeVisible();
-  expect(
-    screen.getByText(/unlock .* select Retry .* to finish signing out/i),
-  ).toBeVisible();
+}
+
+/** Explains a refused sign-out when the part fails before the answer. */
+export async function expectRefusedSignOutOfRunningPartExplained(
+  hostController: MockDesktopHost,
+): Promise<void> {
+  await bootSignedIn(hostController);
+  serveSession({ hostController, seq: 2, state: "signedOut" });
+  const refuse = await _signOutOfRunningPart(hostController);
+  await _failRunningPart(hostController);
+  await refuse();
+  _expectUnfinishedSignOutExplained();
   expectPersonHidden();
   expect(
     screen.queryByRole("button", { name: "Continue in your browser" }),
   ).toBeNull();
+}
+
+/**
+ * Explains a refused sign-out when the command answers before the part fails,
+ * and the read for the signed-out person ends between the two.
+ */
+export async function expectRefusedSignOutExplainedAfterLateRead(
+  hostController: MockDesktopHost,
+): Promise<void> {
+  await bootSignedIn(hostController);
+  const read = makeDeferred<SessionSnapshot>();
+  hostController.session.onRead = () => {
+    return read.promise;
+  };
+  const refuse = await _signOutOfRunningPart(hostController);
+  await refuse();
+  await act(async () => {
+    read.resolve(makeSessionSnapshot({ seq: 2, state: "signedOut" }));
+    await read.promise;
+  });
+  await _failRunningPart(hostController);
+  _expectUnfinishedSignOutExplained();
+  expectPersonHidden();
+}
+
+/** Hides the person after a sign-out whose event never arrives. */
+export async function expectSignOutAppliedWithoutEvent(options: {
+  hostController: MockDesktopHost;
+  isAnswered: boolean;
+}): Promise<void> {
+  const { hostController, isAnswered } = options;
+  await bootSignedIn(hostController);
+  hostController.session.onSignOut = async () => {
+    serveSession({ hostController, seq: 2, state: "signedOut" });
+    if (!isAnswered) {
+      throw new Error("MARKER transport failure");
+    }
+    return undefined;
+  };
+  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  await waitFor(expectSignInOffered);
+  expectPersonHidden();
+  expect(screen.queryByRole("alert")).toBeNull();
 }
 
 /** Names no Retry when the credential store will not ask the person again. */
