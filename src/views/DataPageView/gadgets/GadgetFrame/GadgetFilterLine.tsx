@@ -1,8 +1,8 @@
 import type { GadgetFrameProps } from "./GadgetFrame.types";
 
 /**
- * The filter line is introduced with page filters. It is given the block and
- * filters of what is on screen.
+ * Draws nothing. It is given the block and filters of what is on screen, which
+ * are what a filter line speaks about.
  */
 export function GadgetFilterLine(
   _props: Readonly<Pick<GadgetFrameProps, "block" | "scope">>,

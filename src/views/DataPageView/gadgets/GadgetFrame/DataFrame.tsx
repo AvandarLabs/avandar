@@ -189,9 +189,13 @@ export function DataFrame({ mode, ...gadgetProps }: DataFrameProps): ReactNode {
         mode={mode}
         {...gadgetProps}
         {...frame}
-        chooseSettings={() => {
-          setSettingsOpen(true);
-        }}
+        saveSettings={gadgetProps.onChange && frame.saveSettings}
+        chooseSettings={
+          gadgetProps.onChange &&
+          (() => {
+            setSettingsOpen(true);
+          })
+        }
       />
       <span className={css.live} aria-live="polite">
         {announcement}

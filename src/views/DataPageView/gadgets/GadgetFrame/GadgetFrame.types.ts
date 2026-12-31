@@ -15,5 +15,6 @@ export type GadgetFrameProps = {
 
   /** Present when what `scope` depends on could not be read. */
   scopeFailure?: { retry: () => void };
+  /** Absent when the block cannot be changed, so nothing offers to. */
   onChange?: (changes: GadgetBlockChanges, burst?: string) => void;
 };

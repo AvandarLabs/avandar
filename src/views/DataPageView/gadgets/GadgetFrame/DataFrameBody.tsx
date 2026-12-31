@@ -17,9 +17,10 @@ type DataFrameBodyProps = Pick<
   drawing?: Extract<AnyGadgetView["drawing"], { type: "data" }>;
   state: GadgetFrameState;
   retry: () => void;
-  saveSettings: (settings: Json) => void;
+  /** Absent when the block cannot be changed, as is `chooseSettings`. */
+  saveSettings?: (settings: Json) => void;
   added: (message: string) => void;
-  chooseSettings: () => void;
+  chooseSettings?: () => void;
 };
 
 /** Chooses the content for the data gadget's current state. */
@@ -38,7 +39,9 @@ export function DataFrameBody({
   return state.kind === "locked" ? (
     <Trans>This part can't be changed here. It's kept as it is.</Trans>
   ) : state.kind === "not_set_up" ? (
-    <DataFrameSetup block={block} saveSettings={saveSettings} added={added} />
+    saveSettings ? (
+      <DataFrameSetup block={block} saveSettings={saveSettings} added={added} />
+    ) : null
   ) : state.kind === "ready" && drawing ? (
     <div className={state.isRefreshing ? css.refreshing : css.drawing}>
       {drawing.renderWidget({

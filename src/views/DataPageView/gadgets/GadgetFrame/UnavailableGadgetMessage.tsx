@@ -11,7 +11,8 @@ type UnavailableGadgetMessageProps = {
   mode: "edit" | "read" | "print";
   isMap: boolean;
   retry: () => void;
-  choose: () => void;
+  /** Absent when other data cannot be chosen. */
+  choose?: () => void;
 };
 
 /** Explains why gadget data is unavailable and offers authorized actions. */
@@ -32,9 +33,11 @@ export function UnavailableGadgetMessage({
           <Text>
             <Trans>The data behind this was deleted.</Trans>
           </Text>
-          <Button variant="default" onClick={choose}>
-            <Trans>Choose other data</Trans>
-          </Button>
+          {choose ? (
+            <Button variant="default" onClick={choose}>
+              <Trans>Choose other data</Trans>
+            </Button>
+          ) : null}
         </>
       ) : reason === "restricted" ? (
         <RestrictedDataMessage isMap={isMap} />

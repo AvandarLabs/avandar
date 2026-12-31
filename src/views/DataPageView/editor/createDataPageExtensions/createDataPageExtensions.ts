@@ -9,6 +9,7 @@ import { createTitleKeys } from "@/views/DataPageView/editor/createTitleKeys";
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
 import { KeptSelection } from "@/views/DataPageView/editor/KeptSelection";
 import { createDataPageNodeViews } from "@/views/DataPageView/editor/nodeViews/createDataPageNodeViews";
+import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { createSlashMenuExtension } from "@/views/DataPageView/editor/SlashMenu/createSlashMenuExtension";
 import type { DataPageNodeViewContext } from "@/views/DataPageView/editor/nodeViews/DataPageNodeViewContext.types";
 import type { AnyExtension } from "@tiptap/core";
@@ -178,6 +179,49 @@ const DataPagePlaceholder = Extension.create({
 });
 
 /**
+ * Refuses every change to a page that cannot be edited, and takes back the add
+ * line that was open when it stopped being editable.
+ */
+const DataPageReadOnly = Extension.create({
+  name: "dataPageReadOnly",
+  addProseMirrorPlugins() {
+    const { editor } = this;
+    let wasEditable = editor.isEditable;
+    return [
+      new Plugin({
+        filterTransaction: (tr) => {
+          return (
+            !tr.docChanged ||
+            editor.isEditable ||
+            AddLine.isTemporaryTransaction(tr)
+          );
+        },
+        view: () => {
+          return {
+            update: (view) => {
+              const isClosing = wasEditable && !editor.isEditable;
+              wasEditable = editor.isEditable;
+              if (!isClosing) {
+                return;
+              }
+              // A view cannot take a change while it is being updated.
+              queueMicrotask(() => {
+                if (view.isDestroyed) {
+                  return;
+                }
+                AddLine.cancel(view);
+                // Any change of state lets an open menu see it must close.
+                view.dispatch(view.state.tr);
+              });
+            },
+          };
+        },
+      }),
+    ];
+  },
+});
+
+/**
  * Everything the data page editor is made of: what a page can hold, how it is
  * drawn, and what the keyboard does. `useDataPageEditor` installs it.
  */
@@ -187,6 +231,7 @@ export function createDataPageExtensions(
   const { onEnterGadget, onEnterTitle } = context;
   return [
     ...createDataPageNodes(createDataPageNodeViews(context)),
+    DataPageReadOnly,
     DataPageUpkeep,
     BlockGuards,
     KeptSelection,

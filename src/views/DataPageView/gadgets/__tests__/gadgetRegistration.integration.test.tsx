@@ -116,6 +116,7 @@ it("uses its own setup and toolbar through the registered view", async () => {
       data={source}
       scope={BlockFilterScope.empty}
       mode="edit"
+      onChange={vi.fn()}
     />,
   );
   expect(screen.getByText("Fixture setup")).toBeTruthy();
@@ -137,6 +138,7 @@ it("uses its own setup and toolbar through the registered view", async () => {
       data={source}
       scope={BlockFilterScope.empty}
       mode="edit"
+      onChange={vi.fn()}
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Edit fixture number" }));

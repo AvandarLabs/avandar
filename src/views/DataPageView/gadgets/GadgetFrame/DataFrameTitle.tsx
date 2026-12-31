@@ -24,9 +24,12 @@ export function DataFrameTitle({
       hidden={block.hideName}
       mode={mode}
       isNumber={block.kind === "number"}
-      onName={(name) => {
-        return onChange?.({ name: name || undefined }, "name");
-      }}
+      onName={
+        onChange &&
+        ((name) => {
+          return onChange({ name: name || undefined }, "name");
+        })
+      }
     >
       <DataFrameToolbar
         block={block}

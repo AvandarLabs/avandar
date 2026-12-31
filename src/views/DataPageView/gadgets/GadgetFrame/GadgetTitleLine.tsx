@@ -9,7 +9,8 @@ type Props = {
   hidden?: boolean;
   mode: "edit" | "read" | "print";
   isNumber: boolean;
-  onName: (name: string) => void;
+  /** Absent when the name cannot be changed. */
+  onName?: (name: string) => void;
   children?: ReactNode;
 };
 
@@ -27,7 +28,7 @@ export function GadgetTitleLine({
   return (
     <div className={css.line}>
       {!hidden &&
-        (mode === "edit" ? (
+        (mode === "edit" && onName ? (
           <Textarea
             autosize
             minRows={1}

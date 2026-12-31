@@ -43,7 +43,7 @@ export function DataFrameToolbar({
   setSettingsOpen,
   saveSettings,
 }: Readonly<DataFrameToolbarProps>): ReactNode {
-  if (mode !== "edit" || !drawing || !_canEditSettings(state)) {
+  if (mode !== "edit" || !onChange || !drawing || !_canEditSettings(state)) {
     return null;
   }
   return (

@@ -16,9 +16,10 @@ type DataFrameContentProps = Pick<
   drawing?: Extract<AnyGadgetView["drawing"], { type: "data" }>;
   state: GadgetFrameState;
   retry: () => void;
-  saveSettings: (settings: Json) => void;
+  /** Absent when the block cannot be changed, as is `chooseSettings`. */
+  saveSettings?: (settings: Json) => void;
   added: (message: string) => void;
-  chooseSettings: () => void;
+  chooseSettings?: () => void;
 };
 
 /** Renders the data, setup, or status inside the data gadget's boundary. */

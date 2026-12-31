@@ -10,7 +10,8 @@ import type { GadgetBlockChanges } from "@/views/DataPageView/widgets/updateGadg
 
 type Props = {
   block: DataPageDocument.GadgetBlock;
-  onChange: (changes: GadgetBlockChanges, burst?: string) => void;
+  /** Absent on a page that cannot be edited. */
+  onChange?: (changes: GadgetBlockChanges, burst?: string) => void;
 };
 /** Keeps another block's changes from redrawing this gadget. */
 export const EditorGadget = memo(function EditorGadget({

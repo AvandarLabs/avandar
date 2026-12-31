@@ -160,6 +160,7 @@ it("contains a settings failure while keeping the drawing available", async () =
       block={block}
       data={data}
       mode="edit"
+      onChange={vi.fn()}
       scope={BlockFilterScope.empty}
     />,
   );

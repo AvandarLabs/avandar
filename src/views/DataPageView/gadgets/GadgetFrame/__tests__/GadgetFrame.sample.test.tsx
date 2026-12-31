@@ -39,6 +39,7 @@ it("preserves the real sample state while its title changes without loading data
       block={block}
       data={data}
       mode="edit"
+      onChange={vi.fn()}
       scope={BlockFilterScope.empty}
     />,
   );
@@ -48,6 +49,7 @@ it("preserves the real sample state while its title changes without loading data
       block={{ ...block, name: "Changed" }}
       data={data}
       mode="edit"
+      onChange={vi.fn()}
       scope={BlockFilterScope.empty}
     />,
   );
