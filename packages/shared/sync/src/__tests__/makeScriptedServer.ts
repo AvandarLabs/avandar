@@ -57,9 +57,7 @@ function _makeHeldRows(): HeldRows {
  * Remembers which rows each store holds, so that it can answer a pull with
  * the differences from the rows a test wants the person to see.
  */
-export function makeScriptedServer(
-  catalog: Readonly<Catalog>,
-): ScriptedServer {
+export function makeScriptedServer(catalog: Readonly<Catalog>): ScriptedServer {
   const serverId = crypto.randomUUID();
   const knownScopes = new Set<PullScope>();
   const held = _makeHeldRows();
