@@ -1,21 +1,28 @@
 import { constant } from "@avandar/utils";
-import { useCallback, useState } from "react";
-import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
+import { useState } from "react";
+import { PublishSettingsClient } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
+import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { DashboardSaveQueue } from "@/views/DashboardApp/DashboardEditorView/DashboardSaveQueue/DashboardSaveQueue";
 import { DashboardPublishingModule } from "@/views/DashboardApp/DashboardShareModal/DashboardPublishingModule/DashboardPublishingModule";
 import { makeShareUrlsFromPublishTarget } from "@/views/DashboardApp/DashboardShareModal/makeShareUrlsFromPublishTarget/makeShareUrlsFromPublishTarget";
 import { makeVanitySlugFromText } from "@/views/DashboardApp/DashboardShareModal/makeVanitySlugFromText/makeVanitySlugFromText";
+import { usePrimaryPublishAction } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePrimaryPublishAction";
 import { usePublishDashboardMutation } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation";
 import { useSlugValidation } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/useSlugValidation";
 import { useUnpublishDashboardMutation } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useUnpublishDashboardMutation";
+import { usePublishPlan } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/usePublishPlan";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
+import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import type { PublishDashboardParams } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
+import type { SavedPublishSettings } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
 import type { GeneralAccessValue } from "@/components/permissions/ShareResourceModal/GeneralAccessModule/GeneralAccessModule";
-import type { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/PublishSliceConfig";
 import type { PublishActionKind } from "@/views/DashboardApp/DashboardShareModal/DashboardPublishingModule/DashboardPublishingModule";
 import type { SlugValidationState } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/useSlugValidation.types";
 import type { Dispatch, SetStateAction } from "react";
+
+type SettingsStatus = "loading" | "ready" | "failed" | "newer_version";
+type PublishPlanPreview = ReturnType<typeof usePublishPlan>;
 
 type DashboardPublishingControl = SlugValidationState & {
   currentDashboard: Dashboard.T;
@@ -25,28 +32,22 @@ type DashboardPublishingControl = SlugValidationState & {
   shareUrls: ReturnType<typeof makeShareUrlsFromPublishTarget>;
   slugInput: string;
   normalisedSlug: string;
-  publishConfig: PublishSliceConfig.Dashboard;
+  publishSettings: PublishSettings.T | undefined;
+  settingsStatus: SettingsStatus;
+  publishPlan: PublishPlanPreview["plan"];
+  chartPublishPlan: PublishPlanPreview["chartPlan"];
+  sliceDatasets: PublishPlanPreview["sliceDatasets"];
+  hasConfiguredDatasets: boolean;
+  isPublishPlanLoading: boolean;
+  publishPreviewIssue: PublishPlanPreview["issue"];
+  onRetryPublishPreview: () => void;
+  mapEditorColumnsStatus: PublishPlanPreview["mapEditorColumnsStatus"];
+  onRetryMapEditorColumns: () => void;
   onSlugInputChange: (slugInput: string) => void;
-  onPublishConfigChange: (config: PublishSliceConfig.Dashboard) => void;
+  onPublishSettingsChange: (settings: PublishSettings.T) => void;
   onGeneralAccessChange: (value: GeneralAccessValue) => void;
   onPrimaryAction: () => void;
 };
-
-function _buildSlugUpdate({
-  normalisedSlug,
-  currentSlug,
-}: {
-  normalisedSlug: string;
-  currentSlug: string | undefined;
-}): { action: "set"; value: string } | { action: "clear" } | undefined {
-  if (normalisedSlug) {
-    return { action: "set", value: normalisedSlug };
-  }
-  if (currentSlug) {
-    return { action: "clear" };
-  }
-  return undefined;
-}
 
 type PublishingFormState = {
   currentDashboard: Dashboard.T;
@@ -56,36 +57,83 @@ type PublishingFormState = {
   slugInput: string;
   setSlugInput: Dispatch<SetStateAction<string>>;
   normalisedSlug: string;
-  publishConfig: PublishSliceConfig.Dashboard;
-  setPublishConfig: Dispatch<SetStateAction<PublishSliceConfig.Dashboard>>;
 };
 
+type PublishSettingsState = {
+  saved: SavedPublishSettings | undefined;
+  settings: PublishSettings.T | undefined;
+  status: SettingsStatus;
+  setEditedSettings: Dispatch<SetStateAction<PublishSettings.T | undefined>>;
+  onSettingsSaved: (saved: SavedPublishSettings) => void;
+};
+
+function usePublishSettingsState(
+  dashboardId: Dashboard.Id,
+): PublishSettingsState {
+  const [opened, setOpened] = useState<SavedPublishSettings>();
+  const [savedByThisDialog, setSavedByThisDialog] =
+    useState<SavedPublishSettings>();
+  const [editedSettings, setEditedSettings] = useState<PublishSettings.T>();
+  const [loaded, , query] = PublishSettingsClient.useGetPublishSettings({
+    dashboardId,
+    useQueryOptions: { enabled: opened === undefined },
+  });
+  // Keep the version the author saw when opening. Only this dialog's saves
+  // advance the token for its retries.
+  if (
+    opened === undefined &&
+    loaded !== undefined &&
+    !query.isFetching &&
+    !query.isError
+  ) {
+    setOpened(loaded);
+  }
+  const saved = savedByThisDialog ?? opened;
+  let status: SettingsStatus = "loading";
+  if (saved !== undefined) {
+    status = "ready";
+  } else if (query.isError) {
+    status =
+      query.error instanceof PublishSettingsUnreadableError &&
+      query.error.reason === "newer_version"
+        ? "newer_version"
+        : "failed";
+  }
+  return {
+    saved,
+    settings: editedSettings ?? saved?.settings,
+    status,
+    setEditedSettings,
+    onSettingsSaved: setSavedByThisDialog,
+  };
+}
+
 type PublishingMutations = {
-  publishDashboard: (
-    params: Parameters<typeof DashboardClient.publishDashboard>[0],
-  ) => void;
-  unpublishDashboard: (
-    params: Parameters<typeof DashboardClient.unpublishDashboard>[0],
-  ) => void;
+  publishDashboard: (params: PublishDashboardParams) => void;
+  unpublishDashboard: (params: { dashboardId: Dashboard.Id }) => void;
   isBusy: boolean;
 };
 
 // An editor save that lands between a publish's claim and its commit aborts the
 // publish, so both take turns in the queue the editor saves through.
-function _makeQueuedMutation<
+function useQueuedMutation<
   Params extends Readonly<{ dashboardId: Dashboard.Id }>,
 >(
   mutateAsync: (params: Params) => Promise<unknown>,
-): (params: Params) => void {
-  return (params) => {
+): [mutate: (params: Params) => void, isWaiting: boolean] {
+  const [isWaiting, setIsWaiting] = useState(false);
+  const mutate = (params: Params): void => {
+    setIsWaiting(true);
     DashboardSaveQueue.runDashboardWrite({
       dashboardId: params.dashboardId,
       work: () => {
+        setIsWaiting(false);
         return mutateAsync(params);
       },
       // The mutation reports its own failure through `onError`.
     }).catch(constant(undefined));
   };
+  return [mutate, isWaiting];
 }
 
 function usePublishingFormState(
@@ -100,11 +148,6 @@ function usePublishingFormState(
     });
   const [slugInput, setSlugInput] = useState(currentDashboard.slug ?? "");
   const normalisedSlug = makeVanitySlugFromText(slugInput);
-  const [publishConfig, setPublishConfig] = useState(() => {
-    return DashboardSliceBuilder.readDashboardPublishConfig(
-      currentDashboard.config,
-    );
-  });
   return {
     currentDashboard,
     setCurrentDashboard,
@@ -113,165 +156,90 @@ function usePublishingFormState(
     slugInput,
     setSlugInput,
     normalisedSlug,
-    publishConfig,
-    setPublishConfig,
   };
-}
-
-type PrimaryPublishActionOptions = {
-  actionKind: PublishActionKind;
-  currentDashboard: Dashboard.T;
-  targetVisibility: Dashboard.Visibility;
-  normalisedSlug: string;
-  hasPendingSlugCheck: boolean;
-  isSlugRejected: boolean;
-  publishConfig: PublishSliceConfig.Dashboard;
-  publishDashboard: PublishingMutations["publishDashboard"];
-  unpublishDashboard: PublishingMutations["unpublishDashboard"];
-};
-
-function _executePrimaryPublishAction(
-  options: Readonly<PrimaryPublishActionOptions>,
-): void {
-  const {
-    actionKind,
-    currentDashboard,
-    targetVisibility,
-    normalisedSlug,
-    hasPendingSlugCheck,
-    isSlugRejected,
-    publishConfig,
-    publishDashboard,
-    unpublishDashboard,
-  } = options;
-  // Both draft-targeting kinds live here, so the branch below narrows the
-  // target to a published visibility without an assertion: a future kind
-  // that targets `draft` becomes a compile error rather than a bad request.
-  if (targetVisibility === "draft") {
-    if (actionKind === "unpublish") {
-      unpublishDashboard({ dashboardId: currentDashboard.id });
-    }
-    return;
-  }
-  // Publishing over a slug the server has already rejected, or has not
-  // answered on yet, buys a generic failure toast in place of the inline
-  // error the user is looking at. This is checked after the unpublish branch
-  // so a slug the user is about to discard cannot block unpublishing.
-  if (normalisedSlug && (hasPendingSlugCheck || isSlugRejected)) {
-    return;
-  }
-  // Every remaining kind is a publish to the target; only the label differs.
-  const slugUpdate = _buildSlugUpdate({
-    normalisedSlug,
-    currentSlug: currentDashboard.slug,
-  });
-  publishDashboard({
-    dashboardId: currentDashboard.id,
-    visibility: targetVisibility,
-    ...(slugUpdate ? { slug: slugUpdate } : {}),
-    publishConfig,
-  });
-}
-
-function usePrimaryPublishAction(
-  options: Readonly<PrimaryPublishActionOptions>,
-): () => void {
-  const {
-    actionKind,
-    currentDashboard,
-    targetVisibility,
-    normalisedSlug,
-    hasPendingSlugCheck,
-    isSlugRejected,
-    publishConfig,
-    publishDashboard,
-    unpublishDashboard,
-  } = options;
-  return useCallback((): void => {
-    _executePrimaryPublishAction({
-      actionKind,
-      currentDashboard,
-      targetVisibility,
-      normalisedSlug,
-      hasPendingSlugCheck,
-      isSlugRejected,
-      publishConfig,
-      publishDashboard,
-      unpublishDashboard,
-    });
-  }, [
-    actionKind,
-    currentDashboard,
-    hasPendingSlugCheck,
-    isSlugRejected,
-    normalisedSlug,
-    publishConfig,
-    publishDashboard,
-    targetVisibility,
-    unpublishDashboard,
-  ]);
 }
 
 function usePublishingMutations({
   form,
+  onPublishSuccess,
   onShareableLimitReached,
 }: {
   form: PublishingFormState;
+  onPublishSuccess: (params: PublishDashboardParams) => void;
   onShareableLimitReached: () => void;
 }): PublishingMutations {
-  const [publishDashboard, isPublishing] = usePublishDashboardMutation({
+  const [publishMutation, isPublishing] = usePublishDashboardMutation({
     currentDashboard: form.currentDashboard,
-    onPublished: (updatedDashboard) => {
+    onPublished: (updatedDashboard, params) => {
       form.setCurrentDashboard(updatedDashboard);
       form.setSlugInput(updatedDashboard.slug ?? "");
+      onPublishSuccess(params);
       form.setTargetVisibility(updatedDashboard.visibility);
     },
     onShareableLimitReached,
   });
-  const [unpublishDashboard, isUnpublishing] = useUnpublishDashboardMutation({
+  const [unpublishMutation, isUnpublishing] = useUnpublishDashboardMutation({
     currentDashboard: form.currentDashboard,
     onUnpublished: (updatedDashboard) => {
       form.setCurrentDashboard(updatedDashboard);
       form.setTargetVisibility(updatedDashboard.visibility);
     },
   });
+  const [publishDashboard, isWaitingToPublish] = useQueuedMutation(
+    publishMutation.async,
+  );
+  const [unpublishDashboard, isWaitingToUnpublish] = useQueuedMutation(
+    unpublishMutation.async,
+  );
   return {
-    publishDashboard: _makeQueuedMutation(publishDashboard.async),
-    unpublishDashboard: _makeQueuedMutation(unpublishDashboard.async),
-    isBusy: isPublishing || isUnpublishing,
+    publishDashboard,
+    unpublishDashboard,
+    // A publish waiting its turn is busy too. A second one queued behind it
+    // would carry an outdated settings version and be refused.
+    isBusy:
+      isPublishing ||
+      isUnpublishing ||
+      isWaitingToPublish ||
+      isWaitingToUnpublish,
   };
 }
 
-type BuildPublishingControlResultOptions = {
-  form: ReturnType<typeof usePublishingFormState>;
-  workspaceSlug: string;
+type AssemblePublishingControlOptions = {
   actionKind: PublishActionKind;
-  isBusy: boolean;
-  slugValidation: SlugValidationState;
+  form: ReturnType<typeof usePublishingFormState>;
+  mutations: ReturnType<typeof usePublishingMutations>;
   onPrimaryAction: () => void;
+  preview: PublishPlanPreview;
+  settingsState: ReturnType<typeof usePublishSettingsState>;
+  shareUrls: ReturnType<typeof makeShareUrlsFromPublishTarget>;
+  slugValidation: SlugValidationState;
 };
 
-function _buildPublishingControlResult(
-  options: Readonly<BuildPublishingControlResultOptions>,
+function _assemblePublishingControl(
+  options: Readonly<AssemblePublishingControlOptions>,
 ): DashboardPublishingControl {
-  const { form, workspaceSlug, actionKind, isBusy, slugValidation } = options;
-  const shareUrls = makeShareUrlsFromPublishTarget({
-    workspaceSlug,
-    dashboardId: form.currentDashboard.id,
-    slug: form.normalisedSlug || form.currentDashboard.slug,
-    visibility: form.targetVisibility === "public" ? "public" : "workspace",
-  });
+  const { form, mutations, preview, settingsState, slugValidation } = options;
   return {
     currentDashboard: form.currentDashboard,
     targetVisibility: form.targetVisibility,
-    actionKind,
-    isBusy,
-    shareUrls,
+    actionKind: options.actionKind,
+    isBusy: mutations.isBusy,
+    shareUrls: options.shareUrls,
     slugInput: form.slugInput,
     normalisedSlug: form.normalisedSlug,
-    publishConfig: form.publishConfig,
+    publishSettings: settingsState.settings,
+    settingsStatus: settingsState.status,
+    publishPlan: preview.plan,
+    chartPublishPlan: preview.chartPlan,
+    sliceDatasets: preview.sliceDatasets,
+    hasConfiguredDatasets: preview.hasConfiguredDatasets,
+    isPublishPlanLoading: preview.isLoading,
+    publishPreviewIssue: preview.issue,
+    onRetryPublishPreview: preview.retry,
+    mapEditorColumnsStatus: preview.mapEditorColumnsStatus,
+    onRetryMapEditorColumns: preview.retryMapEditorColumns,
     onSlugInputChange: form.setSlugInput,
-    onPublishConfigChange: form.setPublishConfig,
+    onPublishSettingsChange: settingsState.setEditedSettings,
     onGeneralAccessChange: (value) => {
       form.setTargetVisibility(
         DashboardPublishingModule.getTargetVisibilityFromGeneralAccessValue(
@@ -282,6 +250,68 @@ function _buildPublishingControlResult(
     onPrimaryAction: options.onPrimaryAction,
     ...slugValidation,
   };
+}
+
+function useDashboardPublishDeps(
+  options: Readonly<{
+    dashboard: Dashboard.T;
+    onShareableLimitReached: () => void;
+  }>,
+) {
+  const form = usePublishingFormState(options.dashboard);
+  const { currentDashboard, targetVisibility, normalisedSlug } = form;
+  const settingsState = usePublishSettingsState(currentDashboard.id);
+  const preview = usePublishPlan({
+    dashboard: currentDashboard,
+    targetVisibility,
+    settings: settingsState.settings,
+    savedSettings: settingsState.saved?.settings,
+  });
+  const mutations = usePublishingMutations({
+    form,
+    onPublishSuccess: (params) => {
+      settingsState.setEditedSettings((edited) => {
+        return edited === params.publishSettings?.settings ? undefined : edited;
+      });
+    },
+    onShareableLimitReached: options.onShareableLimitReached,
+  });
+  const slugValidation = useSlugValidation({
+    dashboardId: currentDashboard.id,
+    normalisedSlug,
+    targetVisibility,
+  });
+  const actionKind =
+    DashboardPublishingModule.getPublishActionKindFromVisibilities({
+      visibility: currentDashboard.visibility,
+      targetVisibility,
+    });
+  return {
+    actionKind,
+    form,
+    settingsState,
+    preview,
+    mutations,
+    slugValidation,
+  };
+}
+
+function usePublishShareUrls({
+  currentDashboard,
+  targetVisibility,
+  normalisedSlug,
+}: Readonly<{
+  currentDashboard: Dashboard.T;
+  targetVisibility: Dashboard.Visibility;
+  normalisedSlug: string;
+}>): ReturnType<typeof makeShareUrlsFromPublishTarget> {
+  const workspace = useCurrentWorkspace();
+  return makeShareUrlsFromPublishTarget({
+    workspaceSlug: workspace.slug,
+    dashboardId: currentDashboard.id,
+    slug: normalisedSlug || currentDashboard.slug,
+    visibility: targetVisibility === "public" ? "public" : "workspace",
+  });
 }
 
 /**
@@ -306,43 +336,39 @@ export function useDashboardPublishingControl(
     onShareableLimitReached: () => void;
   }>,
 ): DashboardPublishingControl {
-  const workspace = useCurrentWorkspace();
-  const form = usePublishingFormState(options.dashboard);
-  const actionKind =
-    DashboardPublishingModule.getPublishActionKindFromVisibilities({
-      visibility: form.currentDashboard.visibility,
-      targetVisibility: form.targetVisibility,
-    });
-  const { publishDashboard, unpublishDashboard, isBusy } =
-    usePublishingMutations({
-      form,
-      onShareableLimitReached: options.onShareableLimitReached,
-    });
-  // Called unconditionally and before the return: spreading a hook call inside
-  // the returned object literal works but hides a hook in an expression, which
-  // the lint rules and the next reader both object to.
-  const slugValidation = useSlugValidation({
-    dashboardId: form.currentDashboard.id,
-    normalisedSlug: form.normalisedSlug,
-    targetVisibility: form.targetVisibility,
-  });
+  const {
+    actionKind,
+    form,
+    settingsState,
+    preview,
+    mutations,
+    slugValidation,
+  } = useDashboardPublishDeps(options);
+  const { currentDashboard, targetVisibility, normalisedSlug } = form;
   const onPrimaryAction = usePrimaryPublishAction({
     actionKind,
-    currentDashboard: form.currentDashboard,
-    targetVisibility: form.targetVisibility,
-    normalisedSlug: form.normalisedSlug,
-    hasPendingSlugCheck: slugValidation.hasPendingSlugCheck,
-    isSlugRejected: slugValidation.isSlugRejected,
-    publishConfig: form.publishConfig,
-    publishDashboard,
-    unpublishDashboard,
+    currentDashboard,
+    ...slugValidation,
+    isBusy: mutations.isBusy,
+    isPublishPlanLoading: preview.isLoading,
+    normalisedSlug,
+    onSettingsSaved: settingsState.onSettingsSaved,
+    plan: preview.plan,
+    publishDashboard: mutations.publishDashboard,
+    saved: settingsState.saved,
+    settings: settingsState.settings,
+    targetVisibility,
+    unpublishDashboard: mutations.unpublishDashboard,
   });
-  return _buildPublishingControlResult({
-    form,
-    workspaceSlug: workspace.slug,
+  const shareUrls = usePublishShareUrls(form);
+  return _assemblePublishingControl({
     actionKind,
-    isBusy,
-    slugValidation,
+    form,
+    mutations,
     onPrimaryAction,
+    preview,
+    settingsState,
+    shareUrls,
+    slugValidation,
   });
 }

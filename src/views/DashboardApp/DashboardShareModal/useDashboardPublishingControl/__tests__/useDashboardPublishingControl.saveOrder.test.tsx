@@ -1,53 +1,18 @@
-import { act, renderHook } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DashboardSaveQueue } from "@/views/DashboardApp/DashboardEditorView/DashboardSaveQueue/DashboardSaveQueue";
-import { useDashboardPublishingControl } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useDashboardPublishingControl";
-import { PublishingControlTestWrapper } from "./PublishingControlTestWrapper";
 import { createTestDashboard } from "./useDashboardPublishingControl.testFixtures";
+import {
+  publish,
+  renderControl,
+  unpublish,
+} from "./useDashboardPublishingControlMocks";
 
-const { publish, unpublish } = vi.hoisted(() => {
-  return { publish: vi.fn(), unpublish: vi.fn() };
-});
-
-vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
-  return {
-    DashboardClient: {
-      usePublishDashboard: () => {
-        return [Object.assign(publish, { async: publish }), false] as const;
-      },
-      useUnpublishDashboard: () => {
-        return [Object.assign(unpublish, { async: unpublish }), false] as const;
-      },
-      useValidateDashboardSlug: () => {
-        return [vi.fn(), false] as const;
-      },
-    },
-  };
-});
-vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
-  return {
-    useCurrentWorkspace: () => {
-      return { id: "ws-1", slug: "acme", name: "Acme" };
-    },
-  };
-});
+const { id: DASHBOARD_ID } = createTestDashboard("draft");
 
 afterEach(() => {
   DashboardSaveQueue.resetDashboardSaveQueuesForTest();
 });
-
-function _renderControl(visibility: "draft" | "workspace") {
-  const dashboard = createTestDashboard(visibility);
-  return renderHook(
-    () => {
-      return useDashboardPublishingControl({
-        dashboard,
-        onShareableLimitReached: vi.fn(),
-      });
-    },
-    { wrapper: PublishingControlTestWrapper },
-  );
-}
 
 describe("useDashboardPublishingControl and editor saves", () => {
   it.each([
@@ -74,7 +39,7 @@ describe("useDashboardPublishingControl and editor saves", () => {
           };
         }),
       );
-      const { result } = _renderControl(visibility);
+      const { result } = renderControl({ visibility });
       act(() => {
         result.current.onGeneralAccessChange(access);
       });
@@ -83,7 +48,7 @@ describe("useDashboardPublishingControl and editor saves", () => {
       });
       const saveEditorDocument = vi.fn(async (): Promise<void> => {});
       const saving = DashboardSaveQueue.runDashboardWrite({
-        dashboardId: createTestDashboard(visibility).id,
+        dashboardId: DASHBOARD_ID,
         work: saveEditorDocument,
       });
       await Promise.resolve();
@@ -94,4 +59,35 @@ describe("useDashboardPublishingControl and editor saves", () => {
       expect(saveEditorDocument).toHaveBeenCalledTimes(1);
     },
   );
+
+  it("publishes once when Publish is pressed twice during an editor save", async () => {
+    let finishSave = (): void => {};
+    const saving = DashboardSaveQueue.runDashboardWrite({
+      dashboardId: DASHBOARD_ID,
+      work: () => {
+        return new Promise<void>((resolve) => {
+          finishSave = resolve;
+        });
+      },
+    });
+    const { result } = renderControl({ visibility: "public" });
+    act(() => {
+      result.current.onPrimaryAction();
+    });
+    expect(result.current.isBusy).toBe(true);
+    act(() => {
+      result.current.onPrimaryAction();
+    });
+    expect(publish).not.toHaveBeenCalled();
+    await act(async () => {
+      finishSave();
+      await saving;
+    });
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(result.current.isBusy).toBe(false);
+  });
+});
+
+await vi.hoisted(async () => {
+  await import("./useDashboardPublishingControlMocks");
 });

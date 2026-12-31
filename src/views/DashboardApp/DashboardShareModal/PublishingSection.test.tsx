@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
 import { fireEvent, render, screen } from "@/test-utils";
 import { PublishingSection } from "@/views/DashboardApp/DashboardShareModal/PublishingSection";
+import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { useDashboardPublishingControl } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useDashboardPublishingControl";
 
 vi.mock(
@@ -79,8 +83,18 @@ function _makePublishing(
     isSlugRejected: false,
     slugErrorMessage: undefined,
     onSlugInputChange: vi.fn(),
-    publishConfig: { slices: {} },
-    onPublishConfigChange: vi.fn(),
+    publishSettings: PublishSettings.makeEmpty(),
+    settingsStatus: "ready",
+    sliceDatasets: [],
+    hasConfiguredDatasets: false,
+    publishPlan: undefined,
+    chartPublishPlan: undefined,
+    isPublishPlanLoading: false,
+    publishPreviewIssue: undefined,
+    mapEditorColumnsStatus: "ready",
+    onRetryMapEditorColumns: vi.fn(),
+    onRetryPublishPreview: vi.fn(),
+    onPublishSettingsChange: vi.fn(),
     onGeneralAccessChange: vi.fn(),
     onPrimaryAction: vi.fn(),
   } as ReturnType<typeof useDashboardPublishingControl>;
@@ -99,6 +113,83 @@ describe("PublishingSection", () => {
 
     expect(await screen.findByText("Data scope")).toBeInTheDocument();
   });
+
+  it("shows a data warning before the author opens Advanced options", () => {
+    render(
+      <PublishingSection
+        publishing={{
+          ..._makePublishing("public"),
+          publishPlan: {
+            blockers: [],
+            datasets: [],
+            warnings: [
+              {
+                kind: "held_back_columns",
+                blockId: "chart",
+                chartName: "Cases by county",
+                datasetId: "00000000-0000-4000-8000-000000000001" as Dataset.Id,
+                datasetName: "Cases",
+                columnNames: ["county"],
+              },
+            ],
+          },
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        '"Cases by county" uses county from "Cases". People who open the published dashboard won\'t see that data.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      { kind: "chart_data" } as const,
+      "We couldn't load the data needed to check what this dashboard will publish.",
+    ],
+    [
+      {
+        kind: "map_data",
+        error: new Error("internal map request details"),
+      } as const,
+      "A map could not be prepared for publishing. Open it in Maps to check its layers.",
+    ],
+    [
+      {
+        kind: "map_data",
+        error: new MapSnapshotPublishError({
+          reason: "filtersNoLongerApply",
+          mapId: "00000000-0000-4000-8000-000000000002" as AvaMap.Id,
+          mapName: "Coverage",
+          layerNames: ["County"],
+        }),
+      } as const,
+      'The map "Coverage" has filters that no longer match its data. Open the map and fix them before publishing.',
+    ],
+  ])(
+    "shows actionable preview feedback for %j",
+    (publishPreviewIssue, message) => {
+      const onRetryPublishPreview = vi.fn();
+      render(
+        <PublishingSection
+          publishing={{
+            ..._makePublishing("public"),
+            publishPreviewIssue,
+            onRetryPublishPreview,
+          }}
+        />,
+      );
+
+      expect(screen.getByText(message)).toBeInTheDocument();
+      expect(
+        screen.queryByText(/internal map request details/u),
+      ).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(onRetryPublishPreview).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("does not show a direct link before the dashboard is published", () => {
     render(<PublishingSection publishing={_makePublishing("draft")} />);

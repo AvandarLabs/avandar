@@ -1,6 +1,9 @@
 import { useEffect } from "react";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
-import { areDashboardSeedVersionsEqual } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
+import {
+  areDashboardSeedVersionsEqual,
+  getSeedVersionFromDashboard,
+} from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
 import { DashboardSaveQueue } from "./DashboardSaveQueue/DashboardSaveQueue";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { SaveSettlement } from "./DashboardSaveQueue/DashboardSaveQueue.types";
@@ -24,6 +27,8 @@ type RegisterActiveDashboardOptions = {
   workspaceId: Dashboard.T["workspaceId"];
   seed: DashboardEditorSeed;
   dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
+  /** Receives each saved row. Must be stable: a new identity re-registers. */
+  onDashboardSaved: (dashboard: Dashboard.T) => void;
 };
 
 function useRetireAuthoritativeRecovery(
@@ -57,16 +62,16 @@ function _dispatchSaveSettlement(options: {
   settlement: SaveSettlement;
 }): void {
   const { dispatch, settlement } = options;
-  const { entry, seedVersion, baseVersion } = settlement;
+  const { entry, savedDashboard, baseVersion } = settlement;
   const payload = {
     dashboardId: entry.dashboardId,
     epoch: entry.epoch,
     savedData: entry.savedData,
   };
-  if (seedVersion) {
+  if (savedDashboard) {
     dispatch.markSaved({
       ...payload,
-      seedVersion,
+      seedVersion: getSeedVersionFromDashboard(savedDashboard),
       baseVersion,
       hasLaterPendingSave: settlement.hasLaterPendingSave,
     });
@@ -76,9 +81,12 @@ function _dispatchSaveSettlement(options: {
 }
 
 function useDashboardSaveSubscription(
-  options: Pick<RegisterActiveDashboardOptions, "dashboardId" | "dispatch">,
+  options: Pick<
+    RegisterActiveDashboardOptions,
+    "dashboardId" | "dispatch" | "onDashboardSaved"
+  >,
 ): void {
-  const { dashboardId, dispatch } = options;
+  const { dashboardId, dispatch, onDashboardSaved } = options;
   useEffect(
     function subscribeToSaveSettlements() {
       const unsubscribe = DashboardSaveQueue.subscribeToDashboardSaveSettlement(
@@ -86,6 +94,9 @@ function useDashboardSaveSubscription(
           dashboardId,
           listener: (settlement) => {
             _dispatchSaveSettlement({ dispatch, settlement });
+            if (settlement.savedDashboard) {
+              onDashboardSaved(settlement.savedDashboard);
+            }
           },
         },
       );
@@ -94,7 +105,7 @@ function useDashboardSaveSubscription(
         dispatch.setActiveDashboard(undefined);
       };
     },
-    [dashboardId, dispatch],
+    [dashboardId, dispatch, onDashboardSaved],
   );
 }
 
@@ -106,7 +117,7 @@ function useDashboardSaveSubscription(
 export function useRegisterActiveDashboard(
   options: Readonly<RegisterActiveDashboardOptions>,
 ): void {
-  const { dashboardId, seed, dispatch } = options;
+  const { dashboardId, seed, dispatch, onDashboardSaved } = options;
   useRetireAuthoritativeRecovery(options);
   useEffect(
     function reconcileDashboardSeed() {
@@ -114,5 +125,5 @@ export function useRegisterActiveDashboard(
     },
     [dashboardId, seed, dispatch],
   );
-  useDashboardSaveSubscription({ dashboardId, dispatch });
+  useDashboardSaveSubscription({ dashboardId, dispatch, onDashboardSaved });
 }

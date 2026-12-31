@@ -565,63 +565,51 @@ when there are no unsaved changes, and offline-gated via `OfflineGated` /
 - Publishing emits `dashboard.published` (payload carries `visibility`);
   unpublishing emits `dashboard.unpublished`.
 
-### 8.2 Publish slice configuration (data minimization)
+### 8.2 Publish settings and data scope
 
-`PublishSliceConfig` + `DashboardSliceBuilder` decide exactly what data
-leaves the workspace for each dataset a dashboard references.
+`data_pages__publish_settings` stores one versioned JSON document per
+dashboard. Its dataset IDs and settings keys retain their original spelling.
+The share dialog loads the saved document when it opens. A signed-in person
+must be able to both open and edit the dashboard to read or change its settings.
 
-Three modes per dataset:
+| Mode | Published data |
+| --- | --- |
+| `queried` (default) | Columns used by the dashboard's charts and filters. A wildcard or an uncertain set of reads uses every column and shows a warning. |
+| `all_columns` | Every column and row. |
+| `custom` | Exactly the selected columns, restricted by any row filters. This selection takes precedence over chart reads, including `SELECT *`. |
 
-- **`queried`** (default, recommended) — publish only the columns the
-  dashboard actually reads.
-- **`all_columns`** — publish every column and row.
-- **`custom`** — an explicit column allow-list plus row filters.
+`getQueryReads` identifies the columns used in chart SQL. `planPublishDatasets`
+matches those reads and the author's choices against current dataset columns
+using case-insensitive matching. Custom row filters accept a list of values, a
+numeric range, or a date range. If a custom selection leaves out columns a
+chart uses, the dialog names the affected chart and dataset.
 
-Row filter kinds: `enum` (value list), `range_number` (`min`/`max`),
-`range_date` (`start`/`end`). The UI (`SliceModeEditor`,
-`CustomSliceEditor`, `PublishSliceRowFilter`, `AddRowFilterMenu`,
-`QueriedSlicePreview`) offers per-column checkboxes with "Select all" /
-"Just what's queried" shortcuts, badges marking which columns are queried,
-and filter kinds restricted by column type.
-
-Column discovery: `extractReferencedColumns` collects SQL from every
-`DataViz` block plus `columnName` from every `Filter` block, parses column
-references with `node-sql-parser` (PostgreSQL dialect), and marks a dataset
-`unparseable` when the SQL uses `*` or fails to parse — in which case it is
-treated as `all_columns` rather than silently under-publishing.
-
-Dataset ids are recovered from SQL by UUID regex
-(`extractDatasetIdsFromSql`); `collectDatasetIds` additionally scopes them to
-ids known to belong to the workspace.
+The dialog stops a publish when settings or required inputs cannot be read, a
+selected column is unavailable, the custom selection is empty, a row filter
+cannot be applied, or a chart has no usable columns in the default mode. For
+public publishing, it also stops when a map would use columns outside the
+custom selection, the selection has a row filter on a map's dataset, or the
+map's reads of a limited dataset cannot be determined. Advanced options lists
+the applicable datasets, including map-only datasets with custom settings.
 
 ### 8.3 Publish execution
 
-`DashboardClient.publishDashboard`:
+`DashboardClient.publishDashboard` performs these steps for each publication.
 
-1. Loads the dashboard and resolves the effective publish config (incoming,
-   else previously persisted, else narrowest default).
-2. Finds dependent datasets in the workspace.
-3. Per dataset, materializes the slice and uploads to the public bucket via
-   `PublicDatasetParquetStorageClient`:
-   - **virtual** datasets → build slice SQL over `rawSql`, run through
-     `WorkspaceQETLClient`, upload the resulting parquet
-   - **open_data** / workspace datasets → materialize via SQL when the mode
-     is `queried`/`custom` or any row filters exist
-   - **`all_columns` + no row filters** → fast path, direct parquet copy
-     for uploaded files (CSV, XLSX, PDF) and open data (open_data prefers the
-     locally-cached parquet, falling back to the open-dataset bucket).
-     Google Sheets and Postgres tables keep no parquet in Storage, so they
-     materialize via SQL in every mode. The match on source type is
-     exhaustive, so a new source type must pick a path
-   - Failures surface a "Some datasets are not synced online yet or failed to
-     publish" error toast and abort
-4. Persists the slice config back into the dashboard `config` JSON so
-   re-publishes default to the same selection.
-5. Sets `visibility` to the publish target (`workspace` or `public`) and
-   writes / clears the slug. `is_public` is a generated column derived from
-   `visibility = 'public'`, so it is never written directly. Snapshots route
-   to the `published` bucket for `public` and `published-private` for
-   `workspace`.
+1. Load the dashboard, validate its URL, and resolve the supplied or stored
+   settings. The initial settings use the default mode for each dataset.
+2. Validate the publication plan against current dataset columns and prepare any
+   map snapshots. When the dialog supplies settings, save them with the version of
+   the row it opened before staging any files. If another editor changed them,
+   ask the author to reopen Share and check the choices.
+3. Claim a snapshot revision. Materialize each chart dataset as parquet with the
+   planned projection and row predicates. Whole uploaded files and open data can
+   use a direct parquet copy when the stored columns match the workspace schema.
+   Virtual datasets and live sources materialize through the query engine.
+4. Upload the revision to `published` for public access or `published-private`
+   for workspace access. Commit the revision, visibility, and any URL change
+   together, then clean up the prior revision. A staging failure aborts the
+   claim. Saved publishing choices are available for the next attempt.
 
 `validateDashboardSlug` is a separate mutation backed by the edge function so
 the uniqueness lookup runs with admin privileges, unblocked by RLS.

@@ -40,6 +40,6 @@ export type SaveSettlement = {
   entry: QueuedDashboardSave;
   isConflict?: boolean;
   hasLaterPendingSave?: boolean;
-  seedVersion?: DashboardEditorSeedVersion;
+  savedDashboard?: Dashboard.T;
   baseVersion?: DashboardEditorSeedVersion;
 };

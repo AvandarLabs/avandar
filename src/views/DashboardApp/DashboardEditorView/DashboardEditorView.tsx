@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { saveDashboardIfUnchanged } from "@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged";
 import { useUserAppRoles } from "@/hooks/permissions/useUserAppRoles/useUserAppRoles";
 import { notifyError } from "@/utils/notifications/notify";
@@ -9,7 +9,10 @@ import { getAvaPageMetadataFromDashboard } from "@/views/DashboardApp/AvaPage/ut
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
-import { isNewerDashboardEdit } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
+import {
+  compareDashboardSeedVersions,
+  isNewerDashboardEdit,
+} from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
 import { DashboardEditorContent } from "@/views/DashboardApp/DashboardEditorView/DashboardEditorContent";
 import { DashboardSaveQueue } from "@/views/DashboardApp/DashboardEditorView/DashboardSaveQueue/DashboardSaveQueue";
 import {
@@ -175,9 +178,15 @@ type DashboardEditingContext = {
   savedMessage: string;
 };
 
+type EditedDashboardOptions = Readonly<{
+  dashboard: Dashboard.T;
+  onDashboardSaved: (dashboard: Dashboard.T) => void;
+}>;
+
 function useDashboardEditingContext(
-  dashboard: Readonly<Dashboard.T>,
+  options: EditedDashboardOptions,
 ): DashboardEditingContext {
+  const { dashboard, onDashboardSaved } = options;
   const { t, i18n } = useLingui();
   const [appRoles] = useUserAppRoles();
   const dispatch = DashboardEditorStateManager.useDispatch();
@@ -189,6 +198,7 @@ function useDashboardEditingContext(
     workspaceId: dashboard.workspaceId,
     seed,
     dispatch,
+    onDashboardSaved,
   });
   return {
     i18n,
@@ -220,9 +230,10 @@ function useDashboardContextSave(options: {
 }
 
 function useDashboardEditorViewState(
-  dashboard: Readonly<Dashboard.T>,
+  options: EditedDashboardOptions,
 ): DashboardEditorViewState {
-  const context = useDashboardEditingContext(dashboard);
+  const { dashboard } = options;
+  const context = useDashboardEditingContext(options);
   const { i18n, appRoles, dispatch, editorState, dashboardTitle, seed } =
     context;
   const puckConfig = useDashboardPuckConfig({
@@ -247,12 +258,32 @@ function useDashboardEditorViewState(
   };
 }
 
+// The route does not reload after a save, so the saved row is the newest one
+// until the route loads a newer version, for example after a publish.
+function useNewestDashboard(loadedDashboard: Dashboard.T): {
+  dashboard: Dashboard.T;
+  onDashboardSaved: (dashboard: Dashboard.T) => void;
+} {
+  const [savedDashboard, setSavedDashboard] = useState<Dashboard.T>();
+  const isSavedRowNewer =
+    savedDashboard?.id === loadedDashboard.id &&
+    compareDashboardSeedVersions({
+      incoming: savedDashboard,
+      current: loadedDashboard,
+    }) > 0;
+  return {
+    dashboard: isSavedRowNewer ? savedDashboard : loadedDashboard,
+    onDashboardSaved: setSavedDashboard,
+  };
+}
+
 /** Renders the dashboard editor and its persistence toolbar. */
 export function DashboardEditorView({
-  dashboard,
+  dashboard: loadedDashboard,
   workspaceSlug,
 }: Readonly<Props>): ReactElement {
-  const state = useDashboardEditorViewState(dashboard);
+  const { dashboard, onDashboardSaved } = useNewestDashboard(loadedDashboard);
+  const state = useDashboardEditorViewState({ dashboard, onDashboardSaved });
   const { activeDashboardId } = DashboardEditorStateManager.useState();
   useDashboardDocumentTitle(
     activeDashboardId === dashboard.id && state.editorData

@@ -52,7 +52,7 @@ function _createSlot(dashboardId: string): SaveQueueSlot {
 async function _persistEntry(options: {
   entry: QueuedDashboardSave;
   expectedVersion: DashboardEditorSeedVersion;
-}): Promise<DashboardEditorSeedVersion> {
+}): Promise<Dashboard.T> {
   const { entry, expectedVersion } = options;
   const preparedData = await DashboardColumnBindingPreparation.prepareDocument({
     data: entry.savedData,
@@ -77,16 +77,17 @@ async function _persistEntry(options: {
       queryKey: DashboardClient.QueryKeys.getById({ id: entry.dashboardId }),
     }),
   ]);
-  return getSeedVersionFromDashboard(savedRow);
+  return savedRow;
 }
 
 function _completeSave(options: {
   slot: SaveQueueSlot;
   entry: QueuedDashboardSave;
-  seedVersion: DashboardEditorSeedVersion;
+  savedDashboard: Dashboard.T;
   baseVersion: DashboardEditorSeedVersion;
 }): void {
-  const { slot, entry, seedVersion, baseVersion } = options;
+  const { slot, entry, savedDashboard, baseVersion } = options;
+  const seedVersion = getSeedVersionFromDashboard(savedDashboard);
   const hasLaterPendingSave = slot.queued !== undefined;
   slot.expectedVersion = seedVersion;
   _clearFailedDashboardSave(entry);
@@ -99,7 +100,7 @@ function _completeSave(options: {
     hasLaterPendingSave,
   });
   _settlementListeners.get(entry.dashboardId)?.forEach((listener) => {
-    listener({ entry, seedVersion, baseVersion, hasLaterPendingSave });
+    listener({ entry, savedDashboard, baseVersion, hasLaterPendingSave });
   });
   if (entry.isCurrentVisit()) {
     notifySuccess(entry.savedMessage);
@@ -145,13 +146,13 @@ async function _drainSlot(options: {
   slot.active = entry;
   const baseVersion = slot.expectedVersion ?? entry.seedVersion;
   try {
-    const seedVersion = await _runDashboardWrite({
+    const savedDashboard = await _runDashboardWrite({
       dashboardId: entry.dashboardId,
       work: () => {
         return _persistEntry({ entry, expectedVersion: baseVersion });
       },
     });
-    _completeSave({ slot, entry, seedVersion, baseVersion });
+    _completeSave({ slot, entry, savedDashboard, baseVersion });
   } catch (error: unknown) {
     _failSave({ key, entry, error, baseVersion });
   } finally {

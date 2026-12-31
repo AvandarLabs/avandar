@@ -311,6 +311,26 @@ describe("DashboardEditorView per-dashboard save serialization", () => {
     });
   });
 
+  it("saves the last saved name when a renamed title is cleared", async () => {
+    const dashboardA = _makeDashboard({ id: DASHBOARD_A_ID, name: "Alpha" });
+    _renderEditor({ dashboard: dashboardA, queryClient: new QueryClient() });
+
+    fireEvent.click(screen.getByTestId("puck-rename-title"));
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+    await waitFor(() => {
+      expect(pendingSaves).toHaveLength(1);
+    });
+    await act(async () => {
+      pendingSaves[0]!.resolve();
+    });
+    fireEvent.click(screen.getByTestId("puck-clear-title"));
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+    await waitFor(() => {
+      expect(pendingSaves).toHaveLength(2);
+    });
+    expect(pendingSaves[1]!.args.data.name).toBe("Solicitudes Fundacion Oli");
+  });
+
   it("preserves both the added block and new title when reopening A while Save #1 is pending", async () => {
     const queryClient = new QueryClient();
     const dashboardA = _makeDashboard({ id: DASHBOARD_A_ID, name: "Alpha" });

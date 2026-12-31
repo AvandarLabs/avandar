@@ -2,25 +2,49 @@ import { I18nProvider } from "@lingui/react";
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
+import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
+import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
+import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { i18n } from "@/i18n/i18n";
 import { notifyError } from "@/utils/notifications/notify";
 import { usePublishDashboardMutation } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation";
+import { useUnpublishDashboardMutation } from "../useUnpublishDashboardMutation";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ReactNode } from "react";
+
+const invalidate = vi.hoisted(() => {
+  return vi.fn().mockResolvedValue(undefined);
+});
+vi.mock("@tanstack/react-router", () => {
+  return {
+    useRouter: () => {
+      return { invalidate };
+    },
+  };
+});
 
 const { logEventMock } = vi.hoisted(() => {
   return { logEventMock: vi.fn() };
 });
 
+let unpublishOnSuccess: ((updatedDashboard: Dashboard.T) => void) | undefined;
 let publishOnSuccess: ((updatedDashboard: Dashboard.T) => void) | undefined;
 let publishOnError: ((error: Error) => void) | undefined;
 
 vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
   return {
     DashboardClient: {
+      useUnpublishDashboard: (options: {
+        onSuccess: (updatedDashboard: Dashboard.T) => void;
+      }) => {
+        unpublishOnSuccess = options.onSuccess;
+        return [vi.fn(), false] as const;
+      },
       usePublishDashboard: (options: {
         onSuccess: (updatedDashboard: Dashboard.T) => void;
         onError: (error: Error) => void;
@@ -63,9 +87,77 @@ function TestWrapper({ children }: Readonly<{ children: ReactNode }>) {
 describe("usePublishDashboardMutation", () => {
   beforeEach(() => {
     logEventMock.mockClear();
+    invalidate.mockClear();
     vi.mocked(notifyError).mockClear();
+    unpublishOnSuccess = undefined;
     publishOnSuccess = undefined;
     publishOnError = undefined;
+  });
+
+  it.each(["stale", "success", "ordinary"])(
+    "refreshes the edit route for %s",
+    (outcome) => {
+      renderHook(
+        () => {
+          return usePublishDashboardMutation({
+            currentDashboard: makeDashboard("draft"),
+            onPublished: vi.fn(),
+            onShareableLimitReached: vi.fn(),
+          });
+        },
+        { wrapper: TestWrapper },
+      );
+      const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+      if (outcome === "stale") {
+        publishOnError?.(
+          new PublishPreviewStaleError(makeDashboard("draft").id),
+        );
+      } else if (outcome === "success") {
+        publishOnSuccess?.(makeDashboard("public"));
+      } else {
+        publishOnError?.(new Error("upload unavailable"));
+      }
+      if (outcome === "ordinary") {
+        expect(invalidate).not.toHaveBeenCalled();
+      } else {
+        expect(invalidate).toHaveBeenCalledOnce();
+        const firstCall = invalidate.mock.calls[0]?.[0] as {
+          filter: (match: { routeId: string }) => boolean;
+        };
+        const { filter } = firstCall;
+        expect(
+          filter({
+            routeId: "/_auth/$workspaceSlug/dashboards/edit/$dashboardId",
+          }),
+        ).toBe(true);
+        expect(filter({ routeId: "/other" })).toBe(false);
+      }
+      consoleError.mockRestore();
+    },
+  );
+
+  it("refreshes the edit route after unpublishing", () => {
+    renderHook(
+      () => {
+        return useUnpublishDashboardMutation({
+          currentDashboard: makeDashboard("public"),
+          onUnpublished: vi.fn(),
+        });
+      },
+      { wrapper: TestWrapper },
+    );
+    unpublishOnSuccess?.(makeDashboard("draft"));
+    expect(invalidate).toHaveBeenCalledOnce();
+    const firstCall = invalidate.mock.calls[0]?.[0] as {
+      filter: (match: { routeId: string }) => boolean;
+    };
+    const { filter } = firstCall;
+    expect(
+      filter({ routeId: "/_auth/$workspaceSlug/dashboards/edit/$dashboardId" }),
+    ).toBe(true);
+    expect(filter({ routeId: "/other" })).toBe(false);
   });
 
   it("names the map whose filters no longer apply when a publish is refused", () => {
@@ -74,16 +166,7 @@ describe("usePublishDashboardMutation", () => {
       .mockImplementation(() => {
         return undefined;
       });
-    renderHook(
-      () => {
-        return usePublishDashboardMutation({
-          currentDashboard: makeDashboard("draft"),
-          onPublished: vi.fn(),
-          onShareableLimitReached: vi.fn(),
-        });
-      },
-      { wrapper: TestWrapper },
-    );
+    _renderPublishMutation(makeDashboard("draft"));
 
     publishOnError?.(
       new MapSnapshotPublishError({
@@ -108,16 +191,7 @@ describe("usePublishDashboardMutation", () => {
       .mockImplementation(() => {
         return undefined;
       });
-    renderHook(
-      () => {
-        return usePublishDashboardMutation({
-          currentDashboard: makeDashboard("draft"),
-          onPublished: vi.fn(),
-          onShareableLimitReached: vi.fn(),
-        });
-      },
-      { wrapper: TestWrapper },
-    );
+    _renderPublishMutation(makeDashboard("draft"));
 
     publishOnError?.(
       new MapSnapshotPublishError({
@@ -170,22 +244,26 @@ describe("usePublishDashboardMutation", () => {
     consoleErrorSpy.mockRestore();
   });
 
-  it("names the map and layers to change when a hidden column sets both size and color", () => {
-    const consoleErrorSpy = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {
-        return undefined;
-      });
+  function _renderPublishMutation(dashboard: Dashboard.T): void {
     renderHook(
       () => {
         return usePublishDashboardMutation({
-          currentDashboard: makeDashboard("draft"),
+          currentDashboard: dashboard,
           onPublished: vi.fn(),
           onShareableLimitReached: vi.fn(),
         });
       },
       { wrapper: TestWrapper },
     );
+  }
+
+  it("names the map and layers to change when a hidden column sets both size and color", () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {
+        return undefined;
+      });
+    _renderPublishMutation(makeDashboard("draft"));
 
     publishOnError?.(
       new MapSnapshotPublishError({
@@ -204,22 +282,98 @@ describe("usePublishDashboardMutation", () => {
     consoleErrorSpy.mockRestore();
   });
 
+  it.each([
+    [
+      new MapPublishInputError({
+        mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
+        mapName: "Coverage",
+        cause: new Error("Internal map request details"),
+      }),
+      "We couldn't load what the map \"Coverage\" needs to publish. Open it in Maps to check its layers. Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.",
+    ],
+    [
+      new MapPublishInputError({
+        mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
+        cause: new Error("Internal map request details"),
+      }),
+      "A map could not be prepared for publishing. Open it in Maps to check its layers. Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.",
+    ],
+    [
+      new PublishBlockedError([
+        {
+          kind: "map_shows_held_back_data",
+          datasetId: "00000000-0000-4000-8000-000000000001" as Dataset.Id,
+          datasetName: "Cases",
+          mapName: "Coverage",
+          reason: "columns",
+          columnNames: ["county"],
+        },
+      ]),
+      'The map "Coverage" shows county from "Cases", which you chose not to publish. Let the map use a dataset that holds only what may be public, take it off this dashboard, or change what you publish from "Cases". Please try again. The published dashboard has not changed, so your new choices don\'t apply to it yet.',
+    ],
+    [
+      new Error("upload unavailable"),
+      "Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.",
+    ],
+    [
+      new PublishSettingsConflictError(makeDashboard("public").id),
+      "Someone else changed what this dashboard publishes, or your access changed. Close this window, open it again, and check the choices.",
+    ],
+    [
+      new PublishPreviewStaleError(makeDashboard("public").id),
+      "This dashboard changed after you opened this window. Close this window, open it again, and review what will be published.",
+    ],
+    [
+      new PublishBlockedError([
+        {
+          kind: "no_columns_selected",
+          datasetId: "00000000-0000-4000-8000-000000000001" as Dataset.Id,
+          datasetName: "Cases",
+        },
+      ]),
+      'Choose at least one column to publish from "Cases".',
+    ],
+  ])("explains a publication failure (%s)", (error, message) => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    _renderPublishMutation(makeDashboard("public"));
+
+    publishOnError?.(error);
+
+    expect(notifyError).toHaveBeenCalledWith({
+      title: "Could not publish dashboard",
+      message,
+    });
+    consoleError.mockRestore();
+  });
+
+  it("reports only the map guidance when publishing a draft", () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    _renderPublishMutation(makeDashboard("draft"));
+    publishOnError?.(
+      new MapPublishInputError({
+        mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
+      }),
+    );
+
+    expect(notifyError).toHaveBeenCalledWith({
+      title: "Could not publish dashboard",
+      message:
+        "A map could not be prepared for publishing. Open it in Maps to check its layers.",
+    });
+    consoleError.mockRestore();
+  });
+
   it("announces dashboard.published on the first publish from draft", () => {
     const listener = vi.fn();
     const unsubscribe = NuxEvents.subscribe(listener);
     const draft = makeDashboard("draft");
     const published = makeDashboard("workspace");
 
-    renderHook(
-      () => {
-        return usePublishDashboardMutation({
-          currentDashboard: draft,
-          onPublished: vi.fn(),
-          onShareableLimitReached: vi.fn(),
-        });
-      },
-      { wrapper: TestWrapper },
-    );
+    _renderPublishMutation(draft);
 
     publishOnSuccess?.(published);
 
@@ -236,16 +390,7 @@ describe("usePublishDashboardMutation", () => {
     const workspace = makeDashboard("workspace");
     const republished = { ...workspace, slug: "q3-revenue" };
 
-    renderHook(
-      () => {
-        return usePublishDashboardMutation({
-          currentDashboard: workspace,
-          onPublished: vi.fn(),
-          onShareableLimitReached: vi.fn(),
-        });
-      },
-      { wrapper: TestWrapper },
-    );
+    _renderPublishMutation(workspace);
 
     publishOnSuccess?.(republished);
 
