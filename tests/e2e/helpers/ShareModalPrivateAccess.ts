@@ -3,6 +3,7 @@ import { switchToWorkspaceUser } from "./auth";
 import { expectDatasetMetaPageDenied } from "./datasetSharingFlow";
 import {
   addShare,
+  chooseOnlyMe,
   closeShareModal,
   expectShareSummaryText,
   openShareModal,
@@ -52,11 +53,9 @@ function _isSharingWrite(request: Request): boolean {
 
 async function _setGeneralAccessToOnlyMe(page: Page): Promise<void> {
   const dialog = _shareDialog(page);
-  await dialog.getByRole("combobox", { name: "General access" }).click();
-  await page.getByRole("option", { name: "Only me" }).click();
+  await chooseOnlyMe(page);
 
   const confirmDialog = page.getByRole("dialog", { name: /private\?$/ });
-  await expect(confirmDialog).toBeVisible({ timeout: MEDIUM_WAIT });
   await confirmDialog.getByRole("button", { name: "Make private" }).click();
   await expect(confirmDialog).toBeHidden({ timeout: MEDIUM_WAIT });
   await expect(

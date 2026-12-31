@@ -92,15 +92,11 @@ type GeneralAccessActions = UseGeneralAccessControlOptions & {
 };
 
 /** Who loses access when the resource becomes private. */
-type PrivateAccessLoss = {
+function _getPrivateAccessLoss(options: Readonly<GeneralAccessActions>): {
   numUsers: number;
   numGroups: number;
   losesWorkspaceAccess: boolean;
-};
-
-function _getPrivateAccessLoss(
-  options: Readonly<GeneralAccessActions>,
-): PrivateAccessLoss {
+} {
   const { sharingState } = options;
   if (!sharingState) {
     return { numUsers: 0, numGroups: 0, losesWorkspaceAccess: false };

@@ -194,7 +194,14 @@ function useSharingStateQuery({
     UseShareModalOptions,
     "resourceType" | "resourceId"
   >
->) {
+>): {
+  queryKey: ReturnType<
+    typeof ResourceShareClient.QueryKeys.getResourceSharingState
+  >;
+  sharingState: ResourceSharingState | undefined;
+  isLoadingState: boolean;
+  isSharingStateFetching: boolean;
+} {
   const queryKey = ResourceShareClient.QueryKeys.getResourceSharingState({
     workspaceId,
     resourceType,

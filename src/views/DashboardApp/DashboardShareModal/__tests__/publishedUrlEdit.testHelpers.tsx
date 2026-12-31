@@ -1,11 +1,10 @@
-import { modals, ModalsProvider } from "@mantine/modals";
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { selectGeneralAccess } from "@/components/permissions/ShareResourceModal/__tests__/ShareResourceModal.testHelpers";
+import { selectGeneralAccess } from "@/components/permissions/ShareResourceModal/__tests__/generalAccessActions.testHelpers";
 import { ShareResourceModalTestMocks } from "@/components/permissions/ShareResourceModal/__tests__/ShareResourceModal.testMocks";
-import { DEFAULT_MODAL_PROPS } from "@/config/Theme";
-import { act, fireEvent, render, screen, waitFor, within } from "@/test-utils";
+import { act, fireEvent, screen, waitFor, within } from "@/test-utils";
+import { renderInManagedModal } from "@/test-utils/renderInManagedModal";
 import { DashboardShareModal } from "@/views/DashboardApp/DashboardShareModal/DashboardShareModal";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishDashboardParams } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
@@ -167,8 +166,10 @@ vi.mock("@/hooks/users/useCurrentUser", async () => {
   return testMocks.makeCurrentUserModule();
 });
 
-vi.mock("@/utils/notifications/notify", () => {
-  return { notifyError: vi.fn(), notifySuccess: vi.fn() };
+vi.mock("@/utils/notifications/notify", async () => {
+  const { ShareResourceModalTestMocks: testMocks } =
+    await import("@/components/permissions/ShareResourceModal/__tests__/ShareResourceModal.testMocks");
+  return testMocks.makeNotifyModule();
 });
 
 vi.mock("@/lib/analytics/AnalyticsClient", () => {
@@ -193,20 +194,15 @@ export async function openShareModal(
     config: { content: [], root: {}, zones: {} },
   });
   dashboardState.current = dashboard;
-  render(
-    <ModalsProvider modalProps={DEFAULT_MODAL_PROPS}>{null}</ModalsProvider>,
-  );
-  act(() => {
-    modals.open({
-      title: "Share",
-      children: (
-        <DashboardShareModal
-          dashboard={dashboard}
-          hasUnsavedChanges={false}
-          onClose={vi.fn()}
-        />
-      ),
-    });
+  renderInManagedModal({
+    title: "Share",
+    children: (
+      <DashboardShareModal
+        dashboard={dashboard}
+        hasUnsavedChanges={false}
+        onClose={vi.fn()}
+      />
+    ),
   });
   await screen.findByRole("button", { name: "Change URL" });
 }
@@ -271,12 +267,6 @@ export async function answerReplaceUrl(
 export async function chooseRestrictedAccess(): Promise<void> {
   await selectGeneralAccess("Restricted");
   await waitForUrlCheck();
-}
-
-/** Picks "Only me" and confirms it, which offers to unpublish. */
-export async function chooseOnlyMeAccess(): Promise<void> {
-  await selectGeneralAccess("Only me");
-  fireEvent.click(await screen.findByRole("button", { name: "Make private" }));
 }
 
 beforeEach(() => {

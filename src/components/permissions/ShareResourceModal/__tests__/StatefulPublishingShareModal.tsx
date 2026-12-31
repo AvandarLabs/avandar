@@ -9,7 +9,10 @@ export const UNSAVED_CHOICE_LABEL = "Unsaved publish choice";
 
 /**
  * A share modal whose publish target and unsaved choice live in component
- * state, as they do for a real dashboard. Unmounting it loses both.
+ * state, as they do for a real dashboard, so unmounting it loses both.
+ *
+ * `openShareModalWithUnsavedChoice` renders it so a test can tell whether a
+ * confirmation remounted the share modal.
  */
 export function StatefulPublishingShareModal(): ReactNode {
   const [targetVisibility, setTargetVisibility] =

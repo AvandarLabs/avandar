@@ -1,8 +1,7 @@
-import { modals, ModalsProvider } from "@mantine/modals";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { DEFAULT_MODAL_PROPS } from "@/config/Theme";
-import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
+import { fireEvent, render, screen, waitFor } from "@/test-utils";
+import { renderInManagedModal } from "@/test-utils/renderInManagedModal";
 import { PublishDashboardStatus } from "@/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishDashboardStatus";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ReactElement } from "react";
@@ -33,7 +32,7 @@ function _makeVanitySlug(overrides: Partial<VanitySlug> = {}): VanitySlug {
   };
 }
 
-type HarnessProps = {
+type Props = {
   visibility: Dashboard.Visibility;
   targetVisibility: Dashboard.Visibility;
   isUsingVanity?: boolean;
@@ -49,7 +48,7 @@ function Harness({
   isUsingVanity = false,
   vanitySlug,
   isSlugLive = false,
-}: HarnessProps): ReactElement {
+}: Readonly<Props>): ReactElement {
   const [slugInput, setSlugInput] = useState(vanitySlug?.slugInput ?? "");
   const [isEditingUrl, setIsEditingUrl] = useState(false);
   const liveVanitySlug =
@@ -78,30 +77,25 @@ function Harness({
   );
 }
 
-function renderStatus(props: Omit<HarnessProps, "isSlugLive">): void {
+function renderStatus(props: Readonly<Omit<Props, "isSlugLive">>): void {
   render(<Harness {...props} />);
 }
 
 async function renderPublishedWithLiveSlug(
-  vanitySlug: VanitySlug,
+  vanitySlug: Readonly<VanitySlug>,
 ): Promise<void> {
   // Opened through the modals manager, as the share modal is, so losing the
   // edit to a second managed modal would fail these tests.
-  render(
-    <ModalsProvider modalProps={DEFAULT_MODAL_PROPS}>{null}</ModalsProvider>,
-  );
-  act(() => {
-    modals.open({
-      title: "Share",
-      children: (
-        <Harness
-          visibility="workspace"
-          targetVisibility="workspace"
-          vanitySlug={vanitySlug}
-          isSlugLive
-        />
-      ),
-    });
+  renderInManagedModal({
+    title: "Share",
+    children: (
+      <Harness
+        visibility="workspace"
+        targetVisibility="workspace"
+        vanitySlug={vanitySlug}
+        isSlugLive
+      />
+    ),
   });
   await screen.findByRole("button", { name: "Change URL" });
 }

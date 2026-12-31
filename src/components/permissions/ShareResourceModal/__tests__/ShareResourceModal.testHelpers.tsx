@@ -1,8 +1,7 @@
-import { modals, ModalsProvider } from "@mantine/modals";
 import { vi } from "vitest";
 import { ShareResourceModal } from "@/components/permissions/ShareResourceModal/ShareResourceModal";
-import { DEFAULT_MODAL_PROPS } from "@/config/Theme";
-import { act, fireEvent, render, screen } from "@/test-utils";
+import { fireEvent, render, screen } from "@/test-utils";
+import { renderInManagedModal } from "@/test-utils/renderInManagedModal";
 import {
   StatefulPublishingShareModal,
   UNSAVED_CHOICE_LABEL,
@@ -48,20 +47,6 @@ export function makeTestPublishing(
   };
 }
 
-/** Opens the General access dropdown and picks an option by its label. */
-export async function selectGeneralAccess(optionLabel: string): Promise<void> {
-  const combobox = await screen.findByRole("combobox", {
-    name: "General access",
-  });
-  fireEvent.click(combobox);
-  fireEvent.click(
-    await screen.findByRole("option", {
-      hidden: true,
-      name: optionLabel,
-    }),
-  );
-}
-
 /**
  * Opens a published dashboard's share modal through the modals manager, the
  * way the app does, and types an unsaved publish choice into it.
@@ -69,14 +54,9 @@ export async function selectGeneralAccess(optionLabel: string): Promise<void> {
 export async function openShareModalWithUnsavedChoice(
   unsavedChoice: string,
 ): Promise<void> {
-  render(
-    <ModalsProvider modalProps={DEFAULT_MODAL_PROPS}>{null}</ModalsProvider>,
-  );
-  act(() => {
-    modals.open({
-      title: "Share “Q3 Revenue”",
-      children: <StatefulPublishingShareModal />,
-    });
+  renderInManagedModal({
+    title: "Share “Q3 Revenue”",
+    children: <StatefulPublishingShareModal />,
   });
   fireEvent.change(await screen.findByLabelText(UNSAVED_CHOICE_LABEL), {
     target: { value: unsavedChoice },

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { chooseOnlyMeAccess } from "@/components/permissions/ShareResourceModal/__tests__/generalAccessActions.testHelpers";
 import { fireEvent, screen } from "@/test-utils";
 import {
   answerReplaceUrl,
-  chooseOnlyMeAccess,
   chooseRestrictedAccess,
   DASHBOARD_ID,
   getUrlField,
@@ -13,9 +13,6 @@ import {
   unpublish,
   waitForUrlCheck,
 } from "./publishedUrlEdit.testHelpers";
-
-const UNFINISHED_URL_REASON =
-  "Save or cancel your custom URL change before publishing.";
 
 function _pressFooter(name: string): void {
   fireEvent.click(screen.getByRole("button", { name }));
@@ -96,10 +93,12 @@ describe("editing the URL of a published dashboard", () => {
 
     expect(
       screen.getByRole("button", { name: "Update & republish" }),
-    ).toHaveAccessibleDescription(UNFINISHED_URL_REASON);
+    ).toHaveAccessibleDescription(
+      "Save or cancel your custom URL change before publishing.",
+    );
   });
 
-  it("does not retire a public dashboard's URL when only its audience changes", async () => {
+  it('holds "Make internal" while a refused URL replacement is unfinished', async () => {
     await openShareModal({ slug: "first-dash", visibility: "public" });
     await _refuseUrlPath("second-dash");
     await chooseRestrictedAccess();

@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { Code, Group } from "@mantine/core";
-import { useRef, useState } from "react";
+import { useDisclosure } from "@mantine/hooks";
+import { useRef } from "react";
 import { ShareConfirmModal } from "@/components/permissions/ShareResourceModal/ShareConfirmModal/ShareConfirmModal";
 import { ShareUrlActions } from "@/views/DashboardApp/DashboardShareModal/ShareUrlActions";
 import { VanitySlugField } from "@/views/DashboardApp/DashboardShareModal/VanitySlugField/VanitySlugField";
@@ -40,19 +41,14 @@ function useReplaceUrlConfirmState(
   PublishedUrlEditState,
   "isConfirmingReplace" | "onConfirmReplace" | "onCancelReplace"
 > & { onAskToReplace: () => void } {
-  const [isConfirmingReplace, setIsConfirmingReplace] = useState(false);
-
-  const onAskToReplace = (): void => {
-    setIsConfirmingReplace(true);
-  };
+  const [
+    isConfirmingReplace,
+    { open: onAskToReplace, close: onCancelReplace },
+  ] = useDisclosure(false);
 
   const onConfirmReplace = (): void => {
-    setIsConfirmingReplace(false);
+    onCancelReplace();
     onReplaced();
-  };
-
-  const onCancelReplace = (): void => {
-    setIsConfirmingReplace(false);
   };
 
   return {

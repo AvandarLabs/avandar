@@ -26,9 +26,9 @@ export type MakePrivateConfirmCopyOptions = {
 /**
  * Localized copy for the confirmation shown before a resource becomes private.
  *
- * The share modal renders it when someone picks "Only me" and other people
- * would lose access. The body names who loses it, and warns when the resource
- * stays public because it is still published.
+ * `useGeneralAccessControl` builds it for the confirmation shown when someone
+ * picks "Only me" and other people would lose access. The body names who loses
+ * it, and warns when the resource stays public because it is still published.
  */
 export function makePrivateConfirmCopy({
   resourceName,

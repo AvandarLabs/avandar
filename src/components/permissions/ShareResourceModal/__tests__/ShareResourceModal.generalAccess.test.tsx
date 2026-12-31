@@ -2,10 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ShareResourceModal } from "@/components/permissions/ShareResourceModal/ShareResourceModal";
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
 import {
+  chooseOnlyMeAccess,
+  selectGeneralAccess,
+} from "./generalAccessActions.testHelpers";
+import {
   makeTestPublishing,
   openShareModalWithUnsavedChoice,
   renderShareResourceModal,
-  selectGeneralAccess,
 } from "./ShareResourceModal.testHelpers";
 import { ShareResourceModalTestMocks } from "./ShareResourceModal.testMocks";
 import { UNSAVED_CHOICE_LABEL } from "./StatefulPublishingShareModal";
@@ -207,10 +210,7 @@ describe("ShareResourceModal general access", () => {
   it("offers Unpublish once Only me is confirmed on a published dashboard", async () => {
     await openShareModalWithUnsavedChoice("only counties");
 
-    await selectGeneralAccess("Only me");
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Make private" }),
-    );
+    await chooseOnlyMeAccess();
 
     expect(
       await screen.findByRole("button", { name: "Unpublish" }),
