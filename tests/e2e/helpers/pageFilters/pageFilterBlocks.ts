@@ -13,11 +13,17 @@ export type SeededPageFilterData = {
 
 /** The id of each block of that page. */
 export const PAGE_FILTER_BLOCK_IDS = {
+  /** Total cases number. */
   total: crypto.randomUUID(),
+  /** Cases by month chart. */
   months: crypto.randomUUID(),
+  /** Share of cases chart. */
   shares: crypto.randomUUID(),
+  /** Beds by county chart. */
   beds: crypto.randomUUID(),
+  /** Doses by clinic chart. */
   doses: crypto.randomUUID(),
+  /** Case locations map. */
   map: crypto.randomUUID(),
 };
 

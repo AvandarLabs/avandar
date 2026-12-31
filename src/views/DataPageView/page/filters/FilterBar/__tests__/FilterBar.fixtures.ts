@@ -1,12 +1,18 @@
 /** The filters, data and rendering that the filter bar's tests share. */
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement } from "react";
 import { vi } from "vitest";
 import { act, fireEvent, render, screen } from "@/test-utils";
 import { makeStubDataSource } from "@/views/DataPageView/gadgets/data/makeStubDataSource.testUtils";
 import { FilterBar } from "@/views/DataPageView/page/filters/FilterBar/FilterBar";
 import { DATASET_ID, datasetColumns } from "./FilterBar.mocks.fixtures";
+import { FilterBarTestWrapper } from "./FilterBarTestWrapper";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
+
+type SelectFilter = Extract<
+  DataPageDocument.Filter,
+  { mode: "select_single" | "select_multi" }
+>;
 
 /** The values the tests' county field holds. */
 export const COUNTIES = [
@@ -18,7 +24,7 @@ export const COUNTIES = [
 ];
 
 /** A filter by county that takes several values. */
-export const COUNTY: DataPageDocument.Filter = {
+export const COUNTY: SelectFilter = {
   id: "f1",
   label: "County",
   targets: [{ datasetId: DATASET_ID, columnName: "county" }],
@@ -93,23 +99,11 @@ export function resetFilterBarFixtures(): void {
   });
 }
 
-/** Gives a rendered bar its own query cache. */
-export function FilterBarTestWrapper({
-  children,
-}: {
-  children: ReactNode;
-}): ReactNode {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-}
-
 /** Renders an author's bar, with some of what it is given replaced. */
 export function renderFilterBar(
   overrides: Partial<ComponentProps<typeof FilterBar>> = {},
-) {
-  return render(<FilterBar {...props} {...overrides} />, {
+): ReturnType<typeof render> {
+  return render(createElement(FilterBar, { ...props, ...overrides }), {
     wrapper: FilterBarTestWrapper,
   });
 }

@@ -20,7 +20,9 @@ export const COUNTY = {
 
 /** A load that brought back one row. */
 export const READY = {
+  /** Indicates the query returned data. */
   status: "ready",
+  /** The query result with one county row. */
   result: {
     type: "rows",
     rows: {
@@ -33,11 +35,18 @@ export const READY = {
 } as const;
 
 /** A load that failed. */
-export const FAILED = { status: "unavailable", reason: "failed" } as const;
+export const FAILED = {
+  /** Indicates the query could not return data. */
+  status: "unavailable",
+  /** Distinguishes a failed query from deleted or restricted data. */
+  reason: "failed",
+} as const;
 
 /** The fields of the two datasets. */
 export const FIELDS = {
+  /** Field names keyed by dataset ID. */
   datasets: { [A]: ["county"], [B]: ["district"] },
+  /** No case types are used in these fixtures. */
   caseTypes: {},
 };
 

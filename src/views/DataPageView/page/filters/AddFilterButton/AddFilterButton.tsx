@@ -21,7 +21,7 @@ type Props = {
 };
 
 /** The button the list opens from, and the side of it the list opens on. */
-function _useTriggerPlacement({
+function useTriggerPlacement({
   ref,
   isMeasured,
 }: {
@@ -48,7 +48,7 @@ export function AddFilterButton({
   const { t } = useLingui();
   const { isOpen, changeOpen, pick } = useAddFieldFilter({ data, onAdd });
   // A block can be anywhere in the window, unlike the page's filters.
-  const { button, buttonRef, side } = _useTriggerPlacement({
+  const { button, buttonRef, side } = useTriggerPlacement({
     ref,
     isMeasured: isOpen && isForBlock,
   });

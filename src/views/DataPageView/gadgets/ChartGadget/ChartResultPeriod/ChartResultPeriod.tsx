@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 type Period = ReturnType<typeof getResultPeriodFromRows>;
 
 /** The days a result covers, as words. */
-function _useCoveredDays(period: Period): string | undefined {
+function useCoveredDays(period: Period): string | undefined {
   const { t, i18n } = useLingui();
   const formatter = new Intl.DateTimeFormat(i18n.locale, {
     dateStyle: "medium",
@@ -82,7 +82,7 @@ export function ChartResultPeriod({
   filters?: readonly AppliedFilter[];
 }>): ReactNode {
   const { i18n } = useLingui();
-  const days = _useCoveredDays(period);
+  const days = useCoveredDays(period);
   const named = _getNamedFilters({
     filters,
     periodField: days ? periodField : undefined,

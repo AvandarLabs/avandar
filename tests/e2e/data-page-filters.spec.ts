@@ -27,9 +27,7 @@ import {
   KERN_TOTAL,
   TOTAL,
 } from "./helpers/pageFilters/pageFilterRows";
-import {
-  setUpPageFilterSuite,
-} from "./helpers/pageFilters/setUpPageFilterSuite";
+import { setUpPageFilterSuite } from "./helpers/pageFilters/setUpPageFilterSuite";
 import { tabTo } from "./helpers/tabTo";
 import { MEDIUM_WAIT } from "./helpers/timeouts";
 
@@ -273,7 +271,9 @@ test.describe("page filters", () => {
           page.getByRole("button", { name: "county, Kern" }),
         ).toBeVisible({ timeout: MEDIUM_WAIT });
         await expect(
-          getPageFilterBlock({ page, name: "total" }).getByText(String(KERN_TOTAL)),
+          getPageFilterBlock({ page, name: "total" }).getByText(
+            String(KERN_TOTAL),
+          ),
         ).toBeVisible({ timeout: MEDIUM_WAIT });
       },
     });

@@ -11,9 +11,7 @@ import {
   renameFilter,
   searchCountyText,
 } from "./helpers/pageFilters/pageFilterControls";
-import {
-  setUpPageFilterSuite,
-} from "./helpers/pageFilters/setUpPageFilterSuite";
+import { setUpPageFilterSuite } from "./helpers/pageFilters/setUpPageFilterSuite";
 import { MEDIUM_WAIT } from "./helpers/timeouts";
 
 test.describe("page filter layout", () => {

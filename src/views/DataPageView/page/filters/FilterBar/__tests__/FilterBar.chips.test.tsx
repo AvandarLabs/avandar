@@ -1,16 +1,16 @@
-/** Exercises how the filter bar shows the choices made, to authors and readers. */
+/** Exercises how the filter bar shows choices to authors and readers. */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@/test-utils";
 import { FilterBar } from "@/views/DataPageView/page/filters/FilterBar/FilterBar";
 import {
   COUNTY,
-  FilterBarTestWrapper,
   NINE_FILTERS,
   onChoose,
   props,
   renderFilterBar,
   resetFilterBarFixtures,
 } from "./FilterBar.fixtures";
+import { FilterBarTestWrapper } from "./FilterBarTestWrapper";
 
 vi.mock("@tanstack/react-router", async (original) => {
   const { mockActorRoute } = await import("./FilterBar.mocks.fixtures");

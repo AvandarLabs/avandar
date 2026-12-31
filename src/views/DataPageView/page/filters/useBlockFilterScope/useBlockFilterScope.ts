@@ -50,7 +50,7 @@ function useMatchedBlock({
  * What a block's filters are matched against: the fields of its data and the
  * block itself. Neither is read while no filter is in use.
  */
-function _useScopeInputs({
+function useScopeInputs({
   block,
   data,
   opened,
@@ -87,7 +87,7 @@ function _useScopeInputs({
 }
 
 /** The last scope that could be told, kept while the next one is read. */
-function _useSettledScope({
+function useSettledScope({
   nextScope,
   isSettled,
 }: Readonly<{
@@ -129,7 +129,7 @@ export function useBlockFilterScope({
     [...filters, ...(block.ownFilters ?? [])].some((filter) => {
       return choices[filter.id] !== undefined;
     });
-  const { fields, matched, isLoading, hasFailed, retry } = _useScopeInputs({
+  const { fields, matched, isLoading, hasFailed, retry } = useScopeInputs({
     block,
     data,
     opened,
@@ -139,7 +139,7 @@ export function useBlockFilterScope({
     isFiltering && fields && matched
       ? BlockFilterScope.get({ block: matched, filters, choices, fields })
       : BlockFilterScope.empty;
-  const scope = _useSettledScope({
+  const scope = useSettledScope({
     nextScope,
     isSettled: !isLoading && !hasFailed,
   });

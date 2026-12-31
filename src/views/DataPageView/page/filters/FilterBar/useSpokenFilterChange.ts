@@ -1,8 +1,8 @@
 import { useState } from "react";
-import type { FilterBarProps } from "./FilterBar.types";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types";
 import type { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
+import type { FilterBarProps } from "./FilterBar.types";
 
 /** The last thing done to the filters, which is what is said aloud. */
 export type SpokenFilterChange =
@@ -76,9 +76,13 @@ export function useSpokenFilterChange({
   const [heardKey, setHeardKey] = useState(choicesKey);
   if (choicesKey !== heardKey) {
     setHeardKey(choicesKey);
-    const next = _getAfterChange({ spoken, choices, countUnfollowed });
-    if (next !== spoken) {
-      setSpoken(next);
+    const nextSpoken = _getAfterChange({
+      spoken,
+      choices,
+      countUnfollowed,
+    });
+    if (nextSpoken !== spoken) {
+      setSpoken(nextSpoken);
     }
   }
   return {

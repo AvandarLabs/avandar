@@ -1,6 +1,11 @@
 /** The datasets, filters and blocks that the filter line's tests share. */
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 
+type SelectFilter = Extract<
+  DataPageDocument.Filter,
+  { mode: "select_single" | "select_multi" }
+>;
+
 /** The dataset the filters target. */
 export const A = "00000000-0000-4000-8000-000000000001";
 
@@ -11,7 +16,7 @@ export const B = "00000000-0000-4000-8000-000000000002";
 export const C = "00000000-0000-4000-8000-000000000003";
 
 /** A page filter by county, which starts at one county. */
-export const COUNTY: DataPageDocument.Filter = {
+export const COUNTY: SelectFilter = {
   id: "county",
   label: "County",
   targets: [{ datasetId: A, columnName: "county" }],
@@ -21,7 +26,7 @@ export const COUNTY: DataPageDocument.Filter = {
 };
 
 /** A page filter by month, which starts at one month. */
-export const MONTH: DataPageDocument.Filter = {
+export const MONTH: SelectFilter = {
   id: "month",
   label: "Month",
   targets: [{ datasetId: A, columnName: "month" }],
@@ -31,15 +36,17 @@ export const MONTH: DataPageDocument.Filter = {
 };
 
 /** The county filter as a block's own. */
-export const OWN_COUNTY: DataPageDocument.Filter = { ...COUNTY, id: "own" };
+export const OWN_COUNTY: SelectFilter = { ...COUNTY, id: "own" };
 
 /** The fields of each of the three datasets. */
 export const FIELDS = {
+  /** Field names keyed by dataset ID. */
   datasets: {
     [A]: ["county", "month", "cases"],
     [B]: ["beds"],
     [C]: ["County", "beds"],
   },
+  /** No case types are used in these fixtures. */
   caseTypes: {},
 };
 

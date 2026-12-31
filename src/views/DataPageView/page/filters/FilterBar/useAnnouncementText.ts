@@ -1,8 +1,8 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { describeFilterSentence } from "@/views/DataPageView/page/filters/describeFilterSentence";
-import type { SpokenFilterChange } from "./useSpokenFilterChange";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { SpokenFilterChange } from "./useSpokenFilterChange";
 
 /**
  * Words the last thing done to some filters. Empty when there is nothing to

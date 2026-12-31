@@ -1,10 +1,10 @@
 import { msg } from "@lingui/core/macro";
 import { dataQuestionLabel } from "@/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel";
-import type { useLingui } from "@lingui/react/macro";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { NumberGadgetSettings } from "$/models/DataPage/gadgets/NumberGadgetDescriptor/NumberGadgetDescriptor";
 import type { GadgetFrameProps } from "./GadgetFrame.types";
 import type { AnyGadgetView } from "@/views/DataPageView/gadgets/GadgetView.types";
+import type { useLingui } from "@lingui/react/macro";
 
 /** A block's title while its author has given it no name. */
 export function getAutomaticTitle({

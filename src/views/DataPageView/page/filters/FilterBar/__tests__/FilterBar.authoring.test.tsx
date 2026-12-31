@@ -2,12 +2,9 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { FilterBar } from "@/views/DataPageView/page/filters/FilterBar/FilterBar";
-import { datasetColumns } from "./FilterBar.mocks.fixtures";
-import { renderStatefulBar } from "./FilterBar.statefulBar.fixtures";
 import {
   COUNTIES,
   COUNTY,
-  FilterBarTestWrapper,
   NINE_FILTERS,
   data,
   onAdd,
@@ -19,6 +16,9 @@ import {
   openChip,
   openFieldPicker,
 } from "./FilterBar.fixtures";
+import { datasetColumns } from "./FilterBar.mocks.fixtures";
+import { renderStatefulBar } from "./FilterBar.statefulBar.fixtures";
+import { FilterBarTestWrapper } from "./FilterBarTestWrapper";
 
 vi.mock("@tanstack/react-router", async (original) => {
   const { mockActorRoute } = await import("./FilterBar.mocks.fixtures");

@@ -21,7 +21,7 @@ type Options = {
  * The values to list: the only ones the filter offers when it names some,
  * and otherwise those of its data.
  */
-function _useOfferedValues({
+function useOfferedValues({
   filter,
   data,
   search,
@@ -51,17 +51,23 @@ function _useOfferedValues({
   };
 }
 
+type ValueList = ReturnType<typeof useFieldValues> & {
+  search: string;
+  setSearch: (search: string) => void;
+  listed: string[];
+};
+
 /** A searchable list of the values to choose from, those chosen on top. */
 export function useValueList({
   filter,
   data,
   chosen,
-}: Readonly<Options & { chosen: readonly string[] }>) {
+}: Readonly<Options & { chosen: readonly string[] }>): ValueList {
   // Those chosen before the list opened stay on top, so no row moves while
   // someone is choosing.
   const [chosenBefore] = useState(chosen);
   const [search, setSearch] = useState("");
-  const offered = _useOfferedValues({ filter, data, search });
+  const offered = useOfferedValues({ filter, data, search });
   const needle = search.toLowerCase();
   const pinned = chosenBefore.filter((value) => {
     return value.toLowerCase().includes(needle);

@@ -1,7 +1,7 @@
 import { FilterChip } from "./FilterChip";
-import type { FilterBarProps } from "./FilterBar.types";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types";
+import type { FilterBarProps } from "./FilterBar.types";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 type Props = Pick<FilterBarProps, "data" | "onChoose" | "editing"> & {

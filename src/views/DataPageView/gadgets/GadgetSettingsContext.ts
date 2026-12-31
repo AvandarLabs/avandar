@@ -13,5 +13,6 @@ type GadgetSettingsContextValue = {
 /**
  * Supplies block-owned controls and current results to an open settings form.
  */
-export const GadgetSettingsContext =
-  createContext<GadgetSettingsContextValue>({});
+export const GadgetSettingsContext = createContext<GadgetSettingsContextValue>(
+  {},
+);

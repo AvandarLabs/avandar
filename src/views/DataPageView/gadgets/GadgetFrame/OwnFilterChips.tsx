@@ -26,7 +26,7 @@ type Props = {
 };
 
 /** Which of a block's chips is open: one just added opens at once. */
-function _useOpenChip({
+function useOpenChip({
   addedFilterId,
   onAddedClose,
 }: Pick<Props, "addedFilterId" | "onAddedClose">) {
@@ -65,7 +65,7 @@ export function OwnFilterChips({
   onChoose,
   editing,
 }: Readonly<Props>): ReactNode {
-  const open = _useOpenChip({ addedFilterId, onAddedClose });
+  const open = useOpenChip({ addedFilterId, onAddedClose });
   const chips = useRef<HTMLDivElement>(null);
   const remove = (filterId: string) => {
     // The chip that was pressed goes away with its filter.

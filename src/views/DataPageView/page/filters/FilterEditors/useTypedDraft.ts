@@ -5,7 +5,7 @@ import type { RefObject } from "react";
 const TYPING_PAUSE_MS = 300;
 
 /** Writes a draft after a pause in typing, unless it changes nothing. */
-function _useDebouncedWrite({
+function useDebouncedWrite({
   held,
   toValue,
   write,
@@ -50,7 +50,7 @@ export function useTypedDraft({
   const [draft, setDraft] = useState(value);
   // The last value written or received, to tell an outside change from ours.
   const held = useRef(value);
-  const apply = _useDebouncedWrite({ held, toValue, write });
+  const apply = useDebouncedWrite({ held, toValue, write });
 
   useEffect(() => {
     if (value !== held.current) {

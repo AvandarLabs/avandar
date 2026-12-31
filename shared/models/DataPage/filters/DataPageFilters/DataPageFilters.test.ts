@@ -114,10 +114,7 @@ describe("DataPageFilters", () => {
 
   it("keeps the first value when several become one", () => {
     expect(
-      DataPageFilters.withMode(
-        multi(["Kern", "Alpine"]),
-        "select_single",
-      ),
+      DataPageFilters.withMode(multi(["Kern", "Alpine"]), "select_single"),
     ).toEqual({
       id: "f",
       label: "County",
@@ -130,9 +127,7 @@ describe("DataPageFilters", () => {
   });
 
   it("starts with nothing chosen when values become text", () => {
-    expect(
-      DataPageFilters.withMode(multi(["Kern"]), "contains"),
-    ).toEqual({
+    expect(DataPageFilters.withMode(multi(["Kern"]), "contains")).toEqual({
       id: "f",
       label: "County",
       targets: [{ datasetId: A, columnName: "county" }],

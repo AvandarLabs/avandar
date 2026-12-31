@@ -1,7 +1,6 @@
 /** Exercises what the filter bar says aloud. */
 import { beforeEach, expect, it, vi } from "vitest";
 import { fireEvent, screen } from "@/test-utils";
-import { renderStatefulBar } from "./FilterBar.statefulBar.fixtures";
 import {
   COUNTY,
   onChoose,
@@ -9,6 +8,7 @@ import {
   resetFilterBarFixtures,
   openChip,
 } from "./FilterBar.fixtures";
+import { renderStatefulBar } from "./FilterBar.statefulBar.fixtures";
 
 vi.mock("@tanstack/react-router", async (original) => {
   const { mockActorRoute } = await import("./FilterBar.mocks.fixtures");

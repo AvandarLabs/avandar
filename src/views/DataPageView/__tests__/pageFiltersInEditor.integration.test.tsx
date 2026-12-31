@@ -211,9 +211,14 @@ it.each([
     const chart = makeChart({ id: "chartA", datasetId: A });
     source.load.mockResolvedValueOnce(first).mockResolvedValue(READY);
     source.getFields.mockResolvedValue(FIELDS);
-    _setup({ blocks: [
-      { ...chart, settings: { ...(chart.settings as object), query: { sql } } },
-    ] });
+    _setup({
+      blocks: [
+        {
+          ...chart,
+          settings: { ...(chart.settings as object), query: { sql } },
+        },
+      ],
+    });
     await waitFor(() => {
       return expect(source.load).toHaveBeenCalledTimes(1);
     });
@@ -289,12 +294,14 @@ it("keeps a block's own choice with that block, not with the page", async () => 
     values: ["Alpine", "Kern"],
     hasMore: false,
   });
-  _setup({ blocks: [
-    {
-      ...makeChart({ id: "chartA", datasetId: A }),
-      ownFilters: [{ ...COUNTY, id: "own", defaults: ["Kern"] }],
-    },
-  ] });
+  _setup({
+    blocks: [
+      {
+        ...makeChart({ id: "chartA", datasetId: A }),
+        ownFilters: [{ ...COUNTY, id: "own", defaults: ["Kern"] }],
+      },
+    ],
+  });
   fireEvent.click(await screen.findByRole("button", { name: "County, Kern" }));
   fireEvent.click(await screen.findByRole("option", { name: "Alpine" }));
   await waitFor(() => {
@@ -333,12 +340,14 @@ it("gives a copied block's own filter an id and a choice of its own", () => {
   source.load.mockResolvedValue(READY);
   source.getFields.mockResolvedValue(FIELDS);
   source.getFieldValues.mockResolvedValue({ values: [], hasMore: false });
-  _setup({ blocks: [
-    {
-      ...makeChart({ id: "chartA", datasetId: A }),
-      ownFilters: [{ ...COUNTY, id: "own", defaults: ["Kern"] }],
-    },
-  ] });
+  _setup({
+    blocks: [
+      {
+        ...makeChart({ id: "chartA", datasetId: A }),
+        ownFilters: [{ ...COUNTY, id: "own", defaults: ["Kern"] }],
+      },
+    ],
+  });
   act(() => {
     editor.commands.insertContentAt(
       editor.state.doc.content.size,

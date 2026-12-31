@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 type DataHold = { text: string; held: Array<() => void> };
 
-type HoldingWindow = Window & { dataHold: DataHold };
+type HoldingWindow = typeof window & { dataHold: DataHold };
 
 /**
  * Lets a test hold back the answer for a county: a query that names it is not

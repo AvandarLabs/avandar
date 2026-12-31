@@ -17,7 +17,7 @@ import type {
 const ROOT_ROUTE = getRouteApi("__root__");
 
 /** A block's result without filters, if something on screen holds it. */
-function _useHeldResult(
+function useHeldResult(
   data: GadgetDataSource,
 ): (block: DataPageDocument.GadgetBlock) => QueryResult.T | undefined {
   const { user } = ROOT_ROUTE.useRouteContext();
@@ -57,7 +57,7 @@ export function useCountUnfollowed({
     sources,
     isEnabled: filters.length > 0,
   });
-  const getResult = _useHeldResult(data);
+  const getResult = useHeldResult(data);
   return (choices, filterId) => {
     return fields
       ? countUnfollowedBlocks({

@@ -1,7 +1,7 @@
 import { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
 import { OwnFilterChips } from "./OwnFilterChips";
-import type { GadgetFrameProps } from "./GadgetFrame.types";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { GadgetFrameProps } from "./GadgetFrame.types";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = Pick<

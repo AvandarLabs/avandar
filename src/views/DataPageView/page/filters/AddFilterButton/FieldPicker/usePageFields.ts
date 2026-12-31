@@ -1,9 +1,13 @@
 import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import { useSetupDatasets } from "@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets";
+import type { FilterableField } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import type { GadgetSources } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
 
 /** The fields of the page's data, and the name of each dataset they are in. */
-export function usePageFields(sources: GadgetSources) {
+export function usePageFields(sources: GadgetSources): {
+  fields: FilterableField[];
+  names: Map<string, string>;
+} {
   const datasets = useSetupDatasets();
   const used = datasets.filter(({ id }) => {
     return sources.datasetIds.includes(id);

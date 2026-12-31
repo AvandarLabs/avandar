@@ -1,5 +1,5 @@
-import type { FilterBarProps } from "./FilterBar.types";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { FilterBarProps } from "./FilterBar.types";
 
 /** How many chips fit on one line when the bar may show only some lines. */
 const CHIPS_PER_LINE = 2;

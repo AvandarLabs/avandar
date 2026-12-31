@@ -4,6 +4,12 @@ import { makeGadgetFrameStateFromLoad } from "./makeGadgetFrameStateFromLoad/mak
 import { useShownLoad } from "./useShownLoad";
 import type { GadgetFrameProps } from "./GadgetFrame.types";
 
+type DataFrameState = {
+  shown: ReturnType<typeof useShownLoad>["shown"];
+  state: ReturnType<typeof makeGadgetFrameStateFromLoad>;
+  retry: () => void;
+};
+
 /**
  * A data block's result as its frame draws it: what is on screen, the state it
  * is in, and loading it again.
@@ -15,7 +21,7 @@ export function useDataFrameState({
   isScopeLoading = false,
   hasScopeFailed = false,
   retryScope,
-}: Readonly<GadgetFrameProps>) {
+}: Readonly<GadgetFrameProps>): DataFrameState {
   const opened = GadgetDescriptors.openBlock(block);
   const { load, isLoading, isPlaceholderData, retry } = useGadgetResult({
     block,
