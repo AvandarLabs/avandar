@@ -12,6 +12,11 @@ draft. Done in the session, all of that stays in its context, and every later
 turn resends it. A fresh subagent pays only for the work in front of it, and
 its context ends with its dispatch.
 
+**A subagent here is a native one:** started with your frontend's own subagent
+tool, as a child of this session. An agent started through Orca
+(`orca orchestration worker-start`) is a whole new primary session. It loads
+every rule and skill again, so a round of them costs far more.
+
 Contents:
 
 - [What the controller does and never does](#what-the-controller-does-and-never-does)
@@ -176,13 +181,16 @@ Then, for each dispatch:
    around.
 2. **Launch** a native subagent on the role's model and effort, per
    [Subagent model and effort](#subagent-model-and-effort), one effort step
-   up on the escalation route, with the brief below.
+   up on the escalation route, with the brief below. Use an Orca worker only
+   after the native tool returned an error for this launch, or on a frontend
+   whose native tool cannot run the model. Keep that error for `finish`.
 3. **Finish.** Run the role's [acceptance check](#acceptance-checks), then
    `dispatch-record.py finish --record <record> --id <id> --outcome <done|blocked|failed> --agent-id <agent>`,
    where `<agent>` is the id the launcher gave the subagent, or the dispatch
    id where it gives none. Give a failure's reason with `--note`. A failed or
    blocked outcome restores the draft and discards that attempt's pending
-   threads. Only a successful thread-writer finish returns `acceptedThreads`
+   threads. For an Orca worker `finish` refuses `done` without
+   `--orca-reason "<the native tool's error>"`. Only a successful thread-writer finish returns `acceptedThreads`
    for publication. Always use the new `pendingThreads` path on a retry.
 
 **The brief** is short, because the brief file carries the rules:
@@ -361,6 +369,7 @@ to run without stopping for prompts does not.
 | "The diff is tiny, writing it myself is faster" | Dispatch. A small unit is a cheap dispatch |
 | "It failed twice, I can see the fix" | Run attempt 3, then stop and report |
 | "The launcher has no model or effort option" | Launch with what it has and record what you passed |
+| "I run as an Orca worker, or my brief says workers or orchestration, so I start Orca workers" | Dispatch native subagents. Only the native tool's error changes that |
 | "This tool cannot spawn subagents" | Stop. Say the walkthrough round needs subagents, and work inline only if the user authorizes it |
 | "It is only three accepted edits" | Put them in a decision file. The reviser applies them |
 | "I know why that decision was made, I will add the sentence" | Put it in the intent brief or a `correct` row |
