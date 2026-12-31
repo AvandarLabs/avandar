@@ -62,6 +62,29 @@ export const GadgetSql = {
     });
   },
 
+  /**
+   * Splits SQL before its last statement, the one whose result is shown.
+   * `lastStatement` has no trailing `;` or comment, so it can be put inside
+   * parentheses. `earlierStatements` is empty when there is only one.
+   */
+  splitLastStatement(sql: string): {
+    earlierStatements: string;
+    lastStatement: string;
+  } {
+    // As long as `sql`, so that an index in one is an index in the other.
+    // Comments are blank, and a `;` inside a text or a name is hidden.
+    const code = sql.replace(SQL_TOKENS, (token) => {
+      const isComment = token.startsWith("--") || token.startsWith("/*");
+      return (isComment ? " " : "_").repeat(token.length);
+    });
+    const end = code.replace(/[\s;]+$/, "").length;
+    const start = code.lastIndexOf(";", end - 1) + 1;
+    return {
+      earlierStatements: sql.slice(0, start),
+      lastStatement: sql.slice(start, end).trim(),
+    };
+  },
+
   /** Checks whether filters can be applied to the source rows. */
   canFilterSourceRows(sql: string): boolean {
     try {

@@ -1,8 +1,8 @@
 import {
+  buildTrimmedTextSql,
   normalizeSqlForSubquery,
   quoteSqlIdentifier,
 } from "@avandar/utils/sql";
-import { buildTrimmedTextSql } from "@/lib/sql/buildTrimmedTextSql/buildTrimmedTextSql";
 import type { ColumnCardinalityRelation } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.types";
 
 /** Maximum number of columns projected in a single cardinality query. */

@@ -1,9 +1,8 @@
-import { quoteSqlIdentifier } from "@avandar/utils/sql";
+import { buildTrimmedTextSql, quoteSqlIdentifier } from "@avandar/utils/sql";
 import {
   PointAggregateProperties,
   WEB_MERCATOR_MAX_LATITUDE,
 } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
-import { buildTrimmedTextSql } from "@/lib/sql/buildTrimmedTextSql/buildTrimmedTextSql";
 
 /** CTE and column names the aggregation reserves for its own use. */
 const AggregateAliases = {
