@@ -1,0 +1,216 @@
+//! Opens sessions and hands their results to callers one page at a time.
+//!
+//! A thread per session, its driver, owns the session's helper and is the only
+//! one that decides anything about it. Callers and the helper's pipes send it
+//! events, and it never waits for either, so it can always cancel a run or end
+//! a helper that passes a limit.
+
+mod active;
+mod approved_file;
+mod driver;
+mod helper;
+mod scratch;
+mod session;
+
+use std::{
+    collections::HashMap,
+    fmt, fs,
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+};
+
+use uuid::Uuid;
+
+use self::{
+    approved_file::verified_path,
+    scratch::delete_leftovers,
+    session::{Event, Session},
+};
+use crate::{
+    ApprovedFile, ArrowPage, HelperProgram, Limits, QueryError, QueryRequest, Scope, lock,
+};
+
+/// Queries of one session that can wait for their turn at once.
+pub const MAX_WAITING: usize = 16;
+
+/// The engine writes every block larger than this to a file of its own.
+const LARGEST_SHARED_BLOCK_BYTES: u64 = 256 * 1024;
+
+/// Opaque name of one open session. It is random, so holding one session's ID
+/// does not help to guess another.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub struct SessionId(Uuid);
+
+/// Opaque name of one query in one session. [`Broker::start`] returns it, and a
+/// caller passes it to [`Broker::next`] to read the result or to
+/// [`Broker::cancel`] to give it up.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub struct QueryId {
+    session: SessionId,
+    run: u64,
+}
+
+/// Owns every open session and the helper behind it.
+pub struct Broker {
+    helper: HelperProgram,
+    scratch_root: PathBuf,
+    sessions: Mutex<HashMap<SessionId, Arc<Session>>>,
+}
+
+impl fmt::Debug for Broker {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_struct("Broker").finish_non_exhaustive()
+    }
+}
+
+impl Broker {
+    /// Prepares a broker that starts `helper` and keeps each session's scratch
+    /// folder inside `scratch_root`.
+    ///
+    /// The broker owns `scratch_root`, so no other broker may use it at the
+    /// same time. Scratch folders that are already there belong to sessions
+    /// that were never closed, and are deleted. Anything else in it stays.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`QueryError::ScratchUnavailable`] when `scratch_root` cannot be
+    /// created, resolved or listed.
+    pub fn new(helper: HelperProgram, scratch_root: &Path) -> Result<Self, QueryError> {
+        let scratch_root = fs::create_dir_all(scratch_root)
+            .and_then(|()| fs::canonicalize(scratch_root))
+            .map_err(|_| QueryError::ScratchUnavailable)?;
+        delete_leftovers(&scratch_root).map_err(|_| QueryError::ScratchUnavailable)?;
+        Ok(Self {
+            helper,
+            scratch_root,
+            sessions: Mutex::default(),
+        })
+    }
+
+    /// Starts a confined helper with a fresh in-memory database that can read
+    /// `files` and nothing else. Close every session with [`Broker::close`],
+    /// also one that an error closed, because it still knows how its queries
+    /// ended.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the limits do not fit together, a file does not
+    /// match its record, the session's scratch folder cannot be created, the
+    /// helper is not fully confined, or the engine does not start.
+    pub fn open(
+        &self,
+        scope: Scope,
+        files: &[ApprovedFile],
+        limits: Limits,
+    ) -> Result<SessionId, QueryError> {
+        if limits.helper_memory_bytes <= limits.memory_bytes
+            || limits.scratch_entries < limits.scratch_bytes / LARGEST_SHARED_BLOCK_BYTES
+        {
+            return Err(QueryError::InvalidLimits);
+        }
+        let files = files
+            .iter()
+            .map(verified_path)
+            .collect::<Result<Vec<_>, _>>()?;
+        let id = SessionId(Uuid::new_v4());
+        let session = Session::open(scope, &self.helper, &self.scratch_root, files, limits)?;
+        lock(&self.sessions).insert(id, Arc::new(session));
+        Ok(id)
+    }
+
+    /// Returns whose data an open session reads.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`QueryError::SessionClosed`] when the session is not open.
+    pub fn scope(&self, id: SessionId) -> Result<Scope, QueryError> {
+        self.session(id)?.ask(Event::Scope)
+    }
+
+    /// Starts a query, or queues it behind the session's other queries. Read
+    /// its result to the end with [`Broker::next`] or give it up with
+    /// [`Broker::cancel`], because the queries behind it wait until then.
+    ///
+    /// [`Limits::run_time`] starts to count when the query's turn comes.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the session is closed, the statement is too long
+    /// or [`MAX_WAITING`] queries are already waiting.
+    pub fn start(&self, id: SessionId, request: QueryRequest) -> Result<QueryId, QueryError> {
+        let QueryRequest { sql } = request;
+        let run = self
+            .session(id)?
+            .ask(|answer| Event::Start { sql, answer })?;
+        Ok(QueryId { session: id, run })
+    }
+
+    /// Waits for the next page of a result and returns it, or `None` after the
+    /// last one. With several statements, the result is the last one's.
+    ///
+    /// Every result has at least one page, which describes its columns even
+    /// when it has no rows.
+    ///
+    /// # Errors
+    ///
+    /// Returns the error that ended the query, once. After that, and after the
+    /// end of the result, it returns [`QueryError::QueryClosed`]. An error can
+    /// follow pages that were already returned, so a result is complete only
+    /// when this returns `None`.
+    ///
+    /// A session ends with its helper. The query that was running still returns
+    /// its own error, or [`QueryError::Cancelled`]. A query that was waiting
+    /// never started. It returns [`QueryError::SessionClosed`], as does every
+    /// later call, and can run in a new session for the same files. A failed
+    /// statement, an ordinary cancel and a limit that the engine reports itself
+    /// normally keep the session and its tables. The next call returns
+    /// [`QueryError::SessionClosed`] when the session has ended.
+    pub fn next(&self, id: QueryId) -> Result<Option<ArrowPage>, QueryError> {
+        self.session(id.session)?.next(id.run)
+    }
+
+    /// Cancels a query without waiting for its cleanup, which finishes before
+    /// the session's next query starts. From now on the query returns only
+    /// [`QueryError::Cancelled`]. A query that is already over is left as it
+    /// is.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`QueryError::SessionClosed`] when the session is not open.
+    pub fn cancel(&self, id: QueryId) -> Result<(), QueryError> {
+        let run = id.run;
+        self.session(id.session)?
+            .ask(|answer| Event::Cancel { run, answer })
+    }
+
+    /// Ends a session's helper, even during a run, and deletes its scratch
+    /// folder. Closing a session that is not open does nothing.
+    pub fn close(&self, id: SessionId) {
+        let session = lock(&self.sessions).remove(&id);
+        if let Some(session) = session {
+            session.close();
+        }
+    }
+
+    fn session(&self, id: SessionId) -> Result<Arc<Session>, QueryError> {
+        lock(&self.sessions)
+            .get(&id)
+            .cloned()
+            .ok_or(QueryError::SessionClosed)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_broker_needs_a_folder_for_its_scratch() {
+        let file = tempfile::NamedTempFile::new().unwrap();
+        let helper = HelperProgram::new(file.path()).unwrap();
+
+        let broker = Broker::new(helper, &file.path().join("scratch"));
+
+        assert_eq!(broker.map(drop), Err(QueryError::ScratchUnavailable));
+    }
+}

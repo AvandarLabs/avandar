@@ -1,0 +1,76 @@
+[package]
+name = "avandar-query"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.88"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+pedantic = "warn"
+nursery = "warn"
+
+[features]
+default = ["helper"]
+# Builds the confined helper. An app that only needs the broker turns this off
+# and links neither DuckDB nor the libraries that come with it.
+helper = ["dep:arrow", "dep:duckdb", "dep:nix"]
+
+[[bin]]
+name = "avandar-query-helper"
+path = "src/main.rs"
+required-features = ["helper"]
+test = false
+
+[dependencies]
+# The version that duckdb uses.
+arrow = { version = "=58.4.2", default-features = false, features = [
+  "ipc",
+], optional = true }
+duckdb = { version = "=1.10505.0", default-features = false, optional = true }
+# Ranges, because an app that uses the broker has versions of its own.
+iana-time-zone = "0.1.65"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "=1.0.145"
+sha2 = "=0.10.9"
+thiserror = "=2.0.20"
+uuid = { version = "=1.24.0", features = ["v4"] }
+
+[target.'cfg(unix)'.dependencies]
+nix = { version = "=0.31.3", default-features = false, features = [
+  "fs",
+], optional = true }
+
+# Reads how much memory the helper uses.
+[target.'cfg(target_os = "macos")'.dependencies]
+libproc = "=0.15.0"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+win-custody = "=0.1.7"
+
+[build-dependencies]
+serde_json = "=1.0.145"
+sha2 = "=0.10.9"
+
+[dev-dependencies]
+arrow = { version = "=58.4.2", default-features = false, features = ["ipc"] }
+tempfile = "=3.27.0"
+
+[target.'cfg(unix)'.dev-dependencies]
+nix = { version = "=0.31.3", default-features = false, features = [
+  "fs",
+  "syslog",
+  "user",
+] }
+
+# Safe ways to try what the sandbox denies.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+dlopen2 = { version = "=0.9.0", default-features = false }
+sysinfo = { version = "=0.38.4", default-features = false, features = [
+  "system",
+] }
+
+# Hashing dominates kit validation and session start in unoptimized builds.
+[profile.dev.package.sha2]
+opt-level = 3
