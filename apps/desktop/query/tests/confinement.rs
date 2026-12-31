@@ -339,6 +339,8 @@ fn attempt(mut input: impl BufRead, mut output: impl Write) {
         #[cfg(target_os = "macos")]
         "inspect" => inspect_process(target.parse().unwrap()),
         #[cfg(target_os = "macos")]
+        "identify" => identify_hardware(target),
+        #[cfg(target_os = "macos")]
         "load" => load_library(target),
         #[cfg(target_os = "macos")]
         "find-user" => find_user(target.parse().unwrap()),
@@ -377,6 +379,20 @@ fn inspect_process(id: u32) -> io::Result<()> {
         (false, false) => Err(io::ErrorKind::PermissionDenied.into()),
         _ => Err(io::Error::other("only one of the two is visible")),
     }
+}
+
+/// Reads one property that identifies this computer from the hardware registry.
+/// A refusal looks like a property that is not there.
+#[cfg(target_os = "macos")]
+fn identify_hardware(property: &str) -> io::Result<()> {
+    let value = match property {
+        "serial-number" => sysinfo::Product::serial_number(),
+        "uuid" => sysinfo::Product::uuid(),
+        other => panic!("unknown property {other}"),
+    };
+    value
+        .map(drop)
+        .ok_or_else(|| io::ErrorKind::PermissionDenied.into())
 }
 
 /// Maps a library's code into this process.
@@ -559,6 +575,15 @@ fn a_confined_program_cannot_inspect_another_process() {
     let this_process = std::process::id().to_string();
 
     assert!(Sandbox::new().denies("inspect", this_process));
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_confined_program_cannot_identify_the_hardware() {
+    let sandbox = Sandbox::new();
+
+    assert!(sandbox.denies("identify", "serial-number"));
+    assert!(sandbox.denies("identify", "uuid"));
 }
 
 /// The system's logging ends a process that cannot read its own details.

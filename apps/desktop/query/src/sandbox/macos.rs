@@ -16,13 +16,13 @@ use super::{Access, Confined, ENVIRONMENT, Pipes};
 const SANDBOX_EXEC: &str = "/usr/bin/sandbox-exec";
 
 /// Denies everything, then allows what the helper needs to start and one
-/// session's own scratch folder. The second rule also refuses information about
-/// processes and code from any file, except what a later rule allows. A program
-/// can read its own details, which the system's logging needs. Paths arrive as
-/// parameters, so a folder name is never read as part of a rule.
+/// session's own scratch folder. The default does not cover the operations in
+/// the second rule, so it names them. A program can still read its own process
+/// details, which the system's logging needs. Paths arrive as parameters, so a
+/// folder name is never read as part of a rule.
 const PROFILE: &str = r#"(version 1)
 (deny default)
-(deny process-info* file-map-executable)
+(deny process-info* file-map-executable iokit-get-properties nvram*)
 (allow process-info* (target self))
 (allow process-exec (literal (param "PROGRAM")))
 (allow file-read* file-map-executable (literal (param "PROGRAM")))
