@@ -3,7 +3,7 @@ import { PictureMenu } from "./PictureMenu";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = Omit<ComponentProps<typeof PictureMenu>, "children"> & {
-  className: string;
+  className: string | undefined;
   onOpen: () => void;
 };
 

@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import type { ReactNode } from "react";
 
 type Props = {
-  alt: string | undefined;
+  alt: string;
   caption?: string;
   onAlt: (value: string) => void;
   onCaption?: (value: string) => void;
@@ -33,7 +33,7 @@ export function PictureMenuFields({
         minRows={2}
         maxRows={5}
         autosize
-        value={alt ?? ""}
+        value={alt}
         onChange={(event) => {
           onAlt(event.currentTarget.value);
         }}
