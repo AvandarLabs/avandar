@@ -75,7 +75,6 @@ test("advancing composition revision blocks download and marks preview stale unt
     currentAcknowledgement: undefined,
   };
   const pendingState = makeCompositionThemeStateFromReplies({
-    isScene: false,
     hasDraftIssues: false,
     expectedHash: "hashA",
     requestKey: "shared-object-handoff:r2:hashA:0",
@@ -95,7 +94,6 @@ test("capability-invalid draft marks previously valid composition preview stale 
     themeHash: "hashA",
   });
   const state = makeCompositionThemeStateFromReplies({
-    isScene: false,
     hasDraftIssues: true,
     expectedHash: "hashA",
     requestKey: "shared-object-handoff:r1:hashA:0",
