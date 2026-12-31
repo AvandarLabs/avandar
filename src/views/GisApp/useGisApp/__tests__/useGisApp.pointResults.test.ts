@@ -88,6 +88,22 @@ describe("useGisApp grouped point results", () => {
     expect(result.current.pointDetailLayer?.id).toBe(b.id);
   });
 
+  it("opens the chosen row from the grouped results", () => {
+    const { result } = openLastRowOfB();
+
+    expect(result.current.selectedFeature?.id).toBe(51);
+  });
+
+  it("releases the opened row's layer on Back", () => {
+    const { result } = openLastRowOfB();
+
+    act(() => {
+      result.current.onBackToTable();
+    });
+
+    expect(result.current.pointDetailLayer).toBeUndefined();
+  });
+
   it("closes the opened row on Back", () => {
     const { result } = openLastRowOfB();
 
@@ -130,6 +146,20 @@ describe("useGisApp grouped point results", () => {
     expect(result.current.pointResults).toBeUndefined();
   });
 
+  it("selects the clicked cluster in place of grouped results", () => {
+    const { result, cluster } = _clickStackThenCluster();
+
+    expect(result.current.selectedCluster).toEqual(cluster);
+  });
+
+  it("groups both layers again after a cluster", () => {
+    const { result, hitA, hitB, click } = _clickStackThenCluster();
+
+    click(hitA(0), [hitB(0)]);
+
+    expect(result.current.pointResults?.groups).toHaveLength(2);
+  });
+
   it("clears the cluster on a later stacked click", () => {
     const { result, hitA, hitB, click } = _clickStackThenCluster();
 
@@ -147,6 +177,35 @@ describe("useGisApp grouped point results", () => {
     expect(result.current.pointResults).toBeUndefined();
   });
 
+  it("opens the directly clicked row over grouped results", () => {
+    const { result, hitA, hitB, click } = renderStackedLayers();
+    click(hitA(0), [hitB(0)]);
+
+    click(hitA(1));
+
+    expect(result.current.selectedFeature?.id).toBe(1);
+  });
+
+  it("closes the inspector on Close", () => {
+    const { result } = openLastRowOfB();
+
+    act(() => {
+      result.current.closeInspector();
+    });
+
+    expect(result.current.isInspectorOpen).toBe(false);
+  });
+
+  it("drops the opened row on Close", () => {
+    const { result } = openLastRowOfB();
+
+    act(() => {
+      result.current.closeInspector();
+    });
+
+    expect(result.current.selectedFeature).toBeUndefined();
+  });
+
   it("discards the results on Close", () => {
     const { result } = openLastRowOfB();
 
@@ -161,6 +220,18 @@ describe("useGisApp grouped point results", () => {
     const { result } = _removeOwnerOfOpenRow();
 
     expect(result.current.isInspectorOpen).toBe(false);
+  });
+
+  it("discards the results when an owner layer is removed", () => {
+    const { result } = _removeOwnerOfOpenRow();
+
+    expect(result.current.pointResults).toBeUndefined();
+  });
+
+  it("drops the opened row when its owner layer is removed", () => {
+    const { result } = _removeOwnerOfOpenRow();
+
+    expect(result.current.selectedFeature).toBeUndefined();
   });
 
   it("stays closed when a removed owner layer is restored", () => {

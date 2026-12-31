@@ -2,6 +2,7 @@
 /** How a click on stacked points is grouped by owning layer. */
 import { describe, expect, it } from "vitest";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
+import { valueColumnId } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/__tests__/makeLayerSpecFromMapLayer.fixtures";
 import { makeTextAnnotationFeature } from "@/views/GisApp/tools/makeAnnotationFeatureHelpers";
 import {
   getGroupedIds,
@@ -71,11 +72,11 @@ describe("useGisApp stacked point clicks", () => {
   });
 
   it("selects the top hit's layer for grouped rows", () => {
-    const { result, a, hitA, hitB, click } = renderStackedLayers();
+    const { result, b, hitA, hitB, click } = renderStackedLayers();
 
-    click(hitA(0), [hitB(0)]);
+    click(hitB(0), [hitA(0)]);
 
-    expect(result.current.selectedLayerId).toBe(a.id);
+    expect(result.current.selectedLayerId).toBe(b.id);
   });
 
   it("opens the inspector for grouped rows", () => {
@@ -94,6 +95,33 @@ describe("useGisApp stacked point clicks", () => {
     expect(result.current.selectedFeature).toBeUndefined();
   });
 
+  it("selects no cluster when several rows share the click", () => {
+    const { result, hitA, hitB, click } = renderStackedLayers();
+
+    click(hitA(0), [hitB(0)]);
+
+    expect(result.current.selectedCluster).toBeUndefined();
+  });
+
+  it("groups overlapping proportional symbols with another layer", () => {
+    const stack = renderStackedLayers({
+      type: "proportionalSymbol",
+      value: valueColumnId,
+      minRadius: 4,
+      maxRadius: 24,
+      scale: "sqrt",
+      color: { type: "single", color: "#ef4444" },
+      stroke: { width: 1, color: "#ffffff" },
+    });
+
+    stack.click(stack.hitA(0), [stack.hitA(1), stack.hitB(0)]);
+
+    expect(getGroupedIds(stack)).toEqual([
+      [stack.a.id, [0, 1]],
+      [stack.b.id, [0]],
+    ]);
+  });
+
   it("opens a lone unclustered point directly", () => {
     const { result, hitB, click } = renderStackedLayers();
 
@@ -110,10 +138,32 @@ describe("useGisApp stacked point clicks", () => {
     expect(result.current.pointResults).toBeUndefined();
   });
 
+  it("opens row zero when the click hits two copies of it", () => {
+    const { result, hitB, click } = renderStackedLayers();
+
+    click(hitB(0), [hitB(0)]);
+
+    expect(result.current.selectedFeature?.id).toBe(0);
+  });
+
+  it("selects the unclustered owner's layer for a single row", () => {
+    const { result, b, hitB, click } = renderStackedLayers();
+
+    click(hitB(0), [hitB(0)]);
+
+    expect(result.current.selectedLayerId).toBe(b.id);
+  });
+
   it("opens annotation settings for an annotation over a data point", () => {
     const { result, annotation } = _clickAnnotationOverPoint();
 
     expect(result.current.selectedAnnotationFeatureId).toBe(annotation.id);
+  });
+
+  it("shows no grouped results for an annotation over a data point", () => {
+    const { result } = _clickAnnotationOverPoint();
+
+    expect(result.current.pointResults).toBeUndefined();
   });
 
   it("keeps the inspector closed for an annotation over a data point", () => {

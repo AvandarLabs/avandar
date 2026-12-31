@@ -44,8 +44,15 @@ function _makeHitters(
 }
 
 /** Two point layers, saved in the opposite order to the one they are hit in. */
-export function renderStackedLayers() {
-  const a = MapLayer.makeEmpty("A");
+export function renderStackedLayers(
+  symbologyOfA?: Extract<
+    MapLayer.T["symbology"],
+    { type: "proportionalSymbol" }
+  >,
+) {
+  const emptyA = MapLayer.makeEmpty("A");
+  const a: MapLayer.T =
+    symbologyOfA ? { ...emptyA, symbology: symbologyOfA } : emptyA;
   const b = MapLayer.makeEmpty("B");
   const avaMap = createAvaMap({
     ...AvaMapConfig.makeEmpty(),
