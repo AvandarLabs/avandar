@@ -274,7 +274,9 @@ test.describe("Data page: ready-made rows", () => {
             return {
               id: `column-${index}`,
               width: 300,
-              blocks: [{ type: "paragraph", id: `blank-${index}`, content: [] }],
+              blocks: [
+                { type: "paragraph", id: `blank-${index}`, content: [] },
+              ],
             };
           }),
         },
