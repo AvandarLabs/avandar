@@ -1,5 +1,5 @@
-//! Proves that results arrive in bounded pages and that a run which is
-//! cancelled, fails or passes a limit leaves the next one unaffected.
+//! Proves that results arrive in bounded pages, that a session goes on after a
+//! run that fails or is cancelled, and that it ends with its helper.
 
 mod common;
 
@@ -89,21 +89,30 @@ impl Fixture {
         approve(&path)
     }
 
-    /// Ends every helper of this broker the way a crash would.
-    #[cfg(unix)]
-    fn crash_helpers(&self) {
-        for helper in helpers_in(self.root.path()) {
-            let killed = Command::new("/bin/kill").args(["-KILL", &helper]).status();
-            assert!(killed.unwrap().success());
-        }
+    /// Writes a file with the text `stored` and approves it.
+    fn store_text(&self) -> ApprovedFile {
+        let path = fs::canonicalize(self.root.path()).unwrap().join("text");
+        fs::write(&path, "stored").unwrap();
+        approve(&path)
     }
 }
 
-/// The process IDs of the helpers whose scratch folders are in `folder`, which
-/// are the folders they run in.
+/// Ends the helper that runs in `scratch` the way a crash would.
+#[cfg(unix)]
+fn crash_helper_in(scratch: &Path) {
+    let helpers = helpers_in(scratch);
+    assert_eq!(helpers.len(), 1);
+    let killed = Command::new("/bin/kill")
+        .args(["-KILL", &helpers[0]])
+        .status();
+    assert!(killed.unwrap().success());
+}
+
+/// The process IDs of the helpers that run in `folder` or below it. Each runs in
+/// its scratch folder.
 #[cfg(unix)]
 fn helpers_in(folder: &Path) -> Vec<String> {
-    let folder = folder.file_name().unwrap().to_str().unwrap();
+    let folder = fs::canonicalize(folder).unwrap();
     let user = nix::unistd::Uid::current().to_string();
     let listing = Command::new("/usr/sbin/lsof")
         .args(["-w", "-a", "-u", &user, "-d", "cwd", "-Fpn"])
@@ -115,7 +124,9 @@ fn helpers_in(folder: &Path) -> Vec<String> {
     for line in listing.lines() {
         if let Some(id) = line.strip_prefix('p') {
             process = id;
-        } else if line.starts_with('n') && line.contains(&format!("/{folder}/scratch/")) {
+        } else if let Some(path) = line.strip_prefix('n')
+            && Path::new(path).starts_with(&folder)
+        {
             helpers.push(process.to_owned());
         }
     }
@@ -159,6 +170,13 @@ impl Session<'_> {
         );
     }
 
+    /// Waits less long than a run may take by default.
+    fn wait_until_closed(&self) {
+        wait_until("the session stayed open", || {
+            self.broker.scope(self.id) == Err(QueryError::SessionClosed)
+        });
+    }
+
     fn assert_closed(&self) {
         let started = self.broker.start(self.id, request("SELECT 1"));
         assert_eq!(started, Err(QueryError::SessionClosed));
@@ -190,6 +208,42 @@ fn run_time(run_time: Duration) -> Limits {
     Limits {
         run_time,
         ..Limits::default()
+    }
+}
+
+/// Runs `sql` in `session`, which can read `file`, and lets another query wait
+/// behind it. `end` then makes the helper end.
+///
+/// Asserts that this ends one session and no other: the running query returns
+/// `error`, the waiting one never starts, and the file can still be read in a
+/// session that was open before and in a new one.
+fn assert_only_this_session_ends(
+    fixture: &Fixture,
+    session: Session<'_>,
+    file: &ApprovedFile,
+    sql: &str,
+    error: QueryError,
+    end: impl FnOnce(QueryId),
+) {
+    let files = std::slice::from_ref(file);
+    let other = fixture.open_with(files, Limits::default());
+
+    let running = session.start(sql);
+    let waiting = session.start("SELECT 'waiting'");
+    end(running);
+
+    assert_eq!(session.outcome(running), Err(error));
+    assert_eq!(session.outcome(waiting), Err(QueryError::SessionClosed));
+    session.assert_closed();
+    #[cfg(unix)]
+    assert_eq!(helpers_in(fixture.root.path()).len(), 1);
+    let new = fixture.open_with(files, Limits::default());
+    for session in [other, new] {
+        let text = session.run(&format!(
+            "SELECT content FROM read_text({})",
+            quoted(&file.path)
+        ));
+        assert_eq!(text, Ok(Some("stored".into())));
     }
 }
 
@@ -247,22 +301,51 @@ fn cancellation_completes_before_reuse() {
 
 #[cfg(unix)]
 #[test]
-fn helper_death_affects_only_the_current_job() {
+fn helper_death_ends_only_its_own_session() {
     let fixture = Fixture::new();
-    let session = fixture.open(memory(64));
+    let file = fixture.store_text();
+    let session = fixture.open_with(std::slice::from_ref(&file), memory(64));
     let scratch = session.scratch();
 
-    let current = session.start(LONG_SORT);
-    let waiting = session.start("SELECT 'waiting'");
-    wait_until("the sort never used its scratch folder", || {
-        holds_spilled_data(&scratch)
-    });
-    fixture.crash_helpers();
+    assert_only_this_session_ends(
+        &fixture,
+        session,
+        &file,
+        LONG_SORT,
+        QueryError::HelperStopped,
+        |_| {
+            wait_until("the sort never used its scratch folder", || {
+                holds_spilled_data(&scratch)
+            });
+            crash_helper_in(&scratch);
+        },
+    );
 
-    assert_eq!(session.outcome(current), Err(QueryError::HelperStopped));
-    assert_eq!(session.outcome(waiting), Ok(()));
-    assert_eq!(session.run("SELECT 'next'"), Ok(Some("next".into())));
     assert!(!scratch.exists(), "the crashed helper's files stayed");
+}
+
+#[test]
+fn a_limit_of_the_engine_and_a_cancel_keep_the_session_and_its_tables() {
+    let fixture = Fixture::new();
+    let session = fixture.open(memory(64));
+    session
+        .run("CREATE TEMPORARY TABLE kept AS SELECT 'kept' AS name")
+        .unwrap();
+
+    let outcome = session.run("SELECT list(md5(i::VARCHAR)) FROM range(20000000) numbers(i)");
+    assert_eq!(outcome, Err(QueryError::MemoryLimit));
+    assert_eq!(
+        session.run("SELECT name FROM kept"),
+        Ok(Some("kept".into()))
+    );
+
+    let query = session.start(ENDLESS);
+    session.cancel(query);
+    assert_eq!(session.outcome(query), Err(QueryError::Cancelled));
+    assert_eq!(
+        session.run("SELECT name FROM kept"),
+        Ok(Some("kept".into()))
+    );
 }
 
 #[test]
@@ -299,8 +382,7 @@ fn a_query_can_be_cancelled_at_any_moment() {
         session.cancel(query);
         assert_eq!(session.next(query), Err(QueryError::Cancelled));
         assert_eq!(session.next(query), Err(QueryError::QueryClosed));
-        // A helper that did not stop the query in time would be replaced, and
-        // the table with it.
+        // A helper that does not stop the query in time ends the session.
         let kept = session.run("SELECT name FROM kept");
         assert_eq!(kept, Ok(Some("kept".into())), "{delay}");
     }
@@ -359,9 +441,7 @@ fn a_cancelled_run_with_a_change_closes_the_session() {
 
     session.cancel(query);
 
-    wait_until("the session stayed open", || {
-        session.broker.scope(session.id) == Err(QueryError::SessionClosed)
-    });
+    session.wait_until_closed();
     assert_eq!(session.next(query), Err(QueryError::Cancelled));
     session.assert_closed();
     assert!(!scratch.exists());
@@ -378,7 +458,7 @@ fn a_run_without_a_change_can_be_followed_by_another() {
     let cancelled = session.start(ENDLESS_ROWS);
     session.cancel(cancelled);
 
-    // The same database is still there, so the helper was not replaced.
+    // The same database is still there.
     assert_eq!(
         session.run("SELECT name FROM kept"),
         Ok(Some("kept".into()))
@@ -389,45 +469,56 @@ fn a_run_without_a_change_can_be_followed_by_another() {
     );
 }
 
-#[test]
-fn a_run_that_fills_the_scratch_folder_returns_the_scratch_limit() {
-    let fixture = Fixture::new();
-    let session = fixture.open(Limits {
+/// Default limits, except for one mebibyte of scratch.
+fn little_scratch() -> Limits {
+    Limits {
         scratch_bytes: 1024 * 1024,
         ..Limits::default()
-    });
-    let logged = |rows: u64| {
-        let log = session.scratch().join("log");
-        let sql = format!(
-            "COPY (SELECT md5(i::VARCHAR) FROM range({rows}) numbers(i)) TO {} (FORMAT CSV)",
-            quoted(&log)
-        );
-        (log, session.outcome(session.start(&sql)))
-    };
+    }
+}
 
-    let (log, small) = logged(1000);
-    assert_eq!(small, Ok(()));
-    assert!(log.exists());
+/// Writes `rows` lines of 33 bytes to `file`.
+fn copy_lines(rows: u64, file: &Path) -> String {
+    format!(
+        "COPY (SELECT md5(i::VARCHAR) FROM range({rows}) numbers(i)) TO {} (FORMAT CSV)",
+        quoted(file)
+    )
+}
+
+#[test]
+fn a_run_that_fills_the_scratch_folder_ends_the_session_with_the_scratch_limit() {
+    let fixture = Fixture::new();
+    let file = fixture.store_text();
+    let session = fixture.open_with(std::slice::from_ref(&file), little_scratch());
+    let written = session.scratch().join("written");
+    assert_eq!(session.run(&copy_lines(1000, &written)), Ok(None));
+    assert!(written.exists());
 
     // Left alone, this writes 33 GB.
-    let (log, large) = logged(1_000_000_000);
-    assert_eq!(large, Err(QueryError::ScratchLimit));
-    assert!(!log.exists());
+    let endless = copy_lines(1_000_000_000, &written);
+    assert_only_this_session_ends(
+        &fixture,
+        session,
+        &file,
+        &endless,
+        QueryError::ScratchLimit,
+        |_| {},
+    );
+    assert!(!written.exists());
 
     // This one is over before the folder is measured for the first time.
-    let (log, quick) = logged(40_000);
-    assert_eq!(quick, Err(QueryError::ScratchLimit));
-    assert!(!log.exists());
-    session.assert_open("a full scratch folder");
+    let session = fixture.open(little_scratch());
+    let written = session.scratch().join("written");
+    let outcome = session.run(&copy_lines(40_000, &written));
+    assert_eq!(outcome, Err(QueryError::ScratchLimit));
+    assert!(!written.exists());
+    session.assert_closed();
 }
 
 #[test]
 fn a_run_that_writes_a_long_log_to_scratch_returns_the_scratch_limit() {
     let fixture = Fixture::new();
-    let session = fixture.open(Limits {
-        scratch_bytes: 1024 * 1024,
-        ..Limits::default()
-    });
+    let session = fixture.open(little_scratch());
     let log = session.scratch().join("log");
 
     // Left alone, this logs 100 GB.
@@ -439,7 +530,7 @@ fn a_run_that_writes_a_long_log_to_scratch_returns_the_scratch_limit() {
 
     assert_eq!(outcome, Err(QueryError::ScratchLimit));
     assert!(!log.exists());
-    session.assert_open("a long log");
+    session.assert_closed();
 }
 
 #[test]
@@ -459,18 +550,25 @@ fn a_query_that_needs_too_much_memory_returns_the_memory_limit() {
 
 #[cfg(unix)]
 #[test]
-fn a_run_whose_helper_passes_its_memory_limit_returns_the_memory_limit() {
+fn a_helper_that_passes_its_memory_limit_ends_the_session_with_the_memory_limit() {
     let fixture = Fixture::new();
-    let session = fixture.open(Limits {
+    let file = fixture.store_text();
+    let limits = Limits {
         helper_memory_bytes: 300 * 1024 * 1024,
         ..memory(64)
-    });
+    };
+    let session = fixture.open_with(std::slice::from_ref(&file), limits);
 
     // The first result takes about 1 GiB.
-    let outcome = session.run("SELECT repeat('x', 1000) FROM range(1000000); SELECT 1");
-
-    assert_eq!(outcome, Err(QueryError::MemoryLimit));
-    assert!(helpers_in(fixture.root.path()).is_empty());
+    let sql = "SELECT repeat('x', 1000) FROM range(1000000); SELECT 1";
+    assert_only_this_session_ends(
+        &fixture,
+        session,
+        &file,
+        sql,
+        QueryError::MemoryLimit,
+        |_| {},
+    );
 }
 
 #[test]
@@ -505,18 +603,22 @@ fn a_session_needs_a_helper_limit_above_the_memory_of_its_engine() {
 }
 
 #[test]
-fn a_run_that_takes_too_long_returns_the_time_limit() {
+fn a_run_that_takes_too_long_ends_the_session_with_the_time_limit() {
     let fixture = Fixture::new();
-    let session = fixture.open(run_time(Duration::from_millis(500)));
+    let file = fixture.store_text();
+    let limit = Duration::from_millis(500);
+    let session = fixture.open_with(std::slice::from_ref(&file), run_time(limit));
 
     let started = Instant::now();
-    assert_eq!(
-        session.outcome(session.start(ENDLESS)),
-        Err(QueryError::TimeLimit)
+    assert_only_this_session_ends(
+        &fixture,
+        session,
+        &file,
+        ENDLESS,
+        QueryError::TimeLimit,
+        |_| {},
     );
-    assert!(started.elapsed() >= Duration::from_millis(500));
-
-    session.assert_open("a time limit");
+    assert!(started.elapsed() >= limit);
 }
 
 #[test]
@@ -525,8 +627,9 @@ fn a_result_that_nobody_reads_does_not_hold_up_the_session_for_ever() {
     let session = fixture.open(run_time(Duration::from_secs(1)));
 
     let unread = session.start(ENDLESS_ROWS);
-    session.assert_open("an unread result");
+    let waiting = session.start("SELECT 'waiting'");
 
+    assert_eq!(session.next(waiting), Err(QueryError::SessionClosed));
     assert_eq!(session.next(unread), Err(QueryError::TimeLimit));
 }
 
@@ -1054,8 +1157,7 @@ mod misbehaving_helper {
     }
 
     impl Fixture {
-        /// A broker whose helper takes `steps`, and takes them again whenever the
-        /// broker starts it again.
+        /// A broker whose helper takes `steps`, from the first one in each session.
         fn with_steps(steps: &[Step]) -> Self {
             let root = tempfile::tempdir().unwrap();
             let helper = build_helper(root.path(), steps);
@@ -1069,10 +1171,33 @@ mod misbehaving_helper {
             let steps: Vec<_> = opened.into_iter().chain(steps).collect();
             Self::with_steps(&steps)
         }
+
+        /// Gives new sessions the real helper. Open ones keep theirs.
+        fn install_real_helper(&self) {
+            let helper = self.root.path().join("helper");
+            fs::remove_file(&helper).unwrap();
+            fs::copy(HELPER, helper).unwrap();
+        }
+
+        /// Opens a session with the helper that takes the steps, and asserts that
+        /// it ends as in `assert_only_this_session_ends`.
+        fn assert_only_its_session_ends(
+            &self,
+            limits: Limits,
+            sql: &str,
+            error: QueryError,
+            end: impl FnOnce(Session<'_>, QueryId),
+        ) {
+            let file = self.store_text();
+            let session = self.open_with(std::slice::from_ref(&file), limits);
+            self.install_real_helper();
+            assert_only_this_session_ends(self, session, &file, sql, error, |running| {
+                end(session, running);
+            });
+        }
     }
 
-    /// Builds a program that takes `steps` in place of the helper in `folder`. A
-    /// helper that already runs goes on as it was.
+    /// Builds a program in `folder` that takes `steps`.
     fn build_helper(folder: &Path, steps: &[Step]) -> PathBuf {
         let steps: String = steps
             .iter()
@@ -1110,15 +1235,13 @@ mod misbehaving_helper {
         } else {
             "x86_64"
         };
-        let built_helper = folder.join("built-helper");
+        let helper = folder.join("helper");
         let built = Command::new("cc")
             .args(["-w", "-arch", architecture, "-o"])
-            .args([&built_helper, &source])
+            .args([&helper, &source])
             .status()
             .unwrap();
         assert!(built.success());
-        let helper = folder.join("helper");
-        fs::rename(built_helper, &helper).unwrap();
         helper
     }
 
@@ -1186,13 +1309,12 @@ mod misbehaving_helper {
         let page = [page_message.as_slice(), &frame_of(MAX_PAGE_BYTES + 1)].concat();
         for announced in [message, page] {
             let fixture = Fixture::after_start([Step::Send(announced), Step::Hang]);
-            let session = fixture.open(Limits::default());
-
-            let outcome = session.outcome(session.start("query"));
-
-            assert_eq!(outcome, Err(QueryError::HelperStopped));
-            session.assert_closed();
-            assert!(helpers_in(fixture.root.path()).is_empty());
+            fixture.assert_only_its_session_ends(
+                Limits::default(),
+                "query",
+                QueryError::HelperStopped,
+                |_, _| {},
+            );
         }
     }
 
@@ -1233,9 +1355,7 @@ mod misbehaving_helper {
             Step::Hang,
         ]);
         let session = fixture.open(Limits::default());
-        wait_until("the session stayed open", || {
-            session.broker.scope(session.id) == Err(QueryError::SessionClosed)
-        });
+        session.wait_until_closed();
         session.assert_closed();
 
         // A second page before anyone asks for it.
@@ -1246,9 +1366,7 @@ mod misbehaving_helper {
         ]);
         let session = fixture.open(Limits::default());
         let query = session.start("query");
-        wait_until("the session stayed open", || {
-            session.broker.scope(session.id) == Err(QueryError::SessionClosed)
-        });
+        session.wait_until_closed();
         assert_eq!(session.next(query), Err(QueryError::HelperStopped));
     }
 
@@ -1276,32 +1394,36 @@ mod misbehaving_helper {
     }
 
     #[test]
-    fn a_helper_that_ends_in_the_middle_of_a_reply_is_replaced() {
+    fn a_helper_that_ends_in_the_middle_of_a_reply_closes_the_session() {
         let bytes = bytes_of(&page_of(1, "a page"));
         let fixture = Fixture::after_start([Step::Send(bytes[..bytes.len() - 1].to_vec())]);
         let session = fixture.open(Limits::default());
 
-        for _ in 0..2 {
-            let outcome = session.outcome(session.start("query"));
-            assert_eq!(outcome, Err(QueryError::HelperStopped));
-        }
-        assert_eq!(session.broker.scope(session.id), Ok(scope("a")));
+        let outcome = session.outcome(session.start("query"));
+
+        assert_eq!(outcome, Err(QueryError::HelperStopped));
+        session.assert_closed();
     }
 
     #[test]
-    fn a_replacement_that_refuses_to_start_closes_the_session() {
-        // Ends a moment after it received its first query.
-        let fixture = Fixture::after_start([Step::ExpectNoRequest]);
+    fn a_helper_that_ends_between_two_queries_closes_the_session() {
+        let fixture =
+            Fixture::with_steps(&[Step::Receive, sent(&Reply::Ready), Step::ExpectNoRequest]);
         let session = fixture.open(Limits::default());
-        let refused = sent(&Reply::Refused(QueryError::EngineUnavailable));
-        build_helper(fixture.root.path(), &[Step::Receive, refused, Step::Hang]);
 
-        let [first, second, third] = ["first", "second", "third"].map(|sql| session.start(sql));
+        session.wait_until_closed();
 
-        assert_eq!(session.outcome(first), Err(QueryError::HelperStopped));
-        assert_eq!(session.outcome(second), Err(QueryError::EngineUnavailable));
-        assert_eq!(session.outcome(third), Err(QueryError::SessionClosed));
         session.assert_closed();
+    }
+
+    #[test]
+    fn a_helper_that_refuses_to_start_opens_no_session() {
+        let refused = sent(&Reply::Refused(QueryError::EngineUnavailable));
+        let fixture = Fixture::with_steps(&[Step::Receive, refused, Step::Hang]);
+
+        let opened = fixture.broker.open(scope("a"), &[], Limits::default());
+
+        assert_eq!(opened, Err(QueryError::EngineUnavailable));
         assert!(helpers_in(fixture.root.path()).is_empty());
     }
 
@@ -1316,41 +1438,35 @@ mod misbehaving_helper {
         let outcome = session.outcome(session.start("query"));
 
         assert_eq!(outcome, Err(QueryError::ResultLimit));
+        session.assert_closed();
         assert!(helpers_in(fixture.root.path()).is_empty());
     }
 
     /// This helper reads nothing either, so a long statement never fits its pipe.
     #[test]
-    fn a_helper_that_stops_responding_is_gone_before_its_query_ends() {
+    fn a_helper_that_stops_responding_is_gone_when_its_session_ends() {
         let fixture = Fixture::with_steps(&[Step::Receive, sent(&Reply::Ready), Step::Hang]);
-        let session = fixture.open(run_time(Duration::from_millis(500)));
-        let long = " ".repeat(MAX_TEXT_BYTES);
 
-        for _ in 0..2 {
-            let query = session.start(&long);
-            assert_eq!(session.next(query), Err(QueryError::TimeLimit));
-            assert!(helpers_in(fixture.root.path()).is_empty());
-        }
+        fixture.assert_only_its_session_ends(
+            run_time(Duration::from_millis(500)),
+            &" ".repeat(MAX_TEXT_BYTES),
+            QueryError::TimeLimit,
+            |_, _| {},
+        );
     }
 
     #[test]
-    fn a_helper_that_ignores_a_cancel_is_replaced_before_the_next_query() {
+    fn a_helper_that_ignores_a_cancel_ends_its_session() {
         let fixture = Fixture::after_start([Step::Receive, Step::ExpectNoRequest, Step::Hang]);
-        let session = fixture.open(run_time(Duration::from_secs(20)));
-        let first_helper = helpers_in(fixture.root.path());
-        let query = session.start("first");
-        let started = Instant::now();
-        session.cancel(query);
-        let next = session.start("second");
-        assert_eq!(session.next(query), Err(QueryError::Cancelled));
 
-        wait_until("the helper was not replaced", || {
-            let helpers = helpers_in(fixture.root.path());
-            helpers.len() == 1 && helpers != first_helper
-        });
-
-        // Well before the first query's own time limit.
-        assert!(started.elapsed() < Duration::from_secs(12));
-        session.cancel(next);
+        fixture.assert_only_its_session_ends(
+            Limits::default(),
+            "query",
+            QueryError::Cancelled,
+            |session, running| {
+                session.cancel(running);
+                session.wait_until_closed();
+            },
+        );
     }
 }

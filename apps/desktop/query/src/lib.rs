@@ -1,6 +1,6 @@
 //! Broker for native queries that run in a confined helper process.
 //!
-//! Each session owns one helper at a time. The helper can read the files
+//! Each session owns one helper and ends with it. The helper can read the files
 //! approved for that session and the operating system's own files, write to its
 //! own scratch folder, and do nothing else.
 
@@ -43,15 +43,16 @@ pub enum QueryError {
     /// An approved file no longer has its recorded length or digest.
     #[error("an approved file has changed")]
     FileChanged,
-    /// The helper did not start with every restriction in place. When the
-    /// helper itself finds this, the session is closed.
+    /// The helper did not start with every restriction in place, so the session
+    /// did not open.
     #[error("the query helper could not be confined")]
     ConfinementFailed,
     /// The engine did not start with the settings a session needs, or could not
     /// list them after a run. The session is closed.
     #[error("the query engine is unavailable")]
     EngineUnavailable,
-    /// The session is closed or never existed.
+    /// The session is closed or never existed. A query that was waiting when its
+    /// session's helper ended returns this too. It never started.
     #[error("the session is not open")]
     SessionClosed,
     /// The query is over and its result was read, or it never existed.
@@ -64,24 +65,26 @@ pub enum QueryError {
     /// one did not start.
     #[error("too many queries are waiting")]
     TooManyWaiting,
-    /// The helper ended during the query. After a message that breaks the
-    /// format, the session is closed.
+    /// The helper ended during the query or sent a message that breaks the
+    /// format. The session is closed.
     #[error("the query helper stopped")]
     HelperStopped,
     /// The engine rejected or could not complete the statement.
     #[error("the statement failed")]
     StatementFailed,
     /// The query needs more than [`Limits::memory_bytes`], or its helper used
-    /// more than [`Limits::helper_memory_bytes`].
+    /// more than [`Limits::helper_memory_bytes`], which closes the session.
     #[error("the query needs too much memory")]
     MemoryLimit,
-    /// The session's scratch folder holds more than [`Limits::scratch_bytes`].
+    /// The query needs more than [`Limits::scratch_bytes`] for its data, or the
+    /// session's scratch folder holds more than that, which closes the session.
     #[error("the query needs too much scratch space")]
     ScratchLimit,
     /// The result is larger than [`Limits::result_bytes`].
     #[error("the result is too large")]
     ResultLimit,
-    /// The query was not over within [`Limits::run_time`].
+    /// The query was not over within [`Limits::run_time`]. The session is
+    /// closed.
     #[error("the query took too long")]
     TimeLimit,
     /// The run changed a setting, which ended its session.

@@ -112,15 +112,7 @@ impl Broker {
             .map(verified_path)
             .collect::<Result<Vec<_>, _>>()?;
         let id = SessionId(Uuid::new_v4());
-        let session = Session::open(
-            scope,
-            Launcher {
-                program: self.helper.clone(),
-                scratch_root: self.scratch_root.clone(),
-                files,
-                limits,
-            },
-        )?;
+        let session = Session::open(scope, &self.helper, &self.scratch_root, files, limits)?;
         lock(&self.sessions).insert(id, Arc::new(session));
         Ok(id)
     }
@@ -165,9 +157,12 @@ impl Broker {
     /// follow pages that were already returned, so a result is complete only
     /// when this returns `None`.
     ///
-    /// The session stays open unless [`QueryError`] says otherwise. When a
-    /// helper stops or passes a limit, the next query gets a new one with an
-    /// empty database, without the tables that earlier queries created.
+    /// A session ends with its helper. The query that was running still returns
+    /// its own error, or [`QueryError::Cancelled`]. A query that was waiting
+    /// never started. It returns [`QueryError::SessionClosed`], as does every
+    /// later call, and can run in a new session for the same files. A failed
+    /// statement, a cancel and a limit that the engine reports itself keep the
+    /// session and the tables that its queries created.
     pub fn next(&self, id: QueryId) -> Result<Option<ArrowPage>, QueryError> {
         self.session(id.session)?.next(id.run)
     }
@@ -222,15 +217,15 @@ enum Event {
         answer: Answer<()>,
     },
     Close(Answer<()>),
-    /// Holds the number of the helper that replied, or an error when the helper
-    /// ended or broke the message format.
-    Reply(u64, io::Result<Reply>),
+    /// Holds an error when the helper ended or broke the message format.
+    Reply(io::Result<Reply>),
 }
 
 /// How runs ended that nobody was waiting for at that moment.
 type Unread = Arc<Mutex<HashMap<u64, Result<(), QueryError>>>>;
 
-/// The way to a session's driver, which has stopped once the session is closed.
+/// The way to a session's driver. The driver stops when the session's only
+/// helper ends, and the session is closed from then on.
 struct Session {
     events: SyncSender<Event>,
     unread: Unread,
@@ -244,30 +239,35 @@ impl fmt::Debug for Session {
 
 impl Session {
     /// Returns once the engine is ready or could not start.
-    fn open(scope: Scope, launcher: Launcher) -> Result<Self, QueryError> {
+    fn open(
+        scope: Scope,
+        program: &HelperProgram,
+        scratch_root: &Path,
+        files: Vec<PathBuf>,
+        limits: Limits,
+    ) -> Result<Self, QueryError> {
         // Without room for events, a helper cannot fill the broker's memory
         // with replies that nobody asked for.
         let (sender, events) = mpsc::sync_channel(0);
-        let (opened, result) = mpsc::sync_channel(1);
+        let helper = Helper::launch(program, scratch_root, files, limits, sender.clone())?;
+        // Nobody else can send an event yet.
+        match events.recv_timeout(START_LIMIT) {
+            Ok(Event::Reply(Ok(Reply::Ready))) => {}
+            Ok(Event::Reply(Ok(Reply::Refused(error)))) => return Err(error),
+            _ => return Err(QueryError::ConfinementFailed),
+        }
         let unread = Unread::default();
         let driver = Driver {
             scope,
-            launcher,
+            limits,
             events,
-            sender: sender.clone(),
-            opened: Some(opened),
-            is_open: true,
-            helper: None,
-            helper_count: 0,
+            helper: Some(helper),
             run_count: 0,
             waiting: VecDeque::new(),
             active: None,
             unread: Arc::clone(&unread),
         };
         spawn(move || driver.drive())?;
-        result
-            .recv()
-            .unwrap_or(Err(QueryError::EngineUnavailable))?;
         Ok(Self {
             events: sender,
             unread,
@@ -306,29 +306,45 @@ impl Drop for Session {
     }
 }
 
-/// Everything a session's next helper needs.
-struct Launcher {
-    program: HelperProgram,
-    scratch_root: PathBuf,
-    files: Vec<PathBuf>,
-    limits: Limits,
-}
-
 /// A running helper and the folder it may write to. Fields drop in order, so
 /// the helper is gone before its scratch folder is deleted.
 struct Helper {
-    number: u64,
     requests: Sender<Request>,
     process: Process,
     scratch: Scratch,
-    is_ready: bool,
-    /// When the broker gives up on what the helper is doing now.
-    due: Option<Instant>,
-    /// When to measure the helper and its scratch folder again.
-    measure_at: Instant,
 }
 
 impl Helper {
+    /// Starts a helper. Its first reply says whether its engine is ready.
+    fn launch(
+        program: &HelperProgram,
+        scratch_root: &Path,
+        files: Vec<PathBuf>,
+        limits: Limits,
+        events: SyncSender<Event>,
+    ) -> Result<Self, QueryError> {
+        let scratch = Scratch::create(scratch_root.join(Uuid::new_v4().to_string()))?;
+        let access = Access {
+            files,
+            scratch: scratch.0.clone(),
+        };
+        let Confined { pipes, process } =
+            sandbox::launch(program, &[], &access, limits.helper_memory_bytes)
+                .map_err(|_| QueryError::ConfinementFailed)?;
+        let helper = Self {
+            requests: connect(pipes, events)?,
+            process,
+            scratch,
+        };
+        helper.send(Request::Open {
+            files: access.files,
+            scratch: access.scratch,
+            limits,
+            time_zone: iana_time_zone::get_timezone().ok(),
+        });
+        Ok(helper)
+    }
+
     fn send(&self, request: Request) {
         // Fails only when the helper has stopped, which its last reply reports.
         let _ = self.requests.send(request);
@@ -351,21 +367,19 @@ struct Active {
     is_cancelled: bool,
     page: Option<ArrowPage>,
     received_bytes: u64,
+    /// When the broker gives up on the run or on its cleanup.
+    due: Instant,
+    /// When to measure the helper and its scratch folder again.
+    measure_at: Instant,
 }
 
 /// Owns one session. It lives on a thread of its own until the session closes.
 struct Driver {
     scope: Scope,
-    launcher: Launcher,
+    limits: Limits,
     events: Receiver<Event>,
-    /// Copied for the threads that read helpers' replies.
-    sender: SyncSender<Event>,
-    /// Who waits for the session to open.
-    opened: Option<Answer<()>>,
-    is_open: bool,
-    /// Empty after a helper stopped, until the next query needs one.
+    /// Empty once the session is closed.
     helper: Option<Helper>,
-    helper_count: u64,
     run_count: u64,
     waiting: VecDeque<Run>,
     active: Option<Active>,
@@ -374,10 +388,7 @@ struct Driver {
 
 impl Driver {
     fn drive(mut self) {
-        if let Err(error) = self.launch() {
-            self.fail_start(error);
-        }
-        while self.is_open {
+        while self.helper.is_some() {
             match self.next_event() {
                 Ok(event) => self.handle(event),
                 Err(RecvTimeoutError::Timeout) => {}
@@ -389,10 +400,8 @@ impl Driver {
     }
 
     fn next_event(&self) -> Result<Event, RecvTimeoutError> {
-        let due = self.helper.as_ref().and_then(|helper| {
-            let measure_at = self.active.is_some().then_some(helper.measure_at);
-            helper.due.into_iter().chain(measure_at).min()
-        });
+        let active = self.active.as_ref();
+        let due = active.map(|active| active.due.min(active.measure_at));
         due.map_or_else(
             || {
                 self.events
@@ -417,10 +426,9 @@ impl Driver {
             }
             Event::Close(answer) => {
                 self.helper = None;
-                self.is_open = false;
                 reply(&answer, Ok(()));
             }
-            Event::Reply(helper, reply) => self.handle_reply(helper, reply),
+            Event::Reply(reply) => self.handle_reply(reply),
         }
     }
 
@@ -460,11 +468,10 @@ impl Driver {
             active.is_cancelled = true;
             active.is_awaited = true;
             active.page = None;
+            active.due = active.due.min(Instant::now() + CANCEL_LIMIT);
             let askers = mem::take(&mut active.run.askers);
             self.settle(run, askers, Err(QueryError::Cancelled));
-            if let Some(helper) = &mut self.helper {
-                let limit = Instant::now() + CANCEL_LIMIT;
-                helper.due = Some(helper.due.map_or(limit, |due| due.min(limit)));
+            if let Some(helper) = &self.helper {
                 helper.send(Request::Cancel { run });
             }
         } else if let Some(index) = self.waiting.iter().position(|other| other.number == run)
@@ -502,52 +509,25 @@ impl Driver {
         }
     }
 
-    fn handle_reply(&mut self, number: u64, reply: io::Result<Reply>) {
-        // A helper that was replaced can have had a reply on its way.
-        let Some(helper) = &mut self.helper else {
-            return;
-        };
-        if helper.number != number {
-            return;
-        }
+    fn handle_reply(&mut self, reply: io::Result<Reply>) {
         let is_awaited = |run: u64| {
             self.active
                 .as_ref()
                 .is_some_and(|active| active.run.number == run && active.is_awaited)
         };
         match reply {
-            Ok(Reply::Ready) if !helper.is_ready => {
-                helper.is_ready = true;
-                helper.due = None;
-                if let Some(opened) = self.opened.take() {
-                    self::reply(&opened, Ok(()));
-                }
-            }
-            // Another helper for this session would refuse as well.
-            Ok(Reply::Refused(error)) if !helper.is_ready => {
-                self.fail_start(error);
-                self.is_open = false;
-            }
             Ok(Reply::Page { run, page }) if is_awaited(run) => self.accept_page(page),
             Ok(Reply::Done { run, result }) if is_awaited(run) => {
                 if let Some(error) = self.passed_limit() {
-                    self.stop_helper(error);
+                    self.end(error);
                 } else {
                     self.finish(result);
                 }
             }
-            Ok(Reply::Ended { run, error }) if is_awaited(run) => {
-                self.stop_helper(error);
-                self.is_open = false;
-            }
-            Err(error) if error.kind() != ErrorKind::InvalidData => {
-                self.stop_helper(QueryError::HelperStopped);
-            }
-            // Nothing that this helper says can be trusted any more.
-            _ => {
-                self.stop_helper(QueryError::HelperStopped);
-                self.is_open = false;
-            }
+            Ok(Reply::Ended { run, error }) if is_awaited(run) => self.end(error),
+            // The helper is gone, or nothing that it says can be trusted any
+            // more.
+            _ => self.end(QueryError::HelperStopped),
         }
     }
 
@@ -561,8 +541,8 @@ impl Driver {
         }
         active.is_awaited = false;
         active.received_bytes += page.len() as u64;
-        if active.received_bytes > self.launcher.limits.result_bytes {
-            self.stop_helper(QueryError::ResultLimit);
+        if active.received_bytes > self.limits.result_bytes {
+            self.end(QueryError::ResultLimit);
             return;
         }
         active.page = Some(ArrowPage(page));
@@ -571,16 +551,16 @@ impl Driver {
 
     fn enforce_limits(&mut self) {
         let now = Instant::now();
-        let Some(helper) = &mut self.helper else {
+        let Some(active) = &self.active else {
             return;
         };
-        if helper.due.is_some_and(|due| due <= now) {
-            self.stop_helper(QueryError::TimeLimit);
-        } else if self.active.is_some() && helper.measure_at <= now {
+        if active.due <= now {
+            self.end(QueryError::TimeLimit);
+        } else if active.measure_at <= now {
             if let Some(error) = self.passed_limit() {
-                self.stop_helper(error);
-            } else if let Some(helper) = &mut self.helper {
-                helper.measure_at = Instant::now() + MEASURE_INTERVAL;
+                self.end(error);
+            } else if let Some(active) = &mut self.active {
+                active.measure_at = Instant::now() + MEASURE_INTERVAL;
             }
         }
     }
@@ -591,7 +571,7 @@ impl Driver {
         let helper = self.helper.as_ref()?;
         // A folder that cannot be measured is as good as full.
         let is_full = size_of_folder(&helper.scratch.0)
-            .map_or(true, |bytes| bytes > self.launcher.limits.scratch_bytes);
+            .map_or(true, |bytes| bytes > self.limits.scratch_bytes);
         if is_full {
             return Some(QueryError::ScratchLimit);
         }
@@ -603,101 +583,39 @@ impl Driver {
     }
 
     fn start_next_run(&mut self) {
-        while self.is_open && self.active.is_none() && !self.waiting.is_empty() {
-            let Some(helper) = &mut self.helper else {
-                if let Err(error) = self.launch() {
-                    self.fail_start(error);
-                }
-                continue;
-            };
-            if !helper.is_ready {
-                return;
-            }
-            let Some(mut run) = self.waiting.pop_front() else {
-                return;
-            };
-            let now = Instant::now();
-            helper.due = Some(now + self.launcher.limits.run_time);
-            helper.measure_at = now + MEASURE_INTERVAL;
-            helper.send(Request::Start {
-                run: run.number,
-                sql: mem::take(&mut run.sql),
-            });
-            self.active = Some(Active {
-                run,
-                is_awaited: true,
-                is_cancelled: false,
-                page: None,
-                received_bytes: 0,
-            });
-        }
-    }
-
-    /// Starts a helper. Its first reply says whether its engine is ready.
-    fn launch(&mut self) -> Result<(), QueryError> {
-        let Launcher {
-            program,
-            scratch_root,
-            files,
-            limits,
-        } = &self.launcher;
-        let scratch = Scratch::create(scratch_root.join(Uuid::new_v4().to_string()))?;
-        let access = Access {
-            files: files.clone(),
-            scratch: scratch.0.clone(),
+        let Some(helper) = &self.helper else {
+            return;
         };
-        let Confined { pipes, process } =
-            sandbox::launch(program, &[], &access, limits.helper_memory_bytes)
-                .map_err(|_| QueryError::ConfinementFailed)?;
-        self.helper_count += 1;
+        if self.active.is_some() {
+            return;
+        }
+        let Some(mut run) = self.waiting.pop_front() else {
+            return;
+        };
         let now = Instant::now();
-        let helper = Helper {
-            number: self.helper_count,
-            requests: connect(pipes, self.helper_count, self.sender.clone())?,
-            process,
-            scratch,
-            is_ready: false,
-            due: Some(now + START_LIMIT),
-            measure_at: now,
-        };
-        helper.send(Request::Open {
-            files: access.files,
-            scratch: access.scratch,
-            limits: *limits,
-            time_zone: iana_time_zone::get_timezone().ok(),
+        helper.send(Request::Start {
+            run: run.number,
+            sql: mem::take(&mut run.sql),
         });
-        self.helper = Some(helper);
-        Ok(())
+        self.active = Some(Active {
+            run,
+            is_awaited: true,
+            is_cancelled: false,
+            page: None,
+            received_bytes: 0,
+            due: now + self.limits.run_time,
+            measure_at: now + MEASURE_INTERVAL,
+        });
     }
 
-    /// Ends the helper, waits until it is gone, and ends whatever waited for
-    /// it.
-    fn stop_helper(&mut self, error: QueryError) {
-        let was_starting = self.helper.as_ref().is_some_and(|helper| !helper.is_ready);
-        if was_starting {
-            self.fail_start(QueryError::ConfinementFailed);
-        } else {
-            self.helper = None;
-            self.finish(Err(error));
-        }
-    }
-
-    /// Reports that no helper could start, either to the caller that opens the
-    /// session, which then stays closed, or to the first query in line.
-    fn fail_start(&mut self, error: QueryError) {
+    /// Closes the session. The helper is gone when the active run gets `error`.
+    /// The runs that wait never start.
+    fn end(&mut self, error: QueryError) {
         self.helper = None;
-        if let Some(opened) = self.opened.take() {
-            self.is_open = false;
-            reply(&opened, Err(error));
-        } else if let Some(run) = self.waiting.pop_front() {
-            self.settle(run.number, run.askers, Err(error));
-        }
+        self.finish(Err(error));
     }
 
     fn finish(&mut self, result: Result<(), QueryError>) {
-        if let Some(helper) = &mut self.helper {
-            helper.due = None;
-        }
         if let Some(active) = self.active.take()
             && !active.is_cancelled
         {
@@ -730,11 +648,7 @@ fn reply<T>(answer: &Answer<T>, result: Result<T, QueryError>) {
 /// Moves messages between a helper's pipes and its session's driver, so a
 /// helper that stops reading or writing never holds up the driver. Both threads
 /// end once the helper is gone.
-fn connect(
-    pipes: Pipes,
-    helper: u64,
-    events: SyncSender<Event>,
-) -> Result<Sender<Request>, QueryError> {
+fn connect(pipes: Pipes, events: SyncSender<Event>) -> Result<Sender<Request>, QueryError> {
     let Pipes {
         mut input,
         mut output,
@@ -751,7 +665,7 @@ fn connect(
         loop {
             let reply = receive_reply(&mut output);
             let is_last = reply.is_err();
-            if events.send(Event::Reply(helper, reply)).is_err() || is_last {
+            if events.send(Event::Reply(reply)).is_err() || is_last {
                 return;
             }
         }
