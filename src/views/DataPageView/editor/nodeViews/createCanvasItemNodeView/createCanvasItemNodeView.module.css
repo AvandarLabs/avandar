@@ -33,7 +33,7 @@
   inset: -6px;
   pointer-events: none;
   position: absolute;
-  z-index: 1;
+  z-index: 2;
 }
 
 /*
@@ -75,7 +75,7 @@
 /* Above the frame, which would otherwise run across the corner. */
 .canvasItem[class~="ProseMirror-selectednode"] > .canvasItemCorner {
   opacity: var(--selected-handle-opacity, 1);
-  z-index: 1;
+  z-index: 2;
 }
 
 .canvasItem:hover > .canvasItemCorner {

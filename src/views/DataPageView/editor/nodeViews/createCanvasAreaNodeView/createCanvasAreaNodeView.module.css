@@ -58,13 +58,10 @@
 }
 
 /*
- * Shown while the area or one of its items is selected, even under the
- * pointer, as an item may cover the whole area. A page nobody is in does not
- * show them.
+ * Shown while the area is selected, even under the pointer. A page nobody is in
+ * does not show them.
  */
-.canvasArea[class~="ProseMirror-selectednode"] > .canvasAreaBar,
-.canvasArea:has([data-page-canvas-item][class~="ProseMirror-selectednode"])
-  > .canvasAreaBar {
+.canvasArea[class~="ProseMirror-selectednode"] > .canvasAreaBar {
   opacity: var(--selected-handle-opacity, 1);
   pointer-events: auto;
 }
@@ -72,6 +69,18 @@
 .canvasArea:has(> .canvasAreaHint:not([hidden])) > .canvasAreaBar,
 .canvasArea:hover:not(:has([data-page-canvas-item]:hover)) > .canvasAreaBar {
   opacity: 1;
+  pointer-events: auto;
+}
+
+/*
+ * Shown too while an item that is a gadget or a picture is selected, as such an
+ * item may cover the whole area.
+ */
+.canvasArea:has(
+    [data-page-canvas-item][data-lone-drawing][class~="ProseMirror-selectednode"]
+  )
+  > .canvasAreaBar {
+  opacity: var(--selected-handle-opacity, 1);
   pointer-events: auto;
 }
 

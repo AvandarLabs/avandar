@@ -30,6 +30,16 @@ async function _getColor({
   }, variable);
 }
 
+/** An item with a gadget that fills the whole area. */
+const COVER = {
+  id: "cover",
+  x: 0,
+  y: 0,
+  width: 1200,
+  height: 400,
+  blocks: makeSampleGadgets(["drawing"]),
+};
+
 test.describe("Data page: canvas areas", () => {
   test("a page with a canvas area is stored exactly as it was", async ({
     page,
@@ -145,18 +155,12 @@ test.describe("Data page: canvas areas", () => {
     page,
     e2eWorkerDb,
   }) => {
-    const [note] = AREA.items;
     const devPage = await openDevDataPage(page, {
       e2eWorkerDb,
-      blocks: [
-        {
-          ...AREA,
-          items: [{ ...note!, x: 0, y: 0, width: 1200, height: 400 }],
-        },
-      ],
+      blocks: [{ ...AREA, items: [COVER] }],
     });
     const canvas = createCanvasPage({ page, devPage });
-    const item = canvas.getBlock("note");
+    const item = canvas.getBlock("cover");
     const buttonBar = canvas.getBlock("area").locator("> [data-canvas-bar]");
     // Without the fade, an opacity is the final one as soon as it is read.
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -164,7 +168,7 @@ test.describe("Data page: canvas areas", () => {
     await item.hover();
     await expect(buttonBar).toHaveCSS("opacity", "0");
 
-    await canvas.selectByEdge("note");
+    await canvas.selectByEdge("cover");
     await item.hover();
     await expect(buttonBar).toHaveCSS("opacity", "1");
     await buttonBar.getByRole("button", { name: "Text" }).click();
@@ -173,9 +177,44 @@ test.describe("Data page: canvas areas", () => {
     await expect
       .poll(canvas.getItems)
       .toMatchObject([
-        { id: "note" },
+        { id: "cover" },
         { blocks: [{ content: [{ text: "Wards" }] }] },
       ]);
+  });
+
+  // What lies in the corner where the area has its buttons.
+  [
+    {
+      name: "caption",
+      height: 44,
+      blocks: [makeLine({ id: "words", text: "Source" })],
+    },
+    { name: "number", height: 90, blocks: makeSampleGadgets(["n"]) },
+  ].forEach(({ name, height, blocks }) => {
+    test(`a selected ${name} in the lower corner can be made wider`, async ({
+      page,
+      e2eWorkerDb,
+    }) => {
+      const small = { id: name, x: 24, y: 380 - height, width: 340, height };
+      const devPage = await openDevDataPage(page, {
+        e2eWorkerDb,
+        blocks: [{ ...AREA, items: [COVER, { ...small, blocks }] }],
+      });
+      const canvas = createCanvasPage({ page, devPage });
+      await canvas.selectByEdge(name);
+      const corner = canvas
+        .getBlock(name)
+        .locator('[class*="canvasItemCorner"]');
+      const from = await getPointIn(corner, { x: 0.5, y: 0.5 });
+      await dragMouse(page, { from, to: { x: from.x + 60, y: from.y } });
+
+      await expect
+        .poll(async () => {
+          return (await canvas.getItem(name))?.width;
+        })
+        .toBeGreaterThan(340);
+      expect(await canvas.getItems()).toHaveLength(2);
+    });
   });
 
   test("items overlap, change size and order, and undo", async ({
