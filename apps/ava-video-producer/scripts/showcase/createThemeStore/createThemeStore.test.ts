@@ -5,6 +5,9 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { prop, propEq } from "@avandar/utils";
+import { makeResolvedVideoThemeFromLibrary } from "../../../src/videoTheme/makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary";
+import { makeVideoThemeLibraryFromDocuments } from "../../../src/videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeSnapshots } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { ThemeStoreError } from "../ThemeStoreError";
 import { createThemeStore } from "./createThemeStore";
 
@@ -19,6 +22,14 @@ const WARM = {
   extends: "classic",
   other: { video: { atomic: { swatch: { ground: "#201510" } } } },
 };
+
+const ATLAS_THEMES = [
+  ["avandar-daylight", "metric-counter"],
+  ["avandar-night", "data-pipeline"],
+  ["folio", "source-merge"],
+  ["soundings", "schema-mapping"],
+  ["meridian", "metric-counter"],
+] as const;
 
 async function _withStore(
   run: (
@@ -76,6 +87,35 @@ test("saving a built-in theme is refused", () => {
       await _statusOf(store.save("classic", classic.document, classic.hash)),
       403,
     );
+  });
+});
+
+ATLAS_THEMES.forEach(([themeId, preset]) => {
+  test(`Atlas presets: ${themeId} store protection and resolution`, () => {
+    return _withStore(async (store, directory) => {
+      const create = store.create({ ...WARM, id: themeId });
+      assert.equal(await _statusOf(create), 403);
+      const themePath = path.join(directory, `${themeId}.theme.json`);
+      await assert.rejects(fs.access(themePath), { code: "ENOENT" });
+      await fs.cp(path.dirname(CLASSIC_FILE), directory, { recursive: true });
+      const stored = await store.read(themeId);
+      const save = store.save(themeId, stored.document, stored.hash);
+      assert.equal(await _statusOf(save), 403);
+      assert.equal((await store.read(themeId)).hash, stored.hash);
+      const list = await store.list();
+      assert.equal(list.find(propEq("id", themeId))?.builtIn, true);
+      const reads = await Promise.all(list.map(prop("id")).map(store.read));
+      const documents = reads.map(prop("document"));
+      const library = makeVideoThemeLibraryFromDocuments(documents);
+      const target = { library, themeId, scope: { overrideIds: [preset] } };
+      const server = makeResolvedVideoThemeFromLibrary(target);
+      const snapshot = VideoThemeSnapshots.fromLibrary(target);
+      assert.deepEqual(snapshot.documents, []);
+      assert.deepEqual(
+        VideoThemeSnapshots.toResolvedTheme({ snapshot, ...target.scope }),
+        server,
+      );
+    });
   });
 });
 
