@@ -11,6 +11,10 @@
  * uncut replies, a busy table can be compared by listing all held keys
  * without digests. The request must fit the 16 MiB `jsonb::text` limit and
  * the response can still span multiple pages.
+ *
+ * Every row of a table is compared, so `sync.reads_in_bulk` is `on` during
+ * the comparison. A row policy may then test a whole set of parents at once
+ * instead of one row at a time, as long as it accepts the same rows.
  */
 create or replace function public.sync_pull (p_request jsonb) returns jsonb language plpgsql stable security invoker
 set
@@ -19,6 +23,7 @@ set
   timezone = 'UTC' as $$
 declare
   v_max_request_bytes constant integer := 16777216;
+  v_max_changes constant integer := 1000;
   v_max_changes_bytes constant integer := 4194304;
   v_server uuid;
   v_workspace uuid;
@@ -38,6 +43,10 @@ declare
   v_projection text;
   v_wire_projection text;
   v_key_expression text;
+  v_by_id boolean;
+  v_body_expression text;
+  v_id_expression text;
+  v_id_match text;
   v_null_expression text;
   v_version_expression text;
   v_keys jsonb;
@@ -54,7 +63,9 @@ declare
   v_item_bytes integer;
   v_bytes integer;
   v_count integer := 0;
+  v_page_size integer;
   v_stopped boolean := false;
+  v_reads_in_bulk constant text := coalesce(current_setting('sync.reads_in_bulk', true), 'off');
 begin
   if auth.uid() is null then
     raise exception 'Authentication required' using errcode = '42501';
@@ -239,9 +250,20 @@ begin
         and a.attname::text = v_key_columns[1] and a.atttypid = 'uuid'::regtype
     ) then
       v_key_expression := format('t.%I::text', v_key_columns[1]);
+      v_by_id := v_kind <> 'v';
     else
       select 'jsonb_build_array(' || string_agg(format('t.%I',c), ', ' order by ord) || ')::text'
       into v_key_expression from unnest(v_key_columns) with ordinality k(c,ord);
+      v_by_id := false;
+    end if;
+    if v_by_id then
+      v_body_expression := 'null::jsonb';
+      v_id_expression := 'key::uuid';
+      v_id_match := format('t.%I = page.id', v_key_columns[1]);
+    else
+      v_body_expression := 'to_jsonb(wire.*)';
+      v_id_expression := 'null::uuid';
+      v_id_match := 'false';
     end if;
 
     v_digests := v_spec.spec->'digests';
@@ -268,22 +290,31 @@ begin
     -- Compare each key once. A full join includes both new and missing rows.
     -- Digest-only groups can also be empty on the server. The left join maps
     -- those to the digest of the empty string. Never hash a partial group.
+    -- Only the rows that this reply still has room for are read in full. The
+    -- others just name their groups. A table row is looked up by its UUID key,
+    -- cast beforehand because a cast inside the lookup would keep row policies
+    -- from using the index. Other rows are read during the comparison: a view
+    -- has no index and may repeat a key.
     v_added := '{}';
     v_removed := '{}';
     v_unfinished := '{}';
+    v_page_size := case when v_stopped then 0 else v_max_changes - v_count end;
+    -- A SET clause on this function would need a superuser to create it. The
+    -- setting goes back before every return, and an error undoes it.
+    perform set_config('sync.reads_in_bulk', 'on', true);
     for v_result in execute format($compare$
       with visible as (
-        select (%s) collate "C" as key, %s as version, to_jsonb(wire.*) as body,
-          (%s) as null_key
-        from public.%I t
-        cross join lateral (select %s) projected
-        cross join lateral (select %s) wire
-        where %s
+        select (%1$s) collate "C" as key, %2$s as version, (%3$s) as null_key,
+          %8$s as body
+        from public.%4$I t
+        cross join lateral (select %5$s) projected
+        cross join lateral (select %6$s) wire
+        where %7$s
       ), compared as materialized (
         select get_byte(sha256(convert_to(key, 'UTF8')), 0) as bucket,
-          key, version, body, null_key, held.value as previous
+          key, version, null_key, body, held.value as previous
         from visible full join jsonb_each_text($2) held using (key)
-      ), digests as (
+      ), digests as materialized (
         select d.key::integer as bucket, d.value as expected,
           encode(sha256(convert_to(coalesce(string_agg(
             c.key || ' ' || c.version || E'\n', '' order by c.key collate "C"
@@ -291,6 +322,14 @@ begin
         from jsonb_each_text($3) d left join compared c on c.bucket = d.key::integer
         group by d.key, d.value
         having not bool_or(c.previous is not null)
+      ), differing as materialized (
+        select c.bucket, c.key, c.version, c.body,
+          row_number() over (partition by c.version is null order by c.bucket, c.key collate "C") as position
+        from compared c left join digests d on d.bucket = c.bucket
+        where d.bucket is null and c.previous is distinct from c.version
+      ), page as materialized (
+        select bucket, key, version, body, %9$s as id from differing
+        where version is not null and position <= $5 order by position limit $5
       ), results as (
         select 'invalid' as action, null::integer as bucket, key, null::text as version,
           null::jsonb as body
@@ -299,15 +338,25 @@ begin
         union all
         select 'more', bucket, null, null, null from digests where actual <> expected
         union all
-        select case when c.version is null then 'gone' else 'change' end,
-          c.bucket, c.key, c.version, c.body
-        from compared c left join digests d on d.bucket = c.bucket
-        where d.bucket is null and c.previous is distinct from c.version
+        select 'more', bucket, null, null, null from differing
+        where version is not null and position > $5 group by bucket
+        union all
+        select 'gone', bucket, key, null, null from differing where version is null
+        union all
+        select 'change', page.bucket, page.key, page.version, coalesce(page.body, (
+          select to_jsonb(wire.*)
+          from public.%4$I t
+          cross join lateral (select %5$s) projected
+          cross join lateral (select %6$s) wire
+          where %10$s and %7$s
+        ))
+        from page
       )
       select * from results order by bucket, key collate "C"
     $compare$, v_key_expression, v_version_expression, v_null_expression,
-      v_spec.name, v_projection, v_wire_projection, v_where)
-    using v_workspace, v_keys, v_digests, v_kind = 'v'
+      v_spec.name, v_projection, v_wire_projection, v_where, v_body_expression,
+      v_id_expression, v_id_match)
+    using v_workspace, v_keys, v_digests, v_kind = 'v', v_page_size
     loop
       if v_result.action = 'invalid' then
         raise exception 'Nonunique or null key' using errcode = '22023';
@@ -319,12 +368,13 @@ begin
           'version', v_result.version, 'row', v_result.body);
         v_item_bytes := octet_length(v_item::text);
         if v_empty_bytes + v_item_bytes > v_max_changes_bytes then
+          perform set_config('sync.reads_in_bulk', v_reads_in_bulk, true);
           return jsonb_build_object('status', 'error', 'reason', 'response_too_large');
         end if;
         if cardinality(v_added) > 0 then
           v_item_bytes := v_item_bytes + 2;
         end if;
-        if not v_stopped and v_count < 1000 and v_bytes + v_item_bytes <= v_max_changes_bytes then
+        if not v_stopped and v_bytes + v_item_bytes <= v_max_changes_bytes then
           v_added := array_append(v_added, v_item);
           v_bytes := v_bytes + v_item_bytes;
           v_count := v_count + 1;
@@ -336,6 +386,7 @@ begin
         v_unfinished := array_append(v_unfinished, v_result.bucket);
       end if;
     end loop;
+    perform set_config('sync.reads_in_bulk', v_reads_in_bulk, true);
     v_changes := jsonb_set(v_changes, array[v_spec.name], to_jsonb(v_added));
     v_gone := jsonb_set(v_gone, array[v_spec.name], to_jsonb(v_removed));
     if cardinality(v_unfinished) > 0 then

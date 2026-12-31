@@ -91,11 +91,20 @@ delete on table public.dataset_columns__dictionary_bindings to service_role;
 create policy "Dataset viewers can select their columns' dictionary bindings" on public.dataset_columns__dictionary_bindings for
 select
   to authenticated using (
-    public.util__auth_user_can_access_resource (
-      'dataset',
-      public.dataset_columns__dictionary_bindings.dataset_id,
-      'viewer'
-    )
+    case
+      when (
+        select
+          current_setting('sync.reads_in_bulk', true) = 'on'
+      ) then public.dataset_columns__dictionary_bindings.dataset_id in (
+        select
+          private.datasets__auth_user_viewable_ids ()
+      )
+      else public.util__auth_user_can_access_resource (
+        'dataset',
+        public.dataset_columns__dictionary_bindings.dataset_id,
+        'viewer'
+      )
+    end
   );
 
 /** Prevents a binding from being moved to another workspace. */

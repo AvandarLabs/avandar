@@ -26,3 +26,8 @@ uuid = { version = "=1.24.0", features = ["rng", "serde", "v4"] }
 [dev-dependencies]
 rusqlite = { version = "=0.40.0", features = ["bundled", "collation"] }
 tempfile = "=3.27.0"
+
+# Tests time the core and SQLite against the limits of a shipped build. Their
+# debug assertions and overflow checks stay on.
+[profile.test.package."*"]
+opt-level = 3

@@ -58,11 +58,20 @@ delete on table public.datasets__postgres_table to service_role;
 create policy "User can select datasets__postgres_table in their workspace" on public.datasets__postgres_table for
 select
   to authenticated using (
-    public.util__auth_user_can_access_resource (
-      'dataset',
-      public.datasets__postgres_table.dataset_id,
-      'viewer'
-    )
+    case
+      when (
+        select
+          current_setting('sync.reads_in_bulk', true) = 'on'
+      ) then public.datasets__postgres_table.dataset_id in (
+        select
+          private.datasets__auth_user_viewable_ids ()
+      )
+      else public.util__auth_user_can_access_resource (
+        'dataset',
+        public.datasets__postgres_table.dataset_id,
+        'viewer'
+      )
+    end
   );
 
 -- Inserting also requires `data_sources` editor, the role that can see

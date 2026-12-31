@@ -763,6 +763,39 @@ select unnest(array[
   is(reply->>'complete', 'true', 'one reply completes the comparison of 100,000 keys')
 ]) from answer;
 reset role;
+
+-- The planner's statistics do not know a workspace that has just arrived, and
+-- a row policy limits how the planner may look a row up.
+alter table public.pull_many enable row level security;
+create policy "Members can select" on public.pull_many for select to authenticated using (
+  workspace_id = any (array(select unnest(public.util__get_auth_user_workspaces ())))
+);
+delete from public.pull_many;
+insert into public.pull_many (workspace_id)
+  select gen_random_uuid() from generate_series(1, 20000);
+analyze public.pull_many;
+insert into public.pull_many (workspace_id)
+  select 'c2100001-0000-4000-8000-000000000001' from generate_series(1, 20000);
+create temporary table held_keys as
+select pg_temp.pull_request('pull_many', jsonb_object_agg(id, xmin::text)) as held,
+  pg_temp.pull_request('pull_many', jsonb_object_agg(id, 'older')) as outdated
+from public.pull_many where workspace_id = 'c2100001-0000-4000-8000-000000000001';
+grant select on held_keys to authenticated;
+
+/** How often a pull reads the whole table from start to end. */
+create function pg_temp.count_full_reads(p_request jsonb) returns bigint language plpgsql as $$
+declare v_before bigint := pg_stat_get_xact_numscans('public.pull_many'::regclass);
+begin
+  perform public.sync_pull(p_request);
+  return pg_stat_get_xact_numscans('public.pull_many'::regclass) - v_before;
+end;
+$$;
+set local role authenticated;
+select is(jsonb_array_length(public.sync_pull(outdated)#>'{changes,pull_many}'), 1000,
+  'a page of a new workspace is full') from held_keys;
+select cmp_ok(pg_temp.count_full_reads(outdated), '<=', 1::bigint,
+  'a page looks its rows up by key instead of searching the table for each') from held_keys;
+reset role;
 rollback to savepoint large_table;
 
 -- Size two rows so their UTF-8 JSON text exactly fills the budget, including
@@ -807,6 +840,8 @@ set local role authenticated;
 select is(public.sync_pull(pg_temp.page_request()),
   '{"status":"error","reason":"response_too_large"}'::jsonb,
   'a single oversized row returns an explicit error instead of looping');
+select isnt(current_setting('sync.reads_in_bulk', true), 'on',
+  'a pull that ends early leaves later reads of its transaction as they were');
 reset role;
 
 
