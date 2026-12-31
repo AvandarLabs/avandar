@@ -13,7 +13,8 @@
 }
 
 .bar[data-sticky] {
-  background: var(--mantine-color-body);
+  /* The page's own, so that blocks pass under it unseen. */
+  background: var(--ava-surface-raised);
   border-block-end: 1px solid transparent;
   inset-block-start: var(--data-page-sticky-offset, 0px);
   position: sticky;
@@ -62,16 +63,27 @@
 }
 
 /*
- * The value gives way when room runs out. A name does not shrink, because even
- * a fraction of a pixel less than its text paints an ellipsis. It is cut only
- * at a fixed width.
+ * The name takes the room it needs, and the value gives way. A name does not
+ * shrink, because even a fraction of a pixel less than its text paints an
+ * ellipsis. It is cut only where it would leave the value less than
+ * `--value-room`, which is in whole pixels so that rounding takes nothing from
+ * a name that fits.
  */
 .chipLabel,
 .staticChip {
+  --value-gap: 6px;
+  --value-room: 24px;
+
   align-items: center;
   display: flex;
-  gap: 6px;
+  gap: var(--value-gap);
   min-inline-size: 0;
+}
+
+/* A choice needs more of itself in sight than "All" does. */
+.chipLabel:has(.valueInUse),
+.staticChip:has(.valueInUse) {
+  --value-room: 32px;
 }
 
 .staticChip {
@@ -92,7 +104,7 @@
   color: var(--mantine-color-neutral-palette-7);
   flex: 0 0 auto;
   font-weight: 400;
-  max-inline-size: 140px;
+  max-inline-size: calc(100% - var(--value-room) - var(--value-gap));
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -101,19 +113,12 @@
 
 .value {
   color: var(--mantine-color-text);
-  flex: 0 1000 auto;
-  min-inline-size: 3ch;
-}
-
-/* Half-width chips have less room for a long name. */
-.bar[data-limited] .label {
-  flex-shrink: 1;
-  max-inline-size: 72px;
+  flex: 0 1 auto;
+  min-inline-size: var(--value-room);
 }
 
 .valueInUse {
   color: var(--mantine-color-primary-7);
-  min-inline-size: 4ch;
 }
 
 .dropdown {

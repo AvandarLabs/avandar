@@ -22,6 +22,7 @@ import {
   createSupabaseAdminClient,
   getWorkspaceIdBySlug,
 } from "./helpers/supabaseAdminClient";
+import { tabTo } from "./helpers/tabTo";
 import { MEDIUM_WAIT } from "./helpers/timeouts";
 import type { E2EWorkerDb } from "./fixtures/e2e.fixture";
 import type { DevDataPage } from "./helpers/openDevDataPage";
@@ -93,11 +94,29 @@ function _getShares(): Record<string, number> {
   );
 }
 
-/**
- * "Not filtered by county." in Arabic. Some browsers put invisible direction
- * marks around a name in a list, and others do not.
+/*
+ * What a block that did not follow says in Arabic. Some browsers put invisible
+ * direction marks around a name in a list, and others do not.
  */
-const NOT_FILTERED_ARABIC = /لم تتم التصفية حسب \p{Cf}*county\p{Cf}*\./u;
+const ARABIC_COUNTY = String.raw`\p{Cf}*county\p{Cf}*`;
+const NOT_FILTERED_ARABIC = `لم تتم التصفية حسب ${ARABIC_COUNTY}\\.`;
+/** "Not filtered by county." and why, as the author reads it. */
+const ARABIC_SKIPS = {
+  beds: new RegExp(
+    `${NOT_FILTERED_ARABIC}.*${ARABIC_COUNTY} في ` +
+      String.raw`hospital-beds\.csv غير مرتبط بعد\.`,
+    "u",
+  ),
+  doses: new RegExp(
+    `${NOT_FILTERED_ARABIC}.*لا تحتوي هذه البيانات على ${ARABIC_COUNTY}\\.`,
+    "u",
+  ),
+  map: new RegExp(
+    `${NOT_FILTERED_ARABIC}.*` +
+      String.raw`الخرائط لا تتبع عوامل التصفية بعد\.`,
+    "u",
+  ),
+};
 
 const TOTAL = _sumCases(CASE_ROWS);
 const KERN_TOTAL = _sumCases(
@@ -307,9 +326,10 @@ async function _addCountyFilter(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Add page filter" }).click();
   // The cases are on the most blocks, so their fields are listed first.
   await page.getByRole("option", { name: /^county/i }).first().click();
+  // Keys reach the popover only once focus has moved into it.
   await expect(
     page.getByRole("combobox", { name: "Search county" }),
-  ).toBeVisible();
+  ).toBeFocused();
 }
 
 async function _chooseCounty(page: Page, county: string): Promise<void> {
@@ -347,42 +367,85 @@ async function _expectLastColumn(
     .toEqual(values);
 }
 
-/** Each county's share as the chart's marks name it. */
+/** Waits for the chart's marks to name each county's share. */
 async function _expectShares(
   page: Page,
   shares: Readonly<Record<string, number>>,
 ): Promise<void> {
   const marks = _block(page, "shares").getByRole("img", { name: /, share: / });
-  await expect(marks).toHaveCount(Object.keys(shares).length, {
-    timeout: MEDIUM_WAIT,
-  });
-  for (const [county, share] of Object.entries(shares)) {
-    const mark = _block(page, "shares").getByRole("img", {
-      name: new RegExp(`^${county}, share: `),
-    });
-    const label = (await mark.getAttribute("aria-label")) ?? "";
-    expect(Number.parseFloat(label.split(": ")[1]!), county).toBeCloseTo(
-      share,
-      0,
-    );
-  }
+  const rounded = Object.fromEntries(
+    Object.entries(shares).map(([county, share]) => {
+      return [county, Math.round(share)];
+    }),
+  );
+  await expect
+    .poll(
+      async () => {
+        // Read in one step: a chart that is being redrawn takes marks away.
+        const labels = await marks.evaluateAll((elements) => {
+          return elements.map((element) => {
+            return element.getAttribute("aria-label") ?? "";
+          });
+        });
+        return Object.fromEntries(
+          labels.map((label) => {
+            const [county, share] = label.split(", share: ");
+            return [county, Math.round(Number.parseFloat(share!))];
+          }),
+        );
+      },
+      { timeout: MEDIUM_WAIT },
+    )
+    .toEqual(rounded);
 }
 
-/** Presses Tab until the control has focus. */
-async function _tabTo(
-  options: Readonly<{ control: Locator; tabKey: string }>,
+/**
+ * Which of a chip's two texts are cut, and how wide the chip and its value are.
+ * An ellipsis is only painted, so the widths are what show a cut.
+ */
+async function _measureChip(chip: Locator): Promise<{
+  isNameCut: boolean;
+  isValueCut: boolean;
+  chipWidth: number;
+  valueWidth: number;
+}> {
+  return chip.evaluate((button) => {
+    const isCut = (element: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const room = element.getBoundingClientRect().width;
+      return range.getBoundingClientRect().width - room > 0.001;
+    };
+    const name = button.querySelector("[title]")!;
+    const value = button.querySelector("[dir='auto']")!;
+    return {
+      isNameCut: isCut(name),
+      isValueCut: isCut(value),
+      chipWidth: button.getBoundingClientRect().width,
+      valueWidth: value.getBoundingClientRect().width,
+    };
+  });
+}
+
+/** Turns the County filter just added into one that looks for some text. */
+async function _searchCountyText(page: Page, text: string): Promise<void> {
+  await page.getByRole("button", { name: "Filter settings" }).click();
+  await page.getByRole("radio", { name: "Text" }).check();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("textbox", { name: "Contains" }).fill(text);
+  await page.keyboard.press("Escape");
+}
+
+/** Renames the filter of the chip, from its popover, which closes after. */
+async function _renameFilter(
+  options: Readonly<{ page: Page; chip: Locator; name: string }>,
 ): Promise<void> {
-  const { control, tabKey } = options;
-  await expect(control).toBeVisible();
-  await expect(async () => {
-    const isFocused = await control.evaluate((element) => {
-      return element === document.activeElement;
-    });
-    if (!isFocused) {
-      await control.page().keyboard.press(tabKey);
-    }
-    await expect(control).toBeFocused({ timeout: 50 });
-  }).toPass({ timeout: MEDIUM_WAIT, intervals: [0] });
+  const { page, chip, name } = options;
+  await chip.click();
+  await page.getByRole("button", { name: "Filter settings" }).click();
+  await page.getByRole("textbox", { name: "Name" }).fill(name);
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.keyboard.press("Escape");
 }
 
 /** Writes the rows to a CSV file and imports it through the app. */
@@ -478,19 +541,25 @@ test.describe("page filters", () => {
   test.afterAll(async () => {
     const admin = createSupabaseAdminClient();
     const { workspaceId, mapId, datasetIds } = seeded;
-    if (mapId) {
-      await deleteMapsByIds({ admin, mapIds: [mapId] });
-    }
-    for (const datasetId of Object.values(datasetIds)) {
-      await deleteDatasetFixture({
-        admin,
-        datasetId,
-        workspaceId: workspaceId!,
-      });
+    const deletions = await Promise.allSettled([
+      ...(mapId ? [deleteMapsByIds({ admin, mapIds: [mapId] })] : []),
+      ...Object.values(datasetIds).map((datasetId) => {
+        return deleteDatasetFixture({
+          admin,
+          datasetId,
+          workspaceId: workspaceId!,
+        });
+      }),
+    ]);
+    const errors = deletions.flatMap((deletion) => {
+      return deletion.status === "rejected" ? [deletion.reason] : [];
+    });
+    if (errors.length > 0) {
+      throw new AggregateError(errors, "Page filter fixture cleanup failed");
     }
   });
 
-  test("a chosen county changes the blocks that have it and the others say why not", async ({
+  test("blocks change to a chosen county only once its numbers are there", async ({
     browser,
     baseURL,
     e2eWorkerDb,
@@ -526,6 +595,22 @@ test.describe("page filters", () => {
         await expect(total).toContainText("Kern");
         await _expectLastColumn(months, _getMonthTotals("Kern"));
         await expect(months).toContainText("Kern");
+      },
+    });
+  });
+
+  test("a block that cannot follow a chosen county says why", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await _withPage({
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      run: async (page) => {
+        await _addCountyFilter(page);
+        await _chooseCounty(page, "Kern");
         await expect(_block(page, "beds")).toContainText(
           "Not filtered by county. The county in " +
             `${BEDS_FILE} isn't linked yet.`,
@@ -620,8 +705,7 @@ test.describe("page filters", () => {
         // WebKit moves to buttons with Option and Tab, as Safari does.
         const tabKey = browserName === "webkit" ? "Alt+Tab" : "Tab";
         await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-        await page.locator("[data-page-title]").click();
-        await _tabTo({
+        await tabTo({
           control: page.getByRole("button", {
             name: "إضافة عامل تصفية للصفحة",
           }),
@@ -653,8 +737,9 @@ test.describe("page filters", () => {
           _block(page, "months"),
           _getMonthTotals("Kern"),
         );
-        await expect(_block(page, "doses")).toContainText(NOT_FILTERED_ARABIC);
-        await expect(_block(page, "map")).toContainText(NOT_FILTERED_ARABIC);
+        for (const name of ["beds", "doses", "map"] as const) {
+          await expect(_block(page, name)).toContainText(ARABIC_SKIPS[name]);
+        }
       },
     });
   });
@@ -769,29 +854,87 @@ test.describe("page filters", () => {
       e2eWorkerDb,
       run: async (page) => {
         await _addCountyFilter(page);
-        await page.getByRole("button", { name: "Filter settings" }).click();
-        await page.getByRole("radio", { name: "Text" }).check();
-        await page.getByRole("button", { name: "Back", exact: true }).click();
         const text = "a county name that is far too long for one chip";
-        await page.getByRole("textbox", { name: "Contains" }).fill(text);
-        await page.keyboard.press("Escape");
+        await _searchCountyText(page, text);
         const chip = page.getByRole("button", {
           name: `county, contains "${text}"`,
         });
         await expect(chip).toBeVisible();
-        // An ellipsis is only painted, so the widths are what show a cut.
-        const cut = await chip.evaluate((button) => {
-          const isCut = (element: Element) => {
-            const range = document.createRange();
-            range.selectNodeContents(element);
-            const room = element.getBoundingClientRect().width;
-            return range.getBoundingClientRect().width - room > 0.001;
-          };
-          const name = button.querySelector("[title]")!;
-          const choice = button.querySelector("[dir='auto']")!;
-          return { name: isCut(name), choice: isCut(choice) };
+        expect(await _measureChip(chip)).toMatchObject({
+          isNameCut: false,
+          isValueCut: true,
         });
-        expect(cut).toEqual({ name: false, choice: true });
+      },
+    });
+  });
+
+  test("a filter's name is cut only when its chip has no room for it", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await _withPage({
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      run: async (page) => {
+        const whole = { isNameCut: false, isValueCut: false };
+        await _addCountyFilter(page);
+        await page.keyboard.press("Escape");
+        let chip = page.getByRole("button", { name: "county, All" });
+        expect(await _measureChip(chip)).toMatchObject(whole);
+
+        const long = "Reporting health jurisdiction";
+        await _renameFilter({ page, chip, name: long });
+        chip = page.getByRole("button", { name: `${long}, All` });
+        await expect(chip).toBeVisible();
+        expect(await _measureChip(chip)).toMatchObject(whole);
+
+        const tooLong =
+          "Reporting health jurisdiction of the person who was tested";
+        await _renameFilter({ page, chip, name: tooLong });
+        await page
+          .getByRole("button", { name: `${tooLong}, All` })
+          .click();
+        await _searchCountyText(page, "a county name far too long to show");
+        chip = page.getByRole("button", {
+          name: new RegExp(`^${tooLong}, contains`),
+        });
+        await expect(chip).toBeVisible();
+        const measured = await _measureChip(chip);
+        expect(measured).toMatchObject({ isNameCut: true, isValueCut: true });
+        expect(measured.chipWidth).toBeLessThanOrEqual(280);
+        // Enough of the value is left to read its first letters.
+        expect(measured.valueWidth).toBeGreaterThanOrEqual(24);
+      },
+    });
+  });
+
+  test("the bar is painted like the page it stays on top of", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await _withPage({
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      run: async (page) => {
+        await _addCountyFilter(page);
+        await page.keyboard.press("Escape");
+        const colors = await page
+          .getByRole("group", { name: "Page filters" })
+          .evaluate((bar) => {
+            const getColor = (element: Element) => {
+              return getComputedStyle(element).backgroundColor;
+            };
+            let behind = bar.parentElement!;
+            while (getColor(behind) === "rgba(0, 0, 0, 0)") {
+              behind = behind.parentElement!;
+            }
+            return { bar: getColor(bar), page: getColor(behind) };
+          });
+        expect(colors.bar).toBe(colors.page);
       },
     });
   });
