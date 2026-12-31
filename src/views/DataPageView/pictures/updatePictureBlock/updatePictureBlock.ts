@@ -54,19 +54,21 @@ export function findPictureBlock(
   return position;
 }
 
+type UpdatePictureBlockOptions = {
+  id: string;
+  changes: PictureBlockChanges;
+  isPartOfAdding?: boolean;
+  /** Joins successive keystrokes in the same picture field. */
+  burst?: "alt" | "caption";
+  pictureUploadToken?: PictureUploadToken;
+};
+
 /**
  * Applies a picture edit to an editable page and preserves editor undo history.
  */
 export function updatePictureBlock(
   editor: PictureBlockEditor,
-  options: {
-    id: string;
-    changes: PictureBlockChanges;
-    isPartOfAdding?: boolean;
-    /** Joins successive keystrokes in the same picture field. */
-    burst?: "alt" | "caption";
-    pictureUploadToken?: PictureUploadToken;
-  },
+  options: UpdatePictureBlockOptions,
 ): boolean {
   if (editor.isDestroyed || !editor.isEditable) {
     return false;

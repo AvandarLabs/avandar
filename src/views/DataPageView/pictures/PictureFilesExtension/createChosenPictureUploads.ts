@@ -18,7 +18,7 @@ type BlockFileChoice = {
   onStored: (stored: StoredPicture, token: PictureUploadToken) => void;
 };
 type ChosenUpload = Pick<
-  PictureFilesStorage,
+  CompletedPictureAddition,
   "dataPageId" | "expectedAccountId"
 > & {
   token: PictureUploadToken;
@@ -83,13 +83,37 @@ function _tagPictureBlock({ editor, id }: { editor: Editor; id: string }) {
   return { picture, token };
 }
 
+function _applyChosenPicture({
+  context,
+  choice,
+  upload,
+  stored,
+}: {
+  context: Context;
+  choice: BlockFileChoice;
+  upload: ChosenUpload;
+  stored: StoredPicture;
+}): void {
+  const { id, onStored: apply } = choice;
+  if (!_stillTargetsPicture({ context, id, upload })) {
+    return;
+  }
+  const { storage, completed } = context;
+  const { picture, token, dataPageId, expectedAccountId } = upload;
+  const adding = storage.pendingAdditions.has(id) && picture === null;
+  apply(stored, token);
+  if (adding && !storage.pendingAdditions.has(id)) {
+    completed.set(token, { id, dataPageId, expectedAccountId, stored });
+  }
+}
+
 function _chooseForBlock(options: {
   context: Context;
   choice: BlockFileChoice;
 }): void {
   const { context, choice } = options;
   const { editor, storage, canAdd, chosen } = context;
-  const { id, file, onStored: apply } = choice;
+  const { id, file } = choice;
   const { dataPageId, expectedAccountId } = storage;
   if (!dataPageId || editor.isDestroyed || !canAdd(editor.view)) {
     return;
@@ -107,15 +131,7 @@ function _chooseForBlock(options: {
         return;
       }
       chosen.delete(id);
-      if (_stillTargetsPicture({ context, id, upload })) {
-        const adding = storage.pendingAdditions.has(id) && target.picture === null;
-        apply(stored, target.token);
-        if (adding && !storage.pendingAdditions.has(id)) {
-          context.completed.set(target.token, {
-            id, dataPageId, expectedAccountId, stored,
-          });
-        }
-      }
+      _applyChosenPicture({ context, choice, upload, stored });
     },
   };
   chosen.set(id, upload);

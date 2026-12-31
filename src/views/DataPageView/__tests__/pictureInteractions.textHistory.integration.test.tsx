@@ -75,12 +75,16 @@ it.each(["cover", "logo"] as const)(
     const { editor, start, view } = createHeaderPicturesFixture({
       header: { title: "Field report", [part]: { picture: OLD, alt: "" } },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Change this picture" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Change this picture" }),
+    );
     fireEvent.click(
       await screen.findByRole("button", { name: "Choose another picture" }),
     );
     fireEvent.change(
-      view.container.querySelector(`input[data-header-picture-input="${part}"]`)!,
+      view.container.querySelector(
+        `input[data-header-picture-input="${part}"]`,
+      )!,
       { target: { files: [new File(["image"], "replacement.png")] } },
     );
     completePictureUpload({ start, fileId: REPLACEMENT.fileId });

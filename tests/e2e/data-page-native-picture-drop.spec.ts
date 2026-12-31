@@ -9,23 +9,45 @@ import {
   makeSmallPicture,
   openDashboards,
 } from "./helpers/dataPagePictureEditorHelpers";
-import type { Locator, TestInfo } from "@playwright/test";
+import type { Locator, Page, TestInfo } from "@playwright/test";
 
-async function _writeDropFile(
-  info: TestInfo,
-  file: { name: string; buffer: Buffer },
-): Promise<string> {
+async function _writeDropFile({
+  info,
+  file,
+}: {
+  info: TestInfo;
+  file: { name: string; buffer: Buffer };
+}): Promise<string> {
   const path = info.outputPath(file.name);
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, file.buffer);
   return path;
 }
 
-async function _dropLocalFile(
-  target: Locator,
-  filePath: string,
-  options: { above?: boolean; expectImportOverlay?: boolean } = {},
-): Promise<void> {
+function _waitForDragEnterPaint(page: Page): Promise<void> {
+  // Give the document's drag-enter handler a paint before moving the file.
+  return page.evaluate(() => {
+    return new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          resolve();
+        });
+      });
+    });
+  });
+}
+
+async function _dropLocalFile({
+  target,
+  filePath,
+  above,
+  expectImportOverlay,
+}: {
+  target: Locator;
+  filePath: string;
+  above?: boolean;
+  expectImportOverlay?: boolean;
+}): Promise<void> {
   await target.scrollIntoViewIfNeeded();
   const point = await target.boundingBox();
   if (!point) {
@@ -35,54 +57,44 @@ async function _dropLocalFile(
   const session = await page.context().newCDPSession(page);
   const coordinates = {
     x: point.x + point.width / 2,
-    y: point.y + (options.above ? 1 : point.height / 2),
+    y: point.y + (above ? 1 : point.height / 2),
   };
   const data = { items: [], files: [filePath], dragOperationsMask: 1 };
-  try {
-    await session.send("Input.dispatchDragEvent", {
-      type: "dragEnter",
+  const dispatchDragEvent = (type: "dragEnter" | "dragOver" | "drop") => {
+    return session.send("Input.dispatchDragEvent", {
+      type,
       ...coordinates,
       data,
     });
-    // Give the document's drag-enter handler a paint before moving the file.
-    await page.evaluate(() => {
-      return new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            resolve();
-          });
-        });
-      });
-    });
-    if (options.expectImportOverlay) {
+  };
+  try {
+    await dispatchDragEvent("dragEnter");
+    await _waitForDragEnterPaint(page);
+    if (expectImportOverlay) {
       await expect(
         page.locator(".mantine-DropzoneFullScreen-fullScreen"),
       ).toHaveCSS("opacity", "1");
     }
-    await session.send("Input.dispatchDragEvent", {
-      type: "dragOver",
-      ...coordinates,
-      data,
-    });
-    await session.send("Input.dispatchDragEvent", {
-      type: "drop",
-      ...coordinates,
-      data,
-    });
+    await dispatchDragEvent("dragOver");
+    await dispatchDragEvent("drop");
   } finally {
     await session.detach();
   }
 }
 
-async function _expectCanceledFileDrop(
-  target: Locator,
-  filePath: string,
-  eventName: "drop" | "dragover" = "drop",
-): Promise<void> {
-  await target.evaluate((element, eventName) => {
+async function _expectCanceledFileDrop({
+  target,
+  filePath,
+  eventName = "drop",
+}: {
+  target: Locator;
+  filePath: string;
+  eventName?: "drop" | "dragover";
+}): Promise<void> {
+  await target.evaluate((element, observedEventName) => {
     element.removeAttribute("data-observed-file-drop");
     window.addEventListener(
-      eventName,
+      observedEventName,
       (event) => {
         if (event.isTrusted && event.composedPath().includes(element)) {
           element.setAttribute(
@@ -91,14 +103,14 @@ async function _expectCanceledFileDrop(
           );
         }
         // Preserve the document so an uncanceled drop can fail the assertion.
-        if (eventName === "drop") {
+        if (observedEventName === "drop") {
           event.preventDefault();
         }
       },
       { once: true },
     );
   }, eventName);
-  await _dropLocalFile(target, filePath);
+  await _dropLocalFile({ target, filePath });
   await expect(target).toHaveAttribute("data-observed-file-drop", "canceled");
 }
 
@@ -109,20 +121,25 @@ test("native PNG drops reach the text, empty spot and page ending", async ({
 }, info) => {
   test.skip(browserName !== "chromium", "Native file drag uses Chromium input");
   await pictureDraft.open(await pictureDraft.seed());
-  const filePath = await _writeDropFile(
+  const filePath = await _writeDropFile({
     info,
-    await makeSmallPicture({ page, width: 31, color: "red" }),
-  );
+    file: await makeSmallPicture({ page, width: 31, color: "red" }),
+  });
   const editor = page.getByRole("textbox", { name: "Page content" });
-  await _dropLocalFile(editor.getByText(FIELD_NOTES, { exact: true }), filePath, {
+  await _dropLocalFile({
+    target: editor.getByText(FIELD_NOTES, { exact: true }),
+    filePath,
     above: true,
   });
   await expectPictureWidths({ page, widths: [31] });
 
-  await _dropLocalFile(await addPictureSpot(page), filePath);
+  await _dropLocalFile({ target: await addPictureSpot(page), filePath });
   await expectPictureWidths({ page, widths: [31, 31] });
 
-  await _dropLocalFile(page.locator('[class*="pageBodyEnd"]'), filePath);
+  await _dropLocalFile({
+    target: page.locator('[class*="pageBodyEnd"]'),
+    filePath,
+  });
   await expectPictureWidths({ page, widths: [31, 31, 31] });
 });
 
@@ -135,17 +152,17 @@ test("native PNG drops on the header and stopped page are canceled", async ({
 }, info) => {
   test.skip(browserName !== "chromium", "Native file drag uses Chromium input");
   await pictureDraft.open(await pictureDraft.seed());
-  const filePath = await _writeDropFile(
+  const filePath = await _writeDropFile({
     info,
-    await makeSmallPicture({ page, width: 31, color: "red" }),
-  );
+    file: await makeSmallPicture({ page, width: 31, color: "red" }),
+  });
   const title = page.getByRole("textbox", { name: "Page title" });
   const cover = page.getByRole("button", { name: "Add a cover picture" });
   const editor = page.getByRole("textbox", { name: "Page content" });
 
-  await _expectCanceledFileDrop(title, filePath);
+  await _expectCanceledFileDrop({ target: title, filePath });
   await cover.hover();
-  await _expectCanceledFileDrop(cover, filePath);
+  await _expectCanceledFileDrop({ target: cover, filePath });
   await expectPictureWidths({ page, widths: [] });
   await expect(cover).toBeEnabled();
 
@@ -160,8 +177,11 @@ test("native PNG drops on the header and stopped page are canceled", async ({
     });
     await expect(competingTitle).toHaveValue(await title.inputValue());
     const saved = competingPage.waitForResponse((response) => {
-      return response.url().endsWith("/rpc/rpc_data_pages__save_draft") &&
-        response.request().method() === "POST" && response.ok();
+      return (
+        response.url().endsWith("/rpc/rpc_data_pages__save_draft") &&
+        response.request().method() === "POST" &&
+        response.ok()
+      );
     });
     await competingTitle.fill("Title from the other tab");
     await saved;
@@ -170,8 +190,12 @@ test("native PNG drops on the header and stopped page are canceled", async ({
   }
   await title.fill("Revised title");
   await expect(editor).toHaveAttribute("contenteditable", "false");
-  await _expectCanceledFileDrop(title, filePath);
-  await _expectCanceledFileDrop(editor, filePath, "dragover");
+  await _expectCanceledFileDrop({ target: title, filePath });
+  await _expectCanceledFileDrop({
+    target: editor,
+    filePath,
+    eventName: "dragover",
+  });
   await expectPictureWidths({ page, widths: [] });
 });
 
@@ -182,23 +206,26 @@ test("native CSV drops show picture feedback only while the editor is open", asy
 }, info) => {
   test.skip(browserName !== "chromium", "Native file drag uses Chromium input");
   await pictureDraft.open(await pictureDraft.seed());
-  const filePath = await _writeDropFile(info, {
-    name: "records.csv",
-    buffer: Buffer.from("Name,Count\nBread,3\n"),
+  const filePath = await _writeDropFile({
+    info,
+    file: {
+      name: "records.csv",
+      buffer: Buffer.from("Name,Count\nBread,3\n"),
+    },
   });
-  await _dropLocalFile(
-    page.getByText(FIELD_NOTES, { exact: true }),
+  await _dropLocalFile({
+    target: page.getByText(FIELD_NOTES, { exact: true }),
     filePath,
-    { above: true },
-  );
+    above: true,
+  });
   await expect(page.getByText("Use a PNG, JPEG or WebP picture")).toBeVisible();
 
   await openDashboards(page);
-  await _dropLocalFile(
-    page.getByRole("link", { name: "Dashboards", exact: true }),
+  await _dropLocalFile({
+    target: page.getByRole("link", { name: "Dashboards", exact: true }),
     filePath,
-    { expectImportOverlay: true },
-  );
+    expectImportOverlay: true,
+  });
   await expect(
     page.getByText('Do you want to import "records.csv" as a new dataset?'),
   ).toBeVisible();

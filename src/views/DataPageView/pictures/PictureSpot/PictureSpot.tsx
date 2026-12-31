@@ -15,21 +15,34 @@ type Props = {
   isDropTarget?: boolean;
 };
 
+function _workingPreview({
+  previewAddress,
+  label,
+}: {
+  previewAddress: string;
+  label: string;
+}): ReactNode {
+  return (
+    <div
+      className={css.preview}
+      data-picture-preview=""
+      aria-busy="true"
+      aria-label={label}
+    >
+      <img src={previewAddress} alt="" />
+    </div>
+  );
+}
+
 /** A place to choose a picture and see its upload state. */
 export function PictureSpot(props: Props): ReactNode {
   const { t } = useLingui();
   const { upload, unavailable, onChoose, onRetry, ...hint } = props;
   if (upload?.status === "working") {
-    return (
-      <div
-        className={css.preview}
-        data-picture-preview=""
-        aria-busy="true"
-        aria-label={t`Adding picture`}
-      >
-        <img src={upload.previewAddress} alt="" />
-      </div>
-    );
+    return _workingPreview({
+      previewAddress: upload.previewAddress,
+      label: t`Adding picture`,
+    });
   }
   const hasError =
     !hint.isDropTarget &&

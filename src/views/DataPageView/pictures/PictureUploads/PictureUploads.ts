@@ -199,7 +199,13 @@ function _start(options: { queue: UploadQueue; upload: StartOptions }): void {
   _enqueue({ queue, entry });
 }
 
-function _tryAgain({ queue, key }: { queue: UploadQueue; key: UploadKey }): void {
+function _tryAgain({
+  queue,
+  key,
+}: {
+  queue: UploadQueue;
+  key: UploadKey;
+}): void {
   const entry = queue.entries.get(key);
   if (!entry || entry.state.status === "working" || queue.destroyed) {
     return;

@@ -32,7 +32,9 @@ export type CompletedPictureAddition = OpeningPage & {
   id: string;
   stored: StoredPicture;
 };
-type UploadCompletion = Parameters<PictureFilesStorage["uploads"]["start"]>[0]["onStored"];
+type UploadCompletion = Parameters<
+  PictureFilesStorage["uploads"]["start"]
+>[0]["onStored"];
 type UploadContext = {
   editor: Editor;
   storage: PictureFilesStorage;
@@ -92,6 +94,21 @@ function _isOpeningPage({
   );
 }
 
+function _canApplyToOpeningPage({
+  context,
+  opening,
+}: {
+  context: UploadContext;
+  opening: OpeningPage;
+}): boolean {
+  const { editor, storage } = context;
+  return (
+    !editor.isDestroyed &&
+    _canAdd({ storage, view: editor.view }) &&
+    _isOpeningPage({ storage, opening })
+  );
+}
+
 function _collectAttached({
   context,
   view,
@@ -141,11 +158,7 @@ function _startUpload({
     }
     uploading.delete(id);
     intents.delete(token);
-    if (
-      editor.isDestroyed ||
-      !_canAdd({ storage, view: editor.view }) ||
-      !_isOpeningPage({ storage, opening: intent })
-    ) {
+    if (!_canApplyToOpeningPage({ context, opening: intent })) {
       return;
     }
     const applied = updatePictureBlock(editor, {
@@ -254,15 +267,11 @@ async function _prepareFiles({
   destination: Destination;
   context: UploadContext;
 }): Promise<void> {
-  const { editor, storage, onUnsupported } = context;
+  const { storage, onUnsupported } = context;
   const release = storage.uploads.beginPreparation(files.length);
   try {
     const supported = await Promise.all(files.map(_hasSupportedType));
-    if (
-      editor.isDestroyed ||
-      !_canAdd({ storage, view: editor.view }) ||
-      !_isOpeningPage({ storage, opening: destination })
-    ) {
+    if (!_canApplyToOpeningPage({ context, opening: destination })) {
       return;
     }
     if (supported.includes(false)) {
@@ -305,28 +314,60 @@ function _addFiles({
   }
 }
 
+function _restoreCompleted({
+  context,
+  state,
+}: {
+  context: UploadContext;
+  state: EditorState;
+}): Transaction | null {
+  const { storage, editor } = context;
+  if (!_canAdd({ storage, view: editor.view })) {
+    return null;
+  }
+  const { tr } = state;
+  state.doc.descendants((node, position) => {
+    const token = node.attrs.pictureUploadToken as PictureUploadToken | null;
+    const addition = token && context.completed.get(token);
+    if (
+      addition &&
+      addition.id === node.attrs.id &&
+      node.attrs.picture === null &&
+      _isOpeningPage({ storage, opening: addition })
+    ) {
+      const { fileId, width, height } = addition.stored;
+      setBlockAttributes(tr, {
+        position,
+        attributes: {
+          picture: { fileId },
+          pictureWidth: width,
+          pictureHeight: height,
+          isPictureLeftBehind: false,
+          pictureUploadToken: null,
+        },
+      });
+    }
+  });
+  return tr.docChanged ? tr.setMeta("addToHistory", false) : null;
+}
+
 /**
  * Gives PictureFilesExtension one queue for picture file gestures and keeps
  * in-flight uploads synchronized with the editor's picture history.
  */
-export function createPictureFileUploads({
-  editor,
-  storage,
-  onUnsupported,
-}: {
-  editor: Editor;
-  storage: PictureFilesStorage;
-  onUnsupported: () => void;
-}): PictureFileUploads {
+export function createPictureFileUploads(
+  options: Pick<UploadContext, "editor" | "storage" | "onUnsupported">,
+): PictureFileUploads {
+  const { editor, storage, onUnsupported } = options;
   const context: UploadContext = {
     editor,
     storage,
+    onUnsupported,
     // The document and its history hold the token, so clearing them releases
     // the file.
     intents: new WeakMap(),
     completed: new WeakMap(),
     uploading: new Map(),
-    onUnsupported,
   };
   const chooser = createChosenPictureUploads({
     editor,
@@ -348,29 +389,7 @@ export function createPictureFileUploads({
     },
     chooseForBlock: chooser.choose,
     restoreCompleted: (state) => {
-      if (!_canAdd({ storage, view: editor.view })) {
-        return null;
-      }
-      const { tr } = state;
-      state.doc.descendants((node, position) => {
-        const token = node.attrs.pictureUploadToken as PictureUploadToken | null;
-        const addition = token && context.completed.get(token);
-        if (addition && addition.id === node.attrs.id &&
-          node.attrs.picture === null && _isOpeningPage({ storage, opening: addition })) {
-          const { fileId, width, height } = addition.stored;
-          setBlockAttributes(tr, {
-            position,
-            attributes: {
-              picture: { fileId },
-              pictureWidth: width,
-              pictureHeight: height,
-              isPictureLeftBehind: false,
-              pictureUploadToken: null,
-            },
-          });
-        }
-      });
-      return tr.docChanged ? tr.setMeta("addToHistory", false) : null;
+      return _restoreCompleted({ context, state });
     },
     sync: (view) => {
       chooser.sync();

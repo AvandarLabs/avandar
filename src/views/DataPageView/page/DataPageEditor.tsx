@@ -1,5 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
-import { useCallback, useContext, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { AppDropzoneEditors } from "@/components/AppDropzone/AppDropzoneEditors";
 import { AppSlate } from "@/components/layouts/AppSlate/AppSlate";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";

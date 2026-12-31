@@ -64,7 +64,11 @@ export function usePictureBlockEdits({
       updatePictureBlock(editor, { id, changes: { alt }, burst });
     },
     onCaption: (caption) => {
-      updatePictureBlock(editor, { id, changes: { caption }, burst: "caption" });
+      updatePictureBlock(editor, {
+        id,
+        changes: { caption },
+        burst: "caption",
+      });
     },
   };
 }

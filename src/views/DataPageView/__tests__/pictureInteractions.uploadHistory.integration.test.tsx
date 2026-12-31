@@ -1,4 +1,4 @@
-/** Checks picture upload history when a layout edit snapshots a pending block. */
+/** Checks upload history when a layout edit snapshots a pending block. */
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { closeHistory, redo, undo } from "@tiptap/pm/history";
 import { afterEach, expect, it } from "vitest";
@@ -19,12 +19,12 @@ import {
 } from "./pictureInteractions.fixtures";
 import type { Editor, JSONContent } from "@tiptap/core";
 
-let editor: Editor | undefined;
+let openEditor: Editor | undefined;
 afterEach(() => {
   act(() => {
-    editor?.destroy();
+    openEditor?.destroy();
   });
-  editor = undefined;
+  openEditor = undefined;
   document.body.replaceChildren();
 });
 
@@ -34,14 +34,20 @@ const STORED = {
   pictureHeight: 100,
 };
 
-function _picture(editor: Editor, id: string) {
+function _picture({ editor, id }: { editor: Editor; id: string }) {
   const position = findPictureBlock(editor.state.doc, id);
   return position === undefined
     ? undefined
     : editor.state.doc.nodeAt(position)?.attrs;
 }
 
-function _moveLastBlock(editor: Editor, beside = false): void {
+function _moveLastBlock({
+  editor,
+  beside = false,
+}: {
+  editor: Editor;
+  beside?: boolean;
+}): void {
   act(() => {
     const tr = closeHistory(editor.state.tr);
     const position = tr.doc.content.size - tr.doc.lastChild!.nodeSize;
@@ -69,7 +75,7 @@ it("keeps a pasted picture through undoing and redoing its insertion and move", 
   const { editor: page, start } = openPictureInteractions({
     content: [paragraph],
   });
-  editor = page;
+  openEditor = page;
   act(() => {
     pasteFiles({ editor: page, files: [pictureFile("pasted.png")] });
   });
@@ -77,7 +83,7 @@ it("keeps a pasted picture through undoing and redoing its insertion and move", 
     expect(start).toHaveBeenCalledOnce();
   });
   const id = page.state.doc.lastChild!.attrs.id;
-  _moveLastBlock(page);
+  _moveLastBlock({ editor: page });
   completePictureUpload({ start, fileId: "stored.png" });
   expect(page.state.doc.firstChild?.attrs).toMatchObject({ id, ...STORED });
 
@@ -105,8 +111,10 @@ it.each(["up", "beside", "inside a moving box"] as const)(
     const { editor: page, start } = openPictureInteractions({
       content: [paragraph, move === "inside a moving box" ? box : spot],
     });
-    editor = page;
-    const choose = await screen.findByRole("button", { name: /choose a picture/i });
+    openEditor = page;
+    const choose = await screen.findByRole("button", {
+      name: /choose a picture/i,
+    });
     act(() => {
       dragFiles({
         target: choose,
@@ -120,26 +128,30 @@ it.each(["up", "beside", "inside a moving box"] as const)(
       expect(start).toHaveBeenCalledOnce();
     });
     const rootType = page.state.doc.lastChild!.type.name;
-    _moveLastBlock(page, move === "beside");
+    _moveLastBlock({ editor: page, beside: move === "beside" });
     completePictureUpload({ start, fileId: "stored.png" });
     _undo(page);
     expect(page.state.doc.firstChild?.textContent).toBe("Hello");
     expect(page.state.doc.lastChild?.type.name).toBe(rootType);
-    expect(_picture(page, "image")).toMatchObject(STORED);
+    expect(_picture({ editor: page, id: "image" })).toMatchObject(STORED);
 
     _undo(page);
-    expect(_picture(page, "image")?.picture).toBeNull();
+    expect(_picture({ editor: page, id: "image" })?.picture).toBeNull();
     _redo(page);
-    expect(_picture(page, "image")).toMatchObject(STORED);
+    expect(_picture({ editor: page, id: "image" })).toMatchObject(STORED);
     expect(start).toHaveBeenCalledOnce();
   },
 );
 
 it("keeps the menu-added block's first chosen picture when undoing a move", async () => {
-  const { editor: page, container, start } = openPictureInteractions({
+  const {
+    editor: page,
+    container,
+    start,
+  } = openPictureInteractions({
     content: [paragraph],
   });
-  editor = page;
+  openEditor = page;
   act(() => {
     AddLine.open(page.view, 0);
   });
@@ -151,7 +163,7 @@ it("keeps the menu-added block's first chosen picture when undoing a move", asyn
     target: { files: [pictureFile("chosen.png")] },
   });
   const id = page.state.doc.lastChild!.attrs.id;
-  _moveLastBlock(page);
+  _moveLastBlock({ editor: page });
   completePictureUpload({ start, fileId: "stored.png" });
   _undo(page);
   expect(page.state.doc.lastChild?.attrs).toMatchObject({ id, ...STORED });
@@ -167,10 +179,14 @@ it("keeps the menu-added block's first chosen picture when undoing a move", asyn
 it.each([null, { fileId: "original.png" }])(
   "undoes a chooser edit to an existing block independently of its move (%j)",
   async (previousPicture) => {
-    const { editor: page, container, start } = openPictureInteractions({
+    const {
+      editor: page,
+      container,
+      start,
+    } = openPictureInteractions({
       content: [paragraph, image(previousPicture)],
     });
-    editor = page;
+    openEditor = page;
     if (previousPicture === null) {
       await screen.findByRole("button", { name: /choose a picture/i });
       fireEvent.change(container.querySelector("input[type=file]")!, {
@@ -179,7 +195,7 @@ it.each([null, { fileId: "original.png" }])(
     } else {
       await choosePictureReplacement(container);
     }
-    _moveLastBlock(page);
+    _moveLastBlock({ editor: page });
     completePictureUpload({ start, fileId: "stored.png" });
 
     _undo(page);

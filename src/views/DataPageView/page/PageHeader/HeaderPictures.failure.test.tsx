@@ -41,9 +41,10 @@ it.each([
     await act(async () => {
       await storage.uploads.waitUntilIdle();
     });
-    const message = outcome === "failed"
-      ? "The picture was not added."
-      : "Use a PNG, JPEG or WebP picture";
+    const message =
+      outcome === "failed"
+        ? "The picture was not added."
+        : "Use a PNG, JPEG or WebP picture";
     expect(view.getByText(message)).toBeTruthy();
     fireEvent.click(view.getByRole("button", { name: "Change this picture" }));
     fireEvent.click((await view.findAllByText("Remove")).at(-1)!);
@@ -88,9 +89,10 @@ it.each([
         await storage.uploads.waitUntilIdle();
       });
 
-      const message = outcome === "failed"
-        ? "The picture was not added."
-        : "Use a PNG, JPEG or WebP picture";
+      const message =
+        outcome === "failed"
+          ? "The picture was not added."
+          : "Use a PNG, JPEG or WebP picture";
       expect(view.getByText(message)).toBeTruthy();
       fireEvent.click(view.getByRole("button", { name: "Remove" }));
       expect(
