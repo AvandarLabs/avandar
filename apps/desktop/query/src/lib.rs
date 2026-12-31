@@ -1,7 +1,8 @@
 //! Broker for native queries that run in a confined helper process.
 //!
 //! Each session owns one helper. The helper can read the files approved for
-//! that session, write to that session's scratch folder, and do nothing else.
+//! that session and the operating system's own files, write to that session's
+//! scratch folder, and do nothing else.
 
 pub mod sandbox;
 

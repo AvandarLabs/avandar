@@ -27,7 +27,10 @@ impl Engine {
             settings: Vec::new(),
         };
         // Listing extensions reads their folder, which the lock forbids.
-        if engine.run(LOADED_EXTENSIONS)?.as_deref() != Some(EXPECTED_EXTENSIONS) {
+        let extensions = engine
+            .run(LOADED_EXTENSIONS)
+            .map_err(|_| QueryError::EngineUnavailable)?;
+        if extensions.as_deref() != Some(EXPECTED_EXTENSIONS) {
             return Err(QueryError::EngineUnavailable);
         }
         engine

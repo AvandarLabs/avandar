@@ -1,4 +1,5 @@
-//! Runs one session's statements in a process that can do nothing else.
+//! Runs one session's statements in a process that can use only what that
+//! session needs and read the operating system's own files.
 
 mod engine;
 

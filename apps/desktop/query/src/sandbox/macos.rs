@@ -16,10 +16,12 @@ use super::{Access, Confined, ENVIRONMENT, Pipes};
 const SANDBOX_EXEC: &str = "/usr/bin/sandbox-exec";
 
 /// Denies everything, then allows what the helper needs to start and one
-/// session's own scratch folder. Paths arrive as parameters, so a folder name
-/// is never read as part of a rule.
+/// session's own scratch folder. The second rule also refuses information about
+/// processes and code from any file that a later rule does not name. Paths
+/// arrive as parameters, so a folder name is never read as part of a rule.
 const PROFILE: &str = r#"(version 1)
 (deny default)
+(deny process-info* file-map-executable)
 (allow process-exec (literal (param "PROGRAM")))
 (allow file-read* file-map-executable (literal (param "PROGRAM")))
 (allow file-read* file-map-executable
@@ -93,17 +95,21 @@ pub fn launch(program: &Path, arguments: &[&str], access: &Access) -> io::Result
 ///
 /// # Errors
 ///
-/// Returns an error when a pipe is missing or cannot be moved.
+/// Returns an error when the open descriptors cannot be listed, or when a pipe
+/// is missing or cannot be moved.
 #[cfg(feature = "helper")]
 pub fn take_pipes() -> io::Result<(File, File)> {
     use nix::unistd::{close, dup2_stdin, dup2_stdout};
     use std::os::fd::{AsFd, RawFd};
 
-    let inherited: Vec<RawFd> = std::fs::read_dir("/dev/fd")?
-        .filter_map(|entry| entry.ok()?.file_name().to_str()?.parse().ok())
-        .filter(|descriptor| *descriptor > 2)
-        .collect();
-    for descriptor in inherited {
+    let open = std::fs::read_dir("/dev/fd")?
+        .map(|entry| {
+            let name = entry?.file_name();
+            let descriptor = name.to_str().and_then(|name| name.parse().ok());
+            descriptor.ok_or_else(|| ErrorKind::InvalidData.into())
+        })
+        .collect::<io::Result<Vec<RawFd>>>()?;
+    for descriptor in open.into_iter().filter(|descriptor| *descriptor > 2) {
         // The descriptor that listed the folder is already closed.
         let _ = close(descriptor);
     }

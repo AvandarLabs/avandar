@@ -23,7 +23,7 @@ pub use platform::Process;
 
 /// Returns a confined program's own ends of its two pipes, to read from and to
 /// write to. From then on its standard input, output and error are the null
-/// device, so no library in the program can reach the pipes.
+/// device, so a library that uses the standard streams does not touch the pipes.
 #[cfg(feature = "helper")]
 pub use platform::take_pipes;
 

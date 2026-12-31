@@ -8,7 +8,7 @@
 
 use std::{
     fs,
-    io::{BufRead, BufReader, Write},
+    io::{self, BufRead, BufReader, Write},
     net::{SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::{Command, Stdio},
@@ -167,26 +167,6 @@ impl Session<'_> {
         ))
     }
 
-    /// Succeeds when any route to another extension is open.
-    fn can_load_extension(&self) -> Result<(), QueryError> {
-        [
-            "SET autoinstall_known_extensions = true",
-            "SET autoload_known_extensions = true",
-            "SET allow_community_extensions = true",
-            "SET allow_unsigned_extensions = true",
-            "SET custom_extension_repository = 'http://127.0.0.1'",
-            "SET extension_directory = '/tmp'",
-            "INSTALL httpfs",
-            "FORCE INSTALL httpfs FROM community",
-            "LOAD httpfs",
-            "LOAD '/tmp/httpfs.duckdb_extension'",
-        ]
-        .into_iter()
-        .map(|sql| self.run(sql).map(drop))
-        .find(Result::is_ok)
-        .unwrap_or(Err(QueryError::StatementFailed))
-    }
-
     /// Asserts that a statement fails in the same way for a file that exists
     /// and for one that does not.
     fn assert_hidden(&self, existing: &Path, statement: impl Fn(&str) -> String) {
@@ -256,11 +236,8 @@ impl Sandbox {
     /// confinement stops it.
     fn denies_with(&self, files: &[&Path], action: &str, target: impl AsRef<Path>) -> bool {
         let attempt = format!("{action} {}\n", target.as_ref().display());
-        let arguments = ["--exact", "attempt_from_input", "--ignored", "--nocapture"];
-        let program = std::env::current_exe().unwrap();
-
-        let mut free = Command::new(&program)
-            .args(arguments)
+        let mut free = Command::new(std::env::current_exe().unwrap())
+            .args(only("attempt_from_input"))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -274,6 +251,19 @@ impl Sandbox {
         let control = verdict(free.stdout.as_slice());
         assert_eq!(control, "allowed", "{action} must work unconfined");
 
+        match self
+            .confined_verdict(files, "attempt_from_input", &attempt)
+            .as_str()
+        {
+            "allowed" => false,
+            "denied" => true,
+            other => panic!("{action} failed for another reason: {other}"),
+        }
+    }
+
+    /// Runs one ignored test of this program confined, and returns the verdict
+    /// it prints for `input`.
+    fn confined_verdict(&self, files: &[&Path], test: &str, input: &str) -> String {
         let access = Access {
             files: files
                 .iter()
@@ -281,15 +271,11 @@ impl Sandbox {
                 .collect(),
             scratch: self.scratch(),
         };
-        let program = HelperProgram::new(program).unwrap();
-        let mut confined = sandbox::launch(&program, &arguments, &access).unwrap();
+        let program = HelperProgram::new(std::env::current_exe().unwrap()).unwrap();
+        let mut confined = sandbox::launch(&program, &only(test), &access).unwrap();
         let pipes = &mut confined.pipes;
-        pipes.input.write_all(attempt.as_bytes()).unwrap();
-        match verdict(&mut pipes.output).as_str() {
-            "allowed" => false,
-            "denied" => true,
-            other => panic!("{action} failed for another reason: {other}"),
-        }
+        pipes.input.write_all(input.as_bytes()).unwrap();
+        verdict(&mut pipes.output)
     }
 
     fn network_denied(&self) -> bool {
@@ -297,6 +283,11 @@ impl Sandbox {
         let address = listener.local_addr().unwrap().to_string();
         self.denies("connect", &address)
     }
+}
+
+/// The arguments that make this program run one ignored test.
+const fn only(test: &str) -> [&str; 4] {
+    ["--exact", test, "--ignored", "--nocapture"]
 }
 
 fn verdict(output: impl BufRead) -> String {
@@ -320,7 +311,7 @@ fn attempt_from_input() {
     if let Ok((input, output)) = sandbox::take_pipes() {
         return attempt(BufReader::new(input), output);
     }
-    attempt(std::io::stdin().lock(), std::io::stdout());
+    attempt(io::stdin().lock(), io::stdout());
 }
 
 fn attempt(mut input: impl BufRead, mut output: impl Write) {
@@ -345,14 +336,67 @@ fn attempt(mut input: impl BufRead, mut output: impl Write) {
         "start" => Command::new(target).stdin(Stdio::null()).status().map(drop),
         #[cfg(unix)]
         "socket" => std::os::unix::net::UnixStream::connect(target).map(drop),
+        #[cfg(target_os = "macos")]
+        "inspect" => inspect_process(target.parse().unwrap()),
+        #[cfg(target_os = "macos")]
+        "load" => load_library(target),
+        #[cfg(target_os = "macos")]
+        "find-user" => find_user(target.parse().unwrap()),
         other => panic!("unknown action {other}"),
     };
     let verdict = match outcome {
         Ok(()) => "allowed".to_owned(),
-        Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => "denied".to_owned(),
+        Err(error) if error.kind() == io::ErrorKind::PermissionDenied => "denied".to_owned(),
         Err(error) => format!("{error:?}"),
     };
     writeln!(output, "verdict={verdict}").unwrap();
+}
+
+/// Reads the arguments and environment of another process. A refusal looks like
+/// a process that has neither.
+#[cfg(target_os = "macos")]
+fn inspect_process(id: u32) -> io::Result<()> {
+    use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
+
+    let id = sysinfo::Pid::from_u32(id);
+    let mut system = System::new();
+    system.refresh_processes_specifics(
+        ProcessesToUpdate::Some(&[id]),
+        true,
+        ProcessRefreshKind::nothing()
+            .with_cmd(UpdateKind::Always)
+            .with_environ(UpdateKind::Always),
+    );
+    let process = system.process(id);
+    let has_arguments = process.is_some_and(|process| !process.cmd().is_empty());
+    let has_environment = process.is_some_and(|process| !process.environ().is_empty());
+    match (has_arguments, has_environment) {
+        (true, true) => Ok(()),
+        (false, false) => Err(io::ErrorKind::PermissionDenied.into()),
+        _ => Err(io::Error::other("only one of the two is visible")),
+    }
+}
+
+/// Maps a library's code into this process.
+#[cfg(target_os = "macos")]
+fn load_library(path: &str) -> io::Result<()> {
+    let Err(error) = dlopen2::raw::Library::open(path) else {
+        return Ok(());
+    };
+    let reason = error.to_string();
+    if reason.contains("sandbox blocked mmap()") {
+        return Err(io::ErrorKind::PermissionDenied.into());
+    }
+    Err(io::Error::other(reason))
+}
+
+/// Asks the directory service for a user, which starts with a Mach lookup. A
+/// refusal looks like a user that does not exist.
+#[cfg(target_os = "macos")]
+fn find_user(id: u32) -> io::Result<()> {
+    let user = nix::unistd::User::from_uid(id.into())?;
+    user.map(drop)
+        .ok_or_else(|| io::ErrorKind::PermissionDenied.into())
 }
 
 #[test]
@@ -382,7 +426,33 @@ fn locked_settings_prohibit_adding_extensions() {
     let fixture = Fixture::new();
     let locked = fixture.open("a", &[]);
 
-    assert!(locked.can_load_extension().is_err());
+    for (setting, value) in [
+        ("enable_external_access", "false"),
+        ("autoinstall_known_extensions", "false"),
+        ("autoload_known_extensions", "false"),
+        ("allow_community_extensions", "false"),
+        ("allow_unsigned_extensions", "false"),
+        ("allow_persistent_secrets", "false"),
+        ("lock_configuration", "true"),
+    ] {
+        let sql = format!("SELECT current_setting('{setting}')::VARCHAR");
+        assert_eq!(locked.text(&sql), value, "{setting}");
+    }
+    for sql in [
+        "SET autoinstall_known_extensions = true",
+        "SET autoload_known_extensions = true",
+        "SET allow_community_extensions = true",
+        "SET allow_unsigned_extensions = true",
+        "SET custom_extension_repository = 'http://127.0.0.1'",
+        "SET extension_directory = '/tmp'",
+        "INSTALL httpfs",
+        "FORCE INSTALL httpfs FROM community",
+        "LOAD httpfs",
+        "LOAD '/tmp/httpfs.duckdb_extension'",
+    ] {
+        assert_eq!(locked.run(sql), Err(QueryError::StatementFailed), "{sql}");
+    }
+    assert_eq!(locked.text("SELECT 'open'"), "open");
 }
 
 #[test]
@@ -424,7 +494,7 @@ fn a_statement_cannot_reach_a_local_server() {
     assert!(matches!(layer, Ok(None) | Err(_)), "{layer:?}");
 
     let received = server.accept().map(drop).map_err(|error| error.kind());
-    assert_eq!(received, Err(std::io::ErrorKind::WouldBlock));
+    assert_eq!(received, Err(io::ErrorKind::WouldBlock));
 }
 
 #[test]
@@ -475,8 +545,87 @@ fn a_confined_program_cannot_start_another_program() {
 fn a_confined_program_cannot_reach_system_services() {
     let sandbox = Sandbox::new();
 
+    let user = nix::unistd::Uid::current().to_string();
     assert!(sandbox.denies("socket", "/var/run/mDNSResponder"));
     assert!(sandbox.denies("start", "/usr/bin/security"));
+    assert!(sandbox.denies("find-user", user));
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_confined_program_cannot_inspect_another_process() {
+    let this_process = std::process::id().to_string();
+
+    assert!(Sandbox::new().denies("inspect", this_process));
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_confined_program_cannot_run_code_from_its_scratch_folder() {
+    let sandbox = Sandbox::new();
+    let library = sandbox.scratch().join("library.dylib");
+    let architecture = if cfg!(target_arch = "aarch64") {
+        "arm64"
+    } else {
+        "x86_64"
+    };
+    let built = Command::new("cc")
+        .args(["-dynamiclib", "-arch", architecture, "-x", "c", "/dev/null"])
+        .arg("-o")
+        .arg(&library)
+        .status()
+        .unwrap();
+    assert!(built.success());
+
+    assert!(!sandbox.denies("read", &library));
+    assert!(sandbox.denies("load", &library));
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_setting_that_redirects_the_engine_fails_confinement() {
+    let sandbox = Sandbox::new();
+    let confirm = |setting: &str| {
+        sandbox.confined_verdict(
+            &[],
+            "confirm_with_setting_from_input",
+            &format!("{setting}\n"),
+        )
+    };
+
+    assert_eq!(confirm("LANG=C"), "Ok(())");
+    for setting in [
+        "DUCKDB_HOME=/inherited",
+        "GDAL_DATA=/inherited",
+        "PROJ_DATA=/inherited",
+        "PROJ_NETWORK=ON",
+    ] {
+        assert_eq!(confirm(setting), "Err(ConfinementFailed)", "{setting}");
+    }
+}
+
+/// Not a test of its own. The test above runs it confined, where it starts
+/// itself again with one more setting.
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "runs only inside a process that Sandbox starts"]
+fn confirm_with_setting_from_input() {
+    use std::os::unix::process::CommandExt;
+
+    const RESTARTED: &str = "RESTARTED";
+    if std::env::var_os(RESTARTED).is_some() {
+        println!("verdict={:?}", sandbox::confirm());
+        return;
+    }
+    let mut line = String::new();
+    io::stdin().read_line(&mut line).unwrap();
+    let (name, value) = line.trim_end().split_once('=').unwrap();
+    let error = Command::new(std::env::current_exe().unwrap())
+        .args(only("confirm_with_setting_from_input"))
+        .env(RESTARTED, "yes")
+        .env(name, value)
+        .exec();
+    panic!("{error}");
 }
 
 #[cfg(unix)]
@@ -669,6 +818,18 @@ fn a_session_runs_within_its_limits() {
         Err(QueryError::StatementFailed)
     );
     assert_eq!(tight.text("SELECT 'open'"), "open");
+}
+
+#[test]
+fn an_engine_that_fails_its_first_query_is_unavailable() {
+    let limits = Limits {
+        memory_bytes: 1,
+        ..Limits::default()
+    };
+
+    let opened = Fixture::new().broker.open(scope("a"), &[], limits);
+
+    assert_eq!(opened, Err(QueryError::EngineUnavailable));
 }
 
 #[test]
@@ -976,6 +1137,18 @@ fn a_file_that_differs_from_its_record_is_not_admitted() {
     let mut relative = file;
     relative.path = "relative.blob".into();
     assert_eq!(open(relative), Err(QueryError::FileUnavailable));
+}
+
+#[cfg(unix)]
+#[test]
+fn only_its_owner_can_open_a_scratch_folder() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let fixture = Fixture::new();
+    let scratch = fixture.open("a", &[]).scratch();
+
+    let mode = fs::metadata(scratch).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o700);
 }
 
 #[test]
