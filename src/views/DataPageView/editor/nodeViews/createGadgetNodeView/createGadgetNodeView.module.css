@@ -5,7 +5,7 @@
 }
 
 .gadget {
-  block-size: var(--block-height, auto);
+  block-size: var(--block-height, var(--usual-height, auto));
   position: relative;
 }
 
@@ -44,8 +44,45 @@
   border-color: var(--selected-border, var(--ava-border-focus));
 }
 
+/* The bottom edge, with a small bar in the middle to show it can be moved. */
+.gadgetHeightHandle {
+  block-size: 12px;
+  cursor: row-resize;
+  inset-block-end: -12px;
+  inset-inline: 0;
+  position: absolute;
+  touch-action: none;
+}
+
+[aria-readonly="true"] .gadgetHeightHandle {
+  display: none;
+}
+
+.gadgetHeightHandle::after {
+  background: var(--ava-border-strong);
+  block-size: 4px;
+  border-radius: 2px;
+  content: "";
+  inline-size: 40px;
+  inset-block-start: 4px;
+  inset-inline-start: calc(50% - 20px);
+  opacity: 0;
+  position: absolute;
+  transition: opacity 140ms ease-out;
+}
+
+.gadgetHeightHandle:hover::after {
+  background: var(--ava-border-focus);
+}
+
+.gadget:hover > .gadgetHeightHandle::after,
+.gadget[class~="ProseMirror-selectednode"] > .gadgetHeightHandle::after {
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .gadgetBorder {
+  .gadgetBorder,
+  .gadgetHeightHandle::after {
     transition: none;
   }
 }

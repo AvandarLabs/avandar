@@ -90,7 +90,22 @@ type RegistryState = {
   snapshot: readonly WidgetHost[];
   parkingLot: HTMLElement | undefined;
   isEmitQueued: boolean;
+  maxParkedHosts: number;
 };
+
+function _dropOldestParked(options: {
+  state: RegistryState;
+  maxParkedHosts: number;
+}): boolean {
+  const { state, maxParkedHosts } = options;
+  const excessCount = Math.max(0, state.parkedIds.size - maxParkedHosts);
+  [...state.parkedIds].slice(0, excessCount).forEach((id) => {
+    state.hosts.get(id)?.element.remove();
+    state.hosts.delete(id);
+    state.parkedIds.delete(id);
+  });
+  return excessCount > 0;
+}
 
 /**
  * Tells subscribers about a change once the current work finishes, because
@@ -104,22 +119,12 @@ function _queueEmit(state: RegistryState): void {
   state.isEmitQueued = true;
   queueMicrotask(() => {
     state.isEmitQueued = false;
+    if (_dropOldestParked({ state, maxParkedHosts: state.maxParkedHosts })) {
+      state.snapshot = [...state.hosts.values()];
+    }
     state.listeners.forEach((listener) => {
       listener();
     });
-  });
-}
-
-function _dropOldestParked(options: {
-  state: RegistryState;
-  maxParkedHosts: number;
-}): void {
-  const { state, maxParkedHosts } = options;
-  const excessCount = Math.max(0, state.parkedIds.size - maxParkedHosts);
-  [...state.parkedIds].slice(0, excessCount).forEach((id) => {
-    state.hosts.get(id)?.element.remove();
-    state.hosts.delete(id);
-    state.parkedIds.delete(id);
   });
 }
 
@@ -154,9 +159,8 @@ function _attach(options: {
   parent: HTMLElement;
 }): HTMLElement {
   const { state, block, parent } = options;
-  const element =
-    state.hosts.get(block.id)?.element ?? _createHostElement(block.id);
-  state.hosts.set(block.id, { element, block });
+  const host = state.hosts.get(block.id);
+  const element = host?.element ?? _createHostElement(block.id);
   state.parkedIds.delete(block.id);
   _keepScroll({
     element,
@@ -164,7 +168,10 @@ function _attach(options: {
       parent.appendChild(element);
     },
   });
-  _queueEmit(state);
+  if (!host || !_isSameBlock({ before: host.block, after: block })) {
+    state.hosts.set(block.id, { element, block });
+    _queueEmit(state);
+  }
   return element;
 }
 
@@ -172,9 +179,8 @@ function _detach(options: {
   state: RegistryState;
   id: string;
   parent: HTMLElement;
-  maxParkedHosts: number;
 }): void {
-  const { state, id, parent, maxParkedHosts } = options;
+  const { state, id, parent } = options;
   const element = state.hosts.get(id)?.element;
   if (element?.parentElement !== parent) {
     return;
@@ -188,11 +194,10 @@ function _detach(options: {
     },
   });
   state.parkedIds.add(id);
-  _dropOldestParked({ state, maxParkedHosts });
   _queueEmit(state);
 }
 
-function _createState(): RegistryState {
+function _createState(maxParkedHosts: number): RegistryState {
   return {
     hosts: new Map(),
     parkedIds: new Set(),
@@ -200,6 +205,7 @@ function _createState(): RegistryState {
     snapshot: [],
     parkingLot: undefined,
     isEmitQueued: false,
+    maxParkedHosts,
   };
 }
 
@@ -211,7 +217,7 @@ function _createState(): RegistryState {
 export function createWidgetHostRegistry(
   options: Readonly<{ maxParkedHosts?: number }> = {},
 ): WidgetHostRegistry {
-  const state = _createState();
+  const state = _createState(options.maxParkedHosts ?? 5);
   return {
     attach: ({ block, parent }) => {
       return _attach({ state, block, parent });
@@ -224,8 +230,7 @@ export function createWidgetHostRegistry(
       }
     },
     detach: ({ id, parent }) => {
-      const { maxParkedHosts = 5 } = options;
-      _detach({ state, id, parent, maxParkedHosts });
+      _detach({ state, id, parent });
     },
     getSnapshot: () => {
       return state.snapshot;

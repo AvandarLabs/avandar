@@ -4,6 +4,9 @@ import { convertWordLists } from "@/views/DataPageView/editor/cleanPastedHtml/co
 /** What ProseMirror adds to copied content. */
 const SLICE_ATTRIBUTE = "data-pm-slice";
 
+/** Holds blocks. Around copied text it only says where the text was. */
+const LAYOUT_SELECTOR = "[data-page-column], [data-page-box]";
+
 /** Parts of a pasted document that are not its text. */
 const DROPPED_SELECTOR = [
   "script",
@@ -21,6 +24,42 @@ const DROPPED_SELECTOR = [
 
 function _unwrap(element: Element): void {
   element.replaceWith(...element.childNodes);
+}
+
+function _unwrapOpenLevels(options: {
+  body: HTMLElement;
+  remaining: number;
+}): void {
+  const { body, remaining } = options;
+  if (remaining <= 0) {
+    return;
+  }
+  const only =
+    body.children.length === 1
+      ? (body.firstElementChild ?? undefined)
+      : undefined;
+  if (!only?.matches(LAYOUT_SELECTOR)) {
+    return;
+  }
+  _unwrap(only);
+  _unwrapOpenLevels({ body, remaining: remaining - 1 });
+}
+
+/**
+ * Removes opened column or box wrappers around copied text for
+ * `cleanPastedHtml`. A box copied whole keeps its wrapper.
+ */
+function _unwrapOpenLayout(options: {
+  body: HTMLElement;
+  marker: string | undefined;
+}): void {
+  const [openStart = 0, openEnd = 0] = (options.marker ?? "")
+    .split(" ")
+    .map(Number);
+  const remaining = Math.min(openStart, openEnd);
+  if (Number.isFinite(remaining) && remaining > 0) {
+    _unwrapOpenLevels({ body: options.body, remaining });
+  }
 }
 
 /** The editor has four levels of heading. */
@@ -156,6 +195,10 @@ export function cleanPastedHtml(html: string): string {
     body.querySelector(
       "[data-page-locked], table, blockquote p, [style*='mso-list']",
     ) === null;
+  _unwrapOpenLayout({
+    body,
+    marker: body.firstElementChild?.getAttribute(SLICE_ATTRIBUTE) ?? undefined,
+  });
   slices.forEach((element) => {
     element.removeAttribute(SLICE_ATTRIBUTE);
   });

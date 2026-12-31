@@ -5,6 +5,7 @@ import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
 import type { DataPageAttributes } from "@/views/DataPageView/editor/dataPageAttributes";
 import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
+import type { PageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import type { DataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
 import type { WidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { Editor } from "@tiptap/react";
@@ -20,6 +21,9 @@ export type DataPageEditorSession = {
   startInTitle?: boolean;
   editor: Editor;
   widgetHosts: WidgetHostRegistry;
+
+  /** What is being dragged, resized or chosen from the block menu. */
+  interactions: PageInteractions;
   saving: DataPageSaving;
   page: DataPageIdentity | undefined;
   heldVersions: HeldVersions;

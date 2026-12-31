@@ -72,6 +72,7 @@ type EditorSessionOptions = {
   startInTitle: boolean;
   editor: ReturnType<typeof useDataPageEditor>["editor"];
   widgetHosts: ReturnType<typeof useDataPageEditor>["widgetHosts"];
+  interactions: ReturnType<typeof useDataPageEditor>["interactions"];
   saving: ReturnType<typeof useDataPageSaving>;
   isReadOnly: boolean;
   page: Props["page"];
@@ -88,6 +89,7 @@ function useEditorSession(
     startInTitle,
     editor,
     widgetHosts,
+    interactions,
     saving,
     isReadOnly,
     page,
@@ -101,6 +103,7 @@ function useEditorSession(
       startInTitle,
       editor,
       widgetHosts,
+      interactions,
       saving,
       isReadOnly:
         isReadOnly || saving.status === "stale" || saving.status === "refused",
@@ -114,6 +117,7 @@ function useEditorSession(
     startInTitle,
     editor,
     widgetHosts,
+    interactions,
     saving,
     isReadOnly,
     page,
@@ -137,7 +141,7 @@ export function DataPageEditor({
   ...sessionOptions
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const { editor, widgetHosts } = useDataPageEditor({
+  const { editor, widgetHosts, interactions } = useDataPageEditor({
     document: pageDocument,
     ariaLabel: t`Page content`,
     isReadOnly,
@@ -151,6 +155,7 @@ export function DataPageEditor({
     startInTitle,
     editor,
     widgetHosts,
+    interactions,
     saving,
     isReadOnly,
     heldVersions,

@@ -3,10 +3,10 @@ import { focusDataPage } from "@/views/DataPageView/editor/focusDataPage";
 import { BlankPageChoices } from "@/views/DataPageView/page/BlankPageChoices/BlankPageChoices";
 import { BlockHandles } from "@/views/DataPageView/page/BlockHandles/BlockHandles";
 import { useBlockHandles } from "@/views/DataPageView/page/BlockHandles/useBlockHandles/useBlockHandles";
-import { BlockMenu } from "@/views/DataPageView/page/BlockMenu";
+import { BlockMenu } from "@/views/DataPageView/page/BlockMenu/BlockMenu";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import css from "@/views/DataPageView/page/PageBody/PageBody.module.css";
-import { PageOverlays } from "@/views/DataPageView/page/PageOverlays";
+import { PageOverlays } from "@/views/DataPageView/page/PageOverlays/PageOverlays";
 import { TextToolbar } from "@/views/DataPageView/page/TextToolbar/TextToolbar";
 import { WidgetHostLayer } from "@/views/DataPageView/widgets/WidgetHostLayer";
 import type { Editor } from "@tiptap/react";
@@ -33,7 +33,7 @@ function _writeAtEnd(editor: Editor): void {
  */
 export function PageBody(): ReactNode {
   const { editor, isReadOnly } = useDataPageEditorSession();
-  const { block, onPointerMove, onPointerLeave, onHandlesFocusChange } =
+  const { line, inner, onPointerMove, onPointerLeave, onHandlesFocusChange } =
     useBlockHandles(editor);
   return (
     <div
@@ -45,12 +45,11 @@ export function PageBody(): ReactNode {
         <EditorContent editor={editor} className={css.pageBodyEditor} />
         {isReadOnly ? null : (
           <>
-            {block ? (
-              <BlockHandles
-                block={block}
-                onFocusChange={onHandlesFocusChange}
-              />
-            ) : null}
+            <BlockHandles
+              line={line}
+              inner={inner}
+              onFocusChange={onHandlesFocusChange}
+            />
             <TextToolbar />
             <BlockMenu />
             <PageOverlays />

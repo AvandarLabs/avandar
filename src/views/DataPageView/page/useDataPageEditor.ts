@@ -4,8 +4,10 @@ import textCss from "@/views/DataPageView/blocks/TextBlocks.module.css";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { cleanPastedHtml } from "@/views/DataPageView/editor/cleanPastedHtml/cleanPastedHtml";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
+import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { PageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import type { WidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { Editor } from "@tiptap/react";
 
@@ -35,11 +37,14 @@ function _createEditorSetup(options: {
   const widgetHosts = createWidgetHostRegistry({
     maxParkedHosts: MAX_PARKED_HOSTS,
   });
+  const interactions = createPageInteractions();
   return {
     widgetHosts,
+    interactions,
     content: DataPageEditorAdapter.toEditor(options.document),
     extensions: createDataPageExtensions({
       widgetHosts,
+      interactions,
       onEnterTitle: options.onEnterTitle,
       onEnterGadget: (blockId) => {
         return _focusGadget({ widgetHosts, blockId });
@@ -60,12 +65,16 @@ export function useDataPageEditor(
     isReadOnly: boolean;
     onEnterTitle: () => void;
   }>,
-): { editor: Editor; widgetHosts: WidgetHostRegistry } {
+): {
+  editor: Editor;
+  widgetHosts: WidgetHostRegistry;
+  interactions: PageInteractions;
+} {
   const { ariaLabel, isReadOnly } = options;
   const [setup] = useState(() => {
     return _createEditorSetup(options);
   });
-  const { widgetHosts, content, extensions } = setup;
+  const { widgetHosts, interactions, content, extensions } = setup;
   const editor = useEditor({
     extensions,
     content,
@@ -87,5 +96,5 @@ export function useDataPageEditor(
       queueMicrotask(widgetHosts.clearParked);
     },
   });
-  return { editor, widgetHosts };
+  return { editor, widgetHosts, interactions };
 }

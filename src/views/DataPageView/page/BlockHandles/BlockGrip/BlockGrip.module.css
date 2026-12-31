@@ -1,0 +1,9 @@
+.blockGrip {
+  cursor: grab;
+  min-block-size: var(--block-grip-size);
+  touch-action: none;
+}
+
+.blockGrip svg {
+  max-inline-size: 100%;
+}
