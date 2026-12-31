@@ -206,7 +206,9 @@ words or word beginnings, so `Responsables` and `Direcciones` are caught.
   ID number,
 - looks like a person's name: a word from a short list of common given names
   in those languages, or 2 to 5 capitalized words with no ordinary status or
-  category word among them.
+  category word among them. A known title followed by a name-shaped word can
+  also count. A name before an annotation or names joined by `&`, `/`, or `;`
+  count as well when the name or names would be withheld on their own.
 
 **By shape.** Over 30 labels, or nearly unique (section 3).
 
@@ -222,6 +224,10 @@ every other caller.
 - Some harmless columns are withheld, such as regions that include San
   Martín. The chat then works as it does today.
 - Names written in capitals are recognized only through the given-name list.
+- A name may pass the check if it is written in lower case, followed by a
+  number, preceded by a role (`Trabajo Social - Rosa Quispe`), or joined to
+  another name with a word such as `and`. The sharing prompt shows the exact
+  values before the person agrees.
 - Arabic and Chinese have no capital letters, so there the check depends
   more on the column name and on the person reading the prompt.
 - The check runs in the browser. The server does not repeat it, as is

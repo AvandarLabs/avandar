@@ -65,6 +65,17 @@ export const NAME_CONNECTORS: ReadonlySet<string> = new Set(
   ]),
 );
 
+/** Personal titles that `looksLikePersonName` recognizes before a name. */
+export const NAME_TITLES: ReadonlySet<string> = new Set(
+  _splitWords([
+    "dr dra doctor doctora docteur docteure doutor doutora",
+    "ing ingeniero ingeniera eng engenheiro engenheira lic licenciado licenciada",
+    "sr sra srta señor señora señorita senhor senhora senhorita",
+    "mr mrs ms miss mx m mme mlle monsieur madame mademoiselle",
+    "prof profa professor professora professeur professeure",
+  ]),
+);
+
 /**
  * Words found in status, category, and place labels and never in a name, so
  * `Not Started` and `Centro Comunitario` are not taken for people.

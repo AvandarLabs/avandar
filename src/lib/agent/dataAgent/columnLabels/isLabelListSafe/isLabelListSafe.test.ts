@@ -146,6 +146,58 @@ describe("isLabelListSafe", () => {
     expect(_areLabelsSafe(["Abierta", label])).toBe(false);
   });
 
+  it.each([
+    ["Dra. Rosa Quispe", false],
+    ["dra. Rosa Quispe", false],
+    ["Dr. Nerea de la Cruz", false],
+    ["Ing. Mamani", false],
+    ["Sr. Mamani", false],
+    ["Lic. Quispe", false],
+    ["Mr. Huanca", false],
+    ["Mme. Quispe", false],
+    ["Eng. Mamani", false],
+    ["Rosa Quispe (Lima)", false],
+    ["Rosa Quispe [Lima]", false],
+    ["Dra. Rosa Quispe (Lima)", false],
+    ["Rosa Quispe - Trabajo Social", false],
+    ["Rosa Quispe – Lima", false],
+    ["Ing. Mamani - Obras", false],
+    ["Nerea Huanca, MD", false],
+    ["Rosa Quispe & Nerea Huanca", false],
+    ["Rosa Quispe / Nerea Huanca", false],
+    ["Rosa Quispe; Nerea Huanca", false],
+    ["Dra. Quispe & Dr. Huanca", false],
+    ["Fase Final (Urgente)", false],
+    ["En revisión", true],
+    ["Requiere información", true],
+    ["Requiere información - Lima", true],
+    ["Prof. Services", true],
+    ["Dpto. Lima", true],
+    ["Alta (urgente)", true],
+    ["Centro Comunitario (Lima)", true],
+    ["Housing - Rent Relief", true],
+    ["Lima - Callao", true],
+    ["Fase 2", true],
+    ["Tipo 2 Especial", true],
+    ["Primer Trimestre 2026", true],
+    ["Zona Norte 2", true],
+    ["Agua & Saneamiento", true],
+    ["Mental Health & Substance Use", true],
+    ["Clothing / Household Goods", true],
+    ["N/A", true],
+  ])(
+    "classifies %j as shareable=%s under Atendido por",
+    (label, isShareable) => {
+      expect(
+        isLabelListSafe({
+          columnName: "Atendido por",
+          labels: [label],
+          filledCount: 90,
+        }),
+      ).toBe(isShareable);
+    },
+  );
+
   it("allows a label of 60 characters", () => {
     expect(_areLabelsSafe(["x".repeat(60)])).toBe(true);
   });
