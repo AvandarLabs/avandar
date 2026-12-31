@@ -1,20 +1,20 @@
 //! The one task that owns the session, its renewals and the open profile.
 
+use std::collections::VecDeque;
 use std::convert::Infallible;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use tokio::sync::mpsc;
-use tokio::task::{JoinSet, spawn_blocking};
+use tokio::task::spawn_blocking;
 use tokio::time::Instant;
 
 use super::handle::{Reply, Request};
 use super::open_profile::OpenProfile;
+use super::person::{Person, end_on_server, renew};
 use super::vault::Vault;
 use super::{
     AuthServer, Identity, NativeSession, RefreshReason, Session, SessionError, SessionState,
-    StoredSession, Token,
 };
 use crate::backoff::Backoff;
 use crate::host::HostError;
@@ -27,18 +27,6 @@ pub(super) struct Service {
     pub profiles: Result<PathBuf, HostError>,
     pub signals: Arc<SignalBus>,
     pub retry: Backoff,
-}
-
-/// The signed-in person. The access token lives here only.
-struct Person {
-    stored: StoredSession,
-    /// Missing until the server confirmed the session in this run.
-    access: Option<Access>,
-}
-
-struct Access {
-    token: Token,
-    expires_at: SystemTime,
 }
 
 /// Why the session part cannot go on, and what the app shows meanwhile.
@@ -77,6 +65,8 @@ pub(super) struct Actor {
     session: Session,
     attempt: u64,
     requests: mpsc::Receiver<Request>,
+    /// Requests that arrived during another one. They come before `requests`.
+    postponed: VecDeque<Request>,
     /// Lets the thread of an open profile turn signals into requests.
     signal_requests: mpsc::Sender<Request>,
     /// Copied into everything that can hold the profile.
@@ -87,9 +77,8 @@ pub(super) struct Actor {
     without_person: Result<SessionState, SessionError>,
     waiters: Vec<Reply<SessionState>>,
     retry: Backoff,
+    /// When to renew, or to remove what the store kept of a rejected session.
     retry_at: Option<Instant>,
-    /// Sign-outs on the server. Dropping the actor abandons them.
-    farewells: JoinSet<()>,
 }
 
 impl Actor {
@@ -107,6 +96,7 @@ impl Actor {
             service,
             session,
             requests,
+            postponed: VecDeque::new(),
             signal_requests,
             holder,
             person: None,
@@ -114,7 +104,6 @@ impl Actor {
             without_person: Ok(SessionState::SignedOut),
             waiters: Vec::new(),
             retry_at: None,
-            farewells: JoinSet::new(),
         }
     }
 
@@ -156,22 +145,21 @@ impl Actor {
         };
         let identity = stored.identity.clone();
         self.open_profile(&identity).await?;
-        self.person = Some(Person {
-            stored,
-            access: None,
-        });
+        self.person = Some(stored.into());
         self.publish(SessionState::Refreshing, Some(identity));
         Ok(())
     }
 
     /// Returns a failure, or nothing when no request can arrive any more.
     async fn serve(&mut self) -> Option<Failure> {
-        let mut next = self.person.is_some().then_some(Request::Refresh {
-            reason: RefreshReason::Start,
-            reply: None,
-        });
+        if self.person.is_some() {
+            self.postponed.push_back(Request::Refresh {
+                reason: RefreshReason::Start,
+                reply: None,
+            });
+        }
         loop {
-            let request = match next.take() {
+            let request = match self.postponed.pop_front() {
                 Some(request) => request,
                 None => self.next_request().await?,
             };
@@ -181,12 +169,11 @@ impl Actor {
                     code,
                     verifier,
                     reply,
-                } => self.sign_in(&code, &verifier, reply).await.map(|()| None),
-                Request::SignOut { reply } => self.sign_out(reply).await.map(|()| None),
+                } => self.sign_in(&code, &verifier, reply).await,
+                Request::SignOut { reply } => self.sign_out(reply).await,
             };
-            match served {
-                Ok(interrupting) => next = interrupting,
-                Err(failure) => return Some(failure),
+            if let Err(failure) = served {
+                return Some(failure);
             }
         }
     }
@@ -209,20 +196,22 @@ impl Actor {
         }
     }
 
-    /// Renews once for everyone who asks before the renewal ends. Returns a
-    /// request that ended the renewal early.
+    /// Renews once for everyone who asks before the renewal ends. Any other
+    /// request ends the renewal early.
     async fn refresh(
         &mut self,
         reason: RefreshReason,
         reply: Option<Reply<SessionState>>,
-    ) -> Result<Option<Request>, Failure> {
+    ) -> Result<(), Failure> {
         self.join_renewal(reason, reply);
+        self.retry_at = None;
         let Some(person) = &self.person else {
             self.answer(self.without_person);
-            return Ok(None);
+            let removed = self.service.vault.finish_change().await;
+            self.repeat_unless_removed(removed);
+            return Ok(());
         };
         let stored = person.stored.clone();
-        self.retry_at = None;
         self.publish(SessionState::Refreshing, Some(stored.identity.clone()));
         let renewal = renew(Arc::clone(&self.service), stored);
         tokio::pin!(renewal);
@@ -236,13 +225,14 @@ impl Actor {
                     // session outlives the request, the renewal starts over.
                     other => {
                         self.retry_at = Some(Instant::now());
-                        return Ok(other);
+                        self.postponed.extend(other);
+                        return Ok(());
                     }
                 },
                 renewed = &mut renewal => break renewed,
             }
         };
-        self.settle(renewed).await.map(|()| None)
+        self.settle(renewed).await
     }
 
     fn join_renewal(&mut self, reason: RefreshReason, reply: Option<Reply<SessionState>>) {
@@ -288,13 +278,7 @@ impl Actor {
         self.retry.reset();
         self.retry_at = None;
         self.publish(SessionState::Online, Some(session.stored.identity.clone()));
-        self.person = Some(Person {
-            stored: session.stored,
-            access: Some(Access {
-                token: session.access_token,
-                expires_at: session.expires_at,
-            }),
-        });
+        self.person = Some(session.into());
         self.answer(Ok(SessionState::Online));
     }
 
@@ -312,19 +296,53 @@ impl Actor {
         self.publish(SessionState::Rejected, identity);
         self.close_profile().await;
         // Otherwise an offline restart would open the profile with a session
-        // that the server ended. A failure changes nothing now, because the
-        // vault still removes the entry before its next call.
-        let _ = self.service.vault.clear().await;
+        // that the server ended.
+        let removed = self.service.vault.clear().await;
+        self.retry.reset();
+        self.repeat_unless_removed(removed);
         self.answer(self.without_person);
     }
 
+    /// Tries again after a pause while the store keeps a rejected session. The
+    /// vault remembers the removal.
+    fn repeat_unless_removed(&mut self, removed: Result<(), SessionError>) {
+        self.retry_at = removed
+            .is_err()
+            .then(|| Instant::now() + self.retry.next_delay());
+    }
+
+    /// Trades the code for a session. Renewals wait for the outcome, a further
+    /// sign-in comes afterwards, and a sign-out cancels everything before it.
     async fn sign_in(
         &mut self,
         code: &str,
         verifier: &str,
         reply: Reply<SessionState>,
     ) -> Result<(), Failure> {
-        match self.service.server.exchange(code, verifier).await {
+        let service = Arc::clone(&self.service);
+        let exchange = service.server.exchange(code, verifier);
+        tokio::pin!(exchange);
+        let exchanged = loop {
+            tokio::select! {
+                biased;
+                request = self.requests.recv() => match request {
+                    Some(Request::Refresh { reason, reply }) => {
+                        self.join_renewal(reason, reply);
+                        // Due after a refused code. A new session cancels it.
+                        self.retry_at = Some(Instant::now());
+                    }
+                    Some(later @ Request::SignIn { .. }) => self.postponed.push_back(later),
+                    Some(sign_out @ Request::SignOut { .. }) => {
+                        self.waiters.push(reply);
+                        self.postponed.push_front(sign_out);
+                        return Ok(());
+                    }
+                    None => return Ok(()),
+                },
+                exchanged = &mut exchange => break exchanged,
+            }
+        };
+        match exchanged {
             Ok(session) => {
                 self.waiters.push(reply);
                 self.adopt(session).await
@@ -352,26 +370,25 @@ impl Actor {
 
     async fn sign_out(&mut self, reply: Reply<()>) -> Result<(), Failure> {
         self.retry_at = None;
+        for cancelled in self.postponed.drain(..) {
+            if let Request::SignIn { reply, .. } = cancelled {
+                self.waiters.push(reply);
+            }
+        }
+        let identity = self.identity();
         let person = self.person.take();
         self.close_profile().await;
-        if let Err(error) = self.service.vault.clear().await {
-            let _ = reply.send(Err(error));
-            let identity = person.map(|person| person.stored.identity);
-            return Err(Failure::store(error, identity));
-        }
+        // The store can take long, because the system may ask for a password.
         self.without_person = Ok(SessionState::SignedOut);
         self.publish(SessionState::SignedOut, None);
         self.answer(self.without_person);
-        let _ = reply.send(Ok(()));
+        let removed = self.service.vault.clear().await;
         if let Some(person) = person {
-            let service = Arc::clone(&self.service);
-            self.farewells.spawn(async move {
-                // Nothing on this computer can use the session any more, so
-                // its end on the server is not worth a retry.
-                let _ = end_on_server(&service.server, person).await;
-            });
+            // Runs on its own, because a refused removal ends this actor.
+            tauri::async_runtime::spawn(end_on_server(Arc::clone(&self.service), person));
         }
-        Ok(())
+        let _ = reply.send(removed);
+        removed.map_err(|error| Failure::store(error, identity))
     }
 
     /// Opens the profile that belongs to an identity from the credential store.
@@ -424,40 +441,4 @@ impl Actor {
             let _ = waiter.send(result);
         }
     }
-}
-
-/// Renews a session and saves the result. Dropping the future at any point is
-/// safe, because the server still accepts the token that it replaced last.
-async fn renew(
-    service: Arc<Service>,
-    stored: StoredSession,
-) -> Result<NativeSession, SessionError> {
-    service.vault.finish_change().await?;
-    let renewed = service.server.renew(&stored.refresh_token).await?;
-    let (known, confirmed) = (&stored.identity, &renewed.stored.identity);
-    if (known.project, known.person) != (confirmed.project, confirmed.person) {
-        return Err(SessionError::Proxy);
-    }
-    // The session works even when it cannot be saved now. The vault keeps it,
-    // and the first line above saves it before the next renewal.
-    let _ = service.vault.save(renewed.stored.clone()).await;
-    Ok(renewed)
-}
-
-/// Renews the session first when its access token no longer works, because the
-/// server refuses a sign-out with such a token. The result is not stored.
-async fn end_on_server(server: &AuthServer, person: Person) -> Result<(), SessionError> {
-    let working = person
-        .access
-        .filter(|access| SystemTime::now() < access.expires_at);
-    let access_token = match working {
-        Some(access) => access.token,
-        None => {
-            server
-                .renew(&person.stored.refresh_token)
-                .await?
-                .access_token
-        }
-    };
-    server.sign_out(&access_token).await
 }

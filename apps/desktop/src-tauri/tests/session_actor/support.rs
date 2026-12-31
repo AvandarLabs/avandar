@@ -107,6 +107,10 @@ struct Issued {
     renewals: Vec<String>,
     /// Query and bearer of all sign-out requests.
     logouts: Vec<(String, String)>,
+    /// Answers sign-out requests without ending the session.
+    logout_reply: Option<ResponseTemplate>,
+    /// A sign-out ends the session with all its refresh tokens.
+    has_ended: bool,
     /// PKCE challenge of the newest approved request.
     challenge: Option<String>,
     remembers_consent: bool,
@@ -136,6 +140,11 @@ fn access_token(person: Uuid, number: u32) -> String {
 impl Rules {
     fn issue(issued: &mut Issued) -> ResponseTemplate {
         issued.newest += 1;
+        issued.has_ended = false;
+        Self::send_newest(issued)
+    }
+
+    fn send_newest(issued: &Issued) -> ResponseTemplate {
         ResponseTemplate::new(200).set_body_json(json!({
             "access_token": access_token(issued.person, issued.newest),
             "expires_in": issued.token_lifetime,
@@ -143,18 +152,19 @@ impl Rules {
         }))
     }
 
-    /// Accepts the newest refresh token and its direct predecessor, as the
-    /// real server does.
+    /// Replaces the newest refresh token. For its direct predecessor it sends
+    /// the newest one again, as the real server does.
     fn renew(issued: &mut Issued, token: &str) -> ResponseTemplate {
         issued.renewals.push(token.to_owned());
         if let Some(reply) = issued.reply.clone() {
             return reply;
         }
-        let is_accepted = [issued.newest, issued.newest.saturating_sub(1)]
-            .into_iter()
-            .any(|number| token == refresh_token(number));
-        if is_accepted {
+        if issued.has_ended {
+            refused()
+        } else if token == refresh_token(issued.newest) {
             Self::issue(issued)
+        } else if token == refresh_token(issued.newest.saturating_sub(1)) {
+            Self::send_newest(issued)
         } else {
             refused()
         }
@@ -213,6 +223,10 @@ impl Respond for Endpoint {
             .map(|value| value.to_str().expect("bearer").to_owned());
         match request.url.path() {
             "/auth/v1/logout" => {
+                if let Some(reply) = issued.logout_reply.clone() {
+                    return reply;
+                }
+                issued.has_ended = true;
                 let query = request.url.query().unwrap_or_default().to_owned();
                 issued.logouts.push((query, bearer.expect("bearer")));
                 return ResponseTemplate::new(204);
@@ -251,6 +265,8 @@ impl SignInServer {
                 reply: None,
                 renewals: Vec::new(),
                 logouts: Vec::new(),
+                logout_reply: None,
+                has_ended: false,
                 challenge: None,
                 remembers_consent: false,
                 token_lifetime: 3600,
@@ -284,6 +300,11 @@ impl SignInServer {
     /// Answers every later renewal with `reply`, or by the rules again.
     pub fn answer_renewals(&self, reply: Option<ResponseTemplate>) {
         lock(&self.rules.issued).reply = reply;
+    }
+
+    /// Answers every later sign-out with `reply`, or ends the session again.
+    pub fn answer_logouts(&self, reply: Option<ResponseTemplate>) {
+        lock(&self.rules.issued).logout_reply = reply;
     }
 
     pub fn issue_to(&self, person: Uuid) {

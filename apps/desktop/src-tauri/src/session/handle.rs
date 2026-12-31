@@ -121,6 +121,8 @@ impl Session {
     /// Trades a one-time code for the app's own session, stores it, and opens
     /// the person's profile.
     ///
+    /// Returns [`SessionState::SignedOut`] when a later sign-out cancelled it.
+    ///
     /// # Errors
     /// Returns [`SessionError::Rejected`] for a refused code, and a connection
     /// or store failure otherwise. [`SessionError::NotRunning`] means that the
@@ -136,7 +138,8 @@ impl Session {
     }
 
     /// Closes the profile and removes the refresh token and the identity from
-    /// this computer. The server hears of it afterwards, if it can be reached.
+    /// this computer. The server hears of it afterwards, also when the store
+    /// refused, and as soon as it can be reached.
     ///
     /// # Errors
     /// Returns a store failure when the credentials are still on this computer.

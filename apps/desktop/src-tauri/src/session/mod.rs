@@ -9,6 +9,7 @@ mod launcher;
 mod lifecycle;
 mod model;
 mod open_profile;
+mod person;
 mod settings;
 mod store;
 mod vault;

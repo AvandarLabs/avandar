@@ -215,6 +215,25 @@ async fn a_rejected_session_leads_to_sign_in_also_after_a_restart() {
 }
 
 #[tokio::test]
+async fn a_rejected_session_that_the_store_keeps_is_removed_later() {
+    let server = SignInServer::start().await;
+    let mut computer = Computer::with_session(&server);
+    computer.limits.first_retry = Duration::from_millis(1);
+    let app = computer.start_settled(&server).await;
+    server.answer_renewals(Some(refused()));
+    computer.store.fail_with(Some(SessionError::StoreLocked));
+    assert_eq!(
+        app.session.refresh(RefreshReason::Work).await,
+        Err(SessionError::Rejected)
+    );
+    assert!(computer.store.entry().is_some());
+    computer.store.fail_with(None);
+    until("the entry is removed", || computer.store.entry().is_none()).await;
+    assert_eq!(app.state(), State::Rejected);
+    assert_eq!(app.part(), PartState::Ready);
+}
+
+#[tokio::test]
 async fn a_session_of_somebody_else_is_never_saved() {
     let server = SignInServer::start().await;
     let computer = Computer::with_session(&server);
@@ -526,6 +545,75 @@ async fn a_refused_code_does_not_answer_those_who_wait_for_a_renewal() {
 }
 
 #[tokio::test]
+async fn a_renewal_during_a_sign_in_waits_for_its_outcome() {
+    for (is_known, code, expected) in [
+        (true, "another-code", State::Online),
+        (false, "another-code", State::SignedOut),
+        (false, CODE, State::Online),
+    ] {
+        let server = SignInServer::start().await;
+        let computer = if is_known {
+            Computer::with_session(&server)
+        } else {
+            Computer::new()
+        };
+        let app = computer.start_settled(&server).await;
+        let running = server.pause_next_request();
+        let (_, renewed) = tokio::join!(app.session.sign_in(code, VERIFIER), async {
+            running.entered().await;
+            let (renewed, ()) = tokio::join!(app.session.refresh(RefreshReason::Work), async {
+                running.resume();
+            });
+            renewed
+        });
+        assert_eq!(renewed, Ok(expected), "{is_known} {code}");
+        assert_eq!(app.state(), expected, "{is_known} {code}");
+    }
+}
+
+#[tokio::test]
+async fn a_second_code_is_used_after_the_first_one() {
+    let server = SignInServer::start().await;
+    let computer = Computer::new();
+    let app = computer.start_settled(&server).await;
+    let running = server.pause_next_request();
+    let (first, second) = tokio::join!(app.session.sign_in("another-code", VERIFIER), async {
+        running.entered().await;
+        let (second, ()) = tokio::join!(app.session.sign_in(CODE, VERIFIER), async {
+            running.resume();
+        });
+        second
+    });
+    assert_eq!(first, Err(SessionError::Rejected));
+    assert_eq!(second, Ok(State::Online));
+}
+
+#[tokio::test]
+async fn sign_out_cancels_every_sign_in_before_it() {
+    let server = SignInServer::start().await;
+    let mut computer = Computer::new();
+    // Longer than the pause, so that no time limit can end the wait for it.
+    computer.request_limit = Duration::from_secs(60);
+    let app = computer.start_settled(&server).await;
+    let running = server.pause_next_request();
+    let (first, (second, signed_out)) = tokio::join!(app.session.sign_in(CODE, VERIFIER), async {
+        running.entered().await;
+        tokio::join!(app.session.sign_in(CODE, VERIFIER), app.session.sign_out())
+    });
+    assert_eq!(first, Ok(State::SignedOut));
+    assert_eq!(second, Ok(State::SignedOut));
+    assert_eq!(signed_out, Ok(()));
+    running.resume();
+    // The answer to this request follows everything that came before it.
+    assert_eq!(
+        app.session.refresh(RefreshReason::Work).await,
+        Ok(State::SignedOut)
+    );
+    assert_eq!(app.session.state(), SessionStatus::default());
+    assert_eq!(computer.store.entry(), None);
+}
+
+#[tokio::test]
 async fn sign_out_ends_only_this_apps_session_on_the_server() {
     let server = SignInServer::start().await;
     let mut computer = Computer::with_session(&server);
@@ -606,6 +694,69 @@ async fn a_sign_out_that_the_store_refuses_is_finished_by_the_retry() {
     app.retry().await;
     assert_eq!(app.session.state(), SessionStatus::default());
     assert_eq!(computer.store.entry(), None);
+}
+
+#[tokio::test]
+async fn a_session_that_the_store_keeps_cannot_return_after_sign_out() {
+    for refusal in [
+        SessionError::StoreLocked,
+        SessionError::StoreDenied {
+            can_ask_again: false,
+        },
+    ] {
+        let server = SignInServer::start().await;
+        let computer = Computer::with_session(&server);
+        let app = computer.start_settled(&server).await;
+        computer.store.fail_with(Some(refusal));
+        assert_eq!(app.session.sign_out().await, Err(refusal));
+        until("the server hears of it", || !server.logouts().is_empty()).await;
+        app.quit();
+
+        computer.store.fail_with(None);
+        assert!(computer.store.entry().is_some());
+        let restarted = computer.start_settled(&server).await;
+        assert_eq!(restarted.state(), State::Rejected);
+        until("the entry is removed", || computer.store.entry().is_none()).await;
+    }
+}
+
+#[tokio::test]
+async fn a_sign_out_reaches_the_server_even_after_the_retry() {
+    let server = SignInServer::start().await;
+    let mut computer = Computer::with_session(&server);
+    computer.limits.first_retry = Duration::from_millis(1);
+    let app = computer.start_settled(&server).await;
+    server.answer_logouts(Some(ResponseTemplate::new(503)));
+    computer.store.fail_with(Some(SessionError::StoreLocked));
+    assert_eq!(app.session.sign_out().await, Err(SessionError::StoreLocked));
+    app.failed().await;
+    computer.store.fail_with(None);
+    app.retry().await;
+    assert_eq!(app.session.state(), SessionStatus::default());
+    assert_eq!(computer.store.entry(), None);
+    server.answer_logouts(None);
+    until("the server hears of it", || !server.logouts().is_empty()).await;
+}
+
+#[tokio::test]
+async fn an_open_password_prompt_does_not_delay_the_signed_out_state() {
+    let server = SignInServer::start().await;
+    let computer = Computer::with_session(&server);
+    let app = computer.start_settled(&server).await;
+    let prompt = computer.store.pause_next_call();
+    let (signed_out, ()) = tokio::join!(app.session.sign_out(), async {
+        prompt.entered().await;
+        assert_eq!(app.session.state(), SessionStatus::default());
+        computer
+            .open_profile(&server)
+            .expect("closed profile")
+            .close();
+        computer.store.fail_with(Some(SessionError::StoreLocked));
+        prompt.resume();
+    });
+    assert_eq!(signed_out, Err(SessionError::StoreLocked));
+    app.failed().await;
+    assert_eq!(app.state(), State::StoreLocked);
 }
 
 #[tokio::test]
