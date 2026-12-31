@@ -65,6 +65,41 @@ const ROW_NAMES = [
   },
 ] as const;
 
+/**
+ * How many pixels of two screenshots of the same size differ clearly. Edges of
+ * icons may be drawn a little differently each time, which this leaves out.
+ */
+async function _countChangedPixels(
+  page: Page,
+  images: readonly [Buffer, Buffer],
+): Promise<number> {
+  const sources = images.map((image) => {
+    return `data:image/png;base64,${image.toString("base64")}`;
+  });
+  return page.evaluate(async (urls) => {
+    const pixels = await Promise.all(
+      urls.map(async (url) => {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        return context.getImageData(0, 0, image.width, image.height).data;
+      }),
+    );
+    const [first, second] = pixels as [Uint8ClampedArray, Uint8ClampedArray];
+    let count = 0;
+    for (let index = 0; index < first.length; index += 4) {
+      const difference = [0, 1, 2].map((channel) => {
+        return Math.abs(first[index + channel]! - second[index + channel]!);
+      });
+      count += Math.max(...difference) > 96 ? 1 : 0;
+    }
+    return count;
+  }, sources);
+}
+
 test.describe("Data page: ready-made rows", () => {
   test("ready-made rows come with spots to fill", async ({
     page,
@@ -222,6 +257,44 @@ test.describe("Data page: ready-made rows", () => {
     const [row] = describeLayout((await devPage.read()).blocks);
     expect(row).toEqual({ row: [["tall"], ["moved"]] });
     expect(await _getGadgetHeights(page)).toEqual([300, 300]);
+  });
+
+  test("the hint in a narrow empty spot stays off its buttons", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [
+        {
+          type: "row",
+          id: "row",
+          columns: [1, 2, 3, 4].map((index) => {
+            return {
+              id: `column-${index}`,
+              width: 300,
+              blocks: [{ type: "paragraph", id: `blank-${index}`, content: [] }],
+            };
+          }),
+        },
+      ],
+    });
+    const getBlank = (index: number) => {
+      return page.locator(`[contenteditable] [data-tile-id="blank-${index}"]`);
+    };
+    const spot = page.getByRole("toolbar", { name: "Fill this spot" }).first();
+    // The page may open with the caret in the first spot.
+    await getBlank(2).click();
+    const box = (await spot.boundingBox())!;
+    const buttons = await page.screenshot({ clip: box });
+
+    await getBlank(1).click();
+
+    await expect(getBlank(1)).toHaveAttribute("data-placeholder", /\S/);
+    expect(await spot.boundingBox()).toEqual(box);
+    const after = await page.screenshot({ clip: box });
+    expect(await _countChangedPixels(page, [buttons, after])).toBeLessThan(20);
   });
 
   ROW_NAMES.forEach(({ language, names }) => {

@@ -50,6 +50,17 @@
   outline-offset: 8px;
 }
 
+/* Its hint stays on one line, cut short, so that it is never over a button. */
+[data-page-column][data-open-spot]
+  [class~="is-empty"]:not([data-placeholder=""])::before {
+  block-size: auto;
+  inline-size: 100%;
+  margin-inline-end: -100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @container page (width < 600px) {
   .columnGap {
     display: none;
