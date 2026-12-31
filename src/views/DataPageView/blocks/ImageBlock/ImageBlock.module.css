@@ -1,4 +1,5 @@
 .imageBlock { margin: 0 auto; inline-size: min(100%, var(--picture-width, 100%)); display: flex; flex-direction: column; align-items: center; }
+.imageBlock:has(> :where(img:not([width]))) { inline-size: fit-content; max-inline-size: 100%; }
 .imageBlockCaption { margin-block-start: 8px; max-inline-size: 38em; align-self: start; inline-size: min(100%, var(--picture-width, 100%)); color: var(--mantine-color-neutral-7); font-size: 14px; text-align: start; }
 [data-tile-id]:has(> .imageBlock, > [data-node-view-wrapper] .imageBlock) { --block-gap: 24px; }
 [data-lone-drawing] .imageBlock { inline-size: 100%; block-size: 100%; display: flex; flex-direction: column; }

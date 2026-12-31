@@ -64,3 +64,9 @@ it("aligns the caption with the start of the centered picture", () => {
   expect(css).toMatch(/\.imageBlock\s*\{[^}]*margin:\s*0 auto;[^}]*inline-size:\s*min\(100%, var\(--picture-width, 100%\)\)/);
   expect(css).toMatch(/\.imageBlockCaption\s*\{[^}]*align-self:\s*start/);
 });
+
+
+it("sizes an unsized picture and its caption as a centered unit", () => {
+  const css = readFileSync("src/views/DataPageView/blocks/ImageBlock/ImageBlock.module.css", "utf8");
+  expect(css).toMatch(/\.imageBlock:has\(> :where\(img:not\(\[width\]\)\)\)\s*\{[^}]*inline-size:\s*fit-content;[^}]*max-inline-size:\s*100%/);
+});

@@ -1,4 +1,5 @@
-.dataPageImagePicture, .dataPageImagePlace { display: block; inline-size: 100%; max-inline-size: var(--picture-width, 100%); aspect-ratio: var(--picture-ratio, auto); border-radius: 6px; }
+.dataPageImagePicture { display: block; inline-size: auto; max-inline-size: 100%; block-size: auto; aspect-ratio: var(--picture-ratio, auto); border-radius: 6px; }
+.dataPageImagePlace { inline-size: 100%; max-inline-size: var(--picture-width, 100%); aspect-ratio: var(--picture-ratio, auto); border-radius: 6px; }
 .dataPageImagePlace { background: var(--mantine-color-neutral-1); color: var(--mantine-color-neutral-7); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 14px; }
 .dataPageImageCover { inline-size: 100%; max-inline-size: none; block-size: 260px; border-radius: 6px; margin-block-end: 28px; }
 .dataPageImageLogo { inline-size: auto; block-size: 44px; max-inline-size: 280px; margin-block-end: 20px; }

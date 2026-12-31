@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
 import { I18nProvider } from "@lingui/react";
 import { i18n } from "@/i18n/i18n";
 import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
@@ -125,4 +126,22 @@ it("keeps a cached picture visible while offline", async () => {
   render(<I18nProvider i18n={i18n}><QueryClientProvider client={client}><DataPagePictureSourceContext.Provider value={source}><DataPageImage picture={{ fileId: "one" }} alt="A tree" /></DataPagePictureSourceContext.Provider></QueryClientProvider></I18nProvider>);
   await waitFor(() => expect(screen.getByAltText("A tree").getAttribute("src")).toBe("blob:cached"));
   expect(source.load).not.toHaveBeenCalled();
+});
+
+
+it("keeps ordinary pictures at intrinsic width and scales their height responsively", () => {
+  const css = readFileSync("src/views/DataPageView/blocks/DataPageImage/DataPageImage.module.css", "utf8");
+  expect(css).toMatch(/\.dataPageImagePicture\s*\{[^}]*inline-size:\s*auto;[^}]*max-inline-size:\s*100%;[^}]*block-size:\s*auto/);
+  expect(css).toMatch(/\.dataPageImageCover\s*\{[^}]*block-size:\s*260px/);
+  expect(css).toMatch(/\.dataPageImageLogo\s*\{[^}]*block-size:\s*44px/);
+});
+
+it("shows the accessible description after a source rejects", async () => {
+  const source = { id: "page", load: vi.fn().mockRejectedValue(new Error("download failed")) };
+  const client = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
+  render(<I18nProvider i18n={i18n}><QueryClientProvider client={client}><DataPagePictureSourceContext.Provider value={source}><DataPageImage picture={{ fileId: "one" }} alt="A tree" /></DataPagePictureSourceContext.Provider></QueryClientProvider></I18nProvider>);
+  const fallback = await screen.findByRole("img", { name: "A tree" });
+  expect(fallback.textContent).toBe("A tree");
+  expect(fallback.getAttribute("aria-busy")).toBe("false");
+  expect(source.load).toHaveBeenCalledTimes(2);
 });
