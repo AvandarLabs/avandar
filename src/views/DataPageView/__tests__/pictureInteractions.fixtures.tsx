@@ -2,7 +2,7 @@
 import { I18nProvider } from "@lingui/react";
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
 import { EditorContent } from "@tiptap/react";
 import { vi } from "vitest";
@@ -17,6 +17,7 @@ import { PictureFilesExtension } from "@/views/DataPageView/pictures/PictureFile
 import { PictureKeys } from "@/views/DataPageView/pictures/PictureKeys/PictureKeys";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { User } from "$/models/User/User";
 import type { PictureUploads } from "@/views/DataPageView/pictures/PictureUploads/PictureUploads";
 import type { RenderResult } from "@testing-library/react";
 import type { JSONContent } from "@tiptap/core";
@@ -72,6 +73,7 @@ export function openPictureInteractions({
   });
   const storage = editor.storage.pictureFiles;
   storage.dataPageId = "page" as DataPage.Id;
+  storage.expectedAccountId = "account" as User.Id;
   const start = vi.spyOn(storage.uploads, "start").mockImplementation(() => {});
   const notifyUploads = _observeUploads(storage.uploads);
   const rendered = render(
@@ -114,9 +116,35 @@ export function uploadPicture({
   fireEvent.change(container.querySelector("input[type=file]")!, {
     target: { files: [new File(["x"], "x.png", { type: "image/png" })] },
   });
+  completePictureUpload({ start, fileId: "new.png" });
+}
+
+/** Delivers the chosen block picture's latest upload result. */
+export function completePictureUpload({
+  start,
+  fileId,
+}: {
+  start: PictureInteractionsFixture["start"];
+  fileId: string;
+}): void {
   act(() => {
-    start.mock.calls
-      .at(-1)![0]
-      .onStored({ fileId: "new.png", width: 100, height: 100 });
+    start.mock.calls.at(-1)![0].onStored({ fileId, width: 100, height: 100 });
+  });
+}
+
+/** Chooses a new file through the filled picture block's editing menu. */
+export async function choosePictureReplacement(
+  container: HTMLElement,
+): Promise<void> {
+  fireEvent.click(
+    await screen.findByRole("button", { name: /change this picture/i }),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: /choose another picture/i }),
+  );
+  fireEvent.change(container.querySelector("input[type=file]")!, {
+    target: {
+      files: [new File(["x"], "replacement.png", { type: "image/png" })],
+    },
   });
 }

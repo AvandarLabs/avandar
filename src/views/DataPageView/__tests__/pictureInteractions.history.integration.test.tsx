@@ -2,9 +2,13 @@
 /** Exercises picture insertion, replacement and removal in editor history. */
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { redo, undo } from "@tiptap/pm/history";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
+import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
+import { updatePictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
 import {
+  choosePictureReplacement,
+  completePictureUpload,
   image,
   openPictureInteractions,
   paragraph,
@@ -126,13 +130,7 @@ it("undoes a menu replacement separately after a drop fills a spot added from th
     await waitFor(() => {
       return expect(start).toHaveBeenCalledOnce();
     });
-    act(() => {
-      start.mock.calls[0]![0].onStored({
-        fileId: "dropped.png",
-        width: 100,
-        height: 100,
-      });
-    });
+    completePictureUpload({ start, fileId: "dropped.png" });
     expect(editor.state.doc.lastChild?.attrs.picture).toEqual({
       fileId: "dropped.png",
     });
@@ -201,4 +199,153 @@ it("undoes replacing a picture through its menu", async () => {
   act(() => {
     editor.destroy();
   });
+});
+
+it.each([false, true])(
+  "drops an unfinished replacement across undo with redo=%s",
+  async (shouldRedo) => {
+    const { editor, container, start } = openPictureInteractions({
+      content: [image({ fileId: "old.png" }), paragraph],
+    });
+    try {
+      act(() => {
+        updatePictureBlock(editor, {
+          id: "image",
+          changes: { picture: { fileId: "middle.png" } },
+        });
+      });
+      await choosePictureReplacement(container);
+      _undo(editor);
+      if (shouldRedo) {
+        act(() => {
+          redo(editor.state, editor.view.dispatch);
+        });
+      }
+      completePictureUpload({ start, fileId: "late.png" });
+      expect(editor.state.doc.firstChild?.attrs.picture).toEqual({
+        fileId: shouldRedo ? "middle.png" : "old.png",
+      });
+    } finally {
+      act(() => {
+        editor.destroy();
+      });
+    }
+  },
+);
+
+it("keeps the newer caption when an unfinished replacement arrives", async () => {
+  const { editor, container, start } = openPictureInteractions({
+    content: [image({ fileId: "old.png" }), paragraph],
+  });
+  try {
+    await choosePictureReplacement(container);
+    act(() => {
+      editor.view.dispatch(
+        editor.state.tr.setNodeAttribute(0, "caption", "New caption"),
+      );
+    });
+    completePictureUpload({ start, fileId: "replacement.png" });
+    expect(editor.state.doc.firstChild?.attrs).toMatchObject({
+      picture: { fileId: "replacement.png" },
+      caption: "New caption",
+    });
+  } finally {
+    act(() => {
+      editor.destroy();
+    });
+  }
+});
+
+it("does not apply a pending replacement to a new block with the same ID and file", async () => {
+  const original = image({ fileId: "old.png" });
+  const { editor, container, start } = openPictureInteractions({
+    content: [original, paragraph],
+  });
+  try {
+    await choosePictureReplacement(container);
+    act(() => {
+      editor.view.dispatch(
+        editor.state.tr.replaceWith(0, 1, editor.schema.nodeFromJSON(original)),
+      );
+    });
+    completePictureUpload({ start, fileId: "late.png" });
+    expect(editor.state.doc.firstChild?.attrs.picture).toEqual({
+      fileId: "old.png",
+    });
+  } finally {
+    act(() => {
+      editor.destroy();
+    });
+  }
+});
+
+it.each(["dataPageId", "expectedAccountId"] as const)(
+  "discards a stored block replacement after its %s has changed",
+  async (contextKey) => {
+    const { editor, container, start } = openPictureInteractions({
+      content: [image({ fileId: "old.png" }), paragraph],
+    });
+    try {
+      await choosePictureReplacement(container);
+      editor.storage.pictureFiles[contextKey] = undefined;
+      completePictureUpload({ start, fileId: "late.png" });
+      expect(editor.state.doc.firstChild?.attrs.picture).toEqual({
+        fileId: "old.png",
+      });
+    } finally {
+      act(() => {
+        editor.destroy();
+      });
+    }
+  },
+);
+
+it("keeps the restored picture when a retry finishes after undo", async () => {
+  const { editor, container, start } = openPictureInteractions({
+    content: [image({ fileId: "old.png" }), paragraph],
+  });
+  const upload = vi.spyOn(DataPagePictureClient, "upload");
+  const retry =
+    Promise.withResolvers<Awaited<ReturnType<typeof DataPagePictureClient.upload>>>();
+  const queue = editor.storage.pictureFiles.uploads;
+  try {
+    act(() => {
+      updatePictureBlock(editor, {
+        id: "image",
+        changes: { picture: { fileId: "middle.png" } },
+      });
+    });
+    start.mockRestore();
+    upload
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockReturnValueOnce(retry.promise);
+
+    await choosePictureReplacement(container);
+    await act(async () => {
+      await queue.waitUntilIdle();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => {
+      expect(upload).toHaveBeenCalledTimes(2);
+    });
+    _undo(editor);
+    expect(queue.get("image")).toBeUndefined();
+    await act(async () => {
+      retry.resolve({
+        status: "stored",
+        fileId: "late.png",
+        width: 100,
+        height: 100,
+      });
+      await queue.waitUntilIdle();
+    });
+    expect(editor.state.doc.firstChild?.attrs.picture).toEqual({
+      fileId: "old.png",
+    });
+  } finally {
+    upload.mockRestore();
+    act(() => {
+      editor.destroy();
+    });
+  }
 });

@@ -2,6 +2,7 @@ import { closeHistory } from "@tiptap/pm/history";
 import { isDesktop } from "$/platform/isDesktop";
 import { PictureFiles } from "@/clients/dataPages/pictures/PictureFiles/PictureFiles";
 import { updatePictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
+import { createChosenPictureUploads } from "./createChosenPictureUploads";
 import { PictureFileInsertion } from "./PictureFileInsertion";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
@@ -26,7 +27,6 @@ type Destination = OpeningPage & {
 };
 type UploadIntent = OpeningPage & { id: string; file: File };
 type UploadCompletion = Parameters<PictureUploads["start"]>[0]["onStored"];
-
 type UploadContext = {
   editor: Editor;
   storage: PictureFilesStorage;
@@ -50,6 +50,7 @@ export type PictureFileUploads = {
   canAdd: (view: EditorView) => boolean;
   isWorking: (id: string) => boolean;
   addFiles: (gesture: PictureFileGesture) => void;
+  chooseForBlock: ReturnType<typeof createChosenPictureUploads>["choose"];
   sync: (view: EditorView) => void;
 };
 
@@ -295,8 +296,8 @@ function _addFiles({
 }
 
 /**
- * Gives PictureFilesExtension one queue for paste and drop preparation and
- * keeps in-flight uploads synchronized with their undoable document positions.
+ * Gives PictureFilesExtension one queue for picture file gestures and keeps
+ * in-flight uploads synchronized with the editor's picture history.
  */
 export function createPictureFileUploads({
   editor,
@@ -316,6 +317,13 @@ export function createPictureFileUploads({
     uploading: new Map(),
     onUnsupported,
   };
+  const chooser = createChosenPictureUploads({
+    editor,
+    storage,
+    canAdd: (view) => {
+      return _canAdd({ storage, view });
+    },
+  });
   return {
     canAdd: (view) => {
       return _canAdd({ storage, view });
@@ -326,7 +334,9 @@ export function createPictureFileUploads({
     addFiles: (gesture) => {
       _addFiles({ context, gesture });
     },
+    chooseForBlock: chooser.choose,
     sync: (view) => {
+      chooser.sync();
       _syncUploads({ context, view });
     },
   };

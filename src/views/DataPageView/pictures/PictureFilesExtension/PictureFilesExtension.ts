@@ -38,6 +38,7 @@ export type PictureFilesStorage = {
    * text.
    */
   pasteAtPageStart?: (event: ClipboardEvent, onInserted: () => void) => boolean;
+  chooseForBlock?: PictureFileUploads["chooseForBlock"];
   pendingAdditions: Set<string>;
 };
 
@@ -191,6 +192,7 @@ export const PictureFilesExtension = Extension.create<
         notifyError(i18n._(msg`Use a PNG, JPEG or WebP picture`));
       },
     });
+    storage.chooseForBlock = uploads.chooseForBlock;
     storage.listenForBodyFileDrops = (body) => {
       return PictureFileDrop.listen({ view: editor.view, area: body, uploads });
     };
