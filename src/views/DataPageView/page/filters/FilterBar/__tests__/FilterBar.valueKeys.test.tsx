@@ -7,7 +7,6 @@ import {
   openChip,
   renderFilterBar,
   resetFilterBarFixtures,
-  sleep,
 } from "./FilterBar.fixtures";
 
 vi.mock("@tanstack/react-router", async (original) => {
@@ -33,16 +32,9 @@ function _answerSearches(
     return { values: answers[search] ?? [], hasMore: false };
   });
   return (search) => {
-    let release = () => {};
-    held.set(
-      search,
-      new Promise((resolve) => {
-        release = resolve;
-      }),
-    );
-    return () => {
-      release();
-    };
+    const pending = Promise.withResolvers<void>();
+    held.set(search, pending.promise);
+    return pending.resolve;
   };
 }
 
@@ -54,6 +46,19 @@ async function _openList(): Promise<HTMLElement> {
   return screen.getByRole("combobox", { name: "Search County" });
 }
 
+async function _waitForRequest({
+  search,
+  afterCall = 0,
+}: {
+  search: string | undefined;
+  afterCall?: number;
+}): Promise<void> {
+  await waitFor(() => {
+    const requests = vi.mocked(data.getFieldValues).mock.calls.slice(afterCall);
+    expect(requests).toContainEqual([expect.objectContaining({ search })]);
+  });
+}
+
 /** Waits until the list holds the answer to what is in the box. */
 async function _waitForAnswer(): Promise<void> {
   await waitFor(() => {
@@ -61,10 +66,7 @@ async function _waitForAnswer(): Promise<void> {
   });
 }
 
-/**
- * Presses a key in the box as soon as the list's rows change, which is before
- * any timer set while they were drawn has run. Returns what is called then.
- */
+/** Returns a spy that presses a key when the list's rows change. */
 function _pressOnNextRows({
   search,
   key,
@@ -76,6 +78,7 @@ function _pressOnNextRows({
     observer.disconnect();
     fireEvent.keyDown(search, key);
   });
+  // Observe the rows so the key press happens before queued timers run.
   const observer = new MutationObserver(press);
   observer.observe(screen.getByRole("listbox"), {
     childList: true,
@@ -91,32 +94,42 @@ describe.each([
   const arrow = { key: "ArrowDown", code: "ArrowDown" };
 
   it.each([
-    ["before the pause is over", 0],
-    ["while the answer is on its way", 400],
-  ])("chooses a value that was searched for, %s", async (__, wait) => {
-    const hold = _answerSearches({ "": ["Alpine", "Kern"], Kern: ["Kern"] });
-    hold("Kern");
-    const search = await _openList();
-    fireEvent.change(search, { target: { value: "Kern" } });
-    await sleep(wait);
-    fireEvent.keyDown(search, arrow);
-    fireEvent.keyDown(search, chooseKey);
-    expect(onChoose.mock.calls).toEqual([["f1", { in: ["Kern"] }]]);
-  });
+    { timing: "before the pause is over", waitsForRequest: false },
+    { timing: "while the answer is on its way", waitsForRequest: true },
+  ])(
+    "chooses a value that was searched for, $timing",
+    async ({ waitsForRequest }) => {
+      const hold = _answerSearches({ "": ["Alpine", "Kern"], Kern: ["Kern"] });
+      hold("Kern");
+      const search = await _openList();
+      fireEvent.change(search, { target: { value: "Kern" } });
+      if (waitsForRequest) {
+        await _waitForRequest({ search: "Kern" });
+      }
+      fireEvent.keyDown(search, arrow);
+      fireEvent.keyDown(search, chooseKey);
+      expect(onChoose.mock.calls).toEqual([["f1", { in: ["Kern"] }]]);
+    },
+  );
 
   it.each([
-    ["before the pause is over", 0],
-    ["while the answer is on its way", 400],
-  ])("chooses nothing when no value matches, %s", async (__, wait) => {
-    const hold = _answerSearches({ "": ["Alpine"], Kern: ["Kern"] });
-    hold("Kern");
-    const search = await _openList();
-    fireEvent.change(search, { target: { value: "Kern" } });
-    await sleep(wait);
-    fireEvent.keyDown(search, arrow);
-    fireEvent.keyDown(search, chooseKey);
-    expect(onChoose).not.toHaveBeenCalled();
-  });
+    { timing: "before the pause is over", waitsForRequest: false },
+    { timing: "while the answer is on its way", waitsForRequest: true },
+  ])(
+    "chooses nothing when no value matches, $timing",
+    async ({ waitsForRequest }) => {
+      const hold = _answerSearches({ "": ["Alpine"], Kern: ["Kern"] });
+      hold("Kern");
+      const search = await _openList();
+      fireEvent.change(search, { target: { value: "Kern" } });
+      if (waitsForRequest) {
+        await _waitForRequest({ search: "Kern" });
+      }
+      fireEvent.keyDown(search, arrow);
+      fireEvent.keyDown(search, chooseKey);
+      expect(onChoose).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     ["the marked value when it moves", ["Alpine", "Kern"], [["Kern"]]],
@@ -126,12 +139,14 @@ describe.each([
     const hold = _answerSearches(answers);
     const search = await _openList();
     fireEvent.change(search, { target: { value: "Kern" } });
+    await _waitForRequest({ search: "Kern" });
     await _waitForAnswer();
     answers[""] = fullList;
     const release = hold("");
+    const priorCalls = vi.mocked(data.getFieldValues).mock.calls.length;
     fireEvent.change(search, { target: { value: "" } });
     fireEvent.keyDown(search, arrow);
-    await sleep(400);
+    await _waitForRequest({ search: undefined, afterCall: priorCalls });
     const pressed = _pressOnNextRows({ search, key: chooseKey });
     release();
     await waitFor(() => {
@@ -156,6 +171,7 @@ it("keeps a value the answer matched in its own way", async () => {
   _answerSearches({ "": ["Alpine"], istanbul: ["İstanbul"] });
   const search = await _openList();
   fireEvent.change(search, { target: { value: "istanbul" } });
+  await _waitForRequest({ search: "istanbul" });
   await _waitForAnswer();
   expect(screen.getByRole("option", { name: "İstanbul" })).toBeInTheDocument();
 });

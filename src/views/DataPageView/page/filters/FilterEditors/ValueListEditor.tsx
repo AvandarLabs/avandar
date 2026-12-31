@@ -36,7 +36,10 @@ function _toggleValue({
   return nextValues.length > 0 ? { in: nextValues } : undefined;
 }
 
-/** Keeps the keyboard mark on the same value when the visible rows change. */
+/**
+ * Gives `ValueListEditor` a combobox that keeps its keyboard mark on the same
+ * value as the visible rows change.
+ */
 function useValueListCombobox(
   listed: readonly string[],
 ): ReturnType<typeof useCombobox> {
