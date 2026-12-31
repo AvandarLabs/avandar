@@ -36,6 +36,25 @@ function _toggleValue({
   return nextValues.length > 0 ? { in: nextValues } : undefined;
 }
 
+/** Keeps the keyboard mark on the same value when the visible rows change. */
+function useValueListCombobox(
+  listed: readonly string[],
+): ReturnType<typeof useCombobox> {
+  const combobox = useCombobox({ opened: true });
+  // The library keeps the mark as a row number, and its own reading of it waits
+  // for a timer: a key pressed before then would choose by the old number.
+  useLayoutEffect(
+    function keepMarkOnItsValue() {
+      const row = `#${combobox.getListId()} [data-combobox-option]`;
+      const rows = [...document.querySelectorAll(row)];
+      const marked = document.querySelector(`${row}[data-combobox-selected]`);
+      combobox.updateSelectedOptionIndex(marked ? rows.indexOf(marked) : -1);
+    },
+    [combobox, listed],
+  );
+  return combobox;
+}
+
 /** A searchable list of values, to choose one or several of. */
 export function ValueListEditor({
   filter,
@@ -47,18 +66,7 @@ export function ValueListEditor({
   const chosen = test && "in" in test ? test.in : [];
   const list = useValueList({ filter, data, chosen });
   const searchInput = useRef<HTMLInputElement>(null);
-  const combobox = useCombobox({ opened: true });
-  // The library keeps the mark as a row number, and its own reading of it waits
-  // for a timer: a key pressed before then would choose by the old number.
-  useLayoutEffect(
-    function keepMarkOnItsValue() {
-      const row = `#${combobox.getListId()} [data-combobox-option]`;
-      const rows = [...document.querySelectorAll(row)];
-      const marked = document.querySelector(`${row}[data-combobox-selected]`);
-      combobox.updateSelectedOptionIndex(marked ? rows.indexOf(marked) : -1);
-    },
-    [combobox, list.listed],
-  );
+  const combobox = useValueListCombobox(list.listed);
   const isMulti = mode === "select_multi";
   const choose = (value: string) => {
     onChoose(isMulti ? _toggleValue({ chosen, value }) : { in: [value] });

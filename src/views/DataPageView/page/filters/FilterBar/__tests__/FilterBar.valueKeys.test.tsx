@@ -65,10 +65,13 @@ async function _waitForAnswer(): Promise<void> {
  * Presses a key in the box as soon as the list's rows change, which is before
  * any timer set while they were drawn has run. Returns what is called then.
  */
-function _pressOnNextRows(
-  search: HTMLElement,
-  key: Readonly<{ key: string; code: string }>,
-): () => void {
+function _pressOnNextRows({
+  search,
+  key,
+}: {
+  search: HTMLElement;
+  key: Readonly<{ key: string; code: string }>;
+}): () => void {
   const press = vi.fn(() => {
     observer.disconnect();
     fireEvent.keyDown(search, key);
@@ -129,7 +132,7 @@ describe.each([
     fireEvent.change(search, { target: { value: "" } });
     fireEvent.keyDown(search, arrow);
     await sleep(400);
-    const pressed = _pressOnNextRows(search, chooseKey);
+    const pressed = _pressOnNextRows({ search, key: chooseKey });
     release();
     await waitFor(() => {
       return expect(pressed).toHaveBeenCalled();
