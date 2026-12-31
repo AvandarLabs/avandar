@@ -1,6 +1,7 @@
 /** That whatever holds a parcel can be seen, whatever colors a theme has. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq, prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VideoThemeScope } from "../../../../videoTheme/VideoThemeScope/VideoThemeScope";
@@ -197,9 +198,7 @@ THEMES.forEach(({ name: themeName, color, behind }) => {
 THEMES.forEach(({ name: themeName, color, behind }) => {
   test(`every number can be read: ${themeName}`, () => {
     const { surface = SURFACE } = color;
-    const grounds = behind.filter((painted) => {
-      return painted !== surface;
-    });
+    const grounds = behind.filter(valNotEq(surface));
     const faint = [24, 48, 100, 150].flatMap((frame) => {
       const drawn = _drawFrame({ frame, color });
       const legend = drawn.texts.filter(({ label, top }) => {
@@ -247,11 +246,7 @@ BUILT_IN_THEMES.forEach((themeName) => {
       getNumbersOnParcels(drawn).forEach(({ id, color }) => {
         assert.equal(color, text, `the number on ${id}`);
       });
-      const colors = new Set(
-        drawn.equipment.map(({ color }) => {
-          return color;
-        }),
-      );
+      const colors = new Set(drawn.equipment.map(prop("color")));
       [face, ground].forEach((fill) => {
         colors.delete(fill);
       });

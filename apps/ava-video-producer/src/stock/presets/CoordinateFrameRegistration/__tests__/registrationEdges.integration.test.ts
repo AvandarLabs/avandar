@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getWordsFromMarkup,
   listWordClashes,
@@ -203,9 +204,7 @@ test("no number leaves at the moment when the edges get their decimals", () => {
       const [before, after] = [72, 73].map((frame) => {
         const markup = draw({ input, frame, themeName });
         return getTaggedTexts({ markup, name: "data-overlay-number" }).map(
-          ({ tag }) => {
-            return tag;
-          },
+          prop("tag"),
         );
       });
       assert.deepEqual(after, before, `${name} ${themeName}`);

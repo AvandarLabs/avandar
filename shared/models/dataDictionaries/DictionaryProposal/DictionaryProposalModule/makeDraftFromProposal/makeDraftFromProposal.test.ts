@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid.ts";
 import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary.ts";
@@ -100,18 +101,10 @@ describe("makeDraftFromProposal", () => {
       proposal,
       labels: _labelsFor(proposal),
     });
-    expect(
-      draft.entries.map((entry) => {
-        return entry.name;
-      }),
-    ).toEqual(["GENDER", "case_id"]);
+    expect(draft.entries.map(prop("name"))).toEqual(["GENDER", "case_id"]);
     const gender = draft.entries[0];
     expect(gender?.columnNames).toEqual(["sex"]);
-    expect(
-      gender?.codings.map((coding) => {
-        return coding.isPrimary;
-      }),
-    ).toEqual([true, false]);
+    expect(gender?.codings.map(prop("isPrimary"))).toEqual([true, false]);
   });
 
   it("saves each value's label, and a blank label for a value without one", () => {

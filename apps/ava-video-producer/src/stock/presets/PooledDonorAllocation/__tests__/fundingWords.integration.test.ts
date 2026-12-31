@@ -1,6 +1,7 @@
 /** That words, numbers and samples stand clear, each next to its own thing. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
   getDistance,
@@ -127,9 +128,7 @@ function _getBoxOfWords({
   drawn,
   words,
 }: Readonly<{ drawn: FundingFrame; words: string }>): Box {
-  const text = drawn.texts.find(({ label }) => {
-    return label === words;
-  });
+  const text = drawn.texts.find(propEq("label", words));
   assert.ok(text, `${words} is not on screen`);
   return getLetterBoxFromDrawnText(text);
 }

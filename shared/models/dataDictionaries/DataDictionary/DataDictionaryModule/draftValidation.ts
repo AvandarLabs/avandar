@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, valNotEq } from "@avandar/utils";
 import type {
   DataDictionaryCodeListDraft,
   DataDictionaryDraft,
@@ -63,9 +63,7 @@ function _findEntryIssues(
 function _pairSpellings(pair: DataDictionaryCodeList.Pair): string[] {
   return [pair.label, ...pair.acceptedSpellings]
     .map(normalizeKey)
-    .filter((spelling) => {
-      return spelling !== "";
-    });
+    .filter(valNotEq(""));
 }
 
 function _findPairIssues(

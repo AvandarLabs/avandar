@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { GHO_FACT_COLUMNS } from "@pipelines/gho/ghoFactColumns/ghoFactColumns";
 import { HttpClientFactory } from "$/utils/HttpClientFactory/HttpClientFactory";
 import type { OpenDataHttp } from "$/connectors/open-data/CkanClient/CkanClient.types";
@@ -118,9 +119,7 @@ function _answer(
   if (dimension !== undefined) {
     return Response.json({ value: dimension.values ?? [] });
   }
-  const indicator = options.indicators.find((candidate) => {
-    return path === candidate.code;
-  });
+  const indicator = options.indicators.find(propEq("code", path));
   return indicator === undefined
     ? new Response("not found", { status: 404 })
     : Response.json(_buildProbeBody({ indicator, url: options.url }));

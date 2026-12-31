@@ -1,4 +1,5 @@
 import { PluginError } from "@avandar/plugin-sdk";
+import { valEq } from "@avandar/utils";
 import { Parser } from "node-sql-parser";
 import type { AST, Select } from "node-sql-parser";
 
@@ -79,10 +80,7 @@ function _isDeniedFunctionName(name: string): boolean {
   return (
     DENIED_FUNCTION_NAMES.prefixes.some((prefix) => {
       return lowerName.startsWith(prefix);
-    }) ||
-    DENIED_FUNCTION_NAMES.exact.some((exactName) => {
-      return lowerName === exactName;
-    })
+    }) || DENIED_FUNCTION_NAMES.exact.some(valEq(lowerName))
   );
 }
 

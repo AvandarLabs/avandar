@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, valEq } from "@avandar/utils";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { AvaMapConfigValues } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigValues";
 import { getFeatureListAccessFromMapLayer } from "@/clients/maps/MapLayerFeatureList/getFeatureListAccessFromMapLayer/getFeatureListAccessFromMapLayer";
@@ -106,9 +106,7 @@ export const ExportFeatureListConfig = {
     }>,
   ): AvaMapConfig.ExportFeatureList => {
     const { featureList, columnId } = options;
-    const sortColumnId = featureList.columnIds.find((candidate) => {
-      return candidate === columnId;
-    });
+    const sortColumnId = featureList.columnIds.find(valEq(columnId));
     return {
       ...featureList,
       sort:

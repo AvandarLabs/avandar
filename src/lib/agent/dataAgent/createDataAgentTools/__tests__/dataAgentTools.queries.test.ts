@@ -1,4 +1,5 @@
 import { RESERVED_AI_TOOL_NAMES } from "@avandar/plugin-manifest";
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import {
   ALIASES,
@@ -171,11 +172,7 @@ describe("built-in tool names", () => {
     ];
 
     expect(RESERVED_AI_TOOL_NAMES).toEqual(
-      expect.arrayContaining(
-        builtInTools.map((tool) => {
-          return tool.name;
-        }),
-      ),
+      expect.arrayContaining(builtInTools.map(prop("name"))),
     );
   });
 });

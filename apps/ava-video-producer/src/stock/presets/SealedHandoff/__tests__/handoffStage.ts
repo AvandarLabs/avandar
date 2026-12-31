@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -213,9 +214,7 @@ export function getCutouts({
   assert.ok(flaps.includes("data-final-flap"), "the top flap is not cut");
   assert.ok(!flaps.includes("data-opaque-cover"), "the cover is cut");
   return getPaintedInkFromMarkup(content)
-    .filter(({ color }) => {
-      return color === "black";
-    })
+    .filter(propEq("color", "black"))
     .map(({ left, top, right, bottom, opacity }) => {
       return {
         box: {

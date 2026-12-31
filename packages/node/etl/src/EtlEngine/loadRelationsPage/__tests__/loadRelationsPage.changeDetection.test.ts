@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   createCrawlMetricsRecorder,
   SYSTEM_CLOCK,
@@ -183,11 +184,9 @@ describe("loadRelationsPage (metrics, change detection, and scopes)", () => {
       ),
     });
 
-    expect(
-      listings.getRows().map((row) => {
-        return row.pipeline_scope_keys;
-      }),
-    ).toEqual([["x"]]);
+    expect(listings.getRows().map(prop("pipeline_scope_keys"))).toEqual([
+      ["x"],
+    ]);
   });
 
   it("adds a second scope's key to a row another scope wrote, once", async () => {

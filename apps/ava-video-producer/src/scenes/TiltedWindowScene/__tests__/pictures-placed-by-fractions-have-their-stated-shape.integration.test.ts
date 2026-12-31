@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { storyboardSchema } from "../../../storyboard/schema/schema";
 import type { WindowSource } from "../../scenes.types";
 
@@ -34,9 +35,7 @@ function _readPlacedSources(): WindowSource[] {
         ? [
             ...(shot.props.windows ?? []),
             ...(shot.props.secondary ? [shot.props.secondary] : []),
-            ...(shot.props.pair ?? []).map(({ window }) => {
-              return window;
-            }),
+            ...(shot.props.pair ?? []).map(prop("window")),
           ]
         : [];
     })

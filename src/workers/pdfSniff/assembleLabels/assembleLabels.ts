@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type { AssembledLabel, BBox, TextItem } from "../pdfSniff.types";
 
 /**
@@ -152,11 +153,7 @@ function _buildLabel(cluster: Cluster): AssembledLabel {
   const bbox: BBox = [cluster.x0, cluster.y0, cluster.x1, cluster.y1];
 
   return {
-    text: ordered
-      .map((i) => {
-        return i.text;
-      })
-      .join(" "),
+    text: ordered.map(prop("text")).join(" "),
     cx: (cluster.x0 + cluster.x1) / 2,
     cy: (cluster.y0 + cluster.y1) / 2,
     bbox,

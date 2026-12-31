@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
@@ -53,9 +54,7 @@ function _descriptionOf({
   state: NewDictionaryState;
   entryKey: string;
 }) {
-  return state.proposal?.entries.find((entry) => {
-    return entry.key === entryKey;
-  });
+  return state.proposal?.entries.find(propEq("key", entryKey));
 }
 
 describe("newDictionaryReducer descriptions", () => {
@@ -152,9 +151,7 @@ describe("newDictionaryReducer descriptions", () => {
       suggestions: [{ entryKey: "missing", description: "Nobody's." }],
       rewritableEntryKeys: ["missing"],
     });
-    const descriptions = state.proposal?.entries.map((entry) => {
-      return entry.description;
-    });
+    const descriptions = state.proposal?.entries.map(prop("description"));
     expect(descriptions).toEqual(["", ""]);
   });
 });

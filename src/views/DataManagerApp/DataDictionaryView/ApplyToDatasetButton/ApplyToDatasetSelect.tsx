@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Loader, Select } from "@mantine/core";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -34,11 +35,7 @@ export function ApplyToDatasetSelect({
       data={[...options]}
       value={datasetId ?? null}
       onChange={(value) => {
-        onChange(
-          options.find((option) => {
-            return option.value === value;
-          })?.value,
-        );
+        onChange(options.find(propEq("value", value))?.value);
       }}
       searchable
       disabled={isLoading}

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   makeStockTextExtremes,
   STOCK_THEME_EXTREMES,
@@ -195,9 +196,7 @@ function _assertCalloutsAreClear({
 
 /** The column of text stays free of bars and of the lines that lead to it. */
 function _assertInkStopsBeforeCallouts(root: Element): void {
-  const barEnds = getBarInk(root).map(({ right }) => {
-    return right;
-  });
+  const barEnds = getBarInk(root).map(prop("right"));
   const lineEnds = [...root.querySelectorAll("[data-bar-leader]")].flatMap(
     (_, index) => {
       return getLeaderPieces({ root, index }).flatMap(({ points, width }) => {
@@ -239,9 +238,7 @@ THEMES.forEach((extreme) => {
         .sort((first, second) => {
           return first.to - second.to;
         })
-        .map(({ label }) => {
-          return label;
-        });
+        .map(prop("label"));
       const frames =
         extreme.name === "classic"
           ? CALLOUT_FRAMES.classic

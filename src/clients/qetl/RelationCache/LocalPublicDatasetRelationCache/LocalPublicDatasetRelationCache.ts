@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { RelationCacheWriteFailedError } from "$/models/relations/RelationCachePort/RelationCacheWriteFailedError";
 import { isQuotaExceededError } from "@/clients/qetl/RelationCache/isQuotaExceededError";
 import {
@@ -184,13 +185,7 @@ async function _evict(
     return;
   }
   const datasetIds = new Set(
-    refs
-      .filter((ref) => {
-        return ref.kind === "dataset";
-      })
-      .map((ref) => {
-        return ref.id;
-      }),
+    refs.filter(propEq("kind", "dataset")).map(prop("id")),
   );
   if (datasetIds.size === 0) {
     return;

@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import { getSketchPathsFromShape } from "../../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
 import { getSteadySketchProfile } from "../../primitives/SteadyShape/getSteadySketchProfile/getSteadySketchProfile";
 import type { ResolvedSketchProfile } from "../../../videoTheme/videoTheme.types";
@@ -65,9 +66,7 @@ export function getDrawnOutlineFromBox({
     paint,
     profile: getSteadySketchProfile({ shape, profile, paint }),
   })
-    .filter(({ stroke }) => {
-      return stroke !== "none";
-    })
+    .filter(propNotEq("stroke", "none"))
     .flatMap(({ d }) => {
       return _getCurvesFromPath(d);
     })

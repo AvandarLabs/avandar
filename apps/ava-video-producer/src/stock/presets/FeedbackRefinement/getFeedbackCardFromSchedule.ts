@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, valLte } from "@avandar/utils";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./FeedbackRefinement.schema";
@@ -35,12 +35,7 @@ function _getFreshness({
   motion,
 }: Readonly<Options>): number {
   // The second round starts on the first one's commit, with the same words.
-  const lastCommit = trips
-    .map(prop("commit"))
-    .filter((commit) => {
-      return frame >= commit;
-    })
-    .at(-1);
+  const lastCommit = trips.map(prop("commit")).filter(valLte(frame)).at(-1);
   return lastCommit === undefined
     ? 0
     : 1 -

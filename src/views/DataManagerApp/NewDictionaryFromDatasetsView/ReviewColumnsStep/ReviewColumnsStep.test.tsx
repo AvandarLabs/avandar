@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
@@ -93,11 +94,7 @@ function _keyOf({
   proposal: DictionaryProposal.T;
   name: string;
 }): string {
-  return (
-    proposal.entries.find((entry) => {
-      return entry.name === name;
-    })?.key ?? ""
-  );
+  return proposal.entries.find(propEq("name", name))?.key ?? "";
 }
 
 describe("ReviewColumnsStep", () => {
@@ -105,9 +102,7 @@ describe("ReviewColumnsStep", () => {
     _renderStep();
     expect(screen.getAllByRole("table")).toHaveLength(1);
     expect(_entryNamesInOrder()).toEqual(
-      TWO_DATASETS.entries.map((entry) => {
-        return entry.name;
-      }),
+      TWO_DATASETS.entries.map(prop("name")),
     );
   });
 

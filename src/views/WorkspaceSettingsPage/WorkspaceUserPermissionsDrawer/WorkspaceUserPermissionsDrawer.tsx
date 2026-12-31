@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Center, Drawer, Loader, Title } from "@mantine/core";
 import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
@@ -51,9 +52,7 @@ function useMemberPermissionsDrawerData({
   return {
     workspaceId: workspace.id,
     remoteMatrix,
-    initialTagIds: (member?.tags ?? []).map((tag) => {
-      return tag.id;
-    }),
+    initialTagIds: (member?.tags ?? []).map(prop("id")),
     userGroups,
     // `isFetching`, not `isLoading`: a restored persisted cache renders
     // immediately while the mount refetch is still in flight, and picking

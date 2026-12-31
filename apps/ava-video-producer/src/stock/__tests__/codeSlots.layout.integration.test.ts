@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BUILT_IN_VIDEO_THEMES } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
@@ -189,12 +190,8 @@ test("rejected code window titles still expose issues from the body", () => {
       frames: [150],
     });
     const missingGlyphSlots = report.issues
-      .filter(({ reason }) => {
-        return reason === "missing-glyph";
-      })
-      .map(({ slotId }) => {
-        return slotId;
-      });
+      .filter(propEq("reason", "missing-glyph"))
+      .map(prop("slotId"));
     assert.deepEqual(
       missingGlyphSlots.sort(),
       [bodySlot, "title"],

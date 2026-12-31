@@ -1,3 +1,4 @@
+import { propLte } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./RetryBackoff.schema";
@@ -59,9 +60,7 @@ export function getBackoffStateFromInputAndFrame({
 } {
   const { markers, waitFrames, totalDelay } = _getAttemptMarkers(input);
   const active =
-    [...markers].reverse().find((marker) => {
-      return frame >= marker.at;
-    }) ?? markers[0];
+    [...markers].reverse().find(propLte("at", frame)) ?? markers[0];
   const excursion = Math.sin(
     Math.PI *
       motion.ramp(frame, active.at, motion.scale(12), motion.travel.easing),

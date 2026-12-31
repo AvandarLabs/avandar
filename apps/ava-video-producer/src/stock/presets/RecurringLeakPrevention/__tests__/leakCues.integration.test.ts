@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
@@ -317,9 +318,7 @@ test("only the dry pipe and the example's name are there before f12", () => {
     [28, 61].forEach((frame) => {
       ["data-pipe", "data-worker-part"].forEach((mark) => {
         const ink = getMarkedInk({ frame, input, name: mark });
-        const opacities = ink.map(({ opacity }) => {
-          return opacity;
-        });
+        const opacities = ink.map(prop("opacity"));
         assert.ok(Math.max(...opacities) >= 0.9, `${name} ${mark}`);
       });
     });

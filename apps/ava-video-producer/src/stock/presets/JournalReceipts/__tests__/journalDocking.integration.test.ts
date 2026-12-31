@@ -1,5 +1,6 @@
 /** A receipt's first sight, what its docking closes, and the hold. */
 import assert from "node:assert/strict";
+import { propEq, prop } from "@avandar/utils";
 import { isInside } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import {
   getBox,
@@ -66,9 +67,7 @@ testUnderEveryTheme(
       const input = INPUTS[name];
       input.receipts.forEach(({ entryId }, index) => {
         const { dockAt } = getCues({ name, index, themeName });
-        const entry = input.entries.findIndex(({ id }) => {
-          return id === entryId;
-        });
+        const entry = input.entries.findIndex(propEq("id", entryId));
         const rises = _getFrames({ from: dockAt - 1, to: dockAt + 6 }).map(
           (frame) => {
             return readFrame({ frame, input, themeName }).rises[entry];
@@ -110,11 +109,7 @@ testUnderEveryTheme(
         const { markup } = readFrame({ frame, input, themeName });
         assert.equal(markup, settled.markup, `${name} f${frame}`);
       });
-      const closed = new Set(
-        input.receipts.map(({ entryId }) => {
-          return entryId;
-        }),
-      );
+      const closed = new Set(input.receipts.map(prop("entryId")));
       assert.deepEqual(
         settled.rises,
         input.entries.map(({ id }) => {

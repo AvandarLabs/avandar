@@ -1,3 +1,4 @@
+import { propLte } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import { getHandoverPositionFromInputAndFrame } from "./getHandoverPositionFromInputAndFrame";
 import {
@@ -75,11 +76,7 @@ export function getRecipientPoseFromInputAndFrame({
   handY: number;
 } {
   const selection =
-    selections
-      .filter((unit) => {
-        return unit.reach <= frame;
-      })
-      .at(-1) ?? selections[0];
+    selections.filter(propLte("reach", frame)).at(-1) ?? selections[0];
   const unit = getHandoverPositionFromInputAndFrame({
     ...selection,
     selection,

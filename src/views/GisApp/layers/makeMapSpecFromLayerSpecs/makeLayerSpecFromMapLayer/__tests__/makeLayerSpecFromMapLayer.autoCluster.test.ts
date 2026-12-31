@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { valueColumnId } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/__tests__/makeLayerSpecFromMapLayer.fixtures";
@@ -47,11 +48,11 @@ describe("makeLayerSpecFromMapLayer auto-clustering", () => {
       cluster: true,
       clusterRadius: MapLayer.defaultClusterRadiusPx,
     });
-    expect(
-      spec.layers.map(({ type }) => {
-        return type;
-      }),
-    ).toEqual(["circle", "symbol", "circle"]);
+    expect(spec.layers.map(prop("type"))).toEqual([
+      "circle",
+      "symbol",
+      "circle",
+    ]);
     expect(spec.layers[1]?.layout?.["text-field"]).toEqual([
       "get",
       "point_count_abbreviated",

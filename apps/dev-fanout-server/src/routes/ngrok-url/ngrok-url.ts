@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { NgrokDevUrlsManager } from "@fanout-server/NgrokDevUrlsManager";
 import { z } from "zod";
 import type { NgrokDevUrlTarget } from "@fanout-server/NgrokDevUrlsManager";
@@ -85,9 +86,9 @@ export async function onAddNgrokUrl(
     const targets: readonly NgrokDevUrlTarget[] =
       await NgrokDevUrlsManager.readNgrokDevUrls();
 
-    const existing: NgrokDevUrlTarget | undefined = targets.find((target) => {
-      return target.url === normalizedURL;
-    });
+    const existing: NgrokDevUrlTarget | undefined = targets.find(
+      propEq("url", normalizedURL),
+    );
 
     if (existing) {
       // return an http 409 Conflict error

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { buildParquetCachePartName } from "$/connectors/open-data/buildParquetCachePartPath/buildParquetCachePartPath";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { DuckDbDataTypeUtils } from "@/clients/DuckDbClient/DuckDbDataType";
@@ -89,16 +90,12 @@ function _sniffCsvFile({
 
 function _toPreview(sniffed: SniffedPreview): CatalogListingPreview {
   return {
-    columnNames: sniffed.columns.map((column) => {
-      return column.column_name;
-    }),
+    columnNames: sniffed.columns.map(prop("column_name")),
     dateColumnNames: sniffed.columns
       .filter((column) => {
         return DuckDbDataTypeUtils.isDateOrTimestamp(column.column_type);
       })
-      .map((column) => {
-        return column.column_name;
-      }),
+      .map(prop("column_name")),
     rows: sniffed.previewRows,
   };
 }

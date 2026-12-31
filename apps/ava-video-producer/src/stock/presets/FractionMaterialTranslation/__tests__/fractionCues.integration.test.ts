@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valEq } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
@@ -74,9 +75,7 @@ test("each answer waits for the last chosen part", () => {
     [0, 14, 29, 41, 57, 70, 84.75].forEach((frame) => {
       const texts = listTexts({ frame, themeName });
       assert.equal(
-        texts.filter((text) => {
-          return text === "1 / 2";
-        }).length,
+        texts.filter(valEq("1 / 2")).length,
         1,
         `${themeName} f${frame} shows the lesson's fraction only`,
       );
@@ -84,9 +83,7 @@ test("each answer waits for the last chosen part", () => {
     [85, 97, 110, 150].forEach((frame) => {
       const texts = listTexts({ frame, themeName });
       assert.equal(
-        texts.filter((text) => {
-          return text === "1 / 2";
-        }).length,
+        texts.filter(valEq("1 / 2")).length,
         4,
         `${themeName} f${frame} shows an answer under each material`,
       );

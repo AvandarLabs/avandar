@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildBaselineTryAgainTurn,
@@ -159,11 +160,7 @@ describe("the baseline conversation on a Try again question", () => {
 
     await _ask(TRY_AGAIN_QUESTION);
 
-    expect(
-      sentTurns.map((turn) => {
-        return turn.retryContext;
-      }),
-    ).toEqual([
+    expect(sentTurns.map(prop("retryContext"))).toEqual([
       undefined,
       { priorAssistantText: "Here it is.", priorGeneratedSql: "SELECT 1" },
     ]);

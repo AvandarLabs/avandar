@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { ASK_USER_TOOL } from "$/agent/dataAgent/dataAgentTools";
 import { createStoppableHost } from "@/lib/agent/dataAgent/createStoppableHost/createStoppableHost";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
@@ -88,9 +89,9 @@ async function _executeAskUser({
   options: AskUserToolOptions;
   params: AskUserParams;
 }>): Promise<AgentToolResult<undefined>> {
-  const askedCount = options.state.questions.filter((question) => {
-    return question.kind === "choice";
-  }).length;
+  const askedCount = options.state.questions.filter(
+    propEq("kind", "choice"),
+  ).length;
   if (askedCount >= MAX_QUESTIONS_PER_ANSWER) {
     return {
       content: [

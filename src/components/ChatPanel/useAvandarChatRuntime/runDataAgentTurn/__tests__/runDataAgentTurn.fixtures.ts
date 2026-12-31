@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { propEq } from "@avandar/utils";
 import { vi } from "vitest";
 import { PLUGIN_AI_TOOLS } from "$/agent/dataAgent/pluginAiTools.gen";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
@@ -92,9 +93,7 @@ export const PLUGIN_TOOL_CONTEXT = {
 
 /** Fit regression declaration available to run data agent turn tests. */
 export const FIT_REGRESSION_DECLARATION = PLUGIN_AI_TOOLS.find(
-  (declaration) => {
-    return declaration.name === "fitRegression";
-  },
+  propEq("name", "fitRegression"),
 )!;
 
 /** The contexts by ref key, as the turn's loader returns them. */

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { Text, UnstyledButton } from "@mantine/core";
 import type { ApplyColumnRow } from "@/views/DataManagerApp/ApplyDictionariesView/useApplyFlow";
 import type { ReactNode } from "react";
@@ -15,9 +16,7 @@ type Props = {
 
 function _formatSample(row: ApplyColumnRow): string {
   const values = row.profile?.values ?? [];
-  const sample = values.slice(0, SAMPLE_VALUE_COUNT).map((item) => {
-    return item.value;
-  });
+  const sample = values.slice(0, SAMPLE_VALUE_COUNT).map(prop("value"));
   return values.length > SAMPLE_VALUE_COUNT
     ? `${sample.join(", ")}…`
     : sample.join(", ");

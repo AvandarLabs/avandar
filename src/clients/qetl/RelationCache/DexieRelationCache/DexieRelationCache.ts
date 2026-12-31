@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   coversColumns,
   isFreshAt,
@@ -55,11 +56,7 @@ function _getGrowFromCandidate(
     );
   });
   if (growable.length > 1) {
-    const duplicateIdentityKeys = growable
-      .map((entry) => {
-        return entry.identityKey;
-      })
-      .join(", ");
+    const duplicateIdentityKeys = growable.map(prop("identityKey")).join(", ");
     throw new Error(
       `RelationCache §6.2 violation: more than one live entry for ` +
         `(${prepared.principalKey}, ${prepared.tableName}): ` +
@@ -186,9 +183,7 @@ async function _getSupersededIdentityKeys(
         sibling.identityKey !== entry.identityKey
       );
     })
-    .map((sibling) => {
-      return sibling.identityKey;
-    });
+    .map(prop("identityKey"));
 }
 
 async function _writeOnce({

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
@@ -187,9 +188,9 @@ describe("GadgetActionsMenu on an embed", () => {
     _renderMenu({ display: "embed", editor });
     await _findEmbedMenuItem("Show as link");
     expect(
-      screen.getAllByRole("menuitem", { hidden: true }).map((item) => {
-        return item.textContent;
-      }),
+      screen
+        .getAllByRole("menuitem", { hidden: true })
+        .map(prop("textContent")),
     ).toEqual(["Show as link"]);
   });
 

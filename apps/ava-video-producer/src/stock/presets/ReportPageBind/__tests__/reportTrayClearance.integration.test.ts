@@ -1,6 +1,7 @@
 /** Tray, lip and page numbers keep clear of every word beside them. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getInkBox, hasOverlap, type PaintedText } from "./ReportPaint";
 import {
   drawReport,
@@ -75,9 +76,7 @@ test("each page number stands clear of the accent line and the copy", () => {
       _isPageNumber,
     );
     assert.deepEqual(
-      numbers.map(({ text }) => {
-        return text;
-      }),
+      numbers.map(prop("text")),
       input.showPageNumbers
         ? input.sections.map((_, index) => {
             return String(index + 1);

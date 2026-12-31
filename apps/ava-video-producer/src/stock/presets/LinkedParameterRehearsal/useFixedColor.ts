@@ -1,3 +1,4 @@
+import { valGte } from "@avandar/utils";
 import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
 import { getColorOver } from "../../primitives/getColorOver/getColorOver";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -51,9 +52,5 @@ export function useFixedColor(): string {
     );
   });
   const enough = Math.min(DISTINCT, Math.max(...contrasts));
-  return colors[
-    contrasts.findIndex((contrast) => {
-      return contrast >= enough;
-    })
-  ];
+  return colors[contrasts.findIndex(valGte(enough))];
 }

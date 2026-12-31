@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import {
   countClarificationsInHistory,
   MAX_CLARIFICATIONS_PER_QUESTION,
@@ -131,11 +132,7 @@ function _buildAssistantText({
     return "";
   }
   if (parsed.createdCaseTypes && parsed.createdCaseTypes.length > 0) {
-    return parsed.createdCaseTypes
-      .map((caseType) => {
-        return caseType.name;
-      })
-      .join(", ");
+    return parsed.createdCaseTypes.map(prop("name")).join(", ");
   }
   if (parsed.proposedCaseType) {
     return caseTypeDraftIntro(parsed.proposedCaseType.name);

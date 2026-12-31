@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   sourceMergeChangedInput,
   sourceMergeDefaultInput,
@@ -165,9 +166,7 @@ function _getOutputEnds(layers: readonly PaintLayer[]): [number, number] {
     hook: "data-merge-output-front",
   });
   const xs = layers[index].outlines.flatMap(({ points }) => {
-    return points.map(({ x }) => {
-      return x;
-    });
+    return points.map(prop("x"));
   });
   return [xs[0], xs[xs.length - 1]];
 }

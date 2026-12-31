@@ -1,3 +1,5 @@
+import { prop } from "@avandar/utils";
+
 /** A span of a text, from `start` up to but not including `end`. */
 export type TextRange = {
   start: number;
@@ -218,7 +220,5 @@ export function filterAndRankByTokenSearch<T>(
     .sort((rankedA, rankedB) => {
       return rankedB.score - rankedA.score || rankedA.index - rankedB.index;
     })
-    .map((ranked) => {
-      return ranked.item;
-    });
+    .map(prop("item"));
 }

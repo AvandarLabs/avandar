@@ -1,6 +1,7 @@
 /** Which pairs light up, and when: in turn, or in groups if there are many. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { INPUTS } from "./clinicInputs";
 import {
   getFrames,
@@ -88,9 +89,7 @@ themeNames.forEach((themeName) => {
       const ink = readInk({ frame, themeName, input });
       const expected = _getExpected({ windows, frame });
       assert.deepEqual(getHighlightedSlots(ink), expected, `f${frame}`);
-      const isCue = windows.some(({ from }) => {
-        return from === frame;
-      });
+      const isCue = windows.some(propEq("from", frame));
       const isMiddle = [108, 118, 128].includes(frame);
       const least = isMiddle ? 1 : isCue ? SEEN : 0;
       const rings = getInkByData({ ink, name: "data-ring" });

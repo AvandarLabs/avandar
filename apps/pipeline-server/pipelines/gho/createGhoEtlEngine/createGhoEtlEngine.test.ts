@@ -3,6 +3,7 @@ import {
   createInMemoryListingsStore,
   loadCatalogFieldMapper,
 } from "@avandar/etl";
+import { prop } from "@avandar/utils";
 import {
   createFakeGhoApi,
   FAKE_GHO_BASE_URL,
@@ -150,9 +151,7 @@ describe("createGhoEtlEngine", () => {
     expect([
       row?.date_column_type_last_verified,
       listings.getRelationColumns(row?.id ?? "")?.length,
-      row?.companion_listings.map((companion) => {
-        return companion.apiResourceId;
-      }),
+      row?.companion_listings.map(prop("apiResourceId")),
       row?.api_freshness_probe?.token.kind,
     ]).toEqual([
       CHECKED_AT.toISOString(),

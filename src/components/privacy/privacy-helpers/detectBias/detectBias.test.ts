@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { detectBias } from "@/components/privacy/privacy-helpers/detectBias/detectBias";
 
@@ -41,20 +42,12 @@ describe("detectBias", () => {
 
   it('flags loaded "why are X poor" framing', () => {
     const result = detectBias("why are women in rural areas poor");
-    expect(
-      result.hits.some((h) => {
-        return h.category === "loaded_framing";
-      }),
-    ).toBe(true);
+    expect(result.hits.some(propEq("category", "loaded_framing"))).toBe(true);
   });
 
   it('flags "what\'s wrong with" framing', () => {
     const result = detectBias("what's wrong with this region's literacy rate");
-    expect(
-      result.hits.some((h) => {
-        return h.category === "loaded_framing";
-      }),
-    ).toBe(true);
+    expect(result.hits.some(propEq("category", "loaded_framing"))).toBe(true);
   });
 
   it('flags "normal household" framing', () => {
@@ -74,16 +67,12 @@ describe("detectBias", () => {
   it("deduplicates by label", () => {
     const text = "women are always X. women are never Y. women are usually Z.";
     const result = detectBias(text);
-    const generalizationHits = result.hits.filter((h) => {
-      return h.category === "gender_generalization";
-    });
+    const generalizationHits = result.hits.filter(
+      propEq("category", "gender_generalization"),
+    );
     // We may have multiple gender_generalization rules fire, but each one
     // only fires once.
-    const labels = new Set(
-      generalizationHits.map((h) => {
-        return h.label;
-      }),
-    );
+    const labels = new Set(generalizationHits.map(prop("label")));
     expect(generalizationHits.length).toBe(labels.size);
   });
 });

@@ -1,3 +1,4 @@
+import { valNotEq } from "@avandar/utils";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
@@ -258,9 +259,9 @@ function _withoutDictionary({
   const resolutions = Object.fromEntries(
     Object.entries(state.resolutions).filter(isKept),
   );
-  const dictionaryIds = (state.dictionaryIds ?? []).filter((id) => {
-    return id !== dictionaryId;
-  });
+  const dictionaryIds = (state.dictionaryIds ?? []).filter(
+    valNotEq(dictionaryId),
+  );
   return { ...state, dictionaryIds, picks, resolutions };
 }
 

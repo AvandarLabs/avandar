@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   getHookedLayerIndices,
@@ -92,9 +93,7 @@ function _draw({ size, frame }: Readonly<{ size: Size; frame: number }>): {
 
 function _getXs(layer: Readonly<PaintLayer>): number[] {
   return layer.outlines.flatMap(({ points }) => {
-    return points.map(({ x }) => {
-      return x;
-    });
+    return points.map(prop("x"));
   });
 }
 
@@ -234,9 +233,7 @@ test("the hub stays between its glyph and its label, with every port in sight, f
       `${name}: a hub of ${radius} cuts its glyph`,
     );
     const label = getDrawnStockPaintFromMarkup(markup).texts.find(
-      ({ text }) => {
-        return text === "MERGE";
-      },
+      propEq("text", "MERGE"),
     );
     assert.ok(label, `${name}: the hub's label is drawn`);
     const crossing = layers.find((layer) => {

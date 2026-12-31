@@ -1,4 +1,4 @@
-import { isDefined, makeMap, prop, propNotEq } from "@avandar/utils";
+import { isDefined, makeMap, prop, propNotEq, valNotEq } from "@avandar/utils";
 import { z } from "zod";
 import type { ReleaseCommands } from "../../createReleaseCommands";
 import type { ReleaseChangelogCommitInput } from "../collectReleaseChangelogCommits/collectReleaseChangelogCommits";
@@ -99,9 +99,7 @@ function _buildPullCredit(
     ),
   ];
   const merger = _isHuman(pull.mergedBy) ? pull.mergedBy?.login : undefined;
-  const separateReviewers = reviewers.filter((login) => {
-    return login !== merger;
-  });
+  const separateReviewers = reviewers.filter(valNotEq(merger));
   return [
     `by @${authorLogin}`,
     separateReviewers.length > 0

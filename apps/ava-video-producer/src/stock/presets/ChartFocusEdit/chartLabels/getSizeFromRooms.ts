@@ -1,3 +1,4 @@
+import { valLt, valGt } from "@avandar/utils";
 import { FIT_TEXT_SIZES } from "../../../primitives/FitText/wrapTextToLines";
 import { getLeastBottomFromLayout } from "../../../primitives/LabelInRoom/getLeastBottomFromLayout";
 import { getTextFitInsideOwnBounds } from "../../../textFit/getTextFitInsideOwnBounds";
@@ -48,12 +49,8 @@ export function getSizeFromRooms({
 }>): number {
   // Letters that a theme sets apart move closer before type gets smaller.
   const plain = { ...role, letterSpacing: undefined };
-  const smaller = FIT_TEXT_SIZES.filter((size) => {
-    return size < askedSize;
-  });
-  const larger = [askedSize, ...smaller.reverse()].filter((size) => {
-    return size > roomySize;
-  });
+  const smaller = FIT_TEXT_SIZES.filter(valLt(askedSize));
+  const larger = [askedSize, ...smaller.reverse()].filter(valGt(roomySize));
   return (
     larger.find((fontSize) => {
       return getRooms.every((getRoom) => {

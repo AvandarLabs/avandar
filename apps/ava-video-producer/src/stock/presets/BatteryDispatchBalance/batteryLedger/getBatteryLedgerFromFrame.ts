@@ -1,3 +1,4 @@
+import { propGt } from "@avandar/utils";
 import { interpolateFiniteRange } from "../../../numeric/interpolateFiniteRange/interpolateFiniteRange";
 import { getForwardProgress } from "../../../primitives/getForwardProgress/getForwardProgress";
 import { getLandingEasingFromCurve } from "../../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
@@ -199,9 +200,7 @@ function _getLegs({
     { key: "delivery", amountKwh: cycle.deliveredKwh, ...dispatch },
     { key: "dischargeLoss", amountKwh: cycle.dischargeLossKwh, ...dispatch },
   ];
-  return legs.filter(({ amountKwh }) => {
-    return amountKwh > 0;
-  });
+  return legs.filter(propGt("amountKwh", 0));
 }
 
 /**

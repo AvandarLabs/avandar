@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop } from "@avandar/utils";
 import { toRgba } from "@mantine/core";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
@@ -27,9 +28,7 @@ test("the name of the field stands over the middle of its own column", () => {
     [12, 38, 67, 100, 167].forEach((frame) => {
       const markup = draw({ input, frame });
       const words = getWordsFromMarkup(markup);
-      const heading = words.find(({ label }) => {
-        return label === "Category";
-      })!;
+      const heading = words.find(propEq("label", "Category"))!;
       const cells = getUnion(
         getPaintedInkFromMarkup(markup).filter(({ data }) => {
           return data["data-category-cell"] !== undefined;
@@ -53,9 +52,9 @@ test("the title of the result stands right over its first count", () => {
     (themeName) => {
       const input = INSTALL_INPUTS.default;
       const markup = draw({ input, frame: 96, themeName });
-      const title = getWordsFromMarkup(markup).find(({ label }) => {
-        return label === "Records by category";
-      })!;
+      const title = getWordsFromMarkup(markup).find(
+        propEq("label", "Records by category"),
+      )!;
       const track = getUnion(
         getPaintedInkFromMarkup(markup).filter(({ data }) => {
           return data["data-tally-category"] === "book";
@@ -92,12 +91,7 @@ test("a category without rows has an empty track and 0", () => {
   const counts = getWordsFromMarkup(markup).filter(({ label, left }) => {
     return left > 700 && /^\d$/.test(label);
   });
-  assert.deepEqual(
-    counts.map(({ label }) => {
-      return label;
-    }),
-    ["8", "0", "0"],
-  );
+  assert.deepEqual(counts.map(prop("label")), ["8", "0", "0"]);
 });
 
 test("segments are apart and stay on their own track", () => {

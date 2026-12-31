@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { getItemRooms, type ItemRooms } from "./getItemRooms";
 import type {
@@ -22,15 +23,11 @@ export function useCountedItemTypes({
   return {
     name: useFittingType({
       step: "3xs",
-      rooms: rooms.map(({ name }) => {
-        return name;
-      }),
+      rooms: rooms.map(prop("name")),
     }),
     size: useFittingType({
       step: "3xs",
-      rooms: rooms.map(({ size }) => {
-        return size;
-      }),
+      rooms: rooms.map(prop("size")),
     }),
   };
 }

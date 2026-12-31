@@ -1,8 +1,13 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, it } from "vitest";
+import { runProcess } from "./runProcess";
 import {
   PROOF_IMPORT,
+  ROOT,
   SAFE,
   SOURCES,
+  createUtilityRepository,
   evaluateUtilitySource as _evaluate,
   fixUtilitySource as _fix,
   getUtilityTypeDiagnosticsFromSource as _getTypeDiagnostics,
@@ -82,7 +87,7 @@ it.each([
 );
 
 it.each([true, false])(
-  "preserves missing-import refusal after an existing-helper root repair, enabled %s",
+  "adds a missing import beside an existing-helper root repair, enabled %s",
   async (enabled) => {
     const source = [
       'import { isDefined } from "@avandar/utils";',
@@ -111,26 +116,76 @@ it.each([true, false])(
         disabled: enabled ? undefined : "optional-array-candidates",
       })
     ).fixed;
-    expect(fixed).toContain(".map(function(row)");
-    expect(fixed).not.toContain(".map(prop(");
+    expect(fixed).toContain(
+      'import { isDefined, prop } from "@avandar/utils";',
+    );
+    expect(fixed).toContain('.map(prop("id"))');
     expect(fixed.includes("return [first, second].filter(isDefined);")).toBe(
       enabled,
     );
   },
 );
 
-it("keeps a type-only helper use outside competing native import repairs", async () => {
+it("adds a runtime import beside a native type-import repair", async () => {
   const source = [
-    'import { prop } from "@avandar/utils";',
+    'import { Empty } from "@avandar/utils";',
     "",
-    "export type Reader = typeof prop;",
+    "export type Blank = Empty<string>;",
     "export const mapped = [{ id: 1 }].map(function(row) {",
     "  return row.id;",
     "});",
   ].join("\n");
-  expect(
-    (await _fix({ source: source, extension: "ts", root: true })).fixed,
-  ).toContain(".map(function(row)");
+  const fixed = (await _fix({ source: source, extension: "ts", root: true }))
+    .fixed;
+  expect(fixed).toContain('import type { Empty } from "@avandar/utils";');
+  expect(fixed).toContain('import { prop } from "@avandar/utils";');
+  expect(fixed).toContain('.map(prop("id"))');
+});
+
+it.each(["export type { Empty };", "export { type Empty };"])(
+  "adds a separate runtime import beside a type-only re-export: %s",
+  async (reExport) => {
+    const source = [
+      'import { Empty } from "@avandar/utils";',
+      reExport,
+      "export const mapped = [{ id: 1 }].map((row) => {",
+      "  return row.id;",
+      "});",
+    ].join("\n");
+    const fixed = (await _fix({ source: source, extension: "ts", root: true }))
+      .fixed;
+    expect(fixed).toContain('import type { Empty } from "@avandar/utils";');
+    expect(fixed).toContain('import { prop } from "@avandar/utils";');
+    expect(fixed).toContain('.map(prop("id"))');
+    expect(await _getTypeDiagnostics({ source: fixed })).toEqual({
+      status: 0,
+      diagnostics: "",
+    });
+  },
+);
+
+it("does not bind a callback to a helper that is only re-exported as a type", async () => {
+  const source = [
+    'import { prop } from "@avandar/utils";',
+    "export type { prop };",
+    "export const mapped = [{ id: 1 }].map((row) => {",
+    "  return row.id;",
+    "});",
+  ].join("\n");
+  const directory = createUtilityRepository({ extension: "ts", source });
+  const result = await runProcess(
+    join(ROOT, "node_modules/.bin/oxlint"),
+    ["--fix", "src/reviewed.ts"],
+    { cwd: directory },
+  );
+  const fixed = readFileSync(join(directory, "src/reviewed.ts"), "utf8");
+  expect(result.error).toBeUndefined();
+  expect(fixed).toContain('import type { prop } from "@avandar/utils";');
+  expect(fixed).not.toContain('.map(prop("id"))');
+  expect(await _getTypeDiagnostics({ source: fixed })).toEqual({
+    status: 0,
+    diagnostics: "",
+  });
 });
 
 it("keeps constructed object lines within the real root line limit", async () => {

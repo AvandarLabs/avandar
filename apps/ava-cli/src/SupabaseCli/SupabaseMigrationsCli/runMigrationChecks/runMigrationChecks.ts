@@ -1,3 +1,4 @@
+import { valLte } from "@avandar/utils";
 import {
   checkSchemaDiffArtifacts,
   checkStorageConventions,
@@ -145,9 +146,7 @@ function _checkOrderingAgainstBase(
   }
 
   const problems = newMigrations
-    .filter((filename) => {
-      return filename <= latestOnBase;
-    })
+    .filter(valLte(latestOnBase))
     .map((filename) => {
       return `${filename} sorts earlier than ${latestOnBase} and would apply out of order`;
     });

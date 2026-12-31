@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import {
   makeClassicTheme,
@@ -122,9 +123,7 @@ export function getSelectedIds(input: Input): string[] {
 
 /** One of the inputs above, by name. */
 export function getShelfInput(name: string): Input {
-  const entry = SHELF_INPUTS.find(({ id }) => {
-    return id === name;
-  });
+  const entry = SHELF_INPUTS.find(propEq("id", name));
   if (!entry) {
     throw new Error(`No shelf input named ${name}`);
   }

@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, valNotEq } from "@avandar/utils";
 import { nuxSelectors } from "@/components/Nux/NuxStateManager/nuxSelectors/nuxSelectors";
 import { NuxStepFactsStore } from "@/components/Nux/NuxTour/NuxStepFactsStore/NuxStepFactsStore";
 import { FIRST_DASHBOARD_MILESTONES } from "@/components/Nux/tutorials/firstDashboard/firstDashboard";
@@ -12,9 +12,7 @@ export function withoutMilestoneKey(
   keys: readonly NuxProgress.MilestoneKey[],
   key: NuxProgress.MilestoneKey,
 ): readonly NuxProgress.MilestoneKey[] {
-  return keys.filter((candidate) => {
-    return candidate !== key;
-  });
+  return keys.filter(valNotEq(key));
 }
 
 /**

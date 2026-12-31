@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { ROW, SEAM } from "../BarRace.constants";
 import {
   getJoinedRuns,
@@ -48,11 +49,7 @@ function _getLaneFromRuns({
     const y = Math.min(bottom - half, Math.max(top + half, middle));
     return { height, y, distance: Math.abs(y - middle) };
   });
-  const tallest = Math.max(
-    ...own.map(({ height }) => {
-      return height;
-    }),
-  );
+  const tallest = Math.max(...own.map(prop("height")));
   const [{ y, height }] = own
     .filter((run) => {
       return run.height >= Math.min(LANE_ROOM, tallest);

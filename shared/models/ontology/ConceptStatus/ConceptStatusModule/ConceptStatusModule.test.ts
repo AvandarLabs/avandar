@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid.ts";
 import { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus.ts";
@@ -47,9 +48,7 @@ describe("ConceptStatus.getNextFreeColor", () => {
   });
 
   it("wraps around the palette once every color is used", () => {
-    const allColors = ConceptStatus.PALETTE.map((entry) => {
-      return entry.hex;
-    });
+    const allColors = ConceptStatus.PALETTE.map(prop("hex"));
 
     expect(ConceptStatus.getNextFreeColor(allColors)).toBe("#637c95");
   });
@@ -73,11 +72,7 @@ describe("ConceptStatus.sortByPosition", () => {
       { position: 1, name: "A" },
     ]);
 
-    expect(
-      sorted.map((status) => {
-        return status.name;
-      }),
-    ).toEqual(["Z", "A", "B"]);
+    expect(sorted.map(prop("name"))).toEqual(["Z", "A", "B"]);
   });
 });
 

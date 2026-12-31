@@ -283,9 +283,7 @@ test("the change words come whole on f146, one of them under the old part", () =
         assert.ok(opacity * fillOpacity >= 0.9, `${themeName} ${label}`);
       });
     });
-    const caption = texts.find(({ label }) => {
-      return label === removed;
-    });
+    const caption = texts.find(propEq("label", removed));
     const old = _getOld({ frame: 146, themeName });
     assert.ok(caption);
     assert.ok(Math.abs(caption.left - old.left) < 6, themeName);

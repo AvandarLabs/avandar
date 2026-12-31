@@ -1,4 +1,5 @@
 import { SegmentedControl } from "@avandar/ui";
+import { valEq } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Divider, ScrollArea, Stack, Text } from "@mantine/core";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
@@ -40,11 +41,7 @@ export function SelectedAttributesList({
             data={attributeItems}
             value={selectedAttributeId}
             onChange={(value) => {
-              onSelectAttribute(
-                attributeIds.find((attributeId) => {
-                  return attributeId === value;
-                }),
-              );
+              onSelectAttribute(attributeIds.find(valEq(value)));
             }}
           />
         </ScrollArea>

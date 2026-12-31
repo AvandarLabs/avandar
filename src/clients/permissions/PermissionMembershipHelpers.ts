@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { Permissions } from "$/models/Permissions/Permissions";
 import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions.types";
 import type { User } from "$/models/User/User";
@@ -97,9 +98,7 @@ export async function saveUserGroupMemberships({
     .select("id")
     .eq("workspace_id", workspaceId)
     .throwOnError();
-  const workspaceGroupIds = (workspaceGroups ?? []).map((g) => {
-    return g.id;
-  });
+  const workspaceGroupIds = (workspaceGroups ?? []).map(prop("id"));
   if (workspaceGroupIds.length > 0) {
     await dbClient
       .from("user_group_memberships")

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getTextPresentationFromRun } from "../../textMetrics/theme/getTextPresentationFromRun";
@@ -94,9 +95,7 @@ test("Orbital System paints the measured baseline at each authored orbital pose"
 
 test("the JetBrains route summary reports its own card once and paints both arrow lines", () => {
   const preset = "node-traversal";
-  const dense = stockContracts[preset].fixtures.find(({ id }) => {
-    return id === "dense";
-  });
+  const dense = stockContracts[preset].fixtures.find(propEq("id", "dense"));
   assert.ok(dense);
   const request = {
     preset,
@@ -136,12 +135,7 @@ test("the JetBrains route summary reports its own card once and paints both arro
     "MMMMMMM0 → MMMMMMM1 → MMMMMMM2 → MMMMMMM3 →",
     "MMMMMMM4 → MMMMMMM5 → MMMMMMM6",
   ];
-  assert.deepEqual(
-    measured.layout.lines.map(({ text }) => {
-      return text;
-    }),
-    lines,
-  );
+  assert.deepEqual(measured.layout.lines.map(prop("text")), lines);
   const markup = _draw({ request, source, frame: 120 });
   assert.ok(markup.includes('data-text-slot="header.route"'));
   // The dense walk is still traveling at f120, so only its traveled
@@ -160,12 +154,7 @@ test("the JetBrains route summary reports its own card once and paints both arro
   assert.equal(settledReport.ok, true, JSON.stringify(settledReport.issues));
   const settled = settledReport.layouts["header.route"];
   assert.ok(settled?.profile === "generic");
-  assert.deepEqual(
-    settled.layout.lines.map(({ text }) => {
-      return text;
-    }),
-    lines,
-  );
+  assert.deepEqual(settled.layout.lines.map(prop("text")), lines);
   const settledMarkup = _draw({ request, source, frame: 150 });
   lines.forEach((line) => {
     return assert.ok(settledMarkup.includes(line));

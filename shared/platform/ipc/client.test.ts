@@ -1,3 +1,4 @@
+import { valNotEq } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { __setIpcBridgeForTests, callIpc } from "$/platform/ipc/client.ts";
 import { defineIpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts";
@@ -24,9 +25,7 @@ function _registerListener(options: {
   return () => {
     listeners.set(
       channel,
-      (listeners.get(channel) ?? []).filter((entry) => {
-        return entry !== listener;
-      }),
+      (listeners.get(channel) ?? []).filter(valNotEq(listener)),
     );
   };
 }

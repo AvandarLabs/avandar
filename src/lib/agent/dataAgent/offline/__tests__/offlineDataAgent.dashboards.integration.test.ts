@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildTurnTexts,
@@ -76,12 +77,8 @@ async function _askOffline(turnText: string): Promise<{
 
   await agent.ask({ message: turnText });
 
-  const userMessage = requests[0]?.messages.find((message) => {
-    return message.role === "user";
-  });
-  const systemMessage = requests[0]?.messages.find((message) => {
-    return message.role === "system";
-  });
+  const userMessage = requests[0]?.messages.find(propEq("role", "user"));
+  const systemMessage = requests[0]?.messages.find(propEq("role", "system"));
   return {
     routerMessage: vi.mocked(classifyOfflineMessage).mock.calls[0]?.[1].message,
     matchedQuestion: vi.mocked(findQuestionValues).mock.calls[0]?.[1].question,

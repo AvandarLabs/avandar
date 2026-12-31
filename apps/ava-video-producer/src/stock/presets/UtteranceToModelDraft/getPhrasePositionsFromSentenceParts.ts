@@ -243,9 +243,7 @@ function _measureSlices({
   return getTextRunFromSegments({
     text: fullSentence,
     style,
-    segments: slices.flatMap((entry) => {
-      return entry.segments;
-    }),
+    segments: slices.flatMap(prop("segments")),
   });
 }
 

@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { storyboardSchema } from "../../../src/storyboard/schema/schema";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -340,9 +340,7 @@ test("all six final films use complete React feature bodies without screenshot m
       }),
       name,
     );
-    const bodies = plan.shots.filter((shot) => {
-      return shot.scene === "avandar";
-    });
+    const bodies = plan.shots.filter(propEq("scene", "avandar"));
     assert.deepEqual(
       bodies.map(prop("props.feature")),
       name === "avandar-overview"

@@ -1,3 +1,4 @@
+import { prop, propGte } from "@avandar/utils";
 import { extractMeasurements } from "../extractMeasurements/extractMeasurements";
 import { normalizeCellValue } from "../normalizeCellValue/normalizeCellValue";
 import type {
@@ -144,14 +145,10 @@ function _observation(params: ObservationOptions): string[] {
 function _flaggedRows(flags: readonly PdfCellFlag[]): Set<number> {
   return new Set(
     flags
-      .filter((flag) => {
-        // `rowIndex: -1` is a region-level flag, not a coordinate, so it must
-        // not mark some row as needing review.
-        return flag.rowIndex >= 0;
-      })
-      .map((flag) => {
-        return flag.rowIndex;
-      }),
+      // `rowIndex: -1` is a region-level flag, not a coordinate, so it must
+      // not mark some row as needing review.
+      .filter(propGte("rowIndex", 0))
+      .map(prop("rowIndex")),
   );
 }
 

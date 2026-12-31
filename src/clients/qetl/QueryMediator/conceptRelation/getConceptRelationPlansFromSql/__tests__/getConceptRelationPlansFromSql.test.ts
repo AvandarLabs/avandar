@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 /** Tests for the concept relation allowlist and expansion. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
@@ -74,9 +75,9 @@ describe("getConceptRelationPlansFromSql", () => {
     });
 
     expect(
-      plans[0]?.attributeColumns.find((column) => {
-        return column.attributeName === "temperature per month";
-      }),
+      plans[0]?.attributeColumns.find(
+        propEq("attributeName", "temperature per month"),
+      ),
     ).toMatchObject({
       kind: "dataset_column",
       valueShape: "bucketed_list",
@@ -97,11 +98,7 @@ describe("getConceptRelationPlansFromSql", () => {
     expect(plans).toHaveLength(1);
     expect(plans[0]?.ref).toEqual({ kind: "concept", id: CONCEPT_ID });
     expect(plans[0]?.contributingDatasetIds).toEqual([DATASET_ID]);
-    expect(
-      plans[0]?.spineRows.map((row) => {
-        return row.externalId;
-      }),
-    ).toEqual(["p1", "p2"]);
+    expect(plans[0]?.spineRows.map(prop("externalId"))).toEqual(["p1", "p2"]);
   });
 
   it("refuses a concept that does not belong to the caller's workspace", async () => {

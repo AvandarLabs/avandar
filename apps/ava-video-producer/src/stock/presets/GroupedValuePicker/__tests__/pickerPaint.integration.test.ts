@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getWordContrastsFromMarkup,
   listFaintWords,
@@ -51,9 +52,7 @@ test("a record left out never stands out more than one that counts", () => {
           .filter(({ left, top }) => {
             return top > 160 && top < 292 && left >= from && left < to;
           })
-          .map(({ contrast }) => {
-            return contrast;
-          }),
+          .map(prop("contrast")),
       );
     };
     assert.ok(

@@ -1,3 +1,4 @@
+import { valNotEq } from "@avandar/utils";
 import { CaptchaUnavailableError } from "@/lib/captcha/CaptchaUnavailableError";
 
 /**
@@ -55,9 +56,7 @@ function _createTokenWaiterQueue(timeoutMs: number): {
 
   const removeTokenWaiter = (tokenWaiterToRemove: TokenWaiter) => {
     clearTimeout(tokenWaiterToRemove.timeoutId);
-    tokenWaiters = tokenWaiters.filter((waiter) => {
-      return waiter !== tokenWaiterToRemove;
-    });
+    tokenWaiters = tokenWaiters.filter(valNotEq(tokenWaiterToRemove));
   };
 
   return {

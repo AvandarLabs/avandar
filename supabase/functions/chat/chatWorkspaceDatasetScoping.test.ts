@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { parseOpenRouterResponse } from "@sbfn/chat/PostChatMessages/parsing/parseOpenRouterResponse.ts";
 /**
  * The chat turn's dataset context must be scoped to the workspace in the
@@ -171,28 +172,19 @@ describe("chat dataset context for a user in two workspaces", () => {
     // other workspace's copy, so excluding it is the query's doing and not an
     // artifact of the fixture.
     const fake = _createRlsScopedClient(RLS_VISIBLE_ROWS);
-    expect(
-      fake.selectUnfiltered("datasets").map((row) => {
-        return row.id;
-      }),
-    ).toEqual([ACTIVE_DATASET_ID, OTHER_DATASET_ID]);
+    expect(fake.selectUnfiltered("datasets").map(prop("id"))).toEqual([
+      ACTIVE_DATASET_ID,
+      OTHER_DATASET_ID,
+    ]);
   });
 
   it("loads only the active workspace's dataset and columns", async () => {
     const { schema } = await _buildActiveWorkspaceChatContext();
 
-    expect(
-      schema.datasets.map((dataset) => {
-        return dataset.id;
-      }),
-    ).toEqual([ACTIVE_DATASET_ID]);
-    expect(
-      new Set(
-        schema.columns.map((column) => {
-          return column.dataset_id;
-        }),
-      ),
-    ).toEqual(new Set([ACTIVE_DATASET_ID]));
+    expect(schema.datasets.map(prop("id"))).toEqual([ACTIVE_DATASET_ID]);
+    expect(new Set(schema.columns.map(prop("dataset_id")))).toEqual(
+      new Set([ACTIVE_DATASET_ID]),
+    );
   });
 
   it("lists exactly one dataset alias in the system prompt", async () => {

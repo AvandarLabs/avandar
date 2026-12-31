@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, TestProviders } from "@/test-utils";
 import {
@@ -269,11 +270,7 @@ describe("useCrosswalkFlow", () => {
     expect(mocks.savedDrafts).toHaveLength(2);
     const finalDraft = mocks.savedDrafts.at(-1);
     expect(finalDraft?.name).toBe("Renamed");
-    expect(
-      finalDraft?.columns.some((column) => {
-        return column.id === columnId;
-      }),
-    ).toBe(true);
+    expect(finalDraft?.columns.some(propEq("id", columnId))).toBe(true);
     expect(isCrosswalkDirty(result.current.state)).toBe(false);
   });
 
@@ -323,11 +320,7 @@ describe("useCrosswalkFlow", () => {
       await Promise.all(saves);
     });
 
-    expect(
-      mocks.savedDrafts.map((draft) => {
-        return draft.name;
-      }),
-    ).toEqual(["First", "Second"]);
+    expect(mocks.savedDrafts.map(prop("name"))).toEqual(["First", "Second"]);
     expect(await saves[1]).toBe(true);
     expect(isCrosswalkDirty(result.current.state)).toBe(false);
   });

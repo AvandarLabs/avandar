@@ -1,3 +1,4 @@
+import { propLte } from "@avandar/utils";
 import { MarketBalance } from "./MarketBalance";
 import { MarketBasketPrice } from "./MarketBasketPrice";
 import { MarketTender } from "./MarketTender/MarketTender";
@@ -30,12 +31,7 @@ export function MarketCheckout({
     }),
   ];
   const settledTotal = totals.at(-1)!;
-  const basketTotal =
-    totals[
-      picks.filter(({ dock }) => {
-        return frame >= dock;
-      }).length
-    ];
+  const basketTotal = totals[picks.filter(propLte("dock", frame)).length];
   const paid = frame >= payment.dock;
   return (
     <g>

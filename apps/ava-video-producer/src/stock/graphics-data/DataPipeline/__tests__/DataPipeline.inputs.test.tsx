@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getReactErrors } from "../../../../../tests/helpers/getReactErrors/getReactErrors";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { dataPipelineChangedInput } from "../../../presets/DataPipeline/DataPipeline.fixtures";
@@ -17,9 +18,7 @@ test("a shorter pipeline is centered with its rail and both words", () => {
     const rail = drawing.all("[data-pipeline-meter] rect")[0];
     assert.equal(Number(rail.getAttribute("x")), 480 - (count * 110 - 24));
     const [input, output] = ["INPUT", "OUTPUT"].map((word) => {
-      return drawing.all("text").find(({ textContent }) => {
-        return textContent === word;
-      })!;
+      return drawing.all("text").find(propEq("textContent", word))!;
     });
     assert.equal(input.getAttribute("x"), rail.getAttribute("x"));
     assert.equal(

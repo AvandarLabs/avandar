@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /**
  * Executed tests for `makeConceptAttributeColumnsFromMetadata`: duplicate and
  * reserved column name suffixing, and per-period bucketed columns.
@@ -137,11 +138,10 @@ describe("makeConceptAttributeColumnsFromMetadata naming and buckets", () => {
       makeConceptAttributeColumnsFromMetadata(metadata);
     const rows = await queryConceptMetadata(metadata);
 
-    expect(
-      attributeColumns.map((column) => {
-        return column.attributeName;
-      }),
-    ).toEqual(["age", "EXTERNAL_ID_2"]);
+    expect(attributeColumns.map(prop("attributeName"))).toEqual([
+      "age",
+      "EXTERNAL_ID_2",
+    ]);
     expect(rows[0]).toEqual({
       external_id: "101",
       status: "Active",
@@ -169,11 +169,11 @@ describe("makeConceptAttributeColumnsFromMetadata naming and buckets", () => {
       makeConceptAttributeColumnsFromMetadata(metadata);
     const rows = await queryConceptMetadata(metadata);
 
-    expect(
-      attributeColumns.map((column) => {
-        return column.attributeName;
-      }),
-    ).toEqual(["age", "Age_2", "person_id"]);
+    expect(attributeColumns.map(prop("attributeName"))).toEqual([
+      "age",
+      "Age_2",
+      "person_id",
+    ]);
     expect(rows[0]).toEqual({
       external_id: "101",
       status: "Active",

@@ -1,3 +1,4 @@
+import { prop, valNotEq } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Button, Popover } from "@mantine/core";
 import { IconSparkles } from "@tabler/icons-react";
@@ -29,15 +30,11 @@ function _buildEntryKeysToSend({
         !hasWrittenDescription(entry) || rewritableEntryKeys.includes(entry.key)
       );
     })
-    .map((entry) => {
-      return entry.key;
-    });
+    .map(prop("key"));
 }
 
 function _toEntryKeys(entries: readonly DictionaryProposal.Entry[]): string[] {
-  return entries.map((entry) => {
-    return entry.key;
-  });
+  return entries.map(prop("key"));
 }
 
 function _toggleRewritableKey({
@@ -51,9 +48,7 @@ function _toggleRewritableKey({
 }): string[] {
   return isChecked
     ? [...current, entryKey]
-    : current.filter((key) => {
-        return key !== entryKey;
-      });
+    : current.filter(valNotEq(entryKey));
 }
 
 function useSuggestAllState({

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { GRID_CUES } from "../../gridCues.constants";
 import { getBestChange, getClearances } from "./bestChangeHelpers";
 import { CLEAR, getTokenTrack } from "./clearanceHelpers";
@@ -152,7 +153,5 @@ export function getTokenPlan({
       ? draft
       : other;
   }, undefined);
-  return best!.tracks.map(({ token }) => {
-    return token;
-  });
+  return best!.tracks.map(prop("token"));
 }

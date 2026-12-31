@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { assembleQuantities } from "./assembleQuantities";
 import type { TextItem } from "../pdfSniff.types";
@@ -50,11 +51,7 @@ describe("assembleQuantities", () => {
     // to was 172 points away, so every bar paired with its own unit.
     const { labelItems } = assembleQuantities(fundingBar());
 
-    expect(
-      labelItems.map((textItem) => {
-        return textItem.text;
-      }),
-    ).toEqual(["WASH"]);
+    expect(labelItems.map(prop("text"))).toEqual(["WASH"]);
   });
 
   it("anchors the quantity on the numeral, not on the whole run", () => {
@@ -100,11 +97,7 @@ describe("assembleQuantities", () => {
     ]);
 
     expect(quantities[0]!.value).toBe("3");
-    expect(
-      labelItems.map((textItem) => {
-        return textItem.text;
-      }),
-    ).toEqual(["M"]);
+    expect(labelItems.map(prop("text"))).toEqual(["M"]);
   });
 
   it("leaves a token on another line alone", () => {
@@ -168,11 +161,7 @@ describe("assembleQuantities", () => {
       item({ text: "500", x: 111, y: 50, width: 15 }),
     ]);
 
-    expect(
-      quantities.map((quantity) => {
-        return quantity.value;
-      }),
-    ).toEqual(["10", "500"]);
+    expect(quantities.map(prop("value"))).toEqual(["10", "500"]);
   });
 
   it("returns quantities and labels in the region's own order", () => {
@@ -186,16 +175,8 @@ describe("assembleQuantities", () => {
       item({ text: "200", x: 566, y: 392, width: 15 }),
     ]);
 
-    expect(
-      quantities.map((quantity) => {
-        return quantity.value;
-      }),
-    ).toEqual(["408", "200"]);
-    expect(
-      labelItems.map((textItem) => {
-        return textItem.text;
-      }),
-    ).toEqual(["KHARTOUM", "KASSALA"]);
+    expect(quantities.map(prop("value"))).toEqual(["408", "200"]);
+    expect(labelItems.map(prop("text"))).toEqual(["KHARTOUM", "KASSALA"]);
   });
 
   it("leaves a plain figure exactly as normalizeCellValue leaves it", () => {

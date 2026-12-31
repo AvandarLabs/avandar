@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createJobServer } from "@job-server/createJobServer/createJobServer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
@@ -66,9 +67,7 @@ function _expectNoSensitiveEcho(
 ): void {
   const allCapturedText = [
     ...options.logLines,
-    ...options.responses.map((response) => {
-      return response.body;
-    }),
+    ...options.responses.map(prop("body")),
   ].join("\n");
   const markers = [
     "SYNTHETIC_QUERY_MARKER_01",

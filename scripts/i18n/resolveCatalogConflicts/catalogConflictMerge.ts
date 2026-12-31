@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { PoCatalog } from "../translateWithLlm/poCatalog";
 import type { PoEntry } from "../translateWithLlm/poCatalog";
 
@@ -75,11 +76,7 @@ function _mergeCatalogs({
       return [entry.msgid, entry];
     }),
   );
-  const ourMsgids = new Set(
-    parsedOurs.entries.map((entry) => {
-      return entry.msgid;
-    }),
-  );
+  const ourMsgids = new Set(parsedOurs.entries.map(prop("msgid")));
 
   const divergentMsgids: string[] = [];
   const mergedOurEntries = parsedOurs.entries.map((entry) => {
@@ -110,9 +107,7 @@ function _mergeCatalogs({
       preamble: parsedOurs.preamble,
       entries: [...mergedOurEntries, ...theirsOnlyEntries],
     }),
-    addedFromTheirs: theirsOnlyEntries.map((entry) => {
-      return entry.msgid;
-    }),
+    addedFromTheirs: theirsOnlyEntries.map(prop("msgid")),
     divergentMsgids,
   };
 }

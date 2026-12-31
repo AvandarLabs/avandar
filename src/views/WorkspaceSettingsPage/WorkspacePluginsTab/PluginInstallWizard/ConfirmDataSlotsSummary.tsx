@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { List } from "@mantine/core";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
@@ -40,9 +41,7 @@ export function ConfirmDataSlotsSummary({
     }
     const sources = draft.sourceType === "concept" ? concepts : datasets;
     const sourceId = draft.conceptId ?? draft.datasetId;
-    const name = sources.find((source) => {
-      return source.id === sourceId;
-    })?.name;
+    const name = sources.find(propEq("id", sourceId))?.name;
     return sourceLabels[draft.sourceType](name ?? t`unavailable`);
   };
   return (

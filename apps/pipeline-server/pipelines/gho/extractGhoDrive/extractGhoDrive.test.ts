@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   createFakeGhoApi,
   FAKE_GHO_BASE_URL,
@@ -135,9 +136,7 @@ describe("extractGhoDrive", () => {
 
     expect(
       pages.map((page) => {
-        return page.map((connection) => {
-          return connection.code;
-        });
+        return page.map(prop("code"));
       }),
     ).toEqual([["A", "B"], ["C"]]);
   });
@@ -190,11 +189,7 @@ describe("extractGhoDrive", () => {
     );
 
     expect(maxInFlight).toBe(codes.length);
-    expect(
-      pages.flat().map((connection) => {
-        return connection.code;
-      }),
-    ).toEqual(codes);
+    expect(pages.flat().map(prop("code"))).toEqual(codes);
   });
 
   it("marks an indicator whose entity type drifted, and warns about it", async () => {
@@ -249,9 +244,7 @@ describe("extractGhoDrive", () => {
     );
 
     expect([
-      pages.flat().map((connection) => {
-        return connection.code;
-      }),
+      pages.flat().map(prop("code")),
       String(warn.mock.calls[0]?.[0]),
     ]).toEqual([["WHS3_62"], expect.stringContaining("GONE")]);
   });

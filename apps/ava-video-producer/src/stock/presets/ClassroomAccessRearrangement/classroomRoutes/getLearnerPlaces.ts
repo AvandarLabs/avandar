@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { FLOOR } from "../classroomRoom.constants";
 import { getPointOnRoute, getRouteLength } from "./classroomRouteHelpers";
 import type { Point } from "../../../graphics-common/graphicCommon.types";
@@ -103,16 +104,8 @@ export function getLearnerPlaces({
   progress: number;
 }>): LearnerPlace[] {
   const walks = _getWalks({ routes, stagger });
-  const from = Math.min(
-    ...walks.map(({ start }) => {
-      return start;
-    }),
-  );
-  const to = Math.max(
-    ...walks.map(({ end }) => {
-      return end;
-    }),
-  );
+  const from = Math.min(...walks.map(prop("start")));
+  const to = Math.max(...walks.map(prop("end")));
   const advance = from + (to - from) * progress;
   return [...walks]
     .sort((one, other) => {

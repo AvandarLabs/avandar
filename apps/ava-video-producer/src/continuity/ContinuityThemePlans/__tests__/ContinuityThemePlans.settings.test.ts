@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
+import { propGt, propLte } from "@avandar/utils";
 import { CameraTrack } from "../../../motion-components/CameraTrack/CameraTrack";
 import { MotionSettings } from "../../../motion-components/MotionSettings/MotionSettings";
 import { storyboardSchema } from "../../../storyboard/schema/schema";
@@ -270,22 +271,13 @@ test("the theme's zoom limit keeps every camera key inside it and inside the dia
   const theme = _classicWith({
     other: { video: { atomic: { zoom: { max: 1.5 } } } },
   });
-  assert.ok(
-    _cameraKeys(HANDOFF).some((key) => {
-      return key.zoom > 1.5;
-    }),
-  );
+  assert.ok(_cameraKeys(HANDOFF).some(propGt("zoom", 1.5)));
   PLANS.forEach(({ id, plan }) => {
     const themed = ContinuityThemePlans.fromVideoTheme({
       plan,
       theme,
     });
-    assert.ok(
-      _cameraKeys(themed).every((key) => {
-        return key.zoom <= 1.5;
-      }),
-      id,
-    );
+    assert.ok(_cameraKeys(themed).every(propLte("zoom", 1.5)), id);
     assert.equal(storyboardSchema.safeParse(themed).success, true, id);
   });
 });

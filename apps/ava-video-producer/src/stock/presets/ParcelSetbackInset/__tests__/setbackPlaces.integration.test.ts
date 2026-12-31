@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq, propEq } from "@avandar/utils";
 import { getCardColorFromTheme } from "../../../primitives/useQuietLineColor/__tests__/getCardColorFromTheme";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
@@ -119,9 +120,7 @@ test("every word is readable in any theme", () => {
 
 test("the number of a plot stands beside it, clear of every plot and closest to its own", () => {
   paintThemes.forEach((themeName) => {
-    const roomy = NAMES.filter((name) => {
-      return name !== "slit";
-    });
+    const roomy = NAMES.filter(valNotEq("slit"));
     roomy.forEach((name) => {
       const input = SETBACK_INPUTS[name];
       const markup = draw({ frame: 123, input, themeName });
@@ -212,9 +211,7 @@ test("the building stays inside the inner line, an exact fit too", () => {
           ..._getBoxes({ ink, name: "data-original-parcel" }),
         ];
         const { parcelId } = input.placement;
-        const around = lines.find(({ id }) => {
-          return id === parcelId;
-        })!;
+        const around = lines.find(propEq("id", parcelId))!;
         const [outline] = _getBoxes({ ink, name: "data-structure-outline" });
         const where = `${name} ${themeName} f${frame}`;
         assert.ok(isInside(outline.box, around.box), where);

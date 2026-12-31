@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getCodeTextSlot } from "../../presets/legacy/getCodeTextSlot";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -63,13 +64,7 @@ export function useTerminalCommandPaint({
   const groups = measured.layout.lines[0]?.run.graphemes ?? [];
   const envelopeTexts = [
     "",
-    ...[
-      ...new Set(
-        groups.map(({ end }) => {
-          return end;
-        }),
-      ),
-    ].map((end) => {
+    ...[...new Set(groups.map(prop("end")))].map((end) => {
       return input.command.slice(0, end);
     }),
   ];

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { RangeSetBuilder } from "@codemirror/state";
 import { Decoration, ViewPlugin, WidgetType } from "@codemirror/view";
 import { buildSqlDisplaySegments } from "@/components/sql/sql-helpers/buildSqlDisplaySegments/buildSqlDisplaySegments";
@@ -160,9 +161,7 @@ function _buildDecorationSet({
   const segments = buildSqlDisplaySegments({ sql, catalog });
   const scope = computeSqlScope({ sql, catalog });
   const outOfScopeStarts = new Set(
-    scope.outOfScopeColumnTokens.map((token) => {
-      return token.start;
-    }),
+    scope.outOfScopeColumnTokens.map(prop("start")),
   );
   const builder = new RangeSetBuilder<Decoration>();
 

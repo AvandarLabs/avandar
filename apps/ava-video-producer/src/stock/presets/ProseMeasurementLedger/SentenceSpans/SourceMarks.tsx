@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke";
@@ -33,13 +33,7 @@ function _getMarkLines({
   const letters = glyphs.filter(({ start, end, text }) => {
     return start < span.end && end > span.start && text.trim() !== "";
   });
-  const heights = [
-    ...new Set(
-      letters.map(({ y }) => {
-        return y;
-      }),
-    ),
-  ];
+  const heights = [...new Set(letters.map(prop("y")))];
   return heights.map((y) => {
     const line = letters.filter(propEq("y", y));
     const last = line[line.length - 1];

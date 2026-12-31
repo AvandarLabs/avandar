@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { filterMentionCandidates } from "@/components/RichText/UserMention/filterMentionCandidates";
 import type { MentionCandidate } from "@/components/RichText/UserMention/filterMentionCandidates";
@@ -12,9 +13,7 @@ const CANDIDATES: MentionCandidate[] = [
 describe("filterMentionCandidates", () => {
   it("matches anywhere in the name, ignoring case", () => {
     expect(
-      filterMentionCandidates(CANDIDATES, "pri").map((candidate) => {
-        return candidate.userId;
-      }),
+      filterMentionCandidates(CANDIDATES, "pri").map(prop("userId")),
     ).toEqual(["1", "2", "3"]);
   });
 

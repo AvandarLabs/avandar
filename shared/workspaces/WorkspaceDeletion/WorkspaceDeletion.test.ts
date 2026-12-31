@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import { WorkspaceDeletion } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletion.ts";
@@ -299,11 +300,7 @@ describe("WorkspaceDeletion.deleteWorkspace", () => {
       },
     });
 
-    expect(
-      failures.map((failure) => {
-        return failure.step;
-      }),
-    ).toEqual(["workspaceFiles"]);
+    expect(failures.map(prop("step"))).toEqual(["workspaceFiles"]);
     expect(store.calls).toContain("delete:workspaces");
   });
 
@@ -334,12 +331,8 @@ describe("WorkspaceDeletion.listFiles", () => {
       workspaceId: WORKSPACE_ID,
     });
 
-    expect(
-      fileLists
-        .flatMap((fileList) => {
-          return fileList.paths;
-        })
-        .toSorted(),
-    ).toEqual(paths.toSorted());
+    expect(fileLists.flatMap(prop("paths")).toSorted()).toEqual(
+      paths.toSorted(),
+    );
   });
 });

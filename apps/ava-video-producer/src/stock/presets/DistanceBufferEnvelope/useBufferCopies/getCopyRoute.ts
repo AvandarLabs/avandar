@@ -1,3 +1,4 @@
+import { propGte } from "@avandar/utils";
 import {
   COPY_RADIUS,
   getResultPoint,
@@ -77,9 +78,7 @@ export function getCopyRoute({
     return { exit, room };
   });
   const { exit } =
-    exits.find(({ room }) => {
-      return room >= CLEARANCE;
-    }) ??
+    exits.find(propGte("room", CLEARANCE)) ??
     exits.reduce((widest, candidate) => {
       return candidate.room > widest.room ? candidate : widest;
     });

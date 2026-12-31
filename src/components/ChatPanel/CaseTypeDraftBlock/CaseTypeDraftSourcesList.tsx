@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { CaseTypeDraftDatasetPicker } from "./CaseTypeDraftDatasetPicker";
 import { CaseTypeDraftSourceSection } from "./CaseTypeDraftSourceSection";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
@@ -55,11 +56,7 @@ function _datasetOptions(options: {
 function _collectUsedDatasetIds(
   sourceGroups: CaseTypeDraftEditor["sourceGroups"],
 ): ReadonlySet<string> {
-  return new Set(
-    sourceGroups.map((group) => {
-      return group.datasetId;
-    }),
-  );
+  return new Set(sourceGroups.map(prop("datasetId")));
 }
 
 /** Contributing dataset sections and the picker for adding another dataset. */

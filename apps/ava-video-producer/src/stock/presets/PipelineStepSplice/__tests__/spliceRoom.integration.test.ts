@@ -1,6 +1,7 @@
 /** Nothing stands on a word: not the landing outline, not a value too large. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   drawStock,
@@ -154,9 +155,7 @@ themeNames.forEach((themeName) => {
         const { texts } = getDrawnStockPaintFromMarkup(
           drawStock(request, source, 150),
         );
-        const drawn = texts.filter(({ label }) => {
-          return label === value;
-        });
+        const drawn = texts.filter(propEq("label", value));
         assert.equal(drawn.length, 2, place);
         drawn.forEach(({ left, right }) => {
           assert.ok(left >= PANEL.left && right <= PANEL.right, place);

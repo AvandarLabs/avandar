@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
@@ -78,11 +79,7 @@ test("words and the second band are whole on the frame they come", () => {
       value: "after",
     });
     assert.ok(ink.length > 0);
-    return Math.min(
-      ...ink.map(({ opacity }) => {
-        return opacity;
-      }),
-    );
+    return Math.min(...ink.map(prop("opacity")));
   };
   timingThemes.forEach((themeName) => {
     [usual, changed].forEach((input) => {
@@ -137,9 +134,7 @@ test("the strip is laid from its real start to the other patch by f57", () => {
         assert.ok(route.length > 1, `${themeName} f${frame}`);
         assert.equal(route[0].x, start, `${themeName} f${frame}`);
         assert.ok(
-          route.every(({ y }) => {
-            return y === 300;
-          }),
+          route.every(propEq("y", 300)),
           `${themeName} f${frame} lies on the ground`,
         );
         return Math.abs(route.at(-1)!.x - start);

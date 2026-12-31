@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -24,9 +25,7 @@ const PRESET = "referral-consent-withdrawal";
 const CONTRACT = stockContracts[PRESET];
 
 test("Consent Withdrawal preflights its moving withdrawn caption", () => {
-  const minimum = CONTRACT.fixtures.find(({ id }) => {
-    return id === "minimum";
-  })!;
+  const minimum = CONTRACT.fixtures.find(propEq("id", "minimum"))!;
   const input = {
     ...minimum.input,
     labels: { ...minimum.input.labels, withdrawn: "W".repeat(30) },

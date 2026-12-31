@@ -2,6 +2,7 @@ import { readMigrationsSnapshot } from "@ava-cli/SupabaseCli/SupabaseMigrationsC
 import { runMigrationChecks } from "@ava-cli/SupabaseCli/SupabaseMigrationsCli/runMigrationChecks/runMigrationChecks";
 import { findRepoRoot } from "@ava-cli/utils/findRepoRoot";
 import { Acclimate } from "@avandar/acclimate";
+import { propEq } from "@avandar/utils";
 import type {
   MigrationCheckResult,
   MigrationCheckStatus,
@@ -56,12 +57,8 @@ function _printCheck({
 }
 
 function _printSummary(results: MigrationCheckResult[]): void {
-  const failed = results.filter((result) => {
-    return result.status === "fail";
-  });
-  const warned = results.filter((result) => {
-    return result.status === "warn";
-  });
+  const failed = results.filter(propEq("status", "fail"));
+  const warned = results.filter(propEq("status", "warn"));
   const passed = results.length - failed.length - warned.length;
 
   Acclimate.log("|gray|─────────────────────────────────────────────");
@@ -102,9 +99,7 @@ function _printAllChecks(snapshot: Readonly<MigrationsSnapshot>): boolean {
   });
   _printSummary(results);
 
-  return results.some((result) => {
-    return result.status === "fail";
-  });
+  return results.some(propEq("status", "fail"));
 }
 
 /**

@@ -1,3 +1,4 @@
+import { propNotEq, prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -48,9 +49,9 @@ function _buildFeedDataWithReaction({
           if (entry.comment?.id !== commentId) {
             return entry;
           }
-          const otherReactions = entry.reactions.filter((existingReaction) => {
-            return existingReaction.userId !== userId;
-          });
+          const otherReactions = entry.reactions.filter(
+            propNotEq("userId", userId),
+          );
           return {
             ...entry,
             reactions: reaction
@@ -120,9 +121,7 @@ async function _saveReaction(
     });
     if (savedReactions.length > 0) {
       await CommentReactionClient.bulkDelete({
-        ids: savedReactions.map((reaction) => {
-          return reaction.id;
-        }),
+        ids: savedReactions.map(prop("id")),
       });
     }
     return undefined;

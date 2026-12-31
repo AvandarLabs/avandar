@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary.ts";
 import type {
@@ -178,9 +179,7 @@ function _makeCodeList(
   const base = _getBaseName({ builder, entryNames });
   const codes = sortedValues
     .slice(0, CODES_IN_NAME)
-    .map((item) => {
-      return item.value;
-    })
+    .map(prop("value"))
     .join("/");
   const more = sortedValues.length > CODES_IN_NAME ? "/..." : "";
   return {

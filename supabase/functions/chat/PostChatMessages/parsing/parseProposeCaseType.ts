@@ -1,4 +1,4 @@
-import { omit } from "@avandar/utils";
+import { omit, prop, propEq } from "@avandar/utils";
 import {
   asTrimmedString,
   asUuid,
@@ -133,9 +133,7 @@ function _withKeyAndLabelColumnsSingle(
   }>,
 ): ChatProposedCaseAttribute[] {
   const singleColumnIds = new Set([
-    ...options.sourceDatasets.map((sourceDataset) => {
-      return sourceDataset.primaryKeyColumnId;
-    }),
+    ...options.sourceDatasets.map(prop("primaryKeyColumnId")),
     ...(options.labelColumnId ? [options.labelColumnId] : []),
   ]);
   return options.attributes.map((attribute) => {
@@ -163,9 +161,7 @@ function _parseSourceAttributes(
   }>,
 ): ChatProposedCaseAttribute[] {
   const sourceDatasetIds = new Set(
-    options.sourceDatasets.map((sourceDataset) => {
-      return sourceDataset.datasetId;
-    }),
+    options.sourceDatasets.map(prop("datasetId")),
   );
   const sourceAttributes = _parseList({
     raw: options.rawAttributes,
@@ -239,9 +235,7 @@ export function parseProposeCaseType(
     columnInfosById: createColumnInfosByIdFromColumns(options.columns),
     labelColumnId,
   });
-  const hasLabelAttribute = attributes.some((attribute) => {
-    return attribute.columnId === labelColumnId;
-  });
+  const hasLabelAttribute = attributes.some(propEq("columnId", labelColumnId));
   const description = asTrimmedString(record.description);
 
   return {

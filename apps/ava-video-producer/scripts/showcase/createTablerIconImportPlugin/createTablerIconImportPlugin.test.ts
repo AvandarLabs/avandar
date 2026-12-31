@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
+import { propEq } from "@avandar/utils";
 import { build } from "vite";
 import { createRealTempDirectory } from "../../../tests/createRealTempDirectory";
 import { linkAppDependencies } from "../../../tests/linkAppDependencies";
@@ -97,9 +98,7 @@ async function _buildShowcase({
     ],
   });
   assert.ok("output" in result);
-  const page = result.output.find((file) => {
-    return file.type === "chunk";
-  });
+  const page = result.output.find(propEq("type", "chunk"));
   assert.ok(page);
   return {
     iconFiles: iconFiles.sort(),

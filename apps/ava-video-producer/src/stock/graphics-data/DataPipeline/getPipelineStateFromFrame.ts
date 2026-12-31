@@ -1,3 +1,5 @@
+import { propEq } from "@avandar/utils";
+
 /** Frame the first stage starts working on. */
 const FIRST_STAGE_ACTIVE = 44;
 /** Frame the heading and the rail appear on. */
@@ -107,8 +109,6 @@ export function getPipelineStateFromFrame({
   return {
     stages,
     transfer,
-    completedCount: stages.filter(({ phase }) => {
-      return phase === "complete";
-    }).length,
+    completedCount: stages.filter(propEq("phase", "complete")).length,
   };
 }

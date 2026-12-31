@@ -49,9 +49,7 @@ function _buildFixRequest({
     draft,
     scope: { kind: "theme" },
     issues: report.isComplete
-      ? report.failedExamples.flatMap((example) => {
-          return example.issues;
-        })
+      ? report.failedExamples.flatMap(prop("issues"))
       : [],
     evaluationExampleCount: report.failed,
   };

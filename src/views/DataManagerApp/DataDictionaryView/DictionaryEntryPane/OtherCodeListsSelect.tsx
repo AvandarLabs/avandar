@@ -1,3 +1,4 @@
+import { prop, propNotEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { MultiSelect } from "@mantine/core";
 import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
@@ -29,16 +30,10 @@ export function OtherCodeListsSelect({
         .filter((coding) => {
           return !coding.isPrimary;
         })
-        .map((coding) => {
-          return coding.codeListId;
-        })}
-      data={draft.codeLists
-        .filter((list) => {
-          return list.id !== primaryId;
-        })
-        .map((list) => {
-          return { value: list.id, label: list.name };
-        })}
+        .map(prop("codeListId"))}
+      data={draft.codeLists.filter(propNotEq("id", primaryId)).map((list) => {
+        return { value: list.id, label: list.name };
+      })}
       disabled={!canEdit}
       onChange={(codeListIds) => {
         onDraftChange(

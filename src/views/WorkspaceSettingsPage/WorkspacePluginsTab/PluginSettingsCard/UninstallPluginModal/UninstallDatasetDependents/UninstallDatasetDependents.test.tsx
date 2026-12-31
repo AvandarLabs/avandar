@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@/test-utils";
 import { UninstallDatasetDependents } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallDatasetDependents/UninstallDatasetDependents";
@@ -142,11 +143,7 @@ describe("UninstallDatasetDependents", () => {
 
     _renderDependents();
 
-    expect(
-      screen.getAllByRole("listitem").map((item) => {
-        return item.textContent;
-      }),
-    ).toEqual([
+    expect(screen.getAllByRole("listitem").map(prop("textContent"))).toEqual([
       "Districts joined (linked dataset)",
       "Districts in the Mozambique plugin",
     ]);

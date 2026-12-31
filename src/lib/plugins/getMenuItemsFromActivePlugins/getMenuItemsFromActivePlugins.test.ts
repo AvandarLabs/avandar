@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { getMenuItemsFromActivePlugins } from "@/lib/plugins/getMenuItemsFromActivePlugins/getMenuItemsFromActivePlugins";
@@ -80,11 +81,7 @@ describe("getMenuItemsFromActivePlugins", () => {
       locale: "en",
     });
 
-    expect(
-      items.map(({ commandId }) => {
-        return commandId;
-      }),
-    ).toEqual(["regression.linear"]);
+    expect(items.map(prop("commandId"))).toEqual(["regression.linear"]);
   });
 
   it("resolves titles in the requested locale", () => {

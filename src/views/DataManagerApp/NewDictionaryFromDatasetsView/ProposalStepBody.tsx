@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 import { DescribeColumnsStep } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeColumnsStep";
 import { LabelValuesStep } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/LabelValuesStep";
@@ -21,9 +22,7 @@ type Props = {
 
 function _getLearnedFromNames(proposal: DictionaryProposal.T): string[] {
   const names = proposal.entries.flatMap((entry) => {
-    return DictionaryProposal.getColumns(entry).map((column) => {
-      return column.datasetName;
-    });
+    return DictionaryProposal.getColumns(entry).map(prop("datasetName"));
   });
   return [...new Set(names)];
 }

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { quoteSqlLiteral } from "@utils/sql/index.ts";
 import { fromRows } from "$/models/dataDictionaries/ColumnConversion/ColumnConversionModule/conversionsFromRows.ts";
 import type {
@@ -143,13 +144,9 @@ function getCases(
 
 /** An ordered list's non-blank labels in list order, each once. */
 function _getEnumLabels(conversion: Readonly<ColumnConversionT>): string[] {
-  const labels = conversion.pairs
-    .map((pair) => {
-      return pair.label;
-    })
-    .filter((label) => {
-      return !_isBlank(label);
-    });
+  const labels = conversion.pairs.map(prop("label")).filter((label) => {
+    return !_isBlank(label);
+  });
   return _unique(labels);
 }
 

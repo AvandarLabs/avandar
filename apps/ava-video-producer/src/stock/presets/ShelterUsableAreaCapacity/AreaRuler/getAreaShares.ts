@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { SHELTER_CUES } from "../shelterCues.constants";
 import { FLOOR, RULER } from "../shelterPlaces.constants";
 import type { Input } from "../ShelterUsableAreaCapacity.schema";
@@ -54,9 +55,7 @@ export function getAreaShares({
   const { sharesLanded, shares: cue } = SHELTER_CUES;
   const width = RULER.fullWidth / floorTiles.length;
   const sleeping = floorTiles
-    .filter(({ role }) => {
-      return role === "sleeping";
-    })
+    .filter(propEq("role", "sleeping"))
     .sort((first, second) => {
       return first.column - second.column || first.row - second.row;
     });

@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { CrosswalkSql } from "$/models/crosswalks/CrosswalkSql/CrosswalkSql";
 import { compileCrosswalk } from "@/lib/crosswalks/compileCrosswalk/compileCrosswalk";
@@ -118,11 +119,9 @@ describe("crosswalkReducer: datasets", () => {
       datasetId: BRONX.id,
     });
 
-    expect(
-      withoutQueens.draft.layouts.some((layout) => {
-        return layout.id === queensId;
-      }),
-    ).toBe(false);
+    expect(withoutQueens.draft.layouts.some(propEq("id", queensId))).toBe(
+      false,
+    );
     expect(withoutQueens.draft.mappings[queensId]).toBeUndefined();
     expect(
       CrosswalkDraft.getReferenceLayout(withoutBronx.draft)?.datasetIds,
@@ -250,9 +249,7 @@ describe("crosswalkReducer: columns_seeded", () => {
       entriesById: context.entriesById,
     });
     const savedNames = CrosswalkDraft.toSavePayload(state.draft).columns.map(
-      (column) => {
-        return column.name;
-      },
+      prop("name"),
     );
 
     expect(savedNames).toEqual(["CaseNo", "county"]);
@@ -261,11 +258,7 @@ describe("crosswalkReducer: columns_seeded", () => {
     });
     expect(result.status).toBe("ready");
     expect(
-      result.status === "ready"
-        ? result.columns.map((column) => {
-            return column.name;
-          })
-        : [],
+      result.status === "ready" ? result.columns.map(prop("name")) : [],
     ).toEqual(["source_dataset", ...savedNames]);
     expect(result.status === "ready" ? result.sql : "").toContain(
       'AS "CaseNo"',

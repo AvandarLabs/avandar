@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
@@ -130,11 +131,7 @@ describe("AddMapToDashboardModal", () => {
     const { id, data } = updateMock.mock.calls[0]![0];
     const content = (data.config as { content: SavedPageItem[] }).content;
     expect(id).toBe(DASHBOARD.id);
-    expect(
-      content.map(({ type }) => {
-        return type;
-      }),
-    ).toEqual(["HeadingBlock", "Map"]);
+    expect(content.map(prop("type"))).toEqual(["HeadingBlock", "Map"]);
     expect(content.at(-1)).toMatchObject({ props: { mapId: MAP_ID } });
   });
 

@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, valGte } from "@avandar/utils";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
   getPaintedInkFromMarkup,
@@ -163,9 +163,7 @@ function _getPiecesFromLine({
   line,
   dashes,
 }: Readonly<{ line: Ink; dashes: readonly number[] }>): Ink[] {
-  const isValid = dashes.every((length) => {
-    return length >= 0;
-  });
+  const isValid = dashes.every(valGte(0));
   if (!isValid) {
     return [line];
   }

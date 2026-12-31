@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Stack, Text } from "@mantine/core";
@@ -65,9 +66,7 @@ function _listCheckedIdsInRowOrder({
     .filter((row) => {
       return row.canDelete && checkedIds.has(row.datasetId);
     })
-    .map((row) => {
-      return row.datasetId;
-    });
+    .map(prop("datasetId"));
 }
 
 /**

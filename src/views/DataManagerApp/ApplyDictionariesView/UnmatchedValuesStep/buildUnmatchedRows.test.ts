@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import {
   COUNTY,
@@ -63,11 +64,7 @@ describe("buildUnmatchedRows", () => {
       ]),
     });
 
-    expect(
-      rows.converted.map((row) => {
-        return row.item;
-      }),
-    ).toEqual([
+    expect(rows.converted.map(prop("item"))).toEqual([
       { value: "x", valueKey: "x", rowCount: 7 },
       { value: "Y", valueKey: "y", rowCount: 1 },
     ]);
@@ -90,11 +87,7 @@ describe("buildUnmatchedRows", () => {
       ]),
     });
 
-    expect(
-      rows.converted.map((row) => {
-        return row.cannotStayAsText;
-      }),
-    ).toEqual([true, false]);
+    expect(rows.converted.map(prop("cannotStayAsText"))).toEqual([true, false]);
   });
 
   it("lets a value stay as text once a pending added code makes the column text", () => {
@@ -116,9 +109,7 @@ describe("buildUnmatchedRows", () => {
           ],
         ]),
       });
-      return rows.converted.map((row) => {
-        return row.cannotStayAsText;
-      });
+      return rows.converted.map(prop("cannotStayAsText"));
     };
 
     expect(toCannotStay("N/A")).toEqual([false, false]);

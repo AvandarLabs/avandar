@@ -175,16 +175,22 @@ function getRowIdsFromBindings<Binding extends ColumnCodesBindingRow>(
 } {
   return {
     dictionaryIds: _uniqueDefined(
+      /* oxlint-disable-next-line avandar/property-helper-callbacks --
+         `prop` loses the type of a generic item's key. */
       bindings.map((binding) => {
         return binding.dictionaryId;
       }),
     ),
     entryIds: _uniqueDefined(
+      /* oxlint-disable-next-line avandar/property-helper-callbacks --
+         `prop` loses the type of a generic item's key. */
       bindings.map((binding) => {
         return binding.entryId;
       }),
     ),
     codeListIds: _uniqueDefined(
+      /* oxlint-disable-next-line avandar/property-helper-callbacks --
+         `prop` loses the type of a generic item's key. */
       bindings.map((binding) => {
         return binding.codeListId;
       }),

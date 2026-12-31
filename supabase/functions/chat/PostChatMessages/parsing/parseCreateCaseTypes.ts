@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type {
   ChatCaseSourceDataset,
   ChatCreatedCaseAttribute,
@@ -111,9 +112,7 @@ function _withoutListJoinKeys(
   }>,
 ): ChatCreatedCaseAttribute[] {
   const joinKeyColumnIds = new Set(
-    options.identities.map((identity) => {
-      return identity.primaryKeyColumnId;
-    }),
+    options.identities.map(prop("primaryKeyColumnId")),
   );
   return options.attributes.map((attribute) => {
     if (
@@ -137,11 +136,7 @@ function _parseCaseType(raw: unknown): ChatCreatedCaseType | undefined {
   if (!name || identities.length === 0) {
     return undefined;
   }
-  const datasetIds = new Set(
-    identities.map((identity) => {
-      return identity.datasetId;
-    }),
-  );
+  const datasetIds = new Set(identities.map(prop("datasetId")));
   const attributes = Array.isArray(record.attributes)
     ? record.attributes
         .map(_parseAttribute)

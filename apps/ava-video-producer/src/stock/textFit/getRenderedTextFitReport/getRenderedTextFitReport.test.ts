@@ -1,7 +1,7 @@
 /** Coverage schedules and per-check measurement of rendered stock text fit. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { constant, makeBucketMap, makeMap, prop } from "@avandar/utils";
+import { constant, makeBucketMap, makeMap, prop, propGt } from "@avandar/utils";
 import { stockContracts } from "../../registry/stockContracts";
 import {
   getRenderedTextFitReport,
@@ -173,9 +173,7 @@ test("slots sharing a slot id but differing in text or in one number get distinc
     });
   });
   assert.ok(
-    textResultsPerSlotId.some((resultsByText) => {
-      return resultsByText.size > 1;
-    }),
+    textResultsPerSlotId.some(propGt("size", 1)),
     "some slot id is drawn with more than one text",
   );
   textResultsPerSlotId.forEach((resultsByText) => {

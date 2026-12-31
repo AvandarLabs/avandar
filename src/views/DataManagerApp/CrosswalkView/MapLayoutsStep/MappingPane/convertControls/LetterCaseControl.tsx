@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { SegmentedControl, Stack, Text } from "@mantine/core";
 import { useId } from "react";
@@ -34,9 +35,7 @@ export function LetterCaseControl(props: Readonly<Props>): ReactNode {
           return { value, label: labels[value] };
         })}
         onChange={(value) => {
-          const letterCase = LETTER_CASES.find((candidate) => {
-            return candidate === value;
-          });
+          const letterCase = LETTER_CASES.find(valEq(value));
           if (letterCase) {
             props.onChange({ kind: "trim_and_fix_case", letterCase });
           }

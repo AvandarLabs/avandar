@@ -1,3 +1,4 @@
+import { propGt } from "@avandar/utils";
 import type { PdfValueUnit } from "../pdfSniff.types";
 
 /** One figure read out of a sentence, with what it counts and of what. */
@@ -276,9 +277,7 @@ function _fragmentAt({
   fragments: readonly Fragment[];
   position: number;
 }): Fragment | undefined {
-  return fragments.find((fragment) => {
-    return position < fragment.end;
-  });
+  return fragments.find(propGt("end", position));
 }
 
 /**

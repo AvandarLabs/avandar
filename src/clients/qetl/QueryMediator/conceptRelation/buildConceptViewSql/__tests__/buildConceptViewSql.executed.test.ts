@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /**
  * Executed tests for `buildConceptViewSql`: grain, determinism, list columns,
  * NULL handling, joins, and SQL analyzer verdicts.
@@ -29,9 +30,7 @@ describe("buildConceptViewSql", () => {
   it("emits exactly one row per individual regardless of contributions", async () => {
     const rows = await queryConceptView([AGE, REGION]);
 
-    const ids = rows.map((row) => {
-      return row.external_id;
-    });
+    const ids = rows.map(prop("external_id"));
 
     expect(ids).toEqual(["p1", "p2", "p3"]);
   });
@@ -117,11 +116,7 @@ describe("buildConceptViewSql", () => {
   it("emits an unmapped list attribute as an empty typed list", async () => {
     const rows = await queryConceptView([NOTES]);
 
-    expect(
-      rows.map((row) => {
-        return row.notes;
-      }),
-    ).toEqual([[], [], []]);
+    expect(rows.map(prop("notes"))).toEqual([[], [], []]);
   });
 
   it("types an unmapped list attribute as a list of its type", async () => {
@@ -247,10 +242,6 @@ describe("buildConceptViewSql", () => {
       { ...NICKNAME, attributeName: "nicknames", valueShape: "list" },
     ]);
 
-    expect(
-      rows.map((row) => {
-        return row.nicknames;
-      }),
-    ).toEqual([["Ada"], ["Bo"], []]);
+    expect(rows.map(prop("nicknames"))).toEqual([["Ada"], ["Bo"], []]);
   });
 });

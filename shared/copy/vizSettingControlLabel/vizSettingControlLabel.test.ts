@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 /**
  * Guards the viz setting label catalog against drift. The descriptor
@@ -18,11 +19,7 @@ function collectRegistryLabels(): string[] {
       (descriptor) => {
         const control = descriptor.control;
         const optionLabels =
-          "options" in control
-            ? control.options.map((option) => {
-                return option.label;
-              })
-            : [];
+          "options" in control ? control.options.map(prop("label")) : [];
         return [descriptor.label, ...optionLabels];
       },
     );

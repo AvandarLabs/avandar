@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { VizHydrationColumns } from "$/models/vizs/hydrations/fromQueryResult/VizHydrationColumns.ts";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult.ts";
@@ -38,11 +39,7 @@ export function hydrateXYSeriesFromQueryResult<VConfig extends XYSeriesConfig>(
 
   let nextXAxisKey = currVizConfig.xAxisKey;
   if (nextXAxisKey === undefined && nextSeries.length > 0) {
-    const seriesKeys = new Set(
-      nextSeries.map((s) => {
-        return s.key;
-      }),
-    );
+    const seriesKeys = new Set(nextSeries.map(prop("key")));
     nextXAxisKey = VizHydrationColumns.getCategoryColumnId({
       columns,
       excludedIds: seriesKeys,

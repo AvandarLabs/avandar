@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   getColorAtPoint,
@@ -23,9 +24,7 @@ const CLASSIC: StockThemeExtreme = {
   themeId: "classic",
   patches: [],
 };
-const DENSE = fixtures.find(({ id }) => {
-  return id === "dense";
-})!.input;
+const DENSE = fixtures.find(propEq("id", "dense"))!.input;
 
 /** Classic at the heaviest line weight, with some widths at their most. */
 function _makeThickExtreme({

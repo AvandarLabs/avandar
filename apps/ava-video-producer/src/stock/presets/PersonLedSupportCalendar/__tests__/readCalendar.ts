@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { propEq } from "@avandar/utils";
 import {
   getWordsFromMarkup,
   type Word,
@@ -111,9 +112,7 @@ export function readHands(shot: Readonly<Shot>): CalendarFrame["hands"] {
 /** Reads the painted calendar. Boxes are those of a theme with smooth lines. */
 export function readCalendar(shot: Readonly<Shot>): CalendarFrame {
   const markup = calendarStage.draw(shot);
-  const support = shot.input.commitments.find(({ kind }) => {
-    return kind === "support";
-  })!;
+  const support = shot.input.commitments.find(propEq("kind", "support"))!;
   const { visit, taken } = _getBookings({ markup, id: support.id });
   const ink = getPaintedInkFromMarkup(markup);
   const getMarked = (name: string): Box[] => {

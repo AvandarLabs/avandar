@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
@@ -152,20 +153,18 @@ describe("newDictionaryReducer", () => {
       type: "set_all_entries_included",
       isIncluded: false,
     });
-    expect(
-      leftOut.proposal?.entries.map((entry) => {
-        return entry.isIncluded;
-      }),
-    ).toEqual([false, false]);
+    expect(leftOut.proposal?.entries.map(prop("isIncluded"))).toEqual([
+      false,
+      false,
+    ]);
     const included = newDictionaryReducer(leftOut, {
       type: "set_all_entries_included",
       isIncluded: true,
     });
-    expect(
-      included.proposal?.entries.map((entry) => {
-        return entry.isIncluded;
-      }),
-    ).toEqual([true, true]);
+    expect(included.proposal?.entries.map(prop("isIncluded"))).toEqual([
+      true,
+      true,
+    ]);
   });
 
   it("remembers the answer to the first online suggestion", () => {

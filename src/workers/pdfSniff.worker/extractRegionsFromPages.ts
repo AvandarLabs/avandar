@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { match } from "ts-pattern";
 import { classifyRegion } from "../pdfSniff/classifyRegion/classifyRegion";
 import { clipToRegion } from "../pdfSniff/clipToRegion/clipToRegion";
@@ -54,15 +55,9 @@ function _mergeRegionClips({
   return {
     pageIndex: firstClip.pageIndex,
     bbox: firstClip.bbox,
-    textItems: clipped.flatMap((clip) => {
-      return clip.textItems;
-    }),
-    rules: clipped.flatMap((clip) => {
-      return clip.rules;
-    }),
-    marks: clipped.flatMap((clip) => {
-      return clip.marks;
-    }),
+    textItems: clipped.flatMap(prop("textItems")),
+    rules: clipped.flatMap(prop("rules")),
+    marks: clipped.flatMap(prop("marks")),
   };
 }
 

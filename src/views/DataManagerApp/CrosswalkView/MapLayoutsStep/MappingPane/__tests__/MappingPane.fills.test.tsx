@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCodeListLookups } from "@/lib/crosswalks/buildCodeListLookups/buildCodeListLookups";
 import { act, fireEvent, render, screen } from "@/test-utils";
@@ -329,9 +330,7 @@ describe("MappingPane fills, suggestions, and column settings", () => {
     render(
       <MappingPane
         draft={draft}
-        layout={draft.layouts.find((layout) => {
-          return layout.id === QUEENS_LAYOUT_ID;
-        })!}
+        layout={draft.layouts.find(propEq("id", QUEENS_LAYOUT_ID))!}
         column={SEX_COLUMN}
         sourceColumns={DATASETS_BY_ID.get(QUEENS_MARCH_ID)!.columns}
         profilesBySourceColumn={QUEENS_PROFILES}

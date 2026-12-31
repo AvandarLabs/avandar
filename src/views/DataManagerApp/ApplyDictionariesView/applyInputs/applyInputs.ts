@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import {
   toValueKey,
@@ -43,9 +44,7 @@ function _resolvedValues({
   unmatched: readonly UnmatchedValue[] | undefined;
 }): Array<{ value: string; resolution: ValueResolution }> {
   return Object.entries(resolutions ?? {}).flatMap(([valueKey, resolution]) => {
-    const found = unmatched?.find((item) => {
-      return item.valueKey === valueKey;
-    });
+    const found = unmatched?.find(propEq("valueKey", valueKey));
     if (unmatched && !found) {
       return [];
     }
@@ -219,9 +218,7 @@ export function buildAddedPairs(
 ): DictionaryBinding.AddedPair[] {
   const seen = new Set<string>();
   return _collectAdds(options)
-    .map((add) => {
-      return add.pair;
-    })
+    .map(prop("pair"))
     .filter((pair) => {
       const key = _toAddedCodeKey(pair);
       const isNew = !seen.has(key);

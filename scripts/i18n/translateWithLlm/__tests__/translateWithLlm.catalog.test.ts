@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { CatalogTranslator, PoCatalog } from "../translateWithLlm";
 import type { PoEntry } from "../translateWithLlm";
@@ -206,9 +207,7 @@ describe("translateBatch", () => {
     };
     expect(body.model).toBe("gpt-4o-mini");
     expect(body.response_format).toEqual({ type: "json_object" });
-    const userMessage = body.messages.find((m) => {
-      return m.role === "user";
-    });
+    const userMessage = body.messages.find(propEq("role", "user"));
     expect(userMessage).toBeDefined();
     const userPayload = JSON.parse(userMessage!.content) as {
       target_locale: string;

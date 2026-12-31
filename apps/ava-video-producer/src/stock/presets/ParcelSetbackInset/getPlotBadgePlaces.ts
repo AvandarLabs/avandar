@@ -1,3 +1,4 @@
+import { valNotEq, propGte } from "@avandar/utils";
 import { BADGE } from "./setbackPlaces.constants";
 import type { Box } from "./getMapBoxFromRect";
 
@@ -56,9 +57,7 @@ function _getOptions({
   own,
   boxes,
 }: Readonly<{ own: Box; boxes: readonly Box[] }>): Option[] {
-  const others = boxes.filter((box) => {
-    return box !== own;
-  });
+  const others = boxes.filter(valNotEq(own));
   return _getPlacesAround(own).map((point) => {
     const distances = others.map((box) => {
       return _getDistance({ point, box });
@@ -68,9 +67,7 @@ function _getOptions({
 }
 
 function _getNumClear(options: readonly Option[]): number {
-  return options.filter(({ margin }) => {
-    return margin >= 0;
-  }).length;
+  return options.filter(propGte("margin", 0)).length;
 }
 
 /**
@@ -99,10 +96,7 @@ export function getPlotBadgePlaces(boxes: readonly Box[]): Point[] {
       const clearest = free.reduce((best, option) => {
         return option.margin > best.margin ? option : best;
       });
-      const { point } =
-        free.find(({ margin }) => {
-          return margin >= MARGIN;
-        }) ?? clearest;
+      const { point } = free.find(propGte("margin", MARGIN)) ?? clearest;
       return new Map([...placed, [own, point]]);
     },
     new Map(),

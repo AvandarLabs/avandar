@@ -1,6 +1,6 @@
 /** Behavioral conservation and physical choreography assertions. */
 import assert from "node:assert/strict";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgTextEnvelopes } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
@@ -193,9 +193,7 @@ function _getReaderKeyBounds({
 }): Bounds {
   const envelope = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(
     segment,
-  ).find((entry) => {
-    return entry.ariaLabel === key;
-  });
+  ).find(propEq("ariaLabel", key));
   assert.ok(envelope);
   return {
     left: envelope.left,

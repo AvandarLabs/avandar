@@ -6,6 +6,7 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt } from "@avandar/utils";
 import { renderToStaticMarkup } from "react-dom/server";
 import apertureStudy from "../../../../storyboards/explainers/study-aperture-detail.json";
 import wipeStudy from "../../../../storyboards/explainers/study-occlusion-wipe.json";
@@ -56,9 +57,7 @@ function _assertWholeTitles(scene: Readonly<StudyScene>): void {
   });
   const until = scene.start + scene.overlap;
   listFrames({ from: scene.start - 12, until: until + 13 }).forEach((frame) => {
-    const visible = _getTitles({ scene, frame }).filter(({ opacity }) => {
-      return opacity > 0;
-    });
+    const visible = _getTitles({ scene, frame }).filter(propGt("opacity", 0));
     assert.ok(visible.length <= 1, `f${frame}: ${visible.length} titles`);
     const isOverlapping = frame >= scene.start && frame < until;
     visible.forEach(({ inLane, text }) => {

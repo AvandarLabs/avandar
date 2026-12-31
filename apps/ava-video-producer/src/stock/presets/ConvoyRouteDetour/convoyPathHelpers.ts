@@ -1,3 +1,4 @@
+import { valGte } from "@avandar/utils";
 import { Motion } from "../../../motion";
 
 /** A place on the stage. */
@@ -141,9 +142,7 @@ function _getPointAt({
   arcs: readonly number[];
   distance: number;
 }>): ConvoyPoint {
-  const endIndex = arcs.findIndex((arc) => {
-    return arc >= distance;
-  });
+  const endIndex = arcs.findIndex(valGte(distance));
   if (endIndex <= 0) {
     return points[endIndex === 0 ? 0 : points.length - 1];
   }

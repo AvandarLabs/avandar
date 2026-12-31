@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { readShelfFrame, type ShelfFrame } from "./readShelfFrame";
 import {
   getBoxAround,
@@ -15,11 +15,7 @@ export function getCarrierBox({
   carrierX,
 }: Readonly<ShelfFrame & { markup: string }>): Box {
   const [deck] = getLinesFromMarkup({ markup, marker: "data-deck" });
-  const load = units
-    .filter(({ owner }) => {
-      return owner === "trolley";
-    })
-    .map(getUnitBox);
+  const load = units.filter(propEq("owner", "trolley")).map(getUnitBox);
   const top = Math.min(...load.map(prop("top")), deck[0].y);
   return {
     left: deck[0].x + carrierX - 2,

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { EXPERIMENT_PLACES } from "../experimentPlaces.constants";
 import { getLaneY } from "../getLaneY";
 import type { PredictionWalk } from "../useExperimentState";
@@ -34,16 +35,9 @@ export function getDropLines({
   });
   const starts = [
     getLaneY(index) + flag.foot + CLEARANCE,
-    ...gaps.map(({ to }) => {
-      return to;
-    }),
+    ...gaps.map(prop("to")),
   ];
-  const ends = [
-    ...gaps.map(({ from }) => {
-      return from;
-    }),
-    END,
-  ];
+  const ends = [...gaps.map(prop("from")), END];
   return starts.map((from, part) => {
     return { from, to: ends[part] };
   });

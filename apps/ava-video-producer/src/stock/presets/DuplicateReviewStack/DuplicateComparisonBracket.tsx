@@ -1,3 +1,4 @@
+import { valLte } from "@avandar/utils";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { VALUE_ROW, type DuplicateCard } from "./duplicateCardHelpers";
@@ -31,9 +32,7 @@ export function DuplicateComparisonBracket({
     return y + VALUE_ROW.top + VALUE_ROW.height / 2;
   });
   const end = rows[0] + (rows[rows.length - 1] - rows[0]) * reached;
-  const arms = rows.slice(1).filter((row) => {
-    return row <= end;
-  });
+  const arms = rows.slice(1).filter(valLte(end));
   return (
     <g data-comparison-ruler={group.id} opacity={opacity}>
       <SteadyShape

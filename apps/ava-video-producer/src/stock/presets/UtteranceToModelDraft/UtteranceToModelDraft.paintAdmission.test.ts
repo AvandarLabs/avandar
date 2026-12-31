@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -38,9 +39,7 @@ const MOTION_PATCH = {
   },
 };
 
-const changedFixture = fixtures.find(({ id }) => {
-  return id === "changed";
-});
+const changedFixture = fixtures.find(propEq("id", "changed"));
 assert.ok(changedFixture);
 const MOTION_REQUEST: StockRequest = {
   ...REQUEST,
@@ -83,9 +82,7 @@ function _assertCuratedRejection({
     overrideIds: [],
   });
   const published = getStockRequestTextFitReport({ request, theme });
-  const publishedIssue = published.issues.find((issue) => {
-    return issue.slotId === slotId;
-  });
+  const publishedIssue = published.issues.find(propEq("slotId", slotId));
   assert.equal(published.ok, false);
   assert.equal(publishedIssue?.reason, "unsupported-geometry");
   assert.deepEqual(publishedIssue.fieldPath, ["input", ...fieldPath]);
@@ -94,9 +91,7 @@ function _assertCuratedRejection({
     outerSource,
     frames: [frame],
   });
-  const exactIssue = exact.issues.find((issue) => {
-    return issue.slotId === slotId;
-  });
+  const exactIssue = exact.issues.find(propEq("slotId", slotId));
   assert.equal(exactIssue?.reason, "unsupported-geometry");
   assert.equal(exactIssue.field, themeField);
   assert.deepEqual(exactIssue.fieldPath, fieldPath);

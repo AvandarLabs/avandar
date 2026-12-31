@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { z } from "zod";
 import { makeSourceVersionFromSocrataViewMetadata } from "$/connectors/open-data/makeSourceVersionFromSocrataViewMetadata/makeSourceVersionFromSocrataViewMetadata";
 import type { OpenDataHttp } from "$/connectors/open-data/CkanClient/CkanClient.types";
@@ -90,9 +91,7 @@ function _buildPageUrl(options: {
   pageRows: number;
   afterCursor: string | undefined;
 }): string {
-  const columnNames = options.columns.map((column) => {
-    return column.name;
-  });
+  const columnNames = options.columns.map(prop("name"));
   const query = [
     ["$select", [ROW_ID_COLUMN, ...columnNames].join(",")],
     ["$order", ROW_ID_COLUMN],

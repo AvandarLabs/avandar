@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop } from "@avandar/utils";
 import {
   getWordContrastsFromMarkup,
   listFaintWords,
@@ -79,9 +80,7 @@ test("words stay inside their own card", () => {
       const cards = getMarkedInk({ markup, name: "data-invitation-card" });
       assert.ok(cards.length > 0);
       const { heading } = REUNION_INPUTS.dense.invitationLabels;
-      const words = getWordsFromMarkup(markup).filter(({ label }) => {
-        return label === heading;
-      });
+      const words = getWordsFromMarkup(markup).filter(propEq("label", heading));
       assert.equal(words.length, 2, themeName);
       words.forEach((word) => {
         const isHeld = cards.some((card) => {
@@ -231,9 +230,7 @@ test("the meeting title steps back behind the cards", () => {
         markup: drawReunion({ frame, themeName }),
         ground,
       });
-      const title = words.find(({ label }) => {
-        return label === meetingLabel;
-      })!;
+      const title = words.find(propEq("label", meetingLabel))!;
       const cards = words.filter(({ label }) => {
         return Object.values(invitationLabels).includes(label);
       });
@@ -242,12 +239,7 @@ test("the meeting title steps back behind the cards", () => {
       const usual = words.find(({ label }) => {
         return label === REUNION_INPUTS.default.scenarioCaption;
       })!;
-      const loudest = Math.max(
-        usual.contrast,
-        ...cards.map(({ contrast }) => {
-          return contrast;
-        }),
-      );
+      const loudest = Math.max(usual.contrast, ...cards.map(prop("contrast")));
       const where = `${themeName} f${frame}`;
       assert.ok(title.contrast <= loudest + 0.01, where);
       if (themeName === "classic") {

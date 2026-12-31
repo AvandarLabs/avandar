@@ -256,9 +256,7 @@ export function useTraversalLayout({
     }),
     node,
     trim,
-    shafts: bodies.map(({ shaft }) => {
-      return shaft;
-    }),
+    shafts: bodies.map(prop("shaft")),
     heads: _getHeadLines({ bodies, route: input.route }),
     reserved,
   });

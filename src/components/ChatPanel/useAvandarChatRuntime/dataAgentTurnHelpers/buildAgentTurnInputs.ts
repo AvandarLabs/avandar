@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   formatDashboardCardLine,
   REDACTED_DASHBOARD_NAME,
@@ -116,11 +117,7 @@ type TurnInputsOptions = {
 function _gadgetSql(context: AgentGadgetContext | undefined): string[] {
   switch (context?.kind) {
     case "dashboard":
-      return context.tiles
-        .map((tile) => {
-          return tile.sql;
-        })
-        .filter(Boolean);
+      return context.tiles.map(prop("sql")).filter(Boolean);
     case "dashboard_tile":
       return [context.tile.sql].filter(Boolean);
     default:
@@ -275,9 +272,7 @@ function _dashboardCardInputs(
     onReplied: () => {
       AgentDashboardCardStore.markReported(
         identity,
-        unreported.map(({ cardId }) => {
-          return cardId;
-        }),
+        unreported.map(prop("cardId")),
       );
     },
   };

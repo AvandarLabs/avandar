@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { toRgba } from "@mantine/core";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
@@ -226,9 +226,7 @@ test("the sum is the largest value, and hidden rows keep their marks and sum", (
   const { texts } = getDrawnStockPaintFromMarkup(drawPlan({ frame: 150 }));
   const getSize = (label: string): number => {
     return Math.max(
-      ...texts.filter(propEq("label", label)).map(({ fontSize }) => {
-        return fontSize;
-      }),
+      ...texts.filter(propEq("label", label)).map(prop("fontSize")),
     );
   };
   assert.ok(getSize("5") >= 1.5 * getSize("2"));

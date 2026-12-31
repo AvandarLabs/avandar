@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
 import { VizHydrationColumns } from "$/models/vizs/hydrations/fromQueryResult/VizHydrationColumns.ts";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
@@ -39,11 +40,7 @@ export function hydrateRadarSeriesFromQueryResult<
 
   let nextNameKey = currVizConfig.nameKey;
   if (nextNameKey === undefined && nextSeries.length > 0) {
-    const seriesKeys = new Set(
-      nextSeries.map((s) => {
-        return s.key;
-      }),
-    );
+    const seriesKeys = new Set(nextSeries.map(prop("key")));
     const others = columns.filter((c) => {
       return !seriesKeys.has(c.id);
     });

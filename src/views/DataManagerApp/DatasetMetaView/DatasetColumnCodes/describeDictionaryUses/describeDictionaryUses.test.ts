@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { describeDictionaryUses } from "@/views/DataManagerApp/DatasetMetaView/DatasetColumnCodes/describeDictionaryUses/describeDictionaryUses";
 import type { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
@@ -138,10 +139,10 @@ describe("describeDictionaryUses", () => {
       [],
     );
 
-    expect(
-      uses.map((use) => {
-        return use.dictionaryName;
-      }),
-    ).toEqual(["NYS codes", "Zip codes", ""]);
+    expect(uses.map(prop("dictionaryName"))).toEqual([
+      "NYS codes",
+      "Zip codes",
+      "",
+    ]);
   });
 });

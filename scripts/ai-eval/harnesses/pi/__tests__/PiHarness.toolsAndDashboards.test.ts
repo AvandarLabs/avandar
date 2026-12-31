@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ExplorerPluginResultStore } from "@/lib/plugins/ExplorerPluginResultStore/ExplorerPluginResultStore";
 import { DASHBOARD_QUESTIONS } from "../../../covid/covidDashboardQuestions";
@@ -116,9 +117,7 @@ describe("createPiConversation store isolation", () => {
 
 describe("createPiConversation with dashboard questions", () => {
   const questionOf = (id: string): EvalQuestion => {
-    return DASHBOARD_QUESTIONS.find((question) => {
-      return question.id === id;
-    })!;
+    return DASHBOARD_QUESTIONS.find(propEq("id", id))!;
   };
 
   it("records an editor write for the open dashboard", async () => {

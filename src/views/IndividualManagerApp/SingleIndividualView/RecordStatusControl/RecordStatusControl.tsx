@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { StatusBadge } from "@/components/caseStatuses/StatusBadge/StatusBadge";
 import { RecordStatusMenu } from "@/views/IndividualManagerApp/SingleIndividualView/RecordStatusControl/RecordStatusMenu";
 import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
@@ -27,9 +28,7 @@ export function RecordStatusControl({
   isSaving = false,
   onChange,
 }: Readonly<Props>): ReactNode {
-  const currentStatus = statuses.find((status) => {
-    return status.id === currentStatusId;
-  });
+  const currentStatus = statuses.find(propEq("id", currentStatusId));
   if (!currentStatus) {
     return null;
   }

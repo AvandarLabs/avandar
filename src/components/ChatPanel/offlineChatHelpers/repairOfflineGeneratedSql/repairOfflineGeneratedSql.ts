@@ -35,9 +35,7 @@ function _buildAllowedTableIdSet(
   const datasetIds = schema.datasets.map(prop("id"));
   const conceptTableNames = SqlTableAlias.fromConcepts(
     schema.concepts ?? [],
-  ).map((entry) => {
-    return entry.tableName;
-  });
+  ).map(prop("tableName"));
   return new Set([...datasetIds, ...conceptTableNames]);
 }
 

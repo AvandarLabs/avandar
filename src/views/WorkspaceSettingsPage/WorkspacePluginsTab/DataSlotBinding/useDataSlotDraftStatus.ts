@@ -1,4 +1,4 @@
-import { where } from "@avandar/utils";
+import { where, propEq } from "@avandar/utils";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
@@ -46,12 +46,8 @@ export function useDataSlotDraftStatus(options: {
     ...where("dataset_id", "eq", datasetId),
     useQueryOptions: { enabled: datasetId !== undefined },
   });
-  const concept = concepts.find((candidate) => {
-    return candidate.id === conceptId;
-  });
-  const dataset = datasets.find((candidate) => {
-    return candidate.id === datasetId;
-  });
+  const concept = concepts.find(propEq("id", conceptId));
+  const dataset = datasets.find(propEq("id", datasetId));
   const source =
     concept !== undefined && attributes !== undefined
       ? makeDataSlotSourceFromConcept({ concept, attributes })

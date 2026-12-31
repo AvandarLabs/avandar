@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { DraftThemeResolution } from "../../DraftThemeResolution/DraftThemeResolution";
 import { buildCandidateFixesForReason } from "./buildCandidateFixesByReason";
 import type {
@@ -123,9 +124,7 @@ function _filterAndRankCandidates(
       return first.priority - second.priority;
     })
     .slice(0, maxFixes)
-    .map((entry) => {
-      return entry.fix;
-    });
+    .map(prop("fix"));
 }
 
 /**

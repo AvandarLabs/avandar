@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -120,9 +121,7 @@ function _renderSelect(): void {
 /** The field names the picker offers, in order. */
 async function _getOfferedFieldNames(): Promise<Array<string | null>> {
   const options = await screen.findAllByRole("option", { hidden: true });
-  return options.map((option) => {
-    return option.textContent;
-  });
+  return options.map(prop("textContent"));
 }
 
 describe("PopupFieldSelect", () => {

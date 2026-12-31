@@ -1,4 +1,5 @@
 import { useMutation } from "@avandar/query-hooks";
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { parseDictionaryMeaningMatches } from "$/agent/dictionarySuggestions/dictionarySuggestionsPrompt";
@@ -102,9 +103,7 @@ async function _requestMatches({
   if (reply === undefined) {
     return { wasSent: false, matches: [] };
   }
-  const names = request.request.columns.map((column) => {
-    return column.name;
-  });
+  const names = request.request.columns.map(prop("name"));
   const matches = parseDictionaryMeaningMatches(reply, names) ?? [];
   return {
     wasSent: true,

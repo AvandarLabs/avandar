@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import type {
   MapLayerFeatureList,
   MapLayerFeatureListColumn,
@@ -39,9 +40,7 @@ export function getFeatureListRowLabel(
   }>,
 ): string | undefined {
   const { row } = options;
-  const sourceColumns = options.columns.filter((column) => {
-    return column.kind === "source";
-  });
+  const sourceColumns = options.columns.filter(propEq("kind", "source"));
   const nameColumnText = sourceColumns
     .filter((column) => {
       return /name/i.test(column.key);

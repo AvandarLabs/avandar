@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ActivityEventClient } from "@/clients/activity/ActivityEventClient";
@@ -116,11 +117,7 @@ describe("useCaseActivityFeed", () => {
       result.current.loadEarlier();
     });
     await waitFor(() => {
-      expect(
-        result.current.entries.map((entry) => {
-          return entry.id;
-        }),
-      ).toEqual(["e2", "e3"]);
+      expect(result.current.entries.map(prop("id"))).toEqual(["e2", "e3"]);
     });
     expect(result.current.hasEarlier).toBe(false);
   });

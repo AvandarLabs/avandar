@@ -1,3 +1,4 @@
+import { valGte } from "@avandar/utils";
 import {
   FIT_TEXT_SIZES,
   type FitTextSize,
@@ -11,7 +12,5 @@ import {
 export function getMeasuredSizeFromSize(
   fontSize: number,
 ): FitTextSize | undefined {
-  return FIT_TEXT_SIZES.find((size) => {
-    return size >= fontSize;
-  });
+  return FIT_TEXT_SIZES.find(valGte(fontSize));
 }

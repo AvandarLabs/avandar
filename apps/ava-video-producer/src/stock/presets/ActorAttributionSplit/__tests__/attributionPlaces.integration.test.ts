@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt, valEq } from "@avandar/utils";
 import {
   getMarkedBox,
   getMarkedInk,
@@ -139,9 +140,7 @@ test("a flying mark touches no word, no stamp and no finished row", () => {
               .flatMap((name) => {
                 return getMarkedInk({ ink, name });
               })
-              .filter(({ opacity }) => {
-                return opacity > 0;
-              }),
+              .filter(propGt("opacity", 0)),
             ...getMarkedInk({ ink, name: "data-record-mark" }).filter(
               ({ data }) => {
                 return data["data-record-mark"] !== id;
@@ -225,10 +224,6 @@ test("words keep the size of the theme where they have room", () => {
     });
   };
   assert.ok(Math.min(...read(usual)) >= 12);
-  assert.ok(
-    read(usual).filter((size) => {
-      return size === 14;
-    }).length >= 12,
-  );
+  assert.ok(read(usual).filter(valEq(14)).length >= 12);
   assert.ok(Math.min(...read(dense)) === 12);
 });

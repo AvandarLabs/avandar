@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent } from "@testing-library/react";
 import { vi } from "vitest";
@@ -294,9 +295,7 @@ export async function chooseTabIn(
   tabName: string,
 ): Promise<void> {
   const options = await getSelectOptions(name);
-  const option = options.find((candidate) => {
-    return candidate.textContent === tabName;
-  });
+  const option = options.find(propEq("textContent", tabName));
   if (!option) {
     throw new Error(`The tab selector does not offer "${tabName}".`);
   }

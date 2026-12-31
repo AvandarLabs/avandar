@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { z } from "zod";
 import { UPDATED_WITHIN_DB_VALUES } from "@/clients/data-catalog-listings/buildDataCatalogSearchFilterArgs/buildDataCatalogSearchFilterArgs";
 import type { DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing";
@@ -48,9 +49,7 @@ function _toValuesByCount(
     .toSorted((optionA, optionB) => {
       return (optionB.count ?? 0) - (optionA.count ?? 0);
     })
-    .map((option) => {
-      return option.value;
-    });
+    .map(prop("value"));
 }
 
 /**
@@ -70,11 +69,7 @@ function _toSingleCount(
   }>,
 ): number | undefined {
   const { dbRows, facet } = options;
-  return _toCount(
-    dbRows.find((dbRow) => {
-      return dbRow.facet === facet;
-    }),
-  );
+  return _toCount(dbRows.find(propEq("facet", facet)));
 }
 
 function _toUpdatedWithinCount(

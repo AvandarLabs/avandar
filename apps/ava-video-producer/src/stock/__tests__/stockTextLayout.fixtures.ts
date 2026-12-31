@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -119,9 +120,7 @@ export function getGraphemeRangesFromLayout(
 ): number[][] {
   return layout.lines.flatMap((line) => {
     return line.run.graphemes
-      .filter((grapheme) => {
-        return grapheme.text === text;
-      })
+      .filter(propEq("text", text))
       .map(({ start, end }) => {
         return [start, end];
       });

@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Group, Text } from "@mantine/core";
 import { AddDictionaryMenu } from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/AddDictionaryMenu";
@@ -43,9 +44,7 @@ export function DictionaryChips({
         </Text>
         {dictionaryIds.map((dictionaryId) => {
           const name =
-            dictionaries.find((dictionary) => {
-              return dictionary.id === dictionaryId;
-            })?.name ?? "";
+            dictionaries.find(propEq("id", dictionaryId))?.name ?? "";
           return (
             <DictionaryChip
               key={dictionaryId}

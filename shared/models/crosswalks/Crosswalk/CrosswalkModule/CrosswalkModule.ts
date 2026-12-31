@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import type {
   CrosswalkCombineErrorHint,
   CrosswalkSaveErrorHint,
@@ -49,9 +50,7 @@ function _findKnownHint<Hint extends string>({
     return undefined;
   }
   const { hint } = error;
-  return (Object.keys(knownHints) as Hint[]).find((knownHint) => {
-    return knownHint === hint;
-  });
+  return (Object.keys(knownHints) as Hint[]).find(valEq(hint));
 }
 
 /**

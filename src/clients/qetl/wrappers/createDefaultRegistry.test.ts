@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { createDefaultRegistry } from "@/clients/qetl/wrappers/createDefaultRegistry";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -43,11 +44,7 @@ describe("createDefaultRegistry", () => {
   });
 
   it("registers only the dataset wrapper", () => {
-    const names = _createRegistry()
-      .wrappers()
-      .map((wrapper) => {
-        return wrapper.name;
-      });
+    const names = _createRegistry().wrappers().map(prop("name"));
 
     expect(names).toEqual(["dataset"]);
   });

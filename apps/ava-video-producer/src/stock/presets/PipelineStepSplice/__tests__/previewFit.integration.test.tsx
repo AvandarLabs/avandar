@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import {
@@ -83,9 +84,7 @@ test("Pipeline Step Splice rejects output inside the canvas but past the settled
     outerSource: source,
     frames: [SETTLED_FRAME],
   });
-  const issue = report.issues.find(({ slotId }) => {
-    return slotId === "preview.outputValue";
-  });
+  const issue = report.issues.find(propEq("slotId", "preview.outputValue"));
   assert.equal(report.ok, false);
   assert.equal(issue?.reason, "word-overflow");
   assert.equal(issue.field, "availableBounds");
@@ -113,9 +112,7 @@ test("Pipeline Step Splice preflight names the rough step card and preview value
     { slotId: "preview.inputValue", fieldPath: ["preview", "inputValue"] },
   ];
   witnesses.forEach(({ slotId, fieldPath }) => {
-    const issue = report.issues.find((candidate) => {
-      return candidate.slotId === slotId;
-    });
+    const issue = report.issues.find(propEq("slotId", slotId));
     assert.equal(issue?.reason, "unsupported-geometry");
     assert.equal(issue.field, "sketch.box");
     assert.deepEqual(issue.fieldPath, fieldPath);

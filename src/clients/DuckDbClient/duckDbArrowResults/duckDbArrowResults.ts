@@ -1,4 +1,4 @@
-import { objectValuesMap } from "@avandar/utils";
+import { objectValuesMap, prop } from "@avandar/utils";
 import * as arrow from "apache-arrow";
 import { uuid } from "$/lib/uuid";
 import { arrowFieldToQueryResultField } from "@/clients/DuckDbClient/arrowFieldToQueryResultField";
@@ -117,9 +117,7 @@ function _getUnionMemberType(
   options: Readonly<{ unionType: arrow.Union; value: unknown }>,
 ): arrow.DataType | undefined {
   const memberTypes = options.unionType.children
-    .map((field) => {
-      return field.type;
-    })
+    .map(prop("type"))
     .filter((memberType) => {
       return _isUnionMemberOfValue({ memberType, value: options.value });
     });

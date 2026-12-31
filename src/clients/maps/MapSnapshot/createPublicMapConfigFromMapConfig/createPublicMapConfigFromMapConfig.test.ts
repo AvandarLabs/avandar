@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -40,11 +41,7 @@ describe("createPublicMapConfigFromMapConfig", () => {
       publishedLayerIds: new Set([published.id]),
     });
 
-    expect(
-      publicConfig.layers.map((layer) => {
-        return layer.id;
-      }),
-    ).toEqual([published.id]);
+    expect(publicConfig.layers.map(prop("id"))).toEqual([published.id]);
   });
 
   it("drops the dataset column metadata behind each query column", () => {

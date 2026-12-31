@@ -7,6 +7,7 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt } from "@avandar/utils";
 import dissolveStudy from "../../../../storyboards/explainers/study-graphic-match.json";
 import spatialStudy from "../../../../storyboards/explainers/study-spatial-continuation.json";
 import { mountInDom } from "../../../../tests/helpers/mountInDom/mountInDom";
@@ -97,9 +98,7 @@ HANDOFF_THEMES.forEach(({ name, themeId, patches }) => {
       const gap = incoming.shift - outgoing.shift - 1600;
       assert.ok(Math.abs(gap) < 0.01, `f${frame}: a gap of ${gap}`);
       assert.ok(incoming.shift <= before, `f${frame}: turns back`);
-      const visible = titles.filter(({ opacity }) => {
-        return opacity > 0;
-      });
+      const visible = titles.filter(propGt("opacity", 0));
       assert.ok(visible.length <= 1, `f${frame}: ${visible.length} titles`);
       assert.equal(token, undefined, `f${frame}: the question is still there`);
       return incoming.shift;

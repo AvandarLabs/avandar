@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CARD_PADDING, getRowTop, SLIP } from "../consentLayoutHelpers";
 import { useStackedLabels } from "../useStackedLabels";
@@ -57,9 +58,7 @@ export function useSlipLabels({
   };
   const lines = _getSlipLines({ slip, input });
   const places = useStackedLabels({
-    labels: lines.map(({ texts }) => {
-      return texts;
-    }),
+    labels: lines.map(prop("texts")),
     width,
     top: top + CARD_PADDING,
     bottom: top + SLIP.height - CARD_PADDING,

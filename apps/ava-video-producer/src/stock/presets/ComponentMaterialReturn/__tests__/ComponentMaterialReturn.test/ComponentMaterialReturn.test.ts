@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valLte, propEq } from "@avandar/utils";
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
@@ -100,12 +101,7 @@ test("the operator grips each selected part while all other components remain cl
       },
     ).forEach((frame) => {
       const { index, handX, handY, parts, selected } = getSample(frame);
-      assert.equal(
-        index,
-        grips.filter((grip) => {
-          return grip <= frame;
-        }).length - 1,
-      );
+      assert.equal(index, grips.filter(valLte(frame)).length - 1);
       if (selected !== settled[index]) {
         const x = SvgAttributes.getNumberFromMarkup({
           attributes: selected,
@@ -143,9 +139,7 @@ test("the returned heading clears the next full wrapped caption", () => {
     copy: { ...fixtures[2].input.copy, returned },
   };
   const words = getWordsFromMarkup(_render({ frame: 150, input }));
-  const heading = words.find(({ label }) => {
-    return label === returned;
-  });
+  const heading = words.find(propEq("label", returned));
   assert.ok(heading);
   const below = words.filter(({ left, right, top }) => {
     return top > heading.top && left < heading.right && right > heading.left;

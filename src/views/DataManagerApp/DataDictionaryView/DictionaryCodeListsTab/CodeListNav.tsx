@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Button, Stack } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
@@ -25,9 +26,7 @@ export function CodeListNav({
 }: Readonly<Props>): ReactNode {
   const onAddCodeList = (): void => {
     const list = DataDictionary.makeNewCodeList(
-      draft.codeLists.map((current) => {
-        return current.name;
-      }),
+      draft.codeLists.map(prop("name")),
     );
     onDraftChange({ ...draft, codeLists: [...draft.codeLists, list] });
     onSelectCodeList(list.id);

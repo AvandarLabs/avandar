@@ -1,4 +1,4 @@
-import { matchLiteral } from "@avandar/utils";
+import { matchLiteral, prop } from "@avandar/utils";
 import type { BuiltInUiVizConfig } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { PluginChartSpec } from "@avandar/plugin-sdk";
 
@@ -70,9 +70,7 @@ function _makeAreaConfig(chart: PluginChartSpec): AreaConfig {
 }
 
 function _getColumnNamesFromChart(chart: PluginChartSpec): string[] {
-  const seriesColumns = chart.series.map((series) => {
-    return series.column;
-  });
+  const seriesColumns = chart.series.map(prop("column"));
   return [...new Set([chart.xColumn, ...seriesColumns])];
 }
 

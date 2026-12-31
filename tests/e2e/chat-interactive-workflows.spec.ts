@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
 import {
@@ -133,9 +134,9 @@ test.describe("chat interactive workflows", () => {
         const messages = (
           body as { messages?: Array<{ role: string; content: string }> }
         ).messages;
-        const lastUser = [...(messages ?? [])].reverse().find((m) => {
-          return m.role === "user";
-        });
+        const lastUser = [...(messages ?? [])]
+          .reverse()
+          .find(propEq("role", "user"));
         lastUserMessage = lastUser?.content ?? "";
         return {
           assistantText: "Here is the SQL.",

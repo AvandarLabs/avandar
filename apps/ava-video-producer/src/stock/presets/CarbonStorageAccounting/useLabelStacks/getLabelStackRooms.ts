@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getTextLinesFromLayout } from "../../../primitives/FitText/wrapTextToLines";
 import {
   getRoomyLabelLayout,
@@ -60,11 +61,7 @@ function _measure({
   });
   return {
     numLines: labels.map((row) => {
-      return Math.max(
-        ...row.map(({ numLines }) => {
-          return numLines;
-        }),
-      );
+      return Math.max(...row.map(prop("numLines")));
     }),
     isWhole: labels.flat().every(({ isWhole }) => {
       return isWhole;
@@ -132,9 +129,7 @@ function _arrangeAll({
     return _arrange({ ...options, stack });
   });
   return {
-    rooms: arranged.map(({ rooms }) => {
-      return rooms;
-    }),
+    rooms: arranged.map(prop("rooms")),
     isFitting: arranged.every(({ isFitting }) => {
       return isFitting;
     }),

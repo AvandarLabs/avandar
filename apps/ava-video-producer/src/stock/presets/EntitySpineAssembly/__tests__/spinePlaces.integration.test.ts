@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, propGt } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   getWordContrastsFromMarkup,
@@ -136,9 +136,7 @@ test("the word for nothing recorded is as large as the sums and no louder than i
     const sum = get("5");
     assert.equal(missing.size, sum.size, themeName);
     assert.ok(Math.abs(missing.left - sum.left) < 2, themeName);
-    const { contrast: ownName } = contrasts.find(({ label }) => {
-      return label === "Site C";
-    })!;
+    const { contrast: ownName } = contrasts.find(propEq("label", "Site C"))!;
     assert.ok(missing.contrast <= ownName + 0.01, themeName);
     assert.ok(missing.contrast >= 4.5, themeName);
   });
@@ -164,9 +162,7 @@ test("hidden records leave the same sums and no record behind", () => {
     assert.doesNotMatch(hidden, /data-observation-row=/);
     const getNumbers = (input: SpineShot["input"]) => {
       return getPlacesFromWords(getSpineWords({ frame, input })).filter(
-        ({ left }) => {
-          return left > 280;
-        },
+        propGt("left", 280),
       );
     };
     assert.deepEqual(

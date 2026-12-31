@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary.ts";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList.ts";
@@ -283,21 +284,14 @@ function pickDefaultMatch(
 ): DictionaryMatchT | undefined {
   const sorted = [...matches].sort(compareMatches);
   const fitting = sorted
-    .filter((match) => {
-      return match.fit === "fits";
-    })
+    .filter(propEq("fit", "fits"))
     .sort((matchA, matchB) => {
       return (
         (matchB.coverage ?? 0) - (matchA.coverage ?? 0) ||
         compareMatches(matchA, matchB)
       );
     });
-  return (
-    fitting[0] ??
-    sorted.find((match) => {
-      return match.fit === "description";
-    })
-  );
+  return fitting[0] ?? sorted.find(propEq("fit", "description"));
 }
 
 /**

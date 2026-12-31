@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -266,15 +267,8 @@ function _readCard({
         new RegExp(`data-wording="${part.role}"[^]*? stroke-width="([\\d.]+)"`),
       )?.[1],
     ),
-    opacity: Math.max(
-      0,
-      ...outline.map(({ opacity }) => {
-        return opacity;
-      }),
-    ),
-    labels: inside.map(({ label }) => {
-      return label;
-    }),
+    opacity: Math.max(0, ...outline.map(prop("opacity"))),
+    labels: inside.map(prop("label")),
   };
 }
 

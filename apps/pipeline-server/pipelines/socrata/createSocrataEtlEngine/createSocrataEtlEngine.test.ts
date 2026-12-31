@@ -4,6 +4,7 @@ import {
   createInMemoryListingsStore,
   loadCatalogFieldMapper,
 } from "@avandar/etl";
+import { prop } from "@avandar/utils";
 import { createSocrataEtlEngine } from "@pipelines/socrata/createSocrataEtlEngine/createSocrataEtlEngine";
 import { describe, expect, it, vi } from "vitest";
 import type {
@@ -282,9 +283,7 @@ describe("createSocrataEtlEngine", () => {
       vi.mocked(discovery.search).mock.calls.map(([params]) => {
         return [params.categories, params.tags];
       }),
-      listings.getRows().map((row) => {
-        return row.pipeline_scope_keys;
-      }),
+      listings.getRows().map(prop("pipeline_scope_keys")),
     ]).toEqual([
       [
         [["Education"], undefined],

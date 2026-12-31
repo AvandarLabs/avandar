@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
 
@@ -76,11 +77,7 @@ describe("SqlTableAlias.fromSchema", () => {
       datasets: [DATASET_B],
       concepts: [CONCEPT_B],
     });
-    expect(
-      aliases.map((entry) => {
-        return entry.alias;
-      }),
-    ).toEqual(["t0", "c0"]);
+    expect(aliases.map(prop("alias"))).toEqual(["t0", "c0"]);
   });
 });
 

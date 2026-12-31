@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { createNeverFatalExecutionStore } from "@etl/stores/createNeverFatalExecutionStore/createNeverFatalExecutionStore";
 import type {
   EtlClock,
@@ -131,9 +132,7 @@ export function buildExecutionScopeFromCrawl(
 export function getRunExecutionStatus(
   crawls: readonly EtlCrawlReport[],
 ): Readonly<{ status: ExecutionFinalStatus; error: string | undefined }> {
-  const failedCrawls = crawls.filter((crawl) => {
-    return crawl.status === "failed";
-  });
+  const failedCrawls = crawls.filter(propEq("status", "failed"));
   if (failedCrawls.length === 0) {
     return { status: "succeeded", error: undefined };
   }

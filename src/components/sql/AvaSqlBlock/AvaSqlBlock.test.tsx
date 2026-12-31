@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { render, screen } from "@/test-utils";
@@ -39,9 +40,7 @@ describe("AvaSqlBlock readOnly", () => {
     expect(datasetPills.length).toBe(1);
     expect(datasetPills[0]!.textContent).toBe("Cases");
     expect(columnPills.length).toBeGreaterThanOrEqual(2);
-    const labels = Array.from(columnPills).map((p) => {
-      return p.textContent;
-    });
+    const labels = Array.from(columnPills).map(prop("textContent"));
     expect(labels).toEqual(expect.arrayContaining(["Admin2", "count"]));
   });
 

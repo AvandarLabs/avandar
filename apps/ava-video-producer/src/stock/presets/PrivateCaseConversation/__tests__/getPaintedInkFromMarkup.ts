@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { prop } from "@avandar/utils";
 import { cacheByMarkup } from "../../../../../tests/helpers/cacheByMarkup/cacheByMarkup";
 import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
 import { getOrInsertCacheEntry } from "../../../caching/getOrInsertCacheEntry";
@@ -99,26 +100,10 @@ export function getUnion(boxes: ReadonlyArray<Readonly<Box>>): Box | undefined {
   return boxes.length === 0
     ? undefined
     : {
-        left: Math.min(
-          ...boxes.map(({ left }) => {
-            return left;
-          }),
-        ),
-        top: Math.min(
-          ...boxes.map(({ top }) => {
-            return top;
-          }),
-        ),
-        right: Math.max(
-          ...boxes.map(({ right }) => {
-            return right;
-          }),
-        ),
-        bottom: Math.max(
-          ...boxes.map(({ bottom }) => {
-            return bottom;
-          }),
-        ),
+        left: Math.min(...boxes.map(prop("left"))),
+        top: Math.min(...boxes.map(prop("top"))),
+        right: Math.max(...boxes.map(prop("right"))),
+        bottom: Math.max(...boxes.map(prop("bottom"))),
       };
 }
 

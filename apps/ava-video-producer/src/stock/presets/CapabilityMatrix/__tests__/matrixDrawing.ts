@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import {
   BUILT_IN_THEMES,
   readStock,
@@ -40,12 +41,7 @@ export const TWO_ROWS_INPUT: Input = {
 /** The inputs every beat is checked with. */
 export const MATRIX_INPUTS: ReadonlyArray<readonly [string, Input]> = [
   ["default", DEFAULT_INPUT],
-  [
-    "changed",
-    fixtures.find(({ id }) => {
-      return id === "changed";
-    })!.input,
-  ],
+  ["changed", fixtures.find(propEq("id", "changed"))!.input],
   ["two rows", TWO_ROWS_INPUT],
   ["reordered", REORDERED_INPUT],
   [

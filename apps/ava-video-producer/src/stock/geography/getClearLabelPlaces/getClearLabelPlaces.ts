@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { cacheByContent } from "../../caching/cacheByContent/cacheByContent";
 
 type Point = { x: number; y: number };
@@ -195,9 +196,7 @@ function _getClearLabelPlaces(
       const isClear = cover === 0;
       return [...placed, { label, place: { x, y, reach, isClear } }];
     }, [])
-    .map(({ place }) => {
-      return place;
-    });
+    .map(prop("place"));
 }
 
 /**

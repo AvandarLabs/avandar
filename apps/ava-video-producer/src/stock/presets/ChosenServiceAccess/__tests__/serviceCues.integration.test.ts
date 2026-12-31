@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propNotEq } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { ServiceInkGeometry } from "./servicePaint/ServiceInkGeometry";
 import {
@@ -194,19 +195,15 @@ SHAPE_THEMES.forEach((themeName) => {
       [78, 116].forEach((frame) => {
         const ink = getInk({ input: NAMED_INPUTS[name], frame, themeName });
         const open = _getDoorContrast({ ink, id: chosenServiceId, ground });
-        services
-          .filter(({ id }) => {
-            return id !== chosenServiceId;
-          })
-          .forEach(({ id }) => {
-            const closed = _getDoorContrast({ ink, id, ground });
-            assert.ok(
-              BUILT_IN_THEMES.includes(themeName)
-                ? open > closed
-                : open >= closed,
-              `${name}, f${frame}: open ${open}, closed ${closed}`,
-            );
-          });
+        services.filter(propNotEq("id", chosenServiceId)).forEach(({ id }) => {
+          const closed = _getDoorContrast({ ink, id, ground });
+          assert.ok(
+            BUILT_IN_THEMES.includes(themeName)
+              ? open > closed
+              : open >= closed,
+            `${name}, f${frame}: open ${open}, closed ${closed}`,
+          );
+        });
       });
     });
   });

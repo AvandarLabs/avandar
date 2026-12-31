@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop } from "@avandar/utils";
 import { getCardColorFromTheme } from "../../../primitives/useQuietLineColor/__tests__/getCardColorFromTheme";
 import { getRefusedFieldsFromRequest } from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
@@ -306,9 +307,7 @@ test("Classic keeps the type sizes of the graphic", () => {
 });
 
 test("the dense fixture is drawn whole and clear under both studio themes", () => {
-  const { input } = fixtures.find(({ id }) => {
-    return id === "dense";
-  })!;
+  const { input } = fixtures.find(propEq("id", "dense"))!;
   ["figtree-studio", "inter-studio"].forEach((themeName) => {
     const refused = getRefusedFieldsFromRequest({
       request: { preset: "catchment-union-gaps", schemaVersion: 1, input },
@@ -320,9 +319,7 @@ test("the dense fixture is drawn whole and clear under both studio themes", () =
       const where = `${themeName} f${frame}`;
       assert.deepEqual(_listClashes({ markup, themeName }), [], where);
       const labels = getWordsFromMarkup(getMarkupWithoutMask(markup)).map(
-        ({ label }) => {
-          return label;
-        },
+        prop("label"),
       );
       input.households.forEach(({ label }, index) => {
         assert.ok(labels.includes(label), `${where} ${label}`);

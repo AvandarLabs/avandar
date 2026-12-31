@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { MantineProvider } from "@mantine/core";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -40,9 +41,7 @@ test("catalog failure highlights its token row and names its example", async () 
     merged: resolved.merged,
     theme: resolved.theme,
   });
-  const row = rows.find((entry) => {
-    return entry.path === "text.graphic.label";
-  });
+  const row = rows.find(propEq("path", "text.graphic.label"));
   assert.ok(row);
   const issue = {
     item: "decision-fork",

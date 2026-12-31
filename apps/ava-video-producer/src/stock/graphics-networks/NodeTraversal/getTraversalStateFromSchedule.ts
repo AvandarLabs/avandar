@@ -1,3 +1,4 @@
+import { propLte } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
 import { getEdgeOffsetFromEdges } from "./trimmedSegmentHelpers";
@@ -82,9 +83,7 @@ export function getTraversalStateFromSchedule({
   frame,
   easing,
 }: Readonly<StateOptions>): TraversalState {
-  const completed = schedule.filter((hop) => {
-    return frame >= hop.dockFrame;
-  }).length;
+  const completed = schedule.filter(propLte("dockFrame", frame)).length;
   const prefixCount = completed + 1;
   const traveling = schedule[completed];
   const marker =

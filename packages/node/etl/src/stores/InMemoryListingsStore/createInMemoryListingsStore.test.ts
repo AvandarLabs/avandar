@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createInMemoryListingsStore } from "@etl/stores/InMemoryListingsStore/createInMemoryListingsStore";
 import { describe, expect, it } from "vitest";
 import type {
@@ -81,9 +82,7 @@ function _entry(options: {
 }
 
 function _columnNames(columns: readonly RelationColumnRow[] | undefined) {
-  return columns?.map((column) => {
-    return column.column_name;
-  });
+  return columns?.map(prop("column_name"));
 }
 
 function _findStoredRow(options: {
@@ -124,11 +123,7 @@ describe("createInMemoryListingsStore", () => {
       _row({ external_dataset_id: "z", api_resource_id: "z" }),
     ]);
 
-    expect(
-      matches.map((row) => {
-        return row.id;
-      }),
-    ).toEqual(["b"]);
+    expect(matches.map(prop("id"))).toEqual(["b"]);
   });
 
   it("stores a listing's columns with its row", async () => {

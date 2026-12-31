@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { propNotEq, prop } from "@avandar/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Papa from "papaparse";
 import { vi } from "vitest";
@@ -210,16 +211,10 @@ export function previewRowsFromCovidSample(): UnknownObject[] {
     skipEmptyLines: true,
   });
 
-  const fatalErrors = result.errors.filter((parseError) => {
-    return parseError.type !== "FieldMismatch";
-  });
+  const fatalErrors = result.errors.filter(propNotEq("type", "FieldMismatch"));
 
   if (fatalErrors.length > 0) {
-    const messages = fatalErrors
-      .map((err) => {
-        return err.message;
-      })
-      .join("; ");
+    const messages = fatalErrors.map(prop("message")).join("; ");
     throw new Error(`Fixture CSV parse failed: ${messages}`);
   }
 

@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { propEq, prop, valNotEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
@@ -55,17 +56,11 @@ function _columnName({
   layer: MapLayer.T;
   columnId: QueryColumn.Id | undefined;
 }>): string | undefined {
-  const column = layer.source.queryColumns.find((candidate) => {
-    return candidate.id === columnId;
-  });
+  const column = layer.source.queryColumns.find(propEq("id", columnId));
   return column ? QueryColumn.getDerivedColumnName(column) : undefined;
 }
 
-const ALL_COLUMNS = _createColumns(
-  PLACES_COLUMNS.map((column) => {
-    return column.name;
-  }),
-);
+const ALL_COLUMNS = _createColumns(PLACES_COLUMNS.map(prop("name")));
 
 describe("createPlacesLayer", () => {
   it("binds latitude and longitude as a point layer named after the dataset", () => {
@@ -105,13 +100,7 @@ describe("createPlacesLayer", () => {
       popupIds.map((columnId) => {
         return _columnName({ layer, columnId });
       }),
-    ).toEqual(
-      PLACES_COLUMNS.map((column) => {
-        return column.name;
-      }).filter((name) => {
-        return name !== "place_id";
-      }),
-    );
+    ).toEqual(PLACES_COLUMNS.map(prop("name")).filter(valNotEq("place_id")));
   });
 
   it("refuses a dataset without coordinate columns", () => {

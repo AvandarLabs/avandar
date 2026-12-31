@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout.ts";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
@@ -110,11 +111,11 @@ describe("CrosswalkLayout.groupDatasetsByLayout", () => {
   ]);
 
   it("orders layouts by dataset count, then by first dataset name", () => {
-    expect(
-      groups.map((group) => {
-        return group.datasetIds;
-      }),
-    ).toEqual([["k1", "k2"], ["b1"], ["q1"]]);
+    expect(groups.map(prop("datasetIds"))).toEqual([
+      ["k1", "k2"],
+      ["b1"],
+      ["q1"],
+    ]);
   });
 
   it("names a layout's columns as its first dataset by name spells them", () => {

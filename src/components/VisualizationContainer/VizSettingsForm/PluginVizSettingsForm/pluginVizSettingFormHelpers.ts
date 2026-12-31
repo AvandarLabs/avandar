@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import { match } from "ts-pattern";
 import { AvaPluginVizConfigSchema } from "$/models/vizs/AvaPluginVizConfig/PluginVizConfigSchemas/PluginVizConfigSchemas";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
@@ -107,9 +108,7 @@ export function makePluginVizConfigFromSettingValue(
 ): AvaVizConfig.Plugin {
   const { config, setting, value, fields } = options;
   if (setting.control.kind === "columnPicker") {
-    const column = fields.find((field) => {
-      return field.id === value;
-    });
+    const column = fields.find(propEq("id", value));
     return {
       ...config,
       columnSettings: { ...config.columnSettings, [setting.key]: column?.id },
@@ -150,9 +149,7 @@ function _isStoredSettingReadable(options: {
   }
   return match(setting.control)
     .with({ kind: "select" }, { kind: "segmented" }, (control) => {
-      return control.options.some((option) => {
-        return option.value === value;
-      });
+      return control.options.some(propEq("value", value));
     })
     .with({ kind: "switch" }, () => {
       return typeof value === "boolean";
@@ -182,11 +179,7 @@ export function isPluginVizConfigReadable(options: {
   if (!result.success) {
     return false;
   }
-  const fieldIds = new Set<string>(
-    options.fields.map((field) => {
-      return field.id;
-    }),
-  );
+  const fieldIds = new Set<string>(options.fields.map(prop("id")));
   return options.settings.every((setting) => {
     return _isStoredSettingReadable({ setting, config: result.data, fieldIds });
   });

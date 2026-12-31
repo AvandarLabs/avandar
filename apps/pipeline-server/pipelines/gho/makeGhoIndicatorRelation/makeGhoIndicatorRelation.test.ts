@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { GHO_FACT_COLUMNS } from "@pipelines/gho/ghoFactColumns/ghoFactColumns";
 import { makeGhoIndicatorRelation } from "@pipelines/gho/makeGhoIndicatorRelation/makeGhoIndicatorRelation";
 import { describe, expect, it } from "vitest";
@@ -205,9 +206,9 @@ describe("makeGhoIndicatorRelation", () => {
 
   it("orders one column's dimensions by code, so row order never changes them", () => {
     const companionIds = (rows: readonly GhoIndicatorProbeRow[]) => {
-      return _make({ probeRows: rows }).companions?.map((companion) => {
-        return companion.externalDatasetId;
-      });
+      return _make({ probeRows: rows }).companions?.map(
+        prop("externalDatasetId"),
+      );
     };
     const country = _probeRow({ SpatialDimType: "COUNTRY" });
     const region = _probeRow({ SpatialDimType: "REGION" });

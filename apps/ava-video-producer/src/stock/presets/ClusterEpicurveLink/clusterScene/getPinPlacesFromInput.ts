@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { MAP } from "../clusterPlaces.constants";
 import {
   findPinPlace,
@@ -76,9 +77,7 @@ function _findPlace({
 }>): ReturnType<typeof findPinPlace> {
   return findPinPlace({
     place: own.place,
-    places: pins.map(({ place }) => {
-      return place;
-    }),
+    places: pins.map(prop("place")),
     settled: pins.filter((other) => {
       return other.isSettled && other !== own;
     }),

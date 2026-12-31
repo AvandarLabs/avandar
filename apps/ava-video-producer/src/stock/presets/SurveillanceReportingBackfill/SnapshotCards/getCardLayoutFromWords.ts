@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getTextLinesFromLayout } from "../../../primitives/FitText/wrapTextToLines";
 import { LEAST_LINE_HEIGHT } from "../../../primitives/LabelInRoom/getLeastBottomFromLayout";
 import {
@@ -104,11 +105,7 @@ export function getCardLayoutFromWords({
       );
     }) ?? sizes[sizes.length - 1];
   const blocks = _getBlocks({ ...options, fontSize });
-  const tallest = Math.max(
-    ...blocks.map(({ height: needed }) => {
-      return needed;
-    }),
-  );
+  const tallest = Math.max(...blocks.map(prop("height")));
   const height = Math.min(
     mostHeight,
     Math.max(leastHeight, tallest + headroom + footroom + AIR),

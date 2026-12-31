@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -123,9 +124,7 @@ test("offline holds the empty page, then each row confirms one frame before its 
 });
 
 test("row and impression carry the same mark shape, distinct per entry position", () => {
-  const dense = fixtures.find(({ id }) => {
-    return id === "dense";
-  })!.input;
+  const dense = fixtures.find(propEq("id", "dense"))!.input;
   const settled = _render({ frame: 150, input: dense });
   const marks = _markShapes(settled);
   assert.equal(marks.length, 8, "one row mark and one impression mark each");

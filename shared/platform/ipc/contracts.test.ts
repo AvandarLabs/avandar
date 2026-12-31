@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { AuthContracts } from "$/platform/ipc/contracts/AuthContracts.ts";
 import { DatasetBlobContracts } from "$/platform/ipc/contracts/DatasetBlobContracts.ts";
@@ -89,9 +90,7 @@ describe("concrete contracts", () => {
       ...Object.values(AuthContracts),
       ...Object.values(ServerApiContracts),
     ];
-    const names = allContracts.map((c) => {
-      return c.name;
-    });
+    const names = allContracts.map(prop("name"));
     expect(new Set(names).size).toBe(names.length);
   });
 });

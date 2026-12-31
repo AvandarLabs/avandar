@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { makeApiResourceRelationFromSocrataResult } from "@pipelines/socrata/makeApiResourceRelationFromSocrataResult/makeApiResourceRelationFromSocrataResult";
 import { describe, expect, it } from "vitest";
 import type {
@@ -81,9 +82,7 @@ describe("makeApiResourceRelationFromSocrataResult", () => {
         columns: [
           { fieldName: "created_date", name: "Created Date", dataType: "Text" },
         ],
-      }).columns.map((column) => {
-        return column.name;
-      }),
+      }).columns.map(prop("name")),
     ).toEqual(["created_date"]);
   });
 
@@ -123,9 +122,7 @@ describe("makeApiResourceRelationFromSocrataResult", () => {
             dataType: "Number",
           }),
         ],
-      }).columns.map((column) => {
-        return column.name;
-      }),
+      }).columns.map(prop("name")),
     ).toEqual(["borough"]);
   });
 

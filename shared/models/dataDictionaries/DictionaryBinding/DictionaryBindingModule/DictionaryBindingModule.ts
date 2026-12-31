@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import type { DictionaryBindingApplyErrorHint } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding.types.ts";
 
 const APPLY_ERROR_HINTS: readonly DictionaryBindingApplyErrorHint[] = [
@@ -29,9 +30,7 @@ function toApplyErrorHint(
     return undefined;
   }
   const { hint } = error;
-  return APPLY_ERROR_HINTS.find((knownHint) => {
-    return knownHint === hint;
-  });
+  return APPLY_ERROR_HINTS.find(valEq(hint));
 }
 
 /**

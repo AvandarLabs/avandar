@@ -1,3 +1,4 @@
+import { prop, propEq, propNotEq } from "@avandar/utils";
 /**
  * The draft card hands its edited state straight to the concept insert path, so
  * this conversion decides what actually gets persisted: which attributes
@@ -94,9 +95,7 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
   it("keeps only the attributes the user left included", () => {
     const created = proposedCaseTypeToCreatedCaseType(makeDraft());
 
-    const names = created.attributes.map((attribute) => {
-      return attribute.name;
-    });
+    const names = created.attributes.map(prop("name"));
     expect(names).toEqual([
       "County code",
       "State",
@@ -108,9 +107,7 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
 
   it("keeps attributes from every contributing dataset", () => {
     const created = proposedCaseTypeToCreatedCaseType(makeDraft());
-    const population = created.attributes.find((attribute) => {
-      return attribute.name === "Population";
-    });
+    const population = created.attributes.find(propEq("name", "Population"));
 
     expect(population).toMatchObject({
       kind: "dataset_column",
@@ -139,9 +136,9 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
     const draft = makeDraft();
     const created = proposedCaseTypeToCreatedCaseType({
       ...draft,
-      attributes: draft.attributes.filter((attribute) => {
-        return attribute.datasetId !== CENSUS_DATASET_ID;
-      }),
+      attributes: draft.attributes.filter(
+        propNotEq("datasetId", CENSUS_DATASET_ID),
+      ),
     });
 
     expect(created.identities).toEqual([
@@ -154,9 +151,7 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
 
   it("carries each value picker through to the insert payload", () => {
     const created = proposedCaseTypeToCreatedCaseType(makeDraft());
-    const state = created.attributes.find((attribute) => {
-      return attribute.name === "State";
-    });
+    const state = created.attributes.find(propEq("name", "State"));
 
     expect(state).toMatchObject({
       kind: "dataset_column",
@@ -176,9 +171,7 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
           : attribute;
       }),
     });
-    const population = created.attributes.find((attribute) => {
-      return attribute.name === "Population";
-    });
+    const population = created.attributes.find(propEq("name", "Population"));
 
     expect(population).toMatchObject({ valueShape: "list" });
     expect(population).not.toHaveProperty("valuePickerRuleType");
@@ -212,11 +205,7 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
       return attribute.kind === "dataset_column" && attribute.isLabel;
     });
 
-    expect(
-      labelled.map((attribute) => {
-        return attribute.name;
-      }),
-    ).toEqual(["State"]);
+    expect(labelled.map(prop("name"))).toEqual(["State"]);
   });
 
   it("labels the first join key when the label column was excluded", () => {
@@ -233,11 +222,7 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
       return attribute.kind === "dataset_column" && attribute.isLabel;
     });
 
-    expect(
-      labelled.map((attribute) => {
-        return attribute.name;
-      }),
-    ).toEqual(["County code"]);
+    expect(labelled.map(prop("name"))).toEqual(["County code"]);
   });
 
   it("re-includes a join key the user unchecked", () => {
@@ -284,11 +269,10 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
       }),
     );
 
-    expect(
-      created.statuses?.map((status) => {
-        return status.name;
-      }),
-    ).toEqual(["Suspected", "Confirmed"]);
+    expect(created.statuses?.map(prop("name"))).toEqual([
+      "Suspected",
+      "Confirmed",
+    ]);
     expect(created.defaultStatusName).toBe("Confirmed");
   });
 
@@ -315,15 +299,13 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
       }),
     });
 
-    expect(
-      created.attributes.find((attribute) => {
-        return attribute.name === "Population";
-      }),
-    ).toMatchObject({
-      valueShape: "bucketed_list",
-      bucketGrain: "year",
-      bucketColumnId: "6f708192-cccc-4bbb-8ccc-ddddeeeeffff",
-      valuePickerRuleType: "max",
-    });
+    expect(created.attributes.find(propEq("name", "Population"))).toMatchObject(
+      {
+        valueShape: "bucketed_list",
+        bucketGrain: "year",
+        bucketColumnId: "6f708192-cccc-4bbb-8ccc-ddddeeeeffff",
+        valuePickerRuleType: "max",
+      },
+    );
   });
 });

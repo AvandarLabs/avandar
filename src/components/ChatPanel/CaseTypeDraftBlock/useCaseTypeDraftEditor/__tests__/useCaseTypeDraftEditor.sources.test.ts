@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 // @vitest-environment happy-dom
 /**
  * Covers adding, replacing, and removing contributing datasets and columns
@@ -30,9 +31,7 @@ describe("useCaseTypeDraftEditor source datasets and columns", () => {
     ]);
     // Leaving its attributes behind would point them at a source with no key.
     expect(
-      result.current.draft.attributes.every((attribute) => {
-        return attribute.datasetId === DATASET_ID;
-      }),
+      result.current.draft.attributes.every(propEq("datasetId", DATASET_ID)),
     ).toBe(true);
   });
 
@@ -64,9 +63,7 @@ describe("useCaseTypeDraftEditor source datasets and columns", () => {
       { datasetId: HOSPITAL_DATASET_ID, primaryKeyColumnId: "" },
     ]);
     expect(
-      result.current.draft.attributes.every((attribute) => {
-        return attribute.datasetId === DATASET_ID;
-      }),
+      result.current.draft.attributes.every(propEq("datasetId", DATASET_ID)),
     ).toBe(true);
     expect(result.current.draft.labelColumnId).toBe(STATE_COLUMN_ID);
     expect(result.current.canCreate).toBe(false);
@@ -89,11 +86,10 @@ describe("useCaseTypeDraftEditor source datasets and columns", () => {
       result.current.replaceSourceDataset(CENSUS_DATASET_ID, DATASET_ID);
     });
 
-    expect(
-      result.current.draft.sourceDatasets.map((sourceDataset) => {
-        return sourceDataset.datasetId;
-      }),
-    ).toEqual([DATASET_ID, CENSUS_DATASET_ID]);
+    expect(result.current.draft.sourceDatasets.map(prop("datasetId"))).toEqual([
+      DATASET_ID,
+      CENSUS_DATASET_ID,
+    ]);
   });
 
   it("adds a dataset the draft did not include, with no join key yet", () => {
@@ -143,9 +139,7 @@ describe("useCaseTypeDraftEditor source datasets and columns", () => {
       primaryKeyColumnId: BEDS_COLUMN_ID,
     });
     expect(
-      result.current.draft.attributes.find((attribute) => {
-        return attribute.columnId === BEDS_COLUMN_ID;
-      }),
+      result.current.draft.attributes.find(propEq("columnId", BEDS_COLUMN_ID)),
     ).toMatchObject({
       datasetId: HOSPITAL_DATASET_ID,
       name: "Beds",
@@ -189,9 +183,9 @@ describe("useCaseTypeDraftEditor source datasets and columns", () => {
     });
 
     expect(
-      result.current.draft.attributes.filter((attribute) => {
-        return attribute.columnId === STATE_COLUMN_ID;
-      }),
+      result.current.draft.attributes.filter(
+        propEq("columnId", STATE_COLUMN_ID),
+      ),
     ).toEqual([
       expect.objectContaining({ columnId: STATE_COLUMN_ID, name: "State" }),
     ]);
@@ -212,9 +206,7 @@ describe("useCaseTypeDraftEditor source datasets and columns", () => {
       CASES_COLUMN_ID,
     );
     expect(
-      result.current.draft.attributes.find((attribute) => {
-        return attribute.columnId === CASES_COLUMN_ID;
-      }),
+      result.current.draft.attributes.find(propEq("columnId", CASES_COLUMN_ID)),
     ).toMatchObject({
       name: "Cases",
       isIncluded: true,

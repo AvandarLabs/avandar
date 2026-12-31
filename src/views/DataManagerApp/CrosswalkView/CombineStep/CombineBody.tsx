@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { Stack } from "@mantine/core";
 import { useMemo } from "react";
 import { AppViewBody } from "@/components/layouts/AppView/AppViewBody/AppViewBody";
@@ -28,11 +29,7 @@ export function CombineBody(props: Readonly<Props>): ReactNode {
   const { draft } = flow.state;
   const ready = result.status === "ready" ? result : undefined;
   const columnNames = useMemo(() => {
-    return (
-      ready?.columns.map((column) => {
-        return column.name;
-      }) ?? NO_COLUMN_NAMES
-    );
+    return ready?.columns.map(prop("name")) ?? NO_COLUMN_NAMES;
   }, [ready]);
   const preview = useCombinedPreview({
     sql: ready?.sql,

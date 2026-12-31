@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type {
   SocrataDiscoveryClient,
   SocrataDiscoveryResult,
@@ -190,9 +191,7 @@ async function _fetchPage(
     resultSetSize,
     matchKeys: new Set([
       ...results.map(_buildOverlapKey),
-      ...results.map((result) => {
-        return result.datasetId;
-      }),
+      ...results.map(prop("datasetId")),
       ...skippedIds,
     ]),
     overlapKeys: _getOverlapKeys({ results, skippedIds }),

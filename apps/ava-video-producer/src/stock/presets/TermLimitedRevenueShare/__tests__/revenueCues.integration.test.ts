@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, valEq, propGte, propEq } from "@avandar/utils";
 import { getMarkedInk } from "../../ComponentMaterialReturn/__tests__/materialStage";
 import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
@@ -32,12 +33,7 @@ function _getMarkOpacity({
   ...shot
 }: Readonly<Shot & Readonly<{ name: string }>>): number {
   const ink = getPaintedInkFromMarkup(drawRevenue(shot));
-  return Math.max(
-    0,
-    ...getMarkedInk({ ink, name }).map(({ opacity }) => {
-      return opacity;
-    }),
-  );
+  return Math.max(0, ...getMarkedInk({ ink, name }).map(prop("opacity")));
 }
 
 /** How far the handle of the sign has turned, in degrees. */
@@ -65,13 +61,9 @@ test("the opening has two empty bars on one scale, and nothing else", () => {
         assert.deepEqual(listFilledParts({ frame, input, index }), []);
         assert.deepEqual(listShownAmounts({ frame, input, index }), []);
       });
-      const labels = listTexts({ frame, input }).map(({ label }) => {
-        return label;
-      });
+      const labels = listTexts({ frame, input }).map(prop("label"));
       const count = (text: string): number => {
-        return labels.filter((label) => {
-          return label === text;
-        }).length;
+        return labels.filter(valEq(text)).length;
       };
       assert.deepEqual([count("0"), count("100")], [2, 2]);
       assert.equal(count(usual.money.unitLabel), 1);
@@ -143,16 +135,8 @@ test("amounts are written when their bar is full, and can be read on time", () =
       });
       [to, 150].forEach((frame) => {
         const shown = read(frame);
-        assert.deepEqual(
-          shown.map(({ text }) => {
-            return text;
-          }),
-          expected,
-          themeName,
-        );
-        const isReadable = shown.every(({ opacity }) => {
-          return opacity >= READABLE;
-        });
+        assert.deepEqual(shown.map(prop("text")), expected, themeName);
+        const isReadable = shown.every(propGte("opacity", READABLE));
         assert.ok(isReadable, `${themeName} f${frame}`);
       });
     });
@@ -204,9 +188,7 @@ test("both bars end complete, with the same first part", () => {
         const parts = listFilledParts({ frame, input, index });
         const width = parts.at(-1)!.right - parts[0].left;
         assert.ok(Math.abs(width - FULL_WIDTH) < 1);
-        const operating = parts.find(({ portion }) => {
-          return portion === 0;
-        });
+        const operating = parts.find(propEq("portion", 0));
         return operating ? operating.right - operating.left : 0;
       });
       assert.ok(Math.abs(first - second) < 1e-6);

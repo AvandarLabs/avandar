@@ -1,3 +1,4 @@
+import { prop, propGt } from "@avandar/utils";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import type {
   DictionaryProposalCodeList,
@@ -78,11 +79,7 @@ export function withDefaultLabels(
   labels: Readonly<DictionaryProposalLabels>,
   codeLists: readonly DictionaryProposalCodeList[],
 ): DictionaryProposalLabels {
-  const currentKeys = new Set(
-    codeLists.map((list) => {
-      return list.key;
-    }),
-  );
+  const currentKeys = new Set(codeLists.map(prop("key")));
   const defaults = codeLists.map((list) => {
     const current = labels[list.key];
     const previous = current
@@ -255,15 +252,11 @@ export function getUnlabeledValues(
     }).length;
     return { name: list.name, count };
   });
-  const withUnlabeled = counts.filter((item) => {
-    return item.count > 0;
-  });
+  const withUnlabeled = counts.filter(propGt("count", 0));
   return {
     valueCount: withUnlabeled.reduce((sum, item) => {
       return sum + item.count;
     }, 0),
-    codeListNames: withUnlabeled.map((item) => {
-      return item.name;
-    }),
+    codeListNames: withUnlabeled.map(prop("name")),
   };
 }

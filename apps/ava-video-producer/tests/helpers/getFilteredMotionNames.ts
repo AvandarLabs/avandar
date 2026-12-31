@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { expect, type Page } from "@playwright/test";
 import { STOCK_CATALOG } from "../../src/stock/stockEntry";
 
@@ -17,9 +18,7 @@ function _getCatalogNamesFromQuery(query: string): string[] {
       .join(" ")
       .toLowerCase()
       .includes(query.toLowerCase().trim());
-  }).map((preset) => {
-    return preset.name;
-  });
+  }).map(prop("name"));
 }
 
 async function _getFilteredSnapshot({ page, query }: Options) {

@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propGte } from "@avandar/utils";
 import { toRgba } from "@mantine/core";
 import { getColorOver } from "../../../primitives/getColorOver/getColorOver";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -27,8 +27,6 @@ export function useTagColors(accent: string): { tag: string; number: string } {
   const enough = Math.min(READABLE, best);
   return {
     tag: toRgba(accent).a < 1 ? behind : accent,
-    number: candidates.find(({ contrast }) => {
-      return contrast >= enough;
-    })!.color,
+    number: candidates.find(propGte("contrast", enough))!.color,
   };
 }

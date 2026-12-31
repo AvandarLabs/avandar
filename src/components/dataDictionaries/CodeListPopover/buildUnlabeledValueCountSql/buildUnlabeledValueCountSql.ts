@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import { quoteSqlIdentifier, quoteSqlLiteral } from "@avandar/utils/sql";
 import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import { getRawValuesViewName } from "@/clients/DuckDbClient/duckDbSqlText";
@@ -26,9 +27,7 @@ export function buildUnlabeledValueCountSql(
     limit: MAX_COUNTED_VALUES,
   });
   const resolvedKeys = options.conversion.overrides
-    .filter((override) => {
-      return override.action !== "keep";
-    })
+    .filter(propNotEq("action", "keep"))
     .map((override) => {
       return `lower(trim(${quoteSqlLiteral(override.value)}))`;
     });

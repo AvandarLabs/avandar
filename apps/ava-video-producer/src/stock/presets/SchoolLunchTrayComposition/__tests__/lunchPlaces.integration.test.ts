@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, propGt } from "@avandar/utils";
 import { toRgba } from "@mantine/core";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
@@ -185,11 +185,7 @@ test("the key shows the outline that the missing slot has", () => {
     const markup = drawLunch({ frame: 150, themeName });
     const [sample, slot] = ["data-missing-sample", "data-missing-slot"].map(
       (name) => {
-        return new Set(
-          getMarkedInk({ markup, name }).map(({ color }) => {
-            return color;
-          }),
-        );
+        return new Set(getMarkedInk({ markup, name }).map(prop("color")));
       },
     );
     assert.ok(sample.size > 0, themeName);
@@ -210,9 +206,7 @@ test("the tally stands as one block with its two words", () => {
       const input = LUNCH_INPUTS[name];
       const markup = drawLunch({ frame: 150, input, themeName });
       const { matchesPlan, plannedTrays } = input.labels;
-      const words = getWordsFromMarkup(markup).filter(({ top }) => {
-        return top > 505;
-      });
+      const words = getWordsFromMarkup(markup).filter(propGt("top", 505));
       const number = words.find(({ label }) => {
         return /^\d \/ \d$/.test(label);
       })!;

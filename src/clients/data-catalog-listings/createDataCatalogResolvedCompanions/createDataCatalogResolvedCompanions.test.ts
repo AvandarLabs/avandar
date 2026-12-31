@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { createDataCatalogResolvedCompanions } from "@/clients/data-catalog-listings/createDataCatalogResolvedCompanions/createDataCatalogResolvedCompanions";
 import type { DataCatalogCompanionDBRow } from "@/clients/data-catalog-listings/createDataCatalogResolvedCompanions/createDataCatalogResolvedCompanions";
@@ -47,11 +48,7 @@ describe("createDataCatalogResolvedCompanions", () => {
       }),
     ]);
 
-    expect(
-      companions.map((companion) => {
-        return companion.displayName;
-      }),
-    ).toEqual(["Country", "Sex"]);
+    expect(companions.map(prop("displayName"))).toEqual(["Country", "Sex"]);
   });
 
   it("rejects a row of an unknown kind", () => {

@@ -1,3 +1,4 @@
+import { propLt, propLte } from "@avandar/utils";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { getCarriedRoute, getEmptyRoute } from "./benchRouteHelpers";
 import { BENCH } from "./materialBoardHelpers";
@@ -46,12 +47,7 @@ function _getPointOnTrip({
   legs: readonly Leg[];
   easing: (progress: number) => number;
 }>): Point {
-  const leg =
-    legs
-      .filter(({ from }) => {
-        return frame > from;
-      })
-      .at(-1) ?? legs[0];
+  const leg = legs.filter(propLt("from", frame)).at(-1) ?? legs[0];
   const { from, to, route } = leg;
   const progress = getSteadyProgress({ frame, from, to, easing });
   return getPointOnRoute({ route, progress });
@@ -154,9 +150,7 @@ export function getMaterialSceneFromFrame({
     const legs = _getPartLegs({ board, move, place: places[index] });
     return _getPointOnTrip({ frame, legs, easing });
   });
-  const numGripped = moves.filter(({ grip }) => {
-    return frame >= grip;
-  }).length;
+  const numGripped = moves.filter(propLte("grip", frame)).length;
   const activePart = Math.max(0, numGripped - 1);
   const { grip, release } = moves[activePart];
   const isHolding = frame >= grip && frame <= release;

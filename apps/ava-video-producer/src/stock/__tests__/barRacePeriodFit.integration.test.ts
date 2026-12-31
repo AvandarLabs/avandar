@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { exerciseBatch01Paint } from "./batch01Paint.fixtures";
 
@@ -41,9 +42,9 @@ test("Bar Race preserves both footer fit witnesses and names the overflowing des
     "figtree-studio",
   );
   assert.partialDeepStrictEqual(
-    oversized.report.issues.find((issue) => {
-      return issue.slotId === "displayCopy.periodTransition";
-    }),
+    oversized.report.issues.find(
+      propEq("slotId", "displayCopy.periodTransition"),
+    ),
     { field: "input.displayCopy.periodTransition", reason: "word-overflow" },
   );
   // The transition is wider and remains a witness when the final label paints.

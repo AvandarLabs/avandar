@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { extractHdxDatasets } from "@pipelines/hdx/extractHdxDatasets/extractHdxDatasets";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseCkanTimestamp } from "$/connectors/open-data/parseCkanTimestamp/parseCkanTimestamp";
@@ -142,9 +143,7 @@ async function _collect({
 }
 
 function _names(pages: readonly CkanPackage[][]): string[] {
-  return pages.flat().map((dataset) => {
-    return dataset.name;
-  });
+  return pages.flat().map(prop("name"));
 }
 
 function _silenceWarnings() {

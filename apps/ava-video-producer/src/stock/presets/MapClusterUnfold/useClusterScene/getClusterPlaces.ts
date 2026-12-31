@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, valNotEq } from "@avandar/utils";
 import { getClusterPointPositionFromPoint } from "../getClusterPointPositionFromPoint";
 import {
   LOCATION_BADGE_RADIUS,
@@ -126,9 +126,7 @@ export function getClusterPlaces({
       : [];
   });
   return places.map((place) => {
-    const others = places.filter((other) => {
-      return other !== place;
-    });
+    const others = places.filter(valNotEq(place));
     return { ...place, ..._getRoom({ place, others }) };
   });
 }

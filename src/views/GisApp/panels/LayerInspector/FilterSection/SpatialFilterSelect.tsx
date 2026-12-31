@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import { getSpatialFilterCandidatesFromLayers } from "$/models/AvaMap/AvaMapConfig/getSpatialFilterCandidatesFromLayers/getSpatialFilterCandidatesFromLayers";
@@ -30,15 +31,11 @@ function _buildSpatialFilterOptions(params: {
   });
   const isStale =
     currentFilterLayerId !== undefined &&
-    !candidates.some((candidate) => {
-      return candidate.id === currentFilterLayerId;
-    });
+    !candidates.some(propEq("id", currentFilterLayerId));
   if (!isStale) {
     return candidateOptions;
   }
-  const staleFilterLayer = layers.find((candidate) => {
-    return candidate.id === currentFilterLayerId;
-  });
+  const staleFilterLayer = layers.find(propEq("id", currentFilterLayerId));
   return [
     ...candidateOptions,
     {

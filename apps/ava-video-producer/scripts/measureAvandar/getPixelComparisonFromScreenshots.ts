@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { prop } from "@avandar/utils";
+import { prop, propGt } from "@avandar/utils";
 import ffmpegStatic from "ffmpeg-static";
 import { STAGE } from "./measureAvandar.constants";
 import type { Rect } from "./measureAvandar.types";
@@ -73,9 +73,7 @@ export function getPixelComparisonFromScreenshots({
       }),
     );
     return { pixel, delta };
-  }).filter(({ delta }) => {
-    return delta > 0;
-  });
+  }).filter(propGt("delta", 0));
   if (!changed.length) {
     return { changedPixels: 0, maxChannelDelta: 0, bounds: undefined };
   }

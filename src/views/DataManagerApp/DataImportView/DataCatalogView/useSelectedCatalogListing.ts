@@ -1,4 +1,4 @@
-import { where } from "@avandar/utils";
+import { where, propEq } from "@avandar/utils";
 import { useState } from "react";
 import { DataCatalogDriveClient } from "@/clients/data-catalog-listings/DataCatalogDriveClient";
 import { DataCatalogListingClient } from "@/clients/data-catalog-listings/DataCatalogListingClient";
@@ -83,9 +83,7 @@ function _isSelectionVisible(options: IsSelectionVisibleOptions): boolean {
     openedRecommendation.filters === options.filters;
   return (
     isOpenedRecommendationShown ||
-    options.displayedListings.some((listing) => {
-      return listing.id === selectedId;
-    })
+    options.displayedListings.some(propEq("id", selectedId))
   );
 }
 

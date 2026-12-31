@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { uuid } from "$/lib/uuid";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 import { newDictionaryReducer } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
@@ -63,8 +64,6 @@ export function readTestProposalIntoState(
 /** Code list keys derived from `REDUCER_TEST_PROPOSAL`. */
 export function getTestProposalCodeListKeys(): string[] {
   return DictionaryProposal.getCodings(REDUCER_TEST_PROPOSAL).codeLists.map(
-    (codeList) => {
-      return codeList.key;
-    },
+    prop("key"),
   );
 }

@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propLt } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
@@ -38,9 +38,7 @@ export function listPlacedWords(
 /** The words of a part of a frame that are not readable yet. */
 export function listUnreadable(markup: string): string[] {
   return listWordOpacities(markup)
-    .filter(({ opacity }) => {
-      return opacity < READABLE;
-    })
+    .filter(propLt("opacity", READABLE))
     .map(prop("label"));
 }
 

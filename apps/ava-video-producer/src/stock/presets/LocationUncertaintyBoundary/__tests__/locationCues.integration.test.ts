@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
@@ -23,9 +24,7 @@ function _draw({
 }
 
 function _getLabels(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 function _getInk({ name, ...shot }: Readonly<Shot & { name: string }>): Ink[] {

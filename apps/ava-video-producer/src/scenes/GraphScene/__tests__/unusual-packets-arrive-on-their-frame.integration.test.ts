@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   drawFrame,
   drawFrames,
@@ -27,9 +28,7 @@ function _makePlan(packets: GraphEdge["packets"]): Storyboard {
 }
 
 function _getKeys(root: Element): Array<string | undefined> {
-  return getPackets(root).map(({ key }) => {
-    return key;
-  });
+  return getPackets(root).map(prop("key"));
 }
 
 test("a packet of one frame is seen between its frames and arrives on the next", () => {

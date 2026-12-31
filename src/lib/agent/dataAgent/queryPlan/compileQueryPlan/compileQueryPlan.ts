@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import {
   buildFilterConditions,
@@ -75,9 +76,7 @@ function _buildMeasureCte({
       ? []
       : [`${buildTimeBucket(dateColumn, resolved.timeGrain)} AS ${PERIOD}`];
   const measures = resolved.measures
-    .filter((measure) => {
-      return measure.table === table;
-    })
+    .filter(propEq("table", table))
     .map(buildMeasureSelect);
   const select = [...bucket, ...quoteColumns(resolved.groupBy), ...measures];
   const conditions = [

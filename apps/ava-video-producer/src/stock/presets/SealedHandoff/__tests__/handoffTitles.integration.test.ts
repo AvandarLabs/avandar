@@ -1,6 +1,7 @@
 /** The titles follow what is painted, and not the edges the paint follows. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   getTheme,
@@ -34,9 +35,7 @@ function _getTitle(markup: string): string | undefined {
 }
 
 const WIDE = "W".repeat(36);
-const DEFAULT_LINES = INPUTS.default.brief.map(({ line }) => {
-  return line;
-});
+const DEFAULT_LINES = INPUTS.default.brief.map(prop("line"));
 
 /**
  * The first frame on which no pixel of a letter lies under a flap or its

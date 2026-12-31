@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import type { ReferralState } from "../getReferralLaneStateFromFrame";
 import type { Input } from "../ReferralReturnAcknowledgement.schema";
 
@@ -41,9 +42,7 @@ export function getReferralLedgerColumns(
 ): ReferralLedgerColumn[] {
   const total = states.length;
   const getCount = (state: ReferralState) => {
-    return states.filter((candidate) => {
-      return candidate === state;
-    }).length;
+    return states.filter(valEq(state)).length;
   };
   const [waiting, attendedOpen, closed] = [
     getCount("waiting"),

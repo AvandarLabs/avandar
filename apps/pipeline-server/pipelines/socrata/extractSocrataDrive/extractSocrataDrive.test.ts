@@ -1,3 +1,4 @@
+import { prop, propEq, propNotEq } from "@avandar/utils";
 import { extractSocrataDrive } from "@pipelines/socrata/extractSocrataDrive/extractSocrataDrive";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
@@ -228,11 +229,7 @@ describe("extractSocrataDrive", () => {
       discovery: _discoveryOver({ catalog: _catalog(5) }),
     });
 
-    expect(
-      pages.flat().map((result) => {
-        return result.datasetId;
-      }),
-    ).toEqual(["ds-3", "ds-4"]);
+    expect(pages.flat().map(prop("datasetId"))).toEqual(["ds-3", "ds-4"]);
   });
 
   it("stops at the first result at or after until and asks for no further page", async () => {
@@ -296,14 +293,10 @@ describe("extractSocrataDrive", () => {
       options: {
         changeCatalog: (catalog) => {
           const moved = moveFirst21(catalog);
-          const overlapDataset = moved.find((result) => {
-            return result.datasetId === "ds-990";
-          });
+          const overlapDataset = moved.find(propEq("datasetId", "ds-990"));
           const updatedAt = _at(2000).toISOString();
           return [
-            ...moved.filter((result) => {
-              return result.datasetId !== "ds-990";
-            }),
+            ...moved.filter(propNotEq("datasetId", "ds-990")),
             ...(overlapDataset ? [{ ...overlapDataset, updatedAt }] : []),
           ];
         },

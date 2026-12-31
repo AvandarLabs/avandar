@@ -1,3 +1,4 @@
+import { valLte } from "@avandar/utils";
 import {
   getCopyDirectionKeywordIndexes,
   getCopyRelationSourceIndexes,
@@ -161,9 +162,7 @@ function _endsSourceList(
     return false;
   }
   const statementStartIndex = getStatementStartIndexes(tokens).findLast(
-    (startIndex) => {
-      return startIndex <= index;
-    },
+    valLte(index),
   );
   return (
     statementStartIndex !== undefined &&

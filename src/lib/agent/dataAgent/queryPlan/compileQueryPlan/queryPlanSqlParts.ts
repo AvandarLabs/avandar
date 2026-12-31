@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { quoteSqlIdentifier, quoteSqlLiteral } from "@avandar/utils/sql";
 import type { QueryPlan } from "@/lib/agent/dataAgent/queryPlan/QueryPlan";
 
@@ -53,9 +54,7 @@ export function listTextColumns(table: QueryPlanTable): string[] {
     .filter((column) => {
       return TEXT_TYPES.has(column.dataType.toLowerCase());
     })
-    .map((column) => {
-      return column.name;
-    });
+    .map(prop("name"));
 }
 
 /** Quotes a list of column names for a SELECT or GROUP BY list. */

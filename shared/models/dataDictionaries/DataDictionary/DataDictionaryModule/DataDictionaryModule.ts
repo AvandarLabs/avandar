@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propNotEq, propEq } from "@avandar/utils";
 import { uuid } from "$/lib/uuid.ts";
 import {
   buildSavePayload,
@@ -101,9 +101,7 @@ function removeEntry(
 ): DataDictionaryDraft {
   return {
     ...draft,
-    entries: draft.entries.filter((entry) => {
-      return entry.id !== entryId;
-    }),
+    entries: draft.entries.filter(propNotEq("id", entryId)),
   };
 }
 
@@ -140,13 +138,9 @@ function removeCodeList(
   codeListId: DataDictionaryCodeList.Id,
 ): DataDictionaryDraft {
   return {
-    codeLists: draft.codeLists.filter((list) => {
-      return list.id !== codeListId;
-    }),
+    codeLists: draft.codeLists.filter(propNotEq("id", codeListId)),
     entries: draft.entries.map((entry) => {
-      const kept = entry.codings.filter((coding) => {
-        return coding.codeListId !== codeListId;
-      });
+      const kept = entry.codings.filter(propNotEq("codeListId", codeListId));
       return kept.length === entry.codings.length
         ? entry
         : { ...entry, codings: _withPrimaryPromoted(kept) };
@@ -234,9 +228,7 @@ function addCodeListForEntry(
   draft: DataDictionaryDraft,
   entryId: DataDictionaryEntry.Id,
 ): { draft: DataDictionaryDraft; codeListId: DataDictionaryCodeList.Id } {
-  const entry = draft.entries.find((current) => {
-    return current.id === entryId;
-  });
+  const entry = draft.entries.find(propEq("id", entryId));
   const codeList = makeNewCodeList(
     draft.codeLists.map(prop("name")),
     `${entry?.name.trim() || "New"} codes`,
@@ -254,9 +246,7 @@ function getEntriesUsingCodeList(
   codeListId: DataDictionaryCodeList.Id,
 ): DataDictionaryEntryDraft[] {
   return draft.entries.filter((entry) => {
-    return entry.codings.some((coding) => {
-      return coding.codeListId === codeListId;
-    });
+    return entry.codings.some(propEq("codeListId", codeListId));
   });
 }
 

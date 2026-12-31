@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityEventClient } from "@/clients/activity/ActivityEventClient";
@@ -85,9 +86,7 @@ function _buildCursorFromPage(
 function _getEntriesFromData(
   data: { pages: readonly ActivityFeedPage[] } | undefined,
 ): ActivityFeedEntry[] {
-  return [...(data?.pages ?? [])].reverse().flatMap((page) => {
-    return page.entries;
-  });
+  return [...(data?.pages ?? [])].reverse().flatMap(prop("entries"));
 }
 
 /** Whether the linked comment, if there is one, is among the entries. */
@@ -100,9 +99,7 @@ function _hasLinkedComment({
 }): boolean {
   return (
     linkedCommentId === undefined ||
-    entries.some((entry) => {
-      return entry.commentId === linkedCommentId;
-    })
+    entries.some(propEq("commentId", linkedCommentId))
   );
 }
 

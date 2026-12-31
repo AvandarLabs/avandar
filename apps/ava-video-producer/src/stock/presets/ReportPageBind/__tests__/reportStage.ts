@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -111,9 +112,7 @@ function _getSource(themeName: string): VideoThemeSource {
 }
 
 function _getFixture(fixtureId: string): Input {
-  const fixture = fixtures.find(({ id }) => {
-    return id === fixtureId;
-  });
+  const fixture = fixtures.find(propEq("id", fixtureId));
   return fixture?.input ?? DEFAULT_INPUT;
 }
 

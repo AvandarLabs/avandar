@@ -335,10 +335,23 @@ An explicit false branch avoids rendering non-boolean falsy values. Preserve exa
 
 ## avlint-ts-012: Property helper callbacks
 
-- Prefer the higher-order helpers `prop`, `propEq`, `propIn`, etc. from
-  `@avandar/utils` over inline arrow functions that only read a property,
-  compare a property, or return a property. These helpers are point-free,
-  more declarative, and avoid the visual noise of `(x) => x.foo`.
+- Prefer the higher-order helpers from `@avandar/utils` over inline callbacks
+  that only read a property, or only compare the item or one of its
+  properties. A named helper says what the callback checks and helps avoid
+  visual noise.
+
+  | Callback returns | Helper |
+  | --- | --- |
+  | `row.key` | `prop` |
+  | `row === v`, `row !== v` | `valEq`, `valNotEq` |
+  | `row.key === v`, `row.key !== v` | `propEq`, `propNotEq` |
+  | `row > v`, `>=`, `<`, `<=` | `valGt`, `valGte`, `valLt`, `valLte` |
+  | `row.key > v`, `>=`, `<`, `<=` | `propGt`, `propGte`, `propLt`, `propLte` |
+  | `values.includes(row.key)` | `propIsInArray` |
+
+  The rule reports most of these. Its page,
+  `packages/lint/docs/rules/property-helper-callbacks.md`, lists the callbacks
+  that stay inline.
 
   **Find candidates** (inline lambdas inside `.map` / `.filter` / `.find`
   / `.some` / `.every` / `.flatMap` that only read a property or compare
@@ -351,6 +364,10 @@ An explicit false branch avoids rendering non-boolean falsy values. Preserve exa
 
   # property-equality lambdas: .find((x) => x.id === value)
   grep -rEn '\.(find|filter|some|every)\(\s*\(([a-zA-Z_]+)\)\s*=>\s*\2\.[a-zA-Z_]+\s*===' \
+    --include="*.ts" --include="*.tsx" .
+
+  # comparison lambdas: .some((x) => x > 0) or .every((x) => x.count >= 1)
+  grep -rEn '\.(find|filter|some|every)\(\s*\(([a-zA-Z_]+)\)\s*=>\s*\2(\.[a-zA-Z_.]+)?\s*(>=?|<=?)' \
     --include="*.ts" --include="*.tsx" .
   ```
 
@@ -370,6 +387,12 @@ An explicit false branch avoids rendering non-boolean falsy values. Preserve exa
     return r.resourceType === "dataset";
   });
   groups.flatMap((g) => g.models);
+  versions.some((version) => {
+    return version > 0;
+  });
+  rows.every((row) => {
+    return row.owner.age >= minimumAge;
+  });
   ```
 
   This is good:
@@ -379,11 +402,14 @@ An explicit false branch avoids rendering non-boolean falsy values. Preserve exa
   models.find(propEq("id", resolvedModelId));
   resources.filter(propEq("resourceType", "dataset"));
   groups.flatMap(prop("models"));
+  versions.some(valGt(0));
+  rows.every(propGte("owner.age", minimumAge));
   ```
 
-  `prop` also accepts dotted paths (`prop("baseColumn.name")`), and `propEq`
-  composes the same way (`propEq("baseColumn.name", targetName)`). Use the
-  dotted form rather than an inline lambda for nested reads.
+  Every `prop*` helper above accepts a dotted path, as in
+  `prop("baseColumn.name")`. A dotted path throws when a key on it is missing,
+  where `row.baseColumn?.name` gives `undefined`. Use the dotted form only when
+  every key on the path always exists, and keep the callback inline otherwise.
 
 ## avlint-ts-013: Straight-line object construction
 

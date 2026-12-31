@@ -1,6 +1,6 @@
 /** Physical choreography and authored-contract regression assertions. */
 import assert from "node:assert/strict";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, valNotEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
@@ -286,11 +286,7 @@ function _getAgreementObstacles({
       },
     ),
     ..._actorBounds(markup),
-    ...texts
-      .filter((text) => {
-        return text !== caption;
-      })
-      .flatMap(_textBounds),
+    ...texts.filter(valNotEq(caption)).flatMap(_textBounds),
     ...[
       ...markup
         .slice(markup.indexOf("<g data-machine="))

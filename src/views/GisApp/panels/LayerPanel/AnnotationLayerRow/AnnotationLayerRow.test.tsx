@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 /** Pinned annotation row: first feature creates it, last delete removes it. */
@@ -196,9 +197,7 @@ describe("AnnotationLayerRow", () => {
 
     const names = within(screen.getByRole("list"))
       .getAllByRole("listitem")
-      .map((row) => {
-        return row.textContent;
-      });
+      .map(prop("textContent"));
 
     expect(names[0]).toContain("First layer");
     expect(names[1]).toContain("Annotations");

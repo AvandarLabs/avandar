@@ -1,4 +1,5 @@
 import { PluginError } from "@avandar/plugin-sdk";
+import { prop } from "@avandar/utils";
 import { makeDerivedColumnsSqlFromColumns } from "@/lib/plugins/derivedColumns/makeDerivedColumnsSqlFromColumns/makeDerivedColumnsSqlFromColumns";
 import type { DataExplorerBridge } from "@/lib/plugins/DataExplorerBridge.types";
 import type {
@@ -34,9 +35,7 @@ export function addColumnsForInvocation(
   }
   const { sql, columnNames } = makeDerivedColumnsSqlFromColumns({
     baseSql: bridge.baseSql,
-    existingColumnNames: context.columns.map((column) => {
-      return column.name;
-    }),
+    existingColumnNames: context.columns.map(prop("name")),
     columns,
   });
   if (!bridge.applyDerivedColumnsSql({ sql, columnNames })) {

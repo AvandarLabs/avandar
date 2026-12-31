@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Table } from "@mantine/core";
 import { makeDataGridColumnDefs } from "@/lib/ui/viz/makeDataGridColumnDefs/makeDataGridColumnDefs";
@@ -37,9 +38,7 @@ function _makeCellFormatter(
     dateFormat: "YYYY-MM-DD HH:mm:ss",
   });
   return (attributeKey, value) => {
-    const columnDef = columnDefs.find((candidate) => {
-      return candidate.field === attributeKey;
-    });
+    const columnDef = columnDefs.find(propEq("field", attributeKey));
     return columnDef?.valueFormatter({ value }) ?? "";
   };
 }

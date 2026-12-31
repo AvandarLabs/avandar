@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import type { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import type { Input } from "./PersonLedSupportCalendar.schema";
 import type { ComponentProps } from "react";
@@ -119,12 +120,8 @@ function _getCell({
   bandId,
 }: Readonly<{ calendar: Calendar; dayId: string; bandId: string }>): Cell {
   return {
-    column: calendar.days.findIndex(({ id }) => {
-      return id === dayId;
-    }),
-    row: calendar.timeBands.findIndex(({ id }) => {
-      return id === bandId;
-    }),
+    column: calendar.days.findIndex(propEq("id", dayId)),
+    row: calendar.timeBands.findIndex(propEq("id", bandId)),
   };
 }
 

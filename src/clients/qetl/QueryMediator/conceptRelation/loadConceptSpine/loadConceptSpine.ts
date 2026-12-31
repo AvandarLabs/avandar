@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { Concept } from "$/models/ontology/Concept/Concept";
 import { ConceptStatusColumn } from "$/models/queries/ConceptStatusColumn/ConceptStatusColumn";
@@ -54,9 +55,9 @@ function _assertExternalIdsLoadable(
     ref: ConceptRelationRef;
   }>,
 ): void {
-  const emptyIdCount = options.spineRows.filter((row) => {
-    return row.externalId === "";
-  }).length;
+  const emptyIdCount = options.spineRows.filter(
+    propEq("externalId", ""),
+  ).length;
   if (emptyIdCount > 0) {
     throw new Error(
       `Concept '${options.ref.id}' has ${emptyIdCount} individual(s) with an ` +

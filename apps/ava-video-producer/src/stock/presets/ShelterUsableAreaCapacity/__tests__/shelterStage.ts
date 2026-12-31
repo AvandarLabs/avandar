@@ -1,3 +1,4 @@
+import { prop, valGt } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
@@ -45,9 +46,7 @@ const OWN_EXTREMES = [
   }),
 ];
 const ownStage = makePresetStage<Input>({ ...PARTS, themes: OWN_EXTREMES });
-const OWN_THEMES = OWN_EXTREMES.map(({ name }) => {
-  return name;
-});
+const OWN_THEMES = OWN_EXTREMES.map(prop("name"));
 
 /** Draws the preset under every theme its tests use. */
 export const shelterStage = {
@@ -222,9 +221,7 @@ function _getTextOpacities(markup: string): number[] {
 
 /** Every text of a frame, in drawing order. */
 export function getTexts(markup: string): Word[] {
-  const opacities = _getTextOpacities(markup).filter((opacity) => {
-    return opacity > 0;
-  });
+  const opacities = _getTextOpacities(markup).filter(valGt(0));
   const { texts } = getDrawnStockPaintFromMarkup(markup);
   if (opacities.length !== texts.length) {
     throw new Error(`${texts.length} texts, ${opacities.length} opacities`);

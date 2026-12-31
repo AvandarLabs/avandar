@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Text, VisuallyHidden } from "@mantine/core";
 import { AssigneeLoading } from "@/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/AssigneeLoading";
@@ -38,9 +39,7 @@ function useAssigneeLabel(
   if (members === undefined || isMembersError) {
     return t`Assignee unavailable`;
   }
-  const member = members.find((candidate) => {
-    return candidate.userId === assigneeId;
-  });
+  const member = members.find(propEq("userId", assigneeId));
   return member ? member.displayName : t`Former member`;
 }
 

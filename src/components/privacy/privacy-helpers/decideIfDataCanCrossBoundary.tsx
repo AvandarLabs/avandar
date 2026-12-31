@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { ConsentAuditEntryClient } from "@/clients/privacy/ConsentAuditEntryClient/ConsentAuditEntryClient";
@@ -172,12 +173,8 @@ function _extractLabels({
   biasHits: readonly BiasHit[];
 }): { pii: string[]; bias: string[] } {
   return {
-    pii: pii.hits.map((hit) => {
-      return hit.label;
-    }),
-    bias: biasHits.map((hit) => {
-      return hit.label;
-    }),
+    pii: pii.hits.map(prop("label")),
+    bias: biasHits.map(prop("label")),
   };
 }
 

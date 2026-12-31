@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import { vi } from "vitest";
 import { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import {
@@ -208,9 +209,7 @@ export function getColumn(
   state: CrosswalkState,
   name: string,
 ): CrosswalkDraft.Column {
-  const column = state.draft.columns.find((candidate) => {
-    return candidate.name === name;
-  });
+  const column = state.draft.columns.find(propEq("name", name));
   if (!column) {
     throw new Error(`No column is named ${name}`);
   }
@@ -231,9 +230,7 @@ export function makeAddedState(): CrosswalkState {
   );
   const added = crosswalkReducer(empty, {
     type: "datasets_added",
-    datasetIds: STARTING_DATASETS.map((dataset) => {
-      return dataset.id;
-    }),
+    datasetIds: STARTING_DATASETS.map(prop("id")),
     context: CONTEXT,
   });
   return crosswalkReducer(added, {

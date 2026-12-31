@@ -1,3 +1,4 @@
+import { valNotEq } from "@avandar/utils";
 import type { CatalogMappableField } from "@etl/EtlConfig/PipelineConfig.types";
 
 /** A coerced value, and why the raw value was dropped when it was. */
@@ -61,9 +62,7 @@ function _coerceTextArray(value: unknown): CatalogFieldCoercion {
         .map((item) => {
           return item.trim();
         })
-        .filter((item) => {
-          return item !== "";
-        }),
+        .filter(valNotEq("")),
     ),
   ];
   return texts.length === 0 ? NO_VALUE : { value: texts };

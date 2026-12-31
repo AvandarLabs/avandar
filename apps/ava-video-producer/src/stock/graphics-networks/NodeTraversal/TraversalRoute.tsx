@@ -1,3 +1,4 @@
+import { propLt } from "@avandar/utils";
 import { Route } from "../../graphics-common/Route";
 import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
 import { getEdgeKey } from "./getEdgeKey";
@@ -33,25 +34,21 @@ export function TraversalRoute(options: Readonly<Props>): ReactNode {
         }
         return (
           <g key={hop.hopIndex} data-route-step={hop.hopIndex}>
-            {edge.spans
-              .filter((span) => {
-                return progress > span.start;
-              })
-              .map((span) => {
-                return (
-                  <Route
-                    key={span.start}
-                    {...getSegmentPartFromSpan({
-                      segment: edge.segment,
-                      span,
-                    })}
-                    progress={getSpanProgress({ span, drawn: progress })}
-                    frame={options.frame}
-                    at={ROUTE_LINE_CUE}
-                    color={options.accent}
-                  />
-                );
-              })}
+            {edge.spans.filter(propLt("start", progress)).map((span) => {
+              return (
+                <Route
+                  key={span.start}
+                  {...getSegmentPartFromSpan({
+                    segment: edge.segment,
+                    span,
+                  })}
+                  progress={getSpanProgress({ span, drawn: progress })}
+                  frame={options.frame}
+                  at={ROUTE_LINE_CUE}
+                  color={options.accent}
+                />
+              );
+            })}
           </g>
         );
       })}

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import {
   createCodedDataset,
@@ -86,11 +87,7 @@ describe("findQuestionValues", () => {
       question: "Cases in New York",
     });
 
-    expect(
-      matches.map((match) => {
-        return match.storedValue;
-      }),
-    ).toEqual(["New York"]);
+    expect(matches.map(prop("storedValue"))).toEqual(["New York"]);
   });
 });
 
@@ -204,12 +201,8 @@ describe("offline prompt code-list limits", () => {
     });
 
     const prompt = buildOfflineDataAgentSystemPrompt({
-      datasets: coded.map(({ dataset }) => {
-        return dataset;
-      }),
-      profiles: coded.map(({ profile }) => {
-        return profile;
-      }),
+      datasets: coded.map(prop("dataset")),
+      profiles: coded.map(prop("profile")),
       today: "2026-11-12",
     });
 

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /**
  * Chat names its statuses and their default; the status set editor and the
  * create path need ids. These pin the conversion and its fallbacks.
@@ -49,20 +50,14 @@ describe("makeStatusSetValueFromChatStatuses", () => {
       defaultStatusName: undefined,
     });
 
-    const ids = value.statuses.map((status) => {
-      return status.id;
-    });
+    const ids = value.statuses.map(prop("id"));
     expect(new Set(ids).size).toBe(2);
   });
 
   it("falls back to the default set when chat proposed no statuses", () => {
     const value = makeStatusSetValueFromChatStatuses({});
 
-    expect(
-      value.statuses.map((status) => {
-        return status.name;
-      }),
-    ).toEqual(["Active", "Inactive"]);
+    expect(value.statuses.map(prop("name"))).toEqual(["Active", "Inactive"]);
     expect(value.defaultStatusId).toBe(value.statuses[0]?.id);
   });
 });

@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid.ts";
 import { getCodingsFromProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposalModule/getCodingsFromProposal/getCodingsFromProposal.ts";
@@ -100,9 +101,7 @@ describe("getCodingsFromProposal", () => {
       entries: [entry],
     });
     const names = (codeListKeysByEntryKey["k:GENDER"] ?? []).map((key) => {
-      return codeLists.find((list) => {
-        return list.key === key;
-      })?.name;
+      return codeLists.find(propEq("key", key))?.name;
     });
     expect(names).toEqual(["GENDER (1/2/9)", "GENDER (M/F/U)"]);
   });
@@ -249,11 +248,12 @@ describe("getCodingsFromProposal", () => {
       ],
     });
     expect(codeLists[0]?.isOrdered).toBe(true);
-    expect(
-      codeLists[0]?.values.map((item) => {
-        return item.value;
-      }),
-    ).toEqual(["1", "2", "3", "4"]);
+    expect(codeLists[0]?.values.map(prop("value"))).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+    ]);
   });
 
   it("gives excluded and description-only entries no list", () => {
@@ -359,12 +359,7 @@ describe("getCodingsFromProposal", () => {
         ],
       });
       return codeLists.map((codeList) => {
-        return codeList.values
-          .map((item) => {
-            return item.value;
-          })
-          .sort()
-          .join("/");
+        return codeList.values.map(prop("value")).sort().join("/");
       });
     });
     expect(new Set(listsByOrder.flat())).toEqual(new Set(["1/2/3/4/5/6/7/8"]));

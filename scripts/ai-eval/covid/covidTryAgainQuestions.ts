@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { ResultChecks } from "../grading/ResultChecks";
 import { firstScalar } from "./covidQuestionHelpers";
 import { CovidTruthSql as Sql } from "./covidTruthSql";
@@ -31,9 +32,7 @@ function _sourceById({
   sources: readonly EvalQuestion[];
   id: string;
 }): EvalQuestion {
-  const source = sources.find((question) => {
-    return question.id === id;
-  });
+  const source = sources.find(propEq("id", id));
   if (!source) {
     throw new Error(`The Try again questions need source question "${id}"`);
   }

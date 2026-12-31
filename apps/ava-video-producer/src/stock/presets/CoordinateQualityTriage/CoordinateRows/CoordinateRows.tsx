@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { ColumnNames } from "./ColumnNames";
 import { CoordinateRow } from "./CoordinateRow";
@@ -26,9 +27,7 @@ export function CoordinateRows({
   const types = {
     name: useRoomyType({
       step: "3xs",
-      rooms: rooms.map(({ name }) => {
-        return name;
-      }),
+      rooms: rooms.map(prop("name")),
     }),
     values: useRoomyType({
       step: "3xs",

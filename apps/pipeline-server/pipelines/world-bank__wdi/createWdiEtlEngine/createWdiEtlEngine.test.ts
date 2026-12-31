@@ -11,6 +11,7 @@ import {
   resetEtlPathsRootForTesting,
   setEtlPathsRootForTesting,
 } from "@avandar/etl";
+import { prop } from "@avandar/utils";
 import {
   createWdiEtlEngine,
   WDI_PIPELINE_NAME,
@@ -75,9 +76,7 @@ describe("createWdiEtlEngine", () => {
       row?.display_name,
       row?.parquet_file_name,
       objects.getUploadedPaths(),
-      listings.getRelationColumns(row?.id ?? "")?.map((column) => {
-        return column.column_name;
-      }),
+      listings.getRelationColumns(row?.id ?? "")?.map(prop("column_name")),
       row?.date_column_type_last_verified === row?.date_of_last_sync,
     ]).toEqual([
       "WDI: Indicator definitions",
@@ -109,9 +108,7 @@ describe("createWdiEtlEngine", () => {
     });
 
     expect([
-      listings.getRows().map((row) => {
-        return row.parquet_file_name;
-      }),
+      listings.getRows().map(prop("parquet_file_name")),
       objects.getUploadedPaths(),
     ]).toEqual([
       ["WDISeries.parquet"],
@@ -152,9 +149,7 @@ describe("createWdiEtlEngine", () => {
     );
     expect([
       (await readdir(extractDir)).sort(),
-      listings.getRows().map((row) => {
-        return row.parquet_file_name;
-      }),
+      listings.getRows().map(prop("parquet_file_name")),
     ]).toEqual([
       ["WDICSV.csv", "WDICountry.csv"],
       ["WDICSV.parquet", "WDICountry.parquet"],

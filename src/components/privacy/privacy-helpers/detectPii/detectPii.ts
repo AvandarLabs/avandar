@@ -1,3 +1,5 @@
+import { prop, propEq } from "@avandar/utils";
+
 /** Public type for pii category. */
 export type PiiCategory =
   | "direct_identifier"
@@ -145,9 +147,7 @@ const COLUMN_NAME_KEYWORDS: Array<{
  * strictly, for example as whole words of a normalized column name.
  */
 export const PII_COLUMN_NAME_KEYWORDS: readonly string[] =
-  COLUMN_NAME_KEYWORDS.flatMap((entry) => {
-    return entry.keywords;
-  });
+  COLUMN_NAME_KEYWORDS.flatMap(prop("keywords"));
 
 // Standalone "name" (not in a compound like "first_name") is a direct
 // identifier hit. We add it after the table to keep compound matching from
@@ -263,9 +263,7 @@ function _detectFromColumnName(columnName: string): PiiPatternHit[] {
   });
 
   if (STANDALONE_NAME_PATTERN.test(normalized)) {
-    const alreadyHasName = hits.some((h) => {
-      return h.label === "Name";
-    });
+    const alreadyHasName = hits.some(propEq("label", "Name"));
     if (!alreadyHasName) {
       hits.push({
         layer: "column_name",
@@ -350,9 +348,7 @@ export function detectPii(input: {
     severity = "critical";
   }
 
-  const isMedical = hits.some((h) => {
-    return h.category === "medical";
-  });
+  const isMedical = hits.some(propEq("category", "medical"));
 
   return { severity, hits, isMedical };
 }

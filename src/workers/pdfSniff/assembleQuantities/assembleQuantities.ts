@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   getLineSpanFromTextItem,
   isSameLineRun,
@@ -125,16 +126,8 @@ function _scaled({
 
 function _runBBox(run: readonly TextItem[]): BBox {
   return [
-    Math.min(
-      ...run.map((item) => {
-        return item.x;
-      }),
-    ),
-    Math.min(
-      ...run.map((item) => {
-        return item.y;
-      }),
-    ),
+    Math.min(...run.map(prop("x"))),
+    Math.min(...run.map(prop("y"))),
     Math.max(
       ...run.map((item) => {
         return item.x + item.width;

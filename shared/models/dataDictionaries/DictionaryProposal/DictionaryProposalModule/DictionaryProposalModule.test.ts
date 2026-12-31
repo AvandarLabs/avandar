@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid.ts";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal.ts";
@@ -49,9 +50,7 @@ function _firstEntry(proposal: DictionaryProposal.T): DictionaryProposal.Entry {
 }
 
 function _names(proposal: DictionaryProposal.T): string[] {
-  return proposal.entries.map((entry) => {
-    return entry.name;
-  });
+  return proposal.entries.map(prop("name"));
 }
 
 const GENDER_AND_SEX = DictionaryProposal.fromColumnProfiles([
@@ -235,9 +234,7 @@ describe("DictionaryProposal edits", () => {
         ]),
       );
       expect(
-        DictionaryProposal.getValuesSeen(entry).map((item) => {
-          return item.value;
-        }),
+        DictionaryProposal.getValuesSeen(entry).map(prop("value")),
       ).toEqual(["M"]);
     });
 

@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import { devLogOfflineChat } from "@/components/ChatPanel/offlineChatHelpers/devLogOfflineChat";
 import { getOfflineDatasetFromPrompt } from "@/components/ChatPanel/offlineChatHelpers/getOfflineDatasetFromPrompt/getOfflineDatasetFromPrompt";
 import { buildOfflineAnalyzePrompt } from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatPipeline/buildOfflinePrompts/buildOfflinePrompts";
@@ -31,9 +32,7 @@ async function _runPlainReplyPass({
         content:
           "You are Avandar offline assistant. Answer briefly in plain language.",
       },
-      ...args.messages.filter((message) => {
-        return message.role !== "system";
-      }),
+      ...args.messages.filter(propNotEq("role", "system")),
     ],
     maxTokens: 300,
   });

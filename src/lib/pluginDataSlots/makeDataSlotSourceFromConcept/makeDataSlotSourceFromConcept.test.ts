@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { makeDataSlotSourceFromConcept } from "@/lib/pluginDataSlots/makeDataSlotSourceFromConcept/makeDataSlotSourceFromConcept";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
@@ -91,11 +92,7 @@ describe("makeDataSlotSourceFromConcept", () => {
       ],
     });
 
-    expect(
-      source.fields.map((field) => {
-        return field.id;
-      }),
-    ).toEqual(["attr_onset"]);
+    expect(source.fields.map(prop("id"))).toEqual(["attr_onset"]);
   });
 
   it("takes the view's suffixed column name for a field named like the record key", () => {

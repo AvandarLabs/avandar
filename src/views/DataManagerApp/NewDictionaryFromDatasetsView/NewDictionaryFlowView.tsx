@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useReducer } from "react";
 import { AppView } from "@/components/layouts/AppView/AppView";
 import { NewDictionaryHeader } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/NewDictionaryHeader";
@@ -31,9 +32,7 @@ export function NewDictionaryFlowView({
   );
   const sources = useNewDictionarySources();
   const flow = useNewDictionaryFlow({ state, dispatch, sources });
-  const originDataset = sources.datasets.find((dataset) => {
-    return dataset.id === originDatasetId;
-  });
+  const originDataset = sources.datasets.find(propEq("id", originDatasetId));
   // While datasets load, Cancel still heads for the dataset. Once they have
   // loaded without it, the dataset is gone, so Cancel goes to Data Sources.
   const isOriginAvailable = sources.isLoading || originDataset !== undefined;

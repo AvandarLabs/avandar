@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type { TextItem, TextLine } from "../pdfSniff.types";
 
 /** Baselines within this many points belong to the same visual line. */
@@ -39,13 +40,7 @@ export function groupLines(items: readonly TextItem[]): readonly TextLine[] {
             return sum + i.y;
           }, 0) / sorted.length,
         items: sorted,
-        text: sorted
-          .map((i) => {
-            return i.text;
-          })
-          .join(" ")
-          .replace(/\s+/gu, " ")
-          .trim(),
+        text: sorted.map(prop("text")).join(" ").replace(/\s+/gu, " ").trim(),
       };
     })
     .sort((a, b) => {

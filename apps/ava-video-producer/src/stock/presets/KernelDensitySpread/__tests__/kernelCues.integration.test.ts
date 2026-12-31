@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, valEq } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
@@ -29,9 +30,7 @@ function _listTags({
 }
 
 function _listLabels(shot: Readonly<Shot>): string[] {
-  return listWordOpacities(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return listWordOpacities(_draw(shot)).map(prop("label"));
 }
 
 function _listIntensities(shot: Readonly<Shot>): number[] {
@@ -84,12 +83,7 @@ test("all points have added their part by f61, and nothing changes until f85", (
         _assertField({ actual, expected, where });
       });
       const early = _listIntensities({ input, frame: 34.75, themeName });
-      assert.ok(
-        early.every((value) => {
-          return value === 0;
-        }),
-        `${name} ${themeName}`,
-      );
+      assert.ok(early.every(valEq(0)), `${name} ${themeName}`);
     });
   });
 });

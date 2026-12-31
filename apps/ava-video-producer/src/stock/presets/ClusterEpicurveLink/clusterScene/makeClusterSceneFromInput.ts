@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getBracketBox } from "./bracketBoxHelpers";
 import { getCaseLinksFromInput } from "./getCaseLinksFromInput";
 import { getChartFromInput } from "./getChartFromInput";
@@ -28,11 +29,7 @@ export function makeClusterSceneFromInput(
   const chart = getChartFromInput(input);
   const pins = getPinPlacesFromInput(input);
   const links = getCaseLinksFromInput(input);
-  const heldIndexes = new Set(
-    links.map(({ index }) => {
-      return index;
-    }),
-  );
+  const heldIndexes = new Set(links.map(prop("index")));
   const bracket = getBracketBox({
     held: pins.flatMap(({ place, pin }, index) => {
       return heldIndexes.has(index) ? [place, pin] : [];

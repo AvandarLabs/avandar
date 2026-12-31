@@ -1,6 +1,7 @@
 /** The caption, the accent and the untouched joints, each on its cue. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propNotEq } from "@avandar/utils";
 import { getOverlap } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import {
   ACCENT,
@@ -53,12 +54,7 @@ test("only the joint that will open is accented at f38", () => {
       assert.equal(data["data-edited-join"], INPUTS[name].steps[at + 1].id);
     });
     const early = readFrame({ name, frame: 22.75 }).ink;
-    assert.ok(
-      early.every(({ color }) => {
-        return color !== ACCENT;
-      }),
-      `${name}: early accent`,
-    );
+    assert.ok(early.every(propNotEq("color", ACCENT)), `${name}: early accent`);
   });
 });
 
@@ -91,9 +87,7 @@ themeNames.forEach((themeName) => {
             );
             assert.ok(joint[0].opacity > 0.99, `${place}: faded`);
             assert.ok(
-              joint.every(({ color }) => {
-                return color !== ACCENT;
-              }),
+              joint.every(propNotEq("color", ACCENT)),
               `${place}: accented`,
             );
           });

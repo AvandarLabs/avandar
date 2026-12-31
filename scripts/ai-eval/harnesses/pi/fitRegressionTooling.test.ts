@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { ExplorerPluginResultStore } from "@/lib/plugins/ExplorerPluginResultStore/ExplorerPluginResultStore";
 import { FIT_REGRESSION_QUESTIONS } from "../../covid/fitRegressionQuestions";
@@ -21,11 +22,7 @@ describe("getEvalPluginAiTools", () => {
   it("offers fitRegression once a result is published", () => {
     publishFitRegressionResult(FIT);
 
-    expect(
-      getEvalPluginAiTools().map((declaration) => {
-        return declaration.name;
-      }),
-    ).toEqual(["fitRegression"]);
+    expect(getEvalPluginAiTools().map(prop("name"))).toEqual(["fitRegression"]);
   });
 });
 

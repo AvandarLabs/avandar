@@ -8,6 +8,7 @@ const {
 } = RetailShelfReplenishmentTestState;
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
@@ -167,9 +168,7 @@ test("displayed quantity follows the actual shelf at every handoff frame", () =>
 
 test("retailer points to the actual first incoming shelf gap", () => {
   fixtures.forEach(({ input }) => {
-    const index = input.goods.findIndex((good) => {
-      return good.incomingUnits > 0;
-    });
+    const index = input.goods.findIndex(propGt("incomingUnits", 0));
     const numPlacesBefore = input.goods.slice(0, index).reduce((sum, good) => {
       return sum + good.openingUnits + good.incomingUnits;
     }, 0);

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type { TextLine } from "./pdfSniff.types";
 
 /** Left edges within this many points belong to the same column. */
@@ -39,9 +40,7 @@ export function deriveColumns(lines: readonly TextLine[]): readonly number[] {
     .filter((cluster) => {
       return cluster.rows.size / lines.length >= MIN_COLUMN_OCCUPANCY;
     })
-    .map((cluster) => {
-      return cluster.position;
-    })
+    .map(prop("position"))
     .sort((a, b) => {
       return a - b;
     });

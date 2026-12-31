@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getDistance,
   getPaintedInkFromMarkup,
@@ -134,9 +135,7 @@ test("every part is moved once it has its turn, and only then", () => {
       });
     assert.deepEqual(
       order,
-      states[0].parts.map(({ index }) => {
-        return index;
-      }),
+      states[0].parts.map(prop("index")),
       `${themeName} ${input}`,
     );
   });

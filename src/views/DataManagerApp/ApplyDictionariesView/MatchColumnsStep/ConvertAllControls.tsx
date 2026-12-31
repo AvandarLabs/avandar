@@ -1,4 +1,5 @@
 import { Tooltip } from "@avandar/ui";
+import { propEq } from "@avandar/utils";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Group, SegmentedControl, Text } from "@mantine/core";
 import { useId } from "react";
@@ -33,11 +34,7 @@ function _getAllModesValue(
   if (coded.every(isConvertingPick)) {
     return "convert";
   }
-  return coded.every((pick) => {
-    return pick.mode === "reference";
-  })
-    ? "reference"
-    : "";
+  return coded.every(propEq("mode", "reference")) ? "reference" : "";
 }
 
 function _dispatchAllModes({

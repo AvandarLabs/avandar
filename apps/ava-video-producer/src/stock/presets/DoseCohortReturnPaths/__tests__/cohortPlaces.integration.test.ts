@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, propNotEq } from "@avandar/utils";
 import {
   getDistance,
   getPaintedInkFromMarkup,
@@ -107,9 +108,7 @@ test("every mark and figure keeps clear of the other ones and of the next row", 
       const figures = _getFigures({ markup, input });
       const marks = getCellMarksFromMarkup(markup);
       const rows = input.participants.map(({ id }, row) => {
-        const own = marks.filter(({ personId }) => {
-          return personId === id;
-        });
+        const own = marks.filter(propEq("personId", id));
         return [figures[row], ...own];
       });
       rows.forEach((boxes, row) => {
@@ -237,9 +236,7 @@ test("a missed cell's outline holds its mark and stays in its own row", () => {
       });
       assert.ok(isHeld, `${name} ${id}`);
       const others = [
-        ...marks.filter(({ personId }) => {
-          return personId !== id;
-        }),
+        ...marks.filter(propNotEq("personId", id)),
         ...figures.filter((_figure, row) => {
           return input.participants[row].id !== id;
         }),

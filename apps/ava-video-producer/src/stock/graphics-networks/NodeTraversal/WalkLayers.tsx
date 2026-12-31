@@ -1,3 +1,4 @@
+import { propLte } from "@avandar/utils";
 import { getEdgeKey } from "./getEdgeKey";
 import { TraversalEdges } from "./TraversalEdges";
 import { TraversalMarker } from "./TraversalMarker";
@@ -16,9 +17,7 @@ export function WalkLayers({
   const { input, accent, frame } = props;
   const { motion, color, state, layout } = walk;
   const shared = { frame, accent, motion };
-  const dockedHops = walk.schedule.filter((hop) => {
-    return frame >= hop.dockFrame;
-  });
+  const dockedHops = walk.schedule.filter(propLte("dockFrame", frame));
   return (
     <>
       <TraversalEdges

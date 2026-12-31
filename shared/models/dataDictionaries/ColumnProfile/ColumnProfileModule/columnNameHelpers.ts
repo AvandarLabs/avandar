@@ -1,3 +1,5 @@
+import { valNotEq } from "@avandar/utils";
+
 /**
  * Abbreviations column names use, expanded before two names are compared,
  * so `onset_dt` and `onset_date` read the same.
@@ -49,9 +51,7 @@ export function getWordsFromColumnName(columnName: string): string[] {
     .replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, "$1 $2")
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
-    .filter((word) => {
-      return word !== "";
-    });
+    .filter(valNotEq(""));
 }
 
 /**
@@ -69,9 +69,7 @@ export function getTokensFromColumnName(columnName: string): string[] {
     },
     ` ${expanded.join(" ")} `,
   );
-  return phrase.split(" ").filter((token) => {
-    return token !== "";
-  });
+  return phrase.split(" ").filter(valNotEq(""));
 }
 
 /**

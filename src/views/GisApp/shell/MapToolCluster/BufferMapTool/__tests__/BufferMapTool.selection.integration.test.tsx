@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { fireEvent, render, screen } from "@/test-utils";
@@ -211,9 +212,7 @@ describe("BufferMapTool", () => {
     );
     const optionNames = screen
       .getAllByRole("option", { hidden: true })
-      .map((option) => {
-        return option.textContent;
-      });
+      .map(prop("textContent"));
 
     expect(optionNames).toContain("site_name");
     expect(optionNames).not.toContain("latitude");

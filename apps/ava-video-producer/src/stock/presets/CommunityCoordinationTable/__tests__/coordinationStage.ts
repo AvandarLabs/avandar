@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import {
   makeClassicTheme,
@@ -170,9 +171,7 @@ export const COORDINATION_INPUTS: ReadonlyArray<{ id: string; input: Input }> =
 
 /** Finds one of the inputs above by name. */
 export function getCoordinationInput(name: string): Input {
-  const entry = COORDINATION_INPUTS.find(({ id }) => {
-    return id === name;
-  });
+  const entry = COORDINATION_INPUTS.find(propEq("id", name));
   if (!entry) {
     throw new Error(`No coordination input named ${name}`);
   }

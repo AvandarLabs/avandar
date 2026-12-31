@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid.ts";
 import { makeProposalFromColumnProfiles } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposalModule/makeProposalFromColumnProfiles/makeProposalFromColumnProfiles.ts";
@@ -106,11 +107,7 @@ describe("makeProposalFromColumnProfiles", () => {
     const [entry] = proposal.entries;
     expect(proposal.entries).toHaveLength(1);
     expect(entry?.suggestionReason).toBe("other_codes");
-    expect(
-      entry?.suggestedColumns.map((column) => {
-        return column.columnName;
-      }),
-    ).toEqual(["sex"]);
+    expect(entry?.suggestedColumns.map(prop("columnName"))).toEqual(["sex"]);
   });
 
   it("joins zip_code and ZIP, whose values are not listed", () => {
@@ -176,11 +173,7 @@ describe("makeProposalFromColumnProfiles", () => {
       _coded({ dataset: BRONX, columnName: "Gender", codes: SEX_CODES }),
       _coded({ dataset: BRONX, columnName: "gender", codes: ["M", "F"] }),
     ]);
-    expect(
-      proposal.entries.map((entry) => {
-        return entry.name;
-      }),
-    ).toEqual(["gender", "gender_2"]);
+    expect(proposal.entries.map(prop("name"))).toEqual(["gender", "gender_2"]);
   });
 
   it("avoids names that are already taken", () => {

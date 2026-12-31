@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { CellSign } from "./CellSign/CellSign";
@@ -37,9 +38,7 @@ export function SignKey({ labels }: Readonly<Props>): ReactNode {
   });
   const type = useRoomyType({
     step: "3xs",
-    rooms: rows.map(({ room }) => {
-      return room;
-    }),
+    rooms: rows.map(prop("room")),
   });
   return (
     <g data-sign-key>

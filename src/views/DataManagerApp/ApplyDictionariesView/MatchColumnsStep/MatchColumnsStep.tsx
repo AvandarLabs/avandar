@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { AppViewBody } from "@/components/layouts/AppView/AppViewBody/AppViewBody";
 import { MatchColumnsChips } from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/MatchColumnsChips";
 import { MatchColumnsFooter } from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/MatchColumnsFooter";
@@ -26,9 +27,7 @@ type Props = {
 
 function _getDictionariesInUse(props: Readonly<Props>): DataDictionary.T[] {
   return (props.flow.state.dictionaryIds ?? []).flatMap((dictionaryId) => {
-    const dictionary = props.dictionaries.find((candidate) => {
-      return candidate.id === dictionaryId;
-    });
+    const dictionary = props.dictionaries.find(propEq("id", dictionaryId));
     return dictionary ? [dictionary] : [];
   });
 }

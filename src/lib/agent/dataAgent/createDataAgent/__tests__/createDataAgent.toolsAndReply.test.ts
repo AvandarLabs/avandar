@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { DATA_AGENT_TOOLS_BY_PROMPT_ID } from "$/agent/dataAgent/dataAgentTools";
 import {
@@ -29,9 +29,7 @@ function _options(
 
 function _namesOf(options: CreateDataAgentOptions): string[] {
   return createDataAgentToolList(options, [], createDataAgentRunState()).map(
-    (tool) => {
-      return tool.name;
-    },
+    prop("name"),
   );
 }
 

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt, propNotEq } from "@avandar/utils";
 import { makeVideoMotionFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { getDeparturesFromPlans } from "../getDeparturesFromPlans";
@@ -104,12 +105,8 @@ function _listTouches(shots: ReturnType<typeof _getShots>): string[] {
       return hasLeft;
     });
     return moving.flatMap(({ index, key }) => {
-      const others = moving.filter((other) => {
-        return other.index > index;
-      });
-      const sources = rows.filter((other) => {
-        return other.index !== index;
-      });
+      const others = moving.filter(propGt("index", index));
+      const sources = rows.filter(propNotEq("index", index));
       return [
         ...others.map((other) => {
           return { row: other.index, at: other.key };

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import {
   getPaintedInkFromMarkup,
   isInside,
@@ -195,9 +195,7 @@ test("on f124 every card that is left tells its value under its name", () => {
       _getValues({ ...shot, frame, records }).forEach((values, id) => {
         const at = `${where} f${frame} ${id}`;
         assert.deepEqual(
-          values.map(({ label }) => {
-            return label;
-          }),
+          values.map(prop("label")),
           [input.selectionPath[1]],
           at,
         );
@@ -223,9 +221,7 @@ test("a path of one level is finished on f66 and tells no second dimension", () 
         .filter(({ data }) => {
           return data["data-parent-group"] === undefined;
         })
-        .map(({ label }) => {
-          return label;
-        });
+        .map(prop("label"));
       const members = input.records.map(({ groups }) => {
         return groups[1];
       });
@@ -254,9 +250,7 @@ function _getOpacities({
   return labels.map((label) => {
     return Math.max(
       0,
-      ...texts.filter(propEq("label", label)).map(({ opacity }) => {
-        return opacity;
-      }),
+      ...texts.filter(propEq("label", label)).map(prop("opacity")),
     );
   });
 }

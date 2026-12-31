@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates";
@@ -13,9 +14,7 @@ function _getSortedDatasetQueryColumns({
   datasetColumns: readonly DatasetColumn.T[];
 }>): QueryColumn.T[] {
   return datasetColumns
-    .filter((column) => {
-      return column.datasetId === datasetId;
-    })
+    .filter(propEq("datasetId", datasetId))
     .sort((left, right) => {
       return left.columnIdx - right.columnIdx;
     })

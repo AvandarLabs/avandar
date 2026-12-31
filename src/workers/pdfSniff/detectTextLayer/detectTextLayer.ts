@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type { PageGeometry } from "../pdfSniff.types";
 
 /**
@@ -42,9 +43,7 @@ export function detectTextLayer(
     return { status: "no_text_layer", scannedPageCount, totalPageCount };
   }
 
-  const allItems = pages.flatMap((page) => {
-    return page.textItems;
-  });
+  const allItems = pages.flatMap(prop("textItems"));
   const totalChars = allItems.reduce((sum, item) => {
     return sum + item.text.length;
   }, 0);

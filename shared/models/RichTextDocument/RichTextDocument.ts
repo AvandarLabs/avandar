@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 /* oxlint-disable typescript/no-namespace */
 import { z } from "zod";
 import {
@@ -217,9 +218,7 @@ function _readChildren(node: Record<string, unknown>): readonly unknown[] {
 
 function _readGadgetNoun(node: Record<string, unknown>): string {
   const gadgetType = _isObject(node.attrs) ? node.attrs.gadgetType : undefined;
-  const knownType = GADGET_TYPES.find((type) => {
-    return type === gadgetType;
-  });
+  const knownType = GADGET_TYPES.find(valEq(gadgetType));
   return knownType === undefined
     ? "gadget"
     : GADGET_PLAIN_TEXT_NOUNS[knownType];

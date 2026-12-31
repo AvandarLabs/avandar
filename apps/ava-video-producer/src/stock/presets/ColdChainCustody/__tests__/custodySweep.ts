@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { assertPaintStandsFree, PORTS } from "./custodyClearance";
 import {
   getFrames,
@@ -111,9 +112,7 @@ function _assertContainersRest({ input, name, frames }: Readonly<Sweep>): void {
   });
   // Both legs start on their cue, whatever curve the theme names.
   const getStart = (cue: number): number => {
-    return frames.find(({ frame }) => {
-      return frame === cue;
-    })!.drawn.containers[0].x;
+    return frames.find(propEq("frame", cue))!.drawn.containers[0].x;
   };
   assert.equal(getStart(35), PORTS[0]);
   assert.ok(getStart(36) > PORTS[0], "nothing moves on f36");

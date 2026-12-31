@@ -1,4 +1,4 @@
-import { isDefined } from "@avandar/utils";
+import { isDefined, propEq } from "@avandar/utils";
 import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
 import { getSegmentsFromPath } from "../../PrivateCaseConversation/__tests__/getSegmentsFromPath";
 import type { Box } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
@@ -30,9 +30,7 @@ function _getGroups({
       found.push({ index, depth });
       return found;
     }, []);
-    const end = depths.find(({ depth }) => {
-      return depth === 0;
-    });
+    const end = depths.find(propEq("depth", 0));
     return rest.slice(0, end?.index);
   });
 }

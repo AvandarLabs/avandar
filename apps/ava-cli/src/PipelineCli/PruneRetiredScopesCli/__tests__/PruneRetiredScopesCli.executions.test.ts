@@ -5,6 +5,7 @@ import { fetchLivePipelineScopes } from "@ava-cli/PipelineCli/fetchLivePipelineS
 import { pruneRetiredScopesCommand } from "@ava-cli/PipelineCli/PruneRetiredScopesCli/PruneRetiredScopesCli";
 import { promptToConfirmReset } from "@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts";
 import { Acclimate } from "@avandar/acclimate";
+import { prop, valNotEq } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   API_URL,
@@ -63,9 +64,7 @@ describe("pruneRetiredScopesCommand (executions)", () => {
 
     expect([
       getExecutionBodies(posts, "start")[0]?.p_execution,
-      getExecutionBodies(posts, "record_scope").map((body) => {
-        return body.p_scope;
-      }),
+      getExecutionBodies(posts, "record_scope").map(prop("p_scope")),
       getExecutionBodies(posts, "finish")[0]?.p_outcome,
     ]).toEqual([
       expect.objectContaining({
@@ -98,14 +97,7 @@ describe("pruneRetiredScopesCommand (executions)", () => {
     });
 
     expect([
-      posts
-        .map((post) => {
-          return post.table;
-        })
-        .filter((table) => {
-          return table !== LIST_RPC;
-        })
-        .slice(-5),
+      posts.map(prop("table")).filter(valNotEq(LIST_RPC)).slice(-5),
       getExecutionBodies(posts, "finish")[0]?.p_outcome,
     ]).toEqual([
       [
@@ -131,9 +123,7 @@ describe("pruneRetiredScopesCommand (executions)", () => {
 
     const outcome = getExecutionBodies(posts, "finish")[0]?.p_outcome;
     expect([
-      getExecutionBodies(posts, "record_scope").map((body) => {
-        return body.p_scope;
-      }),
+      getExecutionBodies(posts, "record_scope").map(prop("p_scope")),
       outcome,
     ]).toEqual([
       [
@@ -175,9 +165,7 @@ describe("pruneRetiredScopesCommand (executions)", () => {
     ).rejects.toThrow();
 
     expect([
-      getExecutionBodies(posts, "record_scope").map((body) => {
-        return body.p_scope;
-      }),
+      getExecutionBodies(posts, "record_scope").map(prop("p_scope")),
       getExecutionBodies(posts, "finish")[0]?.p_outcome,
     ]).toEqual([
       [

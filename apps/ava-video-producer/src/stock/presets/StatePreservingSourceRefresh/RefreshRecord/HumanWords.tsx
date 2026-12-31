@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
@@ -31,9 +32,7 @@ export function HumanWords({
   });
   const type = useRoomyType({
     step: "3xs",
-    rooms: words.map(({ room }) => {
-      return room;
-    }),
+    rooms: words.map(prop("room")),
   });
   return words.map(({ field, x, room }) => {
     const slotId = `records.${index}.${field}`;

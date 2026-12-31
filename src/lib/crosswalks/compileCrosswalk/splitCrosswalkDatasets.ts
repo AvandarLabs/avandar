@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -111,9 +112,7 @@ export function splitCrosswalkDatasets(
   const changed = datasets.filter((dataset) => {
     return CrosswalkLayout.hasColumnsChanged({
       layoutKey: layout.key,
-      currentColumnNames: dataset.columns.map((column) => {
-        return column.name;
-      }),
+      currentColumnNames: dataset.columns.map(prop("name")),
     });
   });
   const intact = datasets.filter((dataset) => {

@@ -1,4 +1,5 @@
 import { useForm } from "@avandar/ui/hooks";
+import { prop, propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@/test-utils";
 import { getMantineSelectDropdown } from "@/test-utils/pickMantineSelectOption";
@@ -51,9 +52,7 @@ function _addField(name: string): void {
 function _getTitleOptionLabels(): Array<string | null> {
   return within(getMantineSelectDropdown(/used as a Death's name/))
     .queryAllByRole("option", { hidden: true })
-    .map((option) => {
-      return option.textContent;
-    });
+    .map(prop("textContent"));
 }
 
 describe("ManualEntryAttributesBlock", () => {
@@ -82,17 +81,13 @@ describe("ManualEntryAttributesBlock", () => {
     render(<BlockHarness />);
     _addField("Age");
     _addField("Sex");
-    const removeAgeButton = screen.getAllByRole("button").find((button) => {
-      return button.textContent === "";
-    });
+    const removeAgeButton = screen
+      .getAllByRole("button")
+      .find(propEq("textContent", ""));
 
     fireEvent.click(removeAgeButton!);
 
-    expect(
-      _getNameInputs().map((input) => {
-        return input.value;
-      }),
-    ).toEqual(["Sex"]);
+    expect(_getNameInputs().map(prop("value"))).toEqual(["Sex"]);
     expect(_getTitleOptionLabels()).toEqual(["Sex"]);
   });
 });

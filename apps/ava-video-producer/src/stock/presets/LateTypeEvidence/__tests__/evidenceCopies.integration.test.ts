@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, propGte, prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -76,9 +76,7 @@ test("copies go row by row at the height of their row", () => {
       const where = `${themeName} ${name}`;
       const rows = getPaintedValues(draw({ input, frame: 100, themeName }));
       const shots = _getShots({ name, themeName })
-        .filter(({ frame }) => {
-          return frame >= 101;
-        })
+        .filter(propGte("frame", 101))
         .map(({ values }) => {
           return values.filter(({ isCopy }) => {
             return isCopy;
@@ -242,13 +240,7 @@ test("every value keeps each of its characters", () => {
     const copies = getPaintedValues(markup).filter(({ isCopy }) => {
       return isCopy;
     });
-    assert.deepEqual(
-      copies.map(({ value }) => {
-        return value;
-      }),
-      input.values,
-      name,
-    );
+    assert.deepEqual(copies.map(prop("value")), input.values, name);
     const painted = [
       ...markup.matchAll(
         /<text[^>]*data-literal-value="[^"]*"[^>]*>(.*?)<\/text>/g,

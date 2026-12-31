@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, valNotEq, propEq } from "@avandar/utils";
 import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -25,12 +26,7 @@ function _getPage(shot: Readonly<Shot<Input>>) {
 function _getOpacity(
   shot: Readonly<Shot<Input> & Readonly<{ text: string }>>,
 ): number {
-  return Math.max(
-    0,
-    ...getLabels(shot).map(({ opacity }) => {
-      return opacity;
-    }),
-  );
+  return Math.max(0, ...getLabels(shot).map(prop("opacity")));
 }
 
 /** The dashed lines on a frame, by the point each belongs to. */
@@ -48,9 +44,7 @@ function _getLines(shot: Readonly<Shot<Input>>) {
 }
 
 test("only the bare page and its place are there before f12, and no owner before f36", () => {
-  RELEASE_NAMES.filter((name) => {
-    return name !== "minimum";
-  }).forEach((name) => {
+  RELEASE_NAMES.filter(valNotEq("minimum")).forEach((name) => {
     const input = RELEASE_INPUTS[name];
     [0, 6, 11.75].forEach((frame) => {
       [input.artifact.label, input.recipientLabel].forEach((text) => {
@@ -77,20 +71,12 @@ test("the lines are traced from f36 on and join every follow-up at f66", () => {
   RELEASE_NAMES.forEach((name) => {
     const input = RELEASE_INPUTS[name];
     timingThemes.forEach((themeName) => {
-      const wanted = getFollowUps(input).map(({ id }) => {
-        return id;
-      });
+      const wanted = getFollowUps(input).map(prop("id"));
       [66, 74, 81, 94].forEach((frame) => {
         const shot = { frame, input, themeName };
         const where = `${name} ${themeName} f${frame}`;
         const lines = _getLines(shot);
-        assert.deepEqual(
-          lines.map(({ id }) => {
-            return id;
-          }),
-          wanted,
-          where,
-        );
+        assert.deepEqual(lines.map(prop("id")), wanted, where);
         lines.forEach(({ id, box, opacity }) => {
           assert.ok(opacity >= 0.9, where);
           const row = getMarkedBox({
@@ -309,9 +295,7 @@ test("a heading is there only with a mark under it, and moves with the page", ()
       },
       {
         text: labels.open,
-        marked: issues.filter(({ state }) => {
-          return state === "open";
-        }),
+        marked: issues.filter(propEq("state", "open")),
       },
     ].forEach(({ text, marked }) => {
       const where = `${name} ${text}`;

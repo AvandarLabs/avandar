@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { getWordContrastsFromMarkup } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
@@ -37,9 +38,7 @@ function _getValues({
 }
 
 function _getWords(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 /** The box around everything painted under one mark, or undefined. */

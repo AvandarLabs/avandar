@@ -4,6 +4,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { INPUTS } from "./clinicInputs";
 import {
@@ -78,9 +79,7 @@ themeNames.forEach((themeName) => {
   test(`the awning folds in place from f42 and is closed by f50: ${themeName}`, () => {
     const frames = getQuarterFrames({ from: 41, to: 50 });
     const clinics = _readClinics({ themeName, frames });
-    const onCue = clinics.find(({ frame }) => {
-      return frame === 42;
-    })!;
+    const onCue = clinics.find(propEq("frame", 42))!;
     assert.ok(onCue.awning < 1 - EXACT, "nothing folds on f42");
     _assertGoesOneWay({
       clinics,

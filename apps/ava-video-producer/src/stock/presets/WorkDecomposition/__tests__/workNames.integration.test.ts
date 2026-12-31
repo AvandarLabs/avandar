@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, propGt } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
@@ -75,9 +75,7 @@ test("each name is in its piece, or a letter leads from the piece to the list", 
     const pieces = getPiecesFromMarkup(markup);
     assert.equal(pieces.length, input.workItems.length, name);
     const letters = _getLetters(markup);
-    const inList = letters.filter(({ left }) => {
-      return left > 620;
-    });
+    const inList = letters.filter(propGt("left", 620));
     const lettered = pieces.flatMap((piece, index) => {
       const { label } = input.workItems[index];
       const inside = letters.filter((box) => {

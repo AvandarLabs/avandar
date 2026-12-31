@@ -1,4 +1,4 @@
-import { makeBucketMap } from "@avandar/utils";
+import { makeBucketMap, prop } from "@avandar/utils";
 import { makeShortColumnTypeFromNameAndDataType } from "$/models/chat/SqlTableAlias/makeShortColumnTypeFromNameAndDataType.ts";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes.ts";
 import { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute.ts";
@@ -173,9 +173,7 @@ function _buildStatusFields(
   if (statuses.length === 0) {
     return [];
   }
-  const names = ConceptStatus.sortByPosition(statuses).map((status) => {
-    return status.name;
-  });
+  const names = ConceptStatus.sortByPosition(statuses).map(prop("name"));
   return [`status: ${names.join(" | ")}`];
 }
 

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeDataGridColumnDefs } from "@/lib/ui/viz/makeDataGridColumnDefs/makeDataGridColumnDefs";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
@@ -54,11 +55,10 @@ describe("makeDataGridColumnDefs", () => {
       dateColumns: new Set(),
       dateFormat: "YYYY-MM-DD",
     });
-    expect(
-      columnDefs.map((columnDef) => {
-        return columnDef.headerName;
-      }),
-    ).toEqual(["county_of_residence", "deaths"]);
+    expect(columnDefs.map(prop("headerName"))).toEqual([
+      "county_of_residence",
+      "deaths",
+    ]);
     expect(columnDefs[0]).not.toHaveProperty("headerTooltip");
   });
 

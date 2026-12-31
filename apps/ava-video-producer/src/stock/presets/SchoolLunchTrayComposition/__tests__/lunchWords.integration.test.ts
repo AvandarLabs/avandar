@@ -55,6 +55,8 @@ LUNCH_INPUT_NAMES.forEach((name) => {
   test(`no words run into words, lines or food: ${name}`, () => {
     const input = LUNCH_INPUTS[name];
     const names = new Set(
+      /* oxlint-disable-next-line avandar/property-helper-callbacks --
+         `prop` cannot type a union of array types. */
       input.plannedComponents.map(({ label }) => {
         return label;
       }),

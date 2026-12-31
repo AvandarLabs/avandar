@@ -1,6 +1,7 @@
 /** Once the box is open, nothing tells whose ballot is whose. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   drawBallots,
   getBallotFrame,
@@ -88,9 +89,7 @@ test("an abstaining resident looks like any other until their paper leaves", () 
       .shapes.filter(({ markers }) => {
         return "data-resident" in markers;
       })
-      .map(({ attributes }) => {
-        return attributes;
-      });
+      .map(prop("attributes"));
   };
   assert.ok(getRow({ drawn: everyoneCasts, frame: 20 }).length > 0);
   getSampledFrames({ from: 0, to: 39 }).forEach((frame) => {

@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Button, Group, Stack } from "@mantine/core";
 import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
@@ -23,9 +24,7 @@ type Props = {
 export function EntryCodesFields(props: Readonly<Props>): ReactNode {
   const { draft, entry, canEdit, onDraftChange, onOpenCodeList } = props;
   const primaryId = DataDictionary.getPrimaryCodeListId(entry);
-  const primaryList = draft.codeLists.find((list) => {
-    return list.id === primaryId;
-  });
+  const primaryList = draft.codeLists.find(propEq("id", primaryId));
   const listName = primaryList?.name;
 
   return (

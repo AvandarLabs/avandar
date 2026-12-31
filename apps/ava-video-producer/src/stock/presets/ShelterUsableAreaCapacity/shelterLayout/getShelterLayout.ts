@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getRoomySizes } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { getRulerParts } from "../AreaRuler/getRulerParts";
 import { getCapacityFromFloorTiles } from "../getCapacityFromFloorTiles";
@@ -133,9 +134,7 @@ function _placeAll({
   const rulerTop = Math.max(RULER.top, usableBottom + RULER.gap);
   const { isFitting: isTableFitting, ...rooms } = getAccountRooms({
     line,
-    wordHeights: words.accounts.map(({ height }) => {
-      return height;
-    }),
+    wordHeights: words.accounts.map(prop("height")),
   });
   return {
     isTableFitting,

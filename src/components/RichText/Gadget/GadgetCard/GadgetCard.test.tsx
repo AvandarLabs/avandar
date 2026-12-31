@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { msg } from "@lingui/core/macro";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GadgetCard } from "@/components/RichText/Gadget/GadgetCard/GadgetCard";
@@ -124,12 +125,10 @@ describe("GadgetCard", () => {
   it("lists every fact of an available gadget with its label", () => {
     mocks.useDashboardSummary.mockReturnValue(AVAILABLE_DASHBOARD);
     render(<GadgetCard gadgetRef={DASHBOARD_REF} />);
-    const terms = screen.getAllByRole("term").map((term) => {
-      return term.textContent;
-    });
-    const definitions = screen.getAllByRole("definition").map((definition) => {
-      return definition.textContent;
-    });
+    const terms = screen.getAllByRole("term").map(prop("textContent"));
+    const definitions = screen
+      .getAllByRole("definition")
+      .map(prop("textContent"));
     expect(terms).toEqual(["Tiles", "Audience", "Updated"]);
     expect(definitions).toEqual(["6", "Workspace", "Oct 28"]);
   });

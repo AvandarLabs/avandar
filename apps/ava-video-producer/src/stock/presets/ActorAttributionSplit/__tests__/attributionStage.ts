@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { propEq, prop } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getMarkedInk } from "../../ComponentMaterialReturn/__tests__/materialStage";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
@@ -63,9 +64,7 @@ export function getExpectedAccount({
     event.phase === "shared"
       ? input.sharedAccountId
       : person?.individualAccountId;
-  const account = input.accounts.find(({ id }) => {
-    return id === accountId;
-  });
+  const account = input.accounts.find(propEq("id", accountId));
   assert.ok(account);
   return account.label;
 }
@@ -90,8 +89,6 @@ export function getMarkOpacity({
   const ink = getPaintedInkFromMarkup(drawAttribution(shot));
   return Math.max(
     0,
-    ...getMarkedInk({ ink, name, value }).map(({ opacity }) => {
-      return opacity;
-    }),
+    ...getMarkedInk({ ink, name, value }).map(prop("opacity")),
   );
 }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valGt } from "@avandar/utils";
 import { LUMA_JUMP } from "../../../../scripts/lib/FrameGateMeasurements/FrameGateMeasurements.constants";
 import {
   BEAT_START,
@@ -68,11 +69,7 @@ test("a picture of 36 frames is whole for all but its two fades", () => {
   assert.equal(shown[0], 0);
   assert.equal(shown.at(-1), 0);
   const present = shown.slice(1, -1);
-  assert.ok(
-    present.every((opacity) => {
-      return opacity > 0;
-    }),
-  );
+  assert.ok(present.every(valGt(0)));
   const whole = present.flatMap((opacity, index) => {
     return opacity === 1 ? [index] : [];
   });

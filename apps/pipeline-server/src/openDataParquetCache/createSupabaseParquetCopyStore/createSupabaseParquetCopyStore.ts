@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { prop } from "@avandar/utils";
 import { getPipelineEtlDestination } from "@pipelines/shared/getPipelineEtlDestination/getPipelineEtlDestination";
 import { createClient } from "@supabase/supabase-js";
 import { DataCatalogListingJsonSchemas } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListingParsers";
@@ -71,9 +72,7 @@ async function _readColumnNames({
     .select("column_name")
     .eq("catalog_listing_id", catalogListingId);
   _throwIfError(error);
-  return (data ?? []).map((column) => {
-    return column.column_name;
-  });
+  return (data ?? []).map(prop("column_name"));
 }
 
 async function _readListing({

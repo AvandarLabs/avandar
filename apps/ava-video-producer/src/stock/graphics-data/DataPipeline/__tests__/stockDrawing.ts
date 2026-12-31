@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /*
  * Draws one stock frame the way an export does and reads what it paints, in
  * canvas units. Shared by the tests of the presets that show one ordered
@@ -181,12 +182,8 @@ function _getShapeInk(shape: Element): InkBox {
     stroke && stroke !== "none"
       ? Number(shape.getAttribute("stroke-width") ?? 1) / 2
       : 0;
-  const xs = points.map(({ x }) => {
-    return x;
-  });
-  const ys = points.map(({ y }) => {
-    return y;
-  });
+  const xs = points.map(prop("x"));
+  const ys = points.map(prop("y"));
   const box = {
     left: Math.min(...xs),
     right: Math.max(...xs),

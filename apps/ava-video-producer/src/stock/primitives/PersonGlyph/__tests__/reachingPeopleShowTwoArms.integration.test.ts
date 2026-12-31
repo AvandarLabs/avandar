@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt } from "@avandar/utils";
 import { stockContracts } from "../../../registry/stockContracts";
 import {
   drawStock,
@@ -78,9 +79,7 @@ REACHING_PRESETS.forEach((presetId) => {
   test(`everyone in ${presetId} shows two arms, reaching or not`, () => {
     const people = _getPeopleFromPreset(presetId);
     assert.ok(
-      people.some(({ addedArms }) => {
-        return addedArms > 0;
-      }),
+      people.some(propGt("addedArms", 0)),
       "somebody reaches with an arm that the preset paints",
     );
     assert.deepEqual(

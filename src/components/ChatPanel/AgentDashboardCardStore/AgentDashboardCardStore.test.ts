@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 // @vitest-environment jsdom
 /** Behavioral tests for the per-session dashboard card status store. */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -52,9 +53,7 @@ describe("AgentDashboardCardStore", () => {
     });
 
     expect(
-      AgentDashboardCardStore.listUnreported(IDENTITY).map((entry) => {
-        return entry.cardId;
-      }),
+      AgentDashboardCardStore.listUnreported(IDENTITY).map(prop("cardId")),
     ).toEqual(["card-1", "card-3"]);
 
     AgentDashboardCardStore.markReported(IDENTITY, ["card-1", "card-3"]);

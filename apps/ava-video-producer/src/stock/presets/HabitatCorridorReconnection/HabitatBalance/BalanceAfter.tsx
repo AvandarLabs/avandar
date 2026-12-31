@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { HABITAT_CUES } from "../habitatCues.constants";
 import { HABITAT_PLACES } from "../habitatPlaces.constants";
 import { BalanceAreas } from "./BalanceAreas";
@@ -28,9 +29,7 @@ export function BalanceAfter({
   type,
 }: Readonly<Props>): ReactNode {
   const { compare, moved: known } = HABITAT_CUES;
-  const areas = patches.map(({ areaHa }) => {
-    return areaHa;
-  });
+  const areas = patches.map(prop("areaHa"));
   return frame < compare ? undefined : (
     <>
       <LandBand

@@ -1,3 +1,4 @@
+import { propGte } from "@avandar/utils";
 import {
   makeFundingRoute,
   type FundingRoute,
@@ -80,9 +81,7 @@ export function getPourRouteFromSeat({
     ],
   });
   const { points, distances } = route;
-  const indexInside = points.findIndex(({ y }) => {
-    return y >= contactY;
-  });
+  const indexInside = points.findIndex(propGte("y", contactY));
   const indexAbove = indexInside - 1;
   const [above, below] = [points[indexAbove], points[indexInside]];
   const share = (contactY - above.y) / (below.y - above.y);

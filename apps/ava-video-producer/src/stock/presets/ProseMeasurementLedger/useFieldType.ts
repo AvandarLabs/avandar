@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, propNotEq } from "@avandar/utils";
 import { getTextLinesFromLayout } from "../../primitives/FitText/wrapTextToLines";
 import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselineRise";
 import { getLastLineDepthFromLayout } from "../../primitives/LabelInRoom/getLastLineDepthFromLayout";
@@ -140,9 +140,7 @@ function useFields(fields: readonly FieldText[]): FittedFields {
     fields.find(propEq("role", "value"))?.text ?? "",
   );
   const values = fields
-    .filter(({ role }) => {
-      return role !== "value";
-    })
+    .filter(propNotEq("role", "value"))
     .map(({ role, text }) => {
       return { text, width: getUsualRoom(role) };
     });

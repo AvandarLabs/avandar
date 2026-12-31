@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import {
   atMinute,
   buildConnection,
@@ -171,9 +172,7 @@ describe("createEtlEngine (transient store failures and progress)", () => {
         },
       );
 
-      const throttled = progress.filter((event) => {
-        return event.stage === "write_throttled";
-      });
+      const throttled = progress.filter(propEq("stage", "write_throttled"));
       expect(
         throttled.map((event) => {
           return [event.driveKey, event.throttle?.reason];

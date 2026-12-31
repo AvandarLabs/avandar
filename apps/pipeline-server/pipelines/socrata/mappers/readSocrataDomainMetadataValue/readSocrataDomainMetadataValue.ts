@@ -1,3 +1,5 @@
+import { propEq } from "@avandar/utils";
+
 type _DomainMetadataEntry = Readonly<{ key?: unknown; value?: unknown }>;
 
 function _readDomainMetadata(record: unknown): readonly _DomainMetadataEntry[] {
@@ -24,9 +26,7 @@ export function readSocrataDomainMetadataValue(
   const entries = _readDomainMetadata(record);
   const matched = keys
     .map((key) => {
-      return entries.find((entry) => {
-        return entry.key === key;
-      });
+      return entries.find(propEq("key", key));
     })
     .find((entry) => {
       return entry !== undefined;

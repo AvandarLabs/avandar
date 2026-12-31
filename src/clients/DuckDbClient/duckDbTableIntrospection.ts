@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -18,9 +19,7 @@ export async function getDuckDbRelationNames(
       FROM information_schema.tables
       WHERE table_schema = 'main' AND table_type = '${options.tableType}'
     `);
-  const relationNames: string[] = result.toArray().map((row) => {
-    return row.table_name;
-  });
+  const relationNames: string[] = result.toArray().map(prop("table_name"));
   await options.client.closeConnection(conn);
   return relationNames;
 }

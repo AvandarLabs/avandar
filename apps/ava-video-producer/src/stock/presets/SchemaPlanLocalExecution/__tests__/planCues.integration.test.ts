@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
@@ -54,9 +55,7 @@ function _listLabels(shot: Readonly<PlanShot>): string[] {
         return opacity * fillOpacity >= 0.9;
       });
     })
-    .map(({ label }) => {
-      return label;
-    });
+    .map(prop("label"));
 }
 
 test("the question leaves on f28 and stands with the planner from f47", () => {

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /**
  * `convertVizConfig` is a lossy projection by design: a pie config has no
  * axes or grid, so converting bar -> pie -> bar cannot recover the bar
@@ -194,9 +195,7 @@ describe("Data Explorer viz config memory", () => {
       .vizConfig as AvaBarChartVizConfig;
 
     // The missing selection remains owned until explicit repair.
-    const seriesKeys = restoredVizConfig.series.map((entry) => {
-      return entry.key;
-    });
+    const seriesKeys = restoredVizConfig.series.map(prop("key"));
     expect(seriesKeys).toEqual(["revenue"]);
 
     // These values prove the remembered config was retained: a fresh

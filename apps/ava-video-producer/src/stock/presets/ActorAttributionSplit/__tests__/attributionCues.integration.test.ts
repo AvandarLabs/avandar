@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq, valGte } from "@avandar/utils";
 import { getMarkedBox } from "../../ComponentMaterialReturn/__tests__/materialStage";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
@@ -30,12 +31,8 @@ function _getTextOpacity({
   return Math.max(
     0,
     ...listTextOpacities(shot)
-      .filter(({ label }) => {
-        return label === text;
-      })
-      .map(({ opacity }) => {
-        return opacity;
-      }),
+      .filter(propEq("label", text))
+      .map(prop("opacity")),
   );
 }
 
@@ -54,13 +51,7 @@ function _listRows(shot: Readonly<Shot>): string[][] {
         word.bottom <= row.bottom
       );
     });
-    return texts.length > 0
-      ? [
-          texts.map(({ label }) => {
-            return label;
-          }),
-        ]
-      : [];
+    return texts.length > 0 ? [texts.map(prop("label"))] : [];
   });
 }
 
@@ -249,9 +240,7 @@ test("the shared stamp fades where it stands, and own stamps take over", () => {
     assert.deepEqual(own(77.75), [0, 0], themeName);
     [93, 110, 150].forEach((frame) => {
       assert.equal(shared(frame), 0, `${themeName} f${frame}`);
-      const isSeated = own(frame).every((opacity) => {
-        return opacity >= READABLE;
-      });
+      const isSeated = own(frame).every(valGte(READABLE));
       assert.ok(isSeated, `${themeName} f${frame}`);
     });
   });

@@ -4,6 +4,7 @@ import {
   printSuccess,
   printWarn,
 } from "@ava-cli/utils/cliOutput/cliOutput";
+import { propEq } from "@avandar/utils";
 import type {
   PipelineRunReport,
   ReceivedPipelineRunReport,
@@ -121,9 +122,7 @@ function _printCrawl(crawl: _CrawlReport): void {
  */
 function _printHeader(report: PipelineRunReport): void {
   const header = `Pipeline run ${report.pipelineRunId} (${report.mode})`;
-  const failedCount = report.crawls.filter((crawl) => {
-    return crawl.status === "failed";
-  }).length;
+  const failedCount = report.crawls.filter(propEq("status", "failed")).length;
   if (failedCount > 0 && failedCount === report.crawls.length) {
     printError(header);
     return;

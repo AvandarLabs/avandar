@@ -116,9 +116,7 @@ test("each amount stands at its own port", () => {
       const line = getUnion(
         getMarkedInk({ markup, name: "data-flow", value }),
       )!;
-      const word = words.find(({ label }) => {
-        return label === amount;
-      })!;
+      const word = words.find(propEq("label", amount))!;
       assert.ok(getDistance(line, word) < 30, `${themeName} ${amount}`);
     });
   });

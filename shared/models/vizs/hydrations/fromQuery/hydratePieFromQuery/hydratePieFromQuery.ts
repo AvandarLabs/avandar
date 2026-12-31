@@ -1,4 +1,4 @@
-import { isNonEmptyArray } from "@avandar/utils";
+import { isNonEmptyArray, propNotEq } from "@avandar/utils";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
 import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery.types.ts";
 
@@ -45,9 +45,7 @@ export function hydratePieFromQuery<VConfig extends PieAxesConfig>(
       const firstNonNumericCol = queryColumns.find((col) => {
         return !QueryColumn.isNumeric(col) && col.id !== valueKey;
       });
-      const fallbackCol = queryColumns.find((col) => {
-        return col.id !== valueKey;
-      });
+      const fallbackCol = queryColumns.find(propNotEq("id", valueKey));
       const nameCol = firstNonNumericCol ?? fallbackCol;
       nextConfig = {
         ...nextConfig,

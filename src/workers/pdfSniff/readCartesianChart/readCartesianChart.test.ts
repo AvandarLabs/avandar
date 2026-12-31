@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { propGte } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { clipToRegion } from "../clipToRegion/clipToRegion";
 import { extractPageGeometry } from "../extractPageGeometry/extractPageGeometry";
@@ -94,9 +95,7 @@ describe("readCartesianChart", () => {
     });
     const withoutYTicks = {
       ...full,
-      textItems: full.textItems.filter((item) => {
-        return item.x >= 70;
-      }),
+      textItems: full.textItems.filter(propGte("x", 70)),
     };
 
     expect(

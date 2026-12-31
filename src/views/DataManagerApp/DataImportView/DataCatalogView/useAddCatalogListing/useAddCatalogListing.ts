@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { DataCatalogListingClient } from "@/clients/data-catalog-listings/DataCatalogListingClient";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
@@ -73,11 +74,7 @@ async function _addCompanionsInTurn({
 function _formatCompanionNames(
   companions: readonly DataCatalogListing.ResolvedCompanion[],
 ): string {
-  return companions
-    .map((companion) => {
-      return companion.displayName;
-    })
-    .join(", ");
+  return companions.map(prop("displayName")).join(", ");
 }
 
 /**

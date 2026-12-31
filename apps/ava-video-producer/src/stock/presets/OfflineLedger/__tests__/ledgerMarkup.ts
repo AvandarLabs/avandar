@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -158,31 +159,11 @@ function _getBoxFromRect(attrs: Record<string, string>): PaintedBox {
 
 function _getUnionBox(boxes: PaintedBox[]): PaintedBox {
   return {
-    left: Math.min(
-      ...boxes.map(({ left }) => {
-        return left;
-      }),
-    ),
-    top: Math.min(
-      ...boxes.map(({ top }) => {
-        return top;
-      }),
-    ),
-    right: Math.max(
-      ...boxes.map(({ right }) => {
-        return right;
-      }),
-    ),
-    bottom: Math.max(
-      ...boxes.map(({ bottom }) => {
-        return bottom;
-      }),
-    ),
-    strokeWidth: Math.max(
-      ...boxes.map(({ strokeWidth }) => {
-        return strokeWidth;
-      }),
-    ),
+    left: Math.min(...boxes.map(prop("left"))),
+    top: Math.min(...boxes.map(prop("top"))),
+    right: Math.max(...boxes.map(prop("right"))),
+    bottom: Math.max(...boxes.map(prop("bottom"))),
+    strokeWidth: Math.max(...boxes.map(prop("strokeWidth"))),
   };
 }
 
@@ -219,9 +200,9 @@ export const BUILT_IN_EXTREMES: StockThemeExtreme[] = [
 });
 
 /** The wildest hand-drawn lines a theme may name. */
-export const WILDEST_EXTREME = STOCK_THEME_EXTREMES.find(({ name }) => {
-  return name === "wildest-lines";
-})!;
+export const WILDEST_EXTREME = STOCK_THEME_EXTREMES.find(
+  propEq("name", "wildest-lines"),
+)!;
 
 /** A theme whose mark press takes no frames at all. */
 export const ZERO_PRESS_EXTREME: StockThemeExtreme = {

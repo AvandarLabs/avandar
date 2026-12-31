@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { streamProxy } from "@earendil-works/pi-agent-core";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { openrouterProvider } from "@earendil-works/pi-ai/providers/openrouter";
@@ -74,9 +75,7 @@ function _createProxyStreamFn(
     datasets: readonly DataAgentDataset[];
   }>,
 ): StreamFn {
-  const conversationDatasetIds = options.datasets.map((dataset) => {
-    return dataset.id;
-  });
+  const conversationDatasetIds = options.datasets.map(prop("id"));
   return async (model, context, streamOptions) => {
     const { data } = await runUntilAborted({
       signal: streamOptions?.signal,

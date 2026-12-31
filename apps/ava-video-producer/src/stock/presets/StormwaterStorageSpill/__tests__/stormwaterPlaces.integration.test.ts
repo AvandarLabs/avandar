@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, valNotEq } from "@avandar/utils";
 import {
   getArmCounts,
   getPeopleFromMarkup,
@@ -87,10 +87,8 @@ test("the spill strikes no word, key, person or gate on its way", () => {
         assert.ok(spill.length > 0, where);
         const pool = getMarkedInk({ markup, name: "data-deposit" });
         const moving = [...spill, ...pool];
-        const hits = _listHits({ markup, moving }).filter((hit) => {
-          // It leaves the basin at the very end of the capacity rule.
-          return hit !== "data-lip";
-        });
+        // It leaves the basin at the very end of the capacity rule.
+        const hits = _listHits({ markup, moving }).filter(valNotEq("data-lip"));
         assert.deepEqual(hits, [], where);
         getWordsFromMarkup(markup).forEach((word) => {
           moving.forEach((ink) => {
@@ -139,10 +137,10 @@ test("the inflow and both outlets pass clear of keys, people and words", () => {
             },
           );
           assert.ok(moving.length > 0, where);
-          const hits = _listHits({ markup, moving }).filter((hit) => {
-            // The inflow falls past the rule into the basin.
-            return hit !== "data-lip";
-          });
+          // The inflow falls past the rule into the basin.
+          const hits = _listHits({ markup, moving }).filter(
+            valNotEq("data-lip"),
+          );
           assert.deepEqual(hits, [], where);
           getWordsFromMarkup(markup).forEach((word) => {
             moving.forEach((ink) => {

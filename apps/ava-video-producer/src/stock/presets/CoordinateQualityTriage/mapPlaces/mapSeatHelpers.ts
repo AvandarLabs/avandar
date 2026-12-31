@@ -1,4 +1,4 @@
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, propLt } from "@avandar/utils";
 import { KEY, MAP } from "../triagePlaces.constants";
 import { getGapToLine } from "./lineGapHelpers";
 import { findClearRoute } from "./mapRouteHelpers";
@@ -68,9 +68,7 @@ function _getOptions({ point, rows }: PlaceOnMap): Point[][] {
     .sort((one, other) => {
       return one.distance - other.distance;
     })
-    .map(({ seats }) => {
-      return seats;
-    });
+    .map(prop("seats"));
 }
 
 function _isFree({
@@ -103,13 +101,9 @@ type Seated = { row: number; seat: Point; point: Point };
 /** Whether every key can get to its seat past the ones that land before it. */
 function _canAllArrive(seated: readonly Seated[]): boolean {
   return seated.every(({ row, seat }) => {
-    const earlier = seated.filter((other) => {
-      return other.row < row;
-    });
+    const earlier = seated.filter(propLt("row", row));
     const keys = earlier.map(prop("seat"));
-    const points = earlier.map(({ point }) => {
-      return point;
-    });
+    const points = earlier.map(prop("point"));
     return (
       findClearRoute({ row, seat, landed: { keys, points } }) !== undefined
     );
@@ -124,9 +118,7 @@ function _canAllArrive(seated: readonly Seated[]): boolean {
  */
 export function getMapSeats(search: Readonly<Search>): Point[][] {
   const seated = search.places.reduce<Seated[]>((placed, place) => {
-    const taken = placed.map(({ seat }) => {
-      return seat;
-    });
+    const taken = placed.map(prop("seat"));
     const getSeated = (seats: readonly Point[]): Seated[] => {
       return seats.map((seat, index) => {
         return { row: place.rows[index], seat, point: place.point };

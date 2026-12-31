@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { toValueKey } from "@/views/DataManagerApp/ApplyDictionariesView/applyDictionariesReducer/applyDictionariesReducer";
 import {
   buildDraftConversion,
@@ -63,9 +64,7 @@ function _toPlan({
       .filter((item) => {
         return _isStillUnmatched(resolutions?.[item.valueKey]);
       })
-      .map((item) => {
-        return item.valueKey;
-      }),
+      .map(prop("valueKey")),
   );
   return {
     column,

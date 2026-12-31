@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { quoteSqlIdentifier, quoteSqlLiteral } from "@utils/sql/index.ts";
 import { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping.ts";
 import {
@@ -282,21 +283,14 @@ function _toBranch({
       : [
           `CAST(${quoteSqlIdentifier(SOURCE_ALIAS)} AS VARCHAR) AS ${quoteSqlIdentifier(input.sourceColumnName)}`,
         ];
-  const selectItems = [
-    ...sourceItems,
-    ...fillSqls.map((fillSql) => {
-      return fillSql.sql;
-    }),
-  ];
+  const selectItems = [...sourceItems, ...fillSqls.map(prop("sql"))];
   const datasetsSql = _toDatasetsSql({
     layout,
     hasSourceColumn: input.sourceColumnName !== undefined,
   });
   return {
     sql: `SELECT ${selectItems.join(",\n  ")}\nFROM (\n  ${datasetsSql}\n)`,
-    codeListIds: fillSqls.flatMap((fillSql) => {
-      return fillSql.codeListIds;
-    }),
+    codeListIds: fillSqls.flatMap(prop("codeListIds")),
   };
 }
 
@@ -321,15 +315,9 @@ function _compile(input: Readonly<CrosswalkSqlInput>): CrosswalkSqlOutput {
   const branches = layouts.map((layout) => {
     return _toBranch({ layout, input });
   });
-  const usedCodeListIds = branches.flatMap((branch) => {
-    return branch.codeListIds;
-  });
+  const usedCodeListIds = branches.flatMap(prop("codeListIds"));
   return {
-    sql: branches
-      .map((branch) => {
-        return branch.sql;
-      })
-      .join("\nUNION ALL BY NAME\n"),
+    sql: branches.map(prop("sql")).join("\nUNION ALL BY NAME\n"),
     columns,
     usedCodeListIds: [...new Set(usedCodeListIds)].sort(_compareCodePoints),
   };

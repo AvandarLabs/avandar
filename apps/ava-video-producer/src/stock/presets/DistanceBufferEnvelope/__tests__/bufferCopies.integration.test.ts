@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, valGt } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   getDistance,
@@ -161,9 +161,7 @@ test("a copy never leaps at the end of its way", () => {
           .map(({ x, y }, index) => {
             return Math.hypot(x - places[index].x, y - places[index].y);
           })
-          .filter((step) => {
-            return step > 0;
-          });
+          .filter(valGt(0));
         if (steps.length > 1) {
           const [before, last] = steps.slice(-2);
           assert.ok(last <= 1.5 * before, `${themeName} ${name} ${id}`);

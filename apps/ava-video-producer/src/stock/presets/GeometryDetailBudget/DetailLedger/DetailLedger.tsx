@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import { makeDetailSimplificationFromInput } from "../makeDetailSimplificationFromInput";
 import { DetailTestRow } from "./DetailTestRow";
 import { LedgerCount } from "./LedgerCount";
@@ -26,9 +27,7 @@ export function DetailLedger({
 }: Readonly<Props>): ReactNode {
   const [keptCount, removedCount] = (["kept", "removed"] as const).map(
     (wanted) => {
-      return vertexStates.filter((state) => {
-        return state === wanted;
-      }).length;
+      return vertexStates.filter(valEq(wanted)).length;
     },
   );
   const { keptIndices, removed } = makeDetailSimplificationFromInput(input);

@@ -36,6 +36,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { valNotEq } from "@avandar/utils";
 import { createBaselineHarness } from "./harnesses/baseline/BaselineHarness";
 import { createPiHarness } from "./harnesses/pi/PiHarness";
 import { createPiLocalHarness } from "./harnesses/pi/PiLocalHarness";
@@ -144,9 +145,7 @@ async function _runAll({
 
 function _parseOptions() {
   const { values } = parseArgs({
-    args: process.argv.slice(2).filter((arg) => {
-      return arg !== "--";
-    }),
+    args: process.argv.slice(2).filter(valNotEq("--")),
     options: {
       harness: { type: "string", default: "baseline" },
       model: { type: "string", default: "anthropic/claude-sonnet-5" },

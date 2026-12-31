@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import {
   canKeepPrintedColumns,
   getPopulatedTables,
@@ -70,10 +71,7 @@ export function resolveOutputMode(params: {
   }
 
   const isEveryRegionAPrintedTable =
-    populatedShapes.length > 0 &&
-    populatedShapes.every((shape) => {
-      return shape === "grid_table";
-    });
+    populatedShapes.length > 0 && populatedShapes.every(valEq("grid_table"));
 
   return {
     mode:

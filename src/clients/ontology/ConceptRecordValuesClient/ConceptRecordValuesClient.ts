@@ -1,6 +1,7 @@
 import { createServiceClient } from "@avandar/clients";
 import { withLogger } from "@avandar/logger";
 import { withQueryHooks } from "@avandar/query-hooks";
+import { prop } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { ConceptStatusColumn } from "$/models/queries/ConceptStatusColumn/ConceptStatusColumn";
 import { RelationRef } from "$/models/relations/RelationRef/RelationRef";
@@ -53,9 +54,7 @@ function _assertColumnsMatch(
   const expectedNames = new Set([
     EXTERNAL_ID_COLUMN,
     ConceptStatusColumn.COLUMN_NAME,
-    ...options.attributeColumns.map((column) => {
-      return column.attributeName;
-    }),
+    ...options.attributeColumns.map(prop("attributeName")),
   ]);
   const resultNames = new Set(options.resultColumnNames);
   const hasSameColumns =
@@ -113,9 +112,7 @@ async function _fetchConceptRecordValues({
     }),
   ]);
   _assertColumnsMatch({
-    resultColumnNames: columns.map((column) => {
-      return column.name;
-    }),
+    resultColumnNames: columns.map(prop("name")),
     attributeColumns,
   });
   logger.log("Read record values", {

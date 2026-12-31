@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getMarkedBox,
   getMarkedInk,
@@ -158,9 +159,7 @@ test("a value stays in its own slot, and an empty slot is dashed", () => {
           });
           const where = `${themeName} ${id} ${name}`;
           assert.deepEqual(
-            inside.map(({ label }) => {
-              return label;
-            }),
+            inside.map(prop("label")),
             value === null ? [] : [value],
             where,
           );

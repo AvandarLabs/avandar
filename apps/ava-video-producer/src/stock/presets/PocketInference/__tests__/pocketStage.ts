@@ -1,4 +1,5 @@
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -124,12 +125,7 @@ export function getInkWithData({
 
 /** The strongest opacity among some paint, 0 without any. */
 export function getOpacity(ink: ReadonlyArray<{ opacity: number }>): number {
-  return Math.max(
-    0,
-    ...ink.map(({ opacity }) => {
-      return opacity;
-    }),
-  );
+  return Math.max(0, ...ink.map(prop("opacity")));
 }
 
 /** Registers one test per theme. */

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getLandBalance } from "../getLandBalance";
 import { HABITAT_PLACES } from "../habitatPlaces.constants";
@@ -48,9 +49,7 @@ export function HabitatBalance({
         type={type.balance}
         unit={copy.areaUnit}
         total={landBoundaryHa}
-        parts={patches.map(({ areaHa }) => {
-          return areaHa;
-        })}
+        parts={patches.map(prop("areaHa"))}
         habitat={habitatBefore}
         other={balance.otherBefore}
       />

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { RelationRef } from "$/models/relations/RelationRef/RelationRef";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import type { PrincipalKey } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
@@ -44,9 +45,7 @@ async function _evict(
         .filter((entry) => {
           return tableNames.has(entry.tableName);
         })
-        .map((entry) => {
-          return entry.identityKey;
-        });
+        .map(prop("identityKey"));
       await _bulkDeleteEntriesAndPayloads(victimKeys);
     },
   );

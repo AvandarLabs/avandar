@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { propEq } from "@avandar/utils";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { EvalDatabase } from "../runtime/EvalDatabase";
 import { MEASLES_QUESTIONS } from "./measlesQuestions";
@@ -36,9 +37,7 @@ describe("the measles truth counts", () => {
     ["E02", 10],
     ["E03", 8],
   ])("%s counts %i cases", async (questionId, expectedCount) => {
-    const question = MEASLES_QUESTIONS.find((candidate) => {
-      return candidate.id === questionId;
-    });
+    const question = MEASLES_QUESTIONS.find(propEq("id", questionId));
     const result = await database!.query(question!.truth.count!);
     expect(result.rows).toEqual([[expectedCount]]);
   });

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { ExpressionSpecification } from "maplibre-gl";
@@ -12,9 +13,7 @@ export function makeColorExpressionFromColor(
   const classColors =
     color.type === "graduated"
       ? color.ramp
-      : color.categories.map(({ color: categoryColor }) => {
-          return categoryColor;
-        });
+      : color.categories.map(prop("color"));
   const noDataColor = color.noData.color;
   const classPairs = classColors.flatMap((classColor, index) => {
     return [index, classColor];

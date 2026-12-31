@@ -1,7 +1,7 @@
 /** What the marks stand for: the same mass, split where it is told to. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, valGt } from "@avandar/utils";
 import { getSeenWidth } from "./getSeenWidth";
 import {
   getMarkedShapes,
@@ -139,9 +139,7 @@ test("both treatments meet the slope alike and stand on it differently", () => {
     return Math.abs(height - _getSkyline(bund)[index]);
   });
   assert.ok(
-    differences.filter((difference) => {
-      return difference > 4;
-    }).length >= 4,
+    differences.filter(valGt(4)).length >= 4,
     `skylines differ by ${differences.map(Math.round)}`,
   );
 });
@@ -285,9 +283,7 @@ test("the treatment is carried clear of the hill and only then let into it", () 
     // The planted strip's foot runs parallel to the slope.
     return treatment.bottom - getHillY(treatment.right);
   });
-  const entered = depths.findIndex((depth) => {
-    return depth > 0;
-  });
+  const entered = depths.findIndex(valGt(0));
   assert.ok(entered > 80, `the foot enters the hill at step ${entered}`);
   depths.slice(entered).forEach((depth, index) => {
     assert.ok(depth >= depths[entered + index - 1], `lifted again at ${index}`);

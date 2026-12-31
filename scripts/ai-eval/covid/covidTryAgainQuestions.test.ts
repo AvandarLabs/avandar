@@ -1,3 +1,4 @@
+import { propEq, propNotEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { createTryAgainQuestions } from "./covidTryAgainQuestions";
 import type { EvalQuestion } from "../EvalQuestion";
@@ -26,9 +27,7 @@ function _byId({
   questions: readonly EvalQuestion[];
   id: string;
 }): EvalQuestion {
-  return questions.find((question) => {
-    return question.id === id;
-  })!;
+  return questions.find(propEq("id", id))!;
 }
 
 function _result({
@@ -134,11 +133,7 @@ describe("createTryAgainQuestions", () => {
 
   it("throws when a source question is missing", () => {
     expect(() => {
-      return createTryAgainQuestions(
-        SOURCES.filter((source) => {
-          return source.id !== "S01";
-        }),
-      );
+      return createTryAgainQuestions(SOURCES.filter(propNotEq("id", "S01")));
     }).toThrow(/"S01"/);
   });
 });

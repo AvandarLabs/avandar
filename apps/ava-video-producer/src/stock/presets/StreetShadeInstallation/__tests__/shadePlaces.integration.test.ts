@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getMarkupWithoutHandDrawnLines,
   listStruckWords,
@@ -220,9 +221,7 @@ test("the word for the stage stands at the new strip of its site", () => {
           return label === copy[decision.stage];
         });
         zones.forEach(({ id, areaM2, existingShadeM2 }, site) => {
-          const { addedShadeM2 } = installations.find(({ zoneId }) => {
-            return zoneId === id;
-          })!;
+          const { addedShadeM2 } = installations.find(propEq("zoneId", id))!;
           const [ground] = getMarkedInk({
             markup,
             name: "data-ground",

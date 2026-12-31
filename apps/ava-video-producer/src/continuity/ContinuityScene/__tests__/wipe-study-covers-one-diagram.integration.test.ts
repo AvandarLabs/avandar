@@ -6,7 +6,7 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, propNotEq } from "@avandar/utils";
 import study from "../../../../storyboards/explainers/study-occlusion-wipe.json";
 import { getDrawnStockPaintFromMarkup } from "../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
@@ -226,9 +226,7 @@ function _assertOtherRoutesClosed({
   chosenId,
 }: Readonly<{ markup: string; chosenId: string }>): void {
   _getRoutes(markup)
-    .routes.filter(({ id }) => {
-      return id !== chosenId;
-    })
+    .routes.filter(propNotEq("id", chosenId))
     .forEach(({ id, points }) => {
       const gate = new RegExp(
         `<g opacity="1"[^>]*data-closed-gate="${id}"><path d="M([\\d.]+) ([\\d.]+) L([\\d.]+)`,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { ContinuityThemePlans } from "../../../../src/continuity/ContinuityThemePlans/ContinuityThemePlans";
 import { DRAFT_THEME_ID } from "../../../../src/videoTheme/makeDraftThemeTargetFromLibrary/makeDraftThemeTargetFromLibrary";
 import { VideoThemeSnapshots } from "../../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -32,9 +32,7 @@ test("continuity appearance options preserve the timeline", async () => {
   const { original, film } = await _getContinuityThemeFilmFixtures();
   assert.equal(film.frames, original.frames);
   assert.deepEqual(film.plan?.narration, original.plan?.narration);
-  const shot = film.plan?.shots.find((candidate) => {
-    return candidate.scene === "continuity";
-  });
+  const shot = film.plan?.shots.find(propEq("scene", "continuity"));
   assert.equal(shot?.scene === "continuity" && "accent" in shot.props, false);
   assert.equal(shot?.scene === "continuity" && shot.props.cameraMotion, false);
   const theme = VideoThemeSnapshots.toResolvedTheme({

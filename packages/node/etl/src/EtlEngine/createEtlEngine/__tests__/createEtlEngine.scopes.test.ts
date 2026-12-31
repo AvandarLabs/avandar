@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   atMinute,
   buildCheckpoint,
@@ -65,9 +66,7 @@ describe("createEtlEngine (scopes)", () => {
 
     expect([
       getCrawlsSummary(report),
-      listings.getRows().map((row) => {
-        return row.pipeline_scope_keys;
-      }),
+      listings.getRows().map(prop("pipeline_scope_keys")),
     ]).toEqual([[["a", "all", "ok"]], [["all"]]]);
   });
 
@@ -163,16 +162,12 @@ describe("createEtlEngine (scopes)", () => {
     const second = await runEngine(config);
 
     const written = (report: EtlRunReport) => {
-      return report.crawls.map((crawl) => {
-        return crawl.relationsWritten;
-      });
+      return report.crawls.map(prop("relationsWritten"));
     };
     expect([
       written(first),
       written(second),
-      listings.getRows().map((row) => {
-        return row.pipeline_scope_keys;
-      }),
+      listings.getRows().map(prop("pipeline_scope_keys")),
     ]).toEqual([[1, 1], [0, 0], [["x", "y"]]]);
   });
 

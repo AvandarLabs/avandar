@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
@@ -32,9 +33,7 @@ export function HeatmapWeightSelect({
       })}
       value={weight ?? null}
       onChange={(columnId) => {
-        const column = columns.find(({ id }) => {
-          return id === columnId;
-        });
+        const column = columns.find(propEq("id", columnId));
         onLayerChange((current) => {
           return MapLayerUpdates.withHeatmapWeight({
             layer: current,

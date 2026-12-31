@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, propGt } from "@avandar/utils";
 import { getInkGapToBox, readTraversalInk } from "./traversalInk";
 import {
   CLASSIC_NODE_RADIUS,
@@ -21,13 +21,9 @@ function _getStrikes(markup: string): string[] {
     trail: ink.trails,
     "accent head": ink.accentHeads,
   }).flatMap(([kind, kindStrokes]) => {
-    return kindStrokes
-      .filter(({ opacity }) => {
-        return opacity > 0;
-      })
-      .map((stroke) => {
-        return { kind, stroke };
-      });
+    return kindStrokes.filter(propGt("opacity", 0)).map((stroke) => {
+      return { kind, stroke };
+    });
   });
   assert.ok(strokes.length > 0 && ink.labels.length > 0, "the frame paints");
   return strokes.flatMap(({ kind, stroke }) => {

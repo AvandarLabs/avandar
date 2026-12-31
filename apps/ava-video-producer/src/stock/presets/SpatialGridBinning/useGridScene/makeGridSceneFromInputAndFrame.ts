@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getBoxPlace } from "./boxPlaceHelpers";
 import { getTokenPlace } from "./tokenPlan/getTokenPlace";
 import type { Input } from "../SpatialGridBinning.schema";
@@ -63,9 +64,7 @@ export function makeGridSceneFromInputAndFrame({
       ...getTokenPlace({ token, frame }),
     };
   });
-  const landed = points.filter(({ state }) => {
-    return state === "counted";
-  });
+  const landed = points.filter(propEq("state", "counted"));
   const isComplete = landed.length === points.length;
   const numBoxes = grid.columns * grid.rows;
   return {

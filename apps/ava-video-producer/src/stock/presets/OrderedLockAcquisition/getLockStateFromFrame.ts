@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, propGt } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import { getPacedProgress } from "../../primitives/CueFadeIn/getPacedProgress";
 import { KEY_CUES } from "./lockCues.constants";
@@ -44,9 +44,7 @@ export function getLockStateFromFrame({
         getPacedProgress({ frame, motion, move: give }),
     };
   });
-  const turn = turns.find(({ reach }) => {
-    return reach > 0;
-  });
+  const turn = turns.find(propGt("reach", 0));
   const x = LOCK_GRID.left + resourceIndex * LOCK_GRID.column + BESIDE_TILE;
   if (!turn) {
     return { x, y: TRAY_Y, owner: "" };

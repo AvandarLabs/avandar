@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 /**
  * Tests value picker output types, list shapes, and bucketed period fields in
  * `createdCaseTypeToFormValues`.
@@ -101,9 +102,7 @@ describe("createdCaseTypeToFormValues rules and value shapes", () => {
       workspaceId: WORKSPACE_ID,
       columns: COLUMNS,
     });
-    const population = formValues.attributes.find((attribute) => {
-      return attribute.name === "Population";
-    });
+    const population = formValues.attributes.find(propEq("name", "Population"));
 
     expect(population?.isArray).toBe(true);
     expect(population?.dataType).toBe("bigint");
@@ -134,11 +133,7 @@ describe("createdCaseTypeToFormValues rules and value shapes", () => {
       columns: COLUMNS,
     });
 
-    expect(
-      formValues.attributes.map((attribute) => {
-        return attribute.isArray;
-      }),
-    ).toEqual([false, false]);
+    expect(formValues.attributes.map(prop("isArray"))).toEqual([false, false]);
   });
 
   it("builds a per-month field as a list with its period, date column, and the rule's output type", () => {

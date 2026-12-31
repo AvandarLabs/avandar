@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq } from "@avandar/utils";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
   getWordsFromMarkup,
@@ -27,9 +28,7 @@ const { getTheme, paintThemes } = layerStage;
 /** Not every font of these themes has the letters of the dense input. */
 const NAMES = (
   Object.keys(LAYER_INPUTS) as Array<keyof typeof LAYER_INPUTS>
-).filter((name) => {
-  return name !== "dense";
-});
+).filter(valNotEq("dense"));
 
 function _draw(
   shot: Readonly<{ input: Input; frame: number; themeName?: string }>,

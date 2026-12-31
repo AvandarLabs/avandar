@@ -1,4 +1,4 @@
-import { objectKeys } from "@avandar/utils";
+import { objectKeys, propNotEq, prop } from "@avandar/utils";
 
 /**
  * Flag handling that Acclimate does not do for us.
@@ -85,11 +85,7 @@ export function createReleaseFlagSpecFromOptions(
       ...AVA_GLOBAL_FLAGS,
     ],
     valueFlags: [
-      ...options
-        .filter((option) => {
-          return option.type !== "boolean";
-        })
-        .flatMap(toSpellings),
+      ...options.filter(propNotEq("type", "boolean")).flatMap(toSpellings),
       ...AVA_GLOBAL_FLAGS,
     ],
   };
@@ -203,9 +199,7 @@ function _buildTokenListSentence({
   label: string;
   problems: readonly ReleaseFlagProblem[];
 }>): string {
-  const tokens = problems.map((problem) => {
-    return problem.token;
-  });
+  const tokens = problems.map(prop("token"));
   return `${label}${tokens.length > 1 ? "s" : ""}: ${tokens.join(", ")}.`;
 }
 

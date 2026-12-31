@@ -1,7 +1,7 @@
 /** Long headings and IDs keep to their own places under the studio fonts. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isDefined } from "@avandar/utils";
+import { isDefined, prop } from "@avandar/utils";
 import { getLineHeightInRoom } from "../ballotCopy/getLineHeightInRoom";
 import { getSharedBox, type Box, type PaintedText } from "./ballotPaint";
 import {
@@ -74,9 +74,7 @@ function _getObstacles({
       return tag === "circle" || attributes.d !== undefined;
     }),
   ]
-    .map(({ ink }) => {
-      return ink;
-    })
+    .map(prop("ink"))
     .filter(isDefined);
 }
 

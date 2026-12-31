@@ -1,5 +1,5 @@
 import { useQuery } from "@avandar/query-hooks";
-import { where } from "@avandar/utils";
+import { where, prop } from "@avandar/utils";
 import { useEffect, useMemo } from "react";
 import { PluginInstallationClient } from "@/clients/plugins/PluginInstallationClient/PluginInstallationClient";
 import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
@@ -48,9 +48,7 @@ function useLoadedManifests(
     queryKey: ["plugins", "manifests", ...sortedPluginIds],
     queryFn: () => {
       return loadManifestModules({
-        entries: loadable.map(({ entry }) => {
-          return entry;
-        }),
+        entries: loadable.map(prop("entry")),
       });
     },
     enabled: loadable.length > 0,

@@ -1,4 +1,4 @@
-import { isDefined } from "@avandar/utils";
+import { isDefined, valLt } from "@avandar/utils";
 import type { SqlToken } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer.types";
 
 type KeywordIndexOptions = {
@@ -149,9 +149,7 @@ export function getKeywordIndex(
 export function hasInvalidTokenStructure(tokens: readonly SqlToken[]): boolean {
   const depths = getParenthesisDepths(tokens);
   return (
-    depths.some((depth) => {
-      return depth < 0;
-    }) ||
+    depths.some(valLt(0)) ||
     tokens.filter((token) => {
       return isSymbolToken({ token, value: "(" });
     }).length !==

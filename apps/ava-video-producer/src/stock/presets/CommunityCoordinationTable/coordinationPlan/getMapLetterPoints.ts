@@ -1,3 +1,4 @@
+import { valNotEq } from "@avandar/utils";
 import {
   LETTER_RADIUS,
   MARKER_REACH,
@@ -170,9 +171,7 @@ export function getMapLetterPoints({
     return getRodFromMarker({ marker, grip });
   });
   return centers.reduce<readonly StagePoint[]>((taken, center, index) => {
-    const others = centers.filter((other) => {
-      return other !== center;
-    });
+    const others = centers.filter(valNotEq(center));
     const spots = LETTER_OFFSETS.map((offset, order) => {
       const letter = { x: center.x + offset.x, y: center.y + offset.y };
       const room = _getRoom({

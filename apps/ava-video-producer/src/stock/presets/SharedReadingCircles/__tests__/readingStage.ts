@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import {
@@ -87,9 +88,7 @@ export function drawReading({
 
 /** The texts of a frame. */
 export function listTexts(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(drawReading(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(drawReading(shot)).map(prop("label"));
 }
 
 /** Everything a frame paints under one mark, or under one value of it. */

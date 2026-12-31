@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
@@ -56,9 +57,7 @@ export function assertBatch01Rejected(
   assert.equal(result.report.ok, false, JSON.stringify(result.report.issues));
   const inputPath = `input.${field}`;
   assert.ok(
-    result.report.issues.some((issue) => {
-      return issue.field === inputPath;
-    }),
+    result.report.issues.some(propEq("field", inputPath)),
     JSON.stringify(result.report.issues),
   );
   assert.throws(result.draw, (error) => {

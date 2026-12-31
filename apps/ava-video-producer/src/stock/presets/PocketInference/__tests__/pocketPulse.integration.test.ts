@@ -1,6 +1,6 @@
 /** The one pulse that carries the instruction through the model. */
 import assert from "node:assert/strict";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import {
   getUnion,
   isOverlapping,
@@ -70,9 +70,7 @@ function _assertStopsOnCue({
 }: Readonly<Pick<Case, "name" | "way">>): void {
   [67, 77, 84].forEach((stop) => {
     const [previous, reached] = [stop - 1, stop].map((frame) => {
-      return way.find(({ at }) => {
-        return at === frame;
-      })!.pulse;
+      return way.find(propEq("at", frame))!.pulse;
     });
     const short = Math.hypot(reached.x - previous.x, reached.y - previous.y);
     assert.ok(short > 1, `${name} f${stop - 1}: ${short} from its stop`);

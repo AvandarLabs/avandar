@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
 import { DatasetColumnMappings } from "$/models/ontology/AttributeMapping/DatasetColumnMapping/DatasetColumnMappings.ts";
 import { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute.ts";
@@ -68,9 +69,8 @@ export function asUuid(value: unknown): string | undefined {
 function _asValuePickerRuleType(value: unknown): ChatCaseValuePickerRuleType {
   const text = asTrimmedString(value);
   return (
-    DatasetColumnMappings.ValuePickerTypes.find((rule) => {
-      return rule === text;
-    }) ?? ValuePickerRule.DEFAULT_RULE_TYPE
+    DatasetColumnMappings.ValuePickerTypes.find(valEq(text)) ??
+    ValuePickerRule.DEFAULT_RULE_TYPE
   );
 }
 
@@ -84,9 +84,7 @@ function _asValueShape(value: unknown): ChatCaseValueShape {
 
 function _asBucketGrain(value: unknown): ChatCaseBucketGrain | undefined {
   const text = asTrimmedString(value);
-  return ConceptAttribute.BUCKET_GRAINS.find((bucketGrain) => {
-    return bucketGrain === text;
-  });
+  return ConceptAttribute.BUCKET_GRAINS.find(valEq(text));
 }
 
 /**

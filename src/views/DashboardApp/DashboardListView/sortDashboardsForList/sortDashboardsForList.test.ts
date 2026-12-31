@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { sortDashboardsForList } from "@/views/DashboardApp/DashboardListView/sortDashboardsForList/sortDashboardsForList";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
@@ -35,9 +36,7 @@ describe("sortDashboardsForList", () => {
       sortDashboardsForList({
         dashboards: [theirs, mine1, mine2],
         currentUserId: "me",
-      }).map((d) => {
-        return d.id;
-      }),
+      }).map(prop("id")),
     ).toEqual(["b", "a", "c"]);
   });
 
@@ -58,9 +57,7 @@ describe("sortDashboardsForList", () => {
       sortDashboardsForList({
         dashboards: [older, newer],
         currentUserId: undefined,
-      }).map((d) => {
-        return d.id;
-      }),
+      }).map(prop("id")),
     ).toEqual(["b", "a"]);
   });
 
@@ -83,11 +80,7 @@ describe("sortDashboardsForList", () => {
       dashboards: input,
       currentUserId: "me",
     });
-    expect(
-      input.map((d) => {
-        return d.id;
-      }),
-    ).toEqual(["a", "b"]);
+    expect(input.map(prop("id"))).toEqual(["a", "b"]);
     expect(result).not.toBe(input);
   });
 
@@ -113,9 +106,7 @@ describe("sortDashboardsForList", () => {
       sortDashboardsForList({
         dashboards: [first, second, third],
         currentUserId: "me",
-      }).map((d) => {
-        return d.id;
-      }),
+      }).map(prop("id")),
     ).toEqual(["a", "b", "c"]);
   });
 
@@ -136,9 +127,7 @@ describe("sortDashboardsForList", () => {
       sortDashboardsForList({
         dashboards: [earlierInstant, laterInstant],
         currentUserId: "me",
-      }).map((d) => {
-        return d.id;
-      }),
+      }).map(prop("id")),
     ).toEqual(["b", "a"]);
   });
 });

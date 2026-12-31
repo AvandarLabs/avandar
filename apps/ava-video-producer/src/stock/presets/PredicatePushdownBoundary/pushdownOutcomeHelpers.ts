@@ -1,3 +1,4 @@
+import { propLte } from "@avandar/utils";
 import { PUSHDOWN_CUES } from "./pushdownCues.constants";
 import type { Input } from "./PredicatePushdownBoundary.schema";
 
@@ -48,8 +49,6 @@ export function getPushdownOutcome({
   return {
     matches,
     numStopped: frame >= judged ? rows.length - matches.length : 0,
-    numArrived: matches.filter(({ landing }) => {
-      return frame >= landing;
-    }).length,
+    numArrived: matches.filter(propLte("landing", frame)).length,
   };
 }

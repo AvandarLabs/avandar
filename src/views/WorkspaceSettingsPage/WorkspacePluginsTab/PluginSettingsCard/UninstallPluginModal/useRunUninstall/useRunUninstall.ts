@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
@@ -44,9 +45,7 @@ function _listRowNames(
     .filter((row) => {
       return options.datasetIds.includes(row.datasetId);
     })
-    .map((row) => {
-      return row.name;
-    });
+    .map(prop("name"));
 }
 
 /**

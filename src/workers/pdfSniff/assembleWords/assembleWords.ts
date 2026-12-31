@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type { TextItem } from "../pdfSniff.types";
 
 /**
@@ -34,27 +35,15 @@ function _mergeRun(run: readonly TextItem[]): TextItem {
   const first = run[0]!;
   const last = run[run.length - 1]!;
   return {
-    text: run
-      .map((item) => {
-        return item.text;
-      })
-      .join(""),
+    text: run.map(prop("text")).join(""),
     x: first.x,
     y: first.y,
     width: last.x + last.width - first.x,
-    height: Math.max(
-      ...run.map((item) => {
-        return item.height;
-      }),
-    ),
+    height: Math.max(...run.map(prop("height"))),
     fontName: first.fontName,
     // The worst ratio in the run wins. Averaging would let one bad glyph in a
     // long word slip under the unreliable-text threshold.
-    unmappedCharRatio: Math.max(
-      ...run.map((item) => {
-        return item.unmappedCharRatio;
-      }),
-    ),
+    unmappedCharRatio: Math.max(...run.map(prop("unmappedCharRatio"))),
   };
 }
 

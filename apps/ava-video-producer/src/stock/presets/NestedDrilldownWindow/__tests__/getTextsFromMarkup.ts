@@ -1,3 +1,4 @@
+import { propGt } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import type { Box } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
@@ -55,9 +56,7 @@ function _getTextStates(markup: string): State[] {
 
 /** Every visible text of a frame, in drawing order. */
 export function getTextsFromMarkup(markup: string): Word[] {
-  const states = _getTextStates(markup).filter(({ opacity }) => {
-    return opacity > 0;
-  });
+  const states = _getTextStates(markup).filter(propGt("opacity", 0));
   const { texts } = getDrawnStockPaintFromMarkup(markup);
   if (states.length !== texts.length) {
     throw new Error(`${texts.length} texts, ${states.length} states`);

@@ -1,6 +1,6 @@
 /** When the base closes or comes up, and when it is named. */
 import assert from "node:assert/strict";
-import { prop } from "@avandar/utils";
+import { propNotEq, propGt } from "@avandar/utils";
 import {
   getUnion,
   isInside,
@@ -179,18 +179,12 @@ testUnderEveryTheme(
       const input = INPUTS[name];
       const { texts, slab } = readFrame({ frame: 150, input, themeName });
       const { elevated } = getTheme(themeName).semantic.color;
-      const lines = slab.filter(({ color }) => {
-        return color !== elevated;
-      });
-      texts
-        .filter(({ top }) => {
-          return top > BASE_TOP;
-        })
-        .forEach((text) => {
-          lines.forEach((line) => {
-            assert.ok(!isOverlapping(text, line), `${name}: ${text.label}`);
-          });
+      const lines = slab.filter(propNotEq("color", elevated));
+      texts.filter(propGt("top", BASE_TOP)).forEach((text) => {
+        lines.forEach((line) => {
+          assert.ok(!isOverlapping(text, line), `${name}: ${text.label}`);
         });
+      });
     });
   },
 );

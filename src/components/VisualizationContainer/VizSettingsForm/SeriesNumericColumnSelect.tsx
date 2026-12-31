@@ -1,4 +1,5 @@
 import { Select } from "@avandar/ui";
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
@@ -37,9 +38,7 @@ export function SeriesNumericColumnSelect({
         if (nextColumnId === null) {
           return;
         }
-        const column = fields.find((field) => {
-          return field.id === nextColumnId;
-        });
+        const column = fields.find(propEq("id", nextColumnId));
         if (column) {
           onChange(column.id);
         }

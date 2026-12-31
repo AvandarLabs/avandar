@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { jsPDF } from "jspdf";
 import { describe, expect, it } from "vitest";
 import { createPdfTextMeasurer } from "@/views/GisApp/export/composeExportPdf/createPdfTextMeasurer/createPdfTextMeasurer";
@@ -80,9 +81,7 @@ function _schoolNames(page: ExportFeatureTablePage): string[] {
     .filter((text) => {
       return !text.isHeader && text.text.startsWith("School ");
     })
-    .map((text) => {
-      return text.text;
-    });
+    .map(prop("text"));
 }
 
 /** The header labels on one page. */
@@ -91,9 +90,7 @@ function _headerLabels(page: ExportFeatureTablePage): string[] {
     .filter((text) => {
       return text.isHeader;
     })
-    .map((text) => {
-      return text.text;
-    });
+    .map(prop("text"));
 }
 
 describe("drawExportFeatureTable", () => {
@@ -101,11 +98,11 @@ describe("drawExportFeatureTable", () => {
     const pages = _pages(_table({ rowCount: 0 }));
 
     expect(pages).toHaveLength(1);
-    expect(
-      pages[0]!.texts.map((text) => {
-        return text.text;
-      }),
-    ).toEqual(["0 Schools", "School", "Distance"]);
+    expect(pages[0]!.texts.map(prop("text"))).toEqual([
+      "0 Schools",
+      "School",
+      "Distance",
+    ]);
   });
 
   it("prints a single row on the first page", () => {
@@ -149,16 +146,12 @@ describe("drawExportFeatureTable", () => {
     const note =
       "Showing 30 of 90. Download the full list as CSV from the map.";
     const pages = _pages(_table({ rowCount: 30, truncationNote: note }));
-    const firstPageTexts = pages[0]!.texts.map((text) => {
-      return text.text;
-    });
+    const firstPageTexts = pages[0]!.texts.map(prop("text"));
 
     expect(firstPageTexts.slice(0, 2)).toEqual(["30 Schools", note]);
     expect(
       pages.slice(1).some((page) => {
-        return page.texts.some((text) => {
-          return text.text === note;
-        });
+        return page.texts.some(propEq("text", note));
       }),
     ).toBe(false);
   });
@@ -198,9 +191,7 @@ describe("drawExportFeatureTable", () => {
         rows: [["0.98", "東京"]],
       }),
     );
-    const texts = pages[0]!.texts.map((text) => {
-      return text.text;
-    });
+    const texts = pages[0]!.texts.map(prop("text"));
 
     expect(texts).toContain(">= 95%");
     expect(texts).toContain("??");
@@ -236,9 +227,7 @@ describe("drawExportFeatureTable", () => {
         truncationNote: "Showing 0 of 90.",
       }),
     );
-    const texts = pages[0]!.texts.map((text) => {
-      return text.text;
-    });
+    const texts = pages[0]!.texts.map(prop("text"));
 
     expect(texts.slice(0, 2)).toEqual([
       "0 Schools",
@@ -299,11 +288,9 @@ describe("drawExportFeatureTable with real jsPDF text measurement", () => {
     expect(headers.length).toBeGreaterThan(1);
     expect(headers.length).toBeLessThan(40);
     expect(headers).toEqual(headerLabels.slice(0, headers.length));
-    expect(
-      bodyTexts.map((text) => {
-        return text.text;
-      }),
-    ).toContain(`Value 4-${headers.length - 1}`);
+    expect(bodyTexts.map(prop("text"))).toContain(
+      `Value 4-${headers.length - 1}`,
+    );
     pages[0]!.texts.slice(2).forEach((text) => {
       expect(text.text.length).toBeGreaterThan(0);
       expect(
@@ -333,13 +320,7 @@ describe("drawExportFeatureTable with real jsPDF text measurement", () => {
     });
 
     expect(headerLines.length).toBeGreaterThan(1);
-    expect(
-      headerLines
-        .map((line) => {
-          return line.text;
-        })
-        .join(" "),
-    ).toBe(longHeader);
+    expect(headerLines.map(prop("text")).join(" ")).toBe(longHeader);
     headerLines.forEach((line) => {
       expect(
         measurer.getTextWidthMm(line.text, { isBold: true }),

@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { getSqlMentionOptions } from "@/components/sql/sql-helpers/getSqlMentionOptions/getSqlMentionOptions";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
@@ -41,9 +42,7 @@ describe("getSqlMentionOptions", () => {
 
   it("dataset apply value is a quoted dataset id", () => {
     const options = getSqlMentionOptions(catalog, "");
-    const dataset = options.find((o) => {
-      return o.kind === "dataset";
-    });
+    const dataset = options.find(propEq("kind", "dataset"));
     expect(dataset?.insertText).toBe(`"${DS_ID}"`);
   });
 });

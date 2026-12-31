@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { summarizeReactions } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds";
 import classes from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/CommentReactions.module.css";
 import { ReactionPicker } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/ReactionPicker";
@@ -22,9 +23,7 @@ export function CommentReactions({
   currentUserId,
   getMemberName,
 }: Props): ReactNode {
-  const myReaction = reactions.find((reaction) => {
-    return reaction.userId === currentUserId;
-  });
+  const myReaction = reactions.find(propEq("userId", currentUserId));
   const summary = summarizeReactions(reactions, getMemberName);
   const { pickReaction, isSaving } = useToggleReaction({
     comment,

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { propEq } from "@avandar/utils";
 import {
   getPaintedInkFromMarkup,
   getUnion,
@@ -57,9 +58,7 @@ export function getSlot({
   placeId,
   index,
 }: Readonly<{ input: Input; placeId: string; index: number }>): Point {
-  const place = input.places.find(({ id }) => {
-    return id === placeId;
-  });
+  const place = input.places.find(propEq("id", placeId));
   assert.ok(place);
   return {
     x: 340 + place.x * 270 + (index % 2 === 0 ? -8.5 : 8.5),

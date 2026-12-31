@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   DEATHS_DATASET_ID,
   DEATHS_KEY_COLUMN_ID,
@@ -90,11 +91,11 @@ describe("parseProposeCaseType statuses", () => {
       ],
     });
 
-    expect(
-      parsed?.statuses?.map((status) => {
-        return status.color;
-      }),
-    ).toEqual(["#fab005", "#637c95", "#40c057"]);
+    expect(parsed?.statuses?.map(prop("color"))).toEqual([
+      "#fab005",
+      "#637c95",
+      "#40c057",
+    ]);
   });
 
   it("replaces a color outside the palette with a free palette color", () => {

@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 /**
  * Tests identity, label, multi-dataset attribute mapping, and status handling
  * in `createdCaseTypeToFormValues`.
@@ -53,9 +54,7 @@ describe("createdCaseTypeToFormValues mapping and statuses", () => {
     );
     expect(formValues.labelAttributeId).toBe(label?.id);
 
-    const notes = formValues.attributes.find((attribute) => {
-      return attribute.name === "Notes";
-    });
+    const notes = formValues.attributes.find(propEq("name", "Notes"));
     expect(notes?.mappingType).toBe("manual_entry");
   });
 
@@ -77,9 +76,7 @@ describe("createdCaseTypeToFormValues mapping and statuses", () => {
       columns: COLUMNS,
     });
 
-    const status = formValues.attributes.find((attribute) => {
-      return attribute.name === "Case status";
-    });
+    const status = formValues.attributes.find(propEq("name", "Case status"));
     expect(status?.mappings.datasetColumn.valuePickerRuleType).toBe("max");
   });
 
@@ -90,9 +87,7 @@ describe("createdCaseTypeToFormValues mapping and statuses", () => {
       columns: COLUMNS,
     });
 
-    const status = formValues.attributes.find((attribute) => {
-      return attribute.name === "Case status";
-    });
+    const status = formValues.attributes.find(propEq("name", "Case status"));
     expect(status?.mappings.datasetColumn.valuePickerRuleType).toBe(
       "most_frequent",
     );
@@ -129,9 +124,7 @@ describe("createdCaseTypeToFormValues mapping and statuses", () => {
       columns: COLUMNS,
     });
 
-    const population = formValues.attributes.find((attribute) => {
-      return attribute.name === "Population";
-    });
+    const population = formValues.attributes.find(propEq("name", "Population"));
     expect(population?.mappings.datasetColumn.datasetId).toBe(
       CENSUS_DATASET_ID,
     );
@@ -213,11 +206,10 @@ describe("createdCaseTypeToFormValues mapping and statuses", () => {
       columns: COLUMNS,
     });
 
-    expect(
-      formValues.statuses.map((status) => {
-        return status.name;
-      }),
-    ).toEqual(["Active", "Inactive"]);
+    expect(formValues.statuses.map(prop("name"))).toEqual([
+      "Active",
+      "Inactive",
+    ]);
     expect(formValues.defaultStatusId).toBe(formValues.statuses[0]?.id);
   });
 
@@ -240,13 +232,9 @@ describe("createdCaseTypeToFormValues mapping and statuses", () => {
     });
 
     expect(
-      formValues.attributes
-        .map((attribute) => {
-          return attribute.name;
-        })
-        .filter((name) => {
-          return name.toLowerCase().startsWith("status");
-        }),
+      formValues.attributes.map(prop("name")).filter((name) => {
+        return name.toLowerCase().startsWith("status");
+      }),
     ).toEqual(["Status (attribute)", "status (attribute)"]);
   });
 
@@ -263,11 +251,10 @@ describe("createdCaseTypeToFormValues mapping and statuses", () => {
       columns: COLUMNS,
     });
 
-    expect(
-      formValues.statuses.map((status) => {
-        return status.name;
-      }),
-    ).toEqual(["Suspected", "Confirmed"]);
+    expect(formValues.statuses.map(prop("name"))).toEqual([
+      "Suspected",
+      "Confirmed",
+    ]);
     expect(formValues.defaultStatusId).toBe(formValues.statuses[1]?.id);
   });
 });

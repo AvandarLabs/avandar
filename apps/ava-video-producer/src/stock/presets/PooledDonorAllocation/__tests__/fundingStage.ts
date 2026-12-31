@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { valEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -73,9 +74,7 @@ const OWN_THEMES = [
 /** Requests without credits are drawn as they are, all else is parsed. */
 const drawnSchema = {
   parse: (value: unknown): Input => {
-    const drawnOnly = Object.values(DRAWN_INPUTS).find((input) => {
-      return input === value;
-    });
+    const drawnOnly = Object.values(DRAWN_INPUTS).find(valEq(value));
     return drawnOnly ?? inputSchema.parse(value);
   },
 };

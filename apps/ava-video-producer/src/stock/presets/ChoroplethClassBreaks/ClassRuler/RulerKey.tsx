@@ -1,3 +1,4 @@
+import { valEq, prop } from "@avandar/utils";
 import {
   CLASS_BREAK_USUAL_SIZE,
   RULER,
@@ -17,9 +18,7 @@ const ROW_PITCH = 51;
 function _getTop(values: readonly number[]): number {
   const numShared = Math.max(
     ...values.map((value) => {
-      return values.filter((other) => {
-        return other === value;
-      }).length;
+      return values.filter(valEq(value)).length;
     }),
   );
   const lowestPoint = (numShared - 1) * pointPitch + pointRadius;
@@ -43,11 +42,7 @@ export function RulerKey({
       return one.value - other.value;
     });
   const isFitting = useAreKeyLabelsFitting(entries);
-  const top = _getTop(
-    entries.map(({ value }) => {
-      return value;
-    }),
-  );
+  const top = _getTop(entries.map(prop("value")));
   return isFitting
     ? entries.map((entry, place) => {
         return (

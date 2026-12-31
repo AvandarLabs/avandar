@@ -1,7 +1,7 @@
 /** Nothing before its cue on either side, and the theme's own sizes. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, valEq } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   draw,
@@ -62,9 +62,7 @@ function _countUses({
     exception.outcome,
     pathLabels.standard,
     pathLabels.exception,
-  ].filter((label) => {
-    return label === caseLabel;
-  }).length;
+  ].filter(valEq(caseLabel)).length;
 }
 
 themeNames.forEach((themeName) => {

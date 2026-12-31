@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -24,9 +25,7 @@ function _draw({
 }
 
 function _getTexts(shot: Readonly<Shot>): string[] {
-  return getDrawnStockPaintFromMarkup(_draw(shot)).texts.map(({ label }) => {
-    return label;
-  });
+  return getDrawnStockPaintFromMarkup(_draw(shot)).texts.map(prop("label"));
 }
 
 /** The texts of a frame that compare the first two sites. */

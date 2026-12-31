@@ -5,6 +5,8 @@
  * `docs/ai-agent/eval.md` for the results behind each choice.
  */
 
+import { prop } from "@avandar/utils";
+
 /** How hard a model should think, in Pi's terms. */
 export type DataAgentThinkingLevel = "off" | "minimal" | "low" | "medium";
 
@@ -30,9 +32,7 @@ export const DATA_AGENT_MODEL_ROSTER = {
 
 /** OpenRouter ids the agent proxy accepts. Anything else is refused. */
 export const DATA_AGENT_PROXY_MODEL_IDS: ReadonlySet<string> = new Set(
-  Object.values(DATA_AGENT_MODEL_ROSTER).map((spec) => {
-    return spec.openRouterId;
-  }),
+  Object.values(DATA_AGENT_MODEL_ROSTER).map(prop("openRouterId")),
 );
 
 /** The most output tokens the proxy lets one model request produce. */

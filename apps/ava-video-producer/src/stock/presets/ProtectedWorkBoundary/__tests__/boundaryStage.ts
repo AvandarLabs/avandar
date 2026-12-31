@@ -1,3 +1,4 @@
+import { propGt } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getMarkedInk } from "../../ComponentMaterialReturn/__tests__/materialStage";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
@@ -219,9 +220,7 @@ export function listTexts(
     .texts.map(({ label, lines }) => {
       return { label, opacity: lines[0].opacity ?? 1 };
     })
-    .filter(({ opacity }) => {
-      return opacity > 0;
-    });
+    .filter(propGt("opacity", 0));
 }
 
 /** The words that say what came of the request. */

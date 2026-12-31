@@ -1,6 +1,7 @@
 /** The document changes from the current draft to the saved one at once. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   drawRevision,
   getContents,
@@ -35,20 +36,8 @@ function _getMarks(options: Parameters<typeof getRevisionInk>[0]) {
         }),
       ),
     ],
-    colors: [
-      ...new Set(
-        shapes.map(({ stroke }) => {
-          return stroke;
-        }),
-      ),
-    ],
-    opacities: [
-      ...new Set(
-        shapes.map(({ opacity }) => {
-          return opacity;
-        }),
-      ),
-    ],
+    colors: [...new Set(shapes.map(prop("stroke")))],
+    opacities: [...new Set(shapes.map(prop("opacity")))],
   };
 }
 

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { RUN_QUERY_TOOL } from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { extractSingleQuotedSqlLiterals } from "@/components/privacy/privacy-helpers/generatedSqlAssumptions/generatedSqlAssumptions";
@@ -26,11 +27,7 @@ export function describeQueryShape(
   columns: ReadonlyArray<{ name: string }>,
   rowCount: number,
 ): string {
-  const names = columns
-    .map((column) => {
-      return column.name;
-    })
-    .join(", ");
+  const names = columns.map(prop("name")).join(", ");
   return `${rowCount} rows; columns ${names}`;
 }
 
@@ -46,11 +43,7 @@ function _describePreview({
   columns: ReadonlyArray<{ name: string }>;
   rows: ReadonlyArray<readonly unknown[]>;
 }>): string {
-  const header = columns
-    .map((column) => {
-      return column.name;
-    })
-    .join(" | ");
+  const header = columns.map(prop("name")).join(" | ");
   const lines = rows.map((row) => {
     return row.map(_formatCell).join(" | ");
   });

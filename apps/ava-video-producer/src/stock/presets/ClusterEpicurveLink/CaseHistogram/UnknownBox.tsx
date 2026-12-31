@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -23,11 +24,7 @@ export function UnknownBox({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const strokeWidth = useCappedStroke("hairline");
   const { x, width: columnWidth } = columns[columns.length - 1];
-  const tallest = Math.min(
-    ...columns.map(({ top }) => {
-      return top;
-    }),
-  );
+  const tallest = Math.min(...columns.map(prop("top")));
   const { baseline } = CHART;
   const y = Math.min(tallest, baseline - LEAST_UNITS * unitPitch) - TOP_ROOM;
   const width = columnWidth - strokeWidth;

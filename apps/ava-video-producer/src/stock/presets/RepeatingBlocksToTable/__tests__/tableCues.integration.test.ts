@@ -180,6 +180,8 @@ test("shared columns are checked at f100 and rows at f114, once", () => {
         [cue, 128, 167].forEach((frame) => {
           assert.deepEqual(
             [...getMarks({ frame, mark }).keys()],
+            /* oxlint-disable-next-line avandar/property-helper-callbacks --
+               `prop` cannot type a union of array types. */
             items.map(({ id }) => {
               return id;
             }),

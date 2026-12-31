@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { splitSqlStatements } from "../../utils/splitSqlStatements/splitSqlStatements";
 import { getStatementsForObject } from "./privilegeStatementBuilders";
 import type { PrivilegeObjectKey } from "./privilegeStatementBuilders";
@@ -244,9 +245,7 @@ function _getOrderedStatementsForAffectedObjects(
   const { affected, declared, authAdminFunctionKeys } = options;
   return KIND_ORDER.flatMap((kind) => {
     return [...affected.values()]
-      .filter((key) => {
-        return key.kind === kind;
-      })
+      .filter(propEq("kind", kind))
       .sort((a, b) => {
         return _getObjectKeyString(a).localeCompare(_getObjectKeyString(b));
       })

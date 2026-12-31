@@ -1,7 +1,7 @@
 /** Sediment keeps clear of everything however a theme draws and moves. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, propGt } from "@avandar/utils";
 import { assertClearSediment } from "./assertClearSediment";
 import {
   getBoxFromPoints,
@@ -99,9 +99,7 @@ PAINT_THEMES.forEach((themeName) => {
     const surfaceEdges = getMarkedShapes({
       frame: drawn,
       marker: "data-slope-surface",
-    }).filter(({ halfStroke }) => {
-      return halfStroke > 0;
-    });
+    }).filter(propGt("halfStroke", 0));
     assert.ok(surfaceEdges.length > 0, "no edge behind the slope");
     const name = drawn.texts.find(propEq("label", input.copy.boundary));
     assert.ok(arrows.length > 0 && trays.length > 0 && name);

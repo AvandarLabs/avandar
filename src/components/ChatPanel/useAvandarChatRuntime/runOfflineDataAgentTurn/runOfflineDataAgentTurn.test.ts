@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LocalChatModel } from "$/models/chat/LocalChatModel/LocalChatModel";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
@@ -157,11 +158,7 @@ describe("runOfflineDataAgentTurn", () => {
     expect(options.models).toEqual(LocalChatModel.OFFLINE_BUNDLE);
     expect(options.llm).toBe(OfflineChatEngineStore);
     expect(options.workspaceSlug).toBe("acme");
-    expect(
-      options.datasets.map((dataset) => {
-        return dataset.name;
-      }),
-    ).toEqual(["cases.csv"]);
+    expect(options.datasets.map(prop("name"))).toEqual(["cases.csv"]);
   });
 
   it("retains the offline conversation vault mask for its title", async () => {

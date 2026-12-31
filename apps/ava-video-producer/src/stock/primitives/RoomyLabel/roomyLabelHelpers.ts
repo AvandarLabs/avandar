@@ -1,3 +1,4 @@
+import { valLte } from "@avandar/utils";
 import { cacheByOwnerAndContent } from "../../caching/cacheByOwnerAndContent/cacheByOwnerAndContent";
 import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
 import {
@@ -32,9 +33,7 @@ const MOST_LINES = 8;
 
 /** The supported sizes up to the theme's own, the largest first. */
 export function getRoomySizes(themeSize: number): FitTextSize[] {
-  const sizes = FIT_TEXT_SIZES.filter((size) => {
-    return size <= themeSize;
-  });
+  const sizes = FIT_TEXT_SIZES.filter(valLte(themeSize));
   return sizes.length > 0 ? [...sizes].reverse() : [FIT_TEXT_SIZES[0]];
 }
 

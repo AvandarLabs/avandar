@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { prop } from "@avandar/utils";
 import {
   duckDbDescribeColumnTypeToSniffable,
   SNIFF_CSV_MAX_ROWS,
@@ -348,12 +349,8 @@ async function _summarizeParquetFile({
     typeof firstCount === "bigint"
       ? Number(firstCount)
       : Number(firstCount ?? 0);
-  const columnNames = describeRows.map((row) => {
-    return row.column_name;
-  });
-  const columnTypeDescriptions = describeRows.map((row) => {
-    return row.column_type;
-  });
+  const columnNames = describeRows.map(prop("column_name"));
+  const columnTypeDescriptions = describeRows.map(prop("column_type"));
   return { rowCount, columnNames, columnTypeDescriptions };
 }
 

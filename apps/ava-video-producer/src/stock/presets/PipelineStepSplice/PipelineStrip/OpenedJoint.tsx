@@ -1,3 +1,4 @@
+import { propGt } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { JOINT_WIDTH } from "../getSpliceGeometryFromInputAndFrame";
 import { SpliceJoint } from "../SpliceJoint";
@@ -39,9 +40,7 @@ export function OpenedJoint({
   const looks = [
     { color: tokens.color.inactive, opacity: 1 },
     { color: accent, opacity: emphasis },
-  ].filter(({ opacity }) => {
-    return opacity > 0;
-  });
+  ].filter(propGt("opacity", 0));
   return (
     <>
       {looks.map(({ color, opacity }) => {

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   buildConnection,
   buildDrive,
@@ -90,11 +91,7 @@ describe("createEtlEngine (requested scopes and listScopes)", () => {
       { mode: "full", limit: 4 },
     );
 
-    expect(
-      report.crawls.map((crawl) => {
-        return crawl.connectionsFetched;
-      }),
-    ).toEqual([3, 1]);
+    expect(report.crawls.map(prop("connectionsFetched"))).toEqual([3, 1]);
   });
 
   it("lists each drive's live scopes without crawling", async () => {

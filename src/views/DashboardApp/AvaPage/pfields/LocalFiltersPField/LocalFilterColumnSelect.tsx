@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import { getQueryColumnIdFromQueryResultColumnName } from "$/models/queries/QueryResultColumnBindings/getQueryColumnIdFromQueryResultColumnName/getQueryColumnIdFromQueryResultColumnName";
@@ -39,9 +40,7 @@ export function LocalFilterColumnSelect({
       value={value}
       allowDeselect={false}
       onChange={(selectedId) => {
-        const column = columns.find((candidate) => {
-          return candidate.id === selectedId;
-        });
+        const column = columns.find(propEq("id", selectedId));
         if (column) {
           onUpdate(
             "columnId" in filter

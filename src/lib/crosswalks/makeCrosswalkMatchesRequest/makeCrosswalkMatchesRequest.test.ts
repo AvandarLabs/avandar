@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DOB,
@@ -79,9 +80,7 @@ function _withExtraColumns(count: number): CrosswalkDraft.T {
 }
 
 function _names(draft?: CrosswalkDraft.T): string[] | undefined {
-  return _request(draft)?.request.columns.map((column) => {
-    return column.name;
-  });
+  return _request(draft)?.request.columns.map(prop("name"));
 }
 
 function _withFill({
@@ -260,9 +259,7 @@ describe("makeCrosswalkMatchesRequest on a wide crosswalk", () => {
 
   it("alternates the combined dataset's columns with the layout's", () => {
     const names = _request(_withExtraColumns(4))?.request.columns.map(
-      (column) => {
-        return column.name;
-      },
+      prop("name"),
     );
 
     expect(names?.slice(0, 4)).toEqual(["sex", "GENDER", "dob", "birth_date"]);

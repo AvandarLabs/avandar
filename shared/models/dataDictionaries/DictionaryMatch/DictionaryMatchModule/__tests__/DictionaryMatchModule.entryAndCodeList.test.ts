@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import { DictionaryMatch } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch.ts";
@@ -184,11 +185,7 @@ describe("DictionaryMatch.toMatchEntries", () => {
 
     expect(rest).toEqual([]);
     expect(entry).toMatchObject({ dictionaryRank: 1, position: 2 });
-    expect(
-      entry?.codeLists.map((list) => {
-        return list.id;
-      }),
-    ).toEqual([SEX_129.id, SEX_MFU.id]);
+    expect(entry?.codeLists.map(prop("id"))).toEqual([SEX_129.id, SEX_MFU.id]);
   });
 
   it("drops entries of dictionaries that are not in the list", () => {

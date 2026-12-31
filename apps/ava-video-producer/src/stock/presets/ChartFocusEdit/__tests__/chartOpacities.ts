@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { propEq, prop } from "@avandar/utils";
 import type { ChartFrame } from "./chartStage";
 
 /** The opacity each bar is softened to, in the order of the rows. */
@@ -15,9 +16,7 @@ export function getHeadingOpacity({
   drawn,
   heading,
 }: Readonly<{ drawn: ChartFrame; heading: string }>): number {
-  const found = drawn.texts.filter(({ label }) => {
-    return label === heading;
-  });
+  const found = drawn.texts.filter(propEq("label", heading));
   assert.equal(drawn.markup.includes(heading), found.length === 1, heading);
   return found[0]?.lines[0].opacity ?? 0;
 }
@@ -30,8 +29,6 @@ export function getPointerOpacity({ ink }: Readonly<ChartFrame>): number {
       .filter(({ data }) => {
         return "data-context" in data;
       })
-      .map(({ opacity }) => {
-        return opacity;
-      }),
+      .map(prop("opacity")),
   );
 }

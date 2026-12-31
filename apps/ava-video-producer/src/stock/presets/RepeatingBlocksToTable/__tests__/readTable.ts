@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
@@ -74,9 +74,7 @@ export function getCellTexts(frameMarkup: string): Record<string, string> {
   const cells = getBoxesByMark({ markup, mark: "data-output-cell" });
   return Object.fromEntries(
     [...cells].map(([key, box]) => {
-      const labels = getWordsInBox({ markup, box }).map(({ label }) => {
-        return label;
-      });
+      const labels = getWordsInBox({ markup, box }).map(prop("label"));
       return [key, labels.join(" ")];
     }),
   );
@@ -128,9 +126,7 @@ export function getOpacity({
 }: Readonly<{ markup: string; label: string }>): number | undefined {
   const opacities = listWordOpacities(markup)
     .filter(propEq("label", label))
-    .map(({ opacity }) => {
-      return opacity;
-    });
+    .map(prop("opacity"));
   return opacities.length === 0 ? undefined : Math.min(...opacities);
 }
 

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
 import { getContrastOver } from "../../MobileClinicRelocation/clinicColors/getContrastOver";
 import {
@@ -69,9 +70,7 @@ function _getFixedMark({
   ringOpacity: number;
 } {
   const input = REHEARSAL_INPUTS.default;
-  const { id } = input.outputs.find(({ multiplier }) => {
-    return multiplier === 0;
-  })!;
+  const { id } = input.outputs.find(propEq("multiplier", 0))!;
   const markup = colorStage.draw({ frame, input, themeName });
   const pointer = new RegExp(`<circle data-output-id="${id}"[^>]*>`).exec(
     markup,

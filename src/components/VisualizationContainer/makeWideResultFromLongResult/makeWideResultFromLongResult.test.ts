@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { makeWideResultFromLongResult } from "@/components/VisualizationContainer/makeWideResultFromLongResult/makeWideResultFromLongResult";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
@@ -30,9 +31,7 @@ function _split({
 }
 
 function _getWeeks(result: { data: UnknownDataFrame }): unknown[] {
-  return result.data.map((row) => {
-    return row.week;
-  });
+  return result.data.map(prop("week"));
 }
 
 const JAN_1_MS = Date.UTC(2024, 0, 1);
@@ -107,11 +106,11 @@ describe("makeWideResultFromLongResult", () => {
       ],
     });
 
-    expect(
-      result.data.map((row) => {
-        return row.week;
-      }),
-    ).toEqual(["2024-01-01", "2024-01-08", "2024-01-15"]);
+    expect(result.data.map(prop("week"))).toEqual([
+      "2024-01-01",
+      "2024-01-08",
+      "2024-01-15",
+    ]);
   });
 
   it("keeps the result's order for text x values", () => {
@@ -132,11 +131,7 @@ describe("makeWideResultFromLongResult", () => {
       blankLabel: "(Blank)",
     });
 
-    expect(
-      result.data.map((row) => {
-        return row.quarter;
-      }),
-    ).toEqual(["Q3", "Q1"]);
+    expect(result.data.map(prop("quarter"))).toEqual(["Q3", "Q1"]);
   });
 
   it("returns the input unchanged when there is a single district", () => {

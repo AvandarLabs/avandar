@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { SqlLiterals } from "$/agent/pageContext/SqlLiterals";
 import { findSensitiveSqlLiterals } from "@/lib/agent/dataAgent/pagePrivacy/findSensitiveSqlLiterals";
 import type { SqlLiteral } from "$/agent/pageContext/SqlLiterals";
@@ -169,9 +170,7 @@ function _buildMaskPattern({
     .join("|");
   return {
     pattern: new RegExp(source, "giu"),
-    placeholders: alternatives.map((entry) => {
-      return entry.placeholder;
-    }),
+    placeholders: alternatives.map(prop("placeholder")),
   };
 }
 

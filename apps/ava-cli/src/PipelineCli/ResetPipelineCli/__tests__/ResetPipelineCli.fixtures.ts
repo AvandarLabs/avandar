@@ -1,6 +1,7 @@
 /** Shared PostgREST stub and helpers for `ResetPipelineCli` tests. */
 
 import { Acclimate } from "@avandar/acclimate";
+import { propEq } from "@avandar/utils";
 import { vi } from "vitest";
 
 /** Local Supabase URL used in reset CLI tests. */
@@ -130,18 +131,14 @@ export function mockPostgrest(
 export function getDeletes(
   requests: readonly RecordedRequest[],
 ): RecordedRequest[] {
-  return requests.filter((request) => {
-    return request.method === "DELETE";
-  });
+  return requests.filter(propEq("method", "DELETE"));
 }
 
 /** Filters recorded requests to prune-scope RPC calls. */
 export function getPruneCalls(
   requests: readonly RecordedRequest[],
 ): RecordedRequest[] {
-  return requests.filter((request) => {
-    return request.table === PRUNE_RPC;
-  });
+  return requests.filter(propEq("table", PRUNE_RPC));
 }
 
 /** Filters recorded requests to listing/checkpoint mutations. */

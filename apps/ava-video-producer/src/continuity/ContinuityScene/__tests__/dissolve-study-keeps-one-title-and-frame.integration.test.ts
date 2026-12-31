@@ -6,6 +6,7 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import study from "../../../../storyboards/explainers/study-graphic-match.json";
 import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import type {
@@ -180,9 +181,7 @@ INPUTS.forEach(({ name, changes, rows }) => {
         beatIndex: 1,
         beatFrame: 24,
       });
-      const words = labels.map(({ label }) => {
-        return label;
-      });
+      const words = labels.map(prop("label"));
       TABLE_WORDS.slice(0, 2 + rows).forEach((word) => {
         assert.ok(words.includes(word), `${word} is missing`);
       });
@@ -196,9 +195,7 @@ INPUTS.forEach(({ name, changes, rows }) => {
 test("the film opens on every name and plays on from its first frame", () => {
   const scene = makeStudyScene({ study });
   const options = { scene, beatIndex: 0, beatFrame: 0 };
-  const names = getStagePaint(options).labels.map(({ label }) => {
-    return label;
-  });
+  const names = getStagePaint(options).labels.map(prop("label"));
   ["Case", "Identifier", "District", "Descriptor", "Visit"]
     .concat("Facility", "Relationship")
     .forEach((name) => {

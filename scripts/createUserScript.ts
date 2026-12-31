@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { ScriptsUtil } from "scripts/ScriptsUtil";
 import { z } from "zod";
 /**
@@ -26,11 +27,7 @@ async function main(): Promise<void> {
     console.log(`Successfully created user with email ${email}`);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      console.error(
-        error.issues.map((issue) => {
-          return issue.message;
-        }),
-      );
+      console.error(error.issues.map(prop("message")));
     } else {
       console.error(error);
     }

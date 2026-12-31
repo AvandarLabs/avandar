@@ -1,4 +1,4 @@
-import { isDefined } from "@avandar/utils";
+import { isDefined, propLte } from "@avandar/utils";
 import { measureText } from "./textMeasureHelpers";
 import {
   AXIS_END_GAP,
@@ -153,9 +153,7 @@ function _measureAxisEnds({
   const besideRuler = measureEnds(MARGIN_WIDTH);
   const isBesideRuler = [besideRuler.min, besideRuler.max]
     .filter(isDefined)
-    .every(({ numLines }) => {
-      return numLines <= MAX_MARGIN_LINES;
-    });
+    .every(propLte("numLines", MAX_MARGIN_LINES));
   return {
     ...(isBesideRuler ? besideRuler : measureEnds(NUMBER_WIDTH)),
     isBesideRuler,

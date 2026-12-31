@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -38,13 +39,7 @@ export async function runDataSlotQuery(
     neededColumnsByDatasetId:
       source.kind === "dataset"
         ? {
-            [source.datasetId]: [
-              ...new Set(
-                fields.map((field) => {
-                  return field.columnName;
-                }),
-              ),
-            ],
+            [source.datasetId]: [...new Set(fields.map(prop("columnName")))],
           }
         : undefined,
   });

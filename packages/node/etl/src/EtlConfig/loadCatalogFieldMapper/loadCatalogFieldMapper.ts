@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { prop } from "@avandar/utils";
 import { buildCatalogFieldPathReader } from "@etl/EtlConfig/buildCatalogFieldPathReader/buildCatalogFieldPathReader";
 import { coerceCatalogFieldValue } from "@etl/EtlConfig/coerceCatalogFieldValue/coerceCatalogFieldValue";
 import { omitRecordPaths } from "@etl/EtlConfig/omitRecordPaths/omitRecordPaths";
@@ -297,9 +298,7 @@ function _compileDrive(options: {
         ];
   });
   const omittedPaths = [
-    ...fields.flatMap((compiled) => {
-      return compiled.consumedPaths;
-    }),
+    ...fields.flatMap(prop("consumedPaths")),
     ...(options.config.additionalSourceMetadata?.omit ?? []),
   ];
   return { fields, omittedPaths: [...new Set(omittedPaths)] };

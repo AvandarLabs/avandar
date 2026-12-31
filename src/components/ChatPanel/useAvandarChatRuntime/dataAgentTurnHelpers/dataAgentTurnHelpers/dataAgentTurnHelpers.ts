@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
@@ -209,9 +210,7 @@ function _buildConversationPrompt(options: {
   const { apiMessages, lastAsk, shouldRecapThread } = options;
   if (!shouldRecapThread && lastAsk) {
     const unsentMessages = apiMessages
-      .filter((message) => {
-        return message.role === "user";
-      })
+      .filter(propEq("role", "user"))
       .slice(lastAsk.messageCount);
     if (unsentMessages.length > 1) {
       return _buildPromptText({

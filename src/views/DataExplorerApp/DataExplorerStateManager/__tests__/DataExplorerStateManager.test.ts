@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 /**
  * Integration tests for the Data Explorer state syncing contract.
@@ -89,11 +90,7 @@ describe("Data Explorer state sync", () => {
 
     expect(afterRequery.vizConfig.vizType).toBe("bar");
     const bar = afterRequery.vizConfig as AvaBarChartVizConfig;
-    expect(
-      bar.series.map((s) => {
-        return s.key;
-      }),
-    ).toEqual(["count"]);
+    expect(bar.series.map(prop("key"))).toEqual(["count"]);
     expect(bar.xAxisKey).toBe("region");
   });
 
@@ -122,11 +119,7 @@ describe("Data Explorer state sync", () => {
     });
 
     const bar = afterRequery.vizConfig as AvaBarChartVizConfig;
-    expect(
-      bar.series.map((s) => {
-        return s.key;
-      }),
-    ).toEqual(["b", "gone"]);
+    expect(bar.series.map(prop("key"))).toEqual(["b", "gone"]);
   });
 
   it("records lastResultColumns so cross-cutting consumers see the live schema", () => {
@@ -170,10 +163,6 @@ describe("Data Explorer state sync", () => {
 
     const bar = afterRequery.vizConfig as AvaBarChartVizConfig;
     expect(bar.xAxisKey).toBe("Region");
-    expect(
-      bar.series.map((s) => {
-        return s.key;
-      }),
-    ).toEqual(["Count"]);
+    expect(bar.series.map(prop("key"))).toEqual(["Count"]);
   });
 });

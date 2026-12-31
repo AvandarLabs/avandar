@@ -1,3 +1,4 @@
+import { propGt } from "@avandar/utils";
 import { z } from "zod";
 import { Motion } from "../../motion";
 import { setBoundedCacheEntry } from "../../textMetrics/setBoundedCacheEntry/setBoundedCacheEntry";
@@ -192,9 +193,7 @@ function _getPose({
     return { x: viewport.width / 2, y: viewport.height / 2, zoom: 1 };
   }
   const route = _retime({ keys, options, theme });
-  const destinationIndex = route.findIndex((key) => {
-    return key.at > frame;
-  });
+  const destinationIndex = route.findIndex(propGt("at", frame));
   const destination =
     route[destinationIndex < 0 ? route.length - 1 : destinationIndex];
   const origin =

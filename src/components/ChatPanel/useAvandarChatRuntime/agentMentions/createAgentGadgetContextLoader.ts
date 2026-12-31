@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
@@ -111,9 +112,7 @@ async function _loadConcept(options: {
   return {
     kind: "concept",
     name: concept.name,
-    fieldNames: fields.map((field) => {
-      return field.name;
-    }),
+    fieldNames: fields.map(prop("name")),
   };
 }
 

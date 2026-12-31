@@ -1,5 +1,6 @@
 /** The words on both cards and on the base, as they are painted. */
 import assert from "node:assert/strict";
+import { propGt, prop } from "@avandar/utils";
 import {
   isInside,
   isOverlapping,
@@ -111,16 +112,11 @@ testUnderEveryTheme("both cards are whole at f44", (themeName) => {
   assert.doesNotMatch(markup, /NaN|Infinity/);
   cards.forEach((card, index) => {
     assert.ok(
-      card.length > 0 &&
-        card.every(({ opacity }) => {
-          return opacity > 0.999;
-        }),
+      card.length > 0 && card.every(propGt("opacity", 0.999)),
       `card ${index}`,
     );
   });
-  const labels = texts.map(({ label }) => {
-    return label;
-  });
+  const labels = texts.map(prop("label"));
   INPUTS.default.approaches.forEach(({ label, distinction }) => {
     assert.ok(labels.includes(label) && labels.includes(distinction), label);
   });

@@ -1,7 +1,7 @@
 /** What the titles, the address and the brief say, and when. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, propNotEq } from "@avandar/utils";
 import {
   isInside,
   isOverlapping,
@@ -22,12 +22,7 @@ import type { DrawnText } from "../../../../../tests/helpers/getDrawnStockPaintF
 type Case = { name: InputName; themeName: string };
 
 function _getOpacity({ lines }: Readonly<DrawnText>): number {
-  return Math.max(
-    0,
-    ...lines.map(({ opacity }) => {
-      return opacity;
-    }),
-  );
+  return Math.max(0, ...lines.map(prop("opacity")));
 }
 
 /** The words that show on a frame, each with how much it shows. */
@@ -66,11 +61,7 @@ function _assertSays({
 >): void {
   const { copy, brief } = INPUTS[name];
   const expected = [
-    ...(hasBrief
-      ? brief.map(({ line }) => {
-          return line;
-        })
-      : []),
+    ...(hasBrief ? brief.map(prop("line")) : []),
     ...(hasAddress ? _getAddress(name) : []),
     copy[title],
     copy.example,
@@ -79,11 +70,7 @@ function _assertSays({
     readFrame({ frame: at, input: INPUTS[name], themeName }),
   );
   assert.deepEqual(
-    words
-      .map(({ label }) => {
-        return label;
-      })
-      .sort(),
+    words.map(prop("label")).sort(),
     expected.sort(),
     `${name} f${at}`,
   );
@@ -257,12 +244,7 @@ testUnderEveryTheme(
     const { reference } = INPUTS.changed.address;
     const all = read(true);
     assert.ok(all.some(propEq("label", reference)));
-    assert.deepEqual(
-      read(false),
-      all.filter(({ label }) => {
-        return label !== reference;
-      }),
-    );
+    assert.deepEqual(read(false), all.filter(propNotEq("label", reference)));
   },
 );
 

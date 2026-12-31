@@ -145,9 +145,7 @@ test("the list of the first order never stands out more than its operation", () 
       markup: drawLock({ frame: 89, themeName }),
       ground,
     });
-    const operation = words.find(({ label }) => {
-      return label === "Operation 1";
-    });
+    const operation = words.find(propEq("label", "Operation 1"));
     const listed = words.filter(({ label, left }) => {
       return left < 300 && ["a", "b"].includes(label);
     });

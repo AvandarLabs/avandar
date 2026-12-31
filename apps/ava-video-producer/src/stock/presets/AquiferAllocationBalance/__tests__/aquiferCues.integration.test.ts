@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
@@ -260,9 +261,7 @@ test("requested, approved and refused stand together before anything flows", () 
   const words = getWordsFromMarkup(markup).filter(({ top }) => {
     return top > 410 && top < 570;
   });
-  const labels = words.map(({ label }) => {
-    return label;
-  });
+  const labels = words.map(prop("label"));
   [copy.requested, copy.approved, copy.unallocated, "200", "150", "50"].forEach(
     (label) => {
       assert.ok(labels.includes(label), label);

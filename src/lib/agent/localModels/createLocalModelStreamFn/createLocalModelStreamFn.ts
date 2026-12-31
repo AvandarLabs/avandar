@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
 import {
   buildLocalActionSchema,
@@ -138,9 +139,7 @@ type FinishStreamOptions = {
 function _finishStream(options: Readonly<FinishStreamOptions>): void {
   const { stream, message, completion } = options;
   message.usage = _toUsage(completion);
-  const toolNames = options.tools.map((tool) => {
-    return tool.name;
-  });
+  const toolNames = options.tools.map(prop("name"));
   _pushAction({
     stream,
     message,

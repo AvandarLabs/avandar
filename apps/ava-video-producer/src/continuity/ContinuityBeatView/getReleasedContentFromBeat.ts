@@ -1,3 +1,4 @@
+import { propLte } from "@avandar/utils";
 import { CameraTrack } from "../../motion-components/CameraTrack/CameraTrack";
 import { MotionSettings } from "../../motion-components/MotionSettings/MotionSettings";
 import type { ContinuityBeat } from "../continuitySchema/continuitySchema";
@@ -39,9 +40,7 @@ function _fitCameraToOverlap({
   opening: number;
   overlap: number;
 }>): Pick<StockContent, "camera" | "cameraOptions"> {
-  const inside = camera.filter(({ at }) => {
-    return at <= opening;
-  });
+  const inside = camera.filter(propLte("at", opening));
   const last = inside[inside.length - 1];
   const later = camera.slice(inside.length).map((key) => {
     return { ...key, at: key.at - opening };

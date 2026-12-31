@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus.ts";
 import type { ChatCaseStatus } from "$/types/chat.types.ts";
 
@@ -20,11 +21,7 @@ function _asTrimmedString(value: unknown): string | undefined {
 function _asPaletteHex(value: unknown): string | undefined {
   const hex =
     typeof value === "string" ? value.trim().toLowerCase() : undefined;
-  return ConceptStatus.PALETTE.some((swatch) => {
-    return swatch.hex === hex;
-  })
-    ? hex
-    : undefined;
+  return ConceptStatus.PALETTE.some(propEq("hex", hex)) ? hex : undefined;
 }
 
 function _parseStatus(raw: unknown): ProposedStatus | undefined {

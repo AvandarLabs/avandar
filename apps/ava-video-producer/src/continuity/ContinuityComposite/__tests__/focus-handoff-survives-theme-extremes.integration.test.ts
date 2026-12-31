@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valEq } from "@avandar/utils";
 import {
   CONTROLS,
   drawHandoff,
@@ -31,11 +32,7 @@ function _makeReader(
 ): (frame: number) => HandoffFrame {
   const drawn = drawHandoff({ handoff, frames: FRAMES });
   return (frame) => {
-    return drawn[
-      FRAMES.findIndex((known) => {
-        return known === frame;
-      })
-    ];
+    return drawn[FRAMES.findIndex(valEq(frame))];
   };
 }
 

@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { Box } from "@mantine/core";
 import { useMemo } from "react";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
@@ -26,21 +27,13 @@ function _makeNamesById(
 function _makeDateColumnOptionsByDatasetId(
   columns: readonly DatasetColumn.T[] | undefined,
 ): Readonly<Record<string, DateColumnOption[]>> {
-  const datasetIds = [
-    ...new Set(
-      (columns ?? []).map((column) => {
-        return column.datasetId;
-      }),
-    ),
-  ];
+  const datasetIds = [...new Set((columns ?? []).map(prop("datasetId")))];
   return Object.fromEntries(
     datasetIds.map((datasetId) => {
       return [
         datasetId,
         makeDateColumnOptions(
-          (columns ?? []).filter((column) => {
-            return column.datasetId === datasetId;
-          }),
+          (columns ?? []).filter(propEq("datasetId", datasetId)),
         ),
       ];
     }),
@@ -59,9 +52,7 @@ function useDraftCatalog() {
   const [datasetsWithColumns] = DatasetClient.useGetAllDatasetsWithColumns();
   return useMemo(() => {
     const datasets = datasetsWithColumns ?? [];
-    const columns = datasets.flatMap((dataset) => {
-      return dataset.columns;
-    });
+    const columns = datasets.flatMap(prop("columns"));
     return {
       datasets: datasets.map((dataset) => {
         return { id: dataset.id, name: dataset.name };

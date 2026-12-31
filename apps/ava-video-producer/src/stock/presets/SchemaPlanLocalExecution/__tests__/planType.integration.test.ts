@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import {
@@ -87,9 +88,7 @@ test("the widest small caption leaves the sign before the category", () => {
   WIDEST.forEach(({ name: themeName }) => {
     const markup = draw({ frame: 150, input: PLAN_INPUTS.default, themeName });
     const words = getWordsFromMarkup(markup);
-    const signIndex = words.findIndex(({ label }) => {
-      return label === "=";
-    });
+    const signIndex = words.findIndex(propEq("label", "="));
     const [sign, category] = words.slice(signIndex, signIndex + 2);
     assert.equal(category.label, PLAN_INPUTS.default.request.selectedCategory);
     assert.ok(sign.right <= category.left, themeName);

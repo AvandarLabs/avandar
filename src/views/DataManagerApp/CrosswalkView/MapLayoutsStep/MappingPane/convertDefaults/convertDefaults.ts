@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { ColumnProfileSql } from "@/lib/dataDictionaries/ColumnProfileSql/ColumnProfileSql";
 import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
@@ -46,9 +47,7 @@ export function getConvertKinds(
 export function getMultiplyPreset(
   factor: number,
 ): MultiplyPresetKey | undefined {
-  return MULTIPLY_PRESETS.find((preset) => {
-    return preset.factor === factor;
-  })?.key;
+  return MULTIPLY_PRESETS.find(propEq("factor", factor))?.key;
 }
 
 /**

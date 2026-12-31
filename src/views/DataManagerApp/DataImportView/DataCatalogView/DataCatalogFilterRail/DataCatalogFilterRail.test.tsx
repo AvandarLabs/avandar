@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@/test-utils";
 import {
@@ -192,9 +193,7 @@ describe("DataCatalogFilterRail", () => {
     expect(
       within(option!)
         .getAllByTestId("facet-search-match")
-        .map((match) => {
-          return match.textContent;
-        }),
+        .map(prop("textContent")),
     ).toEqual(["ty", "gov"]);
   });
 

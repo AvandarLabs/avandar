@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createEtlEngine } from "@etl/EtlEngine/createEtlEngine/createEtlEngine";
 import { EtlRunFailedError } from "@etl/EtlEngine/EtlRunFailedError";
 import { createInMemoryCheckpointStore } from "@etl/stores/InMemoryCheckpointStore/createInMemoryCheckpointStore";
@@ -273,9 +274,7 @@ export function getCheckpointValues(
 
 /** Returns sorted unique `external_dataset_id`s from an in-memory store. */
 export function getDatasetIds(listings: InMemoryListingsStore): string[] {
-  const ids = listings.getRows().map((row) => {
-    return row.external_dataset_id;
-  });
+  const ids = listings.getRows().map(prop("external_dataset_id"));
   return [...new Set(ids)].sort();
 }
 

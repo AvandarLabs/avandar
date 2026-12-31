@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import {
   archiveFileName,
   isArchiveDownload,
@@ -61,11 +62,7 @@ function _classifyArchive(input: ClassifyArchiveInput): AcquiredPastedFile {
   if (read.kind === "file") {
     return { outcome: "error", reason: "unsupported-type" };
   }
-  const data = read.members
-    .filter((member) => {
-      return member.role === "data";
-    })
-    .sort(_byPath);
+  const data = read.members.filter(propEq("role", "data")).sort(_byPath);
   if (input.memberPath !== undefined) {
     return _chosenMember({
       data,
@@ -83,9 +80,7 @@ function _classifyArchive(input: ClassifyArchiveInput): AcquiredPastedFile {
       members: data.map(_choiceFromMember),
     };
   }
-  const nested = read.members.some((member) => {
-    return member.role === "archive";
-  });
+  const nested = read.members.some(propEq("role", "archive"));
   return {
     outcome: "error",
     reason: nested ? "archive-nested-only" : "archive-empty",
@@ -101,9 +96,7 @@ function _chosenMember({
   memberPath: string;
   sourceLabel: string;
 }): AcquiredPastedFile {
-  const chosen = data.find((member) => {
-    return member.path === memberPath;
-  });
+  const chosen = data.find(propEq("path", memberPath));
   if (!chosen) {
     return { outcome: "error", reason: "member-missing" };
   }

@@ -7,6 +7,7 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { mountInDom } from "../../../../tests/helpers/mountInDom/mountInDom";
 import { STOCK_THEME_EXTREMES } from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
@@ -68,12 +69,7 @@ const CURVES = Object.entries({
     }, 1);
     assert.ok(reached.indexOf(6) <= 224 - 12, "the end is held too briefly");
     const tags = listRecordTags({ scene, frame: LAST_FRAME });
-    assert.deepEqual(
-      tags.map(({ opacity }) => {
-        return opacity;
-      }),
-      [1],
-    );
+    assert.deepEqual(tags.map(prop("opacity")), [1]);
   });
 });
 

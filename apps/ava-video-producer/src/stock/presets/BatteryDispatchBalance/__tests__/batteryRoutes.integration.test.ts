@@ -1,6 +1,7 @@
 /** A route is as far along as the energy it stands for. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getHandDrawnInkFromMarkup } from "../../../primitives/SteadyShape/__tests__/getHandDrawnInkFromMarkup";
 import { drawBattery, getQuarterFrames } from "./batteryStage";
 import { readBatteryFrame } from "./readBatteryFrame";
@@ -91,9 +92,7 @@ function _getPaintedDeliveryPoints(markup: string): Point[] {
   test(`${themeName}: a hand-drawn delivery is as far along as the energy that left`, () => {
     const whole = _getPaintedDeliveryPoints(
       drawBattery({ frame: 112, themeName }),
-    ).map(({ x }) => {
-      return x;
-    });
+    ).map(prop("x"));
     const [start, end] = [Math.min(...whole), Math.max(...whole)];
     // The battery's right edge, and the outline around it.
     assert.ok(start >= 562 && start <= 567, `starts at ${start}`);
@@ -103,9 +102,7 @@ function _getPaintedDeliveryPoints(markup: string): Point[] {
       const share = 1 - fillHeight / ((150 * 9) / 12);
       const reached = Math.max(
         start,
-        ..._getPaintedDeliveryPoints(markup).map(({ x }) => {
-          return x;
-        }),
+        ..._getPaintedDeliveryPoints(markup).map(prop("x")),
       );
       const expected = start + share * (928 - start);
       assert.ok(

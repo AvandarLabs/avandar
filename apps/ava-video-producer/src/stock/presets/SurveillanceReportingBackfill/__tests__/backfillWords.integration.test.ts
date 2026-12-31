@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
@@ -92,9 +93,7 @@ test("an ordinary label is set at the size it had before", () => {
   );
   const { newReports } = copy;
   const tray = getDrawnStockPaintFromMarkup(draw({ frame: 39 })).texts;
-  const heading = tray.find(({ label }) => {
-    return label === newReports;
-  });
+  const heading = tray.find(propEq("label", newReports));
   assert.equal(heading?.fontSize, 12);
 });
 
@@ -217,9 +216,7 @@ test("the row of a report lights up when the report is picked up", () => {
         .filter(({ left, right }) => {
           return right - left < 6;
         })
-        .map(({ color }) => {
-          return color;
-        });
+        .map(prop("color"));
       return colors[0];
     });
   };

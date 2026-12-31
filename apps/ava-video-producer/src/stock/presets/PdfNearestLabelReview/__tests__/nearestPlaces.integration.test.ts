@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq } from "@avandar/utils";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import { listWordClashes } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
@@ -243,9 +244,7 @@ test("every word is readable in any theme", () => {
 });
 
 test("the chosen name stands out and the other one never does", () => {
-  INK_THEMES.filter((themeName) => {
-    return themeName !== "clear-colors";
-  }).forEach((themeName) => {
+  INK_THEMES.filter(valNotEq("clear-colors")).forEach((themeName) => {
     const { ground } = getTheme(themeName).semantic.color;
     const getOutline = ({
       id,

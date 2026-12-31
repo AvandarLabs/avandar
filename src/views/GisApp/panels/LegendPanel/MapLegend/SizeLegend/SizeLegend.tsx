@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import css from "@/views/GisApp/panels/LegendPanel/MapLegend/SizeLegend/SizeLegend.module.css";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -18,11 +19,7 @@ type SizeLegendMetrics = {
 function _getSizeLegendMetrics(
   sizeStops: readonly MapLayer.SizeLegendStop[],
 ): SizeLegendMetrics {
-  const maxRadius = Math.max(
-    ...sizeStops.map((stop) => {
-      return stop.radiusPx;
-    }),
-  );
+  const maxRadius = Math.max(...sizeStops.map(prop("radiusPx")));
   return {
     maxRadius,
     bottom: maxRadius * 2,

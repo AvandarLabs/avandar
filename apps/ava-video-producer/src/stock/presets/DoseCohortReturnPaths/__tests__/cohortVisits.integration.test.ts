@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, propNotEq } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -64,9 +64,7 @@ function _getState({
   visitIndex,
 }: Readonly<{ input: Input; personId: string; visitIndex: number }>) {
   return participants
-    .find(({ id }) => {
-      return id === personId;
-    })
+    .find(propEq("id", personId))
     ?.records.find(({ visitId }) => {
       return visitId === visits[visitIndex].id;
     })?.state;
@@ -157,9 +155,7 @@ test("a fraction appears only after the last outcome of its column", () => {
         return { frame, numCells: cells.length, numFractions };
       });
       const full = input.participants.length * (visitIndex + 1);
-      const resolved = looks.find(({ numCells }) => {
-        return numCells === full;
-      });
+      const resolved = looks.find(propEq("numCells", full));
       const published = looks.find(({ numFractions }) => {
         return numFractions === visitIndex + 1;
       });
@@ -256,13 +252,9 @@ test("a missed cell is outlined with its mark, briefly and in that mode only", (
     shippedInputs.forEach((shipped) => {
       const input: Input = { ...shipped, emphasis: "missed-and-returned" };
       const missed = input.participants.flatMap(({ id, records }) => {
-        return records
-          .filter(({ state }) => {
-            return state === "missed";
-          })
-          .map(({ visitId }) => {
-            return `${id} ${visitId}`;
-          });
+        return records.filter(propEq("state", "missed")).map(({ visitId }) => {
+          return `${id} ${visitId}`;
+        });
       });
       const seen = new Map<string, number[]>();
       Array.from({ length: 109 }, (_unused, index) => {
@@ -308,9 +300,7 @@ test("a newly due visit changes that person's cell, path and count alone", () =>
       const markup = draw({ frame: 150, input });
       return {
         fractions: getFractionsFromMarkup(markup),
-        others: getPeopleFromMarkup(markup).filter(({ id }) => {
-          return id !== "e";
-        }),
+        others: getPeopleFromMarkup(markup).filter(propNotEq("id", "e")),
       };
     },
   );

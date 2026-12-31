@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useEffect, useRef, useState } from "react";
 import { vi } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
@@ -144,9 +145,9 @@ function useAnnotateHarnessState(props: Readonly<Props>): AnnotateHarnessState {
     onEditingTextFeatureIdChange: setEditingTextFeatureId,
   });
   const activeId = selectedFeatureId ?? gestures.lastCreatedAnnotationId;
-  const selectedFeature = config.annotations.features.find((feature) => {
-    return feature.id === activeId;
-  });
+  const selectedFeature = config.annotations.features.find(
+    propEq("id", activeId),
+  );
   return {
     config,
     setConfig,

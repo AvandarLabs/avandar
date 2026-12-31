@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Button, Group, Select } from "@mantine/core";
 import { useState } from "react";
@@ -12,9 +13,9 @@ export function ExistingPlacesDatasetPicker({
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const [selectedValue, setSelectedValue] = useState<string | null>(null);
-  const selectedOption = controller.placesDatasetOptions.find((option) => {
-    return option.value === selectedValue;
-  });
+  const selectedOption = controller.placesDatasetOptions.find(
+    propEq("value", selectedValue),
+  );
   return (
     <Group align="flex-end" gap="xs" wrap="nowrap">
       <Select

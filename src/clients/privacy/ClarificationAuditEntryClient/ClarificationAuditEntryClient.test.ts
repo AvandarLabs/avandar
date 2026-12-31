@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { prop } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { ClarificationAuditEntryParsers } from "@/models/privacy/ClarificationAuditEntry/ClarificationAuditEntryParsers";
@@ -162,9 +163,7 @@ describe("ClarificationAuditEntryClient", () => {
     expect(
       (
         await ClarificationAuditEntryClient.listClarificationLog("workspace-1")
-      ).map((entry) => {
-        return entry.timestamp;
-      }),
+      ).map(prop("timestamp")),
     ).toEqual([NOW - 1, NOW - 2, NOW - 3]);
     expect(parserSpy).toHaveBeenCalledTimes(3);
   });

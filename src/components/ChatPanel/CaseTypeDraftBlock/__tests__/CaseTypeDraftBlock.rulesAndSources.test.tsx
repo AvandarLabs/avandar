@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 /**
  * Covers value-picker rules, per-period date columns, and adding or replacing
  * source datasets and columns on CaseTypeDraftBlock.
@@ -260,9 +261,7 @@ describe("CaseTypeDraftBlock value rules and sources", () => {
     );
     const dateColumnInput = screen
       .getAllByLabelText("Date column for Total deaths")
-      .find((element) => {
-        return element.tagName === "INPUT";
-      });
+      .find(propEq("tagName", "INPUT"));
     expect(dateColumnInput).toHaveValue("report_date");
     fireEvent.click(screen.getByRole("button", { name: "Create case type" }));
 
@@ -290,9 +289,7 @@ describe("CaseTypeDraftBlock value rules and sources", () => {
       getMantineSelectDropdown("Dataset long-us-deaths.csv"),
     )
       .getAllByRole("option", { hidden: true })
-      .map((option) => {
-        return option.textContent;
-      });
+      .map(prop("textContent"));
 
     expect(optionLabels).toEqual(["long-us-deaths.csv", "hospitals.csv"]);
   });

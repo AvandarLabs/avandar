@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { getSlotWithRoomForSpacing } from "../../primitives/LabelInRoom/getSlotWithRoomForSpacing";
@@ -59,9 +60,7 @@ function _getLegendSlot({
   return {
     ...slot,
     fieldPath: alternateFails ? alternate.fieldPath : active.fieldPath,
-    envelopeTexts: states.map(({ text }) => {
-      return text;
-    }),
+    envelopeTexts: states.map(prop("text")),
   };
 }
 

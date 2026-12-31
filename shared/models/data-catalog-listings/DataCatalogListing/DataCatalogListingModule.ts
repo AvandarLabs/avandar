@@ -1,4 +1,4 @@
-import { isPlainObject } from "@avandar/utils";
+import { isPlainObject, prop } from "@avandar/utils";
 import { match } from "ts-pattern";
 import type {
   OpenDataAccess,
@@ -114,9 +114,7 @@ export const DataCatalogListingModule = {
   toCompanionCodeColumns(
     joinOn: readonly DataCatalogListingCompanionJoinPair[],
   ): string[] {
-    const columns = joinOn.map((pair) => {
-      return pair.column;
-    });
+    const columns = joinOn.map(prop("column"));
     const codeColumns = columns.filter((column) => {
       return !column.endsWith("Type");
     });

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import { getLocalCopyBoundsWithinCanvas } from "../getLocalCopyBoundsWithinCanvas";
@@ -125,11 +126,7 @@ export function getSourceCopyBounds(
     top: canvas.y,
     bottom: canvas.y + canvas.height,
   };
-  const angles = new Set(
-    sheet.poses.map(({ angle }) => {
-      return angle;
-    }),
-  );
+  const angles = new Set(sheet.poses.map(prop("angle")));
   const clipped = Array.from(angles).reduce((bounds, angle) => {
     return _clipToSheet({ bounds, corners, sheet, angle });
   }, edges);

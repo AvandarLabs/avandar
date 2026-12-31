@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { CrosswalkSql } from "$/models/crosswalks/CrosswalkSql/CrosswalkSql.ts";
 import {
@@ -14,9 +15,7 @@ describe("CrosswalkSql.getTranslationOutputs", () => {
         primaryPairs: SEX_129,
         isPrimaryList: true,
         codesOutputAs: "labels",
-      }).map(({ output }) => {
-        return output;
-      }),
+      }).map(prop("output")),
     ).toEqual(["Male", "Female", "Unknown"]);
   });
 
@@ -32,11 +31,7 @@ describe("CrosswalkSql.getTranslationOutputs", () => {
       codesOutputAs: "labels",
     });
 
-    expect(
-      outputs.map(({ output }) => {
-        return output;
-      }),
-    ).toEqual(["Male", "Female", "Other"]);
+    expect(outputs.map(prop("output"))).toEqual(["Male", "Female", "Other"]);
   });
 
   it("outputs the primary list's codes in codes mode, and nothing for a pair with no counterpart", () => {
@@ -46,9 +41,7 @@ describe("CrosswalkSql.getTranslationOutputs", () => {
         primaryPairs: SEX_129,
         isPrimaryList: false,
         codesOutputAs: "codes",
-      }).map(({ output }) => {
-        return output;
-      }),
+      }).map(prop("output")),
     ).toEqual(["1", "2", undefined]);
   });
 });
@@ -126,11 +119,7 @@ describe("CrosswalkSql.toTranslation", () => {
       codesOutputAs: "labels",
     });
 
-    expect(
-      conversion.pairs.map((pair) => {
-        return pair.code;
-      }),
-    ).toEqual(["1"]);
+    expect(conversion.pairs.map(prop("code"))).toEqual(["1"]);
     expect(conversion.overrides).toEqual([]);
   });
 });

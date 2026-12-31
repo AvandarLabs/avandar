@@ -1,4 +1,5 @@
 import { PluginError } from "@avandar/plugin-sdk";
+import { prop } from "@avandar/utils";
 import {
   normalizeSqlForSubquery,
   quoteSqlIdentifier,
@@ -201,8 +202,6 @@ export function makeDerivedColumnsSqlFromColumns(
   ].join("\n");
   return {
     sql,
-    columnNames: addedColumns.map((addedColumn) => {
-      return addedColumn.name;
-    }),
+    columnNames: addedColumns.map(prop("name")),
   };
 }

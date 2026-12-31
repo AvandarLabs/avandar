@@ -1,7 +1,7 @@
 /** What is counted, named and hidden, and whether every input stays whole. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import {
   getUnion,
   isInside,
@@ -138,9 +138,7 @@ test("one bracket ties the tallies to the last stop", () => {
 test("without the ledger there is no number, and all words but the total's stay", () => {
   const input = { ...INPUTS.changed, showLedger: false };
   const drawn = readFrame({ frame: HOLD, input });
-  const labels = drawn.texts.map(({ label }) => {
-    return label;
-  });
+  const labels = drawn.texts.map(prop("label"));
   assert.deepEqual(
     labels.filter((label) => {
       return /\d/.test(label);
@@ -294,15 +292,11 @@ BUILT_IN_THEMES.forEach((themeName) => {
       .forEach((inputName) => {
         const input = INPUTS[inputName];
         const { texts } = readFrame({ frame: HOLD, input, themeName });
-        const labels = texts.map(({ label }) => {
-          return label;
-        });
+        const labels = texts.map(prop("label"));
         [
           input.sceneLabel,
           ...Object.values(input.copy),
-          ...input.stops.map(({ label }) => {
-            return label;
-          }),
+          ...input.stops.map(prop("label")),
           ...input.crates.flatMap(({ id, label }) => {
             return [id, label];
           }),

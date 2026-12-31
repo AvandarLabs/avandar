@@ -3,6 +3,7 @@
  * `makeApiResourceRelationsFromCkanPackage`.
  */
 
+import { prop } from "@avandar/utils";
 import { makeApiResourceRelationsFromCkanPackage } from "@pipelines/hdx/makeApiResourceRelationsFromCkanPackage/makeApiResourceRelationsFromCkanPackage";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -107,11 +108,7 @@ describe("makeApiResourceRelationsFromCkanPackage (formats and scopes)", () => {
       metrics: createTestMetrics().metrics,
     });
 
-    expect(
-      relations[0]?.columns.map((column) => {
-        return column.name;
-      }),
-    ).toEqual(["adm1", "year"]);
+    expect(relations[0]?.columns.map(prop("name"))).toEqual(["adm1", "year"]);
     expect(readFileColumns).not.toHaveBeenCalled();
   });
 

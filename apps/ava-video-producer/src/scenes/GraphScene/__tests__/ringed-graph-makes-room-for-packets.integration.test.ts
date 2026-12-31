@@ -322,9 +322,7 @@ test("two packets on one line at once each arrive on their own frame", () => {
   });
   const read = (frame: number) => {
     const root = drawn.get(frame)!;
-    const packets = getPackets(root).map(({ key }) => {
-      return key;
-    });
+    const packets = getPackets(root).map(prop("key"));
     return { packets, arrivals: [...getArrivals(root).keys()] };
   };
   assert.deepEqual(read(95).packets, ["query-0", "query-1"]);

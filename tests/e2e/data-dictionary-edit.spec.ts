@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /*
  * A workspace owner creates a dictionary, pastes a code list, adds a
  * categorical entry that uses it, and saves. Nothing is seeded: the whole
@@ -92,9 +93,7 @@ test.describe("data dictionaries", () => {
               .from("data_dictionaries__entries")
               .select("name")
               .eq("workspace_id", workspaceId);
-            return data?.map((row) => {
-              return row.name;
-            });
+            return data?.map(prop("name"));
           },
           { timeout: MEDIUM_WAIT },
         )

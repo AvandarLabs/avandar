@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { uuid } from "$/lib/uuid";
 import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import { CrosswalkMatch } from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatch";
@@ -195,9 +196,7 @@ function _chooseCodeListsFromValues({
   return Object.fromEntries(
     Object.entries(confirmed).map(([columnId, mapping]) => {
       const { fill } = mapping;
-      const column = draft.columns.find((candidate) => {
-        return candidate.id === columnId;
-      });
+      const column = draft.columns.find(propEq("id", columnId));
       const entry = column?.entryId
         ? action.context.entriesById.get(column.entryId)
         : undefined;

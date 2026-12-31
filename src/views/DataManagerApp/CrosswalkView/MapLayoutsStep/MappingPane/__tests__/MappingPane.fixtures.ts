@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { expect, vi } from "vitest";
 import { render } from "@/test-utils";
@@ -35,9 +36,7 @@ export function renderMappingPane(
         status: options.status,
       })
     : baseDraft;
-  const layout = draft.layouts.find((candidate) => {
-    return candidate.id === QUEENS_LAYOUT_ID;
-  });
+  const layout = draft.layouts.find(propEq("id", QUEENS_LAYOUT_ID));
   const dispatch = vi.fn();
   render(
     createElement(MappingPane, {

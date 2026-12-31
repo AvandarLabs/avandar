@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import { useDictionaryNames } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/useDictionaryNames";
@@ -58,20 +59,12 @@ function useEntryOptions({
   const { t } = useLingui();
   const dictionaryNames = useDictionaryNames();
   const entries = _entriesToOffer({ context, currentEntryId });
-  const dictionaryIds = [
-    ...new Set(
-      entries.map((entry) => {
-        return entry.dictionaryId;
-      }),
-    ),
-  ];
+  const dictionaryIds = [...new Set(entries.map(prop("dictionaryId")))];
   const groups = dictionaryIds.map((dictionaryId) => {
     return {
       group: dictionaryNames.get(dictionaryId) ?? "",
       items: entries
-        .filter((entry) => {
-          return entry.dictionaryId === dictionaryId;
-        })
+        .filter(propEq("dictionaryId", dictionaryId))
         .map((entry) => {
           return { value: entry.entryId, label: entry.entryName };
         }),

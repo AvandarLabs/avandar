@@ -7,6 +7,7 @@ import {
   promptToConfirmReset,
 } from "@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts";
 import { Acclimate } from "@avandar/acclimate";
+import { propEq, prop } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   API_URL,
@@ -117,9 +118,7 @@ describe("resetPipelineCommand (full reset)", () => {
 
     await resetPipelineCommand({ name: "socrata" });
 
-    const lookup = requests.find((request) => {
-      return request.table === "datasets__open_data";
-    });
+    const lookup = requests.find(propEq("table", "datasets__open_data"));
     expect(lookup?.params.get("data_catalog_listings.pipeline_name")).toBe(
       "eq.socrata",
     );
@@ -172,9 +171,9 @@ describe("resetPipelineCommand (full reset)", () => {
 
     await resetPipelineCommand({ name: "world-bank__wdi" });
 
-    const listingsDelete = getDeletes(requests).find((request) => {
-      return request.table === "data_catalog_listings";
-    });
+    const listingsDelete = getDeletes(requests).find(
+      propEq("table", "data_catalog_listings"),
+    );
     expect(listingsDelete?.params.toString()).toBe(
       "pipeline_name=eq.world-bank__wdi",
     );
@@ -194,11 +193,10 @@ describe("resetPipelineCommand (full reset)", () => {
 
     await resetPipelineCommand({ name: "socrata" });
 
-    expect(
-      getDeletes(requests).map((request) => {
-        return request.table;
-      }),
-    ).toEqual(["pipeline_scope_checkpoints", "data_catalog_listings"]);
+    expect(getDeletes(requests).map(prop("table"))).toEqual([
+      "pipeline_scope_checkpoints",
+      "data_catalog_listings",
+    ]);
   });
 
   it("deletes nothing else when deleting checkpoints fails", async () => {

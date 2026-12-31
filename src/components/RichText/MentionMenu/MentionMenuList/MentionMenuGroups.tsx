@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Combobox } from "@mantine/core";
 import { MentionMenuGroupTitle } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle";
@@ -33,9 +34,7 @@ function _findRefreshingGroupKey({
   if (!isSearching) {
     return undefined;
   }
-  return groups.find((group) => {
-    return group.key !== "people";
-  })?.key;
+  return groups.find(propNotEq("key", "people"))?.key;
 }
 
 /**

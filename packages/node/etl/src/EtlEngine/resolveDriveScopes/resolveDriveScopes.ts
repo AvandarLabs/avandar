@@ -1,4 +1,4 @@
-import { promiseMapSequential } from "@avandar/utils";
+import { promiseMapSequential, prop } from "@avandar/utils";
 import { assertValidScopeKeys } from "@etl/EtlEngine/assertValidScopeKeys/assertValidScopeKeys";
 import { ETL_DEFAULT_SCOPE } from "@etl/EtlEngine/etlScopes";
 import type { EtlEngineConfig, EtlScope } from "@etl/EtlEngine/EtlEngine.types";
@@ -46,9 +46,7 @@ async function _listValidScopes<TDrive, TConnection, TScope extends EtlScope>(
       : await listScopes(args.drive);
   assertValidScopeKeys({
     driveKey: args.driveKey,
-    scopeKeys: scopes.map((scope) => {
-      return scope.key;
-    }),
+    scopeKeys: scopes.map(prop("key")),
   });
   return scopes;
 }

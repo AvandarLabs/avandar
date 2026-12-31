@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /**
  * Behaviour of the registry as the single resolution seam: which wrapper
  * answers a ref, what happens to a ref no wrapper claims, and which wiring
@@ -148,11 +149,10 @@ describe("createRelationRegistry", () => {
       _fakeWrapper({ kind: "dataset" }),
     ]);
 
-    expect(
-      registry.wrappers().map((wrapper) => {
-        return wrapper.name;
-      }),
-    ).toEqual(["fake-concept", "fake-dataset"]);
+    expect(registry.wrappers().map(prop("name"))).toEqual([
+      "fake-concept",
+      "fake-dataset",
+    ]);
   });
 
   it("rejects a wrapper declaring pushdown it cannot perform", () => {

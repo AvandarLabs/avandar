@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Button, Group } from "@mantine/core";
 import { IconDownload } from "@tabler/icons-react";
@@ -20,11 +21,7 @@ type Props = {
  * is filtered by a buffer.
  */
 function _getColumnsKey(list: MapLayerFeatureList): string {
-  return JSON.stringify(
-    list.columns.map((column) => {
-      return column.key;
-    }),
-  );
+  return JSON.stringify(list.columns.map(prop("key")));
 }
 
 /** The count, the CSV download, and the sortable table. */

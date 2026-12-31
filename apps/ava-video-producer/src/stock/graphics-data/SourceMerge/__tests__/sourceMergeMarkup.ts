@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -209,9 +210,9 @@ export const BUILT_IN_EXTREMES: StockThemeExtreme[] = [
 });
 
 /** The wildest hand-drawn lines a theme may name. */
-export const WILDEST_EXTREME = STOCK_THEME_EXTREMES.find(({ name }) => {
-  return name === "wildest-lines";
-})!;
+export const WILDEST_EXTREME = STOCK_THEME_EXTREMES.find(
+  propEq("name", "wildest-lines"),
+)!;
 
 /** The thickest legal merge rim: width 12 at stroke scale 3. */
 export const THICK_MERGE_EXTREME: StockThemeExtreme = {

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /**
  * Executed tests for `buildConceptViewSql`: value-picker rule output types,
  * collation, tie-breaking, and aggregate semantics across column types.
@@ -137,9 +138,7 @@ const TYPED_FIELDS: readonly TypedField[] = [
 ];
 
 const TYPED_COLUMNS: readonly ConceptAttributeColumn[] = TYPED_FIELDS.map(
-  (field) => {
-    return field.column;
-  },
+  prop("column"),
 );
 
 /** The typed view's DuckDB column types, by column name. */
@@ -264,11 +263,7 @@ describe("buildConceptViewSql value rule output types", () => {
   it("counts the non-NULL values, and zero for a record no row matches", async () => {
     const rows = await _queryTypedView();
 
-    expect(
-      rows.map((row) => {
-        return row.code_count;
-      }),
-    ).toEqual(["2", "0", "0"]);
+    expect(rows.map(prop("code_count"))).toEqual(["2", "0", "0"]);
   });
 
   it("sums whole numbers into a decimal and skips NULLs", async () => {

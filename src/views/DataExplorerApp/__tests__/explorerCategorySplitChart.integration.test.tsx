@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 /**
  * Runs the Data Explorer on a long SQL result (one row per week and
  * district) and checks what it hands `VisualizationContainer`: a line chart
@@ -214,9 +215,7 @@ it("keeps the line view's stored chart on the one cases series", async () => {
   });
 
   const state = explorer.result.current[0];
-  const casesColumn = state.lastResultColumns?.find((column) => {
-    return column.name === "cases";
-  });
+  const casesColumn = state.lastResultColumns?.find(propEq("name", "cases"));
   expect(state.vizConfig).toMatchObject({
     vizType: "line",
     series: [{ key: casesColumn?.id }],

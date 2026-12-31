@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { isConvertingPick } from "@/views/DataManagerApp/ApplyDictionariesView/applyInputs/applyInputs";
@@ -31,11 +32,7 @@ export function countPicks(
     convertedCount,
     attachedCount: codedCount - convertedCount,
     describedCount: all.length - codedCount,
-    usedDictionaryCount: new Set(
-      all.map((pick) => {
-        return pick.dictionaryId;
-      }),
-    ).size,
+    usedDictionaryCount: new Set(all.map(prop("dictionaryId"))).size,
   };
 }
 

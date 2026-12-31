@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { Stack } from "@mantine/core";
 import { PdfReviewGridAlerts } from "./PdfReviewGridAlerts";
 import { PdfReviewGridCellFlagsList } from "./PdfReviewGridCellFlagsList";
@@ -54,11 +55,7 @@ function _splitReviewFlags(flags: readonly PdfCellFlag[]): {
     return !_isRegionFlag(flag);
   });
   const regionFlags = flags.filter(_isRegionFlag);
-  const flaggedRowCount = new Set(
-    cellFlags.map((flag) => {
-      return flag.rowIndex;
-    }),
-  ).size;
+  const flaggedRowCount = new Set(cellFlags.map(prop("rowIndex"))).size;
   return { cellFlags, regionFlags, flaggedRowCount };
 }
 

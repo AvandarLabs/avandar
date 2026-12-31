@@ -1,7 +1,7 @@
 /** Stored, moved and lost energy add up on every frame, in every theme. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import {
   getMotionFromThemeName,
   getQuarterFrames,
@@ -171,9 +171,7 @@ test("a leg without energy is not in the ledger", () => {
       frame: 90,
       input: INPUTS[inputName],
       motion: CLASSIC,
-    }).legs.map(({ key }) => {
-      return key;
-    });
+    }).legs.map(prop("key"));
   };
   assert.deepEqual(getKeys("minimum"), []);
   assert.deepEqual(getKeys("all-lost-shown"), ["charge", "chargeLoss"]);

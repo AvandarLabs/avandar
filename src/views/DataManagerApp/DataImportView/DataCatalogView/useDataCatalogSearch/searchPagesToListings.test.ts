@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { searchPagesToListings } from "@/views/DataManagerApp/DataImportView/DataCatalogView/useDataCatalogSearch/searchPagesToListings";
 import type { DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing";
@@ -25,11 +26,7 @@ describe("searchPagesToListings", () => {
       { rows: [_listing("c")] },
     ]);
 
-    expect(
-      listings.map((listing) => {
-        return listing.id;
-      }),
-    ).toEqual(["a", "b", "c"]);
+    expect(listings.map(prop("id"))).toEqual(["a", "b", "c"]);
   });
 
   it("keeps only the first copy of a listing a later page repeats", () => {
@@ -38,10 +35,6 @@ describe("searchPagesToListings", () => {
       { rows: [_listing("b"), _listing("c")] },
     ]);
 
-    expect(
-      listings.map((listing) => {
-        return listing.id;
-      }),
-    ).toEqual(["a", "b", "c"]);
+    expect(listings.map(prop("id"))).toEqual(["a", "b", "c"]);
   });
 });

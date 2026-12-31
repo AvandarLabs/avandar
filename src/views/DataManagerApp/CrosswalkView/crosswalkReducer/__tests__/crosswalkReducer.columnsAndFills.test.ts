@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { CrosswalkSql } from "$/models/crosswalks/CrosswalkSql/CrosswalkSql";
 import { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
@@ -73,9 +74,7 @@ describe("crosswalkReducer: fills and suggestions", () => {
     expect(fillOf(rejected, kings.id, "sex")).toBeUndefined();
     expect(
       Object.values(allAccepted.draft.mappings[kings.id] ?? {}).every(
-        (mapping) => {
-          return mapping.status === "confirmed";
-        },
+        propEq("status", "confirmed"),
       ),
     ).toBe(true);
   });

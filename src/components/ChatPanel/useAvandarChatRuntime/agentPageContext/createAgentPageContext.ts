@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import {
   extractDashboardTiles,
   extractSavedDashboardTiles,
@@ -52,9 +53,7 @@ function _findDataset(options: {
   id: string | undefined;
 }): AgentPageContext["dataset"] {
   const { datasets, id } = options;
-  const dataset = datasets.find((candidate) => {
-    return candidate.id === id;
-  });
+  const dataset = datasets.find(propEq("id", id));
   return dataset ? { id: dataset.id, name: dataset.name } : undefined;
 }
 

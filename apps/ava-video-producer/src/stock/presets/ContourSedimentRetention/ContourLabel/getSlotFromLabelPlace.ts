@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, valLt } from "@avandar/utils";
 import {
   FIT_TEXT_SIZES,
   getTextLinesFromLayout,
@@ -107,9 +107,7 @@ function _getCandidateFromSize({
  */
 function _getSizesFromThemeSize(themeSize: number): number[] {
   const largest = Math.max(themeSize, FIT_TEXT_SIZES[0]);
-  const smaller = FIT_TEXT_SIZES.filter((size) => {
-    return size < largest;
-  });
+  const smaller = FIT_TEXT_SIZES.filter(valLt(largest));
   return [largest, ...smaller.reverse()];
 }
 

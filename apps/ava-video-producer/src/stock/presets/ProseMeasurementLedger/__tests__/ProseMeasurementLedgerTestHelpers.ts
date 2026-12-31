@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, propNotEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgPaintAssertions } from "../../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
@@ -78,9 +78,7 @@ const getVisibleTexts = ({
       representation: { kind: "source-glyph-run" },
     },
     ...input.fragments
-      .filter(({ role }) => {
-        return role !== "connector";
-      })
+      .filter(propNotEq("role", "connector"))
       .filter(({ role }) => {
         return frame >= 101 || CUES[role as keyof typeof CUES] <= frame;
       })

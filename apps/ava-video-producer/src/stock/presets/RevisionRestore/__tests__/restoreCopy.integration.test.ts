@@ -1,6 +1,7 @@
 /** The saved history never changes, and all copy stays readable. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt } from "@avandar/utils";
 import { mountReportInDom } from "../../ReportPageBind/__tests__/mountReportInDom";
 import {
   drawRevision,
@@ -19,9 +20,7 @@ const DOCUMENT_BOTTOM = 340;
 function _getHistory(options: Options) {
   const { shapes, texts } = getRevisionInk(options);
   return {
-    texts: texts.filter(({ top }) => {
-      return top > DOCUMENT_BOTTOM;
-    }),
+    texts: texts.filter(propGt("top", DOCUMENT_BOTTOM)),
     shapes: shapes.filter(({ top, markers }) => {
       return top > DOCUMENT_BOTTOM && !("data-restoring-id" in markers);
     }),

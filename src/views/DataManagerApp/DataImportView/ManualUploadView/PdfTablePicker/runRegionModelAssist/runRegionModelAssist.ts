@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { APIClient } from "@/clients/APIClient";
 import { decideIfDataCanCrossBoundary } from "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary";
 import { PendingAcks } from "@/components/privacy/privacy-helpers/PendingAcks";
@@ -84,15 +85,9 @@ function _mergeRegionGeometry({
   return {
     pageIndex: firstClip.pageIndex,
     bbox: firstClip.bbox,
-    textItems: clipped.flatMap((clip) => {
-      return clip.textItems;
-    }),
-    rules: clipped.flatMap((clip) => {
-      return clip.rules;
-    }),
-    marks: clipped.flatMap((clip) => {
-      return clip.marks;
-    }),
+    textItems: clipped.flatMap(prop("textItems")),
+    rules: clipped.flatMap(prop("rules")),
+    marks: clipped.flatMap(prop("marks")),
   };
 }
 

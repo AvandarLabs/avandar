@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { propNotEq, prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import {
   DATASETS,
@@ -31,12 +32,8 @@ describe("buildDataAgentSystemPrompt frozen versions", () => {
 
   it("keeps a conversation's aliases when one of its datasets is deleted", () => {
     const prompt = buildDataAgentSystemPrompt({
-      datasets: DATASETS.filter((dataset) => {
-        return dataset.name !== "deaths.csv";
-      }),
-      conversationDatasetIds: DATASETS.map((dataset) => {
-        return dataset.id;
-      }),
+      datasets: DATASETS.filter(propNotEq("name", "deaths.csv")),
+      conversationDatasetIds: DATASETS.map(prop("id")),
       today: "2026-12-15",
       promptId: "data-agent-v6",
     });

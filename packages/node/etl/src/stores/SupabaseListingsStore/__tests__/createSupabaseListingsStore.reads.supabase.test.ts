@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { prop } from "@avandar/utils";
 import { isListingRowUnchanged } from "@etl/EtlEngine/isListingRowUnchanged/isListingRowUnchanged";
 import {
   buildApiRow,
@@ -104,11 +105,9 @@ describe("createSupabaseListingsStore (reads and round-trips)", () => {
 
     const stored = await listingsStore.readRowsMatching([wanted]);
 
-    expect(
-      stored.map((row) => {
-        return row.parquet_file_name;
-      }),
-    ).toEqual(["etl-fixture-a.parquet"]);
+    expect(stored.map(prop("parquet_file_name"))).toEqual([
+      "etl-fixture-a.parquet",
+    ]);
   });
 
   it("round-trips a row with every contract column set", async () => {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import legacyTextBudgets from "../../../tests/fixtures/legacyTextBudgets.json";
@@ -147,9 +148,7 @@ test("Code Focus keeps color ownership, source offsets and positions across a sp
 
 test("Classic Scan Lines uses the frozen Courier budget even with an Arial field role", () => {
   const preset = "scan-lines";
-  const budget = legacyTextBudgets.find((row) => {
-    return row.preset === preset;
-  });
+  const budget = legacyTextBudgets.find(propEq("preset", preset));
   assert.ok(budget);
   assert.deepEqual(budget.paths, ["fields.*"]);
   const input = stockContracts[preset].defaultInput;

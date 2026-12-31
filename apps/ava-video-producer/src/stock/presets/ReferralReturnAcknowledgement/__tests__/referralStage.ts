@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, valEq } from "@avandar/utils";
 import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
 import {
@@ -216,7 +216,5 @@ export function getStateCount(
   lanes: readonly LaneReading[],
   state: string,
 ): number {
-  return lanes.map(prop("state")).filter((candidate) => {
-    return candidate === state;
-  }).length;
+  return lanes.map(prop("state")).filter(valEq(state)).length;
 }

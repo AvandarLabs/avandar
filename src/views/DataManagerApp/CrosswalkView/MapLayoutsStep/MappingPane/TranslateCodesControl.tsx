@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select, Stack } from "@mantine/core";
 import { TranslateHoldsControl } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/TranslateHoldsControl";
@@ -27,12 +28,7 @@ function _hasMissingCodeList({
   codeLists: DictionaryMatch.Entry["codeLists"];
   codeListId: DataDictionaryCodeList.Id | undefined;
 }>): boolean {
-  return (
-    codeListId !== undefined &&
-    !codeLists.some((codeList) => {
-      return codeList.id === codeListId;
-    })
-  );
+  return codeListId !== undefined && !codeLists.some(propEq("id", codeListId));
 }
 
 /**
@@ -65,9 +61,7 @@ export function TranslateCodesControl(props: Readonly<Props>): ReactNode {
           }),
         ]}
         onChange={(value) => {
-          const chosen = codeLists.find((codeList) => {
-            return codeList.id === value;
-          });
+          const chosen = codeLists.find(propEq("id", value));
           props.onChange({
             codeListId: chosen?.id,
             holdsLabels: chosen ? props.holdsLabels : false,

@@ -1,7 +1,7 @@
 /** Where bars, rules, names and numbers stand. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, valGte } from "@avandar/utils";
 import { getDashFromOpenings } from "../getDashFromOpenings";
 import { assertTextsStandAtBars, getRule } from "./chartClearance";
 import {
@@ -152,9 +152,7 @@ test("a rule is only ever open between its own ends", () => {
           const pattern = rule.match(/stroke-dasharray="([^"]*)"/)?.[1] ?? "";
           const lengths = pattern.split(" ").map(Number);
           assert.ok(
-            lengths.every((length) => {
-              return length >= 0;
-            }),
+            lengths.every(valGte(0)),
             `${themeName} ${inputName}: ${name} has the dashes ${pattern}`,
           );
         });

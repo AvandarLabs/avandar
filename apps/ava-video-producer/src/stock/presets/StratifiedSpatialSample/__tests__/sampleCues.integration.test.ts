@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
@@ -37,9 +38,7 @@ function _getIds(named: Readonly<Named>): string[] {
 }
 
 function _getLabels(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 /** The counts and fractions over the map, by part. */
@@ -51,9 +50,7 @@ function _getPartFigures(shot: Readonly<Shot>): string[] {
     .sort((one, other) => {
       return one.left - other.left;
     })
-    .map(({ label }) => {
-      return label;
-    });
+    .map(prop("label"));
 }
 
 /** Two trees name their textures differently. */
@@ -179,9 +176,7 @@ test("all three totals come whole on one frame and never count up", () => {
           .filter(({ label, top }) => {
             return /^\d+$/.test(label) && top > 490;
           })
-          .map(({ label }) => {
-            return label;
-          });
+          .map(prop("label"));
       };
       const where = `${themeName} ${name}`;
       assert.deepEqual(getTotals(103.75), [], where);

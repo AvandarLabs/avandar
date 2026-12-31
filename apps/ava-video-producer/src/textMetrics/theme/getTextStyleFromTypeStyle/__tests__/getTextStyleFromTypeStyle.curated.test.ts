@@ -4,6 +4,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getTextRunFromText } from "../../../getTextRunFromText";
 import { getTextPresentationFromRun } from "../../getTextPresentationFromRun";
 import { getTextStyleFromTypeStyle } from "../getTextStyleFromTypeStyle";
@@ -76,9 +77,7 @@ test("tabular mono digits have inherently equal advances for every registered we
     assert.equal(
       new Set(
         Object.values(result.value.font.numericVariants.normal.glyphs).map(
-          ({ advance }) => {
-            return advance;
-          },
+          prop("advance"),
         ),
       ).size,
       1,
@@ -113,18 +112,12 @@ test("HTML and SVG share exact primary and fallback spans with restricted shapin
   assert.equal(presentation.attributes.fontVariantLigatures, "none");
   assert.equal(presentation.attributes.fontVariantNumeric, "tabular-nums");
   assert.deepEqual(
-    presentation.spans.map(({ fontWeight }) => {
-      return fontWeight;
-    }),
+    presentation.spans.map(prop("fontWeight")),
     [600, 400, 600, 400],
   );
   assert.deepEqual(
-    presentation.spans.map(({ x }) => {
-      return x;
-    }),
-    runResult.value.graphemes.map(({ x }) => {
-      return x;
-    }),
+    presentation.spans.map(prop("x")),
+    runResult.value.graphemes.map(prop("x")),
   );
   assert.deepEqual(
     presentation.spans.map(({ start, end }) => {

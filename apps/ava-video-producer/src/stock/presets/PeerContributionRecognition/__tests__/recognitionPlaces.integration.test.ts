@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { getArmCounts } from "../../../primitives/PersonGlyph/__tests__/getPeopleFromMarkup";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
@@ -309,10 +310,5 @@ test("the described beats follow each other and name the real cues", () => {
   beats.slice(1).forEach(({ startFrame }, index) => {
     assert.equal(startFrame, beats[index].endFrame + 1);
   });
-  assert.deepEqual(
-    beats.map(({ startFrame }) => {
-      return startFrame;
-    }),
-    [12, 28, 69, 104],
-  );
+  assert.deepEqual(beats.map(prop("startFrame")), [12, 28, 69, 104]);
 });

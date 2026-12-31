@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getIndividualsByExternalIds } from "@/clients/qetl/QueryMediator/conceptRelation/getIndividualsByExternalIds/getIndividualsByExternalIds";
 import type { Concept } from "$/models/ontology/Concept/Concept";
@@ -94,11 +95,7 @@ describe("getIndividualsByExternalIds", () => {
       externalIds: ["p1", '5" pipe'],
     });
 
-    expect(
-      records.map((record) => {
-        return record.externalId;
-      }),
-    ).toEqual(["p1", '5" pipe']);
+    expect(records.map(prop("externalId"))).toEqual(["p1", '5" pipe']);
   });
 
   it("reads nothing when no key is named", async () => {

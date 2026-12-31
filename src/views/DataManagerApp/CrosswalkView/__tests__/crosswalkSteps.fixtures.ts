@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import {
   BRONX,
@@ -54,9 +55,7 @@ function _layout({
   isReference: boolean;
   status: CrosswalkLayout.Status;
 }>): CrosswalkDraft.Layout {
-  const columnNames = (datasets[0]?.columns ?? []).map((column) => {
-    return column.name;
-  });
+  const columnNames = (datasets[0]?.columns ?? []).map(prop("name"));
   return {
     id,
     key: CrosswalkLayout.buildLayoutKey(columnNames),
@@ -64,9 +63,7 @@ function _layout({
     columnNames,
     isReference,
     status,
-    datasetIds: datasets.map((dataset) => {
-      return dataset.id;
-    }),
+    datasetIds: datasets.map(prop("id")),
   };
 }
 

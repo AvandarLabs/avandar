@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import { avaDataTypeLabel } from "$/copy/avaDataTypeLabel";
@@ -25,9 +26,7 @@ export function ColumnTypeSelect({
         return { value: dataType, label: avaDataTypeLabel(dataType) };
       })}
       onChange={(selected) => {
-        const dataType = AvaDataType.Types.find((candidate) => {
-          return candidate === selected;
-        });
+        const dataType = AvaDataType.Types.find(valEq(selected));
         if (dataType) {
           onChange(dataType);
         }

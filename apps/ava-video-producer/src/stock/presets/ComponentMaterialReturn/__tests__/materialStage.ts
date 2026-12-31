@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import {
@@ -173,9 +173,7 @@ export function getHand(markup: string): { x: number; y: number } {
 
 /** The texts of a frame. */
 export function listTexts(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(drawMaterial(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(drawMaterial(shot)).map(prop("label"));
 }
 
 /** When a part is picked up, set down and let go, and rests in the cradle. */

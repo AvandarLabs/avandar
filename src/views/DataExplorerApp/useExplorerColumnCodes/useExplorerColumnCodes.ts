@@ -1,4 +1,4 @@
-import { where } from "@avandar/utils";
+import { where, prop } from "@avandar/utils";
 import { useMemo } from "react";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { useDatasetColumnCodes } from "@/hooks/dataDictionaries/useDatasetColumnCodes/useDatasetColumnCodes";
@@ -34,9 +34,7 @@ export function useExplorerColumnCodes(
           projections,
           datasetId,
           codesByColumnName: byColumnName,
-          resultColumnNames: (resultColumns ?? []).map((column) => {
-            return column.name;
-          }),
+          resultColumnNames: (resultColumns ?? []).map(prop("name")),
         })
       : NO_CODES;
   }, [datasetId, projections, byColumnName, resultColumns]);

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useCombobox } from "@mantine/core";
 import { useCallback, useEffect, useId, useState } from "react";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
@@ -48,12 +49,7 @@ function _buildListing(
   const results = options.results.filter((result) => {
     return !pageKeys.has(ChatMentionToken.buildRefKey(result.ref));
   });
-  const listedRefs = [
-    ...pageRefs,
-    ...results.map((result) => {
-      return result.ref;
-    }),
-  ];
+  const listedRefs = [...pageRefs, ...results.map(prop("ref"))];
   const refsByKey = new Map(
     listedRefs.map((ref) => {
       return [ChatMentionToken.buildRefKey(ref), ref] as const;

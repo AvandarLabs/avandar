@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, propNotEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
@@ -198,9 +198,7 @@ test("a cell holds its value and its small number, clear of its edges", () => {
 test("words stay in one piece on one line in the built-in themes", () => {
   BUILT_IN_THEMES.forEach((themeName) => {
     getAllInputs()
-      .filter(({ name }) => {
-        return name !== "longNumbers";
-      })
+      .filter(propNotEq("name", "longNumbers"))
       .forEach(({ name, input }) => {
         TURNS.forEach(({ last }) => {
           const markup = draw({ input, frame: last, themeName });

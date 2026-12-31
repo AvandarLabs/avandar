@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { getOutputModeCopy } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy";
@@ -110,9 +111,7 @@ function _buildOutputModeState(options: {
     observationColumns: OBSERVATION_HEADER,
     graphicKind,
     isUserChosen,
-    regionNames: regions.map((region) => {
-      return region.label;
-    }),
+    regionNames: regions.map(prop("label")),
   });
   return { resolution, copy };
 }
@@ -147,9 +146,7 @@ export function usePdfParseControls(input: {
     setActiveRegionId,
     focusedProvenance,
     setFocusedProvenance,
-    activeTable: loadResult.tables.find((table) => {
-      return table.regionId === activeRegionId;
-    }),
+    activeTable: loadResult.tables.find(propEq("regionId", activeRegionId)),
     ...modeState,
     onRegionsChange: (nextRegions) => {
       reparseWithPatch({ regions: nextRegions });

@@ -1,3 +1,4 @@
+import { valNotEq } from "@avandar/utils";
 import type { DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing";
 import type { DataCatalogListingRead } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing.types";
 
@@ -117,9 +118,7 @@ export function removeCatalogFilterValue(
 ): CatalogListingFilters {
   return settleCatalogListingFilters({
     ...filters,
-    [key]: filters[key].filter((chosenValue) => {
-      return chosenValue !== value;
-    }),
+    [key]: filters[key].filter(valNotEq(value)),
   });
 }
 

@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { clipToRegion } from "../clipToRegion/clipToRegion";
 import { extractPageGeometry } from "../extractPageGeometry/extractPageGeometry";
@@ -62,9 +63,7 @@ function textsOf({
   partition: ReturnType<typeof partitionTextByFrame>;
   role: keyof ReturnType<typeof partitionTextByFrame>;
 }): string[] {
-  return partition[role].map((entry) => {
-    return entry.text;
-  });
+  return partition[role].map(prop("text"));
 }
 
 async function pageOf({

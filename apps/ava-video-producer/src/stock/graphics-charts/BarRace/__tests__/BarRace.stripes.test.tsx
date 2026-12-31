@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getBarInk, getInkRuns, getTallestStripe } from "./barRaceInk";
 import {
   BAR_RACE_INPUTS,
@@ -27,12 +28,7 @@ const THEMES: readonly StockThemeExtreme[] = [
 /** Every upright line on which the ground of any bar can change, and more. */
 function _getCutXs(bars: readonly BarInk[]): number[] {
   const corners = bars.flatMap(({ left, right, shown, hidden }) => {
-    return [...shown, ...hidden]
-      .flat()
-      .map(({ x }) => {
-        return x;
-      })
-      .concat(left, right);
+    return [...shown, ...hidden].flat().map(prop("x")).concat(left, right);
   });
   const [first, last] = [Math.min(...corners), Math.max(...corners)];
   return [
@@ -66,9 +62,7 @@ function _assertSharedByIndex({
         const middle = (run.top + run.bottom) / 2;
         return middle > edges[row] && middle < bottom;
       })
-      .flatMap(({ owners }) => {
-        return owners;
-      });
+      .flatMap(prop("owners"));
     assert.deepEqual(
       order,
       [...order].sort((first, second) => {

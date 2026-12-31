@@ -281,9 +281,7 @@ test("nobody without a slot looks disabled", () => {
   const { ink } = readFrame({ frame: 150, input: INPUTS.default });
   INPUTS.default.people.forEach(({ id, slotId }) => {
     const glyph = getInkByData({ ink, name: "data-person-glyph", value: id });
-    const lines = glyph.filter(({ opacity }) => {
-      return opacity === 1;
-    });
+    const lines = glyph.filter(propEq("opacity", 1));
     assert.ok(lines.length > 0, `${id} is faint`);
     lines.forEach((line) => {
       assert.notEqual(line.color, color.inactive, id);

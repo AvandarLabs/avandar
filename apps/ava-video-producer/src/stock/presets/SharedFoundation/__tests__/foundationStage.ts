@@ -1,5 +1,5 @@
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, valNotEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -170,11 +170,7 @@ export function getOpacity(ink: ReadonlyArray<{ opacity: number }>): number {
  */
 export function getNames(themeName: string): InputName[] {
   const names = Object.keys(INPUTS) as InputName[];
-  return themeName.endsWith("studio")
-    ? names.filter((name) => {
-        return name !== "dense";
-      })
-    : names;
+  return themeName.endsWith("studio") ? names.filter(valNotEq("dense")) : names;
 }
 
 /**

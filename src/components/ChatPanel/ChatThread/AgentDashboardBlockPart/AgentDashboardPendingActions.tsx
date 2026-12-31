@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { Stack } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
@@ -151,9 +152,7 @@ export function AgentDashboardPendingActions({
   const [pickedId, setPickedId] = useState<string | undefined>(
     card.candidates.length === 1 ? card.candidates[0]!.id : undefined,
   );
-  const dashboard = card.candidates.find((candidate) => {
-    return candidate.id === pickedId;
-  });
+  const dashboard = card.candidates.find(propEq("id", pickedId));
   const { isBusy, confirm } = useConfirmCard({ card, identity, dashboard });
   const cancel = (): void => {
     AgentDashboardCardStore.setStatus(identity, card.cardId, {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop } from "@avandar/utils";
 import { JSDOM } from "jsdom";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -382,14 +383,9 @@ test("runtime requests and exported JSON Schema preserve an optional explicit ou
 });
 
 test("the editor offers both explicit terminal outcomes", () => {
-  const control = statusCycleContract.controls.find(({ path }) => {
-    return path === "terminalOutcome";
-  });
-  assert.ok(control?.kind === "select" && "options" in control);
-  assert.deepEqual(
-    control.options.map(({ value }) => {
-      return value;
-    }),
-    ["success", "neutral"],
+  const control = statusCycleContract.controls.find(
+    propEq("path", "terminalOutcome"),
   );
+  assert.ok(control?.kind === "select" && "options" in control);
+  assert.deepEqual(control.options.map(prop("value")), ["success", "neutral"]);
 });

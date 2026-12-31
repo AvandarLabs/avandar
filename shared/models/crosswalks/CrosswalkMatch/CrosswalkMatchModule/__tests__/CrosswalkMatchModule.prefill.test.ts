@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { CrosswalkMatch } from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatch.ts";
 import {
@@ -234,11 +235,7 @@ describe("CrosswalkMatch.prefillLayout", () => {
       entriesById: ENTRIES,
     });
 
-    expect(
-      prefills.map((prefill) => {
-        return prefill.columnId;
-      }),
-    ).toEqual([SEX, ONSET, ZIP]);
+    expect(prefills.map(prop("columnId"))).toEqual([SEX, ONSET, ZIP]);
   });
 
   it("ignores a carried fill for a column the crosswalk no longer has", () => {
@@ -252,10 +249,6 @@ describe("CrosswalkMatch.prefillLayout", () => {
       entriesById: ENTRIES,
     });
 
-    expect(
-      prefills.map((prefill) => {
-        return prefill.columnId;
-      }),
-    ).toEqual([CASE]);
+    expect(prefills.map(prop("columnId"))).toEqual([CASE]);
   });
 });

@@ -1,3 +1,4 @@
+import { propGte } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import { mixPoints } from "../../geometry/mixPoints/mixPoints";
 import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
@@ -152,9 +153,7 @@ function _getWorkingHand({
   const turns = copies.map((_, turnIndex) => {
     return _getTurn({ span, index: turnIndex, numTurns: numCopies });
   });
-  const index = turns.findIndex(({ move }) => {
-    return frame <= move.to;
-  });
+  const index = turns.findIndex(propGte("move.to", frame));
   const { reach, move } = turns[index];
   if (frame >= move.from) {
     const { x, artifact } = copies[index];

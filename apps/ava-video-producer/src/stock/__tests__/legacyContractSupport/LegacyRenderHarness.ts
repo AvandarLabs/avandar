@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { valNotEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { stockRenderers } from "../../registry/stockRenderers/stockRenderers";
@@ -30,9 +31,7 @@ const _normalizeSvgIds = (markup: string): string => {
     .replace(/<([a-zA-Z]+)((?:\s+[^\s=>]+="[^"]*")*)\s*(\/?)>/g, (...match) => {
       const [, tag, attributes, selfClosing] = match as string[];
       const sorted = (attributes.match(/[^\s=>]+="[^"]*"/g) ?? [])
-        .filter((attribute) => {
-          return attribute !== 'stroke-width="1"';
-        })
+        .filter(valNotEq('stroke-width="1"'))
         .sort();
       return `<${[tag, ...sorted].join(" ")}${selfClosing}>`;
     });

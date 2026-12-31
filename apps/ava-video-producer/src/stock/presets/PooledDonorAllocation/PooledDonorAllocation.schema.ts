@@ -179,9 +179,7 @@ function _validatePooledDonorAllocationInput({
   _validatePooledDonorAllocationAllocations({ input, issue });
   if (
     input.requests.some(({ id }) => {
-      return !input.allocations.some(({ requestId }) => {
-        return id === requestId;
-      });
+      return !input.allocations.some(propEq("requestId", id));
     })
   ) {
     issue("allocations", "Every request must receive at least one credit.");

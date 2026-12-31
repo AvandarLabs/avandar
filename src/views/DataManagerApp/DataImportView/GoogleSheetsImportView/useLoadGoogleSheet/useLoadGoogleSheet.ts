@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useState } from "react";
 import { uuid } from "$/lib/uuid";
@@ -37,9 +38,7 @@ function useProcessSelectedGoogleSheetTab(
     importGoogleSheetTab,
   } = options;
   return useCallback(() => {
-    const tab = availableTabs?.find((candidate) => {
-      return candidate.sheetId === selectedTabId;
-    });
+    const tab = availableTabs?.find(propEq("sheetId", selectedTabId));
     if (!pickedSheet || !tab || !availableTabs) {
       return;
     }

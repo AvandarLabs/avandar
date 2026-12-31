@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { CatchmentUnionGaps } from "../../../presets/CatchmentUnionGaps/CatchmentUnionGaps";
 import { fixtures as catchmentFixtures } from "../../../presets/CatchmentUnionGaps/CatchmentUnionGaps.fixtures";
 import { inputSchema as catchmentSchema } from "../../../presets/CatchmentUnionGaps/CatchmentUnionGaps.schema";
@@ -37,12 +38,7 @@ const themes = [
     semantic: { color: { surface: "#ffffff80", inactive: "#8a8f94" } },
   }),
 ];
-const THEME_NAMES = [
-  "classic",
-  ...themes.map(({ name }) => {
-    return name;
-  }),
-];
+const THEME_NAMES = ["classic", ...themes.map(prop("name"))];
 
 const catchment = makePresetStage({
   presetId: "catchment-union-gaps",

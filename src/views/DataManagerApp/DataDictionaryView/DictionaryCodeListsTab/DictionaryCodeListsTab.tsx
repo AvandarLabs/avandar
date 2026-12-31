@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Text } from "@mantine/core";
 import { CodeListDetail } from "@/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail";
@@ -26,9 +27,8 @@ export function DictionaryCodeListsTab({
   onDraftChange,
 }: Readonly<Props>): ReactNode {
   const selected =
-    draft.codeLists.find((list) => {
-      return list.id === selectedCodeListId;
-    }) ?? draft.codeLists[0];
+    draft.codeLists.find(propEq("id", selectedCodeListId)) ??
+    draft.codeLists[0];
 
   return (
     <div className={css.dictionaryCodeListsTab}>

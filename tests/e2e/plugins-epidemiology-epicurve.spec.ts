@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
 import {
@@ -155,9 +156,7 @@ async function _deleteDashboardsNamed(
     .select("id")
     .eq("workspace_id", workspaceId)
     .eq("name", dashboardName);
-  const dashboardIds = (dashboards ?? []).map((dashboard) => {
-    return dashboard.id;
-  });
+  const dashboardIds = (dashboards ?? []).map(prop("id"));
   if (dashboardIds.length === 0) {
     return;
   }

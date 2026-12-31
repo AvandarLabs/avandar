@@ -1,7 +1,7 @@
 /** What holds each parcel on its way, and that nothing ever turns back. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, valNotEq } from "@avandar/utils";
 import { getFrames, readFrame, type CargoFrame } from "./cargoStage";
 import {
   getStrongest,
@@ -63,9 +63,7 @@ function _getNumTurns(values: readonly number[]): number {
       const change = value - values[index];
       return Math.abs(change) < 1e-6 ? 0 : Math.sign(change);
     })
-    .filter((direction) => {
-      return direction !== 0;
-    });
+    .filter(valNotEq(0));
   return directions.filter((direction, index) => {
     return index > 0 && direction !== directions[index - 1];
   }).length;

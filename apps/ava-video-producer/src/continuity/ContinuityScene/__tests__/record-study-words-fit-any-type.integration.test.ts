@@ -7,6 +7,7 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import study from "../../../../storyboards/explainers/study-record-to-relationships.json";
 import { getDrawnStockPaintFromMarkup } from "../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { makeStockTextExtremes } from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
@@ -217,9 +218,7 @@ STUDIO_ROWS.forEach(({ name, themeId, patches }) => {
       const drawn = words.filter(({ label }) => {
         return nodeWords.includes(label);
       });
-      const names = drawn.map(({ label }) => {
-        return label;
-      });
+      const names = drawn.map(prop("label"));
       assert.deepEqual(names.sort(), nodeWords, `beat f${beatFrame}`);
       drawn.forEach((word) => {
         const where = `beat f${beatFrame}: ${JSON.stringify(word)}`;

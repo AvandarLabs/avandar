@@ -7,6 +7,7 @@ import {
   promptToConfirmReset,
 } from "@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts";
 import { Acclimate } from "@avandar/acclimate";
+import { prop } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   API_URL,
@@ -167,9 +168,7 @@ describe("resetPipelineCommand (execution records)", () => {
     ).resolves.toBeUndefined();
 
     expect([
-      getDeletes(requests).map((request) => {
-        return request.table;
-      }),
+      getDeletes(requests).map(prop("table")),
       getCombinedLogs(),
     ]).toEqual([
       ["pipeline_scope_checkpoints", "data_catalog_listings"],

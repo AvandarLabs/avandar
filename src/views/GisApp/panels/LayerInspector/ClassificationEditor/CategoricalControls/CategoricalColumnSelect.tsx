@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
@@ -57,9 +58,7 @@ export function CategoricalColumnSelect({
       // Not `onChange`, which stays silent when the shown option is picked.
       // Picking a suggested column confirms it, so that must be reported.
       onOptionSubmit={(nextColumnId) => {
-        const column = allColumns.find((candidate) => {
-          return candidate.id === nextColumnId;
-        });
+        const column = allColumns.find(propEq("id", nextColumnId));
         if (column) {
           onColumnChange(column);
         }

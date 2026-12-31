@@ -1,4 +1,4 @@
-import { isDefined } from "@avandar/utils";
+import { isDefined, propNotEq, propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { normalizeQueryFilters } from "$/models/queries/StructuredQuery/normalizeQueryFilters/normalizeQueryFilters";
@@ -34,12 +34,8 @@ function useRemovedFiltersMessage(): (issues: FilterIssues) => string {
   const { t } = useLingui();
   return useCallback(
     (issues) => {
-      const hasMissingColumn = issues.some((issue) => {
-        return issue.reason !== "unsupported";
-      });
-      const hasListField = issues.some((issue) => {
-        return issue.reason === "unsupported";
-      });
+      const hasMissingColumn = issues.some(propNotEq("reason", "unsupported"));
+      const hasListField = issues.some(propEq("reason", "unsupported"));
       return [
         hasMissingColumn
           ? t`They referenced columns this data source does not have.`

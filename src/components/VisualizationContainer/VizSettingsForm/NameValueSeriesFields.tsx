@@ -1,5 +1,5 @@
 import { makeSelectOptions, Select } from "@avandar/ui";
-import { propPasses } from "@avandar/utils";
+import { propPasses, propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Stack } from "@mantine/core";
 import { useMemo } from "react";
@@ -25,9 +25,7 @@ function _findFieldId({
   fields: readonly QueryResult.ColumnWithId[];
   selectedId: string | null;
 }): QueryColumn.Id | undefined {
-  return fields.find((column) => {
-    return column.id === selectedId;
-  })?.id;
+  return fields.find(propEq("id", selectedId))?.id;
 }
 
 function _buildFieldOptionLists(fields: readonly QueryResult.ColumnWithId[]) {

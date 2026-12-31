@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { assembleQuantities } from "../assembleQuantities/assembleQuantities";
 import {
   applyCalibration,
@@ -36,9 +37,7 @@ function _chartAxis({
   calibration: AxisCalibration;
   ticks: readonly AxisTick[];
 }): ChartAxisFit {
-  const values = ticks.map((tick) => {
-    return tick.value;
-  });
+  const values = ticks.map(prop("value"));
   return {
     min: Math.min(...values),
     max: Math.max(...values),

@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { propEq } from "@avandar/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -94,18 +95,16 @@ function QueryWrapper({ children }: { children: ReactNode }): JSX.Element {
 function getDescriptionCell(columnName: string): HTMLElement {
   const row = screen.getByRole("row", { name: new RegExp(columnName) });
   const headers = screen.getAllByRole("columnheader");
-  const descriptionIdx = headers.findIndex((header) => {
-    return header.textContent === "Description";
-  });
+  const descriptionIdx = headers.findIndex(
+    propEq("textContent", "Description"),
+  );
   return within(row).getAllByRole("cell")[descriptionIdx]!;
 }
 
 function getTypeCell(columnName: string): HTMLElement {
   const row = screen.getByRole("row", { name: new RegExp(columnName) });
   const headers = screen.getAllByRole("columnheader");
-  const typeIdx = headers.findIndex((header) => {
-    return header.textContent === "Type";
-  });
+  const typeIdx = headers.findIndex(propEq("textContent", "Type"));
   return within(row).getAllByRole("cell")[typeIdx]!;
 }
 

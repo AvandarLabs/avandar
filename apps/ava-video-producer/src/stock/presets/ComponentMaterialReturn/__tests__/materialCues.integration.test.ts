@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop, valLt } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   getDistance,
@@ -37,9 +38,7 @@ function _getTextOpacity({
   ...shot
 }: Readonly<Shot & Readonly<{ text: string }>>): number {
   const drawn = getDrawnStockPaintFromMarkup(drawMaterial(shot)).texts.find(
-    ({ label }) => {
-      return label === text;
-    },
+    propEq("label", text),
   );
   return drawn ? (drawn.lines[0].opacity ?? 1) : 0;
 }
@@ -53,12 +52,7 @@ function _getMarkOpacity({
     ink: getPaintedInkFromMarkup(drawMaterial(shot)),
     name,
   });
-  return Math.max(
-    0,
-    ...ink.map(({ opacity }) => {
-      return opacity;
-    }),
-  );
+  return Math.max(0, ...ink.map(prop("opacity")));
 }
 
 /** The total a zone shows in a frame, or undefined before it has one. */
@@ -197,9 +191,7 @@ test("no zone counts a part before that part lies in it", () => {
     Array.from({ length: 320 }, (_, index) => {
       return 30 + index / 4;
     })
-      .filter((frame) => {
-        return frame < 109;
-      })
+      .filter(valLt(109))
       .forEach((frame) => {
         const markup = drawMaterial({ frame, input });
         const counted = ["assembled", "recycle", "residue"].reduce(
@@ -327,14 +319,7 @@ test("the shell is drawn around the parts, for both kinds of device", () => {
         }),
         ...input.replacementInputs,
       ];
-      assert.deepEqual(
-        inside.map(({ id }) => {
-          return id;
-        }),
-        assembled.map(({ id }) => {
-          return id;
-        }),
-      );
+      assert.deepEqual(inside.map(prop("id")), assembled.map(prop("id")));
       const { left, right, top } = getUnion(inside)!;
       [left - shell.left, shell.right - right, top - shell.top].forEach(
         (margin) => {

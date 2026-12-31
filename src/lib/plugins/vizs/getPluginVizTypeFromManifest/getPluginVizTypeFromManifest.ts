@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import type {
   PluginManifest,
   PluginVizType,
@@ -14,7 +15,5 @@ export function getPluginVizTypeFromManifest(options: {
   pluginVizId: string;
 }): PluginVizType | undefined {
   const { manifest, pluginVizId } = options;
-  return manifest.contributes.vizTypes.find((vizType) => {
-    return vizType.id === pluginVizId;
-  });
+  return manifest.contributes.vizTypes.find(propEq("id", pluginVizId));
 }

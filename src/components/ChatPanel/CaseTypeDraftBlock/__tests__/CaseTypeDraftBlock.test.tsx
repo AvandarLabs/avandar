@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 /**
  * The draft card is the whole point of the Case Manager flow: it must arrive
  * prefilled, and confirming it must persist exactly what the user sees, so
@@ -228,9 +229,9 @@ describe("CaseTypeDraftBlock", () => {
   it("shows each dataset's own join key", () => {
     render(<CaseTypeDraftBlock />);
 
-    const joinKeys = screen.getAllByLabelText("Join key").filter((element) => {
-      return element.tagName === "INPUT";
-    });
+    const joinKeys = screen
+      .getAllByLabelText("Join key")
+      .filter(propEq("tagName", "INPUT"));
     expect(joinKeys).toHaveLength(2);
     expect(joinKeys[0]).toHaveValue("fips");
     expect(joinKeys[1]).toHaveValue("county_fips");
@@ -327,9 +328,9 @@ describe("CaseTypeDraftBlock", () => {
         sourceDatasets: [
           { datasetId: DEATHS_DATASET_ID, primaryKeyColumnId: FIPS_COLUMN_ID },
         ],
-        attributes: makeDraft().attributes.filter((attribute) => {
-          return attribute.datasetId === DEATHS_DATASET_ID;
-        }),
+        attributes: makeDraft().attributes.filter(
+          propEq("datasetId", DEATHS_DATASET_ID),
+        ),
       },
     });
     render(<CaseTypeDraftBlock />);

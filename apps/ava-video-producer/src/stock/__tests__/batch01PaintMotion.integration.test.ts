@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import classicDocument from "../../../themes/classic.theme.json";
 import { stockContracts } from "../registry/stockContracts";
 import {
@@ -50,11 +51,7 @@ test("Schema Mapping rejects titles that cross the actual curved panel edge", ()
     179,
   );
   _assertRejected(result, "sourceLabel");
-  assert.ok(
-    result.report.issues.some((issue) => {
-      return issue.field === "input.targetLabel";
-    }),
-  );
+  assert.ok(result.report.issues.some(propEq("field", "input.targetLabel")));
 });
 
 (

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
@@ -260,9 +261,7 @@ test("the default's labels break only between words in any theme", () => {
       if (drawn.showLedger) {
         Object.values(input.copy).forEach((text) => {
           assert.ok(
-            labels.some(({ label }) => {
-              return label === text;
-            }),
+            labels.some(propEq("label", text)),
             `${themeName}: ${text}`,
           );
         });

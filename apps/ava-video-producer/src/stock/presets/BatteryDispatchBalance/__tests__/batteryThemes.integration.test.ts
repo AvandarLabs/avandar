@@ -1,6 +1,7 @@
 /** No theme changes the order of the cycle, its account or its last hold. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valEq, propNotEq, prop, propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import {
   drawBattery,
@@ -52,9 +53,7 @@ function _findLastFrame({
 function _getStory(frames: readonly BatteryFrame[]): Story {
   const isMoving = (leg: string) => {
     return ({ activeLegs }: BatteryFrame) => {
-      return activeLegs.some((active) => {
-        return active === leg;
-      });
+      return activeLegs.some(valEq(leg));
     };
   };
   return {
@@ -64,9 +63,7 @@ function _getStory(frames: readonly BatteryFrame[]): Story {
     }),
     dispatched: frames.findIndex(isMoving("delivery")),
     delivered: _findLastFrame({ frames, isMoving: isMoving("delivery") }),
-    written: frames.findIndex(({ equation }) => {
-      return equation !== "";
-    }),
+    written: frames.findIndex(propNotEq("equation", "")),
   };
 }
 
@@ -97,9 +94,7 @@ function _assertFillTurnsOnce({
   const { battery, cycle } = INPUTS[inputName];
   const start = battery.initialStoredKwh;
   const peak = start + cycle.chargeInputKwh - cycle.chargeLossKwh;
-  const heights = frames.map(({ fillHeight }) => {
-    return fillHeight;
-  });
+  const heights = frames.map(prop("fillHeight"));
   const top = (150 * peak) / battery.capacityKwh;
   const reached = heights.findIndex((height) => {
     return Math.abs(height - top) < 1e-9;
@@ -121,9 +116,7 @@ THEME_NAMES.forEach((themeName) => {
     _assertStory({ frames, themeName });
     _assertFillTurnsOnce({ frames, inputName });
     frames.forEach(({ windows }, frame) => {
-      const numActive = windows.filter(({ state }) => {
-        return state === "active";
-      }).length;
+      const numActive = windows.filter(propEq("state", "active")).length;
       assert.ok(numActive <= 1, `f${frame}`);
     });
     const { written } = _getStory(frames);

@@ -1,4 +1,5 @@
 import { getIsOnline } from "@avandar/browser-utils";
+import { propEq } from "@avandar/utils";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
@@ -48,9 +49,9 @@ function useSuccessMessage(
           ? t`Removed the dictionaries from ${datasetName}. The data is unchanged.`
           : t`Attached to ${datasetName}. The data is unchanged.`;
       case "in_place": {
-        const convertedCount = request.bindings.filter((binding) => {
-          return binding.mode === "convert";
-        }).length;
+        const convertedCount = request.bindings.filter(
+          propEq("mode", "convert"),
+        ).length;
         return plural(convertedCount, {
           one: `Changed # column of ${datasetName}.`,
           other: `Changed # columns of ${datasetName}.`,

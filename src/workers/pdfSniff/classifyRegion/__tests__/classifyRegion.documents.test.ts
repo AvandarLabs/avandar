@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { clipToRegion } from "../../clipToRegion/clipToRegion";
 import { extractPageGeometry } from "../../extractPageGeometry/extractPageGeometry";
@@ -80,9 +81,7 @@ describe("classifyRegion on real documents", () => {
     // borders, and reading them as a table's rules is what made the first
     // extraction after every drag return nothing.
     expect(
-      region.rules.filter((rule) => {
-        return rule.orientation === "horizontal";
-      }).length,
+      region.rules.filter(propEq("orientation", "horizontal")).length,
     ).toBeGreaterThanOrEqual(2);
     expect(result.shape).toBe("labelled_graphic");
     expect(result.evidence.join(" ")).toMatch(

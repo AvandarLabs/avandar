@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { PLUGIN_AI_TOOLS } from "$/agent/dataAgent/pluginAiTools.gen";
 import { ExplorerPluginResultStore } from "@/lib/plugins/ExplorerPluginResultStore/ExplorerPluginResultStore";
 import { QueryHandleRegistry } from "@/lib/plugins/QueryHandleRegistry/QueryHandleRegistry";
@@ -13,9 +14,7 @@ import type {
 } from "@avandar/plugin-sdk";
 
 const FIT_REGRESSION_DECLARATION: PluginAiToolDeclaration | undefined =
-  PLUGIN_AI_TOOLS.find((declaration) => {
-    return declaration.name === "fitRegression";
-  });
+  PLUGIN_AI_TOOLS.find(propEq("name", "fitRegression"));
 
 /**
  * The plugin AI tools the eval offers: the epidemiology `fitRegression`

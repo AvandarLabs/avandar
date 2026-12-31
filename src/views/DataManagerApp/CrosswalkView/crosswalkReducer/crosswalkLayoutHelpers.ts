@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import { CrosswalkSql } from "$/models/crosswalks/CrosswalkSql/CrosswalkSql";
 import type { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
@@ -24,9 +25,7 @@ export function getRefreshedStatus(
     return layout.status;
   }
   return CrosswalkLayout.getStatusAfterFill({
-    columnIds: draft.columns.map((column) => {
-      return column.id;
-    }),
+    columnIds: draft.columns.map(prop("id")),
     filledColumnIds: new Set(Object.keys(draft.mappings[layout.id] ?? {})),
   });
 }

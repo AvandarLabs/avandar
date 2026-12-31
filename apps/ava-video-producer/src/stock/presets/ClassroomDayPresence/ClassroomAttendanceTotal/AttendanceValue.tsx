@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
@@ -25,9 +26,7 @@ function _getDayTotals({
     const total =
       state === "roster"
         ? count
-        : day.records.filter((record) => {
-            return record.state === state;
-          }).length;
+        : day.records.filter(propEq("state", state)).length;
     return _formatTotal({ total, state, count });
   });
 }

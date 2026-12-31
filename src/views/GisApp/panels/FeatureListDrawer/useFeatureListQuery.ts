@@ -1,5 +1,5 @@
 import { useQuery } from "@avandar/query-hooks";
-import { where } from "@avandar/utils";
+import { where, propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useMemo } from "react";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
@@ -161,9 +161,7 @@ export function useFeatureListQuery(
       layerId,
       ...getFeatureListQueryKey({
         config,
-        layer: config.layers.find((candidate) => {
-          return candidate.id === layerId;
-        }),
+        layer: config.layers.find(propEq("id", layerId)),
       }),
     ],
   };

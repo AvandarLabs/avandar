@@ -1,7 +1,7 @@
 /** Emitted geometry protects the authored accounting and identity semantics. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, valLte } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
@@ -204,9 +204,7 @@ function _getVisibleTexts({
   input,
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] {
-  const numVisits = [82, 100, 118].filter((contact) => {
-    return frame >= contact;
-  }).length;
+  const numVisits = [82, 100, 118].filter(valLte(frame)).length;
   const isUncovered = frame >= 36;
   return [
     ...(isUncovered ? input.cells.map(prop("label")) : []),

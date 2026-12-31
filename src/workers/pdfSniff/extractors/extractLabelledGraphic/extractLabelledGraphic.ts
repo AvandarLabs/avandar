@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { assembleLabels } from "../../assembleLabels/assembleLabels";
 import { assembleQuantities } from "../../assembleQuantities/assembleQuantities";
 import { findPlotFrame } from "../../findPlotFrame/findPlotFrame";
@@ -93,9 +94,7 @@ function _buildGraphicTable(params: {
     }),
   );
   const { pairs, unmatchedLabels, unmatchedValues } = pairByProximity({
-    values: quantities.map((quantity) => {
-      return quantity.item;
-    }),
+    values: quantities.map(prop("item")),
     labels: assembleLabels(labelItems),
     ambiguityThreshold,
   });

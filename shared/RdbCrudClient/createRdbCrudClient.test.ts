@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { makeParserRegistry } from "@avandar/clients";
+import { valNotEq } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { __setIpcBridgeForTests } from "$/platform/ipc/client.ts";
@@ -141,9 +142,7 @@ function _registerListener(options: {
   return () => {
     listeners.set(
       channel,
-      (listeners.get(channel) ?? []).filter((entry) => {
-        return entry !== listener;
-      }),
+      (listeners.get(channel) ?? []).filter(valNotEq(listener)),
     );
   };
 }

@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 /**
  * Executed tests for `makeConceptAttributeColumnsFromMetadata`: core mapping
  * resolution, grain preservation, value rules, and validation failures.
@@ -177,9 +178,7 @@ describe("makeConceptAttributeColumnsFromMetadata", () => {
 
     const tags = makeConceptAttributeColumnsFromMetadata(
       metadata,
-    ).attributeColumns.find((column) => {
-      return column.attributeName === "tags";
-    });
+    ).attributeColumns.find(propEq("attributeName", "tags"));
 
     expect(tags).toMatchObject({ kind: "dataset_column", valueShape: "list" });
     expect(tags).not.toHaveProperty("valuePickerRuleType");
@@ -248,10 +247,6 @@ describe("makeConceptAttributeColumnsFromMetadata", () => {
 
     const rows = await queryConceptMetadata(metadata);
 
-    expect(
-      rows.map((row) => {
-        return row.tags;
-      }),
-    ).toEqual([["blue", "green"], ["red"], []]);
+    expect(rows.map(prop("tags"))).toEqual([["blue", "green"], ["red"], []]);
   });
 });

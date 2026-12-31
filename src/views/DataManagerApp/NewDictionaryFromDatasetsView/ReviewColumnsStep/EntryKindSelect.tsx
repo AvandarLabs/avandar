@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
@@ -29,9 +30,7 @@ export function EntryKindSelect({
         return { value: kind, label: copy.kindShortLabels[kind] };
       })}
       onChange={(value) => {
-        const kind = DataDictionary.ENTRY_KINDS.find((current) => {
-          return current === value;
-        });
+        const kind = DataDictionary.ENTRY_KINDS.find(valEq(value));
         if (kind) {
           dispatch({ type: "set_entry_kind", entryKey: entry.key, kind });
         }

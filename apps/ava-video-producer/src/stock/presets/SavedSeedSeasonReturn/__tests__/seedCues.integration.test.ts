@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
@@ -167,9 +167,7 @@ test("the color of a loss first shows when a loss is picked up on f74", () => {
     const { highlight } = getTheme("classic").semantic.color;
     const getLossInk = (frame: number) => {
       return getPaintedInkFromMarkup(drawSeed({ frame, input })).filter(
-        ({ color }) => {
-          return color === highlight;
-        },
+        propEq("color", highlight),
       );
     };
     [0, 14, 24, 36, 48, 60, 73, 73.75].forEach((frame) => {
@@ -208,9 +206,7 @@ test("the choice is said when it is made, and each season on its first frame", (
   timingThemes.forEach((themeName) => {
     const says = ({ frame, text }: { frame: number; text: string }) => {
       return getWordsFromMarkup(drawSeed({ frame, themeName })).some(
-        ({ label }) => {
-          return label === text;
-        },
+        propEq("label", text),
       );
     };
     (
@@ -300,9 +296,7 @@ test("with quantities off no frame shows a number or a unit", () => {
   const input = SEED_INPUTS.quantitiesOff;
   LOOP_FRAMES.forEach((frame) => {
     const labels = getWordsFromMarkup(drawSeed({ frame, input })).map(
-      ({ label }) => {
-        return label;
-      },
+      prop("label"),
     );
     labels.forEach((label) => {
       assert.doesNotMatch(label, /\d/, `f${frame}`);

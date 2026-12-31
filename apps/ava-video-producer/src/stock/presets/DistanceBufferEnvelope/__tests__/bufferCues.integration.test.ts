@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -171,9 +172,7 @@ test("every point is judged at once on f90, and by its shape as well", () => {
       [90, 100, 109, 142, 165].forEach((frame) => {
         const judged = getJudged(frame);
         assert.deepEqual(
-          judged.map(({ verdict }) => {
-            return verdict;
-          }),
+          judged.map(prop("verdict")),
           expected,
           `${where} f${frame}`,
         );

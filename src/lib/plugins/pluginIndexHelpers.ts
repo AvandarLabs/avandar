@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { PLUGIN_INDEX } from "virtual:ava-plugin-index";
 import type { PluginIndexEntry } from "@/lib/plugins/PluginIndex.types";
 
@@ -17,7 +18,5 @@ export function getBundledPluginEntries(): readonly PluginIndexEntry[] {
 export function getPluginIndexEntry(
   pluginId: string,
 ): PluginIndexEntry | undefined {
-  return PLUGIN_INDEX.find((entry) => {
-    return entry.id === pluginId;
-  });
+  return PLUGIN_INDEX.find(propEq("id", pluginId));
 }

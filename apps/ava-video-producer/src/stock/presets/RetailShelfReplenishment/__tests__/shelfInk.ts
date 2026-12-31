@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { prop } from "@avandar/utils";
 import type { Point, ShelfFrame } from "./readShelfFrame";
 
 /** The edges of something painted, or of a good or a person. */
@@ -35,12 +36,8 @@ export function getLinesFromMarkup({
 
 /** The box around a line, or around any other points. */
 export function getBoxAround(points: readonly Point[]): Box {
-  const xs = points.map(({ x }) => {
-    return x;
-  });
-  const ys = points.map(({ y }) => {
-    return y;
-  });
+  const xs = points.map(prop("x"));
+  const ys = points.map(prop("y"));
   return {
     left: Math.min(...xs),
     right: Math.max(...xs),

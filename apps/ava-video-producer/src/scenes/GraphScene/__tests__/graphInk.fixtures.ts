@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /*
  * Reads the boxes a graph paints from its markup: strokes included, and with
  * every shift and turn around a shape applied.
@@ -23,26 +24,10 @@ export function getNumber(
 /** The smallest box around several boxes. */
 export function getUnion(inks: readonly Ink[]): Ink {
   return {
-    left: Math.min(
-      ...inks.map(({ left }) => {
-        return left;
-      }),
-    ),
-    top: Math.min(
-      ...inks.map(({ top }) => {
-        return top;
-      }),
-    ),
-    right: Math.max(
-      ...inks.map(({ right }) => {
-        return right;
-      }),
-    ),
-    bottom: Math.max(
-      ...inks.map(({ bottom }) => {
-        return bottom;
-      }),
-    ),
+    left: Math.min(...inks.map(prop("left"))),
+    top: Math.min(...inks.map(prop("top"))),
+    right: Math.max(...inks.map(prop("right"))),
+    bottom: Math.max(...inks.map(prop("bottom"))),
   };
 }
 

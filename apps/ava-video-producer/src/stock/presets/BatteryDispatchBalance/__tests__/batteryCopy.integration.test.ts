@@ -1,7 +1,7 @@
 /** What the contract publishes about the cycle is what a viewer sees. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, valNotEq } from "@avandar/utils";
 import { batteryDispatchBalanceContract as contract } from "../BatteryDispatchBalance.contract";
 import { drawBattery, INPUT_NAMES, type InputName } from "./batteryStage";
 import { readBatteryFrame, type BatteryFrame } from "./readBatteryFrame";
@@ -49,9 +49,7 @@ test("every beat describes what moves between its frames", () => {
     return new Set(
       Array.from({ length: endFrame - startFrame + 1 }, (_, index) => {
         return _getMotion(startFrame + index);
-      }).filter((move) => {
-        return move !== "";
-      }),
+      }).filter(valNotEq("")),
     );
   });
   assert.deepEqual(

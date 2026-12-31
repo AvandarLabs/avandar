@@ -1,4 +1,4 @@
-import { isDefined, makeMap, prop } from "@avandar/utils";
+import { isDefined, makeMap, prop, propEq } from "@avandar/utils";
 import type {
   DashboardMapContext,
   DashboardMapPromptSection,
@@ -147,9 +147,7 @@ export function makeDashboardMapPromptSectionFromContext(
   }>,
 ): DashboardMapPromptSection {
   const aliasByDatasetId = makeMap(
-    options.aliases.filter((entry) => {
-      return entry.kind === "dataset";
-    }),
+    options.aliases.filter(propEq("kind", "dataset")),
     { key: "datasetId", valueKey: "alias" },
   );
   const formattedLinks = _buildFormattedLinks({

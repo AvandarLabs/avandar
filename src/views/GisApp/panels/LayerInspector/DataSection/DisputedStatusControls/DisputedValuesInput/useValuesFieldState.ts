@@ -1,3 +1,4 @@
+import { valNotEq } from "@avandar/utils";
 import { useCombobox } from "@mantine/core";
 import { useState } from "react";
 import type { ComboboxStore } from "@mantine/core";
@@ -56,11 +57,7 @@ export function useValuesFieldState(
       combobox.closeDropdown();
     },
     removeValue: (removedValue) => {
-      onChange(
-        value.filter((existing) => {
-          return existing !== removedValue;
-        }),
-      );
+      onChange(value.filter(valNotEq(removedValue)));
     },
   };
 }

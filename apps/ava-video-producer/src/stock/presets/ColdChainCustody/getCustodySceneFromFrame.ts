@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import {
@@ -73,9 +74,7 @@ function _getRowState({
   Options & { schedule: CustodySchedule; crate: number }
 >): CustodyRowState {
   const { facts, legs, rows } = schedule;
-  const ports = layout.stops.map(({ x }) => {
-    return x;
-  });
+  const ports = layout.stops.map(prop("x"));
   return {
     opacity: _getShown({ frame, motion, cue: rows[crate] }) ?? 0,
     containerX: legs[crate].reduce((x, leg, index) => {

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   buildProposalJson,
   CENSUS_DATASET_ID,
@@ -95,11 +96,7 @@ describe("parseProposeCaseType", () => {
       }),
     );
 
-    expect(
-      parsed?.attributes.map((attribute) => {
-        return attribute.name;
-      }),
-    ).toEqual(["State"]);
+    expect(parsed?.attributes.map(prop("name"))).toEqual(["State"]);
   });
 
   it("drops a source dataset the model listed twice", () => {
@@ -172,11 +169,10 @@ describe("parseProposeCaseType", () => {
       ]),
     );
 
-    expect(
-      parsed?.attributes.map((attribute) => {
-        return attribute.valueShape;
-      }),
-    ).toEqual(["single", "single"]);
+    expect(parsed?.attributes.map(prop("valueShape"))).toEqual([
+      "single",
+      "single",
+    ]);
   });
 
   it("keeps the label column and every join key to one value even when proposed as lists", () => {
@@ -200,11 +196,11 @@ describe("parseProposeCaseType", () => {
       ]),
     );
 
-    expect(
-      parsed?.attributes.map((attribute) => {
-        return attribute.valueShape;
-      }),
-    ).toEqual(["single", "single", "list"]);
+    expect(parsed?.attributes.map(prop("valueShape"))).toEqual([
+      "single",
+      "single",
+      "list",
+    ]);
   });
 
   it("includes attributes by default as one value and falls back to most_frequent", () => {
@@ -290,9 +286,7 @@ describe("parseProposeCaseType", () => {
       }),
     );
 
-    const names = parsed?.attributes.map((attribute) => {
-      return attribute.name;
-    });
+    const names = parsed?.attributes.map(prop("name"));
     expect(names).toEqual(["Region"]);
   });
 

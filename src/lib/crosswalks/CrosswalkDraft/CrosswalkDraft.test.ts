@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
@@ -154,11 +155,11 @@ describe("CrosswalkDraft.fromContents", () => {
   });
 
   it("puts the reference first, then layouts by first dataset name, empty last", () => {
-    expect(
-      draft.layouts.map((layout) => {
-        return layout.id;
-      }),
-    ).toEqual([REFERENCE_ID, KINGS_LAYOUT_ID, EMPTY_LAYOUT_ID]);
+    expect(draft.layouts.map(prop("id"))).toEqual([
+      REFERENCE_ID,
+      KINGS_LAYOUT_ID,
+      EMPTY_LAYOUT_ID,
+    ]);
   });
 
   it("sorts each layout's datasets by name and keys it by its column names", () => {

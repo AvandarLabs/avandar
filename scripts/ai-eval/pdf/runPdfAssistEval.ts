@@ -18,6 +18,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { valNotEq } from "@avandar/utils";
 import { parseRegionResponse } from "@/workers/pdfSniff/llm/parseRegionResponse/parseRegionResponse";
 import { readOpenRouterApiKey } from "../runtime/readOpenRouterApiKey";
 import { gradePdfAssist, tableToFigures } from "./gradePdfAssist";
@@ -70,9 +71,7 @@ async function _runCase({
 
 function _parseOptions() {
   const { values } = parseArgs({
-    args: process.argv.slice(2).filter((arg) => {
-      return arg !== "--";
-    }),
+    args: process.argv.slice(2).filter(valNotEq("--")),
     options: {
       setup: { type: "string", default: "chat-route" },
       model: { type: "string", default: "anthropic/claude-haiku-5.5" },

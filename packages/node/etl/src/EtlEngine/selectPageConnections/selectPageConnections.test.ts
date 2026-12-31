@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { OutOfOrderConnectionError } from "@etl/EtlEngine/OutOfOrderConnectionError";
 import { selectPageConnections } from "@etl/EtlEngine/selectPageConnections/selectPageConnections";
 import { describe, expect, it } from "vitest";
@@ -57,9 +58,7 @@ function _select(options: {
 }
 
 function _ids(connections: readonly Connection[]): string[] {
-  return connections.map((connection) => {
-    return connection.id;
-  });
+  return connections.map(prop("id"));
 }
 
 describe("selectPageConnections", () => {

@@ -1,3 +1,4 @@
+import { valNotEq, prop } from "@avandar/utils";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 import {
   buildKeptApartGroup,
@@ -88,9 +89,7 @@ function _toggleDataset({
   datasetId: Dataset.Id;
 }): Dataset.Id[] {
   return datasetIds.includes(datasetId)
-    ? datasetIds.filter((current) => {
-        return current !== datasetId;
-      })
+    ? datasetIds.filter(valNotEq(datasetId))
     : [...datasetIds, datasetId];
 }
 
@@ -102,11 +101,7 @@ function _acceptAndSelectNext({
   codeListKey: string;
 }): NewDictionaryState {
   const keys = state.proposal
-    ? DictionaryProposal.getCodings(state.proposal).codeLists.map(
-        (codeList) => {
-          return codeList.key;
-        },
-      )
+    ? DictionaryProposal.getCodings(state.proposal).codeLists.map(prop("key"))
     : [];
   return {
     ...state,

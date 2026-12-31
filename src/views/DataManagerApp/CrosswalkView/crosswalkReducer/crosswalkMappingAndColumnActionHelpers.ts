@@ -1,3 +1,4 @@
+import { propEq, propNotEq } from "@avandar/utils";
 import { uuid } from "$/lib/uuid";
 import {
   deriveColumnDataType,
@@ -41,12 +42,8 @@ function _hasLayoutAndColumn({
   columnId: string;
 }>): boolean {
   return (
-    draft.layouts.some((layout) => {
-      return layout.id === layoutId;
-    }) &&
-    draft.columns.some((column) => {
-      return column.id === columnId;
-    })
+    draft.layouts.some(propEq("id", layoutId)) &&
+    draft.columns.some(propEq("id", columnId))
   );
 }
 
@@ -134,9 +131,7 @@ export function confirmLayout(
   draft: CrosswalkDraft.T,
   layoutId: CrosswalkLayout.Id,
 ): CrosswalkDraft.T {
-  const layout = draft.layouts.find((candidate) => {
-    return candidate.id === layoutId;
-  });
+  const layout = draft.layouts.find(propEq("id", layoutId));
   if (!layout || layout.isReference) {
     return draft;
   }
@@ -227,16 +222,12 @@ export function removeColumn(
 ): CrosswalkDraft.T {
   if (
     draft.hiddenLayoutCount !== 0 ||
-    !draft.columns.some((column) => {
-      return column.id === columnId;
-    })
+    !draft.columns.some(propEq("id", columnId))
   ) {
     return draft;
   }
   const columns = draft.columns
-    .filter((column) => {
-      return column.id !== columnId;
-    })
+    .filter(propNotEq("id", columnId))
     .map((column, position) => {
       return { ...column, position };
     });

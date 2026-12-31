@@ -1,3 +1,4 @@
+import { valNotEq } from "@avandar/utils";
 import {
   getPeopleFromMarkup,
   type PaintedPerson,
@@ -88,9 +89,7 @@ function _joinStrokes({
     : [...joined].reverse();
   return _joinStrokes({
     line: [...line, ...onward],
-    strokes: strokes.filter((stroke) => {
-      return stroke !== joined;
-    }),
+    strokes: strokes.filter(valNotEq(joined)),
   });
 }
 

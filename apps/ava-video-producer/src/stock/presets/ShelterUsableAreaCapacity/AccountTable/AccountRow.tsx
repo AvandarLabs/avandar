@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useWordStack } from "../WordStack/useWordStack";
 import { WordStack } from "../WordStack/WordStack";
 import { Figure } from "./Figure";
@@ -21,12 +22,8 @@ export function AccountRow({
   room,
 }: Readonly<Props>): ReactNode {
   const { width, fontSize } = words;
-  const texts = labels.map(({ text }) => {
-    return text;
-  });
-  const fits = labels.map(({ fit }) => {
-    return fit;
-  });
+  const texts = labels.map(prop("text"));
+  const fits = labels.map(prop("fit"));
   const { labels: places, middle } = useWordStack({
     ...{ texts, width, fontSize, room },
   });

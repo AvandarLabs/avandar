@@ -1,6 +1,7 @@
 /** Lines, names and rooms stay readable and apart under every theme. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { mountSessionInDom } from "../../VaccinationSessionBalance/__tests__/VaccinationSessionBalance.test/mountSessionInDom";
 import { assertFollowsSentinelTheme } from "./assertFollowsSentinelTheme";
 import { assertWordsStayClear } from "./assertWordsStayClear";
@@ -187,9 +188,7 @@ test("long lines keep their size when they fit and shrink only when not", () => 
   const getSize = (name: InputName): number | undefined => {
     const { requestLabel } = INPUTS[name];
     return readFrame({ frame: 150, input: INPUTS[name] }).texts.find(
-      ({ label }) => {
-        return label === requestLabel;
-      },
+      propEq("label", requestLabel),
     )?.fontSize;
   };
   assert.equal(getSize("default"), 16);

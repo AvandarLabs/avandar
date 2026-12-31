@@ -126,9 +126,7 @@ export function getLabels({
   ...shot
 }: Readonly<Shot<Input> & Readonly<{ text: string }>>): SeenLabel[] {
   return getDrawnStockPaintFromMarkup(releaseStage.drawShot(shot))
-    .texts.filter(({ label }) => {
-      return label === text;
-    })
+    .texts.filter(propEq("label", text))
     .map((drawn) => {
       const { left, top, right, bottom } = getLetterBoxFromDrawnText(drawn);
       const { opacity = 1 } = drawn.lines[0];

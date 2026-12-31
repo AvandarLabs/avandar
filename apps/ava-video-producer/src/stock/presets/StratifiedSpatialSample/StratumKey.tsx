@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { getPartColumns } from "./getPartColumns";
 import { SAMPLE_CUES } from "./sampleCues.constants";
@@ -27,12 +28,8 @@ export function StratumKey({
   identity,
 }: Readonly<Props>): ReactNode {
   const columns = getPartColumns({ strata, sites, frame });
-  const names = columns.map(({ name }) => {
-    return name;
-  });
-  const figures = columns.map(({ figure }) => {
-    return figure;
-  });
+  const names = columns.map(prop("name"));
+  const figures = columns.map(prop("figure"));
   const types = {
     name: useRoomyType({ step: "3xs", rooms: names }),
     figure: useRoomyType({ step: "2xl", rooms: figures }),

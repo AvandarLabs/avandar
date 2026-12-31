@@ -1,7 +1,7 @@
 /** Band, reference and interpretation follow each other at every tempo. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, propGt } from "@avandar/utils";
 import { makeVideoMotionFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { mountReportInDom } from "../../ReportPageBind/__tests__/mountReportInDom";
 import { getMarkedShapes } from "../../RevisionRestore/__tests__/SvgInk";
@@ -31,26 +31,10 @@ function _getBounds({ marker, ...options }: Options & { marker: string }) {
   return shapes.length === 0
     ? undefined
     : {
-        left: Math.min(
-          ...shapes.map(({ left }) => {
-            return left;
-          }),
-        ),
-        right: Math.max(
-          ...shapes.map(({ right }) => {
-            return right;
-          }),
-        ),
-        top: Math.min(
-          ...shapes.map(({ top }) => {
-            return top;
-          }),
-        ),
-        bottom: Math.max(
-          ...shapes.map(({ bottom }) => {
-            return bottom;
-          }),
-        ),
+        left: Math.min(...shapes.map(prop("left"))),
+        right: Math.max(...shapes.map(prop("right"))),
+        top: Math.min(...shapes.map(prop("top"))),
+        bottom: Math.max(...shapes.map(prop("bottom"))),
       };
 }
 
@@ -115,13 +99,9 @@ function _assertLandings(themeName: string): void {
 function _assertOrder(themeName: string): void {
   const marker = "reference-blade";
   const opening = getUncertaintyInk({ frame: 38, themeName });
-  opening.labels
-    .filter(({ opacity }) => {
-      return opacity > 0;
-    })
-    .forEach(({ label, opacity }) => {
-      assert.equal(opacity, 1, `${label} is still fading in at f38`);
-    });
+  opening.labels.filter(propGt("opacity", 0)).forEach(({ label, opacity }) => {
+    assert.equal(opacity, 1, `${label} is still fading in at f38`);
+  });
   assert.equal(_getStrength({ frame: 38, themeName, label: "5" }), 1);
   [38, 60, 86].forEach((frame) => {
     assert.equal(_getBounds({ frame, themeName, marker }), undefined);
@@ -275,9 +255,7 @@ FINISHING_THEME_NAMES.forEach((themeName) => {
     ["default", "changed"].forEach((inputName) => {
       const options = { frame: 112, inputName, themeName };
       const { labels, shapes } = getUncertaintyInk(options);
-      const texts = labels.map(({ label }) => {
-        return label;
-      });
+      const texts = labels.map(prop("label"));
       assert.ok(texts.includes(INPUTS[inputName].interpretation), inputName);
       assert.ok(texts.includes(INPUTS[inputName].reference!.label), inputName);
       [...labels, ...shapes].forEach((ink) => {

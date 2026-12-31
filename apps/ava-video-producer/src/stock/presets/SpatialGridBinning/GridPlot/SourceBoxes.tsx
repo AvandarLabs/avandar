@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -38,9 +39,7 @@ export function SourceBoxes({
   const { color } = GraphicThemeHooks.useGraphicTokens();
   const answerWidth = useCappedStroke("emphasis");
   const answering = boxes.filter(({ members }) => {
-    return members.some(({ state }) => {
-      return state === "moving";
-    });
+    return members.some(propEq("state", "moving"));
   });
   return (
     <g>

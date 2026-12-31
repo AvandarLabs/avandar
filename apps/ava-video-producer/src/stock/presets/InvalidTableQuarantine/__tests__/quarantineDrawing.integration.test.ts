@@ -1,6 +1,7 @@
 /** The three signals stay apart, and frame and theme alone draw them. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
@@ -64,9 +65,9 @@ function _getTextSpan({
   label,
 }: Readonly<{ markup: string; label: "side" | "reload" }>): Span {
   const unclipped = markup.replaceAll(/ clip-path="[^"]*"/g, "");
-  const lane = getDrawnStockPaintFromMarkup(unclipped).texts.filter((text) => {
-    return text.left > 640;
-  });
+  const lane = getDrawnStockPaintFromMarkup(unclipped).texts.filter(
+    propGt("left", 640),
+  );
   assert.equal(lane.length, 2, "one state and one reload label");
   return lane[label === "side" ? 0 : 1];
 }

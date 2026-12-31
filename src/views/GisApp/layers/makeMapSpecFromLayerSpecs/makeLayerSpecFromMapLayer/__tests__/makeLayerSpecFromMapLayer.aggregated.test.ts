@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 /**
  * Paint decisions for a layer whose features are DuckDB-aggregated cells
@@ -67,11 +68,11 @@ describe("makeLayerSpecFromMapLayer with aggregated rows", () => {
       stats: { valueDomain: undefined },
       isAggregated: true,
     });
-    expect(
-      spec.layers.map(({ type }) => {
-        return type;
-      }),
-    ).toEqual(["circle", "symbol", "circle"]);
+    expect(spec.layers.map(prop("type"))).toEqual([
+      "circle",
+      "symbol",
+      "circle",
+    ]);
   });
 
   it("separates groups from lone rows by comparing the count, not its presence", () => {

@@ -1,4 +1,4 @@
-import { assertIsDefined } from "@avandar/utils";
+import { assertIsDefined, propEq, prop, valEq } from "@avandar/utils";
 import type { ConceptId } from "$/models/ontology/Concept/Concept.types.ts";
 import type {
   ConceptStatusColorKey,
@@ -65,9 +65,7 @@ function getNextFreeColor(usedColors: readonly string[]): string {
 /** The palette swatch of a hex color, ignoring case, if it has one. */
 function getColorKey(hex: string): ConceptStatusColorKey | undefined {
   const normalizedHex = hex.toLowerCase();
-  return PALETTE.find((entry) => {
-    return entry.hex === normalizedHex;
-  })?.key;
+  return PALETTE.find(propEq("hex", normalizedHex))?.key;
 }
 
 /** Statuses in display order: ascending position, then name. */
@@ -101,11 +99,7 @@ function getRemovedStatusIds(options: {
   savedStatusIds: readonly ConceptStatusId[];
   statuses: readonly ConceptStatusDraft[];
 }): ConceptStatusId[] {
-  const keptIds = new Set(
-    options.statuses.map((status) => {
-      return status.id;
-    }),
-  );
+  const keptIds = new Set(options.statuses.map(prop("id")));
   return options.savedStatusIds.filter((statusId) => {
     return !keptIds.has(statusId);
   });
@@ -157,11 +151,7 @@ function _findReplacementIssues(options: {
   recordCounts: Readonly<Partial<Record<ConceptStatusId, number>>>;
   replacements: Replacements;
 }): ConceptStatusSetIssue[] {
-  const keptIds = new Set(
-    options.statuses.map((status) => {
-      return status.id;
-    }),
-  );
+  const keptIds = new Set(options.statuses.map(prop("id")));
   return getRemovedStatusIds(options)
     .filter((statusId) => {
       const replacementId = options.replacements[statusId];
@@ -266,9 +256,7 @@ function toSaveErrorHint(
     return undefined;
   }
   const { hint } = error;
-  return SAVE_ERROR_HINTS.find((knownHint) => {
-    return knownHint === hint;
-  });
+  return SAVE_ERROR_HINTS.find(valEq(hint));
 }
 
 /**

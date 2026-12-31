@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { getServiceFloor } from "./servicePaint/getServiceFloor";
 import { ServiceInkGeometry } from "./servicePaint/ServiceInkGeometry";
@@ -212,9 +213,7 @@ Object.entries(JOURNEYS).forEach(([name, input]) => {
 
 test("the cleared block is parked off the staff, the doorway and the next door", () => {
   Object.values(JOURNEYS)
-    .filter(({ accessChange }) => {
-      return accessChange === "clear-entrance";
-    })
+    .filter(propEq("accessChange", "clear-entrance"))
     .forEach((input) => {
       [78, 116].forEach((frame) => {
         const ink = getInk({ input, frame });

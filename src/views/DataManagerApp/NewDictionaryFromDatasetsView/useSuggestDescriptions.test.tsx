@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
@@ -39,9 +40,11 @@ const PROPOSAL = DictionaryProposal.fromColumnProfiles([
   _column("visit_summary"),
   _column("triage_comment"),
 ]);
-const [NOTES, SUMMARY, TRIAGE] = PROPOSAL.entries.map((entry) => {
-  return entry.key;
-}) as [string, string, string];
+const [NOTES, SUMMARY, TRIAGE] = PROPOSAL.entries.map(prop("key")) as [
+  string,
+  string,
+  string,
+];
 
 function _reply(description: string): string {
   return JSON.stringify({ description });

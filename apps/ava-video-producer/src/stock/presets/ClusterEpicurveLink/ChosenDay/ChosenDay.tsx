@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { CLUSTER_CUES } from "../clusterCues.constants";
 import { ChosenColumn } from "./ChosenColumn";
 import { DayKey } from "./DayKey";
@@ -21,9 +22,7 @@ export function ChosenDay({
   if (focusedBinId === null || frame < CLUSTER_CUES.day) {
     return null;
   }
-  const index = timeBins.findIndex(({ id }) => {
-    return id === focusedBinId;
-  });
+  const index = timeBins.findIndex(propEq("id", focusedBinId));
   return (
     <g>
       <ChosenColumn chart={chart} index={index} />

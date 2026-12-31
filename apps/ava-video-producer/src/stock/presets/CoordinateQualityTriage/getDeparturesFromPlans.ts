@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { getPointOnRoute } from "./getPointOnRoute";
 import { KEY } from "./triagePlaces.constants";
@@ -100,7 +101,5 @@ export function getDeparturesFromPlans({
     };
     return [...earlier, free ?? widest()];
   }, []);
-  return trips.map(({ from }) => {
-    return from;
-  });
+  return trips.map(prop("from"));
 }

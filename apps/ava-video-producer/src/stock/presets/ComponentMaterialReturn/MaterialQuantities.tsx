@@ -1,3 +1,4 @@
+import { propLte } from "@avandar/utils";
 import { getMaterialTotalsFromInput } from "./materialBalanceHelpers";
 import { ZoneTotal } from "./ZoneTotal";
 import type { Input } from "./ComponentMaterialReturn.schema";
@@ -34,9 +35,7 @@ export function MaterialQuantities({
   return (
     <g>
       {ZONES.map((zone) => {
-        const shown = totals[zone].filter(({ cue }) => {
-          return frame >= cue;
-        });
+        const shown = totals[zone].filter(propLte("cue", frame));
         const total = shown.at(-1);
         return total ? (
           <ZoneTotal

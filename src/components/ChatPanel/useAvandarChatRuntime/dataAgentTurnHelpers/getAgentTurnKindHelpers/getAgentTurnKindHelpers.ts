@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import { chatMessagesKey } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
@@ -16,9 +17,7 @@ export type AgentTurnKind = "first" | "continues" | "same_thread" | "rewound";
 function _userMessages(
   apiMessages: readonly ChatClientMessage.T[],
 ): ChatClientMessage.T[] {
-  return apiMessages.filter((message) => {
-    return message.role === "user";
-  });
+  return apiMessages.filter(propEq("role", "user"));
 }
 
 /**

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig.ts";
 import {
@@ -33,9 +34,7 @@ describe("AvaMapConfigSchema v6 class colors", () => {
       createVersion5JsonWithGraduatedLayer(),
     );
 
-    const legendColors = parsed.layers[0]?.legend.entries.map((entry) => {
-      return entry.color;
-    });
+    const legendColors = parsed.layers[0]?.legend.entries.map(prop("color"));
     expect(legendColors).toEqual(["#eff3ff", "#08306b", "#ced4da"]);
   });
 

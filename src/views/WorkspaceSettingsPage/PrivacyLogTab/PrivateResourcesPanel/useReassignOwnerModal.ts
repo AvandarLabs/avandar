@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { PrivateResourceAdminClient } from "@/clients/permissions/PrivateResourceAdminClient/PrivateResourceAdminClient";
@@ -28,16 +29,12 @@ function _buildOwnerOptions({
   }>;
   fromUserId: string;
 }>): OwnerOption[] {
-  return members
-    .filter((member) => {
-      return member.userId !== fromUserId;
-    })
-    .map((member) => {
-      return {
-        value: member.userId,
-        label: member.displayName || member.fullName,
-      };
-    });
+  return members.filter(propNotEq("userId", fromUserId)).map((member) => {
+    return {
+      value: member.userId,
+      label: member.displayName || member.fullName,
+    };
+  });
 }
 
 function useTransferOwnedResourcesMutation(

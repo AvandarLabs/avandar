@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { prop } from "@avandar/utils";
 import { duckDbDescribeColumnTypeToSniffable } from "@etl/NodeDuckDb/DuckDbSniffableDataType";
 import { createNodeDuckDb } from "@etl/NodeDuckDb/NodeDuckDb";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -42,16 +43,12 @@ describe("NodeDuckDb.sniffCsv", () => {
     const db = createNodeDuckDb();
     try {
       const columns = await db.sniffCsv({ csvPath });
-      expect(
-        columns.map((c) => {
-          return c.name;
-        }),
-      ).toEqual(["region", "amount", "ok"]);
-      expect(
-        columns.map((c) => {
-          return c.type;
-        }),
-      ).toEqual(["VARCHAR", "DOUBLE", "BOOLEAN"]);
+      expect(columns.map(prop("name"))).toEqual(["region", "amount", "ok"]);
+      expect(columns.map(prop("type"))).toEqual([
+        "VARCHAR",
+        "DOUBLE",
+        "BOOLEAN",
+      ]);
     } finally {
       await db.close();
     }

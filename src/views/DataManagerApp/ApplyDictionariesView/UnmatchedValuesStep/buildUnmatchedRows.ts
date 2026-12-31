@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import { toValueKey } from "@/views/DataManagerApp/ApplyDictionariesView/applyDictionariesReducer/applyDictionariesReducer";
 import { buildAddedPairs } from "@/views/DataManagerApp/ApplyDictionariesView/applyInputs/applyInputs";
@@ -91,9 +92,7 @@ export function mergeByValueKey(
       topCount: isMoreCommon ? item.rowCount : found.topCount,
     });
   });
-  return [...merged.values()].map((entry) => {
-    return entry.item;
-  });
+  return [...merged.values()].map(prop("item"));
 }
 
 /**

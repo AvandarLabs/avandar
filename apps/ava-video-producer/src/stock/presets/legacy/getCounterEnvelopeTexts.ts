@@ -1,4 +1,4 @@
-import { isDefined, prop } from "@avandar/utils";
+import { isDefined, prop, propEq } from "@avandar/utils";
 import { getCachedTextCalculation } from "../../../textMetrics/getCachedTextCalculation";
 import { getTextRunFromText } from "../../../textMetrics/getTextRunFromText";
 import { getTextStyleFromTypeStyle } from "../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
@@ -110,9 +110,7 @@ function _getLengthCandidates({
       });
       return [false, true].flatMap((tight) => {
         return _retainExtrema({
-          candidates: expanded.filter((candidate) => {
-            return candidate.tight === tight;
-          }),
+          candidates: expanded.filter(propEq("tight", tight)),
           style,
         });
       });

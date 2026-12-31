@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useQueries } from "@tanstack/react-query";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { UserClient } from "@/clients/UserClient";
@@ -131,9 +132,7 @@ function _listTrustedDatasetIds(imported: ImportedPluginContent): Dataset.Id[] {
   if (imported.isFetching || imported.isError) {
     return [];
   }
-  return Object.values(imported.importsByContentId).map((contentImport) => {
-    return contentImport.datasetId;
-  });
+  return Object.values(imported.importsByContentId).map(prop("datasetId"));
 }
 
 /**
@@ -184,11 +183,7 @@ export function useUninstallContentRows(
   const imported = useImportedPluginContent(pluginId);
   const importedIds = _listTrustedDatasetIds(imported);
   const datasets = useReadableDatasets(importedIds);
-  const access = useCanDeleteByDatasetId(
-    datasets.readable.map((dataset) => {
-      return dataset.id;
-    }),
-  );
+  const access = useCanDeleteByDatasetId(datasets.readable.map(prop("id")));
   const hasFailed =
     imported.hasFailed || datasets.hasFailed || access.hasFailed;
   const isLoading =

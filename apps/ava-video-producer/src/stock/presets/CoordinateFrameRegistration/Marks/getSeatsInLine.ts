@@ -1,4 +1,4 @@
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, valNotEq } from "@avandar/utils";
 import { GRID, type GridName } from "../registrationPlaces.constants";
 import {
   CLEARANCE,
@@ -159,9 +159,7 @@ export function getSeatsInLine({
   const clear = free.find((seats) => {
     return seats.every((candidate, index) => {
       const mark = open[index];
-      const others = marks.filter((other) => {
-        return other !== mark;
-      });
+      const others = marks.filter(valNotEq(mark));
       return (
         isLeaderClearOfMarks({ candidate, mark, others }) &&
         seats.slice(index + 1).every((other) => {

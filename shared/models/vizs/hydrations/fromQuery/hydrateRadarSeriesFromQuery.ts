@@ -1,4 +1,4 @@
-import { isNonEmptyArray } from "@avandar/utils";
+import { isNonEmptyArray, prop } from "@avandar/utils";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
 import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery.types.ts";
 import type { AvaRadarSeries } from "$/models/vizs/series.types.ts";
@@ -36,11 +36,7 @@ export function hydrateRadarSeriesFromQuery<VConfig extends RadarSeriesConfig>(
   }
 
   if (nextNameKey === undefined && isNonEmptyArray(queryColumns)) {
-    const seriesKeys = new Set(
-      nextSeries.map((s) => {
-        return s.key;
-      }),
-    );
+    const seriesKeys = new Set(nextSeries.map(prop("key")));
     const firstNonSeries = queryColumns.find((col) => {
       return !seriesKeys.has(col.id);
     });

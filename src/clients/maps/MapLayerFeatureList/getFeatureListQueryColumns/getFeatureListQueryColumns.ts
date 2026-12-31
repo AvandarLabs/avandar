@@ -1,4 +1,4 @@
-import { isDefined, propEq } from "@avandar/utils";
+import { isDefined, propEq, prop } from "@avandar/utils";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { FetchMapLayerFeatureListOptions } from "../MapLayerFeatureList.types";
@@ -54,9 +54,7 @@ export function getFeatureListQueryColumns(
     columnIds !== "popup"
       ? columnIds
       : layer.popup.columnIds === "all"
-        ? queryColumns.map((column) => {
-            return column.id;
-          })
+        ? queryColumns.map(prop("id"))
         : layer.popup.columnIds;
   return requestedIds
     .map((columnId) => {

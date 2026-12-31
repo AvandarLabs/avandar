@@ -34,6 +34,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { valNotEq } from "@avandar/utils";
 import { PROJECT_ROOT } from "../translateWithLlm/config";
 import { CatalogConflictMerge } from "./catalogConflictMerge";
 import type { CatalogSides } from "./catalogConflictMerge";
@@ -59,9 +60,7 @@ function _run({ command, args }: { command: string; args: string[] }): void {
 function _unmergedPaths(): string[] {
   return _git(["diff", "--name-only", "--diff-filter=U"])
     .split("\n")
-    .filter((line) => {
-      return line !== "";
-    });
+    .filter(valNotEq(""));
 }
 
 /**

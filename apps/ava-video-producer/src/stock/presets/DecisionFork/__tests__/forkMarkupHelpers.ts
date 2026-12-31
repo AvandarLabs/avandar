@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { valGt } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
@@ -235,9 +236,7 @@ export function getBranchChunkFromMarkup({
     .map((id) => {
       return markup.indexOf(`data-branch="${id}"`, start + 1);
     })
-    .filter((index) => {
-      return index > start;
-    });
+    .filter(valGt(start));
   const end = later.length > 0 ? Math.min(...later) : markup.length;
   return markup.slice(start, end);
 }

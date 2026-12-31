@@ -1,7 +1,7 @@
 /** The cache reads in nested crops and draws from frame and theme alone. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, valEq, propLt } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
@@ -40,18 +40,11 @@ BUILT_IN.forEach((themeName) => {
       const inCrop = texts.filter(({ top }) => {
         return top > TABLE_CROP.top && top < TABLE_CROP.bottom - 30;
       });
-      const labels = inCrop.map(({ label }) => {
-        return label;
-      });
+      const labels = inCrop.map(prop("label"));
       ["Case", "District", "Items"].forEach((heading) => {
         assert.ok(labels.includes(heading), `${heading} at f${frame}`);
       });
-      assert.equal(
-        labels.filter((label) => {
-          return label === "HF-02";
-        }).length,
-        2,
-      );
+      assert.equal(labels.filter(valEq("HF-02")).length, 2);
       inCrop.forEach(({ left, right, top, bottom, label }) => {
         assert.ok(left >= TABLE_CROP.left && right <= TABLE_CROP.right, label);
         assert.ok(top >= TABLE_CROP.top && bottom <= TABLE_CROP.bottom, label);
@@ -72,14 +65,9 @@ BUILT_IN.forEach((themeName) => {
           return text.right > left && text.left < right && text.top > 250;
         });
         const { label } = input.columns.find(propEq("id", id))!;
-        assert.deepEqual(
-          inside
-            .filter(({ top }) => {
-              return top < 560;
-            })
-            .map(prop("label")),
-          [label],
-        );
+        assert.deepEqual(inside.filter(propLt("top", 560)).map(prop("label")), [
+          label,
+        ]);
         assert.ok(inside[0].left >= left && inside[0].right <= right, name);
         assert.ok(inside[0].top >= 265 && inside[0].bottom <= 334, name);
       });
@@ -227,9 +215,7 @@ test("the set notation stays above the requests at every type size", () => {
       const markup = drawCache({ frame, input: INPUTS.default, themeName });
       const { notation } = getCacheFrameFromMarkup(markup);
       const drawn = getDrawnStockPaintFromMarkup(markup).texts.find(
-        ({ label }) => {
-          return label === notation;
-        },
+        propEq("label", notation),
       );
       assert.ok(drawn, `f${frame} under ${themeName}`);
       return drawn;

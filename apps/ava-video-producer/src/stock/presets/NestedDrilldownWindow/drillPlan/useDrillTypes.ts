@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getTextLinesFromLayout } from "../../../primitives/FitText/wrapTextToLines";
 import {
   getRoomyLabelLayout,
@@ -136,9 +137,7 @@ export function useDrillTypes({
   });
   const names = useFittingSize({
     step: "xs",
-    texts: input.records.map(({ label }) => {
-      return label;
-    }),
+    texts: input.records.map(prop("label")),
     room: {
       width: plan.leastCardWidth - 2 * CARD.inset,
       height: plan.cardHeight - 2 * NAME_MARGIN,
@@ -148,9 +147,7 @@ export function useDrillTypes({
   const columns = [...plan.groups, ...plan.subgroups];
   const groups = getGroupNameType({
     theme,
-    names: columns.map(({ name }) => {
-      return name;
-    }),
+    names: columns.map(prop("name")),
     room: Math.min(
       PATH_ROOMS.level,
       ...columns.map(({ box }) => {

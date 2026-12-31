@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import {
@@ -28,9 +29,7 @@ export function expectedStatus(
   layoutId: string,
 ): CrosswalkLayout.Status {
   return CrosswalkLayout.getStatusAfterFill({
-    columnIds: state.draft.columns.map((column) => {
-      return column.id;
-    }),
+    columnIds: state.draft.columns.map(prop("id")),
     filledColumnIds: new Set(Object.keys(state.draft.mappings[layoutId] ?? {})),
   });
 }

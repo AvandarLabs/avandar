@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { getRevisionInk, INPUTS } from "./revisionStage";
 import {
   getMarkedShapes,
@@ -26,26 +26,10 @@ export function getOutline(options: Options): InkShape[] {
 /** The box around some painted shapes. */
 export function getBounds(shapes: readonly InkShape[]): Box {
   return {
-    left: Math.min(
-      ...shapes.map(({ left }) => {
-        return left;
-      }),
-    ),
-    top: Math.min(
-      ...shapes.map(({ top }) => {
-        return top;
-      }),
-    ),
-    right: Math.max(
-      ...shapes.map(({ right }) => {
-        return right;
-      }),
-    ),
-    bottom: Math.max(
-      ...shapes.map(({ bottom }) => {
-        return bottom;
-      }),
-    ),
+    left: Math.min(...shapes.map(prop("left"))),
+    top: Math.min(...shapes.map(prop("top"))),
+    right: Math.max(...shapes.map(prop("right"))),
+    bottom: Math.max(...shapes.map(prop("bottom"))),
   };
 }
 
@@ -82,9 +66,7 @@ export function getOutlineLengths(options: Options): {
 } {
   const stray = isHandDrawn(options.themeName ?? "classic") ? STRAY : 0;
   return getOutline(options)
-    .flatMap(({ lines }) => {
-      return lines;
-    })
+    .flatMap(prop("lines"))
     .reduce(
       (lengths, [from, to]) => {
         const length = Math.hypot(to.x - from.x, to.y - from.y);

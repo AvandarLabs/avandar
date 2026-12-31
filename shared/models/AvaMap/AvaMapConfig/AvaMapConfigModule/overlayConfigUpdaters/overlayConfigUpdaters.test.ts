@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid.ts";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig.ts";
@@ -130,19 +131,16 @@ describe("overlay updaters", () => {
       featureId: first.id,
       nextFeatures: [replacement],
     });
-    expect(
-      split.annotations.features.map((feature) => {
-        return feature.id;
-      }),
-    ).toEqual([replacement.id, second.id]);
+    expect(split.annotations.features.map(prop("id"))).toEqual([
+      replacement.id,
+      second.id,
+    ]);
     expect(
       AvaMapConfig.withAnnotationFeaturesReplaced({
         config: split,
         featureId: replacement.id,
         nextFeatures: [],
-      }).annotations.features.map((feature) => {
-        return feature.id;
-      }),
+      }).annotations.features.map(prop("id")),
     ).toEqual([second.id]);
   });
 });

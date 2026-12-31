@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { PipelineRunReportSchema } from "@ava-cli/PipelineCli/PipelineRunReport/PipelineRunReport.schemas";
+import { valNotEq } from "@avandar/utils";
 import type { CliInvocation } from "@ava-cli/PipelineCli/buildCliInvocation/buildCliInvocation";
 import type { PipelineRunRequestOptions } from "@ava-cli/PipelineCli/PipelineRunRequestOptions.types";
 
@@ -102,9 +103,7 @@ function _buildFailedResult(options: {
   const hasReport = _isReportLine(lastLine);
   const output = hasReport ? earlierOutput : options.stdout;
   const combined = [options.stderr.trim(), output.trim()]
-    .filter((text) => {
-      return text !== "";
-    })
+    .filter(valNotEq(""))
     .join("\n");
   return {
     ok: false,

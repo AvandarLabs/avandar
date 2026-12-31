@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { propNotEq } from "@avandar/utils";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
   getUnion,
@@ -65,13 +66,9 @@ function _assertLinesStandFree({
 
 /** No word or number leaves the picture or meets a line, bar or other text. */
 export function assertTextsStandFree({ drawn, name }: Readonly<Scene>): void {
-  const letters = drawn.texts
-    .filter(({ label }) => {
-      return label !== "";
-    })
-    .map((text) => {
-      return { ...getLetterBoxFromDrawnText(text), label: text.label };
-    });
+  const letters = drawn.texts.filter(propNotEq("label", "")).map((text) => {
+    return { ...getLetterBoxFromDrawnText(text), label: text.label };
+  });
   drawn.texts.forEach((text) => {
     _assertLinesStandFree({ text, name });
   });
@@ -115,9 +112,7 @@ export function assertTextsStandAtBars({
     const gap = left - drawn.bars.get(id)!.right;
     assert.ok(gap >= 6 && gap <= 12, `${name}: ${id} is ${gap} past its bar`);
   });
-  const named = input.categories.filter(({ label }) => {
-    return label !== "";
-  });
+  const named = input.categories.filter(propNotEq("label", ""));
   assert.equal(drawn.names.length, named.length, `${name}: names`);
   assert.equal(
     drawn.numbers.length,

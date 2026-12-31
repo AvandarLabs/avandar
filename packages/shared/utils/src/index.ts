@@ -75,8 +75,12 @@ export type { Empty } from "@utils/types/Empty/Empty.ts";
 export type { NonEmpty } from "@utils/types/NonEmpty/NonEmpty.ts";
 
 // guards - higher order functions
-export { valEq } from "@utils/guards/hofs/valEq.ts";
-export { valNotEq } from "@utils/guards/hofs/valNotEq.ts";
+export { valEq } from "@utils/guards/hofs/valEq/valEq.ts";
+export { valNotEq } from "@utils/guards/hofs/valNotEq/valNotEq.ts";
+export { valGt } from "@utils/guards/hofs/valGt/valGt.ts";
+export { valGte } from "@utils/guards/hofs/valGte/valGte.ts";
+export { valLt } from "@utils/guards/hofs/valLt/valLt.ts";
+export { valLte } from "@utils/guards/hofs/valLte/valLte.ts";
 export { valIsEmpty } from "@utils/guards/hofs/valIsEmpty.ts";
 export { valIsNotEmpty } from "@utils/guards/hofs/valIsNotEmpty.ts";
 
@@ -150,8 +154,12 @@ export { omitProps } from "@utils/objects/hofs/omitProps/omitProps.ts";
 export { pickProps } from "@utils/objects/hofs/pickProps/pickProps.ts";
 export { prop } from "@utils/objects/hofs/prop/prop.ts";
 export { propEq } from "@utils/objects/hofs/propEq/propEq.ts";
+export { propGt } from "@utils/objects/hofs/propGt/propGt.ts";
+export { propGte } from "@utils/objects/hofs/propGte/propGte.ts";
 export { propIsDefined } from "@utils/objects/hofs/propIsDefined/propIsDefined.ts";
 export { propIsInArray } from "@utils/objects/hofs/propIsInArray/propIsInArray.ts";
+export { propLt } from "@utils/objects/hofs/propLt/propLt.ts";
+export { propLte } from "@utils/objects/hofs/propLte/propLte.ts";
 export { propNotEq } from "@utils/objects/hofs/propNotEq/propNotEq.ts";
 export { propPasses } from "@utils/objects/hofs/propPasses/propPasses.ts";
 export { setPropValue } from "@utils/objects/hofs/setPropValue/setPropValue.ts";

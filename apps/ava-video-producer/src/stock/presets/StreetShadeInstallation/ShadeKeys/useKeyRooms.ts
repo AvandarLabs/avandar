@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLabelStacks } from "../../../primitives/useLabelStacks/useLabelStacks";
 import { useStackWidth } from "../../../primitives/useLabelStacks/useStackWidth";
 import { SHADE_PLACES } from "../getShadeLayoutFromInput";
@@ -27,9 +28,7 @@ export function useKeyRooms({
   const getWidth = useStackWidth();
   const { installations, copy, decision } = input;
   const stageText = copy[decision.stage];
-  const lines = rows.flatMap(({ keys }) => {
-    return keys;
-  });
+  const lines = rows.flatMap(prop("keys"));
   const names = lines.map(({ index, y }) => {
     const labels = [[installations[index].label]];
     return { rows: labels, width: nameWidth, y: y + 14, bottom: y + 31 };

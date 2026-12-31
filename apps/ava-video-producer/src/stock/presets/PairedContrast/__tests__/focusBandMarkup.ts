@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -155,16 +156,8 @@ export function getCriterionInkFromMarkup({
     return { top: first - fontSize * 0.905, bottom: last + fontSize * 0.212 };
   });
   return {
-    top: Math.min(
-      ...bounds.map(({ top }) => {
-        return top;
-      }),
-    ),
-    bottom: Math.max(
-      ...bounds.map(({ bottom }) => {
-        return bottom;
-      }),
-    ),
+    top: Math.min(...bounds.map(prop("top"))),
+    bottom: Math.max(...bounds.map(prop("bottom"))),
   };
 }
 
@@ -252,16 +245,8 @@ export function getStudioInkFromMarkup({
   });
   assert.ok(boxes.length > 0, "studio ink boxes");
   return {
-    top: Math.min(
-      ...boxes.map(({ yMin }) => {
-        return yMin;
-      }),
-    ),
-    bottom: Math.max(
-      ...boxes.map(({ yMax }) => {
-        return yMax;
-      }),
-    ),
+    top: Math.min(...boxes.map(prop("yMin"))),
+    bottom: Math.max(...boxes.map(prop("yMax"))),
   };
 }
 

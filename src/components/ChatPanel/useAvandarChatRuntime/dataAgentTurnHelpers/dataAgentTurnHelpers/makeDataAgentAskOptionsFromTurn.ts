@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import { getUnavailableGadgetName } from "$/agent/mentions/AgentGadgetContext";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
@@ -25,9 +26,7 @@ function _allowDatasetMention(options: {
   datasetIds: ReadonlySet<string>;
 }): boolean {
   const mentions = ChatMentionToken.parse(options.rawContent).filter(
-    (segment) => {
-      return segment.kind === "mention";
-    },
+    propEq("kind", "mention"),
   );
   if (mentions.length === 0) {
     return true;
@@ -65,11 +64,7 @@ function _neutralizeMentionsForIntent(options: {
   inputs: MentionResolverInputs | undefined;
 }): string | undefined {
   const segments = ChatMentionToken.parse(options.rawContent);
-  if (
-    !segments.some((segment) => {
-      return segment.kind === "mention";
-    })
-  ) {
+  if (!segments.some(propEq("kind", "mention"))) {
     return undefined;
   }
   return segments
@@ -143,11 +138,7 @@ type BuildTurnAskOptionsOptions = {
 export function makeDataAgentAskOptionsFromTurn(
   options: Readonly<BuildTurnAskOptionsOptions>,
 ): DataAgentAskOptions {
-  const datasetIds = new Set(
-    options.conversation.datasets.map((dataset) => {
-      return dataset.id;
-    }),
-  );
+  const datasetIds = new Set(options.conversation.datasets.map(prop("id")));
   const latestRawContent = options.turn.apiMessages.at(-1)?.content ?? "";
   const latestUserText = options.apiMessages.at(-1)?.content ?? "";
   const latestIntentText = _neutralizeMentionsForIntent({

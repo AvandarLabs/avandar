@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, valGte } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { ServiceInkGeometry } from "./servicePaint/ServiceInkGeometry";
 import {
@@ -30,11 +31,7 @@ function _getPart({
 }
 
 function _getShape(ink: readonly ServiceInk[]): string {
-  return JSON.stringify(
-    ink.map(({ lines }) => {
-      return lines;
-    }),
-  );
+  return JSON.stringify(ink.map(prop("lines")));
 }
 
 function _getParticipantShape(drawing: Readonly<Drawing>): string {
@@ -120,9 +117,7 @@ Object.entries(NAMED_INPUTS)
               );
             });
             assert.deepEqual(
-              crossing.map(({ source }) => {
-                return source;
-              }),
+              crossing.map(prop("source")),
               [],
               `something crosses the gap of ${JSON.stringify(id)} at f${frame}`,
             );
@@ -255,12 +250,7 @@ TIMINGS.forEach(({ name, input, themeName, loopFade }) => {
     const steps = places.slice(1).map((place, index) => {
       return place - places[index];
     });
-    assert.ok(
-      steps.every((step) => {
-        return step >= -1e-9;
-      }),
-      "the participant goes back",
-    );
+    assert.ok(steps.every(valGte(-1e-9)), "the participant goes back");
     assert.ok(steps[3] > 0 || steps[2] > 0, "nobody moves by f79");
     assert.equal(
       places.at(-1),

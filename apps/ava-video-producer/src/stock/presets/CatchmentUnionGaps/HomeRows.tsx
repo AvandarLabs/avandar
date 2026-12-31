@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { HOME_ROWS } from "./catchmentPlaces.constants";
@@ -30,9 +31,7 @@ export function HomeRows({
   const rows = homes.map(_getRow);
   const type = useRoomyType({
     step: "3xs",
-    rooms: rows.map(({ room }) => {
-      return room;
-    }),
+    rooms: rows.map(prop("room")),
   });
   return (
     <g>

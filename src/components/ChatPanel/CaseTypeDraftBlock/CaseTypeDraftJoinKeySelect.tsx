@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import type { CaseTypeDraftSourceGroup } from "./useCaseTypeDraftEditor/useCaseTypeDraftEditor";
@@ -31,11 +32,7 @@ function _joinKeyOptions({
   attributes: CaseTypeDraftSourceGroup["attributes"];
   columnNamesById: Readonly<Record<string, string>>;
 }): Array<{ value: string; label: string }> {
-  const catalogColumnIds = new Set(
-    columns.map((column) => {
-      return column.id;
-    }),
-  );
+  const catalogColumnIds = new Set(columns.map(prop("id")));
   const uncatalogued = attributes.flatMap((attribute) => {
     if (catalogColumnIds.has(attribute.columnId)) {
       return [];
@@ -78,9 +75,7 @@ export function CaseTypeDraftJoinKeySelect(
       allowDeselect={false}
       searchable
       onChange={(value) => {
-        const column = columns.find((candidate) => {
-          return candidate.id === value;
-        });
+        const column = columns.find(propEq("id", value));
         if (column) {
           props.onSelectPrimaryKey(group.datasetId, column.id, column.name);
         }

@@ -1,4 +1,4 @@
-import { isPlainObject, pick } from "@avandar/utils";
+import { isPlainObject, pick, valEq } from "@avandar/utils";
 import type {
   StockInputByPreset,
   StockPresetId,
@@ -32,9 +32,7 @@ type DownloadFilmOptions = {
 };
 const activeDownloads = new Map<string, Promise<DownloadStatus>>();
 function _isDownloadState(value: unknown): value is DownloadState {
-  return DOWNLOAD_STATES.some((state) => {
-    return state === value;
-  });
+  return DOWNLOAD_STATES.some(valEq(value));
 }
 async function _requestJob({
   url,

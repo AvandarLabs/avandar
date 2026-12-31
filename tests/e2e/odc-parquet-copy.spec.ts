@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { prop } from "@avandar/utils";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { buildParquetCachePartPaths } from "$/connectors/open-data/buildParquetCachePartPath/buildParquetCachePartPath";
 import { expect, test } from "./fixtures/e2e.fixture";
@@ -113,12 +114,7 @@ async function _deleteDatasetsAddedFromListings(
   const { error: datasetsError } = await admin
     .from("datasets")
     .delete()
-    .in(
-      "id",
-      sources.map((source) => {
-        return source.dataset_id;
-      }),
-    );
+    .in("id", sources.map(prop("dataset_id")));
   if (datasetsError) {
     throw new Error(`e2e dataset delete: ${datasetsError.message}`);
   }
@@ -141,9 +137,7 @@ async function _deleteFixtures(admin: AdminClient): Promise<void> {
   if (listings.length === 0) {
     return;
   }
-  const listingIds = listings.map((listing) => {
-    return listing.id;
-  });
+  const listingIds = listings.map(prop("id"));
   await _deleteDatasetsAddedFromListings({ admin, listingIds });
   for (const listing of listings) {
     if (listing.parquet_cache_folder_path !== null) {

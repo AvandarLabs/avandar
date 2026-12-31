@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { buildMappingCsvRows } from "@/lib/crosswalks/buildMappingCsvRows/buildMappingCsvRows";
 import type { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
@@ -300,11 +301,11 @@ describe("buildMappingCsvRows", () => {
   it("marks every row of a skipped layout skipped and keeps its Combine expression", () => {
     const bronxRows = _build().slice(9);
 
-    expect(
-      bronxRows.map((row) => {
-        return row.status;
-      }),
-    ).toEqual(["skipped", "skipped", "skipped"]);
+    expect(bronxRows.map(prop("status"))).toEqual([
+      "skipped",
+      "skipped",
+      "skipped",
+    ]);
     expect(bronxRows[0]).toMatchObject({
       fillKind: "expression",
       filledFrom: "concat({prefix}, {number})",

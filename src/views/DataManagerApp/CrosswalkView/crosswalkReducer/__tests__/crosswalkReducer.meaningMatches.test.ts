@@ -1,3 +1,4 @@
+import { valNotEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import {
   BRONX,
@@ -150,9 +151,7 @@ describe("crosswalkReducer: meaning_matches_found", () => {
           return layout.id === kingsId
             ? {
                 ...layout,
-                columnNames: layout.columnNames.filter((name) => {
-                  return name !== "GENDER";
-                }),
+                columnNames: layout.columnNames.filter(valNotEq("GENDER")),
               }
             : layout;
         }),

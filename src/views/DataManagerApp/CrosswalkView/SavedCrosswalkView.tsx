@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useMemo } from "react";
 import { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
@@ -23,9 +24,7 @@ export function SavedCrosswalkView({
   const { t } = useLingui();
   const { status, contents } = useCrosswalkContents(crosswalkId);
   const datasetIds = useMemo(() => {
-    return (contents?.datasets ?? []).map((membership) => {
-      return membership.datasetId;
-    });
+    return (contents?.datasets ?? []).map(prop("datasetId"));
   }, [contents]);
   const catalog = useCrosswalkCatalog(datasetIds);
   const { datasetsById } = catalog.context;

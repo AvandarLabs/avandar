@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq, prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
@@ -283,9 +284,7 @@ test("every word is readable in any theme", () => {
 });
 
 test("a resolved mark never stands out more than an open one", () => {
-  INK_THEMES.filter((themeName) => {
-    return themeName !== "clear-colors";
-  }).forEach((themeName) => {
+  INK_THEMES.filter(valNotEq("clear-colors")).forEach((themeName) => {
     const { ground } = getTheme(themeName).semantic.color;
     const input = RELEASE_INPUTS.default;
     const [resolved, open] = input.issues.map(({ id }) => {
@@ -336,10 +335,5 @@ test("the described beats follow each other and name the real cues", () => {
   beats.slice(1).forEach(({ startFrame }, index) => {
     assert.equal(startFrame, beats[index].endFrame + 1);
   });
-  assert.deepEqual(
-    beats.map(({ startFrame }) => {
-      return startFrame;
-    }),
-    [12, 36, 82, 107, 147],
-  );
+  assert.deepEqual(beats.map(prop("startFrame")), [12, 36, 82, 107, 147]);
 });

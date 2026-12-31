@@ -1,3 +1,5 @@
+import { valNotEq } from "@avandar/utils";
+
 /** How many open sessions the tab strip shows. */
 export const VISIBLE_OPEN_SESSIONS = 3;
 
@@ -95,12 +97,7 @@ export function selectChatSession(
   return {
     ...index,
     selectedId: sessionId,
-    openIds: [
-      sessionId,
-      ...index.openIds.filter((id) => {
-        return id !== sessionId;
-      }),
-    ],
+    openIds: [sessionId, ...index.openIds.filter(valNotEq(sessionId))],
   };
 }
 
@@ -179,9 +176,7 @@ export function reopenChatSession(
   return selectChatSession(
     {
       ...index,
-      archivedIds: index.archivedIds.filter((id) => {
-        return id !== sessionId;
-      }),
+      archivedIds: index.archivedIds.filter(valNotEq(sessionId)),
       openIds: [sessionId, ...index.openIds],
     },
     sessionId,
@@ -200,9 +195,7 @@ export function deleteArchivedChatSession(
   delete sessions[sessionId];
   return {
     ...index,
-    archivedIds: index.archivedIds.filter((id) => {
-      return id !== sessionId;
-    }),
+    archivedIds: index.archivedIds.filter(valNotEq(sessionId)),
     sessions,
   };
 }

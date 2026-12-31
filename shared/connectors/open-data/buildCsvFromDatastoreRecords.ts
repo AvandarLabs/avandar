@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type { CkanDatastoreField } from "$/connectors/open-data/CkanClient/CkanClient.types.ts";
 
 /** Characters that force a field to be quoted, per RFC 4180. */
@@ -53,9 +54,7 @@ export function buildCsvFromDatastoreRecords(params: {
   fields: readonly CkanDatastoreField[];
   records: ReadonlyArray<Readonly<Record<string, unknown>>>;
 }): string {
-  const columnIds = params.fields.map((field) => {
-    return field.id;
-  });
+  const columnIds = params.fields.map(prop("id"));
   const rows = params.records.map((record) => {
     return _buildCsvRow(
       columnIds.map((columnId) => {

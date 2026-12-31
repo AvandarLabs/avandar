@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
 import { stockContracts } from "../../stock/registry/stockContracts";
 import { makeVideoThemeLibraryFromDocuments } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
@@ -175,14 +176,7 @@ test("overflow errors propose 2 to 3 smaller font sizes that preserve sibling ty
   const sizeFixes = fixes.filter((fix) => {
     return /\b\d+\s*px\b/i.test(fix.title);
   });
-  assert.ok(
-    sizeFixes.length >= 2,
-    JSON.stringify(
-      fixes.map((fix) => {
-        return fix.title;
-      }),
-    ),
-  );
+  assert.ok(sizeFixes.length >= 2, JSON.stringify(fixes.map(prop("title"))));
   const applied = DraftThemeResolution.makeDraftThemeResultFromDraft({
     library,
     themeId: "figtree-studio",
@@ -322,9 +316,7 @@ test("stage-only font capability errors format plainly, highlight the linked fon
     merged: resolved.merged,
     theme: baseResult.theme,
   });
-  const arialRow = rows.find((row) => {
-    return row.path === "atomic.fontFamily.arial";
-  });
+  const arialRow = rows.find(propEq("path", "atomic.fontFamily.arial"));
   assert.ok(arialRow);
   const linkedIssue = findLinkedCapabilityIssueForRow({
     row: arialRow,

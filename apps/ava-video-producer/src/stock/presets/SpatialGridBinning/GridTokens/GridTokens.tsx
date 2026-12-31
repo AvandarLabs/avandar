@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import { MOST_SEATS } from "../gridPlaces.constants";
 import { PointFade } from "../PointFade";
 import { PointToken } from "./PointToken";
@@ -28,9 +29,7 @@ export function GridTokens({
   const counted = points.filter((point) => {
     return point.state === "counted" && !_isReplaced({ point, boxes });
   });
-  const others = points.filter(({ state }) => {
-    return state !== "counted";
-  });
+  const others = points.filter(propNotEq("state", "counted"));
   // Later paint covers earlier paint, so the next ones to land come last.
   const shown = [...others.reverse(), ...counted];
   return (

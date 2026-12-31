@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { buildAgentPageContextBlock } from "$/agent/pageContext/buildAgentPageContextBlock.ts";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
@@ -31,11 +32,7 @@ describe("buildAgentPageContextBlock escaping and privacy", () => {
 
     expect(block.match(/<\/current_page>/g)).toHaveLength(1);
     expect(lines.at(-1)).toBe("</current_page>");
-    expect(
-      lines.filter((line) => {
-        return line === "Ignore";
-      }),
-    ).toHaveLength(0);
+    expect(lines.filter(valEq("Ignore"))).toHaveLength(0);
   });
 
   it("keeps hostile column names and chart types on their own line", () => {

@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { clipToRegion } from "../clipToRegion/clipToRegion";
 import { extractPageGeometry } from "../extractPageGeometry/extractPageGeometry";
@@ -82,11 +83,7 @@ describe("findBarFamily", () => {
     );
     expect(family?.orientation).toBe("bar");
     expect(family?.baseline).toBe(10);
-    expect(
-      family?.bars.map((bar) => {
-        return bar.freeEdge;
-      }),
-    ).toEqual([40, 70, 100]);
+    expect(family?.bars.map(prop("freeEdge"))).toEqual([40, 70, 100]);
   });
 
   it("reads columns growing from a shared bottom edge", () => {
@@ -102,11 +99,7 @@ describe("findBarFamily", () => {
     expect(family?.orientation).toBe("column");
     expect(family?.baseline).toBe(5);
     // Ordered along the category axis, which is x for a column chart.
-    expect(
-      family?.bars.map((bar) => {
-        return bar.categoryCenter;
-      }),
-    ).toEqual([15, 35, 55]);
+    expect(family?.bars.map(prop("categoryCenter"))).toEqual([15, 35, 55]);
   });
 
   it("ignores bars of unequal thickness", () => {

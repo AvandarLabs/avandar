@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import {
@@ -56,11 +57,10 @@ describe("getDefaultConceptFormValues", () => {
   it("starts a new case type with Active as its default status, then Inactive", () => {
     const formValues = getDefaultConceptFormValues();
 
-    expect(
-      formValues.statuses.map((status) => {
-        return status.name;
-      }),
-    ).toEqual(["Active", "Inactive"]);
+    expect(formValues.statuses.map(prop("name"))).toEqual([
+      "Active",
+      "Inactive",
+    ]);
     expect(formValues.defaultStatusId).toBe(formValues.statuses[0]?.id);
   });
 });

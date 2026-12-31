@@ -1,3 +1,4 @@
+import { propLte } from "@avandar/utils";
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { getRoomySizes } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -89,9 +90,7 @@ function _getPlacedEquation({
   });
   const room = equation.bottom - equation.top;
   const { height, ...placed } =
-    equations.find((candidate) => {
-      return candidate.height <= room;
-    }) ?? equations[equations.length - 1];
+    equations.find(propLte("height", room)) ?? equations[equations.length - 1];
   const middle = equation.top + (room - height) / 2;
   const firstRow = Math.max(FIGURE_HEIGHT * placed.fontSize, 2 * KEY_RADIUS);
   return {

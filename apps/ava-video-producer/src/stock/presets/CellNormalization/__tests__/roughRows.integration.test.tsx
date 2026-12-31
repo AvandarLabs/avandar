@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import {
@@ -39,9 +40,7 @@ test("Cell Normalization preflight reports the authored fields inside rough rows
     { slotId: "rows.2.retained", fieldPath: ["rows", 2, "before"] },
   ];
   witnesses.forEach(({ slotId, fieldPath }) => {
-    const issue = report.issues.find((candidate) => {
-      return candidate.slotId === slotId;
-    });
+    const issue = report.issues.find(propEq("slotId", slotId));
     assert.equal(issue?.reason, "unsupported-geometry");
     assert.equal(issue.field, "sketch.box");
     assert.deepEqual(issue.fieldPath, fieldPath);

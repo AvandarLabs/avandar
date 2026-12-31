@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   makeVideoThemeSourceFromStockThemeExtreme,
@@ -30,9 +31,7 @@ function _draw({
   isWild,
 }: Readonly<{ children: ReactNode; isWild: boolean }>): string {
   const extreme = isWild
-    ? STOCK_THEME_EXTREMES.find(({ name }) => {
-        return name === "wildest-lines";
-      })!
+    ? STOCK_THEME_EXTREMES.find(propEq("name", "wildest-lines"))!
     : { name: "classic", themeId: "classic", patches: [] };
   return renderToStaticMarkup(
     <VideoThemeProvider

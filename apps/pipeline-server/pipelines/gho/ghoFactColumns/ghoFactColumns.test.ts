@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import {
   GHO_FACT_COLUMNS,
   getCatalogTypeFromEdmType,
@@ -29,11 +30,11 @@ describe("getCatalogTypeFromEdmType", () => {
 describe("GHO_FACT_COLUMNS", () => {
   it("types the 25 fact columns from GHO's declared Edm types", () => {
     expect(
-      GHO_FACT_COLUMNS.filter((column) => {
-        return column.castDataType !== "VARCHAR";
-      }).map((column) => {
-        return [column.name, column.castDataType];
-      }),
+      GHO_FACT_COLUMNS.filter(propNotEq("castDataType", "VARCHAR")).map(
+        (column) => {
+          return [column.name, column.castDataType];
+        },
+      ),
     ).toEqual([
       ["Id", "BIGINT"],
       ["TimeDim", "BIGINT"],

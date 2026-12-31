@@ -1,6 +1,7 @@
 /** Every number is shown once, whole, and where its value stands. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { getThemeTokens } from "../../RevisionRestore/__tests__/themeStage";
 import {
   assertNear,
@@ -60,9 +61,7 @@ test("a bound on the ruler's end reads as the end's number until the band is the
       .labels.filter(({ label }) => {
         return ["-1e+308", "1e+308"].includes(label);
       })
-      .map(({ fill }) => {
-        return fill;
-      });
+      .map(prop("fill"));
   };
   assert.deepEqual(getFills(86), [color.textMuted, color.textMuted]);
   assert.deepEqual(getFills(87), [color.text, color.text]);
@@ -73,9 +72,7 @@ test("hidden values keep only the ruler's end numbers", () => {
     frame: 150,
     inputName: "hidden values",
   })
-    .texts.map(({ label }) => {
-      return label;
-    })
+    .texts.map(prop("label"))
     .filter((label) => {
       return Number.isFinite(Number(label));
     });
@@ -85,9 +82,7 @@ test("hidden values keep only the ruler's end numbers", () => {
 test("an end number keeps clear of a marker on the ruler's end", () => {
   const options = { frame: 150, inputName: "minimum" };
   const marker = getMarkedShape({ ...options, marker: "estimate-point" });
-  const number = getUncertaintyInk(options).texts.find(({ label }) => {
-    return label === "0";
-  })!;
+  const number = getUncertaintyInk(options).texts.find(propEq("label", "0"))!;
   assert.ok(marker.left - number.right >= 6);
 });
 

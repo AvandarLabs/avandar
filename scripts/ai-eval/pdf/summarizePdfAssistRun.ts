@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type { ExtractedFigure, PdfAssistGrade } from "./gradePdfAssist";
 
 /** One graded region, as written to `results.jsonl`. */
@@ -122,10 +123,6 @@ export function summarizePdfAssistRun(
           return result.cost;
         },
       }) / Math.max(1, results.length),
-    latencyMedianMs: _median(
-      results.map((result) => {
-        return result.latencyMs;
-      }),
-    ),
+    latencyMedianMs: _median(results.map(prop("latencyMs"))),
   };
 }

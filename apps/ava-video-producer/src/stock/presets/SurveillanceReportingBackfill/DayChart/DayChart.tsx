@@ -1,3 +1,4 @@
+import { propLte } from "@avandar/utils";
 import { CHART } from "../backfillPlaces.constants";
 import { getDayColumns, getDayCount } from "../backfillScene/dayColumnHelpers";
 import { RaisedLabel } from "../RaisedLabel";
@@ -22,9 +23,7 @@ export function DayChart({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const numLanded = late.filter(({ landing }) => {
-    return frame >= landing;
-  }).length;
+  const numLanded = late.filter(propLte("landing", frame)).length;
   const columns = getDayColumns(eventBins.length);
   return (
     <g>

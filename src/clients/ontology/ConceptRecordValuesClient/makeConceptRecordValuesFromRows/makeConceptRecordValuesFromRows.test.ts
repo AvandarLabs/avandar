@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { makeConceptRecordValuesFromRows } from "@/clients/ontology/ConceptRecordValuesClient/makeConceptRecordValuesFromRows/makeConceptRecordValuesFromRows";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
@@ -50,11 +51,7 @@ describe("makeConceptRecordValuesFromRows", () => {
       externalIds: ["p2", "p1"],
     });
 
-    expect(
-      records.map((record) => {
-        return record.externalId;
-      }),
-    ).toEqual(["p2", "p1"]);
+    expect(records.map(prop("externalId"))).toEqual(["p2", "p1"]);
   });
 
   it("leaves out a key that names no record", () => {
@@ -64,11 +61,7 @@ describe("makeConceptRecordValuesFromRows", () => {
       externalIds: ["missing", "p1"],
     });
 
-    expect(
-      records.map((record) => {
-        return record.externalId;
-      }),
-    ).toEqual(["p1"]);
+    expect(records.map(prop("externalId"))).toEqual(["p1"]);
   });
 
   it("does not read an attribute from the row's prototype", () => {

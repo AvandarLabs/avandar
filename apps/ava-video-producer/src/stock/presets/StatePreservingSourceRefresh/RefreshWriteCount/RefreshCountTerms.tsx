@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import type { RefreshStep } from "../getRefreshPlanFromInput";
@@ -28,9 +28,7 @@ export function RefreshCountTerms({ input, plan }: Readonly<Props>): ReactNode {
   });
   const type = useRoomyType({
     step: "3xs",
-    rooms: terms.map(({ room }) => {
-      return room;
-    }),
+    rooms: terms.map(prop("room")),
   });
   return terms.map(({ label, room }, index) => {
     const fieldPath = ["labels", label];

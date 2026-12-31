@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { propEq } from "@avandar/utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { act, cleanup, screen, waitFor } from "@/test-utils";
@@ -298,9 +299,7 @@ it("binds a plugin chart restored from the URL to the reopened result's columns"
 
   await waitFor(() => {
     const quarterColumn = session.result.current[0].lastResultColumns?.find(
-      (column) => {
-        return column.name === "quarter";
-      },
+      propEq("name", "quarter"),
     );
     expect(getRenderedPluginVizConfig()).toEqual({
       vizType: "plugin",

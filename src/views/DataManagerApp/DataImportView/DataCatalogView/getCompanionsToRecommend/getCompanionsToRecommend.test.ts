@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { getCompanionsToRecommend } from "@/views/DataManagerApp/DataImportView/DataCatalogView/getCompanionsToRecommend/getCompanionsToRecommend";
 import type { DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing";
@@ -28,9 +29,7 @@ describe("getCompanionsToRecommend", () => {
     ];
 
     expect(
-      getCompanionsToRecommend(companions).map((companion) => {
-        return companion.displayName;
-      }),
+      getCompanionsToRecommend(companions).map(prop("displayName")),
     ).toEqual(["Country", "Income group"]);
   });
 

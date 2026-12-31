@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
 import { uuid } from "$/lib/uuid";
@@ -65,9 +66,7 @@ function _getReadableDatasets({
   datasetIds: readonly Dataset.Id[];
 }): ReadableDataset[] {
   return datasetIds.flatMap((datasetId) => {
-    const dataset = sources.datasets.find((current) => {
-      return current.id === datasetId;
-    });
+    const dataset = sources.datasets.find(propEq("id", datasetId));
     const columns = sources.columnsByDatasetId.get(datasetId) ?? [];
     return dataset ? [{ dataset, columns }] : [];
   });
@@ -89,9 +88,7 @@ function _getApplyTargets({
     ? [state.originDatasetId]
     : state.pickedDatasetIds;
   return orderedIds.flatMap((datasetId) => {
-    const dataset = sources.datasets.find((current) => {
-      return current.id === datasetId;
-    });
+    const dataset = sources.datasets.find(propEq("id", datasetId));
     return dataset && readIds.includes(datasetId)
       ? [{ datasetId, name: dataset.name }]
       : [];

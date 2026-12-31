@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { groupLines } from "./groupLines";
 import type { TextItem } from "../pdfSniff.types";
@@ -31,11 +32,11 @@ describe("groupLines", () => {
     ]);
 
     expect(lines).toHaveLength(1);
-    expect(
-      lines[0]!.items.map((i) => {
-        return i.text;
-      }),
-    ).toEqual(["District", "Cases", "Deaths"]);
+    expect(lines[0]!.items.map(prop("text"))).toEqual([
+      "District",
+      "Cases",
+      "Deaths",
+    ]);
   });
 
   it("tolerates sub-point baseline jitter within a line", () => {
@@ -72,11 +73,11 @@ describe("groupLines", () => {
       textItem({ text: "second", x: 250, y: 600 }),
     ]);
 
-    expect(
-      lines[0]!.items.map((i) => {
-        return i.text;
-      }),
-    ).toEqual(["first", "second", "third"]);
+    expect(lines[0]!.items.map(prop("text"))).toEqual([
+      "first",
+      "second",
+      "third",
+    ]);
   });
 
   it("reports each line's baseline and text", () => {

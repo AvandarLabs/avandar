@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import {
   atMinute,
   buildConnection,
@@ -105,9 +106,9 @@ describe("createEtlEngine (ordering and limits)", () => {
       }),
     );
 
-    const storedC2 = listings.getRows().find((row) => {
-      return row.external_dataset_id === "c2";
-    });
+    const storedC2 = listings
+      .getRows()
+      .find(propEq("external_dataset_id", "c2"));
     expect([recorder.transforms, storedC2?.date_of_last_update]).toEqual([
       ["c1", "c2", "c3", "c2"],
       atMinute(4).toISOString(),
@@ -128,11 +129,7 @@ describe("createEtlEngine (ordering and limits)", () => {
       }),
     );
 
-    expect(
-      listings.getRows().map((row) => {
-        return row.api_base_url;
-      }),
-    ).toEqual(["a", "b"]);
+    expect(listings.getRows().map(prop("api_base_url"))).toEqual(["a", "b"]);
   });
 
   it("counts the limit across drives", async () => {
@@ -157,11 +154,7 @@ describe("createEtlEngine (ordering and limits)", () => {
       { mode: "full", limit: 5 },
     );
 
-    expect(
-      report.crawls.map((crawl) => {
-        return crawl.connectionsFetched;
-      }),
-    ).toEqual([3, 2]);
+    expect(report.crawls.map(prop("connectionsFetched"))).toEqual([3, 2]);
   });
 
   it("stops fetching once the limit is reached and skips later drives", async () => {

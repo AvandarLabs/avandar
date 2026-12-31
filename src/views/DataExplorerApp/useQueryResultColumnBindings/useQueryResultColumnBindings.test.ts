@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 // @vitest-environment happy-dom
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -147,9 +148,7 @@ describe("useQueryResultColumnBindings", () => {
     });
     const baseRegistry = result.current?.registry;
     const [boroughId, casesId] = (result.current?.columns ?? []).map(
-      (column) => {
-        return column.id;
-      },
+      prop("id"),
     );
 
     rerender({
@@ -160,9 +159,7 @@ describe("useQueryResultColumnBindings", () => {
       initialRegistry: baseRegistry && { ...baseRegistry, sqlKey: WRAPPED_SQL },
     });
 
-    const wrappedIds = result.current?.columns.map((column) => {
-      return column.id;
-    });
+    const wrappedIds = result.current?.columns.map(prop("id"));
     expect(wrappedIds?.slice(0, 2)).toEqual([boroughId, casesId]);
   });
 
@@ -174,9 +171,7 @@ describe("useQueryResultColumnBindings", () => {
       }),
     });
     const baseRegistry = result.current?.registry;
-    const baseIds = (result.current?.columns ?? []).map((column) => {
-      return column.id;
-    });
+    const baseIds = (result.current?.columns ?? []).map(prop("id"));
 
     rerender({
       ..._optionsFromSql({

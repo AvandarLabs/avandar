@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Center, Loader, ScrollArea } from "@mantine/core";
 import { PickDatasetsTable } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsTable";
@@ -23,9 +24,7 @@ export function AddableDatasetsList(props: Readonly<Props>): ReactNode {
     .filter((dataset) => {
       return props.columnCounts.get(dataset.id) === 0;
     })
-    .map((dataset) => {
-      return dataset.id;
-    });
+    .map(prop("id"));
   if (props.isLoading) {
     return (
       <Center py="xl">

@@ -6,6 +6,7 @@ import {
   getEtlOutputDir,
   getEtlPipelineInputDir,
 } from "@avandar/etl";
+import { prop } from "@avandar/utils";
 import { getWdiYearCoverageFromCsv } from "@pipelines/world-bank__wdi/getWdiYearCoverageFromCsv/getWdiYearCoverageFromCsv";
 import { makeWdiParquetRelation } from "@pipelines/world-bank__wdi/makeWdiParquetRelation/makeWdiParquetRelation";
 import type {
@@ -95,9 +96,7 @@ async function _transformWdiCsvFile(
     const yearCoverage = await getWdiYearCoverageFromCsv({
       db,
       csvPath: file.csvPath,
-      columnNames: csvColumns.map((column) => {
-        return column.name;
-      }),
+      columnNames: csvColumns.map(prop("name")),
     });
     return makeWdiParquetRelation({
       tableBaseName: file.tableBaseName,

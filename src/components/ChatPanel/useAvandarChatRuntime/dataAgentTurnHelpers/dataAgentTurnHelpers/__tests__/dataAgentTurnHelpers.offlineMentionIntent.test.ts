@@ -249,9 +249,7 @@ describe("mention-neutralized direct intent (P6-R1.1)", () => {
       }),
     );
     expect(
-      firstTurnRequest?.messages.findLast((message) => {
-        return message.role === "user";
-      })?.content,
+      firstTurnRequest?.messages.findLast(propEq("role", "user"))?.content,
     ).toContain('@"County Map.csv"');
 
     await askOffline([

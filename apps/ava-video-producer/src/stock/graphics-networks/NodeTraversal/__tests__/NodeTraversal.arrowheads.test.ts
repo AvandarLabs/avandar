@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, propGt } from "@avandar/utils";
 import { nodeTraversalInputSchema } from "../../../presets/NodeTraversal/NodeTraversal.schema";
 import {
   getInkGapFromLineEnd,
@@ -153,9 +153,7 @@ function _assertHeadsTouchShafts({
   ink,
   row,
 }: Readonly<{ ink: TraversalInk; row: string }>): number {
-  const visible = ink.neutralHeads.filter((head) => {
-    return head.opacity > 0;
-  });
+  const visible = ink.neutralHeads.filter(propGt("opacity", 0));
   visible.forEach((head) => {
     const shaft = ink.shafts.filter(propEq("owner", head.owner)).at(-1);
     assert.ok(shaft, `${row} edge ${head.owner} has a shaft`);

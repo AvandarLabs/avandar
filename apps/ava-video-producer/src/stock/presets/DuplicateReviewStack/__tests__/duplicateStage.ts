@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -206,9 +207,7 @@ function _getRest({ box, hole }: Readonly<{ box: Box; hole: Box }>): Box[] {
 function _getSeenTexts(part: string, depth: number): SeenText[] {
   const holes = _getHoles(part);
   return getDrawnStockPaintFromMarkup(`<svg>${_getBare(part)}</svg>`)
-    .texts.filter(({ label }) => {
-      return label !== "";
-    })
+    .texts.filter(propNotEq("label", ""))
     .map((text) => {
       const { left, top, right, bottom } = text;
       const pieces = holes.reduce<Box[]>(

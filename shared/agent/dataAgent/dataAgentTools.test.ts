@@ -1,4 +1,5 @@
 import { RESERVED_AI_TOOL_NAMES } from "@avandar/plugin-manifest";
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import {
   ADD_DASHBOARD_BLOCK_TOOL,
@@ -11,28 +12,20 @@ import {
 } from "$/agent/dataAgent/dataAgentTools.ts";
 
 function _namesOf(promptId: (typeof DATA_AGENT_PROMPT_IDS)[number]): string[] {
-  return DATA_AGENT_TOOLS_BY_PROMPT_ID[promptId].map((tool) => {
-    return tool.name;
-  });
+  return DATA_AGENT_TOOLS_BY_PROMPT_ID[promptId].map(prop("name"));
 }
 
 describe("DATA_AGENT_TOOLS", () => {
   it("lists only names that RESERVED_AI_TOOL_NAMES reserves, so no plugin tool can take one", () => {
     expect(RESERVED_AI_TOOL_NAMES).toEqual(
-      expect.arrayContaining(
-        DATA_AGENT_TOOLS.map((tool) => {
-          return tool.name;
-        }),
-      ),
+      expect.arrayContaining(DATA_AGENT_TOOLS.map(prop("name"))),
     );
   });
 
   it("reserves every built-in tool used by any prompt version", () => {
     const servedNames = Object.values(DATA_AGENT_TOOLS_BY_PROMPT_ID).flatMap(
       (tools) => {
-        return tools.map((tool) => {
-          return tool.name;
-        });
+        return tools.map(prop("name"));
       },
     );
 
@@ -48,9 +41,7 @@ describe("DATA_AGENT_TOOLS_BY_PROMPT_ID", () => {
     "data-agent-v4",
     "data-agent-v5",
   ] as const)("keeps %s on the three built-in tools", (promptId) => {
-    const threeTools = DATA_AGENT_TOOLS.map((tool) => {
-      return tool.name;
-    });
+    const threeTools = DATA_AGENT_TOOLS.map(prop("name"));
 
     expect(_namesOf(promptId)).toEqual(threeTools);
     expect(_namesOf(promptId)).not.toContain(ADD_DASHBOARD_BLOCK_TOOL.name);

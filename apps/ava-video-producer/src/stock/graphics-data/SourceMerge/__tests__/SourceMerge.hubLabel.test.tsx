@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, valNotEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -97,15 +98,11 @@ const SETTINGS: ReadonlyArray<Readonly<Setting>> = [
 
 function _getLabel(markup: string): { label: DrawnText; others: DrawnText[] } {
   const { texts } = getDrawnStockPaintFromMarkup(markup);
-  const label = texts.find(({ text }) => {
-    return text === "MERGE";
-  });
+  const label = texts.find(propEq("text", "MERGE"));
   assert.ok(label, "the hub's label is drawn");
   return {
     label,
-    others: texts.filter((text) => {
-      return text !== label;
-    }),
+    others: texts.filter(valNotEq(label)),
   };
 }
 

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import "fake-indexeddb/auto";
+import { propEq, prop } from "@avandar/utils";
 import { Dexie } from "dexie";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -117,12 +118,8 @@ describe("DexieRelationCache.evictToBudget", () => {
     );
 
     const rows = await db.RelationCacheEntry.toArray();
-    const oldest = rows.find((row) => {
-      return row.tableName === DATASET_A;
-    })!;
-    const newest = rows.find((row) => {
-      return row.tableName === DATASET_B;
-    })!;
+    const oldest = rows.find(propEq("tableName", DATASET_A))!;
+    const newest = rows.find(propEq("tableName", DATASET_B))!;
     await db.RelationCacheEntry.update(oldest.identityKey, {
       lastQueriedAt: 1_000,
     });
@@ -133,11 +130,7 @@ describe("DexieRelationCache.evictToBudget", () => {
     await DexieRelationCache.evictToBudget(150);
 
     const survivors = await db.RelationCacheEntry.toArray();
-    expect(
-      survivors.map((row) => {
-        return row.tableName;
-      }),
-    ).toEqual([DATASET_B]);
+    expect(survivors.map(prop("tableName"))).toEqual([DATASET_B]);
 
     const survivingPayloads = await db.RelationCachePayload.toArray();
     expect(survivingPayloads).toHaveLength(1);
@@ -199,12 +192,8 @@ describe("DexieRelationCache.evictToBudget", () => {
     );
 
     const rows = await db.RelationCacheEntry.toArray();
-    const oldest = rows.find((row) => {
-      return row.tableName === DATASET_A;
-    })!;
-    const newest = rows.find((row) => {
-      return row.tableName === DATASET_B;
-    })!;
+    const oldest = rows.find(propEq("tableName", DATASET_A))!;
+    const newest = rows.find(propEq("tableName", DATASET_B))!;
     await db.RelationCacheEntry.update(oldest.identityKey, {
       lastQueriedAt: 1_000,
     });
@@ -215,11 +204,7 @@ describe("DexieRelationCache.evictToBudget", () => {
     await DexieRelationCache.evictToBudget(0, new Set([oldest.identityKey]));
 
     const survivors = await db.RelationCacheEntry.toArray();
-    expect(
-      survivors.map((row) => {
-        return row.identityKey;
-      }),
-    ).toEqual([oldest.identityKey]);
+    expect(survivors.map(prop("identityKey"))).toEqual([oldest.identityKey]);
   });
 
   it("evicts what it can and returns, without looping or throwing, when every entry is excluded and the budget is still exceeded", async () => {
@@ -236,11 +221,7 @@ describe("DexieRelationCache.evictToBudget", () => {
       }),
     );
     const rows = await db.RelationCacheEntry.toArray();
-    const allIdentityKeys = new Set(
-      rows.map((row) => {
-        return row.identityKey;
-      }),
-    );
+    const allIdentityKeys = new Set(rows.map(prop("identityKey")));
 
     await expect(
       DexieRelationCache.evictToBudget(0, allIdentityKeys),

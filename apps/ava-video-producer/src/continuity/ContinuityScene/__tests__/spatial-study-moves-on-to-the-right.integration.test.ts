@@ -7,6 +7,7 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt, prop } from "@avandar/utils";
 import study from "../../../../storyboards/explainers/study-spatial-continuation.json";
 import { parseThemedMarkup } from "../../../../tests/helpers/parseThemedMarkup/parseThemedMarkup";
 import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
@@ -155,9 +156,7 @@ STUDY_OVERLAPS.forEach(({ name, transition, overlap }) => {
       const gap = incoming.shift - outgoing.shift - 1600;
       assert.ok(Math.abs(gap) < 0.01, `f${frame}: a gap of ${gap}`);
       assert.ok(incoming.shift <= before, `f${frame}: turns back`);
-      const visible = titles.filter(({ opacity }) => {
-        return opacity > 0;
-      });
+      const visible = titles.filter(propGt("opacity", 0));
       assert.ok(visible.length <= 1, `f${frame}: ${visible.length} titles`);
       visible.forEach(({ inLane }) => {
         assert.ok(inLane, `f${frame}: the title moves with a body`);
@@ -278,9 +277,7 @@ test("the cache waits with its first request answered, then reads on", () => {
 test("no request card is ever drawn without its words", () => {
   const scene = makeStudyScene({ study });
   listFrames({ from: FILM.overlap, until: FILM.end }).forEach((frame) => {
-    const labels = _getPaint({ scene, frame }).labels.map(({ label }) => {
-      return label;
-    });
+    const labels = _getPaint({ scene, frame }).labels.map(prop("label"));
     ["Read names", "Read items"].forEach((request) => {
       assert.ok(labels.includes(request), `f${frame}: ${request}`);
     });

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, TestProviders, waitFor } from "@/test-utils";
@@ -116,9 +117,7 @@ describe("useUninstallContentRows", () => {
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
     });
-    const names = result.current.rows.map((row) => {
-      return row.name;
-    });
+    const names = result.current.rows.map(prop("name"));
     expect(names).toHaveLength(2);
     expect(names).toContain("Provinces (renamed)");
   });
@@ -129,11 +128,10 @@ describe("useUninstallContentRows", () => {
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
     });
-    expect(
-      result.current.rows.map((row) => {
-        return row.name;
-      }),
-    ).toEqual(["Districts", "Provinces (renamed)"]);
+    expect(result.current.rows.map(prop("name"))).toEqual([
+      "Districts",
+      "Provinces (renamed)",
+    ]);
   });
 
   it("marks a dataset the user may not delete", async () => {

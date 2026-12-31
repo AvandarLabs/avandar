@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
@@ -95,9 +95,7 @@ export function drawAquifer({
 /** Every amount a frame shows, as a sorted list without the key numbers. */
 export function listAmounts(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(drawAquifer(shot))
-    .map(({ label }) => {
-      return label;
-    })
+    .map(prop("label"))
     .filter((label) => {
       return /^[+-]?\d[\d.e+-]*$/u.test(label) && !/^[1-4]$/u.test(label);
     })

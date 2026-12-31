@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -50,9 +51,7 @@ describe("SpatialFilterSelect", () => {
     );
 
     expect(
-      screen.getAllByRole("option", { hidden: true }).map((option) => {
-        return option.textContent;
-      }),
+      screen.getAllByRole("option", { hidden: true }).map(prop("textContent")),
     ).toEqual(["Buffer of Sites"]);
   });
 

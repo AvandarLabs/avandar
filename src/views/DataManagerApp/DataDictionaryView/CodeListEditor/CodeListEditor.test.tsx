@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useState } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@/test-utils";
@@ -177,9 +178,7 @@ describe("CodeListEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add 2 values" }));
 
     expect(
-      _lastDraft(onDraftChange).codeLists[0]?.pairs.map((pair) => {
-        return pair.label;
-      }),
+      _lastDraft(onDraftChange).codeLists[0]?.pairs.map(prop("label")),
     ).toEqual(["Male", "Female"]);
   });
 
@@ -260,9 +259,7 @@ describe("CodeListEditor", () => {
       altKey: true,
     });
     expect(
-      _lastDraft(onDraftChange).codeLists[0]?.pairs.map((pair) => {
-        return pair.label;
-      }),
+      _lastDraft(onDraftChange).codeLists[0]?.pairs.map(prop("label")),
     ).toEqual(["High", "Low"]);
   });
 

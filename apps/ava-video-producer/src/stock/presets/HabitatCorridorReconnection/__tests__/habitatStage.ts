@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
@@ -112,9 +112,7 @@ export function drawHabitat({
 
 /** The texts of a frame. */
 export function listTexts(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(drawHabitat(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(drawHabitat(shot)).map(prop("label"));
 }
 
 /** The box around a text, or undefined while it is not painted. */

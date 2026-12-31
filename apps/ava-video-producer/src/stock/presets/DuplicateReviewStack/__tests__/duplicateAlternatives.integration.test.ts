@@ -1,6 +1,7 @@
 /** The alternatives that closed in are named on the stack they stand in. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq, propEq, propNotEq } from "@avandar/utils";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
   getDistance,
@@ -10,26 +11,17 @@ import {
 import { INPUTS, readFrame, STACKS } from "./duplicateStage";
 
 test("the alternatives' name stands on the first edge in sight", () => {
-  STACKS.filter((name) => {
-    return name !== "dense";
-  }).forEach((name) => {
+  STACKS.filter(valNotEq("dense")).forEach((name) => {
     const { cards, texts } = readFrame({ name, frame: 106 });
     INPUTS[name].groups.forEach(({ id, retainedId, records }) => {
       if (retainedId === null) {
         return;
       }
-      const own = cards.filter(({ group }) => {
-        return group === id;
-      });
+      const own = cards.filter(propEq("group", id));
       const front = own[own.length - 1];
       const first = own[own.length - 2];
       assert.equal(front.id, retainedId, name);
-      assert.equal(
-        first.id,
-        records.find((record) => {
-          return record.id !== retainedId;
-        })!.id,
-      );
+      assert.equal(first.id, records.find(propNotEq("id", retainedId))!.id);
       const caption = texts.find(({ label, left }) => {
         const isOwn = left > front.box.left && left < front.box.right;
         return label === INPUTS[name].labels.alternatives && isOwn;
@@ -57,9 +49,7 @@ test("a name too long for that edge touches the stack and is joined to it", () =
   const name = "dense";
   const { cards, ink, texts } = readFrame({ name, frame: 114 });
   const [{ id }] = INPUTS[name].groups;
-  const own = cards.filter(({ group }) => {
-    return group === id;
-  });
+  const own = cards.filter(propEq("group", id));
   const front = own[own.length - 1].box;
   const first = own[own.length - 2].box;
   const mark = getUnion(

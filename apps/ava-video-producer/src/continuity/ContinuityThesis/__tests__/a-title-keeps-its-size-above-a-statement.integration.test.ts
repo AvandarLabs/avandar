@@ -7,6 +7,7 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerMarkHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import type { Copy, Theme } from "./thesisCases.fixtures";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const {
@@ -53,9 +54,7 @@ THEMES.forEach(({ name, themeId, patches }) => {
     const rows = readRows({ scene, statement, leads: true });
     const others = [
       ...readHeadingSizes({ scene, statement }),
-      ...rows.slice(0, 2).map(({ fontSize }) => {
-        return fontSize;
-      }),
+      ...rows.slice(0, 2).map(prop("fontSize")),
     ];
     assert.ok(
       rows.at(-1)!.fontSize >= Math.max(...others),

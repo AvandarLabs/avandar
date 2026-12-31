@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import {
   contentText,
   getSystemMessageText,
@@ -47,9 +48,7 @@ function _formatAssistant({
   message: AssistantMessage;
   rawOutputs: LocalRawOutputs;
 }): string {
-  const toolCall = message.content.find((block) => {
-    return block.type === "toolCall";
-  });
+  const toolCall = message.content.find(propEq("type", "toolCall"));
   const rawOutput =
     toolCall?.type === "toolCall" ? rawOutputs.get(toolCall.id) : undefined;
   if (rawOutput !== undefined) {

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -18,9 +19,7 @@ import { inputSchema, type Input } from "../BatteryDispatchBalance.schema";
 import type { VideoThemeSource } from "../../../../videoTheme/videoTheme.types";
 
 const [, MINIMUM, DENSE, CHANGED, VERTICAL_DENSE, ALL_LOST, FRACTIONAL] =
-  fixtures.map(({ input }) => {
-    return input;
-  });
+  fixtures.map(prop("input"));
 
 /** Every label at its longest, in the widest letter a font has. */
 function _makeWideInput({

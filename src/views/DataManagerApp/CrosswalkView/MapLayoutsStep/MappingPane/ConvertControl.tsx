@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select, Stack } from "@mantine/core";
 import { ConvertDetails } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/ConvertDetails";
@@ -56,9 +57,7 @@ export function ConvertControl(props: Readonly<Props>): ReactNode {
           return { value: kind, label: labels[kind] };
         })}
         onChange={(value) => {
-          const kind = kinds.find((candidate) => {
-            return candidate === value;
-          });
+          const kind = kinds.find(valEq(value));
           if (kind) {
             props.onChange(
               makeConvertForKind({

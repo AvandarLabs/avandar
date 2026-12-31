@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   buildApiRelation,
   buildApiRelations,
@@ -64,14 +65,8 @@ describe("loadRelationsPage (chunking, batching, and retries)", () => {
         }),
       }),
     ).rejects.toThrow("second chunk failed");
-    expect(
-      listings.getRows().map((row) => {
-        return row.external_dataset_id;
-      }),
-    ).toEqual(
-      buildApiRelations(200).map((relation) => {
-        return relation.externalDatasetId;
-      }),
+    expect(listings.getRows().map(prop("external_dataset_id"))).toEqual(
+      buildApiRelations(200).map(prop("externalDatasetId")),
     );
   });
 
@@ -92,9 +87,7 @@ describe("loadRelationsPage (chunking, batching, and retries)", () => {
 
     const listingId = listings.getRows()[0]?.id ?? "";
     expect(
-      listings.getRelationColumns(listingId)?.map((column) => {
-        return column.column_name;
-      }),
+      listings.getRelationColumns(listingId)?.map(prop("column_name")),
     ).toEqual(["a"]);
   });
 
@@ -112,12 +105,7 @@ describe("loadRelationsPage (chunking, batching, and retries)", () => {
     expect(
       listings.getUpsertBatches().map((batch) => {
         return batch.map(({ row, columns }) => {
-          return [
-            row.external_dataset_id,
-            columns.map((column) => {
-              return column.column_name;
-            }),
-          ];
+          return [row.external_dataset_id, columns.map(prop("column_name"))];
         });
       }),
     ).toEqual([

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
@@ -111,9 +112,7 @@ test("each verdict changes the points, line, list and counts on one frame", () =
       assert.equal(after.removedCount, removed.length, where);
       assert.deepEqual(
         after.verdicts,
-        VERDICTS.slice(0, index + 1).map(({ verdict }) => {
-          return verdict;
-        }),
+        VERDICTS.slice(0, index + 1).map(prop("verdict")),
         where,
       );
       assert.equal(after.trace, _getTrace({ indices: kept }), where);

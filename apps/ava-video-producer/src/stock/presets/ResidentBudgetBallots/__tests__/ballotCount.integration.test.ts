@@ -1,7 +1,7 @@
 /** Every total starts at zero and grows only as papers land. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, valEq } from "@avandar/utils";
 import {
   drawBallots,
   getBallotFrame,
@@ -20,12 +20,7 @@ const ZERO_FRAMES = getSampledFrames({ from: 0, to: 112 }).filter((frame) => {
 /** The settled count of every lane, projects first and abstentions last. */
 function _getFinalCounts(name: InputName): number[] {
   const { projects, ballots } = INPUTS[name];
-  return [
-    ...projects.map(({ id }) => {
-      return id;
-    }),
-    null,
-  ].map((projectId) => {
+  return [...projects.map(prop("id")), null].map((projectId) => {
     return ballots.filter(propEq("projectId", projectId)).length;
   });
 }
@@ -34,12 +29,7 @@ INPUT_NAMES.forEach((name) => {
   test(`every total stays at zero until a paper is in its lane: ${name}`, () => {
     ZERO_FRAMES.forEach((frame) => {
       const { counts } = getBallotFrame({ frame, input: INPUTS[name] });
-      assert.ok(
-        counts.every((count) => {
-          return count === 0;
-        }),
-        `f${frame}: ${counts.join(" ")}`,
-      );
+      assert.ok(counts.every(valEq(0)), `f${frame}: ${counts.join(" ")}`);
     });
   });
 
@@ -76,18 +66,8 @@ test("the default counts two, one and one, with each choice drawn once", () => {
       input: INPUTS.default,
     });
     assert.deepEqual(counts, [2, 1, 1]);
-    assert.deepEqual(
-      tallyPapers.map(({ key }) => {
-        return key;
-      }),
-      ["b1", "b3", "b2", "b4"],
-    );
-    assert.deepEqual(
-      paperTexts.map(({ label }) => {
-        return label;
-      }),
-      ["b1", "b3", "b2", "b4"],
-    );
+    assert.deepEqual(tallyPapers.map(prop("key")), ["b1", "b3", "b2", "b4"]);
+    assert.deepEqual(paperTexts.map(prop("label")), ["b1", "b3", "b2", "b4"]);
   });
 });
 
@@ -100,18 +80,15 @@ test("project names keep their order beside a separate abstention heading", () =
         !/^\d+$/.test(label)
       );
     });
-    assert.deepEqual(
-      lanes.map(({ label }) => {
-        return label;
-      }),
-      ["Demo seating project", "Demo reading project", "Abstained"],
-    );
+    assert.deepEqual(lanes.map(prop("label")), [
+      "Demo seating project",
+      "Demo reading project",
+      "Abstained",
+    ]);
     lanes.slice(1).forEach((lane, index) => {
       assert.ok(lane.left > lanes[index].right);
     });
-    const tally = headings.find(({ label }) => {
-      return label === "Preferences counted";
-    });
+    const tally = headings.find(propEq("label", "Preferences counted"));
     assert.ok(tally);
     assert.equal(tally.left, lanes[0].left, "the count is headed on its left");
     assert.ok(tally.bottom < lanes[0].top);
@@ -132,24 +109,14 @@ test("hiding the totals changes nothing but the totals", () => {
       });
       assert.deepEqual(hidden.counts, shown.counts);
       assert.deepEqual(
-        hidden.tallyPapers.map(({ sheet }) => {
-          return sheet;
-        }),
-        shown.tallyPapers.map(({ sheet }) => {
-          return sheet;
-        }),
+        hidden.tallyPapers.map(prop("sheet")),
+        shown.tallyPapers.map(prop("sheet")),
       );
       assert.deepEqual(
-        hidden.headings.map(({ label }) => {
-          return label;
+        hidden.headings.map(prop("label")),
+        shown.headings.map(prop("label")).filter((label) => {
+          return !/^\d+$/.test(label);
         }),
-        shown.headings
-          .map(({ label }) => {
-            return label;
-          })
-          .filter((label) => {
-            return !/^\d+$/.test(label);
-          }),
       );
     });
 });

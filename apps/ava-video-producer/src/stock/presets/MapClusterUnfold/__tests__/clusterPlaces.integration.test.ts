@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getMarkupWithoutHandDrawnLines,
   listStruckWords,
@@ -76,9 +77,7 @@ function _getReach({ word, circle }: Readonly<{ word: Box; circle: Circle }>) {
 /** The words on the map that are not whole in one circle or free of all. */
 function _listCutNumbers(markup: string): string[] {
   const circles = _getCircles(markup);
-  const texts = [...markup.matchAll(/<text /g)].map(({ index }) => {
-    return index;
-  });
+  const texts = [...markup.matchAll(/<text /g)].map(prop("index"));
   return getWordsFromMarkup(markup).flatMap((word: Word, wordIndex) => {
     const near = circles.filter((circle) => {
       return _getGap({ word, circle }) < 0;

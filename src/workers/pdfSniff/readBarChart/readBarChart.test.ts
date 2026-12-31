@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { clipToRegion } from "../clipToRegion/clipToRegion";
 import { extractPageGeometry } from "../extractPageGeometry/extractPageGeometry";
@@ -247,11 +248,11 @@ describe("readBarChart", () => {
       ["", "30"],
       ["", "15"],
     ]);
-    expect(
-      table?.flags.map((flag) => {
-        return flag.reason;
-      }),
-    ).toEqual(["high_residual", "unmatched_label", "unmatched_label"]);
+    expect(table?.flags.map(prop("reason"))).toEqual([
+      "high_residual",
+      "unmatched_label",
+      "unmatched_label",
+    ]);
   });
 
   it("reads the six OCHA funding pillars with no near-ties left", async () => {

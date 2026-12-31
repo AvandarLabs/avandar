@@ -1,3 +1,4 @@
+import { propLte } from "@avandar/utils";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { AliquotSchedule } from "./aliquotScheduleHelpers";
@@ -27,10 +28,7 @@ export function getAliquotFocus({
   frame: number;
   motion: Pick<VideoMotion, "chip" | "exit">;
 }>): AliquotFocus | undefined {
-  const child =
-    transfers.filter(({ start }) => {
-      return frame >= start;
-    }).length - 1;
+  const child = transfers.filter(propLte("start", frame)).length - 1;
   if (child < 0) {
     return undefined;
   }

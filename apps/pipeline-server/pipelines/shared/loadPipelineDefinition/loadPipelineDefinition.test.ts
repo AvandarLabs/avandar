@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { prop } from "@avandar/utils";
 import { loadPipelineDefinition } from "@pipelines/shared/loadPipelineDefinition/loadPipelineDefinition";
 import { describe, expect, it } from "vitest";
 
@@ -10,11 +11,7 @@ describe("loadPipelineDefinition", () => {
       ),
     );
 
-    expect(
-      config.drives.map((drive) => {
-        return drive.baseUrl;
-      }),
-    ).toEqual([
+    expect(config.drives.map(prop("baseUrl"))).toEqual([
       "https://data.cityofnewyork.us",
       "https://data.ny.gov",
       "https://health.data.ny.gov",
@@ -76,11 +73,9 @@ describe("loadPipelineDefinition", () => {
       fileURLToPath(new URL("../../hdx/hdx.pipeline.yaml", import.meta.url)),
     );
 
-    expect(
-      config.drives.map((drive) => {
-        return drive.baseUrl;
-      }),
-    ).toEqual(["https://data.humdata.org"]);
+    expect(config.drives.map(prop("baseUrl"))).toEqual([
+      "https://data.humdata.org",
+    ]);
     expect(
       mapper.mapFields(
         {

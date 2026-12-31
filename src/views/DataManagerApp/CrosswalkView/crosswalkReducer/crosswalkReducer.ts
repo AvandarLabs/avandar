@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import {
   addColumn,
@@ -80,11 +81,7 @@ function _withDraft({
   if (draft === state.draft) {
     return state;
   }
-  const layoutIds = new Set(
-    draft.layouts.map((layout) => {
-      return layout.id;
-    }),
-  );
+  const layoutIds = new Set(draft.layouts.map(prop("id")));
   return {
     ...state,
     draft,

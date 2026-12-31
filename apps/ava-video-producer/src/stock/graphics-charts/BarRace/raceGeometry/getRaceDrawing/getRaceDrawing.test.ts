@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq } from "@avandar/utils";
 import { getRaceDrawing } from "./getRaceDrawing";
 import type { RaceBar } from "../../BarRace.types";
 import type { BarDrawing } from "./getRaceDrawing";
@@ -33,9 +34,7 @@ function _getOrders(ranks: readonly number[]): number[][] {
   return ranks.length === 0
     ? [[]]
     : ranks.flatMap((first) => {
-        const others = ranks.filter((rank) => {
-          return rank !== first;
-        });
+        const others = ranks.filter(valNotEq(first));
         return _getOrders(others).map((order) => {
           return [first, ...order];
         });

@@ -1,4 +1,4 @@
-import { makeBucketMap, prop, propEq } from "@avandar/utils";
+import { makeBucketMap, prop, propEq, valNotEq } from "@avandar/utils";
 import type {
   OfflineChatSchema,
   OfflineChatSchemaColumn,
@@ -24,9 +24,7 @@ function _selectTruncatedColumns(
   const orderedDatasetIds = hasPreferred
     ? [
         preferredDatasetId,
-        ...datasets.map(prop("id")).filter((id) => {
-          return id !== preferredDatasetId;
-        }),
+        ...datasets.map(prop("id")).filter(valNotEq(preferredDatasetId)),
       ]
     : datasets.map(prop("id"));
 
@@ -70,11 +68,7 @@ export function truncateSchemaForOffline(
     schemaColumns: schema.columns,
     preferredDatasetId,
   });
-  const datasetIdSet = new Set(
-    columns.map((column) => {
-      return column.dataset_id;
-    }),
-  );
+  const datasetIdSet = new Set(columns.map(prop("dataset_id")));
   // Keep dataset labels for table resolution when column metadata is empty.
   const trimmedDatasets: OfflineChatSchemaDataset[] =
     datasetIdSet.size > 0

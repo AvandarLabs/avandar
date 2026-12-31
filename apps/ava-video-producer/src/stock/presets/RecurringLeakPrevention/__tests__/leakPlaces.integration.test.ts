@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq, prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import {
   getArmCounts,
@@ -231,9 +232,7 @@ test("every word is readable in any theme", () => {
 });
 
 test("pipe, water and tray can be made out in any theme", () => {
-  INK_THEMES.filter((themeName) => {
-    return themeName !== "clear-colors";
-  }).forEach((themeName) => {
+  INK_THEMES.filter(valNotEq("clear-colors")).forEach((themeName) => {
     const { ground } = getTheme(themeName).semantic.color;
     ["data-pipe", "data-outlet-flow", "data-catch-tray"].forEach((name) => {
       const strengths = getMarkedInk({ frame: 55, themeName, name }).map(
@@ -277,10 +276,5 @@ test("the described beats follow each other and name the real cues", () => {
   beats.slice(1).forEach(({ startFrame }, index) => {
     assert.equal(startFrame, beats[index].endFrame + 1);
   });
-  assert.deepEqual(
-    beats.map(({ startFrame }) => {
-      return startFrame;
-    }),
-    [12, 28, 62, 108, 146],
-  );
+  assert.deepEqual(beats.map(prop("startFrame")), [12, 28, 62, 108, 146]);
 });

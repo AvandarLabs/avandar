@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { quoteSqlIdentifier, quoteSqlLiteral } from "@avandar/utils/sql";
 import { describe, expect, it } from "vitest";
 import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
@@ -120,9 +121,7 @@ describe("stacking datasets that type a column differently on DuckDB", () => {
           },
         ],
         fills: { "col-cnt": makeTestColumnFill("cnt") },
-        datasetIds: DATASETS.map((dataset) => {
-          return dataset.id;
-        }),
+        datasetIds: DATASETS.map(prop("id")),
         columnNames: ["cnt"],
       }),
       datasetsById: new Map(

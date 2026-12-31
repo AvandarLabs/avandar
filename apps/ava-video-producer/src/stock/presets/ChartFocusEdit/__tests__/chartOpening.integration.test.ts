@@ -1,6 +1,7 @@
 /** How the chart comes in with the loop fade that every graphic shares. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
@@ -71,9 +72,7 @@ BUILT_IN_THEMES.forEach((themeName) => {
     const extreme = _makeShipped(themeName);
     const strengths = getFrames({ from: 1, to: 12, step: 0.5 }).map((frame) => {
       const texts = _readTexts({ frame, extreme });
-      const [title, ...others] = texts.map(({ opacity }) => {
-        return opacity;
-      });
+      const [title, ...others] = texts.map(prop("opacity"));
       // The title, the heading, both ends of the scale, the unit and the rows.
       assert.equal(others.length, 4 + 2 * categories.length, `f${frame}`);
       others.forEach((opacity) => {

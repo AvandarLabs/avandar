@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq } from "@avandar/utils";
 import {
   getDistance,
   getPaintedInkFromMarkup,
@@ -54,9 +55,7 @@ test("a rule starts under its own heading and stands nearer to its row than the 
       });
       assert.ok(heading && rule, `${name} ${index}`);
       assert.ok(Math.abs(rule.left - heading.left) < 2, `${name} ${index}`);
-      const others = inRow.filter((box) => {
-        return box !== rule;
-      });
+      const others = inRow.filter(valNotEq(rule));
       const nearest = Math.min(
         ...others.map((box) => {
           return getDistance(rule, box);

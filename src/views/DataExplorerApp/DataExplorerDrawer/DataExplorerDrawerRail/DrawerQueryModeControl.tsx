@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { SegmentedControl } from "@mantine/core";
 import { QUERY_EDITOR_MODES } from "@/views/DataExplorerApp/DataExplorerDrawer/QueryTabPanel";
@@ -20,9 +21,7 @@ export function DrawerQueryModeControl({ value, onChange }: Props): ReactNode {
       onChange={(nextMode) => {
         // Mantine hands back a bare string, so narrow it against the same
         // list that produced the options.
-        const mode = QUERY_EDITOR_MODES.find((candidate) => {
-          return candidate === nextMode;
-        });
+        const mode = QUERY_EDITOR_MODES.find(valEq(nextMode));
         if (mode !== undefined) {
           onChange(mode);
         }

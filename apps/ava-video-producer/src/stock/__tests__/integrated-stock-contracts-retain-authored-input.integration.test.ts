@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import acceptedAdditions from "../../../docs/motion-atlas/catalog-expansion.json";
@@ -10,9 +11,7 @@ import { StockGraphic } from "../StockGraphic/StockGraphic";
 
 test("the integrated additions preserve every independent accepted default", () => {
   acceptedAdditions.forEach(({ id, inputs }) => {
-    const preset = STOCK_IDS.find((candidate) => {
-      return candidate === id;
-    });
+    const preset = STOCK_IDS.find(valEq(id));
     assert.ok(preset, id);
     assert.deepEqual(
       stockContracts[preset].defaultInput,

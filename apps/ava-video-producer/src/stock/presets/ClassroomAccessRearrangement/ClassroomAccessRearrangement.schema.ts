@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { z } from "zod";
 import type { StockSemanticRule } from "../../contracts/StockContract.types";
 /** Complete authored input with strict structural bounds. */
@@ -51,9 +51,7 @@ export const inputSchema = z
         input.adaptations.length ||
       new Set(input.adaptations.map(prop("kind"))).size !==
         input.adaptations.length ||
-      !input.adaptations.some(({ kind }) => {
-        return kind === "clear-approach";
-      })
+      !input.adaptations.some(propEq("kind", "clear-approach"))
     ) {
       context.addIssue({
         code: "custom",

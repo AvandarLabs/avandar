@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getStepCue } from "../../primitives/CueFadeIn/getStepCue/getStepCue";
 import { MEASURE_ROLES } from "./ledgerLayout.constants";
 import { ProseSemanticRoles } from "./ProseSemanticRoles";
@@ -44,11 +45,7 @@ export const NOTES_CUE = 114;
 
 /** The roles in the order the sentence names them. */
 function _getReadingOrder({ fragments }: Readonly<Input>): ProseSemanticRole[] {
-  return fragments
-    .map(({ role }) => {
-      return role;
-    })
-    .filter(ProseSemanticRoles.isValid);
+  return fragments.map(prop("role")).filter(ProseSemanticRoles.isValid);
 }
 
 /** When the mark under one of the parts is drawn, by its place among them. */

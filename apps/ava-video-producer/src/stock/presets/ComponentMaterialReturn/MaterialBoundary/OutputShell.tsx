@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -29,12 +30,8 @@ export function OutputShell({
   ...line
 }: Readonly<Props>): ReactNode {
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const columns = parts.map(({ x }) => {
-    return x;
-  });
-  const rows = parts.map(({ y }) => {
-    return y;
-  });
+  const columns = parts.map(prop("x"));
+  const rows = parts.map(prop("y"));
   const left = Math.min(...columns) - MARGIN;
   const right = Math.max(...columns) + part.width + MARGIN;
   const top = Math.min(...rows) - MARGIN;

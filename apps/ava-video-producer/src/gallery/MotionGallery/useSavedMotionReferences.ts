@@ -1,3 +1,4 @@
+import { valNotEq } from "@avandar/utils";
 import { useCallback, useEffect, useState } from "react";
 import {
   readSavedMotionReferences,
@@ -26,9 +27,7 @@ export function useSavedMotionReferences(): Pick<
   const onSave = useCallback((id: StockPresetId) => {
     return setSaved((previous) => {
       return previous.includes(id)
-        ? previous.filter((value) => {
-            return value !== id;
-          })
+        ? previous.filter(valNotEq(id))
         : [...previous, id];
     });
   }, []);

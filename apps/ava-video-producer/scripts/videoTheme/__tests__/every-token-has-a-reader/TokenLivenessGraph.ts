@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getValueAtPath } from "../../../../src/videoTheme/getValueAtPath";
 import { BUILT_IN_VIDEO_THEMES } from "../../../../src/videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { ThemeReferences } from "../../../../src/videoTheme/ThemeReferences/ThemeReferences";
@@ -11,9 +12,7 @@ const PALETTE_GROUPS = [
 ];
 
 const TOKEN_PATHS = TokenCatalog.listTokenDefinitions()
-  .map((entry) => {
-    return entry.path;
-  })
+  .map(prop("path"))
   .filter((tokenPath) => {
     return !TokenCatalog.isMantineTokenRoot(tokenPath.split(".")[0]);
   });

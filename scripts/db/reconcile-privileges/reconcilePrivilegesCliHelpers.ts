@@ -1,3 +1,4 @@
+import { valEq, valNotEq } from "@avandar/utils";
 import { PrivilegeSql } from "./PrivilegeSql/PrivilegeSql";
 import { SupabaseFiles } from "./SupabaseFiles/SupabaseFiles";
 import type { Declarations } from "./PrivilegeReconciliation/PrivilegeReconciliation";
@@ -21,9 +22,7 @@ export function getReconcilePrivilegesCliOptions(
     isSqlOnly: argv.includes("--sql"),
     isDebugSql: argv.includes("--debug-sql"),
     databaseUrl: (() => {
-      const flag = argv.findIndex((arg) => {
-        return arg === "--db-url";
-      });
+      const flag = argv.findIndex(valEq("--db-url"));
       return flag === -1 ? undefined : argv[flag + 1];
     })(),
     explicitFile: argv.find((arg, index) => {
@@ -73,9 +72,7 @@ function _reportUndeclaredFunctions(
     .map((line) => {
       return line.trim();
     })
-    .filter((line) => {
-      return line !== "";
-    });
+    .filter(valNotEq(""));
   if (undeclared.length > 0) {
     const label = isBlocking ? "UNDECLARED FUNCTIONS" : "WARNING";
     console.log(

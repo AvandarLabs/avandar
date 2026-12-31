@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { gradeDashboardWrites } from "./gradeDashboardWrites";
 import { isRepeatedAttempt } from "./isRepeatedAttempt";
 import type { EvalQuestion } from "../EvalQuestion";
@@ -179,9 +180,7 @@ export function gradeEvalAnswer(
       : {}),
     answer: {
       ...answerWithoutResult,
-      resultColumns: result?.columns.map((column) => {
-        return column.name;
-      }),
+      resultColumns: result?.columns.map(prop("name")),
       resultRowCount: result?.rows.length,
       resultPreview: result?.rows.slice(0, 5),
     },

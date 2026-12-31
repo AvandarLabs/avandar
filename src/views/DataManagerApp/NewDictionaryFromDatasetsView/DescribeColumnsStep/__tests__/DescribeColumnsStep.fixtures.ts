@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { vi } from "vitest";
 import { uuid } from "$/lib/uuid";
@@ -60,9 +61,7 @@ export const BASE_DESCRIBE_PROPOSAL = DictionaryProposal.fromColumnProfiles([
 
 /** Gender key available to describe columns step tests. */
 export const [GENDER_KEY = "", NOTES_KEY = "", SUMMARY_KEY = ""] =
-  BASE_DESCRIBE_PROPOSAL.entries.map((entry) => {
-    return entry.key;
-  });
+  BASE_DESCRIBE_PROPOSAL.entries.map(prop("key"));
 
 /** Returns `proposal` with a user-typed description on `entryKey`. */
 export function withTypedDescription(

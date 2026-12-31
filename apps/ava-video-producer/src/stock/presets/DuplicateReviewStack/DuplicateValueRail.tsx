@@ -1,3 +1,4 @@
+import { propLte } from "@avandar/utils";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { VALUE_ROW, type DuplicateCard } from "./duplicateCardHelpers";
@@ -35,9 +36,7 @@ function _getRailPath({
         arm: x + width - 1,
       };
     })
-    .filter(({ turn }) => {
-      return turn <= end;
-    });
+    .filter(propLte("turn", end));
   const steps = parts.map(({ turn, line }) => {
     return `H${turn}V${line}`;
   });

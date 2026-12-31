@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, valLte, valGte } from "@avandar/utils";
 import {
   FIT_TEXT_SIZES,
   type FitTextSize,
@@ -18,12 +18,8 @@ function _getSizes({
   themeSize,
   usual,
 }: Readonly<{ themeSize: number; usual: FitTextSize }>): FitTextSize[] {
-  const allowed = [...FIT_TEXT_SIZES].reverse().filter((fontSize) => {
-    return fontSize <= themeSize;
-  });
-  const grown = allowed.filter((fontSize) => {
-    return fontSize >= usual;
-  });
+  const allowed = [...FIT_TEXT_SIZES].reverse().filter(valLte(themeSize));
+  const grown = allowed.filter(valGte(usual));
   return grown.length > 0 ? grown : [allowed[0] ?? FIT_TEXT_SIZES[0]];
 }
 

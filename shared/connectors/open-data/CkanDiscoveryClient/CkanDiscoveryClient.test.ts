@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { createCkanDiscoveryClient } from "$/connectors/open-data/CkanDiscoveryClient/CkanDiscoveryClient.ts";
 import { OpenDataAcquisitionFailedError } from "$/connectors/open-data/openDataErrors.ts";
@@ -253,9 +254,7 @@ describe("CkanDiscoveryClient.searchDatasets", () => {
     ).searchDatasets({ baseUrl: BASE_URL, rows: 1000 });
 
     expect({
-      datasets: page.datasets.map((dataset) => {
-        return dataset.name;
-      }),
+      datasets: page.datasets.map(prop("name")),
       skippedDatasets: page.skippedDatasets.map((skipped) => {
         return [skipped.name, skipped.metadataModified];
       }),

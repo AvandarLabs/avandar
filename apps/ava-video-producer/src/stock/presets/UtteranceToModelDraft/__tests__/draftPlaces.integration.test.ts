@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propNotEq } from "@avandar/utils";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
@@ -314,9 +315,7 @@ test("a guide leads from under its phrase to its own card and past all others", 
           const lowest = getUnion(guide)!;
           const own = getCard({ ...shot, id })!;
           assert.ok(lowest.bottom >= own.top - 1.6, `${name} ${id}`);
-          const others = getItems(input).filter((item) => {
-            return item.id !== id;
-          });
+          const others = getItems(input).filter(propNotEq("id", id));
           guide.forEach((stretch) => {
             others.forEach((other) => {
               const card = getCard({ ...shot, id: other.id })!;

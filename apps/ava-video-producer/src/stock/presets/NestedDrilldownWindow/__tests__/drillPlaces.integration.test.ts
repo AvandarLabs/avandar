@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { listWordClashes } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   isInside,
@@ -69,16 +70,8 @@ test("when every record stays, every card keeps its place from the start", () =>
         );
       });
     });
-    const columns = new Set(
-      [...first.values()].map(({ left }) => {
-        return left;
-      }),
-    );
-    const rows = new Set(
-      [...first.values()].map(({ top }) => {
-        return top;
-      }),
-    );
+    const columns = new Set([...first.values()].map(prop("left")));
+    const rows = new Set([...first.values()].map(prop("top")));
     assert.deepEqual([columns.size, rows.size], [2, 4], name);
   });
 });

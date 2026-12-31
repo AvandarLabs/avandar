@@ -1,6 +1,7 @@
 /** That parcels, carriers and equipment stand where they are held. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getDistance,
   getOverlap,
@@ -155,14 +156,10 @@ CARTS.forEach(({ input, name, rolls }) => {
         const { equipment, parcels } = readFrame({ frame, themeName, input });
         const deck = getInkByData({ ink: equipment, name: "data-cart-deck" });
         const { top } = getUnion(deck)!;
-        parcels
-          .filter(({ owner }) => {
-            return owner === "transfer";
-          })
-          .forEach(({ id, box }) => {
-            const gap = top - box.bottom;
-            assert.ok(Math.abs(gap) < 0.01, `${gap} under ${id} on f${frame}`);
-          });
+        parcels.filter(propEq("owner", "transfer")).forEach(({ id, box }) => {
+          const gap = top - box.bottom;
+          assert.ok(Math.abs(gap) < 0.01, `${gap} under ${id} on f${frame}`);
+        });
       });
     });
   },

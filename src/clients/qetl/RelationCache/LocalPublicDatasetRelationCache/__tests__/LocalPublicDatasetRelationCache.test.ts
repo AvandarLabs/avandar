@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { prop } from "@avandar/utils";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   makePrincipalKeyFromPublicSession,
@@ -156,19 +157,11 @@ describe("LocalPublicDatasetRelationCache.probe", () => {
 
     expect(hits.length + misses.length).toBe(keys.length);
     const returnedKeys = new Set([
-      ...hits.map((hit) => {
-        return hit.key;
-      }),
-      ...misses.map((miss) => {
-        return miss.key;
-      }),
+      ...hits.map(prop("key")),
+      ...misses.map(prop("key")),
     ]);
     expect(returnedKeys).toEqual(new Set(keys));
-    expect(
-      hits.map((hit) => {
-        return hit.key;
-      }),
-    ).toEqual([hitKey]);
+    expect(hits.map(prop("key"))).toEqual([hitKey]);
     misses.forEach((miss) => {
       expect(miss.growFrom).toBeUndefined();
     });

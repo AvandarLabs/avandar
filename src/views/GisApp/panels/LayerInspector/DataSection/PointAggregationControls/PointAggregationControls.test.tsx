@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -140,9 +141,8 @@ function _getBoundColumnName({
   layer: MapLayer.T;
   columnId: string | undefined;
 }>): string | undefined {
-  return layer.source.queryColumns.find((column) => {
-    return column.id === columnId;
-  })?.baseColumn.name;
+  return layer.source.queryColumns.find(propEq("id", columnId))?.baseColumn
+    .name;
 }
 
 function _getPoints(layer: MapLayer.T): MapLayer.PointBinding | undefined {

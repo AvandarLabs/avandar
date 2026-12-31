@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
 import { renderHook, TestProviders } from "@/test-utils";
@@ -17,9 +18,7 @@ function _renderActiveFilterLabels(
     },
     { wrapper: TestProviders },
   );
-  return result.current.map((activeFilter) => {
-    return activeFilter.label;
-  });
+  return result.current.map(prop("label"));
 }
 
 describe("useActiveCatalogFilters", () => {

@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
+import { prop, propGte } from "@avandar/utils";
 import { extractPageGeometry } from "../extractPageGeometry/extractPageGeometry";
 import { loadPdfDocument } from "../loadPdfDocument/loadPdfDocument";
 import type { BBox, ExtractedTable, PageGeometry } from "../pdfSniff.types";
@@ -94,13 +95,7 @@ export function byLabel(table: ExtractedTable): Record<string, string> {
 /** The distinct data rows any flag points at. A region flag is not a row. */
 export function flaggedRowIndices(table: ExtractedTable): ReadonlySet<number> {
   return new Set(
-    table.flags
-      .filter((flag) => {
-        return flag.rowIndex >= 0;
-      })
-      .map((flag) => {
-        return flag.rowIndex;
-      }),
+    table.flags.filter(propGte("rowIndex", 0)).map(prop("rowIndex")),
   );
 }
 

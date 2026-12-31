@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { carbonStage } from "../../__tests__/carbonStage";
 import { getLabelStackRooms } from "../getLabelStackRooms";
 
@@ -18,9 +19,7 @@ function _listBaselines(letterSpacing: number): number[] {
       },
     ],
   });
-  return rooms.map(({ y }) => {
-    return y;
-  });
+  return rooms.map(prop("y"));
 }
 
 test("without room for the letter spacing, rows are those of unspaced words", () => {

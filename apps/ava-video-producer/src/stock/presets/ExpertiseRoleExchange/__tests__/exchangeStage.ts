@@ -65,9 +65,7 @@ export function getLabels({
   ...shot
 }: Readonly<Shot<Input> & Readonly<{ text: string }>>): SeenLabel[] {
   return getDrawnStockPaintFromMarkup(exchangeStage.drawShot(shot))
-    .texts.filter(({ label }) => {
-      return label === text;
-    })
+    .texts.filter(propEq("label", text))
     .map((drawn) => {
       const { left, top, right, bottom } = getLetterBoxFromDrawnText(drawn);
       const { opacity = 1 } = drawn.lines[0];
@@ -81,8 +79,6 @@ export function getLabels({
 /** The people of an input in the order in which they show something. */
 export function getExperts(input: Input): Array<Input["people"][number]> {
   return input.topics.map(({ expertId }) => {
-    return input.people.find(({ id }) => {
-      return id === expertId;
-    })!;
+    return input.people.find(propEq("id", expertId))!;
   });
 }

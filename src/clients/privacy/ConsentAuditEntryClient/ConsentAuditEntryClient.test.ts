@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { prop } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { ConsentAuditEntryParsers } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntryParsers";
@@ -157,9 +158,7 @@ describe("ConsentAuditEntryClient", () => {
     ]);
 
     expect(
-      (await ConsentAuditEntryClient.listConsentLog()).map((entry) => {
-        return entry.timestamp;
-      }),
+      (await ConsentAuditEntryClient.listConsentLog()).map(prop("timestamp")),
     ).toEqual([NOW - 1, NOW - 2, NOW - 3]);
     expect(parserSpy).toHaveBeenCalledTimes(3);
   });

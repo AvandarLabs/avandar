@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 // @vitest-environment happy-dom
 /**
  * The editor holds every tweak the user makes to a proposed draft, so these
@@ -27,17 +28,17 @@ describe("useCaseTypeDraftEditor", () => {
     act(() => {
       result.current.setAttributeValueShape(POPULATION_COLUMN_ID, "list");
     });
-    const listed = result.current.draft.attributes.find((attribute) => {
-      return attribute.columnId === POPULATION_COLUMN_ID;
-    });
+    const listed = result.current.draft.attributes.find(
+      propEq("columnId", POPULATION_COLUMN_ID),
+    );
     expect(listed?.valueShape).toBe("list");
 
     act(() => {
       result.current.setAttributeValueShape(POPULATION_COLUMN_ID, "single");
     });
-    const single = result.current.draft.attributes.find((attribute) => {
-      return attribute.columnId === POPULATION_COLUMN_ID;
-    });
+    const single = result.current.draft.attributes.find(
+      propEq("columnId", POPULATION_COLUMN_ID),
+    );
     expect(single).toMatchObject({
       valueShape: "single",
       valuePickerRuleType: "max",
@@ -55,9 +56,9 @@ describe("useCaseTypeDraftEditor", () => {
     });
 
     expect(
-      result.current.draft.attributes.find((attribute) => {
-        return attribute.columnId === POPULATION_COLUMN_ID;
-      })?.valueShape,
+      result.current.draft.attributes.find(
+        propEq("columnId", POPULATION_COLUMN_ID),
+      )?.valueShape,
     ).toBe("single");
   });
 
@@ -75,9 +76,9 @@ describe("useCaseTypeDraftEditor", () => {
     });
 
     expect(
-      result.current.draft.attributes.find((attribute) => {
-        return attribute.columnId === POPULATION_COLUMN_ID;
-      })?.valueShape,
+      result.current.draft.attributes.find(
+        propEq("columnId", POPULATION_COLUMN_ID),
+      )?.valueShape,
     ).toBe("single");
   });
 
@@ -89,9 +90,8 @@ describe("useCaseTypeDraftEditor", () => {
     });
 
     expect(
-      result.current.draft.attributes.find((attribute) => {
-        return attribute.columnId === STATE_COLUMN_ID;
-      })?.valueShape,
+      result.current.draft.attributes.find(propEq("columnId", STATE_COLUMN_ID))
+        ?.valueShape,
     ).toBe("single");
   });
 
@@ -157,12 +157,7 @@ describe("useCaseTypeDraftEditor", () => {
 
     expect(
       result.current.sourceGroups.map((group) => {
-        return [
-          group.datasetId,
-          group.attributes.map((attribute) => {
-            return attribute.name;
-          }),
-        ];
+        return [group.datasetId, group.attributes.map(prop("name"))];
       }),
     ).toEqual([
       [DATASET_ID, ["Row id", "State"]],

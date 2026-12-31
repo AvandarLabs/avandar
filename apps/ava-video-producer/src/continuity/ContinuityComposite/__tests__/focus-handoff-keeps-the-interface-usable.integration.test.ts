@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { realpathSync } from "node:fs";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { makeMappingStageFromFrame } from "../../../../avandar-adapter/AttributeMappingScreen/makeMappingStageFromFrame/makeMappingStageFromFrame";
 import study from "../../../../storyboards/explainers/study-focus-handoff.json";
 import { StageTheme } from "../../../scenes/StageTheme/StageTheme";
@@ -100,9 +101,7 @@ function _countOnTop(drawn: Readonly<HandoffFrame>): number {
 /** What the drawn pictures say inside their crops. */
 function _readWords(drawn: Readonly<HandoffFrame>): string[] {
   return drawn.pictures.flatMap(({ element }) => {
-    return listCroppedTexts(element).map(({ words }) => {
-      return words;
-    });
+    return listCroppedTexts(element).map(prop("words"));
   });
 }
 

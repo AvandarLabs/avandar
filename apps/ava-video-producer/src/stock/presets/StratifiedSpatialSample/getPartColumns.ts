@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getSlotCuesFromIndex } from "./getSlotCuesFromIndex";
 import { PART_COLUMNS } from "./samplePlaces.constants";
 import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
@@ -30,9 +31,7 @@ export function getPartColumns({
   frame: number;
 }>): PartColumn[] {
   return strata.map(({ id, label }, index) => {
-    const own = sites.filter(({ stratumId }) => {
-      return stratumId === id;
-    });
+    const own = sites.filter(propEq("stratumId", id));
     const numEligible = own.length;
     const numSelected = own.filter(({ isSelected }) => {
       return isSelected;

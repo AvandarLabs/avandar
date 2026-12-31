@@ -4,6 +4,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { build } from "esbuild";
 import { yamlPlugin } from "../../../scripts/yaml/yamlPlugin";
 import { getLiteralSegmentsFromText } from "../../textMetrics/literalDataText/getLiteralSegmentsFromText";
@@ -32,21 +33,14 @@ test("literal representation keeps extended graphemes atomic and maps every ECMA
     ],
   );
   assert.equal(
-    segments
-      .slice(5)
-      .map(({ text }) => {
-        return text;
-      })
-      .join(""),
+    segments.slice(5).map(prop("text")).join(""),
     "␣␣\u0085␣␣␣␣␣␣␣␣␣",
   );
 });
 
 test("every admitted primary weight closes the complete literal marker repertoire without implicit fallback", () => {
   CuratedFontInstances.all
-    .filter(({ role }) => {
-      return role === "primary";
-    })
+    .filter(propEq("role", "primary"))
     .forEach((instance) => {
       const style: TextStyle = {
         profile: "generic",
@@ -193,9 +187,7 @@ test("literal slot helper stays Node-only and preserves caller geometry and role
   );
   assert.deepEqual(
     Object.values(bundled.metafile!.inputs)
-      .flatMap(({ imports }) => {
-        return imports;
-      })
+      .flatMap(prop("imports"))
       .filter(({ external, path }) => {
         return (
           external && /^(react|react-dom|remotion|@remotion)(\/|$)/.test(path)

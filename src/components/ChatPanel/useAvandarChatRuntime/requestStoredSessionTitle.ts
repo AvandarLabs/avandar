@@ -47,9 +47,7 @@ function _selectTitleMessages(
       return ChatMentionToken.toModelText(text, getGadgetTypeName);
     },
   });
-  const keptAssistant = kept.some((entry) => {
-    return entry.message === assistant;
-  });
+  const keptAssistant = kept.some(propEq("message", assistant));
   const hasUser = kept.some((entry) => {
     return entry.message.role === "user" && entry.text.length > 0;
   });

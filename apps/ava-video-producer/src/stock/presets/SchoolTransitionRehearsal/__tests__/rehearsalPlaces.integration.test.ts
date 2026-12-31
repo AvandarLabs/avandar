@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valGte, prop } from "@avandar/utils";
 import { toRgba } from "@mantine/core";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
@@ -252,9 +253,7 @@ test("the inside of the open locker can be made out in any theme", () => {
     }).map(({ color, opacity }) => {
       return getPaintedContrast({ fill: color, opacity, ground });
     });
-    const seen = strengths.filter((strength) => {
-      return strength >= 1.5;
-    });
+    const seen = strengths.filter(valGte(1.5));
     assert.ok(seen.length >= 3, themeName);
   });
 });
@@ -282,10 +281,5 @@ test("the described beats follow each other and name the real cues", () => {
   beats.slice(1).forEach(({ startFrame }, index) => {
     assert.equal(startFrame, beats[index].endFrame + 1);
   });
-  assert.deepEqual(
-    beats.map(({ startFrame }) => {
-      return startFrame;
-    }),
-    [0, 30, 76, 112],
-  );
+  assert.deepEqual(beats.map(prop("startFrame")), [0, 30, 76, 112]);
 });

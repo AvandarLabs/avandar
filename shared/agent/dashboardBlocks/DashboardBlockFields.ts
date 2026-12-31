@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import { z } from "zod";
 import { cleanLlmGeneratedSql } from "$/utils/cleanLlmGeneratedSql/cleanLlmGeneratedSql.ts";
 import type {
@@ -71,9 +72,7 @@ function _oneOf<Option extends string | number>({
   value: unknown;
 }): Option | undefined {
   const candidate = typeof value === "string" ? value.trim() : value;
-  return options.find((option) => {
-    return option === candidate;
-  });
+  return options.find(valEq(candidate));
 }
 
 function _valid(block: ChatGeneratedDashboardBlock): DashboardBlockParse {

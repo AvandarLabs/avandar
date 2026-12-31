@@ -1,3 +1,4 @@
+import { valGte } from "@avandar/utils";
 import { mixPoints } from "../../geometry/mixPoints/mixPoints";
 
 type Point = {
@@ -86,12 +87,7 @@ function _getParameterFromLength({
 }: Readonly<{ path: DetourPath; share: number }>): number {
   const lengths = _getLengthsFromPath(path);
   const target = share * lengths[NUM_STRETCHES];
-  const stretchEnd = Math.max(
-    1,
-    lengths.findIndex((length) => {
-      return length >= target;
-    }),
-  );
+  const stretchEnd = Math.max(1, lengths.findIndex(valGte(target)));
   const stretch = lengths[stretchEnd] - lengths[stretchEnd - 1];
   return (
     (stretchEnd - 1 + (target - lengths[stretchEnd - 1]) / stretch) /

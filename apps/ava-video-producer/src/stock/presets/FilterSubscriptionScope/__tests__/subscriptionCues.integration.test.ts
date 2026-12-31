@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import {
   getPaintedInkFromMarkup,
@@ -42,9 +43,7 @@ function _getWords({
   ...shot
 }: Readonly<Shot & { index: number }>): string[] {
   const markup = _draw({ input, ...shot });
-  return getViewWords({ markup, input, index }).map(({ label }) => {
-    return label;
-  });
+  return getViewWords({ markup, input, index }).map(prop("label"));
 }
 
 function _getMarked({

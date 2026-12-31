@@ -85,9 +85,7 @@ function _getKeeper({
 }: Readonly<{ ink: readonly Ink[]; themeName: string }>): Box {
   const { accentAlt } = getTheme(themeName).semantic.color;
   const keeper = getUnion(
-    _getPart({ ink, part: "data-gate" }).filter(({ color }) => {
-      return color === accentAlt;
-    }),
+    _getPart({ ink, part: "data-gate" }).filter(propEq("color", accentAlt)),
   );
   assert.ok(keeper, `${themeName}: a keeper`);
   return keeper;

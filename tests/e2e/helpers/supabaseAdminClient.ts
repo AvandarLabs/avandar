@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createClient } from "@supabase/supabase-js";
 import {
   getSupabaseServiceRoleKeyFromEnv,
@@ -120,9 +121,7 @@ export async function deleteAllDatasetsInWorkspaceForE2E(options: {
     throw new Error(`e2e dataset list failed: ${selectError.message}`);
   }
 
-  const datasetIds = (rows ?? []).map((row) => {
-    return row.id;
-  });
+  const datasetIds = (rows ?? []).map(prop("id"));
 
   if (datasetIds.length === 0) {
     return;

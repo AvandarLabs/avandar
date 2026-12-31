@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /*
  * A workspace owner imports a coded line list, converts it into a linked
  * dataset from the dataset's menu, and reads the labels back on the linked
@@ -222,9 +223,7 @@ async function _deleteLinkedThenSource({
       .throwOnError();
     await _deleteEach({
       admin,
-      datasetIds: linked.map((row) => {
-        return row.dataset_id;
-      }),
+      datasetIds: linked.map(prop("dataset_id")),
       workspaceId,
     });
   } finally {

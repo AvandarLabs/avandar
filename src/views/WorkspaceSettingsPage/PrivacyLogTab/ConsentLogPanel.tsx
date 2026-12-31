@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Group, Loader, Stack, Text, Title } from "@mantine/core";
 import { modals } from "@mantine/modals";
@@ -117,9 +118,7 @@ function useConsentLogState(): ConsentLogState {
   const filtered = useMemo(() => {
     return filter === "all"
       ? entries
-      : entries.filter((entry) => {
-          return entry.decision === filter;
-        });
+      : entries.filter(propEq("decision", filter));
   }, [entries, filter]);
 
   return {

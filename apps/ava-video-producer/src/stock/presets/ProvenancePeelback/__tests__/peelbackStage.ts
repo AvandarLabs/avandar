@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, propLt, propGte } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -206,12 +206,8 @@ function _readNewFrame(options: Readonly<FrameOptions>): PeelbackFrame {
   return {
     markup,
     ink: getPaintedInkFromMarkup(markup),
-    claimTexts: texts.filter(({ source }) => {
-      return source < 0;
-    }),
-    sourceTexts: texts.filter(({ source }) => {
-      return source >= 0;
-    }),
+    claimTexts: texts.filter(propLt("source", 0)),
+    sourceTexts: texts.filter(propGte("source", 0)),
     ...readPlaces(options),
   };
 }

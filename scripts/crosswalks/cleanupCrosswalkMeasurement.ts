@@ -7,7 +7,7 @@
  *   dotenv -e .env.development -- pnpm vite-script \
  *     scripts/crosswalks/cleanupCrosswalkMeasurement.ts
  */
-import { promiseMapSequential } from "@avandar/utils";
+import { promiseMapSequential, prop } from "@avandar/utils";
 import { createClient } from "@supabase/supabase-js";
 import { TEST_WORKSPACE_SLUG } from "seed/SeedData";
 import {
@@ -65,17 +65,8 @@ async function _findSeeded(admin: AvaSupabaseDBClient): Promise<{
   });
   return {
     workspaceId: workspace.id,
-    crosswalkIds: crosswalks.map((crosswalk) => {
-      return crosswalk.id;
-    }),
-    datasetIds: [
-      ...new Set([
-        ...outputIds,
-        ...datasets.map((dataset) => {
-          return dataset.id;
-        }),
-      ]),
-    ],
+    crosswalkIds: crosswalks.map(prop("id")),
+    datasetIds: [...new Set([...outputIds, ...datasets.map(prop("id"))])],
   };
 }
 

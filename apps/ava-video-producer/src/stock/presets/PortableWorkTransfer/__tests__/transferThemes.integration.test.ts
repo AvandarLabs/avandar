@@ -1,6 +1,7 @@
 /** No theme can change the order of the transfer or cut its reading hold. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getTransferSceneFromFrame } from "../getTransferSceneFromFrame";
 import { getTransferScheduleFromMotion } from "../getTransferScheduleFromMotion";
 import { inputSchema } from "../PortableWorkTransfer.schema";
@@ -131,9 +132,7 @@ THEME_NAMES.forEach((themeName) => {
       const scenes = _getScenes({ themeName, name });
       const isAccepted = INPUTS[name].transferState === "accepted";
       _assertNeverFalls({
-        values: scenes.map(({ folioX }) => {
-          return folioX;
-        }),
+        values: scenes.map(prop("folioX")),
         range: [300, 492],
         label: "folio",
       });

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   getBoxesByMark,
@@ -57,9 +58,7 @@ test("one section at a time is on its way, and its values carry its name", () =>
       const said = getExpectedCells({ input, numDone: turn + 1 });
       travelers.forEach((box, key) => {
         const labels = getWordsInBox({ markup: group!, box }).map(
-          ({ label }) => {
-            return label;
-          },
+          prop("label"),
         );
         const { heading } = input.blocks[turn];
         assert.deepEqual(labels, [said[key], heading], `${where} ${key}`);
@@ -76,12 +75,7 @@ test("a value is there as soon as its section's turn starts", () => {
           markup: draw({ input: TABLE_INPUTS.default, frame, themeName }),
           mark: "data-traveling-value",
         });
-        return Math.max(
-          0,
-          ...inks.map(({ opacity }) => {
-            return opacity;
-          }),
-        );
+        return Math.max(0, ...inks.map(prop("opacity")));
       };
       assert.ok(getShare(from) > 0, `${themeName} f${from}`);
       assert.ok(getShare(from + 3) >= 0.9, `${themeName} f${from + 3}`);

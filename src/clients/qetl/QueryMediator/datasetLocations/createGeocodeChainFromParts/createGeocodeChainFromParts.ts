@@ -1,3 +1,4 @@
+import { valNotEq } from "@avandar/utils";
 import { MAX_CHAIN_LEVELS } from "$/utils/geocoding/geocoding.constants";
 import type {
   AddressPartsRow,
@@ -11,9 +12,7 @@ function _buildLevelText(options: {
   countryName: string;
 }): string | undefined {
   const { parts, level, countryName } = options;
-  const levelParts = parts.slice(level).filter((part) => {
-    return part !== "";
-  });
+  const levelParts = parts.slice(level).filter(valNotEq(""));
   if (levelParts.length === 0) {
     return undefined;
   }

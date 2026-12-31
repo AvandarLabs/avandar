@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import {
@@ -39,9 +40,7 @@ export function MultiplyPresetSelect(props: Readonly<Props>): ReactNode {
         { value: OWN_VALUE, label: t`Another number` },
       ]}
       onChange={(value) => {
-        const chosen = MULTIPLY_PRESETS.find((item) => {
-          return item.key === value;
-        });
+        const chosen = MULTIPLY_PRESETS.find(propEq("key", value));
         props.onChooseOwn(chosen === undefined);
         if (chosen) {
           props.onChange({ kind: "multiply", factor: chosen.factor });

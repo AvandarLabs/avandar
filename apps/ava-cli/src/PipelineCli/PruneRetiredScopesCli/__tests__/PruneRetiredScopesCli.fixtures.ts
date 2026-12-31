@@ -1,6 +1,7 @@
 /** Shared RPC mocks and helpers for `PruneRetiredScopesCli` tests. */
 
 import { Acclimate } from "@avandar/acclimate";
+import { prop, propEq } from "@avandar/utils";
 import { vi } from "vitest";
 
 /** Local Supabase URL used in prune CLI tests. */
@@ -107,13 +108,7 @@ export function mockScopeRpcs(
 
 /** Extracts all request bodies sent to the prune RPC. */
 export function getPruneCalls(posts: readonly RecordedPost[]): unknown[] {
-  return posts
-    .filter((post) => {
-      return post.table === PRUNE_RPC;
-    })
-    .map((post) => {
-      return post.body;
-    });
+  return posts.filter(propEq("table", PRUNE_RPC)).map(prop("body"));
 }
 
 /** Extracts request bodies sent to a pipeline execution RPC step. */

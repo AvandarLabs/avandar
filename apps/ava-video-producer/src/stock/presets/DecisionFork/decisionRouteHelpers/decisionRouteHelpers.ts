@@ -1,3 +1,4 @@
+import { valGte } from "@avandar/utils";
 import { Motion } from "../../../../motion";
 import { getForwardProgress } from "../../../primitives/getForwardProgress/getForwardProgress";
 import {
@@ -123,9 +124,7 @@ export function getPointAtDistanceFromRoute({
       return total + length;
     }, 0);
   });
-  const found = ends.findIndex((end) => {
-    return target <= end;
-  });
+  const found = ends.findIndex(valGte(target));
   const segmentIndex = found === -1 ? lengths.length - 1 : found;
   const segmentStart = segmentIndex === 0 ? 0 : ends[segmentIndex - 1];
   const length = lengths[segmentIndex];

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { buildMentionMenuGroups } from "@/components/RichText/MentionMenu/buildMentionMenuGroups/buildMentionMenuGroups";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
@@ -35,16 +36,16 @@ describe("buildMentionMenuGroups", () => {
       ],
       people: [{ userId: "u1", displayName: "Bella", email: "b@example.org" }],
     });
-    expect(
-      groups.map((group) => {
-        return group.key;
-      }),
-    ).toEqual(["people", "dashboards", "datasets", "cases"]);
-    expect(
-      groups[1]?.items.map((item) => {
-        return item.label;
-      }),
-    ).toEqual(["Cases per week", "Measles"]);
+    expect(groups.map(prop("key"))).toEqual([
+      "people",
+      "dashboards",
+      "datasets",
+      "cases",
+    ]);
+    expect(groups[1]?.items.map(prop("label"))).toEqual([
+      "Cases per week",
+      "Measles",
+    ]);
     expect(groups[2]?.items).toHaveLength(5);
   });
 
@@ -62,11 +63,7 @@ describe("buildMentionMenuGroups", () => {
       ],
       people: [],
     });
-    expect(
-      groups[0]?.items.map((item) => {
-        return item.label;
-      }),
-    ).toEqual([
+    expect(groups[0]?.items.map(prop("label"))).toEqual([
       "Measles 1",
       "Measles tile",
       "Measles 2",
@@ -87,9 +84,7 @@ describe("buildMentionMenuGroups", () => {
     });
     expect(
       groups.flatMap((group) => {
-        return group.items.map((item) => {
-          return item.detail;
-        });
+        return group.items.map(prop("detail"));
       }),
     ).toEqual(["b@example.org", "Measles by borough"]);
   });
@@ -110,9 +105,7 @@ describe("buildMentionMenuGroups", () => {
       people: [],
     });
     const ids = groups.flatMap((group) => {
-      return group.items.map((item) => {
-        return item.id;
-      });
+      return group.items.map(prop("id"));
     });
     expect(new Set(ids).size).toBe(3);
   });

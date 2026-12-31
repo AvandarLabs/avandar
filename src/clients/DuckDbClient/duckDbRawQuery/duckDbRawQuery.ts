@@ -1,4 +1,4 @@
-import { MIMEType } from "@avandar/utils";
+import { MIMEType, propEq } from "@avandar/utils";
 import { Table } from "apache-arrow";
 import { uuid } from "$/lib/uuid";
 import { abortDuckDbQuery } from "@/clients/DuckDbClient/abortDuckDbQuery/abortDuckDbQuery";
@@ -73,9 +73,7 @@ function _assertPublicReadAnalysis(
   }
   const isDatasetOnlyRead =
     analysis.internalTableNames.length === 0 &&
-    analysis.relations.every((relation) => {
-      return relation.kind === "dataset";
-    });
+    analysis.relations.every(propEq("kind", "dataset"));
   if (!isDatasetOnlyRead) {
     throw new Error("Public DuckDB queries can only read published datasets");
   }

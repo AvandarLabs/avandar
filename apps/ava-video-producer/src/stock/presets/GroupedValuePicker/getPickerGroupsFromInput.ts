@@ -1,4 +1,4 @@
-import { isNonNullish, prop } from "@avandar/utils";
+import { isNonNullish, prop, valEq } from "@avandar/utils";
 import type { Input } from "./GroupedValuePicker.schema";
 
 /** A value and how many records hold it, the most frequent value first. */
@@ -71,9 +71,7 @@ function _countPickerCandidatesFromValues({
     .map((value) => {
       return {
         value,
-        count: values.filter((candidate) => {
-          return candidate === value;
-        }).length,
+        count: values.filter(valEq(value)).length,
       };
     })
     .sort((first, second) => {

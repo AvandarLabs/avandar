@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, propGt } from "@avandar/utils";
 import { assertLossLidClosesOnlyInput as _assertLossLidClosesOnlyInput } from "./assertLossLidClosesOnlyInput";
 import { assertStorageLidStaysClosedInput as _assertStorageLidStaysClosedInput } from "./assertStorageLidStaysClosedInput";
 import {
@@ -18,9 +18,7 @@ test("storage lid stays closed without loss and joins smoothly before planting",
 
 test("loss lid closes only after the full material shape clears its opening", () => {
   Array.from(
-    _lossInputs().filter((value) => {
-      return value.crop.storageLossQuantity > 0;
-    }),
+    _lossInputs().filter(propGt("crop.storageLossQuantity", 0)),
   ).forEach((input) => {
     return _assertLossLidClosesOnlyInput(input);
   });

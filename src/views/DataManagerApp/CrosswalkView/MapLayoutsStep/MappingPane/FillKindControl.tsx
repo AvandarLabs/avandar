@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { SegmentedControl, Stack, Text } from "@mantine/core";
 import { useId } from "react";
@@ -42,9 +43,7 @@ export function FillKindControl({
           return { value, label: labels[value] };
         })}
         onChange={(value) => {
-          const chosen = FILL_KINDS.find((candidate) => {
-            return candidate === value;
-          });
+          const chosen = FILL_KINDS.find(valEq(value));
           if (chosen) {
             onChange(chosen);
           }

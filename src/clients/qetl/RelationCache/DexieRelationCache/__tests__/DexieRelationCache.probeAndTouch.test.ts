@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import "fake-indexeddb/auto";
+import { prop, propEq } from "@avandar/utils";
 import { Dexie } from "dexie";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -63,30 +64,16 @@ describe("DexieRelationCache.probe batching and isolation", () => {
 
     expect(hits.length + misses.length).toBe(keys.length);
     const returnedKeys = new Set([
-      ...hits.map((hit) => {
-        return hit.key;
-      }),
-      ...misses.map((miss) => {
-        return miss.key;
-      }),
+      ...hits.map(prop("key")),
+      ...misses.map(prop("key")),
     ]);
     expect(returnedKeys).toEqual(new Set(keys));
-    expect(
-      hits.map((hit) => {
-        return hit.key;
-      }),
-    ).toEqual([hitKey]);
-    expect(
-      misses.map((miss) => {
-        return miss.key;
-      }),
-    ).toEqual(expect.arrayContaining([growableMissKey, plainMissKey]));
-    const growableMiss = misses.find((miss) => {
-      return miss.key === growableMissKey;
-    });
-    const plainMiss = misses.find((miss) => {
-      return miss.key === plainMissKey;
-    });
+    expect(hits.map(prop("key"))).toEqual([hitKey]);
+    expect(misses.map(prop("key"))).toEqual(
+      expect.arrayContaining([growableMissKey, plainMissKey]),
+    );
+    const growableMiss = misses.find(propEq("key", growableMissKey));
+    const plainMiss = misses.find(propEq("key", plainMissKey));
     expect(growableMiss!.growFrom).toBeDefined();
     expect(plainMiss!.growFrom).toBeUndefined();
   });

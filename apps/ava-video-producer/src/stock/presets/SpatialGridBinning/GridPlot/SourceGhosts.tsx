@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { GridScene } from "../useGridScene/makeGridSceneFromInputAndFrame";
 import type { ReactNode } from "react";
@@ -11,9 +12,7 @@ export function SourceGhosts({
 }: Readonly<Pick<GridScene, "points">>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const { color } = GraphicThemeHooks.useGraphicTokens();
-  const away = points.filter(({ state }) => {
-    return state !== "waiting";
-  });
+  const away = points.filter(propNotEq("state", "waiting"));
   return away.map(({ id, source }) => {
     return (
       <circle

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { useLabelStacks } from "../../../primitives/useLabelStacks/useLabelStacks";
 import { SHADE_PLACES } from "../getShadeLayoutFromInput";
@@ -56,9 +57,7 @@ export function ShadeAmounts({
   const lines = _getLines({ input, layout });
   const rooms = useLabelStacks(
     lines.map(({ amounts, ...place }) => {
-      const texts = amounts.map(({ text }) => {
-        return text;
-      });
+      const texts = amounts.map(prop("text"));
       return { ...place, rows: [texts] };
     }),
   );

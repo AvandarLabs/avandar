@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
 import { applyOfflineTurnInstructions } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/offlineDashboardInstructionsHelpers";
@@ -220,17 +221,9 @@ function _formatStoredValueLines({
   matches: readonly QuestionValueMatch[];
   aliasOf: (datasetId: string) => string;
 }>): string[] {
-  const values = [
-    ...new Set(
-      matches.map((match) => {
-        return match.storedValue;
-      }),
-    ),
-  ];
+  const values = [...new Set(matches.map(prop("storedValue")))];
   return values.map((value) => {
-    const places = matches.filter((match) => {
-      return match.storedValue === value;
-    });
+    const places = matches.filter(propEq("storedValue", value));
     const where = places
       .map((match) => {
         return `${aliasOf(match.datasetId)}."${match.column}"`;
@@ -267,17 +260,12 @@ function _formatCodeLines({
   matches: readonly QuestionValueMatch[];
   aliasOf: (datasetId: string) => string;
 }>): string[] {
-  const terms = [
-    ...new Set(
-      matches.map((match) => {
-        return match.term;
-      }),
-    ),
-  ].slice(0, MAX_CODE_MATCH_TERMS);
+  const terms = [...new Set(matches.map(prop("term")))].slice(
+    0,
+    MAX_CODE_MATCH_TERMS,
+  );
   return terms.map((term) => {
-    const places = matches.filter((match) => {
-      return match.term === term;
-    });
+    const places = matches.filter(propEq("term", term));
     const shown = places.slice(0, MAX_CODE_MATCH_PLACES).map((place) => {
       return _formatCodePlace({ match: place, aliasOf });
     });

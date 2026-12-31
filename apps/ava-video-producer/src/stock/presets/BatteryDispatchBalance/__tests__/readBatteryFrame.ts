@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { prop } from "@avandar/utils";
 import { getBallotPaintFromMarkup } from "../../ResidentBudgetBallots/__tests__/ballotPaint";
 import type {
   BallotPaint,
@@ -100,9 +101,7 @@ function _getEquation(texts: readonly PaintedText[]): string {
     .sort((first, second) => {
       return first.left - second.left;
     })
-    .map(({ label }) => {
-      return label;
-    })
+    .map(prop("label"))
     .join(" ");
 }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, propGt, propLt } from "@avandar/utils";
 import {
   getUnion,
   isInside,
@@ -43,9 +43,7 @@ test("twelve reports of one day stand 18 apart and none covers another", () => {
       assert.ok(Math.abs(pitch - 18) < 0.8, `${themeName} ${index} ${pitch}`);
       assert.ok(!isOverlapping(chip, below), `${themeName} ${index}`);
     });
-    const numbers = chips.flatMap(({ numbers: own }) => {
-      return own;
-    });
+    const numbers = chips.flatMap(prop("numbers"));
     assert.deepEqual(
       numbers.map(Number),
       [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
@@ -58,9 +56,7 @@ test("the same rank has the same height on every day", () => {
     const input = BACKFILL_INPUTS[name];
     [39, 165].forEach((frame) => {
       const markup = draw({ frame, input });
-      const settled = getChips({ markup, input }).filter(({ top }) => {
-        return top > 230;
-      });
+      const settled = getChips({ markup, input }).filter(propGt("top", 230));
       input.eventBins.forEach(({ id }) => {
         const heights = settled
           .filter((chip) => {
@@ -223,9 +219,7 @@ test("cards, tray, chart and list keep clear of each other in every theme", () =
         getInkOf({ markup, attribute: "data-record-row" }),
         getInkOf({ markup, attribute: "data-chart-axis" }),
         getInkOf({ markup, attribute: "data-record-token" }).filter(
-          ({ bottom }) => {
-            return bottom < 230;
-          },
+          propLt("bottom", 230),
         ),
       ].map(getUnion);
       parts.forEach((part, index) => {

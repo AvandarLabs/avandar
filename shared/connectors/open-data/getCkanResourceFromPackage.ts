@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { OpenDataAcquisitionFailedError } from "$/connectors/open-data/openDataErrors.ts";
 import type {
   CkanPackage,
@@ -114,9 +115,9 @@ export function getCkanResourceFromPackage(
 ): CkanResource {
   const { ckanResourceId, expectedFormat, maxBytes } = params;
 
-  const resource = params.ckanPackage.resources.find((candidate) => {
-    return candidate.id === ckanResourceId;
-  });
+  const resource = params.ckanPackage.resources.find(
+    propEq("id", ckanResourceId),
+  );
   if (!resource) {
     throw new OpenDataAcquisitionFailedError({
       code: "resource-not-found",

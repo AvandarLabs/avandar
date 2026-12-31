@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
@@ -92,9 +93,7 @@ export function ExchangeSummary({
   const rows = _getRows({ expertIndices, input });
   const type = useRoomyType({
     step: "xs",
-    rooms: rows.flatMap(({ cells }) => {
-      return cells;
-    }),
+    rooms: rows.flatMap(prop("cells")),
   });
   return (
     <CueFadeIn frame={frame} cue={SUMMARY_CUE} last={LAST} step="reveal">

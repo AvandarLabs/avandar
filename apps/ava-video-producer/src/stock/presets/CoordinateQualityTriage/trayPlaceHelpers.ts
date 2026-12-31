@@ -1,3 +1,4 @@
+import { valNotEq } from "@avandar/utils";
 import { KEY, TRAY } from "./triagePlaces.constants";
 import type { Outcome } from "./getOutcomeFromRow";
 import type { Point } from "./mapPlaces/mapPlaces.types";
@@ -14,9 +15,7 @@ const REASONS: readonly Reason[] = ["missing", "nonNumeric", "range"];
 export function getTrayOrderFromOutcomes(
   outcomes: readonly Outcome[],
 ): Reason[] {
-  const needed = outcomes.filter((outcome) => {
-    return outcome !== "plotted";
-  });
+  const needed = outcomes.filter(valNotEq("plotted"));
   return [...new Set([...needed, ...REASONS])];
 }
 

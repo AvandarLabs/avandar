@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { prop } from "@avandar/utils";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -86,16 +87,12 @@ export type InputName = keyof typeof INPUTS;
 
 /** The columns an input's second request adds, in the source's own order. */
 export function getMissingIdsFromInput(input: Input): string[] {
-  return input.columns
-    .map(({ id }) => {
-      return id;
-    })
-    .filter((id) => {
-      return (
-        input.requests[1].columnIds.includes(id) &&
-        !input.cachedColumnIds.includes(id)
-      );
-    });
+  return input.columns.map(prop("id")).filter((id) => {
+    return (
+      input.requests[1].columnIds.includes(id) &&
+      !input.cachedColumnIds.includes(id)
+    );
+  });
 }
 
 const THEME_ROWS: StockThemeExtreme[] = [
@@ -290,21 +287,12 @@ export function getAddedOutlineInkFromMarkup(markup: string): InkBox[] {
   return getHandDrawnInkFromMarkup(
     getGroupFromMarkup({ markup, marker }),
   ).flatMap(({ points, left }) => {
-    const reach =
-      Math.min(
-        ...points.map(({ x }) => {
-          return x;
-        }),
-      ) - left;
+    const reach = Math.min(...points.map(prop("x"))) - left;
     // Every stroke is one curve: its start, two control points and its end.
     return Array.from({ length: points.length / 4 }, (_, index) => {
       const curve = points.slice(4 * index, 4 * index + 4);
-      const xs = curve.map(({ x }) => {
-        return x;
-      });
-      const ys = curve.map(({ y }) => {
-        return y;
-      });
+      const xs = curve.map(prop("x"));
+      const ys = curve.map(prop("y"));
       return {
         left: Math.min(...xs) - reach,
         top: Math.min(...ys) - reach,

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { AtomicCell } from "./AtomicCell";
 import { getCellRoomsFromCell } from "./getCellRoomsFromCell";
@@ -10,15 +11,11 @@ export function AtomicCells({ input }: Readonly<{ input: Input }>): ReactNode {
   const types = {
     label: useFittingType({
       step: "3xs",
-      rooms: rooms.map(({ label }) => {
-        return label;
-      }),
+      rooms: rooms.map(prop("label")),
     }),
     values: useFittingType({
       step: "xs",
-      rooms: rooms.map(({ values }) => {
-        return values;
-      }),
+      rooms: rooms.map(prop("values")),
     }),
   };
   return (

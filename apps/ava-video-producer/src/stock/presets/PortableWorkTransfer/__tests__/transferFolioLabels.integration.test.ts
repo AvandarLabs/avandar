@@ -1,6 +1,7 @@
 /** Each name and ID is on the folio once while its cover closes and opens. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt } from "@avandar/utils";
 import { getTransferScheduleFromMotion } from "../getTransferScheduleFromMotion";
 import { TRANSFER_LAYOUT } from "../PortableWorkTransfer.constants";
 import {
@@ -84,9 +85,7 @@ function _getTextsOnFolio(markup: string): string[] {
 function _getTextsCutByCoverEdge(markup: string): string[] {
   const coverEdge = getTransferFrameFromMarkup(markup).cover?.right ?? 0;
   return getCoverTextsFromMarkup(markup)
-    .filter(({ text }) => {
-      return text.right > coverEdge;
-    })
+    .filter(propGt("text.right", coverEdge))
     .map(({ text }) => {
       return _getNumberedLabel(text);
     });

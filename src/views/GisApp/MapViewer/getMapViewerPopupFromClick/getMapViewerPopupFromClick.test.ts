@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -105,11 +106,7 @@ describe("getMapViewerPopupFromClick", () => {
       categoryValueNames: NO_CATEGORY_VALUES,
     });
 
-    expect(
-      popup?.rows.map((row) => {
-        return row.name;
-      }),
-    ).toEqual(["school_name", "enrolled"]);
+    expect(popup?.rows.map(prop("name"))).toEqual(["school_name", "enrolled"]);
   });
 
   describe("location and place fields", () => {
@@ -173,9 +170,7 @@ describe("getMapViewerPopupFromClick", () => {
         renderedLayerId: MapLayerIds.toLayerId(layer.id),
         placesDatasetIds,
         categoryValueNames: NO_CATEGORY_VALUES,
-      })?.rows.map((row) => {
-        return row.name;
-      });
+      })?.rows.map(prop("name"));
     }
 
     it("hides bound lat/lng columns when the popup shows all fields", () => {

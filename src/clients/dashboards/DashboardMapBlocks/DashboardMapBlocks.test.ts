@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { DashboardMapBlocks } from "@/clients/dashboards/DashboardMapBlocks/DashboardMapBlocks";
 
@@ -27,9 +28,7 @@ const CONFIG = {
 describe("DashboardMapBlocks", () => {
   it("finds readable Map blocks at any depth", () => {
     expect(
-      DashboardMapBlocks.getMapBlocks(CONFIG).map((block) => {
-        return block.blockId;
-      }),
+      DashboardMapBlocks.getMapBlocks(CONFIG).map(prop("blockId")),
     ).toEqual(["Map-1", "Map-2", "Map-3", "Map-4"]);
   });
 

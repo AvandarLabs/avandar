@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { STOCK_THEME_EXTREMES } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { sourceMergeDefaultInput } from "../../../presets/SourceMerge/SourceMerge.fixtures";
 import { getPaintLayersFromMarkup, type PaintLayer } from "./paintLayers";
@@ -52,9 +53,7 @@ function _getPainted({
 function _getRight(layer: Readonly<PaintLayer>): number {
   return Math.max(
     ...layer.outlines.flatMap(({ points }) => {
-      return points.map(({ x }) => {
-        return x;
-      });
+      return points.map(prop("x"));
     }),
   );
 }
@@ -66,9 +65,7 @@ function _getSceneName({ extreme, count }: Readonly<Scene>): string {
 test("nothing is painted before the first card enters", () => {
   SCENES.forEach((scene) => {
     [0, 1, 5, 8, CARD_CUE - 0.25, CARD_CUE].forEach((frame) => {
-      const painted = _getPainted({ scene, frame }).map(({ hooks }) => {
-        return hooks;
-      });
+      const painted = _getPainted({ scene, frame }).map(prop("hooks"));
       assert.deepEqual(painted, [], `${_getSceneName(scene)} f${frame}`);
     });
   });

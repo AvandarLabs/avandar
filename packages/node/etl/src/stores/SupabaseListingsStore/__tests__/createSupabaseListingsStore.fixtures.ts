@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { prop } from "@avandar/utils";
 import { createSupabaseListingsStore } from "@etl/stores/SupabaseListingsStore/createSupabaseListingsStore";
 import { createClient } from "@supabase/supabase-js";
 import { afterEach, beforeAll, expect } from "vitest";
@@ -134,9 +135,7 @@ export async function readColumnNames(listingId: string): Promise<string[]> {
     .eq("catalog_listing_id", listingId)
     .order("display_order");
   expect(error).toBeNull();
-  return (data ?? []).map((column) => {
-    return column.column_name;
-  });
+  return (data ?? []).map(prop("column_name"));
 }
 
 /** Builds `count` distinct resource rows under one dataset id. */
@@ -185,11 +184,7 @@ export function registerFixtureCleanupHooks(): void {
         .delete()
         .in("api_base_url", [DRIVE, OTHER_DRIVE]),
     ]);
-    expect(
-      sweeps.map(({ error }) => {
-        return error;
-      }),
-    ).toEqual([null, null]);
+    expect(sweeps.map(prop("error"))).toEqual([null, null]);
   });
 
   afterEach(async () => {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { JSDOM } from "jsdom";
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -55,9 +56,9 @@ test("opening an example selects its preset and loads its fixture input", async 
   const { MotionLibraryPreview } =
     await import("../MotionLibraryPreview/MotionLibraryPreview");
   const targetId = "decision-fork";
-  const fixture = stockContracts[targetId].fixtures.find((entry) => {
-    return entry.id === "minimum";
-  });
+  const fixture = stockContracts[targetId].fixtures.find(
+    propEq("id", "minimum"),
+  );
   assert.ok(fixture);
   assert.notDeepEqual(fixture.input, stockContracts[targetId].defaultInput);
   let openExample: ReturnType<typeof useMotionGalleryState>["onOpenExample"];

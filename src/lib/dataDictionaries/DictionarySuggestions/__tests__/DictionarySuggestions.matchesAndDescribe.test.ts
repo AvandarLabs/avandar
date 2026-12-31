@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import {
   DICTIONARY_SUGGESTIONS_MAX_VALUE_LENGTH,
@@ -228,11 +229,7 @@ describe("DictionarySuggestions.makeMatchesRequestFromColumns", () => {
     });
 
     expect(
-      request?.task === "matches"
-        ? request.columns.map((column) => {
-            return column.name;
-          })
-        : [],
+      request?.task === "matches" ? request.columns.map(prop("name")) : [],
     ).toEqual(["dob", "birth_date"]);
   });
 

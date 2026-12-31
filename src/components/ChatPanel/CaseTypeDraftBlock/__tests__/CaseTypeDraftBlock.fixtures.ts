@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { screen, within } from "@/test-utils";
 import { getMantineSelectDropdown } from "@/test-utils/pickMantineSelectOption";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -172,9 +173,7 @@ export function makeDraft(): ChatProposedCaseType {
 export function getRuleInput(fieldName: string): HTMLElement {
   const input = screen
     .getAllByLabelText(`Value to keep for ${fieldName}`)
-    .find((element) => {
-      return element.tagName === "INPUT";
-    });
+    .find(propEq("tagName", "INPUT"));
   if (!input) {
     throw new Error(`No value to keep select for ${fieldName}`);
   }

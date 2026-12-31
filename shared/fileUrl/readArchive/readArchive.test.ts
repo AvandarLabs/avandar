@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { gzipSync, strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { readArchive } from "$/fileUrl/readArchive/readArchive.ts";
@@ -56,16 +57,12 @@ describe("readArchive", () => {
     if (read.kind !== "archive") {
       return;
     }
-    expect(
-      read.members.map((member) => {
-        return member.path;
-      }),
-    ).toEqual(["geo/vaccines.csv", "README.md", "tables/old.xlsx"]);
-    expect(
-      read.members.map((member) => {
-        return member.role;
-      }),
-    ).toEqual(["data", "other", "data"]);
+    expect(read.members.map(prop("path"))).toEqual([
+      "geo/vaccines.csv",
+      "README.md",
+      "tables/old.xlsx",
+    ]);
+    expect(read.members.map(prop("role"))).toEqual(["data", "other", "data"]);
   });
 
   it("marks a zip stored inside a zip as an archive and does not open it", () => {
@@ -78,9 +75,7 @@ describe("readArchive", () => {
     if (read.kind !== "archive") {
       return;
     }
-    const nested = read.members.find((member) => {
-      return member.path === "nested.zip";
-    });
+    const nested = read.members.find(propEq("path", "nested.zip"));
     expect(nested?.role).toBe("archive");
     expect(nested?.bytes).toEqual(inner);
   });

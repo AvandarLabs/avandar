@@ -1,3 +1,4 @@
+import { propGt } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   getPaintedInkFromMarkup,
@@ -97,9 +98,7 @@ export function readSeedAmounts({
 }: Readonly<Frame>): SeedReading {
   const words = getWordsFromMarkup(markup);
   const amounts = listAmounts({ markup, input });
-  const placed = amounts.filter(({ top }) => {
-    return top > OVER_PLACES;
-  });
+  const placed = amounts.filter(propGt("top", OVER_PLACES));
   const onTheWay = amounts.find((amount) => {
     return !placed.includes(amount);
   });

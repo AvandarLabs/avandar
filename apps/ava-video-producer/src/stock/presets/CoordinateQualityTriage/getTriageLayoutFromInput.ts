@@ -138,9 +138,7 @@ export function getTriageLayoutFromInput({
   rows,
 }: Readonly<Pick<Input, "rows">>): TriageLayout {
   const results = rows.map(getOutcomeFromRow);
-  const outcomes = results.map(({ outcome }) => {
-    return outcome;
-  });
+  const outcomes = results.map(prop("outcome"));
   const traySeats = getTraySeatsFromOutcomes(outcomes);
   const seatsOnMap = _getSeatsOnMap(_getPlaces({ rows, outcomes }));
   const landedBefore = (index: number) => {

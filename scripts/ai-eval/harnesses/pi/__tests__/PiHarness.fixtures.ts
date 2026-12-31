@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { ExplorerPluginResultStore } from "@/lib/plugins/ExplorerPluginResultStore/ExplorerPluginResultStore";
@@ -55,16 +56,12 @@ export const DATASET_CONTEXT: AgentGadgetContext = {
 
 /** Looks up a page-context eval question by id. */
 export function pageQuestionById(id: string): EvalQuestion {
-  return PAGE_QUESTIONS.find((question) => {
-    return question.id === id;
-  })!;
+  return PAGE_QUESTIONS.find(propEq("id", id))!;
 }
 
 /** Looks up a mention eval question by id. */
 export function mentionQuestionById(id: string): EvalQuestion {
-  return MENTION_QUESTIONS.find((candidate) => {
-    return candidate.id === id;
-  })!;
+  return MENTION_QUESTIONS.find(propEq("id", id))!;
 }
 
 /** Extracts an XML-style `<tag>...</tag>` block from turn text. */

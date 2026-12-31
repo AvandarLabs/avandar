@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import {
   CLAIM_ID,
   createWorkLoopHarness,
@@ -252,11 +253,7 @@ describe("createWorkLoop lifecycle", () => {
     expect(maxActiveCount).toBe(1);
     expect(startedIds).toEqual(jobIds);
     expect(getFinishedJobIdsFromStore(jobStore)).toEqual(jobIds);
-    expect(
-      events.filter((event) => {
-        return event === "idle";
-      }),
-    ).toEqual(["idle"]);
+    expect(events.filter(valEq("idle"))).toEqual(["idle"]);
     expect(events.at(-1)).toBe("idle");
   });
 

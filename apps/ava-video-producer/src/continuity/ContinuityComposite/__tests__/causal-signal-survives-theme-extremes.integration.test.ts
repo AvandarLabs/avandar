@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { TextLayout } from "../../../scenes/layout/TextLayout";
 import { CONTINUITY_STAGE } from "../../continuityStage";
 import {
@@ -314,9 +315,7 @@ function _getArrivedLine(theme: Omit<StillDiagramTheme, "name">): ShownLine {
 
 ["rough-lines", "wildest-lines"].forEach((rough) => {
   test(`a line drawn by hand keeps to its way under ${rough}`, () => {
-    const theme = THEMES.find(({ name }) => {
-      return name === rough;
-    })!;
+    const theme = THEMES.find(propEq("name", rough))!;
     const smooth = _getArrivedLine({ themeId: "classic", patches: [] });
     const drawn = _getArrivedLine(theme);
     const strays = drawn.points.map((point) => {

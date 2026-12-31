@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import { move } from "@dnd-kit/helpers";
 import { DragDropProvider } from "@dnd-kit/react";
 import { useLingui } from "@lingui/react/macro";
@@ -39,9 +40,7 @@ function _reorderFromDragEnd(
     return pair ? [pair] : [];
   });
   const sourceId = event.operation.source?.id;
-  const movedToIndex = reorderedIds.findIndex((sortableId) => {
-    return sortableId === sourceId;
-  });
+  const movedToIndex = reorderedIds.findIndex(valEq(sourceId));
   return { pairs, movedToIndex: movedToIndex < 0 ? undefined : movedToIndex };
 }
 

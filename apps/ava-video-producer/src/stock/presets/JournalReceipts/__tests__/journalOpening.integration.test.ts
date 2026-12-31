@@ -1,6 +1,6 @@
 /** The folded journal, its opening, and the words it opens to. */
 import assert from "node:assert/strict";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, valEq } from "@avandar/utils";
 import {
   isInside,
   isOverlapping,
@@ -92,11 +92,7 @@ testUnderEveryTheme(
         );
       });
       [early, settled].forEach(({ rises, receipts }) => {
-        assert.ok(
-          rises.every((rise) => {
-            return rise === 28;
-          }),
-        );
+        assert.ok(rises.every(valEq(28)));
         assert.deepEqual(receipts.flat(), []);
       });
       [52.25, 56, 59, 59.75].forEach((frame) => {

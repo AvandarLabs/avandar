@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import { Combobox } from "@mantine/core";
 import { MentionMenuFooter } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuFooter";
 import { MentionMenuGroups } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroups";
@@ -23,9 +24,7 @@ type Props = {
 /** Dropdown contents for `MentionMenuList`: status row, groups, and footer. */
 export function MentionMenuDropdown(props: Readonly<Props>): ReactNode {
   const { visibleGroups, highlightedItem } = props;
-  const hasGadgetGroups = visibleGroups.some((group) => {
-    return group.key !== "people";
-  });
+  const hasGadgetGroups = visibleGroups.some(propNotEq("key", "people"));
 
   return (
     <Combobox.Dropdown className={classes.dropdown}>

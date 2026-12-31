@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { ActivePluginsContext } from "@/lib/plugins/PluginHost/ActivePluginsContext";
@@ -70,11 +71,7 @@ describe("usePluginVizOptions", () => {
       }),
     ]);
 
-    expect(
-      options.map(({ label }) => {
-        return label;
-      }),
-    ).toEqual(["Epicurve", "Rate plot"]);
+    expect(options.map(prop("label"))).toEqual(["Epicurve", "Rate plot"]);
   });
 
   it("encodes each option value as plugin:<pluginId>/<pluginVizId>", () => {
@@ -102,11 +99,7 @@ describe("usePluginVizOptions", () => {
       _makeActivePlugin({ pluginId: REGRESSION_ID, vizTypes: [TREND_LINE] }),
     ]);
 
-    expect(
-      options.map(({ value }) => {
-        return value;
-      }),
-    ).toEqual([
+    expect(options.map(prop("value"))).toEqual([
       "plugin:avandar.epidemiology/epicurve",
       "plugin:avandar.regression/trend-line",
     ]);

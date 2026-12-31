@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { Stack } from "@mantine/core";
 import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import { CodeListEditorActions } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorActions";
@@ -78,9 +79,7 @@ function _getUsedByNames(
   return DataDictionary.getEntriesUsingCodeList(
     options.draft,
     options.listId,
-  ).map((entry) => {
-    return entry.name;
-  });
+  ).map(prop("name"));
 }
 
 function _getNameIssue(

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   coversColumns,
   normalizeColumns,
@@ -48,9 +49,9 @@ export function getParquetColumnNamesFromNeeded(
   if (parquetNames === "all") {
     return "all";
   }
-  const declaredOriginalNames = options.datasetColumns.map((column) => {
-    return column.originalName;
-  });
+  const declaredOriginalNames = options.datasetColumns.map(
+    prop("originalName"),
+  );
   if (
     declaredOriginalNames.length > 0 &&
     coversColumns(parquetNames, declaredOriginalNames)

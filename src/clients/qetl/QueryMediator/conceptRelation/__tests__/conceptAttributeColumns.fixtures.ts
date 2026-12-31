@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { prop } from "@avandar/utils";
 import { getRowNumberedViewName } from "@/clients/DuckDbClient/duckDbSqlText";
 import { buildConceptViewSql } from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql/buildConceptViewSql";
 import { makeConceptAttributeColumnsFromMetadata } from "@/clients/qetl/QueryMediator/conceptRelation/makeConceptAttributeColumnsFromMetadata";
@@ -101,9 +102,7 @@ export function buildMetadata(
 ): ConceptRelationMetadata {
   return {
     attributes: [...options.attributes],
-    mappings: options.mappings.map((entry) => {
-      return entry.mapping;
-    }),
+    mappings: options.mappings.map(prop("mapping")),
     datasetColumnsById: Object.fromEntries(
       options.mappings.map((entry) => {
         return [entry.datasetColumn.id, entry.datasetColumn];

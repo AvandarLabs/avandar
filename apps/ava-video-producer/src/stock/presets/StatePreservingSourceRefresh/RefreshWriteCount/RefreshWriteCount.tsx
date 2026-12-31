@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint/measureSlotForPaint";
@@ -28,9 +29,7 @@ export function RefreshWriteCount({
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const writes = plan.filter(({ kind }) => {
-    return kind !== "same";
-  }).length;
+  const writes = plan.filter(propNotEq("kind", "same")).length;
   const numShownWrites = isApplied ? writes : 0;
   const text = String(numShownWrites);
   const { fontSize, drop } = useRoomyType({

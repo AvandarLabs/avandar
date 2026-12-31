@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry.ts";
 import type {
@@ -99,9 +100,7 @@ function _sortByInputOrder(members: readonly Member[]): Member[] {
 /** Where the cluster's first column or guess came in the input. */
 export function getFirstIndex(cluster: Readonly<Cluster>): number {
   return Math.min(
-    ...[...cluster.columns, ...cluster.suggested].map((member) => {
-      return member.index;
-    }),
+    ...[...cluster.columns, ...cluster.suggested].map(prop("index")),
   );
 }
 

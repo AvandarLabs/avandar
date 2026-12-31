@@ -1,3 +1,4 @@
+import { propGte } from "@avandar/utils";
 import { LEADER_GAP } from "../BarRace.constants";
 import {
   getSegmentsOutsideShapes,
@@ -17,9 +18,7 @@ function _getHeightAt({
   path,
   x,
 }: Readonly<{ path: LeaderPath; x: number }>): number {
-  const place = path.findIndex((point) => {
-    return point.x >= x;
-  });
+  const place = path.findIndex(propGte("x", x));
   const [from, to] = [path[Math.max(0, place - 1)], path[Math.max(0, place)]];
   return to.x === from.x
     ? to.y
