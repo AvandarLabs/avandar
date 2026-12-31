@@ -1,8 +1,11 @@
 import { where } from "@avandar/utils";
+import { applyFiltersToSql } from "$/models/DataPage/filters/applyFiltersToSql/applyFiltersToSql";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
+import { runColumnDistinctValuesQuery } from "@/clients/queries/ColumnDistinctValues/runColumnDistinctValuesQuery/runColumnDistinctValuesQuery";
 import { runStructuredQueryWithMetadata } from "@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata";
 import { getMissingSourceReasons } from "@/clients/workspaces/getMissingSourceReasons/getMissingSourceReasons";
 import { Logger } from "@/utils/Logger";
@@ -59,16 +62,55 @@ async function _getUnavailableReason({
   return undefined;
 }
 
+/**
+ * Narrows a gadget's SQL to the rows its filters keep. Undefined, and logged,
+ * when a filter cannot be followed, which the gadget's scope should have ruled
+ * out.
+ */
+async function _getFilteredSql({
+  sql,
+  filters,
+  sources,
+  inWorkspace,
+}: {
+  sql: string;
+  filters: Parameters<GadgetDataSource["load"]>[1];
+  sources: OpenedGadgetDescriptor["sources"];
+  inWorkspace: WorkspaceFilter;
+}): Promise<string | undefined> {
+  if (filters.length === 0) {
+    return sql;
+  }
+  const filtered = applyFiltersToSql({
+    sql,
+    filters,
+    fields: await _getLiveFields({ sources, inWorkspace }),
+    // The gadget's scope only lets a filter through when the result has its
+    // column.
+    resultColumns: filters.flatMap(({ target }) => {
+      return "columnName" in target ? [target.columnName] : [];
+    }),
+  });
+  if (filtered.status === "cannot") {
+    Logger.error(new Error("A gadget cannot follow its filters"), {
+      filterIds: filtered.filterIds,
+    });
+    return undefined;
+  }
+  return filtered.sql;
+}
+
 async function _loadGadget({
   workspaceId,
   inWorkspace,
   request,
+  filters,
 }: {
   workspaceId: Workspace.Id;
   inWorkspace: WorkspaceFilter;
   request: Parameters<GadgetDataSource["load"]>[0];
+  filters: Parameters<GadgetDataSource["load"]>[1];
 }): Promise<GadgetLoad> {
-  // Filters are currently ignored by the live source.
   try {
     if (!request.isReady) {
       return { status: "unavailable", reason: "failed" };
@@ -88,11 +130,20 @@ async function _loadGadget({
     if (loadRequest.type !== "rows") {
       return { status: "unavailable", reason: "failed" };
     }
+    const rawSql = await _getFilteredSql({
+      sql: loadRequest.sql,
+      filters,
+      sources: request.sources,
+      inWorkspace,
+    });
+    if (rawSql === undefined) {
+      return { status: "unavailable", reason: "failed" };
+    }
     const { result } = await runStructuredQueryWithMetadata({
       auth: "workspace",
       workspaceId,
       query: StructuredQuery.makeEmpty(),
-      rawSql: loadRequest.sql,
+      rawSql,
     });
     return result.data.length === 0
       ? { status: "empty" }
@@ -135,6 +186,63 @@ async function _getLiveFields({
   return { datasets: fields, caseTypes: {} };
 }
 
+/** The values of every readable target, each one once. */
+async function _getLiveFieldValues({
+  targets,
+  search,
+  limit,
+  inWorkspace,
+}: Parameters<GadgetDataSource["getFieldValues"]>[0] & {
+  inWorkspace: WorkspaceFilter;
+}): ReturnType<GadgetDataSource["getFieldValues"]> {
+  const [datasets, columns] = await Promise.all([
+    DatasetClient.getAll(inWorkspace),
+    DatasetColumnClient.getAll(inWorkspace),
+  ]);
+  const lists = await Promise.all(
+    targets.flatMap((target) => {
+      if (!("datasetId" in target)) {
+        return [];
+      }
+      const dataset = datasets.find(({ id }) => {
+        return id === target.datasetId;
+      });
+      const column = columns.find(({ datasetId, name }) => {
+        return datasetId === target.datasetId && name === target.columnName;
+      });
+      return dataset && column
+        ? [
+            runColumnDistinctValuesQuery({
+              dataSource: dataset,
+              column: QueryColumn.makeFromDatasetColumn(column),
+              search,
+              limit,
+            }),
+          ]
+        : [];
+    }),
+  );
+  const values = [
+    ...new Set(
+      lists.flatMap((list) => {
+        return list.values.map(({ value }) => {
+          return value;
+        });
+      }),
+    ),
+  ].filter((value) => {
+    return value !== "";
+  });
+  return {
+    values: values.slice(0, limit),
+    hasMore:
+      values.length > limit ||
+      lists.some((list) => {
+        return list.hasMore;
+      }),
+  };
+}
+
 /** Supplies live workspace data to page gadgets and their filter controls. */
 export function createLiveGadgetDataSource({
   workspaceId,
@@ -142,14 +250,14 @@ export function createLiveGadgetDataSource({
   const inWorkspace = where("workspace_id", "eq", workspaceId);
   return {
     key: `live:${workspaceId}`,
-    load: async (request) => {
-      return _loadGadget({ request, workspaceId, inWorkspace });
+    load: async (request, filters) => {
+      return _loadGadget({ request, filters, workspaceId, inWorkspace });
     },
     getFields: async (sources) => {
       return _getLiveFields({ sources, inWorkspace });
     },
-    getFieldValues: async () => {
-      return { values: [], hasMore: false };
+    getFieldValues: async (options) => {
+      return _getLiveFieldValues({ ...options, inWorkspace });
     },
     getMapSource: (mapId) => {
       return {

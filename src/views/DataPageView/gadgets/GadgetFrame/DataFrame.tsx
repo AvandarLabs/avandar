@@ -78,6 +78,8 @@ function useDataFrame({
   data,
   mode,
   scope,
+  isScopeLoading = false,
+  scopeFailure,
   onChange,
   view,
 }: DataFrameProps) {
@@ -87,12 +89,15 @@ function useDataFrame({
     block,
     data,
     filters: scope.applied,
-    isReady: opened?.isReady ?? false,
+    isReady: (opened?.isReady ?? false) && !isScopeLoading && !scopeFailure,
   });
   const state = makeGadgetFrameStateFromLoad({
     opened,
-    load,
-    isLoading,
+    load:
+      scopeFailure && opened?.isReady
+        ? { status: "unavailable", reason: "failed" }
+        : load,
+    isLoading: isLoading || isScopeLoading,
     isPlaceholderData,
   });
   const drawing = view?.drawing.type === "data" ? view.drawing : undefined;
@@ -111,7 +116,7 @@ function useDataFrame({
   return {
     ...editor,
     state,
-    retry,
+    retry: scopeFailure?.retry ?? retry,
     drawing,
     automatic,
     privateUnavailable,

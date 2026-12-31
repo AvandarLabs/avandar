@@ -1,8 +1,10 @@
 import { memo, useMemo } from "react";
-import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
+import { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { createLiveGadgetDataSource } from "@/views/DataPageView/gadgets/data/createLiveGadgetDataSource/createLiveGadgetDataSource";
 import { GadgetFrame } from "@/views/DataPageView/gadgets/GadgetFrame/GadgetFrame";
+import { useDataPageAttribute } from "@/views/DataPageView/page/DataPageEditorSession";
+import { useBlockFilterScope } from "@/views/DataPageView/page/filters/useBlockFilterScope/useBlockFilterScope";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { GadgetBlockChanges } from "@/views/DataPageView/widgets/updateGadgetBlock";
 
@@ -19,12 +21,27 @@ export const EditorGadget = memo(function EditorGadget({
   const data = useMemo(() => {
     return createLiveGadgetDataSource({ workspaceId: workspace.id });
   }, [workspace.id]);
+  const filters = useDataPageAttribute("filters");
+  const choices = useMemo(() => {
+    return FilterChoices.fromDefaults([
+      ...filters,
+      ...(block.ownFilters ?? []),
+    ]);
+  }, [filters, block.ownFilters]);
+  const { scope, isLoading, hasFailed, retry } = useBlockFilterScope({
+    block,
+    data,
+    filters,
+    choices,
+  });
   return (
     <GadgetFrame
       block={block}
       data={data}
       mode="edit"
-      scope={BlockFilterScope.empty}
+      scope={scope}
+      isScopeLoading={isLoading}
+      scopeFailure={hasFailed ? { retry } : undefined}
       onChange={onChange}
     />
   );

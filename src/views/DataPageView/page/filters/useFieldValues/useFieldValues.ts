@@ -1,0 +1,41 @@
+import { useQuery } from "@avandar/query-hooks";
+import { getRouteApi } from "@tanstack/react-router";
+import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
+
+const ROOT_ROUTE = getRouteApi("__root__");
+const NO_VALUES: string[] = [];
+
+/** Reads the values a filter offers, narrowed by what a person searches for. */
+export function useFieldValues({
+  data,
+  targets,
+  search,
+  limit,
+}: Readonly<{
+  data: GadgetDataSource;
+  targets: readonly DataPageDocument.FieldTarget[];
+  search?: string;
+  limit: number;
+}>): { values: string[]; hasMore: boolean; isLoading: boolean } {
+  const { user } = ROOT_ROUTE.useRouteContext();
+  const [found, isLoading] = useQuery({
+    queryKey: [
+      "data-page-field-values",
+      data.key,
+      user?.id,
+      targets,
+      search,
+      limit,
+    ],
+    queryFn: () => {
+      return data.getFieldValues({ targets, search, limit });
+    },
+    meta: { persist: false },
+  });
+  return {
+    values: found?.values ?? NO_VALUES,
+    hasMore: found?.hasMore ?? false,
+    isLoading,
+  };
+}

@@ -71,6 +71,10 @@ export function useGadgetResult({
     },
     placeholderData: _makePlaceholderLoad({ dataKey: data.key, actorId }),
     gcTime: 0,
+    // A result on screen is kept until its inputs change. Without this, waiting
+    // for a filter's fields, or a second reader of the same result, would load
+    // it again.
+    staleTime: Number.POSITIVE_INFINITY,
     refetchOnMount: _retryFailedMount,
     meta: { persist: false },
   });

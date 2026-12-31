@@ -1,5 +1,5 @@
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { AppliedFilter } from "$/models/DataPage/filters/AppliedFilter.types";
+import type { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 import type { GadgetBlockChanges } from "@/views/DataPageView/widgets/updateGadgetBlock";
 
@@ -8,6 +8,12 @@ export type GadgetFrameProps = {
   block: DataPageDocument.GadgetBlock;
   data: GadgetDataSource;
   mode: "edit" | "read" | "print";
-  scope: { applied: readonly AppliedFilter[]; skipped: readonly unknown[] };
+  scope: BlockFilterScope;
+
+  /** True while what `scope` depends on is still being read. */
+  isScopeLoading?: boolean;
+
+  /** Present when what `scope` depends on could not be read. */
+  scopeFailure?: { retry: () => void };
   onChange?: (changes: GadgetBlockChanges, burst?: string) => void;
 };
