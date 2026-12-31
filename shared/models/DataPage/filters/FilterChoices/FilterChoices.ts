@@ -1,6 +1,6 @@
 import { match, P } from "ts-pattern";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
-import { getIsoDateFromText } from "$/models/DataPage/filters/getIsoDateFromText/getIsoDateFromText.ts";
+import { getIsoDateFromText } from "$/models/DataPage/filters/getIsoDateFromText.ts";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types.ts";
 
 /**

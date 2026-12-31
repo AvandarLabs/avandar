@@ -5,7 +5,7 @@ import {
   quoteSqlIdentifier,
   quoteSqlLiteral,
 } from "@avandar/utils/sql";
-import { getIsoDateFromText } from "$/models/DataPage/filters/getIsoDateFromText/getIsoDateFromText.ts";
+import { getIsoDateFromText } from "$/models/DataPage/filters/getIsoDateFromText.ts";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types.ts";
 
 /**
