@@ -175,6 +175,16 @@ describe("GadgetSql", () => {
     });
   });
 
+  it("splits a long run of blanks inside a statement without slowing down", () => {
+    const statement = `SELECT 1 /* ${"x".repeat(100_000)} */ AS n`;
+    const startedAt = performance.now();
+
+    const { lastStatement } = GadgetSql.splitLastStatement(statement);
+
+    expect(performance.now() - startedAt).toBeLessThan(1_000);
+    expect(lastStatement).toBe(statement);
+  });
+
   it("splits off no earlier statement, trailing ; or comment", () => {
     expect(GadgetSql.splitLastStatement("SELECT 1 ; -- done\n")).toEqual({
       earlierStatements: "",

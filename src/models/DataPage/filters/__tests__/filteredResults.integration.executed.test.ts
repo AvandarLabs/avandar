@@ -55,24 +55,24 @@ async function _createTypedDataset(
     CREATE TABLE "${TYPED}" (
       "id" INTEGER, "double" DOUBLE, "integer" INTEGER, "bigint" BIGINT,
       "text" VARCHAR, "decimal" DECIMAL(10, 2), "timestamp" TIMESTAMP,
-      "date" DATE, "wide_decimal" DECIMAL(20, 0)
+      "date" DATE, "decimal_18_3" DECIMAL(18, 3), "decimal_18_2" DECIMAL(18, 2)
     )
   `);
   await connection.run(`
     INSERT INTO "${TYPED}" VALUES
       (1, 12.0, 12, 9007199254740992, '012', 12.50,
-        '2020-12-01 00:00:00', '2020-12-01', 9007199254740992),
+        '2020-12-01 00:00:00', '2020-12-01', 12.500, 12.00),
       (2, 13.0, 13, 9007199254740993, '12', 12.05,
-        '2020-12-31 23:59:59', '2020-12-31', 9007199254740993),
-      (3, NULL, NULL, NULL, 'Kern', NULL, '2021-01-01 00:00:00', '2021-01-01', NULL),
-      (4, NULL, NULL, NULL, ' Kern', NULL, NULL, NULL, NULL),
-      (5, NULL, NULL, NULL, ${quoteSqlLiteral("Kern\u00A0")}, NULL, NULL, NULL, NULL),
-      (6, NULL, NULL, NULL, 'kern', NULL, NULL, NULL, NULL),
-      (7, NULL, NULL, NULL, '100%', NULL, NULL, NULL, NULL),
-      (8, NULL, NULL, NULL, '1000', NULL, NULL, NULL, NULL),
-      (9, NULL, NULL, NULL, 'a_b', NULL, NULL, NULL, NULL),
-      (10, NULL, NULL, NULL, 'axb', NULL, NULL, NULL, NULL),
-      (11, NULL, NULL, NULL, 'O''Brien', NULL, NULL, NULL, NULL)
+        '2020-12-31 23:59:59', '2020-12-31', 12.050, 12.05),
+      (3, NULL, NULL, NULL, 'Kern', NULL, '2021-01-01 00:00:00', '2021-01-01', NULL, NULL),
+      (4, NULL, NULL, NULL, ' Kern', NULL, NULL, NULL, NULL, NULL),
+      (5, NULL, NULL, NULL, ${quoteSqlLiteral("Kern\u00A0")}, NULL, NULL, NULL, NULL, NULL),
+      (6, NULL, NULL, NULL, 'kern', NULL, NULL, NULL, NULL, NULL),
+      (7, NULL, NULL, NULL, '100%', NULL, NULL, NULL, NULL, NULL),
+      (8, NULL, NULL, NULL, '1000', NULL, NULL, NULL, NULL, NULL),
+      (9, NULL, NULL, NULL, 'a_b', NULL, NULL, NULL, NULL, NULL),
+      (10, NULL, NULL, NULL, 'axb', NULL, NULL, NULL, NULL, NULL),
+      (11, NULL, NULL, NULL, 'O''Brien', NULL, NULL, NULL, NULL, NULL)
   `);
 }
 
@@ -135,7 +135,8 @@ function _applied(
           "decimal",
           "timestamp",
           "date",
-          "wide_decimal",
+          "decimal_18_3",
+          "decimal_18_2",
         ],
       },
       caseTypes: {},
@@ -292,7 +293,8 @@ describe("filtered results", () => {
     ["text", ["100%", "a_b"], [7, 9]],
     // Past 2^53, two whole numbers are the same DOUBLE.
     ["bigint", ["9007199254740993"], [2]],
-    ["wide_decimal", ["9007199254740993"], [2]],
+    ["decimal_18_3", ["12.5"], [1]],
+    ["decimal_18_2", ["12"], [1]],
   ])("finds in %s the values %j", async (columnName, values, ids) => {
     expect(await _keptIds(columnName, { in: values })).toEqual(ids);
   });

@@ -34,6 +34,19 @@ describe("FilterChoices", () => {
     ).toEqual({ b: { in: ["Kern"] }, d: { from: "2020-05-01" } });
   });
 
+  it("leaves out a stored date bound that is not a real date", () => {
+    expect(
+      FilterChoices.fromDefaults([
+        dates({ id: "a", start: "2020-02-30", end: "2020-12-31" }),
+        dates({ id: "b", start: "2020-05-01", end: "soon" }),
+        dates({ id: "c", start: "2020-13-01", end: "2021-02-29" }),
+      ]),
+    ).toEqual({ a: { to: "2020-12-31" }, b: { from: "2020-05-01" } });
+    expect(
+      FilterChoices.getDefault(dates({ start: "soon" })),
+    ).toBeUndefined();
+  });
+
   it("ignores spaces around a stored text and leaves out blank values", () => {
     expect(
       FilterChoices.fromDefaults([

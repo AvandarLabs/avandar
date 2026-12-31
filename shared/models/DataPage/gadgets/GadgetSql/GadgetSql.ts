@@ -25,6 +25,21 @@ function _maskSql(sql: string): string {
   });
 }
 
+/**
+ * The index just past the last character of `code` that is not a blank or a
+ * `;`. Scans from the end, since a `$`-anchored pattern takes quadratic time on
+ * a long run of blanks inside the code.
+ */
+function _findCodeEnd(code: string): number {
+  let end = code.length;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Scan back from the end, which a pattern cannot do in linear time */
+  while (end > 0 && /[\s;]/.test(code[end - 1]!)) {
+    end -= 1;
+  }
+  return end;
+}
+
 /** The names of the shared table expressions a statement starts with. */
 function _getWithNames(statement: unknown): string[] {
   if (!isPlainObject(statement) || !Array.isArray(statement["with"])) {
@@ -98,7 +113,7 @@ export const GadgetSql = {
     lastStatement: string;
   } {
     const code = _maskSql(sql);
-    const end = code.replace(/[\s;]+$/, "").length;
+    const end = _findCodeEnd(code);
     const start = code.lastIndexOf(";", end - 1) + 1;
     return {
       earlierStatements: sql.slice(0, start),
