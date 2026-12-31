@@ -9,7 +9,7 @@ import {
   DRAFT_ONLY_PAGE_ID,
   POSTGREST_MAX_ROWS,
   WORKSPACE_ID,
-} from "./WorkspaceDeletion.fixtures.ts";
+} from "$/workspaces/WorkspaceDeletion/__tests__/WorkspaceDeletion.fixtures.ts";
 import type { WorkspaceCleanupFailure } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletion.ts";
 
 const DATA_PAGE_ID = "22222222-2222-4222-8222-222222222222";

@@ -62,7 +62,8 @@ vi.mock("@/clients/dataPages/pictures/PictureFiles/PictureFiles", () => {
 /** Source draft folder used by the storage tests. */
 export const PAGE_ID = "34000000-0000-4000-8000-000000000001" as DataPage.Id;
 /** Second draft folder, such as the destination of a copy. */
-export const OTHER_PAGE_ID = "34000000-0000-4000-8000-000000000002" as DataPage.Id;
+export const OTHER_PAGE_ID =
+  "34000000-0000-4000-8000-000000000002" as DataPage.Id;
 /** Account that opens the draft picture session. */
 export const ACCOUNT_ID = "34000000-0000-4000-8000-000000000006" as User.Id;
 const OWNER_SESSION = { user: { id: ACCOUNT_ID }, access_token: "owner-token" };

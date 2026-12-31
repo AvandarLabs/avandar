@@ -11,9 +11,11 @@ import type { DataPageDraftClientApi } from "@/clients/dataPages/drafts/DataPage
 import type { Mock } from "vitest";
 
 /** ID of the draft loaded and saved by the workspace store tests. */
-export const DATA_PAGE_ID = "34000000-0000-4000-8000-000000000001" as DataPage.Id;
+export const DATA_PAGE_ID =
+  "34000000-0000-4000-8000-000000000001" as DataPage.Id;
 /** Workspace used for the draft summary cache. */
-export const WORKSPACE_ID = "34000000-0000-4000-8000-000000000002" as Workspace.Id;
+export const WORKSPACE_ID =
+  "34000000-0000-4000-8000-000000000002" as Workspace.Id;
 /** Author whose session opened the workspace store. */
 export const ACCOUNT_ID = "34000000-0000-4000-8000-000000000003" as User.Id;
 /** Editable page document used for draft writes. */
@@ -37,7 +39,7 @@ type DraftClientMocks = {
   saveDraftWhileClosing: Mock<DataPageDraftClientApi["saveDraftWhileClosing"]>;
 };
 
-/** Creates an account-scoped store with a fresh query cache and draft doubles. */
+/** Creates a store with a fresh query cache and draft client doubles. */
 export function setUpWorkspaceStore(): {
   client: DraftClientMocks;
   store: ReturnType<typeof createWorkspaceDataPageStore>;

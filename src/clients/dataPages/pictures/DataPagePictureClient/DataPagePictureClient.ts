@@ -178,19 +178,26 @@ async function _isStillStored(
   return count === 1;
 }
 
+function _isOld({
+  timestamp,
+  restCutoff,
+}: Readonly<{ timestamp: string | null; restCutoff: number }>): boolean {
+  return timestamp !== null && Date.parse(timestamp) < restCutoff;
+}
+
 async function _listUnusedFiles(
   options: Readonly<{
     bucket: PictureBucket;
     dataPageId: DataPage.Id;
     storedText: string;
-    isOld: (timestamp: string | null) => boolean;
+    restCutoff: number;
   }>,
 ): Promise<ListedFile[]> {
-  const { bucket, dataPageId, storedText, isOld } = options;
+  const { bucket, dataPageId, storedText, restCutoff } = options;
   return (await _listFiles({ bucket, dataPageId })).filter((file) => {
     return (
       DataPagePictures.isFileId(file.name) &&
-      isOld(file.created_at) &&
+      _isOld({ timestamp: file.created_at, restCutoff }) &&
       !storedText.includes(file.name)
     );
   });
@@ -202,10 +209,7 @@ async function _deleteUnused(
   const { dataPageId, expectedAccountId } = options;
   const { storedText, revision, draftUpdatedAt } = options;
   const restCutoff = Date.now() - REST_MS;
-  const isOld = (timestamp: string | null) => {
-    return timestamp !== null && Date.parse(timestamp) < restCutoff;
-  };
-  if (isDesktop() || !isOld(draftUpdatedAt)) {
+  if (isDesktop() || !_isOld({ timestamp: draftUpdatedAt, restCutoff })) {
     return;
   }
   const session = await AuthClient.getCurrentSession();
@@ -222,7 +226,12 @@ async function _deleteUnused(
     const currentSession = await AuthClient.getCurrentSession();
     return currentSession?.user.id === expectedAccountId;
   };
-  const files = await _listUnusedFiles({ bucket, dataPageId, storedText, isOld });
+  const files = await _listUnusedFiles({
+    bucket,
+    dataPageId,
+    storedText,
+    restCutoff,
+  });
   // The editor may have read an offline copy. HEAD always checks the server.
   if (
     files.length === 0 ||

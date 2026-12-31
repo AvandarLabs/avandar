@@ -1,4 +1,4 @@
-/** Covers draft saves, conflict recovery, closing handoff and account changes. */
+/** Covers draft saves, conflicts, closing handoff and account changes. */
 import { describe, expect, it } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";

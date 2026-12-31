@@ -77,7 +77,10 @@ async function _copyPicture(
     if (!(await isCurrentAccount())) {
       return fileId;
     }
-    const fromPath = DataPagePictures.getDraftPath({ dataPageId: from, fileId });
+    const fromPath = DataPagePictures.getDraftPath({
+      dataPageId: from,
+      fileId,
+    });
     const toPath = DataPagePictures.getDraftPath({ dataPageId: to, fileId });
     await bucket.copy(fromPath, toPath).catch(async (error: unknown) => {
       if (!isRetry || !_isCopyConflict(error) || !(await isCurrentAccount())) {
