@@ -433,10 +433,6 @@ msgid "Drag to reorder, or hold Alt and press the up or down arrow"
 msgstr "اسحب لإعادة الترتيب، أو اضغط باستمرار على Alt واضغط على السهم لأعلى أو "
 "لأسفل"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
-#~ msgid "We couldn't open a new dashboard. Check your connection, then try again."
-#~ msgstr "تعذر فتح لوحة معلومات جديدة. تحقق من اتصالك ثم حاول مجددًا."
-
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedCard.tsx
 msgid "Skip this step"
 msgstr "تخطَّ هذه الخطوة"
@@ -4477,13 +4473,6 @@ msgstr "استخدم مستكشف البيانات لتحليل مجموعات �
 msgid "Case"
 msgstr "الحالة"
 
-#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-#~ msgid "This page can't be opened because its saved copy can't be read. Nothing "
-#~ "in it was changed. Email {SUPPORT_EMAIL} for help with it."
-#~ msgstr "تعذّر فتح هذه الصفحة لأنه لا يمكن قراءة النسخة المحفوظة منها. لم يتغير "
-#~ "أي شيء فيها. راسل {SUPPORT_EMAIL} عبر البريد الإلكتروني للحصول على "
-#~ "المساعدة بشأنها."
-
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
 msgid "Roles & Permissions"
@@ -4909,10 +4898,6 @@ msgstr "تصفية الإدخالات"
 msgid "Mention a teammate or link a dashboard, dataset, or case"
 msgstr "أشر إلى أحد أعضاء الفريق أو أضف رابطًا إلى لوحة معلومات أو مجموعة "
 "بيانات أو حالة"
-
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-#~ msgid "Avandar did not answer"
-#~ msgstr "لم يستجب Avandar"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftManualEntrySection.tsx
 msgid "Filled in by hand"
@@ -6332,10 +6317,6 @@ msgstr "لا توجد إدخالات تطابق «{filter}». تتم المطا�
 msgid "Reading a sample of this dataset to find its columns."
 msgstr "جارٍ قراءة عينة من مجموعة البيانات هذه للعثور على أعمدتها."
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-#~ msgid "Your last changes are not saved"
-#~ msgstr "لم تُحفظ تغييراتك الأخيرة"
-
 #: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
 msgid "Dashboard saved successfully!"
 msgstr "تم حفظ اللوحة بنجاح!"
@@ -7137,10 +7118,6 @@ msgstr "إزالة المسافات"
 #: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
 msgid "Try a different lookup"
 msgstr "جرّب بحثًا مختلفًا"
-
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-#~ msgid "Keep your {count} versions?"
-#~ msgstr "هل تريد الاحتفاظ بإصداراتك البالغ عددها {count}؟"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ChangeDatasetCard.tsx
 msgid "It is offline only, so nobody else is affected."
@@ -7999,10 +7976,6 @@ msgstr "لا يمكن أن يحتوي عنوان URL المخصص على مسا�
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerTrigger.tsx
 msgid "You can attach up to {MAX_ATTACHED_GADGETS} items."
 msgstr "يمكنك إرفاق ما يصل إلى {MAX_ATTACHED_GADGETS} عناصر."
-
-#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-#~ msgid "This page was made with a newer version of Avandar. Reload to edit it."
-#~ msgstr "أُنشئت هذه الصفحة بإصدار أحدث من Avandar. أعد التحميل لتحريرها."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ConvertingSaveStep.tsx
 msgid "{convertedCount, plural, one {Change # column} other {Change # columns}}"
@@ -11095,10 +11068,6 @@ msgstr "عنوان متوسط"
 msgid "Add column as a field"
 msgstr "إضافة عمود كحقل"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-#~ msgid "Keep your version?"
-#~ msgstr "هل تريد الاحتفاظ بإصدارك؟"
-
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "Case type name"
 msgstr "اسم نوع الحالة"
@@ -12295,13 +12264,6 @@ msgstr "أصفر"
 msgid "You can't edit any dataset in this workspace"
 msgstr "لا يمكنك تعديل أي مجموعة بيانات في مساحة العمل هذه"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-#~ msgid "Not saved. This page was changed somewhere else. Copy anything you want "
-#~ "to keep, then reload. Reloading loses your unsaved changes."
-#~ msgstr "لم يتم الحفظ. تم تغيير هذه الصفحة في مكان آخر. انسخ أي شيء تريد "
-#~ "الاحتفاظ به، ثم أعد التحميل. ستؤدي إعادة التحميل إلى فقدان تغييراتك غير "
-#~ "المحفوظة."
-
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"
 msgstr "أي شخص لديه الرابط"
@@ -12761,10 +12723,6 @@ msgstr "مجموعة بيانات الحدود"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/useFillSummary.ts
 msgid "Padded with zeros to {length}"
 msgstr "تمت الإضافة بأصفار حتى {length}"
-
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-#~ msgid "Not saved. Trying again"
-#~ msgstr "لم يُحفظ. جارٍ إعادة المحاولة"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/OpenCrosswalkLink.tsx
 msgid "Open crosswalk {crosswalkName}"
@@ -13861,10 +13819,6 @@ msgid "Each series is one (X, Y) cloud of points. Add more to compare multiple "
 "metric pairs on the same chart."
 msgstr "كل سلسلة هي سحابة واحدة من النقاط (X، Y). أضف المزيد لمقارنة أزواج "
 "متعددة من المقاييس على نفس الرسم البياني."
-
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
-#~ msgid "If you leave now, they are lost."
-#~ msgstr "إذا غادرت الآن فستُفقد."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Kept. Only a dataset admin can delete it."
@@ -15684,12 +15638,6 @@ msgstr "من مطالبتك:"
 msgid "Keep this tab open until it finishes."
 msgstr "أبقِ علامة التبويب هذه مفتوحة حتى يكتمل الأمر."
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
-#~ msgid "We couldn't make a copy. Your changes are still here. Check your "
-#~ "connection, then choose \"Keep mine as a copy\" again."
-#~ msgstr "تعذر إنشاء نسخة. لا تزال تغييراتك هنا. تحقق من اتصالك، ثم اختر "
-#~ "«الاحتفاظ بإصداري كنسخة» مجددًا."
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
 msgstr "إزالة العمود {columnName}"
@@ -16177,10 +16125,6 @@ msgstr "إعادة التطبيق"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Used by"
 msgstr "مستخدم بواسطة"
-
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-#~ msgid "Saving..."
-#~ msgstr "جارٍ الحفظ..."
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Choose a value column to draw this chart."

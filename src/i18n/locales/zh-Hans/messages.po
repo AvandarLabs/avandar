@@ -416,10 +416,6 @@ msgstr "为其命名"
 msgid "Drag to reorder, or hold Alt and press the up or down arrow"
 msgstr "拖动以重新排序，或按住 Alt 并按向上或向下箭头键"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
-#~ msgid "We couldn't open a new dashboard. Check your connection, then try again."
-#~ msgstr "无法打开新仪表板。请检查连接，然后重试。"
-
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedCard.tsx
 msgid "Skip this step"
 msgstr "跳过此步骤"
@@ -4343,11 +4339,6 @@ msgstr "使用数据探索器分析您的数据集，创建可视化并发现数
 msgid "Case"
 msgstr "案例"
 
-#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-#~ msgid "This page can't be opened because its saved copy can't be read. Nothing "
-#~ "in it was changed. Email {SUPPORT_EMAIL} for help with it."
-#~ msgstr "无法打开此页面，因为无法读取其保存的副本。页面中的任何内容都未被更改。如需帮助，请发送电子邮件至 {SUPPORT_EMAIL}。"
-
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
 msgid "Roles & Permissions"
@@ -4757,10 +4748,6 @@ msgstr "筛选条目"
 #: src/components/RichText/RichTextComposer/RichTextComposerToolbar.tsx
 msgid "Mention a teammate or link a dashboard, dataset, or case"
 msgstr "提及同事，或链接仪表板、数据集或案例"
-
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-#~ msgid "Avandar did not answer"
-#~ msgstr "Avandar 没有响应"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftManualEntrySection.tsx
 msgid "Filled in by hand"
@@ -6133,10 +6120,6 @@ msgstr "没有条目匹配“{filter}”。条目会根据自身名称以及与�
 msgid "Reading a sample of this dataset to find its columns."
 msgstr "正在读取此数据集的示例，以查找其列。"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-#~ msgid "Your last changes are not saved"
-#~ msgstr "您最近的更改尚未保存"
-
 #: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
 msgid "Dashboard saved successfully!"
 msgstr "仪表板保存成功！"
@@ -6917,10 +6900,6 @@ msgstr "去除空格"
 #: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
 msgid "Try a different lookup"
 msgstr "尝试其他查找方式"
-
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-#~ msgid "Keep your {count} versions?"
-#~ msgstr "保留您的 {count} 个版本？"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ChangeDatasetCard.tsx
 msgid "It is offline only, so nobody else is affected."
@@ -7752,10 +7731,6 @@ msgstr "自定义 URL 不能包含空格"
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerTrigger.tsx
 msgid "You can attach up to {MAX_ATTACHED_GADGETS} items."
 msgstr "最多可附加 {MAX_ATTACHED_GADGETS} 项。"
-
-#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-#~ msgid "This page was made with a newer version of Avandar. Reload to edit it."
-#~ msgstr "此页面由较新版本的 Avandar 创建。请重新加载以进行编辑。"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ConvertingSaveStep.tsx
 msgid "{convertedCount, plural, one {Change # column} other {Change # columns}}"
@@ -10759,10 +10734,6 @@ msgstr "中标题"
 msgid "Add column as a field"
 msgstr "将列添加为字段"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-#~ msgid "Keep your version?"
-#~ msgstr "保留您的版本？"
-
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "Case type name"
 msgstr "案例类型名称"
@@ -11932,11 +11903,6 @@ msgstr "黄色"
 msgid "You can't edit any dataset in this workspace"
 msgstr "您无法编辑此工作区中的任何数据集"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-#~ msgid "Not saved. This page was changed somewhere else. Copy anything you want "
-#~ "to keep, then reload. Reloading loses your unsaved changes."
-#~ msgstr "未保存。此页面已在其他位置被更改。请复制任何需要保留的内容，然后重新加载。重新加载将丢失未保存的更改。"
-
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"
 msgstr "任何拥有链接的人"
@@ -12375,10 +12341,6 @@ msgstr "边界数据集"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/useFillSummary.ts
 msgid "Padded with zeros to {length}"
 msgstr "已补零至 {length} 位"
-
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-#~ msgid "Not saved. Trying again"
-#~ msgstr "未保存。正在重试"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/OpenCrosswalkLink.tsx
 msgid "Open crosswalk {crosswalkName}"
@@ -13441,10 +13403,6 @@ msgstr "多选"
 msgid "Each series is one (X, Y) cloud of points. Add more to compare multiple "
 "metric pairs on the same chart."
 msgstr "每个系列是一个 (X, Y) 点云。添加更多以在同一图表上比较多个指标对。"
-
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
-#~ msgid "If you leave now, they are lost."
-#~ msgstr "如果现在离开，这些更改将会丢失。"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Kept. Only a dataset admin can delete it."
@@ -15210,11 +15168,6 @@ msgstr "来自您的提示："
 msgid "Keep this tab open until it finishes."
 msgstr "请保持此标签页打开，直到完成。"
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
-#~ msgid "We couldn't make a copy. Your changes are still here. Check your "
-#~ "connection, then choose \"Keep mine as a copy\" again."
-#~ msgstr "无法创建副本。您的更改仍在这里。请检查连接，然后再次选择“将我的版本保存为副本”。"
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
 msgstr "移除列 {columnName}"
@@ -15679,10 +15632,6 @@ msgstr "重新应用"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Used by"
 msgstr "使用者"
-
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-#~ msgid "Saving..."
-#~ msgstr "正在保存..."
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Choose a value column to draw this chart."

@@ -450,11 +450,6 @@ msgid "Drag to reorder, or hold Alt and press the up or down arrow"
 msgstr "Faites glisser pour réorganiser, ou maintenez Alt et appuyez sur la "
 "flèche vers le haut ou vers le bas"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
-#~ msgid "We couldn't open a new dashboard. Check your connection, then try again."
-#~ msgstr "Impossible d’ouvrir un nouveau tableau de bord. Vérifiez votre "
-#~ "connexion, puis réessayez."
-
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedCard.tsx
 msgid "Skip this step"
 msgstr "Passer cette étape"
@@ -4603,13 +4598,6 @@ msgstr "Utilisez l'Explorateur de données pour analyser vos ensembles de "
 msgid "Case"
 msgstr "Dossier"
 
-#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-#~ msgid "This page can't be opened because its saved copy can't be read. Nothing "
-#~ "in it was changed. Email {SUPPORT_EMAIL} for help with it."
-#~ msgstr "Cette page ne peut pas être ouverte, car sa copie enregistrée est "
-#~ "illisible. Son contenu n’a pas été modifié. Pour obtenir de l’aide, "
-#~ "écrivez à {SUPPORT_EMAIL}."
-
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
 msgid "Roles & Permissions"
@@ -5047,10 +5035,6 @@ msgstr "Filtrer les entrées"
 msgid "Mention a teammate or link a dashboard, dataset, or case"
 msgstr "Mentionnez un membre de l’équipe ou créez un lien vers un tableau de "
 "bord, un jeu de données ou un dossier"
-
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-#~ msgid "Avandar did not answer"
-#~ msgstr "Avandar n’a pas répondu"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftManualEntrySection.tsx
 msgid "Filled in by hand"
@@ -6510,10 +6494,6 @@ msgid "Reading a sample of this dataset to find its columns."
 msgstr "Lecture d’un échantillon de ce jeu de données pour trouver ses "
 "colonnes."
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-#~ msgid "Your last changes are not saved"
-#~ msgstr "Vos dernières modifications ne sont pas enregistrées"
-
 #: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
 msgid "Dashboard saved successfully!"
 msgstr "Tableau de bord enregistré avec succès !"
@@ -7344,10 +7324,6 @@ msgstr "Supprimer les espaces"
 #: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
 msgid "Try a different lookup"
 msgstr "Essayez une autre recherche"
-
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-#~ msgid "Keep your {count} versions?"
-#~ msgstr "Conserver vos {count} versions ?"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ChangeDatasetCard.tsx
 msgid "It is offline only, so nobody else is affected."
@@ -8215,11 +8191,6 @@ msgstr "L’URL personnalisée ne peut pas contenir d’espaces"
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerTrigger.tsx
 msgid "You can attach up to {MAX_ATTACHED_GADGETS} items."
 msgstr "Vous pouvez joindre jusqu'à {MAX_ATTACHED_GADGETS} éléments."
-
-#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-#~ msgid "This page was made with a newer version of Avandar. Reload to edit it."
-#~ msgstr "Cette page a été créée avec une version plus récente d'Avandar. "
-#~ "Rechargez-la pour la modifier."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ConvertingSaveStep.tsx
 msgid "{convertedCount, plural, one {Change # column} other {Change # columns}}"
@@ -11396,10 +11367,6 @@ msgstr "Titre moyen"
 msgid "Add column as a field"
 msgstr "Ajouter une colonne en tant que champ"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-#~ msgid "Keep your version?"
-#~ msgstr "Conserver votre version ?"
-
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "Case type name"
 msgstr "Nom du type de dossier"
@@ -12636,13 +12603,6 @@ msgstr "Jaune"
 msgid "You can't edit any dataset in this workspace"
 msgstr "Vous ne pouvez modifier aucun jeu de données dans cet espace de travail"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-#~ msgid "Not saved. This page was changed somewhere else. Copy anything you want "
-#~ "to keep, then reload. Reloading loses your unsaved changes."
-#~ msgstr "Non enregistrée. Cette page a été modifiée ailleurs. Copiez les "
-#~ "éléments à conserver, puis rechargez la page. Le rechargement "
-#~ "supprimera vos modifications non enregistrées."
-
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"
 msgstr "Toute personne disposant du lien"
@@ -13115,10 +13075,6 @@ msgstr "Jeu de données des limites"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/useFillSummary.ts
 msgid "Padded with zeros to {length}"
 msgstr "Complété avec des zéros jusqu’à {length}"
-
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-#~ msgid "Not saved. Trying again"
-#~ msgstr "Non enregistré. Nouvelle tentative en cours"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/OpenCrosswalkLink.tsx
 msgid "Open crosswalk {crosswalkName}"
@@ -14247,10 +14203,6 @@ msgid "Each series is one (X, Y) cloud of points. Add more to compare multiple "
 "metric pairs on the same chart."
 msgstr "Chaque série est un nuage de points (X, Y). Ajoutez-en plus pour "
 "comparer plusieurs paires de métriques sur le même graphique."
-
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
-#~ msgid "If you leave now, they are lost."
-#~ msgstr "Si vous partez maintenant, elles seront perdues."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Kept. Only a dataset admin can delete it."
@@ -16114,13 +16066,6 @@ msgstr "De votre invite :"
 msgid "Keep this tab open until it finishes."
 msgstr "Gardez cet onglet ouvert jusqu’à la fin."
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
-#~ msgid "We couldn't make a copy. Your changes are still here. Check your "
-#~ "connection, then choose \"Keep mine as a copy\" again."
-#~ msgstr "Impossible de créer une copie. Vos modifications sont toujours ici. "
-#~ "Vérifiez votre connexion, puis choisissez à nouveau « Conserver ma "
-#~ "version comme copie »."
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
 msgstr "Supprimer la colonne {columnName}"
@@ -16624,10 +16569,6 @@ msgstr "Réappliquer"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Used by"
 msgstr "Utilisé par"
-
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-#~ msgid "Saving..."
-#~ msgstr "Enregistrement..."
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Choose a value column to draw this chart."

@@ -443,11 +443,6 @@ msgid "Drag to reorder, or hold Alt and press the up or down arrow"
 msgstr "Buruta ili kupanga upya, au shikilia Alt na ubonyeze mshale wa juu au "
 "chini"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
-#~ msgid "We couldn't open a new dashboard. Check your connection, then try again."
-#~ msgstr "Hatukuweza kufungua dashibodi mpya. Angalia muunganisho wako, kisha "
-#~ "ujaribu tena."
-
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedCard.tsx
 msgid "Skip this step"
 msgstr "Ruka hatua hii"
@@ -4545,13 +4540,6 @@ msgstr "Tumia Mchambuzi wa Data kuchambua seti zako za data, kuunda picha, na "
 msgid "Case"
 msgstr "Kesi"
 
-#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-#~ msgid "This page can't be opened because its saved copy can't be read. Nothing "
-#~ "in it was changed. Email {SUPPORT_EMAIL} for help with it."
-#~ msgstr "Ukurasa huu hauwezi kufunguliwa kwa sababu nakala yake iliyohifadhiwa "
-#~ "haiwezi kusomeka. Hakuna kilichobadilishwa ndani yake. Tuma barua pepe "
-#~ "kwa {SUPPORT_EMAIL} ili kupata usaidizi kuhusu suala hili."
-
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
 msgid "Roles & Permissions"
@@ -4983,10 +4971,6 @@ msgstr "Chuja maingizo"
 #: src/components/RichText/RichTextComposer/RichTextComposerToolbar.tsx
 msgid "Mention a teammate or link a dashboard, dataset, or case"
 msgstr "Mtaje mwenzako wa timu au uunganishe dashibodi, seti ya data, au kesi"
-
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-#~ msgid "Avandar did not answer"
-#~ msgstr "Avandar haikujibu"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftManualEntrySection.tsx
 msgid "Filled in by hand"
@@ -6425,10 +6409,6 @@ msgstr "Hakuna maingizo yanayolingana na “{filter}”. Maingizo hulingana na j
 msgid "Reading a sample of this dataset to find its columns."
 msgstr "Inasoma sampuli ya mkusanyiko huu wa data ili kupata safu wima zake."
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-#~ msgid "Your last changes are not saved"
-#~ msgstr "Mabadiliko yako ya mwisho hayajahifadhiwa"
-
 #: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
 msgid "Dashboard saved successfully!"
 msgstr "Dashibodi imehifadhiwa kwa mafanikio!"
@@ -7245,10 +7225,6 @@ msgstr "Ondoa nafasi za ziada"
 #: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
 msgid "Try a different lookup"
 msgstr "Jaribu utafutaji tofauti"
-
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-#~ msgid "Keep your {count} versions?"
-#~ msgstr "Uhifadhi matoleo yako {count}?"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ChangeDatasetCard.tsx
 msgid "It is offline only, so nobody else is affected."
@@ -8105,11 +8081,6 @@ msgstr "URL maalum haiwezi kuwa na nafasi"
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerTrigger.tsx
 msgid "You can attach up to {MAX_ATTACHED_GADGETS} items."
 msgstr "Unaweza kuambatisha hadi vipengee {MAX_ATTACHED_GADGETS}."
-
-#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-#~ msgid "This page was made with a newer version of Avandar. Reload to edit it."
-#~ msgstr "Ukurasa huu uliundwa kwa toleo jipya zaidi la Avandar. Pakia upya ili "
-#~ "kuuhariri."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ConvertingSaveStep.tsx
 msgid "{convertedCount, plural, one {Change # column} other {Change # columns}}"
@@ -11244,10 +11215,6 @@ msgstr "Kichwa cha wastani"
 msgid "Add column as a field"
 msgstr "Ongeza safu kama uwanja"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-#~ msgid "Keep your version?"
-#~ msgstr "Uhifadhi toleo lako?"
-
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "Case type name"
 msgstr "Jina la aina ya kesi"
@@ -12468,13 +12435,6 @@ msgstr "Njano"
 msgid "You can't edit any dataset in this workspace"
 msgstr "Huwezi kuhariri seti yoyote ya data katika nafasi hii ya kazi"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-#~ msgid "Not saved. This page was changed somewhere else. Copy anything you want "
-#~ "to keep, then reload. Reloading loses your unsaved changes."
-#~ msgstr "Haijahifadhiwa. Ukurasa huu umebadilishwa mahali pengine. Nakili "
-#~ "chochote unachotaka kuhifadhi, kisha pakia upya. Kupakia upya "
-#~ "kutapoteza mabadiliko yako ambayo hayajahifadhiwa."
-
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"
 msgstr "Mtu yeyote aliye na kiungo"
@@ -12939,10 +12899,6 @@ msgstr "Seti ya data ya mipaka"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/useFillSummary.ts
 msgid "Padded with zeros to {length}"
 msgstr "Imeongezewa sufuri hadi {length}"
-
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-#~ msgid "Not saved. Trying again"
-#~ msgstr "Haijahifadhiwa. Inajaribu tena"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/OpenCrosswalkLink.tsx
 msgid "Open crosswalk {crosswalkName}"
@@ -14054,10 +14010,6 @@ msgid "Each series is one (X, Y) cloud of points. Add more to compare multiple "
 "metric pairs on the same chart."
 msgstr "Kila series ni wingu moja la (X, Y) la alama. Ongeza zaidi ili "
 "kulinganisha jozi nyingi za metriki kwenye chati moja."
-
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
-#~ msgid "If you leave now, they are lost."
-#~ msgstr "Ukiondoka sasa, yatapotea."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Kept. Only a dataset admin can delete it."
@@ -15896,12 +15848,6 @@ msgstr "Kutoka kwa kichocheo chako:"
 msgid "Keep this tab open until it finishes."
 msgstr "Acha kichupo hiki wazi hadi ikamilike."
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
-#~ msgid "We couldn't make a copy. Your changes are still here. Check your "
-#~ "connection, then choose \"Keep mine as a copy\" again."
-#~ msgstr "Hatukuweza kuunda nakala. Mabadiliko yako bado yako hapa. Angalia "
-#~ "muunganisho wako, kisha uchague \"Hifadhi langu kama nakala\" tena."
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
 msgstr "Ondoa safu {columnName}"
@@ -16399,10 +16345,6 @@ msgstr "Tumia tena"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Used by"
 msgstr "Inatumiwa na"
-
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-#~ msgid "Saving..."
-#~ msgstr "Inahifadhi..."
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Choose a value column to draw this chart."
