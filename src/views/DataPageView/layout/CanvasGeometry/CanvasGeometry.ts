@@ -98,6 +98,18 @@ function _fromPhysicalRect(
   };
 }
 
+/**
+ * The smallest an item may come out when it is moved or resized. One that was
+ * sized on a wider page can already be under the usual smallest size here, and
+ * it stays as it is until it is made larger.
+ */
+function _getMinSizeFor(rect: PhysicalRect): SurfaceSize {
+  return {
+    width: Math.min(MIN_ITEM_WIDTH_PX, rect.width),
+    height: Math.min(MIN_ITEM_HEIGHT_PX, rect.height),
+  };
+}
+
 type ChangeBoxOptions = {
   box: CanvasItemBox;
 
@@ -114,12 +126,7 @@ function _getMovedBox(options: Readonly<ChangeBoxOptions>): CanvasItemBox {
     rect: { ...rect, x: rect.x + delta.x, y: rect.y + delta.y },
     surface,
     direction,
-    // Moving never resizes. An item that was sized on a wider page can be
-    // under the smallest size here.
-    minSize: {
-      width: Math.min(MIN_ITEM_WIDTH_PX, rect.width),
-      height: Math.min(MIN_ITEM_HEIGHT_PX, rect.height),
-    },
+    minSize: _getMinSizeFor(rect),
   });
 }
 
@@ -130,14 +137,15 @@ function _getResizedBox(options: Readonly<ChangeBoxOptions>): CanvasItemBox {
   // Growing stops at the area's end edge and bottom instead of pushing the
   // item back toward its start.
   const roomToGrow = isLtr ? surface.width - rect.x : rect.x + rect.width;
+  const minSize = _getMinSizeFor(rect);
   const width = _clamp({
     value: rect.width + (isLtr ? delta.x : -delta.x),
-    min: MIN_ITEM_WIDTH_PX,
+    min: minSize.width,
     max: roomToGrow,
   });
   const height = _clamp({
     value: rect.height + delta.y,
-    min: MIN_ITEM_HEIGHT_PX,
+    min: minSize.height,
     max: surface.height - rect.y,
   });
   const x = isLtr ? rect.x : rect.x + rect.width - width;
@@ -145,6 +153,7 @@ function _getResizedBox(options: Readonly<ChangeBoxOptions>): CanvasItemBox {
     rect: { x, y: rect.y, width, height },
     surface,
     direction,
+    minSize,
   });
 }
 

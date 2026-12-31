@@ -114,6 +114,41 @@ describe("CanvasGeometry.getResizedBox", () => {
     },
   );
 
+  it.each(["ltr", "rtl"] as const)(
+    "keeps a small item's width and place when dragged straight down in %s",
+    (direction) => {
+      const small = { x: 1100, y: 40, width: 100, height: 20 };
+
+      const box = CanvasGeometry.getResizedBox({
+        box: small,
+        delta: { x: 0, y: 50 },
+        surface: SURFACE,
+        direction,
+      });
+
+      expect(box).toEqual({ ...small, height: 70 });
+    },
+  );
+
+  it.each([
+    ["ltr", -20],
+    ["rtl", 20],
+  ] as const)(
+    "never enlarges a small item that is dragged inward in %s",
+    (direction, x) => {
+      const small = { x: 1100, y: 40, width: 100, height: 20 };
+
+      const box = CanvasGeometry.getResizedBox({
+        box: small,
+        delta: { x, y: -5 },
+        surface: SURFACE,
+        direction,
+      });
+
+      expect(box).toEqual(small);
+    },
+  );
+
   it("keeps the start edge in place when the item shrinks in rtl", () => {
     const box = CanvasGeometry.getResizedBox({
       box: BOX,
