@@ -32,7 +32,7 @@ describe("CanvasItems.restack", () => {
     const tr = _open([CANVAS]);
     const position = LayoutPages.find(tr.doc, "item-page-0-0");
 
-    expect(CanvasItems.restack(tr, { position, side: "front" })).toBe(true);
+    expect(CanvasItems.restack({ tr, position, side: "front" })).toBe(true);
     expect(LayoutPages.describe(tr.doc)).toEqual([
       { canvas: [["b"], ["#c"], ["a"]] },
     ]);
@@ -43,7 +43,7 @@ describe("CanvasItems.restack", () => {
     const tr = _open([CANVAS]);
     const position = LayoutPages.find(tr.doc, "item-page-0-1");
 
-    expect(CanvasItems.restack(tr, { position, side: "back" })).toBe(false);
+    expect(CanvasItems.restack({ tr, position, side: "back" })).toBe(false);
     expect(tr.docChanged).toBe(false);
   });
 });
@@ -55,7 +55,7 @@ describe("CanvasItems.restack", () => {
     ]);
     const position = LayoutPages.find(tr.doc, "item-page-0-2");
 
-    const isChanged = CanvasItems.restack(tr, { position, side: "back" });
+    const isChanged = CanvasItems.restack({ tr, position, side: "back" });
 
     expect(isChanged).toBe(true);
     expect(LayoutPages.describe(tr.doc)).toEqual([
@@ -72,7 +72,7 @@ describe("CanvasItems.makeRoomFor", () => {
     const tr = _open([{ canvas: [options.blocks], boxes: [options.box] }]);
     const id = String(options.blocks[0]);
 
-    CanvasItems.makeRoomFor(tr, LayoutPages.find(tr.doc, id));
+    CanvasItems.makeRoomFor({ tr, position: LayoutPages.find(tr.doc, id) });
 
     return CanvasItems.getBox(tr.doc.firstChild!.firstChild!);
   }
@@ -162,7 +162,10 @@ describe("CanvasItems.takeOut", () => {
     });
     const { tr, doc } = editor.state;
 
-    CanvasItems.takeOut(tr, LayoutPages.find(doc, "item-page-0-0"));
+    CanvasItems.takeOut({
+      tr,
+      position: LayoutPages.find(doc, "item-page-0-0"),
+    });
     editor.view.dispatch(tr);
 
     const { selection } = editor.state;
@@ -200,7 +203,10 @@ describe("CanvasItems.takeOut", () => {
     });
     const { tr } = EditorState.create({ doc });
 
-    const isTaken = CanvasItems.takeOut(tr, LayoutPages.find(tr.doc, "item"));
+    const isTaken = CanvasItems.takeOut({
+      tr,
+      position: LayoutPages.find(tr.doc, "item"),
+    });
 
     expect(isTaken).toBe(false);
     expect(tr.docChanged).toBe(false);
@@ -209,7 +215,10 @@ describe("CanvasItems.takeOut", () => {
   it("puts what an item held below the area, as tall as it was", () => {
     const tr = _open([CANVAS, "z"]);
 
-    CanvasItems.takeOut(tr, LayoutPages.find(tr.doc, "item-page-0-2"));
+    CanvasItems.takeOut({
+      tr,
+      position: LayoutPages.find(tr.doc, "item-page-0-2"),
+    });
 
     expect(LayoutPages.describe(tr.doc)).toEqual([
       { canvas: [["a"], ["b"]] },

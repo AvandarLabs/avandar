@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { PageDirection } from "@/views/DataPageView/layout/LogicalAxis/LogicalAxis";
 
@@ -38,7 +39,7 @@ function _clamp(options: { value: number; min: number; max: number }): number {
   );
 }
 
-function _toPhysicalRect(
+function _makePhysicalRectFromBox(
   options: Readonly<{
     box: CanvasItemBox;
     surfaceWidth: number;
@@ -57,7 +58,7 @@ function _toPhysicalRect(
   };
 }
 
-function _fromPhysicalRect(
+function _makeBoxFromPhysicalRect(
   options: Readonly<{
     rect: PhysicalRect;
     surface: SurfaceSize;
@@ -121,8 +122,12 @@ type ChangeBoxOptions = {
 
 function _getMovedBox(options: Readonly<ChangeBoxOptions>): CanvasItemBox {
   const { box, delta, surface, direction } = options;
-  const rect = _toPhysicalRect({ box, surfaceWidth: surface.width, direction });
-  return _fromPhysicalRect({
+  const rect = _makePhysicalRectFromBox({
+    box,
+    surfaceWidth: surface.width,
+    direction,
+  });
+  return _makeBoxFromPhysicalRect({
     rect: { ...rect, x: rect.x + delta.x, y: rect.y + delta.y },
     surface,
     direction,
@@ -132,7 +137,11 @@ function _getMovedBox(options: Readonly<ChangeBoxOptions>): CanvasItemBox {
 
 function _getResizedBox(options: Readonly<ChangeBoxOptions>): CanvasItemBox {
   const { box, delta, surface, direction } = options;
-  const rect = _toPhysicalRect({ box, surfaceWidth: surface.width, direction });
+  const rect = _makePhysicalRectFromBox({
+    box,
+    surfaceWidth: surface.width,
+    direction,
+  });
   const isLtr = direction === "ltr";
   // Growing stops at the area's end edge and bottom instead of pushing the
   // item back toward its start.
@@ -149,7 +158,7 @@ function _getResizedBox(options: Readonly<ChangeBoxOptions>): CanvasItemBox {
     max: surface.height - rect.y,
   });
   const x = isLtr ? rect.x : rect.x + rect.width - width;
-  return _fromPhysicalRect({
+  return _makeBoxFromPhysicalRect({
     rect: { x, y: rect.y, width, height },
     surface,
     direction,
@@ -185,9 +194,7 @@ function _getStackOrder(boxes: readonly CanvasItemBox[]): number[] {
       .toSorted((first, second) => {
         return first.box.x - second.box.x;
       })
-      .map(({ index }) => {
-        return index;
-      });
+      .map(prop("index"));
   });
 }
 
@@ -198,10 +205,10 @@ function _getStackOrder(boxes: readonly CanvasItemBox[]): number[] {
  */
 export const CanvasGeometry = {
   /** Where an item is drawn, in pixels from the area's left and top. */
-  toPhysicalRect: _toPhysicalRect,
+  makePhysicalRectFromBox: _makePhysicalRectFromBox,
 
   /** The stored box for an item left at a screen rectangle in the area. */
-  fromPhysicalRect: _fromPhysicalRect,
+  makeBoxFromPhysicalRect: _makeBoxFromPhysicalRect,
 
   /** The box after an item is dragged, kept inside its area. */
   getMovedBox: _getMovedBox,

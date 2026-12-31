@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { setupI18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -236,9 +237,7 @@ it("finds the canvas area by translated keywords in every other locale", async (
         const found = InsertItems.find({
           query,
           translate: localeI18n._.bind(localeI18n),
-        }).map(({ id }) => {
-          return id;
-        });
+        }).map(prop("id"));
         expect(found, `${locale}: ${query}`).toContain("canvas");
       });
     }),

@@ -3,9 +3,9 @@ import { IconCopy, IconTrash } from "@tabler/icons-react";
 import { BoxActions } from "@/views/DataPageView/editor/BlockActions/BoxActions";
 import { CanvasActions } from "@/views/DataPageView/editor/BlockActions/CanvasActions";
 import { createBlockAction } from "@/views/DataPageView/editor/BlockActions/createBlockAction";
-import { describePlace } from "@/views/DataPageView/editor/BlockActions/describePlace";
 import { MoveActions } from "@/views/DataPageView/editor/BlockActions/MoveActions";
 import { SizeActions } from "@/views/DataPageView/editor/BlockActions/SizeActions";
+import { blockPlacementAnnouncement } from "@/views/DataPageView/editor/copy/blockPlacementAnnouncement";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
 import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import type {
@@ -22,7 +22,7 @@ const COMMON_ACTIONS: readonly BlockAction[] = [
     announce: (context) => {
       // A copy of a canvas item lies in front of it, a little way off.
       return CanvasItems.isItem(context.node)
-        ? describePlace(context)
+        ? blockPlacementAnnouncement(context)
         : t`Copy added below`;
     },
     apply: (tr, { position }) => {

@@ -3012,7 +3012,7 @@ msgstr "密码"
 msgid "Exposure sites"
 msgstr "暴露地点"
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "Block {place} of {count}"
 msgstr "第 {place} 个块，共 {count} 个"
 
@@ -6597,7 +6597,7 @@ msgstr "值"
 msgid "Approximate region location"
 msgstr "地区级近似位置"
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "In the callout, block {place} of {count}"
 msgstr "提示框中，第 {place} 个块，共 {count} 个"
 
@@ -7861,7 +7861,7 @@ msgid "The name this entry is shown under in the dictionary. Changing it "
 "doesn't rename any column in your data."
 msgstr "此条目在字典中显示的名称。更改此名称不会重命名数据中的任何列。"
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "Column {column} of {columnCount}, block {place} of {count}"
 msgstr "第 {column} 列，共 {columnCount} 列，第 {place} 个块，共 {count} 个"
 
@@ -8189,7 +8189,7 @@ msgstr "已映射的值"
 msgid "Count how many rows there are in {datasetName}"
 msgstr "计算 {datasetName} 中有多少行"
 
-#: src/views/DataPageView/editor/BlockActions/CanvasActions.ts
+#: src/views/DataPageView/editor/copy/canvasLayerAnnouncement.ts
 msgid "Layer {place} of {count}"
 msgstr "第 {place} 层，共 {count} 层"
 
@@ -8432,7 +8432,7 @@ msgid "Anyone with the link can view this {resource}. People and groups below "
 "still control who can edit it."
 msgstr "任何拥有链接的人都可以查看此{resource}。下方的人员和群组仍可控制谁可以编辑。"
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "On the canvas area, {across} across and {y} pixels down"
 msgstr "在画布区域上，横向 {across}，向下 {y} 像素"
 
@@ -13134,7 +13134,7 @@ msgstr "小数"
 msgid "Error"
 msgstr "错误"
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "In the box, block {place} of {count}"
 msgstr "框中，第 {place} 个块，共 {count} 个"
 

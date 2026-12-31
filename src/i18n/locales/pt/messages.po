@@ -3158,7 +3158,7 @@ msgstr "Senha"
 msgid "Exposure sites"
 msgstr "Locais de exposição"
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "Block {place} of {count}"
 msgstr "Bloco {place} de {count}"
 
@@ -6918,7 +6918,7 @@ msgstr "Valores"
 msgid "Approximate region location"
 msgstr "Localização aproximada da região"
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "In the callout, block {place} of {count}"
 msgstr "No destaque, bloco {place} de {count}"
 
@@ -8232,7 +8232,7 @@ msgid "The name this entry is shown under in the dictionary. Changing it "
 msgstr "O nome sob o qual esta entrada é exibida no dicionário. Alterá-lo não "
 "renomeia nenhuma coluna nos seus dados."
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "Column {column} of {columnCount}, block {place} of {count}"
 msgstr "Coluna {column} de {columnCount}, bloco {place} de {count}"
 
@@ -8575,7 +8575,7 @@ msgstr "Valores mapeados"
 msgid "Count how many rows there are in {datasetName}"
 msgstr "Conte quantas linhas existem em {datasetName}"
 
-#: src/views/DataPageView/editor/BlockActions/CanvasActions.ts
+#: src/views/DataPageView/editor/copy/canvasLayerAnnouncement.ts
 msgid "Layer {place} of {count}"
 msgstr "Camada {place} de {count}"
 
@@ -8834,7 +8834,7 @@ msgid "Anyone with the link can view this {resource}. People and groups below "
 msgstr "Qualquer pessoa com o link pode visualizar este {resource}. As pessoas "
 "e os grupos abaixo ainda controlam quem pode editá-lo."
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "On the canvas area, {across} across and {y} pixels down"
 msgstr "Na tela de desenho, a {across} na horizontal e {y} pixels para baixo"
 
@@ -13754,7 +13754,7 @@ msgstr "Decimal"
 msgid "Error"
 msgstr "Erro"
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "In the box, block {place} of {count}"
 msgstr "Na caixa, bloco {place} de {count}"
 

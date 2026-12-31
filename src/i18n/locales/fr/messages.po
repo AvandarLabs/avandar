@@ -3188,7 +3188,7 @@ msgstr "Mot de passe"
 msgid "Exposure sites"
 msgstr "Lieux d’exposition"
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "Block {place} of {count}"
 msgstr "Bloc {place} sur {count}"
 
@@ -6989,7 +6989,7 @@ msgstr "Valeurs"
 msgid "Approximate region location"
 msgstr "Emplacement approximatif de la région"
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "In the callout, block {place} of {count}"
 msgstr "Dans l’encadré, bloc {place} sur {count}"
 
@@ -8318,7 +8318,7 @@ msgid "The name this entry is shown under in the dictionary. Changing it "
 msgstr "Nom sous lequel cette entrée est affichée dans le dictionnaire. Le "
 "modifier ne renomme aucune colonne de vos données."
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "Column {column} of {columnCount}, block {place} of {count}"
 msgstr "Colonne {column} sur {columnCount}, bloc {place} sur {count}"
 
@@ -8663,7 +8663,7 @@ msgstr "Valeurs mappées"
 msgid "Count how many rows there are in {datasetName}"
 msgstr "Comptez combien de lignes il y a dans {datasetName}"
 
-#: src/views/DataPageView/editor/BlockActions/CanvasActions.ts
+#: src/views/DataPageView/editor/copy/canvasLayerAnnouncement.ts
 msgid "Layer {place} of {count}"
 msgstr "Couche {place} sur {count}"
 
@@ -8927,7 +8927,7 @@ msgstr "Toute personne disposant du lien peut consulter ce {resource}. Les "
 "personnes et les groupes ci-dessous contrôlent toujours les accès en "
 "modification."
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "On the canvas area, {across} across and {y} pixels down"
 msgstr "Dans la zone de dessin, à {across} en largeur et {y} pixels vers le bas"
 
@@ -13898,7 +13898,7 @@ msgstr "Décimal"
 msgid "Error"
 msgstr "Erreur"
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "In the box, block {place} of {count}"
 msgstr "Dans la boîte, bloc {place} sur {count}"
 

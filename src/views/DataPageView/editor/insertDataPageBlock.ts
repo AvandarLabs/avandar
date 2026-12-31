@@ -150,7 +150,7 @@ export function insertDataPageBlock(
     } else {
       tr.replaceWith(start, end, node);
     }
-    CanvasItems.makeRoomFor(tr, start);
+    CanvasItems.makeRoomFor({ tr, position: start });
   }
   _selectInserted({ tr, position: start });
   return start;

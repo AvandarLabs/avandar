@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { expect } from "../fixtures/e2e.fixture";
 import { getPointIn, makeSampleGadgets } from "./dataPageLayoutHelpers";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -75,9 +76,7 @@ export function createCanvasPage(options: {
 
     /** The item with this id, as it is stored. */
     getItem: async (id: string): Promise<CanvasItem | undefined> => {
-      return (await getItems()).find((item) => {
-        return item.id === id;
-      });
+      return (await getItems()).find(propEq("id", id));
     },
 
     /** Selects a whole item by pressing its edge. */

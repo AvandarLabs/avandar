@@ -68,7 +68,7 @@ function _layItems(options: StackOptions): LineBox[] {
   const { parent: area, start, width, left, top } = options;
   let position = start;
   return area.children.map((item) => {
-    const { x, y, ...size } = CanvasGeometry.toPhysicalRect({
+    const { x, y, ...size } = CanvasGeometry.makePhysicalRectFromBox({
       box: CanvasItems.getBox(item),
       surfaceWidth: width,
       direction: "ltr",

@@ -6,29 +6,24 @@ import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
 import { CanvasGeometry } from "@/views/DataPageView/layout/CanvasGeometry/CanvasGeometry";
 import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import type { BlockActionContext } from "@/views/DataPageView/editor/BlockActions/BlockAction.types";
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
-/** An item's turn among those of its area while they are stacked. */
-function _getStackTurn({
-  area,
-  index,
-}: Readonly<{ area: ProseMirrorNode; index: number }>): number {
-  const boxes = area.children.map(CanvasItems.getBox);
-  return CanvasGeometry.getStackOrder(boxes).indexOf(index) + 1;
-}
-
-/** Says where a block is, after it has moved. */
-export function describePlace({
+/**
+ * Announces a block's position after a move. Used by `BlockActions`,
+ * `CanvasActions`, `MoveActions`, and `createCanvasKeys`.
+ */
+export function blockPlacementAnnouncement({
   state,
   position,
   isStacked,
 }: BlockActionContext): string {
   const $position = state.doc.resolve(position);
   const { parent } = $position;
-  const canvasPlace = CanvasItems.getPlace(state.doc, position);
+  const canvasPlace = CanvasItems.getPlace({ doc: state.doc, position });
   const place =
     canvasPlace && isStacked
-      ? _getStackTurn(canvasPlace)
+      ? CanvasGeometry.getStackOrder(
+          canvasPlace.area.children.map(CanvasItems.getBox),
+        ).indexOf(canvasPlace.index) + 1
       : $position.index() + 1;
   const count = parent.childCount;
   if (canvasPlace && !isStacked) {

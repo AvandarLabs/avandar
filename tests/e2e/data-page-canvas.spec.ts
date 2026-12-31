@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { expect, test } from "./fixtures/e2e.fixture";
 import {
   AREA,
@@ -280,9 +281,7 @@ test.describe("Data page: canvas areas", () => {
     await test.step("the lower one comes forward", async () => {
       await page.keyboard.press("ControlOrMeta+z");
       await canvas.choose(["Bring forward"]);
-      const ids = (await canvas.getItems()).map(({ id }) => {
-        return id;
-      });
+      const ids = (await canvas.getItems()).map(prop("id"));
       expect(ids).toEqual(["chart", "note"]);
     });
 

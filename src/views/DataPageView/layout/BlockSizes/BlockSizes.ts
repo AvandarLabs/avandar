@@ -3,9 +3,9 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
 import { getBlockHeights } from "@/views/DataPageView/layout/BlockSizes/getBlockHeights";
 import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
-import { getItemStepChanges } from "@/views/DataPageView/layout/CanvasItems/getItemStepChanges";
+import { makeItemStepChangesFromDocument } from "@/views/DataPageView/layout/CanvasItems/makeItemStepChangesFromDocument";
 import { ColumnWidths } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
-import { getNearbyRowStops } from "@/views/DataPageView/layout/getNearbyRowStops/getNearbyRowStops";
+import { getNearbyRowStopsFromDocument } from "@/views/DataPageView/layout/getNearbyRowStopsFromDocument/getNearbyRowStopsFromDocument";
 import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
 import type { SnapPoint } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
 import type { LayoutChange } from "@/views/DataPageView/layout/LayoutChange.types";
@@ -150,7 +150,7 @@ function _getStepChanges(
 ): LayoutChange[] {
   const { position, step } = options;
   if (CanvasItems.isItem(doc.nodeAt(position)!)) {
-    return getItemStepChanges(doc, { position, step });
+    return makeItemStepChangesFromDocument({ doc, position, step });
   }
   const { height = 0 } = getBlockHeights(doc.nodeAt(position)!) ?? {};
   const spaceAbove = _getSpaceAbove(doc, position) ?? 0;
@@ -227,7 +227,7 @@ export const BlockSizes = {
     return ColumnWidths.withRowStops({
       widths,
       index: options.index,
-      rowStops: getNearbyRowStops(doc, options),
+      rowStops: getNearbyRowStopsFromDocument({ doc, ...options }),
     });
   },
 

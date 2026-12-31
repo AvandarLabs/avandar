@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { EditorState } from "@tiptap/pm/state";
 import { describe, expect, it } from "vitest";
 import { insertDataPageBlock } from "@/views/DataPageView/editor/insertDataPageBlock";
@@ -14,9 +15,7 @@ function _add(options: {
 }) {
   const { parts, at, itemId } = options;
   const { tr } = EditorState.create({ doc: LayoutPages.make(parts) });
-  const item = InsertItems.all.find(({ id }) => {
-    return id === itemId;
-  });
+  const item = InsertItems.all.find(propEq("id", itemId));
   const position = insertDataPageBlock(tr, {
     block: item!.makeBlock(),
     position: LayoutPages.find(tr.doc, at),

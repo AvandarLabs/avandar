@@ -27,14 +27,14 @@ function _makeRow({ id, widths }: { id: string; widths: readonly number[] }) {
 }
 
 /** A gap of a row, by the column it comes before. */
-type GapPlace = Readonly<{ row: "above" | "below"; column: number }>;
+type GapPlace = { row: "above" | "below"; column: number };
 
-type LinedUp = Readonly<{
+type LinedUp = {
   layout: LayoutPage;
   dragged: GapPlace;
   target: GapPlace;
   rtl?: boolean;
-}>;
+};
 
 /** Where a column starts to be read, on screen. */
 async function _getEdge(
@@ -49,13 +49,13 @@ async function _getEdge(
 }
 
 /** How far apart the edges of two columns are on screen. */
-async function _getEdgeDistance(options: LinedUp): Promise<number> {
+async function _getEdgeDistance(options: Readonly<LinedUp>): Promise<number> {
   const { dragged, target } = options;
   const edge = await _getEdge({ ...options, place: dragged });
   return Math.abs(edge - (await _getEdge({ ...options, place: target })));
 }
 
-function _getGap({ layout, dragged }: LinedUp) {
+function _getGap({ layout, dragged }: Readonly<LinedUp>) {
   return layout
     .getBlock(dragged.row)
     .getByRole("separator")
@@ -66,7 +66,7 @@ function _getGap({ layout, dragged }: LinedUp) {
 async function _dragInLine({
   page,
   ...options
-}: LinedUp & { page: Page }): Promise<void> {
+}: Readonly<LinedUp & { page: Page }>): Promise<void> {
   const { dragged, target } = options;
   const from = await getPointIn(_getGap(options), { x: 0.5, y: 0.5 });
   const edge = await _getEdge({ ...options, place: dragged });

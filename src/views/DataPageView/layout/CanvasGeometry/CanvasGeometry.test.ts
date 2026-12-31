@@ -5,14 +5,14 @@ import type { CanvasItemBox } from "@/views/DataPageView/layout/CanvasGeometry/C
 const BOX: CanvasItemBox = { x: 120, y: 40, width: 480, height: 200 };
 const SURFACE = { width: 1000, height: 400 };
 
-describe("CanvasGeometry.toPhysicalRect", () => {
+describe("CanvasGeometry.makePhysicalRectFromBox", () => {
   it("mirrors an item across the surface in a right-to-left page", () => {
-    const leftToRight = CanvasGeometry.toPhysicalRect({
+    const leftToRight = CanvasGeometry.makePhysicalRectFromBox({
       box: BOX,
       surfaceWidth: SURFACE.width,
       direction: "ltr",
     });
-    const rightToLeft = CanvasGeometry.toPhysicalRect({
+    const rightToLeft = CanvasGeometry.makePhysicalRectFromBox({
       box: BOX,
       surfaceWidth: SURFACE.width,
       direction: "rtl",
@@ -23,17 +23,17 @@ describe("CanvasGeometry.toPhysicalRect", () => {
   });
 });
 
-describe("CanvasGeometry.fromPhysicalRect", () => {
+describe("CanvasGeometry.makeBoxFromPhysicalRect", () => {
   it.each(["ltr", "rtl"] as const)(
     "reads back the box an item was drawn from in %s",
     (direction) => {
-      const rect = CanvasGeometry.toPhysicalRect({
+      const rect = CanvasGeometry.makePhysicalRectFromBox({
         box: BOX,
         surfaceWidth: SURFACE.width,
         direction,
       });
 
-      const box = CanvasGeometry.fromPhysicalRect({
+      const box = CanvasGeometry.makeBoxFromPhysicalRect({
         rect,
         surface: SURFACE,
         direction,
@@ -44,7 +44,7 @@ describe("CanvasGeometry.fromPhysicalRect", () => {
   );
 
   it("pulls an item dropped past the edge back onto the surface", () => {
-    const box = CanvasGeometry.fromPhysicalRect({
+    const box = CanvasGeometry.makeBoxFromPhysicalRect({
       rect: { x: 900, y: 350, width: 400, height: 200 },
       surface: SURFACE,
       direction: "ltr",
@@ -55,7 +55,7 @@ describe("CanvasGeometry.fromPhysicalRect", () => {
 
   it("never rounds an item past the area's end edge", () => {
     const width = 777;
-    const { x, width: units } = CanvasGeometry.fromPhysicalRect({
+    const { x, width: units } = CanvasGeometry.makeBoxFromPhysicalRect({
       rect: { x: 500, y: 0, width: 277.3, height: 100 },
       surface: { width, height: 400 },
       direction: "ltr",

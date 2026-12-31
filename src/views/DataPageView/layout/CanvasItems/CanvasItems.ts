@@ -72,10 +72,12 @@ function _fitInArea(options: {
   };
 }
 
-function _getPlace(
-  doc: ProseMirrorNode,
-  position: number,
-): CanvasPlace | undefined {
+function _getPlace({
+  doc,
+  position,
+}: Readonly<{ doc: ProseMirrorNode; position: number }>):
+  | CanvasPlace
+  | undefined {
   const $position = doc.resolve(position);
   const item = $position.nodeAfter;
   return item && _isItem(item)
@@ -212,8 +214,8 @@ function _getItemPosition(options: {
 }
 
 /**
- * A copy of an item for an area, where it does not hide anything that is there
- * already. Only an item that fills its area has nowhere else to go.
+ * Copies an item at the first diagonal offset with an unused origin.
+ * If all candidates share an origin with an item, uses the first candidate.
  */
 function _makeCopy({
   item,
@@ -290,14 +292,14 @@ export const CanvasItems = {
    * its item starts. Without a box it goes where it covers nothing.
    */
   add: (
-    tr: Transaction,
     options: Readonly<{
+      tr: Transaction;
       areaPosition: number;
       node: ProseMirrorNode;
       box?: CanvasItemBox;
     }>,
   ): number => {
-    const { areaPosition, node } = options;
+    const { tr, areaPosition, node } = options;
     const area = tr.doc.nodeAt(areaPosition)!;
     const box = options.box ?? _findFreeBox({ area, size: _getNewSize(node) });
     const position = areaPosition + area.nodeSize - 1;
@@ -310,7 +312,10 @@ export const CanvasItems = {
    * Makes the item around a gadget as large as the gadget needs, when it is
    * all the item holds. The item was made for a line of text.
    */
-  makeRoomFor: (tr: Transaction, position: number): void => {
+  makeRoomFor: ({
+    tr,
+    position,
+  }: Readonly<{ tr: Transaction; position: number }>): void => {
     const $position = tr.doc.resolve(position);
     const { parent: item, nodeAfter: node } = $position;
     if (!_isItem(item) || !node?.isAtom || item.childCount > 1) {
@@ -331,8 +336,8 @@ export const CanvasItems = {
   },
 
   /**
-   * A copy of an item for an area, a little way off so that both can be seen,
-   * and further still when something already lies there.
+   * Copies an item on its own area. Tries offset origins before placing it
+   * at an origin already used by another item.
    */
   makeCopy: _makeCopy,
 
@@ -343,12 +348,16 @@ export const CanvasItems = {
    * Moves an item in front of the next one that it touches, or behind it, so
    * that every step can be seen.
    */
-  restack: (
-    tr: Transaction,
-    options: Readonly<{ position: number; side: "front" | "back" }>,
-  ): boolean => {
-    const { position, side } = options;
-    const place = _getPlace(tr.doc, position);
+  restack: ({
+    tr,
+    position,
+    side,
+  }: Readonly<{
+    tr: Transaction;
+    position: number;
+    side: "front" | "back";
+  }>): boolean => {
+    const place = _getPlace({ doc: tr.doc, position });
     const index = place ? _findRestackIndex({ ...place, side }) : -1;
     if (!place || index === -1) {
       return false;
@@ -362,8 +371,11 @@ export const CanvasItems = {
   },
 
   /** Takes an item off its area. What it held goes below the area. */
-  takeOut: (tr: Transaction, position: number): boolean => {
-    const place = _getPlace(tr.doc, position);
+  takeOut: ({
+    tr,
+    position,
+  }: Readonly<{ tr: Transaction; position: number }>): boolean => {
+    const place = _getPlace({ doc: tr.doc, position });
     if (!place || !BlockFit.canLeaveCell(place.item)) {
       return false;
     }

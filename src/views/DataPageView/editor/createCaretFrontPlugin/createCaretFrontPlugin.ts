@@ -7,10 +7,11 @@ const ITEM = "[data-page-canvas-item]";
 const FRONT = "data-caret-front";
 
 /** The drawn item of a canvas area that holds the caret. */
-function _getCaretItem(view: EditorView): Element | null | undefined {
+function _getCaretItem(view: EditorView): Element | undefined {
   const { selection } = view.state;
   return selection instanceof TextSelection
-    ? view.domAtPos(selection.head).node.parentElement?.closest(ITEM)
+    ? (view.domAtPos(selection.head).node.parentElement?.closest(ITEM) ??
+        undefined)
     : undefined;
 }
 
@@ -35,7 +36,7 @@ function _isCovered({
  * `createCanvasKeys` installs it.
  */
 export function createCaretFrontPlugin(): Plugin {
-  let caretItem: Element | null | undefined;
+  let caretItem: Element | undefined;
   return new Plugin({
     key: new PluginKey("caretFront"),
     view: () => {

@@ -7,7 +7,7 @@ import {
   IconColumnInsertRight,
 } from "@tabler/icons-react";
 import { createBlockAction } from "@/views/DataPageView/editor/BlockActions/createBlockAction";
-import { describePlace } from "@/views/DataPageView/editor/BlockActions/describePlace";
+import { blockPlacementAnnouncement } from "@/views/DataPageView/editor/copy/blockPlacementAnnouncement";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
 import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import type {
@@ -17,7 +17,7 @@ import type {
 
 const SHARED = {
   group: "move",
-  announce: describePlace,
+  announce: blockPlacementAnnouncement,
 } as const;
 
 function _isInRow({ state, position }: BlockActionContext): boolean {

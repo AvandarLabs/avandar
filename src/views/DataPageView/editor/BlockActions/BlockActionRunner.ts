@@ -55,7 +55,7 @@ function _withLayout({
   const areaPosition =
     node.type.name === "canvasArea"
       ? position
-      : CanvasItems.getPlace(state.doc, position)?.areaPosition;
+      : CanvasItems.getPlace({ doc: state.doc, position })?.areaPosition;
   const isStacked =
     areaPosition !== undefined &&
     PageMeasure.isStackedArea({ view, position: areaPosition });

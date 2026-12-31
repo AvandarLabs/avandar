@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { BlockActionRunner } from "@/views/DataPageView/editor/BlockActions/BlockActionRunner";
 import { BlockActions } from "@/views/DataPageView/editor/BlockActions/BlockActions";
@@ -12,9 +13,7 @@ function _choose(
   },
 ): boolean {
   const { editor, interactions, id } = options;
-  const action = BlockActions.all.find((candidate) => {
-    return candidate.id === id;
-  })!;
+  const action = BlockActions.all.find(propEq("id", id))!;
   return BlockActionRunner.run({ view: editor.view, interactions, action });
 }
 

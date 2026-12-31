@@ -1,10 +1,11 @@
+import { isNonNullish } from "@avandar/utils";
 import { Extension } from "@tiptap/core";
 import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
 import { BlockActionRunner } from "@/views/DataPageView/editor/BlockActions/BlockActionRunner";
-import { describePlace } from "@/views/DataPageView/editor/BlockActions/describePlace";
+import { blockPlacementAnnouncement } from "@/views/DataPageView/editor/copy/blockPlacementAnnouncement";
 import { createCaretFrontPlugin } from "@/views/DataPageView/editor/createCaretFrontPlugin/createCaretFrontPlugin";
+import { measureCanvasSurface } from "@/views/DataPageView/editor/interactions/measureCanvasSurface";
 import { PageMeasure } from "@/views/DataPageView/editor/interactions/PageMeasure";
-import { measureCanvasSurface } from "@/views/DataPageView/editor/interactions/startCanvasItemDrag";
 import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles/LayoutStyles";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
 import { CanvasGeometry } from "@/views/DataPageView/layout/CanvasGeometry/CanvasGeometry";
@@ -32,12 +33,12 @@ const VERTICAL_KEYS: Partial<Record<CanvasNudgeKey, "up" | "down">> = {
 /** What a list is made of. */
 const LIST_NODE_NAMES = ["bulletList", "orderedList", "listItem"];
 
-type CanvasKeysOptions = Readonly<{
+type CanvasKeysOptions = {
   interactions: PageInteractions;
 
   /** Moves focus into a gadget. False when nothing in it takes focus. */
   onEnterGadget: (blockId: string) => boolean;
-}>;
+};
 
 /** Where the selected canvas item starts, or undefined. */
 function _getItemPosition({ selection }: EditorState): number | undefined {
@@ -83,7 +84,7 @@ function _nudge(options: {
     burst: `nudge-${item.attrs.id}`,
   });
   const moved = BlockActionRunner.getContext(view.state)!;
-  interactions.announce(describePlace(moved));
+  interactions.announce(blockPlacementAnnouncement(moved));
   return true;
 }
 
@@ -92,7 +93,7 @@ function _focusBar(options: { view: EditorView; position: number }): boolean {
   const area = PageMeasure.getNodeElement(options);
   const button = area?.querySelector<HTMLElement>("[data-canvas-bar] button");
   button?.focus();
-  return button !== undefined && button !== null;
+  return isNonNullish(button);
 }
 
 /** Goes from an area to its items, from each to the next, and to its bar. */
@@ -107,7 +108,10 @@ function _selectNext(view: EditorView): boolean {
     selectDataPageBlock(view, position + 1);
     return true;
   }
-  const place = CanvasItems.getPlace(state.doc, selection.from);
+  const place = CanvasItems.getPlace({
+    doc: state.doc,
+    position: selection.from,
+  });
   if (_getItemPosition(state) === undefined || !place) {
     return false;
   }
@@ -122,7 +126,7 @@ function _selectNext(view: EditorView): boolean {
 function _selectPrevious(view: EditorView): boolean {
   const { state } = view;
   const { from } = state.selection;
-  const place = CanvasItems.getPlace(state.doc, from);
+  const place = CanvasItems.getPlace({ doc: state.doc, position: from });
   if (_getItemPosition(state) === undefined || !place) {
     return false;
   }
@@ -137,7 +141,9 @@ function _selectPrevious(view: EditorView): boolean {
 
 /** Goes into the gadget that is all an item holds. Text needs no help. */
 function _enterItem(
-  options: Pick<CanvasKeysOptions, "onEnterGadget"> & { state: EditorState },
+  options: Readonly<
+    Pick<CanvasKeysOptions, "onEnterGadget"> & { state: EditorState }
+  >,
 ): boolean {
   const { state, onEnterGadget } = options;
   const position = _getItemPosition(state);
@@ -215,7 +221,9 @@ function _selectWholeItem(state: EditorState): Transaction | null {
 
 /** The arrow keys, which move the selected item or come to an area. */
 function _makeArrowKeys(
-  options: Pick<CanvasKeysOptions, "interactions"> & { editor: Editor },
+  options: Readonly<
+    Pick<CanvasKeysOptions, "interactions"> & { editor: Editor }
+  >,
 ): Record<string, () => boolean> {
   const { editor, interactions } = options;
   const nudge = (step: { key: CanvasNudgeKey; stepPx: number }) => {
@@ -246,7 +254,9 @@ function _makeArrowKeys(
  * through what is on it, arrows move the selected item, and Enter goes into
  * it. Escape, the block menu and Delete are the same as for other blocks.
  */
-export function createCanvasKeys(options: CanvasKeysOptions): Extension {
+export function createCanvasKeys(
+  options: Readonly<CanvasKeysOptions>,
+): Extension {
   const { interactions, onEnterGadget } = options;
   return Extension.create({
     name: "canvasKeys",

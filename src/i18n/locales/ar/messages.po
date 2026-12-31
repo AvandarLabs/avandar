@@ -3105,7 +3105,7 @@ msgstr "كلمة المرور"
 msgid "Exposure sites"
 msgstr "مواقع التعرّض"
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "Block {place} of {count}"
 msgstr "الكتلة {place} من {count}"
 
@@ -6801,7 +6801,7 @@ msgstr "القيم"
 msgid "Approximate region location"
 msgstr "موقع تقريبي على مستوى المنطقة"
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "In the callout, block {place} of {count}"
 msgstr "في مربع التنبيه، الكتلة {place} من {count}"
 
@@ -8101,7 +8101,7 @@ msgid "The name this entry is shown under in the dictionary. Changing it "
 msgstr "الاسم الذي يظهر به هذا الإدخال في القاموس. لا يؤدي تغييره إلى إعادة "
 "تسمية أي عمود في بياناتك."
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "Column {column} of {columnCount}, block {place} of {count}"
 msgstr "العمود {column} من {columnCount}، الكتلة {place} من {count}"
 
@@ -8440,7 +8440,7 @@ msgstr "القيم المعيّنة"
 msgid "Count how many rows there are in {datasetName}"
 msgstr "احسب عدد الصفوف الموجودة في {datasetName}"
 
-#: src/views/DataPageView/editor/BlockActions/CanvasActions.ts
+#: src/views/DataPageView/editor/copy/canvasLayerAnnouncement.ts
 msgid "Layer {place} of {count}"
 msgstr "الطبقة {place} من {count}"
 
@@ -8694,7 +8694,7 @@ msgid "Anyone with the link can view this {resource}. People and groups below "
 msgstr "يمكن لأي شخص لديه الرابط عرض هذا {resource}. يظل الأشخاص والمجموعات "
 "أدناه يتحكمون في من يمكنه تحريره."
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "On the canvas area, {across} across and {y} pixels down"
 msgstr "على لوحة الرسم، {across} أفقيًا و{y} بكسل للأسفل"
 
@@ -13533,7 +13533,7 @@ msgstr "عشري"
 msgid "Error"
 msgstr "خطأ"
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "In the box, block {place} of {count}"
 msgstr "في المربع، الكتلة {place} من {count}"
 

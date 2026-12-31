@@ -1,8 +1,15 @@
-/* The area itself only shows while someone works on it. */
+/* An isolated surface with an outline that appears during editing. */
 .canvasArea {
+  --block-gap: 24px;
+
+  block-size: var(--block-height);
   border-radius: var(--mantine-radius-sm);
+
+  /* Items lie on top of each other, but never on what is around the area. */
+  isolation: isolate;
   outline: 1px solid transparent;
   outline-offset: 6px;
+  position: relative;
   transition: var(--ava-transition-colors);
 }
 
@@ -107,5 +114,18 @@
   .canvasArea,
   .canvasAreaBar {
     transition: none;
+  }
+}
+
+/* On a narrow page the items stack in reading order. */
+@container page (width < 600px) {
+  .canvasArea {
+    block-size: auto;
+  }
+
+  .canvasAreaItems {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
   }
 }

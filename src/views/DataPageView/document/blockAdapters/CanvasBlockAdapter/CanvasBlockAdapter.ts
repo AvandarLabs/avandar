@@ -77,7 +77,10 @@ const CanvasItemNode = Node.create({
 
 type CanvasBlock = DataPageDocument.CanvasBlock;
 
-/** Canvas areas and their items between the page's form and the editor's. */
+/**
+ * Converts canvas areas and their items between stored pages and editor nodes.
+ * DataPageBlockAdapters registers it for loading and saving canvas blocks.
+ */
 export const CanvasBlockAdapter: DataPageBlockAdapter<CanvasBlock> = {
   blockType: "canvas",
   nodes: [CanvasAreaNode, CanvasItemNode],

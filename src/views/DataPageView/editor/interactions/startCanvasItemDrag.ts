@@ -1,3 +1,4 @@
+import { measureCanvasSurface } from "@/views/DataPageView/editor/interactions/measureCanvasSurface";
 import { PageMeasure } from "@/views/DataPageView/editor/interactions/PageMeasure";
 import { startLayoutDrag } from "@/views/DataPageView/editor/interactions/startLayoutDrag";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
@@ -5,50 +6,27 @@ import { CanvasGeometry } from "@/views/DataPageView/layout/CanvasGeometry/Canva
 import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import type { EditorView } from "@tiptap/pm/view";
 
-type ItemOptions = Readonly<{
+/** How far a press moves before it is a drag rather than a click. */
+const DRAG_THRESHOLD_PX = 4;
+
+type StartCanvasItemDragOptions = {
   view: EditorView;
 
   /** Where the canvas item starts. */
   position: number;
-}>;
 
-/** How far a press moves before it is a drag rather than a click. */
-const DRAG_THRESHOLD_PX = 4;
+  event: PointerEvent;
 
-/**
- * The size of the area around a canvas item, in pixels. Undefined while a
- * narrow page stacks its items, when they have no places to change.
- */
-export function measureCanvasSurface({
-  view,
-  position,
-}: ItemOptions): { width: number; height: number } | undefined {
-  const place = CanvasItems.getPlace(view.state.doc, position);
-  const item = PageMeasure.getNodeElement({ view, position });
-  if (!place || !item || getComputedStyle(item).position !== "absolute") {
-    return undefined;
-  }
-  const area = PageMeasure.getNodeElement({
-    view,
-    position: place.areaPosition,
-  });
-  return area
-    ? { width: area.clientWidth, height: place.area.attrs.height }
-    : undefined;
-}
+  /** Resizing moves the corner at the item's end and bottom. */
+  mode: "move" | "resize";
+
+  /** Runs when the pointer is released without having moved. */
+  onClick?: () => void;
+};
 
 /** Moves or resizes something on a canvas area with the pointer. */
 export function startCanvasItemDrag(
-  options: ItemOptions &
-    Readonly<{
-      event: PointerEvent;
-
-      /** Resizing moves the corner at the item's end and bottom. */
-      mode: "move" | "resize";
-
-      /** Runs when the pointer is released without having moved. */
-      onClick?: () => void;
-    }>,
+  options: Readonly<StartCanvasItemDragOptions>,
 ): void {
   const { view, position, event, mode, onClick } = options;
   if (view.isDestroyed || !view.editable) {

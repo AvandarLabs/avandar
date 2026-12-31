@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { expect, test } from "./fixtures/e2e.fixture";
 import { createCanvasPage, makeLine } from "./helpers/dataPageCanvasHelpers";
 import { getPointIn, makeSampleGadgets } from "./helpers/dataPageLayoutHelpers";
@@ -373,10 +374,9 @@ test.describe("Data page: what lies on what on a canvas area", () => {
 
     expect(moved!.x).toBeGreaterThan(NOTE.x);
     expect(await canvas.getItem("note")).toMatchObject({ x: NOTE.x });
-    expect(
-      (await canvas.getItems()).map(({ id }) => {
-        return id;
-      }),
-    ).toEqual(["note", "cover"]);
+    expect((await canvas.getItems()).map(prop("id"))).toEqual([
+      "note",
+      "cover",
+    ]);
   });
 });

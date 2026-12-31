@@ -5,10 +5,9 @@ import { MantineProvider } from "@mantine/core";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
 import { closeHistory, undo, undoDepth } from "@tiptap/pm/history";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
-import { startCanvasItemDrag } from "@/views/DataPageView/editor/interactions/startCanvasItemDrag";
 import { CanvasAreaBar } from "@/views/DataPageView/editor/nodeViews/CanvasAreaBar";
 import { OpenSpotButtons } from "@/views/DataPageView/editor/nodeViews/OpenSpotButtons";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
@@ -16,12 +15,8 @@ import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { ReactNode } from "react";
 
-vi.mock("@/views/DataPageView/editor/interactions/startCanvasItemDrag", () => {
-  return { startCanvasItemDrag: vi.fn() };
-});
-
 const START = ["a", { canvas: [["b"]] }, { row: [["c"], [""]] }];
-const editors: Editor[] = [];
+const editors: Array<{ editor: Editor; element: HTMLElement }> = [];
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
@@ -29,16 +24,17 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
-  vi.mocked(startCanvasItemDrag).mockClear();
-  editors.splice(0).forEach((editor) => {
+  editors.splice(0).forEach(({ editor, element }) => {
     editor.destroy();
+    element.remove();
   });
 });
 
 /** A page with an edit to undo in its first line, and a line of the plus. */
 function _openWithAddLine() {
+  const element = document.body.appendChild(document.createElement("div"));
   const editor = new Editor({
-    element: document.createElement("div"),
+    element,
     extensions: createDataPageExtensions({
       interactions: createPageInteractions(),
       onEnterGadget: () => {
@@ -49,7 +45,7 @@ function _openWithAddLine() {
     }),
     content: LayoutPages.make(START).toJSON(),
   });
-  editors.push(editor);
+  editors.push({ editor, element });
   const { view } = editor;
   view.dispatch(closeHistory(view.state.tr.insertText("!", 2)));
   AddLine.open(view, LayoutPages.find(view.state.doc, "a"));
@@ -130,17 +126,31 @@ describe("a canvas area while the plus has a line open", () => {
     expect(describePage()).toEqual(START);
   });
 
-  it("drags the item that was pressed", () => {
+  it("moves the pressed item and closes the add line", () => {
     const { view, getTop } = _openWithAddLine();
     const getItem = () => {
       return getTop(view.state.doc.childCount - 2) + 1;
     };
-    const dom = view.nodeDOM(getItem()) as HTMLElement;
-    fireEvent.pointerDown(dom.firstElementChild!);
+    const area = view.nodeDOM(getItem() - 1) as HTMLElement;
+    const item = view.nodeDOM(getItem()) as HTMLElement;
+    Object.defineProperty(area, "clientWidth", { value: 600 });
+    item.style.position = "absolute";
+    fireEvent.pointerDown(item.firstElementChild!, {
+      pointerId: 1,
+      button: 0,
+      clientX: 24,
+      clientY: 40,
+    });
+    const end = { pointerId: 1, clientX: 54, clientY: 56 };
+    fireEvent.pointerMove(window, end);
+    fireEvent.pointerUp(window, end);
 
     expect(view.state.doc.childCount).toBe(START.length);
-    expect(startCanvasItemDrag).toHaveBeenCalledWith(
-      expect.objectContaining({ position: getItem() }),
-    );
+    expect(view.state.doc.nodeAt(getItem())?.attrs).toMatchObject({
+      x: 60,
+      y: 16,
+      width: 400,
+      height: 80,
+    });
   });
 });

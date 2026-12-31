@@ -1,5 +1,4 @@
 import { t } from "@lingui/core/macro";
-import canvasCss from "@/views/DataPageView/blocks/CanvasBlock.module.css";
 import { DataPageEditability } from "@/views/DataPageView/editor/DataPageEditability";
 import { CanvasAreaBar } from "@/views/DataPageView/editor/nodeViews/CanvasAreaBar";
 import css from "@/views/DataPageView/editor/nodeViews/createCanvasAreaNodeView/createCanvasAreaNodeView.module.css";
@@ -98,11 +97,11 @@ export function createCanvasAreaNodeView(
 ): NodeViewRenderer {
   return ({ node, editor, view, getPos }) => {
     const dom = document.createElement("div");
-    dom.className = `${canvasCss.canvas} ${css.canvasArea}`;
+    dom.className = css.canvasArea ?? "";
     dom.dataset.pageCanvas = "";
     dom.dataset.tileId = node.attrs.id;
     const contentDOM = document.createElement("div");
-    contentDOM.className = canvasCss.items ?? "";
+    contentDOM.className = css.canvasAreaItems ?? "";
     const hint = _createHint({ view, itemCount: node.childCount });
     const { interactions } = context;
     const controls = _createControls({ editor, view, getPos, interactions });

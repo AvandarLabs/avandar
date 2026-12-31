@@ -330,7 +330,7 @@ export const BlockMoves = {
       return undefined;
     }
     const copyPosition = position + node.nodeSize;
-    const canvasPlace = CanvasItems.getPlace(tr.doc, position);
+    const canvasPlace = CanvasItems.getPlace({ doc: tr.doc, position });
     tr.insert(
       copyPosition,
       canvasPlace ? CanvasItems.makeCopy(canvasPlace) : node,

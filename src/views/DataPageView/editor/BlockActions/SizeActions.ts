@@ -69,7 +69,7 @@ const WIDTH = {
     );
   },
   announce: ({ state, position }: BlockActionContext): string => {
-    const canvasPlace = CanvasItems.getPlace(state.doc, position);
+    const canvasPlace = CanvasItems.getPlace({ doc: state.doc, position });
     if (canvasPlace) {
       const itemShare = i18n.number(
         canvasPlace.item.attrs.width / DataPageDocument.WIDTH_UNITS,

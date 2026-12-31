@@ -27,16 +27,16 @@ function _getRows(options: {
  * of them have is one stop that names both. A row with more columns than can
  * be made is drawn by another rule, so it neither gives nor takes stops.
  */
-export function getNearbyRowStops(
-  doc: ProseMirrorNode,
+export function getNearbyRowStopsFromDocument(
   options: Readonly<{
+    doc: ProseMirrorNode;
     rowPosition: number;
 
     /** Whether the row at a position is close enough on screen. */
     isNear: (rowPosition: number) => boolean;
   }>,
 ): SnapPoint[] {
-  const { rowPosition, isNear } = options;
+  const { doc, rowPosition, isNear } = options;
   const rows = _getRows({ doc, rowPosition });
   const index = rows.findIndex(({ position }) => {
     return position === rowPosition;

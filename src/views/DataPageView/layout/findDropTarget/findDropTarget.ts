@@ -230,7 +230,7 @@ function _findOnCanvas(options: LineOptions): Found {
   const { line, pointer, direction, itemSize } = options;
   const { rect } = line.stacks[0]!;
   const width = (itemSize.width / DataPageDocument.WIDTH_UNITS) * rect.width;
-  const box = CanvasGeometry.fromPhysicalRect({
+  const box = CanvasGeometry.makeBoxFromPhysicalRect({
     rect: {
       x:
         pointer.x -
@@ -243,7 +243,7 @@ function _findOnCanvas(options: LineOptions): Found {
     surface: rect,
     direction,
   });
-  const { x, y, ...size } = CanvasGeometry.toPhysicalRect({
+  const { x, y, ...size } = CanvasGeometry.makePhysicalRectFromBox({
     box,
     surfaceWidth: rect.width,
     direction,

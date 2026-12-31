@@ -14,10 +14,11 @@ function _getKind(block: DataPageDocument.Block): string {
   return block.type === "gadget" ? String(block.kind) : block.type;
 }
 
-type RowOptions = Readonly<{ page: Page; name: string }>;
-
 /** Adds a block where the caret is, by typing its name. */
-async function _addByName({ page, name }: RowOptions): Promise<void> {
+async function _addByName({
+  page,
+  name,
+}: Readonly<{ page: Page; name: string }>): Promise<void> {
   await page.keyboard.type(`/${name}`);
   await page.keyboard.press("Enter");
 }

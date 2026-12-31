@@ -1,4 +1,4 @@
-import { msg, t } from "@lingui/core/macro";
+import { msg } from "@lingui/core/macro";
 import {
   IconArrowBarUp,
   IconLayersSelected,
@@ -6,7 +6,8 @@ import {
   IconTableImport,
 } from "@tabler/icons-react";
 import { createBlockAction } from "@/views/DataPageView/editor/BlockActions/createBlockAction";
-import { describePlace } from "@/views/DataPageView/editor/BlockActions/describePlace";
+import { blockPlacementAnnouncement } from "@/views/DataPageView/editor/copy/blockPlacementAnnouncement";
+import { canvasLayerAnnouncement } from "@/views/DataPageView/editor/copy/canvasLayerAnnouncement";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
 import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import type {
@@ -47,13 +48,6 @@ function _putOnCanvas(tr: Transaction, context: BlockActionContext): boolean {
   });
 }
 
-function _describeStack({ state, position }: BlockActionContext): string {
-  const { area, index } = CanvasItems.getPlace(state.doc, position)!;
-  const place = index + 1;
-  const count = area.childCount;
-  return t`Layer ${place} of ${count}`;
-}
-
 /** What can be done with what lies on a canvas area, besides moving it. */
 export const CanvasActions: readonly BlockAction[] = [
   createBlockAction({
@@ -61,7 +55,7 @@ export const CanvasActions: readonly BlockAction[] = [
     group: "move",
     label: msg`Put on the canvas area`,
     icon: IconTableImport,
-    announce: describePlace,
+    announce: blockPlacementAnnouncement,
     isShown: (context) => {
       return (
         context.node.type.isInGroup("pageBlock") &&
@@ -75,10 +69,10 @@ export const CanvasActions: readonly BlockAction[] = [
     group: "move",
     label: msg`Take off the canvas area`,
     icon: IconArrowBarUp,
-    announce: describePlace,
+    announce: blockPlacementAnnouncement,
     isShown: _isItem,
     apply: (tr, { position }) => {
-      return CanvasItems.takeOut(tr, position);
+      return CanvasItems.takeOut({ tr, position });
     },
   }),
   createBlockAction({
@@ -88,10 +82,10 @@ export const CanvasActions: readonly BlockAction[] = [
     icon: IconLayersSelected,
     isRepeatable: true,
     needsPlaces: true,
-    announce: _describeStack,
+    announce: canvasLayerAnnouncement,
     isShown: _isItem,
     apply: (tr, { position }) => {
-      return CanvasItems.restack(tr, { position, side: "front" });
+      return CanvasItems.restack({ tr, position, side: "front" });
     },
   }),
   createBlockAction({
@@ -101,10 +95,10 @@ export const CanvasActions: readonly BlockAction[] = [
     icon: IconLayersSelectedBottom,
     isRepeatable: true,
     needsPlaces: true,
-    announce: _describeStack,
+    announce: canvasLayerAnnouncement,
     isShown: _isItem,
     apply: (tr, { position }) => {
-      return CanvasItems.restack(tr, { position, side: "back" });
+      return CanvasItems.restack({ tr, position, side: "back" });
     },
   }),
 ];

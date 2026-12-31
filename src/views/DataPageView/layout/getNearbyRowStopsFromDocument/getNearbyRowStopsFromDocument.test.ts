@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ColumnWidths } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
-import { getNearbyRowStops } from "@/views/DataPageView/layout/getNearbyRowStops/getNearbyRowStops";
+import { getNearbyRowStopsFromDocument } from "@/views/DataPageView/layout/getNearbyRowStopsFromDocument/getNearbyRowStopsFromDocument";
 import type { LayoutPart } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 
 function _makeRow(widths: number[]): LayoutPart {
@@ -25,10 +25,10 @@ const ROW = LayoutPages.find(DOC, "row-page-3");
 const BELOW = LayoutPages.find(DOC, "row-page-4");
 
 function _getStops(isNear: (position: number) => boolean) {
-  return getNearbyRowStops(DOC, { rowPosition: ROW, isNear });
+  return getNearbyRowStopsFromDocument({ doc: DOC, rowPosition: ROW, isNear });
 }
 
-describe("getNearbyRowStops", () => {
+describe("getNearbyRowStopsFromDocument", () => {
   it("lines up with the nearest row above and below, past other blocks", () => {
     expect(
       _getStops(() => {
@@ -49,14 +49,15 @@ describe("getNearbyRowStops", () => {
   });
 });
 
-describe("getNearbyRowStops with more columns than can be made", () => {
+describe("getNearbyRowStopsFromDocument with more columns than can be made", () => {
   const doc = LayoutPages.make([
     _makeRow([600, 600]),
     _makeRow([100, 200, 100, 200, 100, 200, 300]),
     _makeRow([200, 200, 200, 200, 200, 200]),
   ]);
   const getStops = (row: string) => {
-    return getNearbyRowStops(doc, {
+    return getNearbyRowStopsFromDocument({
+      doc,
       rowPosition: LayoutPages.find(doc, row),
       isNear: () => {
         return true;

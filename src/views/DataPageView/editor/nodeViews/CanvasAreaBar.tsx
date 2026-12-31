@@ -28,7 +28,7 @@ function _addToArea(options: {
   const node = schema.nodeFromJSON(
     DataPageEditorAdapter.toEditorBlock(item.makeBlock(), "cell"),
   );
-  const position = CanvasItems.add(tr, { areaPosition, node });
+  const position = CanvasItems.add({ tr, areaPosition, node });
   if (node.isTextblock) {
     tr.setSelection(TextSelection.create(tr.doc, position + 2));
   }

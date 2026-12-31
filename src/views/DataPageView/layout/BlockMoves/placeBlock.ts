@@ -48,7 +48,7 @@ export function placeBlock(
       return landed;
     })
     .with({ type: "canvas" }, ({ position: areaPosition, box }) => {
-      return CanvasItems.add(tr, { areaPosition, node, box });
+      return CanvasItems.add({ tr, areaPosition, node, box });
     })
     .with({ type: "besideColumn" }, (columnTarget) => {
       const { rowPosition, columnIndex } = columnTarget;

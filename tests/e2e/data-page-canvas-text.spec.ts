@@ -1,5 +1,9 @@
 import { expect, test } from "./fixtures/e2e.fixture";
-import { AREA, createCanvasPage, makeLine } from "./helpers/dataPageCanvasHelpers";
+import {
+  AREA,
+  createCanvasPage,
+  makeLine,
+} from "./helpers/dataPageCanvasHelpers";
 import { getPointIn, makeSampleGadgets } from "./helpers/dataPageLayoutHelpers";
 import { openDevDataPage } from "./helpers/openDevDataPage";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -39,7 +43,7 @@ test.describe("Data page: canvas areas", () => {
         .boundingBox())!;
     };
     const content = page.locator(
-      '[contenteditable] [data-tile-id="note"] > [class*="content"]',
+      '[contenteditable] [data-tile-id="note"] > [class*="canvasItemContent"]',
     );
     const contentBox = (await content.boundingBox())!;
     const frame = await getBox('[data-tile-id="a"] > [class*="gadgetBorder"]');

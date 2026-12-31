@@ -3149,7 +3149,7 @@ msgstr "Nenosiri"
 msgid "Exposure sites"
 msgstr "Maeneo ya kukabiliwa"
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "Block {place} of {count}"
 msgstr "Kizuizi {place} kati ya {count}"
 
@@ -6898,7 +6898,7 @@ msgstr "Thamani"
 msgid "Approximate region location"
 msgstr "Eneo la makadirio la mkoa"
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "In the callout, block {place} of {count}"
 msgstr "Katika kisanduku cha taarifa, kizuizi {place} kati ya {count}"
 
@@ -8209,7 +8209,7 @@ msgid "The name this entry is shown under in the dictionary. Changing it "
 msgstr "Jina ambalo ingizo hili linaonyeshwa chini yake kwenye kamusi. "
 "Kulibadilisha hakutabadilisha jina la safu yoyote kwenye data yako."
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "Column {column} of {columnCount}, block {place} of {count}"
 msgstr "Safu wima {column} kati ya {columnCount}, kizuizi {place} kati ya "
 "{count}"
@@ -8551,7 +8551,7 @@ msgstr "Thamani zilizopangiliwa"
 msgid "Count how many rows there are in {datasetName}"
 msgstr "Hesabu ni mistari mingapi katika {datasetName}"
 
-#: src/views/DataPageView/editor/BlockActions/CanvasActions.ts
+#: src/views/DataPageView/editor/copy/canvasLayerAnnouncement.ts
 msgid "Layer {place} of {count}"
 msgstr "Tabaka {place} kati ya {count}"
 
@@ -8810,7 +8810,7 @@ msgstr "Mtu yeyote aliye na kiungo anaweza kutazama {resource} hii. Watu na "
 "vikundi vilivyo hapa chini bado vinadhibiti ni nani anayeweza "
 "kuihariri."
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "On the canvas area, {across} across and {y} pixels down"
 msgstr "Kwenye eneo la turubai, {across} kwa upana na pikseli {y} kwenda chini"
 
@@ -13716,7 +13716,7 @@ msgstr "Decimal"
 msgid "Error"
 msgstr "Kosa"
 
-#: src/views/DataPageView/editor/BlockActions/describePlace.ts
+#: src/views/DataPageView/editor/copy/blockPlacementAnnouncement.ts
 msgid "In the box, block {place} of {count}"
 msgstr "Katika kisanduku, kizuizi {place} kati ya {count}"
 

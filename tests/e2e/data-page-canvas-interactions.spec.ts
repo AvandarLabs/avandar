@@ -1,6 +1,15 @@
+import { prop } from "@avandar/utils";
 import { expect, test } from "./fixtures/e2e.fixture";
-import { AREA, createCanvasPage, makeLine } from "./helpers/dataPageCanvasHelpers";
-import { dragBlock, dragMouse, getPointIn } from "./helpers/dataPageLayoutHelpers";
+import {
+  AREA,
+  createCanvasPage,
+  makeLine,
+} from "./helpers/dataPageCanvasHelpers";
+import {
+  dragBlock,
+  dragMouse,
+  getPointIn,
+} from "./helpers/dataPageLayoutHelpers";
 import { openDevDataPage } from "./helpers/openDevDataPage";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { Locator, Page } from "@playwright/test";
@@ -34,7 +43,7 @@ async function _narrowPage(options: {
 }
 
 test.describe("Data page: canvas areas", () => {
-  test("every action on a canvas area works without a mouse", async ({
+  test("the keyboard adds, moves, resizes, reorders, copies, takes off, and deletes items", async ({
     page,
     e2eWorkerDb,
   }) => {
@@ -183,9 +192,7 @@ test.describe("Data page: canvas areas", () => {
       const area = canvas.getBlock("area");
       const getIds = async () => {
         const blocks = (await devPage.read()).blocks as KnownBlock[];
-        return blocks.map(({ id }) => {
-          return id;
-        });
+        return blocks.map(prop("id"));
       };
       const dropOnArea = async ({ id, y }: { id: string; y: number }) => {
         await dragBlock(page, {

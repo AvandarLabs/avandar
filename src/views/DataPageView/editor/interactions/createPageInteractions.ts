@@ -30,11 +30,11 @@ export type PageInteractionState = {
 };
 
 /** A press on the grip of the block that starts at `position`. */
-type GripPress = Readonly<{
+type GripPress = {
   view: EditorView;
   position: number;
   event: PointerEvent;
-}>;
+};
 
 /**
  * Shares what happens between the editor's own elements and React. Handles
@@ -57,7 +57,7 @@ export type PageInteractions = {
    * Follows a press on a block's grip. Moving drags the block, and letting go
    * without moving selects it and opens its menu.
    */
-  pressGrip: (options: GripPress) => void;
+  pressGrip: (options: Readonly<GripPress>) => void;
 };
 
 const NOTHING: PageInteractionState = {
@@ -93,7 +93,7 @@ function _pressGrip({
   update,
   beginDrag,
   ...press
-}: PressGripOptions): void {
+}: Readonly<PressGripOptions>): void {
   BoxNodeView.commitFocusedTitle(view);
   const position = _closeAddLine({ view, ...press });
   if (position === undefined) {
@@ -104,7 +104,7 @@ function _pressGrip({
     selectDataPageBlock(view, position);
     update({ isMenuOpen: true });
   };
-  if (CanvasItems.getPlace(view.state.doc, position)) {
+  if (CanvasItems.getPlace({ doc: view.state.doc, position })) {
     startCanvasItemDrag({ view, position, event, mode: "move", onClick });
     return;
   }

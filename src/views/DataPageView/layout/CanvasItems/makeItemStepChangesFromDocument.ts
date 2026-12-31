@@ -47,12 +47,11 @@ const STEPS: Readonly<
  * One step of a canvas item's size, as the block menu offers it. An item at
  * the edge of its area moves back while it grows, so that it always can.
  */
-export function getItemStepChanges(
-  doc: ProseMirrorNode,
-  options: Readonly<{ position: number; step: SizeStep }>,
+export function makeItemStepChangesFromDocument(
+  options: Readonly<{ doc: ProseMirrorNode; position: number; step: SizeStep }>,
 ): LayoutChange[] {
-  const { position, step } = options;
-  const place = CanvasItems.getPlace(doc, position);
+  const { doc, position, step } = options;
+  const place = CanvasItems.getPlace({ doc, position });
   const getSize = STEPS[step];
   if (!place || !getSize) {
     return [];
