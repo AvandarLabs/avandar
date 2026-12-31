@@ -21,9 +21,7 @@ const MAX_NAME_CHARS: usize = 200;
 /// Codes by which the token endpoint says that this code or this session is
 /// over. Any other code says nothing about the person's session. One example is
 /// `invalid_credentials`, its answer to a client ID that is not registered.
-const FINAL_REFUSALS: [&str; 9] = [
-    // The person was banned before the code was used.
-    "access_denied",
+const FINAL_REFUSALS: [&str; 8] = [
     // The session belongs to another registered client, such as the one of an
     // earlier build. This client can never renew it.
     "invalid_client",
@@ -37,6 +35,10 @@ const FINAL_REFUSALS: [&str; 9] = [
     // The refresh token was not issued by this server.
     "validation_failed",
 ];
+
+/// Ends a code, because the person was banned before the code was used. On a
+/// renewal it does not say that the session is over.
+const CODE_REFUSAL: &str = "access_denied";
 
 /// The project's sign-in server, as this app's registered public client.
 pub struct AuthServer {
@@ -123,12 +125,15 @@ impl AuthServer {
         code: &str,
         verifier: &str,
     ) -> Result<NativeSession, SessionError> {
-        self.request(&[
+        let grant = [
             ("grant_type", "authorization_code"),
             ("code", code),
             ("code_verifier", verifier),
             ("redirect_uri", &self.return_address),
-        ])
+        ];
+        self.request(&grant, |code| {
+            code == CODE_REFUSAL || is_final_refusal(code)
+        })
         .await
     }
 
@@ -138,11 +143,11 @@ impl AuthServer {
     /// Returns [`SessionError::Rejected`] when the server has ended the
     /// session, and a connection failure otherwise.
     pub async fn renew(&self, refresh_token: &Token) -> Result<NativeSession, SessionError> {
-        self.request(&[
+        let grant = [
             ("grant_type", "refresh_token"),
             ("refresh_token", refresh_token.expose()),
-        ])
-        .await
+        ];
+        self.request(&grant, is_final_refusal).await
     }
 
     /// Ends this app's session on the server. The person's other sessions, such
@@ -169,6 +174,7 @@ impl AuthServer {
         Err(session_error_from_refusal(
             status,
             &read_reply(response).await?,
+            is_final_refusal,
         ))
     }
 
@@ -177,7 +183,13 @@ impl AuthServer {
         self.project
     }
 
-    async fn request(&self, grant: &[(&str, &str)]) -> Result<NativeSession, SessionError> {
+    /// Sends a grant to the token endpoint. `is_final` tells which refusals end
+    /// what the grant stands for.
+    async fn request(
+        &self,
+        grant: &[(&str, &str)],
+        is_final: fn(&str) -> bool,
+    ) -> Result<NativeSession, SessionError> {
         let body = form_urlencoded::Serializer::new(String::new())
             .append_pair("client_id", &self.client_id)
             .extend_pairs(grant)
@@ -197,7 +209,7 @@ impl AuthServer {
         if status.is_success() {
             session_from_reply(self.project, &reply).ok_or(SessionError::Proxy)
         } else {
-            Err(session_error_from_refusal(status, &reply))
+            Err(session_error_from_refusal(status, &reply, is_final))
         }
     }
 }
@@ -226,14 +238,20 @@ async fn read_reply(mut response: Response) -> Result<Vec<u8>, SessionError> {
     Ok(reply)
 }
 
-fn session_error_from_refusal(status: StatusCode, reply: &[u8]) -> SessionError {
+fn is_final_refusal(code: &str) -> bool {
+    FINAL_REFUSALS.contains(&code)
+}
+
+fn session_error_from_refusal(
+    status: StatusCode,
+    reply: &[u8],
+    is_final: fn(&str) -> bool,
+) -> SessionError {
     let code = serde_json::from_slice::<Refusal>(reply)
         .ok()
         .and_then(|refusal| refusal.error.or(refusal.error_code));
     match (status, code.as_deref()) {
-        (StatusCode::BAD_REQUEST | StatusCode::UNAUTHORIZED, Some(code))
-            if FINAL_REFUSALS.contains(&code) =>
-        {
+        (StatusCode::BAD_REQUEST | StatusCode::UNAUTHORIZED, Some(code)) if is_final(code) => {
             SessionError::Rejected
         }
         (_, Some(_)) => SessionError::Server,

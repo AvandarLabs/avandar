@@ -22,6 +22,9 @@ use crate::window::startup::LaunchedPart;
 use crate::window::{DefaultPartLauncher, PartLauncher};
 
 const LONGEST_RETRY_PAUSE: Duration = Duration::from_secs(5 * 60);
+/// Shorter than for a renewal, so that the server hears of a sign-out soon after
+/// the person has a connection again.
+const LONGEST_SIGN_OUT_PAUSE: Duration = Duration::from_secs(30);
 
 /// How long the session waits for others.
 #[derive(Clone, Copy, Debug)]
@@ -89,7 +92,11 @@ impl SessionPartLauncher {
                 profiles,
                 signals,
                 retry: Backoff::new(limits.first_retry, LONGEST_RETRY_PAUSE),
+                sign_out_retry: Backoff::new(limits.first_retry, LONGEST_SIGN_OUT_PAUSE),
                 server_sign_outs: Mutex::default(),
+                quit_delay: Mutex::default(),
+                #[cfg(test)]
+                profile_release: Mutex::default(),
             })
         });
         let state = match &service {

@@ -115,9 +115,6 @@ pub(super) enum Request {
 
 type ChangeHandler = Arc<dyn Fn(SessionChange) + Send + Sync>;
 
-/// Returns a value for which quitting waits until it is dropped.
-type QuitDelay = Arc<dyn Fn() -> Box<dyn Send> + Send + Sync>;
-
 struct Shared {
     status: SessionStatus,
     /// Identifies the newest actor. Only that one may change the status.
@@ -127,7 +124,6 @@ struct Shared {
     /// sign in or out.
     service: Result<Arc<Service>, SessionError>,
     on_change: Option<ChangeHandler>,
-    quit_delay: Option<QuitDelay>,
 }
 
 impl Shared {
@@ -158,7 +154,6 @@ impl Session {
             requests: None,
             service,
             on_change: None,
-            quit_delay: None,
         };
         Self {
             shared: Arc::new(Mutex::new(shared)),
@@ -180,7 +175,14 @@ impl Session {
     /// Lets quitting wait, within its limit, for every value that `delay`
     /// returned until it is dropped.
     pub(crate) fn set_quit_delay(&self, delay: impl Fn() -> Box<dyn Send> + Send + Sync + 'static) {
-        self.shared().quit_delay = Some(Arc::new(delay));
+        let service = self.shared().service.clone();
+        // Without a service there is nothing to wait for.
+        if let Ok(service) = service {
+            *service
+                .quit_delay
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(delay));
+        }
     }
 
     /// Renews the session. Everyone who asks while a renewal runs shares it.
@@ -232,11 +234,8 @@ impl Session {
     /// opens anything. An app without a session service signs nobody out, and
     /// returns the reason why it has none.
     pub async fn sign_out(&self) -> Result<(), SessionError> {
-        let (service, quit_delay) = {
-            let shared = self.shared();
-            (shared.service.clone()?, shared.quit_delay.clone())
-        };
-        let delayed_quit = quit_delay.map(|delay| delay());
+        let service = self.shared().service.clone()?;
+        let delayed_quit = service.delay_quit();
         let session = self.clone();
         let signing_out = tauri::async_runtime::spawn(async move {
             // Before anything that can wait or fail, so that the next start

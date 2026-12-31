@@ -230,7 +230,6 @@ async fn a_reused_code_is_refused() {
 #[tokio::test]
 async fn only_the_servers_own_refusal_ends_a_session() {
     for (field, code) in [
-        ("error", "access_denied"),
         ("error", "invalid_client"),
         ("error", "invalid_grant"),
         ("error_code", "refresh_token_already_used"),
@@ -294,6 +293,20 @@ async fn only_the_servers_own_refusal_ends_a_session() {
         let reply = ResponseTemplate::new(status).set_body_string(body);
         assert_eq!(renewal_failure(reply).await, Some(expected), "{status}");
     }
+}
+
+#[tokio::test]
+async fn access_denied_is_final_only_for_a_code() {
+    let refusal = || ResponseTemplate::new(400).set_body_json(json!({ "error": "access_denied" }));
+    assert_eq!(renewal_failure(refusal()).await, Some(SessionError::Server));
+    let server = server_replying(refusal()).await;
+    assert_eq!(
+        client(&server.uri(), RETURN_ADDRESS)
+            .exchange(CODE, VERIFIER)
+            .await
+            .err(),
+        Some(SessionError::Rejected)
+    );
 }
 
 #[tokio::test]

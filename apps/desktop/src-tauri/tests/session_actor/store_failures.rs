@@ -112,6 +112,86 @@ async fn an_unanswered_password_prompt_fails_the_part_and_can_be_retried() {
     assert_eq!(app.state(), State::Online);
 }
 
+#[tokio::test]
+async fn an_unsaved_renewal_is_saved_after_the_pause_without_another_renewal() {
+    let server = SignInServer::start().await;
+    let mut computer = Computer::with_session(&server);
+    // Leaves time to repair the store before the pause ends.
+    computer.limits.first_retry = Duration::from_millis(300);
+    let app = computer.start_settled(&server).await;
+    computer.store.fail_with(Some(SessionError::StoreLocked));
+    assert_eq!(
+        app.session.refresh(RefreshReason::Work).await,
+        Ok(State::Online)
+    );
+    computer.store.fail_with(None);
+    let is_saved = || {
+        let stored = computer.store.entry().expect("stored session");
+        stored.refresh_token.expose() == server.newest_refresh_token()
+    };
+    assert!(!is_saved(), "the store has refused it");
+    until("the renewed session is saved", is_saved).await;
+    assert_eq!(server.renewals().len(), 2, "the session was renewed again");
+    assert_eq!(
+        app.shown_states(),
+        [
+            State::Refreshing,
+            State::Online,
+            State::Refreshing,
+            State::Online,
+        ]
+    );
+    assert_eq!(app.part(), PartState::Ready);
+}
+
+#[tokio::test]
+async fn an_unsaved_renewal_that_the_store_refuses_again_fails_the_part() {
+    let server = SignInServer::start().await;
+    let mut computer = Computer::with_session(&server);
+    computer.limits.first_retry = Duration::from_millis(1);
+    let app = computer.start_settled(&server).await;
+    computer.store.fail_with(Some(SessionError::StoreLocked));
+    assert_eq!(
+        app.session.refresh(RefreshReason::Work).await,
+        Ok(State::Online)
+    );
+    let error = app.failed().await;
+    assert_eq!(error.code, HostErrorCode::CredentialStoreLocked);
+    assert!(error.retryable);
+    let status = app.session.state();
+    assert_eq!(status.state, State::StoreLocked);
+    assert_eq!(status.identity.expect("known person").person, PERSON);
+    app.assert_failure_was_shown_with(State::StoreLocked);
+    assert_eq!(server.renewals().len(), 2, "the session was renewed again");
+
+    computer.store.fail_with(None);
+    app.retry().await;
+    assert_eq!(app.state(), State::Online);
+}
+
+#[tokio::test]
+async fn a_wish_for_renewal_does_not_wait_until_an_earlier_renewal_is_saved() {
+    let server = SignInServer::start().await;
+    let mut computer = Computer::with_session(&server);
+    computer.limits.first_retry = Duration::from_millis(300);
+    let app = computer.start_settled(&server).await;
+    computer.store.fail_with(Some(SessionError::StoreLocked));
+    assert_eq!(
+        app.session.refresh(RefreshReason::Work).await,
+        Ok(State::Online)
+    );
+    computer.store.fail_with(None);
+    let saving = computer.store.pause_next_call();
+    saving.entered().await;
+    assert_eq!(app.state(), State::Online);
+    let (renewed, ()) = tokio::join!(app.session.refresh(RefreshReason::Work), async {
+        until("the renewal begins", || app.state() == State::Refreshing).await;
+        saving.resume();
+    });
+    assert_eq!(renewed, Ok(State::Online));
+    assert_eq!(server.renewals().len(), 3);
+}
+
 /// Tries to open the person's profile in a second process.
 fn opens_in_another_process(computer: &Computer, server: &SignInServer) -> bool {
     let child = Command::new(std::env::current_exe().expect("test executable"))

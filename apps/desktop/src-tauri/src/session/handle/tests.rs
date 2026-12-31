@@ -1,14 +1,20 @@
-//! A sign-out whose app quits before the sign-out has ended.
+//! Sessions that end while the app quits, or while nobody waits for them.
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use serde_json::json;
 use tempfile::TempDir;
 use uuid::Uuid;
+use wiremock::matchers::{any, path};
+use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use super::super::config::BuildValues;
+use super::super::person::Exchange;
 use super::super::{
     AuthServer, NativeSettings, SessionLimits, SessionPartLauncher, SessionResources, SessionStore,
     StoredSession, Token,
@@ -17,11 +23,13 @@ use super::*;
 use crate::host::{CloseReason, ManagedHost, PartState, TrustedOriginPolicy};
 use crate::profile::Profile;
 use crate::signals::SignalBus;
-use crate::window::{ManagedWindowState, build_host_state};
+use crate::window::{DEFAULT_CLEANUP_TIMEOUT, ManagedWindowState, build_host_state};
 
 const PERSON: Uuid = Uuid::from_u128(7);
+const SIGN_OUT_PATH: &str = "/auth/v1/logout";
 
 /// Keeps one entry in memory. It can refuse to give it up, or take its time.
+#[derive(Default)]
 struct MemoryStore {
     entry: Mutex<Option<StoredSession>>,
     refuses_removal: AtomicBool,
@@ -31,8 +39,12 @@ struct MemoryStore {
 
 impl MemoryStore {
     fn with_session() -> Arc<Self> {
+        Self::with_session_of(&settings())
+    }
+
+    fn with_session_of(settings: &NativeSettings) -> Arc<Self> {
         let identity = Identity {
-            project: settings().project(),
+            project: settings.project(),
             person: PERSON,
             name: "Test Person".to_owned(),
             last_check: 1,
@@ -42,8 +54,7 @@ impl MemoryStore {
                 refresh_token: Token::new("refresh-1"),
                 identity,
             })),
-            refuses_removal: AtomicBool::new(false),
-            paused_removal: Mutex::default(),
+            ..Self::default()
         })
     }
 
@@ -83,13 +94,29 @@ impl SessionStore for MemoryStore {
 
 /// Nothing listens at these addresses, so the app stays offline.
 fn settings() -> NativeSettings {
+    settings_of("http://127.0.0.1:1")
+}
+
+fn settings_of(server_address: &str) -> NativeSettings {
     NativeSettings::from_values(&BuildValues {
-        supabase_api_url: Some("http://127.0.0.1:1"),
+        supabase_api_url: Some(server_address),
         supabase_anon_key: Some("public-key"),
         app_url: Some("http://127.0.0.1:1"),
         oauth_client_id: Some("11111111-1111-4111-8111-111111111111"),
     })
     .expect("local settings")
+}
+
+/// Waits for a condition that another thread brings about.
+async fn until(what: &str, mut is_met: impl FnMut() -> bool) {
+    let waiting = async {
+        while !is_met() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(5), waiting)
+        .await
+        .unwrap_or_else(|_| panic!("never happened: {what}"));
 }
 
 struct App {
@@ -101,9 +128,17 @@ struct App {
 impl App {
     /// Starts the app and waits for the outcome of its first renewal.
     async fn start_settled(profiles: &Path, store: &Arc<MemoryStore>) -> Self {
+        Self::start_settled_with(&settings(), profiles, store).await
+    }
+
+    async fn start_settled_with(
+        settings: &NativeSettings,
+        profiles: &Path,
+        store: &Arc<MemoryStore>,
+    ) -> Self {
         let signals = Arc::new(SignalBus::default());
         let launcher = Arc::new(SessionPartLauncher::new(Ok(SessionResources {
-            server: AuthServer::new(&settings(), "avandar-test://auth").expect("local client"),
+            server: AuthServer::new(settings, "avandar-test://auth").expect("local client"),
             store: Arc::clone(store) as Arc<dyn SessionStore>,
             profiles: Ok(profiles.to_path_buf()),
             signals: Arc::clone(&signals),
@@ -127,17 +162,16 @@ impl App {
             session,
             signals,
         };
-        let settling = async {
-            while app.part() == PartState::Starting
-                || app.session.state().state == SessionState::Refreshing
-            {
-                tokio::time::sleep(Duration::from_millis(5)).await;
-            }
-        };
-        tokio::time::timeout(Duration::from_secs(5), settling)
-            .await
-            .expect("settled app");
+        until("the app settles", || {
+            app.part() != PartState::Starting
+                && app.session.state().state != SessionState::Refreshing
+        })
+        .await;
         app
+    }
+
+    fn service(&self) -> Arc<Service> {
+        self.session.shared().service.clone().expect("service")
     }
 
     fn part(&self) -> PartState {
@@ -185,8 +219,7 @@ async fn quitting_waits_until_a_sign_out_is_recorded() {
         assert_eq!(app.part(), expected);
 
         store.refuses_removal.store(true, Ordering::SeqCst);
-        let service = app.session.shared().service.clone().expect("service");
-        let disk = service.vault.pause_record();
+        let disk = app.service().vault.pause_record();
         let signing_out = app.session.sign_out();
         tokio::pin!(signing_out);
         let first_poll = tokio::time::timeout(Duration::ZERO, &mut signing_out).await;
@@ -227,4 +260,101 @@ async fn quitting_waits_for_the_removal_of_a_sign_out_that_cannot_be_recorded() 
     assert!(app.quit_during(removal));
     assert_eq!(*store.entry(), None);
     assert_eq!(signing_out.await, Ok(()));
+}
+
+/// A server that fails the first request and then rejects every session.
+async fn rejecting_server() -> MockServer {
+    // A plain `start` would hand out a pooled server that never closes.
+    let server = MockServer::builder().start().await;
+    Mock::given(any())
+        .respond_with(ResponseTemplate::new(503))
+        .up_to_n_times(1)
+        .mount(&server)
+        .await;
+    let rejection = json!({ "error": "invalid_grant" });
+    Mock::given(any())
+        .respond_with(ResponseTemplate::new(400).set_body_json(rejection))
+        .mount(&server)
+        .await;
+    server
+}
+
+#[tokio::test]
+async fn a_quit_while_a_rejected_profile_closes_still_ends_signed_out() {
+    let folder = TempDir::new().expect("folder");
+    let profiles = folder.path().canonicalize().expect("path").join("profiles");
+    let server = rejecting_server().await;
+    let settings = settings_of(&server.uri());
+    let store = MemoryStore::with_session_of(&settings);
+    let app = App::start_settled_with(&settings, &profiles, &store).await;
+    assert_eq!(app.session.state().state, SessionState::OfflineKnown);
+
+    let closing = app.service().pause_profile_release();
+    tokio::select! {
+        _ = app.session.refresh(RefreshReason::Work) => panic!("the profile has not closed"),
+        () = until("the server rejects the session", || {
+            app.session.state().state == SessionState::Rejected
+        }) => {}
+    }
+    let started = Instant::now();
+    app.quit();
+    let record = profiles.join(".signed-out");
+    assert!(record.exists(), "nothing remembers the rejection");
+    assert!(started.elapsed() < DEFAULT_CLEANUP_TIMEOUT + Duration::from_millis(500));
+
+    // The profile is still in use, so the part would fail if it opened that.
+    drop(server);
+    let restarted = App::start_settled_with(&settings, &profiles, &store).await;
+    assert_eq!(restarted.session.state(), SessionStatus::default());
+    assert_eq!(restarted.part(), PartState::Ready);
+    assert_eq!(*store.entry(), None);
+    assert!(!record.exists());
+    restarted.quit();
+    drop(closing);
+}
+
+/// A server that issues a session for every code.
+async fn issuing_server() -> MockServer {
+    let server = MockServer::start().await;
+    let claims = URL_SAFE_NO_PAD.encode(json!({ "sub": PERSON }).to_string());
+    let session = json!({
+        "access_token": format!("header.{claims}.signature"),
+        "expires_in": 3600,
+        "refresh_token": "refresh-1",
+    });
+    Mock::given(path("/auth/v1/oauth/token"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(session))
+        .mount(&server)
+        .await;
+    Mock::given(path(SIGN_OUT_PATH))
+        .respond_with(ResponseTemplate::new(204))
+        .mount(&server)
+        .await;
+    server
+}
+
+async fn is_signed_out(server: &MockServer) -> bool {
+    let requests = server.received_requests().await.expect("requests");
+    requests
+        .iter()
+        .any(|request| request.url.path() == SIGN_OUT_PATH)
+}
+
+#[tokio::test]
+async fn a_session_that_nobody_takes_ends_on_the_server() {
+    let folder = TempDir::new().expect("folder");
+    let server = issuing_server().await;
+    let store = Arc::new(MemoryStore::default());
+    let app = App::start_settled_with(&settings_of(&server.uri()), folder.path(), &store).await;
+    let exchange = Exchange::start(&app.service(), "code".to_owned(), "verifier".to_owned());
+    until("the session arrives", || !exchange.outcome.is_empty()).await;
+    drop(exchange);
+    let ending = async {
+        while !is_signed_out(&server).await {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(5), ending)
+        .await
+        .expect("the server hears of it");
 }

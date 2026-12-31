@@ -13,14 +13,32 @@ use super::vault::AnnouncedSignOut;
 /// Keeps the release of an actor waiting for as long as it exists.
 pub(super) type Holder = crossbeam_channel::Sender<Infallible>;
 
-/// Removes what the store keeps of a session that the server rejected, and
-/// returns how that ended. The rejection counts from this call on, like a
-/// sign-out.
+/// Records that the server rejected the session, so that no later start opens
+/// it. The rejection counts from this call on, like a sign-out.
+///
+/// The record is written on its own, because a closing actor must not stop it.
+/// Through `holder`, quitting waits for it.
+pub(super) fn record_rejection(
+    service: &Arc<Service>,
+    holder: Holder,
+) -> impl Future<Output = ()> + Send + use<> {
+    service.vault.request_removal();
+    let service = Arc::clone(service);
+    let recording = tauri::async_runtime::spawn(async move {
+        service.vault.record_removal().await;
+        drop(holder);
+    });
+    async {
+        let _ = recording.await;
+    }
+}
+
+/// Removes what the store keeps of a session after [`record_rejection`], and
+/// returns how that ended.
 pub(super) fn remove_rejected(
     service: &Arc<Service>,
     holder: Holder,
 ) -> impl Future<Output = Result<(), SessionError>> + Send + use<> {
-    service.vault.request_removal();
     finish_removal(service, Some(holder), Vec::new())
 }
 
@@ -104,7 +122,9 @@ pub(super) fn end_on_server(service: &Arc<Service>, people: Vec<Person>) {
     // Drops the sign-outs that the server has answered since the last call.
     while sign_outs.try_join_next().is_some() {}
     for person in people {
-        let ending = end_session(Arc::clone(service), person);
+        // Taken here and not in the task, so that quitting waits also before
+        // that has begun.
+        let ending = end_session(Arc::clone(service), person, service.delay_quit());
         sign_outs.spawn_on(ending, runtime.inner());
     }
 }
@@ -115,10 +135,17 @@ pub(super) fn end_on_server(service: &Arc<Service>, people: Vec<Person>) {
 /// The access token is used once, while it works. Later attempts renew the
 /// session first, and store nothing. A refused renewal means that the session
 /// has already ended.
-async fn end_session(service: Arc<Service>, person: Person) {
+///
+/// Quitting waits for each attempt, and not for the pauses between them.
+/// `delayed_quit` belongs to the first attempt.
+async fn end_session(
+    service: Arc<Service>,
+    person: Person,
+    mut delayed_quit: Option<Box<dyn Send>>,
+) {
     let server = &service.server;
     let (refresh_token, mut working) = person.into_tokens();
-    let mut pause = service.retry;
+    let mut pause = service.sign_out_retry;
     loop {
         let ended = match working.take() {
             Some(token) => server.sign_out(&token).await,
@@ -130,6 +157,8 @@ async fn end_session(service: Arc<Service>, person: Person) {
         if matches!(ended, Ok(()) | Err(SessionError::Rejected)) {
             return;
         }
+        drop(delayed_quit.take());
         tokio::time::sleep(pause.next_delay()).await;
+        delayed_quit = service.delay_quit();
     }
 }
