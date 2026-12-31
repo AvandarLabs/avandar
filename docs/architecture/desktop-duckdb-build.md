@@ -361,7 +361,7 @@ combining both static SQLite archives in one executable causes duplicate
 `_sqlite3_*` linker symbol collisions or silent compile-flag mismatches. Keep
 the DuckDB + spatial kit strictly inside the separate desktop query helper
 binary, which isolates the two SQLite copies into separate OS processes and
-allows clean helper termination on query cancellation or memory limits.
+allows clean helper termination on a time, memory or scratch limit.
 
 ## LGPL-2.1-only GEOS Rebuild and Relink Instructions
 

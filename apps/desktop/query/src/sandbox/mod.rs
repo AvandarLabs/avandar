@@ -35,12 +35,18 @@ const REDIRECTING_PREFIXES: [&str; 3] = ["DUCKDB_", "PROJ_", "GDAL_"];
 
 /// Everything outside the operating system that a confined program can reach.
 /// Every path is absolute with its links resolved.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Access {
     /// Files the program can read and cannot change.
     pub files: Vec<PathBuf>,
     /// Folder the program can read and write.
     pub scratch: PathBuf,
+}
+
+impl fmt::Debug for Access {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_struct("Access").finish_non_exhaustive()
+    }
 }
 
 /// A running confined program and the pipes to it. They are separate, so one

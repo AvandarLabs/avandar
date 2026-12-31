@@ -102,8 +102,16 @@ pub enum QueryError {
 }
 
 /// Absolute location of the helper executable.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct HelperProgram(PathBuf);
+
+impl fmt::Debug for HelperProgram {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("HelperProgram")
+            .finish_non_exhaustive()
+    }
+}
 
 impl HelperProgram {
     /// Accepts the absolute path of an existing helper executable.
@@ -144,13 +152,21 @@ pub struct Scope {
 }
 
 /// A local file that a trusted native caller resolved for a session.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Eq, PartialEq)]
 pub struct ApprovedFile {
     /// Absolute location. A statement names the file by this path with its
     /// links resolved, as [`fs::canonicalize`] returns it.
     pub path: PathBuf,
     pub length: u64,
     pub digest: [u8; 32],
+}
+
+impl fmt::Debug for ApprovedFile {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("ApprovedFile")
+            .finish_non_exhaustive()
+    }
 }
 
 /// Budgets that are fixed for the life of a session.
@@ -226,4 +242,37 @@ impl fmt::Debug for ArrowPage {
 /// another thread does not make it unusable.
 fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
     value.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sandbox::Access;
+
+    #[test]
+    fn debug_output_names_no_path() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("private-name");
+        fs::write(&file, b"x").unwrap();
+        let helper = HelperProgram::new(&file).unwrap();
+        let approved = ApprovedFile {
+            path: file.clone(),
+            length: 1,
+            digest: [0; 32],
+        };
+        let access = Access {
+            files: vec![file],
+            scratch: folder.path().join("private-scratch"),
+        };
+        let broker = Broker::new(helper.clone(), &folder.path().join("private-root")).unwrap();
+
+        for text in [
+            format!("{helper:?}"),
+            format!("{approved:?}"),
+            format!("{access:?}"),
+            format!("{broker:?}"),
+        ] {
+            assert!(!text.contains("private-"), "a path is printed: {text}");
+        }
+    }
 }

@@ -1,7 +1,7 @@
 //! `AppContainer` confinement inside a job that holds one process.
 
 use std::{
-    env,
+    env, fmt,
     io::{self, BufReader, ErrorKind, Read, Write},
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
@@ -66,10 +66,15 @@ impl Drop for Process {
 ///
 /// Each container has a new identity, so a path granted to one is closed to
 /// every other.
-#[derive(Debug)]
 struct Grants {
     container: Option<AppContainerProfile>,
     paths: Vec<PathBuf>,
+}
+
+impl fmt::Debug for Grants {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_struct("Grants").finish_non_exhaustive()
+    }
 }
 
 impl Grants {

@@ -67,11 +67,16 @@ pub struct QueryId {
 }
 
 /// Owns every open session and the helper behind it.
-#[derive(Debug)]
 pub struct Broker {
     helper: HelperProgram,
     scratch_root: PathBuf,
     sessions: Mutex<HashMap<SessionId, Arc<Session>>>,
+}
+
+impl fmt::Debug for Broker {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_struct("Broker").finish_non_exhaustive()
+    }
 }
 
 impl Broker {
@@ -173,8 +178,9 @@ impl Broker {
     /// its own error, or [`QueryError::Cancelled`]. A query that was waiting
     /// never started. It returns [`QueryError::SessionClosed`], as does every
     /// later call, and can run in a new session for the same files. A failed
-    /// statement, a cancel and a limit that the engine reports itself keep the
-    /// session and the tables that its queries created.
+    /// statement, an ordinary cancel and a limit that the engine reports itself
+    /// normally keep the session and its tables. The next call returns
+    /// [`QueryError::SessionClosed`] when the session has ended.
     pub fn next(&self, id: QueryId) -> Result<Option<ArrowPage>, QueryError> {
         self.session(id.session)?.next(id.run)
     }
