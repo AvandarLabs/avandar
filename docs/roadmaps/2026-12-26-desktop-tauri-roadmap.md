@@ -224,7 +224,8 @@ These IDs are not used again.
   window never receives a token.
 - **Web changes come only from the offline design.** T milestones do not change
   what the web app does. Some S milestones do, on purpose: edits name the record
-  they change, conflicts keep both versions, and dataset files have versions.
+  they change, conflicts keep both versions, dataset files have versions, and
+  the privacy log shows only the signed-in person's entries.
   Every milestone runs the web tests of what it touches.
 - **No production changes.** Milestones may add server code and migrations on
   `feat/tauri`. They only add. None reaches staging or production before the
