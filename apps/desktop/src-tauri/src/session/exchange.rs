@@ -18,20 +18,23 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 const MAX_REPLY_BYTES: usize = 64 * 1024;
 const MAX_NAME_CHARS: usize = 200;
 
-/// Codes by which the server says that this code or this session is over.
-/// `validation_failed` is its answer to a refresh token it never issued. Any
-/// other code, such as an unregistered client, says nothing about the person's
-/// session.
-const FINAL_REFUSALS: [&str; 10] = [
+/// Codes by which the token endpoint says that this code or this session is
+/// over. Any other code says nothing about the person's session. One example is
+/// `invalid_credentials`, its answer to a client ID that is not registered.
+const FINAL_REFUSALS: [&str; 9] = [
+    // The person was banned before the code was used.
     "access_denied",
+    // The session belongs to another registered client, such as the one of an
+    // earlier build. This client can never renew it.
     "invalid_client",
+    // The code, its verifier or the return address is wrong, used or too old.
     "invalid_grant",
     "refresh_token_already_used",
     "refresh_token_not_found",
     "session_expired",
     "session_not_found",
     "user_banned",
-    "user_not_found",
+    // The refresh token was not issued by this server.
     "validation_failed",
 ];
 
@@ -87,14 +90,17 @@ impl AuthServer {
         return_address: &str,
         timeout: Duration,
     ) -> Result<Self, SessionError> {
-        let http = Client::builder()
+        let mut http = Client::builder()
             .timeout(timeout)
             // A redirect would carry the code or token to another address.
             .redirect(Policy::none())
             // A connection kept across sleep is dead when the computer wakes.
-            .pool_max_idle_per_host(0)
-            .build()
-            .map_err(|_| SessionError::Network)?;
+            .pool_max_idle_per_host(0);
+        if settings.supabase_api_url().scheme() == "http" {
+            // A proxy could read the code and tokens of an unencrypted request.
+            http = http.no_proxy();
+        }
+        let http = http.build().map_err(|_| SessionError::Network)?;
         let mut token_url = settings.supabase_api_url().clone();
         token_url.set_path("/auth/v1/oauth/token");
         Ok(Self {

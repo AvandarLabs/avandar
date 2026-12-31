@@ -313,6 +313,31 @@ fn only_a_debug_build_may_use_services_on_this_computer() {
 }
 
 #[test]
+fn a_release_never_uses_an_address_without_a_computer() {
+    for address in [
+        "https://0.0.0.0",
+        "https://0",
+        "https://[::]",
+        "https://[::ffff:0.0.0.0]",
+    ] {
+        let supabase_api_url = BuildValues {
+            supabase_api_url: Some(address),
+            ..COMPLETE
+        };
+        let app_url = BuildValues {
+            app_url: Some(address),
+            ..COMPLETE
+        };
+        for values in [supabase_api_url, app_url] {
+            assert!(
+                config::check(&values, BuildKind::Release).is_err(),
+                "{address}"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_project_keeps_its_identifier() {
     let project = |address| {
         NativeSettings::from_values(&BuildValues {

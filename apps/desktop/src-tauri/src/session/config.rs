@@ -3,6 +3,7 @@
 //! `build.rs` compiles this file too, so it uses nothing else from this crate.
 
 use std::fmt;
+use std::net::IpAddr;
 
 use url::{Host, Url};
 use uuid::Uuid;
@@ -136,7 +137,7 @@ fn address(variable: &'static str, value: &str, kind: BuildKind) -> Result<Url, 
     let url = Url::parse(value).map_err(|_| invalid)?;
     let has_allowed_origin = match (url.scheme(), kind) {
         ("https", BuildKind::Debug) => true,
-        ("https", BuildKind::Release) => !is_loopback(&url),
+        ("https", BuildKind::Release) => !is_loopback(&url) && !is_unspecified(&url),
         ("http", BuildKind::Debug) => is_loopback(&url),
         _ => false,
     };
@@ -157,11 +158,21 @@ fn is_loopback(url: &Url) -> bool {
             let name = name.trim_end_matches('.');
             name == "localhost" || name.ends_with(".localhost")
         }
-        Some(Host::Ipv4(ip)) => ip.is_loopback(),
-        Some(Host::Ipv6(ip)) => {
-            ip.is_loopback() || ip.to_ipv4_mapped().is_some_and(|ip| ip.is_loopback())
-        }
-        None => false,
+        _ => ip_address(url).is_some_and(|ip| ip.is_loopback()),
+    }
+}
+
+/// Systems connect `0.0.0.0` and `[::]` to this computer too.
+fn is_unspecified(url: &Url) -> bool {
+    ip_address(url).is_some_and(|ip| ip.is_unspecified())
+}
+
+fn ip_address(url: &Url) -> Option<IpAddr> {
+    match url.host()? {
+        Host::Domain(_) => None,
+        Host::Ipv4(ip) => Some(IpAddr::V4(ip)),
+        // The IPv6 form of an IPv4 address means the same computer.
+        Host::Ipv6(ip) => Some(IpAddr::V6(ip).to_canonical()),
     }
 }
 

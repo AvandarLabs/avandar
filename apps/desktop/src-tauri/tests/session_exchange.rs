@@ -1,6 +1,9 @@
 //! Code exchange and renewal against a sign-in server on this computer.
 
 use std::collections::HashMap;
+use std::io::{ErrorKind, Read};
+use std::net::TcpListener;
+use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -226,14 +229,18 @@ async fn a_reused_code_is_refused() {
 
 #[tokio::test]
 async fn only_the_servers_own_refusal_ends_a_session() {
-    for code in [
-        "refresh_token_not_found",
-        "refresh_token_already_used",
-        "session_not_found",
-        "session_expired",
-        "user_banned",
+    for (field, code) in [
+        ("error", "access_denied"),
+        ("error", "invalid_client"),
+        ("error", "invalid_grant"),
+        ("error_code", "refresh_token_already_used"),
+        ("error_code", "refresh_token_not_found"),
+        ("error_code", "session_expired"),
+        ("error_code", "session_not_found"),
+        ("error_code", "user_banned"),
+        ("error_code", "validation_failed"),
     ] {
-        let reply = ResponseTemplate::new(400).set_body_json(json!({ "error_code": code }));
+        let reply = ResponseTemplate::new(400).set_body_json(json!({ field: code }));
         assert_eq!(
             renewal_failure(reply).await,
             Some(SessionError::Rejected),
@@ -265,6 +272,12 @@ async fn only_the_servers_own_refusal_ends_a_session() {
             json!({ "error_code": "invalid_credentials" }).to_string(),
             SessionError::Server,
         ),
+        // The token endpoint never sends this one.
+        (
+            400,
+            json!({ "error_code": "user_not_found" }).to_string(),
+            SessionError::Server,
+        ),
         // A refusal inside a server error is not final.
         (
             502,
@@ -291,7 +304,7 @@ async fn a_silent_server_differs_from_a_lost_connection() {
     assert_eq!(renewal_failure(slow).await, Some(SessionError::Timeout));
 
     let closed_port = {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("free port");
+        let listener = TcpListener::bind("127.0.0.1:0").expect("free port");
         listener.local_addr().expect("address")
     };
     let failure = client(&format!("http://{closed_port}"), RETURN_ADDRESS)
@@ -299,6 +312,68 @@ async fn a_silent_server_differs_from_a_lost_connection() {
         .await
         .err();
     assert_eq!(failure, Some(SessionError::Network));
+}
+
+#[tokio::test]
+#[ignore = "subprocess fixture"]
+async fn proxy_child() {
+    if let Ok(address) = std::env::var("AVANDAR_TEST_SIGN_IN_SERVER") {
+        let _ = client(&address, RETURN_ADDRESS)
+            .exchange(CODE, VERIFIER)
+            .await;
+    }
+}
+
+/// Exchanges a code in a process of its own that has a proxy configured.
+/// Returns the first line that the proxy received.
+fn line_sent_to_proxy(address: &str) -> Option<String> {
+    let proxy = TcpListener::bind("127.0.0.1:0").expect("free port");
+    let proxy_address = format!("http://{}", proxy.local_addr().expect("address"));
+    let mut child = Command::new(std::env::current_exe().expect("test program"));
+    child
+        .args(["--ignored", "--exact", "proxy_child"])
+        .env("AVANDAR_TEST_SIGN_IN_SERVER", address)
+        .stdout(Stdio::null());
+    for name in ["HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"] {
+        child.env(name, &proxy_address);
+    }
+    // Each of these would turn the proxy off.
+    for name in ["NO_PROXY", "no_proxy", "REQUEST_METHOD"] {
+        child.env_remove(name);
+    }
+    assert!(child.status().expect("finished process").success());
+
+    // The system holds a connection until it is accepted, also a closed one.
+    proxy.set_nonblocking(true).expect("listener option");
+    let mut connection = match proxy.accept() {
+        Ok((connection, _)) => connection,
+        Err(error) if error.kind() == ErrorKind::WouldBlock => return None,
+        Err(error) => panic!("proxy listener failed: {error}"),
+    };
+    connection.set_nonblocking(false).expect("socket option");
+    let mut received = Vec::new();
+    connection
+        .read_to_end(&mut received)
+        .expect("proxied request");
+    let received = String::from_utf8_lossy(&received).into_owned();
+    received.lines().next().map(str::to_owned)
+}
+
+#[tokio::test]
+async fn a_proxy_never_receives_an_unencrypted_code() {
+    let server = token_server().await;
+    assert_eq!(line_sent_to_proxy(&server.uri()), None);
+    let requests = server.received_requests().await.expect("recorded requests");
+    assert_eq!(requests.len(), 1);
+}
+
+#[test]
+fn an_encrypted_exchange_still_uses_the_proxy() {
+    // The proxy learns the server's name and forwards what it cannot read.
+    assert_eq!(
+        line_sent_to_proxy("https://project.example.test").as_deref(),
+        Some("CONNECT project.example.test:443 HTTP/1.1")
+    );
 }
 
 #[tokio::test]

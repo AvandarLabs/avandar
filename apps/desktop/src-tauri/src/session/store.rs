@@ -34,6 +34,10 @@ pub trait SessionStore: Send + Sync {
 /// Runs one store call on a blocking worker, so that a prompt which nobody
 /// answers holds up no other work.
 ///
+/// Dropping the returned future does not stop the call. It still reads, writes
+/// or removes the entry later. Await each call before starting the next one, or
+/// an earlier save can land after a later removal.
+///
 /// # Errors
 /// Returns the call's own failure, or [`SessionError::StoreUnavailable`] when
 /// the call did not finish.

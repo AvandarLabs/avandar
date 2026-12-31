@@ -3,14 +3,24 @@
 //!
 //! The proofs need the seeded local stack with its OAuth server turned on, so
 //! all of them are ignored by default. Each removes what it created, also when
-//! it fails. Run them by name with these variables from `supabase status`:
+//! it fails. They read these variables:
 //!
 //! - `AVANDAR_PROOF_API_URL`: address of the local API. Any other computer is refused.
 //! - `AVANDAR_PROOF_ANON_KEY`: public key.
 //! - `AVANDAR_PROOF_SERVICE_ROLE_KEY`: key that registers the test client.
 //!
+//! From the repository root, with this branch's own stack running:
+//!
 //! ```sh
-//! cargo test --test oauth_proof -- --include-ignored --test-threads=1
+//! set -a
+//! eval "$(pnpm exec supabase status -o env \
+//!   --override-name api.url=AVANDAR_PROOF_API_URL \
+//!   --override-name auth.anon_key=AVANDAR_PROOF_ANON_KEY \
+//!   --override-name auth.service_role_key=AVANDAR_PROOF_SERVICE_ROLE_KEY |
+//!   grep '^AVANDAR_PROOF_')"
+//! set +a
+//! cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml \
+//!   --test oauth_proof -- --include-ignored --test-threads=1
 //! ```
 
 #[path = "oauth_proof/local_stack.rs"]
@@ -18,7 +28,7 @@ mod local_stack;
 
 use avandar_desktop::session::{NativeSession, SessionError};
 use local_stack::{LocalStack, Reply, SignIn};
-use serde_json::{Value, json};
+use serde_json::json;
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -33,8 +43,9 @@ struct Proof {
     foreign_row: bool,
 }
 
-fn session_id(access_token: &str) -> Value {
-    local_stack::claims(access_token)["session_id"].clone()
+/// Fails when the token names no session. Two missing IDs would look alike.
+fn session_id(access_token: &str) -> String {
+    local_stack::text(&local_stack::claims(access_token)["session_id"])
 }
 
 async fn can_read_workspace(stack: &LocalStack, bearer: &str, slug: &str) -> bool {
@@ -253,4 +264,12 @@ async fn a_failed_proof_removes_what_it_created() {
         .collect();
     // The newest goes first: the file, its dataset, then the client.
     assert_eq!(removed, ["object", "datasets", "admin"]);
+}
+
+#[test]
+#[should_panic(expected = "text value")]
+fn a_token_without_a_session_proves_nothing() {
+    use base64::Engine;
+    let claims = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode("{}");
+    session_id(&format!("header.{claims}.signature"));
 }

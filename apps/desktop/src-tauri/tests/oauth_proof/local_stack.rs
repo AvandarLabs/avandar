@@ -8,6 +8,7 @@ use avandar_desktop::session::config::BuildValues;
 use avandar_desktop::session::{AuthServer, NativeSession, NativeSettings, SessionError};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use reqwest::redirect::Policy;
 use reqwest::{Client, Method, RequestBuilder};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -73,7 +74,18 @@ pub fn claims(access_token: &str) -> Value {
     serde_json::from_slice(&bytes).expect("claims")
 }
 
-fn text(value: &Value) -> String {
+/// Sends the local keys to the local stack only, never to a proxy or along a
+/// redirect.
+fn http_client() -> Client {
+    Client::builder()
+        .no_proxy()
+        .redirect(Policy::none())
+        .timeout(Duration::from_secs(30))
+        .build()
+        .expect("HTTP client")
+}
+
+pub fn text(value: &Value) -> String {
     value.as_str().expect("text value").to_owned()
 }
 
@@ -124,10 +136,7 @@ impl LocalStack {
         };
         assert!(is_local, "this proof only runs against this computer");
         Self {
-            http: Client::builder()
-                .redirect(reqwest::redirect::Policy::none())
-                .build()
-                .expect("HTTP client"),
+            http: http_client(),
             api,
             anon_key,
             service_role_key,
@@ -326,7 +335,8 @@ impl LocalStack {
 }
 
 /// Removes what the test created, the newest first, also after a failed
-/// assertion.
+/// assertion. The server itself keeps a deleted client, which nobody can use
+/// any more, and past sign-ins. A database reset removes those.
 impl Drop for LocalStack {
     fn drop(&mut self) {
         let created = std::mem::take(
@@ -356,10 +366,7 @@ impl Drop for LocalStack {
 /// Returns the paths that could not be removed.
 #[tokio::main(flavor = "current_thread")]
 async fn remove_all(api: &Url, service_role_key: &str, created: Vec<String>) -> Vec<String> {
-    let http = Client::builder()
-        .timeout(Duration::from_secs(10))
-        .build()
-        .expect("HTTP client");
+    let http = http_client();
     let mut left = Vec::new();
     for path in created.into_iter().rev() {
         let removed = http
