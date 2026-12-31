@@ -22,6 +22,9 @@ const {
 } = CoverageSyntax;
 const { symbol: _symbol, site: _site, key: _key } = CoverageIdentity;
 const UNRESOLVED = ["dynamic:unresolved"] as const;
+function _isResolved(value: string): boolean {
+  return value !== UNRESOLVED[0];
+}
 
 function _importSource(options: {
   context: Readonly<CoverageContext>;
@@ -303,16 +306,16 @@ function _path(
   const node = _binding(context, expression, bindings);
   if (_isMember(node)) {
     const name = _memberName({ context, node });
-    return name === undefined
-      ? `${_path(context, node.expression, bindings, target)}[?]`
-      : `${_path(context, node.expression, bindings, target)}.${name}`;
+    return name === undefined && target
+      ? _expressionTokens({ context, node })
+      : `${_path(context, node.expression, bindings, target)}${name === undefined ? "[?]" : `.${name}`}`;
   }
   if (ts.isCallExpression(node)) {
     const args =
       target && !target.has(node)
         ? node.arguments.map((argument) => {
             const values = _values(context, argument);
-            return values.length
+            return values.some(_isResolved)
               ? JSON.stringify(values)
               : _path(context, argument, bindings, new Set(target).add(node));
           })
@@ -320,7 +323,8 @@ function _path(
     return `${_path(context, node.expression, bindings, target)}(${args.join(",")})`;
   }
   if (ts.isBinaryExpression(node)) {
-    return `${_path(context, node.left, bindings, target)} ${ts.tokenToString(node.operatorToken.kind)} ${_path(context, node.right, bindings, target)}`;
+    const path = `${_path(context, node.left, bindings, target)} ${ts.tokenToString(node.operatorToken.kind)} ${_path(context, node.right, bindings, target)}`;
+    return target ? `(${path})` : path;
   }
   if (ts.isIdentifier(node)) {
     const declaration =
@@ -365,9 +369,18 @@ export const CoverageSource = {
   binding: _binding,
   /** Gives equivalent dotted and statically indexed paths the same identity. */
   path: _path,
-  /** Keeps literal target segments when identifying dynamic URLs or buckets. */
-  target: (context: Readonly<CoverageContext>, node: ts.Expression): string => {
-    return _path(context, node, new Map(), new Set());
+  /** Gives non-route calls a canonical target when none of the alternatives resolve. */
+  callTargets: (
+    context: Readonly<CoverageContext>,
+    { arguments: [expression] }: ts.CallExpression,
+    fallback: string,
+  ): string[] => {
+    const values = _values(context, expression);
+    return values.some(_isResolved)
+      ? values
+      : [
+          `dynamic:${expression ? _path(context, expression, new Map(), new Set()) : fallback}`,
+        ];
   },
   /** Finds the exported name of a named import. */
   importedName: _importedName,

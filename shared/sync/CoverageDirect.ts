@@ -153,14 +153,11 @@ function _directCall(options: {
     /(?:^|\.)fetch$|^(?:local:)?doFetch$/.test(expression) ||
     nativeFetchShadow
   ) {
-    const targets = _values(context, node.arguments[0]);
     context.calls.push(
       _site(context, node, {
         method:
           _values(context, _property(node.arguments[1], "method"))[0] ?? "GET",
-        target:
-          targets.join(" | ") ||
-          `dynamic:${node.arguments[0] ? CoverageSource.target(context, node.arguments[0]) : "url"}`,
+        target: CoverageSource.callTargets(context, node, "url").join(" | "),
         kind: "live",
         transport: "fetch",
       }),

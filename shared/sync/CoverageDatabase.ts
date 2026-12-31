@@ -70,12 +70,11 @@ function _recordDatabaseSites(options: {
   storage: boolean;
 }): void {
   const { context, node, operations, storage } = options;
-  const targets = _values(context, node.arguments[0]);
-  const fallback = `dynamic:${node.arguments[0] ? CoverageSource.target(context, node.arguments[0]) : "table"}`;
+  const targets = CoverageSource.callTargets(context, node, "table");
   (operations.length ? operations : [node]).forEach((operation) => {
     const { method } = _access(context, operation);
     const kind = storage ? "live" : WRITES.has(method) ? "mutation" : "query";
-    (targets.length ? targets : [fallback]).forEach((target) => {
+    targets.forEach((target) => {
       const site = _site(context, operation, {
         method,
         target,

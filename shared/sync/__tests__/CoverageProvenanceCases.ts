@@ -275,6 +275,75 @@ describe("transport provenance", () => {
     }).toThrow(/growth/);
   });
 
+  it.each([
+    [
+      "fetch(flag ? primary('/inbox') : backup(id))",
+      "fetch(flag\n ? primary('/inbox')\n : backup( id ))",
+      "fetch(flag ? primary('/outbox') : backup(id))",
+    ],
+    [
+      "AvaSupabase.db().storage.from(flag ? bucket('/inbox') : backup(id)).download('file')",
+      "AvaSupabase.db().storage.from(flag\n ? bucket('/inbox')\n : backup( id )).download('file')",
+      "AvaSupabase.db().storage.from(flag ? bucket('/outbox') : backup(id)).download('file')",
+    ],
+    [
+      "AvaSupabase.db().from(flag ? table('/inbox') : backup(id)).select('id')",
+      "AvaSupabase.db().from(flag\n ? table('/inbox')\n : backup( id )).select('id')",
+      "AvaSupabase.db().from(flag ? table('/outbox') : backup(id)).select('id')",
+    ],
+    [
+      "AvaSupabase.db().rpc(flag ? procedure('/inbox') : backup(id))",
+      "AvaSupabase.db().rpc(flag\n ? procedure('/inbox')\n : backup( id ))",
+      "AvaSupabase.db().rpc(flag ? procedure('/outbox') : backup(id))",
+    ],
+    [
+      "fetch(matchLiteral(mode, { first: route('/inbox'), second: backup(id) }))",
+      "fetch(matchLiteral(mode, {\n first: route('/inbox'),\n second: backup( id ) }))",
+      "fetch(matchLiteral(mode, { first: route('/outbox'), second: backup(id) }))",
+    ],
+    [
+      "AvaSupabase.db().rpc(buildName(a,b))",
+      "AvaSupabase.db().rpc((buildName( a,\n b )))",
+      "AvaSupabase.db().rpc(buildName(a,c))",
+    ],
+    [
+      "AvaSupabase.db().rpc(makeName(flag ? primary('first') : backup(id)))",
+      "AvaSupabase.db().rpc(makeName(\nflag ? primary('first')\n : backup(id)))",
+      "AvaSupabase.db().rpc(makeName(flag ? primary('second') : backup(id)))",
+    ],
+    [
+      "AvaSupabase.db().rpc(names[key])",
+      "AvaSupabase.db().rpc(names[\n  key\n])",
+      "AvaSupabase.db().rpc(names[otherKey])",
+    ],
+    [
+      "AvaSupabase.db().rpc(prefix + (separator || fallback))",
+      "AvaSupabase.db().rpc(((prefix)) +\n (((separator) || (fallback))))",
+      "AvaSupabase.db().rpc((prefix + separator) || fallback)",
+    ],
+  ])(
+    "uses semantic identity for an unresolved target in %s",
+    (source, formatted, changed) => {
+      const baseline = _sites(source);
+      const rewrapped = _sites(formatted);
+      const updated = _sites(changed);
+
+      expect(baseline).toHaveLength(1);
+      expect.soft(() => {
+        checkCoverage(rewrapped, baseline);
+      }).not.toThrow();
+      expect.soft(() => {
+        checkExceptionGrowth(rewrapped, baseline);
+      }).not.toThrow();
+      expect.soft(() => {
+        checkCoverage(updated, baseline);
+      }).toThrow(/unclassified/);
+      expect.soft(() => {
+        checkExceptionGrowth(updated, baseline);
+      }).toThrow(/growth/);
+    },
+  );
+
   it("keeps both gates green after reindenting the real Dexie relation cache", () => {
     const file =
       "src/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache.ts";

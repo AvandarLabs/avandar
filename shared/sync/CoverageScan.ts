@@ -91,10 +91,7 @@ function _rpc(options: {
   node: ts.CallExpression;
 }): void {
   const { context, node } = options;
-  const names = _values(context, node.arguments[0]);
-  const targets = names.length
-    ? names
-    : [`dynamic:${node.arguments[0]?.getText() ?? "procedure"}`];
+  const targets = CoverageSource.callTargets(context, node, "procedure");
   targets.forEach((target) => {
     context.calls.push(
       _site(context, node, {
