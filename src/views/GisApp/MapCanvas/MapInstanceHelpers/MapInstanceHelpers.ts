@@ -186,13 +186,18 @@ function _getAggregatedCellCoordinates(
 }
 
 /**
- * The individual points drawn beneath a clicked point, top first. Empty when
- * the clicked feature is not a point, since only points stack into one list.
+ * The individual Point features drawn beneath a clicked point, top first.
+ * Empty when the clicked feature is not a point, since only points stack into
+ * one list. Hits can include text annotations, so a caller must match each
+ * `renderedLayerId` to a layer.
  */
-function _getPointsBeneath(
-  top: maplibregl.MapGeoJSONFeature,
-  beneath: readonly maplibregl.MapGeoJSONFeature[],
-): PointHit[] {
+function _getPointsBeneath({
+  top,
+  beneath,
+}: Readonly<{
+  top: maplibregl.MapGeoJSONFeature;
+  beneath: readonly maplibregl.MapGeoJSONFeature[];
+}>): PointHit[] {
   if (top.geometry.type !== "Point") {
     return [];
   }
@@ -246,7 +251,7 @@ function _createMapClickHandler(
       }
       return;
     }
-    const additionalPoints = _getPointsBeneath(feature, beneath);
+    const additionalPoints = _getPointsBeneath({ top: feature, beneath });
     latestValues.onFeatureClickRef.current(
       feature as GeoJSON.Feature,
       feature.layer.id,

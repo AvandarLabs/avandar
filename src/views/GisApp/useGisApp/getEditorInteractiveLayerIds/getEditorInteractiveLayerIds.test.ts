@@ -26,10 +26,13 @@ const base = MapLayerIds.toLayerId(layer.id);
 const lone = MapLayerIds.getUnclusteredLayerIdFromLayerId(layer.id);
 const annotation = MapLayerIds.annotationFillLayer;
 
-function getIds(
-  interactiveLayerIds: readonly string[],
-  spec: MapSpec = clusteredSpec,
-): string[] {
+function _getIds({
+  interactiveLayerIds,
+  spec = clusteredSpec,
+}: Readonly<{
+  interactiveLayerIds: readonly string[];
+  spec?: MapSpec;
+}>): string[] {
   return getEditorInteractiveLayerIds({
     layers: [layer],
     interactiveLayerIds,
@@ -39,15 +42,18 @@ function getIds(
 
 describe("getEditorInteractiveLayerIds", () => {
   it("includes the drawn lone-point ID once for an interactive Circle owner", () => {
-    expect(getIds([base, annotation])).toEqual([base, annotation, lone]);
-    expect(getIds([base, lone])).toEqual([base, lone]);
+    expect(_getIds({ interactiveLayerIds: [base, annotation] })).toEqual([base, annotation, lone]);
+    expect(_getIds({ interactiveLayerIds: [base, lone] })).toEqual([base, lone]);
   });
 
   it("adds no lone-point ID when the owner is not interactive", () => {
-    expect(getIds([annotation])).toEqual([annotation]);
+    expect(_getIds({ interactiveLayerIds: [annotation] })).toEqual([annotation]);
   });
 
   it("adds no lone-point ID when the spec does not draw it", () => {
-    expect(getIds([base], { sources: {}, layers: [] })).toEqual([base]);
+    expect(_getIds({
+      interactiveLayerIds: [base],
+      spec: { sources: {}, layers: [] },
+    })).toEqual([base]);
   });
 });

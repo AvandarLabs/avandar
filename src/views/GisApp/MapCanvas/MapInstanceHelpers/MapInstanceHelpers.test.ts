@@ -225,12 +225,13 @@ describe("MapInstanceHelpers map click", () => {
 
 describe("MapInstanceHelpers map click on stacked features", () => {
   const makeHit = (
-    layerId: string,
     options: Readonly<{
+      layerId: string;
       geometry?: GeoJSON.Geometry;
       properties?: GeoJSON.GeoJsonProperties;
-    }> = {},
+    }>,
   ) => {
+    const { layerId } = options;
     return {
       type: "Feature" as const,
       geometry: options.geometry ?? {
@@ -242,22 +243,30 @@ describe("MapInstanceHelpers map click on stacked features", () => {
       source: `source-${layerId}`,
     };
   };
-  const makePoint = (layerId: string, longitude: number) => {
-    return makeHit(layerId, {
+  const makePoint = ({
+    layerId,
+    longitude,
+  }: Readonly<{ layerId: string; longitude: number }>) => {
+    return makeHit({
+      layerId,
       geometry: { type: "Point", coordinates: [longitude, 40.7] },
     });
   };
-  const top = makePoint("top", -73.9);
-  const second = makePoint("second", -73.901);
-  const third = makePoint("third", -73.902);
-  const bubble = makeHit("bubble", {
+  const top = makePoint({ layerId: "top", longitude: -73.9 });
+  const second = makePoint({ layerId: "second", longitude: -73.901 });
+  const third = makePoint({ layerId: "third", longitude: -73.902 });
+  const bubble = makeHit({
+    layerId: "bubble",
     properties: { cluster_id: 42, point_count: 100 },
   });
-  const cell = makeHit("cell", { properties: { point_count: 5 } });
-  const singleRowCell = makeHit("single-cell", {
+  const cell = makeHit({
+    layerId: "cell", properties: { point_count: 5 } });
+  const singleRowCell = makeHit({
+    layerId: "single-cell",
     properties: { point_count: 1 },
   });
-  const polygon = makeHit("polygon", {
+  const polygon = makeHit({
+    layerId: "polygon",
     geometry: {
       type: "Polygon",
       coordinates: [
@@ -271,10 +280,12 @@ describe("MapInstanceHelpers map click on stacked features", () => {
     },
   });
 
-  function clickOn(hits: ReadonlyArray<ReturnType<typeof makeHit>>): {
+  const clickOn = (
+    hits: ReadonlyArray<ReturnType<typeof makeHit>>,
+  ): {
     onFeatureClick: ReturnType<typeof vi.fn>;
     onClusterClick: ReturnType<typeof vi.fn>;
-  } {
+  } => {
     const onFeatureClick = vi.fn();
     const onClusterClick = vi.fn();
     mapLibreMapMock.getLayer.mockReturnValue({ id: "any" });
@@ -288,7 +299,7 @@ describe("MapInstanceHelpers map click on stacked features", () => {
     });
     eventHandlers.click?.({ point: { x: 10, y: 12 } });
     return { onFeatureClick, onClusterClick };
-  }
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();

@@ -13,8 +13,10 @@ export type PointHit = {
 /**
  * Receives a feature together with the MapLibre layer that rendered it.
  *
- * A map click also passes `additionalPoints`, the individual points under the
- * topmost one, so a handler can offer every row at that spot.
+ * A map click on a point also passes `additionalPoints`, the individual Point
+ * features under the topmost one, so a handler can offer every row at that
+ * spot. They can include text annotations, so a handler must match each
+ * `renderedLayerId` to a layer before treating a hit as that layer's row.
  */
 export type MapFeatureClickHandler = (
   feature: GeoJSON.Feature,

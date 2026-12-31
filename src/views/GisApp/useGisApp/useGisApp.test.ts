@@ -7,14 +7,15 @@ import { Model } from "@avandar/models";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
+import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { PLACES_COLUMNS } from "@/clients/places/places.constants";
 import { act, renderHook, TestProviders } from "@/test-utils";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
+import { CLUSTER_AUTO_THRESHOLD } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer.constants";
 import { createPlacesLayer } from "@/views/GisApp/places/createPlacesLayer/createPlacesLayer";
 import { makeTextAnnotationFeature } from "@/views/GisApp/tools/makeAnnotationFeatureHelpers";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
-import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { User } from "$/models/User/User";
@@ -39,6 +40,7 @@ const {
       datasetColumns: [] as unknown[],
     },
     mapCanvasState: {
+      interactiveLayerIds: [] as readonly string[],
       lastCreatedAnnotationId: undefined as
         | AvaMapConfig.AnnotationFeatureId
         | undefined,
@@ -65,7 +67,8 @@ vi.mock("@/views/GisApp/shell/ChromePanelState/ChromePanelState", () => {
 
 vi.mock("@/views/GisApp/MapCanvas/useMapCanvas", () => {
   return {
-    useMapCanvas: () => {
+    useMapCanvas: (options: { interactiveLayerIds: readonly string[] }) => {
+      mapCanvasState.interactiveLayerIds = options.interactiveLayerIds;
       return {
         containerRef: { current: null },
         mapInstance: { mapRef: { current: null } },
@@ -315,6 +318,64 @@ describe("useGisApp places layers", () => {
     );
     expect(savedConfig?.layers[0]?.popup).toEqual(
       fixture.mapConfig.layers[0]?.popup,
+    );
+  });
+});
+
+describe("useGisApp canvas hit testing", () => {
+  it("hit-tests the lone points of an auto-clustered Circle layer", () => {
+    const layer: MapLayer.T = {
+      ...MapLayer.makeEmpty("Cases"),
+      geoBinding: {
+        type: "latLng",
+        latitudeColumnId: uuid(),
+        longitudeColumnId: uuid(),
+      },
+    };
+    const queryStates = new Map([
+      [
+        layer.id,
+        {
+          data: {
+            type: "snapshot",
+            aggregation: undefined,
+            featureCollection: {
+              type: "FeatureCollection",
+              features: Array.from(
+                { length: CLUSTER_AUTO_THRESHOLD + 1 },
+                (_, id) => {
+                  return {
+                    type: "Feature",
+                    id,
+                    geometry: { type: "Point", coordinates: [0, 0] },
+                    properties: {},
+                  };
+                },
+              ),
+            },
+          },
+          isLoading: false,
+          isRefreshing: false,
+          error: undefined,
+          refetch: vi.fn(),
+        },
+      ],
+    ]);
+    useMapLayersDataMock.mockReturnValue(queryStates);
+    const avaMap = _createAvaMap({
+      ...AvaMapConfig.makeEmpty(),
+      layers: [layer],
+    });
+
+    renderHook(
+      () => {
+        return useGisApp(avaMap, "map-salt");
+      },
+      { wrapper: TestProviders },
+    );
+
+    expect(mapCanvasState.interactiveLayerIds).toContain(
+      MapLayerIds.getUnclusteredLayerIdFromLayerId(layer.id),
     );
   });
 });
