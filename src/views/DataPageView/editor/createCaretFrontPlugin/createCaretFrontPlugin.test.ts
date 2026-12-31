@@ -16,6 +16,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** Finds the position just after the named text in the test editor. */
+function _findEnd({ editor, text }: { editor: Editor; text: string }) {
+  let end = 0;
+  editor.state.doc.descendants((node, position) => {
+    if (node.text === text) {
+      end = position + node.nodeSize;
+    }
+  });
+  return end;
+}
+
 /** An area with two texts, where `covered` says what the caret's spot shows. */
 function _open() {
   const editor = new Editor({
@@ -35,15 +46,6 @@ function _open() {
   vi.spyOn(document, "elementFromPoint").mockImplementation(() => {
     return seen;
   });
-  const findEnd = (text: string) => {
-    let end = 0;
-    editor.state.doc.descendants((node, position) => {
-      if (node.text === text) {
-        end = position + node.nodeSize;
-      }
-    });
-    return end;
-  };
   return {
     editor,
     cover: () => {
@@ -53,10 +55,10 @@ function _open() {
       seen = items[0]!;
     },
     putCaretIn: (text: string) => {
-      editor.commands.setTextSelection(findEnd(text));
+      editor.commands.setTextSelection(_findEnd({ editor, text }));
     },
     selectWords: (text: string) => {
-      const to = findEnd(text);
+      const to = _findEnd({ editor, text });
       editor.commands.setTextSelection({ from: to - text.length, to });
     },
     getFront: () => {

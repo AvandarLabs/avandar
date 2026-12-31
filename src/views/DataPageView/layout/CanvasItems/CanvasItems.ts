@@ -172,8 +172,20 @@ function _findFreeBox(options: {
   const edgeBox = _findClearBox({
     area,
     size: cut,
-    xs: [...cutSteps.xs, 0, ...boxes.map((box) => box.x + box.width)],
-    ys: [...cutSteps.ys, 0, ...boxes.map((box) => box.y + box.height)],
+    xs: [
+      ...cutSteps.xs,
+      0,
+      ...boxes.map((box) => {
+        return box.x + box.width;
+      }),
+    ],
+    ys: [
+      ...cutSteps.ys,
+      0,
+      ...boxes.map((box) => {
+        return box.y + box.height;
+      }),
+    ],
   });
   const step = area.childCount % CASCADE_LENGTH;
   const box = {

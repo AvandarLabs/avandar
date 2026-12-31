@@ -37,15 +37,18 @@ const ABOVE = {
 /** A large item that leaves the top of its area free. */
 const LOW_COVER = { ...COVER, y: 100, height: 280 };
 
-/** A part of the screen, in CSS pixels. */
-type Clip = { x: number; y: number; width: number; height: number };
-
 /**
  * Whether the focus color is painted anywhere in a part of the screen. Frames
  * take no presses, so only the pixels say what can be seen. The color is made
  * opaque magenta, which nothing else on the page is.
  */
-async function _isPainted(page: Page, clip: Clip): Promise<boolean> {
+async function _isPainted({
+  page,
+  clip,
+}: {
+  page: Page;
+  clip: { x: number; y: number; width: number; height: number };
+}): Promise<boolean> {
   await page.addStyleTag({
     content: "* { --ava-border-focus: #f0f !important; }",
   });
@@ -66,7 +69,13 @@ async function _isPainted(page: Page, clip: Clip): Promise<boolean> {
 }
 
 /** Whether a frame is painted on every side of an item, 5 pixels outside it. */
-async function _isFramed(page: Page, item: Locator): Promise<boolean> {
+async function _isFramed({
+  page,
+  item,
+}: {
+  page: Page;
+  item: Locator;
+}): Promise<boolean> {
   const { x, y, width, height } = (await item.boundingBox())!;
   const middle = { x: x + width / 2, y: y + height / 2 };
   const painted = await Promise.all(
@@ -76,7 +85,7 @@ async function _isFramed(page: Page, item: Locator): Promise<boolean> {
       { x: middle.x, y: y - 7, width: 1, height: 5 },
       { x: middle.x, y: y + height + 2, width: 1, height: 5 },
     ].map(async (strip) => {
-      return _isPainted(page, strip);
+      return _isPainted({ page, clip: strip });
     }),
   );
   return painted.every(Boolean);
@@ -86,21 +95,33 @@ async function _isFramed(page: Page, item: Locator): Promise<boolean> {
  * Whether the frame's line shows across the square that marks the corner of an
  * item. The part of the screen looked at lies inside the square.
  */
-async function _isCornerCrossed(page: Page, item: Locator): Promise<boolean> {
+async function _isCornerCrossed({
+  page,
+  item,
+}: {
+  page: Page;
+  item: Locator;
+}): Promise<boolean> {
   const { x, y, width, height } = (await item.boundingBox())!;
-  return _isPainted(page, {
-    x: x + width + 1,
-    y: y + height + 1,
-    width: 4,
-    height: 4,
+  return _isPainted({
+    page,
+    clip: {
+      x: x + width + 1,
+      y: y + height + 1,
+      width: 4,
+      height: 4,
+    },
   });
 }
 
 /** The id of the canvas item that gets a press at a point. */
-async function _getItemAt(
-  page: Page,
-  point: { x: number; y: number },
-): Promise<string | undefined> {
+async function _getItemAt({
+  page,
+  point,
+}: {
+  page: Page;
+  point: { x: number; y: number };
+}): Promise<string | undefined> {
   return page.evaluate(({ x, y }) => {
     return document
       .elementFromPoint(x, y)
@@ -115,7 +136,7 @@ async function _getItemAtCaret(page: Page): Promise<string | undefined> {
     const { x, y, height } = range.getBoundingClientRect();
     return { x, y: y + height / 2 };
   });
-  return _getItemAt(page, point);
+  return _getItemAt({ page, point });
 }
 
 /** Selects the area from its buttons, and then its first item. */
@@ -143,26 +164,42 @@ test.describe("Data page: what lies on what on a canvas area", () => {
     const canvas = createCanvasPage({ page, devPage });
     const note = canvas.getBlock("note");
     const getItemAtWords = async () => {
-      return _getItemAt(
+      return _getItemAt({
         page,
-        await getPointIn(canvas.getBlock("words"), { x: 0.05, y: 0.5 }),
-      );
+        point: await getPointIn(canvas.getBlock("words"), { x: 0.05, y: 0.5 }),
+      });
     };
     await _selectFirstItem(page);
 
     await test.step("the frame is above what covers the item", async () => {
       await expect(note).toHaveClass(/ProseMirror-selectednode/);
-      await expect.poll(() => _isFramed(page, note)).toBe(true);
-      await expect.poll(() => _isCornerCrossed(page, note)).toBe(false);
+      await expect
+        .poll(() => {
+          return _isFramed({ page, item: note });
+        })
+        .toBe(true);
+      await expect
+        .poll(() => {
+          return _isCornerCrossed({ page, item: note });
+        })
+        .toBe(false);
       // The contents keep their place, and so does what a press reaches.
       expect(await getItemAtWords()).toBe("cover");
       await page.keyboard.press("ArrowRight");
-      await expect.poll(() => _isFramed(page, note)).toBe(true);
+      await expect
+        .poll(() => {
+          return _isFramed({ page, item: note });
+        })
+        .toBe(true);
     });
 
     await test.step("the caret and new words can be seen", async () => {
       await page.keyboard.press("Enter");
-      await expect.poll(() => _getItemAtCaret(page)).toBe("note");
+      await expect
+        .poll(() => {
+          return _getItemAtCaret(page);
+        })
+        .toBe("note");
       await page.keyboard.type(" now");
       expect(await _getItemAtCaret(page)).toBe("note");
     });
@@ -170,7 +207,11 @@ test.describe("Data page: what lies on what on a canvas area", () => {
     await test.step("leaving puts the order back", async () => {
       await page.keyboard.press("Escape");
       expect(await getItemAtWords()).toBe("cover");
-      await expect.poll(() => _isFramed(page, note)).toBe(true);
+      await expect
+        .poll(() => {
+          return _isFramed({ page, item: note });
+        })
+        .toBe(true);
 
       await page.keyboard.press("Enter");
       await expect.poll(getItemAtWords).toBe("note");
@@ -204,7 +245,11 @@ test.describe("Data page: what lies on what on a canvas area", () => {
     // Not every browser goes into the next item with the arrow to the side.
     await page.keyboard.press("ArrowDown");
 
-    await expect.poll(() => _getItemAtCaret(page)).toBe("note");
+    await expect
+      .poll(() => {
+        return _getItemAtCaret(page);
+      })
+      .toBe("note");
     const words = await getPointIn(canvas.getBlock("words"), {
       x: 0.05,
       y: 0.5,
@@ -222,7 +267,7 @@ test.describe("Data page: what lies on what on a canvas area", () => {
       const field = page.getByRole("textbox", { name: "Link address" });
       await expect(field).toBeFocused();
       await page.keyboard.type("example.org");
-      expect(await _getItemAt(page, words)).toBe("note");
+      expect(await _getItemAt({ page, point: words })).toBe("note");
       await page.keyboard.press("Enter");
       await expect
         .poll(async () => {
@@ -232,7 +277,11 @@ test.describe("Data page: what lies on what on a canvas area", () => {
     });
 
     await canvas.getBlock("first").click();
-    await expect.poll(() => _getItemAt(page, words)).toBe("cover");
+    await expect
+      .poll(() => {
+        return _getItemAt({ page, point: words });
+      })
+      .toBe("cover");
   });
 
   test("send back still hides the words at once", async ({
@@ -258,9 +307,11 @@ test.describe("Data page: what lies on what on a canvas area", () => {
       x: 0.05,
       y: 0.5,
     });
-    expect(await _getItemAt(page, words)).toBe("cover");
+    expect(await _getItemAt({ page, point: words })).toBe("cover");
     await expect
-      .poll(() => _isFramed(page, canvas.getBlock("note")))
+      .poll(() => {
+        return _isFramed({ page, item: canvas.getBlock("note") });
+      })
       .toBe(true);
   });
 
@@ -295,10 +346,10 @@ test.describe("Data page: what lies on what on a canvas area", () => {
     });
 
     await canvas.getBlock("words").click();
-    expect(await _getItemAt(page, number)).toBe("small");
+    expect(await _getItemAt({ page, point: number })).toBe("small");
     await page.keyboard.press("End");
     await page.keyboard.type(" now");
-    expect(await _getItemAt(page, number)).toBe("small");
+    expect(await _getItemAt({ page, point: number })).toBe("small");
   });
 
   test("looking at a covered item adds nothing to undo", async ({
@@ -322,9 +373,10 @@ test.describe("Data page: what lies on what on a canvas area", () => {
 
     expect(moved!.x).toBeGreaterThan(NOTE.x);
     expect(await canvas.getItem("note")).toMatchObject({ x: NOTE.x });
-    expect((await canvas.getItems()).map(({ id }) => id)).toEqual([
-      "note",
-      "cover",
-    ]);
+    expect(
+      (await canvas.getItems()).map(({ id }) => {
+        return id;
+      }),
+    ).toEqual(["note", "cover"]);
   });
 });

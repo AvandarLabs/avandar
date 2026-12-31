@@ -168,7 +168,6 @@ test.describe("Data page: column gaps, callouts, and menus", () => {
     const layout = createLayoutPage({ page, devPage });
     const gap = page.getByRole("separator", { name: /Column width/ });
     const badge = page.locator("[data-size-badge]");
-
     await test.step("a drag close to two thirds stops on it", async () => {
       const first = (await layout.getBlock("a").boundingBox())!;
       const second = (await layout.getBlock("b").boundingBox())!;
@@ -191,7 +190,6 @@ test.describe("Data page: column gaps, callouts, and menus", () => {
         Math.abs(firstAfter.width - 2 * secondAfter.width - gutter),
       ).toBeLessThan(1);
     });
-
     await test.step("with Alt the gap follows an off-center press in both directions", async () => {
       const from = await getPointIn(gap, { x: 0.1, y: 0.5 });
       const center = await getPointIn(gap, { x: 0.5, y: 0.5 });
@@ -221,7 +219,6 @@ test.describe("Data page: column gaps, callouts, and menus", () => {
       await page.keyboard.press("ControlOrMeta+z");
       expect(await layout.getWidths()).toEqual([[800, 400]]);
     });
-
     await test.step("arrow keys go to the next stop, or 1%", async () => {
       await gap.focus();
       await page.keyboard.press("ArrowLeft");
@@ -234,7 +231,6 @@ test.describe("Data page: column gaps, callouts, and menus", () => {
       expect(await layout.getWidths()).toEqual([[600, 600]]);
     });
   });
-
   test("a callout takes blocks in, and Enter leaves it", async ({
     page,
     e2eWorkerDb,
@@ -373,7 +369,6 @@ test.describe("Data page: column gaps, callouts, and menus", () => {
     await expect(temporary).toBeVisible();
     await expect(layout.menu).toBeVisible();
   });
-
   test("columns stack on a narrow page and keep their widths", async ({
     page,
     e2eWorkerDb,

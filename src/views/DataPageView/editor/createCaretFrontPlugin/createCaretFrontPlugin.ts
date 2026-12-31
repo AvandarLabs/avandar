@@ -15,7 +15,13 @@ function _getCaretItem(view: EditorView): Element | null | undefined {
 }
 
 /** Whether another item is what can be seen where the caret is. */
-function _isCovered(view: EditorView, item: Element): boolean {
+function _isCovered({
+  view,
+  item,
+}: {
+  view: EditorView;
+  item: Element;
+}): boolean {
   const { left, top, bottom } = view.coordsAtPos(view.state.selection.head);
   const seen = view.root.elementFromPoint(left, (top + bottom) / 2);
   const over = seen?.closest(ITEM);
@@ -42,7 +48,11 @@ export function createCaretFrontPlugin(): Plugin {
           }
           // A selection that is dragged under a small item must not bring the
           // large one it started in over that small one.
-          if (item && view.state.selection.empty && _isCovered(view, item)) {
+          if (
+            item &&
+            view.state.selection.empty &&
+            _isCovered({ view, item })
+          ) {
             item.setAttribute(FRONT, "");
           }
         },
