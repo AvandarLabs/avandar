@@ -91,3 +91,28 @@ describe("findBlockAtPoint", () => {
     expect(inner && DOC.nodeAt(inner.position)?.attrs.id).toBe("b");
   });
 });
+
+describe("findBlockAtPoint on a canvas area", () => {
+  it.each([
+    { place: "where two items overlap", x: 250, y: 60, id: "item-page-0-1" },
+    { place: "over the lower one alone", x: 20, y: 20, id: "item-page-0-0" },
+    { place: "beside both", x: 700, y: 60, id: undefined },
+  ])("finds the topmost item $place", ({ x, y, id }) => {
+    const box = { x: 0, y: 0, width: 600, height: 100 };
+    const doc = LayoutPages.make([
+      {
+        canvas: [["a"], ["b"]],
+        boxes: [box, { ...box, x: 300, y: 40 }],
+      },
+    ]);
+
+    const { line, inner } = findBlockAtPoint({
+      page: makePageGeometry(doc),
+      point: { x, y },
+      direction: "ltr",
+    });
+
+    expect(line?.kind).toBe("canvas");
+    expect(inner && doc.nodeAt(inner.position)!.attrs.id).toBe(id);
+  });
+});

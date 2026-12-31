@@ -57,7 +57,19 @@ function _findLine(options: {
   return line ?? (isJustBelow ? last : undefined);
 }
 
+/** The topmost item of a canvas area at a point, or whose grip is there. */
+function _findItem(options: FindOptions): LineBox | undefined {
+  const { line, point } = options;
+  return line.stacks[0]?.lines.findLast(({ rect }) => {
+    const isLevel = point.y >= rect.top && point.y <= rect.top + rect.height;
+    return isLevel && _isInside({ ...options, rect });
+  });
+}
+
 function _findInner(options: FindOptions): LineBox | undefined {
+  if (options.line.kind === "canvas") {
+    return _findItem(options);
+  }
   // A later grip's hover range can reach into a column that already contains
   // the point.
   const stacks = options.line.stacks.filter(({ rect }) => {

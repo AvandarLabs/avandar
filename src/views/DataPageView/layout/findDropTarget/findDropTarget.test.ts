@@ -30,6 +30,7 @@ function _drag({ page, id, x, y, direction = "ltr", isNarrow }: Drag): {
     page: makePageGeometry(tr.doc, { isNarrow }),
     pointer: { x, y },
     direction,
+    itemSize: { width: 300, height: 80 },
     checkMove: (target) => {
       return BlockMoves.checkMove({ doc: tr.doc, from, target });
     },
@@ -263,6 +264,7 @@ describe("findDropTarget", () => {
         canHoldRows: true,
       },
       pointer: { x: 200, y },
+      itemSize: { width: 400, height: 100 },
       direction: "ltr",
       checkMove: () => {
         return "ok";
@@ -281,11 +283,67 @@ describe("findDropTarget", () => {
           canHoldRows: true,
         },
         pointer: { x: 400, y: 10 },
+        itemSize: { width: 400, height: 100 },
         direction: "ltr",
         checkMove: () => {
           return "ok";
         },
       }),
     ).toBeUndefined();
+  });
+});
+
+describe("findDropTarget on a canvas area", () => {
+  // The area is from 120 to 520, and 800 wide, so 3 pixels are 2 units.
+  const CANVAS_PAGE: LayoutPart[] = ["a", { canvas: [["b"]] }, "z"];
+
+  it("puts a block where the pointer holds its corner", () => {
+    const { drop, result } = _drag({
+      page: CANVAS_PAGE,
+      id: "z",
+      x: 416,
+      y: 336,
+    });
+
+    expect(result).toEqual(["a", { canvas: [["b"], ["z"]] }]);
+    expect(drop?.target).toMatchObject({
+      box: { x: 600, y: 200, width: 300, height: 80 },
+    });
+    expect(drop?.indicator).toEqual({
+      left: 400,
+      top: 320,
+      width: 200,
+      height: 80,
+    });
+  });
+
+  it("holds the other corner on a page read from the right", () => {
+    const { drop } = _drag({
+      page: CANVAS_PAGE,
+      id: "z",
+      x: 584,
+      y: 336,
+      direction: "rtl",
+    });
+
+    expect(drop?.target).toMatchObject({ box: { x: 300, width: 300 } });
+  });
+
+  it("goes above the area at its top edge, not onto it", () => {
+    const page: LayoutPart[] = [{ canvas: [["b"]] }, "z"];
+
+    expect(_drag({ page, id: "z", x: 400, y: 4 }).result).toEqual([
+      "z",
+      { canvas: [["b"]] },
+    ]);
+  });
+
+  it("does not take a row, which goes above or below", () => {
+    const page: LayoutPart[] = [{ canvas: [] }, { row: [["b"], ["c"]] }];
+
+    expect(_drag({ page, id: "row-page-1", x: 400, y: 100 }).result).toEqual([
+      { row: [["b"], ["c"]] },
+      { canvas: [] },
+    ]);
   });
 });

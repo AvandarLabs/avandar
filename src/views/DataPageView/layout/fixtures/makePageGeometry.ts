@@ -1,5 +1,7 @@
 import { prop } from "@avandar/utils";
 import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
+import { CanvasGeometry } from "@/views/DataPageView/layout/CanvasGeometry/CanvasGeometry";
+import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import type {
   BoxRect,
   LineBox,
@@ -61,6 +63,30 @@ function _layColumns(options: StackOptions): StackBox[] {
   });
 }
 
+/** The items of a canvas area, from left to right. */
+function _layItems(options: StackOptions): LineBox[] {
+  const { parent: area, start, width, left, top } = options;
+  let position = start;
+  return area.children.map((item) => {
+    const { x, y, ...size } = CanvasGeometry.toPhysicalRect({
+      box: CanvasItems.getBox(item),
+      surfaceWidth: width,
+      direction: "ltr",
+    });
+    const rect = { left: left + x, top: top + y, ...size };
+    const { nodeSize } = item;
+    const line = {
+      position,
+      nodeSize,
+      kind: "block",
+      rect,
+      stacks: [],
+    } as const;
+    position += nodeSize;
+    return { ...line, stacks: [] };
+  });
+}
+
 function _layLine(options: StackOptions & { position: number }): LineBox {
   const { parent: node, position, left, top, width } = options;
   const inside = { ...options, start: position + 1 };
@@ -91,6 +117,11 @@ function _layLine(options: StackOptions & { position: number }): LineBox {
     const rect = { left, top, width, height };
     return { ...line, kind: "box", rect, stacks: [stack] };
   }
+  if (node.type.name === "canvasArea") {
+    const rect = { left, top, width, height: node.attrs.height };
+    const stack = { rect, lines: _layItems(inside), canHoldRows: false };
+    return { ...line, kind: "canvas", rect, stacks: [stack] };
+  }
   const rect: BoxRect = { left, top, width, height: BLOCK_HEIGHT };
   return { ...line, kind: "block", rect, stacks: [] };
 }
@@ -115,7 +146,8 @@ function _layStack(options: StackOptions): StackBox {
 /**
  * Where everything on a page would be on screen, with round numbers: the page
  * is 800 wide and starts at 0, blocks are 100 tall with 20 between them,
- * columns are 40 apart, and a box has 30 around what is in it.
+ * columns are 40 apart, and a box has 30 around what is in it. Canvas areas and
+ * their items are as tall as the page says.
  */
 export function makePageGeometry(
   doc: ProseMirrorNode,

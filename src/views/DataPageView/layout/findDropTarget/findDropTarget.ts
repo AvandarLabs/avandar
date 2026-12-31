@@ -1,4 +1,6 @@
 import { constant, matchLiteral } from "@avandar/utils";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { CanvasGeometry } from "@/views/DataPageView/layout/CanvasGeometry/CanvasGeometry";
 import { LogicalAxis } from "@/views/DataPageView/layout/LogicalAxis/LogicalAxis";
 import type { PageDirection } from "@/views/DataPageView/layout/LogicalAxis/LogicalAxis";
 import type {
@@ -9,13 +11,19 @@ import type {
   StackBox,
 } from "@/views/DataPageView/layout/PageGeometry.types";
 
-/** A landing place and the line to draw there while dragging. */
+/**
+ * A landing place and what to draw there while dragging: a line, or on a
+ * canvas area the place itself.
+ */
 export type BlockDrop = { target: BlockDropTarget; indicator: BoxRect };
 
 type FindDropTargetOptions = {
   page: StackBox;
   pointer: { x: number; y: number };
   direction: PageDirection;
+
+  /** The dragged block's size on a canvas area, in width units and pixels. */
+  itemSize: { width: number; height: number };
 
   /** What moving the dragged block there would do. */
   checkMove: (target: BlockDropTarget) => "ok" | "same" | "impossible";
@@ -36,6 +44,9 @@ const LINE_GAP_PX = 10;
 const OUTER_SIDE_REACH_PX = 48;
 const MAX_SIDE_ZONE_PX = 120;
 const SIDE_ZONE_SHARE = 0.28;
+
+/** How far from its top and start the pointer holds a block over a canvas. */
+const HOLD_PX = 16;
 
 /** The band inside a row or box that still means above or below it. */
 const EDGE_PX = 10;
@@ -214,8 +225,46 @@ function _isInsideRect(options: {
   );
 }
 
+/** A drop on a canvas area, where the pointer holds the block's corner. */
+function _findOnCanvas(options: LineOptions): Found {
+  const { line, pointer, direction, itemSize } = options;
+  const { rect } = line.stacks[0]!;
+  const width = (itemSize.width / DataPageDocument.WIDTH_UNITS) * rect.width;
+  const box = CanvasGeometry.fromPhysicalRect({
+    rect: {
+      x:
+        pointer.x -
+        rect.left -
+        (direction === "ltr" ? HOLD_PX : width - HOLD_PX),
+      y: pointer.y - rect.top - HOLD_PX,
+      width,
+      height: itemSize.height,
+    },
+    surface: rect,
+    direction,
+  });
+  const { x, y, ...size } = CanvasGeometry.toPhysicalRect({
+    box,
+    surfaceWidth: rect.width,
+    direction,
+  });
+  return _toFound({
+    ...options,
+    target: { type: "canvas", position: line.position, box },
+    indicator: { left: rect.left + x, top: rect.top + y, ...size },
+  });
+}
+
 function _findInLine(options: LineOptions): Found {
   const { line, index, pointer } = options;
+  if (line.kind === "canvas") {
+    const onCanvas = _isWithin(options) ? _findOnCanvas(options) : undefined;
+    const isBelow = pointer.y > line.rect.top + line.rect.height / 2;
+    return (
+      onCanvas ??
+      _findBetween({ ...options, index: isBelow ? index + 1 : index })
+    );
+  }
   const inner =
     line.kind === "row"
       ? line.stacks[_findColumnIndex(options)]
