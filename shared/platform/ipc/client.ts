@@ -228,3 +228,22 @@ export function callIpc<TRequest, TResponse>(
     }
   });
 }
+
+/**
+ * Hands a request to the native process synchronously while a view closes.
+ * True means the bridge accepted the message, not that the operation saved.
+ * No reply listener is kept for a view that is going away.
+ */
+export function handoffIpcRequest<TRequest, TResponse>(
+  contract: Readonly<IpcContract<TRequest, TResponse>>,
+  request: Readonly<TRequest>,
+): boolean {
+  try {
+    const activeBridge = getBridge();
+    const envelope: RequestEnvelope = { id: makeRequestId(), payload: request };
+    activeBridge.send(contract.name, envelope);
+    return true;
+  } catch {
+    return false;
+  }
+}

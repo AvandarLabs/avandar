@@ -4,6 +4,7 @@ import {
   registerUser,
   requestPasswordResetEmail,
   signInWithPassword,
+  signOutUser,
 } from "./authClientHelpers";
 import type {
   AuthProvider,
@@ -16,6 +17,7 @@ const supabaseAuth = vi.hoisted(() => {
     signUp: vi.fn(),
     signInWithPassword: vi.fn(),
     resetPasswordForEmail: vi.fn(),
+    signOut: vi.fn(),
   };
 });
 
@@ -55,6 +57,85 @@ describe("authClientHelpers on the web", () => {
       error: null,
     });
     supabaseAuth.resetPasswordForEmail.mockResolvedValue({ error: null });
+    supabaseAuth.signOut.mockResolvedValue({ error: null });
+  });
+
+  afterEach(() => {
+    return vi.unstubAllGlobals();
+  });
+
+  it("removes every Supabase cache after a successful sign-out", async () => {
+    const deleteCache = vi.fn(async () => {
+      return true;
+    });
+    vi.stubGlobal("caches", {
+      keys: async () => {
+        return [
+          "supabase-rest",
+          "supabase-rest-v2",
+          "supabase-drafts",
+          "app-wasm",
+          "duckdb-extensions",
+        ];
+      },
+      delete: deleteCache,
+    });
+    await signOutUser({ isManuallySignedOut: false });
+    expect(deleteCache.mock.calls).toEqual([
+      ["supabase-rest"],
+      ["supabase-rest-v2"],
+      ["supabase-drafts"],
+    ]);
+  });
+
+  it("does not clear caches when sign-out fails", async () => {
+    const keys = vi.fn(async () => {
+      return ["supabase-drafts"];
+    });
+    vi.stubGlobal("caches", { keys });
+    const error = new Error("Sign-out failed");
+    supabaseAuth.signOut.mockResolvedValue({ error });
+    const state = { isManuallySignedOut: false };
+    await expect(signOutUser(state)).rejects.toBe(error);
+    expect(state.isManuallySignedOut).toBe(false);
+    expect(keys).not.toHaveBeenCalled();
+  });
+
+  it("signs out when CacheStorage is unavailable", async () => {
+    vi.stubGlobal("caches", undefined);
+    await expect(
+      signOutUser({ isManuallySignedOut: false }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("keeps successful sign-out successful if clearing a cache fails", async () => {
+    const deleteCache = vi.fn(async (name: string) => {
+      if (name === "supabase-rest") {
+        throw new Error("Cache blocked");
+      }
+      return true;
+    });
+    vi.stubGlobal("caches", {
+      keys: async () => {
+        return ["supabase-rest", "supabase-drafts"];
+      },
+      delete: deleteCache,
+    });
+    const state = { isManuallySignedOut: false };
+    await expect(signOutUser(state)).resolves.toBeUndefined();
+    expect(state.isManuallySignedOut).toBe(true);
+    expect(deleteCache).toHaveBeenCalledWith("supabase-drafts");
+  });
+
+  it("keeps successful sign-out successful if listing caches fails", async () => {
+    vi.stubGlobal("caches", {
+      keys: async () => {
+        throw new Error("CacheStorage blocked");
+      },
+    });
+    await expect(
+      signOutUser({ isManuallySignedOut: false }),
+    ).resolves.toBeUndefined();
   });
 
   it("sends the captcha token with a registration", async () => {

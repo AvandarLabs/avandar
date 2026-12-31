@@ -1,9 +1,11 @@
 import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
 import { openDataExplorerDrawerTab } from "./helpers/dataExplorerFlow";
-import { parseDataPageIdFromEditorUrl } from "./helpers/parseDataPageIdFromEditorUrl";
-import { deleteDataPagesByIds } from "./helpers/seedDataPage";
-import { createSupabaseAdminClient } from "./helpers/supabaseAdminClient";
+import { deleteDataPagesByIds, seedDataPage } from "./helpers/seedDataPage";
+import {
+  createSupabaseAdminClient,
+  getWorkspaceIdBySlug,
+} from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT, SHORT_WAIT } from "./helpers/timeouts";
 
 /**
@@ -13,7 +15,7 @@ import { LONG_WAIT, MEDIUM_WAIT, SHORT_WAIT } from "./helpers/timeouts";
  * Exercises the full path:
  *   1. Sign in (the viz is seeded from a constant query, so no dataset upload
  *      is needed; see Step 3).
- *   2. Create + save an empty data page.
+ *   2. Seed an empty legacy data page.
  *   3. Run a constant SQL query in the Data Explorer and switch the viz to bar.
  *   4. Save to the existing data page.
  *   5. Reopen the persisted data page in the editor.
@@ -40,34 +42,18 @@ test.describe("Data Explorer: save viz to dashboard", () => {
         workspaceSlug,
       });
 
-      // Step 2: Create an empty data page via the UI, then save it so the
-      // editor's "unsaved changes" flag clears.
-      await page.goto(`/${workspaceSlug}/dashboards`);
-      await page
-        .getByRole("button", { name: "Create a dashboard" })
-        .first()
-        .click();
-
-      await expect(page).toHaveURL(
-        new RegExp(`/${workspaceSlug}/dashboards/edit/`),
-        { timeout: MEDIUM_WAIT },
-      );
-
-      const dataPageId = parseDataPageIdFromEditorUrl(page.url());
-      if (!dataPageId) {
-        throw new Error(`Could not parse dashboard id from URL: ${page.url()}`);
-      }
+      // Step 2: Seed a legacy page so it opens in the Puck editor.
+      const workspaceId = await getWorkspaceIdBySlug({
+        supabaseAdminClient: admin,
+        slug: workspaceSlug,
+      });
+      const dataPageId = await seedDataPage({
+        admin,
+        workspaceId,
+        ownerEmail: primaryUser.email,
+        name: dataPageName,
+      });
       createdDataPageIds.push(dataPageId);
-
-      await page
-        .getByRole("textbox", { name: "Page title", exact: true })
-        .fill(dataPageName);
-
-      // Save the uniquely named data page through the editor.
-      await page.getByRole("button", { name: /^save$/i }).click();
-      await expect(page.getByText(/dashboard saved successfully/i)).toBeVisible(
-        { timeout: MEDIUM_WAIT },
-      );
 
       // Step 3: Go to data explorer. Mock the AI generate route as a safety
       // net (we drive SQL through the URL instead, but a stray click on the

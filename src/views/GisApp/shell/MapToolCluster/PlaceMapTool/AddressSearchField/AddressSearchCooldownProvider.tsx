@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 
 const MAX_TIMER_MS = 2_147_483_647;
 
-// Workspace locale changes remount the whole GIS subtree. Only the provider
-// deadline survives a same-scope remount, and the entry expires on its own.
+// Same-scope remounts retain only the provider's cooldown deadline. Search
+// attempts and results stay in the address field, and the deadline expires.
 const scopeDeadlines = new Map<string, number>();
 
 type Deadline = {

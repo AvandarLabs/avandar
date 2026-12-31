@@ -66,7 +66,17 @@ function mergeE2EFeatureFlags(): string {
       return part.trim();
     })
     .filter(Boolean);
-  return [...new Set([...existing, "enable-shared-with-me"])].join(",");
+  const dataPages =
+    process.env.PLAYWRIGHT_E2E_DATA_PAGES === "0" ? [] : ["enable-data-pages"];
+  return [
+    ...new Set([
+      ...existing.filter((flag) => {
+        return flag !== "enable-data-pages";
+      }),
+      "enable-shared-with-me",
+      ...dataPages,
+    ]),
+  ].join(",");
 }
 
 const e2eFeatureFlags = mergeE2EFeatureFlags();
@@ -126,6 +136,9 @@ const CAPTCHA_ONLY_SPEC_PATTERN =
  * form sends a captcha token only when captcha is on.
  */
 const BOTH_PROJECTS_SPEC_PATTERN = /account-registration\.spec\.ts$/;
+
+/** Data page specs may also run in Firefox and WebKit on request. */
+const ALL_BROWSERS_SPEC_PATTERN = /data-page-[\w-]+\.spec\.ts$/;
 
 /** Configures Playwright projects, fixtures and timeouts. */
 export default defineConfig({
@@ -242,6 +255,20 @@ export default defineConfig({
       testMatch: [CAPTCHA_ONLY_SPEC_PATTERN, BOTH_PROJECTS_SPEC_PATTERN],
       use: { baseURL: captchaBaseUrl },
     },
+    ...(process.env.PLAYWRIGHT_E2E_ALL_BROWSERS === "1"
+      ? [
+          {
+            name: "firefox",
+            testMatch: ALL_BROWSERS_SPEC_PATTERN,
+            use: { ...devices["Desktop Firefox"] },
+          },
+          {
+            name: "webkit",
+            testMatch: ALL_BROWSERS_SPEC_PATTERN,
+            use: { ...devices["Desktop Safari"] },
+          },
+        ]
+      : []),
   ],
   globalSetup: "./tests/e2e/setup/globalSetup.ts",
   globalTeardown: "./tests/e2e/setup/globalTeardown.ts",

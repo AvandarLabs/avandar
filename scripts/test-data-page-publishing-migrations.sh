@@ -20,32 +20,6 @@ run_migration_replay() {
     --no-psqlrc
 }
 
-# Rename to data pages: every row, id and access rule survives the rename, the
-# way back and the rename again. The database here is already renamed, so the
-# way back runs first. Remove this once a later migration changes a function or
-# a table the way back restores: from then on it cannot be used either.
-run_rename_replay() {
-  local tests="$repo_root/supabase/migration-upgrade-tests"
-  local rename=("$repo_root"/supabase/migrations/*_rename_dashboards_to_data_pages.sql)
-
-  {
-    echo "begin;"
-    cat "$tests/data_pages_rename.reverse.sql"
-    cat "$tests/data_pages_rename.prelude.sql"
-    cat "${rename[0]}"
-    cat "$tests/data_pages_rename.assertions.sql"
-    cat "$tests/data_pages_rename.reverse.sql"
-    cat "$tests/data_pages_rename.restored.sql"
-    cat "${rename[0]}"
-    cat "$tests/data_pages_rename.assertions.sql"
-    echo "rollback;"
-  } | psql "$database_url" \
-    --set=ON_ERROR_STOP=on \
-    --no-psqlrc \
-    --quiet
-}
-run_rename_replay
-
 # API listing pipeline backfill: name the pipeline on Socrata and HDX
 # listings, and leave every other row alone.
 run_migration_replay \

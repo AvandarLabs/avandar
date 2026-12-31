@@ -55,13 +55,10 @@ export function WorkspaceI18nProvider({ locale, children }: Props): ReactNode {
     return null;
   }
 
-  // Key on the locale so DirectionProvider remounts when switching between
-  // LTR and RTL locales, picking up the freshly set `<html dir>`.
+  // DirectionProvider observes `<html dir>` changes. Keep its subtree mounted
+  // so changing the workspace language preserves unsaved and held editor state.
   return (
-    <DirectionProvider
-      key={activeLocale}
-      initialDirection={getLocaleDirection(activeLocale)}
-    >
+    <DirectionProvider initialDirection={getLocaleDirection(activeLocale)}>
       <I18nProvider i18n={i18n}>{children}</I18nProvider>
     </DirectionProvider>
   );

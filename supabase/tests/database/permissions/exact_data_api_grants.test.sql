@@ -49,6 +49,7 @@ with public_tables as (
       'data_dictionaries__code_lists',
       'data_dictionaries__entries',
       'data_dictionaries__entry_codings',
+      'data_pages__drafts',
       'data_pages__publish_settings',
       'dataset_columns__dictionary_bindings',
       'datasets__geocoded_addresses',
@@ -133,6 +134,15 @@ with public_tables as (
       'usage_analytics_events',
       'workspaces__geocoding_usage'
     )
+  union all
+  -- No `delete`: a draft goes with its page.
+  select
+    'data_pages__drafts',
+    'authenticated',
+    privilege_type,
+    false
+  from
+    unnest(array['INSERT', 'SELECT', 'UPDATE']) as privileges (privilege_type)
   union all
   select
     'data_pages__publish_settings',

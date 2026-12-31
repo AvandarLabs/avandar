@@ -21,6 +21,7 @@ import type {
 import type { UserId } from "$/models/User/User.types.ts";
 import type { UserProfileId } from "$/models/User/UserProfile.types.ts";
 import type { Workspace } from "$/models/Workspace/Workspace.ts";
+import type { ModelCrudParserRegistry } from "@avandar/clients";
 import type { Expect } from "@avandar/utils";
 import type { ZodSchemaEqualsTypes } from "@utils/zod/index.ts";
 
@@ -52,8 +53,40 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
-/** Validates data page data at the model boundary. */
-export const DataPageParsers = makeParserRegistry<DataPageModel>().build({
+function _parseJsonOrText(value: string): DataPageModel["DBRead"]["config"] {
+  try {
+    return JSON.parse(value) as DataPageModel["DBRead"]["config"];
+  } catch {
+    return value;
+  }
+}
+
+/** SQLite keeps true and false as 1 and 0, and JSON as text. */
+function _fromDesktopRow(
+  row: Readonly<DataPageModel["DBRead"]>,
+): DataPageModel["DBRead"] {
+  if (typeof row !== "object" || row === null || Array.isArray(row)) {
+    return row;
+  }
+  const {
+    is_public: isPublic,
+    is_restricted: isRestricted,
+    config,
+  } = row as Record<string, unknown>;
+  if (typeof isPublic !== "number" && typeof isRestricted !== "number") {
+    return row;
+  }
+  return {
+    ...row,
+    ...(typeof isPublic === "number" ? { is_public: isPublic === 1 } : {}),
+    ...(typeof isRestricted === "number"
+      ? { is_restricted: isRestricted === 1 }
+      : {}),
+    ...(typeof config === "string" ? { config: _parseJsonOrText(config) } : {}),
+  };
+}
+
+const baseParsers = makeParserRegistry<DataPageModel>().build({
   modelName: "DataPage",
   DBReadSchema,
   fromDBReadToModelRead: pipe(
@@ -100,6 +133,20 @@ export const DataPageParsers = makeParserRegistry<DataPageModel>().build({
     ]),
   ),
 });
+
+/**
+ * Validates data pages when reading or writing model rows, such as loading a
+ * page from Supabase or the desktop's SQLite copy. Rows with numeric booleans
+ * have their SQLite booleans and JSON text decoded before validation. Web rows
+ * keep their already-decoded JSON values, including strings, unchanged.
+ */
+export const DataPageParsers = {
+  ...baseParsers,
+  /** Reads a page from either a Supabase row or the desktop SQLite copy. */
+  fromDBReadToModelRead: (databaseReadRow) => {
+    return baseParsers.fromDBReadToModelRead(_fromDesktopRow(databaseReadRow));
+  },
+} satisfies ModelCrudParserRegistry<DataPageModel>;
 
 /** Do not remove these tests! */
 type CrudTypes = DataPageModel;

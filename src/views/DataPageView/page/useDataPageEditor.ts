@@ -1,0 +1,91 @@
+import { useEditor } from "@tiptap/react";
+import { useState } from "react";
+import textCss from "@/views/DataPageView/blocks/TextBlocks.module.css";
+import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
+import { cleanPastedHtml } from "@/views/DataPageView/editor/cleanPastedHtml/cleanPastedHtml";
+import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
+import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
+import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { WidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
+import type { Editor } from "@tiptap/react";
+
+/** Deleted gadgets kept alive, so undo brings them back as they were. */
+const MAX_PARKED_HOSTS = 5;
+
+const FOCUSABLE_SELECTOR =
+  'button, input, select, textarea, a[href], [tabindex="0"]';
+
+function _focusGadget(options: {
+  widgetHosts: WidgetHostRegistry;
+  blockId: string;
+}): boolean {
+  const { widgetHosts, blockId } = options;
+  const host = widgetHosts.getSnapshot().find(({ block }) => {
+    return block.id === blockId;
+  });
+  const control = host?.element.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+  control?.focus();
+  return control !== null && control !== undefined;
+}
+
+function _createEditorSetup(options: {
+  document: DataPageDocument.T;
+  onEnterTitle: () => void;
+}) {
+  const widgetHosts = createWidgetHostRegistry({
+    maxParkedHosts: MAX_PARKED_HOSTS,
+  });
+  return {
+    widgetHosts,
+    content: DataPageEditorAdapter.toEditor(options.document),
+    extensions: createDataPageExtensions({
+      widgetHosts,
+      onEnterTitle: options.onEnterTitle,
+      onEnterGadget: (blockId) => {
+        return _focusGadget({ widgetHosts, blockId });
+      },
+    }),
+  };
+}
+
+/**
+ * Opens a page in an editor, along with the registry its live gadgets are in.
+ * `DataPageEditor` uses it once per open page. Changing `document` later does
+ * not replace what is being edited.
+ */
+export function useDataPageEditor(
+  options: Readonly<{
+    document: DataPageDocument.T;
+    ariaLabel: string;
+    isReadOnly: boolean;
+    onEnterTitle: () => void;
+  }>,
+): { editor: Editor; widgetHosts: WidgetHostRegistry } {
+  const { ariaLabel, isReadOnly } = options;
+  const [setup] = useState(() => {
+    return _createEditorSetup(options);
+  });
+  const { widgetHosts, content, extensions } = setup;
+  const editor = useEditor({
+    extensions,
+    content,
+    editable: !isReadOnly,
+    editorProps: {
+      attributes: {
+        "aria-label": ariaLabel,
+        "aria-multiline": "true",
+        "aria-readonly": String(isReadOnly),
+        class: textCss.textBlocks ?? "",
+        role: "textbox",
+      },
+      transformPastedHTML: cleanPastedHtml,
+    },
+    // In development React makes a second editor and drops it, so only gadgets
+    // that no editor shows may go. The editor sets its own aside right after
+    // this.
+    onDestroy: () => {
+      queueMicrotask(widgetHosts.clearParked);
+    },
+  });
+  return { editor, widgetHosts };
+}
