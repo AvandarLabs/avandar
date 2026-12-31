@@ -37,27 +37,42 @@ rolled-back transactions), and end-to-end tests.
 branch other than `develop`. On a branch that changes none of the above, that
 advice is expected. Do not switch just to follow it.
 
-## Check the switch before any command that rebuilds, resets, or reseeds
+## Commands that change the local stack
 
-This is a stop condition, not a preference. On any branch other than
-`develop`, before running `pnpm db:new-migration`, `pnpm db:reset`,
-`pnpm db:seed`, `supabase start`, `supabase stop`, or `supabase db diff`:
+These pnpm commands run `require-local-supabase.sh --mutating` before any
+side effects, including deleting a migration file.
 
-1. Run `ava supabase status`.
-2. Confirm its first line says this branch is on a switched local Supabase
-   database, naming the branch's own project. If it instead says
-   `This is the develop local Supabase`, the worktree is on the shared
-   `avandar` stack.
-3. If it is not switched and the branch makes one of the changes listed
-   above, run `ava supabase switch` and check again. Do not run the command
-   you were about to run until status names the branch's own project. If the
-   branch makes none of those changes, it has no reason to run the command:
-   stop and ask the user instead.
+- `pnpm db:reset` and `pnpm db:seed`
+- `pnpm db:new-migration` and `pnpm db:apply-migrations`
+- `pnpm db:down-migration` and `pnpm db:redo-migration`
 
-**Never run any of those commands from a worktree while it points at the
-shared `avandar` stack.** They stop, rebuild, reset, or reseed the one stack
-that every unswitched worktree is using, so the damage reaches every other
-branch in progress, not just this one.
+Outside `develop`, the guard requires an active local switch for this branch
+and worktree. It reads the same backup manifest and effective project ID as
+`ava supabase status` and checks the switched ports. A project ID alone is
+insufficient. If the guard refuses, check `ava supabase status` and clear
+conflicting shell variables. Run `ava supabase switch` only if the branch
+needs one of the changes listed above.
+
+A detached HEAD or missing Git checkout blocks local mutations. GitHub
+Actions can use its runner's local stack on a detached checkout. Setting
+`CI=true` alone grants no exception.
+
+**Do not bypass the guard as an agent.** For an intentional change to the
+shared local stack, a developer can prefix a single command with
+`AVA_ALLOW_SHARED_SUPABASE=1`. This affects every unswitched worktree. Never
+export the override or save it in an env file.
+
+`pnpm test:db` can still run on the shared stack. All seven commands refuse
+a hosted switch, including on `develop`, in CI, and with the local override.
+Use `ava supabase restore` to return to a local project.
+
+## Check raw Supabase commands manually
+
+Raw `supabase start`, `supabase stop`, and `supabase db diff` bypass the
+guard. Outside `develop`, run `ava supabase status` before each one. Proceed
+only when it names this branch's own switched local project. If it says
+`This is the develop local Supabase`, stop. These commands can tear down
+the shared `avandar` stack for every unswitched worktree.
 
 Restarting the shared stack afterwards is not guaranteed to work. Docker can
 hold the host port a torn-down container released, and `supabase start` then
