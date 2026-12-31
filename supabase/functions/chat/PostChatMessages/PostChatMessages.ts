@@ -5,8 +5,14 @@ import { verifyChatConsentAcks } from "@sbfn/chat/PostChatMessages/consent/verif
 import { loadChatTurnInputs } from "@sbfn/chat/PostChatMessages/loadChatTurnInputs/loadChatTurnInputs.ts";
 import { runChatTurn } from "@sbfn/chat/PostChatMessages/runChatTurn/runChatTurn.ts";
 import { z } from "zod";
+import {
+  DashboardInventorySchema,
+  isDashboardInventoryValidForQuestion,
+} from "$/agent/dashboardBlocks/DashboardInventory.ts";
 import { getAppURL } from "$/env/getAppURL.ts";
 import { ChatModelOption } from "$/models/chat/ChatModelOption/ChatModelOption.ts";
+import { getLastUserPromptFromMessages } from "$/utils/chat/getLastUserPromptFromMessages.ts";
+import { AvaHTTPError } from "$/utils/http/AvaHTTPError.ts";
 
 const openRouterApiKey = Deno.env.get("OPEN_ROUTER_API_KEY");
 if (!openRouterApiKey) {
@@ -66,6 +72,31 @@ async function _runTurnWithAnalytics(
   return turn.result;
 }
 
+/**
+ * Rejects a dashboard inventory whose text spans do not fit the question they
+ * were built from.
+ */
+function _throwIfInventoryIsInvalid(
+  options: Readonly<{
+    inventory: z.infer<typeof DashboardInventorySchema> | undefined;
+    messages: Parameters<typeof getLastUserPromptFromMessages>[0];
+  }>,
+): void {
+  const { inventory, messages } = options;
+  if (
+    inventory &&
+    !isDashboardInventoryValidForQuestion({
+      inventory,
+      question: getLastUserPromptFromMessages(messages),
+    })
+  ) {
+    throw AvaHTTPError.fromString({
+      status: 400,
+      message: "Invalid dashboardInventory offsets for current prompt.",
+    });
+  }
+}
+
 /** Post chat messages available to post chat messages callers. */
 export const PostChatMessages = POST({
   path: "/:workspaceId/messages",
@@ -99,6 +130,7 @@ export const PostChatMessages = POST({
           .optional(),
         lastError: z.string().optional(),
         dashboardId: z.string().optional(),
+        dashboardInventory: DashboardInventorySchema.optional(),
       },
     }),
     // Accepted so older clients that still send a picked model keep working,
@@ -127,6 +159,7 @@ export const PostChatMessages = POST({
         priorGeneratedSql: z.string().max(8000).optional(),
         priorClarificationQuestion: z.string().max(400).optional(),
         priorDashboardBlockKind: z.string().max(40).optional(),
+        priorDashboardAction: z.string().max(80).optional(),
       })
       .optional(),
     supportsDashboardMaps: z.boolean().optional(),
@@ -142,6 +175,11 @@ export const PostChatMessages = POST({
         supportsDashboardMaps,
       } = body;
       const model = ChatModelOption.Catalog.defaultId;
+
+      _throwIfInventoryIsInvalid({
+        inventory: context.dashboardInventory,
+        messages,
+      });
 
       await verifyChatConsentAcks({
         consentAcks,

@@ -1,5 +1,5 @@
 import { Model } from "@avandar/models";
-import { isNotNull, matchLiteral } from "@avandar/utils";
+import { isNotNull, matchLiteral, propEq } from "@avandar/utils";
 import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
@@ -12,6 +12,7 @@ import {
   toLocalModelMessages,
 } from "@/components/ChatPanel/useAvandarChatRuntime/agentMentions/loadTurnGadgetContext";
 import { extractText } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import { maskLegacyDashboardRenameText } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditMaskHelpers";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
@@ -84,7 +85,58 @@ export function getHostedAssistantContentFromThreadMessage(
   const { metadata, text } = options;
   return OfflineAnswerMessage.isOfflineAnswer(metadata)
     ? OfflineAnswerMessage.hostedContent
-    : HostedAnswerText.getModelText({ text, metadata });
+    : HostedAnswerText.getModelText({
+        text: maskLegacyDashboardRenameText(text),
+        metadata,
+      });
+}
+
+function _isEmptyCanceledAssistant(message: ThreadMessages[number]): boolean {
+  const status = message.status;
+  return (
+    message.role === "assistant" &&
+    extractText(message.content).length === 0 &&
+    (status?.type === "running" ||
+      (status?.type === "incomplete" && status.reason === "cancelled"))
+  );
+}
+
+/**
+ * Removes status-proven empty canceled predecessor exchanges from the raw
+ * branch a turn starts with, so no model reads them again. Latest questions
+ * and partial replies remain available for retry, with stored and displayed
+ * history intact. A question no model received yet also stays, because the
+ * turn that overtook it is the first one that can answer it.
+ */
+export function excludeCanceledExchanges(
+  options: Readonly<{
+    messages: ThreadMessages;
+    /** IDs of the user messages no model has received. */
+    unsentQuestionIds: ReadonlySet<string>;
+  }>,
+): ThreadMessages {
+  const { messages, unsentQuestionIds } = options;
+  const latestUser = messages.findLastIndex(propEq("role", "user"));
+  let precedingUser = -1;
+  const excluded = new Set<number>();
+  messages.forEach((message, index) => {
+    if (message.role === "user") {
+      precedingUser = index;
+      return;
+    }
+    const question = messages[precedingUser];
+    const isUnsent =
+      question !== undefined && unsentQuestionIds.has(question.id);
+    if (!isUnsent && _isEmptyCanceledAssistant(message)) {
+      excluded.add(index);
+      if (precedingUser >= 0 && precedingUser !== latestUser) {
+        excluded.add(precedingUser);
+      }
+    }
+  });
+  return messages.filter((_message, index) => {
+    return !excluded.has(index);
+  });
 }
 
 function _toApiMessages(
@@ -177,8 +229,9 @@ export async function prepareTurnMessages(
     isAgentTurn: boolean;
   }>,
 ): Promise<TurnMessages> {
+  const { messages } = options;
   const apiMessages = _toApiMessages({
-    messages: options.messages,
+    messages,
     isForHostedModel: true,
   });
   const gadgetContext = await _loadGadgetContext({
@@ -188,7 +241,7 @@ export async function prepareTurnMessages(
   });
   // Offline answers and real values stay readable on the device.
   const localTokenMessages = _toApiMessages({
-    messages: options.messages,
+    messages,
     isForHostedModel: false,
   });
   return {

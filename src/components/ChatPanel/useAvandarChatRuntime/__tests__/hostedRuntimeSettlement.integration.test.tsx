@@ -18,6 +18,7 @@ import {
   getProxyLastUserText,
   sendThreadMessage,
 } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/agentRuntime.fixtures";
+import { delayNextPageRead } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/delayedPageRead.fixtures";
 import {
   BIASED_PROMPT,
   BIASED_SUGGESTION,
@@ -27,7 +28,6 @@ import {
   sendMessageAndWaitForReply,
   settleLatestConsentModal,
 } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/hostedConsentLifecycle.fixtures";
-import { readAgentPageContext } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import { PendingAcks } from "@/components/privacy/privacy-helpers/PendingAcks";
 import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
 import {
@@ -112,7 +112,7 @@ vi.mock("@/lib/agent/dataAgent/browser/DataAgentFeature", () => {
   return { DataAgentFeature: { isEnabled: vi.fn().mockReturnValue(true) } };
 });
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs",
+  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs",
   { spy: true },
 );
 
@@ -141,20 +141,11 @@ async function _expectRunSettled(
 async function _startDelayedReadTurn(
   options: Readonly<{ runtime: AssistantRuntime; prompt: string }>,
 ): Promise<{ resolveRead: () => void; runEnds: RunEndTracker }> {
-  const delayed = Promise.withResolvers<{ app: "other" }>();
   const runEnds = _trackRunEnds(options.runtime);
-  const previousCalls = vi.mocked(readAgentPageContext).mock.calls.length;
-  vi.mocked(readAgentPageContext).mockReturnValueOnce(delayed.promise);
+  const delayedPage = delayNextPageRead();
   sendThreadMessage(options.runtime, options.prompt);
-  await vi.waitFor(() => {
-    expect(readAgentPageContext).toHaveBeenCalledTimes(previousCalls + 1);
-  });
-  return {
-    resolveRead: () => {
-      delayed.resolve({ app: "other" });
-    },
-    runEnds,
-  };
+  await delayedPage.waitUntilStarted();
+  return { resolveRead: delayedPage.finish, runEnds };
 }
 
 async function _sendAndStopDelayedTurn(
@@ -296,7 +287,7 @@ describe("hosted runtime settlement and switch isolation", () => {
   });
 
   it("handles rapid A -> B -> A without clobbering consent or the returned session abort controller", async () => {
-    const delayedPage = Promise.withResolvers<{ app: "other" }>();
+    const delayedPage = delayNextPageRead();
     const harness = mountHostedConsentLifecycle({
       workspaceId: "ws-aba",
       userId: "u-1",
@@ -305,15 +296,12 @@ describe("hosted runtime settlement and switch isolation", () => {
     const firstRuntime = harness.getRuntime();
     const firstRunEnds = _trackRunEnds(firstRuntime);
     try {
-      vi.mocked(readAgentPageContext).mockReturnValueOnce(delayedPage.promise);
       sendThreadMessage(firstRuntime, BIASED_PROMPT);
       await settleLatestConsentModal({
         openModalMock,
         decision: { action: "send", useSuggestion: true },
       });
-      await vi.waitFor(() => {
-        expect(readAgentPageContext).toHaveBeenCalledTimes(1);
-      });
+      await delayedPage.waitUntilStarted();
       harness.switchTo({
         workspaceId: "ws-aba",
         userId: "u-1",
@@ -335,7 +323,7 @@ describe("hosted runtime settlement and switch isolation", () => {
       _expectApprovedFollowUp();
       expect(onUnhandled).not.toHaveBeenCalled();
     } finally {
-      delayedPage.resolve({ app: "other" });
+      delayedPage.finish();
       firstRunEnds.unsubscribe();
       harness.unmount();
     }

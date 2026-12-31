@@ -1,13 +1,15 @@
-import { i18n } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
+import { noop } from "@avandar/utils";
+import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
 import { applyChatTurnResponse } from "@/components/ChatPanel/applyChatTurnResponse/applyChatTurnResponse";
-import { recordClarificationShown } from "@/components/ChatPanel/recordClarificationShown/recordClarificationShown";
 import { approveGeneratedSqlAssumptions } from "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/approveGeneratedSqlAssumptions";
+import { buildTurnResponseHandlers } from "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/buildTurnResponseHandlers";
+import { isTurnResponseAbandoned } from "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/isTurnResponseAbandoned";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import {
   assumptionNeedsSignInOrApproval,
   buildSqlNotAppliedAssistantText,
 } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import { applyHostedDashboardEdit } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedDashboardEdit";
 import { applyHostedMapOrBlockedResponse } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse";
 import { dashboardBlockToExplorerResponse } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlockToExplorerResponse/dashboardBlockToExplorerResponse";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
@@ -16,53 +18,9 @@ import { waitForAppliedSqlOutcome } from "@/components/ChatPanel/useAvandarChatR
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { isSchemaAnswerTurn } from "@/lib/agent/schemaAnswer/isSchemaAnswerTurn";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
-import { runUntilAborted } from "@/lib/utils/runUntilAborted";
-import { notifyError } from "@/utils/notifications/notify";
-import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
-import { applyCreatedCaseTypes } from "@/views/OntologyDesignerApp/applyCreatedCaseTypes/applyCreatedCaseTypes";
-import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
-import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
-import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
-import type { User } from "$/models/User/User";
-import type { Workspace } from "$/models/Workspace/Workspace";
-import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
-import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import type { ApplyChatModelTurnResponseOptions } from "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse.types";
 import type { AppliedSqlOutcome } from "@/components/ChatPanel/useAvandarChatRuntime/waitForAppliedSqlOutcome/waitForAppliedSqlOutcome";
-import type {
-  DashboardEditorAppState,
-  DashboardEditorStateManager,
-} from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
-import type { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
-import type { useSqlToStructuredQuery } from "@/views/DataExplorerApp/QueryForm/useSqlToStructuredQuery";
 import type { ChatModelRunResult } from "@assistant-ui/react";
-import type { MutableRefObject } from "react";
-
-type ApplyChatModelTurnResponseOptions = {
-  response: ChatResponse.T;
-  apiMessages: readonly ChatClientMessage.T[];
-  /**
-   * The question as labels on this device show it, each mention as
-   * `@Name`. Defaults to the last question in `apiMessages`.
-   */
-  questionLabel?: string;
-  currentUser: User.T | undefined;
-  currentPageContext: ChatPageContext.T;
-  /** Live page context ref, checked after async map access verification. */
-  pageContextRef?: MutableRefObject<ChatPageContext.T>;
-  workspaceId: Workspace.Id;
-  signal?: AbortSignal;
-  isGenerationStale: () => boolean;
-  copyRef: MutableRefObject<ChatRuntimeCopy>;
-  parseSqlRef: MutableRefObject<
-    ReturnType<typeof useSqlToStructuredQuery>["parseSql"]
-  >;
-  dashboardEditorStateRef: MutableRefObject<DashboardEditorAppState>;
-  dataExplorerDispatch: ReturnType<typeof DataExplorerStateManager.useDispatch>;
-  dashboardEditorDispatch: ReturnType<
-    typeof DashboardEditorStateManager.useDispatch
-  >;
-  chatPanelDispatch: ReturnType<typeof ChatPanelStateManager.useDispatch>;
-};
 
 type ReviewSqlOptions = Readonly<
   Pick<
@@ -78,17 +36,11 @@ type ReviewSqlOptions = Readonly<
   > & { sql: string }
 >;
 
-function _isAbandoned(
-  options: Readonly<{ signal?: AbortSignal; isGenerationStale: () => boolean }>,
-): boolean {
-  return Boolean(options.signal?.aborted) || options.isGenerationStale();
-}
-
 async function _reviewAndApplySql(
   options: Readonly<ReviewSqlOptions>,
 ): Promise<boolean> {
   const isApproved = await approveGeneratedSqlAssumptions(options);
-  if (!isApproved || _isAbandoned(options)) {
+  if (!isApproved || isTurnResponseAbandoned(options)) {
     return false;
   }
   const prompt =
@@ -136,98 +88,6 @@ async function _getAppliedSqlOutcome(
     : "unknown";
 }
 
-function _queueDashboardBlockHandler(
-  options: Readonly<ApplyChatModelTurnResponseOptions>,
-) {
-  return (block: NonNullable<ChatResponse.T["dashboardBlock"]>): void => {
-    if (
-      _isAbandoned(options) ||
-      !shouldQueueDashboardBlock(options.currentPageContext.dashboardId)
-    ) {
-      return;
-    }
-    const payload = ChatAnalyticsPayloads.fromDashboardBlock({
-      block,
-      dashboardId: options.currentPageContext.dashboardId,
-      editorState: options.dashboardEditorStateRef.current,
-    });
-    options.dashboardEditorDispatch.queuePendingBlock({
-      pendingId: crypto.randomUUID(),
-      block: buildPendingDashboardBlock(block),
-      dashboardId: options.currentPageContext.dashboardId,
-    });
-    void AnalyticsClient.logEvent({
-      event: "dashboard.block_added_via_chat",
-      workspaceId: options.workspaceId,
-      app: "dashboards",
-      payload,
-    });
-  };
-}
-
-function _recordClarificationIfCurrent(
-  options: Readonly<ApplyChatModelTurnResponseOptions>,
-) {
-  return async (
-    clarification: NonNullable<ChatResponse.T["clarification"]>,
-  ) => {
-    if (_isAbandoned(options)) {
-      return undefined;
-    }
-    return runUntilAborted({
-      signal: options.signal,
-      operation: () => {
-        return recordClarificationShown({
-          workspaceId: options.workspaceId,
-          clarification,
-        });
-      },
-    });
-  };
-}
-
-function _buildTurnResponseHandlers(
-  options: Readonly<ApplyChatModelTurnResponseOptions>,
-) {
-  return {
-    queueDashboardBlock: _queueDashboardBlockHandler(options),
-    applyCreatedCaseTypes: (
-      caseTypes: NonNullable<ChatResponse.T["createdCaseTypes"]>,
-    ) => {
-      if (_isAbandoned(options)) {
-        return;
-      }
-      void applyCreatedCaseTypes({
-        caseTypes,
-        workspaceId: options.workspaceId,
-      }).catch(() => {
-        notifyError({
-          title: i18n._(msg`Could not create those case types`),
-        });
-      });
-    },
-    setPendingClarification: (
-      clarification: Parameters<
-        ApplyChatModelTurnResponseOptions["chatPanelDispatch"]["setPendingClarification"]
-      >[0],
-    ) => {
-      if (!_isAbandoned(options)) {
-        options.chatPanelDispatch.setPendingClarification(clarification);
-      }
-    },
-    setPendingCaseTypeDraft: (
-      draft: Parameters<
-        ApplyChatModelTurnResponseOptions["chatPanelDispatch"]["setPendingCaseTypeDraft"]
-      >[0],
-    ) => {
-      if (!_isAbandoned(options)) {
-        options.chatPanelDispatch.setPendingCaseTypeDraft(draft);
-      }
-    },
-    recordClarificationShown: _recordClarificationIfCurrent(options),
-  };
-}
-
 async function _applyGeneratedSqlIfNeeded(
   options: Readonly<{
     turn: Readonly<ApplyChatModelTurnResponseOptions>;
@@ -251,7 +111,7 @@ async function _applyGeneratedSqlIfNeeded(
   const sqlApplied = generatedSql
     ? await _reviewAndApplySql({ ...turn, sql: generatedSql })
     : false;
-  if (_isAbandoned(turn)) {
+  if (isTurnResponseAbandoned(turn)) {
     return { sqlApplied, sqlOutcome: undefined };
   }
   if (sqlApplied) {
@@ -298,44 +158,94 @@ function _buildDashboardBlockFallback(
     : copy.dashboardOnlyBlock;
 }
 
-async function _finishAppliedTurn(
+function _runHostedDashboardEdit(
+  options: Readonly<ApplyChatModelTurnResponseOptions>,
+) {
+  return applyHostedDashboardEdit({
+    response: options.response,
+    currentPageContext: options.currentPageContext,
+    workspaceId: options.workspaceId,
+    turnId: options.turnId,
+    editorRoute: options.editorRoute,
+    abortSignal: options.signal,
+    dashboardSnapshot: options.dashboardSnapshot,
+    isGenerationStale: options.isGenerationStale,
+    copyRef: options.copyRef,
+    approveSql: (sql) => {
+      return approveGeneratedSqlAssumptions({ ...options, sql });
+    },
+    dashboardEditorStateRef: options.dashboardEditorStateRef,
+    dashboardEditorDispatch: options.dashboardEditorDispatch,
+    dashboardEditBridge: options.dashboardEditBridge,
+  });
+}
+
+async function _finalizeTurnResponse(params: {
+  options: Readonly<ApplyChatModelTurnResponseOptions>;
+  sqlOutcome: AppliedSqlOutcome | undefined;
+  dashboardEditResult: Awaited<ReturnType<typeof applyHostedDashboardEdit>>;
+}): Promise<ChatModelRunResult> {
+  const { options, sqlOutcome, dashboardEditResult } = params;
+  const copy = options.copyRef.current;
+  const response = dashboardEditResult.overrideText
+    ? { ...options.response, assistantText: dashboardEditResult.overrideText }
+    : options.response;
+  const handlers = buildTurnResponseHandlers(options);
+  const result = await applyChatTurnResponse({
+    response,
+    dashboardBlockFallback: dashboardEditResult.handled
+      ? undefined
+      : _buildDashboardBlockFallback(options),
+    sqlOutcome,
+    sqlOutcomeCopy: {
+      rows: copy.sqlResultsReady,
+      empty: copy.sqlResultsEmpty,
+      failed: copy.sqlQueryFailed,
+      unknown: copy.sqlQueryApplied,
+    },
+    handlers: dashboardEditResult.handled
+      ? { ...handlers, queueDashboardBlock: noop }
+      : handlers,
+  });
+  if (isTurnResponseAbandoned(options)) {
+    return { content: [] };
+  }
+  if (dashboardEditResult.modelText === undefined) {
+    return result;
+  }
+  return {
+    ...result,
+    metadata: {
+      ...result.metadata,
+      custom: {
+        ...result.metadata?.custom,
+        ...HostedAnswerText.toMetadata(dashboardEditResult.modelText).custom,
+      },
+    },
+  };
+}
+
+function _applyMapOrBlockedResponse(
   options: Readonly<{
     turn: Readonly<ApplyChatModelTurnResponseOptions>;
     explorerResponse:
       | ReturnType<typeof dashboardBlockToExplorerResponse>
       | undefined;
   }>,
-): Promise<ChatModelRunResult> {
-  const { sqlApplied, sqlOutcome } = await _applyGeneratedSqlIfNeeded({
-    turn: options.turn,
-    explorerResponse: options.explorerResponse,
-  });
-  if (_isAbandoned(options.turn)) {
-    return { content: [] };
-  }
-  const isBlockedByApproval =
-    Boolean(options.turn.response.generatedSql) &&
-    !sqlApplied &&
-    assumptionNeedsSignInOrApproval(
-      options.turn.response,
-      options.turn.apiMessages,
-    );
-  if (isBlockedByApproval) {
-    return _buildUnappliedSqlResult(options.turn);
-  }
-  const applied = await applyChatTurnResponse({
-    response: options.turn.response,
-    dashboardBlockFallback: _buildDashboardBlockFallback(options.turn),
-    sqlOutcome,
-    sqlOutcomeCopy: {
-      rows: options.turn.copyRef.current.sqlResultsReady,
-      empty: options.turn.copyRef.current.sqlResultsEmpty,
-      failed: options.turn.copyRef.current.sqlQueryFailed,
-      unknown: options.turn.copyRef.current.sqlQueryApplied,
+): Promise<ChatModelRunResult | undefined> {
+  const { turn, explorerResponse } = options;
+  return applyHostedMapOrBlockedResponse({
+    turn: {
+      ...turn,
+      isGenerationStale: () => {
+        return isTurnResponseAbandoned(turn);
+      },
+      placeBlock: () => {
+        return _runHostedDashboardEdit(turn);
+      },
     },
-    handlers: _buildTurnResponseHandlers(options.turn),
+    explorerResponse,
   });
-  return _isAbandoned(options.turn) ? { content: [] } : applied;
 }
 
 async function _applyTurnResponseBody(
@@ -345,25 +255,37 @@ async function _applyTurnResponseBody(
     rawOptions.currentPageContext.app === "data-explorer"
       ? dashboardBlockToExplorerResponse(rawOptions.response)
       : undefined;
-  const earlyResult = await applyHostedMapOrBlockedResponse({
-    turn: {
-      ...rawOptions,
-      isGenerationStale: () => {
-        return _isAbandoned(rawOptions);
-      },
-      queueBlock: _queueDashboardBlockHandler(rawOptions),
-    },
+  const earlyResult = await _applyMapOrBlockedResponse({
+    turn: rawOptions,
     explorerResponse,
   });
   if (earlyResult) {
     return earlyResult;
   }
-  return _finishAppliedTurn({
-    turn: explorerResponse
-      ? { ...rawOptions, response: explorerResponse.response }
-      : rawOptions,
+  const options = explorerResponse
+    ? { ...rawOptions, response: explorerResponse.response }
+    : rawOptions;
+  const { sqlApplied, sqlOutcome } = await _applyGeneratedSqlIfNeeded({
+    turn: options,
     explorerResponse,
   });
+  if (isTurnResponseAbandoned(options)) {
+    return { content: [] };
+  }
+  const isBlockedByApproval =
+    Boolean(options.response.generatedSql) &&
+    !sqlApplied &&
+    assumptionNeedsSignInOrApproval(options.response, options.apiMessages);
+  if (isBlockedByApproval) {
+    options.onTurnApplied?.(options.response);
+    return _buildUnappliedSqlResult(options);
+  }
+  const dashboardEditResult = await _runHostedDashboardEdit(options);
+  if (dashboardEditResult.stale || isTurnResponseAbandoned(options)) {
+    return { content: [] };
+  }
+  options.onTurnApplied?.(dashboardEditResult.retrySource ?? options.response);
+  return _finalizeTurnResponse({ options, sqlOutcome, dashboardEditResult });
 }
 
 /**
@@ -374,13 +296,13 @@ async function _applyTurnResponseBody(
 export async function applyChatModelTurnResponse(
   rawOptions: Readonly<ApplyChatModelTurnResponseOptions>,
 ): Promise<ChatModelRunResult> {
-  if (_isAbandoned(rawOptions)) {
+  if (isTurnResponseAbandoned(rawOptions)) {
     return { content: [] };
   }
   try {
     return await _applyTurnResponseBody(rawOptions);
   } catch (error) {
-    if (_isAbandoned(rawOptions)) {
+    if (isTurnResponseAbandoned(rawOptions)) {
       return { content: [] };
     }
     throw error;

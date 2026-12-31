@@ -11,8 +11,14 @@ import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStat
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { AgentQueryResultData } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import type { DashboardSnapshot } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshotHelpers/dashboardSnapshotHelpers";
+import type { TurnOwnershipClaim } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
 import type { DataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { SqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
+import type {
+  DashboardEditBridge,
+  DashboardEditRoute,
+} from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import type {
   DashboardEditorAppState,
   DashboardEditorStateManager,
@@ -36,8 +42,38 @@ export type AgentTurnGadgetContext = {
   contexts: ReadonlyMap<string, AgentGadgetContext> | undefined;
 };
 
+/** Per-conversation opaque references (`[dashboard N]`) for hosted turns. */
+export type HostedDashboardAliasRegistry = {
+  /** Monotonic dashboardId -> `[dashboard N]` mapping (never reassigned). */
+  byId: Map<string, string>;
+  /** Active `[dashboard n]` -> dashboardId mappings for the current turn. */
+  activeByAlias: Map<string, string>;
+  /** Current device-local names, used only when restoring active references. */
+  nameById: Map<string, string>;
+  /** IDs whose current page draft name wins over saved gadget/card names. */
+  authoritativeIds: Set<string>;
+  /** Raw dashboard names seen in this conversation, for text masking only. */
+  maskedNames: Map<string, string>;
+  /**
+   * Aliases captured once from stored history before this conversation began.
+   */
+  readonly shadowedAliases: ReadonlySet<string>;
+  nextIndex: number;
+};
+
 /** The chat runtime pieces a data agent turn uses, online or offline. */
 export type DataAgentTurnOptions = {
+  /** Validated outer-entry ask order, shared by hosted and offline runners. */
+  ownershipClaim?: TurnOwnershipClaim;
+  /** Scoped opaque dashboard aliases for hosted turns. */
+  dashboardAliases?: HostedDashboardAliasRegistry;
+  /** Initial hosted ask stays guarded until a first ask commits. */
+  isInitialConversationAsk?: boolean;
+  /**
+   * Aborts when this turn's ask is stopped or a newer turn takes over. Set
+   * when the ask starts, so a turn still in setup has none.
+   */
+  turnCancelSignal?: AbortSignal;
   apiMessages: readonly ChatClientMessage.T[];
   workspaceId: Workspace.Id;
   currentUser: User.T | undefined;
@@ -102,7 +138,13 @@ export type DataAgentTurnOptions = {
     dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
     /** Reads the editor's state now, for a block's analytics payload. */
     getState: () => DashboardEditorAppState;
+    bridge?: DashboardEditBridge;
+    route?: DashboardEditRoute;
   };
+  /** Turn-local identifier for dashboard edit delivery and snapshot binding. */
+  turnId?: string;
+  /** Device-local top-level dashboard anchor map for this turn. */
+  dashboardSnapshot?: DashboardSnapshot;
   /** The chat session the turn belongs to, for its dashboard cards. */
   sessionId?: string;
   /**
@@ -115,6 +157,8 @@ export type DataAgentTurnOptions = {
    * reply will be thrown away. Then nothing about the reply is recorded.
    */
   isStale?: () => boolean;
+  /** Runs when the agent's model is about to receive the question. */
+  onQuestionSent?: () => void;
   /**
    * Aborts when the chat runtime stops this run: a newer message was sent or
    * the run was cancelled. Stops the agent, its query, and a consent prompt.
@@ -151,6 +195,8 @@ export type AgentConversationState = {
   sqlVault: SqlPlaceholderVault;
   /** Dashboard cards this turn added to the chat. Reset every turn. */
   dashboardCards: AgentDashboardBlockData[];
+  /** Conversation-local monotonic token allocator for dashboard inventories. */
+  allocateDashboardToken?: () => string;
   /**
    * The last query this turn showed, and where it went, for the turn's one
    * `chat.sql_generated`. Reset every turn, and cleared when a newer message
@@ -178,6 +224,17 @@ export type AgentAskRecord = {
 /** One conversation's agent, the turn it is answering, and its results. */
 export type DataAgentConversation = AgentConversationState & {
   dataAgent: DataAgent;
+  /** True once the agent took a first ask, which carries the recap. */
+  hasCommittedInitialRecap?: boolean;
+  /**
+   * The thread before a hosted conversation's first ask, held only until the
+   * agent takes one, so a canceled first question stays out of the recap.
+   */
+  initialRecapPrefix?: readonly ChatClientMessage.T[];
+  /** The thread `initialRecapPrefix` was last used for. */
+  initialAttempt?: AgentAskRecord;
+  /** Per-conversation opaque aliases (`Dashboard #1`, ...) for hosted turns. */
+  dashboardAliases?: HostedDashboardAliasRegistry;
   /**
    * The datasets the agent was created with. Table aliases are positional,
    * so every page block in this conversation is built from this same list.
@@ -197,7 +254,10 @@ export type DataAgentConversation = AgentConversationState & {
   lastAttachedBlock?: string;
   /** The agent's run in progress, if any. A conversation runs one at once. */
   activeAsk?: Promise<unknown>;
-  /** Cancels the active ask, including preparation before Pi starts. */
+  /**
+   * Cancels the active ask, including preparation before Pi starts. Aborted
+   * when the turn is stopped or a newer turn takes over.
+   */
   activeAskController?: AbortController;
   /**
    * The last ask whose message reached the agent, used to classify retries
@@ -211,7 +271,8 @@ export type DataAgentConversation = AgentConversationState & {
 export type RecordConversationAskOptions<Reply> = {
   conversation: DataAgentConversation;
   turn: Readonly<DataAgentTurnOptions>;
-  ask: () => Promise<Reply>;
+  /** Runs the ask. `signal` aborts when the turn is stopped or overtaken. */
+  ask: (signal: AbortSignal) => Promise<Reply>;
   onKept: () => void;
   onDiscarded?: () => void;
 };

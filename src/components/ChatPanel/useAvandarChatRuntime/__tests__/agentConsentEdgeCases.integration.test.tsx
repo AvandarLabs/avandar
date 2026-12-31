@@ -2,7 +2,8 @@
  * Covers remaining consent-boundary edge cases: duplicate approved messages
  * assigning the single-use ack to the newest index, suggestion dispatch and
  * retry on the hosted agent path, cancellation after approval recovering the
- * suggestion, and restoring mention tokens inside an agent-path rewrite.
+ * suggestion, restoring mention tokens inside an agent-path rewrite, and which
+ * stopped or overtaken questions the next prompt brings along.
  */
 import { Model } from "@avandar/models";
 import { act } from "@testing-library/react";
@@ -23,8 +24,10 @@ import {
   sendThreadMessage,
   waitForThreadIdle,
 } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/agentRuntime.fixtures";
+import { delayNextPageRead } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/delayedPageRead.fixtures";
+import { sendMessageAndWaitForReply } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/hostedConsentLifecycle.fixtures";
 import { restoreMentionTokensFromLocalText } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/hostedTurnConsentHelpers";
-import { readAgentPageContext } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import { readAgentPageContextWithLocalDashboard } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs";
 import { detectBias } from "@/components/privacy/privacy-helpers/detectBias/detectBias";
 import { PendingAcks } from "@/components/privacy/privacy-helpers/PendingAcks";
 import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
@@ -117,7 +120,7 @@ vi.mock("@/lib/agent/dataAgent/browser/DataAgentFeature", () => {
   return { DataAgentFeature: { isEnabled: vi.fn().mockReturnValue(true) } };
 });
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs",
+  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs",
   { spy: true },
 );
 
@@ -199,7 +202,9 @@ describe("agent consent edge cases", () => {
   });
 
   it("recovers an approved suggestion cancelled during delayed page read and allows retrying a denied turn anew", async () => {
-    const delayedPage = Promise.withResolvers<{ app: "other" }>();
+    const delayedPage = Promise.withResolvers<{
+      pageContext: { app: "other" };
+    }>();
     counter += 1;
     const { adapter } = makeTestChatAdapter({
       workspaceId: `ws-edge-${counter}`,
@@ -216,7 +221,9 @@ describe("agent consent edge cases", () => {
       await waitForThreadIdle(runtime);
       expect(streamProxyMock).not.toHaveBeenCalled();
 
-      vi.mocked(readAgentPageContext).mockReturnValueOnce(delayedPage.promise);
+      vi.mocked(readAgentPageContextWithLocalDashboard).mockReturnValueOnce(
+        delayedPage.promise,
+      );
       const deniedAssistantId = runtime.thread.getState().messages.at(-1)!.id;
       act(() => {
         runtime.thread.getMessageById(deniedAssistantId).reload();
@@ -226,7 +233,7 @@ describe("agent consent edge cases", () => {
       });
       _decide({ action: "send", useSuggestion: true });
       await vi.waitFor(() => {
-        expect(readAgentPageContext).toHaveBeenCalledTimes(1);
+        expect(readAgentPageContextWithLocalDashboard).toHaveBeenCalledTimes(1);
       });
       act(() => {
         runtime.thread.cancelRun();
@@ -241,10 +248,83 @@ describe("agent consent edge cases", () => {
       expect(sent).toContain(SUGGESTION);
       expect(sent).not.toContain(BIASED);
     } finally {
-      delayedPage.resolve({ app: "other" });
+      delayedPage.resolve({ pageContext: { app: "other" } });
       unmount();
     }
   });
+
+  it("brings along a clean question overtaken before the model had it", async () => {
+    counter += 1;
+    const { adapter } = makeTestChatAdapter({
+      workspaceId: `ws-edge-${counter}`,
+      userId: "user-1",
+      sessionId: `s-${counter}`,
+    });
+    const { runtime, unmount } = await mountLocalRuntime(adapter);
+    const delayedPage = delayNextPageRead();
+    try {
+      sendThreadMessage(runtime, "Count clinic visits");
+      await delayedPage.waitUntilStarted();
+      await sendMessageAndWaitForReply(runtime, "Only California?");
+      const sent = getProxyLastUserText(streamProxyMock.mock.calls[0]![1]);
+      expect(sent).toContain("Count clinic visits");
+      expect(sent).toContain("Only California?");
+    } finally {
+      delayedPage.finish();
+      unmount();
+    }
+  });
+
+  it.each(["stopped", "overtaken"] as const)(
+    "leaves a question %s while the model was answering out of the next prompt",
+    async (end) => {
+      counter += 1;
+      const { adapter } = makeTestChatAdapter({
+        workspaceId: `ws-edge-${counter}`,
+        userId: "user-1",
+        sessionId: `s-${counter}`,
+      });
+      const { runtime, unmount } = await mountLocalRuntime(adapter);
+      try {
+        // A conversation's first ask is guarded apart, so keep one first.
+        await sendMessageAndWaitForReply(runtime, "How many clinics?");
+        streamProxyMock.mockImplementationOnce((model, context, options) => {
+          if (end === "stopped") {
+            runtime.thread.cancelRun();
+          } else {
+            void runtime.thread.append("Only California?");
+          }
+          return scriptedStream([textMessage("Late reply.")])(
+            model,
+            context,
+            options,
+          );
+        });
+        sendThreadMessage(runtime, "Count clinic visits");
+        await vi.waitFor(() => {
+          expect(streamProxyMock.mock.calls.length).toBeGreaterThan(1);
+        });
+        if (end === "stopped") {
+          await waitForThreadIdle(runtime);
+          await sendMessageAndWaitForReply(runtime, "Only California?");
+        }
+        await vi.waitFor(() => {
+          expect(streamProxyMock).toHaveBeenCalledTimes(3);
+        });
+        await waitForThreadIdle(runtime);
+
+        const payload = JSON.stringify(
+          streamProxyMock.mock.calls[2]![1].messages,
+        );
+        expect(payload).toContain("How many clinics?");
+        expect(payload).toContain("Only California?");
+        expect(payload).not.toContain("Count clinic visits");
+        expect(payload).not.toContain("Late reply.");
+      } finally {
+        unmount();
+      }
+    },
+  );
 
   it("restores raw mention tokens when a suggestion echoes a local gadget mention name", () => {
     const ref: Gadget.Ref = {

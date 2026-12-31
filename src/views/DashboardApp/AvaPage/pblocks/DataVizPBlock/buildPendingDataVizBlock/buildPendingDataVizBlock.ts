@@ -8,5 +8,5 @@ import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 export function buildPendingDataVizBlock(
   block: Extract<ChatGeneratedDashboardBlock, { kind: "DataViz" }>,
 ): AvaPageData["content"][number] {
-  return buildPendingDashboardBlock(block);
+  return buildPendingDashboardBlock({ block });
 }

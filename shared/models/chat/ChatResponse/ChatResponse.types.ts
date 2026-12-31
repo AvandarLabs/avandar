@@ -32,10 +32,23 @@ export type ChatResponseRead = Model.Base<
     clarification?: ChatClarifyRequest;
     /**
      * Present when the model called the `addDashboardBlock` tool while the
-     * user was editing a dashboard. The frontend appends the block to the
-     * Puck data via `DashboardEditorStateManager.queuePendingBlock`.
+     * user was editing a dashboard. The frontend inserts the block into the
+     * Puck data via `DashboardEditBridge` or `DashboardEditorStateManager`.
      */
     dashboardBlock?: ChatGeneratedDashboardBlock;
+    /**
+     * Present when the model called `renameDashboard` while the user was
+     * editing a dashboard.
+     */
+    dashboardRename?: { title: string };
+    /**
+     * Present when a dashboard edit tool call was rejected on the server
+     * because the route does not support it or the payload was invalid.
+     */
+    dashboardEditRejected?: {
+      kind: "rename" | "insert";
+      reason: "unavailable" | "invalid";
+    };
     /**
      * Set when a hosted Map placement was rejected because the requested map
      * was missing, malformed, mixed with other tool calls, or inaccessible.

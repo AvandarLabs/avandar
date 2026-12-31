@@ -64,6 +64,7 @@ function _fromDashboardBlock(
       DashboardEditorAppState,
       "activeDashboardId" | "editorData"
     >;
+    blockCountAfter?: number;
   }>,
 ): AnalyticsEventPayloads["dashboard.block_added_via_chat"] {
   const { dashboardId, editorState } = options;
@@ -71,9 +72,9 @@ function _fromDashboardBlock(
     editorState && dashboardId === editorState.activeDashboardId
       ? editorState.editorData
       : undefined;
-  const blockCountAfter = editorData
-    ? editorData.content.length + 1
-    : undefined;
+  const blockCountAfter =
+    options.blockCountAfter ??
+    (editorData ? editorData.content.length + 1 : undefined);
 
   return excludeUndefinedShallow({
     blockKind: options.block.kind,

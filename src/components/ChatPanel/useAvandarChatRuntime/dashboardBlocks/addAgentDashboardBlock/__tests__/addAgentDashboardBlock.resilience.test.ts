@@ -42,6 +42,7 @@ function _turn(options: {
 }): DataAgentTurnOptions {
   return createPartialDoubleForTest<DataAgentTurnOptions>({
     workspaceId: "ws-1",
+    apiMessages: [],
     isStale: options.isStale,
     dashboardEditor: options.activeDashboardId
       ? {

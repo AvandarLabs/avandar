@@ -10,13 +10,13 @@ import {
   dashboardMapCapableAddendum,
   unifiedSystemPrefix,
 } from "@sbfn/chat/PostChatMessages/prompt/buildSystemPrompts.ts";
-import { getLastUserPromptFromMessages } from "@sbfn/chat/PostChatMessages/prompt/getLastUserPromptFromMessages.ts";
 import { makeChatToolConfigFromOptions } from "@sbfn/chat/PostChatMessages/prompt/makeChatToolConfigFromOptions.ts";
 import { makeChatTurnSuffixFromOptions } from "@sbfn/chat/PostChatMessages/prompt/makeChatTurnSuffixFromOptions.ts";
 import { runChatAttemptsWithEscalation } from "@sbfn/chat/PostChatMessages/runChatAttemptsWithEscalation/runChatAttemptsWithEscalation.ts";
 import { buildSqlSystemPrompt } from "@sbfn/chat/utils/buildSqlSystemPrompt/buildSqlSystemPrompt.ts";
 import { DashboardMaps } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
+import { getLastUserPromptFromMessages } from "$/utils/chat/getLastUserPromptFromMessages.ts";
 import type { DashboardMapContext } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage.ts";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext.ts";
@@ -100,6 +100,7 @@ function _buildRequestBody(
     ...makeChatToolConfigFromOptions({
       clarificationCapReached: options.clarificationCapReached,
       app: context.app,
+      dashboardId: context.dashboardId,
       supportsDashboardMaps,
     }),
   };
@@ -127,7 +128,11 @@ function _buildAssistantText({
   if (clarification) {
     return clarification.question;
   }
-  if (dashboardBlock) {
+  if (
+    dashboardBlock ||
+    parsed.dashboardRename ||
+    parsed.dashboardEditRejected
+  ) {
     return "";
   }
   if (parsed.createdCaseTypes && parsed.createdCaseTypes.length > 0) {
@@ -164,6 +169,12 @@ function _toChatResponse({
     ...(generatedSql ? { generatedSql: generatedSql } : {}),
     ...(clarification ? { clarification } : {}),
     ...(dashboardBlock ? { dashboardBlock } : {}),
+    ...(parsed.dashboardRename
+      ? { dashboardRename: parsed.dashboardRename }
+      : {}),
+    ...(parsed.dashboardEditRejected
+      ? { dashboardEditRejected: parsed.dashboardEditRejected }
+      : {}),
     ...(parsed.mapUnavailable && supportsDashboardMaps
       ? { mapUnavailable: true }
       : {}),
@@ -231,6 +242,8 @@ export async function runChatTurn(
     concepts: options.schema.concepts,
     columns: options.schema.columns,
     skipSqlExtraction: options.context.app === "case-manager",
+    app: options.context.app,
+    dashboardId: options.context.dashboardId,
     allowedMapIds: mapPromptSection?.allowedMapIds,
   });
   return {

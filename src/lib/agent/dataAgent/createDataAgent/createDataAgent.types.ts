@@ -104,6 +104,8 @@ export type DataAgent = {
       message: string;
       askOptions?: DataAgentAskOptions;
       signal?: AbortSignal;
+      /** Runs when the model is about to receive the message. */
+      onQuestionSent?: () => void;
     }>,
   ) => Promise<DataAgentReply>;
 };

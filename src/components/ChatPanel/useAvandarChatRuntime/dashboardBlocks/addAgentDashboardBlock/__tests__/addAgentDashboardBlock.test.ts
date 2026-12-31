@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
+import { makeDashboardBlockTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/__tests__/addAgentDashboardBlock.fixtures";
 import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/addAgentDashboardBlock";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
@@ -38,39 +40,10 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 
 const HEADING = { kind: "HeadingBlock", text: "Deaths" } as const;
 
-/** The open editor, showing two blocks of the open dashboard. */
-const EDITOR_STATE = {
-  activeDashboardId: "d-open",
-  editorData: {
-    content: [
-      { type: "Card", props: { id: "block-1", content: [], title: "First" } },
-      { type: "Card", props: { id: "block-2", content: [], title: "Second" } },
-    ],
-  },
-};
-
-function _turn(overrides: Partial<DataAgentTurnOptions>): DataAgentTurnOptions {
-  return {
-    workspaceId: "ws-1",
-    pageContext: {
-      app: "dashboard",
-      dashboard: { id: "d-open", name: "COVID 2022", tiles: [] },
-    },
-    dashboardEditor: {
-      activeDashboardId: "d-open",
-      dispatch: { queuePendingBlock: vi.fn() },
-      getState: () => {
-        return EDITOR_STATE;
-      },
-    },
-    ...overrides,
-  } as DataAgentTurnOptions;
-}
-
 describe("addAgentDashboardBlock", () => {
   it("queues a block for the open editor unsaved", async () => {
     canEditMock.mockResolvedValue(true);
-    const turn = _turn({});
+    const turn = makeDashboardBlockTurn({});
     const cards: AgentDashboardBlockData[] = [];
 
     await expect(
@@ -90,7 +63,7 @@ describe("addAgentDashboardBlock", () => {
     const permission = Promise.withResolvers<boolean>();
     canEditMock.mockReturnValueOnce(permission.promise);
     const controller = new AbortController();
-    const turn = _turn({});
+    const turn = makeDashboardBlockTurn({});
     const cards: AgentDashboardBlockData[] = [];
     const adding = addAgentDashboardBlock({
       turn,
@@ -121,7 +94,7 @@ describe("addAgentDashboardBlock", () => {
 
     await expect(
       addAgentDashboardBlock({
-        turn: _turn({}),
+        turn: makeDashboardBlockTurn({}),
         cards,
         request: { dashboard: "Mortality", block: HEADING },
       }),
@@ -135,19 +108,27 @@ describe("addAgentDashboardBlock", () => {
   it("matches a mentioned dashboard before the workspace", async () => {
     canEditMock.mockResolvedValue(true);
     loadCandidatesMock.mockClear();
-    const turn = _turn({
+    const mentionedRef = {
+      gadgetType: "dashboard" as const,
+      gadgetId: "11111111-1111-4111-8111-111111111111",
+      subId: null,
+    };
+    const turn = makeDashboardBlockTurn({
+      apiMessages: [
+        {
+          __type: "ChatClientMessage",
+          role: "user",
+          content: `Add a heading to ${ChatMentionToken.buildToken(mentionedRef)}`,
+        },
+      ],
       gadgetContext: {
         attachedRefs: [],
         contexts: new Map([
           [
-            "dashboard:d-mention",
+            ChatMentionToken.buildRefKey(mentionedRef),
             {
               kind: "dashboard",
-              ref: {
-                gadgetType: "dashboard",
-                gadgetId: "d-mention",
-                subId: null,
-              },
+              ref: mentionedRef,
               name: "Mortality",
               tiles: [],
             },
@@ -164,7 +145,7 @@ describe("addAgentDashboardBlock", () => {
     });
 
     expect(loadCandidatesMock).not.toHaveBeenCalled();
-    expect(cards[0]?.candidates[0]?.id).toBe("d-mention");
+    expect(cards[0]?.candidates[0]?.id).toBe(mentionedRef.gadgetId);
   });
 
   it("finds nothing for an unknown name", async () => {
@@ -173,7 +154,7 @@ describe("addAgentDashboardBlock", () => {
 
     await expect(
       addAgentDashboardBlock({
-        turn: _turn({}),
+        turn: makeDashboardBlockTurn({}),
         cards: [],
         request: { dashboard: "Budget", block: HEADING },
       }),
@@ -201,7 +182,7 @@ describe("addAgentDashboardBlock", () => {
       loadCandidatesMock.mockResolvedValue([
         { id: "d-mortality", name: "Mortality" },
       ]);
-      const turn = _turn({});
+      const turn = makeDashboardBlockTurn({});
 
       await expect(_ask({ turn, dashboard: "Budget" })).resolves.toEqual({
         kind: "not_found",
@@ -218,8 +199,8 @@ describe("addAgentDashboardBlock", () => {
       loadCandidatesMock.mockReset();
       loadCandidatesMock.mockResolvedValue([]);
 
-      await _ask({ turn: _turn({}), dashboard: "Budget" });
-      await _ask({ turn: _turn({}), dashboard: "Budget" });
+      await _ask({ turn: makeDashboardBlockTurn({}), dashboard: "Budget" });
+      await _ask({ turn: makeDashboardBlockTurn({}), dashboard: "Budget" });
 
       expect(loadCandidatesMock).toHaveBeenCalledTimes(2);
     });
@@ -230,14 +211,129 @@ describe("addAgentDashboardBlock", () => {
       loadCandidatesMock
         .mockRejectedValueOnce(new Error("offline"))
         .mockResolvedValue([{ id: "d-mortality", name: "Mortality" }]);
-      const turn = _turn({});
+      const turn = makeDashboardBlockTurn({});
 
-      await expect(_ask({ turn, dashboard: "Mortality" })).rejects.toThrow(
-        "offline",
-      );
+      await expect(_ask({ turn, dashboard: "Mortality" })).resolves.toEqual({
+        kind: "unavailable",
+      });
       await expect(_ask({ turn, dashboard: "Mortality" })).resolves.toEqual({
         kind: "card_shown",
       });
+    });
+  });
+
+  describe("placement, bridge delivery, and stale-turn guards", () => {
+    it("requires the other dashboard open for relative placement", async () => {
+      canEditMock.mockResolvedValue(true);
+      loadCandidatesMock.mockResolvedValue([{ id: "d-other", name: "Other" }]);
+      const cards: AgentDashboardBlockData[] = [];
+
+      const result = await addAgentDashboardBlock({
+        turn: makeDashboardBlockTurn({
+          turnId: "turn-0",
+          dashboardSnapshot: {
+            dashboardId: "d-open",
+            turnId: "turn-0",
+            inventory: {
+              items: [
+                { id: "b1", ordinal: 1, kind: "heading", label: "heading" },
+              ],
+              omitted: 0,
+            },
+            anchors: new Map([
+              ["b1", { anchorId: "live-heading", ordinal: 1 }],
+            ]),
+          },
+        }),
+        cards,
+        request: {
+          dashboard: "Other",
+          block: { ...HEADING, position: { after: "b1" } },
+        },
+      });
+
+      expect(result).toEqual({ kind: "open_dashboard" });
+      expect(cards).toHaveLength(0);
+    });
+
+    it("resolves an unsaved heading anchor and submits through the bridge", async () => {
+      const submit = vi.fn().mockResolvedValue("applied");
+      const turn = makeDashboardBlockTurn({
+        turnId: "turn-1",
+        dashboardSnapshot: {
+          dashboardId: "d-open",
+          turnId: "turn-1",
+          inventory: {
+            items: [
+              { id: "b1", ordinal: 1, kind: "heading", label: "heading" },
+            ],
+            omitted: 0,
+          },
+          anchors: new Map([["b1", { anchorId: "live-heading", ordinal: 1 }]]),
+        },
+        dashboardEditor: {
+          activeDashboardId: "d-open",
+          dispatch: { queuePendingBlock: vi.fn() } as never,
+          getState: () => {
+            return { editorData: { content: [] } } as never;
+          },
+          route: { dashboardId: "d-open", epoch: 3 },
+          bridge: {
+            getRoute: () => {
+              return { dashboardId: "d-open", epoch: 3 };
+            },
+            submit,
+          },
+        },
+      });
+
+      const result = await addAgentDashboardBlock({
+        turn,
+        cards: [],
+        request: {
+          dashboard: "current",
+          block: { ...HEADING, position: { after: "b1" } },
+        },
+      });
+
+      expect(result).toEqual({ kind: "added_to_editor" });
+      expect(submit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          dashboardId: "d-open",
+          epoch: 3,
+          pendingId: "turn-1",
+          edit: expect.objectContaining({
+            kind: "insert",
+            placement: {
+              side: "after",
+              anchorId: "live-heading",
+              ordinal: 1,
+            },
+          }),
+        }),
+      );
+    });
+
+    it("returns stale without adding a card when the turn is superseded during the permission check", async () => {
+      let current = true;
+      canEditMock.mockImplementation(async () => {
+        current = false;
+        return true;
+      });
+      loadCandidatesMock.mockResolvedValue([{ id: "d-other", name: "Other" }]);
+      const cards: AgentDashboardBlockData[] = [];
+
+      const result = await addAgentDashboardBlock({
+        turn: makeDashboardBlockTurn({}),
+        cards,
+        request: { dashboard: "Other", block: HEADING },
+        isCurrentTurn: () => {
+          return current;
+        },
+      });
+
+      expect(result).toEqual({ kind: "stale" });
+      expect(cards).toHaveLength(0);
     });
   });
 
@@ -250,7 +346,7 @@ describe("addAgentDashboardBlock", () => {
       canEditMock.mockResolvedValue(true);
 
       await addAgentDashboardBlock({
-        turn: _turn({}),
+        turn: makeDashboardBlockTurn({}),
         cards: [],
         request: { dashboard: "current", block: HEADING },
       });
@@ -275,7 +371,7 @@ describe("addAgentDashboardBlock", () => {
       ]);
 
       await addAgentDashboardBlock({
-        turn: _turn({}),
+        turn: makeDashboardBlockTurn({}),
         cards: [],
         request: { dashboard: "Mortality", block: HEADING },
       });

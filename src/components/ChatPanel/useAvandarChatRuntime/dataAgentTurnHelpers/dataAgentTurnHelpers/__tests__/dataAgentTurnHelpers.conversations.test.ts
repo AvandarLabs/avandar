@@ -127,7 +127,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
       },
     });
 
-    expect(buildTurnInputs).toHaveBeenCalledWith(conversation);
+    expect(buildTurnInputs).toHaveBeenCalledWith(conversation, { isNew: true });
     expect(conversation.asked[0]).toBe(`${PAGE_BLOCK}\n\nHow many?`);
   });
 
@@ -261,6 +261,9 @@ describe("askConversationDataAgent conversations and interruptions", () => {
       conversations,
       makeConversationTurn("First?"),
     );
+    await vi.waitFor(() => {
+      expect(conversation.asked).toEqual(["First?"]);
+    });
     const secondReply = askWithPageBlock(
       conversations,
       makeConversationTurn(["First?", "Stopped.", "Second?"]),
@@ -302,6 +305,9 @@ describe("askConversationDataAgent conversations and interruptions", () => {
       conversations,
       makeConversationTurn("First?"),
     );
+    await vi.waitFor(() => {
+      expect(conversation.asked).toEqual(["First?"]);
+    });
     const secondReply = askWithPageBlock(conversations, secondTurn);
 
     expect((await firstReply).content).toEqual([]);

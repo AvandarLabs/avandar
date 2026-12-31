@@ -6,6 +6,8 @@ export function isEmptyParsedAttempt(parsedAttempt: ParsedAttempt): boolean {
     !parsedAttempt.generatedSql &&
     !parsedAttempt.clarification &&
     !parsedAttempt.dashboardBlock &&
+    !parsedAttempt.dashboardRename &&
+    !parsedAttempt.dashboardEditRejected &&
     !parsedAttempt.mapUnavailable &&
     !parsedAttempt.createdCaseTypes &&
     !parsedAttempt.proposedCaseType &&

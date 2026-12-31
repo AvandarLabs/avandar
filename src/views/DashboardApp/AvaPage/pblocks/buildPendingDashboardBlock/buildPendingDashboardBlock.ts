@@ -6,14 +6,19 @@ import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
 type PuckContentItem = AvaPageData["content"][number];
 
-function createBlockId(type: string): string {
-  return `${type}-${crypto.randomUUID()}`;
+function _createBlockId(options: {
+  type: string;
+  overrideId?: string;
+}): string {
+  return options.overrideId ?? `${options.type}-${crypto.randomUUID()}`;
 }
 
-function buildDataVizItem(
-  block: Extract<ChatGeneratedDashboardBlock, { kind: "DataViz" }>,
-): PuckContentItem {
-  const id = createBlockId("DataViz");
+function _buildDataVizItem(options: {
+  block: Extract<ChatGeneratedDashboardBlock, { kind: "DataViz" }>;
+  overrideId?: string;
+}): PuckContentItem {
+  const { block, overrideId } = options;
+  const id = _createBlockId({ type: "DataViz", overrideId });
   return {
     type: "DataViz",
     props: {
@@ -39,18 +44,20 @@ function buildDataVizItem(
   };
 }
 
-function _buildTypographyBlock(
+function _buildTypographyBlock(options: {
   block: Extract<
     ChatGeneratedDashboardBlock,
     { kind: "HeadingBlock" | "ParagraphBlock" | "QuoteBlock" | "DividerBlock" }
-  >,
-): PuckContentItem {
+  >;
+  overrideId?: string;
+}): PuckContentItem {
+  const { block, overrideId } = options;
   switch (block.kind) {
     case "HeadingBlock":
       return {
         type: "HeadingBlock",
         props: {
-          id: createBlockId("HeadingBlock"),
+          id: _createBlockId({ type: "HeadingBlock", overrideId }),
           text: block.text,
           level: block.level ?? 2,
           align: block.align ?? "left",
@@ -60,7 +67,7 @@ function _buildTypographyBlock(
       return {
         type: "ParagraphBlock",
         props: {
-          id: createBlockId("ParagraphBlock"),
+          id: _createBlockId({ type: "ParagraphBlock", overrideId }),
           text: block.text,
           align: block.align ?? "left",
         },
@@ -69,7 +76,7 @@ function _buildTypographyBlock(
       return {
         type: "QuoteBlock",
         props: {
-          id: createBlockId("QuoteBlock"),
+          id: _createBlockId({ type: "QuoteBlock", overrideId }),
           quote: block.quote,
           cite: block.cite ?? "",
         },
@@ -77,23 +84,25 @@ function _buildTypographyBlock(
     case "DividerBlock":
       return {
         type: "DividerBlock",
-        props: { id: createBlockId("DividerBlock") },
+        props: { id: _createBlockId({ type: "DividerBlock", overrideId }) },
       };
   }
 }
 
-function _buildContentBlock(
+function _buildContentBlock(options: {
   block: Extract<
     ChatGeneratedDashboardBlock,
     { kind: "CalloutBlock" | "ListBlock" | "CodeBlock" }
-  >,
-): PuckContentItem {
+  >;
+  overrideId?: string;
+}): PuckContentItem {
+  const { block, overrideId } = options;
   switch (block.kind) {
     case "CalloutBlock":
       return {
         type: "CalloutBlock",
         props: {
-          id: createBlockId("CalloutBlock"),
+          id: _createBlockId({ type: "CalloutBlock", overrideId }),
           title: block.title,
           body: block.body,
           tone: block.tone ?? "neutral",
@@ -103,7 +112,7 @@ function _buildContentBlock(
       return {
         type: "ListBlock",
         props: {
-          id: createBlockId("ListBlock"),
+          id: _createBlockId({ type: "ListBlock", overrideId }),
           type: block.listType ?? "unordered",
           items: block.items.map((text) => {
             return { text };
@@ -114,7 +123,7 @@ function _buildContentBlock(
       return {
         type: "CodeBlock",
         props: {
-          id: createBlockId("CodeBlock"),
+          id: _createBlockId({ type: "CodeBlock", overrideId }),
           code: block.code,
           language: block.language ?? "",
         },
@@ -122,14 +131,16 @@ function _buildContentBlock(
   }
 }
 
-function _buildTableOrCardBlock(
-  block: Extract<ChatGeneratedDashboardBlock, { kind: "TableBlock" | "Card" }>,
-): PuckContentItem {
+function _buildTableOrCardBlock(options: {
+  block: Extract<ChatGeneratedDashboardBlock, { kind: "TableBlock" | "Card" }>;
+  overrideId?: string;
+}): PuckContentItem {
+  const { block, overrideId } = options;
   if (block.kind === "TableBlock") {
     return {
       type: "TableBlock",
       props: {
-        id: createBlockId("TableBlock"),
+        id: _createBlockId({ type: "TableBlock", overrideId }),
         data: block.data,
         delimiter: block.delimiter ?? "comma",
         hasHeader: block.hasHeader ?? true,
@@ -138,7 +149,11 @@ function _buildTableOrCardBlock(
   }
   return {
     type: "Card",
-    props: { id: createBlockId("Card"), title: block.title, content: [] },
+    props: {
+      id: _createBlockId({ type: "Card", overrideId }),
+      title: block.title,
+      content: [],
+    },
   };
 }
 
@@ -147,27 +162,28 @@ function _buildTableOrCardBlock(
  * append to `AvaPageData.content`.
  */
 export function buildPendingDashboardBlock(
-  block: ChatGeneratedDashboardBlock,
+  options: Readonly<{ block: ChatGeneratedDashboardBlock; id?: string }>,
 ): PuckContentItem {
+  const { block, id: overrideId } = options;
   switch (block.kind) {
     case "DataViz":
-      return buildDataVizItem(block);
+      return _buildDataVizItem({ block, overrideId });
     case "HeadingBlock":
     case "ParagraphBlock":
     case "QuoteBlock":
     case "DividerBlock":
-      return _buildTypographyBlock(block);
+      return _buildTypographyBlock({ block, overrideId });
     case "CalloutBlock":
     case "ListBlock":
     case "CodeBlock":
-      return _buildContentBlock(block);
+      return _buildContentBlock({ block, overrideId });
     case "TableBlock":
     case "Card":
-      return _buildTableOrCardBlock(block);
+      return _buildTableOrCardBlock({ block, overrideId });
     case "Map":
       return makePendingMapBlockFromMapId({
         mapId: block.mapId,
-        blockId: createBlockId("Map"),
+        blockId: _createBlockId({ type: "Map", overrideId }),
       });
     default: {
       const _exhaustive: never = block;

@@ -2,25 +2,19 @@ import { Agent } from "@earendil-works/pi-agent-core";
 import { buildDataAgentSystemPrompt } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import {
   ADD_DASHBOARD_BLOCK_TOOL,
-  DATA_AGENT_PROMPT_ID,
-  DATA_AGENT_TOOLS_BY_PROMPT_ID,
-} from "$/agent/dataAgent/dataAgentTools";
+  RENAME_DASHBOARD_TOOL,
+} from "$/agent/dataAgent/dashboardAgentTools";
+import { DATA_AGENT_PROMPT_ID } from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
+import { createDataAgentToolList } from "@/lib/agent/dataAgent/createDataAgent/createDataAgentToolList";
 import {
   getDataAgentReplyFailureFromMessages,
   getDataAgentReplyTextFromMessages,
 } from "@/lib/agent/dataAgent/createDataAgent/dataAgentReplyHelpers";
-import { createAskUserTool } from "@/lib/agent/dataAgent/createDataAgentTools/askUserTool";
-import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/createAddDashboardBlockTool/createAddDashboardBlockTool";
-import { createPluginAiTool } from "@/lib/agent/dataAgent/createDataAgentTools/createPluginAiTool";
-import { createLookupValuesTool } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesTool";
-import { createPlanQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/planQueryTool";
-import { createRunQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import {
   beginDataAgentRun,
   createDataAgentRunState,
 } from "@/lib/agent/dataAgent/DataAgentRunState";
-import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types";
 import type {
   CreateDataAgentOptions,
   DataAgent,
@@ -48,6 +42,17 @@ export type {
 
 /** Model requests per user message, after which the agent stops. */
 const MAX_MODEL_TURNS_PER_ANSWER = 6;
+
+/** How far the current answer has gone, and whether it was stopped. */
+type TurnCounter = { turns: number; wasAborted: boolean };
+
+/** Which dashboard edit each dashboard tool makes. */
+const DASHBOARD_ACTION_BY_TOOL_NAME: Readonly<
+  Partial<Record<string, "rename" | "insert">>
+> = {
+  [ADD_DASHBOARD_BLOCK_TOOL.name]: "insert",
+  [RENAME_DASHBOARD_TOOL.name]: "rename",
+};
 
 /** The usage of an answer before any model call. */
 const EMPTY_USAGE: DataAgentUsage = {
@@ -92,8 +97,14 @@ function _findLastAssistant(
  * assistant message whose `stopReason` is `error`. A stopped run
  * (`aborted`) is not a failure.
  */
-function _throwIfModelCallFailed(messages: Agent["state"]["messages"]): void {
-  const lastAssistant = _findLastAssistant(messages);
+function _throwIfModelCallFailed(options: {
+  messages: Agent["state"]["messages"];
+  state: DataAgentRunState;
+}): void {
+  if (options.state.dashboardAction) {
+    return;
+  }
+  const lastAssistant = _findLastAssistant(options.messages);
   if (lastAssistant?.stopReason === "error") {
     throw new Error(lastAssistant.errorMessage || FALLBACK_ERROR_MESSAGE);
   }
@@ -116,129 +127,55 @@ function _buildReply({
   };
 }
 
-function _getNoPluginAiTools(): readonly PluginAiToolDeclaration[] {
-  return [];
-}
-
-/** One tool of an agent built with these options. */
-type DataAgentTool =
-  | ReturnType<typeof createRunQueryTool>
-  | ReturnType<typeof createPlanQueryTool>
-  | ReturnType<typeof createLookupValuesTool>
-  | ReturnType<typeof createAskUserTool>
-  | ReturnType<typeof createAddDashboardBlockTool>
-  | ReturnType<typeof createPluginAiTool>;
-
-/** Whether the agent's prompt version serves the dashboard tool. */
-function _servesDashboardTool(
-  options: Readonly<CreateDataAgentOptions>,
-): boolean {
-  const promptId = options.promptId ?? DATA_AGENT_PROMPT_ID;
-  return DATA_AGENT_TOOLS_BY_PROMPT_ID[promptId].some((tool) => {
-    return tool.name === ADD_DASHBOARD_BLOCK_TOOL.name;
-  });
-}
-
 /**
- * Whether this ask lists the dashboard tool: the prompt version serves it,
- * and the caller has not held it back for this turn.
+ * Skips a tool call once a stale edit or a saved map has ended the turn. A
+ * skipped dashboard edit is recorded, so the reply can say it was left out.
  */
-function _offersDashboardTool(
-  options: Readonly<CreateDataAgentOptions>,
-): boolean {
-  return (
-    _servesDashboardTool(options) &&
-    (options.shouldOfferDashboardTool?.() ?? true)
-  );
-}
-
-/**
- * The built-in tools: the query tools for the query style, `ask_user`, and
- * `add_dashboard_block` when the prompt version serves it and the caller
- * offers it for this ask, so the browser never offers a tool the proxy
- * would refuse.
- */
-function _createBuiltInTools({
-  options,
-  aliases,
-  state,
-}: Readonly<{
-  options: Readonly<CreateDataAgentOptions>;
-  aliases: readonly SqlTableAlias.T[];
+function _blockAfterTerminalMapOutcome(options: {
   state: DataAgentRunState;
-}>): DataAgentTool[] {
-  const queryContext = {
-    host: options.host,
-    aliases,
-    state,
-    previewRowCount: options.previewRowCount,
-  };
-  const promptId = options.promptId ?? DATA_AGENT_PROMPT_ID;
-  const askUser = createAskUserTool({ host: options.host, state });
-  const dashboardTools = _offersDashboardTool(options)
-    ? [createAddDashboardBlockTool({ context: queryContext, promptId })]
-    : [];
-  const queryTools =
-    options.queryTools === "plan"
-      ? [
-          createPlanQueryTool(queryContext, options.datasets),
-          createRunQueryTool(queryContext),
-        ]
-      : [
-          createRunQueryTool(queryContext),
-          createLookupValuesTool({
-            host: options.host,
-            aliases,
-            datasets: options.datasets,
-            state,
-          }),
-        ];
-  return [...queryTools, askUser, ...dashboardTools];
-}
-
-/**
- * The agent's tools: the built-in tools, then one tool per installed plugin
- * AI tool, in the order the proxy lists them. The offline agent (`plan`)
- * gets no plugin tools, and neither does an agent with no way to run them.
- */
-export function createDataAgentToolList(
-  options: Readonly<CreateDataAgentOptions>,
-  aliases: readonly SqlTableAlias.T[],
-  state: DataAgentRunState,
-): DataAgentTool[] {
-  const builtInTools = _createBuiltInTools({ options, aliases, state });
-  const { runPluginAiTool, getPluginAiTools = _getNoPluginAiTools } = options;
-  if (options.queryTools === "plan" || runPluginAiTool === undefined) {
-    return builtInTools;
-  }
-  const pluginTools = getPluginAiTools().map((declaration) => {
-    return createPluginAiTool({ declaration, runPluginAiTool });
-  });
-  return [...builtInTools, ...pluginTools];
-}
-
-function _blockAfterTerminalMapOutcome(
-  state: DataAgentRunState,
-): { block: true; reason: string; terminate: true } | undefined {
-  if (state.isStaleRun) {
-    return {
-      block: true,
-      reason: "Turn is stale; skipped remaining tool calls.",
-      terminate: true,
-    };
-  }
-  if (
+  toolName: string;
+}): { block: true; reason: string; terminate: true } | undefined {
+  const { state, toolName } = options;
+  const hasEndedOnMap =
     state.mapNetworkError ||
     state.mapUnavailable ||
-    state.dashboardBlock?.mapPlacement !== undefined
-  ) {
-    return {
-      block: true,
-      reason: "Map tool call already ended this turn.",
-      terminate: true,
-    };
+    state.dashboardBlock?.mapPlacement !== undefined;
+  if (!state.isStaleRun && !hasEndedOnMap) {
+    return undefined;
   }
-  return undefined;
+  state.skippedDashboardAction =
+    DASHBOARD_ACTION_BY_TOOL_NAME[toolName] ?? state.skippedDashboardAction;
+  return {
+    block: true,
+    reason: state.isStaleRun
+      ? "Turn is stale; skipped remaining tool calls."
+      : "Map tool call already ended this turn.",
+    terminate: true,
+  };
+}
+
+/** Counts a finished model turn and says whether the answer is over. */
+function _isAnswerOver(
+  options: Readonly<{
+    state: DataAgentRunState;
+    turnCounter: TurnCounter;
+    signal: AbortSignal | undefined;
+  }>,
+): boolean {
+  const { state, turnCounter, signal } = options;
+  turnCounter.turns += 1;
+  // Pi asks the model again after a stopped tool call. A hosted request
+  // would fail at once, but a model on the device would answer in full.
+  if (signal?.aborted) {
+    turnCounter.wasAborted = true;
+    return true;
+  }
+  return (
+    state.shouldEndRun ||
+    state.hasTerminatedTurn ||
+    Boolean(state.dashboardAction) ||
+    turnCounter.turns >= MAX_MODEL_TURNS_PER_ANSWER
+  );
 }
 
 function _createAgent({
@@ -250,7 +187,7 @@ function _createAgent({
   options: Readonly<CreateDataAgentOptions>;
   aliases: readonly SqlTableAlias.T[];
   state: DataAgentRunState;
-  turnCounter: { turns: number; wasAborted: boolean };
+  turnCounter: TurnCounter;
 }>): Agent {
   const { primary, escalation } = options.policy;
   return new Agent({
@@ -266,8 +203,10 @@ function _createAgent({
     },
     streamFn: options.streamFn,
     sessionId: options.sessionId,
-    beforeToolCall: () => {
-      return Promise.resolve(_blockAfterTerminalMapOutcome(state));
+    beforeToolCall: ({ toolCall }) => {
+      return Promise.resolve(
+        _blockAfterTerminalMapOutcome({ state, toolName: toolCall.name }),
+      );
     },
     prepareNextTurn: () => {
       return state.needsEscalation && escalation
@@ -275,15 +214,9 @@ function _createAgent({
         : undefined;
     },
     finishTurn: (_turn, signal) => {
-      turnCounter.turns += 1;
-      if (signal?.aborted) {
-        turnCounter.wasAborted = true;
-      }
-      const shouldEnd =
-        state.shouldEndRun || turnCounter.turns >= MAX_MODEL_TURNS_PER_ANSWER;
-      // Pi asks the model again after a stopped tool call. A hosted request
-      // would fail at once, but a model on the device would answer in full.
-      return signal?.aborted || shouldEnd ? { action: "end" } : undefined;
+      return _isAnswerOver({ state, turnCounter, signal })
+        ? { action: "end" }
+        : undefined;
     },
   });
 }
@@ -308,6 +241,99 @@ function _subscribeAgentUsage(agent: Agent): {
   };
 }
 
+/** Runs one prompt, stopping the agent when `signal` aborts. */
+async function _runPrompt({
+  agent,
+  message,
+  signal,
+  onAbort,
+}: Readonly<{
+  agent: Agent;
+  message: string;
+  signal: AbortSignal | undefined;
+  onAbort: () => void;
+}>): Promise<void> {
+  const abortAgent = (): void => {
+    onAbort();
+    agent.abort();
+  };
+  signal?.addEventListener("abort", abortAgent, { once: true });
+  try {
+    await agent.prompt(message);
+  } finally {
+    signal?.removeEventListener("abort", abortAgent);
+  }
+}
+
+type CreateAskOptions = {
+  options: Readonly<CreateDataAgentOptions>;
+  agent: Agent;
+  state: DataAgentRunState;
+  turnCounter: TurnCounter;
+  aliases: ReturnType<typeof SqlTableAlias.fromSchema>;
+};
+
+/** Readies the run state, tools, and primary model for the next message. */
+function _startAsk(
+  ask: Readonly<
+    CreateAskOptions & { message: string; latestQuestion: string | undefined }
+  >,
+): void {
+  const { options, agent, state, turnCounter, aliases } = ask;
+  Object.assign(
+    state,
+    beginDataAgentRun({
+      previous: state,
+      message: ask.message,
+      latestQuestion: ask.latestQuestion,
+    }),
+  );
+  turnCounter.turns = 0;
+  turnCounter.wasAborted = false;
+  agent.state.tools = createDataAgentToolList(options, aliases, state);
+  agent.state.model = options.policy.primary.model;
+  agent.state.thinkingLevel = options.policy.primary.thinkingLevel;
+}
+
+/**
+ * Builds the agent's `ask`. A stopped ask leaves neither its message nor
+ * its tool results in the transcript, so the next one starts from the last
+ * answer the user kept.
+ */
+function _createAsk(createOptions: CreateAskOptions): DataAgent["ask"] {
+  const { agent, state, turnCounter } = createOptions;
+  return async ({ message, askOptions, signal, onQuestionSent }) => {
+    signal?.throwIfAborted();
+    const transcriptLength = agent.state.messages.length;
+    const userTextsLength = state.userTexts.length;
+    _startAsk({
+      ...createOptions,
+      message,
+      latestQuestion: askOptions?.latestUserText,
+    });
+    const usageTracker = _subscribeAgentUsage(agent);
+    const onAbort = (): void => {
+      turnCounter.wasAborted = true;
+    };
+    onQuestionSent?.();
+    try {
+      await _runPrompt({ agent, message, signal, onAbort });
+    } finally {
+      usageTracker.unsubscribe();
+      if (signal?.aborted) {
+        agent.state.messages.length = transcriptLength;
+        state.userTexts.length = userTextsLength;
+      }
+    }
+    const run = { state, ...usageTracker.read() };
+    if (signal?.aborted || turnCounter.wasAborted) {
+      return { text: "", ...run };
+    }
+    _throwIfModelCallFailed({ messages: agent.state.messages, state });
+    return _buildReply({ messages: agent.state.messages, run });
+  };
+}
+
 /**
  * Creates the Pi-based data agent for one conversation: three tools (run a
  * query, look up stored values, ask the user), `add_dashboard_block` when
@@ -324,33 +350,6 @@ export function createDataAgent(
   const agent = _createAgent({ options, aliases, state, turnCounter });
   return {
     agent,
-    ask: async ({ message, signal }) => {
-      signal?.throwIfAborted();
-      Object.assign(state, beginDataAgentRun(state, message));
-      turnCounter.turns = 0;
-      turnCounter.wasAborted = false;
-      agent.state.tools = createDataAgentToolList(options, aliases, state);
-      agent.state.model = options.policy.primary.model;
-      agent.state.thinkingLevel = options.policy.primary.thinkingLevel;
-      const usageTracker = _subscribeAgentUsage(agent);
-      const onAbort = (): void => {
-        turnCounter.wasAborted = true;
-        agent.abort();
-      };
-      signal?.addEventListener("abort", onAbort, { once: true });
-      try {
-        signal?.throwIfAborted();
-        await agent.prompt(message);
-      } finally {
-        signal?.removeEventListener("abort", onAbort);
-        usageTracker.unsubscribe();
-      }
-      const run = { state, ...usageTracker.read() };
-      if (signal?.aborted || turnCounter.wasAborted) {
-        return { text: "", ...run };
-      }
-      _throwIfModelCallFailed(agent.state.messages);
-      return _buildReply({ messages: agent.state.messages, run });
-    },
+    ask: _createAsk({ options, agent, state, turnCounter, aliases }),
   };
 }

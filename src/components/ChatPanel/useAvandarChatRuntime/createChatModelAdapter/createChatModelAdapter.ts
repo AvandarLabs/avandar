@@ -1,21 +1,28 @@
 import { PLUGIN_AI_TOOLS } from "$/agent/dataAgent/pluginAiTools.gen";
 import {
+  captureChatTurnSnapshot,
+  type TurnContextSnapshot,
+} from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/captureChatTurnSnapshot";
+import {
   createApplyResponseIfCurrent,
   makeDataAgentTurnOptionsFromDispatch,
   runHostedAgentTurn,
-  runHostedChatPostTurn,
   runOfflineModelTurn,
-  type DispatchTurnArgs,
-} from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnExecutors";
+} from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnExecutors/chatModelTurnExecutors";
+import { runHostedChatPostTurn } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnExecutors/runHostedChatPostTurn";
 import {
   prepareAndConsentTurn,
   resolveModeAndLogTurn,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnPreflight";
 import {
+  excludeCanceledExchanges,
+  type ThreadMessages,
+} from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
+import { createDashboardTokenAllocator } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshotHelpers/dashboardSnapshotHelpers";
+import {
   PendingHostedConsent,
   type PendingHostedConsentEntry,
 } from "@/components/ChatPanel/useAvandarChatRuntime/PendingHostedConsent";
-import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
@@ -24,10 +31,14 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
-import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
-import type { ThreadMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
+import type {
+  ChatRuntimeCopy,
+  RetryContextSource,
+} from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import type { DispatchTurnArgs } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnExecutors/chatModelTurnExecutors.types";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
+import type { DashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import type {
   DashboardEditorAppState,
   DashboardEditorStateManager,
@@ -39,7 +50,7 @@ import type { MutableRefObject } from "react";
 
 type LastCompletedTurn = {
   messagesKey: string;
-  response: ChatResponse.T;
+  response: RetryContextSource;
 };
 
 /** Refs and dispatches the chat model adapter reads on each turn. */
@@ -60,6 +71,7 @@ export type CreateChatModelAdapterOptions = {
   dashboardEditorDispatch: ReturnType<
     typeof DashboardEditorStateManager.useDispatch
   >;
+  dashboardEditBridge?: DashboardEditBridge;
   chatPanelDispatch: ReturnType<typeof ChatPanelStateManager.useDispatch>;
   /** The chat's context tray, read when a turn starts. */
   contextTrayRef: MutableRefObject<readonly Gadget.Ref[]>;
@@ -81,24 +93,6 @@ export type CreateChatModelAdapterOptions = {
   activePluginsRef?: MutableRefObject<readonly ActivePlugin[]>;
 };
 
-/** Snapshot of mutable runtime refs captured at the start of one turn. */
-export type TurnContextSnapshot = {
-  generation: number;
-  isGenerationStale: () => boolean;
-  isTurnAbandoned: () => boolean;
-  finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
-  workspaceId: Workspace.Id;
-  workspaceSlug: string;
-  currentUser: User.T | undefined;
-  currentPageContext: ChatPageContext.T;
-  currentPathname: string;
-  currentDashboardEditorState: DashboardEditorAppState;
-  sessionKind: ChatSessionKind;
-  sessionId: string | undefined;
-  isAgentTurn: boolean;
-  attachedRefs: readonly Gadget.Ref[];
-};
-
 function _buildPluginAiToolsGetter(
   activePluginsRef: MutableRefObject<readonly ActivePlugin[]> | undefined,
 ): () => readonly PluginAiToolDeclaration[] {
@@ -111,42 +105,6 @@ function _buildPluginAiToolsGetter(
     return PLUGIN_AI_TOOLS.filter((tool) => {
       return activePluginIds.has(tool.pluginId);
     });
-  };
-}
-
-function _captureTurnSnapshot(
-  params: Readonly<{
-    options: Readonly<CreateChatModelAdapterOptions>;
-    abortSignal: AbortSignal;
-  }>,
-): TurnContextSnapshot {
-  const { options, abortSignal } = params;
-  const generation = options.chatGenerationRef.current;
-  const isGenerationStale = (): boolean => {
-    return options.chatGenerationRef.current !== generation;
-  };
-  const isTurnAbandoned = (): boolean => {
-    return Boolean(abortSignal?.aborted) || isGenerationStale();
-  };
-  const sessionKind = options.sessionKindRef.current;
-  const isAgentTurn = sessionKind === "data" && DataAgentFeature.isEnabled();
-  return {
-    generation,
-    isGenerationStale,
-    isTurnAbandoned,
-    finishIfCurrent: (result) => {
-      return isTurnAbandoned() ? { content: [] } : result;
-    },
-    workspaceId: options.workspaceIdRef.current,
-    workspaceSlug: options.workspaceRef.current.slug,
-    currentUser: options.userRef.current,
-    currentPageContext: options.pageContextRef.current,
-    currentPathname: options.pathnameRef.current,
-    currentDashboardEditorState: options.dashboardEditorStateRef.current,
-    sessionKind,
-    sessionId: options.activeSessionIdRef.current,
-    isAgentTurn,
-    attachedRefs: isAgentTurn ? options.contextTrayRef.current : [],
   };
 }
 
@@ -163,16 +121,41 @@ function _createOfflineTurnRunner(params: {
     return runOfflineModelTurn({
       adapterOptions: options,
       dataAgentTurn,
+      acquireOfflineOwnershipClaim: snapshot.acquireOfflineOwnershipClaim,
       turnMessages,
       sessionKind: snapshot.sessionKind,
       pathname: snapshot.currentPathname,
       pageContext: snapshot.currentPageContext,
       dashboardEditorState: snapshot.currentDashboardEditorState,
-      isGenerationStale: snapshot.isGenerationStale,
+      isGenerationStale: snapshot.isTurnAbandoned,
       finishIfCurrent: snapshot.finishIfCurrent,
       applyResponseIfCurrent,
     });
   };
+}
+
+function _runHostedPostForDispatch(params: {
+  args: DispatchTurnArgs;
+  applyResponseIfCurrent: ReturnType<typeof createApplyResponseIfCurrent>;
+  runOfflineTurn: () => Promise<ChatModelRunResult>;
+}): Promise<ChatModelRunResult> {
+  const { options, snapshot, turnMessages } = params.args;
+  return runHostedChatPostTurn({
+    adapterOptions: options,
+    workspaceId: snapshot.workspaceId,
+    hostedChatMessages: turnMessages.hostedChatMessages,
+    pageContext: snapshot.currentPageContext,
+    dashboardEditorState: snapshot.currentDashboardEditorState,
+    turnId: snapshot.turnId,
+    editorRoute: snapshot.editorRoute,
+    abortSignal: snapshot.abortSignal,
+    allocateDashboardToken: params.args.allocateDashboardToken,
+    sessionKind: snapshot.sessionKind,
+    consentAcks: params.args.consumeConsentAcks(),
+    isGenerationStale: snapshot.isTurnAbandoned,
+    applyResponseIfCurrent: params.applyResponseIfCurrent,
+    runOfflineTurn: params.runOfflineTurn,
+  });
 }
 
 async function _dispatchTurnByMode(
@@ -183,13 +166,21 @@ async function _dispatchTurnByMode(
     ...snapshot,
     adapterOptions: options,
     turnMessages,
-    abortSignal: args.abortSignal,
+    isGenerationStale: snapshot.isTurnAbandoned,
   });
   const dataAgentTurn = makeDataAgentTurnOptionsFromDispatch(args);
+  const isAgentReply = args.isLocalMode
+    ? snapshot.sessionKind === "data"
+    : snapshot.isAgentTurn;
+  if (!isAgentReply) {
+    args.onQuestionSent();
+  }
   const runOfflineTurn = _createOfflineTurnRunner({
     turnArgs: args,
     dataAgentTurn,
-    applyResponseIfCurrent,
+    applyResponseIfCurrent: (response) => {
+      return applyResponseIfCurrent({ response });
+    },
   });
   if (args.isLocalMode) {
     return runOfflineTurn();
@@ -200,21 +191,14 @@ async function _dispatchTurnByMode(
       pathname: snapshot.currentPathname,
       chatPageContext: snapshot.currentPageContext,
       dashboardEditorState: snapshot.currentDashboardEditorState,
-      isGenerationStale: snapshot.isGenerationStale,
+      isGenerationStale: snapshot.isTurnAbandoned,
       finishIfCurrent: snapshot.finishIfCurrent,
       copy: options.copyRef.current,
       runOfflineTurn,
     });
   }
-  return runHostedChatPostTurn({
-    adapterOptions: options,
-    abortSignal: args.abortSignal,
-    workspaceId: snapshot.workspaceId,
-    hostedChatMessages: turnMessages.hostedChatMessages,
-    pageContext: snapshot.currentPageContext,
-    sessionKind: snapshot.sessionKind,
-    consentAcks: args.consumeConsentAcks(),
-    isGenerationStale: snapshot.isGenerationStale,
+  return _runHostedPostForDispatch({
+    args,
     applyResponseIfCurrent,
     runOfflineTurn,
   });
@@ -227,7 +211,10 @@ type RunChatModelTurnParams = {
   assistantMessageId: string | undefined;
   userMessageId: string | undefined;
   getPluginAiTools: () => readonly PluginAiToolDeclaration[];
+  allocateDashboardToken: () => string;
   conversationScope: object;
+  /** IDs of this chat's user messages that no model has received yet. */
+  unsentQuestionIds: Set<string>;
   pendingHostedConsent: Map<string, PendingHostedConsentEntry>;
 };
 
@@ -259,10 +246,15 @@ async function _dispatchConsentedTurn(
       turnMessages: consent.turnMessages,
       consumeConsentAcks: consent.consumeConsentAcks,
       getPluginAiTools: turn.getPluginAiTools,
+      allocateDashboardToken: turn.allocateDashboardToken,
       analyticsApp,
       isLocalMode,
-      abortSignal: turn.abortSignal,
       conversationScope: turn.conversationScope,
+      onQuestionSent: () => {
+        if (turn.userMessageId !== undefined) {
+          turn.unsentQuestionIds.delete(turn.userMessageId);
+        }
+      },
     });
     return { result, isLocalMode };
   } catch (error) {
@@ -301,21 +293,42 @@ function _startTurnTracker(
   return tracker;
 }
 
+/**
+ * Clears the last turn's title mask and returns the thread this turn sends to
+ * a model. Records the turn's own question as unsent, so a newer turn that
+ * overtakes this one early still sends it.
+ */
+function _startTurnMessages(
+  turn: Readonly<RunChatModelTurnParams>,
+): ThreadMessages {
+  const { titleMaskRef } = turn.options;
+  if (titleMaskRef) {
+    titleMaskRef.current = undefined;
+  }
+  const messages = excludeCanceledExchanges(turn);
+  if (turn.userMessageId !== undefined) {
+    turn.unsentQuestionIds.add(turn.userMessageId);
+  }
+  return messages;
+}
+
 async function _runChatModelTurn(
   params: RunChatModelTurnParams,
 ): Promise<ChatModelRunResult> {
-  const snapshot = _captureTurnSnapshot(params);
+  const snapshot = captureChatTurnSnapshot({
+    adapterOptions: params.options,
+    abortSignal: params.abortSignal,
+  });
   if (snapshot.isTurnAbandoned()) {
     return { content: [] };
   }
-  if (params.options.titleMaskRef) {
-    params.options.titleMaskRef.current = undefined;
-  }
+  const messages = _startTurnMessages(params);
   const tracker = _startTurnTracker({ turn: params, snapshot });
   try {
     const consent = await prepareAndConsentTurn({
       ...snapshot,
       ...params,
+      messages,
       pendingScope: tracker.scope,
       messageNotSentText: params.options.copyRef.current.messageNotSent,
       onHostedDecision: tracker.record,
@@ -352,7 +365,9 @@ export function createChatModelAdapter(
   options: Readonly<CreateChatModelAdapterOptions>,
 ): ChatModelAdapter {
   const getPluginAiTools = _buildPluginAiToolsGetter(options.activePluginsRef);
+  const allocateDashboardToken = createDashboardTokenAllocator();
   const conversationScope = {};
+  const unsentQuestionIds = new Set<string>();
   const fallbackPending = new Map<string, PendingHostedConsentEntry>();
   return {
     run: async ({
@@ -368,7 +383,9 @@ export function createChatModelAdapter(
         assistantMessageId: unstable_assistantMessageId,
         userMessageId: unstable_parentId ?? undefined,
         getPluginAiTools,
+        allocateDashboardToken,
         conversationScope,
+        unsentQuestionIds,
         pendingHostedConsent:
           options.pendingHostedConsentRef?.current ?? fallbackPending,
       });

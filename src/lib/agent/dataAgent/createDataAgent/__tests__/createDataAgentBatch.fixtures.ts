@@ -4,6 +4,7 @@ import {
   scriptedStream,
 } from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgent.fixtures";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
+import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools";
 import type { DataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { AssistantMessage, JsonObject } from "@earendil-works/pi-ai";
@@ -46,6 +47,7 @@ export function batchMessage(options: {
 export function makeAgentWithScript(options: {
   messages: AssistantMessage[];
   host: DataAgentHost;
+  promptId?: DataAgentPromptId;
 }): { dataAgent: DataAgent; streamCalls: Mock } {
   const streamCalls = vi.fn();
   const baseStream = scriptedStream(options.messages);
@@ -64,7 +66,7 @@ export function makeAgentWithScript(options: {
       return baseStream(model, context, streamOptions);
     },
     today: "2026-12-21",
-    promptId: "data-agent-v7",
+    promptId: options.promptId ?? "data-agent-v7",
   });
   return { dataAgent, streamCalls };
 }

@@ -1,11 +1,16 @@
+import { canAddDashboardBlock } from "@sbfn/chat/PostChatMessages/canAddDashboardBlock.ts";
+import { applySqlTableAliasesToParsedAttempt } from "@sbfn/chat/PostChatMessages/parsing/applySqlTableAliasesToParsedAttempt.ts";
 import { parseClarify } from "@sbfn/chat/PostChatMessages/parsing/parseClarify.ts";
 import { parseCreateCaseTypes } from "@sbfn/chat/PostChatMessages/parsing/parseCreateCaseTypes.ts";
-import { parseDashboardBlock } from "@sbfn/chat/PostChatMessages/parsing/parseDashboardBlock.ts";
+import {
+  parseDashboardBlock,
+  parseDashboardRename,
+} from "@sbfn/chat/PostChatMessages/parsing/parseDashboardBlock.ts";
 import { parseProposeCaseType } from "@sbfn/chat/PostChatMessages/parsing/parseProposeCaseType.ts";
 import { cleanLlmGeneratedSql } from "@sbfn/chat/utils/cleanLlmGeneratedSql/cleanLlmGeneratedSql.ts";
 import { extractSqlFromAssistantText } from "@sbfn/chat/utils/extractSqlFromAssistantText/extractSqlFromAssistantText.ts";
 import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
-import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
+import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext.ts";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse.ts";
 import type {
   ChatClarifyRequest,
@@ -25,10 +30,25 @@ export type ParsedAttempt = {
   generatedSql?: ChatResponse.GeneratedSql;
   clarification?: ChatClarifyRequest;
   dashboardBlock?: ChatGeneratedDashboardBlock;
+  dashboardRename?: { title: string };
+  dashboardEditRejected?: ChatResponse.T["dashboardEditRejected"];
   mapUnavailable?: true;
   createdCaseTypes?: ChatCreatedCaseType[];
   proposedCaseType?: ChatProposedCaseType;
 };
+
+type SingleDashboardCallResult = {
+  text: string;
+  dashboardBlock?: ChatGeneratedDashboardBlock;
+  dashboardRename?: { title: string };
+  dashboardEditRejected?: ChatResponse.T["dashboardEditRejected"];
+};
+
+function _rejectedDashboardCall(
+  options: NonNullable<ChatResponse.T["dashboardEditRejected"]>,
+): SingleDashboardCallResult {
+  return { text: "", dashboardEditRejected: options };
+}
 
 const MALFORMED_MAP_KIND_PATTERN = /["']?kind["']?\s*:\s*["']\s*map\s*["']/i;
 
@@ -47,6 +67,8 @@ function _isMapBlockToolCall(call: OpenRouterToolCall | undefined): boolean {
 function _parseExclusiveMapAttempt(options: {
   calls: readonly OpenRouterToolCall[];
   allowedMapIds: ReadonlySet<string> | undefined;
+  app?: ChatPageContext.ChatApp;
+  dashboardId?: string;
 }): ParsedAttempt | undefined {
   const hasMapCall = options.calls.some(_isMapBlockToolCall);
   if (!hasMapCall) {
@@ -54,6 +76,9 @@ function _parseExclusiveMapAttempt(options: {
   }
   if (options.calls.length !== 1) {
     return { text: "", mapUnavailable: true };
+  }
+  if (!canAddDashboardBlock(options)) {
+    return _rejectedDashboardCall({ kind: "insert", reason: "unavailable" });
   }
   const soleArgs = options.calls[0]?.function?.arguments;
   const block = parseDashboardBlock({
@@ -113,14 +138,53 @@ type ParseFallbackSqlAndBlockOptions = {
   text: string;
   lastUserPrompt: string;
   skipSqlExtraction?: boolean;
+  app?: ChatPageContext.ChatApp;
+  dashboardId?: string;
 };
 
-function _parseFallbackSqlAndBlock(options: ParseFallbackSqlAndBlockOptions): {
+function _isDashboardToolCall(call: OpenRouterToolCall): boolean {
+  const name = call?.function?.name;
+  return name === "addDashboardBlock" || name === "renameDashboard";
+}
+
+function _parseSingleDashboardCall(options: {
+  call: OpenRouterToolCall | undefined;
   text: string;
+  app?: ChatPageContext.ChatApp;
+  dashboardId?: string;
+}): SingleDashboardCallResult {
+  const args = options.call?.function?.arguments ?? "";
+  if (options.call?.function?.name === "renameDashboard") {
+    if (options.app !== "dashboards" || !options.dashboardId) {
+      return _rejectedDashboardCall({ kind: "rename", reason: "unavailable" });
+    }
+    const dashboardRename = parseDashboardRename(args);
+    return dashboardRename
+      ? { text: options.text, dashboardRename }
+      : _rejectedDashboardCall({ kind: "rename", reason: "invalid" });
+  }
+  if (!canAddDashboardBlock(options)) {
+    return _rejectedDashboardCall({ kind: "insert", reason: "unavailable" });
+  }
+  const dashboardBlock = parseDashboardBlock({ argsJson: args });
+  return dashboardBlock
+    ? { text: options.text, dashboardBlock }
+    : _rejectedDashboardCall({ kind: "insert", reason: "invalid" });
+}
+
+type ParseFallbackSqlAndBlockResult = SingleDashboardCallResult & {
   generatedSql?: ChatResponse.GeneratedSql;
-  dashboardBlock?: ChatGeneratedDashboardBlock;
-} {
-  if (!options.skipSqlExtraction && options.attemptText.length > 0) {
+};
+
+function _parseFallbackSqlAndBlock(
+  options: ParseFallbackSqlAndBlockOptions,
+): ParseFallbackSqlAndBlockResult {
+  const dashboardCalls = options.calls.filter(_isDashboardToolCall);
+  if (
+    dashboardCalls.length === 0 &&
+    !options.skipSqlExtraction &&
+    options.attemptText.length > 0
+  ) {
     const extracted = extractSqlFromAssistantText(options.attemptText);
     if (extracted) {
       return {
@@ -132,15 +196,25 @@ function _parseFallbackSqlAndBlock(options: ParseFallbackSqlAndBlockOptions): {
       };
     }
   }
-  const blockArgs = _findToolCallArgs({
-    calls: options.calls,
-    name: "addDashboardBlock",
+  if (dashboardCalls.length === 0) {
+    return { text: options.text };
+  }
+  if (dashboardCalls.length > 1) {
+    const kind =
+      dashboardCalls[0]?.function?.name === "renameDashboard"
+        ? "rename"
+        : "insert";
+    return {
+      text: "",
+      dashboardEditRejected: { kind, reason: "invalid" },
+    };
+  }
+  return _parseSingleDashboardCall({
+    call: dashboardCalls[0],
+    text: options.text,
+    app: options.app,
+    dashboardId: options.dashboardId,
   });
-  const dashboardBlock =
-    blockArgs !== undefined
-      ? parseDashboardBlock({ argsJson: blockArgs })
-      : undefined;
-  return { text: options.text, dashboardBlock };
 }
 
 type ParsePrimaryToolCallsResult = {
@@ -204,64 +278,11 @@ type ParseOpenRouterResponseOptions = {
   /** Catalog columns, so proposed value rules are held to their types. */
   columns: readonly DatasetColumn[];
   skipSqlExtraction?: boolean;
+  app?: ChatPageContext.ChatApp;
+  dashboardId?: string;
   /** Caller-readable map ids in the active workspace, when lookup succeeded. */
   allowedMapIds?: ReadonlySet<string>;
 };
-
-function _applySqlTableAliasesToParsedAttempt({
-  parsed,
-  datasets,
-  concepts,
-}: {
-  parsed: ParsedAttempt;
-  datasets: ReadonlyArray<{ id: string; name: string }>;
-  concepts: ReadonlyArray<{ id: string; name: string }>;
-}): ParsedAttempt {
-  if (datasets.length === 0 && concepts.length === 0) {
-    return parsed;
-  }
-  const aliases = SqlTableAlias.fromSchema({ datasets, concepts });
-  const generatedSql = parsed.generatedSql
-    ? {
-        ...parsed.generatedSql,
-        sql: SqlTableAlias.applyToSql(parsed.generatedSql.sql, aliases),
-      }
-    : undefined;
-  const clarification = _applySqlTableAliasesToClarification({
-    clarification: parsed.clarification,
-    aliases,
-  });
-  const dashboardBlock =
-    parsed.dashboardBlock?.kind === "DataViz"
-      ? {
-          ...parsed.dashboardBlock,
-          sql: SqlTableAlias.applyToSql(parsed.dashboardBlock.sql, aliases),
-        }
-      : parsed.dashboardBlock;
-  return { ...parsed, generatedSql, clarification, dashboardBlock };
-}
-
-function _applySqlTableAliasesToClarification({
-  clarification,
-  aliases,
-}: {
-  clarification: ChatClarifyRequest | undefined;
-  aliases: readonly SqlTableAlias.T[];
-}): ChatClarifyRequest | undefined {
-  if (clarification?.responseShape.kind !== "discovery") {
-    return clarification;
-  }
-  return {
-    ...clarification,
-    responseShape: {
-      ...clarification.responseShape,
-      query: SqlTableAlias.applyToSql(
-        clarification.responseShape.query,
-        aliases,
-      ),
-    },
-  };
-}
 
 function _parseNonMapResponse({
   options,
@@ -276,6 +297,7 @@ function _parseNonMapResponse({
     priorClarifications: options.priorClarifications,
     columns: options.columns,
   });
+  const hasDashboardCall = calls.some(_isDashboardToolCall);
   const baseText = options.attemptText || primary.sqlSummary;
   const hasPrimaryResult = Boolean(
     primary.generatedSql ||
@@ -284,20 +306,16 @@ function _parseNonMapResponse({
     primary.proposedCaseType,
   );
   const fallback = hasPrimaryResult
-    ? { text: baseText }
-    : _parseFallbackSqlAndBlock({
-        calls,
-        attemptText: options.attemptText,
-        text: baseText,
-        lastUserPrompt: options.lastUserPrompt,
-        skipSqlExtraction: options.skipSqlExtraction,
-      });
-  return _applySqlTableAliasesToParsedAttempt({
+    ? { text: hasDashboardCall ? "" : baseText }
+    : _parseFallbackSqlAndBlock({ ...options, calls, text: baseText });
+  return applySqlTableAliasesToParsedAttempt({
     parsed: {
       text: fallback.text,
       generatedSql: primary.generatedSql ?? fallback.generatedSql,
       clarification: primary.clarification,
       dashboardBlock: fallback.dashboardBlock,
+      dashboardRename: fallback.dashboardRename,
+      dashboardEditRejected: fallback.dashboardEditRejected,
       createdCaseTypes: primary.createdCaseTypes,
       proposedCaseType: primary.proposedCaseType,
     },
@@ -317,6 +335,8 @@ export function parseOpenRouterResponse(
   const mapAttempt = _parseExclusiveMapAttempt({
     calls,
     allowedMapIds: options.allowedMapIds,
+    app: options.app,
+    dashboardId: options.dashboardId,
   });
   return mapAttempt ?? _parseNonMapResponse({ options, calls });
 }

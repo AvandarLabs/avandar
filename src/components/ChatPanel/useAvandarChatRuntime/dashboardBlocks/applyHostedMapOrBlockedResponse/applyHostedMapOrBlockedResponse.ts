@@ -7,7 +7,11 @@ import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageCont
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
-import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import type {
+  ChatRuntimeCopy,
+  RetryContextSource,
+} from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import type { HostedDashboardEditResult } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedDashboardEdit";
 import type { dashboardBlockToExplorerResponse } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlockToExplorerResponse/dashboardBlockToExplorerResponse";
 import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import type { ChatModelRunResult } from "@assistant-ui/react";
@@ -25,38 +29,45 @@ type MapTurnContext = {
     ReturnType<typeof ChatPanelStateManager.useDispatch>,
     "setPendingClarification"
   >;
-  queueBlock: (block: NonNullable<ChatResponse.T["dashboardBlock"]>) => void;
+  /** Puts the response's map into the dashboard editor, unsaved. */
+  placeBlock: () => Promise<HostedDashboardEditResult>;
+  /** Receives what a retry of this turn tells the model about it. */
+  onTurnApplied?: (retrySource: RetryContextSource) => void;
 };
 
-function _mapUnavailableResult(): ChatModelRunResult {
-  return {
-    content: [
-      {
-        type: "text",
-        text: i18n._(msg`That map is no longer available in this workspace.`),
-      },
-    ],
-  };
+/** Ends the turn with one line of text and no open question card. */
+function _makeTextResult(options: {
+  turn: MapTurnContext;
+  text: string;
+  retrySource?: RetryContextSource;
+}): ChatModelRunResult {
+  const { turn, text, retrySource = { assistantText: text } } = options;
+  turn.chatPanelDispatch.setPendingClarification(undefined);
+  turn.onTurnApplied?.(retrySource);
+  return { content: [{ type: "text", text }] };
 }
 
-function _mapNetworkErrorResult(): ChatModelRunResult {
-  return {
-    content: [
-      {
-        type: "text",
-        text: i18n._(
-          msg`Could not verify access to this map right now. Check your connection and try again.`,
-        ),
-      },
-    ],
-  };
+function _mapUnavailableResult(turn: MapTurnContext): ChatModelRunResult {
+  return _makeTextResult({
+    turn,
+    text: i18n._(msg`That map is no longer available in this workspace.`),
+  });
+}
+
+function _mapNetworkErrorResult(turn: MapTurnContext): ChatModelRunResult {
+  return _makeTextResult({
+    turn,
+    text: i18n._(
+      msg`Could not verify access to this map right now. Check your connection and try again.`,
+    ),
+  });
 }
 
 function _dashboardOnlyResult(turn: MapTurnContext): ChatModelRunResult {
-  turn.chatPanelDispatch.setPendingClarification(undefined);
-  return {
-    content: [{ type: "text", text: turn.copyRef.current.dashboardOnlyBlock }],
-  };
+  return _makeTextResult({
+    turn,
+    text: turn.copyRef.current.dashboardOnlyBlock,
+  });
 }
 
 function _isLiveDashboardTargetCurrent(turn: MapTurnContext): boolean {
@@ -87,39 +98,29 @@ async function _checkMapTargetDashboardEditability(
   }
 }
 
-function _makeChatResultFromVerifiedMapOutcome(options: {
+async function _placeVerifiedMap(options: {
   turn: MapTurnContext;
-  block: Extract<
-    NonNullable<ChatResponse.T["dashboardBlock"]>,
-    { kind: "Map" }
-  >;
   mapResult: Awaited<ReturnType<typeof readChatMap>>;
   editability: "editable" | "denied" | "network_error";
-}): ChatModelRunResult {
-  const { turn, block, mapResult, editability } = options;
+}): Promise<ChatModelRunResult> {
+  const { turn, mapResult, editability } = options;
   if (!_isLiveDashboardTargetCurrent(turn) || editability === "denied") {
     return _dashboardOnlyResult(turn);
   }
   if (mapResult.kind === "network_error" || editability === "network_error") {
-    turn.chatPanelDispatch.setPendingClarification(undefined);
-    return _mapNetworkErrorResult();
+    return _mapNetworkErrorResult(turn);
   }
   if (mapResult.kind !== "ready") {
-    turn.chatPanelDispatch.setPendingClarification(undefined);
-    return _mapUnavailableResult();
+    return _mapUnavailableResult(turn);
   }
-  turn.queueBlock(block);
-  turn.chatPanelDispatch.setPendingClarification(undefined);
-  return {
-    content: [
-      {
-        type: "text",
-        text: i18n._(
-          msg`Added the map to your dashboard (unsaved). Save the dashboard to keep it.`,
-        ),
-      },
-    ],
-  };
+  const placed = await turn.placeBlock();
+  return placed.stale || turn.isGenerationStale()
+    ? { content: [] }
+    : _makeTextResult({
+        turn,
+        text: placed.overrideText ?? "",
+        retrySource: placed.retrySource,
+      });
 }
 
 async function _applyMapBlock(options: {
@@ -144,12 +145,7 @@ async function _applyMapBlock(options: {
   if (turn.isGenerationStale()) {
     return { content: [] };
   }
-  return _makeChatResultFromVerifiedMapOutcome({
-    turn,
-    block,
-    mapResult,
-    editability,
-  });
+  return _placeVerifiedMap({ turn, mapResult, editability });
 }
 
 /**
@@ -173,8 +169,7 @@ export async function applyHostedMapOrBlockedResponse(
     return _dashboardOnlyResult(turn);
   }
   if (turn.response.mapUnavailable) {
-    turn.chatPanelDispatch.setPendingClarification(undefined);
-    return _mapUnavailableResult();
+    return _mapUnavailableResult(turn);
   }
   const mapBlock = turn.response.dashboardBlock;
   if (mapBlock?.kind === "Map") {

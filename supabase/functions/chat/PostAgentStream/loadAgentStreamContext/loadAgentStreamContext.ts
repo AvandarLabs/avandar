@@ -5,6 +5,7 @@ import {
   fetchDashboardMapCatalog,
   makeDashboardMapContextFromCatalog,
 } from "@sbfn/chat/utils/loadDashboardMaps/loadDashboardMapsHelpers/loadDashboardMapsHelpers.ts";
+import { DASHBOARD_MAP_PROMPT_IDS } from "$/agent/dataAgent/dataAgentTools.ts";
 import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools.ts";
 import type { Context } from "@earendil-works/pi-ai";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
@@ -34,7 +35,7 @@ export async function loadAgentStreamContext(
       supabaseClient: options.supabaseClient,
       workspaceId: options.workspaceId,
     }),
-    options.promptId === "data-agent-v7"
+    DASHBOARD_MAP_PROMPT_IDS.includes(options.promptId)
       ? fetchDashboardMapCatalog({
           supabaseClient: options.supabaseClient,
           workspaceId: options.workspaceId,

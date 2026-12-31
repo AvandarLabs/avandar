@@ -28,7 +28,7 @@ vi.mock("@/clients/dashboards/AgentDashboards/AgentDashboards", () => {
 const MAP_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
 
 function _run(options: { isStale?: () => boolean } = {}) {
-  const queueBlock = vi.fn();
+  const placeBlock = vi.fn();
   const setPendingClarification = vi.fn();
   const promise = applyHostedMapOrBlockedResponse({
     turn: {
@@ -57,11 +57,11 @@ function _run(options: { isStale?: () => boolean } = {}) {
         } as DashboardEditorAppState,
       },
       chatPanelDispatch: { setPendingClarification },
-      queueBlock,
+      placeBlock,
     },
     explorerResponse: undefined,
   });
-  return { promise, queueBlock, setPendingClarification };
+  return { promise, placeBlock, setPendingClarification };
 }
 
 afterEach(() => {
@@ -80,7 +80,7 @@ describe("applyHostedMapOrBlockedResponse network error handling", () => {
         ? mapResult.content[0].text
         : "";
 
-    expect(mapNet.queueBlock).not.toHaveBeenCalled();
+    expect(mapNet.placeBlock).not.toHaveBeenCalled();
     expect(mapNet.setPendingClarification).toHaveBeenCalledWith(undefined);
     expect(mapText).toMatch(/connection|try again/i);
     expect(mapText).not.toMatch(/no longer available/i);
@@ -101,7 +101,7 @@ describe("applyHostedMapOrBlockedResponse network error handling", () => {
         ? rpcResult.content[0].text
         : "";
 
-    expect(rpcNet.queueBlock).not.toHaveBeenCalled();
+    expect(rpcNet.placeBlock).not.toHaveBeenCalled();
     expect(rpcNet.setPendingClarification).toHaveBeenCalledWith(undefined);
     expect(rpcText).toMatch(/connection|try again/i);
     expect(rpcText).not.toBe("Open a dashboard first.");
@@ -125,7 +125,7 @@ describe("applyHostedMapOrBlockedResponse network error handling", () => {
     const result = await run.promise;
 
     expect(result).toEqual({ content: [] });
-    expect(run.queueBlock).not.toHaveBeenCalled();
+    expect(run.placeBlock).not.toHaveBeenCalled();
     expect(run.setPendingClarification).not.toHaveBeenCalled();
   });
 });

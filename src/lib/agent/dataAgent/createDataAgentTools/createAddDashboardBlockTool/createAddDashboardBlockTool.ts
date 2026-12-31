@@ -1,12 +1,21 @@
-import { match } from "ts-pattern";
 import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
 import {
   ADD_DASHBOARD_BLOCK_TOOL,
   ADD_DASHBOARD_BLOCK_TOOL_V7,
+  ADD_DASHBOARD_BLOCK_TOOL_V8,
+  ADD_DASHBOARD_BLOCK_TOOL_V9,
+} from "$/agent/dataAgent/dashboardAgentTools";
+import {
+  DASHBOARD_MAP_PROMPT_IDS,
   DATA_AGENT_PROMPT_ID,
 } from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { extractSingleQuotedSqlLiterals } from "@/components/privacy/privacy-helpers/generatedSqlAssumptions/generatedSqlAssumptions";
+import {
+  createFailedEditReply,
+  makeToolResultFromBlockOutcome,
+} from "@/lib/agent/dataAgent/createDataAgentTools/createAddDashboardBlockTool/blockToolResultHelpers";
+import { createDashboardToolReply } from "@/lib/agent/dataAgent/createDataAgentTools/createDashboardToolReply";
 import {
   MAX_QUERY_RUNS_PER_ANSWER,
   describeQueryShape,
@@ -15,14 +24,10 @@ import { createStoppableHost } from "@/lib/agent/dataAgent/createStoppableHost/c
 import { sanitizeQueryError } from "@/lib/agent/dataAgent/sanitizeQueryError/sanitizeQueryError";
 import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
+import type { DashboardToolResult } from "@/lib/agent/dataAgent/createDataAgentTools/createDashboardToolReply";
 import type { QueryToolContext } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
-import type {
-  DataAgentDashboardBlockOutcome,
-  DataAgentHost,
-} from "@/lib/agent/dataAgent/DataAgentHost";
-import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
-
-type DashboardToolResult = AgentToolResult<{ outcome: string }>;
+import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
+import type { AgentTool } from "@earendil-works/pi-agent-core";
 
 /**
  * The block to add, or the result that stops it. A chart that ran carries
@@ -31,22 +36,6 @@ type DashboardToolResult = AgentToolResult<{ outcome: string }>;
 type CheckedBlock =
   | { block: ChatGeneratedDashboardBlock; shape?: string }
   | { result: DashboardToolResult };
-
-function _reply({
-  text,
-  outcome,
-  flags = {},
-}: Readonly<{
-  text: string;
-  outcome: string;
-  flags?: Readonly<{ isError?: boolean; terminate?: boolean }>;
-}>): DashboardToolResult {
-  return {
-    content: [{ type: "text", text }],
-    details: { outcome },
-    ...flags,
-  };
-}
 
 /**
  * Resolves a chart's aliases to table names, asks consent for its filter
@@ -70,7 +59,7 @@ async function _checkChart({
   });
   if (!isApproved) {
     return {
-      result: _reply({
+      result: createDashboardToolReply({
         text: "The user declined the filter values in this chart's query. Tell them they can add it from the Data Explorer instead.",
         outcome: "declined",
       }),
@@ -85,153 +74,18 @@ async function _checkChart({
     };
   }
   state.needsEscalation = true;
+  const hitCap = state.queryRuns >= MAX_QUERY_RUNS_PER_ANSWER;
+  if (hitCap) {
+    state.dashboardChartFailedAtCap = true;
+  }
+  state.hasTerminatedTurn = state.hasTerminatedTurn || hitCap;
   return {
-    result: _reply({
+    result: createDashboardToolReply({
       text: `The chart's query failed (${sanitizeQueryError(outcome.error)}). Fix the SQL and call add_dashboard_block again.`,
       outcome: "failed",
-      flags: {
-        isError: true,
-        terminate: state.queryRuns >= MAX_QUERY_RUNS_PER_ANSWER,
-      },
+      flags: { isError: true, terminate: hitCap },
     }),
   };
-}
-
-/**
- * What the model reads once a block is placed. A chart adds the shape of
- * its result, so a chart with no rows reads as "0 rows".
- */
-function _describePlacement({
-  kind,
-  shape,
-}: Readonly<{
-  kind: "added_to_editor" | "card_shown";
-  shape: string | undefined;
-}>): string {
-  const placement =
-    kind === "added_to_editor"
-      ? "Added to the open dashboard (unsaved)."
-      : "The card is on the user's screen. Nothing changes until they confirm.";
-  return shape ? `${placement} The chart has ${shape}.` : placement;
-}
-
-type ToToolResultOptions = {
-  outcome: DataAgentDashboardBlockOutcome;
-  params: Readonly<{ dashboard: string; summary: string }>;
-  blockKind: ChatGeneratedDashboardBlock["kind"];
-  context: QueryToolContext;
-  shape?: string;
-};
-
-function _toErrorOrStaleToolResult(options: {
-  outcome: Extract<
-    DataAgentDashboardBlockOutcome,
-    { kind: "map_unavailable" | "network_error" | "stale" }
-  >;
-  blockKind: ChatGeneratedDashboardBlock["kind"];
-  state: QueryToolContext["state"];
-}): DashboardToolResult {
-  const { outcome, blockKind, state } = options;
-  state.shouldEndRun = true;
-  if (outcome.kind === "stale") {
-    state.isStaleRun = true;
-    return _reply({
-      text: "",
-      outcome: outcome.kind,
-      flags: { terminate: true },
-    });
-  }
-  if (outcome.kind === "network_error") {
-    if (blockKind === "Map") {
-      state.mapNetworkError = true;
-    }
-    return _reply({
-      text: "Could not verify map or dashboard access right now due to a connection error. Tell the user to check their connection and try again.",
-      outcome: outcome.kind,
-      flags: { isError: true, terminate: true },
-    });
-  }
-  state.mapUnavailable = true;
-  return _reply({
-    text: "That map is no longer available in this workspace. Tell the user.",
-    outcome: outcome.kind,
-    flags: { isError: true, terminate: true },
-  });
-}
-
-type ToPlacedToolResultOptions = {
-  placed: Extract<
-    DataAgentDashboardBlockOutcome,
-    { kind: "added_to_editor" | "card_shown" }
-  >;
-  params: Readonly<{ dashboard: string; summary: string }>;
-  blockKind: ChatGeneratedDashboardBlock["kind"];
-  context: QueryToolContext;
-  shape?: string;
-};
-
-function _toPlacedToolResult({
-  placed,
-  params,
-  blockKind,
-  context,
-  shape,
-}: Readonly<ToPlacedToolResultOptions>): DashboardToolResult {
-  context.state.shouldEndRun = true;
-  context.state.dashboardBlock =
-    blockKind === "Map"
-      ? { summary: "", mapPlacement: placed.kind }
-      : { summary: params.summary };
-  return _reply({
-    text: _describePlacement({ kind: placed.kind, shape }),
-    outcome: placed.kind,
-    flags: { terminate: true },
-  });
-}
-
-/** What the model reads once the host has placed the block, or could not. */
-function _toToolResult({
-  outcome,
-  params,
-  blockKind,
-  context,
-  shape,
-}: Readonly<ToToolResultOptions>): DashboardToolResult {
-  return match(outcome)
-    .with({ kind: "added_to_editor" }, { kind: "card_shown" }, (placed) => {
-      return _toPlacedToolResult({
-        placed,
-        params,
-        blockKind,
-        context,
-        shape,
-      });
-    })
-    .with({ kind: "no_current" }, (missing) => {
-      return _reply({
-        text: "No dashboard is on this page. Ask the user which dashboard they mean.",
-        outcome: missing.kind,
-      });
-    })
-    .with({ kind: "not_found" }, (missing) => {
-      return _reply({
-        text: `No dashboard named "${params.dashboard}" that the user can edit. Tell the user, and ask which dashboard they mean.`,
-        outcome: missing.kind,
-      });
-    })
-    .with(
-      { kind: "map_unavailable" },
-      { kind: "network_error" },
-      { kind: "stale" },
-      (failed) => {
-        return _toErrorOrStaleToolResult({
-          outcome: failed,
-          blockKind,
-          state: context.state,
-        });
-      },
-    )
-    .exhaustive();
 }
 
 function _rejectUnsupportedMap(state: QueryToolContext["state"]): {
@@ -240,7 +94,7 @@ function _rejectUnsupportedMap(state: QueryToolContext["state"]): {
   state.mapUnavailable = true;
   state.shouldEndRun = true;
   return {
-    result: _reply({
+    result: createDashboardToolReply({
       text: "Invalid block: Map is not supported by this version.",
       outcome: "invalid",
       flags: { isError: true, terminate: true },
@@ -268,7 +122,7 @@ function _parseToolBlock({
       state.shouldEndRun = true;
     }
     return {
-      result: _reply({
+      result: createDashboardToolReply({
         text: `Invalid block: ${parsed.reason}`,
         outcome: "invalid",
         flags: { isError: true, ...(isMapAttempt ? { terminate: true } : {}) },
@@ -283,42 +137,71 @@ function _parseToolBlock({
 
 type AddDashboardBlockToolSpec =
   | typeof ADD_DASHBOARD_BLOCK_TOOL
-  | typeof ADD_DASHBOARD_BLOCK_TOOL_V7;
+  | typeof ADD_DASHBOARD_BLOCK_TOOL_V7
+  | typeof ADD_DASHBOARD_BLOCK_TOOL_V8
+  | typeof ADD_DASHBOARD_BLOCK_TOOL_V9;
 
+/**
+ * The tool each prompt version serves. The one version missing here that
+ * adds blocks, v6, serves `ADD_DASHBOARD_BLOCK_TOOL`.
+ */
+const ADD_DASHBOARD_BLOCK_TOOL_BY_PROMPT_ID: Partial<
+  Record<DataAgentPromptId, AddDashboardBlockToolSpec>
+> = {
+  "data-agent-v7": ADD_DASHBOARD_BLOCK_TOOL_V7,
+  "data-agent-v8": ADD_DASHBOARD_BLOCK_TOOL_V8,
+  "data-agent-v9": ADD_DASHBOARD_BLOCK_TOOL_V9,
+};
+
+/** The refusal when a dashboard edit already failed in this answer. */
+function _checkEarlierFailure(
+  state: QueryToolContext["state"],
+): DashboardToolResult | undefined {
+  if (state.isStaleRun) {
+    return createFailedEditReply("stale");
+  }
+  if (state.mapNetworkError) {
+    return createFailedEditReply("network_error");
+  }
+  return state.mapUnavailable
+    ? createFailedEditReply("map_unavailable")
+    : undefined;
+}
+
+/**
+ * Returns the refusal to send the model when this turn cannot add a block:
+ * an earlier edit failed, the host cannot edit dashboards, the answer
+ * already has a dashboard edit, or the turn has already ended. Undefined
+ * when `_executeAddDashboardBlock` may proceed.
+ */
 function _checkDashboardToolPreconditions(
   context: QueryToolContext,
 ): DashboardToolResult | undefined {
-  if (context.state.isStaleRun) {
-    return _reply({
-      text: "",
-      outcome: "stale",
-      flags: { terminate: true },
-    });
+  const { host, state } = context;
+  const earlierFailure = _checkEarlierFailure(state);
+  if (earlierFailure) {
+    return earlierFailure;
   }
-  if (context.state.mapNetworkError) {
-    return _reply({
-      text: "Could not verify map or dashboard access right now due to a connection error. Tell the user to check their connection and try again.",
-      outcome: "network_error",
-      flags: { isError: true, terminate: true },
-    });
-  }
-  if (!context.host.addDashboardBlock || !context.host.checkQuery) {
-    return _reply({
+  if (!host.addDashboardBlock || !host.checkQuery) {
+    return createDashboardToolReply({
       text: "Dashboards cannot be changed from here. Tell the user.",
       outcome: "unavailable",
     });
   }
-  if (context.state.mapUnavailable) {
-    return _reply({
-      text: "That map is no longer available in this workspace. Tell the user.",
-      outcome: "map_unavailable",
-      flags: { isError: true, terminate: true },
-    });
-  }
-  if (context.state.dashboardBlock) {
-    return _reply({
+  if (state.dashboardBlock || state.dashboardAction) {
+    state.skippedDashboardAction = "insert";
+    return createDashboardToolReply({
       text: "Only one block per answer. Tell the user what else you would add.",
       outcome: "second_block",
+      flags: { terminate: true },
+    });
+  }
+  if (state.hasTerminatedTurn) {
+    state.skippedDashboardAction = "insert";
+    return createDashboardToolReply({
+      text: "This turn has already completed an action.",
+      outcome: "already_terminated",
+      flags: { terminate: true },
     });
   }
   return undefined;
@@ -360,7 +243,7 @@ async function _executeAddDashboardBlock({
     dashboard: params.dashboard,
     block: checked.block,
   });
-  return _toToolResult({
+  return makeToolResultFromBlockOutcome({
     outcome,
     params,
     blockKind: checked.block.kind,
@@ -370,8 +253,9 @@ async function _executeAddDashboardBlock({
 }
 
 /**
- * Builds the dashboard-block tool for one data-agent answer. Called by
- * `createDataAgentToolList`.
+ * The tool that adds one block to a dashboard. Validates the block, checks a
+ * chart's SQL on device, and delivers it unsaved or on a confirmation card.
+ * Called by `createDataAgentToolList`.
  */
 export function createAddDashboardBlockTool(
   options: Readonly<{
@@ -380,10 +264,9 @@ export function createAddDashboardBlockTool(
   }>,
 ): AgentTool<AddDashboardBlockToolSpec["parameters"]> {
   const { context, promptId = DATA_AGENT_PROMPT_ID } = options;
-  const supportsMap = promptId === "data-agent-v7";
-  const toolSpec: AddDashboardBlockToolSpec = supportsMap
-    ? ADD_DASHBOARD_BLOCK_TOOL_V7
-    : ADD_DASHBOARD_BLOCK_TOOL;
+  const supportsMap = DASHBOARD_MAP_PROMPT_IDS.includes(promptId);
+  const toolSpec =
+    ADD_DASHBOARD_BLOCK_TOOL_BY_PROMPT_ID[promptId] ?? ADD_DASHBOARD_BLOCK_TOOL;
   return {
     ...toolSpec,
     executionMode: "sequential",

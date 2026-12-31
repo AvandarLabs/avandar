@@ -1,7 +1,9 @@
+import { constant } from "@avandar/utils";
 import { useState } from "react";
 import { PublishSettingsClient } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
 import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { DashboardSaveQueue } from "@/views/DashboardApp/DashboardEditorView/DashboardSaveQueue/DashboardSaveQueue";
 import { DashboardPublishingModule } from "@/views/DashboardApp/DashboardShareModal/DashboardPublishingModule/DashboardPublishingModule";
 import { makeShareUrlsFromPublishTarget } from "@/views/DashboardApp/DashboardShareModal/makeShareUrlsFromPublishTarget/makeShareUrlsFromPublishTarget";
 import { makeVanitySlugFromText } from "@/views/DashboardApp/DashboardShareModal/makeVanitySlugFromText/makeVanitySlugFromText";
@@ -107,10 +109,32 @@ function usePublishSettingsState(
 }
 
 type PublishingMutations = {
-  publishDashboard: ReturnType<typeof usePublishDashboardMutation>[0];
-  unpublishDashboard: ReturnType<typeof useUnpublishDashboardMutation>[0];
+  publishDashboard: (params: PublishDashboardParams) => void;
+  unpublishDashboard: (params: { dashboardId: Dashboard.Id }) => void;
   isBusy: boolean;
 };
+
+// An editor save that lands between a publish's claim and its commit aborts the
+// publish, so both take turns in the queue the editor saves through.
+function useQueuedMutation<
+  Params extends Readonly<{ dashboardId: Dashboard.Id }>,
+>(
+  mutateAsync: (params: Params) => Promise<unknown>,
+): [mutate: (params: Params) => void, isWaiting: boolean] {
+  const [isWaiting, setIsWaiting] = useState(false);
+  const mutate = (params: Params): void => {
+    setIsWaiting(true);
+    DashboardSaveQueue.runDashboardWrite({
+      dashboardId: params.dashboardId,
+      work: () => {
+        setIsWaiting(false);
+        return mutateAsync(params);
+      },
+      // The mutation reports its own failure through `onError`.
+    }).catch(constant(undefined));
+  };
+  return [mutate, isWaiting];
+}
 
 function usePublishingFormState(
   initialDashboard: Dashboard.T,
@@ -144,7 +168,7 @@ function usePublishingMutations({
   onPublishSuccess: (params: PublishDashboardParams) => void;
   onShareableLimitReached: () => void;
 }): PublishingMutations {
-  const [publishDashboard, isPublishing] = usePublishDashboardMutation({
+  const [publishMutation, isPublishing] = usePublishDashboardMutation({
     currentDashboard: form.currentDashboard,
     onPublished: (updatedDashboard, params) => {
       form.setCurrentDashboard(updatedDashboard);
@@ -154,17 +178,29 @@ function usePublishingMutations({
     },
     onShareableLimitReached,
   });
-  const [unpublishDashboard, isUnpublishing] = useUnpublishDashboardMutation({
+  const [unpublishMutation, isUnpublishing] = useUnpublishDashboardMutation({
     currentDashboard: form.currentDashboard,
     onUnpublished: (updatedDashboard) => {
       form.setCurrentDashboard(updatedDashboard);
       form.setTargetVisibility(updatedDashboard.visibility);
     },
   });
+  const [publishDashboard, isWaitingToPublish] = useQueuedMutation(
+    publishMutation.async,
+  );
+  const [unpublishDashboard, isWaitingToUnpublish] = useQueuedMutation(
+    unpublishMutation.async,
+  );
   return {
     publishDashboard,
     unpublishDashboard,
-    isBusy: isPublishing || isUnpublishing,
+    // A publish waiting its turn is busy too. A second one queued behind it
+    // would carry an outdated settings version and be refused.
+    isBusy:
+      isPublishing ||
+      isUnpublishing ||
+      isWaitingToPublish ||
+      isWaitingToUnpublish,
   };
 }
 

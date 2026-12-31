@@ -9,13 +9,17 @@ import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageCont
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
-import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 /** What a chat turn on the offline models needs from the adapter's turn. */
 export type LocalChatTurnOptions = {
   dataAgentTurn: DataAgentTurnOptions;
+  /** Acquires an adapter-origin fallback before the offline runner starts. */
+  acquireOfflineOwnershipClaim?: () => DataAgentTurnOptions["ownershipClaim"];
+  /** Lets this device title the reply. Called once the turn may answer. */
+  markOfflineTitleMask?: () => void;
   /** What is on screen, for the offline agent's page block. */
   page?: AgentPageInputs;
   /** A case-design session keeps today's offline pipeline. */
@@ -31,6 +35,22 @@ export type LocalChatTurnOptions = {
     response: ChatResponse.T,
   ) => Promise<ChatModelRunResult>;
 };
+
+/** Whether the turn may answer, claiming a data fallback that has no claim. */
+function _acquireTurnOwnership(
+  options: Readonly<LocalChatTurnOptions>,
+): boolean {
+  const { dataAgentTurn, acquireOfflineOwnershipClaim } = options;
+  if (
+    options.isCaseDesign ||
+    dataAgentTurn.ownershipClaim ||
+    !acquireOfflineOwnershipClaim
+  ) {
+    return true;
+  }
+  dataAgentTurn.ownershipClaim = acquireOfflineOwnershipClaim();
+  return dataAgentTurn.ownershipClaim !== undefined;
+}
 
 /** The multi-pass offline pipeline, for a case-design session. */
 async function _runOfflinePipelineTurn(
@@ -98,9 +118,12 @@ async function _runTurnOnPage(
 export async function runLocalChatTurn(
   options: Readonly<LocalChatTurnOptions>,
 ): Promise<ChatModelRunResult> {
-  if (_isAbandoned(options)) {
+  if (_isAbandoned(options) || !_acquireTurnOwnership(options)) {
     return { content: [] };
   }
+  // The whole chat session shares one title mask, so an overtaken turn must
+  // return before this and leave the newer turn's mask in place.
+  options.markOfflineTitleMask?.();
   if (!LocalChatModelStore.isBundleDownloaded()) {
     return options.finishIfCurrent({
       content: [{ type: "text", text: options.copy.offlineModelRequired }],

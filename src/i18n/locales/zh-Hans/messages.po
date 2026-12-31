@@ -136,6 +136,10 @@ msgid "{count, plural, one {# value in the data has no target value.} other {# "
 "values in the data have no target value.}}"
 msgstr "{count, plural, one {数据中有 # 个值没有目标值。} other {数据中有 # 个值没有目标值。}}"
 
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Could not add the block to the dashboard."
+msgstr "无法将区块添加到仪表板。"
+
 #. placeholder {0}: counts.attachedCount
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryText.tsx
 msgid "{0, plural, one {Nothing in your data changes. # column keeps its "
@@ -257,6 +261,10 @@ msgstr "0 行"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 msgid "{0} label"
 msgstr "{0}标签"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Ready to rename the dashboard to \"{title}\". Confirm below to save."
+msgstr "已准备将仪表板重命名为“{title}”。请在下方确认以保存。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Monthly"
@@ -939,7 +947,7 @@ msgstr "无法从 FROM 子句中确定基础表。"
 msgid "People"
 msgstr "人员"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
 msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 "saved maps."
 msgstr "离线时无法添加已保存的地图。请重新连接网络，以发现或添加已保存的地图。"
@@ -1199,6 +1207,10 @@ msgstr "有争议或未确定的边界"
 msgid "Delete map?"
 msgstr "删除地图？"
 
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "That dashboard is no longer available to rename."
+msgstr "该仪表板已无法重命名。"
+
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapActions.tsx
 msgid "Use this basemap"
 msgstr "使用此底图"
@@ -1455,6 +1467,10 @@ msgstr "打开数据"
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "All fields"
 msgstr "所有字段"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Open that dashboard first to rename it."
+msgstr "请先打开该仪表板，然后再重命名。"
 
 #: src/views/GisApp/shell/AnnotationTextOverlay/AnnotationTextSelectFrame.tsx
 msgid "Resize annotation text"
@@ -2066,6 +2082,10 @@ msgstr "分类"
 #: src/components/permissions/ShareResourceModal/SharePrincipalRow/SharePrincipalRowControls.tsx
 msgid "Remove access for {displayName}"
 msgstr "移除 {displayName} 的访问权限"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Renamed in the open editor. Save the dashboard to keep it."
+msgstr "已在打开的编辑器中重命名。请保存仪表板以保留更改。"
 
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveMenu.tsx
 msgid "Run a query first."
@@ -3151,6 +3171,11 @@ msgstr "我了解这会更改整个工作区中的 {datasetName}"
 msgid "Data it can read"
 msgstr "它可以读取的数据"
 
+#. placeholder {0}: placement.ordinal
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
+msgid "Placement: before block #{0}"
+msgstr "位置：区块 #{0} 之前"
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/HowAppliedCell.tsx
 msgid "Changed the data"
 msgstr "已更改数据"
@@ -3160,7 +3185,7 @@ msgstr "已更改数据"
 msgid "You need edit access to the combined dataset to update it."
 msgstr "您需要对合并数据集拥有编辑权限才能更新它。"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
 msgid "Open a dashboard or name which dashboard you want to add this map to."
 msgstr "打开一个仪表板，或指定要将此地图添加到哪个仪表板。"
 
@@ -3314,6 +3339,10 @@ msgstr "此区域中没有可发送的文本。已保留基于规则的结果。
 msgid "No entries yet. Add one for each kind of column this dictionary "
 "describes."
 msgstr "还没有条目。请为此字典描述的每种列类型添加一个条目。"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Could not rename the dashboard."
+msgstr "无法重命名仪表板。"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
@@ -3509,6 +3538,11 @@ msgstr "电子邮件地址"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Smooth"
 msgstr "平滑"
+
+#: src/views/DashboardApp/DashboardEditorView/DashboardEditorView.tsx
+msgid "This dashboard changed since you opened it. Copy your changes, then "
+"reopen it before saving."
+msgstr "此仪表板在您打开后发生了更改。请复制您的更改，然后重新打开仪表板再保存。"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributeRow.tsx
 msgid "Enter a name for the field"
@@ -4552,6 +4586,10 @@ msgid "Your update was not posted. It is still in the box, so you can try "
 "again."
 msgstr "您的更新未发布。它仍保留在输入框中，您可以重试。"
 
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "The query failed. The dashboard was not renamed."
+msgstr "查询失败。仪表板未重命名。"
+
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "PDF downloaded."
 msgstr "PDF 已下载。"
@@ -4656,6 +4694,10 @@ msgstr "每个系列是绘制在 Y 轴上的数值列。值按 X 轴（\"{axisKe
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesToolbar.tsx
 msgid "Filter entries"
 msgstr "筛选条目"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "The query failed. No block was added to the dashboard."
+msgstr "查询失败。未向仪表板添加区块。"
 
 #: src/components/RichText/RichTextComposer/RichTextComposerToolbar.tsx
 msgid "Mention a teammate or link a dashboard, dataset, or case"
@@ -5337,6 +5379,10 @@ msgstr "未在 {0} 中识别出名称表示坐标的列。请在上方选择纬�
 msgid "Assignee unavailable"
 msgstr "负责人不可用"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedDashboardEdit.ts
+msgid "Remember to Save your changes."
+msgstr "请记得保存更改。"
+
 #: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
 msgid "We couldn't check which columns \"{chartName}\" uses from "
 "\"{datasetName}\". Look at the published dashboard to make sure it "
@@ -5721,7 +5767,7 @@ msgstr "已移除"
 msgid "Untitled crosswalk"
 msgstr "未命名交叉表"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/buildTurnResponseHandlers.ts
 msgid "Could not create those case types"
 msgstr "无法创建这些案例类型"
 
@@ -5734,7 +5780,7 @@ msgid "Installed"
 msgstr "已安装"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
 msgid "Could not verify access to this map right now. Check your connection and "
 "try again."
 msgstr "目前无法验证对该地图的访问权限。请检查网络连接后重试。"
@@ -5760,6 +5806,10 @@ msgstr "它可能已被删除，或者你无权访问。请让评论作者与其
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Give this code list a name."
 msgstr "为此代码列表命名。"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "The query returned no rows. No block was added to the dashboard."
+msgstr "查询未返回任何行。未向仪表板添加区块。"
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Bring a spreadsheet into Avandar."
@@ -6067,6 +6117,11 @@ msgstr "无描述"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveWhatHappensCell.tsx
 msgid "Back to the original values"
 msgstr "恢复为原始值"
+
+#. placeholder {0}: card.proposal.title
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
+msgid "New title: \"{0}\""
+msgstr "新标题：“{0}”"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDescription.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedRecordGroups/AssignedRecordGroups.tsx
@@ -6415,6 +6470,10 @@ msgstr "有趣"
 msgid "{0} distinct"
 msgstr "{0} 个不同值"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Dashboard already had that title."
+msgstr "仪表板已经使用该标题。"
+
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
 msgid "QR code"
 msgstr "二维码"
@@ -6583,6 +6642,10 @@ msgstr "条形图"
 #: src/views/IndividualManagerApp/IndividualSelectionEmptyState/IndividualSelectionEmptyState.tsx
 msgid "No {conceptName} records yet"
 msgstr "尚无 {conceptName} 记录"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Renamed this dashboard to \"{title}\". Remember to Save your changes."
+msgstr "已将此仪表板重命名为“{title}”。请记得保存您的更改。"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardChartPreview.tsx
 msgid "This chart has no rows yet."
@@ -7767,6 +7830,10 @@ msgstr "已映射的值"
 msgid "Count how many rows there are in {datasetName}"
 msgstr "计算 {datasetName} 中有多少行"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Dashboard renamed."
+msgstr "仪表板已重命名。"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/AddColumnForm.tsx
 msgid "Column name"
 msgstr "列名"
@@ -7885,6 +7952,10 @@ msgstr "{lengthValue} 米"
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 msgid "{0} detected"
 msgstr "检测到 {0}"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "The query result is shown. The dashboard was not renamed."
+msgstr "查询结果已显示。仪表板未重命名。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceDangerZone.tsx
 msgid "Delete this workspace"
@@ -8324,7 +8395,7 @@ msgid "Color"
 msgstr "颜色"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
 msgid "That map is no longer available in this workspace."
 msgstr "该地图已不再在此工作区中可用。"
 
@@ -8442,6 +8513,10 @@ msgstr "{pluginName} 需要这些记录才能安装。"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationBreakHandles/ClassificationBreakHandles.tsx
 msgid "Break {0} of {1}, {value}"
 msgstr "第 {0} 个断点，共 {1} 个，{value}"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "That dashboard is no longer available to edit."
+msgstr "该仪表板已无法编辑。"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "Blocks:"
@@ -8656,6 +8731,10 @@ msgstr "无法打开账单门户。请稍后重试。"
 #: src/views/GisApp/panels/LayerInspector/DataSection/TimeColumnSelect/TimeColumnSelect.tsx
 msgid "Time column"
 msgstr "时间列"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Added the block to your dashboard. Remember to Save your changes."
+msgstr "已将区块添加到您的仪表板。请记得保存您的更改。"
 
 #. placeholder {0}: entry.count
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
@@ -9612,6 +9691,11 @@ msgstr "地图“{mapName}”的筛选条件已不再与其数据匹配。请打
 msgid "This is a Google Sheet. Add it from Connectors so it stays connected."
 msgstr "这是 Google Sheet。请从“连接器”中添加，以保持连接。"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPart.tsx
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPlaceholder.tsx
+msgid "Rename dashboard"
+msgstr "重命名仪表板"
+
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogTable.tsx
 msgid "Detected"
 msgstr "已检测到"
@@ -9925,6 +10009,10 @@ msgstr "类型"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/HighlightValuesBelowInput.tsx
 msgid "Below {threshold}%"
 msgstr "低于 {threshold}%"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Already on the dashboard."
+msgstr "已在仪表板上。"
 
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "All changes saved"
@@ -10380,6 +10468,11 @@ msgstr "红到蓝"
 msgid "{entryName} · {codeListName}"
 msgstr "{entryName} · {codeListName}"
 
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Open that dashboard first so I can place the block relative to its "
+"content."
+msgstr "请先打开该仪表板，以便我根据其内容放置区块。"
+
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairOptions.tsx
 msgid "Also accept"
 msgstr "同时接受"
@@ -10557,6 +10650,10 @@ msgid "{totalCount, plural, one {# feature} other {# features}} in {layerName} "
 "within {distanceText} of {sourceLayerName}"
 msgstr "{totalCount, plural, one {# 个要素} other {# 个要素}} 位于 {layerName} 中，距离 "
 "{sourceLayerName} 不超过 {distanceText}"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "The query result is shown. No block was added to the dashboard."
+msgstr "查询结果已显示。未向仪表板添加区块。"
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Let's let others see your dashboard"
@@ -10904,6 +11001,10 @@ msgstr "清除面积筛选器"
 msgid "Copied!"
 msgstr "已复制！"
 
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "This dashboard is already named \"{title}\"."
+msgstr "此仪表板已命名为“{title}”。"
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
 msgid "date"
 msgstr "日期"
@@ -10911,6 +11012,11 @@ msgstr "日期"
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
 msgid "This dashboard doesn't reference any datasets: nothing to publish."
 msgstr "此仪表板未引用任何数据集：没有内容可发布。"
+
+#. placeholder {0}: placement.ordinal
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
+msgid "Placement: after block #{0}"
+msgstr "位置：区块 #{0} 之后"
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "does not match regex"
@@ -11656,6 +11762,11 @@ msgstr "可视化类型"
 msgid "Latitude and longitude must both be numbers."
 msgstr "纬度和经度必须都是数字。"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Confirmed the item matched the open editor draft while the editor had "
+"unsaved changes. Save the dashboard to keep unsaved changes."
+msgstr "已确认该项目与打开的编辑器草稿匹配，此时编辑器中有未保存的更改。请保存仪表板以保留未保存的更改。"
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
@@ -11943,7 +12054,7 @@ msgstr "托管文件的网站未响应。这可能是暂时的。"
 msgid "Shares one code list with {sharedList}."
 msgstr "与 {sharedList} 共享一个代码列表。"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
 msgid "Could not find an editable dashboard to add this map to. Open a "
 "dashboard or name one you can edit."
 msgstr "找不到可添加此地图的可编辑仪表板。请打开一个仪表板，或指定一个您可以编辑的仪表板。"
@@ -12006,6 +12117,10 @@ msgstr "{chartCount, plural, one {# 个图表} other {# 个图表}}"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx
 msgid "Custom colors"
 msgstr "自定义颜色"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "The dashboard was not renamed."
+msgstr "仪表板未重命名。"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/UploadedFileBar/UploadedFileBar.tsx
 msgid "Use a link"
@@ -13149,7 +13264,7 @@ msgstr "电子邮件地址已更新"
 msgid "Sign in with a different account"
 msgstr "使用其他账户登录"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
 msgid "Ready to add the map to your dashboard. Confirm the card below to save "
 "it."
 msgstr "已准备好将地图添加到您的仪表板。请确认下方的卡片以保存。"
@@ -13356,6 +13471,11 @@ msgstr "日期"
 msgid "Column 2"
 msgstr "第 2 列"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Could not find that position, so it was added at the bottom of the "
+"dashboard."
+msgstr "找不到该位置，因此已将其添加到仪表板底部。"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useRequestCatalogParquetCopy.ts
 msgid "Data not ready"
 msgstr "数据尚未就绪"
@@ -13459,6 +13579,10 @@ msgstr "左对齐"
 msgid "Avandar couldn't check your access to {existingName}. Reload the page "
 "and try again."
 msgstr "Avandar 无法检查您对 {existingName} 的访问权限。请重新加载页面后重试。"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
+msgid "Placement: top"
+msgstr "位置：顶部"
 
 #. placeholder {0}: vizTypeLabel(vizType)
 #. placeholder {1}: limit.max
@@ -13585,6 +13709,11 @@ msgstr "正在准备您的数据"
 msgid "Give each source value its target value. Suggestions are only a starting "
 "point."
 msgstr "为每个源值指定目标值。建议内容仅供参考。"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Could not find that position, so I added the block at the bottom of your "
+"dashboard. Remember to Save your changes."
+msgstr "找不到该位置，因此已将区块添加到您的仪表板底部。请记得保存您的更改。"
 
 #. placeholder {0}: bookmark.name
 #: src/views/GisApp/shell/MapTopBar/ViewsMenu/BookmarkMenuItems.tsx
@@ -14231,8 +14360,8 @@ msgid "The dictionary was not saved. Check the highlighted fields and try "
 "again."
 msgstr "字典未保存。请检查突出显示的字段，然后重试。"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedDashboardEdit.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."
@@ -15409,6 +15538,10 @@ msgstr "你需要拥有 Case Records 编辑者权限才能分配记录。"
 msgid "Ask your first question"
 msgstr "提出您的第一个问题"
 
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "The query returned no rows. The dashboard was not renamed."
+msgstr "查询未返回任何行。仪表板未重命名。"
+
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Unavailable dataset"
 msgstr "不可用的数据集"
@@ -15845,6 +15978,11 @@ msgstr "大于"
 msgid "Close"
 msgstr "关闭"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Could not find that position, so it was added at the bottom of the open "
+"editor. Save the dashboard to keep it."
+msgstr "找不到该位置，因此已将其添加到打开的编辑器底部。请保存仪表板以保留更改。"
+
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 msgid "Link"
 msgstr "链接"
@@ -15907,6 +16045,10 @@ msgstr "此仪表板已公开发布。"
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Unavailable dashboard tile"
 msgstr "不可用的仪表板图块"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "That block is already on your dashboard."
+msgstr "该区块已在您的仪表板上。"
 
 #: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/FeatureInspector/FeatureFields.tsx
@@ -16101,6 +16243,10 @@ msgid "Only the first {MAX_DESCRIBED_MENTIONS} mentions are described to the "
 "assistant."
 msgstr "只有前 {MAX_DESCRIBED_MENTIONS} 个提及会描述给助手。"
 
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Ready to add the block to the dashboard. Confirm below to save."
+msgstr "已准备将区块添加到仪表板。请在下方确认以保存。"
+
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsForm.tsx
 msgid "Loading chart settings"
 msgstr "正在加载图表设置"
@@ -16177,6 +16323,11 @@ msgstr "升级计划至 {newPlanName} ({newPlanSubType})"
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "SELECT expression of type \"{exprType}\" is not supported by the form."
 msgstr "表单不支持类型为“{exprType}”的 SELECT 表达式。"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Confirmed the title matched the open editor draft while the editor had "
+"unsaved changes. Save the dashboard to keep unsaved changes."
+msgstr "已确认标题与打开的编辑器草稿匹配，此时编辑器中有未保存的更改。请保存仪表板以保留未保存的更改。"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceMapTool.tsx
 msgid "Add a place"

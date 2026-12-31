@@ -6,10 +6,10 @@ import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 
-const { appendMock, canEditWorkspaceDashboardMock, readChatMapMock } =
+const { saveEditMock, canEditWorkspaceDashboardMock, readChatMapMock } =
   vi.hoisted(() => {
     return {
-      appendMock: vi.fn(),
+      saveEditMock: vi.fn(),
       canEditWorkspaceDashboardMock: vi.fn(),
       readChatMapMock: vi.fn(),
     };
@@ -18,7 +18,7 @@ const { appendMock, canEditWorkspaceDashboardMock, readChatMapMock } =
 vi.mock("@/clients/dashboards/AgentDashboards/AgentDashboards", () => {
   return {
     AgentDashboards: {
-      appendBlockToDashboard: appendMock,
+      saveDashboardEdit: saveEditMock,
       canEditWorkspaceDashboard: canEditWorkspaceDashboardMock,
     },
   };
@@ -36,7 +36,11 @@ const M2 = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb" as AvaMap.Id;
 const MAP_CARD = {
   version: 1 as const,
   cardId: "card-map-1",
-  block: { kind: "Map", mapId: M1 } as const,
+  proposal: {
+    kind: "insert" as const,
+    block: { kind: "Map", mapId: M1 } as const,
+    placement: { edge: "bottom" as const, fallback: false },
+  },
   candidates: [{ id: "d-1", name: "Ops" }],
 };
 
@@ -130,7 +134,7 @@ describe("confirmAgentDashboardCard shared Map card identity", () => {
           return {
             activeDashboardId: "d-1",
             editorData: liveEditorData,
-            hasUnsavedChanges: false,
+            isDirty: false,
           };
         },
         dispatch: { queuePendingBlock },
@@ -144,6 +148,7 @@ describe("confirmAgentDashboardCard shared Map card identity", () => {
       dashboardName: "Ops",
       isUnsaved: false,
       isReported: false,
+      unchanged: true,
     });
     expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
   });

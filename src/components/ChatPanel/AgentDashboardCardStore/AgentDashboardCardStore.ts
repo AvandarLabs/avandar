@@ -19,8 +19,15 @@ export type AgentDashboardCardStatus =
       /** Added to the open editor, which still needs saving. */
       isUnsaved: boolean;
       isReported: boolean;
+      operation?: "rename" | "insert";
+      fallback?: boolean;
+      unchanged?: boolean;
     }
-  | { status: "cancelled"; isReported: boolean }
+  | {
+      status: "cancelled";
+      isReported: boolean;
+      operation?: "rename" | "insert";
+    }
   | {
       status: "failed";
       reason: "stale" | "network" | "unavailable" | "map_unavailable";
@@ -52,6 +59,10 @@ function _hasIdentity(identity: AgentDashboardCardIdentity): boolean {
   );
 }
 
+function _isOptionalOperation(value: unknown): boolean {
+  return value === undefined || value === "rename" || value === "insert";
+}
+
 function _isStatus(value: unknown): value is AgentDashboardCardStatus {
   if (typeof value !== "object" || value === null) {
     return false;
@@ -63,10 +74,18 @@ function _isStatus(value: unknown): value is AgentDashboardCardStatus {
         typeof record.dashboardId === "string" &&
         typeof record.dashboardName === "string" &&
         typeof record.isUnsaved === "boolean" &&
-        typeof record.isReported === "boolean"
+        typeof record.isReported === "boolean" &&
+        _isOptionalOperation(record.operation) &&
+        (record.fallback === undefined ||
+          typeof record.fallback === "boolean") &&
+        (record.unchanged === undefined ||
+          typeof record.unchanged === "boolean")
       );
     case "cancelled":
-      return typeof record.isReported === "boolean";
+      return (
+        typeof record.isReported === "boolean" &&
+        _isOptionalOperation(record.operation)
+      );
     case "failed":
       return ["stale", "network", "unavailable", "map_unavailable"].includes(
         String(record.reason),

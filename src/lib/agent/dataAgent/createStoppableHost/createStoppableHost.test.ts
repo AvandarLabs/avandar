@@ -17,6 +17,7 @@ function _createHost(overrides: Partial<DataAgentHost> = {}): DataAgentHost {
     approveValuesForModel: vi.fn(_waitForever),
     checkQuery: vi.fn(_waitForever),
     addDashboardBlock: vi.fn(_waitForever),
+    renameDashboard: vi.fn(_waitForever),
     ...overrides,
   };
 }
@@ -100,6 +101,12 @@ describe("createStoppableHost", () => {
           dashboard: "current",
           block: { kind: "HeadingBlock", text: "Deaths" },
         });
+      },
+    ],
+    [
+      "renameDashboard",
+      (host: DataAgentHost) => {
+        return host.renameDashboard!({ dashboard: "current", title: "Deaths" });
       },
     ],
   ] as const)(

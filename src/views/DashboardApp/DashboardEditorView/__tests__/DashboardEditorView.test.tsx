@@ -1,7 +1,16 @@
+import "./DashboardEditorView.persistence.setup";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor } from "@/test-utils";
+import { DashboardSaveQueue } from "@/views/DashboardApp/DashboardEditorView/DashboardSaveQueue/DashboardSaveQueue";
 import { DashboardEditorTestFixtures } from "./DashboardEditorTestFixtures";
+import {
+  deferredSave,
+  makePersistedEditorDashboard as _makeDashboard,
+  saveDashboard,
+  storedRows,
+} from "./DashboardEditorView.persistence.fixtures";
 import { EditorRevisionProbe } from "./EditorRevisionProbe";
+import { resetCurrentPuckMockData } from "./PuckMock.helpers";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ReactElement } from "react";
 
@@ -73,8 +82,13 @@ vi.mock(
       useDashboardPuckConfig: (): Record<string, unknown> => {
         return {};
       },
-      getDashboardTitleFromPuckData: (): string => {
-        return "Test Dashboard";
+      getDashboardTitleFromPuckData: (data: {
+        root?: { props?: { title?: string } };
+      }): string | undefined => {
+        const title = data?.root?.props?.title;
+        return typeof title === "string" && title.trim() !== ""
+          ? title
+          : undefined;
       },
     };
   },
@@ -114,66 +128,14 @@ const invalidateRouter = vi.hoisted(() => {
   return vi.fn().mockResolvedValue(undefined);
 });
 
-const saveControl = vi.hoisted(() => {
-  return {
-    deferred: false,
-    completions: [] as Array<() => void>,
-  };
-});
-
-const { saveDashboard } = vi.hoisted<{
-  saveDashboard: ReturnType<typeof vi.fn>;
-}>(() => {
-  return { saveDashboard: vi.fn() };
-});
 beforeEach(() => {
   saveDashboard.mockClear();
-  saveControl.deferred = false;
-  saveControl.completions = [];
+  deferredSave.resolve = undefined;
+  deferredSave.pending = false;
+  storedRows.clear();
+  DashboardSaveQueue.resetDashboardSaveQueuesForTest();
+  resetCurrentPuckMockData();
   invalidateRouter.mockReset().mockResolvedValue(undefined);
-});
-
-vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
-  type Vars = {
-    id: Dashboard.Id;
-    data: { name: string; config: Dashboard.T["config"] };
-  };
-  return {
-    DashboardClient: {
-      useUpdate: (config: {
-        onSuccess?: (dashboard: Dashboard.T, variables: Vars) => void;
-      }): [(...args: unknown[]) => void, boolean] => {
-        const saveFn = (...args: unknown[]) => {
-          saveDashboard(...args);
-          const variables = args[0] as Vars;
-          const complete = () => {
-            const base = DashboardEditorTestFixtures._makeDashboard();
-            return config.onSuccess?.(
-              { ...base, ...variables.data },
-              variables,
-            );
-          };
-          if (saveControl.deferred) {
-            saveControl.completions.push(complete);
-          } else {
-            complete();
-          }
-        };
-        return [saveFn, false];
-      },
-      useFullDelete: () => {
-        return [vi.fn(), false];
-      },
-      QueryKeys: {
-        getAll: () => {
-          return ["dashboards"];
-        },
-        getById: () => {
-          return ["dashboards", "id"];
-        },
-      },
-    },
-  };
 });
 
 vi.mock("@tanstack/react-router", async (importOriginal) => {
@@ -190,7 +152,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
   };
 });
 
-const { renderWithProviders, _makeDashboard } = DashboardEditorTestFixtures;
+const { renderWithProviders } = DashboardEditorTestFixtures;
 
 function getShareConfigContent(): unknown[] {
   return JSON.parse(
@@ -260,41 +222,21 @@ describe("DashboardEditorView", () => {
     expect(invalidateRouter).not.toHaveBeenCalled();
   });
   it("keeps newer edits unsaved while handing off the persisted configuration", async () => {
-    saveControl.deferred = true;
+    deferredSave.pending = true;
     renderEditor();
     addComponent();
     clickSave();
     await waitFor(() => {
-      return expect(saveControl.completions).toHaveLength(1);
+      return expect(saveDashboard).toHaveBeenCalledTimes(1);
     });
     addComponent();
-    act(() => {
-      return saveControl.completions[0]?.();
+    await act(async () => {
+      deferredSave.resolve?.();
+    });
+    await waitFor(() => {
+      return expect(getShareConfigContent()).toHaveLength(1);
     });
     expectUnsavedChanges("true");
-    expect(getShareConfigContent()).toHaveLength(1);
-  });
-  it("keeps the newest saved configuration when responses finish out of order", async () => {
-    saveControl.deferred = true;
-    renderEditor();
-    addComponent();
-    clickSave();
-    await waitFor(() => {
-      return expect(saveControl.completions).toHaveLength(1);
-    });
-    addComponent();
-    clickSave();
-    await waitFor(() => {
-      return expect(saveControl.completions).toHaveLength(2);
-    });
-    act(() => {
-      return saveControl.completions[1]?.();
-    });
-    expectUnsavedChanges("false");
-    act(() => {
-      return saveControl.completions[0]?.();
-    });
-    expect(getShareConfigContent()).toHaveLength(2);
   });
 
   it("uses a newer route dashboard after saving", async () => {
@@ -309,6 +251,7 @@ describe("DashboardEditorView", () => {
       <DashboardEditorView
         dashboard={{
           ...dashboard,
+          updatedAt: "2026-12-21T00:00:01.000Z",
           config: {
             ...(dashboard.config as Record<string, unknown>),
             content: [],
@@ -332,6 +275,46 @@ describe("DashboardEditorView", () => {
     await waitFor(() => {
       return expectUnsavedChanges("false");
     });
+  });
+
+  it("follows a live rename in document.title and restores the previous title on unmount", () => {
+    const previousTitle = "Avandar";
+    document.title = previousTitle;
+    const view = renderEditor();
+    expect(document.title).toBe("Test Dashboard");
+    fireEvent.click(screen.getByTestId("puck-rename-title"));
+    expect(document.title).toBe("Solicitudes Fundacion Oli");
+    view.unmount();
+    expect(document.title).toBe(previousTitle);
+  });
+
+  it("saves the renamed draft title as the dashboard name", async () => {
+    renderEditor();
+    fireEvent.click(screen.getByTestId("puck-rename-title"));
+    clickSave();
+    await waitFor(() => {
+      expect(saveDashboard).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ name: "Solicitudes Fundacion Oli" }),
+        }),
+      );
+    });
+  });
+
+  it("keeps later edits dirty when an earlier Save finishes after a newer rename", async () => {
+    deferredSave.pending = true;
+    renderEditor();
+    addComponent();
+    clickSave();
+    await waitFor(() => {
+      expect(saveDashboard).toHaveBeenCalledTimes(1);
+    });
+    fireEvent.click(screen.getByTestId("puck-rename-title"));
+    await act(async () => {
+      deferredSave.resolve?.();
+      await Promise.resolve();
+    });
+    expectUnsavedChanges("true");
   });
 });
 

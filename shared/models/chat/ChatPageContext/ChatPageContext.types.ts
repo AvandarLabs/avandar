@@ -1,3 +1,4 @@
+import type { DashboardInventory } from "$/agent/dashboardBlocks/DashboardInventory.ts";
 import type { Model } from "@avandar/models";
 import type { UUID } from "@avandar/utils";
 
@@ -52,6 +53,12 @@ export type ChatPageContextRead = Model.Base<
      * `app === "dashboards"`.
      */
     dashboardId?: string;
+    /**
+     * Bounded structural inventory of the open dashboard's top-level blocks
+     * for relative placement in this turn. Only present when `dashboardId`
+     * is set.
+     */
+    dashboardInventory?: DashboardInventory;
   }
 >;
 

@@ -55,7 +55,8 @@ export const controlState: PublishingControlTestState = {
 };
 
 /** Fixture value for publish. */
-export const publish = vi.fn<(params: PublishDashboardParams) => void>();
+export const publish =
+  vi.fn<(params: PublishDashboardParams) => void | Promise<void>>();
 const SETTINGS_DATASET_ID =
   "00000000-0000-4000-8000-000000000001" as Dataset.Id;
 /** Fixture value for s t o r e d  s e t t i n g s. */
@@ -117,7 +118,21 @@ vi.mock(
   },
 );
 /** Mock spy for `unpublish`. */
-export const unpublish = vi.fn();
+export const unpublish =
+  vi.fn<(params: { dashboardId: Dashboard.Id }) => void | Promise<void>>();
+
+// The control runs both mutations through their promise form, so an editor
+// save can wait for them to settle.
+function _makeMutation<Params>(
+  mutate: (params: Params) => void | Promise<void>,
+) {
+  return {
+    async: async (params: Params): Promise<void> => {
+      await mutate(params);
+    },
+  };
+}
+
 /**
  * Hoisted because `vi.mock`'s factory runs before the module body: a plain
  * `const` would still be in its temporal dead zone when the factory reads it.
@@ -160,10 +175,10 @@ vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
       }) => {
         controlState.publishOnSuccess = options.onSuccess;
         controlState.publishOnError = options.onError;
-        return [publish, controlState.isPublishing] as const;
+        return [_makeMutation(publish), controlState.isPublishing] as const;
       },
       useUnpublishDashboard: () => {
-        return [unpublish, false] as const;
+        return [_makeMutation(unpublish), false] as const;
       },
       useValidateDashboardSlug: (options: {
         onSuccess: (
@@ -227,7 +242,7 @@ beforeEach(() => {
   controlState.isPublishing = false;
   controlState.previewPlan = { blockers: [], warnings: [], datasets: [] };
   publish.mockReset();
-  unpublish.mockClear();
+  unpublish.mockReset();
   validateSlug.mockClear();
   notifyError.mockClear();
   onShareableLimitReached.mockClear();

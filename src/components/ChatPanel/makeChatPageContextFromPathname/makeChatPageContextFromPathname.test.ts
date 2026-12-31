@@ -27,4 +27,23 @@ describe("makeChatPageContextFromPathname", () => {
       }).app,
     ).toBe("case-manager");
   });
+
+  it("extracts dashboardId only for a complete UUID on the workspace editor route", () => {
+    const validId = "11111111-1111-4111-8111-111111111111";
+    expect(
+      makeChatPageContextFromPathname({
+        pathname: `/acme/dashboards/edit/${validId}`,
+      }).dashboardId,
+    ).toBe(validId);
+    expect(
+      makeChatPageContextFromPathname({
+        pathname: "/acme/dashboards/edit/not-a-uuid",
+      }).dashboardId,
+    ).toBeUndefined();
+    expect(
+      makeChatPageContextFromPathname({
+        pathname: "/acme/dashboards",
+      }).dashboardId,
+    ).toBeUndefined();
+  });
 });

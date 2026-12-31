@@ -176,10 +176,10 @@ vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
   return {
     DashboardClient: {
       usePublishDashboard: () => {
-        return [publish, false];
+        return [{ async: publish }, false];
       },
       useUnpublishDashboard: () => {
-        return [unpublish, false];
+        return [{ async: unpublish }, false];
       },
       useValidateDashboardSlug: () => {
         return [vi.fn(), false];
@@ -369,8 +369,8 @@ export function renderShareDialog({
 beforeEach(() => {
   readDatasets.mockReset().mockResolvedValue(undefined);
   readColumns.mockReset().mockResolvedValue(undefined);
-  publish.mockReset();
-  unpublish.mockReset();
+  publish.mockReset().mockResolvedValue(undefined);
+  unpublish.mockReset().mockResolvedValue(undefined);
   settingsState.current = CUSTOM;
   mockMapReads.mockReset().mockResolvedValue(MAPS);
   vi.mocked(loadPublishWorkspaceMetadata)

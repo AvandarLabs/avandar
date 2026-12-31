@@ -1,10 +1,22 @@
-import { readAgentPageContext } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import { readAgentPageContextWithLocalDashboard } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs";
 import { loadDataAgentDatasets } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/explorerQueryAndDatasets";
 import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs";
+
+type LocalDashboard = NonNullable<
+  Awaited<ReturnType<typeof readAgentPageContextWithLocalDashboard>>
+>["localDashboard"];
+
+/** What a hosted or offline agent turn reads before it can be asked. */
+export type DataAgentTurnContext = {
+  datasets: readonly DataAgentDataset[];
+  pageContext: AgentPageContext | undefined;
+  /** The open dashboard with its real names, which stay on the device. */
+  localDashboard: LocalDashboard | undefined;
+};
 
 type ReadDataAgentTurnContextOptions = {
   workspaceId: Workspace.Id;
@@ -21,10 +33,7 @@ type ReadDataAgentTurnContextOptions = {
  */
 export async function readDataAgentTurnContext(
   options: Readonly<ReadDataAgentTurnContextOptions>,
-): Promise<{
-  datasets: readonly DataAgentDataset[];
-  pageContext: AgentPageContext | undefined;
-}> {
+): Promise<DataAgentTurnContext> {
   const { workspaceId, userId, existingDatasets, page, signal } = options;
   return runUntilAborted({
     signal,
@@ -32,10 +41,18 @@ export async function readDataAgentTurnContext(
       const datasets =
         existingDatasets ?? (await loadDataAgentDatasets(workspaceId, userId));
       signal?.throwIfAborted();
-      const pageContext = page
-        ? await readAgentPageContext(page, datasets, workspaceId)
+      const pageRead = page
+        ? await readAgentPageContextWithLocalDashboard({
+            page,
+            datasets,
+            workspaceId,
+          })
         : undefined;
-      return { datasets, pageContext };
+      return {
+        datasets,
+        pageContext: pageRead?.pageContext,
+        localDashboard: pageRead?.localDashboard,
+      };
     },
   });
 }

@@ -1,5 +1,9 @@
-import { isNotEmpty } from "@avandar/utils";
 import { quoteBlockText } from "$/agent/pageContext/agentBlockText";
+import {
+  getDatasetSelectionCandidates,
+  matchesDatasetMention,
+  matchesDatasetNameOrStem,
+} from "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/datasetSelectionHelpers";
 import type { LocalLlm } from "@/lib/agent/localModels/LocalLlm";
 
 /** Where an offline message goes: the data tools, or a plain reply. */
@@ -23,7 +27,63 @@ const CHAT_PATTERN =
 
 /** A request to change a dashboard, which only the data tools can do. */
 const DASHBOARD_PATTERN =
-  /(?<![\p{L}\p{N}_])(dashboards?|tableros?|paneles?)(?![\p{L}\p{N}_])/iu;
+  /(?<![\p{L}\p{N}_])(dashboards?|tableros?|paneles?|panel)(?![\p{L}\p{N}_])/iu;
+
+/**
+ * Signals a dashboard title/rename request (English or Spanish, including
+ * unaccented Spanish) without matching ordinary data columns like "job title".
+ */
+const DASHBOARD_RENAME_PATTERN =
+  /\b(rename|retitle|renombr\w*|nombra\w*|cambia(r)?\s+el\s+nombre|pon(le|erle)?\s+(de\s+)?t[ií]tul\w*)\b|\b(call|name|title)\s+(it|this|the\s+dashboard)\b|\b(set|change|give)\s+(the\s+|this\s+|its\s+)?(dashboard(?:'s)?\s+)?(title|name)\b|\bll[aá]m\w*\s+(lo|la|a\s+est[eo]|al\s+tablero|al\s+panel)\b/i;
+
+/**
+ * Signals a dashboard block placement or layout edit (including unsupported
+ * multi-column or nested-card requests) without matching bare "columns".
+ */
+const DASHBOARD_LAYOUT_PATTERN =
+  /\b(insert|ins[eé]rt(?:ar|a(?:d|n|me|le|lo|la|los|las)?|e(?:n|me|le|lo|la|los|las)?)|f[ií]j(?:ar|a(?:d|n|me|le|lo|la|los|las)?|e(?:n|me|le|lo|la|los|las)?))\b[^.?;]*\b(dashboard|panel|tablero|heading|note|block|chart|graph|table|card|content|text|at\s+the\s+top|at\s+the\s+bottom|encabezado|nota|bloque|gr[aá]fico|tabla|tarjeta|contenido|arriba|abajo)\b|(?<!\b(?:a|an|the|their|his|her|your|my|our)\s)\bpin\s+(?:this|that|the|a|an)\s+(?:new\s+)?(?:heading|note|block|chart|graph|table|card|content|text)\b|(?<!\b(?:a|an|the|their|his|her|your|my|our)\s)\bpin\s+(?:this|that|it)\b[^.?;]*\b(?:(?:to|on|onto)\s+(?:(?:the|this|that|my|our)\s+)?(?:dashboard|panel|tablero)|at\s+the\s+(?:top|bottom))\b|(?:^|[.!?;])\s*(?:please\s+)?pin\s+(?:the|a|an)\s+(?:[\p{L}\p{N}_-]+\s+){1,3}(?:heading|note|block|chart|graph|table|card|content|text)\s+(?:to|on|onto)\s+(?:(?:the|this|that|my|our)\s+)?(?:dashboard|panel|tablero)\b|(?:^|[.!?;])\s*(?:please\s+)?pin\s+(?:this|that|it|the|a|an)\b[^.?;]*?\b(?:to|on|onto)\b[^.?;]*\b(?:dashboard|panel|tablero)\b|\b(add|put|place)\s+(?:a|an|the|this|some)?\s*(?:new\s+)?(heading|section\s+heading|note|callout|paragraph|text|divider|quote|list|code|card|chart|graph|table|block|summary|kpi|metric)\b|\b(put|place|move)\s+(it|this|that)\s+(at\s+the\s+top|at\s+the\s+bottom|above|below|before|after)\b|\b((?:put|place|arrange|split|organize|lay\s*out)\b[^.?]*\b(?:(?:in|into)\s+two\s+columns?|side\s+by\s+side)|(?:show|display|make|m(?:ostr|u[eé]str)\w*|ver)\b(?=[^.?;]*\b(?:dashboard|panel|tablero|charts?|graphs?|cards?|blocks?|gr[aá]ficos?|tarjetas?|bloques?)\b)[^.?;]*\b(?:(?:in|into)\s+two\s+columns?|side\s+by\s+side|(?:en\s+)?dos\s+columnas?|lado\s+a\s+lado)|(?<!\b(?:show|display|make|m(?:ostr|u[eé]str)\w*|ver)\b[^.?;]*)side\s+by\s+side|inside\s+(?:a|the|this)\s+card|nested\s+(?:layout|block|card)|(?:pon\w*|coloc\w*|divid\w*|organiz\w*|distribuy\w*|acomod\w*)\b[^.?]*\b(?:en\s+)?dos\s+columnas?|(?<!\b(?:show|display|make|m(?:ostr|u[eé]str)\w*|ver)\b[^.?;]*)lado\s+a\s+lado|dentro\s+de\s+(?:una?\s+)?(?:tarjeta|card|columna))\b|\b(agreg\w*|a[nñ]ad\w*|coloc\w*|pon(?:er)?)\s+(?:un|una|el|la|este|esta)?\s*(encabezad\w*|nota|bloque|gr[aá]fic\w*|tabla|tarjet\w*|p[aá]rraf\w*|divisor|lista|c[oó]digo|cita|resumen|total)\b/iu;
+
+const WORD_END = "(?![\\p{L}\\p{N}_])";
+const WORD_CHAR = "[\\p{L}\\p{N}_'-]";
+
+/** Separates words in a phrase, stopping at sentence ends and quotes. */
+const WORD_GAP = "[^\\p{L}\\p{N}_'.!?;\"“”-]+";
+const MAP_WORD = `(?:maps?|mapas?)${WORD_END}`;
+const ARTICLE =
+  "(?:the|an?|this|that|my|our|your|el|la|los|las|una?|est[ea]|es[ea]|mi|nuestr[oa])";
+
+/** Words that place a block beside a map ("under the map"). */
+const PLACEMENT_WORD =
+  "(?:above|below|before|after|under|underneath|beneath|beside|next|near|between|over|arriba|abajo|debajo|encima|bajo|junto|entre|antes|despu[eé]s)";
+
+/**
+ * Where a map's name cannot continue. Spanish articles count only right before
+ * "mapa", because place names use them too ("Los Angeles map").
+ */
+const MAP_NAME_STOP = [
+  `(?:the|this|that|these|those|my|our|your|titled|named|called|label+ed|saying|titulad[oa]|llamad[oa])${WORD_END}`,
+  `${PLACEMENT_WORD}${WORD_GAP}${MAP_WORD}`,
+  `(?:del|al|el|los|las|un|este|ese|mi|nuestro)${WORD_GAP}(?:${WORD_CHAR}+${WORD_GAP})?mapas?${WORD_END}`,
+].join("|");
+
+/** One word of a map's name, including "PM2.5", "St.", and "in the Bronx". */
+const MAP_NAME_WORD = `(?:in${WORD_GAP}the${WORD_GAP}(?!${MAP_WORD})|(?!${MAP_NAME_STOP})(?:(?:\\p{L}{1,2}\\.)+|${WORD_CHAR}+(?:\\.${WORD_CHAR}+)*)${WORD_GAP})`;
+
+/** The rest of a map's name after a block word ("group density map"). */
+const REST_OF_MAP_NAME = `(?!(?:${PLACEMENT_WORD}|al)${WORD_END})${MAP_NAME_WORD}{0,12}${MAP_WORD}`;
+
+/** "with the", "of my": the block holds or describes the map that follows. */
+const MAP_HOLDER = `(?:(?:with|containing|showing|displaying|holding|for|of|about|in|and|con|para|de|y)${WORD_GAP}${ARTICLE}|del)${WORD_GAP}`;
+
+/**
+ * Signals adding a block other than a map, such as a heading, even when the
+ * message also names a map ("add a heading above the map"). A block word that
+ * belongs to a map's name does not count ("add the block group map").
+ */
+const ADD_NON_MAP_BLOCK_PATTERN = new RegExp(
+  `(?<![\\p{L}\\p{N}_])(?:add|put|place|insert|pin|agr[eé]g\\p{L}*|a[nñ][aá]d\\p{L}*|coloc\\p{L}*|pon\\p{L}*|ins[eé]rt\\p{L}*|f[ií]j\\p{L}*)\\s+(?:(?!(?:maps?|mapas?)(?!\\p{L}))${WORD_CHAR}+\\s+){0,3}?(?:heading|callout|note|paragraph|text|quote|divider|list|chart|graph|table|encabezad\\p{L}*|nota|p[aá]rrafo|texto|cita|lista|tabla|gr[aá]fic\\p{L}*|code(?!${WORD_CHAR}*${WORD_GAP}${REST_OF_MAP_NAME})|(?:card|block|summary|kpi|metric|bloque|tarjet\\p{L}*|divisor|c[oó]digo|resumen|total)${WORD_END}(?!${WORD_CHAR}*${WORD_GAP}(?:${MAP_HOLDER})?${REST_OF_MAP_NAME}))${WORD_END}`,
+  "iu",
+);
 
 /** A standalone map word in English or Spanish (never `map_type`). */
 const MAP_WORD_PATTERN = /(?<![\p{L}\p{N}_])(maps?|mapas?)(?![\p{L}\p{N}_])/iu;
@@ -78,112 +138,43 @@ const SPANISH_MAP_FOLLOW_UP_PATTERN = new RegExp(
 const STANDALONE_CONFIRM_FOLLOW_UP_PATTERN =
   /^(?:yes|yeah|yep|sure|ok|okay|please|do\s+it|go\s+ahead|s[ií]|claro|vale|dale|por\s+favor)(?:[,\s]+(?:please|por\s+favor|the\s+(?:first|second|third)(?:\s+one)?|el\s+(?:primero|segundo|tercero)|la\s+(?:primera|segunda|tercera)|that\s+one|this\s+one|ese|esa|este|esta))?[\s!.,?]*$/iu;
 
-/** Optional leading assent/politeness on a bare dataset selection reply. */
-const SELECTION_LEADING_ASSENT_PATTERN =
-  /^(?:(?:yes|yeah|yep|sure|ok|okay|please|s[ií]|claro|vale|dale|por\s+favor)[,\s]+)+/iu;
-
-/** Optional trailing politeness on a bare dataset selection reply. */
-const SELECTION_TRAILING_POLITENESS_PATTERN =
-  /(?:[,\s]+(?:please|por\s+favor))+$/iu;
-
-/** Bounded English/Spanish verb/preposition prefix on a dataset choice. */
-const SELECTION_VERB_PREFIX_PATTERN =
-  /^(?:use|pick|choose|select|for|from|with|usa|usar|elige|elegir|escoge|escoger|selecciona|seleccionar|con|de|para)\s+/iu;
-
-/** Optional leading article on a dataset choice (never forced over names). */
-const SELECTION_ARTICLE_PREFIX_PATTERN =
-  /^(?:the|el|la|los|las)(?:\s+de)?\s+/iu;
-
-/** Optional leading dataset noun on a dataset choice. */
-const SELECTION_NOUN_PREFIX_PATTERN =
-  /^(?:dataset(?:\s+de)?|conjunto\s+de\s+datos(?:\s+de)?)\s+/iu;
-
-/** Optional trailing noun on a bounded dataset selection reply. */
-const SELECTION_WRAPPER_SUFFIX_PATTERN = /\s+(?:dataset|one)$/iu;
-
-function _normalizeDatasetLabel(value: string): string {
-  return value
-    .trim()
-    .replace(/^["'`]+|["'`]+$/g, "")
-    .toLowerCase()
-    .replace(/[\s_-]+/g, " ");
-}
-
-function _addStrippedBoundary(options: {
-  candidates: Set<string>;
-  pattern: RegExp;
-}): void {
-  [...options.candidates].forEach((value) => {
-    const stripped = value.replace(options.pattern, "").trim();
-    if (stripped) {
-      options.candidates.add(stripped);
-    }
-  });
-}
-
-function _datasetSelectionCandidates(text: string): string[] {
-  const trimmed = text.trim();
-  const unpunctuated = trimmed.replace(/[!.,\s]+$/g, "");
-  const candidates = new Set<string>(
-    [trimmed, unpunctuated].filter(isNotEmpty),
-  );
-  [
-    SELECTION_LEADING_ASSENT_PATTERN,
-    SELECTION_TRAILING_POLITENESS_PATTERN,
-    SELECTION_VERB_PREFIX_PATTERN,
-    SELECTION_ARTICLE_PREFIX_PATTERN,
-    SELECTION_NOUN_PREFIX_PATTERN,
-    SELECTION_WRAPPER_SUFFIX_PATTERN,
-  ].forEach((pattern) => {
-    _addStrippedBoundary({ candidates, pattern });
-  });
-  return [...candidates];
-}
-
-function _matchesDatasetMention(
-  options: Readonly<{
-    candidates: readonly string[];
-    datasetNames: readonly string[];
-  }>,
-): boolean {
-  const mentionTokens = new Set(
-    options.datasetNames.map((name) => {
-      return `@${quoteBlockText(name)}`;
-    }),
-  );
-  return options.candidates.some((candidate) => {
-    return mentionTokens.has(candidate);
-  });
-}
-
-function _matchesDatasetNameOrStem(
-  options: Readonly<{
-    candidates: readonly string[];
-    datasetNames: readonly string[];
-  }>,
-): boolean {
-  const normalizedCandidates = new Set<string>(
-    options.candidates.map(_normalizeDatasetLabel).filter(isNotEmpty),
-  );
-  return options.datasetNames.some((name) => {
-    const normalizedName = _normalizeDatasetLabel(name);
-    const normalizedStem = _normalizeDatasetLabel(
-      name.replace(/\.[a-z0-9]+$/i, ""),
-    );
-    return (
-      normalizedCandidates.has(normalizedName) ||
-      (normalizedStem.length > 2 && normalizedCandidates.has(normalizedStem))
-    );
-  });
-}
-
 /** Words that only a question about the data would use (English + Spanish). */
 const DATA_PATTERN =
   /(?<![\p{L}\p{N}_])(how many|how much|total|totals|count|sum|average|mean|median|most|least|top|highest|lowest|trend|over time|per|by (day|week|month|year|state|county|country|region)|daily|weekly|monthly|yearly|compare|vs|versus|chart|graph|plot|table|show|list|which|when|where|rate|percent|share|change|growth|increase|decrease|rank|cuánt[ao]s?|cuant[ao]s?|promedio|media|mediana|suma|por (d[ií]a|semana|mes|año|ano|estado|regi[oó]n|pa[ií]s|municipio)|ayer|dame|mu[eé]strame|filas?|registros?|tendencia|compara|m[aá]ximo|m[ií]nimo)(?![\p{L}\p{N}_])/iu;
 
-/** True when a message names a dashboard. */
+/** True when a message names a dashboard (English or Spanish). */
 export function namesDashboard(message: string): boolean {
   return DASHBOARD_PATTERN.test(message);
+}
+
+/** True when a message looks like a dashboard edit rather than a data query. */
+export function isDashboardEditRequest(message: string): boolean {
+  return (
+    DASHBOARD_RENAME_PATTERN.test(message) ||
+    DASHBOARD_LAYOUT_PATTERN.test(message)
+  );
+}
+
+/** Strips any conversation recap so routing reads only the latest question. */
+export function getLatestQuestionFromPrompt(question: string): string {
+  if (!question.startsWith("Earlier in this conversation:\n")) {
+    return question;
+  }
+  const splitAt = question.lastIndexOf("\n\n");
+  return splitAt >= 0 ? question.slice(splitAt + 2).trim() : question;
+}
+
+/**
+ * True when a dashboard message is about the title or a block that is not a
+ * map, even if it also names a map. Offline chat can make those edits, so
+ * `prepareOfflineQuestion` does not treat them as map requests.
+ */
+export function isNonMapDashboardEdit(message: string): boolean {
+  return (
+    DASHBOARD_RENAME_PATTERN.test(message) ||
+    (ADD_NON_MAP_BLOCK_PATTERN.test(message) &&
+      !VISUALIZE_ON_MAP_PATTERN.test(message))
+  );
 }
 
 /**
@@ -253,10 +244,10 @@ export function isOfflineMapFollowUp(
     stripKnownDatasetMentions({ text, datasetNames: options.datasetNames });
   const canMatchDataset =
     options.allowDatasetMention !== false && !textOutsideChips.includes("?");
-  const candidates = canMatchDataset ? _datasetSelectionCandidates(text) : [];
+  const candidates = canMatchDataset ? getDatasetSelectionCandidates(text) : [];
   if (
     canMatchDataset &&
-    _matchesDatasetMention({ candidates, datasetNames: options.datasetNames })
+    matchesDatasetMention({ candidates, datasetNames: options.datasetNames })
   ) {
     return true;
   }
@@ -274,7 +265,7 @@ export function isOfflineMapFollowUp(
   if (isOfflineDataQueryMessage(textOutsideChips) || !canMatchDataset) {
     return false;
   }
-  return _matchesDatasetNameOrStem({
+  return matchesDatasetNameOrStem({
     candidates,
     datasetNames: options.datasetNames,
   });

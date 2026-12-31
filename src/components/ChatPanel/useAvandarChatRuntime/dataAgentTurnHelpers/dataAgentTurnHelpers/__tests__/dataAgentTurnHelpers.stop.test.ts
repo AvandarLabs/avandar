@@ -236,17 +236,17 @@ describe("askConversationDataAgent with a turn the user stops", () => {
       turn: makeConversationTurn("First?"),
       createConversation,
     });
-    const newerReply = askConversationDataAgent({
-      conversations,
-      turn: makeConversationTurn(["First?", "", "Newer?"]),
-      createConversation,
-    });
     const olderReply = askConversationDataAgent({
       conversations,
       turn: _createStoppableTurn({
         content: ["First?", "", "Older?"],
         abortSignal: controller.signal,
       }),
+      createConversation,
+    });
+    const newerReply = askConversationDataAgent({
+      conversations,
+      turn: makeConversationTurn(["First?", "", "Newer?"]),
       createConversation,
     });
     const olderOutcome = olderReply.catch((error: unknown) => {

@@ -98,12 +98,17 @@ function _neutralizeMentionsForIntent(options: {
     .trim();
 }
 
-function _buildPriorUserTurns(options: {
+type BuildPriorUserTurnsOptions = {
   turn: Readonly<DataAgentTurnOptions>;
   inputs: MentionResolverInputs | undefined;
+  rawMessages: readonly ChatClientMessage.T[];
   namedMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
   datasetIds: ReadonlySet<string>;
-}): DataAgentPriorUserTurn[] {
+};
+
+function _buildPriorUserTurns(
+  options: BuildPriorUserTurnsOptions,
+): DataAgentPriorUserTurn[] {
   const turns: DataAgentPriorUserTurn[] = [];
   options.namedMessages.slice(0, -1).forEach((message, index) => {
     if (
@@ -112,7 +117,7 @@ function _buildPriorUserTurns(options: {
     ) {
       return;
     }
-    const rawContent = options.turn.apiMessages[index]?.content ?? "";
+    const rawContent = options.rawMessages[index]?.content ?? "";
     const intentText = _neutralizeMentionsForIntent({
       rawContent,
       turn: options.turn,
@@ -134,7 +139,10 @@ function _buildPriorUserTurns(options: {
 type BuildTurnAskOptionsOptions = {
   turn: Readonly<DataAgentTurnOptions>;
   inputs: MentionResolverInputs | undefined;
-  apiMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
+  /** The messages the ask is built from, with their mention tokens. */
+  rawMessages: readonly ChatClientMessage.T[];
+  /** `rawMessages` as the model reads them, in the same order. */
+  namedMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
   conversation: DataAgentConversation;
   isNew: boolean;
 };
@@ -148,8 +156,8 @@ export function makeDataAgentAskOptionsFromTurn(
       return dataset.id;
     }),
   );
-  const latestRawContent = options.turn.apiMessages.at(-1)?.content ?? "";
-  const latestUserText = options.apiMessages.at(-1)?.content ?? "";
+  const latestRawContent = options.rawMessages.at(-1)?.content ?? "";
+  const latestUserText = options.namedMessages.at(-1)?.content ?? "";
   const latestIntentText = _neutralizeMentionsForIntent({
     rawContent: latestRawContent,
     turn: options.turn,
@@ -163,7 +171,8 @@ export function makeDataAgentAskOptionsFromTurn(
     ? _buildPriorUserTurns({
         turn: options.turn,
         inputs: options.inputs,
-        namedMessages: options.apiMessages,
+        rawMessages: options.rawMessages,
+        namedMessages: options.namedMessages,
         datasetIds,
       })
     : undefined;

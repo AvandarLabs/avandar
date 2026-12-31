@@ -31,6 +31,8 @@ type Props = {
    * has no settings of its own on screen.
    */
   onOpenVizSettings?: () => void;
+  /** Fits dashboard table height to displayed rows up to 420px. */
+  fitDashboardRows?: boolean;
 };
 
 /**
@@ -49,6 +51,7 @@ export function VisualizationContainer({
   dateColumns,
   vizConfig,
   onOpenVizSettings,
+  fitDashboardRows,
 }: Props): JSX.Element {
   if (vizConfig.vizType === "plugin") {
     return (
@@ -68,6 +71,7 @@ export function VisualizationContainer({
       dateColumns={dateColumns}
       vizConfig={vizConfig}
       onOpenVizSettings={onOpenVizSettings}
+      fitDashboardRows={fitDashboardRows}
     />
   );
 }

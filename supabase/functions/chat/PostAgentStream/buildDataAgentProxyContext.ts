@@ -71,7 +71,7 @@ type BuildDataAgentProxyContextOptions = {
   promptId: DataAgentPromptId;
   pluginTools: readonly PluginAiToolDeclaration[];
   conversationDatasetIds?: readonly string[];
-  /** Server-loaded saved map metadata, formatted only for v7 prompts. */
+  /** Server-loaded saved map metadata, formatted only for map prompts. */
   dashboardMaps?: DashboardMapContext;
 };
 

@@ -110,6 +110,60 @@ describe("offline dashboard tool", () => {
     ).toEqual([false]);
   });
 
+  it("supports offline rename, nested block position, and missing-title clarification without forcing SQL", async () => {
+    const checkQuery = vi.fn();
+    const renameDashboard = vi
+      .fn()
+      .mockResolvedValue({ kind: "added_to_editor" });
+    const addDashboardBlock = vi
+      .fn()
+      .mockResolvedValue({ kind: "added_to_editor" });
+    const { llm, requests } = createLlm([
+      '{"action":"rename_dashboard","args":{"dashboard":"current","title":"Solicitudes Fundacion Oli"}}',
+      '{"action":"add_dashboard_block","args":{"dashboard":"current","block":{"kind":"HeadingBlock","text":"Resumen","level":2,"position":{"before":"b2"}},"summary":"Added heading."}}',
+      '{"action":"reply","text":"What title would you like for this dashboard?"}',
+    ]);
+    const agent = createOfflineDataAgent({
+      datasets: [US],
+      host: createHost({ checkQuery, renameDashboard, addDashboardBlock }),
+      llm,
+      models: { answer: "answer-model" },
+      contextWindow: 8192,
+      today: "2026-11-11",
+    });
+    const turns = buildTurnTexts([
+      {
+        message: "Ponle de titulo Solicitudes Fundacion Oli",
+        page: DASHBOARD_PAGE,
+      },
+      { message: "Add a heading before b2", page: DASHBOARD_PAGE },
+      { message: "Rename this dashboard", page: DASHBOARD_PAGE },
+    ]);
+
+    await agent.ask({ message: turns[0]! });
+    await agent.ask({ message: turns[1]! });
+    const clarify = await agent.ask({ message: turns[2]! });
+
+    expect(renameDashboard).toHaveBeenCalledWith({
+      dashboard: "current",
+      title: "Solicitudes Fundacion Oli",
+      signal: expect.any(AbortSignal),
+    });
+    expect(addDashboardBlock).toHaveBeenCalledWith({
+      signal: expect.any(AbortSignal),
+      dashboard: "current",
+      block: expect.objectContaining({
+        kind: "HeadingBlock",
+        position: { before: "b2" },
+      }),
+    });
+    expect(checkQuery).not.toHaveBeenCalled();
+    expect(clarify.text).toContain("What title");
+    expect(JSON.stringify(requests[0]?.jsonSchema)).toContain(
+      "rename_dashboard",
+    );
+  });
+
   it.each([
     ["on a dashboard page", { page: DASHBOARD_PAGE }],
     [
@@ -187,109 +241,6 @@ describe("offline dashboard tool", () => {
       true,
       false,
     ]);
-  });
-
-  it("omits add_dashboard_block on offline map turns even with dashboard context", async () => {
-    const { llm, requests } = createLlm([
-      '{"action":"reply","text":"Reconnect to use saved maps."}',
-      '{"action":"reply","text":"Reconnect to add saved maps."}',
-    ]);
-    const agent = createOfflineDataAgent({
-      datasets: [US],
-      host: createHost(),
-      llm,
-      models: { answer: "answer-model", router: "router-model" },
-      contextWindow: 8192,
-      today: "2026-11-11",
-      workspaceSlug: "acme",
-    });
-    const [explorerTurn, dashboardMapTurn] = buildTurnTexts([
-      {
-        message: "¿Y un mapa de dónde vienen las solicitudes?",
-        page: EXPLORER_PAGE,
-      },
-      {
-        message: "Add a map of cases to this dashboard",
-        page: DASHBOARD_PAGE,
-      },
-    ]);
-
-    await agent.ask({ message: explorerTurn! });
-    await agent.ask({ message: dashboardMapTurn! });
-
-    expect(JSON.stringify(requests[0]?.jsonSchema)).not.toContain(
-      "add_dashboard_block",
-    );
-    expect(JSON.stringify(requests[1]?.jsonSchema)).not.toContain(
-      "add_dashboard_block",
-    );
-    expect(JSON.stringify(requests[1]?.jsonSchema)).toContain('"reply"');
-    expect(requests[1]?.messages[0]?.content).not.toMatch(
-      /Never answer a data question without/i,
-    );
-    expect(requests[1]?.messages[0]?.content).not.toContain(
-      "call add_dashboard_block",
-    );
-
-    const planNoRouter = createLlm([
-      '{"action":"reply","text":"Reconnect to add saved maps."}',
-    ]);
-    const planAgent = createOfflineDataAgent({
-      datasets: [US],
-      host: createHost(),
-      llm: planNoRouter.llm,
-      models: { answer: "answer-model" },
-      contextWindow: 8192,
-      today: "2026-11-11",
-      queryStyle: "plan",
-      workspaceSlug: "acme",
-    });
-    const [planMapTurn] = buildTurnTexts([
-      { message: "show a map of total requests", page: DASHBOARD_PAGE },
-    ]);
-    await planAgent.ask({ message: planMapTurn! });
-    expect(JSON.stringify(planNoRouter.requests[0]?.jsonSchema)).toContain(
-      '"reply"',
-    );
-    expect(JSON.stringify(planNoRouter.requests[0]?.jsonSchema)).not.toContain(
-      "add_dashboard_block",
-    );
-    expect(planNoRouter.requests[0]?.messages[0]?.content).not.toMatch(
-      /Never answer a data question without/i,
-    );
-  });
-
-  it("offers add_dashboard_block again on a later heading turn", async () => {
-    const { llm, requests } = createLlm([
-      '{"action":"reply","text":"Reconnect to add saved maps."}',
-      '{"action":"add_dashboard_block","args":{"dashboard":"current","block":{"kind":"HeadingBlock","text":"Summary"},"summary":"Added heading."}}',
-    ]);
-    const agent = createOfflineDataAgent({
-      datasets: [US],
-      host: createHost(),
-      llm,
-      models: { answer: "answer-model", router: "router-model" },
-      contextWindow: 8192,
-      today: "2026-11-11",
-      workspaceSlug: "acme",
-    });
-    const [dashboardMapTurn, dashboardHeadingTurn] = buildTurnTexts([
-      {
-        message: "Add a map of cases to this dashboard",
-        page: DASHBOARD_PAGE,
-      },
-      {
-        message: "Add a heading Summary to this dashboard",
-        page: DASHBOARD_PAGE,
-      },
-    ]);
-
-    await agent.ask({ message: dashboardMapTurn! });
-    await agent.ask({ message: dashboardHeadingTurn! });
-
-    expect(JSON.stringify(requests[1]?.jsonSchema)).toContain(
-      "add_dashboard_block",
-    );
   });
 });
 

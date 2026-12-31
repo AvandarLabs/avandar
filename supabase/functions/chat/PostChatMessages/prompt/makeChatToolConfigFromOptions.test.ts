@@ -277,6 +277,33 @@ describe("makeChatToolConfigFromOptions", () => {
     });
     expect(dashboard?.function.parameters.required).toEqual(["kind"]);
   });
+
+  it("offers placement and renaming beside Map in an open dashboard editor", () => {
+    const config = makeChatToolConfigFromOptions({
+      clarificationCapReached: false,
+      app: "dashboards",
+      dashboardId: "dashboard-1",
+      supportsDashboardMaps: true,
+    });
+    const tools = config.tools as Array<{
+      function: {
+        name: string;
+        parameters: { properties: Record<string, unknown> };
+      };
+    }>;
+    const dashboard = tools.find(propEq("function.name", "addDashboardBlock"));
+
+    expect(tools.map(prop("function.name"))).toEqual([
+      "clarify",
+      "generateSql",
+      "addDashboardBlock",
+      "renameDashboard",
+    ]);
+    expect(dashboard?.function.parameters.properties).toHaveProperty("mapId");
+    expect(dashboard?.function.parameters.properties).toHaveProperty(
+      "position",
+    );
+  });
 });
 
 type _AttributeSchema = {

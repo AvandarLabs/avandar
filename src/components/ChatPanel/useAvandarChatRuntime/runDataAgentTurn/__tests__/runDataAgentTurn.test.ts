@@ -169,7 +169,8 @@ describe("runDataAgentTurn", () => {
   it("gives two first turns sent at once one agent and one dataset list", async () => {
     getAllDatasetsMock
       .mockResolvedValueOnce([DATASET_A])
-      .mockResolvedValueOnce([DATASET_B, DATASET_A]);
+      .mockResolvedValueOnce([DATASET_B, DATASET_A])
+      .mockResolvedValueOnce([DATASET_A]);
     const page = makeAgentPage(`/acme/data-manager/${DATASET_A.id}`);
 
     await Promise.all([
@@ -180,11 +181,24 @@ describe("runDataAgentTurn", () => {
       ),
     ]);
 
+    // The newer turn runs, so the agent knows the dataset as t1.
+    expect(_askedTexts()).toHaveLength(1);
+    expect(_askedTexts()[0]).toContain("Second?");
+    await runDataAgentTurn(
+      makeDataAgentTurn("workspace-at-once", [
+        "First?",
+        "",
+        "Second?",
+        "Second answer.",
+        "Third?",
+      ]),
+      page,
+    );
+
     expect(createDataAgentMock).toHaveBeenCalledTimes(1);
-    // The agent knows the dataset as t0. In the second turn's own list it
-    // would be t1.
-    expect(_askedTexts().join("\n")).toContain("t0");
-    expect(_askedTexts().join("\n")).not.toContain("t1");
+    // In the third turn's own list the dataset would be t0.
+    expect(_askedTexts().join("\n")).toContain("t1");
+    expect(_askedTexts().join("\n")).not.toContain("t0");
   });
 
   it("passes the turn's plugin tools into the agent", async () => {
@@ -357,20 +371,20 @@ describe("runDataAgentTurn", () => {
     expect(showQueryInChatMock).toHaveBeenCalled();
   });
 
-  it("uses the v7 prompt on web", async () => {
+  it("uses the v9 prompt on web", async () => {
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
-    await runDataAgentTurn(makeDataAgentTurn("workspace-web-v7", "How many?"));
-    expect(_lastAgentOptions().promptId).toBe("data-agent-v7");
+    await runDataAgentTurn(makeDataAgentTurn("workspace-web-v9", "How many?"));
+    expect(_lastAgentOptions().promptId).toBe("data-agent-v9");
   });
 
-  it("falls back to the v6 prompt on desktop", async () => {
+  it("uses the v8 prompt, which offers no Map, on desktop", async () => {
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
     document.documentElement.dataset.avaPlatform = "desktop";
     try {
       await runDataAgentTurn(
-        makeDataAgentTurn("workspace-desktop-v6", "How many?"),
+        makeDataAgentTurn("workspace-desktop-v8", "How many?"),
       );
-      expect(_lastAgentOptions().promptId).toBe("data-agent-v6");
+      expect(_lastAgentOptions().promptId).toBe("data-agent-v8");
     } finally {
       delete document.documentElement.dataset.avaPlatform;
     }

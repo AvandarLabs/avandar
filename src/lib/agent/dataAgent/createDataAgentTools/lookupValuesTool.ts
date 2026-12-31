@@ -127,6 +127,9 @@ async function _onResolvedUserPick({
     values: picked,
     reason: "picked_lookup",
   });
+  if (context.host.isTurnActive?.() === false) {
+    return "";
+  }
   if (!isApproved) {
     return "The user would not share the picked values. Explain how to filter for them in the Data Explorer.";
   }
@@ -182,6 +185,7 @@ async function _askUserToPick({
       isAutomatic: false,
     });
     context.state.isWaitingForUser = true;
+    context.state.hasTerminatedTurn = true;
     return DEFERRED_ANSWER_TEXT;
   }
   if (answer.kind === "dismissed") {
@@ -251,7 +255,7 @@ async function _reportDataMatches({
     values: matchedValues,
     reason: "matched_lookup",
   });
-  if (!isApproved) {
+  if (!isApproved || context.host.isTurnActive?.() === false) {
     return [];
   }
   context.state.valuesSentToModel.push(...matchedValues);
@@ -292,6 +296,9 @@ async function _buildLookupParts({
     ...describeCodeListMatches(fromCodeList),
     ...(await _reportDataMatches({ context, matched: fromData, question })),
   ];
+  if (context.host.isTurnActive?.() === false) {
+    return parts;
+  }
   if (unmatched.length > 0) {
     parts.push(await _askUserToPick({ context, unmatched, question }));
   }
@@ -354,6 +361,13 @@ export function createLookupValuesTool(
     ...LOOKUP_VALUES_TOOL,
     executionMode: "sequential",
     execute: async (_toolCallId, params, signal) => {
+      if (options.state.hasTerminatedTurn) {
+        return {
+          content: [{ type: "text", text: "Skipped: turn already completed." }],
+          details: undefined,
+          terminate: true,
+        };
+      }
       const alias = options.aliases.find((entry) => {
         return entry.alias === params.table;
       });

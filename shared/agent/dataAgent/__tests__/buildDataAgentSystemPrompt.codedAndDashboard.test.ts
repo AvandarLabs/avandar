@@ -174,7 +174,30 @@ describe("buildDataAgentSystemPrompt coded columns and dashboard rules", () => {
     expect(v6.startsWith(`${v5}\n\nDASHBOARD BLOCKS\n`)).toBe(true);
     expect(v6).toContain("add_dashboard_block");
     expect(v6).toContain("<dashboard_card>");
-    expect(DATA_AGENT_PROMPT_ID).toBe("data-agent-v7");
+    expect(DATA_AGENT_PROMPT_ID).toBe("data-agent-v9");
+  });
+
+  it("builds v8 as v5 plus the revised dashboard rename and placement rules", () => {
+    const v5 = buildDataAgentSystemPrompt({
+      datasets: DATASETS,
+      today: "2026-11-18",
+      promptId: "data-agent-v5",
+    });
+    const v8 = buildDataAgentSystemPrompt({
+      datasets: DATASETS,
+      today: "2026-11-18",
+      promptId: "data-agent-v8",
+    });
+
+    expect(
+      v8.startsWith(
+        `${v5.slice(0, v5.indexOf("\n\nDATASETS\n"))}\n\nDASHBOARD EDITS\n`,
+      ),
+    ).toBe(true);
+    expect(v8).toContain("rename_dashboard");
+    expect(v8).toContain("block.position");
+    expect(v8).toContain("add_dashboard_block");
+    expect(v8).not.toContain("<dashboard_maps>");
   });
 
   it("tells v6 to ask which chart before changing how one is shown, right after the run_query sentence", () => {
@@ -319,5 +342,37 @@ describe("buildDataAgentSystemPrompt coded columns and dashboard rules", () => {
     expect(v7MissingContext).toContain('"status":"unavailable"');
     expect(v6WithMaps).not.toContain("<dashboard_maps>");
     expect(v6WithMaps).not.toContain("Origins");
+  });
+
+  it("gives v9 both the rename and placement rules and the saved maps", () => {
+    const mapId = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+    const v9 = buildDataAgentSystemPrompt({
+      datasets: DATASETS,
+      today: "2026-12-21",
+      promptId: "data-agent-v9",
+      dashboardMaps: {
+        status: "available",
+        maps: [{ id: mapId, name: "Origins", datasetIds: [DATASETS[0]!.id] }],
+        links: [],
+      },
+    });
+
+    expect(v9).toContain("call rename_dashboard");
+    expect(v9).toContain("block.position");
+    expect(v9).toContain('block: { kind: "Map"');
+    expect(v9).toContain("SAVED MAPS IN DASHBOARDS");
+    expect(v9).toContain(mapId);
+    expect(v9).not.toContain("Every other kind holds text you write");
+  });
+
+  it("keeps v7 free of the rename and placement rules its tabs cannot run", () => {
+    const v7 = buildDataAgentSystemPrompt({
+      datasets: DATASETS,
+      today: "2026-12-21",
+      promptId: "data-agent-v7",
+    });
+
+    expect(v7).not.toContain("rename_dashboard");
+    expect(v7).not.toContain("block.position");
   });
 });

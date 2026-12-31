@@ -2,26 +2,27 @@ import { streamProxy } from "@earendil-works/pi-agent-core";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { openrouterProvider } from "@earendil-works/pi-ai/providers/openrouter";
 import { i18n } from "@lingui/core";
-import { DATA_AGENT_PROMPT_ID } from "$/agent/dataAgent/dataAgentTools";
+import {
+  DATA_AGENT_PROMPT_ID,
+  MAPLESS_DATA_AGENT_PROMPT_ID,
+} from "$/agent/dataAgent/dataAgentTools";
 import { DATA_AGENT_MODEL_ROSTER } from "$/agent/DataAgentModelRoster";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { isDesktop } from "$/platform/isDesktop";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
-import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs";
 import { createAgentConversation } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createConversationAgentHost/createConversationAgentHost";
 import {
   askConversationDataAgent,
-  buildConversationKey,
   getScopedConversations,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
-import { readDataAgentTurnContext } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/readDataAgentTurnContext";
-import { approveValuesForHostedModel } from "@/lib/agent/dataAgent/browser/approveValuesForHostedModel/approveValuesForHostedModel";
+import { prepareDataAgentTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/prepareDataAgentTurn";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs";
 import type {
   AgentConversationState,
   DataAgentConversation,
@@ -142,7 +143,7 @@ function _createConversation(options: {
 }): DataAgentConversation {
   const { turnRef, datasets } = options;
   const promptId: DataAgentPromptId = isDesktop()
-    ? "data-agent-v6"
+    ? MAPLESS_DATA_AGENT_PROMPT_ID
     : DATA_AGENT_PROMPT_ID;
   const conversation: DataAgentConversation = createAgentConversation({
     turnRef,
@@ -150,17 +151,7 @@ function _createConversation(options: {
     createDataAgent: (host) => {
       return createDataAgent({
         datasets,
-        host: {
-          ...host,
-          approveValuesForModel: (request) => {
-            const { workspaceId, currentUser } = turnRef.current;
-            return approveValuesForHostedModel({
-              request,
-              workspaceId,
-              userId: currentUser?.id,
-            });
-          },
-        },
+        host,
         policy: _createModelPolicy(),
         streamFn: _createProxyStreamFn({
           workspaceId: turnRef.current.workspaceId,
@@ -195,34 +186,35 @@ export async function runDataAgentTurn(
   options: Readonly<DataAgentTurnOptions>,
   page?: Readonly<AgentPageInputs>,
 ): Promise<ChatModelRunResult> {
-  options.abortSignal?.throwIfAborted();
-  if (options.isStale?.()) {
-    return { content: [] };
-  }
   const conversations = getScopedConversations({
     byScope: conversationsByScope,
     fallback: conversationsByChat,
     scope: options.conversationScope,
   });
-  const existing = conversations.get(buildConversationKey(options));
-  const { datasets, pageContext } = await readDataAgentTurnContext({
-    workspaceId: options.workspaceId,
-    userId: options.currentUser?.id,
-    existingDatasets: existing?.datasets,
+  const prepared = await prepareDataAgentTurn({
+    conversations,
+    turn: options,
     page,
-    signal: options.abortSignal,
   });
+  if (!prepared) {
+    return { content: [] };
+  }
+  const { datasets, pageContext, localDashboard, preclaimed } = prepared;
+  const turn: DataAgentTurnOptions = { ...options, pageContext };
   return askConversationDataAgent({
     conversations,
-    turn: { ...options, pageContext },
-    buildTurnInputs: (conversation) => {
+    turn,
+    preclaimed,
+    buildTurnInputs: (conversation, context) => {
       return buildAgentTurnInputs({
         conversation,
         // Another first turn may have created the conversation from its own
         // dataset list, and table aliases are positions in that list.
         datasets: conversation.datasets,
         pageContext,
-        turn: options,
+        localDashboard,
+        isNewConversation: context?.isNew,
+        turn,
         privacy: "hosted",
       });
     },

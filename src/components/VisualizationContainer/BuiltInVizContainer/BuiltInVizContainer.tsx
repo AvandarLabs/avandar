@@ -29,6 +29,8 @@ type Props = {
    * has no settings of its own on screen.
    */
   onOpenVizSettings?: () => void;
+  /** Fits dashboard table height to displayed rows up to 420px. */
+  fitDashboardRows?: boolean;
 };
 
 /**
@@ -43,6 +45,7 @@ export function BuiltInVizContainer({
   dateColumns,
   vizConfig,
   onOpenVizSettings,
+  fitDashboardRows,
 }: Props): JSX.Element {
   // The period of each per-period column the query builder knew about.
   const bucketGrains = useMemo(() => {
@@ -79,6 +82,7 @@ export function BuiltInVizContainer({
       columnNames={rawColumns.map(prop("name"))}
       bucketGrains={bucketGrains}
       onOpenVizSettings={onOpenVizSettings}
+      fitDashboardRows={fitDashboardRows}
     />
   );
 }

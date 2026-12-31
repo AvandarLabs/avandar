@@ -15,6 +15,7 @@ export const RESERVED_AI_TOOL_NAMES = [
   "ask_user",
   "plan_query",
   "add_dashboard_block",
+  "rename_dashboard",
 ] as const;
 
 /**

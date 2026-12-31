@@ -26,8 +26,8 @@ import {
   sendThreadMessage,
   waitForThreadIdle,
 } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/agentRuntime.fixtures";
+import { delayNextPageRead } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/delayedPageRead.fixtures";
 import { markOfflineBundleDownloaded } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/__tests__/createChatModelAdapter.fixtures";
-import { readAgentPageContext } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import { requestStoredSessionTitle } from "@/components/ChatPanel/useAvandarChatRuntime/requestStoredSessionTitle";
 import { makeLikeFromThreadMessage } from "@/components/ChatPanel/useChatViewTranscript/threadMessageHelpers";
 import { detectBias } from "@/components/privacy/privacy-helpers/detectBias/detectBias";
@@ -128,7 +128,7 @@ vi.mock("@/lib/agent/dataAgent/browser/DataAgentFeature", () => {
   return { DataAgentFeature: { isEnabled: vi.fn().mockReturnValue(true) } };
 });
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs",
+  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs",
   { spy: true },
 );
 
@@ -243,16 +243,13 @@ describe("agent consent and hosted history integration", () => {
   );
 
   it("recovers a clean unsent message cancelled during delayed page read on an existing hosted agent", async () => {
-    const delayedPage = Promise.withResolvers<{ app: "other" }>();
     const { runtime, unmount } = await _createRuntime();
+    sendThreadMessage(runtime, "How many visits?");
+    await waitForThreadIdle(runtime);
+    const delayedPage = delayNextPageRead();
     try {
-      sendThreadMessage(runtime, "How many visits?");
-      await waitForThreadIdle(runtime);
-      vi.mocked(readAgentPageContext).mockReturnValueOnce(delayedPage.promise);
       sendThreadMessage(runtime, "Compare 2024 and 2025");
-      await vi.waitFor(() => {
-        expect(readAgentPageContext).toHaveBeenCalledTimes(2);
-      });
+      await delayedPage.waitUntilStarted();
       act(() => {
         runtime.thread.cancelRun();
       });
@@ -264,7 +261,7 @@ describe("agent consent and hosted history integration", () => {
       expect(secondPrompt).toContain("Compare 2024 and 2025");
       expect(secondPrompt).toContain("Only California?");
     } finally {
-      delayedPage.resolve({ app: "other" });
+      delayedPage.finish();
       unmount();
     }
   });

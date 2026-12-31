@@ -20,6 +20,7 @@ import {
   sendThreadMessage,
   waitForThreadIdle,
 } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/agentRuntime.fixtures";
+import { delayNextPageRead } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/delayedPageRead.fixtures";
 import {
   BIASED_PROMPT,
   BIASED_SUGGESTION,
@@ -31,7 +32,6 @@ import {
   settleLatestConsentModal,
   TEST_CHART_TOKEN,
 } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/hostedConsentLifecycle.fixtures";
-import { readAgentPageContext } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import { PendingAcks } from "@/components/privacy/privacy-helpers/PendingAcks";
 import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
 import {
@@ -127,7 +127,7 @@ vi.mock(
   },
 );
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs",
+  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs",
   { spy: true },
 );
 
@@ -168,24 +168,19 @@ describe("hosted consent lifecycle integration", () => {
   it.each(["delayed", "immediate"] as const)(
     "recovers an approved suggestion after a %s session round-trip during delayed page read without storing tokens",
     async (timing) => {
-      const delayedPage = Promise.withResolvers<{ app: "other" }>();
+      const delayedPage = delayNextPageRead();
       const harness = mountHostedConsentLifecycle({
         workspaceId: "ws-1",
         userId: "u-1",
         sessionId: "s1",
       });
       try {
-        vi.mocked(readAgentPageContext).mockReturnValueOnce(
-          delayedPage.promise,
-        );
         sendThreadMessage(harness.getRuntime(), BIASED_PROMPT);
         await settleLatestConsentModal({
           openModalMock,
           decision: { action: "send", useSuggestion: true },
         });
-        await vi.waitFor(() => {
-          expect(readAgentPageContext).toHaveBeenCalledTimes(1);
-        });
+        await delayedPage.waitUntilStarted();
         harness.switchTo({
           workspaceId: "ws-1",
           userId: "u-1",
@@ -217,7 +212,7 @@ describe("hosted consent lifecycle integration", () => {
         );
         _expectFollowUpSuggestion();
       } finally {
-        delayedPage.resolve({ app: "other" });
+        delayedPage.finish();
         harness.unmount();
       }
     },
@@ -342,15 +337,12 @@ describe("hosted consent lifecycle integration", () => {
   );
 
   it("recovers an ordinary clean unsent gadget prompt switched away during delayed page read", async () => {
-    const delayedPage = Promise.withResolvers<{ app: "other" }>();
+    const delayedPage = delayNextPageRead();
     const target = { workspaceId: "ws-4", userId: "u-1", sessionId: "s1" };
     const harness = mountHostedConsentLifecycle(target);
     try {
-      vi.mocked(readAgentPageContext).mockReturnValueOnce(delayedPage.promise);
       sendThreadMessage(harness.getRuntime(), `Summarize ${TEST_CHART_TOKEN}`);
-      await vi.waitFor(() => {
-        expect(readAgentPageContext).toHaveBeenCalledTimes(1);
-      });
+      await delayedPage.waitUntilStarted();
       harness.switchTo({ ...target, sessionId: "s2" });
       await flushAsyncTasks();
       harness.switchTo(target);
@@ -362,35 +354,32 @@ describe("hosted consent lifecycle integration", () => {
       expect(sent).toContain("Summarize");
       expect(sent).toContain("Only California?");
     } finally {
-      delayedPage.resolve({ app: "other" });
+      delayedPage.finish();
       harness.unmount();
     }
   });
 
   it("applies the pending approved suggestion when a follow-up supersedes the active turn immediately", async () => {
-    const delayedPage = Promise.withResolvers<{ app: "other" }>();
+    const delayedPage = delayNextPageRead();
     const runtime = mountHostedConsentLifecycle({
       workspaceId: "ws-5",
       userId: "u-1",
       sessionId: "s1",
     });
     try {
-      vi.mocked(readAgentPageContext).mockReturnValueOnce(delayedPage.promise);
       sendThreadMessage(runtime.getRuntime(), BIASED_PROMPT);
       await settleLatestConsentModal({
         openModalMock,
         decision: { action: "send", useSuggestion: true },
       });
-      await vi.waitFor(() => {
-        expect(readAgentPageContext).toHaveBeenCalledTimes(1);
-      });
+      await delayedPage.waitUntilStarted();
       await sendMessageAndWaitForReply(
         runtime.getRuntime(),
         "Only California?",
       );
       _expectFollowUpSuggestion();
     } finally {
-      delayedPage.resolve({ app: "other" });
+      delayedPage.finish();
       runtime.unmount();
     }
   });

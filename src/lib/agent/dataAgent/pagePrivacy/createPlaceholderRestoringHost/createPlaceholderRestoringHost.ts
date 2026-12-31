@@ -1,9 +1,50 @@
 import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
+import { parseChatTitle } from "$/agent/dashboardBlocks/dashboardEditFieldHelpers";
+import {
+  EARLIER_VALUE_TEXT,
+  hasDashboardRefsToHide,
+  hideEarlierDashboardRefs,
+} from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
+import { PLACEHOLDER_LIKE } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 import type {
   DataAgentHost,
   DataAgentQueryOutcome,
 } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { SqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
+
+const EVERY_PLACEHOLDER_LIKE = new RegExp(PLACEHOLDER_LIKE.source, "gi");
+
+type DashboardAliasUnmasker = (text: string) => {
+  text: string;
+  unresolved: boolean;
+};
+
+function _restoreDashboardText(options: {
+  text: string;
+  vault: SqlPlaceholderVault;
+  makeUnmaskedTextFromAliasedText: DashboardAliasUnmasker | undefined;
+}): ReturnType<DashboardAliasUnmasker> {
+  const text = options.vault.unmaskText(options.text);
+  return (
+    options.makeUnmaskedTextFromAliasedText?.(text) ?? {
+      text,
+      unresolved: hasDashboardRefsToHide(text),
+    }
+  );
+}
+
+function _hasUnresolvedPlaceholder(options: {
+  text: string;
+  vault: SqlPlaceholderVault;
+}): boolean {
+  const { text, vault } = options;
+  return (
+    text.includes(EARLIER_VALUE_TEXT) ||
+    (text.match(EVERY_PLACEHOLDER_LIKE) ?? []).some((token) => {
+      return !vault.isHeldPlaceholder(token);
+    })
+  );
+}
 
 /**
  * A query's outcome as the model may read it: held values in column names
@@ -35,6 +76,15 @@ function _maskOutcome({
   };
 }
 
+function _getSqlPlaceholderError(options: {
+  sql: string;
+  vault: SqlPlaceholderVault;
+}): string | undefined {
+  return options.sql.includes(EARLIER_VALUE_TEXT)
+    ? "SQL cannot contain [earlier value] markers; ask the user or use a current placeholder."
+    : options.vault.getPlaceholderError(options.sql);
+}
+
 /** The host's chart check, with placeholders restored and the result masked. */
 function _restoringCheckQuery({
   checkQuery,
@@ -44,7 +94,7 @@ function _restoringCheckQuery({
   vault: SqlPlaceholderVault;
 }): NonNullable<DataAgentHost["checkQuery"]> {
   return async (sql, signal) => {
-    const problem = vault.getPlaceholderError(sql);
+    const problem = _getSqlPlaceholderError({ sql, vault });
     if (problem !== undefined) {
       return { kind: "failed", error: problem };
     }
@@ -63,19 +113,86 @@ function _restoringCheckQuery({
 function _restoringAddDashboardBlock({
   addDashboardBlock,
   vault,
+  makeUnmaskedTextFromAliasedText,
 }: {
   addDashboardBlock: NonNullable<DataAgentHost["addDashboardBlock"]>;
   vault: SqlPlaceholderVault;
+  makeUnmaskedTextFromAliasedText: DashboardAliasUnmasker | undefined;
 }): NonNullable<DataAgentHost["addDashboardBlock"]> {
-  return (request) => {
+  return async (request) => {
+    let hasInvalidPlaceholder = _hasUnresolvedPlaceholder({
+      text: request.dashboard,
+      vault,
+    });
+    const restoredBlock = DashboardBlockFields.mapDashboardBlockText({
+      block: request.block,
+      mapSql: (sql) => {
+        if (_getSqlPlaceholderError({ sql, vault }) !== undefined) {
+          hasInvalidPlaceholder = true;
+        }
+        return vault.restore(sql);
+      },
+      mapText: (text) => {
+        if (_hasUnresolvedPlaceholder({ text, vault })) {
+          hasInvalidPlaceholder = true;
+        }
+        const restored = _restoreDashboardText({
+          text,
+          vault,
+          makeUnmaskedTextFromAliasedText,
+        });
+        hasInvalidPlaceholder ||= restored.unresolved;
+        return restored.text;
+      },
+    });
+    if (hasInvalidPlaceholder) {
+      return { kind: "invalid" };
+    }
     return addDashboardBlock({
       ...request,
       dashboard: vault.unmaskText(request.dashboard),
-      block: DashboardBlockFields.mapDashboardBlockText({
-        block: request.block,
-        mapSql: vault.restore,
-        mapText: vault.unmaskText,
-      }),
+      block: restoredBlock,
+    });
+  };
+}
+
+function _restoringRenameDashboard({
+  renameDashboard,
+  vault,
+  makeUnmaskedTextFromAliasedText,
+}: {
+  renameDashboard: NonNullable<DataAgentHost["renameDashboard"]>;
+  vault: SqlPlaceholderVault;
+  makeUnmaskedTextFromAliasedText: DashboardAliasUnmasker | undefined;
+}): NonNullable<DataAgentHost["renameDashboard"]> {
+  return async (request) => {
+    if (
+      _hasUnresolvedPlaceholder({ text: request.dashboard, vault }) ||
+      _hasUnresolvedPlaceholder({ text: request.title, vault })
+    ) {
+      return { kind: "invalid" };
+    }
+    const unmaskedTitle = vault.unmaskText(request.title);
+    if (
+      hideEarlierDashboardRefs(unmaskedTitle.trim()) === "[earlier dashboard]"
+    ) {
+      return { kind: "invalid" };
+    }
+    const restored = _restoreDashboardText({
+      text: request.title,
+      vault,
+      makeUnmaskedTextFromAliasedText,
+    });
+    const restoredTitle = restored.unresolved
+      ? undefined
+      : parseChatTitle(restored.text);
+    if (!restoredTitle) {
+      return { kind: "invalid" };
+    }
+    return renameDashboard({
+      ...request,
+      dashboard: vault.unmaskText(request.dashboard),
+      title: restoredTitle,
     });
   };
 }
@@ -93,7 +210,7 @@ function _restoringShowQuery({
   vault: SqlPlaceholderVault;
 }): DataAgentHost["showQuery"] {
   return async (request) => {
-    const problem = vault.getPlaceholderError(request.sql);
+    const problem = _getSqlPlaceholderError({ sql: request.sql, vault });
     if (problem !== undefined) {
       return { kind: "failed", error: problem };
     }
@@ -133,6 +250,29 @@ function _restoringAskUser({
   };
 }
 
+function _restoringReadColumnValues(options: {
+  host: DataAgentHost;
+  vault: SqlPlaceholderVault;
+}): DataAgentHost["readColumnValues"] {
+  const { host, vault } = options;
+  return async (sql, signal) => {
+    const problem = _getSqlPlaceholderError({ sql, vault });
+    if (problem !== undefined) {
+      return { error: problem };
+    }
+    const restoredSql = vault.restore(sql);
+    const values = await host.readColumnValues(restoredSql, signal);
+    if (!Array.isArray(values)) {
+      return { error: vault.maskResultText(values.error) };
+    }
+    return restoredSql === sql
+      ? values
+      : values.map((value) => {
+          return vault.getPlaceholder(value) ?? value;
+        });
+  };
+}
+
 /**
  * Wraps a data agent host so SQL the model writes with page placeholders
  * (`'<value 1>'`) runs with the values the vault holds. `showQuery` and
@@ -156,27 +296,15 @@ function _restoringAskUser({
 export function createPlaceholderRestoringHost(
   host: DataAgentHost,
   vault: SqlPlaceholderVault,
+  options: Readonly<{
+    makeUnmaskedTextFromAliasedText?: DashboardAliasUnmasker;
+  }> = {},
 ): DataAgentHost {
   return {
     ...host,
     showQuery: _restoringShowQuery({ showQuery: host.showQuery, vault }),
     askUser: _restoringAskUser({ askUser: host.askUser, vault }),
-    readColumnValues: async (sql, signal) => {
-      const problem = vault.getPlaceholderError(sql);
-      if (problem !== undefined) {
-        return { error: problem };
-      }
-      const restoredSql = vault.restore(sql);
-      const values = await host.readColumnValues(restoredSql, signal);
-      if (!Array.isArray(values)) {
-        return { error: vault.maskResultText(values.error) };
-      }
-      return restoredSql === sql
-        ? values
-        : values.map((value) => {
-            return vault.getPlaceholder(value) ?? value;
-          });
-    },
+    readColumnValues: _restoringReadColumnValues({ host, vault }),
     isHeldPlaceholder: vault.isHeldPlaceholder,
     checkQuery: host.checkQuery
       ? _restoringCheckQuery({ checkQuery: host.checkQuery, vault })
@@ -185,6 +313,16 @@ export function createPlaceholderRestoringHost(
       ? _restoringAddDashboardBlock({
           addDashboardBlock: host.addDashboardBlock,
           vault,
+          makeUnmaskedTextFromAliasedText:
+            options.makeUnmaskedTextFromAliasedText,
+        })
+      : undefined,
+    renameDashboard: host.renameDashboard
+      ? _restoringRenameDashboard({
+          renameDashboard: host.renameDashboard,
+          vault,
+          makeUnmaskedTextFromAliasedText:
+            options.makeUnmaskedTextFromAliasedText,
         })
       : undefined,
   };

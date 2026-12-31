@@ -47,6 +47,27 @@ describe("AgentDashboardBlock", () => {
     ).toBeUndefined();
   });
 
+  it("round-trips a v2 rename card through parse", () => {
+    const renameCard = AgentDashboardBlock.createEdit({
+      proposal: { kind: "rename", title: "Applications" },
+      candidates: [COVID],
+    });
+    expect(AgentDashboardBlock.parse(renameCard)).toEqual(renameCard);
+  });
+
+  it("rejects a relative v2 insert card whose anchor dashboard is not among its candidates", () => {
+    const badRelative = AgentDashboardBlock.createEdit({
+      proposal: {
+        kind: "insert",
+        block: HEADING,
+        placement: { side: "after", anchorId: "puck-1", ordinal: 1 },
+        anchorDashboardId: "other-id",
+      },
+      candidates: [COVID],
+    });
+    expect(AgentDashboardBlock.parse(badRelative)).toBeUndefined();
+  });
+
   it("round-trips a validated Map card keeping only version 1 and mapId", () => {
     const M1 = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
     const card = AgentDashboardBlock.create({

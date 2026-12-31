@@ -275,7 +275,10 @@ describe("agent lifecycle isolation and abandoned output suppression", () => {
       await vi.waitFor(() => {
         expect(settled).toBe(true);
       });
-      await expect(run).resolves.toEqual({ content: [] });
+      await expect(run).resolves.toEqual({
+        content: [],
+        status: { type: "incomplete", reason: "cancelled" },
+      });
       expect(streamProxyMock).not.toHaveBeenCalled();
     } finally {
       pendingSession.resolve({ data: { session: null } });

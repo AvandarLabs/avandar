@@ -1,6 +1,5 @@
 import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
-import { ADD_DASHBOARD_BLOCK_TOOL } from "$/agent/dataAgent/dataAgentTools";
-import { MAX_QUERY_RUNS_PER_ANSWER } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
+import { ADD_DASHBOARD_BLOCK_TOOL } from "$/agent/dataAgent/dashboardAgentTools";
 import type { DataAgentReplyFailure } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import type { Agent } from "@earendil-works/pi-agent-core";
@@ -28,17 +27,12 @@ function _findLastAssistant(
   return message?.role === "assistant" ? message : undefined;
 }
 
-function _endedOnFailedChart({
-  lastToolNames,
-  state,
-}: Readonly<{
-  lastToolNames: readonly string[];
-  state: DataAgentRunState;
-}>): boolean {
+/** Whether the answer ended on a chart whose query cap ran out. */
+function _endedOnFailedChart(state: DataAgentRunState): boolean {
   return (
-    lastToolNames.includes(ADD_DASHBOARD_BLOCK_TOOL.name) &&
+    state.dashboardChartFailedAtCap === true &&
     !state.dashboardBlock &&
-    state.queryRuns >= MAX_QUERY_RUNS_PER_ANSWER
+    !state.dashboardAction
   );
 }
 
@@ -178,18 +172,13 @@ export function getDataAgentReplyFailureFromMessages(
   ) {
     return mapClassification;
   }
-  return _endedOnFailedChart({
-    lastToolNames: _toolNamesOfLastAssistant(messages),
-    state,
-  })
-    ? "chart_not_built"
-    : undefined;
+  return _endedOnFailedChart(state) ? "chart_not_built" : undefined;
 }
 
 /**
- * The reply to show after one Pi agent ask. Suppresses pre-tool narration when
- * a query, chart, or Map tool call ended the turn or failed. Called by
- * `createDataAgent`.
+ * The reply to show after one Pi agent ask. Empty when a question card is
+ * waiting for the user. Suppresses pre-tool narration when a query, chart, or
+ * Map tool call ended the turn or failed. Called by `createDataAgent`.
  */
 export function getDataAgentReplyTextFromMessages(
   options: Readonly<{
@@ -200,16 +189,17 @@ export function getDataAgentReplyTextFromMessages(
   const { messages, state } = options;
   const lastToolNames = _toolNamesOfLastAssistant(messages);
   const endedOnToolCall = lastToolNames.length > 0;
-  if (_classifyLastMapToolCall({ messages, state }) !== undefined) {
+  if (
+    (endedOnToolCall && state.isWaitingForUser) ||
+    _endedOnFailedChart(state) ||
+    _classifyLastMapToolCall({ messages, state }) !== undefined
+  ) {
     return "";
   }
   if (endedOnToolCall && state.dashboardBlock) {
     return state.dashboardBlock.mapPlacement
       ? ""
       : state.dashboardBlock.summary;
-  }
-  if (_endedOnFailedChart({ lastToolNames, state })) {
-    return "";
   }
   if (endedOnToolCall && state.lastQuery?.outcome.kind === "rows") {
     return state.lastQuery.summary;

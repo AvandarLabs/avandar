@@ -1,9 +1,17 @@
 import "fake-indexeddb/auto";
 import { Model } from "@avandar/models";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildChatSessionTitleExcerpt } from "$/agent/chatTitle/buildChatSessionTitleExcerpt";
+import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { dashboardEditCopy } from "@/components/ChatPanel/copy/dashboardEditCopy";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
+import {
+  activateDashboardRenameLocale,
+  readColdDashboardRenameReply,
+  reloadDashboardRenameThread,
+} from "../../__tests__/dashboardRenameHistory.fixtures";
 import { applyChatModelTurnResponse } from "../applyChatModelTurnResponse";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 
@@ -42,13 +50,16 @@ beforeEach(() => {
   readChatMapMock.mockReset();
   vi.mocked(AnalyticsClient.logEvent).mockReset();
 });
+afterEach(async () => {
+  return activateDashboardRenameLocale("en");
+});
 
 describe("applyChatModelTurnResponse", () => {
   it.each([
     {
       outcome: "confirms the block it queued when a dashboard is open",
       dashboardId: "dashboard-1",
-      expectedText: "Localized confirmation",
+      expectedText: "Localized confirmation Remember to Save your changes.",
       expectedQueueCount: 1,
       expectedDashboardIds: ["dashboard-1"],
     },
@@ -199,6 +210,93 @@ describe("applyChatModelTurnResponse question cards", () => {
   beforeEach(async () => {
     await AvaDexie.DB.ClarificationAuditEntry.clear();
   });
+
+  it.each([
+    {
+      locale: "es" as const,
+      title: "Cases_Alice",
+      outcome: "applied" as const,
+    },
+    {
+      locale: "en" as const,
+      title: 'Cases "Alice"',
+      outcome: "unchanged" as const,
+    },
+    {
+      locale: "en" as const,
+      title: "[dashboard]",
+      outcome: "applied" as const,
+    },
+  ])(
+    "keeps tool-only $locale hosted rename titles out of metadata, recap, and title payloads",
+    async ({ locale, title, outcome }) => {
+      await activateDashboardRenameLocale(locale);
+      const dashboardId = "11111111-1111-4111-8111-111111111111";
+      const applied = await applyChatModelTurnResponse(
+        createPartialDoubleForTest<
+          Parameters<typeof applyChatModelTurnResponse>[0]
+        >({
+          response: Model.make("ChatResponse", {
+            assistantText: "",
+            dashboardRename: { title },
+          }),
+          apiMessages: [],
+          currentUser: undefined,
+          currentPageContext: Model.make("ChatPageContext", {
+            app: "dashboards",
+            dashboardId,
+          }),
+          workspaceId: "workspace-rename-history",
+          turnId: "hosted-private-rename",
+          editorRoute: { dashboardId, epoch: 1 },
+          isGenerationStale: () => {
+            return false;
+          },
+          copyRef: { current: {} },
+          parseSqlRef: { current: vi.fn() },
+          dashboardEditorStateRef: { current: {} },
+          dataExplorerDispatch: {},
+          dashboardEditorDispatch: {},
+          dashboardEditBridge: { submit: vi.fn().mockResolvedValue(outcome) },
+          chatPanelDispatch: { setPendingClarification: vi.fn() },
+        }),
+      );
+      const shown = dashboardEditCopy({ kind: "rename", title, outcome });
+      const safe = dashboardEditCopy({
+        kind: "rename",
+        title: "[dashboard]",
+        outcome,
+      });
+      expect(applied.content).toEqual([{ type: "text", text: shown }]);
+      expect(shown).toContain(title);
+      expect
+        .soft(
+          HostedAnswerText.getModelText({
+            text: shown,
+            metadata: applied.metadata,
+          }),
+        )
+        .toBe(safe);
+      expect.soft(applied.metadata?.custom?.hostedText).toBe(safe);
+      expect(JSON.stringify(applied.metadata ?? {})).not.toContain("Alice");
+      if (locale === "es") {
+        await activateDashboardRenameLocale("en");
+      }
+      const cold = await readColdDashboardRenameReply(applied);
+      expect
+        .soft(cold.prompt)
+        .toBe(
+          `Earlier in this conversation:\nUser: Rename this dashboard\nAssistant: ${safe}\n\nSummarize earlier change`,
+        );
+      const excerpt = buildChatSessionTitleExcerpt({
+        messages: reloadDashboardRenameThread(applied),
+        mask: cold.mask,
+        offlineAnswerText: "[offline]",
+      });
+      expect(excerpt).toBe(`user: Rename this dashboard\nassistant: ${safe}`);
+      expect(`${cold.prompt}\n${excerpt}`).not.toContain("Alice");
+    },
+  );
 
   it("records a card once and gives the card its row's audit id", async () => {
     const setPendingClarification = vi.fn();

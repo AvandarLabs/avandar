@@ -163,7 +163,7 @@ test.describe("agent context in the chat", () => {
       window.localStorage.setItem("avandar:data-agent", "on");
     });
     await page.route(
-      "**/functions/v1/chat/*/agent/data-agent-v7/api/stream",
+      "**/functions/v1/chat/*/agent/data-agent-v9/api/stream",
       async (route) => {
         proxyBodies.push(route.request().postData() ?? "");
         await route.fulfill({
@@ -233,14 +233,22 @@ test.describe("agent context in the chat", () => {
       expect(body).toContain('@\\"');
       // The body is JSON, so each quote inside the message is escaped.
       expect(body).toContain(`@\\"${datasetName}\\"`);
-      // The system prompt names the tags too, so the turn's block is the
-      // last one.
+      expect(dashboardName.length).toBeGreaterThan(0);
+      // Hosted turns replace dashboard names with opaque ID-keyed references
+      // so unproven dashboard titles never leave the device.
       const attachedBlock = [
         ...body.matchAll(/<attached>[\s\S]*?<\/attached>/g),
       ].at(-1);
-      expect(attachedBlock?.[0]).toContain(`\\"${dashboardName}\\"`);
+      expect(attachedBlock?.[0]).toContain('Dashboard \\"[dashboard 1]\\"');
+      expect(attachedBlock?.[0]).not.toContain(dashboardName);
       expect(body).not.toContain("@{");
-      expect(body).not.toContain(datasetId);
+      const request = JSON.parse(body);
+      const { conversationDatasetIds, ...remainingContext } = request.context;
+      expect(conversationDatasetIds).toContain(datasetId);
+      expect(conversationDatasetIds).not.toContain(dashboardId);
+      expect(
+        JSON.stringify({ ...request, context: remainingContext }),
+      ).not.toContain(datasetId);
       // The recap of earlier messages still carries the chat's view change
       // events, whose route holds the open dashboard's id. Everything else
       // in the request must be free of it.

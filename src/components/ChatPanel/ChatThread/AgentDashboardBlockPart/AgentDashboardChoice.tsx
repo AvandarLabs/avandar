@@ -1,6 +1,6 @@
 import { Text } from "@mantine/core";
 import { AgentDashboardPicker } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardPicker";
-import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
 import type { ReactNode } from "react";
 
 /** The one dashboard the block goes to, or a picker among several. */

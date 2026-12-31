@@ -1,8 +1,9 @@
-import { execFileSync } from "node:child_process";
 import { propEq } from "@avandar/utils";
 import { DashboardParsers } from "$/models/Dashboard/Dashboard";
 import { expect, test } from "./fixtures/e2e.fixture";
+import { makeAddBlockStream } from "./helpers/agentDashboardStreams";
 import { signInWithEmailPassword } from "./helpers/auth";
+import { buildScreenshotPath } from "./helpers/buildScreenshotPath";
 import { deleteDatasetFixture } from "./helpers/deleteDatasetFixture";
 import { deleteMapsByIds } from "./helpers/deleteMapsByIds";
 import { openAgentChat } from "./helpers/openAgentChat";
@@ -23,20 +24,6 @@ import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
  * Confirm, and the saved dashboard shows the block.
  */
 
-const CHART_SQL = `SELECT 'California' AS "state", 42 AS "cases"`;
-
-/** `.temp/<branch>/<file>`, with the branch kebab-cased. */
-function _buildScreenshotPath(fileName: string): string {
-  const branch = execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
-    encoding: "utf8",
-  }).trim();
-  const directory = branch
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return `.temp/${directory}/${fileName}`;
-}
-
 type ParsedMapBlockProps = {
   mapId?: string;
   heightPx?: number;
@@ -44,58 +31,6 @@ type ParsedMapBlockProps = {
   isInteractive?: boolean;
   view?: { type?: string };
 };
-
-const DEFAULT_CHART_BLOCK = {
-  kind: "DataViz",
-  prompt: "Cases by state",
-  sql: CHART_SQL,
-  vizType: "bar",
-};
-
-const STREAM_USAGE = {
-  input: 10,
-  output: 5,
-  cacheRead: 0,
-  cacheWrite: 0,
-  totalTokens: 15,
-  cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
-};
-
-/** Pi `streamProxy` events for one add_dashboard_block call. */
-function _addBlockStream({
-  dashboardName,
-  block = DEFAULT_CHART_BLOCK,
-}: {
-  dashboardName: string;
-  block?: Record<string, unknown>;
-}): string {
-  const toolCall = {
-    type: "toolCall",
-    id: "call-1",
-    name: "add_dashboard_block",
-    arguments: {
-      dashboard: dashboardName,
-      block,
-      summary: `A block is ready to add to ${dashboardName}.`,
-    },
-  };
-  const events = [
-    { type: "start" },
-    {
-      type: "toolcall_start",
-      contentIndex: 0,
-      id: "call-1",
-      toolName: "add_dashboard_block",
-    },
-    { type: "toolcall_end", contentIndex: 0, toolCall },
-    { type: "done", reason: "toolUse", usage: STREAM_USAGE },
-  ];
-  return events
-    .map((event) => {
-      return `data: ${JSON.stringify(event)}\n\n`;
-    })
-    .join("");
-}
 
 test.describe("agent dashboard blocks", () => {
   test("adds a chart to a named dashboard after the user confirms", async ({
@@ -114,11 +49,11 @@ test.describe("agent dashboard blocks", () => {
       window.localStorage.setItem("avandar:data-agent", "on");
     });
     await page.route(
-      "**/functions/v1/chat/*/agent/data-agent-v7/api/stream",
+      "**/functions/v1/chat/*/agent/data-agent-v9/api/stream",
       async (route) => {
         await route.fulfill({
           contentType: "text/event-stream",
-          body: _addBlockStream({ dashboardName }),
+          body: makeAddBlockStream({ dashboardName }),
         });
       },
     );
@@ -150,7 +85,7 @@ test.describe("agent dashboard blocks", () => {
         timeout: MEDIUM_WAIT,
       });
       await page.screenshot({
-        path: _buildScreenshotPath("agent-dashboard-card.png"),
+        path: buildScreenshotPath("agent-dashboard-card.png"),
       });
       await card.getByRole("button", { name: "Confirm" }).click();
 
@@ -170,7 +105,7 @@ test.describe("agent dashboard blocks", () => {
         timeout: LONG_WAIT,
       });
       await page.screenshot({
-        path: _buildScreenshotPath("agent-dashboard-saved.png"),
+        path: buildScreenshotPath("agent-dashboard-saved.png"),
       });
     } finally {
       await deleteDashboardsByIds({ admin, dashboardIds });
@@ -230,7 +165,7 @@ test.describe("agent dashboard blocks", () => {
           capturedStreamUrls.push(route.request().url());
           await route.fulfill({
             contentType: "text/event-stream",
-            body: _addBlockStream({
+            body: makeAddBlockStream({
               dashboardName,
               block: { kind: "Map", mapId },
             }),
@@ -254,7 +189,7 @@ test.describe("agent dashboard blocks", () => {
         timeout: MEDIUM_WAIT,
       });
       expect(capturedStreamUrls[0]).toContain(
-        "/agent/data-agent-v7/api/stream",
+        "/agent/data-agent-v9/api/stream",
       );
 
       const { data: beforeConfirm } = await admin

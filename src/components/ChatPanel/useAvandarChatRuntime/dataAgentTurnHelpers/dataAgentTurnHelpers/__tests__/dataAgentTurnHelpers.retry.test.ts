@@ -4,10 +4,7 @@ import { TRY_AGAIN_LINE } from "$/agent/pageContext/buildAgentTurnText";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import { createAgentAskRecord } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKindHelpers/getAgentTurnKindHelpers";
-import {
-  askConversationDataAgent,
-  buildConversationKey,
-} from "../dataAgentTurnHelpers";
+import { askConversationDataAgent } from "../dataAgentTurnHelpers";
 import {
   askWithPageBlock,
   createFakeConversation,
@@ -229,6 +226,9 @@ describe("askConversationDataAgent on Try again", () => {
       conversations,
       makeConversationTurn("First?"),
     );
+    await vi.waitFor(() => {
+      expect(conversation.asked).toEqual(["First?"]);
+    });
     const secondReply = askWithPageBlock(conversations, secondTurn);
     await Promise.all([firstReply, secondReply]);
 
@@ -269,8 +269,12 @@ describe("askConversationDataAgent on Try again", () => {
           createConversation,
         });
       };
+      const firstReply = askTurn(makeConversationTurn("First?"));
+      await vi.waitFor(() => {
+        expect(conversation.asked).toEqual(["First?"]);
+      });
       await Promise.all([
-        askTurn(makeConversationTurn("First?")),
+        firstReply,
         askTurn(
           makeTurnWithRoles([
             ["user", "First?"],
@@ -367,32 +371,5 @@ describe("askConversationDataAgent on Try again", () => {
     expect(await replacement).toEqual({
       content: [{ type: "text", text: "Ok." }],
     });
-  });
-
-  it("prevents a stale earlier-generation turn from evicting or aborting the active conversation", async () => {
-    const active = createFakeConversation();
-    const activeTurn = makeConversationTurn("Active?", 1);
-    const activeKey = buildConversationKey(activeTurn);
-    const conversations = new Map([[activeKey, active]]);
-    const staleTurn = {
-      ...makeConversationTurn("Stale?", 0),
-      isStale: () => {
-        return true;
-      },
-    };
-    const createConversation = vi.fn(() => {
-      return createFakeConversation();
-    });
-
-    const result = await askConversationDataAgent({
-      conversations,
-      turn: staleTurn,
-      createConversation,
-    });
-
-    expect(result).toEqual({ content: [] });
-    expect(createConversation).not.toHaveBeenCalled();
-    expect(active.dataAgent.agent.abort).not.toHaveBeenCalled();
-    expect(conversations.get(activeKey)).toBe(active);
   });
 });

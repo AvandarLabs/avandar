@@ -113,14 +113,27 @@ function _parseSummary({
   return { datasetId: dataset.id, rowCount: Number(fields[0] ?? 0), columns };
 }
 
+function _throwIfAborted(signal: AbortSignal | undefined): void {
+  if (!signal?.aborted) {
+    return;
+  }
+  const error = new Error("Aborted");
+  error.name = "AbortError";
+  throw error;
+}
+
 async function _profileDataset({
   host,
   dataset,
+  signal,
 }: {
   host: DataAgentHost;
   dataset: Readonly<DataAgentDataset>;
+  signal?: AbortSignal;
 }): Promise<OfflineDatasetProfile> {
+  _throwIfAborted(signal);
   const summary = await host.readColumnValues(_buildSummarySql(dataset));
+  _throwIfAborted(signal);
   const profile = _parseSummary({
     dataset,
     summary: Array.isArray(summary) ? (summary[0] ?? "") : "",
@@ -135,6 +148,7 @@ async function _profileDataset({
     ) {
       continue;
     }
+    _throwIfAborted(signal);
     const values = await host.readColumnValues(
       _buildValuesSql({
         dataset,
@@ -142,6 +156,7 @@ async function _profileDataset({
         limit: MAX_FULLY_LISTED_VALUES,
       }),
     );
+    _throwIfAborted(signal);
     column.values = Array.isArray(values) ? values : [];
   }
   return profile;
@@ -156,10 +171,12 @@ async function _profileDataset({
 export async function profileOfflineDatasets(
   host: DataAgentHost,
   datasets: readonly DataAgentDataset[],
+  signal?: AbortSignal,
 ): Promise<OfflineDatasetProfile[]> {
   const profiles: OfflineDatasetProfile[] = [];
   for (const dataset of datasets) {
-    profiles.push(await _profileDataset({ host, dataset }));
+    _throwIfAborted(signal);
+    profiles.push(await _profileDataset({ host, dataset, signal }));
   }
   return profiles;
 }

@@ -1,379 +1,372 @@
-import { AgentDashboards } from "@/clients/dashboards/AgentDashboards/AgentDashboards";
-import { readChatMap } from "@/clients/maps/readChatMap/readChatMap";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
-import { resolveAgentDashboardTarget } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+import { lookUpEditTarget } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/lookUpEditTarget";
+import { getPlacementFromPosition } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshotHelpers/dashboardSnapshotHelpers";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
+import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type {
-  AgentTurnGadgetContext,
-  DataAgentTurnOptions,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+  AgentDashboardCandidate,
+  AgentDashboardTarget,
+} from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
 import type {
   DataAgentDashboardBlockOutcome,
+  DataAgentDashboardRenameOutcome,
   DataAgentHost,
 } from "@/lib/agent/dataAgent/DataAgentHost";
+import type {
+  DashboardEdit,
+  Placement,
+} from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
 
 type AddDashboardBlockRequest = Parameters<
   NonNullable<DataAgentHost["addDashboardBlock"]>
 >[0];
+type RenameDashboardRequest = Parameters<
+  NonNullable<DataAgentHost["renameDashboard"]>
+>[0];
 
-/** Every dashboard the turn's mentions and tray name. */
-function _contextDashboardsOf(
-  gadgetContext: AgentTurnGadgetContext | undefined,
-): AgentDashboardCandidate[] {
-  return [...(gadgetContext?.contexts?.values() ?? [])].flatMap((context) => {
-    return context.kind === "dashboard"
-      ? [{ id: context.ref.gadgetId, name: context.name }]
-      : [];
-  });
+type RouteDashboardEditRequest = {
+  dashboard: string;
+  /** Aborts when the agent run that asked for the edit is stopped. */
+  signal?: AbortSignal;
+} & (
+  | { kind: "insert"; block: ChatGeneratedDashboardBlock }
+  | { kind: "rename"; title: string }
+);
+
+type ResolvedPlacement =
+  | { kind: "open_dashboard" }
+  | { kind: "stale" }
+  | { kind: "resolved"; placement: Placement; fallback: boolean };
+
+type DeliverToEditorOptions = Readonly<{
+  turn: DataAgentTurnOptions;
+  editor: NonNullable<DataAgentTurnOptions["dashboardEditor"]>;
+  dashboardId: string;
+  request: RouteDashboardEditRequest;
+  placement: Placement;
+  fallback: boolean;
+  isCurrent: () => boolean;
+}>;
+
+type PublicDashboardEditOptions<T> = {
+  turn: DataAgentTurnOptions;
+  cards: AgentDashboardBlockData[];
+  request: T;
+  isCurrentTurn?: () => boolean;
+};
+
+type RouteDashboardEditOptions =
+  PublicDashboardEditOptions<RouteDashboardEditRequest>;
+
+function _stripPosition(
+  block: ChatGeneratedDashboardBlock,
+): ChatGeneratedDashboardBlock {
+  const { position: _ignoredPosition, ...stored } = block;
+  return stored;
 }
 
-/**
- * The workspace's dashboards each turn loaded, by the turn's options. A turn
- * is a fresh object, so nothing carries over to the next one.
- */
-const workspaceDashboardsByTurn = new WeakMap<
-  DataAgentTurnOptions,
-  Promise<readonly AgentDashboardCandidate[]>
->();
-
-/**
- * The workspace's dashboards, loaded once per turn however many times the
- * agent names a dashboard. A failed load is not kept, so the next call
- * tries again.
- */
-function _loadWorkspaceDashboardsOnce(
-  turn: DataAgentTurnOptions,
-): Promise<readonly AgentDashboardCandidate[]> {
-  const existing = workspaceDashboardsByTurn.get(turn);
-  if (existing) {
-    return existing;
-  }
-  const loading = AgentDashboards.loadWorkspaceDashboardCandidates(
-    turn.workspaceId,
-  );
-  workspaceDashboardsByTurn.set(turn, loading);
-  loading.catch(() => {
-    workspaceDashboardsByTurn.delete(turn);
-  });
-  return loading;
+function _isRelativePosition(
+  position: ChatGeneratedDashboardBlock["position"],
+): boolean {
+  return position !== undefined && typeof position === "object";
 }
 
-/**
- * Queues the block unsaved into the open editor and logs that it reached
- * the dashboard. The payload is built first, so its count reads the
- * editor's content before the block lands.
- */
-function _queueIntoEditor(
+function _getInsertPlacement(
   options: Readonly<{
     turn: DataAgentTurnOptions;
-    editor: NonNullable<DataAgentTurnOptions["dashboardEditor"]>;
     block: ChatGeneratedDashboardBlock;
-    dashboardId: string;
+    targetDashboardId: string | undefined;
   }>,
-): void {
-  const { editor, block, dashboardId } = options;
-  const payload = ChatAnalyticsPayloads.fromDashboardBlock({
-    block,
-    dashboardId,
-    editorState: editor.getState(),
+): ResolvedPlacement {
+  const { turn, block, targetDashboardId } = options;
+  if (_isRelativePosition(block.position) && !targetDashboardId) {
+    return { kind: "open_dashboard" };
+  }
+  const resolved = getPlacementFromPosition({
+    dashboardId: targetDashboardId ?? "",
+    turnId: turn.turnId ?? turn.dashboardSnapshot?.turnId ?? "",
+    position: block.position,
+    snapshot: turn.dashboardSnapshot,
   });
-  editor.dispatch.queuePendingBlock({
-    pendingId: crypto.randomUUID(),
-    block: buildPendingDashboardBlock(block),
-    dashboardId,
-  });
+  return resolved === "open_dashboard" || resolved === "stale"
+    ? { kind: resolved }
+    : {
+        kind: "resolved",
+        placement: resolved,
+        fallback: "fallback" in resolved ? resolved.fallback : false,
+      };
+}
+
+function _logBlockAdded(options: {
+  turn: DataAgentTurnOptions;
+  payload: ReturnType<typeof ChatAnalyticsPayloads.fromDashboardBlock>;
+}): void {
   void AnalyticsClient.logEvent({
     event: "dashboard.block_added_via_chat",
     workspaceId: options.turn.workspaceId,
     app: "dashboards",
-    payload,
+    payload: options.payload,
   });
 }
 
-async function _canEditTarget(
-  options: Readonly<{
-    turn: DataAgentTurnOptions;
-    dashboardId: string;
-    isMap: boolean;
-  }>,
-): Promise<boolean> {
-  return options.isMap
-    ? AgentDashboards.canEditWorkspaceDashboard({
-        workspaceId: options.turn.workspaceId,
-        dashboardId: options.dashboardId,
-      })
-    : AgentDashboards.canEditDashboard(options.dashboardId);
-}
-
-function _throwIfRunStopped(
-  options: Readonly<{ turn: DataAgentTurnOptions; signal?: AbortSignal }>,
-): void {
-  options.signal?.throwIfAborted();
-  options.turn.abortSignal?.throwIfAborted();
-}
-
-type ApplyTargetOptions = {
-  turn: DataAgentTurnOptions;
-  signal?: AbortSignal;
-  cards: AgentDashboardBlockData[];
-  block: ChatGeneratedDashboardBlock;
-  target:
-    | { kind: "editor"; dashboardId: string }
-    | { kind: "card"; candidates: readonly AgentDashboardCandidate[] };
+type SubmitToBridgeOptions = DeliverToEditorOptions & {
+  edit: DashboardEdit;
+  payload:
+    | ReturnType<typeof ChatAnalyticsPayloads.fromDashboardBlock>
+    | undefined;
 };
 
-function _applyTarget(
-  options: Readonly<ApplyTargetOptions>,
-): DataAgentDashboardBlockOutcome {
-  const { turn, cards, block, target } = options;
-  _throwIfRunStopped(options);
-  if (target.kind === "editor" && turn.dashboardEditor) {
-    _queueIntoEditor({
-      turn,
-      editor: turn.dashboardEditor,
-      block,
-      dashboardId: target.dashboardId,
-    });
-    return { kind: "added_to_editor" };
+async function _submitToBridge(
+  options: SubmitToBridgeOptions,
+): Promise<DataAgentDashboardBlockOutcome> {
+  const { turn, editor, dashboardId, request, edit } = options;
+  const { payload, fallback, isCurrent } = options;
+  const epoch = editor.route?.epoch ?? 0;
+  const pendingId = turn.turnId ?? crypto.randomUUID();
+  const outcome = await editor.bridge!.submit({
+    dashboardId,
+    epoch,
+    pendingId,
+    edit,
+    isCurrent,
+    signal: turn.turnCancelSignal ?? request.signal ?? turn.abortSignal,
+  });
+  if (outcome === "applied" || outcome === "fallback") {
+    const shouldLog =
+      editor.bridge!.claimAnalytics?.({ epoch, pendingId }) ?? true;
+    if (payload && shouldLog) {
+      const receipt = editor.bridge!.getReceipt?.({ epoch, pendingId });
+      _logBlockAdded({
+        turn,
+        payload:
+          receipt?.blockCountAfter !== undefined
+            ? { ...payload, blockCountAfter: receipt.blockCountAfter }
+            : payload,
+      });
+    }
+    return {
+      kind: "added_to_editor",
+      ...(fallback || outcome === "fallback" ? { fallback: true } : {}),
+    };
   }
-  if (target.kind === "card") {
+  return { kind: outcome };
+}
+
+async function _deliverToEditor(
+  options: DeliverToEditorOptions,
+): Promise<DataAgentDashboardBlockOutcome> {
+  const { turn, editor, dashboardId, request, placement, fallback } = options;
+  const storedBlock =
+    request.kind === "insert" ? _stripPosition(request.block) : undefined;
+  const payload = storedBlock
+    ? ChatAnalyticsPayloads.fromDashboardBlock({
+        block: storedBlock,
+        dashboardId,
+        editorState: editor.getState(),
+      })
+    : undefined;
+  const edit: DashboardEdit =
+    request.kind === "rename"
+      ? { kind: "rename", title: request.title }
+      : {
+          kind: "insert",
+          item: buildPendingDashboardBlock({ block: storedBlock! }),
+          placement,
+        };
+  if (editor.bridge) {
+    return _submitToBridge({ ...options, edit, payload });
+  }
+  const pendingId = turn.turnId ?? crypto.randomUUID();
+  const isBottom =
+    edit.kind === "insert" &&
+    "edge" in edit.placement &&
+    edit.placement.edge === "bottom";
+  if (editor.dispatch.queuePendingEdit) {
+    editor.dispatch.queuePendingEdit({ pendingId, edit, dashboardId });
+  } else if (isBottom && storedBlock) {
+    editor.dispatch.queuePendingBlock({
+      pendingId,
+      block: edit.item,
+      dashboardId,
+    });
+  } else {
+    return { kind: "unavailable" };
+  }
+  if (payload) {
+    _logBlockAdded({ turn, payload });
+  }
+  return { kind: "added_to_editor", ...(fallback ? { fallback: true } : {}) };
+}
+
+function _pushCard(options: {
+  cards: AgentDashboardBlockData[];
+  candidates: readonly AgentDashboardCandidate[];
+  request: RouteDashboardEditRequest;
+  placement: Placement;
+}): DataAgentDashboardBlockOutcome {
+  const { cards, candidates, request, placement } = options;
+  if (request.kind === "rename") {
     cards.push(
-      AgentDashboardBlock.create({ block, candidates: target.candidates }),
+      AgentDashboardBlock.createEdit({
+        proposal: { kind: "rename", title: request.title },
+        candidates,
+      }),
     );
     return { kind: "card_shown" };
   }
-  return { kind: "no_current" };
+  const isRelative = _isRelativePosition(request.block.position);
+  cards.push(
+    AgentDashboardBlock.createEdit({
+      proposal: {
+        kind: "insert",
+        block: _stripPosition(request.block),
+        placement,
+        ...(isRelative && candidates[0]
+          ? { anchorDashboardId: candidates[0].id }
+          : {}),
+      },
+      candidates,
+    }),
+  );
+  return { kind: "card_shown" };
 }
 
-function _findTarget(
+function _getPlacementForTarget(options: {
+  turn: DataAgentTurnOptions;
+  request: RouteDashboardEditRequest;
+  target: AgentDashboardTarget;
+}): ResolvedPlacement {
+  const { turn, request, target } = options;
+  if (request.kind !== "insert") {
+    return {
+      kind: "resolved",
+      placement: { edge: "bottom", fallback: false },
+      fallback: false,
+    };
+  }
+  const targetDashboardId =
+    target.kind === "editor"
+      ? target.dashboardId
+      : target.kind === "card" && target.candidates.length === 1
+        ? target.candidates[0]?.id
+        : undefined;
+  return _getInsertPlacement({ turn, block: request.block, targetDashboardId });
+}
+
+function _isTurnStillCurrent(options: RouteDashboardEditOptions): boolean {
+  const { turn, request, isCurrentTurn } = options;
+  return (
+    (isCurrentTurn?.() ?? true) &&
+    !turn.isStale?.() &&
+    !request.signal?.aborted &&
+    !turn.abortSignal?.aborted &&
+    !turn.turnCancelSignal?.aborted
+  );
+}
+
+function _throwIfRunStopped(options: RouteDashboardEditOptions): void {
+  options.request.signal?.throwIfAborted();
+  options.turn.abortSignal?.throwIfAborted();
+}
+
+/** Puts the edit in the open editor, or shows a card to confirm it. */
+function _deliverToTarget(
   options: Readonly<{
-    turn: DataAgentTurnOptions;
-    requested: string;
-    isMap: boolean;
+    route: RouteDashboardEditOptions;
+    target: AgentDashboardTarget;
+    isCurrent: () => boolean;
   }>,
-) {
-  const { turn, requested, isMap } = options;
-  const pageDashboard = turn.pageContext?.dashboard;
-  return resolveAgentDashboardTarget({
-    requested,
-    openEditorDashboardId: turn.dashboardEditor?.activeDashboardId,
-    pageDashboard: pageDashboard
-      ? { id: pageDashboard.id, name: pageDashboard.name }
-      : undefined,
-    contextDashboards: _contextDashboardsOf(turn.gadgetContext),
-    loadWorkspaceDashboards: () => {
-      return _loadWorkspaceDashboardsOnce(turn);
-    },
-    canEdit: (dashboardId) => {
-      return _canEditTarget({ turn, dashboardId, isMap });
-    },
-  });
-}
-
-type AddOpenCurrentMapOptions = {
-  turn: DataAgentTurnOptions;
-  cards: AgentDashboardBlockData[];
-  block: Extract<ChatGeneratedDashboardBlock, { kind: "Map" }>;
-  openEditorDashboardId: string;
-  signal?: AbortSignal;
-};
-
-async function _addOpenCurrentMap(
-  options: Readonly<AddOpenCurrentMapOptions>,
-): Promise<DataAgentDashboardBlockOutcome> {
-  const { turn, block, openEditorDashboardId } = options;
-  const loaded = await (async () => {
-    try {
-      return await Promise.all([
-        readChatMap({ workspaceId: turn.workspaceId, mapId: block.mapId }),
-        AgentDashboards.canEditWorkspaceDashboard({
-          workspaceId: turn.workspaceId,
-          dashboardId: openEditorDashboardId,
-        }),
-      ]);
-    } catch {
-      return undefined;
-    }
-  })();
-  if (!loaded) {
-    return turn.isStale?.() ? { kind: "stale" } : { kind: "network_error" };
+): DataAgentDashboardBlockOutcome | Promise<DataAgentDashboardBlockOutcome> {
+  const { target, isCurrent } = options;
+  const { turn, cards, request } = options.route;
+  const resolved = _getPlacementForTarget({ turn, request, target });
+  if (resolved.kind !== "resolved") {
+    return { kind: resolved.kind };
   }
-  const [mapResult, canEdit] = loaded;
-  if (turn.isStale?.()) {
-    return { kind: "stale" };
-  }
-  const mapFailure = _mapFailureOutcome(mapResult);
-  if (mapFailure) {
-    return mapFailure;
-  }
-  const liveEditorId = turn.dashboardEditor?.getState().activeDashboardId;
-  if (!canEdit || liveEditorId !== openEditorDashboardId) {
-    return { kind: "no_current" };
-  }
-  return _applyTarget({
-    ...options,
-    target: { kind: "editor", dashboardId: openEditorDashboardId },
-  });
-}
-
-function _mapFailureOutcome(
-  mapResult: Awaited<ReturnType<typeof readChatMap>>,
-): DataAgentDashboardBlockOutcome | undefined {
-  if (mapResult.kind === "network_error") {
-    return { kind: "network_error" };
-  }
-  return mapResult.kind === "ready" ? undefined : { kind: "map_unavailable" };
-}
-
-type AddNamedMapBlockOptions = {
-  turn: DataAgentTurnOptions;
-  cards: AgentDashboardBlockData[];
-  dashboard: string;
-  block: Extract<ChatGeneratedDashboardBlock, { kind: "Map" }>;
-  signal?: AbortSignal;
-};
-
-async function _addNamedMapBlock(
-  options: Readonly<AddNamedMapBlockOptions>,
-): Promise<DataAgentDashboardBlockOutcome> {
-  const { turn, dashboard, block } = options;
-  const loaded = await (async () => {
-    try {
-      return await Promise.all([
-        readChatMap({ workspaceId: turn.workspaceId, mapId: block.mapId }),
-        _findTarget({ turn, requested: dashboard, isMap: true }),
-      ]);
-    } catch {
-      return undefined;
-    }
-  })();
-  if (!loaded) {
-    return turn.isStale?.() ? { kind: "stale" } : { kind: "network_error" };
-  }
-  const [mapResult, target] = loaded;
-  if (turn.isStale?.()) {
-    return { kind: "stale" };
-  }
-  const mapFailure = _mapFailureOutcome(mapResult);
-  if (mapFailure) {
-    return mapFailure;
-  }
-  if (target.kind !== "editor" && target.kind !== "card") {
-    return target;
-  }
-  if (
-    target.kind === "editor" &&
-    turn.dashboardEditor?.getState().activeDashboardId !== target.dashboardId
-  ) {
-    return { kind: "no_current" };
-  }
-  return _applyTarget({ ...options, target });
-}
-
-type AddMapBlockOptions = {
-  turn: DataAgentTurnOptions;
-  cards: AgentDashboardBlockData[];
-  dashboard: string;
-  block: Extract<ChatGeneratedDashboardBlock, { kind: "Map" }>;
-  signal?: AbortSignal;
-};
-
-async function _addMapBlock(
-  options: Readonly<AddMapBlockOptions>,
-): Promise<DataAgentDashboardBlockOutcome> {
-  const { turn, cards, dashboard, block } = options;
-  if (turn.isOffline) {
-    return { kind: "map_unavailable" };
-  }
-  const openEditorId = turn.dashboardEditor?.activeDashboardId;
-  if (dashboard.trim().toLowerCase() === "current" && openEditorId) {
-    return _addOpenCurrentMap({
+  if (target.kind === "editor" && turn.dashboardEditor) {
+    return _deliverToEditor({
       turn,
+      editor: turn.dashboardEditor,
+      dashboardId: target.dashboardId,
+      request,
+      placement: resolved.placement,
+      fallback: resolved.fallback,
+      isCurrent,
+    });
+  }
+  if (target.kind === "card") {
+    return _pushCard({
       cards,
-      block,
-      openEditorDashboardId: openEditorId,
-      signal: options.signal,
+      candidates: target.candidates,
+      request,
+      placement: resolved.placement,
     });
   }
-  return _addNamedMapBlock(options);
+  return target.kind === "editor" ? { kind: "no_current" } : target;
 }
 
-async function _findNonMapTarget(
-  options: Readonly<{
-    turn: DataAgentTurnOptions;
-    requested: string;
-  }>,
-) {
-  try {
-    return await _findTarget({
-      turn: options.turn,
-      requested: options.requested,
-      isMap: false,
-    });
-  } catch (error) {
-    if (options.turn.isStale?.()) {
-      return { kind: "stale" as const };
-    }
-    throw error;
-  }
+/** The saved map a request places, or undefined for any other request. */
+function _getMapId(request: RouteDashboardEditRequest): string | undefined {
+  return request.kind === "insert" && request.block.kind === "Map"
+    ? request.block.mapId
+    : undefined;
 }
 
-async function _addNonMapBlock(
-  options: Readonly<{
-    turn: DataAgentTurnOptions;
-    cards: AgentDashboardBlockData[];
-    request: AddDashboardBlockRequest;
-  }>,
+async function _routeDashboardEdit(
+  options: RouteDashboardEditOptions,
 ): Promise<DataAgentDashboardBlockOutcome> {
-  const target = await _findNonMapTarget({
-    turn: options.turn,
-    requested: options.request.dashboard,
-  });
-  if (options.turn.isStale?.()) {
+  const { turn, request } = options;
+  const isCurrent = (): boolean => {
+    return _isTurnStillCurrent(options);
+  };
+  _throwIfRunStopped(options);
+  if (!isCurrent()) {
     return { kind: "stale" };
   }
-  if (target.kind !== "editor" && target.kind !== "card") {
-    return target;
+  const lookup = await lookUpEditTarget({
+    turn,
+    requested: request.dashboard,
+    mapId: _getMapId(request),
+  });
+  _throwIfRunStopped(options);
+  if (!isCurrent()) {
+    return { kind: "stale" };
   }
-  return _applyTarget({
-    turn: options.turn,
-    signal: options.request.signal,
-    cards: options.cards,
-    block: options.request.block,
-    target,
+  return lookup.kind === "failed"
+    ? lookup.outcome
+    : _deliverToTarget({ route: options, target: lookup.target, isCurrent });
+}
+
+/**
+ * Finds the target dashboard and delivers or shows a card for the block, or
+ * rejects with the abort reason when the run was stopped. Called by
+ * `createConversationAgentHost`.
+ */
+export function addAgentDashboardBlock(
+  options: Readonly<PublicDashboardEditOptions<AddDashboardBlockRequest>>,
+): Promise<DataAgentDashboardBlockOutcome> {
+  return _routeDashboardEdit({
+    ...options,
+    request: { kind: "insert", ...options.request },
   });
 }
 
 /**
- * Places one dashboard block for the current agent turn and returns the
- * host outcome, or throws an `AbortError` when the run was stopped. Called
- * by `createConversationAgentHost`.
+ * Finds the target dashboard and renames the draft or shows a card, or
+ * rejects with the abort reason when the run was stopped. Called by
+ * `createConversationAgentHost`.
  */
-export async function addAgentDashboardBlock(
-  options: Readonly<{
-    turn: DataAgentTurnOptions;
-    cards: AgentDashboardBlockData[];
-    request: AddDashboardBlockRequest;
-  }>,
-): Promise<DataAgentDashboardBlockOutcome> {
-  const { turn, request } = options;
-  _throwIfRunStopped({ turn, signal: request.signal });
-  if (turn.isStale?.()) {
-    return { kind: "stale" };
-  }
-  if (request.block.kind === "Map") {
-    return _addMapBlock({
-      turn,
-      cards: options.cards,
-      dashboard: request.dashboard,
-      block: request.block,
-      signal: request.signal,
-    });
-  }
-  return _addNonMapBlock(options);
+export async function renameAgentDashboard(
+  options: Readonly<PublicDashboardEditOptions<RenameDashboardRequest>>,
+): Promise<DataAgentDashboardRenameOutcome> {
+  const outcome = await _routeDashboardEdit({
+    ...options,
+    request: { kind: "rename", ...options.request },
+  });
+  // Only placing a saved map can find that the map is gone.
+  return outcome.kind === "map_unavailable" ? { kind: "unavailable" } : outcome;
 }

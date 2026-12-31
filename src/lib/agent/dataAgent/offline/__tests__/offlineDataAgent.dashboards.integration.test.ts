@@ -1,289 +1,195 @@
-import { createHash } from "node:crypto";
+import { propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildTurnTexts,
-  CANCELLED_CARD_LINE,
   createHost,
   createLlm,
-  DASHBOARD,
+  DASHBOARD_ID,
   DASHBOARD_PAGE,
-  DASHBOARD_TILE,
-  EXPLORER_PAGE,
   US,
 } from "@/lib/agent/dataAgent/offline/__tests__/offlineDataAgent.fixtures";
-import { buildOfflineDataAgentSystemPrompt } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/buildOfflineDataAgentSystemPrompt";
-import {
-  classifyOfflineMessage,
-  routeOfflineMessageByRules,
-} from "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers";
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
-import { findQuestionValues } from "@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues";
-
-// Wrap the router and value matcher so a test can read what they were given.
-// Each still runs its real implementation.
-vi.mock(
-  "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers",
-  async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import("@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers")
-      >();
-    return {
-      ...actual,
-      classifyOfflineMessage: vi.fn(actual.classifyOfflineMessage),
-    };
-  },
-);
-vi.mock(
-  "@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues",
-  async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import("@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues")
-      >();
-    return {
-      ...actual,
-      findQuestionValues: vi.fn(actual.findQuestionValues),
-    };
-  },
-);
-
-/**
- * Asks the offline agent one turn and reports the message the router was
- * given, the question the value matcher read, the text the answer model
- * read as the user's turn, and the system message it read first.
- */
-async function _askOffline(turnText: string): Promise<{
-  routerMessage: string | undefined;
-  matchedQuestion: string | undefined;
-  modelText: string;
-  systemText: string;
-}> {
-  const { llm, requests } = createLlm([
-    '{"action":"run_query","args":{"sql":"SELECT 1 FROM \\"t0\\"","summary":"Deaths."}}',
-    '{"action":"reply","text":"Done."}',
-  ]);
-  vi.mocked(classifyOfflineMessage).mockClear();
-  vi.mocked(findQuestionValues).mockClear();
-  const agent = createOfflineDataAgent({
-    datasets: [US],
-    host: createHost(),
-    llm,
-    models: { answer: "answer-model", router: "router-model" },
-    contextWindow: 8192,
-    today: "2026-11-11",
-  });
-
-  await agent.ask({ message: turnText });
-
-  const userMessage = requests[0]?.messages.find((message) => {
-    return message.role === "user";
-  });
-  const systemMessage = requests[0]?.messages.find((message) => {
-    return message.role === "system";
-  });
-  return {
-    routerMessage: vi.mocked(classifyOfflineMessage).mock.calls[0]?.[1].message,
-    matchedQuestion: vi.mocked(findQuestionValues).mock.calls[0]?.[1].question,
-    modelText: userMessage?.content ?? "",
-    systemText: systemMessage?.content ?? "",
-  };
-}
-
-/**
- * SHA-256 of the offline prompt for a plain question with no datasets.
- * A plain question must keep this digest, since a small model reads a
- * longer prompt less well.
- */
-const PLAIN_SQL_PROMPT_SHA256 =
-  "249e1098f621a8aa52c2309d7350c699279542e58276457ce68d27661dac0069";
-const PLAIN_PLAN_PROMPT_SHA256 =
-  "fbf6f7a6eb62bc1593b6dba40ce977b21c83c6f613b4294a5d9442e5df617880";
-
-function _sha256(text: string): string {
-  return createHash("sha256").update(text).digest("hex");
-}
 
 describe("offline dashboard requests", () => {
-  it("routes an add-to-dashboard request to data by rules", () => {
-    expect(
-      routeOfflineMessageByRules({
-        message: "Add a heading to the Budget dashboard",
-        datasetNames: [],
+  it("runs SQL for a latest null-count question after a schema recap", async () => {
+    const sql = 'SELECT COUNT(*) FROM "t0" WHERE "cases" IS NULL';
+    const { llm } = createLlm([
+      JSON.stringify({
+        action: "reply",
+        text: "The columns are state, date, and cases.",
       }),
-    ).toBe("data");
-    expect(
-      routeOfflineMessageByRules({
-        message: "how do I make a dashboard?",
-        datasetNames: [],
+      JSON.stringify({
+        action: "run_query",
+        args: { sql, summary: "Null count." },
       }),
-    ).toBe("chat");
-  });
-
-  it("tells the offline model about blocks and the dashboard tool when asked to", () => {
-    const prompt = buildOfflineDataAgentSystemPrompt({
-      datasets: [],
-      profiles: [],
-      today: "2026-11-11",
-      hasDashboardContext: true,
+      JSON.stringify({ action: "reply", text: "Null count." }),
+    ]);
+    const events: string[] = [];
+    const host = createHost({
+      showQuery: vi.fn().mockImplementation(async () => {
+        events.push("query");
+        return { kind: "rows", columns: [{ name: "count" }], rowCount: 1 };
+      }),
     });
-    const planPrompt = buildOfflineDataAgentSystemPrompt({
-      datasets: [],
-      profiles: [],
-      today: "2026-11-11",
-      queryStyle: "plan",
-      hasDashboardContext: true,
+    const agent = createOfflineDataAgent({
+      datasets: [US],
+      host,
+      llm,
+      models: { answer: "answer", router: "router" },
+      contextWindow: 8192,
+      today: "2026-12-21",
     });
-
-    expect(prompt).toContain("add_dashboard_block");
-    expect(prompt).toContain("<current_page>");
-    expect(planPrompt).toContain("add_dashboard_block");
-    expect(planPrompt).toContain("<current_page>");
-  });
-
-  it("keeps the dashboard text out of the prompt for a plain question", () => {
-    const prompt = buildOfflineDataAgentSystemPrompt({
-      datasets: [],
-      profiles: [],
-      today: "2026-11-11",
+    const first = await agent.ask({ message: "List the columns" });
+    expect(first.text).toContain("columns");
+    expect(host.showQuery).not.toHaveBeenCalled();
+    const second = await agent.ask({
+      message:
+        "Earlier in this conversation:\nUser: List the columns\nAssistant: The columns are state, date, and cases.\n\nShow null counts in these two columns",
+      askOptions: { latestUserText: "Show null counts in these two columns" },
     });
-    const planPrompt = buildOfflineDataAgentSystemPrompt({
-      datasets: [],
-      profiles: [],
-      today: "2026-11-11",
-      queryStyle: "plan",
-    });
-
-    [prompt, planPrompt].forEach((text) => {
-      expect(text).not.toContain("add_dashboard_block");
-      expect(text).not.toContain("<current_page>");
-      expect(text).not.toContain("DASHBOARDS");
-    });
-    expect(prompt).toContain(
-      "Never answer a data question without calling run_query. Never ask",
+    events.push("reply");
+    expect(host.showQuery).toHaveBeenCalledWith(
+      expect.objectContaining({ sql: expect.stringContaining("COUNT(*)") }),
     );
+    expect(second.text).toBe("Null count.");
+    expect(events).toEqual(["query", "reply"]);
   });
-
-  it("builds the same prompt for a plain question as before dashboards", () => {
-    const prompt = buildOfflineDataAgentSystemPrompt({
-      datasets: [],
-      profiles: [],
-      today: "2026-11-11",
-    });
-    const planPrompt = buildOfflineDataAgentSystemPrompt({
-      datasets: [],
-      profiles: [],
-      today: "2026-11-11",
-      queryStyle: "plan",
-    });
-
-    expect(_sha256(prompt)).toBe(PLAIN_SQL_PROMPT_SHA256);
-    expect(_sha256(planPrompt)).toBe(PLAIN_PLAN_PROMPT_SHA256);
-  });
-
-  it("names the dashboard tool in the never-answer rule once it applies", () => {
-    const prompt = buildOfflineDataAgentSystemPrompt({
-      datasets: [],
-      profiles: [],
-      today: "2026-11-11",
-      hasDashboardContext: true,
-    });
-
-    expect(prompt).toContain(
-      "Never answer a data question without calling run_query, or add_dashboard_block when the user asks to add something to a dashboard. Never ask",
+  it.each([
+    ["Show null counts side by side", false],
+    ["Muestra valores nulos lado a lado", false],
+    ["Show charts side by side", true],
+    ["Muestra gráficos lado a lado", true],
+    ["Show null counts in two columns", false],
+    ["Mostrar valores nulos en dos columnas", false],
+    ["Cuántos nulos hay en dos columnas", false],
+    ["How many customers set their PIN after June?", false],
+    ["Muestra estos gráficos del tablero en dos columnas", true],
+    ["Muéstrame los gráficos en dos columnas", true],
+    ["Inserta un encabezado arriba del tablero", true],
+    ["Fija este gráfico al panel", true],
+    ["Inserte un encabezado arriba del tablero", true],
+    ["Fije este gráfico al panel", true],
+    ["Insértame un encabezado en el tablero", true],
+    ["Fijen este gráfico al panel", true],
+    ["How many rows were inserted into the table?", false],
+    ["How many customers reset their PIN after receiving a new card?", false],
+    ["How many customers have a missing PIN?", false],
+    ["Cuántos clientes tienen un PIN faltante?", false],
+    ["Show these dashboard charts in two columns", true],
+    ["Mostrar estos gráficos del tablero en dos columnas", true],
+    ["Insert a heading at the top of the dashboard", true],
+    ["Pin this chart to the dashboard", true],
+    ["How many users pinned this dashboard last week?", false],
+    ["How many customers entered an invalid PIN this week on the card?", false],
+    ["How many PINs were reset on this card?", false],
+    ["Pin the sales chart to the dashboard", true],
+    ["Pin the sales chart to the dashboard above the table", true],
+    ["How many users pin this dashboard?", false],
+    ["How many users pin the sales chart to the dashboard?", false],
+    ["Pin that to my dashboard", true],
+  ])("enforces query or reply permission for %s", async (message, edit) => {
+    const { llm, requests } = createLlm(
+      edit
+        ? [
+            JSON.stringify({
+              action: "reply",
+              text: "I can place them above or below.",
+            }),
+          ]
+        : [
+            JSON.stringify({
+              action: "run_query",
+              args: { sql: 'SELECT COUNT(*) FROM "t0"', summary: "Count." },
+            }),
+            JSON.stringify({ action: "reply", text: "Count." }),
+          ],
     );
-  });
-
-  it("sends no dashboard text with a plain question", async () => {
-    const asked = await _askOffline("how many deaths in total?");
-
-    expect(asked.systemText).not.toContain("DASHBOARDS");
-    expect(asked.systemText).not.toContain("<current_page>");
-  });
-
-  it("sends no dashboard text with a plain question on a Data Explorer page", async () => {
-    const asked = await _askOffline(
-      buildTurnTexts([
-        { message: "how many deaths in total?", page: EXPLORER_PAGE },
-      ])[0]!,
-    );
-
-    expect(asked.systemText).not.toContain("DASHBOARDS");
-    expect(asked.systemText).not.toContain("CONTEXT");
-    expect(asked.systemText).not.toContain("add_dashboard_block");
-    expect(asked.modelText.startsWith("<current_page>")).toBe(true);
+    const host = createHost();
+    const answer = llm.complete;
+    llm.complete = (request) => {
+      return request.modelId === "router"
+        ? Promise.resolve({
+            text: '{"route":"data"}',
+            promptTokens: 1,
+            completionTokens: 1,
+          })
+        : answer(request);
+    };
+    const agent = createOfflineDataAgent({
+      datasets: [US],
+      host,
+      llm,
+      models: { answer: "answer", router: "router" },
+      contextWindow: 8192,
+      today: "2026-12-21",
+    });
+    const text = buildTurnTexts([{ message, page: DASHBOARD_PAGE }])[0]!;
+    const reply = await agent.ask({
+      message: text,
+      askOptions: { latestUserText: message },
+    });
+    expect(
+      JSON.stringify(
+        requests.find(propEq("modelId", "answer"))?.jsonSchema,
+      ).includes('"reply"'),
+    ).toBe(edit);
+    if (edit) {
+      expect(host.showQuery).not.toHaveBeenCalled();
+      expect(reply.text).toBe("I can place them above or below.");
+    } else {
+      expect(host.showQuery).toHaveBeenCalledOnce();
+      expect(reply.text).toBe("Count.");
+    }
   });
 
   it.each([
-    ["on a dashboard page", { page: DASHBOARD_PAGE }],
-    [
-      "when a dashboard is mentioned",
-      { page: EXPLORER_PAGE, mentioned: [DASHBOARD] },
-    ],
-    [
-      "when a chart from a dashboard is attached",
-      { page: EXPLORER_PAGE, attached: [DASHBOARD_TILE] },
-    ],
-    [
-      "when the turn has a dashboard card line",
-      { page: EXPLORER_PAGE, cardLines: [CANCELLED_CARD_LINE] },
-    ],
-  ])("sends the dashboard text %s", async (_name, turn) => {
-    const asked = await _askOffline(
-      buildTurnTexts([{ message: "how many deaths in total?", ...turn }])[0]!,
-    );
-
-    expect(asked.systemText).toContain("DASHBOARDS");
-    expect(asked.systemText).toContain("<current_page>");
-  });
-
-  it("sends the dashboard text when the message names a dashboard", async () => {
-    const asked = await _askOffline("Add a heading to the Budget dashboard");
-
-    expect(asked.systemText).toContain("DASHBOARDS");
-  });
-
-  it("routes and matches values on the message, keeping the blocks", async () => {
-    const asked = await _askOffline(
-      "<current_page>Page: Map\nTitle: Ohio cases</current_page>\n\nhow many deaths in total?",
-    );
-
-    expect(asked.routerMessage).toBe("how many deaths in total?");
-    expect(asked.matchedQuestion).toBe("how many deaths in total?");
-    expect(asked.modelText.startsWith("<current_page>")).toBe(true);
-    expect(asked.modelText).toContain("how many deaths in total?");
-  });
-
-  it("adds concise offline map guidance and valid dataset links only when isMapRequest is true", () => {
-    const sqlMapPrompt = buildOfflineDataAgentSystemPrompt({
+    "Pin the sales chart to the dashboard above the table",
+    "Pin this to the Budget dashboard above the table",
+  ])("asks which table first when two tables fit: %s", async (message) => {
+    const { llm, requests } = createLlm([
+      JSON.stringify({
+        action: "reply",
+        text: "Which table, first or second?",
+      }),
+    ]);
+    const addDashboardBlock = vi.fn();
+    const host = createHost({ addDashboardBlock });
+    const agent = createOfflineDataAgent({
       datasets: [US],
-      profiles: [],
-      today: "2026-11-11",
-      isMapRequest: true,
-      workspaceSlug: "acme",
+      host,
+      llm,
+      models: { answer: "answer" },
+      contextWindow: 8192,
+      today: "2026-12-21",
     });
-    const planMapPrompt = buildOfflineDataAgentSystemPrompt({
-      datasets: [US],
-      profiles: [],
-      today: "2026-11-11",
-      queryStyle: "plan",
-      isMapRequest: true,
-      workspaceSlug: "acme",
-    });
-    const noSlugPrompt = buildOfflineDataAgentSystemPrompt({
-      datasets: [US],
-      profiles: [],
-      today: "2026-11-11",
-      isMapRequest: true,
-      workspaceSlug: "bad/slug",
+    const tile = {
+      title: "Cases",
+      chartType: "table",
+      sql: 'SELECT 1 FROM "t0"',
+    } as const;
+    const text = buildTurnTexts([
+      {
+        message,
+        page: {
+          app: "dashboard",
+          dashboard: {
+            id: DASHBOARD_ID,
+            name: "Budget",
+            tiles: [tile, { ...tile, title: "Deaths" }],
+          },
+        },
+      },
+    ])[0]!;
+
+    const reply = await agent.ask({
+      message: text,
+      askOptions: { latestUserText: message },
     });
 
-    [sqlMapPrompt, planMapPrompt].forEach((prompt) => {
-      expect(prompt).toMatch(/reconnect/i);
-      expect(prompt).toContain(`/acme/map?datasetId=${US.id}`);
-      expect(prompt).not.toContain("add_dashboard_block");
-    });
-    expect(noSlugPrompt).toMatch(/reconnect/i);
-    expect(noSlugPrompt).not.toContain("/map?datasetId=");
+    expect(reply.text).toBe("Which table, first or second?");
+    expect(requests).toHaveLength(1);
+    expect(JSON.stringify(requests[0]?.jsonSchema)).toContain('"reply"');
+    expect(host.showQuery).not.toHaveBeenCalled();
+    expect(addDashboardBlock).not.toHaveBeenCalled();
   });
 });

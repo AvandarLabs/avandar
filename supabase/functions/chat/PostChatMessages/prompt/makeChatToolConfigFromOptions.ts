@@ -1,5 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { buildDataExplorerToolDefinitions } from "@sbfn/chat/buildDataExplorerToolDefinitions/buildDataExplorerToolDefinitions.ts";
+import { canAddDashboardBlock } from "@sbfn/chat/PostChatMessages/canAddDashboardBlock.ts";
 import {
   CREATE_CASE_TYPES_TOOL_DEFINITIONS,
   PROPOSE_CASE_TYPE_TOOL_DEFINITIONS,
@@ -93,13 +94,45 @@ const DASHBOARD_TOOL_BASE_PROPERTIES = {
   },
 } as const;
 
+/** Where in the open dashboard a new block goes. */
+const BLOCK_POSITION_PROPERTY = {
+  description:
+    'Optional top-level placement: "top", "bottom", { before: "bN" }, or { after: "bN" }. Omit to append at the bottom.',
+  oneOf: [
+    { type: "string", enum: ["top", "bottom"] },
+    {
+      type: "object",
+      properties: {
+        before: { type: "string", pattern: "^b[1-9][0-9]*$" },
+      },
+      required: ["before"],
+      additionalProperties: false,
+    },
+    {
+      type: "object",
+      properties: {
+        after: { type: "string", pattern: "^b[1-9][0-9]*$" },
+      },
+      required: ["after"],
+      additionalProperties: false,
+    },
+  ],
+} as const;
+
+/** The saved map a Map block shows. */
+const MAP_ID_PROPERTY = {
+  type: "string",
+  format: "uuid",
+  description: "Map only: exact saved map UUID from SAVED MAPS DATA.",
+} as const;
+
 function _buildDashboardToolDefinition(supportsDashboardMaps: boolean) {
   return {
     type: "function",
     function: {
       name: "addDashboardBlock",
       description:
-        "Append a new dashboard block (P-block) to the page the user is editing. Set `kind` and the fields for that block type.",
+        "Add a new top-level dashboard block (P-block) to the page the user is editing, optionally placed at top, bottom, or before/after a current-turn inventory block token. Set `kind` and the fields for that block type.",
       parameters: {
         type: "object",
         properties: {
@@ -109,20 +142,12 @@ function _buildDashboardToolDefinition(supportsDashboardMaps: boolean) {
               ? DASHBOARD_BLOCK_KINDS
               : DASHBOARD_BLOCK_KINDS_V6,
             description: supportsDashboardMaps
-              ? "Block type to create. Use HeadingBlock for titles, ParagraphBlock for body text, DataViz for SQL-driven charts/tables, and Map for a saved workspace map."
-              : "Block type to create. Use HeadingBlock for titles, ParagraphBlock for body text, DataViz only for SQL-driven charts/tables.",
+              ? "Block type to create. Use HeadingBlock for section headings inside the page (use renameDashboard for the dashboard's own title), ParagraphBlock for body text, DataViz for SQL-driven charts/tables, and Map for a saved workspace map."
+              : "Block type to create. Use HeadingBlock for section headings inside the page (use renameDashboard for the dashboard's own title), ParagraphBlock for body text, DataViz only for SQL-driven charts/tables.",
           },
           ...DASHBOARD_TOOL_BASE_PROPERTIES,
-          ...(supportsDashboardMaps
-            ? {
-                mapId: {
-                  type: "string",
-                  format: "uuid",
-                  description:
-                    "Map only: exact saved map UUID from SAVED MAPS DATA.",
-                },
-              }
-            : {}),
+          ...(supportsDashboardMaps ? { mapId: MAP_ID_PROPERTY } : {}),
+          position: BLOCK_POSITION_PROPERTY,
         },
         required: ["kind"],
         additionalProperties: false,
@@ -131,11 +156,37 @@ function _buildDashboardToolDefinition(supportsDashboardMaps: boolean) {
   } as const;
 }
 
-/** Builds the always-on OpenRouter tool catalog for unified chat. */
+const RENAME_DASHBOARD_TOOL_DEFINITIONS = [
+  {
+    type: "function",
+    function: {
+      name: "renameDashboard",
+      description:
+        "Rename the dashboard currently open in the editor. Use for dashboard title requests, not for adding a HeadingBlock or chart title.",
+      parameters: {
+        type: "object",
+        properties: {
+          title: {
+            type: "string",
+            description:
+              "New plain-text dashboard title (1 to 200 characters).",
+            minLength: 1,
+            maxLength: 200,
+          },
+        },
+        required: ["title"],
+        additionalProperties: false,
+      },
+    },
+  },
+] as const;
+
+/** Builds the OpenRouter tool catalog for unified chat. */
 export function makeChatToolConfigFromOptions(
   options: Readonly<{
     clarificationCapReached: boolean;
     app?: ChatPageContext.ChatApp;
+    dashboardId?: string;
     supportsDashboardMaps?: boolean;
   }>,
 ): Record<string, unknown> {
@@ -156,10 +207,18 @@ export function makeChatToolConfigFromOptions(
   const generateSqlTools = explorerTools.filter(
     propEq("function.name", "generateSql"),
   );
+  const dashboardTools = canAddDashboardBlock(options)
+    ? [_buildDashboardToolDefinition(Boolean(options.supportsDashboardMaps))]
+    : [];
+  const renameTools =
+    options.app === "dashboards" && Boolean(options.dashboardId)
+      ? RENAME_DASHBOARD_TOOL_DEFINITIONS
+      : [];
   const tools = [
     ...clarifyTools,
     ...generateSqlTools,
-    _buildDashboardToolDefinition(Boolean(options.supportsDashboardMaps)),
+    ...dashboardTools,
+    ...renameTools,
   ];
   return { tools, tool_choice: "auto" };
 }

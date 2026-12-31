@@ -2,15 +2,26 @@ import { mantineColorVar, mantineVar } from "@avandar/ui";
 import { Box } from "@mantine/core";
 import { themeMaterial } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
-import { useMemo } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { DataGridColumnTitle } from "@/lib/ui/viz/DataGridColumnTitle/DataGridColumnTitle";
 import { makeDataGridColumnDefs } from "@/lib/ui/viz/makeDataGridColumnDefs/makeDataGridColumnDefs";
+import {
+  DASHBOARD_TABLE_PAGE_SIZE,
+  useDashboardGridHeight,
+} from "@/lib/ui/viz/useDashboardGridHeight/useDashboardGridHeight";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { DataGridPeriodFormatters } from "@/lib/ui/viz/makeDataGridColumnDefs/makeDataGridColumnDefs";
 import type { FormattableTimezone, UnknownDataFrame } from "@avandar/utils";
 import type {
+  ColumnResizedEvent,
+  ComponentStateChangedEvent,
+  DisplayedColumnsChangedEvent,
+  FilterChangedEvent,
+  FirstDataRenderedEvent,
   GridReadyEvent,
   GridSizeChangedEvent,
+  ModelUpdatedEvent,
+  PaginationChangedEvent,
   RowDataUpdatedEvent,
 } from "ag-grid-community";
 import type { Writable } from "type-fest";
@@ -40,6 +51,8 @@ type Props = {
   onGridReady?: (params: GridReadyEvent) => void;
   onGridSizeChanged?: (params: GridSizeChangedEvent) => void;
   pagination?: boolean;
+  /** Fits dashboard table height to displayed rows up to 420px. */
+  fitDashboardRows?: boolean;
 };
 
 const avandarGridTheme = themeMaterial.withParams({
@@ -99,6 +112,79 @@ function useDataGridColumnDefs(
   ]);
 }
 
+function useDataGridCallbacks(options: {
+  measure: (api: GridReadyEvent["api"]) => void;
+  onGridReady?: (params: GridReadyEvent) => void;
+  onGridSizeChanged?: (params: GridSizeChangedEvent) => void;
+  onRowDataUpdated?: (params: RowDataUpdatedEvent) => void;
+}) {
+  const { measure, onGridReady, onGridSizeChanged, onRowDataUpdated } = options;
+  const onReady = useCallback(
+    (params: GridReadyEvent) => {
+      measure(params.api);
+      onGridReady?.(params);
+    },
+    [measure, onGridReady],
+  );
+  const onSizeChanged = useCallback(
+    (params: GridSizeChangedEvent) => {
+      measure(params.api);
+      onGridSizeChanged?.(params);
+    },
+    [measure, onGridSizeChanged],
+  );
+  const onRowsUpdated = useCallback(
+    (params: RowDataUpdatedEvent) => {
+      measure(params.api);
+      onRowDataUpdated?.(params);
+    },
+    [measure, onRowDataUpdated],
+  );
+  const onModelEvent = useCallback(
+    (
+      params:
+        | ModelUpdatedEvent
+        | FilterChangedEvent
+        | PaginationChangedEvent
+        | FirstDataRenderedEvent
+        | ColumnResizedEvent
+        | DisplayedColumnsChangedEvent
+        | ComponentStateChangedEvent,
+    ) => {
+      measure(params.api);
+    },
+    [measure],
+  );
+  return { onReady, onSizeChanged, onRowsUpdated, onModelEvent };
+}
+
+function _makeGridBoxStyle(options: {
+  height: number | string;
+  style?: React.CSSProperties;
+}): React.CSSProperties {
+  return {
+    display: "flex",
+    height: options.height,
+    minHeight: 0,
+    width: "100%",
+    ...options.style,
+  };
+}
+
+function _makeDashboardGridEvents(
+  modelCallback: ((params: never) => void) | undefined,
+) {
+  return {
+    onFirstDataRendered: modelCallback,
+    onColumnResized: modelCallback,
+    onDisplayedColumnsChanged: modelCallback,
+    onComponentStateChanged: modelCallback,
+    onModelUpdated: modelCallback,
+    onFilterChanged: modelCallback,
+    onPaginationChanged: modelCallback,
+  };
+}
+
 /**
  * A table of rows. A column title that does not fit ends in an ellipsis,
  * and hovering that title shows the full name, via `DataGridColumnTitle`.
@@ -107,32 +193,46 @@ function useDataGridColumnDefs(
  * preview or the Explorer.
  */
 export function DataGrid(props: Props): JSX.Element {
-  const { height = 500, pagination = true } = props;
+  const { height = 500, pagination = true, fitDashboardRows = false } = props;
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const columnDefs = useDataGridColumnDefs(props);
-
-  // AgGrid will fill the size of the parent container
+  const gridHeight = useDashboardGridHeight({
+    enabled: fitDashboardRows,
+    pagination,
+    rows: props.data.length,
+    containerRef,
+  });
+  const callbacks = useDataGridCallbacks({
+    measure: gridHeight.measure,
+    onGridReady: props.onGridReady,
+    onGridSizeChanged: props.onGridSizeChanged,
+    onRowDataUpdated: props.onRowDataUpdated,
+  });
+  const dashboardEvents = _makeDashboardGridEvents(
+    fitDashboardRows ? callbacks.onModelEvent : undefined,
+  );
+  const boxStyle = _makeGridBoxStyle({
+    height: fitDashboardRows ? gridHeight.height : height,
+    style: props.style,
+  });
+  const suppressPager = fitDashboardRows ? !gridHeight.showPager : undefined;
   return (
-    <Box
-      className={props.className}
-      style={{
-        display: "flex",
-        height,
-        minHeight: 0,
-        width: "100%",
-        ...props.style,
-      }}
-    >
+    <Box ref={containerRef} className={props.className} style={boxStyle}>
       <AgGridReact
         containerStyle={GRID_CONTAINER_STYLE}
         defaultColDef={DEFAULT_COL_DEF}
         columnDefs={columnDefs}
         theme={avandarGridTheme}
         rowData={props.data as Writable<UnknownDataFrame>}
-        pagination={pagination}
-        paginationPageSize={50}
-        onGridReady={props.onGridReady}
-        onGridSizeChanged={props.onGridSizeChanged}
-        onRowDataUpdated={props.onRowDataUpdated}
+        pagination={fitDashboardRows ? gridHeight.showPager : pagination}
+        paginationPageSize={DASHBOARD_TABLE_PAGE_SIZE}
+        paginationPageSizeSelector={fitDashboardRows ? false : undefined}
+        suppressPaginationPanel={suppressPager}
+        onGridReady={callbacks.onReady}
+        onGridPreDestroyed={gridHeight.clearApi}
+        onGridSizeChanged={callbacks.onSizeChanged}
+        onRowDataUpdated={callbacks.onRowsUpdated}
+        {...dashboardEvents}
       />
     </Box>
   );

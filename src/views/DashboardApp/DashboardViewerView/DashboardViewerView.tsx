@@ -7,6 +7,7 @@ import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAv
 import { useDashboardPuckConfig } from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig";
 import { DashboardViewerContent } from "@/views/DashboardApp/DashboardViewerView/DashboardViewerContent";
 import { useEnsurePublishedDashboardDatasets } from "@/views/DashboardApp/DashboardViewerView/useEnsurePublishedDashboardDatasets/useEnsurePublishedDashboardDatasets";
+import { useDashboardDocumentTitle } from "@/views/DashboardApp/useDashboardDocumentTitle";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import "@puckeditor/core/puck.css";
 import type { AvaPageGenericData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
@@ -126,21 +127,23 @@ function useDashboardViewerState(
     title: t`Unable to load dashboard datasets`,
     message: t`Please try again later.`,
   });
+  const isMissingCommittedSnapshot =
+    dashboard.visibility !== "draft" && !dashboard.snapshotRevision;
   const metadata = useDashboardViewerMetadata({
     dashboard,
-    isMissingCommittedSnapshot:
-      dashboard.visibility !== "draft" && !dashboard.snapshotRevision,
+    isMissingCommittedSnapshot,
     mode,
   });
+  const resolvedMetadata =
+    mode === "published" && dashboard.visibility === "draft"
+      ? undefined
+      : metadata;
   return {
     config,
     data,
     isLoadingDatasets,
     loadingDatasetsError,
-    metadata:
-      mode === "published" && dashboard.visibility === "draft"
-        ? undefined
-        : metadata,
+    metadata: resolvedMetadata,
   };
 }
 
@@ -152,7 +155,11 @@ export function DashboardViewerView({
   canEdit = false,
   highlightedTileId,
 }: Readonly<Props>): ReactNode {
+  const { t } = useLingui();
   const state = useDashboardViewerState({ dashboard, mode });
+  useDashboardDocumentTitle(
+    state.metadata ? dashboard.name || t`Untitled dashboard` : undefined,
+  );
   return (
     <DashboardViewerContent
       dashboard={dashboard}

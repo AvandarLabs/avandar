@@ -20,6 +20,28 @@ type Props = {
   workspaceSlug: string;
 };
 
+function _makePuckOverrides(options: {
+  dashboard: Dashboard.T;
+  workspaceSlug: string;
+  state: DashboardEditorViewState;
+  puckOverride: ReturnType<typeof useFullWidthCanvasViewport>["PuckOverride"];
+}) {
+  return {
+    iframe: CanvasAgGridStyles,
+    puck: options.puckOverride,
+    headerActions: () => {
+      return (
+        <DashboardEditorToolbar
+          dashboard={options.dashboard}
+          workspaceSlug={options.workspaceSlug}
+          hasUnsavedChanges={options.state.hasUnsavedChanges}
+          onSave={options.state.onSave}
+        />
+      );
+    },
+  };
+}
+
 /** The Puck editor surface, its toolbar, and the shared-access notice. */
 export function DashboardEditorContent(props: Readonly<Props>): ReactElement {
   const { dashboard, state, workspaceSlug } = props;
@@ -44,23 +66,19 @@ export function DashboardEditorContent(props: Readonly<Props>): ReactElement {
             ui={DASHBOARD_EDITOR_INITIAL_PUCK_UI}
             data={state.editorData ?? state.initialEditorData}
             onChange={(data: Data) => {
-              state.dispatch.updateEditorData(data as AvaPageData);
+              state.dispatch.updateEditorData({
+                dashboardId: dashboard.id,
+                revision: state.editorRevision,
+                editorData: data as AvaPageData,
+              });
             }}
             onAction={onPuckAction}
-            overrides={{
-              iframe: CanvasAgGridStyles,
-              puck: FullWidthCanvasOverride,
-              headerActions: () => {
-                return (
-                  <DashboardEditorToolbar
-                    dashboard={dashboard}
-                    workspaceSlug={workspaceSlug}
-                    hasUnsavedChanges={state.hasUnsavedChanges}
-                    onSave={state.onSave}
-                  />
-                );
-              },
-            }}
+            overrides={_makePuckOverrides({
+              dashboard,
+              workspaceSlug,
+              state,
+              puckOverride: FullWidthCanvasOverride,
+            })}
           />
         </Flex>
       </AppSlate>

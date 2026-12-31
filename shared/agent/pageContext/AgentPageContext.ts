@@ -1,3 +1,5 @@
+import type { DashboardInventory } from "$/agent/dashboardBlocks/DashboardInventory.ts";
+
 /**
  * Where the user is in the app, as the agent sees it. `case-manager` is the
  * case designer, which has its own case-design chat; it is listed so a
@@ -35,7 +37,12 @@ export type AgentPageContext = {
     sql?: string;
     resultColumns: ReadonlyArray<{ name: string; dataType: string }>;
   };
-  dashboard?: { id: string; name: string; tiles: readonly AgentPageTile[] };
+  dashboard?: {
+    id: string;
+    name: string;
+    tiles: readonly AgentPageTile[];
+    inventory?: DashboardInventory;
+  };
   map?: { id: string; name: string };
   caseType?: { id: string; name: string };
 };

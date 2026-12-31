@@ -22,7 +22,7 @@ import { APIClient } from "@/clients/APIClient";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { markOfflineBundleDownloaded } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/__tests__/createChatModelAdapter.fixtures";
 import { createChatModelAdapter } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
-import { readAgentPageContext } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import { readAgentPageContextWithLocalDashboard } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs";
 import * as OfflineFallback from "@/components/ChatPanel/useAvandarChatRuntime/offerOfflineChatFallback";
 import { PendingAcks } from "@/components/privacy/privacy-helpers/PendingAcks";
 import { SessionSecret } from "@/components/privacy/privacy-helpers/SessionSecret";
@@ -131,7 +131,7 @@ vi.mock("@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes", () => {
 });
 
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs",
+  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs",
   { spy: true },
 );
 
@@ -235,7 +235,7 @@ describe("stopped agent turn", () => {
       const read = vi.mocked(
         isDatasetRead
           ? DatasetClient.getAllDatasetsWithColumns
-          : readAgentPageContext,
+          : readAgentPageContextWithLocalDashboard,
       );
       read.mockReturnValueOnce(pendingRead.promise);
       const offerFallback = vi

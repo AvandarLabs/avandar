@@ -1,26 +1,33 @@
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { saveDashboardIfUnchanged } from "@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged";
 import { useUserAppRoles } from "@/hooks/permissions/useUserAppRoles/useUserAppRoles";
-import { notifyError, notifySuccess } from "@/utils/notifications/notify";
+import { notifyError } from "@/utils/notifications/notify";
 import { getVersionFromAvaPageData } from "@/views/DashboardApp/AvaPage/migrations/getVersionFromAvaPageData";
 import { getAvaPageMetadataFromDashboard } from "@/views/DashboardApp/AvaPage/utils/getAvaPageMetadataFromDashboard/getAvaPageMetadataFromDashboard";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
+import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
-import { DashboardEditorContent } from "@/views/DashboardApp/DashboardEditorView/DashboardEditorContent";
 import {
-  createDashboardSaveOrderState,
-  enqueueDashboardSave,
-} from "@/views/DashboardApp/DashboardEditorView/dashboardSaveHelpers";
-import { useDashboardPuckConfig } from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig";
+  compareDashboardSeedVersions,
+  isNewerDashboardEdit,
+} from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
+import { DashboardEditorContent } from "@/views/DashboardApp/DashboardEditorView/DashboardEditorContent";
+import { DashboardSaveQueue } from "@/views/DashboardApp/DashboardEditorView/DashboardSaveQueue/DashboardSaveQueue";
+import {
+  getDashboardTitleFromPuckData,
+  useDashboardPuckConfig,
+} from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig";
+import { useDashboardDocumentTitle } from "@/views/DashboardApp/useDashboardDocumentTitle";
+import {
+  useRegisterActiveDashboard,
+  type DashboardEditorSeed,
+} from "./useRegisterActiveDashboard";
 import "@puckeditor/core/puck.css";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
-import type {
-  DashboardUpdateMutationResult,
-  PendingSaveSnapshot,
-} from "@/views/DashboardApp/DashboardEditorView/dashboardSaveHelpers";
+import type { DashboardEditorSeedVersion } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import type { ReactElement } from "react";
 
 type Props = {
@@ -30,9 +37,29 @@ type Props = {
 
 function _getInitialEditorData(
   options: Readonly<{ dashboard: Dashboard.T; untitledDashboard: string }>,
-): AvaPageData {
+): DashboardEditorSeed {
+  const pendingSnapshot = DashboardSaveQueue.getLatestPendingDashboardSnapshot({
+    workspaceId: options.dashboard.workspaceId,
+    dashboardId: options.dashboard.id,
+  });
+  const loadedVersion = DashboardSaveQueue.getSeedVersionFromDashboard(
+    options.dashboard,
+  );
+  const loadedRowIsNewer =
+    pendingSnapshot &&
+    isNewerDashboardEdit({
+      incoming: loadedVersion,
+      current: pendingSnapshot.seedVersion,
+    });
+  if (pendingSnapshot && !loadedRowIsNewer) {
+    return {
+      editorData: pendingSnapshot.data,
+      seedVersion: pendingSnapshot.seedVersion,
+      hasPendingSave: true,
+    };
+  }
   const dashboardConfigData = options.dashboard.config as AvaPageData;
-  return upgradeAvaPageData({
+  const editorData = upgradeAvaPageData({
     ...dashboardConfigData,
     root: {
       ...dashboardConfigData.root,
@@ -43,156 +70,65 @@ function _getInitialEditorData(
       },
     },
   });
+  return {
+    editorData,
+    seedVersion: loadedVersion,
+    hasPendingSave: false,
+    retireFailedSave: !!loadedRowIsNewer,
+  };
 }
 
-function useRegisterActiveDashboard(
-  options: Readonly<{
-    dashboardId: Dashboard.Id;
-    initialEditorData: AvaPageData;
-    dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
-  }>,
-): void {
-  const { dashboardId, initialEditorData, dispatch } = options;
-  const initialEditorDataRef = useRef(initialEditorData);
-  useEffect(
-    function trackInitialEditorData() {
-      initialEditorDataRef.current = initialEditorData;
-    },
-    [initialEditorData],
-  );
-  useEffect(
-    function registerActiveDashboard() {
-      // Seed from a ref so a loader refetch with a new dashboard object does
-      // not remount Puck. Unsaved edits live in editorData; bumping
-      // editorRevision would reload the canvas table.
-      dispatch.setActiveDashboard({
-        dashboardId,
-        editorData: initialEditorDataRef.current,
-      });
-      return () => {
-        return dispatch.setActiveDashboard(undefined);
-      };
-    },
-    [dashboardId, dispatch],
-  );
-}
-
-type UseDashboardSaveMutationOptions = {
-  dashboard: Dashboard.T;
-  savedMessage: string;
-  pendingSavesRef: React.RefObject<WeakMap<object, PendingSaveSnapshot>>;
-  appliedSaveSequenceRef: React.RefObject<number>;
-  onDashboardSaved: (dashboard: Dashboard.T) => void;
-  dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
-};
-
-/**
- * The dashboard update, which marks the editor saved and refreshes its
- * queries.
- */
-function useDashboardSaveMutation({
-  dashboard,
-  savedMessage,
-  dispatch,
-  pendingSavesRef,
-  appliedSaveSequenceRef,
-  onDashboardSaved,
-}: UseDashboardSaveMutationOptions): DashboardUpdateMutationResult {
-  const activeDashboardIdRef = useRef(dashboard.id);
-  activeDashboardIdRef.current = dashboard.id;
-  return DashboardClient.useUpdate({
-    queriesToInvalidate: [
-      DashboardClient.QueryKeys.getAll(),
-      DashboardClient.QueryKeys.getById({ id: dashboard.id }),
-    ],
-    onSuccess: (updatedDashboard, variables) => {
-      if (
-        variables.id !== activeDashboardIdRef.current ||
-        updatedDashboard.id !== activeDashboardIdRef.current
-      ) {
-        return;
-      }
-      const pending = pendingSavesRef.current.get(variables);
-      if (
-        pending === undefined ||
-        pending.sequence > appliedSaveSequenceRef.current
-      ) {
-        appliedSaveSequenceRef.current =
-          pending?.sequence ?? appliedSaveSequenceRef.current;
-        onDashboardSaved(updatedDashboard);
-      }
-      notifySuccess(savedMessage);
-      dispatch.markSaved(pending?.editorData);
-    },
-  });
-}
-
-type UseSaveDashboardOptions = {
+type SaveDashboardOptions = {
   dashboard: Dashboard.T;
   dashboardTitle: string;
-  editorData: AvaPageData | undefined;
-  onDashboardSaved: (dashboard: Dashboard.T) => void;
+  seedVersion: DashboardEditorSeedVersion;
   savedMessage: string;
   dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
 };
 
-function useNotifySaveFailure(): (error: unknown) => void {
-  const { t } = useLingui();
-  return useCallback(
-    (error: unknown) => {
-      notifyError(
-        t`Failed to save dashboard: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    },
-    [t],
-  );
-}
-
 function useSaveDashboard(
-  options: Readonly<UseSaveDashboardOptions>,
+  options: Readonly<SaveDashboardOptions>,
 ): (savedData: AvaPageData) => void {
   const queryClient = useQueryClient();
-  const notifySaveFailure = useNotifySaveFailure();
-  const { dashboard, dashboardTitle, editorData } = options;
-  const { id: dashboardId, workspaceId } = dashboard;
-  const pendingSavesRef = useRef(new WeakMap<object, PendingSaveSnapshot>());
-  const saveOrderRef = useRef(createDashboardSaveOrderState());
-  const appliedSaveSequenceRef = useRef(0);
-  const [saveDashboard] = useDashboardSaveMutation({
-    dashboard,
-    savedMessage: options.savedMessage,
-    dispatch: options.dispatch,
-    pendingSavesRef,
-    appliedSaveSequenceRef,
-    onDashboardSaved: options.onDashboardSaved,
-  });
-  // Depends on the primitives, not on `options`: the caller builds that object
-  // inline, so a new identity arrives on every render and the callback would
-  // memoize nothing.
+  const { t } = useLingui();
+  const bridge = useDashboardEditBridge();
+  const depsRef = useRef({ options, queryClient, t });
+  depsRef.current = { options, queryClient, t };
+
   return useCallback(
     (savedData: AvaPageData): void => {
-      enqueueDashboardSave({
+      const deps = depsRef.current;
+      const route = bridge.getRoute();
+      const targetDashboardId = deps.options.dashboard.id;
+      const targetEpoch = route.epoch;
+      deps.options.dispatch.noteExplicitSaveAttempt();
+      DashboardSaveQueue.enqueueDashboardSave({
+        workspaceId: deps.options.dashboard.workspaceId,
+        dashboardId: targetDashboardId,
+        dashboardTitle: deps.options.dashboardTitle,
+        seedVersion: deps.options.seedVersion,
+        conflictMessage: t`This dashboard changed since you opened it. Copy your changes, then reopen it before saving.`,
         savedData,
-        dashboardId,
-        dashboardTitle,
-        workspaceId,
-        queryClient,
-        pendingSavesRef,
-        editorSnapshot: editorData,
-        saveOrder: saveOrderRef.current,
-        saveDashboard,
-        notifySaveFailure,
+        epoch: targetEpoch,
+        savedMessage: deps.options.savedMessage,
+        queryClient: deps.queryClient,
+        saveIfUnchangedAsync: saveDashboardIfUnchanged,
+        dispatch: deps.options.dispatch,
+        onError: (error) => {
+          notifyError(
+            t`Failed to save dashboard: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        },
+        isCurrentVisit: () => {
+          const current = bridge.getRoute();
+          return (
+            current.dashboardId === targetDashboardId &&
+            current.epoch === targetEpoch
+          );
+        },
       });
     },
-    [
-      dashboardId,
-      dashboardTitle,
-      saveDashboard,
-      workspaceId,
-      queryClient,
-      notifySaveFailure,
-      editorData,
-    ],
+    [bridge, t],
   );
 }
 
@@ -215,7 +151,7 @@ function useInitialEditorData(
     dashboard: Dashboard.T;
     dashboardTitle: string;
   }>,
-): AvaPageData {
+): DashboardEditorSeed {
   return useMemo(() => {
     return _getInitialEditorData({
       dashboard: options.dashboard,
@@ -232,74 +168,132 @@ function useDashboardEditorMetadata(
   }, [dashboard]);
 }
 
-function useDashboardEditorViewState(
-  options: Readonly<{
-    dashboard: Dashboard.T;
-    onDashboardSaved: (dashboard: Dashboard.T) => void;
-  }>,
-): DashboardEditorViewState {
+type DashboardEditingContext = {
+  i18n: ReturnType<typeof useLingui>["i18n"];
+  appRoles: ReturnType<typeof useUserAppRoles>[0];
+  dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
+  editorState: ReturnType<typeof DashboardEditorStateManager.useState>;
+  dashboardTitle: string;
+  seed: DashboardEditorSeed;
+  savedMessage: string;
+};
+
+type EditedDashboardOptions = Readonly<{
+  dashboard: Dashboard.T;
+  onDashboardSaved: (dashboard: Dashboard.T) => void;
+}>;
+
+function useDashboardEditingContext(
+  options: EditedDashboardOptions,
+): DashboardEditingContext {
   const { dashboard, onDashboardSaved } = options;
   const { t, i18n } = useLingui();
   const [appRoles] = useUserAppRoles();
   const dispatch = DashboardEditorStateManager.useDispatch();
   const editorState = DashboardEditorStateManager.useState();
   const dashboardTitle = dashboard.name ?? t`Untitled dashboard`;
-  const initialEditorData = useInitialEditorData({ dashboard, dashboardTitle });
+  const seed = useInitialEditorData({ dashboard, dashboardTitle });
   useRegisterActiveDashboard({
     dashboardId: dashboard.id,
-    initialEditorData,
+    workspaceId: dashboard.workspaceId,
+    seed,
     dispatch,
+    onDashboardSaved,
   });
+  return {
+    i18n,
+    appRoles,
+    dispatch,
+    editorState,
+    dashboardTitle,
+    seed,
+    savedMessage: t`Dashboard saved successfully!`,
+  };
+}
+
+function useDashboardContextSave(options: {
+  dashboard: Readonly<Dashboard.T>;
+  context: DashboardEditingContext;
+}): (savedData: AvaPageData) => void {
+  const { dashboard, context } = options;
+  const { editorState, seed } = context;
+  return useSaveDashboard({
+    dashboard,
+    dashboardTitle: context.dashboardTitle,
+    seedVersion:
+      editorState.activeDashboardId === dashboard.id
+        ? (editorState.seedVersion ?? seed.seedVersion)
+        : seed.seedVersion,
+    savedMessage: context.savedMessage,
+    dispatch: context.dispatch,
+  });
+}
+
+function useDashboardEditorViewState(
+  options: EditedDashboardOptions,
+): DashboardEditorViewState {
+  const { dashboard } = options;
+  const context = useDashboardEditingContext(options);
+  const { i18n, appRoles, dispatch, editorState, dashboardTitle, seed } =
+    context;
   const puckConfig = useDashboardPuckConfig({
     dashboardTitle,
     workspaceId: dashboard.workspaceId,
     dashboardId: dashboard.id,
     i18n,
   });
-  const onSave = useSaveDashboard({
-    dashboard,
-    dashboardTitle,
-    editorData: editorState.editorData,
-    onDashboardSaved,
-    savedMessage: t`Dashboard saved successfully!`,
-    dispatch,
-  });
+  const onSave = useDashboardContextSave({ dashboard, context });
+  const metadata = useDashboardEditorMetadata(dashboard);
   return {
     dashboardTitle,
-    ...editorState,
-    initialEditorData,
+    editorData: editorState.editorData,
+    editorRevision: editorState.editorRevision,
+    hasUnsavedChanges: editorState.hasUnsavedChanges,
+    initialEditorData: seed.editorData,
     isShareOnlyAccess: !!appRoles && !appRoles.dashboards,
-    metadata: useDashboardEditorMetadata(dashboard),
+    metadata,
     onSave,
     puckConfig,
     dispatch,
   };
 }
 
+// The route does not reload after a save, so the saved row is the newest one
+// until the route loads a newer version, for example after a publish.
+function useNewestDashboard(loadedDashboard: Dashboard.T): {
+  dashboard: Dashboard.T;
+  onDashboardSaved: (dashboard: Dashboard.T) => void;
+} {
+  const [savedDashboard, setSavedDashboard] = useState<Dashboard.T>();
+  const isSavedRowNewer =
+    savedDashboard?.id === loadedDashboard.id &&
+    compareDashboardSeedVersions({
+      incoming: savedDashboard,
+      current: loadedDashboard,
+    }) > 0;
+  return {
+    dashboard: isSavedRowNewer ? savedDashboard : loadedDashboard,
+    onDashboardSaved: setSavedDashboard,
+  };
+}
+
 /** Renders the dashboard editor and its persistence toolbar. */
 export function DashboardEditorView({
-  dashboard,
+  dashboard: loadedDashboard,
   workspaceSlug,
 }: Readonly<Props>): ReactElement {
-  const [savedDashboard, setSavedDashboard] = useState<{
-    loaded: Dashboard.T;
-    updated: Dashboard.T;
-  }>();
-  const currentDashboard =
-    savedDashboard?.loaded === dashboard ? savedDashboard.updated : dashboard;
-  const onDashboardSaved = useCallback(
-    (updated: Dashboard.T) => {
-      setSavedDashboard({ loaded: dashboard, updated });
-    },
-    [dashboard],
+  const { dashboard, onDashboardSaved } = useNewestDashboard(loadedDashboard);
+  const state = useDashboardEditorViewState({ dashboard, onDashboardSaved });
+  const { activeDashboardId } = DashboardEditorStateManager.useState();
+  useDashboardDocumentTitle(
+    activeDashboardId === dashboard.id && state.editorData
+      ? (getDashboardTitleFromPuckData(state.editorData) ??
+          state.dashboardTitle)
+      : state.dashboardTitle,
   );
-  const state = useDashboardEditorViewState({
-    dashboard: currentDashboard,
-    onDashboardSaved,
-  });
   return (
     <DashboardEditorContent
-      dashboard={currentDashboard}
+      dashboard={dashboard}
       state={state}
       workspaceSlug={workspaceSlug}
     />

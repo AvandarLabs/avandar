@@ -25,15 +25,25 @@ export type DataAgentUserAnswer =
   | { kind: "dismissed" }
   | { kind: "deferred" };
 
-/** How adding a dashboard block ended. */
+/** How a dashboard edit (add block or rename) ended. */
 export type DataAgentDashboardBlockOutcome =
-  | { kind: "added_to_editor" }
+  | { kind: "added_to_editor"; fallback?: boolean }
   | { kind: "card_shown" }
+  | { kind: "unchanged" }
+  | { kind: "open_dashboard" }
   | { kind: "no_current" }
   | { kind: "not_found" }
+  | { kind: "unavailable" }
+  | { kind: "invalid" }
   | { kind: "map_unavailable" }
   | { kind: "network_error" }
   | { kind: "stale" };
+
+/** How a dashboard rename ended. It never involves a saved map. */
+export type DataAgentDashboardRenameOutcome = Exclude<
+  DataAgentDashboardBlockOutcome,
+  { kind: "map_unavailable" }
+>;
 
 /**
  * Everything the data agent's tools need from the place they run: the browser
@@ -104,6 +114,8 @@ export type DataAgentHost = {
       signal?: AbortSignal;
     }>,
   ) => Promise<boolean>;
+  /** False once the originating turn is stopped, aborted, or superseded. */
+  isTurnActive?: () => boolean;
   /**
    * Runs a dashboard chart's SQL on this device without showing it, so the
    * agent learns whether it works before anything is added. Returns the
@@ -128,6 +140,18 @@ export type DataAgentHost = {
       signal?: AbortSignal;
     }>,
   ) => Promise<DataAgentDashboardBlockOutcome>;
+  /**
+   * Renames the dashboard the agent named: unsaved in the open editor, or as
+   * a card the user confirms. Absent on a host that cannot edit dashboards.
+   */
+  renameDashboard?: (
+    request: Readonly<{
+      dashboard: string;
+      title: string;
+      /** Aborts when the user stops the run, before changing the title. */
+      signal?: AbortSignal;
+    }>,
+  ) => Promise<DataAgentDashboardRenameOutcome>;
   /**
    * True when `text` is exactly a page placeholder (`<value 1>`) this host
    * restores before SQL runs. A lookup treats such a value as already

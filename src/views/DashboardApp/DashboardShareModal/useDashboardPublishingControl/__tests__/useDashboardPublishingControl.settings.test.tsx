@@ -86,7 +86,7 @@ describe("useDashboardPublishingControl", () => {
     expect(publish).not.toHaveBeenCalled();
   });
 
-  it("uses the saved choices and their version on the next publish and on reopening", () => {
+  it("uses the saved choices and their version on the next publish and on reopening", async () => {
     controlState.settingsRow = {
       settings: STORED_SETTINGS,
       updatedAt: OPENED_AT,
@@ -101,7 +101,7 @@ describe("useDashboardPublishingControl", () => {
     act(() => {
       result.current.onPublishSettingsChange(EDITED_SETTINGS);
     });
-    act(() => {
+    await act(async () => {
       result.current.onPrimaryAction();
     });
     expect(publish.mock.lastCall?.[0].publishSettings).toMatchObject({
@@ -110,7 +110,7 @@ describe("useDashboardPublishingControl", () => {
     });
     expect(result.current.publishSettings).toEqual(EDITED_SETTINGS);
 
-    act(() => {
+    await act(async () => {
       result.current.onPrimaryAction();
     });
     expect(publish.mock.lastCall?.[0].publishSettings).toMatchObject({
@@ -131,14 +131,14 @@ describe("useDashboardPublishingControl", () => {
     });
   });
 
-  it("keeps a newer edit after a publication succeeds", () => {
+  it("keeps a newer edit after a publication succeeds", async () => {
     controlState.settingsRow = {
       settings: STORED_SETTINGS,
       updatedAt: OPENED_AT,
     };
     const { result, rerender } = renderControl({ visibility: "public" });
 
-    act(() => {
+    await act(async () => {
       result.current.onPrimaryAction();
     });
     const submitted = publish.mock.lastCall?.[0];
@@ -190,7 +190,7 @@ describe("useDashboardPublishingControl", () => {
     expect(unpublish).toHaveBeenCalledTimes(1);
   });
 
-  it("retries an upload with the version saved by the dialog", () => {
+  it("retries an upload with the version saved by the dialog", async () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
@@ -210,12 +210,12 @@ describe("useDashboardPublishingControl", () => {
     act(() => {
       result.current.onPublishSettingsChange(EDITED_SETTINGS);
     });
-    act(() => {
+    await act(async () => {
       result.current.onPrimaryAction();
     });
 
     expect(result.current.publishSettings).toEqual(EDITED_SETTINGS);
-    act(() => {
+    await act(async () => {
       result.current.onPrimaryAction();
     });
     expect(publish.mock.lastCall?.[0].publishSettings).toMatchObject({
@@ -225,7 +225,7 @@ describe("useDashboardPublishingControl", () => {
     consoleError.mockRestore();
   });
 
-  it("retries a conflict with the version the author opened", () => {
+  it("retries a conflict with the version the author opened", async () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
@@ -243,7 +243,7 @@ describe("useDashboardPublishingControl", () => {
     act(() => {
       result.current.onPublishSettingsChange(EDITED_SETTINGS);
     });
-    act(() => {
+    await act(async () => {
       result.current.onPrimaryAction();
     });
     controlState.settingsRow = {
@@ -251,7 +251,7 @@ describe("useDashboardPublishingControl", () => {
       updatedAt: SAVED_AT,
     };
     rerender();
-    act(() => {
+    await act(async () => {
       result.current.onPrimaryAction();
     });
 

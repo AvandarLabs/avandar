@@ -20,6 +20,7 @@ import {
   sendThreadMessage,
   waitForThreadIdle,
 } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/agentRuntime.fixtures";
+import { delayNextPageRead } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/delayedPageRead.fixtures";
 import {
   BIASED_PROMPT,
   BIASED_SUGGESTION,
@@ -31,7 +32,6 @@ import {
   sendMessageAndWaitForReply,
   settleLatestConsentModal,
 } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/hostedConsentLifecycle.fixtures";
-import { readAgentPageContext } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import { detectBias } from "@/components/privacy/privacy-helpers/detectBias/detectBias";
 import { PendingAcks } from "@/components/privacy/privacy-helpers/PendingAcks";
 import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
@@ -114,26 +114,23 @@ vi.mock("@/lib/agent/dataAgent/browser/DataAgentFeature", () => {
   return { DataAgentFeature: { isEnabled: vi.fn().mockReturnValue(true) } };
 });
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs",
+  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs",
   { spy: true },
 );
 
 async function _startDelayedApprovedTurn(workspaceId: string) {
-  const delayedPage = Promise.withResolvers<{ app: "other" }>();
+  const delayedPage = delayNextPageRead();
   const harness = mountHostedConsentLifecycle({
     workspaceId,
     userId: "u-a",
     sessionId: "s1",
   });
-  vi.mocked(readAgentPageContext).mockReturnValueOnce(delayedPage.promise);
   sendThreadMessage(harness.getRuntime(), BIASED_PROMPT);
   await settleLatestConsentModal({
     openModalMock,
     decision: { action: "send", useSuggestion: true },
   });
-  await vi.waitFor(() => {
-    expect(readAgentPageContext).toHaveBeenCalledTimes(1);
-  });
+  await delayedPage.waitUntilStarted();
   return { delayedPage, harness };
 }
 
@@ -198,7 +195,7 @@ describe("hosted consent isolation and chat ack ownership", () => {
       expect(sent).toContain(BIASED_SUGGESTION);
       expect(sent).not.toContain(BIASED_PROMPT);
     } finally {
-      delayedPage.resolve({ app: "other" });
+      delayedPage.finish();
       harness.unmount();
     }
   });
@@ -220,7 +217,7 @@ describe("hosted consent isolation and chat ack ownership", () => {
       });
       expect(JSON.stringify(saved)).not.toContain("tok-");
     } finally {
-      delayedPage.resolve({ app: "other" });
+      delayedPage.finish();
     }
   });
 
@@ -251,7 +248,7 @@ describe("hosted consent isolation and chat ack ownership", () => {
       expect(sent).not.toContain(BIASED_SUGGESTION);
       expect(sent).not.toContain(BIASED_PROMPT);
     } finally {
-      delayedPage.resolve({ app: "other" });
+      delayedPage.finish();
       harness.unmount();
     }
   });

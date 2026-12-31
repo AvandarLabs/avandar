@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import type { DashboardInventory } from "$/agent/dashboardBlocks/DashboardInventory.ts";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext.ts";
 
 /** Shared chat page context module configuration. */
@@ -50,11 +51,13 @@ export const ChatPageContextModule = {
    */
   createDashboardsViewContext: (options?: {
     dashboardId?: string;
+    dashboardInventory?: DashboardInventory;
   }): ChatPageContext.T => {
-    const { dashboardId } = options ?? {};
+    const { dashboardId, dashboardInventory } = options ?? {};
     return Model.make("ChatPageContext", {
       app: "dashboards",
       ...(dashboardId ? { dashboardId } : {}),
+      ...(dashboardId && dashboardInventory ? { dashboardInventory } : {}),
     });
   },
 

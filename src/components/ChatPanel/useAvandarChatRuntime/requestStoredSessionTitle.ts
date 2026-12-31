@@ -56,6 +56,12 @@ function _selectTitleMessages(
   return keptAssistant && hasUser ? kept.map(prop("message")) : undefined;
 }
 
+/**
+ * Finds the reply to title from: the latest one, when it has content and its
+ * question may leave the device. A canceled turn leaves an empty reply that
+ * carries no offline mark, so titling from it could send an offline question
+ * to the hosted model.
+ */
 function _findTitleableAssistant(
   messages: readonly ThreadMessageLike[],
 ): ThreadMessageLike | undefined {

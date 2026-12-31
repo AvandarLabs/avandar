@@ -1,6 +1,10 @@
 /** Tests Map terminal outcomes at turn end. */
-import { describe, expect, it } from "vitest";
-import { batchMessage } from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgentBatch.fixtures";
+import { describe, expect, it, vi } from "vitest";
+import { HOST } from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgent.fixtures";
+import {
+  batchMessage,
+  makeAgentWithScript,
+} from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgentBatch.fixtures";
 import {
   getDataAgentReplyFailureFromMessages,
   getDataAgentReplyTextFromMessages,
@@ -58,6 +62,51 @@ describe("dataAgent Map terminal outcomes", () => {
           expectedFailure,
         );
       });
+    });
+  });
+
+  it("records a rename left out after a placed Map in the same batch", async () => {
+    const renameDashboard = vi.fn();
+    const { dataAgent, streamCalls } = makeAgentWithScript({
+      promptId: "data-agent-v9",
+      messages: [
+        batchMessage({
+          calls: [
+            {
+              id: "c-map",
+              name: "add_dashboard_block",
+              arguments: {
+                dashboard: "current",
+                block: { kind: "Map", mapId: MAP_ID },
+                summary: "Added map.",
+              },
+            },
+            {
+              id: "c-rename",
+              name: "rename_dashboard",
+              arguments: { dashboard: "current", title: "Applications" },
+            },
+          ],
+        }),
+      ],
+      host: {
+        ...HOST,
+        checkQuery: vi.fn(),
+        addDashboardBlock: vi
+          .fn()
+          .mockResolvedValue({ kind: "added_to_editor" }),
+        renameDashboard,
+      },
+    });
+
+    const reply = await dataAgent.ask({ message: "Add Origins and rename" });
+
+    expect(streamCalls).toHaveBeenCalledTimes(1);
+    expect(renameDashboard).not.toHaveBeenCalled();
+    expect(reply.state.skippedDashboardAction).toBe("rename");
+    expect(reply.state.dashboardAction).toEqual({
+      kind: "insert",
+      outcome: { kind: "added_to_editor" },
     });
   });
 });

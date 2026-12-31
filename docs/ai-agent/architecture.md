@@ -56,7 +56,7 @@ Browser                                                   Edge (Supabase)       
   does to the user.
 - **The server is a thin proxy that owns the prompt.**
   `POST /chat/:workspaceId/agent/:promptId/api/stream` (currently
-  `data-agent-v7`, while serving older versions `v1` through `v6` for tabs
+  `data-agent-v9`, while serving older versions `v1` through `v8` for tabs
   opened before a deploy) holds the OpenRouter key, checks that the caller
   can use the Data Explorer in that workspace, builds the system prompt from
   the workspace's datasets and the tool list from `shared/agent/dataAgent`
@@ -65,8 +65,8 @@ Browser                                                   Edge (Supabase)       
   up in its own catalog (never trusting the client's model object, whose
   `baseUrl` could redirect our key), refuses models outside the roster, caps
   output tokens and context size, and streams Pi's proxy events back. For
-  `data-agent-v7`, the proxy also performs caller-scoped,
-  workspace-filtered reads of the workspace slug and saved maps
+  `data-agent-v7` and `data-agent-v9`, the prompts with saved maps, the
+  proxy also performs caller-scoped, workspace-filtered reads of the workspace slug and saved maps
   (`fetchDashboardMapCatalog`), in parallel with the dataset and plugin tool
   reads. `makeDashboardMapContextFromCatalog` then joins that catalog with
   the caller's readable datasets through `DashboardMaps`, which omits maps
@@ -97,7 +97,8 @@ Code: `src/lib/agent/dataAgent/`.
 | `run_query` | `createDataAgentTools/runQueryTool.ts` | Runs one query and hands it to the host, which shows it in the Data Explorer or in the chat (D38). The model gets back only the row count and column names. A clean result ends the turn, so a typical answer is one model call. An error (with literals stripped) or an empty result goes back to the model for a fix, at most 3 runs per answer. |
 | `lookup_values` | `createDataAgentTools/lookupValuesTool.ts` | Finds how named values are stored. Exact matches (ignoring case and spaces) run locally and answer on their own; anything else shows the user a card of stored values. Only matched or picked values reach the model, through the privacy check. |
 | `ask_user` | `createDataAgentTools/askUserTool.ts` | One question card with 2 to 5 options, at most 2 per answer. Built-in options ("Something else") are filtered. |
-| `add_dashboard_block` | `createDataAgentTools/createAddDashboardBlockTool/createAddDashboardBlockTool.ts` | Adds one chart, text block, or (from `data-agent-v7`) saved workspace map (`kind: "Map"`, UUID `mapId`) to the open dashboard editor (unsaved) or to a named editable dashboard via a confirmation card. Map placement runs no SQL, re-verifies caller-scoped workspace map access via `readChatMap` at placement, preview, and immediately before every conditional save write, fails closed on stale or inaccessible targets, and renders localized browser copy instead of model-supplied text. |
+| `add_dashboard_block` | `createDataAgentTools/createAddDashboardBlockTool/createAddDashboardBlockTool.ts` | Adds one chart, text block, or (in `data-agent-v7` and `data-agent-v9`) saved workspace map (`kind: "Map"`, UUID `mapId`) to the open dashboard editor (unsaved) or to a named editable dashboard via a confirmation card. Map placement runs no SQL, re-verifies caller-scoped workspace map access via `readChatMap` at placement, preview, and immediately before every conditional save write, fails closed on stale or inaccessible targets, and renders localized browser copy instead of model-supplied text. From `data-agent-v8`, `position` places the block at the top, the bottom, or next to a block of the open dashboard. |
+| `rename_dashboard` | `createDataAgentTools/renameDashboardTool/renameDashboardTool.ts` | From `data-agent-v8`. Sets the open dashboard's title in the editor (unsaved), or shows a confirmation card for a named editable dashboard. |
 | Page block | `shared/agent/pageContext/buildAgentPageContextBlock.ts` | The `<current_page>` block that starts each turn's message: the app, the open dataset, dashboard tiles (at most 12), explorer SQL, map, case type, and for a case only its case type. Page text is escaped and marked as data. An "unchanged" line replaces it when the page has not changed. Prompt v2 (`data-agent-v2`) tells the model how to read it (D35). |
 | Chat result part | `src/components/ChatPanel/ChatThread/AgentQueryResultPart/` | `AgentQueryResult` stores a result outside the Data Explorer as SQL, chart type, and title, never rows. `AgentQueryResultPart` draws it as a chip or an embed card that re-runs the SQL in DuckDB-Wasm (D36). |
 | Host interface | `DataAgentHost.ts` | Everything the tools need from where they run. The browser host (`browser/createBrowserDataAgentHost.ts`) drives the Data Explorer and chat cards; the eval host drives DuckDB in Node and a simulated user. |
@@ -131,8 +132,8 @@ or superseded agent turn suppresses its fulfilled text, fallback copy, cards,
 and results (removing unsurfaced results from `resultsByTurn`), and does not
 enter failure recovery; stopping during an offline fallback offer dismisses it
 without starting an answer. Late legacy responses drop side effects (including
-applied SQL, dashboard blocks, clarifications, title mask, and `lastTurnRef`)
-on aborted same-generation turns.
+applied SQL, dashboard blocks and renames, clarifications, title mask, and
+`lastTurnRef`) on turns that were aborted or overtaken.
 Consent signing keys and acknowledgements are scoped by workspace and user.
 Acknowledgements are bound at prepare
 time to the turn's own token or the newest entry already queued (so concurrent
@@ -151,6 +152,10 @@ IDs (never storing ack tokens), and overlaid on serialization (session/identity
 switch, unmount while active, and run end), superseding turns, and
 same-generation adapter completion. Each conversation ask has its own cancellation
 controller, so supersession also reaches offline preparation and Pi.
+A stopped ask is rolled back: Pi's transcript and the agent's question list
+return to where they were before it. If the model already had the question, the
+turn ends as canceled, and that exchange stays out of every later prompt and
+recap. Questions no model received carry forward, except when a hosted ask stops while the sign-in session loads. This exception also applies to the follow-up history described below.
 The built-in tools pass Pi's cancellation signal through `createStoppableHost`.
 Chat queries, value lookups, and dashboard chart checks pass the signal into
 the workspace query session. DuckDB executes signalled row queries through
@@ -164,21 +169,24 @@ audit write that already started can finish. Pi ends the turn at the next tool
 boundary. In offline mode, question preparation may finish after a stop, and
 the signal is checked again before Pi starts the answer. For both hosted and
 offline conversations, a follow-up includes any earlier authorized user messages
-that did not reach Pi before submission, or the filtered thread when Pi has not
-received the conversation's first ask. A local model call or plugin handler
+that no model received, or the filtered thread when Pi has not kept the
+conversation's first ask. A local model call or plugin handler
 already running can still finish.
 
 **One conversation per chat.** Both hosted and offline runners isolate
 conversations per adapter instance (`WeakMap` scope) and key entries by
 workspace, user, session, and chat generation (using JSON-encoded keys), while
-dataset sessionStorage cache entries also isolate by user when signed in. A turn
-stops and waits for any active ask, then reads the chat's conversation from the
-map again; aborted or stale turns return without stopping or evicting the active
-conversation. Conversation selection, rewind replacement, and starting the ask
-run synchronously when the entry is idle. This keeps two first turns on the same
-agent and lets a rewind replace the conversation without overlapping a prior
-ask. Stopped turns are recorded without a kept reply if their text reached Pi,
-and leave dashboard updates eligible for the next answer.
+dataset sessionStorage cache entries also isolate by user when signed in.
+`TurnOwnershipTracker` orders the turns of a workspace. Each turn claims
+ownership in the order it was sent, before it reads its datasets and page, and
+an overtaken turn can no longer show a result, open a card, or edit a
+dashboard. The owner stops and waits for any active ask, then reads the chat's
+conversation from the map again; aborted, stale, or overtaken turns return
+without stopping or evicting the active conversation. Conversation selection,
+rewind replacement, and starting the ask run synchronously when the entry is
+idle. This keeps two first turns on the same agent and lets a rewind replace
+the conversation without overlapping a prior ask. A stopped turn leaves
+dashboard updates eligible for the next answer.
 
 ## 4. Privacy boundary
 
@@ -267,8 +275,10 @@ The approved plan (D33) is tracked in Linear, in the "Ship the app-wide AI
 assistant with chat sessions" project; this section is the design behind it.
 
 1. Move the remaining Data Explorer features into the agent path: charts
-   (done through `run_query`'s `chart`), dashboards (`add_dashboard_block`,
-   done in 1D, [spec](../archive/phase-1d.md)), and "Try again" (done in 1E,
+   (done through `run_query`'s `chart`), dashboards (`add_dashboard_block`
+   with optional top-level `position` and `rename_dashboard`, from
+   `data-agent-v8`, backed by volatile per-turn structural inventories and
+   v2 confirmation cards), and "Try again" (done in 1E,
    [spec](../archive/phase-1e.md)). Phase 1A is done: the agent answers on every
    page and results outside the Data Explorer show in the chat
    ([spec](../archive/phase-1a.md)).
@@ -337,7 +347,8 @@ tool stays available behind an option (see [eval.md](eval.md#offline-mode)).
 
 **What is not offline.** Chat outside the Data Explorer keeps the old
 multi-pass offline pipeline, now on the bundle's model. The offline data
-agent pins `data-agent-v6` for its dashboard tool schema (omitting `Map`
-and `mapId`), explains that discovering or inserting saved maps requires
-reconnecting, and provides canonical Maps links only for the active
-workspace's known datasets without network lookups or stale permissions.
+agent pins `data-agent-v8` for its dashboard tool schemas (placement and
+rename, omitting `Map` and `mapId`), explains that discovering or inserting
+saved maps requires reconnecting, and provides canonical Maps links only for
+the active workspace's known datasets without network lookups or stale
+permissions.

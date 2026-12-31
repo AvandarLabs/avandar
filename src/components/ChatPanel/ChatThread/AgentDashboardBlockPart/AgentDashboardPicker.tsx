@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { Radio, Stack } from "@mantine/core";
 import { AgentDashboardCandidateOption } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardCandidateOption";
-import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
 import type { ReactNode } from "react";
 
 /** Radio choices for a name that matches several dashboards. */

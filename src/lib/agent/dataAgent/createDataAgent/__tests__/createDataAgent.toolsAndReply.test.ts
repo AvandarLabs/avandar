@@ -7,10 +7,10 @@ import {
   HOST,
 } from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgent.fixtures";
 import {
-  createDataAgentToolList,
   getDataAgentReplyFailureFromMessages,
   getDataAgentReplyTextFromMessages,
 } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
+import { createDataAgentToolList } from "@/lib/agent/dataAgent/createDataAgent/createDataAgentToolList";
 import { createDataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import type { CreateDataAgentOptions } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 
@@ -182,6 +182,7 @@ describe("getDataAgentReplyTextFromMessages", () => {
   it("marks the chart as not built when its query cap ran out", () => {
     const state = createDataAgentRunState();
     state.queryRuns = 3;
+    state.dashboardChartFailedAtCap = true;
     state.needsEscalation = true;
     const messages = _endedOn({ toolName: "add_dashboard_block" });
 
@@ -196,6 +197,7 @@ describe("getDataAgentReplyTextFromMessages", () => {
   it("marks no failure when the dashboard tool placed its block", () => {
     const state = createDataAgentRunState();
     state.queryRuns = 3;
+    state.dashboardChartFailedAtCap = true;
     state.dashboardBlock = { summary: "Added a chart." };
 
     expect(

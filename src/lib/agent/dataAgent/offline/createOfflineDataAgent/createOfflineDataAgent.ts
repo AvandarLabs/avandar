@@ -1,4 +1,7 @@
+import { MAPLESS_DATA_AGENT_PROMPT_ID } from "$/agent/dataAgent/dataAgentTools";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
+import { askPreparedOfflineQuestion } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/askPreparedOfflineQuestion";
+import { hasToolResultSinceUser } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/offlineTranscriptHelpers";
 import { prepareOfflineQuestion } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/prepareOfflineQuestion";
 import {
   createLocalModel,
@@ -11,11 +14,8 @@ import type {
 } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { DataAgentAskOptions } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
-import type { OfflineMessageRoute } from "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers";
-import type { OfflineSession } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/prepareOfflineQuestion";
+import type { OfflineSession } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/offlineSessionHelpers";
 import type { LocalLlm } from "@/lib/agent/localModels/LocalLlm";
-import type { Agent } from "@earendil-works/pi-agent-core";
-import type { TranscriptContext } from "@earendil-works/pi-ai";
 
 /** Rows an offline model sees after each query to check its answer. */
 const OFFLINE_PREVIEW_ROW_COUNT = 5;
@@ -48,33 +48,6 @@ export type CreateOfflineDataAgentOptions = {
   workspaceSlug?: string;
 };
 
-/** True once a tool has answered since the user's latest message. */
-function _hasToolResultSinceUser(context: TranscriptContext): boolean {
-  const latestRelevant = context.messages.findLast((message) => {
-    return message?.role === "toolResult" || message?.role === "user";
-  });
-  return latestRelevant?.role === "toolResult";
-}
-
-/**
- * Swaps the prompt in the transcript's leading system message. Local models
- * have no prompt cache to keep warm, so each question gets its own prompt
- * (with that question's values) instead of an appended update.
- */
-function _replaceSystemPrompt({
-  agent,
-  systemPrompt,
-}: {
-  agent: Agent;
-  systemPrompt: string;
-}): void {
-  const [leading, ...rest] = agent.state.messages;
-  if (leading?.role !== "system") {
-    return;
-  }
-  agent.state.messages = [{ ...leading, content: systemPrompt }, ...rest];
-}
-
 type AskPreparedOptions = {
   options: Readonly<CreateOfflineDataAgentOptions>;
   session: OfflineSession;
@@ -82,14 +55,15 @@ type AskPreparedOptions = {
   message: string;
   askOptions?: DataAgentAskOptions;
   signal?: AbortSignal;
+  onQuestionSent?: () => void;
 };
 
 /**
  * Prepares the question, then hands it to the agent. The session takes the
- * turn's page and tray context only at that hand-off, so a turn that failed
- * before the model had its text leaves what the model last heard as it was.
- * Once the agent has the text it is in the transcript, so a model call that
- * then fails does not undo it.
+ * turn's route, question, page and tray context only at that hand-off, so a
+ * turn that failed before the model had its text leaves the session as it was.
+ * A non-abort model failure keeps that state. An aborted ask restores the
+ * prior session state when its transcript rolls back.
  */
 async function _askPrepared({
   options,
@@ -98,27 +72,22 @@ async function _askPrepared({
   message,
   askOptions,
   signal,
+  onQuestionSent,
 }: AskPreparedOptions): Promise<DataAgentReply> {
-  signal?.throwIfAborted();
   const prepared = await prepareOfflineQuestion({
     agentOptions: options,
     session,
     message,
-    latestUserText: askOptions?.latestUserText,
-    latestIntentText: askOptions?.latestIntentText,
-    latestAllowDatasetMention: askOptions?.latestAllowDatasetMention,
-    previousUserText: askOptions?.previousUserText,
-    priorUserTurns: askOptions?.priorUserTurns,
+    askOptions,
+    signal,
   });
-  signal?.throwIfAborted();
-  _replaceSystemPrompt({
-    agent: dataAgent.agent,
-    systemPrompt: prepared.systemPrompt,
+  return askPreparedOfflineQuestion({
+    session,
+    dataAgent,
+    prepared,
+    signal,
+    onQuestionSent,
   });
-  session.dashboardContext = prepared.dashboardContext;
-  session.hasProcessedTurn = true;
-  session.wasPreviousTurnMapRequest = prepared.isMapRequest;
-  return dataAgent.ask({ message: prepared.messageText, signal });
 }
 
 function _createLocalChoice({
@@ -134,37 +103,43 @@ function _createLocalChoice({
   };
 }
 
-function _createOfflineSession(route: OfflineSession["route"]): OfflineSession {
+/** The empty session an offline agent starts a conversation with. */
+function _createOfflineSession(): OfflineSession {
   return {
-    route,
-    hasDashboardContext: false,
-    isMapRequest: false,
-    hasProcessedTurn: false,
-    wasPreviousTurnMapRequest: false,
-    dashboardContext: {
-      isPageDashboard: false,
-      isAttachedDashboard: false,
-      hasDashboardInTurn: false,
+    turn: {
+      route: "data",
+      hasDashboardContext: false,
+      isDashboardEditTurn: false,
+      isMapRequest: false,
+      hasProcessedTurn: false,
+      dashboardContext: {
+        isPageDashboard: false,
+        isAttachedDashboard: false,
+        hasDashboardInTurn: false,
+      },
+      previousMessage: undefined,
     },
   };
 }
 
 /**
- * Creates the offline data agent for one conversation.
+ * Creates the offline data agent for one conversation: the same agent as the
+ * hosted one, with model calls answered on the device. The local model gets
+ * extra help, such as dataset profiles and stored values, and sees dashboard
+ * tools only on turns that can use them.
  *
- * Use it wherever a device-local model answers dataset questions, such as
- * an offline chat turn.
+ * Use it wherever a conversation runs on a local model, for example an
+ * offline chat in the browser or an eval of a local model.
  */
 export function createOfflineDataAgent(
   options: Readonly<CreateOfflineDataAgentOptions>,
 ): DataAgent {
-  const route: { current: OfflineMessageRoute } = { current: "data" };
-  const session = _createOfflineSession(route);
+  const session = _createOfflineSession();
   const { models, contextWindow } = options;
   const dataAgent = createDataAgent({
     datasets: options.datasets,
     host: options.host,
-    promptId: "data-agent-v6",
+    promptId: MAPLESS_DATA_AGENT_PROMPT_ID,
     policy: {
       primary: _createLocalChoice({ modelId: models.answer, contextWindow }),
       escalation: models.escalation
@@ -175,9 +150,10 @@ export function createOfflineDataAgent(
       llm: options.llm,
       isReplyAllowed: (context) => {
         return (
-          route.current === "chat" ||
-          session.isMapRequest ||
-          _hasToolResultSinceUser(context)
+          session.turn.route === "chat" ||
+          session.turn.isMapRequest ||
+          session.turn.isDashboardEditTurn ||
+          hasToolResultSinceUser(context)
         );
       },
     }),
@@ -185,7 +161,7 @@ export function createOfflineDataAgent(
     previewRowCount: OFFLINE_PREVIEW_ROW_COUNT,
     queryTools: options.queryStyle ?? "sql",
     shouldOfferDashboardTool: () => {
-      return session.hasDashboardContext && !session.isMapRequest;
+      return session.turn.hasDashboardContext && !session.turn.isMapRequest;
     },
   });
   return {

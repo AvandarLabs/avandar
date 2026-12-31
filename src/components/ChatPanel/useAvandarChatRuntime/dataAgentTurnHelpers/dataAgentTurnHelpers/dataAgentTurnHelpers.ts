@@ -1,41 +1,30 @@
-import { i18n } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
-import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
-import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
-import { buildAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
-import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
-import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
+import { askAndRememberBlocks } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/askAndRememberBlocks";
 import {
-  askAndRememberBlocks,
-  buildConversationKey,
+  claimConversationTurn,
   getTurnConversation,
-  recordConversationAsk,
   startConversationTurn,
-  stopActiveAsk,
+  stopEarlierAsk,
   type TurnConversation,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversationLifecycle";
-import { makeDataAgentAskOptionsFromTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/makeDataAgentAskOptionsFromTurn";
+import { prepareConversationAsk } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/prepareConversationAsk";
 import { logShownQuery } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/logShownQuery";
-import { hideEarlierPlaceholders } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
+import { makeDataAgentRunResultFromReply } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply";
+import { recordConversationAsk } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/recordConversationAsk";
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
-import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
-import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { AgentQueryResultData } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import type {
   AgentConversationState,
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-import type { DataAgentAskOptions } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
+import type { TurnOwnershipClaim } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 /** Re-exported for the chat model adapter, which builds each turn's options. */
 export type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-export {
-  buildConversationKey,
-  getScopedConversations,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversationLifecycle";
+export { buildConversationKey } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/conversationKeyHelpers";
+export { getScopedConversations } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversationLifecycle";
 export {
   createExplorerShowQuery,
   getTurnQuestionLabel,
@@ -47,6 +36,8 @@ export type AgentTurnInputs = {
   blocks: AgentContextBlocks;
   /** How the model hears each mention, masked with the vault. */
   nameOf: (ref: Gadget.Ref) => string;
+  /** Names earlier mentions for reading without activating write targets. */
+  historyNameOf?: (ref: Gadget.Ref) => string;
   /**
    * An earlier assistant reply as the model reads it in the recap, with
    * the values the vault holds masked. Called after every redaction of the
@@ -54,6 +45,8 @@ export type AgentTurnInputs = {
    * line. A device turn reads it as the chat shows it.
    */
   maskAssistantText: (text: string) => string;
+  /** Hosted-only retirement of dashboard references in cold stored history. */
+  shouldNeutralizeEarlierDashboardRefs?: boolean;
   /**
    * The agent's reply as the user reads it, with each placeholder a hosted
    * model wrote swapped for the value the vault holds. Set only on a hosted
@@ -63,204 +56,42 @@ export type AgentTurnInputs = {
   unmaskReplyText?: (text: string) => string;
   /** Lines about dashboard cards the user resolved, sent first. */
   dashboardCardLines?: readonly string[];
+  /** True when the page block carries a fresh dashboard inventory. */
+  hasFreshInventory?: boolean;
   /** Runs after a kept reply, to mark those cards heard. */
   onReplied?: () => void;
 };
 
+/**
+ * What a turn returns when the user stops it after its question was sent to
+ * the model. The agent forgets that question, and the canceled status keeps
+ * the exchange out of later recaps. A turn stopped earlier has no such
+ * status, so the next question still brings its question along.
+ */
+const STOPPED_ASK_RESULT = {
+  content: [],
+  status: { type: "incomplete", reason: "cancelled" },
+} as const satisfies ChatModelRunResult;
+
 type AskConversationDataAgentOptions = {
   conversations: Map<string, DataAgentConversation>;
   turn: Readonly<DataAgentTurnOptions>;
+  /** The claim the runner took before its setup, if it took one. */
+  preclaimed?: TurnOwnershipClaim;
   /** Runs after this turn is attached to its conversation, before the ask. */
   onConversationReady?: (conversation: DataAgentConversation) => void;
   /**
    * The turn's blocks and mention names, built from the conversation it
    * goes to, whose vault hides personal values in every block's SQL.
    */
-  buildTurnInputs?: (conversation: DataAgentConversation) => AgentTurnInputs;
+  buildTurnInputs?: (
+    conversation: DataAgentConversation,
+    context?: { isNew: boolean },
+  ) => AgentTurnInputs;
   createConversation: (
     turnRef: AgentConversationState["turnRef"],
   ) => DataAgentConversation;
 };
-
-function _buildPromptText(options: {
-  apiMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
-  isNewAgent: boolean;
-}): string {
-  const { apiMessages, isNewAgent } = options;
-  const latest = apiMessages.at(-1)?.content ?? "";
-  if (!isNewAgent || apiMessages.length <= 1) {
-    return latest;
-  }
-  const recap = apiMessages
-    .slice(0, -1)
-    .map((message) => {
-      return `${message.role === "user" ? "User" : "Assistant"}: ${message.content}`;
-    })
-    .join("\n");
-  return `Earlier in this conversation:\n${recap}\n\n${latest}`;
-}
-
-function _namedMessages(options: {
-  turn: Readonly<DataAgentTurnOptions>;
-  inputs: AgentTurnInputs | undefined;
-  isNewConversation: boolean;
-}): ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">> {
-  const { turn, inputs, isNewConversation } = options;
-  if (!inputs) {
-    return turn.apiMessages;
-  }
-  const readText = (text: string): string => {
-    return isNewConversation ? hideEarlierPlaceholders(text) : text;
-  };
-  return turn.apiMessages.map((message) => {
-    return message.role === "user"
-      ? {
-          role: message.role,
-          content: ChatMentionToken.toModelText(
-            readText(message.content),
-            inputs.nameOf,
-          ),
-        }
-      : {
-          role: message.role,
-          content: inputs.maskAssistantText(readText(message.content)),
-        };
-  });
-}
-
-function _toRunResult(
-  options: Readonly<{
-    /** The reply as the model wrote it, placeholders included. */
-    replyText: string;
-    inputs: AgentTurnInputs | undefined;
-    results: readonly AgentQueryResultData[];
-    dashboardCards: readonly AgentDashboardBlockData[];
-  }>,
-): ChatModelRunResult {
-  const { replyText, inputs } = options;
-  const shownText = inputs?.unmaskReplyText?.(replyText) ?? replyText;
-  return {
-    content: [
-      { type: "text", text: shownText },
-      ...options.results.map(AgentQueryResult.toDataPart),
-      ...options.dashboardCards.map(AgentDashboardBlock.toDataPart),
-    ],
-    ...(shownText === replyText
-      ? {}
-      : { metadata: HostedAnswerText.toMetadata(replyText) }),
-  };
-}
-
-function _replyTextOf(options: {
-  reply: Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>;
-  turn: Readonly<DataAgentTurnOptions>;
-}): string {
-  const { reply, turn } = options;
-  const mapPlacement = reply.state?.dashboardBlock?.mapPlacement;
-  return mapPlacement === "added_to_editor"
-    ? i18n._(
-        msg`Added the map to your dashboard (unsaved). Save the dashboard to keep it.`,
-      )
-    : mapPlacement === "card_shown"
-      ? i18n._(
-          msg`Ready to add the map to your dashboard. Confirm the card below to save it.`,
-        )
-      : reply.failure === "map_network_error" || reply.state?.mapNetworkError
-        ? i18n._(
-            msg`Could not verify access to this map right now. Check your connection and try again.`,
-          )
-        : reply.failure === "map_no_current"
-          ? i18n._(
-              msg`Open a dashboard or name which dashboard you want to add this map to.`,
-            )
-          : reply.failure === "map_target_unavailable"
-            ? i18n._(
-                msg`Could not find an editable dashboard to add this map to. Open a dashboard or name one you can edit.`,
-              )
-            : reply.failure === "map_unavailable" || reply.state?.mapUnavailable
-              ? turn.isOffline
-                ? i18n._(
-                    msg`Saved maps cannot be added while offline. Reconnect to discover or add saved maps.`,
-                  )
-                : i18n._(
-                    msg`That map is no longer available in this workspace.`,
-                  )
-              : reply.failure === "chart_not_built"
-                ? turn.copy.chartNotBuilt
-                : reply.text;
-}
-
-/** Inputs for `_buildTurnText`. */
-type BuildTurnTextOptions = {
-  turn: Readonly<DataAgentTurnOptions>;
-  inputs: AgentTurnInputs | undefined;
-  conversation: DataAgentConversation;
-  blocks: AgentContextBlocks;
-  isNew: boolean;
-  isRetry: boolean;
-};
-
-/** Recaps the thread or any unsent user questions for the agent's ask. */
-function _buildConversationPrompt(options: {
-  apiMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
-  lastAsk: DataAgentConversation["lastAsk"];
-  shouldRecapThread: boolean;
-}): string {
-  const { apiMessages, lastAsk, shouldRecapThread } = options;
-  if (!shouldRecapThread && lastAsk) {
-    const unsentMessages = apiMessages
-      .filter((message) => {
-        return message.role === "user";
-      })
-      .slice(lastAsk.messageCount);
-    if (unsentMessages.length > 1) {
-      return _buildPromptText({
-        apiMessages: unsentMessages,
-        isNewAgent: true,
-      });
-    }
-  }
-  return _buildPromptText({ apiMessages, isNewAgent: shouldRecapThread });
-}
-
-/** The turn's formatted prompt plus structured user-turn metadata. */
-function _buildTurnText(options: BuildTurnTextOptions): {
-  text: string;
-  askOptions: DataAgentAskOptions;
-} {
-  const { turn, inputs, conversation, blocks, isNew, isRetry } = options;
-  const { lastAsk } = conversation;
-  const shouldRecapThread = isNew || lastAsk === undefined;
-  const apiMessages = _namedMessages({
-    turn,
-    inputs,
-    isNewConversation: shouldRecapThread,
-  });
-  const text = buildAgentTurnText({
-    message: _buildConversationPrompt({
-      apiMessages,
-      lastAsk,
-      shouldRecapThread,
-    }),
-    pageBlock: blocks.pageBlock,
-    previousPageBlock: conversation.lastPageBlock,
-    attachedBlock: blocks.attachedBlock,
-    previousAttachedBlock: conversation.lastAttachedBlock,
-    mentionedBlock: blocks.mentionedBlock,
-    dashboardCardLines: inputs?.dashboardCardLines,
-    isRetry,
-  });
-  return {
-    text,
-    askOptions: makeDataAgentAskOptionsFromTurn({
-      turn,
-      inputs,
-      apiMessages,
-      conversation,
-      isNew: shouldRecapThread,
-    }),
-  };
-}
 
 function _discardTurnResults(
   options: Readonly<{
@@ -279,50 +110,84 @@ function _discardTurnResults(
   }
 }
 
-async function _askTurnConversation({
-  options,
-  selected,
-}: {
-  options: Readonly<AskConversationDataAgentOptions>;
+type AskTurnOptions = Readonly<{
+  askOptions: Readonly<AskConversationDataAgentOptions>;
   selected: Readonly<TurnConversation>;
-}): Promise<ChatModelRunResult> {
-  const { turn } = options;
+}>;
+
+/** Asks the agent. Returns undefined when the turn did not keep its reply. */
+async function _askTurnConversation(
+  options: AskTurnOptions & { onQuestionSent: () => void },
+): Promise<ChatModelRunResult | undefined> {
+  const { askOptions, selected, onQuestionSent } = options;
+  const { turn } = askOptions;
   const { conversation } = selected;
-  const { results, dashboardCards } = startConversationTurn({
-    conversation,
+  const turnState = startConversationTurn({ conversation, turn });
+  askOptions.onConversationReady?.(conversation);
+  const { inputs, blocks, built } = prepareConversationAsk({
     turn,
-  });
-  options.onConversationReady?.(conversation);
-  const inputs = options.buildTurnInputs?.(conversation);
-  const blocks = inputs?.blocks ?? {};
-  const { text, askOptions } = _buildTurnText({
-    turn,
-    inputs,
-    blocks,
-    ...selected,
+    selected,
+    buildTurnInputs: askOptions.buildTurnInputs,
   });
   const outcome = await recordConversationAsk({
     conversation,
     turn,
-    ask: () => {
-      return askAndRememberBlocks(conversation, blocks, text, askOptions);
+    ask: (signal) => {
+      return askAndRememberBlocks({
+        conversation,
+        blocks,
+        signal,
+        onQuestionSent,
+        ...built,
+      });
     },
     onKept: () => {
       inputs?.onReplied?.();
       logShownQuery({ conversation, turn });
     },
     onDiscarded: () => {
-      _discardTurnResults({ conversation, turn, results });
+      _discardTurnResults({ conversation, turn, results: turnState.results });
     },
   });
   return outcome.isKept
-    ? _toRunResult({
-        replyText: _replyTextOf({ reply: outcome.reply, turn }),
+    ? makeDataAgentRunResultFromReply({
+        reply: outcome.reply,
+        turn,
         inputs,
-        results,
-        dashboardCards,
+        ...turnState,
       })
-    : { content: [] };
+    : undefined;
+}
+
+/**
+ * Asks the agent, and returns `STOPPED_ASK_RESULT` when the user stopped the
+ * turn after the model had its question.
+ */
+async function _askUntilStopped(
+  options: AskTurnOptions,
+): Promise<ChatModelRunResult> {
+  const { turn } = options.askOptions;
+  let isQuestionSent = false;
+  const isStoppedAfterSending = (): boolean => {
+    return isQuestionSent && Boolean(turn.abortSignal?.aborted);
+  };
+  try {
+    const result = await _askTurnConversation({
+      ...options,
+      onQuestionSent: () => {
+        isQuestionSent = true;
+        turn.onQuestionSent?.();
+      },
+    });
+    return (
+      result ?? (isStoppedAfterSending() ? STOPPED_ASK_RESULT : { content: [] })
+    );
+  } catch (error) {
+    if (isStoppedAfterSending()) {
+      return STOPPED_ASK_RESULT;
+    }
+    throw error;
+  }
 }
 
 /**
@@ -330,38 +195,34 @@ async function _askTurnConversation({
  * conversation on its first turn, and returns the reply with any results
  * this turn added to the chat. `conversations` is keyed by
  * `buildConversationKey`, so follow-ups see earlier turns without colliding
- * across users or sessions. Aborting the turn's `abortSignal` stops its run.
- * A turn aborted before its run starts rejects with the abort reason; a stale
- * turn returns an empty result without stopping or evicting the active chat.
+ * across users or sessions. Aborting the turn's `abortSignal` stops its run,
+ * which then returns an empty result, with a canceled status when the model
+ * had the question. A turn aborted before its run starts, or while an offline
+ * question is prepared, rejects with the abort reason. A turn that is stale,
+ * or that a newer turn overtook, returns an empty result without stopping or
+ * evicting the newer one's chat.
  */
 export async function askConversationDataAgent(
   options: Readonly<AskConversationDataAgentOptions>,
 ): Promise<ChatModelRunResult> {
-  const { conversations, turn } = options;
+  const { turn } = options;
   turn.abortSignal?.throwIfAborted();
   if (turn.isStale?.()) {
     return { content: [] };
   }
-  const key = buildConversationKey(turn);
-  let current = conversations.get(key);
-  while (current?.activeAsk) {
-    await stopActiveAsk({
-      conversation: current,
-      activeAsk: current.activeAsk,
-      turn,
-    });
-    if (turn.isStale?.()) {
-      return { content: [] };
-    }
-    current = conversations.get(key);
+  const isOwner = claimConversationTurn(options);
+  let earlierAsk = isOwner?.() ? stopEarlierAsk(options) : undefined;
+  while (earlierAsk) {
+    await earlierAsk;
+    earlierAsk = isOwner?.() ? stopEarlierAsk(options) : undefined;
   }
   turn.abortSignal?.throwIfAborted();
-  if (turn.isStale?.()) {
+  if (!isOwner?.()) {
     return { content: [] };
   }
-  // Claim the current conversation in the same stack as the last idle check.
-  return _askTurnConversation({
-    options,
+  // Take the conversation in the same stack as the last ownership check.
+  return _askUntilStopped({
+    askOptions: options,
     selected: getTurnConversation(options),
   });
 }

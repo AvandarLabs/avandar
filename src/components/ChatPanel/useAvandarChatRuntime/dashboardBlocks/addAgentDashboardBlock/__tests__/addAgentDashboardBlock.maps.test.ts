@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/addAgentDashboardBlock";
+import { getDashboardTargetFromTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/getDashboardTargetFromTurn";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
@@ -33,6 +34,11 @@ vi.mock("@/clients/maps/readChatMap/readChatMap", () => {
   return { readChatMap: readChatMapMock };
 });
 
+vi.mock(
+  "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/getDashboardTargetFromTurn",
+  { spy: true },
+);
+
 vi.mock("@/lib/analytics/AnalyticsClient", () => {
   return { AnalyticsClient: { logEvent: vi.fn() } };
 });
@@ -54,6 +60,7 @@ const EDITOR_STATE = {
 function _turn(overrides: Partial<DataAgentTurnOptions>): DataAgentTurnOptions {
   return {
     workspaceId: "ws-1",
+    apiMessages: [],
     pageContext: {
       app: "dashboard",
       dashboard: { id: "d-open", name: "COVID 2022", tiles: [] },
@@ -117,6 +124,39 @@ describe("addAgentDashboardBlock maps", () => {
       expect(canEditWorkspaceDashboardMock).toHaveBeenCalledTimes(1);
       expect(AnalyticsClient.logEvent).toHaveBeenCalledTimes(1);
     });
+
+    it.each([
+      { canEdit: false, expectedOutcome: "no_current", deliveries: 0 },
+      { canEdit: true, expectedOutcome: "added_to_editor", deliveries: 1 },
+    ])(
+      "returns $expectedOutcome for a resolved map editor",
+      async ({ canEdit, expectedOutcome, deliveries }) => {
+        const turn = _turn({});
+        const cards: AgentDashboardBlockData[] = [];
+        vi.mocked(getDashboardTargetFromTurn).mockResolvedValueOnce({
+          kind: "editor",
+          dashboardId: "d-open",
+        });
+        canEditWorkspaceDashboardMock.mockResolvedValue(canEdit);
+
+        const outcome = await addAgentDashboardBlock({
+          turn,
+          cards,
+          request: { dashboard: "Sales overview", block: MAP },
+        });
+
+        expect(canEditWorkspaceDashboardMock).toHaveBeenCalledWith({
+          workspaceId: "ws-1",
+          dashboardId: "d-open",
+        });
+        expect(outcome).toEqual({ kind: expectedOutcome });
+        expect(
+          turn.dashboardEditor?.dispatch.queuePendingBlock,
+        ).toHaveBeenCalledTimes(deliveries);
+        expect(cards).toEqual([]);
+        expect(AnalyticsClient.logEvent).toHaveBeenCalledTimes(deliveries);
+      },
+    );
 
     it("shows a pending card for a verified Map on another dashboard", async () => {
       const cards: AgentDashboardBlockData[] = [];
@@ -194,6 +234,46 @@ describe("addAgentDashboardBlock maps", () => {
         turn.dashboardEditor?.dispatch.queuePendingBlock,
       ).not.toHaveBeenCalled();
     });
+
+    it.each([
+      { delivery: "applied", expected: "added_to_editor", events: 1 },
+      { delivery: "stale", expected: "stale", events: 0 },
+    ])(
+      "returns $expected when the bridge settles during editor load",
+      async ({ delivery, expected, events }) => {
+        const submit = vi.fn().mockResolvedValue(delivery);
+        const turn = _turn({
+          dashboardEditor: createPartialDoubleForTest<
+            NonNullable<DataAgentTurnOptions["dashboardEditor"]>
+          >({
+            dispatch: { queuePendingBlock: vi.fn() },
+            getState: () => {
+              return { ...EDITOR_STATE, activeDashboardId: undefined };
+            },
+            route: { dashboardId: "d-open", epoch: 3 },
+            bridge: {
+              getRoute: () => {
+                return { dashboardId: "d-open", epoch: 3 };
+              },
+              submit,
+            },
+          }),
+        });
+
+        const outcome = await addAgentDashboardBlock({
+          turn,
+          cards: [],
+          request: { dashboard: "current", block: MAP },
+        });
+
+        expect(outcome).toEqual({ kind: expected });
+        expect(submit).toHaveBeenCalledTimes(1);
+        expect(submit).toHaveBeenCalledWith(
+          expect.objectContaining({ dashboardId: "d-open", epoch: 3 }),
+        );
+        expect(AnalyticsClient.logEvent).toHaveBeenCalledTimes(events);
+      },
+    );
 
     it("returns stale when the turn becomes stale during the access check", async () => {
       let stale = false;

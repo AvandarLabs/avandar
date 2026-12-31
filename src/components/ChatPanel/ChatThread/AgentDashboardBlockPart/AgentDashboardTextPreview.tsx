@@ -1,11 +1,11 @@
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Stack, Text } from "@mantine/core";
-import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
+import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { ReactNode } from "react";
 
 type TextBlock = Exclude<
-  AgentDashboardBlockData["block"],
+  ChatGeneratedDashboardBlock,
   { kind: "DataViz" | "Map" }
 >;
 

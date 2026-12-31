@@ -43,6 +43,28 @@ function renderManagerHooks() {
 }
 
 describe("DashboardEditorStateManager", () => {
+  it("disarms provisional recovery on explicit Save without changing the dirty draft", () => {
+    const { result } = renderManagerHooks();
+    const editorData = createEditorData();
+    act(() => {
+      result.current.dispatch.setActiveDashboard({
+        dashboardId: "dashboard-id",
+        editorData,
+        hasPendingSave: true,
+      });
+    });
+    const before = result.current.state;
+    expect(before.hasUnsavedChanges).toBe(true);
+    expect(before.pendingRecoveryProvisional).toBe(true);
+    act(() => {
+      result.current.dispatch.noteExplicitSaveAttempt();
+    });
+    expect(result.current.state).toEqual({
+      ...before,
+      pendingRecoveryProvisional: false,
+    });
+  });
+
   it("appends each generated block once and remounts Puck via the revision", () => {
     const { result } = renderManagerHooks();
     const block = createBlock("generated-block");
@@ -86,7 +108,7 @@ describe("DashboardEditorStateManager", () => {
 
     // The block is buffered, not dropped, and the canvas is untouched so far.
     expect(result.current.state.editorData).toBeUndefined();
-    expect(result.current.state.pendingBlocks).toHaveLength(1);
+    expect(result.current.state.pendingEdits).toHaveLength(1);
 
     // The editor finishes mounting and registers itself.
     act(() => {
@@ -146,7 +168,7 @@ describe("DashboardEditorStateManager", () => {
     });
 
     expect(result.current.state.editorData?.content).toEqual([]);
-    expect(result.current.state.pendingBlocks).toHaveLength(0);
+    expect(result.current.state.pendingEdits).toHaveLength(0);
   });
 
   it("absorbs a buffered block once it appears in editor data so it does not resurrect", () => {
@@ -164,7 +186,7 @@ describe("DashboardEditorStateManager", () => {
         editorData: createEditorData(),
       });
     });
-    expect(result.current.state.pendingBlocks).toHaveLength(1);
+    expect(result.current.state.pendingEdits).toHaveLength(1);
 
     // Puck echoes the content back (it now owns the block).
     act(() => {
@@ -173,7 +195,7 @@ describe("DashboardEditorStateManager", () => {
         content: [block],
       } as AvaPageData);
     });
-    expect(result.current.state.pendingBlocks).toHaveLength(0);
+    expect(result.current.state.pendingEdits).toHaveLength(0);
 
     // The user deletes the block; it must stay gone on a later remount.
     act(() => {
@@ -202,11 +224,19 @@ describe("DashboardEditorStateManager", () => {
       });
       result.current.dispatch.updateEditorData(older);
       result.current.dispatch.updateEditorData(newer);
-      result.current.dispatch.markSaved(older);
+      result.current.dispatch.markSaved({
+        dashboardId: "dashboard-id",
+        epoch: 0,
+        savedData: older,
+      });
     });
     expect(result.current.state.hasUnsavedChanges).toBe(true);
     act(() => {
-      return result.current.dispatch.markSaved(newer);
+      return result.current.dispatch.markSaved({
+        dashboardId: "dashboard-id",
+        epoch: 0,
+        savedData: newer,
+      });
     });
     expect(result.current.state.hasUnsavedChanges).toBe(false);
     expect(result.current.state.pendingBlocks).toEqual([]);
@@ -234,5 +264,75 @@ describe("DashboardEditorStateManager", () => {
     });
 
     expect(result.current.state.hasUnsavedChanges).toBe(false);
+  });
+
+  it("ignores a stale Puck echo from an earlier revision or another dashboard", () => {
+    const { result } = renderManagerHooks();
+
+    act(() => {
+      result.current.dispatch.setActiveDashboard({
+        dashboardId: "dashboard-id",
+        editorData: createPartialDoubleForTest<AvaPageData>({
+          root: { props: { title: "Before" } },
+          content: [],
+        }),
+      });
+      result.current.dispatch.queuePendingEdit({
+        dashboardId: "dashboard-id",
+        pendingId: "rename-1",
+        edit: { kind: "rename", title: "After" },
+      });
+    });
+
+    const latestRevision = result.current.state.editorRevision;
+    expect(result.current.state.editorData?.root.props?.title).toBe("After");
+
+    act(() => {
+      result.current.dispatch.updateEditorData({
+        dashboardId: "dashboard-id",
+        revision: latestRevision - 1,
+        editorData: createPartialDoubleForTest<AvaPageData>({
+          root: { props: { title: "Stale Echo" } },
+          content: [],
+        }),
+      });
+      result.current.dispatch.updateEditorData({
+        dashboardId: "other-dashboard",
+        revision: latestRevision,
+        editorData: createPartialDoubleForTest<AvaPageData>({
+          root: { props: { title: "Other Echo" } },
+          content: [],
+        }),
+      });
+    });
+
+    expect(result.current.state.editorData?.root.props?.title).toBe("After");
+  });
+
+  it("keeps later edits dirty when an earlier markSaved completes", () => {
+    const { result } = renderManagerHooks();
+    const initial = createPartialDoubleForTest<AvaPageData>({
+      root: { props: { title: "First" } },
+      content: [],
+    });
+    const newer = createPartialDoubleForTest<AvaPageData>({
+      root: { props: { title: "Second" } },
+      content: [],
+    });
+
+    act(() => {
+      result.current.dispatch.setActiveDashboard({
+        dashboardId: "dashboard-id",
+        editorData: initial,
+      });
+      result.current.dispatch.updateEditorData(newer);
+      result.current.dispatch.markSaved({
+        dashboardId: "dashboard-id",
+        epoch: 1,
+        savedData: initial,
+      });
+    });
+
+    expect(result.current.state.hasUnsavedChanges).toBe(true);
   });
 });

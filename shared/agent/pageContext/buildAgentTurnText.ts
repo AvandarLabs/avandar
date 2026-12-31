@@ -20,14 +20,18 @@ export const TRY_AGAIN_LINE =
 function _pageText({
   pageBlock,
   previousPageBlock,
+  hasFreshInventory,
 }: {
   pageBlock: string | undefined;
   previousPageBlock: string | undefined;
+  hasFreshInventory?: boolean;
 }): string | undefined {
   if (pageBlock === undefined) {
     return undefined;
   }
-  return pageBlock === previousPageBlock ? PAGE_UNCHANGED_BLOCK : pageBlock;
+  return !hasFreshInventory && pageBlock === previousPageBlock
+    ? PAGE_UNCHANGED_BLOCK
+    : pageBlock;
 }
 
 function _attachedText({
@@ -60,6 +64,12 @@ type BuildAgentTurnTextOptions = {
    */
   dashboardCardLines?: readonly string[];
   /**
+   * When true, always include the full `<current_page>` block even if its
+   * text matches the previous turn, because it carries fresh turn-local
+   * dashboard inventory tokens.
+   */
+  hasFreshInventory?: boolean;
+  /**
    * A hosted Try again of the latest answer: the line goes before the
    * message.
    */
@@ -84,6 +94,7 @@ export function buildAgentTurnText(
     _pageText({
       pageBlock: options.pageBlock,
       previousPageBlock: options.previousPageBlock,
+      hasFreshInventory: options.hasFreshInventory,
     }),
     _attachedText({
       attachedBlock: options.attachedBlock,

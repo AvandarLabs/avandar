@@ -73,76 +73,85 @@ function _createQueryChain(resolveRows: () => Promise<{ data: unknown }>) {
 }
 
 describe("loadAgentStreamContext", () => {
-  it("includes the saved map after dataset, plugin, map, and workspace queries start", async () => {
-    const datasetsGate = _deferred<void>();
-    const startedTables: string[] = [];
+  it.each(["data-agent-v7", "data-agent-v9"] as const)(
+    "includes the saved map for %s after dataset, plugin, map, and workspace queries start",
+    async (promptId) => {
+      const datasetsGate = _deferred<void>();
+      const startedTables: string[] = [];
 
-    const client = createPartialDoubleForTest<AvaSupabaseClient>({
-      from: (table: string) => {
-        startedTables.push(table);
-        return _createQueryChain(() => {
-          return _buildTableRows({ table, datasetsGate: datasetsGate.promise });
-        });
-      },
-    });
+      const client = createPartialDoubleForTest<AvaSupabaseClient>({
+        from: (table: string) => {
+          startedTables.push(table);
+          return _createQueryChain(() => {
+            return _buildTableRows({
+              table,
+              datasetsGate: datasetsGate.promise,
+            });
+          });
+        },
+      });
 
-    const pending = loadAgentStreamContext({
-      supabaseClient: client,
-      workspaceId: WORKSPACE_ID,
-      promptId: "data-agent-v7",
-      clientMessages: [{ role: "user", content: "Show origins map" }],
-      today: "2026-12-21",
-    });
+      const pending = loadAgentStreamContext({
+        supabaseClient: client,
+        workspaceId: WORKSPACE_ID,
+        promptId,
+        clientMessages: [{ role: "user", content: "Show origins map" }],
+        today: "2026-12-21",
+      });
 
-    await Promise.resolve();
-    expect(startedTables).toContain("datasets");
-    expect(startedTables).toContain("plugin_installations");
-    expect(startedTables).toContain("maps");
-    expect(startedTables).toContain("workspaces");
+      await Promise.resolve();
+      expect(startedTables).toContain("datasets");
+      expect(startedTables).toContain("plugin_installations");
+      expect(startedTables).toContain("maps");
+      expect(startedTables).toContain("workspaces");
 
-    datasetsGate.resolve();
-    const context = await pending;
+      datasetsGate.resolve();
+      const context = await pending;
 
-    expect(context.systemPrompt).toContain(MAP_ID);
-    expect(context.systemPrompt).toContain("Origins");
-  });
+      expect(context.systemPrompt).toContain(MAP_ID);
+      expect(context.systemPrompt).toContain("Origins");
+    },
+  );
 
-  it("skips map queries for v6 prompt requests", async () => {
-    const queriedTables: string[] = [];
-    const client = createPartialDoubleForTest<AvaSupabaseClient>({
-      from: (table: string) => {
-        queriedTables.push(table);
-        const chain = {
-          select: () => {
-            return chain;
-          },
-          eq: () => {
-            return chain;
-          },
-          in: () => {
-            return chain;
-          },
-          order: () => {
-            return chain;
-          },
-          throwOnError: async () => {
-            return { data: [] };
-          },
-        };
-        return chain;
-      },
-    });
+  it.each(["data-agent-v6", "data-agent-v8"] as const)(
+    "skips map queries for %s prompt requests",
+    async (promptId) => {
+      const queriedTables: string[] = [];
+      const client = createPartialDoubleForTest<AvaSupabaseClient>({
+        from: (table: string) => {
+          queriedTables.push(table);
+          const chain = {
+            select: () => {
+              return chain;
+            },
+            eq: () => {
+              return chain;
+            },
+            in: () => {
+              return chain;
+            },
+            order: () => {
+              return chain;
+            },
+            throwOnError: async () => {
+              return { data: [] };
+            },
+          };
+          return chain;
+        },
+      });
 
-    const context = await loadAgentStreamContext({
-      supabaseClient: client,
-      workspaceId: WORKSPACE_ID,
-      promptId: "data-agent-v6",
-      clientMessages: [{ role: "user", content: "Total rows" }],
-      today: "2026-12-21",
-    });
+      const context = await loadAgentStreamContext({
+        supabaseClient: client,
+        workspaceId: WORKSPACE_ID,
+        promptId,
+        clientMessages: [{ role: "user", content: "Total rows" }],
+        today: "2026-12-21",
+      });
 
-    expect(context.systemPrompt).not.toContain("<dashboard_maps>");
-    expect(queriedTables).not.toContain("maps");
-    expect(queriedTables).not.toContain("workspaces");
-  });
+      expect(context.systemPrompt).not.toContain("<dashboard_maps>");
+      expect(queriedTables).not.toContain("maps");
+      expect(queriedTables).not.toContain("workspaces");
+    },
+  );
 });

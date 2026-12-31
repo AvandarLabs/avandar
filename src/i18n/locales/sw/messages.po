@@ -140,6 +140,10 @@ msgid "{count, plural, one {# value in the data has no target value.} other {# "
 msgstr "{count, plural, one {# thamani katika data haina thamani lengwa.} other "
 "{# thamani katika data hazina thamani lengwa.}}"
 
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Could not add the block to the dashboard."
+msgstr "Haikuweza kuongeza block kwenye dashibodi."
+
 #. placeholder {0}: counts.attachedCount
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryText.tsx
 msgid "{0, plural, one {Nothing in your data changes. # column keeps its "
@@ -270,6 +274,11 @@ msgstr "Safu 0"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 msgid "{0} label"
 msgstr "Lebo ya {0}"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Ready to rename the dashboard to \"{title}\". Confirm below to save."
+msgstr "Tayari kubadilisha jina la dashibodi kuwa \"{title}\". Thibitisha hapa "
+"chini ili kuhifadhi."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Monthly"
@@ -985,7 +994,7 @@ msgstr "Haikuweza kubaini jedwali msingi kutoka kwenye kifungu cha FROM."
 msgid "People"
 msgstr "Watu"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
 msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 "saved maps."
 msgstr "Ramani zilizohifadhiwa haziwezi kuongezwa ukiwa nje ya mtandao. "
@@ -1257,6 +1266,10 @@ msgstr "Mpaka unaobishaniwa au usioamuliwa"
 msgid "Delete map?"
 msgstr "Ungependa kufuta ramani?"
 
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "That dashboard is no longer available to rename."
+msgstr "Dashibodi hiyo haipatikani tena kwa kubadilisha jina."
+
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapActions.tsx
 msgid "Use this basemap"
 msgstr "Tumia ramani hii ya msingi"
@@ -1526,6 +1539,10 @@ msgstr "Fungua data"
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "All fields"
 msgstr "Sehemu zote"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Open that dashboard first to rename it."
+msgstr "Fungua dashibodi hiyo kwanza ili ubadilishe jina lake."
 
 #: src/views/GisApp/shell/AnnotationTextOverlay/AnnotationTextSelectFrame.tsx
 msgid "Resize annotation text"
@@ -2166,6 +2183,11 @@ msgstr "Uainishaji"
 #: src/components/permissions/ShareResourceModal/SharePrincipalRow/SharePrincipalRowControls.tsx
 msgid "Remove access for {displayName}"
 msgstr "Ondoa ufikiaji kwa {displayName}"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Renamed in the open editor. Save the dashboard to keep it."
+msgstr "Jina limebadilishwa kwenye kihariri kilichofunguliwa. Hifadhi dashibodi "
+"ili kulihifadhi."
 
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveMenu.tsx
 msgid "Run a query first."
@@ -3301,6 +3323,11 @@ msgstr "Ninaelewa kuwa hii inabadilisha {datasetName} kwa workspace nzima"
 msgid "Data it can read"
 msgstr "Data inayoweza kusoma"
 
+#. placeholder {0}: placement.ordinal
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
+msgid "Placement: before block #{0}"
+msgstr "Mahali: kabla ya block #{0}"
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/HowAppliedCell.tsx
 msgid "Changed the data"
 msgstr "Data imebadilishwa"
@@ -3311,7 +3338,7 @@ msgid "You need edit access to the combined dataset to update it."
 msgstr "Unahitaji ruhusa ya kuhariri seti ya data iliyounganishwa ili "
 "kuisasisha."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
 msgid "Open a dashboard or name which dashboard you want to add this map to."
 msgstr "Fungua dashibodi au taja dashibodi unayotaka kuongeza ramani hii."
 
@@ -3471,6 +3498,10 @@ msgid "No entries yet. Add one for each kind of column this dictionary "
 "describes."
 msgstr "Bado hakuna maingizo. Ongeza moja kwa kila aina ya safu ambayo kamusi "
 "hii inaelezea."
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Could not rename the dashboard."
+msgstr "Haikuweza kubadilisha jina la dashibodi."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
@@ -3670,6 +3701,12 @@ msgstr "Anwani ya barua pepe"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Smooth"
 msgstr "Laini"
+
+#: src/views/DashboardApp/DashboardEditorView/DashboardEditorView.tsx
+msgid "This dashboard changed since you opened it. Copy your changes, then "
+"reopen it before saving."
+msgstr "Dashibodi hii imebadilika tangu ulipoifungua. Nakili mabadiliko yako, "
+"kisha ifungue tena kabla ya kuhifadhi."
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributeRow.tsx
 msgid "Enter a name for the field"
@@ -4768,6 +4805,10 @@ msgid "Your update was not posted. It is still in the box, so you can try "
 msgstr "Sasisho lako halikuchapishwa. Bado liko kwenye kisanduku, kwa hivyo "
 "unaweza kujaribu tena."
 
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "The query failed. The dashboard was not renamed."
+msgstr "Hoja imeshindwa. Jina la dashibodi halikubadilishwa."
+
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "PDF downloaded."
 msgstr "PDF imeshukuliwa."
@@ -4873,6 +4914,10 @@ msgstr "Kila mfululizo ni safu ya nambari iliyopangwa kwenye mhimili wa Y. "
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesToolbar.tsx
 msgid "Filter entries"
 msgstr "Chuja maingizo"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "The query failed. No block was added to the dashboard."
+msgstr "Hoja imeshindwa. Hakuna block iliyoongezwa kwenye dashibodi."
 
 #: src/components/RichText/RichTextComposer/RichTextComposerToolbar.tsx
 msgid "Mention a teammate or link a dashboard, dataset, or case"
@@ -5585,6 +5630,10 @@ msgstr "Hakuna safu katika {0} iliyotambuliwa kwa jina kuwa koordinati. Chagua "
 msgid "Assignee unavailable"
 msgstr "Anayekabidhiwa hayupo"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedDashboardEdit.ts
+msgid "Remember to Save your changes."
+msgstr "Kumbuka kuhifadhi mabadiliko yako."
+
 #: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
 msgid "We couldn't check which columns \"{chartName}\" uses from "
 "\"{datasetName}\". Look at the published dashboard to make sure it "
@@ -5993,7 +6042,7 @@ msgstr "Imeondolewa"
 msgid "Untitled crosswalk"
 msgstr "Crosswalk isiyo na kichwa"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/buildTurnResponseHandlers.ts
 msgid "Could not create those case types"
 msgstr "Imeshindwa kuunda aina hizo za kesi"
 
@@ -6006,7 +6055,7 @@ msgid "Installed"
 msgstr "Imesakinishwa"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
 msgid "Could not verify access to this map right now. Check your connection and "
 "try again."
 msgstr "Imeshindikana kuthibitisha ufikiaji wa ramani hii kwa sasa. Angalia "
@@ -6034,6 +6083,11 @@ msgstr "Huenda imefutwa, au huna ufikiaji. Mwombe mwandishi wa maoni ashiriki "
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Give this code list a name."
 msgstr "Ipe orodha hii ya misimbo jina."
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "The query returned no rows. No block was added to the dashboard."
+msgstr "Hoja haikurejesha safu zozote. Hakuna block iliyoongezwa kwenye "
+"dashibodi."
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Bring a spreadsheet into Avandar."
@@ -6351,6 +6405,11 @@ msgstr "Hakuna maelezo"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveWhatHappensCell.tsx
 msgid "Back to the original values"
 msgstr "Rudi kwenye thamani asili"
+
+#. placeholder {0}: card.proposal.title
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
+msgid "New title: \"{0}\""
+msgstr "Jina jipya: \"{0}\""
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDescription.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedRecordGroups/AssignedRecordGroups.tsx
@@ -6716,6 +6775,10 @@ msgstr "Inachekesha"
 msgid "{0} distinct"
 msgstr "{0} tofauti"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Dashboard already had that title."
+msgstr "Dashibodi ilikuwa tayari na jina hilo."
+
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
 msgid "QR code"
 msgstr "Nambari ya QR"
@@ -6888,6 +6951,11 @@ msgstr "Bar"
 #: src/views/IndividualManagerApp/IndividualSelectionEmptyState/IndividualSelectionEmptyState.tsx
 msgid "No {conceptName} records yet"
 msgstr "Bado hakuna rekodi za {conceptName}"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Renamed this dashboard to \"{title}\". Remember to Save your changes."
+msgstr "Jina la dashibodi hii limebadilishwa kuwa \"{title}\". Kumbuka "
+"Kuhifadhi mabadiliko yako."
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardChartPreview.tsx
 msgid "This chart has no rows yet."
@@ -8116,6 +8184,10 @@ msgstr "Thamani zilizopangiliwa"
 msgid "Count how many rows there are in {datasetName}"
 msgstr "Hesabu ni mistari mingapi katika {datasetName}"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Dashboard renamed."
+msgstr "Jina la dashibodi limebadilishwa."
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/AddColumnForm.tsx
 msgid "Column name"
 msgstr "Jina la safu"
@@ -8243,6 +8315,10 @@ msgstr "{lengthValue} m"
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 msgid "{0} detected"
 msgstr "{0} imegunduliwa"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "The query result is shown. The dashboard was not renamed."
+msgstr "Matokeo ya hoja yanaonyeshwa. Jina la dashibodi halikubadilishwa."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceDangerZone.tsx
 msgid "Delete this workspace"
@@ -8706,7 +8782,7 @@ msgid "Color"
 msgstr "Rangi"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
 msgid "That map is no longer available in this workspace."
 msgstr "Ramani hiyo haipatikani tena katika nafasi hii ya kazi."
 
@@ -8824,6 +8900,10 @@ msgstr "{pluginName} inahitaji rekodi hizi kabla ya kusakinishwa."
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationBreakHandles/ClassificationBreakHandles.tsx
 msgid "Break {0} of {1}, {value}"
 msgstr "Sehemu {0} kati ya {1}, {value}"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "That dashboard is no longer available to edit."
+msgstr "Dashibodi hiyo haipatikani tena kwa kuhaririwa."
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "Blocks:"
@@ -9047,6 +9127,11 @@ msgstr "Imeshindikana kufungua tovuti ya malipo. Tafadhali jaribu tena baadaye."
 #: src/views/GisApp/panels/LayerInspector/DataSection/TimeColumnSelect/TimeColumnSelect.tsx
 msgid "Time column"
 msgstr "Safu ya muda"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Added the block to your dashboard. Remember to Save your changes."
+msgstr "Block imeongezwa kwenye dashibodi yako. Kumbuka Kuhifadhi mabadiliko "
+"yako."
 
 #. placeholder {0}: entry.count
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
@@ -10045,6 +10130,11 @@ msgid "This is a Google Sheet. Add it from Connectors so it stays connected."
 msgstr "Hii ni Google Sheet. Iongeze kutoka kwenye Viunganishi ili ibaki "
 "imeunganishwa."
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPart.tsx
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPlaceholder.tsx
+msgid "Rename dashboard"
+msgstr "Badilisha jina la dashibodi"
+
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogTable.tsx
 msgid "Detected"
 msgstr "Imetambuliwa"
@@ -10372,6 +10462,10 @@ msgstr "aina"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/HighlightValuesBelowInput.tsx
 msgid "Below {threshold}%"
 msgstr "Chini ya {threshold}%"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Already on the dashboard."
+msgstr "Tayari iko kwenye dashibodi."
 
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "All changes saved"
@@ -10842,6 +10936,12 @@ msgstr "Kutoka nyekundu hadi bluu"
 msgid "{entryName} · {codeListName}"
 msgstr "{entryName} · {codeListName}"
 
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Open that dashboard first so I can place the block relative to its "
+"content."
+msgstr "Fungua dashibodi hiyo kwanza ili niweze kuweka block kulingana na "
+"maudhui yake."
+
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairOptions.tsx
 msgid "Also accept"
 msgstr "Pia kubali"
@@ -11025,6 +11125,11 @@ msgid "{totalCount, plural, one {# feature} other {# features}} in {layerName} "
 "within {distanceText} of {sourceLayerName}"
 msgstr "{totalCount, plural, one {# kipengele} other {# vipengele}} katika "
 "{layerName} ndani ya {distanceText} kutoka {sourceLayerName}"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "The query result is shown. No block was added to the dashboard."
+msgstr "Matokeo ya hoja yanaonyeshwa. Hakuna block iliyoongezwa kwenye "
+"dashibodi."
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Let's let others see your dashboard"
@@ -11386,6 +11491,10 @@ msgstr "Futa kichujio cha eneo"
 msgid "Copied!"
 msgstr "Imekopiwa!"
 
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "This dashboard is already named \"{title}\"."
+msgstr "Dashibodi hii tayari inaitwa \"{title}\"."
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
 msgid "date"
 msgstr "tarehe"
@@ -11394,6 +11503,11 @@ msgstr "tarehe"
 msgid "This dashboard doesn't reference any datasets: nothing to publish."
 msgstr "Dashibodi hii hairejelei seti yoyote ya data: hakuna kitu cha "
 "kuchapisha."
+
+#. placeholder {0}: placement.ordinal
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
+msgid "Placement: after block #{0}"
+msgstr "Mahali: baada ya block #{0}"
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "does not match regex"
@@ -12174,6 +12288,14 @@ msgstr "Aina ya Uonyeshaji"
 msgid "Latitude and longitude must both be numbers."
 msgstr "Latitudo na longitudo zote lazima ziwe nambari."
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Confirmed the item matched the open editor draft while the editor had "
+"unsaved changes. Save the dashboard to keep unsaved changes."
+msgstr "Imethibitishwa kuwa kipengee kinalingana na rasimu iliyo kwenye "
+"kihariri kilichofunguliwa, huku kihariri kikiwa na mabadiliko ambayo "
+"hayajahifadhiwa. Hifadhi dashibodi ili kuhifadhi mabadiliko ambayo "
+"hayajahifadhiwa."
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
@@ -12477,7 +12599,7 @@ msgstr "Tovuti inayopangisha faili haikujibu. Hili linaweza kuwa la muda."
 msgid "Shares one code list with {sharedList}."
 msgstr "Inashiriki orodha moja ya misimbo na {sharedList}."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
 msgid "Could not find an editable dashboard to add this map to. Open a "
 "dashboard or name one you can edit."
 msgstr "Haikuweza kupata dashibodi inayoweza kuhaririwa ya kuongeza ramani hii. "
@@ -12545,6 +12667,10 @@ msgstr "{chartCount, plural, one {# chati} other {# chati}}"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx
 msgid "Custom colors"
 msgstr "Rangi maalum"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "The dashboard was not renamed."
+msgstr "Jina la dashibodi halikubadilishwa."
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/UploadedFileBar/UploadedFileBar.tsx
 msgid "Use a link"
@@ -13737,7 +13863,7 @@ msgstr "Anwani ya barua pepe imeboreshwa"
 msgid "Sign in with a different account"
 msgstr "Ingia ukitumia akaunti tofauti"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
 msgid "Ready to add the map to your dashboard. Confirm the card below to save "
 "it."
 msgstr "Uko tayari kuongeza ramani kwenye dashibodi yako. Thibitisha kadi iliyo "
@@ -13950,6 +14076,11 @@ msgstr "Tarehe"
 msgid "Column 2"
 msgstr "Safu wima ya 2"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Could not find that position, so it was added at the bottom of the "
+"dashboard."
+msgstr "Haikuweza kupata nafasi hiyo, kwa hivyo iliongezwa chini ya dashibodi."
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useRequestCatalogParquetCopy.ts
 msgid "Data not ready"
 msgstr "Data haiko tayari"
@@ -14057,6 +14188,10 @@ msgid "Avandar couldn't check your access to {existingName}. Reload the page "
 "and try again."
 msgstr "Avandar haikuweza kuangalia ufikiaji wako wa {existingName}. Pakia upya "
 "ukurasa na ujaribu tena."
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
+msgid "Placement: top"
+msgstr "Mahali: juu"
 
 #. placeholder {0}: vizTypeLabel(vizType)
 #. placeholder {1}: limit.max
@@ -14190,6 +14325,12 @@ msgid "Give each source value its target value. Suggestions are only a starting 
 "point."
 msgstr "Wape kila thamani ya chanzo thamani yake lengwa. Mapendekezo ni mwanzo "
 "tu."
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Could not find that position, so I added the block at the bottom of your "
+"dashboard. Remember to Save your changes."
+msgstr "Haikuweza kupata nafasi hiyo, kwa hivyo nimeongeza block chini ya "
+"dashibodi yako. Kumbuka Kuhifadhi mabadiliko yako."
 
 #. placeholder {0}: bookmark.name
 #: src/views/GisApp/shell/MapTopBar/ViewsMenu/BookmarkMenuItems.tsx
@@ -14863,8 +15004,8 @@ msgid "The dictionary was not saved. Check the highlighted fields and try "
 "again."
 msgstr "Kamusi haikuhifadhiwa. Kagua sehemu zilizoangaziwa na ujaribu tena."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedDashboardEdit.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."
@@ -16098,6 +16239,10 @@ msgstr "Unahitaji ufikiaji wa kuhariri Case Records ili kukabidhi rekodi."
 msgid "Ask your first question"
 msgstr "Uliza swali lako la kwanza"
 
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "The query returned no rows. The dashboard was not renamed."
+msgstr "Hoja haikurejesha safu zozote. Jina la dashibodi halikubadilishwa."
+
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Unavailable dataset"
 msgstr "Seti ya data haipatikani"
@@ -16556,6 +16701,12 @@ msgstr "ni kubwa kuliko"
 msgid "Close"
 msgstr "Funga"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Could not find that position, so it was added at the bottom of the open "
+"editor. Save the dashboard to keep it."
+msgstr "Haikuweza kupata nafasi hiyo, kwa hivyo iliongezwa chini ya kihariri "
+"kilichofunguliwa. Hifadhi dashibodi ili kulihifadhi."
+
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 msgid "Link"
 msgstr "Kiungo"
@@ -16619,6 +16770,10 @@ msgstr "Dashibodi hii imechapishwa hadharani."
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Unavailable dashboard tile"
 msgstr "Kigae cha dashibodi hakipatikani"
+
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "That block is already on your dashboard."
+msgstr "Block hiyo tayari iko kwenye dashibodi yako."
 
 #: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/FeatureInspector/FeatureFields.tsx
@@ -16819,6 +16974,11 @@ msgid "Only the first {MAX_DESCRIBED_MENTIONS} mentions are described to the "
 msgstr "Ni mitajo {MAX_DESCRIBED_MENTIONS} ya kwanza tu inayoelezwa kwa "
 "msaidizi."
 
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
+msgid "Ready to add the block to the dashboard. Confirm below to save."
+msgstr "Tayari kuongeza block kwenye dashibodi. Thibitisha hapa chini ili "
+"kuhifadhi."
+
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsForm.tsx
 msgid "Loading chart settings"
 msgstr "Inapakia mipangilio ya chati"
@@ -16900,6 +17060,14 @@ msgstr "Kuinua mpango hadi {newPlanName} ({newPlanSubType})"
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "SELECT expression of type \"{exprType}\" is not supported by the form."
 msgstr "Usemi wa SELECT wa aina \"{exprType}\" hautumiki na fomu."
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+msgid "Confirmed the title matched the open editor draft while the editor had "
+"unsaved changes. Save the dashboard to keep unsaved changes."
+msgstr "Imethibitishwa kuwa jina linalingana na rasimu iliyo kwenye kihariri "
+"kilichofunguliwa, huku kihariri kikiwa na mabadiliko ambayo "
+"hayajahifadhiwa. Hifadhi dashibodi ili kuhifadhi mabadiliko ambayo "
+"hayajahifadhiwa."
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceMapTool.tsx
 msgid "Add a place"

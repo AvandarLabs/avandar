@@ -1,3 +1,4 @@
+import { REDACTED_DASHBOARD_NAME } from "$/agent/dashboardBlocks/dashboardCardLine.ts";
 import { MAX_PAGE_SQL_CHARACTERS } from "$/agent/pageContext/AgentPageContext.ts";
 import { SqlLiterals } from "$/agent/pageContext/SqlLiterals.ts";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
@@ -80,14 +81,66 @@ const NON_PLACEHOLDER_LT = /<(?!value [1-9]\d*>)/g;
 /** A chart's title in a block when its own looks like personal data. */
 export const REDACTED_TILE_TITLE = "Untitled chart";
 
+/**
+ * One dashboard name that is about to be written into text for the model,
+ * with the dashboard it belongs to when that is known. Block builders pass
+ * it to a `FormatDashboardName` so the name can be masked or replaced.
+ */
+export type FormatDashboardNameInput = {
+  dashboardId?: string;
+  name: string;
+  /** The current page name wins over saved names for this turn. */
+  authoritative?: boolean;
+};
+
+/**
+ * Returns the text that stands for a dashboard's name in what the model
+ * reads. Supplied by a caller that needs its own masking, for example a
+ * hosted turn that shows an opaque `[dashboard N]` reference.
+ */
+export type FormatDashboardName = (options: FormatDashboardNameInput) => string;
+
 /** What rendering a block needs once every piece of its SQL is redacted. */
 export type BlockRenderOptions = Readonly<{
   aliases: readonly SqlTableAlias.T[];
-  /** True when a chart title looks like personal data. */
+  /** True when a chart title or dashboard name looks like personal data. */
   isSensitive?: (text: string) => boolean;
   /** Hides values that page SQL revealed, in names and titles. */
   mask: (text: string) => string;
+  /**
+   * Formats a dashboard name for the model (e.g. assigning a scoped opaque
+   * alias on hosted turns when safety cannot be proven).
+   */
+  formatDashboardName?: FormatDashboardName;
 }>;
+
+/**
+ * Formats a dashboard name consistently across `<current_page>`, `<attached>`,
+ * `<mentioned>`, tile parent lines, and mention pointers.
+ */
+export function formatDashboardNameForBlock(
+  options: Readonly<
+    FormatDashboardNameInput & {
+      render: Pick<
+        BlockRenderOptions,
+        "mask" | "isSensitive" | "formatDashboardName"
+      >;
+    }
+  >,
+): string {
+  const { dashboardId, name, authoritative, render } = options;
+  if (render.formatDashboardName) {
+    return render.formatDashboardName({ dashboardId, name, authoritative });
+  }
+  const masked = render.mask(name);
+  const spacedMasked = masked.replaceAll("_", " ");
+  const missedByUnderscore = render.mask(spacedMasked) !== spacedMasked;
+  return missedByUnderscore ||
+    render.isSensitive?.(masked) ||
+    render.isSensitive?.(spacedMasked)
+    ? REDACTED_DASHBOARD_NAME
+    : masked;
+}
 
 /**
  * A name as a JSON string literal, so quotes and line breaks are escaped,

@@ -28,6 +28,17 @@ describe("buildAgentTurnText", () => {
     ).toBe(`${PAGE_UNCHANGED_BLOCK}\n\nAnd deaths?`);
   });
 
+  it("sends a fresh page block even when identical if hasFreshInventory is true", () => {
+    expect(
+      buildAgentTurnText({
+        message: "Place below heading",
+        pageBlock: BLOCK,
+        previousPageBlock: BLOCK,
+        hasFreshInventory: true,
+      }),
+    ).toBe(`${BLOCK}\n\nPlace below heading`);
+  });
+
   it("sends the message alone when there is no page block", () => {
     expect(buildAgentTurnText({ message: "Hi" })).toBe("Hi");
   });

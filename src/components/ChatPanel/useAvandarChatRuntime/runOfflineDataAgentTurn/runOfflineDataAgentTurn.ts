@@ -1,22 +1,22 @@
 import { LocalChatModel } from "$/models/chat/LocalChatModel/LocalChatModel";
-import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs";
 import { createAgentConversation } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createConversationAgentHost/createConversationAgentHost";
 import {
   askConversationDataAgent,
-  buildConversationKey,
   getScopedConversations,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
-import { readDataAgentTurnContext } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/readDataAgentTurnContext";
+import { prepareDataAgentTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/prepareDataAgentTurn";
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
 import { OFFLINE_CHAT_CONTEXT_WINDOW_SIZE } from "@/stores/OfflineChatEngineStore/createLocalModelRuntime/offlineChatContextWindow";
 import { OfflineChatEngineStore } from "@/stores/OfflineChatEngineStore/OfflineChatEngineStore";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
-import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs";
 import type {
   AgentConversationState,
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import type { PreparedDataAgentTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/prepareDataAgentTurn";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 /** Default offline conversation map for callers without an adapter scope. */
@@ -59,13 +59,44 @@ function _createOfflineConversation({
   });
 }
 
-function _getOfflineConversations(
-  scope: object | undefined,
-): Map<string, DataAgentConversation> {
-  return getScopedConversations({
-    byScope: offlineConversationsByScope,
-    fallback: offlineConversationsByChat,
-    scope,
+function _askPreparedTurn(
+  options: Readonly<{
+    conversations: Map<string, DataAgentConversation>;
+    turn: Readonly<DataAgentTurnOptions>;
+    prepared: PreparedDataAgentTurn;
+  }>,
+): Promise<ChatModelRunResult> {
+  const { conversations, turn, prepared } = options;
+  const { datasets, pageContext, localDashboard, preclaimed } = prepared;
+  return askConversationDataAgent({
+    conversations,
+    turn,
+    preclaimed,
+    onConversationReady: (conversation) => {
+      if (turn.titleMaskRef) {
+        turn.titleMaskRef.current = conversation.sqlVault.maskText;
+      }
+    },
+    buildTurnInputs: (conversation, context) => {
+      return buildAgentTurnInputs({
+        conversation,
+        // Another first turn may have created the conversation from its own
+        // dataset list, and table aliases are positions in that list.
+        datasets: conversation.datasets,
+        pageContext,
+        localDashboard,
+        isNewConversation: context?.isNew,
+        turn,
+        privacy: "device",
+      });
+    },
+    createConversation: (turnRef) => {
+      return _createOfflineConversation({
+        turnRef,
+        datasets,
+        workspaceSlug: turn.workspaceSlug,
+      });
+    },
   });
 }
 
@@ -81,44 +112,23 @@ export async function runOfflineDataAgentTurn(
   options: Readonly<DataAgentTurnOptions>,
   page?: Readonly<AgentPageInputs>,
 ): Promise<ChatModelRunResult> {
-  options.abortSignal?.throwIfAborted();
-  if (options.isStale?.()) {
+  const conversations = getScopedConversations({
+    byScope: offlineConversationsByScope,
+    fallback: offlineConversationsByChat,
+    scope: options.conversationScope,
+  });
+  const prepared = await prepareDataAgentTurn({
+    conversations,
+    turn: options,
+    page,
+  });
+  if (!prepared) {
     return { content: [] };
   }
-  const conversations = _getOfflineConversations(options.conversationScope);
-  const existing = conversations.get(buildConversationKey(options));
-  const { datasets, pageContext } = await readDataAgentTurnContext({
-    workspaceId: options.workspaceId,
-    userId: options.currentUser?.id,
-    existingDatasets: existing?.datasets,
-    page,
-    signal: options.abortSignal,
-  });
-  return askConversationDataAgent({
+  const { pageContext } = prepared;
+  return _askPreparedTurn({
     conversations,
     turn: { ...options, isOffline: true, pageContext },
-    onConversationReady: (conversation) => {
-      if (options.titleMaskRef) {
-        options.titleMaskRef.current = conversation.sqlVault.maskText;
-      }
-    },
-    buildTurnInputs: (conversation) => {
-      return buildAgentTurnInputs({
-        conversation,
-        // Another first turn may have created the conversation from its own
-        // dataset list, and table aliases are positions in that list.
-        datasets: conversation.datasets,
-        pageContext,
-        turn: options,
-        privacy: "device",
-      });
-    },
-    createConversation: (turnRef) => {
-      return _createOfflineConversation({
-        turnRef,
-        datasets,
-        workspaceSlug: options.workspaceSlug,
-      });
-    },
+    prepared,
   });
 }

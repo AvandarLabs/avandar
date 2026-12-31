@@ -1,4 +1,15 @@
-import type { DataAgentQueryOutcome } from "@/lib/agent/dataAgent/DataAgentHost";
+import type {
+  DataAgentDashboardBlockOutcome,
+  DataAgentQueryOutcome,
+} from "@/lib/agent/dataAgent/DataAgentHost";
+
+/** Model-safe record of one dashboard edit applied or proposed in a turn. */
+export type DataAgentDashboardAction = {
+  kind: "rename" | "insert";
+  outcome: DataAgentDashboardBlockOutcome;
+  /** Model-safe proposed title (placeholders unexpanded) for rename actions. */
+  title?: string;
+};
 
 /** One question card the agent showed, or a lookup it answered on its own. */
 export type DataAgentQuestionRecord = {
@@ -33,6 +44,13 @@ export type DataAgentRunState = {
     summary: string;
     mapPlacement?: "added_to_editor" | "card_shown";
   };
+  /**
+   * The dashboard edit (rename or insert) this answer accepted. Holds only
+   * model-safe values so reply text can be rendered and unmasked for display.
+   */
+  dashboardAction?: DataAgentDashboardAction;
+  skippedDashboardAction?: "rename" | "insert";
+  dashboardChartFailedAtCap?: boolean;
   /** Set when a Map placement was invalid, refused, or unavailable. */
   mapUnavailable?: true;
   /** Set when a Map or dashboard check hit a connection error. */
@@ -44,6 +62,11 @@ export type DataAgentRunState = {
   questions: DataAgentQuestionRecord[];
   /** A question card is on screen, so the turn ends until the user answers. */
   isWaitingForUser: boolean;
+  /**
+   * True once a tool in the current turn has produced a terminating effect,
+   * preventing later calls in the same sequential Pi batch from executing.
+   */
+  hasTerminatedTurn: boolean;
   /** Stored data values that were sent to the model (matched or picked). */
   valuesSentToModel: string[];
   /**
@@ -60,6 +83,7 @@ export function createDataAgentRunState(): DataAgentRunState {
     needsEscalation: false,
     questions: [],
     isWaitingForUser: false,
+    hasTerminatedTurn: false,
     valuesSentToModel: [],
     userTexts: [],
   };
@@ -74,17 +98,24 @@ export function createDataAgentRunState(): DataAgentRunState {
  * still one.
  */
 export function beginDataAgentRun(
-  previous: DataAgentRunState,
-  message: string,
+  options: Readonly<{
+    previous: DataAgentRunState;
+    message: string;
+    latestQuestion?: string;
+  }>,
 ): DataAgentRunState {
+  const { previous, message, latestQuestion = message } = options;
   return {
     ...createDataAgentRunState(),
     lastQuery: undefined,
     dashboardBlock: undefined,
+    dashboardAction: undefined,
+    skippedDashboardAction: undefined,
+    dashboardChartFailedAtCap: undefined,
     mapUnavailable: undefined,
     mapNetworkError: undefined,
     isStaleRun: undefined,
     shouldEndRun: undefined,
-    userTexts: [...previous.userTexts, message],
+    userTexts: [...previous.userTexts, latestQuestion],
   };
 }
