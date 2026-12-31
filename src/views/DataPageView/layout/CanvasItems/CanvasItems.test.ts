@@ -240,6 +240,48 @@ describe("CanvasItems.findFreeBox", () => {
       ...size,
     });
   });
+
+  const text = { x: 24, y: 24, width: 480, height: 120 };
+  const leftMap = { x: 24, y: 0, width: 480, height: 380 };
+  const rightMap = { ...leftMap, x: 528 };
+
+  it.each([
+    {
+      case: "beside a text, cut to the area",
+      areaHeight: 380,
+      boxes: [text],
+      expected: rightMap,
+    },
+    {
+      case: "beside a map, cut to the area",
+      areaHeight: 380,
+      boxes: [leftMap],
+      expected: rightMap,
+    },
+    {
+      case: "in the cascade, between two maps",
+      areaHeight: 380,
+      boxes: [leftMap, rightMap],
+      expected: { x: 120, y: 0, width: 480, height: 380 },
+    },
+    {
+      case: "beside a text, whole, in a taller area",
+      areaHeight: 600,
+      boxes: [text],
+      expected: { x: 528, y: 24, width: 480, height: 420 },
+    },
+  ])("puts a tall box $case", ({ areaHeight, boxes, expected }) => {
+    const blocks = boxes.map((_, index) => {
+      return [`${index}`];
+    });
+    const { type, attrs, content } = _open([
+      { canvas: blocks, boxes },
+    ]).doc.child(0);
+    const area = type.create({ ...attrs, height: areaHeight }, content);
+    const size = { width: 480, height: 420 };
+
+    expect(CanvasItems.findFreeBox({ area, size })).toEqual(expected);
+  });
 });
 
 describe("BlockMoves on a canvas area", () => {

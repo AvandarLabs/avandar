@@ -105,6 +105,50 @@ function _getSteps(options: { end: number; step: number }): number[] {
   });
 }
 
+/** The places the search tries for a box of one size, along each side. */
+function _getSearchSteps({
+  area,
+  size,
+}: Readonly<{ area: ProseMirrorNode; size: ItemSize }>): {
+  xs: number[];
+  ys: number[];
+} {
+  return {
+    xs: _getSteps({ end: WIDTH_UNITS - size.width, step: SEARCH_STEP.x }),
+    ys: _getSteps({
+      end: area.attrs.height - size.height,
+      step: SEARCH_STEP.y,
+    }),
+  };
+}
+
+/** The first of the places, row by row, where a box covers nothing. */
+function _findClearBox(
+  options: Readonly<{
+    area: ProseMirrorNode;
+    size: ItemSize;
+    xs: readonly number[];
+    ys: readonly number[];
+  }>,
+): CanvasItemBox | undefined {
+  const { area, size, xs, ys } = options;
+  return ys
+    .flatMap((y) => {
+      return xs.map((x) => {
+        return { x, y, ...size };
+      });
+    })
+    .find((box) => {
+      return (
+        box.x + box.width <= WIDTH_UNITS &&
+        box.y + box.height <= area.attrs.height &&
+        !area.children.some((item) => {
+          return _doOverlap([box, _getBox(item)]);
+        })
+      );
+    });
+}
+
 /**
  * Finds where something new covers nothing. When the area is full, each new
  * item lands a little further along, so none hides the one before it.
@@ -114,30 +158,30 @@ function _findFreeBox(options: {
   size: ItemSize;
 }): CanvasItemBox {
   const { area, size } = options;
-  const freeBox = _getSteps({
-    end: area.attrs.height - size.height,
-    step: SEARCH_STEP.y,
-  })
-    .flatMap((y) => {
-      return _getSteps({
-        end: WIDTH_UNITS - size.width,
-        step: SEARCH_STEP.x,
-      }).map((x) => {
-        return { x, y, ...size };
-      });
-    })
-    .find((box) => {
-      return !area.children.some((item) => {
-        return _doOverlap([box, _getBox(item)]);
-      });
-    });
+  const steps = _getSearchSteps({ area, size });
+  const freeBox = _findClearBox({ area, size, ...steps });
+  if (freeBox) {
+    return freeBox;
+  }
+  // Look again at the size the area can hold, this time also against the
+  // area's own edges and where each item ends.
+  const { width, height } = _fitInArea({ area, box: { x: 0, y: 0, ...size } });
+  const cut = { width, height };
+  const cutSteps = _getSearchSteps({ area, size: cut });
+  const boxes = area.children.map(_getBox);
+  const edgeBox = _findClearBox({
+    area,
+    size: cut,
+    xs: [...cutSteps.xs, 0, ...boxes.map((box) => box.x + box.width)],
+    ys: [...cutSteps.ys, 0, ...boxes.map((box) => box.y + box.height)],
+  });
   const step = area.childCount % CASCADE_LENGTH;
   const box = {
     x: MARGIN + step * CASCADE.x,
     y: MARGIN + step * CASCADE.y,
     ...size,
   };
-  return freeBox ?? _fitInArea({ area, box });
+  return edgeBox ?? _fitInArea({ area, box });
 }
 
 /** Where an item starts once it is number `index` of its area. */
