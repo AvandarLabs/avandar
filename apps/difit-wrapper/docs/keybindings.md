@@ -52,8 +52,8 @@ See [config.md](config.md#command-registry) for the command list.
 ### Select text
 
 Open the palette with `Ctrl+P`, choose **Select text**, and press `Enter`.
-Selection starts in the focused pane. Its keys stay in dif until selection
-mode exits.
+Selection starts if the focused pane has text. Its keys stay in dif until
+selection mode exits.
 
 | Key | Action |
 | --- | --- |
@@ -127,10 +127,13 @@ convention: `Alt+H` for the left pane, `Alt+L` for the right LLM pane.
 | click | focus the pane under the pointer or switch to the clicked view tab |
 | drag | select text in that pane, highlighted. Holding it past the top or bottom edge keeps scrolling |
 | release | copy the selection to the clipboard. The statusline shows `Copied N characters`, and the highlight stays until the next click or key |
-| double-click | select and copy the word under the pointer. A word is letters, digits, and `_-./~:@+%#?&=`, so a path, URL, or `file.rs:12` comes whole, without surrounding brackets or quotes |
+| double-click | select and copy the word under the pointer. A word is letters, digits, and `_-./~:@+%#?&=`, so a path, URL, or `file.rs:12` comes whole. Double-clicking punctuation outside that set, such as a bracket, copies just that character |
 | triple-click | select and copy the line under the pointer, clipped to its pane: a terminal pane's row plus its soft-wrapped rows, or a rendered markdown line. It never reaches into the other pane |
 | ⌘-click (iTerm2) | open a URL or file path, unchanged: iTerm2 handles it before mouse reporting |
 | Option-drag (iTerm2) / Fn-drag (Terminal) | the terminal's own selection, bypassing `dif` |
+
+Holding Shift or Alt for another drag in the same pane extends the existing
+selection. To start a separate copy, click once without a modifier first.
 
 Presses count as a double or triple click when they land within one cell of each
 other within 500 ms. A fourth starts over. Dragging after a double or triple
