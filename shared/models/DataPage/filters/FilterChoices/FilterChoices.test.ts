@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
+import { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices.ts";
+
+const BASE = { id: "f", label: "County", targets: [] };
+
+function multi(
+  options: Readonly<{ id?: string; defaults: string[] }>,
+): DataPageDocument.Filter {
+  return { ...BASE, mode: "select_multi", options: [], ...options };
+}
+
+function text(
+  options: Readonly<{ id?: string; default: string }>,
+): DataPageDocument.Filter {
+  return { ...BASE, mode: "contains", ...options };
+}
+
+function dates(
+  options: Readonly<{ id?: string; start?: string; end?: string }>,
+): DataPageDocument.Filter {
+  return { ...BASE, mode: "date_range", ...options };
+}
+
+describe("FilterChoices", () => {
+  it("leaves out filters that keep every row", () => {
+    expect(
+      FilterChoices.fromDefaults([
+        multi({ id: "a", defaults: [] }),
+        multi({ id: "b", defaults: ["Kern"] }),
+        text({ id: "c", default: "  " }),
+        dates({ id: "d", start: "2020-05-01" }),
+      ]),
+    ).toEqual({ b: { in: ["Kern"] }, d: { from: "2020-05-01" } });
+  });
+
+  it("ignores spaces around a stored text and leaves out blank values", () => {
+    expect(
+      FilterChoices.fromDefaults([
+        multi({ id: "a", defaults: [" Kern ", " ", ""] }),
+        text({ id: "b", default: " fever " }),
+      ]),
+    ).toEqual({ a: { in: ["Kern"] }, b: { contains: "fever" } });
+  });
+
+  it("starts with the choices of page filters and of blocks' own filters", () => {
+    const document: DataPageDocument.T = {
+      ...DataPageDocument.makeEmpty(),
+      filters: [multi({ id: "page", defaults: ["Kern"] })],
+      blocks: [
+        {
+          type: "gadget",
+          id: "block",
+          kind: "chart",
+          settings: {},
+          ownFilters: [text({ id: "own", default: "fever" })],
+        },
+      ],
+    };
+
+    expect(FilterChoices.fromDocument(document)).toEqual({
+      page: { in: ["Kern"] },
+      own: { contains: "fever" },
+    });
+  });
+
+  it.each([
+    multi({ defaults: ["Kern"] }),
+    text({ default: "fever" }),
+    dates({ end: "2020-12-31" }),
+  ])("stores a choice so that it reads back the same ($mode)", (filter) => {
+    const test = FilterChoices.getDefault(filter);
+
+    expect(
+      FilterChoices.getDefault(FilterChoices.toDefaults(filter, test)),
+    ).toEqual(test);
+    expect(
+      FilterChoices.getDefault(FilterChoices.toDefaults(filter, undefined)),
+    ).toBeUndefined();
+  });
+});
