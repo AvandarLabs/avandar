@@ -231,6 +231,63 @@ test("undo restores the old picture and both stored files survive reopening toda
   expect(await listPictureNames({ admin, dataPageId })).toEqual(beforeReopen);
 });
 
+test("clicking Try again replaces the picture after a failed upload", async ({
+  page,
+  pictureDraft,
+}) => {
+  const dataPageId = await pictureDraft.seed();
+  await pictureDraft.open(dataPageId);
+  const original = await makeSmallPicture({ page, width: 31, color: "red" });
+  const replacement = await makeSmallPicture({ page, width: 47, color: "blue" });
+  const spot = await addPictureSpot(page);
+  await choosePicture({ page, file: original, button: spot });
+  await expectPictureWidths({ page, widths: [31] });
+
+  let uploads = 0;
+  const objectRoute = new RegExp(
+    `/storage/v1/object/${DataPagePictures.BUCKET}/${dataPageId}/`,
+  );
+  await page.route(objectRoute, async (route) => {
+    if (route.request().method() === "POST") {
+      uploads += 1;
+      if (uploads === 1) {
+        await route.abort("failed");
+        return;
+      }
+    }
+    await route.fallback();
+  });
+
+  const content = page.getByLabel("Page content");
+  const menu = content.getByRole("button", { name: "Change this picture" });
+  await menu.click();
+  await choosePicture({
+    page,
+    file: replacement,
+    button: page.getByRole("button", { name: "Choose another picture" }),
+  });
+  const retry = content.getByRole("button", { name: "Try again" });
+  await expect(retry).toBeVisible();
+  await expectPictureWidths({ page, widths: [31] });
+  await expect(menu).toBeVisible();
+
+  await retry.click();
+  await expectPictureWidths({ page, widths: [47] });
+  expect(uploads).toBe(2);
+  const { admin } = pictureDraft;
+  await expect
+    .poll(
+      async () => {
+        const { blocks } = await readDraft({ admin, dataPageId });
+        return blocks.filter((block) => {
+          return block.type === "image";
+        });
+      },
+      { timeout: MEDIUM_WAIT },
+    )
+    .toMatchObject([{ width: 47, picture: { fileId: expect.any(String) } }]);
+});
+
 test("dropping a picture on an empty spot fills that same block alone", async ({
   page,
   pictureDraft,

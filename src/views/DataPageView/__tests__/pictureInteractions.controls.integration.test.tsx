@@ -4,7 +4,9 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { afterEach, expect, it, vi } from "vitest";
 import * as desktop from "$/platform/isDesktop";
+import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import {
+  choosePictureReplacement,
   image,
   openPictureInteractions,
   paragraph,
@@ -315,3 +317,42 @@ it.each(["desktop", "workspace"] as const)(
     desktopSpy.mockRestore();
   },
 );
+
+it("places the replacement retry outside the menu hit area", async () => {
+  const { editor, container, start } = openPictureInteractions({
+    content: [image({ fileId: "old.png" }), paragraph],
+  });
+  const upload = vi.spyOn(DataPagePictureClient, "upload");
+  const queue = editor.storage.pictureFiles.uploads;
+  try {
+    start.mockRestore();
+    upload.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({
+      status: "stored",
+      fileId: "replacement.png",
+      width: 100,
+      height: 100,
+    });
+    await choosePictureReplacement(container);
+    await act(async () => {
+      await queue.waitUntilIdle();
+    });
+
+    const retry = screen.getByRole("button", { name: "Try again" });
+    const menu = screen.getByRole("button", { name: /change this picture/i });
+    // The absolute menu target covers its containing frame. happy-dom
+    // dispatches clicks directly, so assert that the retry is outside it.
+    expect(menu.parentElement?.contains(retry)).toBe(false);
+    fireEvent.click(retry);
+    await act(async () => {
+      await queue.waitUntilIdle();
+    });
+    expect(editor.state.doc.firstChild?.attrs.picture).toEqual({
+      fileId: "replacement.png",
+    });
+  } finally {
+    upload.mockRestore();
+    act(() => {
+      editor.destroy();
+    });
+  }
+});

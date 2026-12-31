@@ -1,7 +1,6 @@
 import { ImageBlock } from "@/views/DataPageView/blocks/ImageBlock/ImageBlock";
 import { PictureChangeMenu } from "@/views/DataPageView/pictures/PictureMenu/PictureChangeMenu";
 import { PictureSpot } from "@/views/DataPageView/pictures/PictureSpot/PictureSpot";
-import { PictureBlockUploadError } from "./PictureBlockUploadError";
 import css from "./PictureBlockView.module.css";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { usePictureBlockEdits } from "./usePictureBlockEdits";
@@ -40,17 +39,14 @@ export function PictureBlockFrame(props: Props): ReactNode {
     <>
       <ImageBlock block={block} />
       {canEdit ? (
-        <>
-          <PictureChangeMenu
-            {...menu}
-            className={css.change}
-            unavailable={unavailable}
-            onChoose={onChoose}
-            alt={block.alt}
-            caption={block.caption ?? ""}
-          />
-          <PictureBlockUploadError upload={upload} onRetry={onRetry} />
-        </>
+        <PictureChangeMenu
+          {...menu}
+          className={css.change}
+          unavailable={unavailable}
+          onChoose={onChoose}
+          alt={block.alt}
+          caption={block.caption ?? ""}
+        />
       ) : null}
     </>
   );

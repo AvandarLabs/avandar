@@ -2,6 +2,7 @@ import { VisuallyHidden } from "@mantine/core";
 import { PictureDescription } from "@/views/DataPageView/pictures/PictureDescription/PictureDescription";
 import { PictureFileInput } from "@/views/DataPageView/pictures/PictureFileInput";
 import { PictureBlockFrame } from "./PictureBlockFrame";
+import { PictureBlockUploadError } from "./PictureBlockUploadError";
 import css from "./PictureBlockView.module.css";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { usePictureBlockEdits } from "./usePictureBlockEdits";
@@ -34,7 +35,7 @@ function _getImageBlock(node: Props["node"]): DataPageDocument.ImageBlock {
 export function PictureBlockContent(props: Props): ReactNode {
   const { node, decorations, edits, file, status } = props;
   const block = _getImageBlock(node);
-  const { canEdit, inputRef, onFile } = file;
+  const { canEdit, inputRef, onFile, upload, onRetry } = file;
   const isDropTarget = decorations?.some((decoration) => {
     return decoration.spec.isPictureDropTarget === true;
   });
@@ -58,6 +59,9 @@ export function PictureBlockContent(props: Props): ReactNode {
           isDropTarget={isDropTarget}
         />
       </div>
+      {canEdit && block.picture ? (
+        <PictureBlockUploadError upload={upload} onRetry={onRetry} />
+      ) : null}
       {canEdit ? (
         <PictureDescription
           onEscape={edits.onSelect}
