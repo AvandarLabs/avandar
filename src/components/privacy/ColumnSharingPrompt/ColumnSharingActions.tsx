@@ -18,7 +18,7 @@ export function ColumnSharingActions({
       <Button variant="subtle" color="neutral" onClick={onRefuseClick}>
         <Trans>Don't share</Trans>
       </Button>
-      <Button disabled={!canShare} onClick={onShareClick} data-autofocus>
+      <Button disabled={!canShare} onClick={onShareClick}>
         <Trans>Share</Trans>
       </Button>
     </Group>

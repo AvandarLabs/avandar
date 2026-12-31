@@ -34,7 +34,7 @@ export function ColumnSharingPrompt({
 
   return (
     <Stack gap="md">
-      <Text size="sm">
+      <Text size="sm" tabIndex={-1} data-autofocus>
         <Trans>
           To answer your question, the AI needs to read the values used in these
           columns of <strong dir="auto">{datasetName}</strong>. It will not see

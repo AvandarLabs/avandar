@@ -27,6 +27,16 @@ afterEach(() => {
 });
 
 describe("openColumnSharingPrompt", () => {
+  it("focuses the introduction when the prompt opens", async () => {
+    const onAnswer = _open();
+    const introduction = await screen.findByText(/^To answer your question/);
+
+    await waitFor(() => {
+      expect(introduction).toHaveFocus();
+    });
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
+
   it.each(["Requests", "Beds"])(
     "starts with only the offered columns selected when the next prompt is for %s",
     async (datasetName) => {
