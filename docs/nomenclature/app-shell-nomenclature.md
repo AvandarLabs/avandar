@@ -105,6 +105,7 @@ Every z-index in the app comes from a named tier in
 | `MODAL_ABOVE_NUX_TOUR_Z_INDEX` | 403 | Modals that interrupt the tour and must clear its tooltip. |
 | `POPOVER_Z_INDEX` | 500 | Menus, popovers, comboboxes, tooltips. Above modals so a select inside a modal still opens on top. |
 | `NOTIFICATIONS_Z_INDEX` | 10000 | Toasts. |
+| `APP_UPDATE_Z_INDEX` | 10001 | The update screen. Above everything, toasts included. |
 
 Two rules keep this stable:
 
