@@ -309,6 +309,58 @@ fn a_broken_quotation_mark_at_the_start_of_a_file_names_its_line_too() {
     }
 }
 
+/// The engine leaves out the rows above the table and the header in its own
+/// way. At a fault there it goes on at its next buffer, after 32,000,000 bytes.
+#[test]
+fn a_fault_above_the_table_costs_no_row_in_silence() {
+    let importer = importer();
+    let small = "1,a\n".repeat(500);
+    let large = long_row().repeat(330_000);
+    let skip = |skip_rows| CsvOptions {
+        skip_rows,
+        ..CsvOptions::default()
+    };
+    let line_1 = ImportError::BrokenLine { line: 1 };
+    for (above, rows, skip_rows, expected) in [
+        ("\"x\"y\n", &small, Some(1), line_1),
+        ("\"x\"y\n", &large, Some(1), line_1),
+        // The engine finds this title itself.
+        ("\"Clinic \"North\" report\"\n", &small, None, line_1),
+        ("\"Clinic \"North\" report\"\n", &large, None, line_1),
+        // Line 2 does not end like the rows.
+        ("a\nreport\r\n", &large, Some(2), ImportError::BrokenFile),
+    ] {
+        let file = admit_csv(&importer, format!("{above}id,name\n{rows}"));
+
+        let result = convert_csv(&importer, file, skip(skip_rows));
+
+        assert_eq!(
+            result.err(),
+            Some(expected),
+            "{above:?}, {} bytes",
+            rows.len()
+        );
+    }
+    importer.assert_nothing_left();
+}
+
+/// Two of three columns keep no row in a strict attempt, so a relaxed one
+/// follows. It would take all lines between the two quotes for one cell.
+#[test]
+fn a_relaxed_attempt_refuses_a_broken_quotation_mark_too() {
+    let importer = importer();
+    let rows = "1,a,b\n".repeat(20_500);
+    let text = format!("id,name,x\n{rows}1,\"he said \"hi\",b\n{rows}1,\"a, b\",b\n");
+    let options = CsvOptions {
+        columns: vec![column("id", "BIGINT"), column("name", "VARCHAR")],
+        ..CsvOptions::default()
+    };
+
+    let result = convert_csv(&importer, admit_csv(&importer, text), options);
+
+    assert_eq!(result.err(), Some(ImportError::BrokenLine { line: 20_502 }));
+}
+
 fn long_row() -> String {
     format!("1,{}\n", "x".repeat(97))
 }

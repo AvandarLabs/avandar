@@ -23,7 +23,8 @@ pub(super) struct Marks {
     quote: u8,
     escape: u8,
     comment: Option<u8>,
-    skip_rows: u32,
+    /// How many rows the engine leaves out, the header among them.
+    num_rows_above: u32,
     is_strict: bool,
 }
 
@@ -45,7 +46,7 @@ impl Marks {
             quote: quote(&dialect.quote),
             escape: quote(&dialect.escape),
             comment: first_byte(dialect.comment.as_deref()),
-            skip_rows: dialect.skip_rows,
+            num_rows_above: dialect.skip_rows.saturating_add(dialect.has_header.into()),
             is_strict,
         }
     }
@@ -96,6 +97,14 @@ enum Place {
     },
 }
 
+/// How a line of the file ends.
+#[derive(Clone, Copy, PartialEq)]
+enum LineEnd {
+    Feed,
+    Return,
+    Both,
+}
+
 /// The first and the last line of a row in the file, counted from one.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct RowLines {
@@ -113,8 +122,9 @@ pub(super) struct RowLines {
 /// # Errors
 ///
 /// Returns [`ImportError::BrokenLine`] for the first cell with a broken
-/// quotation mark, [`ImportError::BrokenFile`] for a row that the engine drops
-/// without a word, and the error of `go_on`.
+/// quotation mark, also in a row that is left out. Returns
+/// [`ImportError::BrokenFile`] for a row that the engine drops without a word
+/// and for two kinds of line ends above the table, and the error of `go_on`.
 pub(super) fn check_quotes(
     mut text: impl Read,
     marks: &Marks,
@@ -156,7 +166,11 @@ struct Walk<'a> {
     row_line: u64,
     is_first_cell: bool,
     is_after_return: bool,
-    num_rows_to_skip: u32,
+    /// How the first line ends. The engine expects it of all others.
+    line_end: Option<LineEnd>,
+    /// Whether the last line end is one that the engine uses to leave out rows.
+    is_above: bool,
+    num_rows_above: u32,
     /// The positions whose rows did not end yet.
     positions: &'a [u64],
     rows: Vec<RowLines>,
@@ -174,7 +188,9 @@ impl<'a> Walk<'a> {
             row_line: 1,
             is_first_cell: true,
             is_after_return: false,
-            num_rows_to_skip: marks.skip_rows,
+            line_end: None,
+            is_above: false,
+            num_rows_above: marks.num_rows_above,
             positions,
             rows: Vec::with_capacity(positions.len()),
         }
@@ -189,6 +205,11 @@ impl<'a> Walk<'a> {
     fn take(&mut self, byte: u8) -> Result<(), ImportError> {
         // Both bytes of `\r\n` are one line end, in quotes and outside them.
         let is_second_half = byte == b'\n' && self.is_after_return;
+        if is_second_half {
+            self.see_line_end(LineEnd::Both)?;
+        } else if self.is_after_return {
+            self.see_line_end(LineEnd::Return)?;
+        }
         self.is_after_return = byte == b'\r';
         if is_second_half {
             if self.row_offset == self.offset {
@@ -198,6 +219,15 @@ impl<'a> Walk<'a> {
             return Ok(());
         }
         let is_line_end = matches!(byte, b'\n' | b'\r');
+        if is_line_end {
+            let is_quoted = matches!(self.place, Place::Quoted | Place::QuotedEscape);
+            // An empty line below them can belong to the last of these rows.
+            let is_empty_line = self.row_offset == self.offset;
+            self.is_above = !is_quoted && (self.num_rows_above > 0 || is_empty_line);
+        }
+        if byte == b'\n' {
+            self.see_line_end(LineEnd::Feed)?;
+        }
         let place = self.next_place(byte, is_line_end)?;
         self.offset += 1;
         if is_line_end {
@@ -206,6 +236,16 @@ impl<'a> Walk<'a> {
         match place {
             Some(place) => self.place = place,
             None => self.start_row(),
+        }
+        Ok(())
+    }
+
+    /// Refuses a second kind of line end above the table. The engine can then
+    /// leave out every row up to its next buffer.
+    fn see_line_end(&mut self, line_end: LineEnd) -> Result<(), ImportError> {
+        let expected = *self.line_end.get_or_insert(line_end);
+        if self.is_above && line_end != expected {
+            return Err(ImportError::BrokenFile);
         }
         Ok(())
     }
@@ -254,13 +294,13 @@ impl<'a> Walk<'a> {
         }
         let is_quote = byte == marks.quote;
         Ok(match self.place {
-            Place::Delimiter { .. } if is_after_quote => self.fault()?,
+            Place::Delimiter { .. } if is_after_quote => return Err(self.broken_line()),
             Place::Delimiter { .. } => Place::Plain,
             place if marks.comment == Some(byte) => {
                 // The engine takes such a row for a comment, and can also put
                 // the next row together wrongly.
                 let is_blank = matches!(place, Place::OneSpace | Place::Spaces);
-                if is_blank && !self.is_first_cell && self.num_rows_to_skip == 0 {
+                if is_blank && !self.is_first_cell {
                     return Err(ImportError::BrokenFile);
                 }
                 Place::Comment {
@@ -271,27 +311,14 @@ impl<'a> Walk<'a> {
                 self.cell_line = self.line;
                 Place::Quoted
             }
-            Place::Closed if is_quote && (marks.escape == marks.quote || !marks.is_strict) => {
-                Place::Quoted
-            }
+            Place::Closed if is_quote && marks.escape == marks.quote => Place::Quoted,
             Place::Closed if byte == b' ' => Place::Closed,
-            Place::Closed if marks.is_strict => self.fault()?,
-            Place::Closed => Place::Closed,
+            Place::Closed => return Err(self.broken_line()),
             _ if byte == marks.escape && marks.has_plain_escape() => Place::PlainEscape,
             Place::CellStart if byte == b' ' => Place::OneSpace,
             Place::OneSpace | Place::Spaces if byte == b' ' => Place::Spaces,
             _ => Place::Plain,
         })
-    }
-
-    /// Something else follows the quote that closes a cell. Only a strict
-    /// attempt refuses that, and not in a row that is left out.
-    const fn fault(&self) -> Result<Place, ImportError> {
-        if self.marks.is_strict && self.num_rows_to_skip == 0 {
-            Err(self.broken_line())
-        } else {
-            Ok(Place::Plain)
-        }
     }
 
     const fn broken_line(&self) -> ImportError {
@@ -310,7 +337,7 @@ impl<'a> Walk<'a> {
             self.give_lines(num_ended);
         }
         if is_counted {
-            self.num_rows_to_skip = self.num_rows_to_skip.saturating_sub(1);
+            self.num_rows_above = self.num_rows_above.saturating_sub(1);
         }
     }
 
@@ -334,11 +361,14 @@ impl<'a> Walk<'a> {
     fn finish(mut self) -> Result<Vec<RowLines>, ImportError> {
         let is_open = match self.place {
             Place::Quoted | Place::QuotedEscape => true,
-            Place::Delimiter { is_after_quote, .. } => is_after_quote && self.marks.is_strict,
+            Place::Delimiter { is_after_quote, .. } => is_after_quote,
             _ => false,
         };
         if is_open {
             return Err(self.broken_line());
+        }
+        if self.is_after_return {
+            self.see_line_end(LineEnd::Return)?;
         }
         self.give_lines(self.positions.len());
         Ok(self.rows)
@@ -422,28 +452,59 @@ mod tests {
     }
 
     #[test]
-    fn a_relaxed_attempt_refuses_only_a_quote_that_is_never_closed() {
-        let unescaped = check("h,k\n1,\"a \"b\" c\"\n", &dialect(), false);
-        let open = check("h,k\n1,\"a\n2,b\n", &dialect(), false);
+    fn a_relaxed_attempt_refuses_the_same_quotes() {
+        for (text, line) in [("h,k\n1,\"a \"b\" c\"\n", 2), ("h,k\n1,b\n1,\"a\n2,b\n", 3)] {
+            let results = [true, false].map(|is_strict| check(text, &dialect(), is_strict));
 
-        assert_eq!(unescaped, Ok(()));
-        assert_eq!(open, Err(ImportError::BrokenLine { line: 2 }));
+            assert_eq!(results, [Err(ImportError::BrokenLine { line }); 2]);
+        }
     }
 
     #[test]
-    fn a_fault_in_a_row_that_is_left_out_does_not_count() {
+    fn a_fault_in_a_row_that_is_left_out_counts() {
         let dialect = CsvDialect {
             skip_rows: 1,
             ..dialect()
         };
+        for (text, line) in [
+            ("\"a\"b\nh,k\n1,a\n", 1),
+            ("\"a\nh,k\n1,\"b, c\"\n", 1),
+            ("a\n\"h\"x,k\n1,a\n", 2),
+        ] {
+            let result = check(text, &dialect, true);
 
-        let unescaped = check("\"a\"b\nh,k\n1,a\n", &dialect, true);
-        let later = check("a\nh,k\n1,\"a\"b\n", &dialect, true);
-        let open = check("\"a\nh,k\n1,a\n", &dialect, true);
+            assert_eq!(result, Err(ImportError::BrokenLine { line }), "{text}");
+        }
+    }
 
-        assert_eq!(unescaped, Ok(()));
-        assert_eq!(later, Err(ImportError::BrokenLine { line: 3 }));
-        assert_eq!(open, Err(ImportError::BrokenLine { line: 1 }));
+    #[test]
+    fn above_the_table_all_lines_end_like_the_first() {
+        let dialect = CsvDialect {
+            skip_rows: 1,
+            has_header: true,
+            ..dialect()
+        };
+        for (text, is_refused) in [
+            ("a\nh,k\n1,a\n", false),
+            ("a\nh,k\r\n1,a\n", true),
+            ("a\rb\nh,k\n1,a\n", true),
+            ("a\r\nh,k\n1,a\r\n", true),
+            ("a\r\nh,k\r1,a\r\n", true),
+            // The engine takes the end inside the quotes for the first.
+            ("\"a\nb\"\r\nh,k\r\n1,a\r\n", true),
+            ("a\r\n\"h\ni\",k\r\n1,a\r\n", false),
+            // Below the header the engine says so itself.
+            ("a\nh,k\n1,a\r\n", false),
+        ] {
+            let result = check(text, &dialect, true);
+
+            let expected = if is_refused {
+                Err(ImportError::BrokenFile)
+            } else {
+                Ok(())
+            };
+            assert_eq!(result, expected, "{text:?}");
+        }
     }
 
     #[test]
