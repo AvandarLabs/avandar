@@ -5,7 +5,7 @@
 //! (read-only log) and one for the LLM session.
 //!
 //! Lifetime:
-//!   - `spawn()` creates the PTY, kicks off two threads (reader → parser,
+//!   - `launch()` creates the PTY, kicks off two threads (reader → parser,
 //!     writer ← channel), and a third that waits on the child and records the
 //!     exit status into `exit_status`.
 //!   - `send()` pushes bytes from the host's key handler into the writer
@@ -35,9 +35,9 @@ use portable_pty::{
 /// available; ~10k rows is plenty and costs little memory at pane width.
 const SCROLLBACK_LEN: usize = 10_000;
 
-/// The per-child handles produced by [`PtyPane::launch_into`]: everything that
-/// must be swapped when a pane respawns, leaving the shared parser intact.
+/// The parser and PTY handles belong to a single child.
 struct Started {
+    parser: Arc<RwLock<vt100::Parser>>,
     writer_tx: mpsc::Sender<Vec<u8>>,
     master: Box<dyn MasterPty + Send>,
     killer: Box<dyn ChildKiller + Send + Sync>,
@@ -67,6 +67,20 @@ impl PtyPane {
         rows: u16,
         cols: u16,
     ) -> Result<Self> {
+        let cmd = Self::shell_command(command, env, cwd);
+        let started = Self::launch(cmd, rows, cols, None)?;
+        Ok(Self {
+            parser: started.parser,
+            writer_tx: started.writer_tx,
+            master: started.master,
+            killer: started.killer,
+            exit_status: started.exit_status,
+            rows,
+            cols,
+        })
+    }
+
+    fn shell_command(command: &str, env: &[(String, String)], cwd: &Path) -> CommandBuilder {
         let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".to_owned());
         let mut cmd = CommandBuilder::new(&shell);
         cmd.args(["-ic", command]);
@@ -81,32 +95,14 @@ impl PtyPane {
         for (k, v) in env {
             cmd.env(k, v);
         }
-        Self::spawn(cmd, rows, cols)
+        cmd
     }
 
-    fn spawn(cmd: CommandBuilder, rows: u16, cols: u16) -> Result<Self> {
-        let parser = Arc::new(RwLock::new(vt100::Parser::new(rows, cols, SCROLLBACK_LEN)));
-        let started = Self::launch_into(cmd, &parser, rows, cols)?;
-        Ok(Self {
-            parser,
-            writer_tx: started.writer_tx,
-            master: started.master,
-            killer: started.killer,
-            exit_status: started.exit_status,
-            rows,
-            cols,
-        })
-    }
-
-    /// Open a fresh PTY, spawn `cmd` into it, and wire the reader/writer/waiter
-    /// threads to feed `parser`. The parser is shared (not created here) so a
-    /// [`respawn`](Self::respawn_shell_command_with_env) keeps the same screen
-    /// + scrollback, leaving the pane's log continuous across restarts.
-    fn launch_into(
+    fn launch(
         cmd: CommandBuilder,
-        parser: &Arc<RwLock<vt100::Parser>>,
         rows: u16,
         cols: u16,
+        previous: Option<&Self>,
     ) -> Result<Started> {
         let pty_system = NativePtySystem::default();
         let pair = pty_system
@@ -134,8 +130,26 @@ impl PtyPane {
             .master
             .try_clone_reader()
             .context("try_clone_reader failed")?;
+        let mut writer = pair.master.take_writer().context("take_writer failed")?;
+        // Move the screen only once the new PTY is ready. The old reader keeps
+        // its own parser, including any partial escape sequence or late bytes.
+        let mut next = vt100::Parser::new(rows, cols, SCROLLBACK_LEN);
+        if let Some(pane) = previous {
+            let mut old = pane
+                .parser
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let reset = next.screen().input_mode_diff(old.screen());
+            std::mem::swap(next.screen_mut(), old.screen_mut());
+            drop(old);
+            if next.screen().alternate_screen() {
+                next.process(b"\x1b[?1049l");
+            }
+            next.process(&reset);
+        }
+        let parser = Arc::new(RwLock::new(next));
         {
-            let parser = Arc::clone(parser);
+            let parser = Arc::clone(&parser);
             thread::spawn(move || {
                 let mut buf = [0u8; 8192];
                 loop {
@@ -154,7 +168,6 @@ impl PtyPane {
         // Writer: mpsc channel → PTY master.
         let (writer_tx, writer_rx) = mpsc::channel::<Vec<u8>>();
         {
-            let mut writer = pair.master.take_writer().context("take_writer failed")?;
             thread::spawn(move || {
                 while let Ok(bytes) = writer_rx.recv() {
                     if writer.write_all(&bytes).is_err() {
@@ -178,6 +191,7 @@ impl PtyPane {
         }
 
         Ok(Started {
+            parser,
             writer_tx,
             master: pair.master,
             killer,
@@ -202,10 +216,8 @@ impl PtyPane {
         }
     }
 
-    /// Replace this pane's child with a fresh `$SHELL -ic <command>`, reusing
-    /// the existing `vt100` parser so the screen + scrollback (the pane's log)
-    /// carry over. The new child's output appends below whatever is already on
-    /// screen.
+    /// Start a fresh child with the pane's main screen and scrollback.
+    /// Input modes and pending output belong to the previous child.
     ///
     /// The previous child is not killed here; call
     /// [`kill_child`](Self::kill_child) first when it may still be running.
@@ -215,20 +227,11 @@ impl PtyPane {
         env: &[(String, String)],
         cwd: &Path,
     ) -> Result<()> {
-        let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".to_owned());
-        let mut cmd = CommandBuilder::new(&shell);
-        cmd.args(["-ic", command]);
-        cmd.cwd(cwd);
-        for name in crate::protocol::git_inputs::CLEARED_GIT_ENV {
-            cmd.env_remove(name);
-        }
-        cmd.env("TERM", "xterm-256color");
-        for (k, v) in env {
-            cmd.env(k, v);
-        }
-        let started = Self::launch_into(cmd, &self.parser, self.rows, self.cols)?;
+        let cmd = Self::shell_command(command, env, cwd);
+        let started = Self::launch(cmd, self.rows, self.cols, Some(self))?;
         // Assigning the new master drops the old one last, hanging up the old
         // child's controlling terminal.
+        self.parser = started.parser;
         self.writer_tx = started.writer_tx;
         self.killer = started.killer;
         self.exit_status = started.exit_status;
@@ -360,10 +363,10 @@ mod tests {
     }
 
     #[test]
-    fn respawn_reuses_parser_so_the_log_stays_continuous() {
+    fn respawn_preserves_the_screen_so_the_log_stays_continuous() {
         // First child writes a marker; we then inject our own status line and
         // respawn a second child. All three must remain on the same screen,
-        // proving the parser (the pane's log) is reused rather than cleared.
+        // even though each child has its own parser.
         let mut pty = run_until_output("printf 'AAAA\\n'", "AAAA", 12, 40);
         assert!(screen_text(&pty).contains("AAAA"));
 

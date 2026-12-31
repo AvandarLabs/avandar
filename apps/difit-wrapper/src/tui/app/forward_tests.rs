@@ -76,6 +76,110 @@ fn capture_through(path: &Path, marker: u8) -> Vec<u8> {
 }
 
 #[test]
+fn ctrl_n_isolates_the_new_agent_from_the_previous_mouse_session() {
+    check_agent_replacement(false);
+}
+
+#[test]
+fn starting_a_review_isolates_the_new_agent_from_the_previous_mouse_session() {
+    check_agent_replacement(true);
+}
+
+fn check_agent_replacement(start_review: bool) {
+    use crate::tui::start_review::StartReviewModal;
+    use MouseEventKind::{Down, Drag, Up};
+
+    let (dir, mut app) = fixture();
+    frame(&mut app);
+    let old = app.llm.as_ref().unwrap();
+    let old_reader = old.parser.clone();
+    old.write_to_screen(&"history\r\n".repeat(30));
+    old.write_to_screen("\x1b[?1049h\x1b[?1h\x1b[?1000h\x1b[?1006h");
+    let area = app.hit_areas.area_of(&Target::Agent).unwrap();
+    let event = |kind, x| mouse_event(kind, area.x + x, area.y, KeyModifiers::NONE);
+    let left = MouseButton::Left;
+    let now = Instant::now();
+    let mut copied = Vec::new();
+    let mut copy = |s: &str| {
+        copied.push(s.to_owned());
+        Ok(())
+    };
+    dispatch_input(&mut app, &event(Down(left), 0), now, &mut copy);
+    assert_eq!(app.mouse.gesture_owner(), Some(&Target::Agent));
+
+    let input = dir.path().join("replacement");
+    app.llm_cmd = "stty raw -echo; exec cat > replacement #".into();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    if start_review {
+        let old = app.llm.as_mut().unwrap();
+        old.kill_child();
+        while old.is_alive() {
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(5));
+        }
+        app.start_review = Some(StartReviewModal::new(&app.prompts, ".".into()));
+        app.confirm_start_review();
+    } else {
+        dispatch_input(
+            &mut app,
+            &key(KeyCode::Char('n'), KeyModifiers::CONTROL),
+            now,
+            &mut copy,
+        );
+    }
+    while !input.exists() {
+        assert!(Instant::now() < deadline, "replacement did not start");
+        thread::sleep(Duration::from_millis(5));
+    }
+    // A read completed on the previous PTY after the new writer was installed.
+    old_reader
+        .write()
+        .unwrap()
+        .process(b"\x1b[?1003h\x1b[?1005h");
+    let pane = app.llm.as_ref().unwrap();
+    {
+        let parser = pane.parser.read().unwrap();
+        let screen = parser.screen();
+        assert!(!screen.alternate_screen());
+        assert!(!screen.application_cursor());
+        assert_eq!(screen.mouse_protocol_mode(), vt100::MouseProtocolMode::None);
+        assert_eq!(
+            screen.mouse_protocol_encoding(),
+            vt100::MouseProtocolEncoding::Default
+        );
+        drop(parser);
+    }
+    pane.scroll_up(5);
+    assert_eq!(pane.scrollback_offset(), 5);
+    assert!(
+        pane.parser
+            .read()
+            .unwrap()
+            .screen()
+            .contents()
+            .contains("history")
+    );
+    pane.scroll_down(5);
+    pane.write_to_screen("\x1b[Hfile.rs:12");
+    dispatch_input(&mut app, &event(Up(left), 0), now, &mut copy);
+    for (kind, x) in [(Down(left), 0), (Drag(left), 9), (Up(left), 9)] {
+        dispatch_input(&mut app, &event(kind, x), now, &mut copy);
+    }
+    app.llm.as_ref().unwrap().send(vec![b'~']);
+    assert_eq!(capture_through(&input, b'~'), b"~");
+    app.llm
+        .as_ref()
+        .unwrap()
+        .write_to_screen("\x1b[?1000h\x1b[?1006h");
+    for kind in [Down(left), Up(left)] {
+        dispatch_input(&mut app, &event(kind, 0), now, &mut copy);
+    }
+    assert_eq!(copied, ["file.rs:12"]);
+    app.llm.as_ref().unwrap().send(vec![b'!']);
+    assert_eq!(capture_through(&input, b'!'), b"~\x1b[<0;1;1M\x1b[<0;1;1m!");
+}
+
+#[test]
 fn forwards_only_agent_mouse_bytes_and_keeps_modified_copy_and_modals_local() {
     let (dir, mut app) = with_recording_agent();
     app.active_diff_view = MainDiffView::Log;

@@ -188,8 +188,8 @@ OSC 52 is a few lines in `clipboard.rs` rather than a new dependency.
 - **Per-pane reader/writer/waiter threads** - each `PtyPane` spawns three (PTY
   master → vt100 parser, mpsc channel → PTY master, child wait → exit status).
   Two panes (difit, LLM) → six. A "Refresh diff" respawns the difit pane: its
-  old three threads wind down on EOF and three fresh ones start against the same
-  parser.
+  old threads wind down and the new reader gets a fresh parser with the
+  previous main screen and scrollback.
 - **Poller thread.** Seeds each new difit comment session from shared threads
   and private PR content. Subsequent polls sync GitHub and reconcile changes
   between the browser and `threads.json`. HTTP and Git calls stay off the
@@ -273,10 +273,13 @@ gained two capabilities for this:
   Because the difit command is launched with `exec difit …`, the pane's tracked
   PID is difit itself, so the signal frees the port instead of orphaning a
   server behind the wrapper shell.
-- `respawn_shell_command_with_env()` - spawn a fresh child into a new PTY while
-  **reusing the existing `vt100` parser**, so the pane's screen + scrollback (the
-  log) carry over. A respawn replaces the per-child handles (writer/killer/exit
-  + master) but keeps the shared parser, leaving the log continuous.
+- `respawn_shell_command_with_env()` - start a new PTY and parser. Once the
+  new handles are ready, move the screen under the old parser's write lock,
+  leave the alternate screen if active, and reset input modes to their
+  defaults before starting the new reader. The main screen and its
+  scrollback survive. Late bytes from the old PTY stay in its own parser.
+  Both agent restart paths also forget the controller's agent target so a
+  held button cannot send a release to the new process.
 
 `App::restart_difit` orchestrates: write a `[dif]` status line into the pane,
 kill difit, `server::wait_until_port_free` (so the relaunch rebinds the same

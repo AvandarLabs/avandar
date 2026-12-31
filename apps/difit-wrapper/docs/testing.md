@@ -150,7 +150,10 @@ checks that all appends survive.
   lists render bullets, tables render with borders and cells, prose word-wraps
   within the pane width; plus the inline style stack and table truncation.
 - `pty_pane`: scrollback enter/return/clamp against a real PTY (`seq 1 200`),
-  and respawn-reusing-the-parser (the continuous-log invariant for restart).
+  and continuous log output across a restart. The TUI forwarding tests
+  restart an agent with a button held, simulate late output from the old
+  reader, and check scrollback, local copying and exact replacement input
+  before and after it requests mouse events.
 
 **Integration.** `difit_bridge_live` runs real difit in temporary Git
 repositories to test exact IDs, live external imports, browser-shaped saves,
