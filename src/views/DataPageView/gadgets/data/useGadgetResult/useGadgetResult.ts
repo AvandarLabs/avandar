@@ -53,6 +53,30 @@ function _makePlaceholderLoad({
   };
 }
 
+/** Where a result is held while something on screen reads it. */
+export function makeGadgetResultQueryKey({
+  dataKey,
+  actorId,
+  request,
+  filters,
+}: Readonly<{
+  dataKey: GadgetDataSource["key"];
+  actorId: string | undefined;
+  request: ReturnType<typeof makeGadgetDataRequestFromBlock>;
+  filters: readonly AppliedFilter[];
+}>): readonly unknown[] {
+  return [
+    "data-page-gadget",
+    dataKey,
+    actorId,
+    request,
+    // Only what narrows the rows, so that renaming a filter loads nothing.
+    filters.map(({ target, test }) => {
+      return { target, test };
+    }),
+  ];
+}
+
 /** Loads a gadget's requested data and retains its result during refresh. */
 export function useGadgetResult({
   block,
@@ -84,16 +108,12 @@ export function useGadgetResult({
     enabled: isReady,
     queryKey: isReleased
       ? ["data-page-gadget-released"]
-      : [
-          "data-page-gadget",
-          data.key,
+      : makeGadgetResultQueryKey({
+          dataKey: data.key,
           actorId,
           request,
-          // Only what narrows the rows, so that renaming a filter loads nothing.
-          filters.map(({ target, test }) => {
-            return { target, test };
-          }),
-        ],
+          filters,
+        }),
     queryFn: () => {
       return data.load(request, filters);
     },

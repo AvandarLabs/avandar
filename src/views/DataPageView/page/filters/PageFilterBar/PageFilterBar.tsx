@@ -1,50 +1,38 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { getRouteApi } from "@tanstack/react-router";
 import { useEditorState } from "@tiptap/react";
 import { useMemo } from "react";
-import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { setDataPageAttribute } from "@/views/DataPageView/editor/dataPageAttributes";
 import { createLiveGadgetDataSource } from "@/views/DataPageView/gadgets/data/createLiveGadgetDataSource/createLiveGadgetDataSource";
+import { makeGadgetDataRequestFromBlock } from "@/views/DataPageView/gadgets/data/makeGadgetDataRequestFromBlock";
+import { makeGadgetResultQueryKey } from "@/views/DataPageView/gadgets/data/useGadgetResult/useGadgetResult";
 import {
   useDataPageAttribute,
   useDataPageEditorSession,
 } from "@/views/DataPageView/page/DataPageEditorSession";
+import { countUnfollowedBlocks } from "@/views/DataPageView/page/filters/countUnfollowedBlocks/countUnfollowedBlocks";
 import { FilterBar } from "@/views/DataPageView/page/filters/FilterBar/FilterBar";
+import { getRowsResult } from "@/views/DataPageView/page/filters/useBlockFilterScope/matchBlockToResult";
 import { useSourceFields } from "@/views/DataPageView/page/filters/useSourceFields/useSourceFields";
+import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types";
 import type {
   GadgetSources,
   SourceFields,
 } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
+import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
+import type {
+  GadgetDataSource,
+  GadgetLoad,
+} from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 import type { Editor } from "@tiptap/react";
 import type { ReactNode } from "react";
 
-/** How many of the page's blocks cannot follow one filter that is in use. */
-export function countUnfollowedBlocks({
-  document,
-  fields,
-  choices,
-  filterId,
-}: Readonly<{
-  document: DataPageDocument.T;
-  fields: SourceFields;
-  choices: FilterChoices;
-  filterId: string;
-}>): number {
-  return DataPageDocument.getGadgetBlocks(document).filter((block) => {
-    return BlockFilterScope.get({
-      block,
-      filters: document.filters,
-      choices,
-      fields,
-    }).skipped.some((skipped) => {
-      return skipped.filterId === filterId;
-    });
-  }).length;
-}
+const ROOT_ROUTE = getRouteApi("__root__");
 
 /** The page's gadget blocks, redrawing only when one of them changes. */
 function _useGadgetBlocks(
@@ -147,6 +135,26 @@ function _makeFilterChanges(editor: Editor) {
   };
 }
 
+/** A block's result without filters, if something on screen holds it. */
+function _useHeldResult(
+  data: GadgetDataSource,
+): (block: DataPageDocument.GadgetBlock) => QueryResult.T | undefined {
+  const { user } = ROOT_ROUTE.useRouteContext();
+  const client = useQueryClient();
+  return (block) => {
+    return getRowsResult(
+      client.getQueryData<GadgetLoad>(
+        makeGadgetResultQueryKey({
+          dataKey: data.key,
+          actorId: user?.id,
+          request: makeGadgetDataRequestFromBlock(block),
+          filters: [],
+        }),
+      ),
+    );
+  };
+}
+
 /** The filters of the open page, under its title. */
 export function PageFilterBar(): ReactNode {
   const { editor, isReadOnly } = useDataPageEditorSession();
@@ -167,6 +175,7 @@ export function PageFilterBar(): ReactNode {
     isEnabled: filters.length > 0,
   });
   const changes = _makeFilterChanges(editor);
+  const getResult = _useHeldResult(data);
   const isFiltering = Object.keys(choices).length > 0;
 
   return (
@@ -195,14 +204,12 @@ export function PageFilterBar(): ReactNode {
       countUnfollowed={(nextChoices, filterId) => {
         return fields
           ? countUnfollowedBlocks({
-              document: {
-                ...DataPageDocument.makeEmpty(),
-                filters: [...filters],
-                blocks,
-              },
+              blocks,
+              filters,
               fields,
               choices: nextChoices,
               filterId,
+              getResult,
             })
           : 0;
       }}

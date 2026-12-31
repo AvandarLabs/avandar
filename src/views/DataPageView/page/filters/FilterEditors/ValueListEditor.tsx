@@ -1,4 +1,4 @@
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Button,
   CheckIcon,
@@ -13,12 +13,15 @@ import {
   TextInput,
   useCombobox,
 } from "@mantine/core";
-import { useState } from "react";
+import { useDebouncedValue } from "@mantine/hooks";
+import { useRef, useState } from "react";
 import { useFieldValues } from "@/views/DataPageView/page/filters/useFieldValues/useFieldValues";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 import type { ReactNode } from "react";
+
+const SEARCH_PAUSE_MS = 300;
 
 /** How many values are listed before a search is needed to find more. */
 const ROW_LIMIT = 100;
@@ -43,10 +46,11 @@ function _useOfferedValues({
   search,
 }: Pick<Props, "filter" | "data"> & { search: string }) {
   const isListed = filter.options.length > 0;
+  const [settledSearch] = useDebouncedValue(search, SEARCH_PAUSE_MS);
   const found = useFieldValues({
     data,
     targets: isListed ? [] : filter.targets,
-    search: search || undefined,
+    search: settledSearch || undefined,
     limit: ROW_LIMIT,
   });
   if (!isListed) {
@@ -79,6 +83,7 @@ export function ValueListEditor({
   // someone is choosing.
   const [chosenBefore] = useState(chosen);
   const [search, setSearch] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
   const combobox = useCombobox({ opened: true });
   const { values, hasMore, isLoading, hasFailed, retry } = _useOfferedValues({
     filter,
@@ -111,6 +116,7 @@ export function ValueListEditor({
       <Stack gap="xs">
         <Combobox.EventsTarget>
           <TextInput
+            ref={searchInput}
             data-autofocus
             aria-label={t`Search ${label}`}
             placeholder={t`Search`}
@@ -134,10 +140,21 @@ export function ValueListEditor({
         {hasFailed ? (
           <Stack gap="xs" align="flex-start" role="alert">
             <Text size="sm">
-              {t`The values of ${label} could not load. Check your internet connection, then try again.`}
+              <Trans>
+                The values of {label} could not load. Check your internet
+                connection, then try again.
+              </Trans>
             </Text>
-            <Button variant="default" size="compact-sm" onClick={retry}>
-              {t`Try again`}
+            <Button
+              variant="default"
+              size="compact-sm"
+              onClick={() => {
+                // This button goes away as the values load again.
+                searchInput.current?.focus();
+                retry();
+              }}
+            >
+              <Trans>Try again</Trans>
             </Button>
           </Stack>
         ) : null}
@@ -175,12 +192,12 @@ export function ValueListEditor({
         {isLoading ? <Loader size="xs" aria-label={t`Loading`} /> : null}
         {!isLoading && !hasFailed && listed.length === 0 ? (
           <Text size="sm" c="neutral.7">
-            {t`No values found.`}
+            <Trans>No values found.</Trans>
           </Text>
         ) : null}
         {hasMore ? (
           <Text size="xs" c="neutral.7">
-            {t`Type to find more`}
+            <Trans>Type to find more</Trans>
           </Text>
         ) : null}
       </Stack>

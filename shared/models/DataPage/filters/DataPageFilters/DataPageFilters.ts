@@ -28,6 +28,9 @@ type FilterableDataset = {
 
 /** Makes and changes the filters of a data page, for example in its editor. */
 export const DataPageFilters = {
+  /** A text field with more different values than this is searched by text. */
+  MAX_LISTED_VALUES,
+
   /** What "Filter this page by" lists, most used on the page first. */
   getFilterableFields: (options: {
     datasets: ReadonlyArray<Readonly<FilterableDataset>>;

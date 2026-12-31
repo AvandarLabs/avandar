@@ -1,9 +1,10 @@
 import { plural } from "@lingui/core/macro";
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Box, Button, VisuallyHidden } from "@mantine/core";
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { AddFilterButton } from "@/views/DataPageView/page/filters/AddFilterButton/AddFilterButton";
-import { describeFilterTest } from "@/views/DataPageView/page/filters/describeFilterTest/describeFilterTest";
+import { describeFilterSentence } from "@/views/DataPageView/page/filters/describeFilterTest/describeFilterTest";
 import css from "./FilterBar.module.css";
 import { FilterChip } from "./FilterChip";
 import { useStickyBar } from "./useStickyBar";
@@ -39,23 +40,68 @@ type FilterBarProps = Readonly<{
   countUnfollowed: (choices: FilterChoices, filterId: string) => number;
 }>;
 
-/** What is said aloud after a choice: once, however many blocks there are. */
-function useAnnouncement({
+/** The last thing done to the filters, which is what is said aloud. */
+type Spoken =
+  | {
+      kind: "choice";
+      filterId: string;
+      label: string;
+      test: FilterTest | undefined;
+      count: number;
+    }
+  | { kind: "reset"; label: "clear" | "reset"; isSettled: boolean };
+
+/**
+ * What is said aloud after a choice: once, however many blocks there are. A
+ * choice changed from outside, for example by an undo, is said as it now is.
+ */
+function _useAnnouncement({
+  filters,
   choices,
   countUnfollowed,
-}: Pick<FilterBarProps, "choices" | "countUnfollowed">) {
+}: Pick<FilterBarProps, "filters" | "choices" | "countUnfollowed">) {
   const { t, i18n } = useLingui();
-  const [announcement, setAnnouncement] = useState("");
-  const announce = (
-    filter: Readonly<DataPageDocument.Filter>,
+  const [spoken, setSpoken] = useState<Spoken>();
+  const choicesKey = JSON.stringify(choices);
+  const [heardKey, setHeardKey] = useState(choicesKey);
+  const makeChoice = (
+    { id, label }: Readonly<{ id: string; label: string }>,
     test: FilterTest | undefined,
-  ) => {
-    const { [filter.id]: _previous, ...others } = choices;
-    const next = test ? { ...others, [filter.id]: test } : others;
-    const count = test ? countUnfollowed(next, filter.id) : 0;
-    const { label } = filter;
-    const value = describeFilterTest({ test, i18n });
-    const chosen = t`${label} is ${value}.`;
+    next: FilterChoices,
+  ): Spoken => {
+    const count = test ? countUnfollowed(next, id) : 0;
+    return { kind: "choice", filterId: id, label, test, count };
+  };
+
+  if (choicesKey !== heardKey) {
+    setHeardKey(choicesKey);
+    if (spoken?.kind === "reset") {
+      // The first change is the reset itself. Any later one undoes it.
+      setSpoken(
+        spoken.isSettled ? undefined : { ...spoken, isSettled: true },
+      );
+    } else if (spoken) {
+      const test = choices[spoken.filterId];
+      if (JSON.stringify(test) !== JSON.stringify(spoken.test)) {
+        const { filterId: id, label } = spoken;
+        setSpoken(makeChoice({ id, label }, test, choices));
+      }
+    }
+  }
+
+  const getText = (): string => {
+    if (spoken?.kind === "reset") {
+      return spoken.label === "clear" ?
+          t`Filters cleared.`
+        : t`Filters reset.`;
+    }
+    const isThere = filters.some(({ id }) => {
+      return id === spoken?.filterId;
+    });
+    if (!spoken || !isThere) {
+      return "";
+    }
+    const { label, test, count } = spoken;
     const unfollowed =
       count > 0
         ? plural(count, {
@@ -63,9 +109,25 @@ function useAnnouncement({
             other: "# blocks did not change.",
           })
         : "";
-    setAnnouncement([chosen, unfollowed].filter(Boolean).join(" "));
+    return [describeFilterSentence({ label, test, i18n }), unfollowed]
+      .filter(Boolean)
+      .join(" ");
   };
-  return { announcement, announce };
+
+  return {
+    announcement: getText(),
+    announceChoice: (
+      filter: Readonly<DataPageDocument.Filter>,
+      test: FilterTest | undefined,
+    ) => {
+      const { [filter.id]: _previous, ...others } = choices;
+      const next = test ? { ...others, [filter.id]: test } : others;
+      setSpoken(makeChoice(filter, test, next));
+    },
+    announceReset: (label: "clear" | "reset") => {
+      setSpoken({ kind: "reset", label, isSettled: false });
+    },
+  };
 }
 
 /** The chips to draw: every one, or those in use first within some lines. */
@@ -73,7 +135,11 @@ function _getShownFilters({
   filters,
   choices,
   maxLines,
-}: Pick<FilterBarProps, "filters" | "choices" | "maxLines">): {
+  openId,
+}: Pick<FilterBarProps, "filters" | "choices" | "maxLines"> & {
+  /** A chip with its popover open is always among those shown. */
+  openId: string | undefined;
+}): {
   shown: readonly DataPageDocument.Filter[];
   hiddenCount: number;
 } {
@@ -85,8 +151,15 @@ function _getShownFilters({
     return Number(!choices[first.id]) - Number(!choices[second.id]);
   });
   // The last place goes to the button that opens the rest.
+  const shown = inUseFirst.slice(0, room - 1);
+  const hiddenOpen = inUseFirst.slice(room - 1).find(({ id }) => {
+    return id === openId;
+  });
+  if (hiddenOpen) {
+    shown[shown.length - 1] = hiddenOpen;
+  }
   return {
-    shown: inUseFirst.slice(0, room - 1),
+    shown,
     hiddenCount: filters.length - room + 1,
   };
 }
@@ -109,12 +182,13 @@ export function FilterBar({
   const [openId, setOpenId] = useState<string>();
   const [isExpanded, setIsExpanded] = useState(false);
   const addButton = useRef<HTMLButtonElement>(null);
-  const { announcement, announce } = useAnnouncement({
+  const { announcement, announceChoice, announceReset } = _useAnnouncement({
+    filters,
     choices,
     countUnfollowed,
   });
-  const { markRef, barRef, isStuck } = useStickyBar();
   const hasFilters = filters.length > 0;
+  const { markRef, barRef, isStuck } = useStickyBar({ isEnabled: hasFilters });
   const canAdd = !!editing && editing.getSources().datasetIds.length > 0;
   if (!hasFilters && !canAdd) {
     return null;
@@ -123,6 +197,7 @@ export function FilterBar({
     filters,
     choices,
     maxLines: isExpanded ? undefined : maxLines,
+    openId,
   });
   const hiddenLabel = plural(hiddenCount, { other: "# more" });
 
@@ -158,8 +233,8 @@ export function FilterBar({
               onChoose={
                 onChoose &&
                 ((test) => {
+                  announceChoice(filter, test);
                   onChoose(filter.id, test);
-                  announce(filter, test);
                 })
               }
               editing={
@@ -179,8 +254,20 @@ export function FilterBar({
           <Button
             variant="default"
             size="sm"
-            onClick={() => {
-              setIsExpanded(true);
+            onClick={(event) => {
+              const bar = event.currentTarget.parentElement;
+              const firstHidden = filters.find((filter) => {
+                return !shown.includes(filter);
+              });
+              // The chips must be there before one of them can take focus.
+              flushSync(() => {
+                setIsExpanded(true);
+              });
+              bar
+                ?.querySelector<HTMLElement>(
+                  `[data-filter-chip="${firstHidden?.id}"]`,
+                )
+                ?.focus();
             }}
           >
             {hiddenLabel}
@@ -202,9 +289,20 @@ export function FilterBar({
             variant="subtle"
             color="neutral"
             size="sm"
-            onClick={reset.onReset}
+            onClick={(event) => {
+              // This button goes away with what it resets.
+              event.currentTarget.parentElement
+                ?.querySelector<HTMLElement>("[data-filter-chip]")
+                ?.focus();
+              announceReset(reset.label);
+              reset.onReset();
+            }}
           >
-            {reset.label === "clear" ? t`Clear filters` : t`Reset`}
+            {reset.label === "clear" ? (
+              <Trans>Clear filters</Trans>
+            ) : (
+              <Trans>Reset</Trans>
+            )}
           </Button>
         ) : null}
         {hasFilters ? (

@@ -3,9 +3,12 @@ import { useEffect, useState } from "react";
 /**
  * Follows a bar that sticks to the top of a page. It tells whether the bar is
  * stuck, from a mark just before it, and keeps the bar's height on the element
- * around both, so that the page can scroll its blocks clear of the bar.
+ * around both, so that the page can scroll its blocks clear of the bar. A bar
+ * that does not stick has no height to clear.
  */
-export function useStickyBar(): {
+export function useStickyBar({
+  isEnabled,
+}: Readonly<{ isEnabled: boolean }>): {
   markRef: (element: HTMLElement | null) => void;
   barRef: (element: HTMLElement | null) => void;
   isStuck: boolean;
@@ -29,7 +32,7 @@ export function useStickyBar(): {
 
   useEffect(() => {
     const around = bar?.parentElement;
-    if (!bar || !around) {
+    if (!isEnabled || !bar || !around) {
       return undefined;
     }
     const property = "--data-page-filter-bar-height";
@@ -41,7 +44,7 @@ export function useStickyBar(): {
       observer.disconnect();
       around.style.removeProperty(property);
     };
-  }, [bar]);
+  }, [bar, isEnabled]);
 
   return { markRef: setMark, barRef: setBar, isStuck };
 }

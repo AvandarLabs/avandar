@@ -1,68 +1,20 @@
 import { useMemo, useState } from "react";
 import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
-import { GadgetSql } from "$/models/DataPage/gadgets/GadgetSql/GadgetSql";
 import { useSourceFields } from "@/views/DataPageView/page/filters/useSourceFields/useSourceFields";
-import { bindChartColumns } from "@/views/DataPageView/gadgets/ChartGadget/bindChartColumns/bindChartColumns";
 import { useGadgetResult } from "@/views/DataPageView/gadgets/data/useGadgetResult/useGadgetResult";
-import { Logger } from "@/utils/Logger";
+import {
+  getRowsResult,
+  matchBlockToResult,
+  needsResultColumns,
+} from "./matchBlockToResult";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
-import type { OpenedGadgetDescriptor } from "$/models/DataPage/gadgets/defineGadgetDescriptor/defineGadgetDescriptor";
-import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
-import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
-import type { Json } from "$/types/database.types";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 
 const NO_SOURCES = { datasetIds: [], caseTypeIds: [], mapIds: [] };
 const NO_FILTERS: never[] = [];
 const NO_FIELDS = { datasets: {}, caseTypes: {} };
-
-/** A chart whose SQL cannot be read is matched to what it returns. */
-function _needsResultColumns(
-  opened: OpenedGadgetDescriptor | undefined,
-): boolean {
-  return (
-    opened?.kind === "chart" &&
-    opened.loadRequest.type === "rows" &&
-    !GadgetSql.canFilterSourceRows(opened.loadRequest.sql)
-  );
-}
-
-/**
- * A copy of a chart whose stored columns are those of its current result, or
- * the chart as it is when its saved drawing is too incomplete to match.
- */
-function _matchToResult({
-  block,
-  result,
-}: Readonly<{
-  block: DataPageDocument.GadgetBlock;
-  result: QueryResult.T;
-}>): DataPageDocument.GadgetBlock {
-  const settings = block.settings as ChartGadgetSettings;
-  try {
-    const bound = bindChartColumns({
-      blockId: block.id,
-      settings,
-      columns: result.columns,
-    });
-    return {
-      ...block,
-      settings: {
-        ...settings,
-        columns: {
-          keyedBy: "columnId",
-          vizConfig: bound.vizConfig,
-          registry: bound.registry,
-        },
-      } as unknown as Json,
-    };
-  } catch (error) {
-    Logger.error(error, { devMsg: "Matching a chart to its result failed" });
-    return block;
-  }
-}
 
 /**
  * The block as its filters are matched to it. It reads the result without
@@ -88,14 +40,9 @@ function _useMatchedBlock({
     isReady: isEnabled,
     isReleased: !isEnabled,
   });
-  const result =
-    !isPlaceholderData &&
-    (load?.status === "ready" || load?.status === "paused") &&
-    load.result?.type === "rows"
-      ? load.result.rows
-      : undefined;
+  const result = isPlaceholderData ? undefined : getRowsResult(load);
   const copy = useMemo(() => {
-    return result && _matchToResult({ block, result });
+    return result && matchBlockToResult({ block, result });
   }, [block, result]);
   if (!isEnabled) {
     return { matched: block, isLoading: false };
@@ -140,7 +87,7 @@ export function useBlockFilterScope({
   const result = _useMatchedBlock({
     block,
     data,
-    isEnabled: isFiltering && _needsResultColumns(opened),
+    isEnabled: isFiltering && needsResultColumns(opened),
   });
   const isLoading = source.isLoading || result.isLoading;
   const fields = readsFields ? source.fields : NO_FIELDS;

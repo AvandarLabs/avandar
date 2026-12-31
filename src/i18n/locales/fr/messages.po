@@ -5498,7 +5498,7 @@ msgstr "Les jeux de données comportant les mêmes colonnes sont mis en "
 msgid "Data scope"
 msgstr "Portée des données"
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
 msgid "{label} is {value}."
 msgstr ""
 
@@ -5696,6 +5696,10 @@ msgstr "{label} ajouté"
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
 msgid "and is also equal to..."
 msgstr "et est également égal à..."
+
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+msgid "{label} is {from} to {to}."
+msgstr ""
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsFooter.tsx
 msgid "Only column names and the distinct values of short columns are read. "
@@ -11359,6 +11363,10 @@ msgid "It may have been deleted. Open another one from Data Sources."
 msgstr "Il a peut-être été supprimé. Ouvrez-en un autre depuis Sources de "
 "données."
 
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+msgid "No fields found."
+msgstr ""
+
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Open case"
 msgstr "Ouvrir le dossier"
@@ -11604,6 +11612,10 @@ msgstr "Un séparateur a été ajouté à votre tableau de bord."
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Stacked"
 msgstr "Empilé"
+
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+msgid "{label} contains \"{text}\"."
+msgstr ""
 
 #: src/components/permissions/useShareButtonState.ts
 msgid "Share this {resourceLabel}"
@@ -13943,6 +13955,10 @@ msgstr "Options avancées"
 msgid "The source no longer has this dataset."
 msgstr "La source ne contient plus ce jeu de données."
 
+#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+msgid "Filters cleared."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/useSelectPlanAction.ts
 msgid "We were unable to update your subscription. Please contact "
@@ -14263,6 +14279,10 @@ msgstr "La limite de jeux de données de votre forfait est atteinte. Impossible 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/PluginInstallButton.tsx
 msgid "Install"
 msgstr "Installer"
+
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+msgid "{label} is until {to}."
+msgstr ""
 
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
 msgid "Require"
@@ -14800,6 +14820,10 @@ msgid "We couldn’t reach address search. Try again or choose a point on the "
 "map."
 msgstr "Impossible d’accéder à la recherche d’adresses. Réessayez ou choisissez "
 "un point sur la carte."
+
+#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+msgid "Filters reset."
+msgstr ""
 
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
@@ -15599,6 +15623,10 @@ msgstr "Échec de la mise à jour du nom d'affichage"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/PrimaryCodeListSelect.tsx
 msgid "Code list"
 msgstr "Liste de codes"
+
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+msgid "{label} is from {from}."
+msgstr ""
 
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "Could not parse SQL: {message}"

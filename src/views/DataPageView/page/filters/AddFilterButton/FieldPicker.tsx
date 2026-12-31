@@ -1,8 +1,7 @@
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Box,
   Combobox,
-  Group,
   ScrollArea,
   Stack,
   Text,
@@ -10,34 +9,23 @@ import {
   useCombobox,
 } from "@mantine/core";
 import { useState } from "react";
-import { uuid } from "$/lib/uuid";
 import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
-import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { useSetupDatasets } from "@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets";
-import { useFieldValues } from "@/views/DataPageView/page/filters/useFieldValues/useFieldValues";
-import { Logger } from "@/utils/Logger";
-import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { FieldOption, getFieldKey } from "./FieldOption";
 import type { FilterableField } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import type { GadgetSources } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 
 /** Above this many fields, the list gets a search box. */
 const FIELDS_WITHOUT_SEARCH = 8;
-
-/** A text field with more values than this is searched by text. */
-const MOST_LISTED_VALUES = 500;
 
 type Props = {
   data: GadgetDataSource;
   /** Lists a dataset once for each block that reads it. */
   sources: GadgetSources;
-  onPick: (filter: DataPageDocument.Filter) => void;
+  onPick: (field: FilterableField) => void;
 };
-
-function _getKey(field: Readonly<FilterableField>): string {
-  return JSON.stringify(field.target);
-}
 
 /** The fields of the page's data, grouped under the data they belong to. */
 function _usePageFields(sources: GadgetSources) {
@@ -65,57 +53,6 @@ function _usePageFields(sources: GadgetSources) {
     }),
   );
   return { fields, names };
-}
-
-/** One field, with a few of its values to recognize it by. */
-function _FieldOption({
-  field,
-  data,
-}: Readonly<{ field: FilterableField; data: GadgetDataSource }>): ReactNode {
-  const { values } = useFieldValues({
-    data,
-    targets: [field.target],
-    limit: 3,
-  });
-  return (
-    <Combobox.Option value={_getKey(field)}>
-      <Group gap="xs" wrap="nowrap">
-        <Text span inherit dir="auto">
-          {field.label}
-        </Text>
-        <Text span inherit truncate c="neutral.7" dir="auto">
-          {values.join(", ")}
-        </Text>
-      </Group>
-    </Combobox.Option>
-  );
-}
-
-/**
- * How many different values a text field has, as far as choosing its kind of
- * filter needs. Undefined for other fields and when it cannot be read.
- */
-async function _countValues({
-  field,
-  data,
-}: Readonly<{
-  field: FilterableField;
-  data: GadgetDataSource;
-}>): Promise<number | undefined> {
-  if (!AvaDataType.isText(field.dataType)) {
-    return undefined;
-  }
-  try {
-    const { values, hasMore } = await data.getFieldValues({
-      targets: [field.target],
-      limit: MOST_LISTED_VALUES,
-    });
-    return hasMore ? MOST_LISTED_VALUES + 1 : values.length;
-  } catch (error) {
-    // The list of values then says it could not load, and offers a retry.
-    Logger.error(error, { devMsg: "Counting a field's values failed" });
-    return undefined;
-  }
 }
 
 /** The first step of adding a filter: which field to filter the page by. */
@@ -149,28 +86,27 @@ export function FieldPicker({
       return found.indexOf(first.fields[0]!) - found.indexOf(second.fields[0]!);
     });
 
-  const pick = async (key: string) => {
+  const pick = (key: string) => {
     const field = fields.find((candidate) => {
-      return _getKey(candidate) === key;
+      return getFieldKey(candidate) === key;
     });
     if (field) {
-      const distinctCount = await _countValues({ field, data });
-      onPick(
-        DataPageFilters.makeForField({ id: uuid(), field, distinctCount }),
-      );
+      onPick(field);
+    }
+  };
+  /** Space chooses the field the arrows are on, and otherwise types. */
+  const chooseOnSpace = (event: KeyboardEvent) => {
+    if (event.key === " " && combobox.getSelectedOptionIndex() >= 0) {
+      event.preventDefault();
+      combobox.clickSelectedOption();
     }
   };
 
   return (
-    <Combobox
-      store={combobox}
-      onOptionSubmit={(key) => {
-        void pick(key);
-      }}
-    >
+    <Combobox store={combobox} onOptionSubmit={pick}>
       <Stack gap="xs">
         <Text size="sm" fw={500}>
-          {t`Filter this page by`}
+          <Trans>Filter this page by</Trans>
         </Text>
         <Combobox.EventsTarget>
           {fields.length > FIELDS_WITHOUT_SEARCH ? (
@@ -183,10 +119,16 @@ export function FieldPicker({
                 setSearch(event.currentTarget.value);
                 combobox.resetSelectedOption();
               }}
+              onKeyDown={chooseOnSpace}
             />
           ) : (
             // With no search box, the arrow keys still need somewhere to be.
-            <Box data-autofocus tabIndex={0} aria-label={t`Fields`} />
+            <Box
+              data-autofocus
+              tabIndex={0}
+              aria-label={t`Fields`}
+              onKeyDown={chooseOnSpace}
+            />
           )}
         </Combobox.EventsTarget>
         <ScrollArea.Autosize mah={280} type="auto">
@@ -196,8 +138,8 @@ export function FieldPicker({
                 <Combobox.Group key={datasetId} label={names.get(datasetId)}>
                   {group.map((field) => {
                     return (
-                      <_FieldOption
-                        key={_getKey(field)}
+                      <FieldOption
+                        key={getFieldKey(field)}
                         field={field}
                         data={data}
                       />
@@ -208,6 +150,11 @@ export function FieldPicker({
             })}
           </Combobox.Options>
         </ScrollArea.Autosize>
+        {fields.length > 0 && found.length === 0 ? (
+          <Text size="sm" c="neutral.7">
+            <Trans>No fields found.</Trans>
+          </Text>
+        ) : null}
       </Stack>
     </Combobox>
   );

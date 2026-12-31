@@ -37,6 +37,8 @@ export function useFieldValues({
     queryFn: () => {
       return data.getFieldValues({ targets, search, limit });
     },
+    // A list being searched stays up until its next values are there.
+    usePreviousDataAsPlaceholder: true,
     gcTime: 0,
     meta: { persist: false },
   });

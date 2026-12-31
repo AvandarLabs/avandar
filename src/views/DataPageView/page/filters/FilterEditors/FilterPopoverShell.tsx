@@ -1,0 +1,56 @@
+import { Popover } from "@mantine/core";
+import css from "@/views/DataPageView/page/filters/FilterBar/FilterBar.module.css";
+import type { ReactElement, ReactNode } from "react";
+
+type Props = {
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  /** Closes it from the keyboard, and gives focus back to what opened it. */
+  onEscape: () => void;
+  /** What the popover is called when it is read out. */
+  label: string;
+  /** The button that opens it. */
+  target: ReactElement;
+  children: ReactNode;
+};
+
+/** The popover that a filter's chip and "Add page filter" open. */
+export function FilterPopoverShell({
+  isOpen,
+  onOpenChange,
+  onEscape,
+  label,
+  target,
+  children,
+}: Readonly<Props>): ReactNode {
+  return (
+    <Popover
+      opened={isOpen}
+      onChange={onOpenChange}
+      position="bottom-start"
+      width="var(--filter-popover-width)"
+      middlewares={{ flip: true, shift: { padding: 16 } }}
+      trapFocus
+      closeOnEscape={false}
+      returnFocus={false}
+    >
+      <Popover.Target>{target}</Popover.Target>
+      <Popover.Dropdown
+        className={css.dropdown}
+        aria-label={label}
+        // Otherwise the dialog takes the name of the button that opened it. An
+        // empty list is what turns that off: `undefined` is dropped.
+        aria-labelledby=""
+        onKeyDownCapture={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            onEscape();
+          }
+        }}
+      >
+        {children}
+      </Popover.Dropdown>
+    </Popover>
+  );
+}

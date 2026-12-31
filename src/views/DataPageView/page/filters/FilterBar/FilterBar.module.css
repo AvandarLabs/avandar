@@ -57,7 +57,10 @@
   transform: translateY(-50%);
 }
 
-/* The value is shortened when room runs out, and the name never is. */
+/*
+ * The value is shortened when room runs out. A name long enough to leave it
+ * none is shortened too.
+ */
 .chipLabel,
 .staticChip {
   align-items: center;
@@ -78,6 +81,10 @@
   color: var(--mantine-color-neutral-palette-7);
   flex-shrink: 0;
   font-weight: 400;
+  max-inline-size: calc(100% - 9ch);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .value {
@@ -90,11 +97,11 @@
 }
 
 .dropdown {
-  inline-size: 300px;
+  --filter-popover-width: 300px;
 }
 
 @media (max-width: 36em) {
   .dropdown {
-    inline-size: calc(100vw - 32px);
+    --filter-popover-width: calc(100vw - 32px);
   }
 }

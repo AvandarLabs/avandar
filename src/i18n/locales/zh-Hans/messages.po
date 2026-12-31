@@ -5196,7 +5196,7 @@ msgstr "具有相同列的数据集将一起映射一次。"
 msgid "Data scope"
 msgstr "数据范围"
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
 msgid "{label} is {value}."
 msgstr ""
 
@@ -5384,6 +5384,10 @@ msgstr "已添加{label}"
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
 msgid "and is also equal to..."
 msgstr "并且也等于..."
+
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+msgid "{label} is {from} to {to}."
+msgstr ""
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsFooter.tsx
 msgid "Only column names and the distinct values of short columns are read. "
@@ -10741,6 +10745,10 @@ msgstr "字典加载失败"
 msgid "It may have been deleted. Open another one from Data Sources."
 msgstr "它可能已被删除。请从“数据源”中打开另一个字典。"
 
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+msgid "No fields found."
+msgstr ""
+
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Open case"
 msgstr "打开案例"
@@ -10975,6 +10983,10 @@ msgstr "已将分隔线添加到您的仪表板。"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Stacked"
 msgstr "堆叠"
+
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+msgid "{label} contains \"{text}\"."
+msgstr ""
 
 #: src/components/permissions/useShareButtonState.ts
 msgid "Share this {resourceLabel}"
@@ -13180,6 +13192,10 @@ msgstr "高级选项"
 msgid "The source no longer has this dataset."
 msgstr "该源已不再提供此数据集。"
 
+#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+msgid "Filters cleared."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/useSelectPlanAction.ts
 msgid "We were unable to update your subscription. Please contact "
@@ -13480,6 +13496,10 @@ msgstr "已达到您套餐的数据集上限，无法添加新数据集。"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/PluginInstallButton.tsx
 msgid "Install"
 msgstr "安装"
+
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+msgid "{label} is until {to}."
+msgstr ""
 
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
 msgid "Require"
@@ -13997,6 +14017,10 @@ msgstr "当前计划"
 msgid "We couldn’t reach address search. Try again or choose a point on the "
 "map."
 msgstr "无法访问地址搜索服务。请重试或在地图上选择一个点。"
+
+#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+msgid "Filters reset."
+msgstr ""
 
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
@@ -14755,6 +14779,10 @@ msgstr "更新显示名称失败"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/PrimaryCodeListSelect.tsx
 msgid "Code list"
 msgstr "代码列表"
+
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+msgid "{label} is from {from}."
+msgstr ""
 
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "Could not parse SQL: {message}"

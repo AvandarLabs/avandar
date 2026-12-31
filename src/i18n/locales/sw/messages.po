@@ -5431,7 +5431,7 @@ msgstr "Seti za data zilizo na safu wima zilezile hupangiliwa mara moja, "
 msgid "Data scope"
 msgstr "Muktadha wa data"
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
 msgid "{label} is {value}."
 msgstr ""
 
@@ -5628,6 +5628,10 @@ msgstr "{label} imeongezwa"
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
 msgid "and is also equal to..."
 msgstr "na pia ni sawa na..."
+
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+msgid "{label} is {from} to {to}."
+msgstr ""
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsFooter.tsx
 msgid "Only column names and the distinct values of short columns are read. "
@@ -11210,6 +11214,10 @@ msgstr "Imeshindikana kupakia kamusi"
 msgid "It may have been deleted. Open another one from Data Sources."
 msgstr "Huenda imefutwa. Fungua nyingine kutoka Vyanzo vya Data."
 
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker.tsx
+msgid "No fields found."
+msgstr ""
+
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Open case"
 msgstr "Fungua kesi"
@@ -11452,6 +11460,10 @@ msgstr "Imeongeza kitenganishi kwenye dashibodi yako."
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Stacked"
 msgstr "Zilizopangwa kwa tabaka"
+
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+msgid "{label} contains \"{text}\"."
+msgstr ""
 
 #: src/components/permissions/useShareButtonState.ts
 msgid "Share this {resourceLabel}"
@@ -13761,6 +13773,10 @@ msgstr "Mipangilio ya kina"
 msgid "The source no longer has this dataset."
 msgstr "Chanzo hakina tena mkusanyiko huu wa data."
 
+#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+msgid "Filters cleared."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/useSelectPlanAction.ts
 msgid "We were unable to update your subscription. Please contact "
@@ -14074,6 +14090,10 @@ msgstr "Kikomo cha seti za data cha mpango wako kimefikiwa, hivyo seti mpya ya "
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/PluginInstallButton.tsx
 msgid "Install"
 msgstr "Sakinisha"
+
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+msgid "{label} is until {to}."
+msgstr ""
 
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
 msgid "Require"
@@ -14606,6 +14626,10 @@ msgid "We couldn’t reach address search. Try again or choose a point on the "
 "map."
 msgstr "Hatukuweza kufikia huduma ya kutafuta anwani. Jaribu tena au uchague "
 "sehemu kwenye ramani."
+
+#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+msgid "Filters reset."
+msgstr ""
 
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
@@ -15397,6 +15421,10 @@ msgstr "Imeshindwa kuboresha jina la kuonyesha"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/PrimaryCodeListSelect.tsx
 msgid "Code list"
 msgstr "Orodha ya misimbo"
+
+#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+msgid "{label} is from {from}."
+msgstr ""
 
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "Could not parse SQL: {message}"

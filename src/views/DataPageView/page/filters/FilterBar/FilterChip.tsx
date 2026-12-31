@@ -1,16 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
-import {
-  ActionIcon,
-  Box,
-  Button,
-  Popover,
-  Text,
-  VisuallyHidden,
-} from "@mantine/core";
+import { ActionIcon, Box, Button, Text, VisuallyHidden } from "@mantine/core";
 import { IconChevronDown, IconX } from "@tabler/icons-react";
 import { useRef } from "react";
 import { describeFilterTest } from "@/views/DataPageView/page/filters/describeFilterTest/describeFilterTest";
 import { FilterPopover } from "@/views/DataPageView/page/filters/FilterEditors/FilterPopover";
+import { FilterPopoverShell } from "@/views/DataPageView/page/filters/FilterEditors/FilterPopoverShell";
 import css from "./FilterBar.module.css";
 import { FilterValueText } from "./FilterValueText";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -58,20 +52,28 @@ export function FilterChip({
   );
 
   if (!onChoose) {
-    return <Box className={css.staticChip}>{contents}</Box>;
+    return (
+      <Box
+        className={css.staticChip}
+        data-filter-chip={filter.id}
+        tabIndex={-1}
+      >
+        {contents}
+      </Box>
+    );
   }
+  const close = () => {
+    onOpenChange(false);
+    chip.current?.focus();
+  };
   return (
     <Box className={css.chip} data-in-use={test ? true : undefined}>
-      <Popover
-        opened={isOpen}
-        onChange={onOpenChange}
-        position="bottom-start"
-        middlewares={{ flip: true, shift: { padding: 16 } }}
-        trapFocus
-        closeOnEscape={false}
-        returnFocus={false}
-      >
-        <Popover.Target>
+      <FilterPopoverShell
+        isOpen={isOpen}
+        onOpenChange={onOpenChange}
+        onEscape={close}
+        label={label}
+        target={
           <Button
             ref={chip}
             variant="default"
@@ -79,6 +81,7 @@ export function FilterChip({
             className={css.chipButton}
             classNames={{ label: css.chipLabel }}
             aria-label={`${label}, ${value}`}
+            data-filter-chip={filter.id}
             rightSection={<IconChevronDown size={14} aria-hidden />}
             onClick={() => {
               onOpenChange(!isOpen);
@@ -92,32 +95,17 @@ export function FilterChip({
           >
             {contents}
           </Button>
-        </Popover.Target>
-        <Popover.Dropdown
-          className={css.dropdown}
-          aria-label={label}
-          onKeyDownCapture={(event) => {
-            if (event.key === "Escape") {
-              event.preventDefault();
-              event.stopPropagation();
-              onOpenChange(false);
-              chip.current?.focus();
-            }
-          }}
-        >
-          <FilterPopover
-            filter={filter}
-            test={test}
-            data={data}
-            onChoose={onChoose}
-            editing={editing}
-            onDone={() => {
-              onOpenChange(false);
-              chip.current?.focus();
-            }}
-          />
-        </Popover.Dropdown>
-      </Popover>
+        }
+      >
+        <FilterPopover
+          filter={filter}
+          test={test}
+          data={data}
+          onChoose={onChoose}
+          editing={editing}
+          onDone={close}
+        />
+      </FilterPopoverShell>
       {test ? (
         <ActionIcon
           variant="subtle"

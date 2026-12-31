@@ -1,4 +1,4 @@
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Radio, Stack, TextInput } from "@mantine/core";
 import { useState } from "react";
 import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
@@ -39,6 +39,12 @@ export function FilterSettings({
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const [name, setName] = useState(filter.label);
+  const [shownLabel, setShownLabel] = useState(filter.label);
+  // A name changed from outside, for example by an undo, replaces what is here.
+  if (filter.label !== shownLabel) {
+    setShownLabel(filter.label);
+    setName(filter.label);
+  }
   const fieldType = _useFieldType(filter);
   const isDate = fieldType === "date" || fieldType === "timestamp";
   const isText = !!fieldType && AvaDataType.isText(fieldType);
@@ -88,7 +94,7 @@ export function FilterSettings({
         </Stack>
       </Radio.Group>
       <Button variant="subtle" color="danger" size="sm" onClick={onRemove}>
-        {t`Remove filter`}
+        <Trans>Remove filter</Trans>
       </Button>
     </Stack>
   );

@@ -1,10 +1,16 @@
-import { useLingui } from "@lingui/react/macro";
-import { Button, Popover } from "@mantine/core";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { Button } from "@mantine/core";
+import { useMergedRef } from "@mantine/hooks";
 import { IconPlus } from "@tabler/icons-react";
-import { useImperativeHandle, useRef, useState } from "react";
-import css from "@/views/DataPageView/page/filters/FilterBar/FilterBar.module.css";
+import { useRef, useState } from "react";
+import { uuid } from "$/lib/uuid";
+import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
+import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
+import { FilterPopoverShell } from "@/views/DataPageView/page/filters/FilterEditors/FilterPopoverShell";
+import { Logger } from "@/utils/Logger";
 import { FieldPicker } from "./FieldPicker";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { FilterableField } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import type { GadgetSources } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 import type { ReactNode, Ref } from "react";
@@ -16,6 +22,33 @@ type Props = {
   onAdd: (filter: DataPageDocument.Filter) => void;
 };
 
+/**
+ * How many different values a text field has, as far as choosing its kind of
+ * filter needs. Undefined for other fields and when it cannot be read.
+ */
+async function _countValues({
+  field,
+  data,
+}: Readonly<{
+  field: FilterableField;
+  data: GadgetDataSource;
+}>): Promise<number | undefined> {
+  if (!AvaDataType.isText(field.dataType)) {
+    return undefined;
+  }
+  try {
+    const { values, hasMore } = await data.getFieldValues({
+      targets: [field.target],
+      limit: DataPageFilters.MAX_LISTED_VALUES,
+    });
+    return hasMore ? DataPageFilters.MAX_LISTED_VALUES + 1 : values.length;
+  } catch (error) {
+    // The list of values then says it could not load, and offers a retry.
+    Logger.error(error, { devMsg: "Counting a field's values failed" });
+    return undefined;
+  }
+}
+
 /** "Add page filter", which asks for the field to filter by. */
 export function AddFilterButton({
   ref,
@@ -26,54 +59,60 @@ export function AddFilterButton({
   const { t } = useLingui();
   const [isOpen, setIsOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  useImperativeHandle(ref, () => {
-    return button.current!;
-  }, []);
+  const buttonRef = useMergedRef(ref, button);
+  // Names the field being added, until it is added or the list is closed.
+  const pending = useRef<symbol>(undefined);
+
+  const changeOpen = (next: boolean) => {
+    if (!next) {
+      pending.current = undefined;
+    }
+    setIsOpen(next);
+  };
+  const add = async (field: FilterableField) => {
+    if (pending.current) {
+      return;
+    }
+    const ticket = Symbol();
+    pending.current = ticket;
+    const distinctCount = await _countValues({ field, data });
+    if (pending.current !== ticket) {
+      return;
+    }
+    changeOpen(false);
+    onAdd(DataPageFilters.makeForField({ id: uuid(), field, distinctCount }));
+  };
 
   return (
-    <Popover
-      opened={isOpen}
-      onChange={setIsOpen}
-      position="bottom-start"
-      middlewares={{ flip: true, shift: { padding: 16 } }}
-      trapFocus
-      closeOnEscape={false}
-      returnFocus={false}
-    >
-      <Popover.Target>
+    <FilterPopoverShell
+      isOpen={isOpen}
+      onOpenChange={changeOpen}
+      onEscape={() => {
+        changeOpen(false);
+        button.current?.focus();
+      }}
+      label={t`Filter this page by`}
+      target={
         <Button
-          ref={button}
+          ref={buttonRef}
           variant="subtle"
           size="sm"
           leftSection={<IconPlus size={14} aria-hidden />}
           onClick={() => {
-            setIsOpen(!isOpen);
+            changeOpen(!isOpen);
           }}
         >
-          {t`Add page filter`}
+          <Trans>Add page filter</Trans>
         </Button>
-      </Popover.Target>
-      <Popover.Dropdown
-        className={css.dropdown}
-        aria-label={t`Filter this page by`}
-        onKeyDownCapture={(event) => {
-          if (event.key === "Escape") {
-            event.preventDefault();
-            event.stopPropagation();
-            setIsOpen(false);
-            button.current?.focus();
-          }
+      }
+    >
+      <FieldPicker
+        data={data}
+        sources={getSources()}
+        onPick={(field) => {
+          void add(field);
         }}
-      >
-        <FieldPicker
-          data={data}
-          sources={getSources()}
-          onPick={(filter) => {
-            setIsOpen(false);
-            onAdd(filter);
-          }}
-        />
-      </Popover.Dropdown>
-    </Popover>
+      />
+    </FilterPopoverShell>
   );
 }

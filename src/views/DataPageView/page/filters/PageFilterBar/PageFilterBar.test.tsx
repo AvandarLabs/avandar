@@ -7,10 +7,7 @@ import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
-import {
-  countUnfollowedBlocks,
-  PageFilterBar,
-} from "@/views/DataPageView/page/filters/PageFilterBar/PageFilterBar";
+import { PageFilterBar } from "@/views/DataPageView/page/filters/PageFilterBar/PageFilterBar";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
@@ -217,21 +214,3 @@ it.each([true, false])(
     }
   },
 );
-
-it("counts the blocks that cannot follow one filter", () => {
-  expect(
-    countUnfollowedBlocks({
-      document: {
-        ...DataPageDocument.makeEmpty(),
-        filters: [COUNTY_ALL],
-        blocks: [_chart("chartA", A), _chart("chartB", B)],
-      },
-      fields: {
-        datasets: { [A]: ["county"], [B]: ["district"] },
-        caseTypes: {},
-      },
-      choices: { county: { in: ["Kern"] } },
-      filterId: "county",
-    }),
-  ).toBe(1);
-});

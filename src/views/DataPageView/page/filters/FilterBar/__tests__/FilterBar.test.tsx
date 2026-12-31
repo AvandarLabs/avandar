@@ -1,7 +1,8 @@
 /** Exercises the filter bar as an author and a reader use it. */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { beforeEach, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@/test-utils";
+import { useState } from "react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@/test-utils";
 import { makeStubDataSource } from "@/views/DataPageView/gadgets/data/makeStubDataSource.testUtils";
 import { FilterBar } from "@/views/DataPageView/page/filters/FilterBar/FilterBar";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -9,6 +10,15 @@ import type { ComponentProps, ReactNode } from "react";
 
 const A = "00000000-0000-4000-8000-000000000001";
 
+const datasetColumns = vi.hoisted(() => {
+  return {
+    current: [] as Array<{
+      name: string;
+      dataType: string;
+      detectedDataType: string;
+    }>,
+  };
+});
 vi.mock("@tanstack/react-router", async (original) => {
   return {
     ...(await original<typeof import("@tanstack/react-router")>()),
@@ -24,17 +34,7 @@ vi.mock("@tanstack/react-router", async (original) => {
 vi.mock("@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets", () => {
   return {
     useSetupDatasets: () => {
-      return [
-        {
-          id: A,
-          name: "Cases",
-          columns: [
-            { name: "county", dataType: "varchar", detectedDataType: "VARCHAR" },
-            { name: "month", dataType: "date", detectedDataType: "DATE" },
-            { name: "tags", dataType: "varchar", detectedDataType: "LIST" },
-          ],
-        },
-      ];
+      return [{ id: A, name: "Cases", columns: datasetColumns.current }];
     },
   };
 });
@@ -80,6 +80,11 @@ const onChoose = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
+  datasetColumns.current = [
+    { name: "county", dataType: "varchar", detectedDataType: "VARCHAR" },
+    { name: "month", dataType: "date", detectedDataType: "DATE" },
+    { name: "tags", dataType: "varchar", detectedDataType: "LIST" },
+  ];
   vi.mocked(data.getFieldValues).mockImplementation(async ({ limit }) => {
     return {
       values: COUNTIES.slice(0, limit),
@@ -340,7 +345,11 @@ it("takes a date range with either end left empty", async () => {
   fireEvent.change(await screen.findByLabelText("From"), {
     target: { value: "2020-11-01" },
   });
-  expect(onChoose).toHaveBeenLastCalledWith("f1", { from: "2020-11-01" });
+  await waitFor(() => {
+    return expect(onChoose).toHaveBeenLastCalledWith("f1", {
+      from: "2020-11-01",
+    });
+  });
   expect(screen.getByLabelText("Until")).toBeInTheDocument();
 });
 
@@ -372,4 +381,379 @@ it("takes no space with no filters and nothing with data", () => {
   });
   expect(within(container).queryByRole("group")).not.toBeInTheDocument();
   expect(within(container).queryByRole("button")).not.toBeInTheDocument();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+/** A bar whose filters and choices change as the page's would. */
+function _StatefulBar({
+  initialFilters = [COUNTY],
+  initialChoices = {},
+  ...overrides
+}: Partial<ComponentProps<typeof FilterBar>> & {
+  initialFilters?: DataPageDocument.Filter[];
+  initialChoices?: ComponentProps<typeof FilterBar>["choices"];
+}): ReactNode {
+  const [filters, setFilters] = useState(initialFilters);
+  const [choices, setChoices] = useState(initialChoices);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setChoices(initialChoices);
+        }}
+      >
+        Undo
+      </button>
+      <FilterBar
+        {...props}
+        {...overrides}
+        filters={filters}
+        choices={choices}
+        onChoose={(filterId, test) => {
+          setChoices((current) => {
+            const { [filterId]: _previous, ...others } = current;
+            return test ? { ...others, [filterId]: test } : others;
+          });
+        }}
+        reset={
+          Object.keys(choices).length > 0
+            ? {
+                label: "clear",
+                onReset: () => {
+                  setChoices({});
+                },
+              }
+            : undefined
+        }
+        editing={{
+          ...props.editing!,
+          onAdd: (filter) => {
+            setFilters((current) => {
+              return [...current, filter];
+            });
+          },
+          onRemove: (filterId) => {
+            setFilters((current) => {
+              return current.filter(({ id }) => {
+                return id !== filterId;
+              });
+            });
+          },
+        }}
+      />
+    </>
+  );
+}
+
+function _renderStateful(
+  options: ComponentProps<typeof _StatefulBar> = {},
+) {
+  return render(<_StatefulBar {...options} />, { wrapper: _wrapper });
+}
+
+async function _openChip(name = "County, All"): Promise<void> {
+  fireEvent.click(screen.getByRole("button", { name }));
+  await screen.findByRole("dialog");
+}
+
+async function _sleep(ms: number): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    });
+  });
+}
+
+it("gives each popover its own width and name", async () => {
+  _render();
+  await _openChip();
+  const dialog = screen.getByRole("dialog", { name: "County" });
+  expect(dialog.style.width).toBe("var(--filter-popover-width)");
+  fireEvent.click(screen.getByRole("button", { name: "Add page filter" }));
+  expect(
+    await screen.findByRole("dialog", { name: "Filter this page by" }),
+  ).toBeInTheDocument();
+});
+
+it("keeps focus in the popover as settings open and close", async () => {
+  _render();
+  await _openChip();
+  const settings = screen.getByRole("button", { name: "Filter settings" });
+  settings.focus();
+  fireEvent.click(settings);
+  expect(screen.getByRole("button", { name: "Back" })).toHaveFocus();
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(
+    screen.getByRole("button", { name: "Filter settings" }),
+  ).toHaveFocus();
+});
+
+it("moves focus to the first chip after clearing every filter", () => {
+  _renderStateful({ initialChoices: { f1: { in: ["Kern"] } } });
+  const clear = screen.getByRole("button", { name: "Clear filters" });
+  clear.focus();
+  fireEvent.click(clear);
+  expect(screen.getByRole("button", { name: "County, All" })).toHaveFocus();
+  expect(screen.getByRole("status")).toHaveTextContent("Filters cleared.");
+});
+
+it("moves focus to the first chip that was hidden", () => {
+  _render({ filters: NINE_FILTERS, maxLines: 2 });
+  const more = screen.getByRole("button", { name: "6 more" });
+  more.focus();
+  fireEvent.click(more);
+  expect(
+    screen.getByRole("button", { name: "Filter 4, All" }),
+  ).toHaveFocus();
+});
+
+it("moves focus to the search after trying again", async () => {
+  vi.mocked(data.getFieldValues).mockRejectedValueOnce(new Error("offline"));
+  _render();
+  await _openChip();
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  retry.focus();
+  fireEvent.click(retry);
+  expect(
+    screen.getByRole("combobox", { name: "Search County" }),
+  ).toHaveFocus();
+});
+
+/** Makes the next count of a field's values wait until it is answered. */
+function _holdTheCount(): () => Promise<void> {
+  const answers: Array<() => void> = [];
+  vi.mocked(data.getFieldValues).mockImplementation(async ({ limit }) => {
+    if (limit === 500) {
+      await new Promise<void>((resolve) => {
+        answers.push(resolve);
+      });
+    }
+    return { values: COUNTIES.slice(0, limit), hasMore: false };
+  });
+  return async () => {
+    await act(async () => {
+      for (const answer of answers) {
+        answer();
+      }
+    });
+  };
+}
+
+async function _openFieldPicker(): Promise<HTMLElement> {
+  fireEvent.click(screen.getByRole("button", { name: "Add page filter" }));
+  return await screen.findByRole("option", { name: /^county/ });
+}
+
+it("adds one filter however often its field is chosen", async () => {
+  const answer = _holdTheCount();
+  _render();
+  const county = await _openFieldPicker();
+  fireEvent.click(county);
+  fireEvent.click(county);
+  await answer();
+  expect(onAdd).toHaveBeenCalledOnce();
+});
+
+it("adds no filter once the field list is closed", async () => {
+  const answer = _holdTheCount();
+  _render();
+  const county = await _openFieldPicker();
+  fireEvent.click(county);
+  fireEvent.keyDown(county, { key: "Escape" });
+  await answer();
+  expect(onAdd).not.toHaveBeenCalled();
+});
+
+it("opens the chip of a new filter, even past the lines shown", async () => {
+  _renderStateful({ initialFilters: NINE_FILTERS, maxLines: 2 });
+  fireEvent.click(await _openFieldPicker());
+  expect(
+    await screen.findByRole("dialog", { name: "county" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "county, All" }),
+  ).toBeInTheDocument();
+});
+
+it("searches by text a field with more than 500 values", async () => {
+  vi.mocked(data.getFieldValues).mockImplementation(async ({ limit }) => {
+    return { values: COUNTIES.slice(0, 3), hasMore: limit === 500 };
+  });
+  _render();
+  fireEvent.click(await _openFieldPicker());
+  await waitFor(() => {
+    return expect(onAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: "contains" }),
+    );
+  });
+});
+
+it("chooses a field with Space", async () => {
+  _render();
+  await _openFieldPicker();
+  const list = document.querySelector('[tabindex="0"][aria-label="Fields"]')!;
+  fireEvent.keyDown(list, { key: "ArrowDown", code: "ArrowDown" });
+  fireEvent.keyDown(list, { key: " " });
+  await waitFor(() => {
+    return expect(onAdd).toHaveBeenCalledOnce();
+  });
+});
+
+it("says when no field matches the search", async () => {
+  const many = Array.from({ length: 9 }, (_, index) => {
+    return {
+      name: `field${index}`,
+      dataType: "varchar",
+      detectedDataType: "VARCHAR",
+    };
+  });
+  datasetColumns.current = many;
+  _render();
+  fireEvent.click(screen.getByRole("button", { name: "Add page filter" }));
+  fireEvent.change(
+    await screen.findByRole("combobox", { name: "Search fields" }),
+    { target: { value: "zzz" } },
+  );
+  expect(screen.getByText("No fields found.")).toBeInTheDocument();
+});
+
+it("searches once typing stops, and keeps the list meanwhile", async () => {
+  _render();
+  await _openChip();
+  await screen.findByRole("option", { name: "Alpine" });
+  const search = screen.getByRole("combobox", { name: "Search County" });
+  fireEvent.change(search, { target: { value: "K" } });
+  fireEvent.change(search, { target: { value: "Ke" } });
+  expect(screen.getByRole("option", { name: "Alpine" })).toBeInTheDocument();
+  await waitFor(() => {
+    return expect(data.getFieldValues).toHaveBeenCalledWith(
+      expect.objectContaining({ search: "Ke" }),
+    );
+  });
+  expect(data.getFieldValues).not.toHaveBeenCalledWith(
+    expect.objectContaining({ search: "K" }),
+  );
+});
+
+it("applies a date once its year is typed", async () => {
+  _render({ filters: [{ ...COUNTY, mode: "date_range" }] });
+  await _openChip();
+  const from = screen.getByLabelText("From");
+  fireEvent.change(from, { target: { value: "0002-11-01" } });
+  fireEvent.blur(from);
+  fireEvent.change(from, { target: { value: "0020-11-01" } });
+  fireEvent.change(from, { target: { value: "0202-11-01" } });
+  fireEvent.change(from, { target: { value: "2020-11-01" } });
+  expect(onChoose).not.toHaveBeenCalled();
+  fireEvent.blur(from);
+  expect(onChoose).toHaveBeenCalledOnce();
+  expect(onChoose).toHaveBeenCalledWith("f1", { from: "2020-11-01" });
+});
+
+it.each([
+  ["contains", "Contains", "fever"],
+  ["date_range", "From", "2020-11-01"],
+] as const)(
+  "drops what was being typed when %s is cleared",
+  async (mode, inputLabel, typed) => {
+    const filter =
+      mode === "contains"
+        ? { ...COUNTY, mode, default: "" }
+        : { ...COUNTY, mode };
+    const test =
+      mode === "contains" ? { contains: "cough" } : { from: "2019-01-01" };
+    const view = _render({ filters: [filter], choices: { f1: test } });
+    fireEvent.click(screen.getByRole("button", { name: /^County, / }));
+    const input = await screen.findByLabelText(inputLabel);
+    fireEvent.change(input, { target: { value: typed } });
+    view.rerender(<FilterBar {...props} filters={[filter]} choices={{}} />);
+    expect(input).toHaveValue("");
+    await _sleep(1200);
+    expect(onChoose).not.toHaveBeenCalled();
+  },
+);
+
+it("shows a name changed from outside", async () => {
+  const view = _render();
+  await _openChip();
+  fireEvent.click(screen.getByRole("button", { name: "Filter settings" }));
+  view.rerender(
+    <FilterBar {...props} filters={[{ ...COUNTY, label: "Region" }]} />,
+  );
+  expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Region");
+});
+
+it("speaks the state as it is after an undo", async () => {
+  _renderStateful();
+  await _openChip();
+  fireEvent.click(await screen.findByRole("option", { name: "Kern" }));
+  expect(screen.getByRole("status")).toHaveTextContent("County is Kern.");
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  expect(screen.getByRole("status")).toHaveTextContent("County is All.");
+});
+
+it("says nothing about a filter that was removed", async () => {
+  _renderStateful();
+  await _openChip();
+  fireEvent.click(await screen.findByRole("option", { name: "Kern" }));
+  fireEvent.click(screen.getByRole("button", { name: "Filter settings" }));
+  fireEvent.click(screen.getByRole("button", { name: "Remove filter" }));
+  expect(screen.queryByText(/County is/)).not.toBeInTheDocument();
+});
+
+it.each([
+  [
+    { ...COUNTY, mode: "contains", default: "" } as const,
+    "Contains",
+    "fever",
+    'County contains "fever".',
+  ],
+  [
+    { ...COUNTY, mode: "date_range" } as const,
+    "From",
+    "2020-11-01",
+    "County is from Nov 1, 2020.",
+  ],
+])("words what is spoken for $mode", async (filter, label, typed, spoken) => {
+  _renderStateful({ initialFilters: [filter] });
+  await _openChip();
+  const input = screen.getByLabelText(label);
+  fireEvent.change(input, { target: { value: typed } });
+  fireEvent.blur(input);
+  expect(screen.getByRole("status")).toHaveTextContent(spoken);
+});
+
+/** Reports a height for whatever is observed, as a browser does at once. */
+function _stubResizeObserver(): void {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private readonly notify: (entries: unknown[]) => void) {}
+      observe(element: HTMLElement): void {
+        if (element.querySelector(":scope > button")) {
+          this.notify([]);
+        }
+      }
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  );
+}
+
+it.each([
+  [[COUNTY], "0px"],
+  [[], ""],
+])("publishes its height only with chips: %#", (filters, height) => {
+  _stubResizeObserver();
+  const { container } = _render({ filters });
+  const around = screen.getByRole("button", { name: "Add page filter" })
+    .parentElement!.parentElement!;
+  expect(container).toContainElement(around);
+  expect(
+    around.style.getPropertyValue("--data-page-filter-bar-height"),
+  ).toBe(height);
 });
