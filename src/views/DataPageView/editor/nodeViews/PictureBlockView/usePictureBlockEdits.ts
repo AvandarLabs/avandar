@@ -60,10 +60,11 @@ export function usePictureBlockEdits({
       _removePictureBlock({ editor, getPos, node });
     },
     onAlt: (alt) => {
-      updatePictureBlock(editor, { id, changes: { alt } });
+      const burst = opened ? "alt" : undefined;
+      updatePictureBlock(editor, { id, changes: { alt }, burst });
     },
     onCaption: (caption) => {
-      updatePictureBlock(editor, { id, changes: { caption } });
+      updatePictureBlock(editor, { id, changes: { caption }, burst: "caption" });
     },
   };
 }

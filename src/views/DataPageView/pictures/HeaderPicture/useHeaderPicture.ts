@@ -50,10 +50,12 @@ function _setHeaderPicture({
   editor,
   part,
   value,
+  burst,
 }: {
   editor: Editor;
   part: HeaderPicturePart;
   value: DataPageDocument.HeaderPicture | undefined;
+  burst?: string;
 }): void {
   const { [part]: _previous, ...rest } = getDataPageAttribute(
     editor.state,
@@ -62,6 +64,7 @@ function _setHeaderPicture({
   setDataPageAttribute(editor, {
     name: "header",
     value: value === undefined ? rest : { ...rest, [part]: value },
+    burst,
   });
 }
 
@@ -227,7 +230,8 @@ function useHeaderPictureEdits({
         !sessionRef.current.isReadOnly &&
         value.alt !== alt
       ) {
-        _setHeaderPicture({ editor, part, value: { ...value, alt } });
+        const burst = opened ? `header-picture:${part}:alt` : undefined;
+        _setHeaderPicture({ editor, part, value: { ...value, alt }, burst });
       }
     },
   };

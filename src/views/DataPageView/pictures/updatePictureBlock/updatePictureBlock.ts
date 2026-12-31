@@ -1,6 +1,7 @@
 import { objectKeys } from "@avandar/utils";
 import { closeHistory } from "@tiptap/pm/history";
 import { PICTURE_ATTRIBUTES } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter";
+import { joinUndoBurst } from "@/views/DataPageView/editor/joinUndoBurst/joinUndoBurst";
 import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { PictureUploadToken } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter";
@@ -62,6 +63,8 @@ export function updatePictureBlock(
     id: string;
     changes: PictureBlockChanges;
     isPartOfAdding?: boolean;
+    /** Joins successive keystrokes in the same picture field. */
+    burst?: "alt" | "caption";
     pictureUploadToken?: PictureUploadToken;
   },
 ): boolean {
@@ -84,10 +87,17 @@ export function updatePictureBlock(
     position,
     attributes: _getPictureAttributes(options.changes),
   });
+  const { burst } = options;
   editor.view.dispatch(
     options.isPartOfAdding
       ? tr.setMeta("addToHistory", false)
-      : closeHistory(tr),
+      : burst === undefined
+        ? closeHistory(tr)
+        : joinUndoBurst({
+            view: editor.view,
+            tr,
+            name: `picture-block:${options.id}:${burst}`,
+          }),
   );
   return true;
 }
