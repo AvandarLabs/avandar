@@ -109,6 +109,15 @@ function _expectSignInRegionFocused(): void {
   expect(screen.getByRole("group", { name: "Sign in" })).toHaveFocus();
 }
 
+/** The window after a restart decides which control ends the sign-in. */
+function _expectCancelAfterRestartExplained(): void {
+  const alert = screen.getByRole("alert");
+  expect(alert).toHaveTextContent(
+    /waits for the browser again after a restart, select Cancel there/i,
+  );
+  expect(alert).toHaveTextContent(/opens signed in, select Sign out/i);
+}
+
 describe("desktop browser sign-in", () => {
   it("opens the browser only after a click", async () => {
     await expectStartOnlyAfterClick(hostController);
@@ -236,6 +245,7 @@ describe("desktop browser sign-in", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(
         /check that your computer's password storage is unlocked/i,
       );
+      _expectCancelAfterRestartExplained();
     },
   );
 
@@ -246,7 +256,7 @@ describe("desktop browser sign-in", () => {
     });
     const alert = screen.getByRole("alert");
     expect(alert).not.toHaveTextContent(/password storage/i);
-    expect(alert).toHaveTextContent(/after a restart, select Cancel there/i);
+    _expectCancelAfterRestartExplained();
   });
 
   it("starts no second sign-in while the first one is not known yet", async () => {

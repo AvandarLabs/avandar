@@ -10,11 +10,13 @@
  *
  * It needs the services and variables of `session.spec.ts`, and also
  * AVANDAR_DRIVER_MAILBOX_URL, the mailbox of the local stack. The seed user has
- * another password during the last test. When the stack asks for a captcha, the
- * pages solve it on the way.
+ * another password during the last test. When the stack requires a captcha, the
+ * pages solve it on the way. With AVANDAR_DRIVER_EXPECT_CAPTCHA the run fails on
+ * a stack that requires none.
  */
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
+import { readFile, rm } from "node:fs/promises";
 import { setTimeout as wait } from "node:timers/promises";
 import { $, browser } from "@wdio/globals";
 import { BROWSER_LOGIN_SELECTORS } from "../scripts/driver/browserLoginSelectors";
@@ -23,6 +25,8 @@ import {
   closeSignInPage,
   continueToApp,
   deliverLink,
+  getOpenedAddressFile,
+  isCaptchaRequired,
   openSignInFromApp,
   openSignInPage,
   resetPasswordOnWeb,
@@ -66,7 +70,7 @@ const SEED_EMAIL = process.env.AVANDAR_DRIVER_SEED_EMAIL ?? "";
 const SEED_PASSWORD = process.env.AVANDAR_DRIVER_SEED_PASSWORD ?? "";
 const RESET_PASSWORD = `${SEED_PASSWORD}-after-reset`;
 
-/** How long a refused link gets to do harm. */
+/** How long the app gets to do what it must not do. */
 const SETTLE_MS = 2000;
 
 /** Hands the link of the page's button to the app that is open. */
@@ -151,6 +155,21 @@ describe("packaged browser sign-in", () => {
     await captureSessionScreenshot("browser-login-online.png");
   });
 
+  it("keeps the sign-in when its link comes again", async () => {
+    const usedLink = links[0];
+    assert.ok(usedLink, "The first test must have signed in");
+    const pid = await getAppPid();
+    const storedSession = await readFile(CREDENTIAL_FILE, "utf8");
+    await deliverLink({ link: usedLink });
+    await wait(SETTLE_MS);
+    assert.equal(await waitForShownState("online"), "online");
+    assert.equal(await getAppPid(), pid, "The same app must still run");
+    assert.ok(
+      (await readFile(CREDENTIAL_FILE, "utf8")) === storedSession,
+      "A used link must not change the stored session",
+    );
+  });
+
   it("leaves the browser signed in after a sign-out in the app, and takes no used link", async () => {
     const usedLink = links[0];
     assert.ok(usedLink, "The first test must have signed in");
@@ -198,6 +217,15 @@ describe("packaged browser sign-in", () => {
     const link = await continueOnWeb();
     await quitApp();
     assert.ok(existsSync(ATTEMPT_FILE), "The sign-in must survive a quit");
+    await rm(getOpenedAddressFile());
+    await reopenApp();
+    assert.equal(await waitForShownState("waiting"), "waiting");
+    await wait(SETTLE_MS);
+    assert.ok(
+      !existsSync(getOpenedAddressFile()),
+      "A start with an open sign-in must not open the browser again",
+    );
+    await quitApp();
     await openAppWithLink(link);
     assert.equal(await waitForShownState("online"), "online");
     await assertWindowNotMinimized();
@@ -206,6 +234,15 @@ describe("packaged browser sign-in", () => {
   });
 
   it("After captcha and reset the app reopens offline", async () => {
+    const hasCaptcha = await isCaptchaRequired();
+    await recordSessionPhase({
+      phase: "interact",
+      patch: { isCaptchaRequired: hasCaptcha },
+    });
+    assert.ok(
+      hasCaptcha || !process.env.AVANDAR_DRIVER_EXPECT_CAPTCHA,
+      "This run expects a captcha, and the sign-in server requires none",
+    );
     await signOutInApp();
     await signOutOnWeb(getPage());
     await openSignInFromApp({ driver: browser, page: getPage() });
@@ -230,8 +267,8 @@ describe("packaged browser sign-in", () => {
       });
     });
     const logs = await readAppLogs();
-    // The run started one app, this spec started three more.
-    assert.equal(logs.length, 4);
+    // The run started one app, this spec started four more.
+    assert.equal(logs.length, 5);
     logs.forEach((log) => {
       assertAppLogIsPrivate({
         log,

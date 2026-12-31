@@ -156,9 +156,9 @@ it writes the address to `opened-address` in its run folder.
 - `tests/session.spec.ts` signs in, quits, reopens without a network,
   reconnects and signs out.
 - `tests/browser-login.spec.ts` takes the link of **Open Avandar** with the app
-  open and closed. It covers a minimized window, a second use of a link,
-  **Cancel**, a sign-out in the app and in the browser, a password reset and an
-  offline restart.
+  open and closed. It covers a minimized window, a second use of a link, a
+  restart during a sign-in, **Cancel**, a sign-out in the app and in the
+  browser, a password reset and an offline restart.
 
 Both take the network away from the app alone. The API address of the build is
 a relay on a free local port, which the spec opens and closes.
@@ -182,6 +182,11 @@ Prepare the run:
    | `AVANDAR_DRIVER_SEED_EMAIL` | The email address of the local seed user |
    | `AVANDAR_DRIVER_SEED_PASSWORD` | The password of the local seed user |
    | `AVANDAR_DRIVER_MAILBOX_URL` | The address of the local mailbox, with its port. Only `browser-login.spec.ts` needs it |
+   | `AVANDAR_DRIVER_EXPECT_CAPTCHA` | Optional. Any value makes `browser-login.spec.ts` fail when the local stack requires no captcha |
+
+   `browser-login.spec.ts` records in `isCaptchaRequired` of `evidence.json`
+   whether the stack required one. To turn it on, see "Verifying captcha
+   locally" in [`signup-protection.md`](../signup-protection.md).
 
    The specs fail when an app log contains the password. The app prints its own
    paths, so give the local seed user a password that is part of no path. A
@@ -341,7 +346,8 @@ Each driver cache entry is keyed by a SHA-256 digest over:
 - the external JSON version file referenced by `tauri.conf.json`
   (`apps/desktop/package.json`),
 - the effective driver staging overlay (patched `Cargo.toml`, `src/lib.rs`,
-  `capabilities/*.json`, `tauri.conf.json`, and `buildDriver.ts`),
+  `capabilities/*.json`, `tauri.conf.json`, and `buildDriver.ts` with its
+  password check, `assertNoPasswordSignIn.ts` and `passwordSignInPatterns.ts`),
 - host `apps/desktop/src-tauri/` source files (excluding `target/` and `gen/`),
 - resolved `frontendDist` built assets.
 

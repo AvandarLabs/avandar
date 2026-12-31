@@ -7385,16 +7385,6 @@ msgstr "Day"
 msgid "Apply every global filter on the dashboard."
 msgstr "Apply every global filter on the dashboard."
 
-#: src/desktop/DesktopLoginRequestAlert.tsx
-msgid "Avandar could not remove it from this computer. Check that your "
-"computer's password storage is unlocked and that Avandar may use it. If "
-"Avandar waits for the browser again after a restart, select Cancel "
-"there."
-msgstr "Avandar could not remove it from this computer. Check that your "
-"computer's password storage is unlocked and that Avandar may use it. If "
-"Avandar waits for the browser again after a restart, select Cancel "
-"there."
-
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerCollapseButton.tsx
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
@@ -7796,6 +7786,14 @@ msgstr "Authentication failed"
 #: src/views/GisApp/panels/LayerInspector/DataSection/GridBinControls/GridShapeControl.tsx
 msgid "Hex"
 msgstr "Hex"
+
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not confirm that the sign-in is gone from this computer. "
+"If Avandar waits for the browser again after a restart, select Cancel "
+"there. If it opens signed in, select Sign out."
+msgstr "Avandar could not confirm that the sign-in is gone from this computer. "
+"If Avandar waits for the browser again after a restart, select Cancel "
+"there. If it opens signed in, select Sign out."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/GoogleSheetsParseControls.tsx
@@ -8575,6 +8573,16 @@ msgstr "More actions"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Horizontal gridlines"
 msgstr "Horizontal gridlines"
+
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not remove it from this computer. Check that your "
+"computer's password storage is unlocked and that Avandar may use it. If "
+"Avandar waits for the browser again after a restart, select Cancel "
+"there. If it opens signed in, select Sign out."
+msgstr "Avandar could not remove it from this computer. Check that your "
+"computer's password storage is unlocked and that Avandar may use it. If "
+"Avandar waits for the browser again after a restart, select Cancel "
+"there. If it opens signed in, select Sign out."
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but it could not be opened. Open it from the "
@@ -14778,14 +14786,6 @@ msgstr "No boundary layer on this map to look up a P-code."
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
 msgid "Order"
 msgstr "Order"
-
-#: src/desktop/DesktopLoginRequestAlert.tsx
-msgid "Avandar could not confirm that the sign-in is gone from this computer. "
-"If Avandar waits for the browser again after a restart, select Cancel "
-"there."
-msgstr "Avandar could not confirm that the sign-in is gone from this computer. "
-"If Avandar waits for the browser again after a restart, select Cancel "
-"there."
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Add at least one series to draw this chart."

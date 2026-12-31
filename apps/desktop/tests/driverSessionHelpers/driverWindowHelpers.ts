@@ -12,14 +12,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { browser } from "@wdio/globals";
 import { DRIVER_RUN_ENV } from "../../scripts/driver/driverEvidenceHelpers";
-import { waitUntil } from "./driverAppHelpers";
-
-/** The request of the spec, and the two answers of the native fixture. */
-const MINIMIZE_FILES = {
-  request: "request-minimize",
-  minimized: "minimized",
-  restored: "focused",
-} as const;
+import { MINIMIZE_FILES, waitUntil } from "./driverAppHelpers";
 
 const execFileAsync = promisify(execFile);
 

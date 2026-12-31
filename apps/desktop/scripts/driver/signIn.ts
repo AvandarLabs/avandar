@@ -33,6 +33,9 @@ export type ColdStart = {
 
 const execFileAsync = promisify(execFile);
 
+/** An address that no local person has, so that no mail is sent. */
+const NOBODY_EMAIL = "driver-captcha-check@example.invalid";
+
 const STEP_TIMEOUT_MS = 30000;
 const POLL_INTERVAL_MS = 100;
 
@@ -75,15 +78,51 @@ async function _pollUntilDefined<T>(options: {
 }
 
 /**
+ * Asks the sign-in server for something that a captcha protects, without a
+ * solved one, and returns whether the server refuses it for that reason.
+ */
+export async function isCaptchaRequired(): Promise<boolean> {
+  const { href } = new URL(
+    "/auth/v1/recover",
+    _readRequiredEnv("AVANDAR_DRIVER_UPSTREAM_URL"),
+  );
+  const response = await fetch(href, {
+    method: "POST",
+    headers: {
+      apikey: _readRequiredEnv("VITE_SUPABASE_ANON_KEY"),
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ email: NOBODY_EMAIL }),
+  });
+  if (response.ok) {
+    return false;
+  }
+  const answer = (await response.json().catch(() => {
+    return {};
+  })) as { error_code?: string };
+  assert.equal(
+    answer.error_code,
+    "captcha_failed",
+    `The sign-in server did not say whether it requires a captcha: ${response.status}`,
+  );
+  return true;
+}
+
+/**
+ * Returns the file to which a driver build writes the address of the sign-in
+ * page when it would open the browser.
+ */
+export function getOpenedAddressFile(): string {
+  return join(_readRequiredEnv(DRIVER_RUN_ENV.userDir), "opened-address");
+}
+
+/**
  * Selects "Continue in your browser" in the window and returns the address of
  * the sign-in page. A driver build writes it to the run folder and opens
  * nothing.
  */
 async function _startSignIn(driver: Readonly<DriverWindow>): Promise<string> {
-  const addressFile = join(
-    _readRequiredEnv(DRIVER_RUN_ENV.userDir),
-    "opened-address",
-  );
+  const addressFile = getOpenedAddressFile();
   await rm(addressFile, { force: true });
   await driver.$(BROWSER_LOGIN_SELECTORS.continueInBrowser).click();
   return _pollUntilDefined({

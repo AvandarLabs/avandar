@@ -7377,15 +7377,6 @@ msgstr "اليوم"
 msgid "Apply every global filter on the dashboard."
 msgstr "تطبيق كل فلتر عالمي على اللوحة."
 
-#: src/desktop/DesktopLoginRequestAlert.tsx
-msgid "Avandar could not remove it from this computer. Check that your "
-"computer's password storage is unlocked and that Avandar may use it. If "
-"Avandar waits for the browser again after a restart, select Cancel "
-"there."
-msgstr "تعذّر على Avandar إزالته من هذا الكمبيوتر. تأكد من أن مخزن كلمات المرور "
-"على جهازك غير مقفل وأن Avandar مسموح له باستخدامه. إذا عاد Avandar إلى "
-"انتظار المتصفح بعد إعادة التشغيل، فاختر إلغاء هناك."
-
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerCollapseButton.tsx
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
@@ -7791,6 +7782,14 @@ msgstr "فشلت المصادقة"
 #: src/views/GisApp/panels/LayerInspector/DataSection/GridBinControls/GridShapeControl.tsx
 msgid "Hex"
 msgstr "سداسي"
+
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not confirm that the sign-in is gone from this computer. "
+"If Avandar waits for the browser again after a restart, select Cancel "
+"there. If it opens signed in, select Sign out."
+msgstr "تعذّر على Avandar تأكيد إزالة تسجيل الدخول هذا من هذا الكمبيوتر. إذا "
+"عاد Avandar إلى انتظار المتصفح بعد إعادة التشغيل، فاختر إلغاء هناك. إذا "
+"فُتح Avandar وأنت مسجّل الدخول، فاختر تسجيل الخروج."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/GoogleSheetsParseControls.tsx
@@ -8574,6 +8573,16 @@ msgstr "مزيد من الإجراءات"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Horizontal gridlines"
 msgstr "خطوط الشبكة الأفقية"
+
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not remove it from this computer. Check that your "
+"computer's password storage is unlocked and that Avandar may use it. If "
+"Avandar waits for the browser again after a restart, select Cancel "
+"there. If it opens signed in, select Sign out."
+msgstr "تعذّر على Avandar إزالته من هذا الكمبيوتر. تأكد من أن مخزن كلمات المرور "
+"على جهازك غير مقفل وأن Avandar مسموح له باستخدامه. إذا عاد Avandar إلى "
+"انتظار المتصفح بعد إعادة التشغيل، فاختر إلغاء هناك. إذا فُتح Avandar "
+"وأنت مسجّل الدخول، فاختر تسجيل الخروج."
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but it could not be opened. Open it from the "
@@ -14756,13 +14765,6 @@ msgstr "لا توجد طبقة حدود على هذه الخريطة للبحث 
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
 msgid "Order"
 msgstr "الترتيب"
-
-#: src/desktop/DesktopLoginRequestAlert.tsx
-msgid "Avandar could not confirm that the sign-in is gone from this computer. "
-"If Avandar waits for the browser again after a restart, select Cancel "
-"there."
-msgstr "تعذّر على Avandar تأكيد إزالة تسجيل الدخول هذا من هذا الكمبيوتر. إذا "
-"عاد Avandar إلى انتظار المتصفح بعد إعادة التشغيل، فاختر إلغاء هناك."
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Add at least one series to draw this chart."

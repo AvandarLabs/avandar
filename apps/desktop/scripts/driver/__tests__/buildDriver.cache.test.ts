@@ -33,6 +33,35 @@ async function _makeWorkspace(): Promise<string> {
   return dir;
 }
 
+/** Scripts that decide what a driver build is, and whether it is refused. */
+const BUILD_SCRIPT_NAMES = [
+  "buildDriver.ts",
+  "assertNoPasswordSignIn.ts",
+  "passwordSignInPatterns.ts",
+] as const;
+
+/** The inputs of one staged build, with build scripts that a test can change. */
+async function _createOverlay() {
+  const repoRoot = await _makeWorkspace();
+  const { hostSrcTauriDir, stageSrcTauriDir } =
+    await createRepoFixture(repoRoot);
+  const buildScriptsDir = join(repoRoot, "build-scripts");
+  await writeFiles({
+    rootDir: buildScriptsDir,
+    files: Object.fromEntries(
+      BUILD_SCRIPT_NAMES.map((name) => {
+        return [name, "export const step = 1;\n"];
+      }),
+    ),
+  });
+  return {
+    hostSrcTauriDir,
+    stageSrcTauriDir,
+    buildScriptsDir,
+    flavor: "driver" as const,
+  };
+}
+
 afterEach(async () => {
   resetFrontendBuildCache();
   const dirs = tempDirs.splice(0, tempDirs.length);
@@ -67,46 +96,29 @@ describe("driver cache key completeness", () => {
     expect(cacheKey(after)).not.toBe(cacheKey(before));
   });
 
-  it("changes stagingOverlayHash when flavor or buildDriver.ts changes", async () => {
-    const repoRoot = await _makeWorkspace();
-    const fixture = await createRepoFixture(repoRoot);
-    const buildScriptA = join(repoRoot, "buildDriverA.ts");
-    const buildScriptB = join(repoRoot, "buildDriverB.ts");
-    await Promise.all([
-      writeFile(
-        buildScriptA,
-        "export const buildArgs = ['--debug'];\n",
-        "utf8",
-      ),
-      writeFile(
-        buildScriptB,
-        "export const buildArgs = ['--debug', '--verbose'];\n",
-        "utf8",
-      ),
-    ]);
-
-    const driverHash = await makeStagingOverlayHash({
-      hostSrcTauriDir: fixture.hostSrcTauriDir,
-      stageSrcTauriDir: fixture.stageSrcTauriDir,
-      flavor: "driver",
-      buildDriverFilePath: buildScriptA,
-    });
+  it("changes stagingOverlayHash when the flavor changes", async () => {
+    const overlay = await _createOverlay();
+    const driverHash = await makeStagingOverlayHash(overlay);
     const crashHash = await makeStagingOverlayHash({
-      hostSrcTauriDir: fixture.hostSrcTauriDir,
-      stageSrcTauriDir: fixture.stageSrcTauriDir,
+      ...overlay,
       flavor: "driver-crash",
-      buildDriverFilePath: buildScriptA,
     });
-    const changedScriptHash = await makeStagingOverlayHash({
-      hostSrcTauriDir: fixture.hostSrcTauriDir,
-      stageSrcTauriDir: fixture.stageSrcTauriDir,
-      flavor: "driver",
-      buildDriverFilePath: buildScriptB,
-    });
-
     expect(crashHash).not.toBe(driverHash);
-    expect(changedScriptHash).not.toBe(driverHash);
   });
+
+  it.each(BUILD_SCRIPT_NAMES)(
+    "changes stagingOverlayHash when %s changes",
+    async (name) => {
+      const overlay = await _createOverlay();
+      const before = await makeStagingOverlayHash(overlay);
+      await writeFile(
+        join(overlay.buildScriptsDir, name),
+        "export const step = 2;\n",
+        "utf8",
+      );
+      expect(await makeStagingOverlayHash(overlay)).not.toBe(before);
+    },
+  );
 });
 
 const SERVICE_ENV_KEYS = [

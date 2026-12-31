@@ -1,10 +1,13 @@
 /*
  * Tests that a failed step of a driver sign-in repeats nothing private, because
- * the driver saves the text of a failure as evidence. The whole sign-in needs
- * the packaged app: see `tests/browser-login.spec.ts`.
+ * the driver saves the text of a failure as evidence, and how a run learns
+ * whether the sign-in server requires a captcha. The whole sign-in needs the
+ * packaged app: see `tests/browser-login.spec.ts`.
  */
 
+import { once } from "node:events";
 import { rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import {
   afterAll,
@@ -20,6 +23,7 @@ import { sanitizeDriverText } from "../sanitizeDriverText";
 import {
   closeSignInPage,
   deliverLink,
+  isCaptchaRequired,
   openSignInFromApp,
   openSignInPage,
   restoreSeedPassword,
@@ -27,6 +31,7 @@ import {
 } from "../signIn";
 import { makeTempWorkspace } from "./releaseGuard.fixtures";
 import type { Page } from "@playwright/test";
+import type { AddressInfo } from "node:net";
 
 const LINK = "avandar-test://auth?code=one-time-code&state=secret-state";
 const PRIVATE_TEXTS =
@@ -73,6 +78,43 @@ describe("deliverLink", () => {
     const failure = await _readFailure(deliverLink({ link: LINK }));
     expect(failure).toMatch(/did not hand the link/);
     expect(failure).not.toMatch(PRIVATE_TEXTS);
+  });
+});
+
+describe("isCaptchaRequired", () => {
+  /** Asks a sign-in server that gives every request the same answer. */
+  const askServer = async (answer: {
+    status: number;
+    body: string;
+  }): Promise<boolean> => {
+    const server = createServer((_request, response) => {
+      response.writeHead(answer.status).end(answer.body);
+    }).listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const { port } = server.address() as AddressInfo;
+    vi.stubEnv("AVANDAR_DRIVER_UPSTREAM_URL", `http://127.0.0.1:${port}`);
+    vi.stubEnv("VITE_SUPABASE_ANON_KEY", "local-public-key");
+    try {
+      return await isCaptchaRequired();
+    } finally {
+      server.close();
+    }
+  };
+
+  it("is true when the server refuses a request without a solved captcha", async () => {
+    const body = '{"code":400,"error_code":"captcha_failed"}';
+    expect(await askServer({ status: 400, body })).toBe(true);
+  });
+
+  it("is false when the server takes a request without a captcha", async () => {
+    expect(await askServer({ status: 200, body: "{}" })).toBe(false);
+  });
+
+  it("fails when the server gives another answer", async () => {
+    const body = '{"code":429,"error_code":"over_request_rate_limit"}';
+    await expect(askServer({ status: 429, body })).rejects.toThrow(
+      /captcha.*429/,
+    );
   });
 });
 

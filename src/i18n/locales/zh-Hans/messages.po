@@ -7125,14 +7125,6 @@ msgstr "日"
 msgid "Apply every global filter on the dashboard."
 msgstr "在仪表板上应用每个全局过滤器。"
 
-#: src/desktop/DesktopLoginRequestAlert.tsx
-msgid "Avandar could not remove it from this computer. Check that your "
-"computer's password storage is unlocked and that Avandar may use it. If "
-"Avandar waits for the browser again after a restart, select Cancel "
-"there."
-msgstr "Avandar 无法从这台电脑上移除此次登录。请确认你电脑的密码存储已解锁，并且 Avandar 可以使用它。如果 Avandar "
-"重启后再次等待浏览器，请在那里选择“取消”。"
-
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerCollapseButton.tsx
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
@@ -7526,6 +7518,13 @@ msgstr "身份验证失败"
 #: src/views/GisApp/panels/LayerInspector/DataSection/GridBinControls/GridShapeControl.tsx
 msgid "Hex"
 msgstr "六边形"
+
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not confirm that the sign-in is gone from this computer. "
+"If Avandar waits for the browser again after a restart, select Cancel "
+"there. If it opens signed in, select Sign out."
+msgstr "Avandar 无法确认此次登录已从这台电脑上移除。如果 Avandar "
+"重启后再次等待浏览器，请在那里选择“取消”。如果它打开时处于登录状态，请选择“注销”。"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/GoogleSheetsParseControls.tsx
@@ -8279,6 +8278,14 @@ msgstr "更多操作"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Horizontal gridlines"
 msgstr "水平网格线"
+
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not remove it from this computer. Check that your "
+"computer's password storage is unlocked and that Avandar may use it. If "
+"Avandar waits for the browser again after a restart, select Cancel "
+"there. If it opens signed in, select Sign out."
+msgstr "Avandar 无法从这台电脑上移除此次登录。请确认你电脑的密码存储已解锁，并且 Avandar 可以使用它。如果 Avandar "
+"重启后再次等待浏览器，请在那里选择“取消”。如果它打开时处于登录状态，请选择“注销”。"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but it could not be opened. Open it from the "
@@ -14270,12 +14277,6 @@ msgstr "此地图上没有可用于查询 P-code 的边界图层。"
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
 msgid "Order"
 msgstr "顺序"
-
-#: src/desktop/DesktopLoginRequestAlert.tsx
-msgid "Avandar could not confirm that the sign-in is gone from this computer. "
-"If Avandar waits for the browser again after a restart, select Cancel "
-"there."
-msgstr "Avandar 无法确认此次登录已从这台电脑上移除。如果 Avandar 重启后再次等待浏览器，请在那里选择“取消”。"
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Add at least one series to draw this chart."

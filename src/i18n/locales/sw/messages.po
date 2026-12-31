@@ -7494,16 +7494,6 @@ msgstr "Siku"
 msgid "Apply every global filter on the dashboard."
 msgstr "Tumia kila kichujio cha kimataifa kwenye dashibodi."
 
-#: src/desktop/DesktopLoginRequestAlert.tsx
-msgid "Avandar could not remove it from this computer. Check that your "
-"computer's password storage is unlocked and that Avandar may use it. If "
-"Avandar waits for the browser again after a restart, select Cancel "
-"there."
-msgstr "Avandar haikuweza kuondoa kuingia huku kwenye kompyuta hii. Hakikisha "
-"hifadhi ya manenosiri ya kompyuta yako imefunguliwa na Avandar inaweza "
-"kuitumia. Ikiwa Avandar itasubiri kivinjari tena baada ya kuanzishwa "
-"upya, chagua Ghairi hapo."
-
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerCollapseButton.tsx
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
@@ -7909,6 +7899,15 @@ msgstr "Uthibitishaji umeshindwa"
 #: src/views/GisApp/panels/LayerInspector/DataSection/GridBinControls/GridShapeControl.tsx
 msgid "Hex"
 msgstr "Hex"
+
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not confirm that the sign-in is gone from this computer. "
+"If Avandar waits for the browser again after a restart, select Cancel "
+"there. If it opens signed in, select Sign out."
+msgstr "Avandar haikuweza kuthibitisha kuwa kuingia huku kumeondolewa kwenye "
+"kompyuta hii. Ikiwa Avandar itasubiri kivinjari tena baada ya "
+"kuanzishwa upya, chagua Ghairi hapo. Ikiwa itafunguka ukiwa umeingia, "
+"chagua Toka."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/GoogleSheetsParseControls.tsx
@@ -8696,6 +8695,16 @@ msgstr "Vitendo zaidi"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Horizontal gridlines"
 msgstr "Mistari mlalo ya gridi"
+
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not remove it from this computer. Check that your "
+"computer's password storage is unlocked and that Avandar may use it. If "
+"Avandar waits for the browser again after a restart, select Cancel "
+"there. If it opens signed in, select Sign out."
+msgstr "Avandar haikuweza kuondoa kuingia huku kwenye kompyuta hii. Hakikisha "
+"hifadhi ya manenosiri ya kompyuta yako imefunguliwa na Avandar inaweza "
+"kuitumia. Ikiwa Avandar itasubiri kivinjari tena baada ya kuanzishwa "
+"upya, chagua Ghairi hapo. Ikiwa itafunguka ukiwa umeingia, chagua Toka."
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but it could not be opened. Open it from the "
@@ -14972,14 +14981,6 @@ msgstr "Hakuna safu ya mipaka kwenye ramani hii ya kutafuta P-code."
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
 msgid "Order"
 msgstr "Panga"
-
-#: src/desktop/DesktopLoginRequestAlert.tsx
-msgid "Avandar could not confirm that the sign-in is gone from this computer. "
-"If Avandar waits for the browser again after a restart, select Cancel "
-"there."
-msgstr "Avandar haikuweza kuthibitisha kuwa kuingia huku kumeondolewa kwenye "
-"kompyuta hii. Ikiwa Avandar itasubiri kivinjari tena baada ya "
-"kuanzishwa upya, chagua Ghairi hapo."
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Add at least one series to draw this chart."

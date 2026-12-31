@@ -63,6 +63,10 @@ export const PASSWORD_SIGN_IN_CASES: readonly PasswordSignInCase[] = [
     script: 'e.jsx("input",{type:r?"text":"password"})',
   }),
   _makeScriptCase({
+    problem: "a password field that a script switches",
+    script: 'n.type=r?"text":"password";',
+  }),
+  _makeScriptCase({
     problem: "a password field from a template text",
     script: "n.type=`password`;",
   }),
@@ -83,6 +87,10 @@ export const PASSWORD_SIGN_IN_CASES: readonly PasswordSignInCase[] = [
     script: "await c.auth.signUp({email:e,password:p});",
   }),
   _makeScriptCase({
+    problem: "a password sign-up with details about the person",
+    script: "await c.auth.signUp({options:{data:{a:1}},password:p});",
+  }),
+  _makeScriptCase({
     problem: "a new password from the window",
     script: "await c.auth.updateUser({data:{a:1},password:p});",
   }),
@@ -93,6 +101,10 @@ export const PASSWORD_SIGN_IN_CASES: readonly PasswordSignInCase[] = [
   _makeScriptCase({
     problem: "a token request without the sign-in of the browser",
     script: "fetch(`${b}/auth/v1/token`,{method:m,body:f});",
+  }),
+  _makeScriptCase({
+    problem: "a token request with an address relative to the server",
+    script: 'fetch(new URL("auth/v1/token",b),{method:m,body:f});',
   }),
   _makePermissionCase({
     problem: "a password command that the window may call",
@@ -110,6 +122,10 @@ export const PASSWORD_SIGN_IN_CASES: readonly PasswordSignInCase[] = [
     problem: "a password sign-in of the host in separate parts",
     text: "/auth/v1/token\0grant_type\0password",
   }),
+  _makeExecutableCase({
+    problem: "a token request of the host with a relative address",
+    text: "auth/v1/token\0refresh_token",
+  }),
 ];
 
 /** Text of a real desktop build that has no password form. */
@@ -119,7 +135,11 @@ export const FILES_WITHOUT_PASSWORD_SIGN_IN: Readonly<Record<string, string>> =
       'const t={number:!0,password:!0,text:!0};if(l.type==="url"||l.type==="password")u();',
     "Contents/Resources/assets/template.js":
       "if(l.type===`url`||l.type===`password`)u();",
+    "Contents/Resources/assets/comparisons.js":
+      'const type=l.type==="password";n.kind=l.type==="url"?"text":"password";',
+    "Contents/Resources/assets/browser-sign-in.js":
+      'fetch(new URL("auth/v1/oauth/token",b));fetch(`${b}/auth/v1/oauth/token`);',
     "Contents/Resources/assets/messages.js":
       '{"a":["Reset password"],"b":["Avandar could not use your computer\'s password storage"]}',
-    "Contents/MacOS/avandar-desktop": `${EXECUTABLE_HEADER}/auth/v1/oauth/token\0grant_type\0refresh_token\0credential_store_locked\0`,
+    "Contents/MacOS/avandar-desktop": `${EXECUTABLE_HEADER}/auth/v1/oauth/token\0auth/v1/oauth/token\0grant_type\0refresh_token\0credential_store_locked\0`,
   };

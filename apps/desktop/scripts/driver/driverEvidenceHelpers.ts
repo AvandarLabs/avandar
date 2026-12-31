@@ -89,6 +89,8 @@ export type DriverRunEvidence = {
   observedTextBefore?: string;
   observedText: string | undefined;
   didTextChange?: boolean;
+  /** Whether the sign-in server required a captcha. Only some specs ask. */
+  isCaptchaRequired?: boolean;
   error: string | undefined;
   logs: string[];
   startedAt: string;

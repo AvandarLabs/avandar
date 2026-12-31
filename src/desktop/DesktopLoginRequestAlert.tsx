@@ -33,9 +33,9 @@ function _getStartFailureCopy({
   return START_FAILURE_COPY[code] ?? UNKNOWN_START_FAILURE;
 }
 
-const UNKNOWN_CANCEL_FAILURE = msg`Avandar could not confirm that the sign-in is gone from this computer. If Avandar waits for the browser again after a restart, select Cancel there.`;
+const UNKNOWN_CANCEL_FAILURE = msg`Avandar could not confirm that the sign-in is gone from this computer. If Avandar waits for the browser again after a restart, select Cancel there. If it opens signed in, select Sign out.`;
 
-const CANCEL_STORAGE_FAILURE = msg`Avandar could not remove it from this computer. Check that your computer's password storage is unlocked and that Avandar may use it. If Avandar waits for the browser again after a restart, select Cancel there.`;
+const CANCEL_STORAGE_FAILURE = msg`Avandar could not remove it from this computer. Check that your computer's password storage is unlocked and that Avandar may use it. If Avandar waits for the browser again after a restart, select Cancel there. If it opens signed in, select Sign out.`;
 
 const CANCEL_FAILURE_COPY: Partial<
   Record<DesktopLoginFailure["code"], MessageDescriptor>

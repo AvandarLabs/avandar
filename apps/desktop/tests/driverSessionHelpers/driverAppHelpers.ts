@@ -55,6 +55,16 @@ export const CREDENTIAL_FILE = join(HOME_DIR, "driver-session");
 /** The entry of an open sign-in in the store of a driver build. */
 export const ATTEMPT_FILE = join(HOME_DIR, "driver-sign-in");
 
+/**
+ * Files in the run folder that minimize the window: the request of
+ * `minimizeWindow`, and the two answers of the native fixture.
+ */
+export const MINIMIZE_FILES = {
+  request: "request-minimize",
+  minimized: "minimized",
+  restored: "focused",
+} as const;
+
 /** File to which WebdriverIO writes what the app that it started prints. */
 const STARTED_APP_LOG = /^wdio-\d{4}-.*\.log$/;
 const PERSON_SELECTOR = '[role="status"] p';
@@ -273,8 +283,14 @@ export async function quitApp(): Promise<void> {
     },
     failure: "The app did not quit",
   });
-  // The next start must not quit on its own.
-  await rm(requestFile);
+  // The next start must not quit or minimize its window on its own, also when
+  // a spec failed before the window came forward again.
+  await Promise.all([
+    rm(requestFile),
+    ...Object.values(MINIMIZE_FILES).map((name) => {
+      return rm(join(HOME_DIR, name), { force: true });
+    }),
+  ]);
 }
 
 function _makeAppEnv(): Record<string, string> {
