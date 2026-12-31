@@ -1,0 +1,11 @@
+[package]
+name = "broker-host"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+avandar-query = { path = "../../..", default-features = false }
+rusqlite = { version = "=0.40.0", features = ["bundled"] }

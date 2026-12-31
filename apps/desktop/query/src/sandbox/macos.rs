@@ -1,0 +1,139 @@
+//! Seatbelt confinement through the system's `sandbox-exec`.
+
+use std::{
+    ffi::OsString,
+    fmt::Write as _,
+    fs::File,
+    io::{self, BufReader, ErrorKind},
+    net::{Ipv4Addr, SocketAddr, TcpStream},
+    path::Path,
+    process::{Child, Command, Stdio},
+    time::Duration,
+};
+
+use super::{Access, Confined, ENVIRONMENT, Pipes};
+
+const SANDBOX_EXEC: &str = "/usr/bin/sandbox-exec";
+
+/// Denies everything, then allows what the helper needs to start and one
+/// session's own scratch folder. Paths arrive as parameters, so a folder name
+/// is never read as part of a rule.
+const PROFILE: &str = r#"(version 1)
+(deny default)
+(allow process-exec (literal (param "PROGRAM")))
+(allow file-read* file-map-executable (literal (param "PROGRAM")))
+(allow file-read* file-map-executable
+  (subpath "/usr/lib")
+  (subpath "/System/Library")
+  (subpath "/System/Volumes/Preboot/Cryptexes"))
+(allow file-read* (literal "/") (literal "/dev/fd"))
+(allow file-read* file-write-data (literal "/dev/null"))
+(allow sysctl-read (sysctl-name-prefix "hw."))
+(allow file-read* file-write* (subpath (param "SCRATCH")))
+"#;
+
+/// Lets an Intel helper run translated on Apple silicon.
+#[cfg(target_arch = "x86_64")]
+const TRANSLATION_RULES: &str = r#"(allow file-read* file-map-executable
+  (subpath "/Library/Apple/usr/libexec/oah"))
+"#;
+#[cfg(not(target_arch = "x86_64"))]
+const TRANSLATION_RULES: &str = "";
+
+/// A confined program. Dropping it ends the program and waits for it.
+#[derive(Debug)]
+pub struct Process(Child);
+
+impl Drop for Process {
+    fn drop(&mut self) {
+        // Both calls fail only when the program has already ended.
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+pub fn launch(program: &Path, arguments: &[&str], access: &Access) -> io::Result<Confined> {
+    let mut profile = format!("{PROFILE}{TRANSLATION_RULES}");
+    let mut command = Command::new(SANDBOX_EXEC);
+    command
+        .arg("-D")
+        .arg(parameter("PROGRAM", program))
+        .arg("-D")
+        .arg(parameter("SCRATCH", &access.scratch));
+    for (index, file) in access.files.iter().enumerate() {
+        let name = format!("FILE_{index}");
+        writeln!(profile, "(allow file-read* (literal (param \"{name}\")))")
+            .map_err(io::Error::other)?;
+        command.arg("-D").arg(parameter(&name, file));
+    }
+    let child = command
+        .arg("-p")
+        .arg(profile)
+        .arg(program)
+        .args(arguments)
+        .env_clear()
+        .envs(ENVIRONMENT)
+        .current_dir(&access.scratch)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()?;
+    let mut process = Process(child);
+    let input = process.0.stdin.take().ok_or(ErrorKind::BrokenPipe)?;
+    let output = process.0.stdout.take().ok_or(ErrorKind::BrokenPipe)?;
+    let pipes = Pipes {
+        input: Box::new(input),
+        output: BufReader::new(Box::new(output)),
+    };
+    Ok(Confined { pipes, process })
+}
+
+/// Moves the pipes away from standard input and output, and closes every other
+/// descriptor that the program inherited.
+///
+/// # Errors
+///
+/// Returns an error when a pipe is missing or cannot be moved.
+#[cfg(feature = "helper")]
+pub fn take_pipes() -> io::Result<(File, File)> {
+    use nix::unistd::{close, dup2_stdin, dup2_stdout};
+    use std::os::fd::{AsFd, RawFd};
+
+    let inherited: Vec<RawFd> = std::fs::read_dir("/dev/fd")?
+        .filter_map(|entry| entry.ok()?.file_name().to_str()?.parse().ok())
+        .filter(|descriptor| *descriptor > 2)
+        .collect();
+    for descriptor in inherited {
+        // The descriptor that listed the folder is already closed.
+        let _ = close(descriptor);
+    }
+    let input = File::from(io::stdin().as_fd().try_clone_to_owned()?);
+    let output = File::from(io::stdout().as_fd().try_clone_to_owned()?);
+    let null = File::options().read(true).write(true).open("/dev/null")?;
+    dup2_stdin(&null)?;
+    dup2_stdout(&null)?;
+    Ok((input, output))
+}
+
+/// Reports whether this process is refused a file, a connection and a new
+/// process.
+pub fn is_confined() -> bool {
+    let discard_port = SocketAddr::from((Ipv4Addr::LOCALHOST, 9));
+    is_refused(&File::open("/etc/passwd"))
+        && is_refused(&TcpStream::connect_timeout(
+            &discard_port,
+            Duration::from_secs(1),
+        ))
+        && is_refused(&Command::new("/usr/bin/true").status())
+}
+
+fn is_refused<T>(attempt: &io::Result<T>) -> bool {
+    matches!(attempt, Err(error) if error.kind() == ErrorKind::PermissionDenied)
+}
+
+fn parameter(name: &str, path: &Path) -> OsString {
+    let mut parameter = OsString::from(name);
+    parameter.push("=");
+    parameter.push(path);
+    parameter
+}

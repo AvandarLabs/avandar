@@ -275,37 +275,38 @@ When `DUCKDB_STATIC=1` and `DUCKDB_NO_PKG_CONFIG=1` are set,
 and `cargo:rustc-link-lib=static=duckdb_static` automatically, resolving
 `<kit>/lib/libduckdb_static.a` directly.
 
-In the query helper crate's `build.rs`, parse `kit.json` and emit the
-transitive static archives and system libraries dynamically from
-`kit.linkFlags` in exact order (omitting `static=duckdb_static` because
-`libduckdb-sys` emits it):
+The query crate `apps/desktop/query` holds a library, the broker, and a binary,
+the helper. Its `build.rs` verifies the kit beside `DUCKDB_LIB_DIR` and passes
+`kit.linkFlags` to the helper binary only, in their exact order. The core
+archive is not among them because `libduckdb-sys` already links it:
 
 ```rust
-use std::path::Path;
+use std::{env, fs, path::Path};
 
-// Read kit.json (for example from a kit path resolved before cargo build).
-let kit_json: serde_json::Value = serde_json::from_str(&kit_manifest_text)?;
-let kit_lib_dir = Path::new(kit_json["library"].as_str().unwrap())
-    .parent()
-    .unwrap();
-println!("cargo:rustc-link-search=native={}", kit_lib_dir.display());
+let lib_dir = env::var("DUCKDB_LIB_DIR")?;
+let kit_dir = Path::new(&lib_dir).parent().ok_or("not a kit")?;
+let manifest = fs::read_to_string(kit_dir.join("kit.json"))?;
+let kit: serde_json::Value = serde_json::from_str(&manifest)?;
 
-// Emit transitive static archives and system libraries dynamically from
-// kit.linkFlags in exact order. libduckdb-sys emits static=duckdb_static.
-for flag in kit_json["linkFlags"].as_array().unwrap() {
-    let flag = flag.as_str().unwrap();
-    if let Some(archive_name) = Path::new(flag)
-        .file_name()
-        .and_then(|name| name.to_str())
-        .and_then(|name| name.strip_prefix("lib"))
-        .and_then(|name| name.strip_suffix(".a"))
-    {
-        println!("cargo:rustc-link-lib=static={archive_name}");
-    } else if let Some(sys_lib) = flag.strip_prefix("-l") {
-        println!("cargo:rustc-link-lib=dylib={sys_lib}");
-    }
+// Each entry is an absolute archive path or a system library such as -lc++.
+for flag in kit["linkFlags"].as_array().ok_or("no link flags")? {
+    println!("cargo:rustc-link-arg-bins={}", flag.as_str().ok_or("not text")?);
 }
 ```
+
+Do not use `cargo:rustc-link-lib` here. In a package with a library and a
+binary, Cargo attaches those archives to the library and passes them on to
+every app that uses the broker.
+
+Before it emits a flag, `build.rs` checks the kit's version, target, deployment
+target, extensions and `artifactDigest`, that every archive is inside the kit,
+and that `lipo` finds only the target CPU in it. The manifest and every archive
+are Cargo rebuild inputs, so a changed kit relinks without a clean build. A kit
+folder is named after its input digest: never replace `libduckdb_static.a`
+inside one, because Cargo keeps the copy that `libduckdb-sys` already packed.
+
+No Windows kit exists yet. `cargo check` for a Windows target passes without
+one, and a real Windows link fails.
 
 On macOS, `kit.linkFlags` expands in exact order to:
 
@@ -483,20 +484,21 @@ before returning:
 
 ### Step 4: Relink the Rust Desktop Query Helper
 
-To relink the Rust query helper binary with a replacement GEOS build without
-rebuilding DuckDB, GDAL, or PROJ:
+Set `AVANDAR_QUERY_GEOS_LIB_DIR` to the absolute path of the folder that holds
+the replacement `libgeos_c.a` and `libgeos.a`. The query crate's `build.rs`
+links those two archives in place of the kit's own and still verifies the rest
+of the kit, so DuckDB, GDAL and PROJ are not rebuilt:
 
-1. Stage a directory containing symlinks (or copies) to the original kit's
-   non-GEOS static archives (`libduckdb_static.a`, extension archives,
-   `libgdal.a`, `libproj.a`, `libexpat.a`, `libsqlite3.a`, `libz.a`) plus the
-   replacement `libgeos_c.a` and `libgeos.a`.
-2. Point `DUCKDB_LIB_DIR` (and the query helper's kit override directory) at
-   that staged directory with `DUCKDB_STATIC=1`, `DUCKDB_NO_PKG_CONFIG=1`, and
-   `MACOSX_DEPLOYMENT_TARGET=15.0`, then run `cargo build --release` for the
-   query helper binary.
-3. Re-sign the rebuilt helper binary with hardened runtime
-   (`codesign --force --sign - --options runtime <helper-binary>`) for local
-   execution, or with your own Apple Developer ID certificate for distribution.
+```sh
+export DUCKDB_STATIC=1 DUCKDB_NO_PKG_CONFIG=1 MACOSX_DEPLOYMENT_TARGET=15.0
+export DUCKDB_LIB_DIR="<kit>/lib" DUCKDB_INCLUDE_DIR="<kit>/include"
+AVANDAR_QUERY_GEOS_LIB_DIR=/tmp/geos-relink/install/lib cargo build --release \
+  --manifest-path apps/desktop/query/Cargo.toml --target aarch64-apple-darwin
+```
+
+Then re-sign the rebuilt helper binary with hardened runtime
+(`codesign --force --sign - --options runtime <helper-binary>`) for local
+execution, or with your own Apple Developer ID certificate for distribution.
 
 ## Component-and-Version Reproducibility
 
