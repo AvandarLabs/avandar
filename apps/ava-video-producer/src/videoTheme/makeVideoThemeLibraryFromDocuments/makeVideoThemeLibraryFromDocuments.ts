@@ -1,8 +1,13 @@
 import { makeIdLookupMap } from "@avandar/utils";
+import avandarDaylightTheme from "../../../themes/avandar-daylight.theme.json";
+import avandarNightTheme from "../../../themes/avandar-night.theme.json";
 import avandarTheme from "../../../themes/avandar.theme.json";
 import classicTheme from "../../../themes/classic.theme.json";
 import figtreeStudioTheme from "../../../themes/figtree-studio.theme.json";
+import folioTheme from "../../../themes/folio.theme.json";
 import interStudioTheme from "../../../themes/inter-studio.theme.json";
+import meridianTheme from "../../../themes/meridian.theme.json";
+import soundingsTheme from "../../../themes/soundings.theme.json";
 import starterTheme from "../../../themes/starter.theme.json";
 import { VideoThemeSchemas } from "../VideoThemeSchemas/VideoThemeSchemas";
 import type {
@@ -10,6 +15,16 @@ import type {
   VideoThemeLibrary,
   VideoThemeSource,
 } from "../videoTheme.types";
+
+/** The ordinary Atlas themes in their display order, shared by its menus. */
+export const ATLAS_PRESET_THEME_IDS = [
+  "avandar-daylight",
+  "avandar-night",
+  "folio",
+  "soundings",
+  "meridian",
+] as const;
+
 /** Ids of the themes bundled with the producer. They are read-only. */
 export const BUILT_IN_VIDEO_THEME_IDS = [
   "classic",
@@ -17,6 +32,7 @@ export const BUILT_IN_VIDEO_THEME_IDS = [
   "starter",
   "figtree-studio",
   "inter-studio",
+  ...ATLAS_PRESET_THEME_IDS,
 ] as const;
 
 /**
@@ -31,6 +47,11 @@ export const BUILT_IN_VIDEO_THEMES: VideoThemeLibrary = makeIdLookupMap(
     starterTheme,
     figtreeStudioTheme,
     interStudioTheme,
+    avandarDaylightTheme,
+    avandarNightTheme,
+    folioTheme,
+    soundingsTheme,
+    meridianTheme,
   ].map(VideoThemeSchemas.parseVideoThemeDocument),
 );
 

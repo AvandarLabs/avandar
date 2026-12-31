@@ -166,7 +166,7 @@ test("changing graphic font family on the Avandar theme updates the open motion 
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("tab", { name: "Design tokens" }).click();
   await expect(dialog.getByRole("combobox", { name: "Theme" })).toHaveValue(
-    "Avandar (built-in)",
+    "Avandar (legacy)",
   );
   const lookAndFeel = dialog.getByRole("region", { name: "Look and feel" });
   await expect(

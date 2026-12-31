@@ -18,7 +18,7 @@ export function useCompositionDownload(options: {
   id: string;
   options: CompositionExportOptions | undefined;
   captions: boolean | undefined;
-  theme: ExportTheme | undefined;
+  theme: ExportTheme;
 }): CompositionDownload {
   const { id, options: appearance, theme } = options;
   const [busy, setBusy] = useState(false);
@@ -31,7 +31,7 @@ export function useCompositionDownload(options: {
     try {
       await FilmDownloads.downloadFilm({
         id,
-        options: theme ? { ...appearance, theme } : appearance,
+        options: { ...appearance, theme },
         onStatus: (job) => {
           return setProgress({ id, message: job.message });
         },
