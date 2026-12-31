@@ -20,11 +20,15 @@ const UNKNOWN_COLUMN =
 const UNAVAILABLE =
   "Column details are not available right now. Carry on without them: use lookup_values for a value the user named, or ask_user.";
 
-function _describeCall(
-  table: string,
-  columns: string[],
+function _describeCall({
+  table,
+  columns,
   id = "invalid-call",
-): AssistantMessage {
+}: {
+  table: string;
+  columns: string[];
+  id?: string;
+}): AssistantMessage {
   return createAssistantMessage(
     [
       {
@@ -38,10 +42,13 @@ function _describeCall(
   );
 }
 
-function _createAgent(
-  messages: readonly AssistantMessage[],
-  readColumnDetails: NonNullable<DataAgentHost["readColumnDetails"]>,
-): {
+function _createAgent({
+  messages,
+  readColumnDetails,
+}: {
+  messages: readonly AssistantMessage[];
+  readColumnDetails: NonNullable<DataAgentHost["readColumnDetails"]>;
+}): {
   agent: ReturnType<typeof createDataAgent>;
   requests: ToolResultMessage[][];
 } {
@@ -80,10 +87,13 @@ function _createAgent(
   return { agent, requests };
 }
 
-function _expectError(
-  result: ToolResultMessage | undefined,
-  text: string,
-): void {
+function _expectError({
+  result,
+  text,
+}: {
+  result: ToolResultMessage | undefined;
+  text: string;
+}): void {
   expect(result?.isError).toBe(true);
   expect(result?.content).toEqual([{ type: "text", text }]);
   expect(result?.details).toBeUndefined();
@@ -98,25 +108,29 @@ describe("describe_columns validation in the model transcript", () => {
     "guides recovery after %s and %j",
     async (table, columns, text) => {
       const readColumnDetails = vi.fn();
-      const { agent, requests } = _createAgent(
-        [_describeCall(table, [...columns])],
+      const { agent, requests } = _createAgent({
+        messages: [_describeCall({ table, columns: [...columns] })],
         readColumnDetails,
-      );
+      });
 
       await agent.ask({ message: "What statuses are there?" });
 
-      _expectError(requests[1]?.[0], text);
+      _expectError({ result: requests[1]?.[0], text });
       expect(readColumnDetails).not.toHaveBeenCalled();
     },
   );
 
   it("keeps the validation error alongside the corrected result", async () => {
-    const { agent, requests } = _createAgent(
-      [
-        _describeCall("t0", ["estado"]),
-        _describeCall("t0", ["Estado"], "corrected-call"),
+    const { agent, requests } = _createAgent({
+      messages: [
+        _describeCall({ table: "t0", columns: ["estado"] }),
+        _describeCall({
+          table: "t0",
+          columns: ["Estado"],
+          id: "corrected-call",
+        }),
       ],
-      async () => {
+      readColumnDetails: async () => {
         return {
           rowCount: 90,
           columns: [
@@ -130,13 +144,13 @@ describe("describe_columns validation in the model transcript", () => {
           ],
         };
       },
-    );
+    });
 
     await agent.ask({ message: "What statuses are there?" });
 
     const results = requests[2];
     expect(results).toHaveLength(2);
-    _expectError(results?.[0], UNKNOWN_COLUMN);
+    _expectError({ result: results?.[0], text: UNKNOWN_COLUMN });
     expect(results?.[1]).toMatchObject({
       content: [
         {
@@ -152,28 +166,33 @@ describe("describe_columns validation in the model transcript", () => {
     "private sentinel Recibida",
     `${UNKNOWN_COLUMN} private sentinel Recibida`,
   ])("redacts a read failure %j", async (failure) => {
-    const { agent, requests } = _createAgent(
-      [_describeCall("t0", ["Estado"])],
-      async () => {
+    const { agent, requests } = _createAgent({
+      messages: [_describeCall({ table: "t0", columns: ["Estado"] })],
+      readColumnDetails: async () => {
         throw new Error(failure);
       },
-    );
+    });
 
     await agent.ask({ message: "What statuses are there?" });
 
-    _expectError(requests[1]?.[0], UNAVAILABLE);
+    _expectError({ result: requests[1]?.[0], text: UNAVAILABLE });
   });
 
   it("redacts Pi's error when the request has too many columns", async () => {
     const readColumnDetails = vi.fn();
-    const { agent, requests } = _createAgent(
-      [_describeCall("t0", Array<string>(13).fill("Estado"))],
+    const { agent, requests } = _createAgent({
+      messages: [
+        _describeCall({
+          table: "t0",
+          columns: Array<string>(13).fill("Estado"),
+        }),
+      ],
       readColumnDetails,
-    );
+    });
 
     await agent.ask({ message: "What statuses are there?" });
 
-    _expectError(requests[1]?.[0], UNAVAILABLE);
+    _expectError({ result: requests[1]?.[0], text: UNAVAILABLE });
     expect(readColumnDetails).not.toHaveBeenCalled();
   });
 });
