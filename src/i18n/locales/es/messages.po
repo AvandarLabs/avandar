@@ -424,7 +424,8 @@ msgstr "Ir a las herramientas del mapa"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
 msgid "{count, plural, one {Keep your version?} other {Keep your # versions?}}"
-msgstr ""
+msgstr "{count, plural, one {¿Conservar tu versión?} other {¿Conservar tus # "
+"versiones?}}"
 
 #: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
 msgid "Redo {redoKeys}"
@@ -4799,7 +4800,8 @@ msgstr "Descendente"
 #: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
 msgid "We couldn't confirm your dashboard was created. Check the dashboard list "
 "before trying again."
-msgstr ""
+msgstr "No pudimos confirmar que se haya creado tu tablero. Revisa la lista de "
+"tableros antes de intentarlo de nuevo."
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "Lowest valid value"

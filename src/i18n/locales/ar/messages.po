@@ -406,7 +406,9 @@ msgstr "الانتقال إلى أدوات الخريطة"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
 msgid "{count, plural, one {Keep your version?} other {Keep your # versions?}}"
-msgstr ""
+msgstr "{count, plural, zero {الاحتفاظ بإصداراتك؟} one {الاحتفاظ بإصدارك؟} two "
+"{الاحتفاظ بإصداريك؟} few {الاحتفاظ بإصداراتك الـ#؟} many {الاحتفاظ "
+"بإصداراتك الـ#؟} other {الاحتفاظ بإصداراتك الـ#؟}}"
 
 #: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
 msgid "Redo {redoKeys}"
@@ -4707,7 +4709,8 @@ msgstr "تنازلي"
 #: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
 msgid "We couldn't confirm your dashboard was created. Check the dashboard list "
 "before trying again."
-msgstr ""
+msgstr "تعذّر علينا تأكيد إنشاء لوحة المعلومات الخاصة بك. تحقّق من قائمة لوحات "
+"المعلومات قبل المحاولة مرة أخرى."
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "Lowest valid value"

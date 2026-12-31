@@ -393,7 +393,7 @@ msgstr "跳转到地图工具"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
 msgid "{count, plural, one {Keep your version?} other {Keep your # versions?}}"
-msgstr ""
+msgstr "{count, plural, one {保留您的版本？} other {保留您的 # 个版本？}}"
 
 #: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
 msgid "Redo {redoKeys}"
@@ -4563,7 +4563,7 @@ msgstr "降序"
 #: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
 msgid "We couldn't confirm your dashboard was created. Check the dashboard list "
 "before trying again."
-msgstr ""
+msgstr "我们无法确认您的仪表板是否已创建。请先检查仪表板列表，然后重试。"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "Lowest valid value"

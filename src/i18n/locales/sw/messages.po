@@ -416,7 +416,8 @@ msgstr "Ruka hadi zana za ramani"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
 msgid "{count, plural, one {Keep your version?} other {Keep your # versions?}}"
-msgstr ""
+msgstr "{count, plural, one {Udumishe toleo lako?} other {Udumishe matoleo yako "
+"#?}}"
 
 #: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
 msgid "Redo {redoKeys}"
@@ -4782,7 +4783,8 @@ msgstr "Kushuka"
 #: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
 msgid "We couldn't confirm your dashboard was created. Check the dashboard list "
 "before trying again."
-msgstr ""
+msgstr "Hatukuweza kuthibitisha kuwa dashibodi yako iliundwa. Angalia orodha ya "
+"dashibodi kabla ya kujaribu tena."
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "Lowest valid value"
