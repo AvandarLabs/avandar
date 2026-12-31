@@ -225,8 +225,12 @@ test.describe("Data page: canvas areas", () => {
     await expect(canvas.getBlock("area")).toHaveClass(
       /ProseMirror-selectednode/,
     );
+    const buttonBar = canvas.getBlock("area").locator("> [data-canvas-bar]");
+    await page.mouse.move(0, 0);
+    await expect(buttonBar).toHaveCSS("opacity", "1");
     await leavePage();
     await expect.poll(getHeightBarOpacity).toBe("0");
+    await expect(buttonBar).toHaveCSS("opacity", "0");
   });
 
   test("items overlap, change size and order, and undo", async ({

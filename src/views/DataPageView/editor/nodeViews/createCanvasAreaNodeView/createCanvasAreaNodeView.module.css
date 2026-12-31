@@ -52,8 +52,13 @@
   z-index: 1;
 }
 
+/* Selected on a page nobody is in, the area does not show them. */
+.canvasArea[class~="ProseMirror-selectednode"] > .canvasAreaBar {
+  opacity: var(--selected-handle-opacity, 1);
+  pointer-events: auto;
+}
+
 .canvasAreaBar:focus-within,
-.canvasArea[class~="ProseMirror-selectednode"] > .canvasAreaBar,
 .canvasArea:has(> .canvasAreaHint:not([hidden])) > .canvasAreaBar,
 .canvasArea:hover:not(:has([data-page-canvas-item]:hover)) > .canvasAreaBar {
   opacity: 1;
