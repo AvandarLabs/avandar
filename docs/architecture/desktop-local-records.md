@@ -33,8 +33,8 @@ A record's key is `<model name>/<row ID>`. Listing with the prefix
   changes wait for the clear.
 - Writing a whole row replaces the stored one. Only an update keeps the
   columns that it does not name.
-- An update cannot move a record to another workspace. Both stores refuse it
-  with `unsupported_operation`.
+- An update cannot move a record to another workspace. The client refuses it
+  with `unsupported_operation`, whichever store is behind it.
 
 ## Chats and drafts
 
