@@ -651,6 +651,60 @@ test.describe("Data page: canvas areas", () => {
     expect(inset.y).toBeCloseTo(plainInset.y);
   });
 
+  test("a word cut inside an item is pasted back into it", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const [note] = AREA.items;
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [
+        {
+          ...AREA,
+          items: [
+            {
+              ...note!,
+              blocks: [
+                _makeLine("words", "Beds are full"),
+                _makeLine("next", "Staff are short"),
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const canvas = _createCanvasPage({ page, devPage });
+    const start = await getPointIn(canvas.getBlock("words"), { x: 0, y: 0.5 });
+
+    await page.mouse.dblclick(start.x + 10, start.y);
+    await expect
+      .poll(async () => {
+        return page.evaluate(() => {
+          return window.getSelection()?.toString().trim();
+        });
+      })
+      .toBe("Beds");
+    await page.keyboard.press("ControlOrMeta+x");
+    await expect(canvas.getBlock("words")).not.toContainText("Beds");
+
+    await canvas.getBlock("next").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("ControlOrMeta+v");
+
+    await expect(canvas.getBlock("next")).toContainText("Staff are shortBeds");
+    const { blocks } = await devPage.read();
+    expect(blocks).toHaveLength(1);
+    expect(await canvas.getItems()).toMatchObject([
+      {
+        id: "note",
+        blocks: [
+          { id: "words" },
+          { id: "next", content: [{ text: "Staff are shortBeds" }] },
+        ],
+      },
+    ]);
+  });
+
   for (const { name, target, lands } of [
     {
       name: "beside an item moves nothing",
