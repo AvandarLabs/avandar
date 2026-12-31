@@ -1,5 +1,6 @@
 import { closeHistory } from "@tiptap/pm/history";
 import { useState } from "react";
+import { removeDataPageBlock } from "@/views/DataPageView/editor/removeDataPageBlock";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
 import { updatePictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
 import type { ReactNodeViewProps } from "@tiptap/react";
@@ -22,13 +23,12 @@ type PictureBlockTarget = Pick<
 function _removePictureBlock({
   editor,
   getPos,
-  node,
-}: PictureBlockTarget): void {
+}: Pick<PictureBlockTarget, "editor" | "getPos">): void {
   const pos = getPos();
   if (typeof pos === "number" && editor.isEditable) {
-    editor.view.dispatch(
-      closeHistory(editor.state.tr.delete(pos, pos + node.nodeSize)),
-    );
+    const tr = closeHistory(editor.state.tr);
+    removeDataPageBlock(tr, pos);
+    editor.view.dispatch(tr);
   }
 }
 
@@ -57,7 +57,7 @@ export function usePictureBlockEdits({
       setOpened(false);
     },
     onRemove: () => {
-      _removePictureBlock({ editor, getPos, node });
+      _removePictureBlock({ editor, getPos });
     },
     onAlt: (alt) => {
       const burst = opened ? "alt" : undefined;
