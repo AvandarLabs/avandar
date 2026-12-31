@@ -96,7 +96,7 @@ land on one.
 | Check | Result |
 | --- | --- |
 | Unit tests of `src/views/DataPageView` | 1008 passed in 107 files |
-| `data-page-canvas.spec.ts`, Chromium | 17 of 17 passed on the finished code |
+| `data-page-canvas*.spec.ts`, Chromium | 17 of 17 passed on the finished code |
 | `data-page-rows.spec.ts`, Chromium | 7 of 7 passed on the finished code |
 | Canvas and rows specs, Firefox and WebKit | Passed on an earlier version (10 and 6 tests), before later canvas fixes |
 | Data page specs for writing, keyboard, gadget blocks, gadgets, layout, layout controls, dense layout and imported layout, Chromium | Passed before the later fixes |
