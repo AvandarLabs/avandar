@@ -4,53 +4,10 @@ const PNG_SIGNATURE = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
 ]);
 
-/**
- * Gives upload tests a landscape phone JPEG with a rotated, private original.
- */
-export async function makePhonePhoto(page: Page): Promise<Buffer> {
-  const jpeg = await page.evaluate(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 3000;
-    canvas.height = 2000;
-    const context = canvas.getContext("2d");
-    if (!context) {
-      throw new Error("Could not draw a test photo");
-    }
-    context.fillStyle = "red";
-    context.fillRect(0, 0, 1500, 2000);
-    context.fillStyle = "blue";
-    context.fillRect(1500, 0, 1500, 2000);
-    return canvas.toDataURL("image/jpeg").split(",", 2)[1]!;
-  });
-  return _addPhoneDetails(Buffer.from(jpeg, "base64"));
-}
-
-/** Checks JPEG EXIF directories for a GPS pointer when comparing uploads. */
-export function hasJpegExifGpsTag(jpeg: Buffer): boolean {
-  return _hasJpegExif(jpeg, _hasTiffGpsPointer);
-}
-
-/** Checks whether the stored picture carries an EXIF block in its container. */
-export function hasPictureExif(picture: Buffer): boolean {
-  if (picture[0] === 0xff && picture[1] === 0xd8) {
-    return _hasJpegExif(picture, () => {
-      return true;
-    });
-  }
-  if (picture.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) {
-    return _hasPngExif(picture);
-  }
-  if (
-    picture.toString("ascii", 0, 4) === "RIFF" &&
-    picture.toString("ascii", 8, 12) === "WEBP"
-  ) {
-    return _hasWebpExif(picture);
-  }
-  throw new Error("Expected a stored JPEG, PNG, or WebP picture");
-}
-
 function _hasPngExif(png: Buffer): boolean {
   let offset = PNG_SIGNATURE.length;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     The current PNG chunk length determines the next chunk offset. */
   while (offset + 12 <= png.length) {
     if (png.toString("ascii", offset + 4, offset + 8) === "eXIf") {
       return true;
@@ -75,11 +32,13 @@ function _hasWebpExif(webp: Buffer): boolean {
   return false;
 }
 
-function _hasJpegExif(
-  jpeg: Buffer,
-  matches: (tiff: Buffer) => boolean,
-): boolean {
+function _hasJpegExif({
+  jpeg,
+  matches,
+}: Readonly<{ jpeg: Buffer; matches: (tiff: Buffer) => boolean }>): boolean {
   let offset = 2;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Each JPEG segment length determines which marker follows it. */
   while (offset + 4 <= jpeg.length && jpeg[offset] === 0xff) {
     const marker = jpeg[offset + 1];
     if (marker === 0xda || marker === 0xd9) {
@@ -133,10 +92,13 @@ function _addPhoneDetails(jpeg: Buffer): Buffer {
   const positionList = modelAt + model.length;
   const latitudeAt = positionList + 2 + 2 * 12 + 4;
   const tiff = Buffer.alloc(latitudeAt + 24);
-  const writeEntry = (
-    at: number,
-    [tag, type, count, value]: readonly [number, number, number, number],
-  ): void => {
+  const writeEntry = ({
+    at,
+    entry: [tag, type, count, value],
+  }: Readonly<{
+    at: number;
+    entry: readonly [number, number, number, number];
+  }>): void => {
     tiff.writeUInt16LE(tag, at);
     tiff.writeUInt16LE(type, at + 2);
     tiff.writeUInt32LE(count, at + 4);
@@ -145,13 +107,13 @@ function _addPhoneDetails(jpeg: Buffer): Buffer {
   tiff.write("II*\0", 0, "latin1");
   tiff.writeUInt32LE(mainList, 4);
   tiff.writeUInt16LE(3, mainList);
-  writeEntry(mainList + 2, [0x0110, 2, model.length, modelAt]);
-  writeEntry(mainList + 14, [0x0112, 3, 1, 6]);
-  writeEntry(mainList + 26, [0x8825, 4, 1, positionList]);
+  writeEntry({ at: mainList + 2, entry: [0x0110, 2, model.length, modelAt] });
+  writeEntry({ at: mainList + 14, entry: [0x0112, 3, 1, 6] });
+  writeEntry({ at: mainList + 26, entry: [0x8825, 4, 1, positionList] });
   tiff.write(model, modelAt, "latin1");
   tiff.writeUInt16LE(2, positionList);
-  writeEntry(positionList + 2, [1, 2, 2, "N".charCodeAt(0)]);
-  writeEntry(positionList + 14, [2, 5, 3, latitudeAt]);
+  writeEntry({ at: positionList + 2, entry: [1, 2, 2, "N".charCodeAt(0)] });
+  writeEntry({ at: positionList + 14, entry: [2, 5, 3, latitudeAt] });
   [37, 1, 46, 1, 30, 1].forEach((value, index) => {
     tiff.writeUInt32LE(value, latitudeAt + index * 4);
   });
@@ -160,4 +122,52 @@ function _addPhoneDetails(jpeg: Buffer): Buffer {
   header.writeUInt16BE(0xffe1, 0);
   header.writeUInt16BE(body.length + 2, 2);
   return Buffer.concat([jpeg.subarray(0, 2), header, body, jpeg.subarray(2)]);
+}
+
+/**
+ * Gives upload tests a landscape phone JPEG with a rotated, private original.
+ */
+export async function makePhonePhoto(page: Page): Promise<Buffer> {
+  const jpeg = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 3000;
+    canvas.height = 2000;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      throw new Error("Could not draw a test photo");
+    }
+    context.fillStyle = "red";
+    context.fillRect(0, 0, 1500, 2000);
+    context.fillStyle = "blue";
+    context.fillRect(1500, 0, 1500, 2000);
+    return canvas.toDataURL("image/jpeg").split(",", 2)[1]!;
+  });
+  return _addPhoneDetails(Buffer.from(jpeg, "base64"));
+}
+
+/** Checks JPEG EXIF directories for a GPS pointer when comparing uploads. */
+export function hasJpegExifGpsTag(jpeg: Buffer): boolean {
+  return _hasJpegExif({ jpeg, matches: _hasTiffGpsPointer });
+}
+
+/** Checks whether the stored picture carries an EXIF block in its container. */
+export function hasPictureExif(picture: Buffer): boolean {
+  if (picture[0] === 0xff && picture[1] === 0xd8) {
+    return _hasJpegExif({
+      jpeg: picture,
+      matches: () => {
+        return true;
+      },
+    });
+  }
+  if (picture.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) {
+    return _hasPngExif(picture);
+  }
+  if (
+    picture.toString("ascii", 0, 4) === "RIFF" &&
+    picture.toString("ascii", 8, 12) === "WEBP"
+  ) {
+    return _hasWebpExif(picture);
+  }
+  throw new Error("Expected a stored JPEG, PNG, or WebP picture");
 }
