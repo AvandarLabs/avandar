@@ -7,7 +7,7 @@ export function usePictureUpload({
   key,
 }: {
   uploads: PictureUploads | undefined;
-  key: string;
+  key: Parameters<PictureUploads["get"]>[0];
 }): PictureUpload | undefined {
   return useSyncExternalStore(
     uploads?.subscribe ??

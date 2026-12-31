@@ -239,12 +239,19 @@ it.each(["cover", "logo"] as const)(
   "shows a failed %s replacement and offers retry",
   (part) => {
     const original = { picture: { fileId: "old" }, alt: "A view" };
-    const { editor, storage, view } = createHeaderPicturesFixture({
+    const { editor, storage, start, view } = createHeaderPicturesFixture({
       header: { title: "Title", [part]: original },
     });
+    const input = view.container.querySelector<HTMLInputElement>(
+      `input[data-header-picture-input="${part}"]`,
+    )!;
+    fireEvent.change(input, {
+      target: { files: [new File(["x"], "x.png", { type: "image/png" })] },
+    });
+    const key = start.mock.calls[0]![0].key;
     const failed = { status: "failed" } as const;
-    vi.spyOn(storage.uploads, "get").mockImplementation((key) => {
-      return key === `header-${part}` ? failed : undefined;
+    vi.spyOn(storage.uploads, "get").mockImplementation((requested) => {
+      return requested === key ? failed : undefined;
     });
     const retry = vi
       .spyOn(storage.uploads, "tryAgain")
@@ -257,7 +264,7 @@ it.each(["cover", "logo"] as const)(
     });
     expect(view.getByText("The picture was not added.")).toBeTruthy();
     fireEvent.click(view.getByRole("button", { name: "Try again" }));
-    expect(retry).toHaveBeenCalledWith(`header-${part}`);
+    expect(retry).toHaveBeenCalledWith(key);
     expect(getDataPageAttribute(editor.state, "header")[part]).toEqual(
       original,
     );

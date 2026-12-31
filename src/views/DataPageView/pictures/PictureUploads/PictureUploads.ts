@@ -12,8 +12,9 @@ export type PictureUpload =
   | { status: "failed" };
 /** Gives an upload callback the stored picture ID and its dimensions. */
 export type StoredPicture = { fileId: string; width: number; height: number };
+type UploadKey = string | symbol;
 type StartOptions = {
-  key: string;
+  key: UploadKey;
   file: Blob;
   dataPageId: DataPage.Id;
   expectedAccountId?: User.Id;
@@ -27,9 +28,9 @@ export type PictureUploads = {
    */
   beginPreparation: (fileCount: number) => () => void;
   start: (options: StartOptions) => void;
-  tryAgain: (key: string) => void;
-  discard: (key: string, onStored?: StartOptions["onStored"]) => void;
-  get: (key: string) => PictureUpload | undefined;
+  tryAgain: (key: UploadKey) => void;
+  discard: (key: UploadKey, onStored?: StartOptions["onStored"]) => void;
+  get: (key: UploadKey) => PictureUpload | undefined;
   subscribe: (listener: () => void) => () => void;
   getWorkingCount: () => number;
   waitUntilIdle: () => Promise<void>;
@@ -42,7 +43,7 @@ type Entry = {
 };
 
 type UploadQueue = {
-  entries: Map<string, Entry>;
+  entries: Map<UploadKey, Entry>;
   listeners: Set<() => void>;
   idleListeners: Set<() => void>;
   preparing: Map<symbol, number>;
@@ -198,7 +199,7 @@ function _start(options: { queue: UploadQueue; upload: StartOptions }): void {
   _enqueue({ queue, entry });
 }
 
-function _tryAgain({ queue, key }: { queue: UploadQueue; key: string }): void {
+function _tryAgain({ queue, key }: { queue: UploadQueue; key: UploadKey }): void {
   const entry = queue.entries.get(key);
   if (!entry || entry.state.status === "working" || queue.destroyed) {
     return;
@@ -213,7 +214,7 @@ function _tryAgain({ queue, key }: { queue: UploadQueue; key: string }): void {
 
 function _discard(options: {
   queue: UploadQueue;
-  key: string;
+  key: UploadKey;
   onStored: StartOptions["onStored"] | undefined;
 }): void {
   const { queue, key, onStored } = options;

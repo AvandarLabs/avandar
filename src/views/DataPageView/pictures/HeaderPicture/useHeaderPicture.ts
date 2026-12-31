@@ -20,6 +20,8 @@ import type { RefObject } from "react";
 /** Identifies the cover or logo field that HeaderPicture edits. */
 export type HeaderPicturePart = "cover" | "logo";
 
+const HEADER_UPLOAD_KEYS = { cover: Symbol("cover"), logo: Symbol("logo") };
+
 type HeaderPictureFile = {
   upload: PictureUpload | undefined;
   unavailable: "desktop" | "workspace" | undefined;
@@ -125,7 +127,7 @@ function _startHeaderUpload(options: HeaderUpload): void {
   const { dataPageId, expectedAccountId } = storage;
   const initialRevision = revision.current;
   uploads.start({
-    key: `header-${part}`,
+    key: HEADER_UPLOAD_KEYS[part],
     file,
     dataPageId,
     expectedAccountId,
@@ -162,7 +164,7 @@ function useHeaderPictureFile({
   const revision = useHeaderPictureRevision({ editor, part });
   const storage = editor.storage.pictureFiles;
   const uploads = storage?.uploads;
-  const upload = usePictureUpload({ uploads, key: `header-${part}` });
+  const upload = usePictureUpload({ uploads, key: HEADER_UPLOAD_KEYS[part] });
   const unavailable = isDesktop()
     ? "desktop"
     : !storage?.dataPageId
@@ -184,7 +186,7 @@ function useHeaderPictureFile({
       }
     },
     onRetry: () => {
-      uploads?.tryAgain(`header-${part}`);
+      uploads?.tryAgain(HEADER_UPLOAD_KEYS[part]);
     },
   };
 }
@@ -210,7 +212,7 @@ function useHeaderPictureEdits({
     },
     onRemove: () => {
       if (editor.isEditable && !sessionRef.current.isReadOnly) {
-        uploads?.discard(`header-${part}`);
+        uploads?.discard(HEADER_UPLOAD_KEYS[part]);
         if (getDataPageAttribute(editor.state, "header")[part] !== undefined) {
           _setHeaderPicture({ editor, part, value: undefined });
         }
