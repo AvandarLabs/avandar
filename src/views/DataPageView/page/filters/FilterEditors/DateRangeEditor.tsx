@@ -4,6 +4,23 @@ import { useTypedDraft } from "./useTypedDraft";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types";
 import type { ReactNode } from "react";
 
+/** Undefined while a year of either day is half typed. */
+function _toWholeDays(days: string): string | undefined {
+  // A year being typed reads 0002, then 0020, until its last digit.
+  const isHalfTyped = days.split("/").some((day) => {
+    return day.startsWith("0");
+  });
+  return isHalfTyped ? undefined : days;
+}
+
+/** What two days keep, or undefined when both are empty. */
+function _toTest(days: string): FilterTest | undefined {
+  const [from, to] = days.split("/");
+  return from || to
+    ? { from: from || undefined, to: to || undefined }
+    : undefined;
+}
+
 /** The first and last day to keep. Either may be left empty. */
 export function DateRangeEditor({
   test,
@@ -17,20 +34,9 @@ export function DateRangeEditor({
   // Both ends are one draft, so that writing one never loses the other.
   const { draft, type, finish } = useTypedDraft({
     value: `${range.from ?? ""}/${range.to ?? ""}`,
-    toValue: (days) => {
-      // A year being typed reads 0002, then 0020, until its last digit.
-      const isHalfTyped = days.split("/").some((day) => {
-        return day.startsWith("0");
-      });
-      return isHalfTyped ? undefined : days;
-    },
+    toValue: _toWholeDays,
     write: (days) => {
-      const [from, to] = days.split("/");
-      onChoose(
-        from || to
-          ? { from: from || undefined, to: to || undefined }
-          : undefined,
-      );
+      onChoose(_toTest(days));
     },
   });
   const [from = "", to = ""] = draft.split("/");

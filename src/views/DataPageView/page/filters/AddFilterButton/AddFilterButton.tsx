@@ -1,17 +1,12 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Button } from "@mantine/core";
+import { useLingui } from "@lingui/react/macro";
 import { useMergedRef } from "@mantine/hooks";
-import { IconPlus } from "@tabler/icons-react";
-import { useRef, useState } from "react";
-import { uuid } from "$/lib/uuid";
-import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
-import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
-import { Logger } from "@/utils/Logger";
+import { useRef } from "react";
 import { FilterPopoverShell } from "@/views/DataPageView/page/filters/FilterEditors/FilterPopoverShell";
 import { useRoomierSide } from "@/views/DataPageView/page/filters/useRoomierSide/useRoomierSide";
+import { AddFilterTrigger } from "./AddFilterTrigger";
 import { FieldPicker } from "./FieldPicker/FieldPicker";
+import { useAddFieldFilter } from "./useAddFieldFilter";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { FilterableField } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import type { GadgetSources } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 import type { ReactNode, Ref } from "react";
@@ -25,31 +20,18 @@ type Props = {
   isForBlock?: boolean;
 };
 
-/**
- * How many different values a text field has, as far as choosing its kind of
- * filter needs. Undefined for other fields and when it cannot be read.
- */
-async function _countValues({
-  field,
-  data,
-}: Readonly<{
-  field: FilterableField;
-  data: GadgetDataSource;
-}>): Promise<number | undefined> {
-  if (!AvaDataType.isText(field.dataType)) {
-    return undefined;
-  }
-  try {
-    const { values, hasMore } = await data.getFieldValues({
-      targets: [field.target],
-      limit: DataPageFilters.MAX_LISTED_VALUES,
-    });
-    return hasMore ? DataPageFilters.MAX_LISTED_VALUES + 1 : values.length;
-  } catch (error) {
-    // The list of values then says it could not load, and offers a retry.
-    Logger.error(error, { devMsg: "Counting a field's values failed" });
-    return undefined;
-  }
+/** The button the list opens from, and the side of it the list opens on. */
+function _useTriggerPlacement({
+  ref,
+  isMeasured,
+}: {
+  ref: Ref<HTMLButtonElement> | undefined;
+  isMeasured: boolean;
+}) {
+  const button = useRef<HTMLButtonElement>(null);
+  const buttonRef = useMergedRef(ref, button);
+  const side = useRoomierSide({ target: button, isOpen: isMeasured });
+  return { button, buttonRef, side };
 }
 
 /**
@@ -64,37 +46,12 @@ export function AddFilterButton({
   isForBlock = false,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const [isOpen, setIsOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const buttonRef = useMergedRef(ref, button);
+  const { isOpen, changeOpen, pick } = useAddFieldFilter({ data, onAdd });
   // A block can be anywhere in the window, unlike the page's filters.
-  const side = useRoomierSide({
-    target: button,
-    isOpen: isOpen && isForBlock,
+  const { button, buttonRef, side } = _useTriggerPlacement({
+    ref,
+    isMeasured: isOpen && isForBlock,
   });
-  // Names the field being added, until it is added or the list is closed.
-  const pending = useRef<symbol>(undefined);
-
-  const changeOpen = (shouldOpen: boolean) => {
-    if (!shouldOpen) {
-      pending.current = undefined;
-    }
-    setIsOpen(shouldOpen);
-  };
-  const add = async (field: FilterableField) => {
-    if (pending.current) {
-      return;
-    }
-    const ticket = Symbol();
-    pending.current = ticket;
-    const distinctCount = await _countValues({ field, data });
-    if (pending.current !== ticket) {
-      return;
-    }
-    changeOpen(false);
-    onAdd(DataPageFilters.makeForField({ id: uuid(), field, distinctCount }));
-  };
-
   const heading = isForBlock ? t`Filter this block by` : t`Filter this page by`;
 
   return (
@@ -109,30 +66,20 @@ export function AddFilterButton({
       withinPortal={!isForBlock}
       position={`${side}-start`}
       target={
-        <Button
+        <AddFilterTrigger
           ref={buttonRef}
-          variant="subtle"
-          size="sm"
-          leftSection={<IconPlus size={14} aria-hidden />}
+          isForBlock={isForBlock}
           onClick={() => {
             changeOpen(!isOpen);
           }}
-        >
-          {isForBlock ? (
-            <Trans>Only for this block</Trans>
-          ) : (
-            <Trans>Add page filter</Trans>
-          )}
-        </Button>
+        />
       }
     >
       <FieldPicker
         heading={heading}
         data={data}
         sources={getSources()}
-        onPick={(field) => {
-          void add(field);
-        }}
+        onPick={pick}
       />
     </FilterPopoverShell>
   );

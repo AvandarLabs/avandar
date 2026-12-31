@@ -1,9 +1,9 @@
 import { Trans } from "@lingui/react/macro";
 import { Button, Group, Stack, Text } from "@mantine/core";
-import { IconArrowLeft } from "@tabler/icons-react";
 import { useState } from "react";
-import { FilterSettings } from "@/views/DataPageView/page/filters/FilterSettings/FilterSettings";
 import { FilterEditor } from "./FilterEditor";
+import { FilterSettingsView } from "./FilterSettingsView";
+import { focusOnMount } from "./focusOnMount";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { FilterEditorProps } from "./FilterEditor";
 import type { ReactNode } from "react";
@@ -16,11 +16,6 @@ type Props = FilterEditorProps & {
   };
 };
 
-/** For a button that takes the place of the one a person just pressed. */
-function _focusOnMount(element: HTMLElement | null): void {
-  element?.focus();
-}
-
 /** Opens a filter's choices and gives the author access to its settings. */
 export function FilterPopover({
   editing,
@@ -32,22 +27,13 @@ export function FilterPopover({
 
   if (editing && view === "settings") {
     return (
-      <Stack gap="sm">
-        <Button
-          variant="subtle"
-          color="neutral"
-          size="compact-sm"
-          w="fit-content"
-          ref={_focusOnMount}
-          leftSection={<IconArrowLeft size={14} aria-hidden />}
-          onClick={() => {
-            setView("returned");
-          }}
-        >
-          <Trans>Back</Trans>
-        </Button>
-        <FilterSettings filter={editorProps.filter} {...editing} />
-      </Stack>
+      <FilterSettingsView
+        filter={editorProps.filter}
+        {...editing}
+        onBack={() => {
+          setView("returned");
+        }}
+      />
     );
   }
   return (
@@ -59,7 +45,7 @@ export function FilterPopover({
             <Trans>Readers start with what you choose here.</Trans>
           </Text>
           <Button
-            ref={view === "returned" ? _focusOnMount : undefined}
+            ref={view === "returned" ? focusOnMount : undefined}
             variant="subtle"
             color="neutral"
             size="compact-sm"

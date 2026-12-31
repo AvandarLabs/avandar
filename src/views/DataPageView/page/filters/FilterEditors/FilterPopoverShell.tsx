@@ -1,6 +1,6 @@
 import { Popover } from "@mantine/core";
 import css from "@/views/DataPageView/page/filters/FilterBar/FilterBar.module.css";
-import type { ReactElement, ReactNode } from "react";
+import type { KeyboardEvent, ReactElement, ReactNode } from "react";
 
 type Props = {
   isOpen: boolean;
@@ -22,6 +22,20 @@ type Props = {
   position?: "bottom-start" | "top-start";
   children: ReactNode;
 };
+
+function _closeOnEscape({
+  event,
+  onEscape,
+}: {
+  event: KeyboardEvent;
+  onEscape: () => void;
+}): void {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    onEscape();
+  }
+}
 
 /** The popover that a filter's chip and "Add page filter" open. */
 export function FilterPopoverShell({
@@ -61,11 +75,7 @@ export function FilterPopoverShell({
         // empty list is what turns that off: `undefined` is dropped.
         aria-labelledby=""
         onKeyDownCapture={(event) => {
-          if (event.key === "Escape") {
-            event.preventDefault();
-            event.stopPropagation();
-            onEscape();
-          }
+          _closeOnEscape({ event, onEscape });
         }}
       >
         {children}
