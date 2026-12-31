@@ -91,7 +91,7 @@ function _getPointGroups(
     }
     const group = groups.get(layerId) ?? { features: [], ids: new Set() };
     groups.set(layerId, group);
-    if (feature.id !== undefined && feature.id !== null) {
+    if (feature.id !== undefined) {
       if (group.ids.has(feature.id)) {
         return;
       }

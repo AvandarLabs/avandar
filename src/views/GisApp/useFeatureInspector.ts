@@ -1,18 +1,20 @@
 import { useCallback, useMemo, useState } from "react";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { ClusterSelection } from "@/views/GisApp/MapCanvas/MapInstanceHelpers/MapInstanceHelpers";
+import type { Dispatch, SetStateAction } from "react";
 
 /** One layer's rows under a click, as handed over by the map click routing. */
 export type PointGroup = {
   layerId: MapLayer.Id;
-  features: readonly GeoJSON.Feature[];
+  features: GeoJSON.Feature[];
 };
 
 /** The grouped tables the drawer shows when several points share a click. */
 export type PointResults = {
-  groups: ReadonlyArray<{
+  groups: Array<{
     layer: MapLayer.T;
-    features: readonly GeoJSON.Feature[];
+    features: GeoJSON.Feature[];
+    /** The group's current table page, counting from 1. */
     page: number;
   }>;
   onPageChange: (
@@ -38,17 +40,18 @@ type FeatureInspectorState = {
   closeInspector: () => void;
 };
 
-type PointsSelection = {
-  type: "points";
-  groups: ReadonlyArray<PointGroup & { page: number }>;
-  detail?: { layerId: MapLayer.Id; feature: GeoJSON.Feature };
-};
-
 type InspectorSelection =
   | { type: "closed" }
   | { type: "direct"; feature: GeoJSON.Feature }
   | { type: "cluster"; cluster: ClusterSelection; detail?: GeoJSON.Feature }
-  | PointsSelection;
+  | {
+      type: "points";
+      /** `page` counts from 1. */
+      groups: Array<PointGroup & { page: number }>;
+      detail?: { layerId: MapLayer.Id; feature: GeoJSON.Feature };
+    };
+
+type SetSelection = Dispatch<SetStateAction<InspectorSelection>>;
 
 const CLOSED_SELECTION: InspectorSelection = { type: "closed" };
 
@@ -67,25 +70,26 @@ function _getSelectedFeature(
   }
 }
 
-/** Builds the grouped selection's state and the actions that move within it. */
-function _usePointResults(
+/**
+ * Pairs each group with its owner's current settings, leaving out any group
+ * whose owner is no longer a layer.
+ */
+function _getOwnedGroups(
   options: Readonly<{
-    layers: readonly MapLayer.T[];
-    selection: InspectorSelection;
-    setSelection: (
-      update: (current: InspectorSelection) => InspectorSelection,
-    ) => void;
+    groups: ReadonlyArray<Readonly<PointGroup & { page: number }>>;
+    layersById: ReadonlyMap<MapLayer.Id, MapLayer.T>;
   }>,
-): Pick<FeatureInspectorState, "pointResults" | "pointDetailLayer"> {
-  const { layers, selection, setSelection } = options;
-  const layersById = useMemo(() => {
-    return new Map(
-      layers.map((layer) => {
-        return [layer.id, layer];
-      }),
-    );
-  }, [layers]);
+): PointResults["groups"] {
+  return options.groups.flatMap(({ layerId, features, page }) => {
+    const layer = options.layersById.get(layerId);
+    return layer ? [{ layer, features, page }] : [];
+  });
+}
 
+/** The page and row actions of the grouped tables. */
+function _usePointActions(
+  setSelection: SetSelection,
+): Pick<PointResults, "onPageChange" | "onView"> {
   const onPageChange = useCallback<PointResults["onPageChange"]>(
     ({ layerId, page }) => {
       setSelection((current) => {
@@ -110,27 +114,101 @@ function _usePointResults(
     [setSelection],
   );
 
+  return { onPageChange, onView };
+}
+
+/** Resolves the grouped selection against the layers' current settings. */
+function _usePointResults(
+  options: Readonly<{
+    layers: readonly MapLayer.T[];
+    selection: InspectorSelection;
+    setSelection: SetSelection;
+  }>,
+): Pick<FeatureInspectorState, "pointResults" | "pointDetailLayer"> {
+  const { layers, selection, setSelection } = options;
+  const actions = _usePointActions(setSelection);
+  const layersById = useMemo(() => {
+    return new Map(
+      layers.map((layer) => {
+        return [layer.id, layer];
+      }),
+    );
+  }, [layers]);
+  const closed = { pointResults: undefined, pointDetailLayer: undefined };
+
   if (selection.type !== "points") {
-    return { pointResults: undefined, pointDetailLayer: undefined };
+    return closed;
   }
-  const groups = selection.groups.flatMap(({ layerId, features, page }) => {
-    const layer = layersById.get(layerId);
-    return layer ? [{ layer, features, page }] : [];
-  });
+  const groups = _getOwnedGroups({ groups: selection.groups, layersById });
   // Rows are never shown under another layer's settings, so losing any owner
   // discards the whole click. Clearing the state, not just hiding it, keeps a
   // restored layer from bringing the old results back.
   if (groups.length !== selection.groups.length) {
-    setSelection(() => {
-      return CLOSED_SELECTION;
-    });
-    return { pointResults: undefined, pointDetailLayer: undefined };
+    setSelection(CLOSED_SELECTION);
+    return closed;
   }
   return {
-    pointResults: { groups, onPageChange, onView },
+    pointResults: { groups, ...actions },
     pointDetailLayer:
       selection.detail ? layersById.get(selection.detail.layerId) : undefined,
   };
+}
+
+/** The actions that replace the drawer's selection with a new click. */
+function _useOpenActions(
+  setSelection: SetSelection,
+): Pick<
+  FeatureInspectorState,
+  "onFeatureClick" | "onClusterClick" | "onPointGroupsClick"
+> {
+  const onFeatureClick = useCallback((feature: GeoJSON.Feature) => {
+    setSelection({ type: "direct", feature });
+  }, [setSelection]);
+
+  const onClusterClick = useCallback((cluster: ClusterSelection) => {
+    setSelection({ type: "cluster", cluster });
+  }, [setSelection]);
+
+  const onPointGroupsClick = useCallback((groups: readonly PointGroup[]) => {
+    setSelection({
+      type: "points",
+      groups: groups.map((group) => {
+        return { ...group, page: 1 };
+      }),
+    });
+  }, [setSelection]);
+
+  return { onFeatureClick, onClusterClick, onPointGroupsClick };
+}
+
+/** The actions that move within, or close, the drawer's selection. */
+function _useNavigationActions(
+  setSelection: SetSelection,
+): Pick<
+  FeatureInspectorState,
+  "onRowClick" | "onBackToTable" | "closeInspector"
+> {
+  const onRowClick = useCallback((feature: GeoJSON.Feature) => {
+    setSelection((current) => {
+      return current.type === "cluster" ?
+          { ...current, detail: feature }
+        : current;
+    });
+  }, [setSelection]);
+
+  const onBackToTable = useCallback(() => {
+    setSelection((current) => {
+      return current.type === "cluster" || current.type === "points" ?
+          { ...current, detail: undefined }
+        : CLOSED_SELECTION;
+    });
+  }, [setSelection]);
+
+  const closeInspector = useCallback(() => {
+    setSelection(CLOSED_SELECTION);
+  }, [setSelection]);
+
+  return { onRowClick, onBackToTable, closeInspector };
 }
 
 /**
@@ -149,43 +227,8 @@ export function useFeatureInspector(
   const [selection, setSelection] =
     useState<InspectorSelection>(CLOSED_SELECTION);
   const pointState = _usePointResults({ layers, selection, setSelection });
-
-  const onFeatureClick = useCallback((feature: GeoJSON.Feature) => {
-    setSelection({ type: "direct", feature });
-  }, []);
-
-  const onClusterClick = useCallback((cluster: ClusterSelection) => {
-    setSelection({ type: "cluster", cluster });
-  }, []);
-
-  const onPointGroupsClick = useCallback((groups: readonly PointGroup[]) => {
-    setSelection({
-      type: "points",
-      groups: groups.map((group) => {
-        return { ...group, page: 1 };
-      }),
-    });
-  }, []);
-
-  const onRowClick = useCallback((feature: GeoJSON.Feature) => {
-    setSelection((current) => {
-      return current.type === "cluster" ?
-          { ...current, detail: feature }
-        : current;
-    });
-  }, []);
-
-  const onBackToTable = useCallback(() => {
-    setSelection((current) => {
-      return current.type === "cluster" || current.type === "points" ?
-          { ...current, detail: undefined }
-        : CLOSED_SELECTION;
-    });
-  }, []);
-
-  const closeInspector = useCallback(() => {
-    setSelection(CLOSED_SELECTION);
-  }, []);
+  const openActions = _useOpenActions(setSelection);
+  const navigationActions = _useNavigationActions(setSelection);
 
   return {
     selectedFeature: _getSelectedFeature(selection),
@@ -193,11 +236,7 @@ export function useFeatureInspector(
       selection.type === "cluster" ? selection.cluster : undefined,
     ...pointState,
     isInspectorOpen: selection.type !== "closed",
-    onFeatureClick,
-    onClusterClick,
-    onPointGroupsClick,
-    onRowClick,
-    onBackToTable,
-    closeInspector,
+    ...openActions,
+    ...navigationActions,
   };
 }
