@@ -194,9 +194,7 @@ impl Pages<'_> {
 fn encode(schema: &SchemaRef, batches: &[RecordBatch]) -> Result<Vec<u8>, QueryError> {
     StreamWriter::try_new(Vec::new(), schema)
         .and_then(|mut writer| {
-            for batch in batches {
-                writer.write(batch)?;
-            }
+            batches.iter().try_for_each(|batch| writer.write(batch))?;
             writer.into_inner()
         })
         .map_err(|_| QueryError::StatementFailed)

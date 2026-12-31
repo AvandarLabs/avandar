@@ -6,7 +6,7 @@ use std::{
     fs::File,
     io::{self, BufReader, ErrorKind},
     net::{Ipv4Addr, SocketAddr, TcpStream},
-    path::Path,
+    path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     time::Duration,
 };
@@ -86,6 +86,18 @@ impl Drop for Process {
     }
 }
 
+/// Adds one read rule to `profile` for each file, and passes its path to
+/// `command` as a parameter.
+fn allow_files(profile: &mut String, command: &mut Command, files: &[PathBuf]) -> io::Result<()> {
+    files.iter().enumerate().try_for_each(|(index, file)| {
+        let name = format!("FILE_{index}");
+        writeln!(profile, "(allow file-read* (literal (param \"{name}\")))")
+            .map_err(io::Error::other)?;
+        command.arg("-D").arg(parameter(&name, file));
+        Ok(())
+    })
+}
+
 pub fn launch(
     program: &Path,
     arguments: &[&str],
@@ -99,12 +111,7 @@ pub fn launch(
         .arg(parameter("PROGRAM", program))
         .arg("-D")
         .arg(parameter("SCRATCH", &access.scratch));
-    for (index, file) in access.files.iter().enumerate() {
-        let name = format!("FILE_{index}");
-        writeln!(profile, "(allow file-read* (literal (param \"{name}\")))")
-            .map_err(io::Error::other)?;
-        command.arg("-D").arg(parameter(&name, file));
-    }
+    allow_files(&mut profile, &mut command, &access.files)?;
     let child = command
         .arg("-p")
         .arg(profile)
@@ -150,10 +157,12 @@ pub fn take_pipes() -> io::Result<(File, File)> {
             descriptor.ok_or_else(|| ErrorKind::InvalidData.into())
         })
         .collect::<io::Result<Vec<RawFd>>>()?;
-    for descriptor in open.into_iter().filter(|descriptor| *descriptor > 2) {
-        // The descriptor that listed the folder is already closed.
-        let _ = close(descriptor);
-    }
+    // Closing fails for the descriptor that listed the folder, which is already
+    // closed.
+    open.into_iter()
+        .filter(|descriptor| *descriptor > 2)
+        .map(close)
+        .for_each(drop);
     let input = File::from(io::stdin().as_fd().try_clone_to_owned()?);
     let output = File::from(io::stdout().as_fd().try_clone_to_owned()?);
     let null = File::options().read(true).write(true).open("/dev/null")?;

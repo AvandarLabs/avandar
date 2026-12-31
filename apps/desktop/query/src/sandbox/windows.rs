@@ -107,7 +107,7 @@ impl Drop for Grants {
             return;
         };
         if let Ok(identity) = container.sid_string() {
-            for path in self.paths.drain(..) {
+            self.paths.drain(..).for_each(|path| {
                 let _change = lock(&ACCESS_LISTS);
                 // A rule that stays behind names a container that is never
                 // used again, so it gives nobody access.
@@ -116,7 +116,7 @@ impl Drop for Grants {
                     .args(["/remove:g", &format!("*{identity}"), "/q"])
                     .creation_flags(NO_WINDOW)
                     .output();
-            }
+            });
         }
         let _ = container.delete();
     }
@@ -181,25 +181,37 @@ impl Write for Messages {
     }
 }
 
+/// Gives a new container the program, its scratch folder and the approved files.
+fn grants_for(program: &Path, access: &Access) -> io::Result<Grants> {
+    let mut grants = Grants::create()?;
+    grants.allow(program, AppContainerAccess::ReadExecute)?;
+    grants.allow(&access.scratch, AppContainerAccess::ReadWrite)?;
+    access
+        .files
+        .iter()
+        .try_for_each(|file| grants.allow(file, AppContainerAccess::Read))?;
+    Ok(grants)
+}
+
+/// A job that holds one process and ends it when the job closes.
+fn job_with_memory_limit(memory_limit: u64) -> io::Result<Job> {
+    let limits = JobLimits::new()
+        .kill_on_close(true)
+        .active_processes(1)
+        .process_memory(usize::try_from(memory_limit).map_err(io::Error::other)?);
+    Ok(Job::create(&limits)?)
+}
+
 pub fn launch(
     program: &Path,
     arguments: &[&str],
     access: &Access,
     memory_limit: u64,
 ) -> io::Result<Confined> {
-    let mut grants = Grants::create()?;
-    grants.allow(program, AppContainerAccess::ReadExecute)?;
-    grants.allow(&access.scratch, AppContainerAccess::ReadWrite)?;
-    for file in &access.files {
-        grants.allow(file, AppContainerAccess::Read)?;
-    }
+    let grants = grants_for(program, access)?;
     let container = grants.container.as_ref().ok_or(io::ErrorKind::NotFound)?;
 
-    let limits = JobLimits::new()
-        .kill_on_close(true)
-        .active_processes(1)
-        .process_memory(usize::try_from(memory_limit).map_err(io::Error::other)?);
-    let job = Job::create(&limits)?;
+    let job = job_with_memory_limit(memory_limit)?;
     let input = Pipe::create(PipeDirection::Outbound, container)?;
     let output = Pipe::create(PipeDirection::Inbound, container)?;
     let null = null_device()?;
@@ -214,9 +226,9 @@ pub fn launch(
         .env(INPUT_PIPE, &input.name)
         .env(OUTPUT_PIPE, &output.name)
         .app_container(container);
-    for (name, value) in ENVIRONMENT {
-        launch.env(name, value);
-    }
+    ENVIRONMENT
+        .into_iter()
+        .fold(&mut launch, |launch, (name, value)| launch.env(name, value));
     // Windows sockets and system libraries do not load without it.
     if let Some(root) = env::var_os("SystemRoot") {
         launch.env("SystemRoot", root);

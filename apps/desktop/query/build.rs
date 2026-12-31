@@ -47,24 +47,23 @@ fn link_macos_kit() {
     let kit = Kit::read(Path::new(&tracked("DUCKDB_LIB_DIR")));
     kit.verify();
     let replacement = replacement_geos();
-    for archive in &replacement {
-        assert!(
-            kit.link_flags()
-                .any(|flag| Path::new(flag).file_name() == archive.file_name()),
-            "the kit links no archive that {} could replace",
-            archive.display()
-        );
-    }
-    for flag in kit.link_flags() {
-        let file_name = Path::new(flag).file_name().unwrap_or_default();
-        let replaced = replacement
-            .iter()
-            .find(|archive| archive.file_name() == Some(file_name));
-        match replaced {
-            Some(archive) => println!("cargo:rustc-link-arg-bins={}", archive.display()),
-            None => println!("cargo:rustc-link-arg-bins={flag}"),
-        }
-    }
+    let unlinked = replacement.iter().find(|archive| {
+        !kit.link_flags()
+            .any(|flag| Path::new(flag).file_name() == archive.file_name())
+    });
+    assert_eq!(
+        unlinked, None,
+        "the kit links no archive that this one could replace"
+    );
+    kit.link_flags()
+        .map(|flag| {
+            let file_name = Path::new(flag).file_name().unwrap_or_default();
+            replacement
+                .iter()
+                .find(|archive| archive.file_name() == Some(file_name))
+                .map_or_else(|| flag.to_owned(), |archive| archive.display().to_string())
+        })
+        .for_each(|argument| println!("cargo:rustc-link-arg-bins={argument}"));
 }
 
 /// A manifest and the folder that holds it.
@@ -113,9 +112,9 @@ impl Kit {
             "DUCKDB_INCLUDE_DIR must belong to the same kit as DUCKDB_LIB_DIR"
         );
         let core = self.text("/library");
-        for archive in self.link_flags().chain([core]) {
-            self.verify_link_flag(archive);
-        }
+        self.link_flags()
+            .chain([core])
+            .for_each(|archive| self.verify_link_flag(archive));
         assert_eq!(
             self.artifact_digest(),
             self.text("/artifactDigest"),
@@ -144,22 +143,27 @@ impl Kit {
 
     /// Repeats the calculation in `native/duckdb/kitBuild/kitDigest.mjs`.
     fn artifact_digest(&self) -> String {
-        let mut hasher = Sha256::new();
-        for path in files_in_kit_order(&self.folder) {
-            let name = path
-                .strip_prefix(&self.folder)
-                .ok()
-                .and_then(Path::to_str)
-                .expect("kit file names are ASCII");
-            if name == "kit.json" {
-                continue;
-            }
-            let bytes = fs::read(&path)
-                .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
-            let digest = hex(&Sha256::digest(&bytes));
-            writeln!(hasher, "{name}\0{}\0{digest}", bytes.len()).expect("hashing cannot fail");
-        }
-        hex(&hasher.finalize())
+        let hasher = files_in_kit_order(&self.folder)
+            .into_iter()
+            .map(|path| {
+                let name = path
+                    .strip_prefix(&self.folder)
+                    .ok()
+                    .and_then(Path::to_str)
+                    .expect("kit file names are ASCII")
+                    .to_owned();
+                (name, path)
+            })
+            .filter(|(name, _)| name != "kit.json")
+            .fold(Sha256::new(), |mut hasher, (name, path)| {
+                let bytes = fs::read(&path)
+                    .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
+                let digest = Sha256::digest(&bytes);
+                writeln!(hasher, "{name}\0{}\0{digest:x}", bytes.len())
+                    .expect("hashing cannot fail");
+                hasher
+            });
+        format!("{:x}", hasher.finalize())
     }
 
     fn text(&self, pointer: &str) -> &str {
@@ -256,17 +260,6 @@ fn collation_key(character: char) -> (usize, char) {
         || (PUNCTUATION.len(), character.to_ascii_lowercase()),
         |position| (position, character),
     )
-}
-
-fn hex(bytes: &[u8]) -> String {
-    const DIGITS: [char; 16] = [
-        '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f',
-    ];
-    bytes
-        .iter()
-        .flat_map(|byte| [byte >> 4, byte & 15])
-        .map(|digit| DIGITS[usize::from(digit)])
-        .collect()
 }
 
 fn expect_setting(name: &str, expected: &str) {

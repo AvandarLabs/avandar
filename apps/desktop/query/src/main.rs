@@ -56,6 +56,18 @@ fn serve() -> io::Result<()> {
         move || read_requests(input, &watch, &sender)
     })?;
     send_reply(&mut output, &Reply::Ready)?;
+    run_requests(&engine, limits, &watch, &requests, &mut output)
+}
+
+/// Runs one statement after the other until the broker stops asking, or until
+/// the session cannot go on.
+fn run_requests(
+    engine: &Engine,
+    limits: Limits,
+    watch: &Watch,
+    requests: &Receiver<Request>,
+    output: &mut impl Write,
+) -> io::Result<()> {
     while let Ok(request) = requests.recv() {
         let (run, sql) = match request {
             Request::Start { run, sql } => (run, sql),
@@ -65,7 +77,7 @@ fn serve() -> io::Result<()> {
         };
         watch.begin(run, Instant::now() + limits.run_time + OVERTIME);
         let result = engine.run(&sql, limits.result_bytes, |page| {
-            deliver(run, page, &requests, &mut output)
+            deliver(run, page, requests, output)
         });
         let result = if watch.stop_interrupts() {
             Err(QueryError::Cancelled)
@@ -77,9 +89,9 @@ fn serve() -> io::Result<()> {
         if let Err(error) = checked {
             // A run that failed keeps its own error.
             let error = result.err().unwrap_or(error);
-            return send_reply(&mut output, &Reply::Ended { run, error });
+            return send_reply(output, &Reply::Ended { run, error });
         }
-        send_reply(&mut output, &Reply::Done { run, result })?;
+        send_reply(output, &Reply::Done { run, result })?;
     }
     Ok(())
 }
@@ -108,8 +120,14 @@ fn deliver(
 ) -> Result<(), QueryError> {
     send_reply(output, &Reply::Page { run, page }).map_err(|_| QueryError::HelperStopped)?;
     match requests.recv() {
-        Ok(Request::Next { run: next }) if next == run => Ok(()),
-        _ => Err(QueryError::Cancelled),
+        Ok(Request::Next { run: requested_run }) if requested_run == run => Ok(()),
+        Ok(
+            Request::Open { .. }
+            | Request::Start { .. }
+            | Request::Next { .. }
+            | Request::Cancel { .. },
+        )
+        | Err(_) => Err(QueryError::Cancelled),
     }
 }
 

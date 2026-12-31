@@ -63,11 +63,11 @@ fn an_app_that_uses_the_broker_links_nothing_from_the_kit() {
         .arg(manifest)
         .arg("--target-dir")
         .arg(folder.path());
-    for (name, _) in env::vars_os() {
+    env::vars_os().for_each(|(name, _)| {
         if name.to_string_lossy().starts_with("DUCKDB_") {
             build.env_remove(name);
         }
-    }
+    });
     text(build.output().unwrap());
     let program = folder.path().join(target()).join("debug/broker-host");
 

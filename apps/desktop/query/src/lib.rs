@@ -35,7 +35,7 @@ pub enum QueryError {
     /// [`Limits::scratch_bytes`].
     #[error("the limits do not fit together")]
     InvalidLimits,
-    /// The scratch folder cannot be created or resolved.
+    /// The scratch folder cannot be created, resolved or listed.
     #[error("the scratch folder is unavailable")]
     ScratchUnavailable,
     /// An approved file is missing, unreadable or not a regular file.
@@ -140,11 +140,15 @@ impl HelperProgram {
     }
 }
 
-/// Whose data a session reads.
+/// Whose data a session reads. A caller gives it to [`Broker::open`] and reads
+/// it back with [`Broker::scope`], for example to check whose session it holds.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct Scope {
+    /// The project that the data belongs to.
     pub project: String,
+    /// The person who reads the data.
     pub person: String,
+    /// The workspace that the data belongs to.
     pub workspace: String,
     /// Set when the session reads one published revision instead of the
     /// person's own copy of the workspace.
@@ -157,7 +161,9 @@ pub struct ApprovedFile {
     /// Absolute location. A statement names the file by this path with its
     /// links resolved, as [`fs::canonicalize`] returns it.
     pub path: PathBuf,
+    /// The file's size in bytes.
     pub length: u64,
+    /// The SHA-256 of the file's contents.
     pub digest: [u8; 32],
 }
 
@@ -177,6 +183,7 @@ pub struct Limits {
     /// The limit for the memory of the whole helper, the engine included. A
     /// session needs one that is larger than `memory_bytes`.
     pub helper_memory_bytes: u64,
+    /// How many threads the engine may use.
     pub threads: u32,
     /// The size of everything in the session's scratch folder.
     pub scratch_bytes: u64,
@@ -209,6 +216,7 @@ impl Default for Limits {
 /// One query to run in a session.
 #[derive(Clone)]
 pub struct QueryRequest {
+    /// The statements to run. The result is the last one's.
     pub sql: String,
 }
 
@@ -226,6 +234,7 @@ impl fmt::Debug for QueryRequest {
 pub struct ArrowPage(Vec<u8>);
 
 impl ArrowPage {
+    /// Returns the Arrow IPC stream.
     #[must_use]
     pub fn into_bytes(self) -> Vec<u8> {
         self.0
@@ -273,6 +282,20 @@ mod tests {
             format!("{broker:?}"),
         ] {
             assert!(!text.contains("private-"), "a path is printed: {text}");
+        }
+    }
+
+    #[test]
+    fn a_helper_program_is_an_existing_file_at_an_absolute_path() {
+        let folder = tempfile::tempdir().unwrap();
+
+        for path in [
+            PathBuf::from("Cargo.toml"),
+            folder.path().join("missing"),
+            folder.path().to_path_buf(),
+        ] {
+            let helper = HelperProgram::new(&path).map(drop);
+            assert_eq!(helper, Err(QueryError::HelperMissing), "{}", path.display());
         }
     }
 }

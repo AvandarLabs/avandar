@@ -1,7 +1,10 @@
 //! What several test programs need to open sessions and read results.
 #![allow(dead_code, reason = "each test program uses a part of this module")]
 
-use std::{fs, path::Path};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use arrow::{
     array::{Array, AsArray, RecordBatch},
@@ -29,8 +32,23 @@ pub fn approve(path: &Path) -> ApprovedFile {
     }
 }
 
-pub fn quoted(path: &Path) -> String {
+pub fn sql_literal_from_path(path: &Path) -> String {
     format!("'{}'", path.to_str().unwrap().replace('\'', "''"))
+}
+
+/// The name that Apple's tools give the architecture under test.
+pub const fn apple_architecture() -> &'static str {
+    if cfg!(target_arch = "aarch64") {
+        "arm64"
+    } else {
+        "x86_64"
+    }
+}
+
+/// The folder that a session's engine spills to.
+pub fn scratch_folder(broker: &Broker, session: SessionId) -> PathBuf {
+    let folder = run(broker, session, "SELECT current_setting('temp_directory')");
+    folder.unwrap().unwrap().into()
 }
 
 pub fn request(sql: &str) -> QueryRequest {
