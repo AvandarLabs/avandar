@@ -20,7 +20,9 @@ export function PictureSpotHint({
 }: Props): ReactNode {
   if (unavailable === "workspace") {
     return (
-      <Trans>Pictures can be added once the page is saved in a workspace.</Trans>
+      <Trans>
+        Pictures can be added once the page is saved in a workspace.
+      </Trans>
     );
   }
   if (unavailable === "desktop") {

@@ -13,7 +13,7 @@ type Props = {
   controls: ReturnType<typeof useHeaderPicture>;
 };
 
-/** Displays a cover or logo slot with its image or available editor controls. */
+/** Displays the cover or logo slot and its available editing controls. */
 export function HeaderPictureSlot({ part, controls }: Props): ReactNode {
   const { editable, value, upload, unavailable, onChoose, onRetry } = controls;
   return (

@@ -14,7 +14,10 @@ type PictureBlockChanges = Partial<
   >
 >;
 
-type PictureBlockEditor = Pick<Editor, "state" | "isEditable" | "isDestroyed"> & {
+type PictureBlockEditor = Pick<
+  Editor,
+  "state" | "isEditable" | "isDestroyed"
+> & {
   view: Pick<Editor["view"], "dispatch">;
 };
 

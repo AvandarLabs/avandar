@@ -3,8 +3,8 @@ import { act, cleanup, fireEvent } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import * as notifications from "@/utils/notifications/notify";
-import type { User } from "$/models/User/User";
 import { renderPageHeader } from "./PageHeader.fixtures";
+import type { User } from "$/models/User/User";
 
 function _pngFile(): File {
   const base64 =
@@ -100,7 +100,8 @@ it("pastes the rich text from a clipboard with both a caption and an image file"
   const upload = _mockPictureUpload();
   try {
     openWithPointer();
-    _pasteFiles({ input: openingLine(),
+    _pasteFiles({
+      input: openingLine(),
       files: [_pngFile()],
       html: '<h2>June report<img src="https://example.org/picture.png"></h2>',
       text: "June report",
@@ -134,7 +135,8 @@ it("shows one refusal for an unsupported file with an image wrapper and URL", as
     const original = editor.state.doc;
     openWithPointer();
     const input = openingLine();
-    _pasteFiles({ input,
+    _pasteFiles({
+      input,
       files: [new File(["unsupported"], "picture.gif", { type: "image/gif" })],
       html: '<img src="https://example.org/picture.gif">',
       text: "https://example.org/picture.gif",

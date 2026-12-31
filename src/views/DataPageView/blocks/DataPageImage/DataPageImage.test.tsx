@@ -323,7 +323,8 @@ it("keeps ordinary pictures at intrinsic width and scales their height responsiv
     "src/views/DataPageView/blocks/DataPageImage/DataPageImage.module.css",
     "utf8",
   );
-  const [, pictureRule] = css.match(/\.dataPageImagePicture\s*\{([^}]*)\}/) ?? [];
+  const [, pictureRule] =
+    css.match(/\.dataPageImagePicture\s*\{([^}]*)\}/) ?? [];
   expect(pictureRule).toMatch(/^\s*inline-size:\s*auto;/m);
   expect(pictureRule).toMatch(/^\s*max-inline-size:\s*100%;/m);
   expect(pictureRule).toMatch(/^\s*block-size:\s*auto;/m);

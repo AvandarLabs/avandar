@@ -18,9 +18,12 @@ export function PictureMenuFields({
   onCaption,
 }: Props): ReactNode {
   const { t } = useLingui();
-  const focusDescription = useCallback((element: HTMLTextAreaElement | null) => {
-    element?.focus();
-  }, []);
+  const focusDescription = useCallback(
+    (element: HTMLTextAreaElement | null) => {
+      element?.focus();
+    },
+    [],
+  );
   return (
     <>
       <Textarea

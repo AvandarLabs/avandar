@@ -16,7 +16,10 @@ export function HeaderPicture({ part, mode }: Props): ReactNode {
   const controls = useHeaderPicture(part);
   const { value, upload, editable, isReadOnly } = controls;
   const hasSlot = value !== undefined || upload !== undefined;
-  if ((mode === "add" ? hasSlot : !hasSlot) || (isReadOnly && !value?.picture)) {
+  if (
+    (mode === "add" ? hasSlot : !hasSlot) ||
+    (isReadOnly && !value?.picture)
+  ) {
     return null;
   }
   return (

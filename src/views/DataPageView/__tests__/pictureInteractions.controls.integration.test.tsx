@@ -39,7 +39,9 @@ it("starts a line below a selected picture on Enter", async () => {
 });
 
 it("closes the menu on Escape before Escape selects the picture from a control", async () => {
-  const { editor, container } = openPictureInteractions({ content: [image({ fileId: "old.png" }), paragraph] });
+  const { editor, container } = openPictureInteractions({
+    content: [image({ fileId: "old.png" }), paragraph],
+  });
   fireEvent.click(
     await screen.findByRole("button", { name: /change this picture/i }),
   );
@@ -79,7 +81,10 @@ it.each(["stale", "refused"] as const)(
         },
       },
     };
-    const { editor, container, start } = openPictureInteractions({ content: [image(null), paragraph], session });
+    const { editor, container, start } = openPictureInteractions({
+      content: [image(null), paragraph],
+      session,
+    });
     await waitFor(() => {
       return expect(container.querySelector("input[type=file]")).toBeTruthy();
     });
@@ -93,7 +98,9 @@ it.each(["stale", "refused"] as const)(
 );
 
 it("announces a picture after it is added", async () => {
-  const { editor, container, start } = openPictureInteractions({ content: [image(null), paragraph] });
+  const { editor, container, start } = openPictureInteractions({
+    content: [image(null), paragraph],
+  });
   await waitFor(() => {
     return expect(container.querySelector("input[type=file]")).toBeTruthy();
   });
@@ -105,7 +112,9 @@ it("announces a picture after it is added", async () => {
 });
 
 it("focuses the menu description and returns focus to the trigger on Escape", async () => {
-  const { editor } = openPictureInteractions({ content: [image({ fileId: "old.png" }), paragraph] });
+  const { editor } = openPictureInteractions({
+    content: [image({ fileId: "old.png" }), paragraph],
+  });
   const trigger = await screen.findByRole("button", {
     name: /change this picture/i,
   });
@@ -138,7 +147,9 @@ it("focuses the menu description and returns focus to the trigger on Escape", as
 });
 
 it("closes the picture menu when clicking outside", async () => {
-  const { editor } = openPictureInteractions({ content: [image({ fileId: "old.png" }), paragraph] });
+  const { editor } = openPictureInteractions({
+    content: [image({ fileId: "old.png" }), paragraph],
+  });
   const trigger = await screen.findByRole("button", {
     name: /change this picture/i,
   });
@@ -166,10 +177,9 @@ it("keeps a left-behind spot choosable, shows refusals, and clears provenance af
       isPictureLeftBehind: true,
     },
   };
-  const { editor, container, start, notifyUploads } = openPictureInteractions({ content: [
-    leftBehind,
-    paragraph,
-  ] });
+  const { editor, container, start, notifyUploads } = openPictureInteractions({
+    content: [leftBehind, paragraph],
+  });
   const chooser = await screen.findByRole("button", {
     name: /choose a picture/i,
   });
@@ -222,10 +232,9 @@ it("keeps a left-behind spot choosable, shows refusals, and clears provenance af
 });
 
 it("cancels a native image drag before the editor retains dragging state", async () => {
-  const { editor, container } = openPictureInteractions({ content: [
-    image({ url: "https://example.com/picture.png" }),
-    paragraph,
-  ] });
+  const { editor, container } = openPictureInteractions({
+    content: [image({ url: "https://example.com/picture.png" }), paragraph],
+  });
   const img = await waitFor(() => {
     const element = container.querySelector("img[data-page-picture]");
     expect(element).toBeTruthy();
@@ -267,10 +276,9 @@ it.each(["desktop", "workspace"] as const)(
     const desktopSpy = vi
       .spyOn(desktop, "isDesktop")
       .mockReturnValue(reason === "desktop");
-    const { editor, container } = openPictureInteractions({ content: [
-      image({ fileId: "old.png" }),
-      paragraph,
-    ] });
+    const { editor, container } = openPictureInteractions({
+      content: [image({ fileId: "old.png" }), paragraph],
+    });
     if (reason === "workspace") {
       editor.storage.pictureFiles.dataPageId = undefined;
     }

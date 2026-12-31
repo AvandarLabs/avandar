@@ -17,7 +17,7 @@ import type { Editor } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
 import type { RefObject } from "react";
 
-/** Identifies which field HeaderPicture reads and updates in the page header. */
+/** Identifies the cover or logo field that HeaderPicture edits. */
 export type HeaderPicturePart = "cover" | "logo";
 
 type HeaderPictureFile = {
@@ -173,7 +173,14 @@ function useHeaderPictureFile({
     unavailable,
     onFile: (file) => {
       if (!unavailable) {
-        _startHeaderUpload({ editor, storage, sessionRef, part, revision, file });
+        _startHeaderUpload({
+          editor,
+          storage,
+          sessionRef,
+          part,
+          revision,
+          file,
+        });
       }
     },
     onRetry: () => {

@@ -27,7 +27,9 @@ function _makePictureViewProps(editable = true) {
     extensions: [...createDataPageNodes(), PictureFilesExtension],
     content: {
       type: "doc",
-      content: [{ type: "image", attrs: { id: "image", picture: null, alt: "" } }],
+      content: [
+        { type: "image", attrs: { id: "image", picture: null, alt: "" } },
+      ],
     },
   });
   editors.push(editor);
@@ -84,12 +86,8 @@ it("leaves an empty read-only picture without controls", () => {
 
 it("mounts a node view for an inserted picture and prevents dragging it", async () => {
   const { EditorContent, useEditor } = await import("@tiptap/react");
-  const { createDataPageNodes } =
-    await import("@/views/DataPageView/document/createDataPageNodes");
   const { createDataPageNodeViews } =
     await import("@/views/DataPageView/editor/nodeViews/createDataPageNodeViews");
-  const { PictureFilesExtension } =
-    await import("@/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension");
   const { NodeSelection } = await import("@tiptap/pm/state");
   const { PictureKeys } =
     await import("@/views/DataPageView/pictures/PictureKeys/PictureKeys");

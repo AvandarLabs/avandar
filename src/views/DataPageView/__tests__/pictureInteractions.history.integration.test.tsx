@@ -4,7 +4,6 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { redo, undo } from "@tiptap/pm/history";
 import { afterEach, expect, it } from "vitest";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
-
 import {
   image,
   openPictureInteractions,
@@ -24,7 +23,9 @@ function _undo(editor: Editor): void {
 }
 
 it("undoes a file applied to an existing empty picture without removing the block", async () => {
-  const { editor, container, start } = openPictureInteractions({ content: [image(null), paragraph] });
+  const { editor, container, start } = openPictureInteractions({
+    content: [image(null), paragraph],
+  });
   await waitFor(() => {
     return expect(container.querySelector("input[type=file]")).toBeTruthy();
   });
@@ -38,7 +39,9 @@ it("undoes a file applied to an existing empty picture without removing the bloc
 });
 
 it("undoes a menu-added picture and its first file together, and restores both on redo", async () => {
-  const { editor, container, start } = openPictureInteractions({ content: [paragraph] });
+  const { editor, container, start } = openPictureInteractions({
+    content: [paragraph],
+  });
   const before = editor.getJSON();
   act(() => {
     AddLine.open(editor.view, 0);
@@ -80,7 +83,9 @@ it("undoes a menu-added picture and its first file together, and restores both o
 });
 
 it("undoes a menu replacement separately after a drop fills a spot added from the slash menu", async () => {
-  const { editor, container, start } = openPictureInteractions({ content: [paragraph] });
+  const { editor, container, start } = openPictureInteractions({
+    content: [paragraph],
+  });
   try {
     act(() => {
       AddLine.open(editor.view, 0);
@@ -161,7 +166,9 @@ it("undoes a menu replacement separately after a drop fills a spot added from th
 });
 
 it("undoes removing a picture through its menu", async () => {
-  const { editor } = openPictureInteractions({ content: [image({ fileId: "old.png" }), paragraph] });
+  const { editor } = openPictureInteractions({
+    content: [image({ fileId: "old.png" }), paragraph],
+  });
   fireEvent.click(
     await screen.findByRole("button", { name: /change this picture/i }),
   );
@@ -177,10 +184,9 @@ it("undoes removing a picture through its menu", async () => {
 });
 
 it("undoes replacing a picture through its menu", async () => {
-  const { editor, container, start } = openPictureInteractions({ content: [
-    image({ fileId: "old.png" }),
-    paragraph,
-  ] });
+  const { editor, container, start } = openPictureInteractions({
+    content: [image({ fileId: "old.png" }), paragraph],
+  });
   fireEvent.click(
     await screen.findByRole("button", { name: /change this picture/i }),
   );

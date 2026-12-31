@@ -7,7 +7,10 @@ import { usePictureBlockUpload } from "./usePictureBlockUpload";
 import type { ReactNodeViewProps } from "@tiptap/react";
 import type { KeyboardEvent, ReactNode } from "react";
 
-type Props = Pick<ReactNodeViewProps, "editor" | "node" | "getPos" | "decorations">;
+type Props = Pick<
+  ReactNodeViewProps,
+  "editor" | "node" | "getPos" | "decorations"
+>;
 
 /** Draws a picture and the author's controls inside the page editor. */
 export function PictureBlockView({

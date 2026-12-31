@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { PictureUpload, PictureUploads } from "./PictureUploads";
 
-/** Subscribes a picture control to the queue entry for its block or header slot. */
+/** Subscribes a block or header picture to its upload queue entry. */
 export function usePictureUpload({
   uploads,
   key,

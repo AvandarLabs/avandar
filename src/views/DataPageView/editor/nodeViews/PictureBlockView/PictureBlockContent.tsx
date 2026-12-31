@@ -30,7 +30,7 @@ function _getImageBlock(node: Props["node"]): DataPageDocument.ImageBlock {
   };
 }
 
-/** Places the editable picture, chooser and description within PictureBlockView. */
+/** Shows the picture, chooser and description inside PictureBlockView. */
 export function PictureBlockContent(props: Props): ReactNode {
   const { node, decorations, edits, file, status } = props;
   const block = _getImageBlock(node);
@@ -45,7 +45,9 @@ export function PictureBlockContent(props: Props): ReactNode {
         event.preventDefault();
       }}
     >
-      {canEdit ? <PictureFileInput inputRef={inputRef} onFile={onFile} /> : null}
+      {canEdit ? (
+        <PictureFileInput inputRef={inputRef} onFile={onFile} />
+      ) : null}
       <VisuallyHidden role="status">{status}</VisuallyHidden>
       <div className={css.frame}>
         <PictureBlockFrame

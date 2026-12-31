@@ -1,8 +1,8 @@
 import { useContext, useRef, useState } from "react";
 import { isDesktop } from "$/platform/isDesktop";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
-import { updatePictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
 import { usePictureUpload } from "@/views/DataPageView/pictures/PictureUploads/usePictureUpload";
+import { updatePictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
 import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import type { PictureFilesStorage } from "@/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension";
 import type {
@@ -105,7 +105,8 @@ export function usePictureBlockUpload(options: {
   sessionRef.current = session;
   const inputRef = useRef<HTMLInputElement>(null);
   const [added, setAdded] = useState(false);
-  const { uploads, dataPageId, expectedAccountId } = editor.storage.pictureFiles;
+  const { uploads, dataPageId, expectedAccountId } =
+    editor.storage.pictureFiles;
   const storage = { uploads, dataPageId, expectedAccountId };
   const upload = usePictureUpload({ uploads, key: id });
   const unavailable = isDesktop()

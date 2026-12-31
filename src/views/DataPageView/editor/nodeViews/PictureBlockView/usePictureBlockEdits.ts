@@ -14,9 +14,16 @@ type PictureBlockEdits = {
   onCaption: (caption: string) => void;
 };
 
-type PictureBlockTarget = Pick<ReactNodeViewProps, "editor" | "getPos" | "node">;
+type PictureBlockTarget = Pick<
+  ReactNodeViewProps,
+  "editor" | "getPos" | "node"
+>;
 
-function _removePictureBlock({ editor, getPos, node }: PictureBlockTarget): void {
+function _removePictureBlock({
+  editor,
+  getPos,
+  node,
+}: PictureBlockTarget): void {
   const pos = getPos();
   if (typeof pos === "number" && editor.isEditable) {
     editor.view.dispatch(

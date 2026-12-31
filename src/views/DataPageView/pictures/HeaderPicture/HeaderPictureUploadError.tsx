@@ -6,7 +6,10 @@ import type { ReactNode } from "react";
 type Props = { upload: PictureUpload | undefined; onRetry: () => void };
 
 /** Explains an unsuccessful replacement inside a filled HeaderPictureSlot. */
-export function HeaderPictureUploadError({ upload, onRetry }: Props): ReactNode {
+export function HeaderPictureUploadError({
+  upload,
+  onRetry,
+}: Props): ReactNode {
   if (upload?.status === "failed") {
     return (
       <div className={css.error}>

@@ -1,11 +1,11 @@
 import { undo } from "@tiptap/pm/history";
-import type { EditorState } from "@tiptap/pm/state";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import { SizedGadgets } from "@/views/DataPageView/layout/fixtures/SizedGadgets";
 import type { LayoutPart } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import type { GadgetSize } from "@/views/DataPageView/layout/fixtures/SizedGadgets";
+import type { EditorState } from "@tiptap/pm/state";
 
 const { MAP, CHART, NUMBER, UNKNOWN } = SizedGadgets;
 

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 type Props = { upload: PictureUpload | undefined; onRetry: () => void };
 
-/** Shows a replacement failure next to the current picture in PictureBlockFrame. */
+/** Shows replacement errors beside the picture in PictureBlockFrame. */
 export function PictureBlockUploadError({ upload, onRetry }: Props): ReactNode {
   const { t } = useLingui();
   if (upload?.status === "failed") {

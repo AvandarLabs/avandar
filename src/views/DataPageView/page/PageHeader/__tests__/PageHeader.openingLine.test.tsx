@@ -180,7 +180,9 @@ it.each([
 });
 
 it("focuses an empty first paragraph instead of creating an opening input", () => {
-  const { editor, view } = renderPageHeader({ content: [{ type: "paragraph" }] });
+  const { editor, view } = renderPageHeader({
+    content: [{ type: "paragraph" }],
+  });
   const focusSpy = vi.spyOn(editor.view, "focus");
   try {
     fireEvent.click(
