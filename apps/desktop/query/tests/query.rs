@@ -23,7 +23,7 @@ use arrow::{
 use avandar_query::{
     ApprovedFile, ArrowPage, Broker, HelperProgram, Limits, MAX_PAGE_BYTES, MAX_WAITING,
     QueryError, QueryId, SessionId,
-    sandbox::{self, Access},
+    sandbox::{self, Access, Confined},
     wire::{Reply, Request, receive_reply, send},
 };
 use common::{approve, batches, quoted, request, scope};
@@ -918,6 +918,43 @@ fn a_session_uses_the_time_zone_of_the_computer() {
     );
 }
 
+/// Each moment is less than an hour from midnight in its zone, so the day changes
+/// when summer time or India's half hour is left out.
+#[test]
+fn a_moment_falls_on_the_local_day_of_the_session() {
+    for (time_zone, moment, day) in [
+        (
+            Some("America/New_York"),
+            "2026-07-05 04:30:00Z",
+            "2026-07-05",
+        ),
+        (
+            Some("America/New_York"),
+            "2026-01-05 04:30:00Z",
+            "2026-01-04",
+        ),
+        (Some("Asia/Kolkata"), "2026-01-04 19:00:00Z", "2026-01-05"),
+        (Some("Asia/Kolkata"), "2026-01-04 18:45:00Z", "2026-01-05"),
+        // Without a zone, the session uses UTC.
+        (None, "2026-01-04 23:59:00Z", "2026-01-04"),
+        (None, "2026-01-05 00:00:00Z", "2026-01-05"),
+    ] {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut helper = open_helper(&scratch, Limits::default(), time_zone);
+        let start = Request::Start {
+            run: 1,
+            sql: format!("SELECT '{moment}'::TIMESTAMPTZ::DATE::VARCHAR"),
+        };
+        send(&mut helper.pipes.input, &start).unwrap();
+
+        let Ok(Reply::Page { page, .. }) = receive_reply(&mut helper.pipes.output) else {
+            panic!("no result for {moment} in {time_zone:?}");
+        };
+        let local_day = common::first_text(common::batches_in(&page));
+        assert_eq!(local_day.as_deref(), Some(day), "{moment} in {time_zone:?}");
+    }
+}
+
 #[test]
 fn a_stored_file_gives_the_same_pages_after_a_restart() {
     let first = Fixture::new();
@@ -1059,26 +1096,34 @@ fn a_file_larger_than_memory_is_sorted_and_grouped_in_bounded_memory() {
     }
 }
 
-/// Talks to a helper directly, as a broker that never ends an overdue run.
-#[test]
-fn a_helper_ends_itself_when_its_broker_lets_a_run_go_on() {
-    let folder = tempfile::tempdir().unwrap();
+/// Starts a helper that works in `scratch` and opens its session, so a test can
+/// take the place of the broker.
+fn open_helper(scratch: &TempDir, limits: Limits, time_zone: Option<&str>) -> Confined {
     let access = Access {
         files: Vec::new(),
-        scratch: fs::canonicalize(folder.path()).unwrap(),
+        scratch: fs::canonicalize(scratch.path()).unwrap(),
     };
-    let helper = HelperProgram::new(HELPER).unwrap();
-    let limits = run_time(Duration::from_millis(100));
-    let mut helper = sandbox::launch(&helper, &[], &access, limits.helper_memory_bytes).unwrap();
-    let pipes = &mut helper.pipes;
+    let program = HelperProgram::new(HELPER).unwrap();
+    let mut helper = sandbox::launch(&program, &[], &access, limits.helper_memory_bytes).unwrap();
     let open = Request::Open {
         files: access.files,
         scratch: access.scratch,
         limits,
-        time_zone: None,
+        time_zone: time_zone.map(str::to_owned),
     };
-    send(&mut pipes.input, &open).unwrap();
-    assert!(matches!(receive_reply(&mut pipes.output), Ok(Reply::Ready)));
+    send(&mut helper.pipes.input, &open).unwrap();
+    let opened = receive_reply(&mut helper.pipes.output);
+    assert!(matches!(opened, Ok(Reply::Ready)));
+    helper
+}
+
+/// Takes the place of a broker that never ends an overdue run.
+#[test]
+fn a_helper_ends_itself_when_its_broker_lets_a_run_go_on() {
+    let scratch = tempfile::tempdir().unwrap();
+    let limits = run_time(Duration::from_millis(100));
+    let mut helper = open_helper(&scratch, limits, None);
+    let pipes = &mut helper.pipes;
     let start = Request::Start {
         run: 1,
         sql: ENDLESS.to_owned(),

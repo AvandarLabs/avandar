@@ -41,8 +41,12 @@ pub fn request(sql: &str) -> QueryRequest {
 
 /// The batches of one page, which is a whole Arrow stream.
 pub fn batches(page: ArrowPage) -> Vec<RecordBatch> {
-    let bytes = page.into_bytes();
-    let stream = StreamReader::try_new(bytes.as_slice(), None).unwrap();
+    batches_in(&page.into_bytes())
+}
+
+/// The batches of one page as a helper sends it.
+pub fn batches_in(page: &[u8]) -> Vec<RecordBatch> {
+    let stream = StreamReader::try_new(page, None).unwrap();
     let schema = stream.schema();
     let mut batches: Vec<_> = stream.map(Result::unwrap).collect();
     if batches.is_empty() {
