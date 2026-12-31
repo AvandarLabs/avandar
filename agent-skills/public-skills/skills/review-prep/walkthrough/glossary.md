@@ -84,9 +84,10 @@ superscript straight after it: `registry<sup>G2</sup>`. After a term of several
 words, the marker opens with a no-break space inside the tag, so it stands off
 from the last word instead of looking like that word's alone.
 `markdown-to-pdf` 0.22.1 and later always print it on the same line as that
-word. The `G` and the raised type keep a marker distinct from a citation, which
-stays a bracketed numeral on the line, `[1]`, per
-[Citations](code-and-citations.md#citations).
+word. From version 0.23.0 it also turns every marker into a link to its row in
+the glossary, so never write that link by hand. The `G` and the raised type
+keep a marker distinct from a citation, which stays a bracketed numeral on the
+line, `[1]`, per [Citations](code-and-citations.md#citations).
 
 - **The first use in each block is marked.** A block is a paragraph, a list
   item, or a table cell. Later uses in the same block are not marked, because
