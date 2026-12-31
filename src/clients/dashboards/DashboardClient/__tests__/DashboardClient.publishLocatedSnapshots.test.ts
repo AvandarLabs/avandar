@@ -298,6 +298,7 @@ describe("publishing located dashboard snapshots", () => {
         },
       },
     });
+    expect(downloadDatasetMock).not.toHaveBeenCalled();
     expect(runQueryMock).toHaveBeenLastCalledWith(
       expect.objectContaining({
         returnType: "parquet",
