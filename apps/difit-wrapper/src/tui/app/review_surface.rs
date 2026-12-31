@@ -6,6 +6,7 @@ use crate::difit::server;
 use crate::github::conflicts::{resolve_prompt, reviewer_resolves_notice};
 use crate::github::session::Session;
 use crate::tui::keymap::send_prompt_to_pty;
+use crate::tui::mouse::Target;
 use crate::tui::startup::fresh_llm_command;
 
 use super::App;
@@ -92,6 +93,7 @@ impl App {
         llm.write_to_screen(&format!(
             "\r\n\x1b[33m[dif] Starting a new {label} session...\x1b[0m\r\n"
         ));
+        self.mouse.forget_target(&Target::Agent);
         llm.kill_child();
         let command = fresh_llm_command(
             &self.repo_root,

@@ -7,7 +7,7 @@
 //! and `Ctrl+Q` quits (all intercepted globally, so they never reach the LLM).
 
 use std::io::Stdout;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
@@ -17,7 +17,6 @@ use ratatui::backend::CrosstermBackend;
 use super::app::{App, Panel};
 use super::draw::draw;
 use super::keymap::key_to_bytes;
-use super::mouse::handle_mouse;
 use super::start_review::handle_start_review_key;
 
 /// Rows scrolled per arrow press in the read-only difit pane.
@@ -36,7 +35,6 @@ pub fn run_event_loop(
     terminal: &mut Terminal<CrosstermBackend<Stdout>>,
     app: &mut App,
 ) -> Result<()> {
-    let poll = Duration::from_millis(50);
     loop {
         app.reap_llm();
         terminal.draw(|f| draw(f, app))?;
@@ -46,23 +44,39 @@ pub fn run_event_loop(
         if app.should_quit {
             break;
         }
-        if !event::poll(poll)? {
-            continue;
+        let now = Instant::now();
+        let poll = input_wait(now, app.mouse.next_deadline());
+        if event::poll(poll)? {
+            dispatch_input(
+                app,
+                &event::read()?,
+                Instant::now(),
+                &mut crate::clipboard::copy,
+            );
         }
-        // The next draw resizes both PTYs to fit, so a resize only drops the
-        // selection (its cells no longer line up). A key press drops it too:
-        // typing snaps the LLM pane to its tail, moving the text under it.
-        match event::read()? {
-            Event::Mouse(me) => handle_mouse(app, me),
-            Event::Key(k) if matches!(k.kind, KeyEventKind::Press | KeyEventKind::Repeat) => {
-                app.clear_selection();
-                handle_key(app, &k);
-            }
-            Event::Resize(..) => app.clear_selection(),
-            _ => {}
-        }
+        app.tick_mouse(Instant::now());
     }
     Ok(())
+}
+
+/// Give selection first use of input, then run dif’s normal key bindings.
+pub(super) fn dispatch_input(
+    app: &mut App,
+    event: &Event,
+    now: Instant,
+    copy: &mut impl FnMut(&str) -> Result<()>,
+) {
+    if !app.route_mouse(event, now, copy)
+        && let Event::Key(key) = event
+        && matches!(key.kind, KeyEventKind::Press | KeyEventKind::Repeat)
+    {
+        handle_key(app, key);
+    }
+}
+
+fn input_wait(now: Instant, deadline: Option<Instant>) -> Duration {
+    let maximum = Duration::from_millis(50);
+    deadline.map_or(maximum, |at| at.saturating_duration_since(now).min(maximum))
 }
 
 fn handle_key(app: &mut App, k: &KeyEvent) {
