@@ -88,7 +88,7 @@ pub const ALL: &[Shortcut] = &[
     Shortcut {
         keys: "Wheel",
         label: "scroll",
-        desc: "Scroll the pane under the pointer or send wheel input to a full-screen agent",
+        desc: "Scroll under the pointer or send to the agent",
         group: Group::Focus,
         in_footer: false,
     },
@@ -330,7 +330,7 @@ mod tests {
     }
 
     #[test]
-    fn select_text_help_and_drag_instructions_fit_the_modal() {
+    fn selection_and_wheel_instructions_fit_the_modal() {
         use ratatui::{Terminal, backend::TestBackend};
 
         let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
@@ -338,10 +338,10 @@ mod tests {
             .draw(|f| crate::tui::draw_help::draw_help(f, f.area()))
             .unwrap();
         let buffer = terminal.backend().buffer();
-        for label in ["copy", "select text"] {
+        for label in ["copy", "select text", "scroll"] {
             let shortcut = in_group(Group::Focus)
                 .into_iter()
-                .find(|s| s.label == label)
+                .find(|s| s.label == label && !s.in_footer)
                 .unwrap();
             let expected = format!("{} {}", shortcut.keys, shortcut.desc);
             assert!(
