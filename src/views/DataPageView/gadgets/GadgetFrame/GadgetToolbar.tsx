@@ -1,9 +1,10 @@
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Button, Popover } from "@mantine/core";
+import { useLayoutEffect, useRef, useState } from "react";
 import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
 import css from "./GadgetToolbar.module.css";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { KeyboardEvent, ReactNode, RefObject } from "react";
 
 function _closeOnEscape({
   event,
@@ -21,6 +22,27 @@ function _closeOnEscape({
   }
 }
 
+/**
+ * Where the settings open: above or below their button, whichever has more of
+ * the window. Their content arrives after they open, so it cannot be what
+ * decides.
+ */
+function _useRoomierSide(
+  button: RefObject<HTMLButtonElement | null>,
+  opened: boolean,
+): "bottom-end" | "top-end" {
+  const [side, setSide] = useState<"bottom-end" | "top-end">("bottom-end");
+  useLayoutEffect(() => {
+    const rect = opened ? button.current?.getBoundingClientRect() : undefined;
+    if (rect) {
+      setSide(
+        window.innerHeight - rect.bottom >= rect.top ? "bottom-end" : "top-end",
+      );
+    }
+  }, [button, opened]);
+  return side;
+}
+
 /** The editor's immediate settings for one block. */
 export function GadgetToolbar({
   kind,
@@ -35,18 +57,23 @@ export function GadgetToolbar({
 }>): ReactNode {
   const { i18n } = useLingui();
   const label = i18n._(GadgetViews.get(kind)?.editLabel ?? msg`Edit block`);
+  const button = useRef<HTMLButtonElement>(null);
+  const position = _useRoomierSide(button, opened);
   return (
     <div className={css.toolbar} data-gadget-toolbar="">
       <Popover
         opened={opened}
         onChange={setOpened}
-        position="bottom-end"
+        position={position}
         width={340}
         shadow="md"
         returnFocus
+        // Limits the settings to the room the window has for them.
+        middlewares={{ flip: true, shift: true, size: { padding: 16 } }}
       >
         <Popover.Target>
           <Button
+            ref={button}
             variant="default"
             size="compact-sm"
             onClick={() => {
@@ -59,7 +86,9 @@ export function GadgetToolbar({
             {label}
           </Button>
         </Popover.Target>
-        <Popover.Dropdown>{children}</Popover.Dropdown>
+        <Popover.Dropdown className={css.settings}>
+          {children}
+        </Popover.Dropdown>
       </Popover>
     </div>
   );

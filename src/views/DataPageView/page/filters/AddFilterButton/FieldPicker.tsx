@@ -2,7 +2,6 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Box,
   Combobox,
-  ScrollArea,
   Stack,
   Text,
   TextInput,
@@ -12,6 +11,7 @@ import { useState } from "react";
 import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import { useSetupDatasets } from "@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets";
 import { FieldOption, getFieldKey } from "./FieldOption";
+import css from "./FieldPicker.module.css";
 import type { FilterableField } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import type { GadgetSources } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
@@ -134,7 +134,7 @@ export function FieldPicker({
             />
           )}
         </Combobox.EventsTarget>
-        <ScrollArea.Autosize mah={280} type="auto">
+        <Box className={css.fields}>
           <Combobox.Options aria-label={t`Fields`}>
             {groups.map(({ datasetId, fields: group }) => {
               return (
@@ -152,7 +152,7 @@ export function FieldPicker({
               );
             })}
           </Combobox.Options>
-        </ScrollArea.Autosize>
+        </Box>
         {fields.length > 0 && found.length === 0 ? (
           <Text size="sm" c="neutral.7">
             <Trans>No fields found.</Trans>

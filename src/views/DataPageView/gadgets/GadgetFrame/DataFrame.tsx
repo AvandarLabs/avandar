@@ -213,6 +213,12 @@ export function DataFrame({ mode, ...gadgetProps }: DataFrameProps): ReactNode {
       aria-busy={
         state.kind === "ready" && state.isRefreshing ? true : undefined
       }
+      // A number's words can need more than its block's height.
+      data-grows={
+        gadgetProps.block.kind === "number" && state.kind === "ready"
+          ? true
+          : undefined
+      }
       className={css.gadgetFrame}
     >
       {privateUnavailable ? null : (

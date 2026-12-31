@@ -15,3 +15,9 @@
     transition: none;
   }
 }
+
+/* Settings taller than their room scroll here, never the app behind them. */
+.settings {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
