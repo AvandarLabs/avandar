@@ -366,10 +366,59 @@ const DBDefinitions = [
       await tx.table("RelationCachePayload").clear();
     },
   }),
+
+  // Indexes the person a clarification entry belongs to, so that a log lists
+  // one person's entries. Entries written under v11 name nobody. They are
+  // kept, and no list returns them, because they are not in the index.
+  AvaDexieVersionManager.defineVersion<12>({
+    db,
+    version: 12,
+    models: {
+      LocalDataset: {
+        primaryKey: "datasetId",
+        columnsToIndex: ["userId", "workspaceId"],
+      },
+      LocalPublicDataset: {
+        primaryKey: ["dashboardId", "datasetId"],
+        columnsToIndex: ["dashboardId"],
+      },
+      ConsentAuditEntry: {
+        primaryKey: "id",
+        columnsToIndex: [
+          "workspaceId",
+          "userId",
+          "timestamp",
+          "context",
+          "decision",
+        ],
+      },
+      ClarificationAuditEntry: {
+        primaryKey: "id",
+        columnsToIndex: [
+          "workspaceId",
+          "userId",
+          "timestamp",
+          "outcome",
+          "turnNumber",
+        ],
+      },
+      RelationCacheEntry: {
+        primaryKey: "identityKey",
+        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
+        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
+        // the handful of `tableName` candidates in JS instead of indexing a
+        // compound (principalKey, tableName) key.
+        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
+      },
+      RelationCachePayload: {
+        primaryKey: "identityKey",
+      },
+    },
+  }),
 ] as const;
 
 AvaDexieVersionManager.registerVersions(DBDefinitions);
 
 /** Registry key for the current AvaDexie schema version. */
 export const CURRENT_AVA_DEXIE_VERSION =
-  "v11" as const satisfies keyof AvaDexieSchemas;
+  "v12" as const satisfies keyof AvaDexieSchemas;

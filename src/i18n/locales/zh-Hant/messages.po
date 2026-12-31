@@ -8678,11 +8678,6 @@ msgstr "地圖名稱"
 msgid "Hide SQL"
 msgstr "隱藏 SQL"
 
-#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
-msgid "Permanently delete all consent decisions on this device? This action "
-"cannot be undone, and the log on other devices is not affected."
-msgstr "是否永久刪除此設備上的所有同意決策？此操作無法撤銷，其他設備上的日誌不受影響。"
-
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuFooter.tsx
 msgid "<0>Enter</0> link"
 msgstr "<0>Enter</0> 連結"
@@ -10622,6 +10617,11 @@ msgstr "來源沒有資料列。"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Target values become source values"
 msgstr "目標值會變成來源值"
+
+#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
+msgid "Permanently delete your consent decisions on this device? This action "
+"cannot be undone, and the log on other devices is not affected."
+msgstr "是否永久刪除您在此設備上的同意決策？此操作無法撤銷，其他設備上的日誌不受影響。"
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReport.tsx
 msgid "Unmapped rows are still counted in this layer's totals. They are "

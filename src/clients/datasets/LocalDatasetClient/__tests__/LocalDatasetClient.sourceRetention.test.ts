@@ -1,13 +1,11 @@
 import "fake-indexeddb/auto";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
-import {
-  AvaDexieVersionManager,
-  CURRENT_AVA_DEXIE_VERSION,
-} from "@/db/dexie/dexieVersions/dexieVersions";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createLocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
+import { LOCAL_STORE_HARNESSES } from "@/clients/localRecords/__tests__/LocalStoreHarnesses";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { UserId } from "$/models/User/User.types";
 import type { WorkspaceId } from "$/models/Workspace/Workspace.types";
+import type { LocalDataset } from "@/models/LocalDataset/LocalDataset.types";
 
 vi.mock("@/clients/datasets/pdfSniff", () => {
   return {
@@ -42,8 +40,6 @@ vi.mock(
   },
 );
 
-const db = AvaDexieVersionManager.getVersion(CURRENT_AVA_DEXIE_VERSION);
-
 const workspaceId = "22222222-2222-4222-8222-222222222222" as WorkspaceId;
 const userId = "33333333-3333-4333-8333-333333333333" as UserId;
 const datasetId = "11111111-1111-4111-8111-111111111111" as DatasetId;
@@ -70,16 +66,19 @@ function _fakeFile({
   return { name, size: sizeBytes, type } as File;
 }
 
-beforeEach(async () => {
-  await db.open();
-  await db.LocalDataset.clear();
-});
+describe.each(LOCAL_STORE_HARNESSES)("source-bytes retention at import time on $name", (harness) => {
+  let client: ReturnType<typeof createLocalDatasetClient>;
 
-afterAll(async () => {
-  await db.delete();
-});
+  beforeEach(async () => {
+    await harness.reset();
+    client = createLocalDatasetClient(harness.open(userId));
+  });
 
-describe("source-bytes retention at import time", () => {
+  const getRow = async () => {
+    return (await harness.getRows("LocalDataset"))[0] as
+      | LocalDataset
+      | undefined;
+  };
   it("keeps the bytes of a PDF that is over the per-file cache ceiling", async () => {
     // The ceiling exists so a huge spreadsheet does not fill IndexedDB for
     // the sake of a resumable parse. A PDF is not that: its bytes are the
@@ -87,7 +86,7 @@ describe("source-bytes retention at import time", () => {
     // ordinary in this corpus. Dropping them here used to produce a pinned
     // row with nothing in it, and the failure only surfaced at save time as
     // "no original file is cached locally".
-    await LocalDatasetClient.startPdfImport({
+    await client.startPdfImport({
       datasetId,
       workspaceId,
       userId,
@@ -99,7 +98,7 @@ describe("source-bytes retention at import time", () => {
       parseOptions: {},
     });
 
-    const row = await db.LocalDataset.get(datasetId);
+    const row = await getRow();
     expect(row?.isSourcePinned).toBe(true);
     expect(row?.sourceBytes).toBeDefined();
     expect(row?.sourceBytes?.size).toBe(OVERSIZED_BYTES);
@@ -110,7 +109,7 @@ describe("source-bytes retention at import time", () => {
     // The invariant, stated directly: a pin claims "these bytes are the
     // retained original", so a pinned row with no bytes is a lie the rest of
     // the system believes until the upload fails.
-    await LocalDatasetClient.startPdfImport({
+    await client.startPdfImport({
       datasetId,
       workspaceId,
       userId,
@@ -122,7 +121,7 @@ describe("source-bytes retention at import time", () => {
       parseOptions: {},
     });
 
-    const rows = await db.LocalDataset.toArray();
+    const rows = await harness.getRows("LocalDataset");
     const pinnedWithoutBytes = rows.filter((row) => {
       return row.isSourcePinned === true && row.sourceBytes === undefined;
     });
@@ -133,7 +132,7 @@ describe("source-bytes retention at import time", () => {
     // The exemption is for sources that require retention, not a removal of
     // the ceiling. A CSV is reconstructable from its parquet plus its parse
     // options, so its cached bytes stay a convenience the cap may refuse.
-    await LocalDatasetClient.startCsvImport({
+    await client.startCsvImport({
       datasetId,
       workspaceId,
       userId,
@@ -145,14 +144,14 @@ describe("source-bytes retention at import time", () => {
       parseOptions: {},
     });
 
-    const row = await db.LocalDataset.get(datasetId);
+    const row = await getRow();
     expect(row?.isSourcePinned).toBe(false);
     expect(row?.sourceBytes).toBeUndefined();
     expect(row?.lastSourceAccessedAt).toBeUndefined();
   });
 
   it("caches a PDF under the ceiling as before", async () => {
-    await LocalDatasetClient.startPdfImport({
+    await client.startPdfImport({
       datasetId,
       workspaceId,
       userId,
@@ -164,7 +163,7 @@ describe("source-bytes retention at import time", () => {
       parseOptions: {},
     });
 
-    const row = await db.LocalDataset.get(datasetId);
+    const row = await getRow();
     expect(row?.sourceBytes?.size).toBe(2 * MB);
   });
 });

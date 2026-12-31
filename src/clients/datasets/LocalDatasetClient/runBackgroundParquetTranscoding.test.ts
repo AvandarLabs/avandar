@@ -1,15 +1,13 @@
 import "fake-indexeddb/auto";
 import { Model } from "@avandar/models";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { openLocalDatasetRecords } from "@/clients/datasets/LocalDatasetClient/__tests__/openLocalDatasetRecords";
 import {
   getReconcilableColumnsByOriginalName,
   makeTranscodeCompletionUpdateFromParquet,
   runBackgroundParquetTranscoding,
 } from "@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding";
-import {
-  AvaDexieVersionManager,
-  CURRENT_AVA_DEXIE_VERSION,
-} from "@/db/dexie/dexieVersions/dexieVersions";
+import { LOCAL_STORE_HARNESSES } from "@/clients/localRecords/__tests__/LocalStoreHarnesses";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
@@ -55,20 +53,9 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   };
 });
 
-const db = AvaDexieVersionManager.getVersion(CURRENT_AVA_DEXIE_VERSION);
-
 const datasetId = "77777777-7777-4777-8777-777777777777" as DatasetId;
 const workspaceId = "22222222-2222-4222-8222-222222222222" as WorkspaceId;
 const userId = "33333333-3333-4333-8333-333333333333" as UserId;
-
-beforeEach(async () => {
-  await db.open();
-  await db.LocalDataset.clear();
-});
-
-afterAll(async () => {
-  await db.delete();
-});
 
 describe("makeTranscodeCompletionUpdateFromParquet", () => {
   it("clears sourceBytes for an unpinned row", () => {
@@ -95,56 +82,70 @@ describe("makeTranscodeCompletionUpdateFromParquet", () => {
 
     expect(update.parquetData).toBe(parquetData);
     expect(update.parseStatus).toBe("ready");
-    // Dexie's `update()` treats an explicitly-passed `undefined` value as a
-    // delete instruction for that key. Asserting `toBeUndefined()` here would
-    // pass even if the implementation wrongly included
-    // `sourceBytes: undefined`, which would delete the very bytes we're
-    // trying to protect. Only `not.toHaveProperty` proves the key is absent.
+    // An update clears a column that is explicitly passed as `undefined`.
+    // Asserting `toBeUndefined()` here would pass even if the implementation
+    // wrongly included `sourceBytes: undefined`, which would delete the very
+    // bytes we're trying to protect. Only `not.toHaveProperty` proves the key
+    // is absent.
     expect(update).not.toHaveProperty("sourceBytes");
     expect(update).not.toHaveProperty("lastSourceAccessedAt");
   });
-
-  it("preserves a pinned row's sourceBytes end-to-end through a real Dexie update", async () => {
-    // NOTE: fake-indexeddb's structured clone (under jsdom's `Blob`) does not
-    // round-trip a Blob's internal data faithfully; `.size`/`.text()` on a
-    // Blob read back out of the fake store are unreliable (see the same
-    // caveat in LocalDatasetParsers.test.ts). So this test proves retention
-    // the way the rest of this codebase's Dexie tests do: by asserting the
-    // `sourceBytes` key itself survives the update untouched, corroborated
-    // by the plain-number `sourceFileSize` field recorded alongside it.
-    const sourceBytes = new Blob([new Uint8Array(64)]);
-    await db.LocalDataset.put({
-      datasetId,
-      workspaceId,
-      userId,
-      parquetData: undefined,
-      parseStatus: "parsing",
-      parseStartedAt: 1_700_000_000_000,
-      parseFailedReason: undefined,
-      sourceBytes,
-      sourceFileName: "contract.pdf",
-      sourceFileType: "pdf",
-      sourceFileSize: sourceBytes.size,
-      lastSourceAccessedAt: 1_700_000_000_000,
-      isSourcePinned: true,
-      parseOptions: undefined,
-    });
-
-    const parquetData = new Blob(["parquet-bytes"]);
-    const update = makeTranscodeCompletionUpdateFromParquet({
-      parquetData,
-      isSourcePinned: true,
-    });
-    await db.LocalDataset.update(datasetId, update);
-
-    const row = await db.LocalDataset.get(datasetId);
-    expect(row?.parseStatus).toBe("ready");
-    expect(row?.parquetData).toBeDefined();
-    expect(row).toHaveProperty("sourceBytes");
-    expect(row?.sourceBytes).toBeDefined();
-    expect(row?.sourceFileSize).toBe(64);
-  });
 });
+
+describe.each(LOCAL_STORE_HARNESSES)(
+  "makeTranscodeCompletionUpdateFromParquet on $name",
+  (harness) => {
+    beforeEach(async () => {
+      await harness.reset();
+    });
+
+    it("preserves a pinned row's sourceBytes end-to-end through a stored update", async () => {
+      // NOTE: fake-indexeddb's structured clone (under jsdom's `Blob`) does not
+      // round-trip a Blob's internal data faithfully; `.size`/`.text()` on a
+      // Blob read back out of the fake store are unreliable (see the same
+      // caveat in LocalDatasetParsers.test.ts). So this test proves retention
+      // the way the rest of this codebase's Dexie tests do: by asserting the
+      // `sourceBytes` key itself survives the update untouched, corroborated
+      // by the plain-number `sourceFileSize` field recorded alongside it.
+      const sourceBytes = new Blob([new Uint8Array(64)]);
+      await harness.seed("LocalDataset", [
+        {
+          datasetId,
+          workspaceId,
+          userId,
+          parquetData: undefined,
+          parseStatus: "parsing",
+          parseStartedAt: 1_700_000_000_000,
+          parseFailedReason: undefined,
+          sourceBytes,
+          sourceFileName: "contract.pdf",
+          sourceFileType: "pdf",
+          sourceFileSize: sourceBytes.size,
+          lastSourceAccessedAt: 1_700_000_000_000,
+          isSourcePinned: true,
+          parseOptions: undefined,
+        },
+      ]);
+
+      const parquetData = new Blob(["parquet-bytes"]);
+      const update = makeTranscodeCompletionUpdateFromParquet({
+        parquetData,
+        isSourcePinned: true,
+      });
+      await openLocalDatasetRecords(harness.open(userId)).update({
+        id: datasetId,
+        data: update,
+      });
+
+      const [row] = await harness.getRows("LocalDataset");
+      expect(row?.parseStatus).toBe("ready");
+      expect(row?.parquetData).toBeDefined();
+      expect(row).toHaveProperty("sourceBytes");
+      expect(row?.sourceBytes).toBeDefined();
+      expect(row?.sourceFileSize).toBe(64);
+    });
+  },
+);
 
 describe("getReconcilableColumnsByOriginalName", () => {
   function _makeColumn({
@@ -189,81 +190,88 @@ describe("getReconcilableColumnsByOriginalName", () => {
   });
 });
 
-describe("runBackgroundParquetTranscoding toasts", () => {
-  beforeEach(async () => {
-    Object.values(mocks).forEach((mock) => {
-      mock.mockReset();
+describe.each(LOCAL_STORE_HARNESSES)(
+  "runBackgroundParquetTranscoding toasts on $name",
+  (harness) => {
+    beforeEach(async () => {
+      Object.values(mocks).forEach((mock) => {
+        mock.mockReset();
+      });
+      mocks.loadCsv.mockResolvedValue({
+        parquetData: new Blob(["parquet"]),
+        columns: [],
+      });
+      await harness.reset();
+      await harness.seed("LocalDataset", [
+        {
+          datasetId,
+          workspaceId,
+          userId,
+          parquetData: undefined,
+          parseStatus: "parsing",
+          parseStartedAt: 1_700_000_000_000,
+          parseFailedReason: undefined,
+          sourceBytes: undefined,
+          sourceFileName: "mz-adm1.csv",
+          sourceFileType: "csv",
+          sourceFileSize: 12,
+          lastSourceAccessedAt: undefined,
+          isSourcePinned: false,
+          parseOptions: undefined,
+        },
+      ]);
     });
-    mocks.loadCsv.mockResolvedValue({
-      parquetData: new Blob(["parquet"]),
-      columns: [],
+
+    async function _runWithDisplayName(
+      displayName: string | undefined,
+    ): Promise<void> {
+      await runBackgroundParquetTranscoding({
+        records: openLocalDatasetRecords(harness.open(userId)),
+        datasetId,
+        workspaceId,
+        userId,
+        displayName,
+        source: {
+          kind: "csv",
+          file: new File(["a,b\n1,2\n"], "mz-adm1.csv"),
+          options: { type: "csv" },
+        },
+      });
+    }
+
+    it("names the dataset when a display name is given", async () => {
+      await _runWithDisplayName("Mozambique provinces");
+
+      expect(mocks.notifySuccess).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message:
+            '"Mozambique provinces" finished processing and is ready to use.',
+        }),
+      );
     });
-    await db.LocalDataset.put({
-      datasetId,
-      workspaceId,
-      userId,
-      parquetData: undefined,
-      parseStatus: "parsing",
-      parseStartedAt: 1_700_000_000_000,
-      parseFailedReason: undefined,
-      sourceBytes: undefined,
-      sourceFileName: "mz-adm1.csv",
-      sourceFileType: "csv",
-      sourceFileSize: 12,
-      lastSourceAccessedAt: undefined,
-      isSourcePinned: false,
-      parseOptions: undefined,
+
+    it("names the file when no display name is given", async () => {
+      await _runWithDisplayName(undefined);
+
+      expect(mocks.notifySuccess).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: '"mz-adm1.csv" finished processing and is ready to use.',
+        }),
+      );
     });
-  });
 
-  async function _runWithDisplayName(
-    displayName: string | undefined,
-  ): Promise<void> {
-    await runBackgroundParquetTranscoding({
-      datasetId,
-      workspaceId,
-      userId,
-      displayName,
-      source: {
-        kind: "csv",
-        file: new File(["a,b\n1,2\n"], "mz-adm1.csv"),
-        options: { type: "csv" },
-      },
+    it("keeps the raw parse error out of the translated message", async () => {
+      mocks.loadCsv.mockRejectedValue(new Error("Invalid Input Error: row 4"));
+
+      await expect(_runWithDisplayName("Mozambique provinces")).rejects.toThrow(
+        "Invalid Input Error: row 4",
+      );
+
+      expect(mocks.notifyError).toHaveBeenCalledWith({
+        title: "Dataset failed to process",
+        message: '"Mozambique provinces" could not be parsed.',
+        detail: "Invalid Input Error: row 4",
+      });
     });
-  }
-
-  it("names the dataset when a display name is given", async () => {
-    await _runWithDisplayName("Mozambique provinces");
-
-    expect(mocks.notifySuccess).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message:
-          '"Mozambique provinces" finished processing and is ready to use.',
-      }),
-    );
-  });
-
-  it("names the file when no display name is given", async () => {
-    await _runWithDisplayName(undefined);
-
-    expect(mocks.notifySuccess).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: '"mz-adm1.csv" finished processing and is ready to use.',
-      }),
-    );
-  });
-
-  it("keeps the raw parse error out of the translated message", async () => {
-    mocks.loadCsv.mockRejectedValue(new Error("Invalid Input Error: row 4"));
-
-    await expect(_runWithDisplayName("Mozambique provinces")).rejects.toThrow(
-      "Invalid Input Error: row 4",
-    );
-
-    expect(mocks.notifyError).toHaveBeenCalledWith({
-      title: "Dataset failed to process",
-      message: '"Mozambique provinces" could not be parsed.',
-      detail: "Invalid Input Error: row 4",
-    });
-  });
-});
+  },
+);

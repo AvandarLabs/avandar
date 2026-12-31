@@ -8955,12 +8955,6 @@ msgstr "Map name"
 msgid "Hide SQL"
 msgstr "Hide SQL"
 
-#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
-msgid "Permanently delete all consent decisions on this device? This action "
-"cannot be undone, and the log on other devices is not affected."
-msgstr "Permanently delete all consent decisions on this device? This action "
-"cannot be undone, and the log on other devices is not affected."
-
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuFooter.tsx
 msgid "<0>Enter</0> link"
 msgstr "<0>Enter</0> link"
@@ -10955,6 +10949,12 @@ msgstr "The source has no rows."
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Target values become source values"
 msgstr "Target values become source values"
+
+#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
+msgid "Permanently delete your consent decisions on this device? This action "
+"cannot be undone, and the log on other devices is not affected."
+msgstr "Permanently delete your consent decisions on this device? This action "
+"cannot be undone, and the log on other devices is not affected."
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReport.tsx
 msgid "Unmapped rows are still counted in this layer's totals. They are "

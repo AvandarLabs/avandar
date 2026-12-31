@@ -1,8 +1,10 @@
 import "fake-indexeddb/auto";
+import { propEq } from "@avandar/utils";
+import { InMemoryLocalProfiles } from "@sync/src/__tests__/InMemoryLocalProfiles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AvaDexie } from "@/db/dexie/AvaDexie";
+import { LOCAL_STORE_HARNESSES } from "@/clients/localRecords/__tests__/LocalStoreHarnesses";
 import { ClarificationAuditEntryParsers } from "@/models/privacy/ClarificationAuditEntry/ClarificationAuditEntryParsers";
-import { ClarificationAuditEntryClient } from "./ClarificationAuditEntryClient";
+import { createClarificationAuditEntryClient } from "./ClarificationAuditEntryClient";
 import type { ChatClarifyRequest } from "$/types/chat.types";
 import type { ClarificationAuditEntry } from "@/models/privacy/ClarificationAuditEntry/ClarificationAuditEntry";
 
@@ -30,6 +32,7 @@ function _createEntry(
   return {
     id: crypto.randomUUID() as ClarificationAuditEntry.Id,
     workspaceId: "workspace-1",
+    userId: "user-1",
     threadId: null,
     timestamp: NOW,
     turnNumber: 1,
@@ -46,9 +49,18 @@ function _createEntry(
   };
 }
 
-describe("ClarificationAuditEntryClient", () => {
+describe.each(LOCAL_STORE_HARNESSES)("ClarificationAuditEntryClient on $name", (harness) => {
+  let client: ReturnType<typeof createClarificationAuditEntryClient>;
+
+  const getRow = async (id: ClarificationAuditEntry.Id) => {
+    return (await harness.getRows("ClarificationAuditEntry")).find(
+      propEq("id", id),
+    );
+  };
+
   beforeEach(async () => {
-    await AvaDexie.DB.ClarificationAuditEntry.clear();
+    await harness.reset();
+    client = createClarificationAuditEntryClient(harness.open("user-1"));
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);
   });
@@ -64,13 +76,13 @@ describe("ClarificationAuditEntryClient", () => {
       "fromModelInsertToDBInsert",
     );
 
-    await ClarificationAuditEntryClient.recordShown({
+    await client.recordShown({
       workspaceId: "workspace-1",
       threadId: "thread-1",
       request: _createRequest(),
     });
 
-    expect(await AvaDexie.DB.ClarificationAuditEntry.toArray()).toEqual([
+    expect(await harness.getRows("ClarificationAuditEntry")).toEqual([
       expect.objectContaining({
         workspaceId: "workspace-1",
         threadId: "thread-1",
@@ -85,7 +97,7 @@ describe("ClarificationAuditEntryClient", () => {
   });
 
   it("records discovery requests with an unknown option count", async () => {
-    await ClarificationAuditEntryClient.recordShown({
+    await client.recordShown({
       workspaceId: "workspace-1",
       request: _createRequest({
         responseShape: {
@@ -98,7 +110,7 @@ describe("ClarificationAuditEntryClient", () => {
       }),
     });
 
-    expect(await AvaDexie.DB.ClarificationAuditEntry.toArray()).toEqual([
+    expect(await harness.getRows("ClarificationAuditEntry")).toEqual([
       expect.objectContaining({
         responseShape: "discovery_multi",
         optionsCount: null,
@@ -107,7 +119,7 @@ describe("ClarificationAuditEntryClient", () => {
   });
 
   it("settles an outcome with elapsed answer time", async () => {
-    const id = await ClarificationAuditEntryClient.recordShown({
+    const id = await client.recordShown({
       workspaceId: "workspace-1",
       request: _createRequest(),
     });
@@ -117,12 +129,12 @@ describe("ClarificationAuditEntryClient", () => {
       "fromModelUpdateToDBUpdate",
     );
 
-    await ClarificationAuditEntryClient.recordOutcome({
+    await client.recordOutcome({
       id,
       outcome: "cancelled",
     });
 
-    expect(await AvaDexie.DB.ClarificationAuditEntry.get(id)).toMatchObject({
+    expect(await getRow(id)).toMatchObject({
       outcome: "cancelled",
       timeToAnswerMs: 500,
     });
@@ -134,14 +146,14 @@ describe("ClarificationAuditEntryClient", () => {
 
   it("settles an unknown pending entry without elapsed answer time", async () => {
     const id = crypto.randomUUID() as ClarificationAuditEntry.Id;
-    await AvaDexie.DB.ClarificationAuditEntry.add(_createEntry({ id }));
+    await harness.seed("ClarificationAuditEntry", [_createEntry({ id })]);
 
-    await ClarificationAuditEntryClient.recordOutcome({
+    await client.recordOutcome({
       id,
       outcome: "cap_reached",
     });
 
-    expect(await AvaDexie.DB.ClarificationAuditEntry.get(id)).toMatchObject({
+    expect(await getRow(id)).toMatchObject({
       outcome: "cap_reached",
       timeToAnswerMs: null,
     });
@@ -152,7 +164,7 @@ describe("ClarificationAuditEntryClient", () => {
       ClarificationAuditEntryParsers,
       "fromDBReadToModelRead",
     );
-    await AvaDexie.DB.ClarificationAuditEntry.bulkAdd([
+    await harness.seed("ClarificationAuditEntry", [
       _createEntry({ timestamp: NOW - 1 }),
       _createEntry({ timestamp: NOW - 3 }),
       _createEntry({ timestamp: NOW - 2 }),
@@ -161,7 +173,7 @@ describe("ClarificationAuditEntryClient", () => {
 
     expect(
       (
-        await ClarificationAuditEntryClient.listClarificationLog("workspace-1")
+        await client.listClarificationLog("workspace-1")
       ).map((entry) => {
         return entry.timestamp;
       }),
@@ -170,17 +182,13 @@ describe("ClarificationAuditEntryClient", () => {
   });
 
   it("rejects invalid rows read from IndexedDB", async () => {
-    /* oxlint-disable-next-line avandar/no-double-assertion --
-       the test writes a row whose outcome is outside the
-       ClarificationAuditEntry union on purpose, to prove the IndexedDB read
-       schema rejects it */
-    await AvaDexie.DB.ClarificationAuditEntry.put({
+    await harness.seed("ClarificationAuditEntry", [{
       ..._createEntry(),
       outcome: "invalid",
-    } as unknown as ClarificationAuditEntry.T);
+    }]);
 
     await expect(
-      ClarificationAuditEntryClient.listClarificationLog("workspace-1"),
+      client.listClarificationLog("workspace-1"),
     ).rejects.toThrow("[ClarificationAuditEntry:DBReadSchema]");
   });
 
@@ -188,20 +196,21 @@ describe("ClarificationAuditEntryClient", () => {
     const recordWarning = vi
       .spyOn(console, "warn")
       .mockImplementation(() => {});
-    const add = vi
-      .spyOn(AvaDexie.DB.ClarificationAuditEntry, "add")
-      .mockRejectedValueOnce(new Error("write failed"));
+    const failing = InMemoryLocalProfiles.createFailingStore(
+      harness.open("user-1"),
+    );
+    client = createClarificationAuditEntryClient(failing.store);
+    const add = failing.failNextWrite();
 
-    const id = await ClarificationAuditEntryClient.recordShown({
+    const id = await client.recordShown({
       workspaceId: "workspace-1",
       request: _createRequest(),
     });
 
-    const update = vi
-      .spyOn(AvaDexie.DB.ClarificationAuditEntry, "update")
-      .mockRejectedValueOnce(new Error("update failed"));
+    await harness.seed("ClarificationAuditEntry", [_createEntry({ id })]);
+    const update = failing.failNextWrite();
     await expect(
-      ClarificationAuditEntryClient.recordOutcome({ id, outcome: "answered" }),
+      client.recordOutcome({ id, outcome: "answered" }),
     ).resolves.toBeUndefined();
 
     expect(add).toHaveBeenCalledOnce();

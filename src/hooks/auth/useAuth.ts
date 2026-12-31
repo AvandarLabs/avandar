@@ -1,8 +1,11 @@
 import { hasDefinedProps } from "@avandar/utils";
 import { useEffect, useRef, useState } from "react";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { LocalRecordQueries } from "@/clients/localRecords/LocalRecordQueries";
+import { SignedInPerson } from "@/clients/localRecords/SignedInPerson";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { forgetProfilesOfOthers } from "@/hooks/auth/forgetProfilesOfOthers";
 import { DataExplorerSessionKeys } from "@/views/DataExplorerApp/DataExplorerSessionKeys";
 import type { User } from "$/models/User/User";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
@@ -49,6 +52,21 @@ function _subscribeToAuthSession(options: {
     cancelled = true;
     subscription.unsubscribe();
   };
+}
+
+/**
+ * Opens the records on this computer for the user the app is about to show.
+ * When that is a different person, the cached answers of local records and
+ * profiles are loaded anew.
+ */
+function _switchToPerson(nextUser: SupabaseUser | undefined): void {
+  const isSomebodyElse = SignedInPerson.setId(
+    nextUser?.id as User.Id | undefined,
+  );
+  if (isSomebodyElse) {
+    LocalRecordQueries.forgetAll();
+    forgetProfilesOfOthers();
+  }
 }
 
 function _syncRouterOnUserChange(options: {
@@ -103,7 +121,10 @@ export function useAuth(router: AnyRouter): { user: User.T | undefined } {
     return _subscribeToAuthSession({
       router,
       pendingRedirectRef,
-      onUserChange: setUser,
+      onUserChange: (nextUser) => {
+        _switchToPerson(nextUser);
+        setUser(nextUser);
+      },
     });
   }, [router]);
 

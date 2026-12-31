@@ -23,6 +23,7 @@ export type CallSite = {
     | "stream"
     | "storage"
     | "dexie"
+    | "local"
     | "tauri"
     | "sqlite"
     | "client"

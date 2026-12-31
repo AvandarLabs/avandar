@@ -9071,13 +9071,6 @@ msgstr "Jina la ramani"
 msgid "Hide SQL"
 msgstr "Ficha SQL"
 
-#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
-msgid "Permanently delete all consent decisions on this device? This action "
-"cannot be undone, and the log on other devices is not affected."
-msgstr "Futa maamuzi yote ya idhini kwenye kifaa hiki kwa kudumu? Kitendo hiki "
-"hakiwezi kubadilishwa, na kumbukumbu kwenye vifaa vingine "
-"hakitaathiriwa."
-
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuFooter.tsx
 msgid "<0>Enter</0> link"
 msgstr "<0>Enter</0> unganisha"
@@ -11092,6 +11085,12 @@ msgstr "Chanzo hakina safu."
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Target values become source values"
 msgstr "Thamani lengwa huwa thamani za chanzo"
+
+#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
+msgid "Permanently delete your consent decisions on this device? This action "
+"cannot be undone, and the log on other devices is not affected."
+msgstr "Futa kabisa maamuzi yako ya idhini kwenye kifaa hiki? Kitendo hiki "
+"hakiwezi kutenduliwa, na kumbukumbu kwenye vifaa vingine haitaathiriwa."
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReport.tsx
 msgid "Unmapped rows are still counted in this layer's totals. They are "

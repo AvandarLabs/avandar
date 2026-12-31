@@ -11,6 +11,8 @@ Discovers registered CRUD clients and uses their catalog to generate local SQLit
 | `generateTables` | Generate deterministic SQLite DDL from a catalog. |
 | `standardCases` | Generate runnable and pending contract cases for standard clients. |
 | `bindCrud` | Bind model CRUD methods to a sync host. |
+| `createLocalCrudClient` | Create a model client whose records stay on this computer. |
+| `LocalStoreError` | Identify a call that a local store refused, by its `code`. |
 | `SyncBindError`, `isSyncBindError` | Construct or identify a binding failure. |
 | `getSyncOperationOutcomeFromState`, `SYNC_OPERATION_OUTCOME_BY_STATE` | Map queue states to caller-facing operation outcomes. |
 | `getSyncPendingOutcomesFromStatusPayload` | Read pending operation outcomes from a host status payload. |
@@ -25,4 +27,25 @@ Discovers registered CRUD clients and uses their catalog to generate local SQLit
 | `SyncCrudFunctions`, `SyncCrudSpec`, `SyncCrudSpecTypes`, `SyncRow` | Describe the model types and CRUD surface a binding supplies. |
 | `Operation`, `Read`, `SyncChange`, `SyncFilterOp`, `SyncHost`, `SyncReceipt`, `SyncWhereFilters` | Describe requests, filters, and receipts at the host boundary. |
 | `SyncOperationOutcome`, `SyncOperationState`, `SyncPendingOutcome`, `SyncPendingOutcomeReader` | Describe queued operations and their outcomes. |
+| `LocalSpec`, `LocalRecords`, `LocalCrud` | Describe a model to `createLocalCrudClient`, the rows its own queries and mutations work on, and the resulting client. |
+| `LocalStore`, `LocalOwner`, `LocalScope`, `LocalRecord`, `LocalFileStore`, `LocalStoreErrorCode` | Implement storage for local records. |
 | `SyncBindErrorCode`, `SyncBindErrorOptions` | Describe binding failure codes and diagnostic fields. |
+
+## Records for this computer only
+
+`createLocalCrudClient(spec, store)` gives a model the same client methods as a synced one. It receives no sync host, so its writes cannot become operations.
+
+The app supplies the `LocalStore`. A store is opened for one owner, a project and a person, and has six calls: `read`, `write`, `update`, `list`, `remove` and `removeAll`. Apart from the two exceptions below, it must:
+
+- refuse a write for anybody else, or while nobody is signed in;
+- never return another person's records;
+- treat a scope without a workspace as all of the owner's records;
+- run `update` as one step that no other tab or window can interrupt;
+- reject when the storage fails, and return `undefined` only for an absent record.
+
+A store that keeps no bytes supplies `files`. The client then puts a file ID in each of the spec's `byteFields`.
+
+Two stores of the web app, in `src/clients/localRecords/`, each make one exception to these rules:
+
+- `createDexieLocalStore.ts` shares `LocalDataset` rows by key, because a browser keeps one copy of a dataset's file. `read`, `write`, `update` and `remove` reach such a row whoever it names, and the server decides which datasets a person can open. `list` and `removeAll` cover only the owner's rows.
+- `createBrowserStorageLocalStore.ts` refuses a scope without a workspace with `unsupported_operation`, because the workspace is part of the name of every record it keeps.

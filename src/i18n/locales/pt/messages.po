@@ -9098,13 +9098,6 @@ msgstr "Nome do mapa"
 msgid "Hide SQL"
 msgstr "Ocultar SQL"
 
-#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
-msgid "Permanently delete all consent decisions on this device? This action "
-"cannot be undone, and the log on other devices is not affected."
-msgstr "Excluir permanentemente todas as decisões de consentimento neste "
-"dispositivo? Esta ação não pode ser desfeita, e o registro em outros "
-"dispositivos não é afetado."
-
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuFooter.tsx
 msgid "<0>Enter</0> link"
 msgstr "<0>Enter</0> vincular"
@@ -11122,6 +11115,13 @@ msgstr "A fonte não tem linhas."
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Target values become source values"
 msgstr "Os valores de destino tornam-se valores de origem"
+
+#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
+msgid "Permanently delete your consent decisions on this device? This action "
+"cannot be undone, and the log on other devices is not affected."
+msgstr "Excluir permanentemente suas decisões de consentimento neste "
+"dispositivo? Esta ação não pode ser desfeita, e o registro em outros "
+"dispositivos não é afetado."
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReport.tsx
 msgid "Unmapped rows are still counted in this layer's totals. They are "

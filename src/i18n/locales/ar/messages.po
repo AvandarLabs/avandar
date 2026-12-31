@@ -8952,12 +8952,6 @@ msgstr "اسم الخريطة"
 msgid "Hide SQL"
 msgstr "إخفاء SQL"
 
-#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
-msgid "Permanently delete all consent decisions on this device? This action "
-"cannot be undone, and the log on other devices is not affected."
-msgstr "هل تريد حذف جميع قرارات الموافقة بشكل دائم على هذا الجهاز؟ لا يمكن "
-"التراجع عن هذا الإجراء، وسجل الأجهزة الأخرى غير متأثر."
-
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuFooter.tsx
 msgid "<0>Enter</0> link"
 msgstr "<0>Enter</0> لإضافة رابط"
@@ -10947,6 +10941,12 @@ msgstr "لا يحتوي المصدر على صفوف."
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Target values become source values"
 msgstr "تصبح القيم المستهدفة قيم مصدر"
+
+#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
+msgid "Permanently delete your consent decisions on this device? This action "
+"cannot be undone, and the log on other devices is not affected."
+msgstr "هل تريد حذف قرارات الموافقة الخاصة بك على هذا الجهاز نهائيًا؟ لا يمكن "
+"التراجع عن هذا الإجراء، ولن يتأثر السجل على الأجهزة الأخرى."
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReport.tsx
 msgid "Unmapped rows are still counted in this layer's totals. They are "

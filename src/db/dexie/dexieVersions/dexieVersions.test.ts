@@ -1,7 +1,11 @@
 // @vitest-environment happy-dom
 import "fake-indexeddb/auto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { prop } from "@avandar/utils";
 import { Dexie } from "dexie";
 import { afterAll, describe, expect, it, vi } from "vitest";
+import { createDexieLocalStore } from "@/clients/localRecords/createDexieLocalStore";
 import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,
@@ -54,6 +58,15 @@ const v10Schemas = {
   RelationCachePayload: {
     primaryKey: "identityKey",
     indexes: [],
+  },
+} as const;
+
+// v12 lets a clarification entry be listed by the person it belongs to.
+const v12Schemas = {
+  ...v10Schemas,
+  ClarificationAuditEntry: {
+    primaryKey: "id",
+    indexes: ["workspaceId", "userId", "timestamp", "outcome", "turnNumber"],
   },
 } as const;
 
@@ -211,6 +224,33 @@ async function _seedV10DatabaseWithRelationCache(
 }
 
 /**
+ * A v11 database with one consent entry that names its person, and one
+ * clarification entry written before those entries named anybody.
+ */
+async function _seedV11Database(legacyDatabase: Dexie): Promise<void> {
+  legacyDatabase.version(11).stores({
+    meta: "&key",
+    LocalDataset: "&datasetId,userId,workspaceId",
+    LocalPublicDataset: "&[dashboardId+datasetId],dashboardId",
+    ConsentAuditEntry: "&id,workspaceId,userId,timestamp,context,decision",
+    ClarificationAuditEntry: "&id,workspaceId,timestamp,outcome,turnNumber",
+    RelationCacheEntry: "&identityKey,tableName,principalKey,lastQueriedAt",
+    RelationCachePayload: "&identityKey",
+  });
+  await legacyDatabase.open();
+  await legacyDatabase.table("ConsentAuditEntry").put({
+    id: "kept-consent",
+    workspaceId: "workspace-1",
+    userId: "user-1",
+  });
+  await legacyDatabase.table("ClarificationAuditEntry").put({
+    id: "unowned-clarification",
+    workspaceId: "workspace-1",
+    timestamp: Date.now(),
+  });
+}
+
+/**
  * A store that was rebuilt has to be usable, not merely present. Writing and
  * reading back by compound key is the positive control for the emptiness
  * assertions, which would also pass against a store that does not exist.
@@ -230,6 +270,41 @@ async function _assertCompoundKeyRoundTrips(): Promise<void> {
 
 afterAll(async () => {
   await db.delete();
+});
+
+describe("AvaDexie v12 schema", () => {
+  it("keeps a clarification entry that names nobody, and lists it for nobody", async () => {
+    await _upgradeFromLegacyDatabase(_seedV11Database);
+
+    await expect(
+      db.table("ClarificationAuditEntry").get("unowned-clarification"),
+    ).resolves.toBeDefined();
+    const store = createDexieLocalStore({
+      db,
+      owner: { project: "project-1", person: "user-1" },
+    });
+    await expect(
+      store.list(store.owner, "ClarificationAuditEntry/"),
+    ).resolves.toEqual([]);
+    await expect(
+      store.read(store.owner, "ClarificationAuditEntry/unowned-clarification"),
+    ).resolves.toBeUndefined();
+    await expect(
+      store.list(store.owner, "ConsentAuditEntry/"),
+    ).resolves.toHaveLength(1);
+  });
+
+  it("has a documented home for every table", () => {
+    const document = readFileSync(
+      join(process.cwd(), "docs/architecture/desktop-local-records.md"),
+      "utf8",
+    );
+    const undocumentedTables = db.tables.map(prop("name")).filter((name) => {
+      return !document.includes(`\`${name}\``);
+    });
+
+    expect(undocumentedTables).toEqual([]);
+  });
 });
 
 describe("AvaDexie v11 schema", () => {
@@ -254,7 +329,7 @@ describe("AvaDexie v11 schema", () => {
 });
 
 describe("AvaDexie v10 schema", () => {
-  it("is still the current table layout under v11, and keeps every earlier table", async () => {
+  it("keeps every earlier table in the current layout", async () => {
     await db.open();
 
     expect(
@@ -263,9 +338,9 @@ describe("AvaDexie v10 schema", () => {
           return name;
         })
         .sort(),
-    ).toEqual([...Object.keys(v10Schemas), "meta"].sort());
+    ).toEqual([...Object.keys(v12Schemas), "meta"].sort());
 
-    Object.entries(v10Schemas).forEach(
+    Object.entries(v12Schemas).forEach(
       ([tableName, { primaryKey, indexes }]) => {
         const table = db.table(tableName);
 

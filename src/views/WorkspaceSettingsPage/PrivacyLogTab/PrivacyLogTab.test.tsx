@@ -195,6 +195,20 @@ describe("PrivacyLogTab", () => {
     });
   });
 
+  it("says that clearing deletes the person's own decisions, in every workspace", () => {
+    render(<PrivacyLogTab />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear log" }));
+    render(<>{confirmModalOptions?.children}</>);
+
+    expect(
+      screen.getByText(
+        "Permanently delete your consent decisions on this device? This action cannot be undone, and the log on other devices is not affected.",
+      ),
+    ).toBeInTheDocument();
+    expect(listConsentLogQueryKeyMock).toHaveBeenCalledWith();
+  });
+
   it("waits for the clear mutation before reporting success", async () => {
     let resolveClearMutation!: () => void;
     clearConsentLogAsyncMock.mockReturnValue(

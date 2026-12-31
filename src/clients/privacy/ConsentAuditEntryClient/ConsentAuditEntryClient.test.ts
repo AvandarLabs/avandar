@@ -1,8 +1,8 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AvaDexie } from "@/db/dexie/AvaDexie";
+import { LOCAL_STORE_HARNESSES } from "@/clients/localRecords/__tests__/LocalStoreHarnesses";
 import { ConsentAuditEntryParsers } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntryParsers";
-import { ConsentAuditEntryClient } from "./ConsentAuditEntryClient";
+import { createConsentAuditEntryClient } from "./ConsentAuditEntryClient";
 import type { ConsentAuditEntry } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntry";
 
 const NOW = new Date("2026-07-27T12:00:00.000Z").getTime();
@@ -37,14 +37,18 @@ function _createEntry(
   };
 }
 
-describe("ConsentAuditEntryClient", () => {
+describe.each(LOCAL_STORE_HARNESSES)("ConsentAuditEntryClient on $name", (harness) => {
+  let client: ReturnType<typeof createConsentAuditEntryClient>;
+
   beforeEach(async () => {
-    await AvaDexie.DB.ConsentAuditEntry.clear();
+    await harness.reset();
+    client = createConsentAuditEntryClient(harness.open("user-1"));
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
@@ -54,7 +58,7 @@ describe("ConsentAuditEntryClient", () => {
       "fromModelInsertToDBInsert",
     );
 
-    await ConsentAuditEntryClient.recordConsentDecision({
+    await client.recordConsentDecision({
       workspaceId: "workspace-1",
       userId: "user-1",
       threadId: "thread-1",
@@ -71,7 +75,7 @@ describe("ConsentAuditEntryClient", () => {
       ackTokenNonce: "nonce-1",
     });
 
-    expect(await AvaDexie.DB.ConsentAuditEntry.toArray()).toEqual([
+    expect(await harness.getRows("ConsentAuditEntry")).toEqual([
       expect.objectContaining({
         workspaceId: "workspace-1",
         userId: "user-1",
@@ -99,16 +103,16 @@ describe("ConsentAuditEntryClient", () => {
   });
 
   it("excludes entries older than the default 90-day retention window", async () => {
-    await AvaDexie.DB.ConsentAuditEntry.bulkAdd([
+    await harness.seed("ConsentAuditEntry", [
       _createEntry({ timestamp: NOW - 90 * DAY_IN_MILLISECONDS - 1 }),
       _createEntry({ timestamp: NOW - 90 * DAY_IN_MILLISECONDS + 1 }),
     ]);
 
-    expect(await ConsentAuditEntryClient.listConsentLog()).toHaveLength(1);
+    expect(await client.listConsentLog()).toHaveLength(1);
   });
 
   it("composes workspace, context, and decision filters", async () => {
-    await AvaDexie.DB.ConsentAuditEntry.bulkAdd([
+    await harness.seed("ConsentAuditEntry", [
       _createEntry({
         workspaceId: "workspace-1",
         context: "user_message_text",
@@ -131,7 +135,7 @@ describe("ConsentAuditEntryClient", () => {
       }),
     ]);
 
-    const entries = await ConsentAuditEntryClient.listConsentLog({
+    const entries = await client.listConsentLog({
       workspaceId: "workspace-1",
       context: "user_message_text",
       decision: "approved",
@@ -150,14 +154,14 @@ describe("ConsentAuditEntryClient", () => {
       ConsentAuditEntryParsers,
       "fromDBReadToModelRead",
     );
-    await AvaDexie.DB.ConsentAuditEntry.bulkAdd([
+    await harness.seed("ConsentAuditEntry", [
       _createEntry({ timestamp: NOW - 1 }),
       _createEntry({ timestamp: NOW - 3 }),
       _createEntry({ timestamp: NOW - 2 }),
     ]);
 
     expect(
-      (await ConsentAuditEntryClient.listConsentLog()).map((entry) => {
+      (await client.listConsentLog()).map((entry) => {
         return entry.timestamp;
       }),
     ).toEqual([NOW - 1, NOW - 2, NOW - 3]);
@@ -165,27 +169,24 @@ describe("ConsentAuditEntryClient", () => {
   });
 
   it("rejects invalid rows read from IndexedDB", async () => {
-    /* oxlint-disable-next-line avandar/no-double-assertion --
-       The row is deliberately invalid (decision "invalid") to test that
-       malformed IndexedDB rows are rejected. */
-    await AvaDexie.DB.ConsentAuditEntry.put({
+    await harness.seed("ConsentAuditEntry", [{
       ..._createEntry(),
       decision: "invalid",
-    } as unknown as ConsentAuditEntry.T);
+    }]);
 
-    await expect(ConsentAuditEntryClient.listConsentLog()).rejects.toThrow(
+    await expect(client.listConsentLog()).rejects.toThrow(
       "[ConsentAuditEntry:DBReadSchema]",
     );
   });
 
   it("clears every consent audit entry", async () => {
-    await AvaDexie.DB.ConsentAuditEntry.bulkAdd([
+    await harness.seed("ConsentAuditEntry", [
       _createEntry(),
       _createEntry(),
     ]);
 
-    await ConsentAuditEntryClient.clearConsentLog();
+    await client.clearConsentLog();
 
-    expect(await AvaDexie.DB.ConsentAuditEntry.count()).toBe(0);
+    expect(await harness.getRows("ConsentAuditEntry")).toHaveLength(0);
   });
 });

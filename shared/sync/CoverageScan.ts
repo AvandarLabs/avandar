@@ -3,6 +3,7 @@ import { join, relative } from "node:path";
 import ts from "typescript";
 import { CoverageDirect } from "$/sync/CoverageDirect.ts";
 import { CoverageFactories } from "$/sync/CoverageFactories.ts";
+import { CoverageLocalStore } from "$/sync/CoverageLocalStore.ts";
 import { CoverageOperations } from "$/sync/CoverageOperations.ts";
 import { CoverageScanRoutes } from "$/sync/CoverageScanRoutes.ts";
 import { CoverageSource } from "$/sync/CoverageSource/CoverageSource.ts";
@@ -84,7 +85,8 @@ function _import(options: {
           target: module,
           transport: "module",
           kind:
-            module.startsWith("@tauri-apps/") && _isNativeAdapter(file)
+            (module.startsWith("@tauri-apps/") && _isNativeAdapter(file)) ||
+            CoverageLocalStore.isDatabaseImportForStores(node)
               ? "registered"
               : "import",
         },
@@ -289,6 +291,26 @@ function _visitCall(options: {
           method: "crud",
           kind: "local",
           transport: "dexie",
+          target:
+            _values({
+              context,
+              expression: _property({
+                node: node.arguments[0],
+                name: "modelName",
+              }),
+            })[0] ?? "dynamic:modelName",
+        },
+      }),
+    );
+  } else if (CoverageLocalStore.isClientFactoryCall(node)) {
+    context.calls.push(
+      _site({
+        context,
+        node,
+        data: {
+          method: "crud",
+          kind: "registered",
+          transport: "local",
           target:
             _values({
               context,

@@ -8,7 +8,6 @@ import { sniffPdfFile } from "@/clients/datasets/pdfSniff";
 import { sniffXlsxFile } from "@/clients/datasets/xlsxSniff";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
-import { AvaDexie } from "@/db/dexie/AvaDexie";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -79,11 +78,13 @@ function _makeStartCsvImport(
       maxPreviewRows: PREVIEW_ROW_COUNT,
     });
     await putParsingDataset({
+      records: context.records,
       ...params,
       sourceFileType: "csv",
       parseOptions: { type: "csv", ...params.parseOptions },
     });
     void runBackgroundParquetTranscoding({
+      records: context.records,
       datasetId: params.datasetId,
       workspaceId: params.workspaceId,
       userId: params.userId,
@@ -122,11 +123,13 @@ function _makeStartXlsxImport(
       rowsToSkip: params.parseOptions.rowsToSkip,
     };
     await putParsingDataset({
+      records: context.records,
       ...params,
       sourceFileType: "xlsx",
       parseOptions,
     });
     void runBackgroundParquetTranscoding({
+      records: context.records,
       datasetId: params.datasetId,
       workspaceId: params.workspaceId,
       userId: params.userId,
@@ -152,6 +155,7 @@ function _makeStartPdfImport(
       pageRange: params.parseOptions.pageRange,
     });
     await putParsingDataset({
+      records: context.records,
       ...params,
       sourceFileType: "pdf",
       parseOptions: { type: "pdf", pageRange: params.parseOptions.pageRange },
@@ -175,6 +179,7 @@ function _makeTranscodePdfExtraction(
       maxPreviewRows: PREVIEW_ROW_COUNT,
     });
     void runBackgroundParquetTranscoding({
+      records: context.records,
       datasetId: params.datasetId,
       workspaceId: params.workspaceId,
       userId: params.userId,
@@ -194,13 +199,14 @@ function _makeTranscodeReviewedPdfExtraction(
         datasetId: params.datasetId,
         size: params.csvFile.size,
       });
-    const row = await AvaDexie.DB.LocalDataset.get(params.datasetId);
+    const row = await context.records.read(params.datasetId);
     if (!row) {
       throw new Error(
         `Cannot re-transcode ${params.datasetId}: it is no longer in local storage.`,
       );
     }
     const result = await runBackgroundParquetTranscoding({
+      records: context.records,
       datasetId: params.datasetId,
       workspaceId: params.workspaceId,
       userId: row.userId,
@@ -245,14 +251,15 @@ function _makeResumeImport(
 ): LocalDatasetMutationRecord["resumeImport"] {
   return async (params) => {
     const logger = context.logger.appendName("resumeImport");
-    const row = await AvaDexie.DB.LocalDataset.get(params.datasetId);
+    const row = await context.records.read(params.datasetId);
     if (!row?.sourceBytes || !row.sourceFileType || !row.parseOptions) {
       logger.log("Cannot resume: no cached source bytes", params);
       return undefined;
     }
     const sourceFileType = row.sourceFileType;
-    await AvaDexie.DB.LocalDataset.update(params.datasetId, {
-      lastSourceAccessedAt: Date.now(),
+    await context.records.update({
+      id: params.datasetId,
+      data: { lastSourceAccessedAt: Date.now() },
     });
     const file = new File(
       [row.sourceBytes],
@@ -272,6 +279,7 @@ function _makeResumeImport(
       return undefined;
     }
     return runBackgroundParquetTranscoding({
+      records: context.records,
       datasetId: row.datasetId,
       workspaceId: row.workspaceId,
       userId: row.userId,
@@ -285,7 +293,10 @@ function _makeDropLocalDataset(
 ): LocalDatasetMutationRecord["dropLocalDataset"] {
   return async (params) => {
     const logger = context.logger.appendName("dropLocalDataset");
-    const { retainedOriginal } = await dropLocalDatasetData(params.datasetId);
+    const { retainedOriginal } = await dropLocalDatasetData({
+      records: context.records,
+      datasetId: params.datasetId,
+    });
     logger.log(
       retainedOriginal
         ? "Dropped local dataset's derived data, keeping its retained original"
@@ -320,13 +331,11 @@ function _makeFetchCloudDatasetToLocalStorage(
 
 /** Builds all custom mutation methods for `LocalDatasetClient`. */
 export function createLocalDatasetMutations(
-  logger: ILogger,
-  insertLocalDataset: InsertLocalDatasetFn,
+  options: Readonly<Omit<LocalDatasetMutationContext, "downloads">>,
 ): LocalDatasetMutationRecord {
   const context: LocalDatasetMutationContext = {
-    logger,
+    ...options,
     downloads: new Map<Dataset.Id, Promise<LocalDataset | undefined>>(),
-    insertLocalDataset,
   };
   return {
     startCsvImport: _makeStartCsvImport(context),

@@ -25,6 +25,19 @@ export type {
   SyncRow,
   SyncWhereFilters,
 } from "@sync/src/bindCrud/bindCrud.ts";
+export { createLocalCrudClient } from "@sync/src/createLocalCrudClient.ts";
+export type {
+  LocalCrud,
+  LocalFileStore,
+  LocalOwner,
+  LocalRecord,
+  LocalRecords,
+  LocalScope,
+  LocalSpec,
+  LocalStore,
+} from "@sync/src/createLocalCrudClient.ts";
+export { LocalStoreError } from "@sync/src/LocalStoreError.ts";
+export type { LocalStoreErrorCode } from "@sync/src/LocalStoreError.ts";
 export { collect, register } from "@sync/src/register/register.ts";
 export type {
   Catalog,
