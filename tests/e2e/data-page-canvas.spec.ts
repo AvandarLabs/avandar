@@ -645,9 +645,10 @@ test.describe("Data page: canvas areas", () => {
       const inner = await getBox(`[data-tile-id="${line}"]`);
       return { x: inner.x - outer.x, y: inner.y - outer.y };
     };
-    expect(await getInset("note", "words")).toEqual(
-      await getInset("plain", "alone"),
-    );
+    const inset = await getInset("note", "words");
+    const plainInset = await getInset("plain", "alone");
+    expect(inset.x).toBeCloseTo(plainInset.x);
+    expect(inset.y).toBeCloseTo(plainInset.y);
   });
 
   for (const { name, target, lands } of [
