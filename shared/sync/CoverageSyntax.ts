@@ -6,10 +6,13 @@ function _name(node: ts.Node | undefined): string | undefined {
     : undefined;
 }
 
-function _property(
-  node: ts.Node | undefined,
-  name: string,
-): ts.Expression | undefined {
+function _property({
+  node,
+  name,
+}: {
+  node: ts.Node | undefined;
+  name: string;
+}): ts.Expression | undefined {
   if (!node || !ts.isObjectLiteralExpression(node)) {
     return undefined;
   }
@@ -56,12 +59,6 @@ function _importedName(node: ts.Identifier): string {
   );
 }
 
-function _isMember(node: ts.Node): node is ts.AccessExpression {
-  return (
-    ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)
-  );
-}
-
 /** Reads syntax without consulting type information or following bindings. */
 export const CoverageSyntax = {
   /** Reads a literal property name. */
@@ -73,5 +70,9 @@ export const CoverageSyntax = {
   /** Finds the exported name of a named import. */
   importedName: _importedName,
   /** Matches both dotted and indexed member expressions in a call chain. */
-  isMember: _isMember,
+  isMember: (node: ts.Node): node is ts.AccessExpression => {
+    return (
+      ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)
+    );
+  },
 };

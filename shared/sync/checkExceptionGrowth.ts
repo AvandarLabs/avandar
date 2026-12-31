@@ -1,9 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { CallSite } from "$/sync/CoverageSource.ts";
+import type { CallSite } from "$/sync/CoverageSource/CoverageSource.ts";
 
-const LIST_PATH = "shared/sync/exceptions.json";
 const POSITIONS = new Set(["line", "column"]);
 const EVIDENCE = new Set([...POSITIONS, "file", "symbol", "owner"]);
 
@@ -75,19 +74,20 @@ function _revisions(base: string): { base: string; head: string } {
       "Cannot compare exceptions in a shallow repository. Fetch complete history, then run sync:check-growth again.",
     );
   }
-  let requested: string;
-  try {
-    requested = _git([
-      "rev-parse",
-      "--verify",
-      "--end-of-options",
-      `${base}^{commit}`,
-    ]);
-  } catch {
-    throw new Error(
-      `Unknown base ${base}. Use a valid local branch or commit with the adopted exception list.`,
-    );
-  }
+  const requested = (() => {
+    try {
+      return _git([
+        "rev-parse",
+        "--verify",
+        "--end-of-options",
+        `${base}^{commit}`,
+      ]);
+    } catch {
+      throw new Error(
+        `Unknown base ${base}. Use a valid local branch or commit with the adopted exception list.`,
+      );
+    }
+  })();
   const head = _git(["rev-parse", "--verify", "HEAD"]);
   try {
     return { base: _git(["merge-base", requested, head]), head };
@@ -98,17 +98,83 @@ function _revisions(base: string): { base: string; head: string } {
   }
 }
 
-function _readList(revision: string): CallSite[] {
-  let bytes: string;
-  try {
-    bytes = _git(["show", `${revision}:${LIST_PATH}`]);
-  } catch {
-    throw new Error(
-      `Commit ${revision} has no exception list. Choose a base containing the reviewed initial list; record initial adoption separately.`,
-    );
+const KINDS = new Set([
+  "query",
+  "mutation",
+  "procedure",
+  "live",
+  "local",
+  "import",
+  "route",
+  "registered",
+]);
+const TRANSPORTS = new Set([
+  "supabase",
+  "api",
+  "fetch",
+  "stream",
+  "storage",
+  "dexie",
+  "tauri",
+  "sqlite",
+  "client",
+  "server",
+  "module",
+]);
+
+function _isCallSite(entry: unknown): entry is CallSite {
+  if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+    return false;
   }
-  const list = JSON.parse(bytes) as CallSite[];
-  if (!Array.isArray(list)) {
+  const fields: Record<string, unknown> = { ...entry };
+  const {
+    file,
+    symbol,
+    method,
+    target,
+    kind,
+    owner,
+    transport,
+    line,
+    column,
+    command,
+    nativeOnly,
+    accessHelper,
+    result,
+    requires,
+  } = fields;
+  return (
+    typeof file === "string" &&
+    typeof symbol === "string" &&
+    typeof method === "string" &&
+    typeof target === "string" &&
+    typeof kind === "string" &&
+    KINDS.has(kind) &&
+    typeof owner === "string" &&
+    (transport === undefined ||
+      (typeof transport === "string" && TRANSPORTS.has(transport))) &&
+    (line === undefined || typeof line === "number") &&
+    (column === undefined || typeof column === "number") &&
+    (command === undefined || typeof command === "string") &&
+    (nativeOnly === undefined || typeof nativeOnly === "boolean") &&
+    (accessHelper === undefined || typeof accessHelper === "boolean") &&
+    (result === undefined || typeof result === "string") &&
+    (requires === undefined || requires === "editor")
+  );
+}
+
+function _readList(revision: string): CallSite[] {
+  const bytes = (() => {
+    try {
+      return _git(["show", `${revision}:shared/sync/exceptions.json`]);
+    } catch {
+      throw new Error(
+        `Commit ${revision} has no exception list. Choose a base containing the reviewed initial list; record initial adoption separately.`,
+      );
+    }
+  })();
+  const list: unknown = JSON.parse(bytes);
+  if (!Array.isArray(list) || !list.every(_isCallSite)) {
     throw new Error(
       `Invalid exception list at ${revision}. Restore a JSON array of classified operations.`,
     );

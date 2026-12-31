@@ -1,8 +1,9 @@
+import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import type {
   Catalog,
   CatalogColumn,
   CatalogTable,
-} from "@sync/src/register.types.ts";
+} from "@sync/src/register/register.types.ts";
 
 const SQLITE_TYPES: Record<CatalogColumn["columnType"], string> = {
   uuid: "TEXT",
@@ -19,7 +20,7 @@ function _identifier(name: string): string {
       `Invalid local catalog identifier: ${name}. Use a SQL identifier.`,
     );
   }
-  return `"${name}"`;
+  return quoteSqlIdentifier(name);
 }
 function _tableSql(table: CatalogTable): string {
   const name = _identifier(table.name);
@@ -49,7 +50,7 @@ function _tableSql(table: CatalogTable): string {
   const scopeColumn = _identifier(scope.column);
   // SQLite index names combine validated source names and may exceed their
   // 63-character limit. Keep the full name shared with the Rust core.
-  const indexName = `"idx_${table.name}__${scope.column}"`;
+  const indexName = quoteSqlIdentifier(`idx_${table.name}__${scope.column}`);
   return `${create}\nCREATE INDEX IF NOT EXISTS ${indexName} ON ${name} (${scopeColumn});`;
 }
 
@@ -58,7 +59,7 @@ function _tableSql(table: CatalogTable): string {
  * for a fresh isolated core store. Identity and time defaults are applied by
  * the core on submission, so no runtime values enter these bytes.
  */
-export function generateTables(catalog: Catalog): string {
+export function generateTables(catalog: Readonly<Catalog>): string {
   return `${[...catalog.tables]
     .sort((a, b) => {
       return a.name.localeCompare(b.name);

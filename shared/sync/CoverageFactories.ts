@@ -1,6 +1,6 @@
 import ts from "typescript";
-import { CoverageSource } from "$/sync/CoverageSource.ts";
-import type { CoverageContext } from "$/sync/CoverageSource.ts";
+import { CoverageSource } from "$/sync/CoverageSource/CoverageSource.ts";
+import type { CoverageContext } from "$/sync/CoverageSource/CoverageSource.ts";
 
 type ReturnedMethodsOptions = {
   context: Readonly<CoverageContext>;
@@ -46,7 +46,7 @@ function _fromDeclarations(
   options: ReturnedMethodsOptions & { nextSeen: ReadonlySet<ts.Node> },
 ): ts.ObjectLiteralElementLike[] {
   const { context, expression, nextSeen } = options;
-  return CoverageSource.declarations(context, expression).flatMap(
+  return CoverageSource.declarations({ context, node: expression }).flatMap(
     (declaration) => {
       return _returnedMethods({
         context,
@@ -150,7 +150,10 @@ function _recordCustomMethods(options: {
 }): void {
   const { context, node, table } = options;
   (["queries", "mutations"] as const).forEach((section) => {
-    const factory = CoverageSource.property(node.arguments[0], section);
+    const factory = CoverageSource.property({
+      node: node.arguments[0],
+      name: section,
+    });
     const methods = factory
       ? _returnedMethods({ context, expression: factory })
       : [];
@@ -160,39 +163,59 @@ function _recordCustomMethods(options: {
       );
     }
     methods.forEach((property) => {
-      const method = CoverageSource.name(property.name);
-      if (!method) {
-        return;
-      }
-      context.calls.push(
-        CoverageSource.site(context, property, {
-          symbol: method,
-          method: section === "queries" ? "custom-query" : "custom-write",
-          target: table,
-          kind:
-            method === "countHiddenLayouts"
-              ? "live"
-              : section === "queries"
-                ? "query"
-                : "mutation",
-          transport: "client",
-          ...(["hasUnreadableDatasets", "countHiddenLayouts"].includes(method)
-            ? { requires: "editor" }
-            : {}),
-        }),
-      );
+      _recordCustomMethod({ context, property, section, table });
     });
   });
 }
 
-function _collect(
-  context: Readonly<CoverageContext>,
-  node: ts.CallExpression,
-): void {
-  const table = CoverageSource.values(
+function _recordCustomMethod(options: {
+  context: Readonly<CoverageContext>;
+  property: ts.ObjectLiteralElementLike;
+  section: "queries" | "mutations";
+  table: string;
+}): void {
+  const { context, property, section, table } = options;
+  const method = CoverageSource.name(property.name);
+  if (!method) {
+    return;
+  }
+  context.calls.push(
+    CoverageSource.site({
+      context,
+      node: property,
+      data: {
+        symbol: method,
+        method: section === "queries" ? "custom-query" : "custom-write",
+        target: table,
+        kind:
+          method === "countHiddenLayouts"
+            ? "live"
+            : section === "queries"
+              ? "query"
+              : "mutation",
+        transport: "client",
+        ...(["hasUnreadableDatasets", "countHiddenLayouts"].includes(method)
+          ? { requires: "editor" }
+          : {}),
+      },
+    }),
+  );
+}
+
+function _collect({
+  context,
+  node,
+}: {
+  context: Readonly<CoverageContext>;
+  node: ts.CallExpression;
+}): void {
+  const table = CoverageSource.values({
     context,
-    CoverageSource.property(node.arguments[0], "tableName"),
-  )[0];
+    expression: CoverageSource.property({
+      node: node.arguments[0],
+      name: "tableName",
+    }),
+  })[0];
   if (
     !table ||
     node.arguments[0]?.forEachChild(ts.isSpreadAssignment) ||
@@ -203,11 +226,15 @@ function _collect(
     );
   }
   context.calls.push(
-    CoverageSource.site(context, node, {
-      method: "crud",
-      target: table,
-      kind: "registered",
-      transport: "client",
+    CoverageSource.site({
+      context,
+      node,
+      data: {
+        method: "crud",
+        target: table,
+        kind: "registered",
+        transport: "client",
+      },
     }),
   );
   _recordCustomMethods({ context, node, table });

@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import type { Catalog } from "@avandar/sync";
 
 type AccessTable = { name: string; owner: string; reason: string };
@@ -85,13 +86,11 @@ export const AccessTables = {
 
   /** Finds the command policy for an application table. */
   get: (name: string): AccessTable | undefined => {
-    return TABLES.find((table) => {
-      return table.name === name;
-    });
+    return TABLES.find(propEq("name", name));
   },
 
   /** Names the existing command that owns a protected write at this helper. */
-  commandFor: (
+  getCommandFromCallSite: (
     site: Readonly<{ file: string; symbol: string; target: string }>,
   ): string | undefined => {
     return TABLES.some((table) => {

@@ -25,7 +25,10 @@ function _readSchemas(): string[] {
     });
 }
 
-/** Builds the frozen legacy schema from checked-in SQL or source fixtures. */
+/**
+ * Returns the frozen legacy SQLite baseline SQL for generation, drift
+ * checks, and fresh-load tests.
+ */
 export function makeBaselineFromSchemas(
   schemaFiles: readonly string[] = _readSchemas(),
 ): string {

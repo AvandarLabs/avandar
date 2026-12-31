@@ -1,7 +1,7 @@
 #[path = "commit/ports.rs"]
 mod ports;
 
-#[path = "commit/timestamps.rs"]
+#[path = "commit/timestamps/mod.rs"]
 mod timestamps;
 
 use std::cell::RefCell;

@@ -24,9 +24,9 @@ vi.mock("$/platform/ipc/client.ts", () => {
 });
 
 vi.mock("$/db/supabase/AvaSupabase.ts", async () => {
-  const { createSupabaseClientForTest } =
-    await import("@/test-utils/__tests__/supabaseFixtures");
-  const supabase = createSupabaseClientForTest(mocks.fetch);
+  const { SupabaseFixtures } =
+    await import("@/test-utils/__tests__/SupabaseFixtures");
+  const supabase = SupabaseFixtures.createClient(mocks.fetch);
   return {
     AvaSupabase: {
       db: () => {

@@ -1,10 +1,8 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { objectKeys, prop, propEq, propIsDefined } from "@avandar/utils";
 import { discoverStandardClients } from "@sync/src/__tests__/standardCases.fixtures.ts";
-import {
-  buildStandardHost,
-  openStandardHost,
-} from "@sync/src/__tests__/standardCases.host.ts";
+import { StandardCasesHost } from "@sync/src/__tests__/StandardCasesHost.ts";
 import {
   TEST_WORKSPACE_ID,
   TEST_COMMENT_ID,
@@ -12,7 +10,10 @@ import {
 import { generateTables } from "@sync/src/generateTables.ts";
 import { standardCases } from "@sync/src/standardCases.ts";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import type { Catalog, CatalogTable } from "@sync/src/register.types.ts";
+import type {
+  Catalog,
+  CatalogTable,
+} from "@sync/src/register/register.types.ts";
 import type { ClientCaseName } from "@sync/src/standardCases.ts";
 
 vi.mock("$/db/supabase/AvaSupabase.ts", () => {
@@ -28,13 +29,13 @@ let forward: Catalog;
 beforeAll(() => {
   vi.stubEnv("MODE", "sync-collect");
   forward = discoverStandardClients();
-  buildStandardHost();
+  StandardCasesHost.build();
 }, 300_000);
 afterAll(() => {
   vi.unstubAllEnvs();
 });
 
-it("Reordered modules generate identical bytes", () => {
+it("generates identical DDL when catalog tables and columns are reordered", () => {
   const reversed = {
     ...forward,
     tables: [...forward.tables].reverse().map((table) => {
@@ -121,7 +122,7 @@ it.each(invalidIdentifiers)(
 async function _roundTrip(
   label: CatalogTable,
 ): Promise<{ text: unknown; copies: number }> {
-  const host = await openStandardHost(forward);
+  const host = await StandardCasesHost.open(forward);
   try {
     const cases = standardCases(forward).filter((test) => {
       return test.table === label.name && test.name === "restart";
@@ -141,30 +142,33 @@ async function _roundTrip(
   }
 }
 
-it("The fixture survives offline edit and replay", async () => {
-  const label = forward.tables.find(({ name }) => {
-    return name === "chart_labels";
-  })!;
+it("one edited row remains after replay", async () => {
+  const label = forward.tables.find(propEq("name", "chart_labels"))!;
   expect(await _roundTrip(label)).toMatchObject({ text: "South", copies: 1 });
 });
 
-const runnable: ClientCaseName[] = [
-  "create",
-  "edit",
-  "restart",
-  "repeat",
-  "refuse",
-];
+const runnable = {
+  create: "keeps the inserted row and sends its change",
+  edit: "keeps the edited row and sends its update",
+  restart: "restores the edited row and queue after restart",
+  repeat: "retries identical bytes and retains one edited row",
+  refuse: "restores the accepted row and preserves independent work",
+} satisfies Partial<Record<ClientCaseName, string>>;
 ["chart_folders", "chart_labels"].forEach((table) => {
-  runnable.forEach((name) => {
-    it(`${table}: ${name}`, async () => {
+  objectKeys(runnable).forEach((name) => {
+    it(`${table}: ${runnable[name]}`, async () => {
       const test = standardCases(forward).find((entry) => {
         return entry.table === table && entry.name === name;
       });
       expect(test, `${table}.${name} must be generated`).toBeDefined();
-      const host = await openStandardHost(forward);
+      const host = await StandardCasesHost.open(forward);
       try {
-        await test!.run!(host.adapter);
+        const runCase = vi.fn(host.adapter.runCase);
+        await test!.run!({ runCase });
+        expect(runCase).toHaveBeenCalledExactlyOnceWith({
+          table: expect.objectContaining({ name: table }),
+          name,
+        });
       } finally {
         await host.close();
       }
@@ -175,16 +179,12 @@ const runnable: ClientCaseName[] = [
 it("a client-only addition is discovered and runs its generated create case", async () => {
   const before = discoverStandardClients(false);
   const after = discoverStandardClients();
-  expect(
-    before.tables.map(({ name }) => {
-      return name;
-    }),
-  ).toEqual(["chart_folders"]);
+  expect(before.tables.map(prop("name"))).toEqual(["chart_folders"]);
   const added = standardCases(after).find((test) => {
     return test.table === "chart_labels" && test.name === "create";
   });
   expect(added).toMatchObject({ table: "chart_labels", name: "create" });
-  const host = await openStandardHost(after);
+  const host = await StandardCasesHost.open(after);
   try {
     await added!.run!(host.adapter);
     expect(await host.client("chart_labels").getCount({})).toBe(1);
@@ -195,28 +195,18 @@ it("a client-only addition is discovered and runs its generated create case", as
 
 it("write facts omit forbidden cases and pending cases have no runnable function", () => {
   const cases = standardCases(forward);
-  const pending = cases.filter((test) => {
-    return test.pending !== undefined;
-  });
-  expect([
-    ...new Set(
-      pending.map(({ name }) => {
-        return name;
-      }),
-    ),
-  ]).toEqual(["delete", "conflict", "lostAccess"]);
+  const pending = cases.filter(propIsDefined("pending"));
+  expect([...new Set(pending.map(prop("name")))]).toEqual([
+    "delete",
+    "conflict",
+    "lostAccess",
+  ]);
   pending.forEach((test) => {
     expect(test.pending).toMatch(/not available/);
     expect(test).not.toHaveProperty("run");
   });
   expect(
-    cases
-      .filter(({ table }) => {
-        return table === "chart_labels";
-      })
-      .map(({ name }) => {
-        return name;
-      }),
+    cases.filter(propEq("table", "chart_labels")).map(prop("name")),
   ).toEqual([
     "create",
     "edit",
@@ -237,12 +227,8 @@ it("write facts omit forbidden cases and pending cases have no runnable function
   });
   expect(
     standardCases(readOnly)
-      .filter(({ table }) => {
-        return table === "chart_labels";
-      })
-      .map(({ name }) => {
-        return name;
-      }),
+      .filter(propEq("table", "chart_labels"))
+      .map(prop("name")),
   ).toEqual(["restart", "lostAccess"]);
   const insertOnly = structuredClone(forward);
   insertOnly.tables.forEach((table) => {
@@ -270,25 +256,11 @@ it("production adapters are explicitly unavailable instead of passing unimplemen
       "utf8",
     ),
   );
-  const unavailable = catalog.tables.filter(({ standard }) => {
-    return standard;
-  });
-  const cases = standardCases(catalog).filter((test) => {
-    return test.run;
-  });
-  const caseTables = new Set(
-    cases.map(({ table }) => {
-      return table;
-    }),
-  );
+  const unavailable = catalog.tables.filter(prop("standard"));
+  const cases = standardCases(catalog).filter(prop("run"));
+  const caseTables = new Set(cases.map(prop("table")));
   expect(caseTables.size).toBeGreaterThan(0);
-  expect(caseTables).toEqual(
-    new Set(
-      unavailable.map(({ name }) => {
-        return name;
-      }),
-    ),
-  );
+  expect(caseTables).toEqual(new Set(unavailable.map(prop("name"))));
   await Promise.all(
     cases.map(async (test) => {
       await expect(test.run!()).rejects.toThrow(
@@ -298,15 +270,13 @@ it("production adapters are explicitly unavailable instead of passing unimplemen
   );
   console.info(
     `Production adapter suites: 0 run; ${unavailable.length} unavailable (${unavailable
-      .map(({ name }) => {
-        return name;
-      })
+      .map(prop("name"))
       .join(", ")}).`,
   );
 });
 
 it("the core rejects a delete change until deletion is available", async () => {
-  const host = await openStandardHost(forward);
+  const host = await StandardCasesHost.open(forward);
   try {
     await expect(
       host.command({
@@ -331,12 +301,10 @@ it("the core rejects a delete change until deletion is available", async () => {
 });
 
 it("laterServerValue: a complete pull replaces an accepted edit with the server value", async () => {
-  const host = await openStandardHost(forward);
+  const host = await StandardCasesHost.open(forward);
   try {
     const row = await host.seed(
-      forward.tables.find(({ name }) => {
-        return name === "chart_labels";
-      })!,
+      forward.tables.find(propEq("name", "chart_labels"))!,
     );
     const api = host.client("chart_labels");
     await api.update({ id: String(row.id), data: { text: "South" } });
@@ -354,12 +322,10 @@ it("laterServerValue: a complete pull replaces an accepted edit with the server 
 });
 
 it("rowMissingFromPull: the missing row is hidden while its waiting edit stays stored", async () => {
-  const host = await openStandardHost(forward);
+  const host = await StandardCasesHost.open(forward);
   try {
     const row = await host.seed(
-      forward.tables.find(({ name }) => {
-        return name === "chart_labels";
-      })!,
+      forward.tables.find(propEq("name", "chart_labels"))!,
     );
     await host.accept();
     const api = host.client("chart_labels");

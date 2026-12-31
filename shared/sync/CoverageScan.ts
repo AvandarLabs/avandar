@@ -4,8 +4,12 @@ import ts from "typescript";
 import { CoverageDirect } from "$/sync/CoverageDirect.ts";
 import { CoverageFactories } from "$/sync/CoverageFactories.ts";
 import { CoverageOperations } from "$/sync/CoverageOperations.ts";
-import { CoverageSource } from "$/sync/CoverageSource.ts";
-import type { CallAccess, CoverageContext } from "$/sync/CoverageSource.ts";
+import { CoverageScanRoutes } from "$/sync/CoverageScanRoutes.ts";
+import { CoverageSource } from "$/sync/CoverageSource/CoverageSource.ts";
+import type {
+  CallAccess,
+  CoverageContext,
+} from "$/sync/CoverageSource/CoverageSource.ts";
 
 const HTTP_METHODS = new Set([
   "GET",
@@ -22,7 +26,6 @@ const {
   values: _values,
   property: _property,
   site: _site,
-  name: _name,
   access: _access,
   importedName: _importedName,
 } = CoverageSource;
@@ -73,47 +76,21 @@ function _import(options: {
   }
   if (runtime && RAW_MODULE.test(module)) {
     context.calls.push(
-      _site(context, node, {
-        method: "import",
-        target: module,
-        transport: "module",
-        kind:
-          module.startsWith("@tauri-apps/") && _isNativeAdapter(file)
-            ? "registered"
-            : "import",
+      _site({
+        context,
+        node,
+        data: {
+          method: "import",
+          target: module,
+          transport: "module",
+          kind:
+            module.startsWith("@tauri-apps/") && _isNativeAdapter(file)
+              ? "registered"
+              : "import",
+        },
       }),
     );
   }
-}
-
-function _rpc(options: {
-  context: Readonly<CoverageContext>;
-  node: ts.CallExpression;
-}): void {
-  const { context, node } = options;
-  const targets = CoverageSource.callTargets(context, node, "procedure");
-  targets.forEach((target) => {
-    context.calls.push(
-      _site(context, node, {
-        method: "rpc",
-        target,
-        transport: "supabase",
-        kind:
-          target === "rpc_crosswalks__count_hidden_layouts"
-            ? "live"
-            : "procedure",
-        ...([
-          "rpc_crosswalks__has_unreadable_datasets",
-          "rpc_crosswalks__count_hidden_layouts",
-        ].includes(target)
-          ? { requires: "editor" }
-          : {}),
-        ...(target === "rpc_crosswalks__save"
-          ? { result: "visibility row: hidden_layout_count, hidden_layout_ids" }
-          : {}),
-      }),
-    );
-  });
 }
 
 function _rejectUnknownIndex(options: {
@@ -126,8 +103,8 @@ function _rejectUnknownIndex(options: {
   if (
     unresolved &&
     receiver &&
-    (CoverageOperations.nativeInvoke(context, node) ||
-      CoverageOperations.isTransport(context, receiver))
+    (CoverageOperations.nativeInvoke({ context, node }) ||
+      CoverageOperations.isTransport({ context, expression: receiver }))
   ) {
     const file = relative(context.root, context.source.fileName);
     const line =
@@ -148,25 +125,23 @@ function _recordRemoteCall(options: {
   const routeMethod =
     HTTP_METHODS.has(method.toUpperCase()) || method === "invokeFunction";
   const route = routeMethod
-    ? CoverageSource.argumentProperty(context, node.arguments[0], "route")
+    ? CoverageSource.argumentProperty({
+        context,
+        node: node.arguments[0],
+        name: "route",
+      })
     : undefined;
   const api =
     routeMethod &&
     receiver &&
     (ts.isIdentifier(receiver)
       ? _importedName(receiver) === "APIClient"
-      : /\.APIClient$/.test(CoverageSource.path(context, receiver)));
-  const builder =
-    receiver &&
-    (ts.isIdentifier(receiver) ||
-      ts.isIdentifier(CoverageSource.unwrap(node.expression))) &&
-    (CoverageOperations.WRITES.has(method) ||
-      method === "select" ||
-      /\.storage\.from\(\)$/.test(CoverageSource.path(context, receiver)))
-      ? CoverageOperations.from(context, receiver)
-      : undefined;
+      : /\.APIClient$/.test(
+          CoverageSource.path({ context, expression: receiver }),
+        ));
+  const builder = _queryBuilder({ context, node, method, receiver });
   if (builder) {
-    CoverageOperations.database(context, builder, [node]);
+    CoverageOperations.database({ context, node: builder, selected: [node] });
     return true;
   }
   if (
@@ -184,6 +159,25 @@ function _recordRemoteCall(options: {
   return _recordDatabaseOrRpc({ context, node, method });
 }
 
+function _queryBuilder(options: {
+  context: Readonly<CoverageContext>;
+  node: ts.CallExpression;
+  method: string;
+  receiver: ts.Expression | undefined;
+}): ts.CallExpression | undefined {
+  const { context, node, method, receiver } = options;
+  return receiver &&
+    (ts.isIdentifier(receiver) ||
+      ts.isIdentifier(CoverageSource.unwrap(node.expression))) &&
+    (CoverageOperations.WRITES.has(method) ||
+      method === "select" ||
+      /\.storage\.from\(\)$/.test(
+        CoverageSource.path({ context, expression: receiver }),
+      ))
+    ? CoverageOperations.from({ context, node: receiver })
+    : undefined;
+}
+
 type RecordRouteCallOptions = {
   context: Readonly<CoverageContext>;
   node: ts.CallExpression;
@@ -198,32 +192,52 @@ function _recordRouteCall(options: RecordRouteCallOptions): boolean {
   if (routeMethod && (route || api)) {
     const verb =
       method === "invokeFunction"
-        ? (_values(context, _property(node.arguments[0], "method"))[0] ??
-          "POST")
+        ? (_values({
+            context,
+            expression: _property({ node: node.arguments[0], name: "method" }),
+          })[0] ?? "POST")
         : method.toUpperCase();
-    CoverageOperations.route(context, node, verb, route, "api");
-    return true;
-  }
-  if (method === "streamProxy") {
-    CoverageOperations.route(
+    CoverageOperations.route({
       context,
       node,
-      "POST",
-      _property(node.arguments[2], "proxyUrl"),
-      "stream",
-    );
+      method: verb,
+      expression: route,
+      transport: "api",
+    });
+    return true;
+  }
+  return _recordNamedRouteCall({ context, node, method });
+}
+
+function _recordNamedRouteCall(options: {
+  context: Readonly<CoverageContext>;
+  node: ts.CallExpression;
+  method: string;
+}): boolean {
+  const { context, node, method } = options;
+  if (method === "streamProxy") {
+    CoverageOperations.route({
+      context,
+      node,
+      method: "POST",
+      expression: _property({ node: node.arguments[2], name: "proxyUrl" }),
+      transport: "stream",
+    });
     return true;
   }
   if (method === "fetchEdgeFunctionRoute") {
     const verb =
-      _values(context, _property(node.arguments[0], "method"))[0] ?? "GET";
-    CoverageOperations.route(
+      _values({
+        context,
+        expression: _property({ node: node.arguments[0], name: "method" }),
+      })[0] ?? "GET";
+    CoverageOperations.route({
       context,
       node,
-      verb,
-      _property(node.arguments[0], "path"),
-      "api",
-    );
+      method: verb,
+      expression: _property({ node: node.arguments[0], name: "path" }),
+      transport: "api",
+    });
     return true;
   }
   return false;
@@ -236,9 +250,9 @@ function _recordDatabaseOrRpc(options: {
 }): boolean {
   const { context, node, method } = options;
   if (method === "from") {
-    CoverageOperations.database(context, node);
+    CoverageOperations.database({ context, node });
   } else if (method === "rpc") {
-    _rpc({ context, node });
+    CoverageScanRoutes.rpc({ context, node });
   } else {
     return false;
   }
@@ -259,22 +273,31 @@ function _visitCall(options: {
   node: ts.CallExpression;
 }): void {
   const { context, node } = options;
-  const access = _access(context, node);
+  const access = _access({ context, node });
   if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-    _values(context, node.arguments[0]).forEach((module) => {
+    _values({ context, expression: node.arguments[0] }).forEach((module) => {
       _import({ context, node, module, runtime: true });
     });
   } else if (access.method === "createRdbCrudClient") {
-    CoverageFactories.collect(context, node);
+    CoverageFactories.collect({ context, node });
   } else if (access.method === "createDexieCrudClient") {
     context.calls.push(
-      _site(context, node, {
-        method: "crud",
-        kind: "local",
-        transport: "dexie",
-        target:
-          _values(context, _property(node.arguments[0], "modelName"))[0] ??
-          "dynamic:modelName",
+      _site({
+        context,
+        node,
+        data: {
+          method: "crud",
+          kind: "local",
+          transport: "dexie",
+          target:
+            _values({
+              context,
+              expression: _property({
+                node: node.arguments[0],
+                name: "modelName",
+              }),
+            })[0] ?? "dynamic:modelName",
+        },
       }),
     );
   } else if (!_remoteCall({ context, node, access })) {
@@ -326,65 +349,15 @@ function _visit(options: {
   });
 }
 
-function _recordRoute(options: {
-  context: Readonly<CoverageContext>;
-  prefix: string;
-  route: ts.ObjectLiteralElementLike;
-}): void {
-  const { context, prefix, route } = options;
-  if (
-    !ts.isPropertyAssignment(route) ||
-    !ts.isObjectLiteralExpression(route.initializer)
-  ) {
-    return;
-  }
-  route.initializer.properties.forEach((operation) => {
-    const method = _name(operation.name);
-    const path = _name(route.name);
-    if (path !== undefined && method && HTTP_METHODS.has(method)) {
-      context.routes.push(
-        _site(context, operation, {
-          method,
-          target: `${prefix}${path}`,
-          kind: "route",
-          transport: "server",
-          ...(`${prefix}${path}` === "chat/:workspaceId/session-secret"
-            ? { nativeOnly: true }
-            : {}),
-        }),
-      );
-    }
-  });
-}
-
-function _routes(options: {
-  context: Readonly<CoverageContext>;
-  node: ts.Node;
-}): void {
-  const { context, node } = options;
-  if (
-    ts.isCallExpression(node) &&
-    _access(context, node).method === "defineRoutes"
-  ) {
-    const prefix = _values(context, node.arguments[0])[0];
-    const definitions = node.arguments[1];
-    if (prefix && definitions && ts.isObjectLiteralExpression(definitions)) {
-      definitions.properties.forEach((route) => {
-        _recordRoute({ context, prefix, route });
-      });
-    }
-  }
-  ts.forEachChild(node, (child) => {
-    _routes({ context, node: child });
-  });
-}
-
-/** Walks checked-in sources to collect routes and unmanaged operations. */
+/**
+ * Walks the supplied source tree to collect routes and unmanaged
+ * operations.
+ */
 export const CoverageScan = {
   /** Lists inventory source files under one repository directory. */
   files: _files,
   /** Records typed server routes from a source file. */
-  routes: _routes,
+  routes: CoverageScanRoutes.routes,
   /** Records data operations from a non-server source file. */
   visit: _visit,
 };

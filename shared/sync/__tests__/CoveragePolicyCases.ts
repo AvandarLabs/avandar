@@ -1,7 +1,8 @@
+import { prop, propEq, propNotEq } from "@avandar/utils";
 /** Coverage policy rejects protected writes, unknown routes and stale lists. */
 import { afterEach, describe, expect, it } from "vitest";
 import { CoverageFixtures } from "$/sync/__tests__/CoverageFixtures.ts";
-import { AccessTables } from "$/sync/accessTables.ts";
+import { AccessTables } from "$/sync/AccessTables.ts";
 import { checkCoverage, inventory } from "$/sync/checkCoverage.ts";
 import type { CallSite } from "$/sync/checkCoverage.ts";
 
@@ -89,20 +90,16 @@ const rows = remote.from("workspace_invites"); return rows.delete(); }`,
       "src/clients/permissions/Helper.ts":
         'export function readRoles(dbClient) { return dbClient.from("role_group_app_roles").select("app"); }',
     });
-    const helpers = inventory(root).filter((site) => {
-      return site.accessHelper;
-    });
+    const helpers = inventory(root).filter(prop("accessHelper"));
     expect(() => {
       AccessTables.check({
-        schemaTables: AccessTables.definitions.map((table) => {
-          return table.name;
-        }),
+        schemaTables: AccessTables.definitions.map(prop("name")),
         helperTables: helpers.map((site) => {
           return { table: site.target, evidence: `${site.file}:${site.line}` };
         }),
-        definitions: AccessTables.definitions.filter((table) => {
-          return table.name !== "role_group_app_roles";
-        }),
+        definitions: AccessTables.definitions.filter(
+          propNotEq("name", "role_group_app_roles"),
+        ),
       });
     }).toThrow(/Missing helper table role_group_app_roles.*Helper\.ts/);
   });
@@ -197,11 +194,10 @@ const rows = remote.from("workspace_invites"); return rows.delete(); }`,
         "src/features/Rows.ts": `db.from(${expression}).delete();`,
       });
       const sites = inventory(root);
-      expect(
-        sites.map(({ target }) => {
-          return target;
-        }),
-      ).toEqual(["dynamic:unresolved", "workspace_invites"]);
+      expect(sites.map(prop("target"))).toEqual([
+        "dynamic:unresolved",
+        "workspace_invites",
+      ]);
       expect(() => {
         checkCoverage(sites, sites);
       }).toThrow(/Commandless.*workspace_invites/);
@@ -213,9 +209,7 @@ const rows = remote.from("workspace_invites"); return rows.delete(); }`,
       "supabase/functions/chat/ChatRoutes.ts": CoverageFixtures.routes,
       "src/features/Chat.ts": `export function send(route: "chat/:workspaceId/messages" | "chat/:workspaceId/title/:promptId") { return APIClient.post({ route }); }`,
     });
-    const calls = inventory(root).filter((site) => {
-      return site.transport === "api";
-    });
+    const calls = inventory(root).filter(propEq("transport", "api"));
     expect(
       calls.map((site) => {
         return [site.method, site.target, site.kind];
@@ -300,11 +294,7 @@ return client.invokeFunction({ route, method }); }`,
       ["remove", "mutation"],
       ["save", "mutation"],
     ]);
-    expect(
-      operations.find((site) => {
-        return site.symbol === "getRows";
-      }),
-    ).toMatchObject({
+    expect(operations.find(propEq("symbol", "getRows"))).toMatchObject({
       file: "src/clients/queries.ts",
       line: 2,
       owner: "clients",

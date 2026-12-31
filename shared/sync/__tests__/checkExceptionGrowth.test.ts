@@ -22,9 +22,9 @@ function _repository(list?: readonly CallSite[]): string {
     "README.md": "Synthetic growth fixture\n",
     ...(list ? { [LIST_PATH]: JSON.stringify(list) } : {}),
   });
-  CoverageFixtures.git(root, ["init", "-q"]);
-  CoverageFixtures.commit(root, "test: base");
-  CoverageFixtures.git(root, ["branch", "comparison-base"]);
+  CoverageFixtures.git({ root, args: ["init", "-q"] });
+  CoverageFixtures.commit({ root, message: "test: base" });
+  CoverageFixtures.git({ root, args: ["branch", "comparison-base"] });
   return root;
 }
 
@@ -34,11 +34,11 @@ function _commitList(options: {
 }): string {
   const { root, list } = options;
   writeFileSync(join(root, LIST_PATH), JSON.stringify(list));
-  return CoverageFixtures.commit(root, "test: change exceptions");
+  return CoverageFixtures.commit({ root, message: "test: change exceptions" });
 }
 
 function _cli(options: { root: string; base?: string }): {
-  status: number | null;
+  status?: number;
   output: string;
 } {
   const { root, base = "comparison-base" } = options;
@@ -54,7 +54,10 @@ function _cli(options: { root: string; base?: string }): {
   if (result.error) {
     throw result.error;
   }
-  return { status: result.status, output: `${result.stdout}${result.stderr}` };
+  return {
+    status: result.status ?? undefined,
+    output: `${result.stdout}${result.stderr}`,
+  };
 }
 
 afterEach(CoverageFixtures.removeAll);
@@ -89,7 +92,7 @@ describe("exception growth", () => {
 
   it("prints committed identities, totals and every addition before failing", () => {
     const root = _repository([SITE]);
-    const base = CoverageFixtures.git(root, ["rev-parse", "HEAD"]);
+    const base = CoverageFixtures.git({ root, args: ["rev-parse", "HEAD"] });
     const extra = { ...SITE, target: "maps", symbol: "getMaps" };
     const head = _commitList({
       root,
@@ -139,12 +142,15 @@ describe("exception growth", () => {
 
   it("uses the merge base when the requested branch has diverged", () => {
     const root = _repository([SITE]);
-    const base = CoverageFixtures.git(root, ["rev-parse", "HEAD"]);
-    const branch = CoverageFixtures.git(root, ["branch", "--show-current"]);
+    const base = CoverageFixtures.git({ root, args: ["rev-parse", "HEAD"] });
+    const branch = CoverageFixtures.git({
+      root,
+      args: ["branch", "--show-current"],
+    });
     _commitList({ root, list: [SITE, { ...SITE, target: "maps" }] });
-    CoverageFixtures.git(root, ["checkout", "-q", "comparison-base"]);
+    CoverageFixtures.git({ root, args: ["checkout", "-q", "comparison-base"] });
     _commitList({ root, list: [SITE, { ...SITE, target: "datasets" }] });
-    CoverageFixtures.git(root, ["checkout", "-q", branch]);
+    CoverageFixtures.git({ root, args: ["checkout", "-q", branch] });
     const result = _cli({ root });
     expect(result.status).toBe(1);
     expect(result.output).toContain(`Base ${base}: 1 exceptions`);
@@ -172,15 +178,25 @@ describe("exception growth", () => {
   it("rejects a shallow clone with a complete-history remedy", () => {
     const root = _repository([SITE]);
     const clone = CoverageFixtures.create({});
-    CoverageFixtures.git(root, [
-      "clone",
-      "-q",
-      "--depth=1",
-      `file://${root}`,
-      clone,
-    ]);
+    CoverageFixtures.git({
+      root,
+      args: ["clone", "-q", "--depth=1", `file://${root}`, clone],
+    });
     const result = _cli({ root: clone, base: "HEAD" });
     expect(result.status).toBe(1);
     expect(result.output).toMatch(/shallow.*Fetch.*complete/i);
+  });
+
+  it("identifies the revision containing a malformed exception record", () => {
+    const root = _repository([SITE]);
+    writeFileSync(join(root, LIST_PATH), JSON.stringify([{}]));
+    const head = CoverageFixtures.commit({
+      root,
+      message: "test: write an invalid operation",
+    });
+
+    const result = _cli({ root });
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(`Invalid exception list at ${head}`);
   });
 });

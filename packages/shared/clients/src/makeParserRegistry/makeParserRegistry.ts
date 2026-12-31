@@ -157,6 +157,22 @@ export function getErrorMap({
   };
 }
 
+function _stripWriteKeys<T extends UnknownObject>({
+  dbObj,
+  dbKeys,
+}: {
+  dbObj: T;
+  dbKeys: readonly string[];
+}): T {
+  // Only pass the keys defined in the database. Some databases
+  // can reject inputs with extra keys
+  const strippedDBObj = pick(dbObj, dbKeys);
+
+  // the pick operation may have added some `undefined` values
+  // back in, so we need to drop them
+  return excludeUndefinedDeep(strippedDBObj) as T;
+}
+
 function _getDbKeys<M extends CrudModelSpec>(
   config: ParserRegistrySchemaConfig<M>,
 ): ReadonlyArray<DBReadKey<M>> {
@@ -166,6 +182,50 @@ function _getDbKeys<M extends CrudModelSpec>(
       DBReadKey<M>
     >)
   );
+}
+
+function _buildParserRegistry<M extends CrudModelSpec>(
+  config: {
+    modelName: M["modelName"];
+  } & ParserRegistrySchemaConfig<M> &
+    CrudTransformerFunctions<M>,
+): ModelCrudParserRegistry<M> {
+  const dbKeys = Object.freeze([..._getDbKeys(config)]);
+  const undefinableKeys = _getUndefinableKeys(config.DBReadSchema);
+
+  return {
+    ...config,
+    dbKeys,
+    fromDBReadToModelRead: (data: M["DBRead"]) => {
+      return config.fromDBReadToModelRead(
+        // run the DBReadSchema parser to be extra sure we are receiving
+        // a valid DBRead model
+        config.DBReadSchema.parse(
+          _withAbsentUndefinableKeys({ data, undefinableKeys }),
+          {
+            error: getErrorMap({
+              modelName: config.modelName,
+              schemaName: "DBReadSchema",
+            }),
+          },
+        ),
+      );
+    },
+
+    fromModelInsertToDBInsert: (modelObj: M["Insert"]): M["DBInsert"] => {
+      return _stripWriteKeys({
+        dbObj: config.fromModelInsertToDBInsert(modelObj),
+        dbKeys,
+      });
+    },
+
+    fromModelUpdateToDBUpdate: (modelObj: M["Update"]): M["DBUpdate"] => {
+      return _stripWriteKeys({
+        dbObj: config.fromModelUpdateToDBUpdate(modelObj),
+        dbKeys,
+      });
+    },
+  };
 }
 
 /**
@@ -178,58 +238,6 @@ export function makeParserRegistry<M extends CrudModelSpec = never>(): {
   build: ParserRegistryBuilderFn<M>;
 } {
   return {
-    build: (
-      config: {
-        modelName: M["modelName"];
-      } & ParserRegistrySchemaConfig<M> &
-        CrudTransformerFunctions<M>,
-    ): ModelCrudParserRegistry<M> => {
-      const dbKeys = _getDbKeys(config);
-      const undefinableKeys = _getUndefinableKeys(config.DBReadSchema);
-
-      return {
-        ...config,
-        dbKeys: Object.freeze([...dbKeys]),
-        fromDBReadToModelRead: (data: M["DBRead"]) => {
-          return config.fromDBReadToModelRead(
-            // run the DBReadSchema parser to be extra sure we are receiving
-            // a valid DBRead model
-            config.DBReadSchema.parse(
-              _withAbsentUndefinableKeys({ data, undefinableKeys }),
-              {
-                error: getErrorMap({
-                  modelName: config.modelName,
-                  schemaName: "DBReadSchema",
-                }),
-              },
-            ),
-          );
-        },
-
-        fromModelInsertToDBInsert: (modelObj: M["Insert"]): M["DBInsert"] => {
-          const dbObj = config.fromModelInsertToDBInsert(modelObj);
-
-          // Only pass the keys defined in the database. Some databases
-          // can reject inputs with extra keys
-          const strippedDBObj = pick(dbObj, dbKeys);
-
-          // the pick operation may have added some `undefined` values
-          // back in, so we need to drop them
-          return excludeUndefinedDeep(strippedDBObj) as M["DBInsert"];
-        },
-
-        fromModelUpdateToDBUpdate: (modelObj: M["Update"]): M["DBUpdate"] => {
-          const dbObj = config.fromModelUpdateToDBUpdate(modelObj);
-
-          // Only pass the keys defined in the database. Some databases
-          // can reject inputs with extra keys
-          const strippedDBObj = pick(dbObj, dbKeys);
-
-          // the pick operation may have added some `undefined` values
-          // back in, so we need to drop them
-          return excludeUndefinedDeep(strippedDBObj) as M["DBUpdate"];
-        },
-      };
-    },
+    build: _buildParserRegistry,
   };
 }

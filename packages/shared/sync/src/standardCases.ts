@@ -1,15 +1,22 @@
-import type { Catalog, CatalogTable } from "@sync/src/register.types.ts";
+import { prop, propNotEq } from "@avandar/utils";
+import type {
+  Catalog,
+  CatalogTable,
+} from "@sync/src/register/register.types.ts";
+
+const CASE_NAMES = [
+  "create",
+  "edit",
+  "delete",
+  "restart",
+  "repeat",
+  "refuse",
+  "conflict",
+  "lostAccess",
+] as const;
 
 /** Contract scenarios generated for discovered CRUD clients. */
-export type ClientCaseName =
-  | "create"
-  | "edit"
-  | "delete"
-  | "restart"
-  | "repeat"
-  | "refuse"
-  | "conflict"
-  | "lostAccess";
+export type ClientCaseName = (typeof CASE_NAMES)[number];
 /** Adapter boundary that runs a case against a real client and host. */
 export type ClientCaseAdapter = {
   runCase: (test: {
@@ -34,10 +41,7 @@ const PENDING: Partial<Record<ClientCaseName, string>> = {
 
 function _applicableCases(table: Readonly<CatalogTable>): ClientCaseName[] {
   const insert =
-    table.writable &&
-    table.columns.some(({ writePolicy }) => {
-      return writePolicy !== "read_only";
-    });
+    table.writable && table.columns.some(propNotEq("writePolicy", "read_only"));
   const update =
     table.writable &&
     table.columns.some(({ writePolicy }) => {
@@ -53,7 +57,7 @@ function _applicableCases(table: Readonly<CatalogTable>): ClientCaseName[] {
     conflict: update,
     lostAccess: true,
   };
-  return (Object.keys(applicable) as ClientCaseName[]).filter((name) => {
+  return CASE_NAMES.filter((name) => {
     return applicable[name];
   });
 }
@@ -80,14 +84,16 @@ function _case(options: {
   };
 }
 
-/** Derives standard contract checks from discovered table write facts. */
+/**
+ * Returns applicable standard-client checks for a catalog, for example for
+ * host-backed testing. Each case runs through an adapter or carries a
+ * pending reason.
+ */
 export function standardCases(
   catalog: Readonly<Catalog>,
 ): readonly ClientCase[] {
   return [...catalog.tables]
-    .filter(({ standard }) => {
-      return standard;
-    })
+    .filter(prop("standard"))
     .sort((a, b) => {
       return a.name.localeCompare(b.name);
     })

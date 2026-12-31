@@ -33,7 +33,7 @@ export type SchemaRelation = {
 export type SchemaFacts = {
   tables: SchemaRelation[];
   views: SchemaRelation[];
-  enums: Record<string, string[]>;
+  enums: Partial<Record<string, string[]>>;
 };
 /** Client factory metadata registered during isolated discovery builds. */
 export type ClientSpec = {

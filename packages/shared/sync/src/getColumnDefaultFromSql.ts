@@ -1,4 +1,4 @@
-import type { CatalogColumn } from "@sync/src/register.types.ts";
+import type { CatalogColumn } from "@sync/src/register/register.types.ts";
 
 const STRING_ESCAPES: Readonly<Record<string, string>> = {
   "''": "'",
@@ -42,8 +42,10 @@ function _stringDefault({
 }
 
 /**
- * Returns the catalog value of a Postgres default for client discovery.
- * Dynamic defaults retain their source so inserts can supply the value.
+ * Converts SQL defaults for the column catalog built by _column.
+ * Literals carry their value and dynamic defaults carry a tag resolved on
+ * insert.
+ * Unsupported expressions cause an error.
  */
 export function getColumnDefaultFromSql({
   sql,

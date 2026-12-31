@@ -38,11 +38,11 @@ const EXIT_MESSAGE = "Standard host exited before replying";
 const REQUEST_TIMEOUT_MS = 3_000;
 const SHUTDOWN_STEP_MS = 500;
 
-function _send<T>(options: {
+function _send(options: {
   state: ChannelState;
   stop: Stop;
   input: unknown;
-}): Promise<T> {
+}): Promise<unknown> {
   const { state, stop, input } = options;
   return new Promise<unknown>((resolve, reject) => {
     if (state.terminalError) {
@@ -67,7 +67,7 @@ function _send<T>(options: {
     } catch (error) {
       stop(error instanceof Error ? error : new Error(String(error)));
     }
-  }) as Promise<T>;
+  });
 }
 
 function _receive(options: {
@@ -238,12 +238,12 @@ function _start(start: () => HostChild): {
 }
 
 /**
- * Gives `openStandardHost` a temporary store and a FIFO command channel.
+ * Gives `StandardCasesHost.open` a temporary store and a FIFO command channel.
  * A lost reply invalidates the stream because replies have no request IDs.
  */
 export function openStandardHostChannel(start: () => HostChild): {
   dbPath: string;
-  command: <T>(input: unknown) => Promise<T>;
+  command: (input: unknown) => Promise<unknown>;
   close: () => Promise<void>;
 } {
   const { state, dbPath, removeStore } = _start(start);
@@ -273,8 +273,8 @@ export function openStandardHostChannel(start: () => HostChild): {
   const detach = _listen({ state, stop, onClose });
   return {
     dbPath,
-    command: <T>(input: unknown) => {
-      return _send<T>({ state, stop, input });
+    command: (input: unknown) => {
+      return _send({ state, stop, input });
     },
     close: async () => {
       stop(new Error("Standard host closed"));

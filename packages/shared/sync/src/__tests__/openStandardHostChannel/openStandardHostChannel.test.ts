@@ -30,13 +30,11 @@ function _fixture() {
   return { child, write, channel, directory };
 }
 
-type Failure = {
+const failures: Array<{
   name: string;
   trigger: (fixture: ReturnType<typeof _fixture>) => void | Promise<unknown>;
   message: RegExp;
-};
-
-const failures: Failure[] = [
+}> = [
   {
     name: "a child process error",
     trigger: ({ child }) => {

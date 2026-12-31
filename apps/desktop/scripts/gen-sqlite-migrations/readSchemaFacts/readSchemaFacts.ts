@@ -1,7 +1,7 @@
 import { maskSql } from "../makeBaselineSql/maskSql.ts";
 import { splitSqlStatements } from "../splitSqlStatements/splitSqlStatements.ts";
-import { applySchemaGrant } from "./readSchemaGrants.ts";
-import type { Grants, RelationGrants } from "./readSchemaGrants.ts";
+import { applySchemaGrant } from "./applySchemaGrant.ts";
+import type { Grants, RelationGrants } from "./applySchemaGrant.ts";
 import type {
   SchemaColumn,
   SchemaFacts,
@@ -71,35 +71,17 @@ function _foreignKey({
   };
 }
 
-function _readColumn({ item, atoms, table }: ItemContext): void {
-  const parsed =
-    /^"?(\w+)"? ((?:public\.)?\w+(?: precision| with(?:out)? time zone| varying)?(?: § ?\d+)?(?: ?\[\])?)(.*)$/i.exec(
-      item,
-    );
-  if (!parsed || /^(constraint|exclude|like)$/i.test(parsed[1]!)) {
-    throw new Error(
-      `Unsupported SQL column in ${table.name}. Teach readSchemaFacts this declaration.`,
-    );
-  }
-  const [, columnName, declaredType, clauses = ""] = parsed;
-  const column: SchemaColumn = {
-    name: columnName!,
-    type: _restore({ text: declaredType!, atoms })
-      .toLowerCase()
-      .replace(" []", "[]"),
-    nullable: !/\b(?:not null|primary key)\b/i.test(clauses),
-  };
-  const defaultMatch =
-    /\bdefault (.*?)(?= (?:not null|null|primary key|unique|references|check|constraint|generated)\b|$)/i.exec(
-      clauses,
-    );
-  const generated = /\bgenerated always as § ?(\d+) stored\b/i.exec(clauses);
-  if (defaultMatch) {
-    column.defaultSql = _restore({ text: defaultMatch[1]!, atoms });
-  }
-  if (generated) {
-    column.generatedSql = atoms[Number(generated[1])]!.slice(1, -1).trim();
-  }
+function _applyColumnConstraints({
+  clauses,
+  atoms,
+  table,
+  column,
+}: {
+  clauses: string;
+  atoms: string[];
+  table: SchemaRelation;
+  column: SchemaColumn;
+}): void {
   if (/\bprimary key\b/i.test(clauses)) {
     table.primaryKey.push(column.name);
   }
@@ -112,6 +94,41 @@ function _readColumn({ item, atoms, table }: ItemContext): void {
       _foreignKey({ text: reference[0], atoms, columns: [column.name] }),
     );
   }
+}
+
+function _readColumn({ item, atoms, table }: ItemContext): void {
+  const parsed =
+    /^"?(\w+)"? ((?:public\.)?\w+(?: precision| with(?:out)? time zone| varying)?(?: § ?\d+)?(?: ?\[\])?)(.*)$/i.exec(
+      item,
+    );
+  if (!parsed || /^(constraint|exclude|like)$/i.test(parsed[1]!)) {
+    throw new Error(
+      `Unsupported SQL column in ${table.name}. Teach readSchemaFacts this declaration.`,
+    );
+  }
+  const [, columnName, declaredType, clauses = ""] = parsed;
+  const name = columnName!;
+  const type = _restore({ text: declaredType!, atoms })
+    .toLowerCase()
+    .replace(" []", "[]");
+  const nullable = !/\b(?:not null|primary key)\b/i.test(clauses);
+  const defaultMatch =
+    /\bdefault (.*?)(?= (?:not null|null|primary key|unique|references|check|constraint|generated)\b|$)/i.exec(
+      clauses,
+    );
+  const generated = /\bgenerated always as § ?(\d+) stored\b/i.exec(clauses);
+  const column: SchemaColumn = {
+    name,
+    type,
+    nullable,
+    ...(defaultMatch
+      ? { defaultSql: _restore({ text: defaultMatch[1]!, atoms }) }
+      : {}),
+    ...(generated
+      ? { generatedSql: atoms[Number(generated[1])]!.slice(1, -1).trim() }
+      : {}),
+  };
+  _applyColumnConstraints({ clauses, atoms, table, column });
   table.columns.push(column);
 }
 
@@ -184,11 +201,15 @@ function _readDeclaration({
     "i",
   ).exec(text);
   if (enumeration && (!enumeration[1] || enumeration[1] === "public")) {
-    facts.enums[enumeration[2]!] = _list(atoms[Number(enumeration[3])]!).map(
-      (value) => {
-        return value.slice(1, -1).replaceAll("''", "'");
-      },
-    );
+    const values = _list(atoms[Number(enumeration[3])]!).map((value) => {
+      return value.slice(1, -1).replaceAll("''", "'");
+    });
+    Object.defineProperty(facts.enums, enumeration[2]!, {
+      value: values,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
   }
   if (table && (!table[1] || table[1] === "public")) {
     if (

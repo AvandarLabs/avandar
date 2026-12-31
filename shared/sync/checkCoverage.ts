@@ -1,12 +1,16 @@
 import { readFileSync } from "node:fs";
 import { relative } from "node:path";
+import { identity, makeMap } from "@avandar/utils";
 import ts from "typescript";
-import { AccessTables } from "$/sync/accessTables.ts";
+import { AccessTables } from "$/sync/AccessTables.ts";
 import { CoverageScan } from "$/sync/CoverageScan.ts";
-import { CoverageSource } from "$/sync/CoverageSource.ts";
-import type { CallSite, CoverageContext } from "$/sync/CoverageSource.ts";
+import { CoverageSource } from "$/sync/CoverageSource/CoverageSource.ts";
+import type {
+  CallSite,
+  CoverageContext,
+} from "$/sync/CoverageSource/CoverageSource.ts";
 
-export type { CallSite } from "$/sync/CoverageSource.ts";
+export type { CallSite } from "$/sync/CoverageSource/CoverageSource.ts";
 
 const { key: _key } = CoverageSource;
 
@@ -26,19 +30,17 @@ function _inventoryFiles(root: string): string[] {
 function _inventorySources(
   files: readonly string[],
 ): Map<string, ts.SourceFile> {
-  return new Map(
-    files.map((file) => {
-      return [
+  return makeMap(files, {
+    keyFn: identity,
+    valueFn: (file) => {
+      return ts.createSourceFile(
         file,
-        ts.createSourceFile(
-          file,
-          readFileSync(file, "utf8"),
-          ts.ScriptTarget.Latest,
-          true,
-        ),
-      ];
-    }),
-  );
+        readFileSync(file, "utf8"),
+        ts.ScriptTarget.Latest,
+        true,
+      );
+    },
+  });
 }
 
 function _inventoryProgram(options: {
@@ -97,11 +99,11 @@ function _scanSources(options: {
     });
   });
   const deferred = [...fallbacks.values()].flat();
-  const unique = new Map(
-    [...routes, ...calls, ...deferred].map((site) => {
-      return [`${_key(site)}:${site.line}:${site.column}`, site];
-    }),
-  );
+  const unique = makeMap([...routes, ...calls, ...deferred], {
+    keyFn: (site) => {
+      return `${_key(site)}:${site.line}:${site.column}`;
+    },
+  });
   return [...unique.values()].sort((a, b) => {
     return (
       a.file.localeCompare(b.file) ||
@@ -111,11 +113,7 @@ function _scanSources(options: {
   });
 }
 
-/**
- * Finds application data operations without importing or executing app modules.
- * Server definitions supply typed route targets, including dynamic path parts.
- */
-export function inventory(root: string): CallSite[] {
+function _inventory(root: string): CallSite[] {
   const files = _inventoryFiles(root);
   const sources = _inventorySources(files);
   return _scanSources({
@@ -125,11 +123,7 @@ export function inventory(root: string): CallSite[] {
   });
 }
 
-/**
- * Requires an exact multiset of unmanaged sites with current location evidence.
- * Neither an unlisted operation nor a stale exception can silently pass.
- */
-export function checkCoverage(
+function _checkCoverage(
   current: readonly CallSite[],
   baseline: readonly CallSite[],
 ): void {
@@ -146,7 +140,8 @@ export function checkCoverage(
       if (
         site.kind === "mutation" &&
         AccessTables.get(site.target) &&
-        (!site.command || site.command !== AccessTables.commandFor(site))
+        (!site.command ||
+          site.command !== AccessTables.getCommandFromCallSite(site))
       ) {
         throw new Error(
           `Commandless access-table mutation at ${site.file}:${site.line ?? 1} ${site.symbol} ${site.method} ${site.target}. Use the table's named command; generic row writes are not allowed.`,
@@ -170,3 +165,32 @@ export function checkCoverage(
     );
   }
 }
+
+/** Scans and verifies the static inventory without running application code. */
+const SyncCoverage = {
+  /**
+   * Finds application data operations without importing or executing app
+   * modules. Server definitions supply typed route targets, including
+   * dynamic path parts.
+   */
+  inventory: _inventory,
+  /**
+   * Requires an exact multiset of unmanaged sites with current location
+   * evidence. Neither an unlisted operation nor a stale exception can
+   * silently pass.
+   */
+  checkCoverage: _checkCoverage,
+};
+
+/**
+ * Finds application data operations without importing or executing app
+ * modules. Server definitions supply typed route targets, including
+ * dynamic path parts.
+ */
+export const inventory = SyncCoverage.inventory;
+/**
+ * Requires an exact multiset of unmanaged sites with current location
+ * evidence. Neither an unlisted operation nor a stale exception can
+ * silently pass.
+ */
+export const checkCoverage = SyncCoverage.checkCoverage;

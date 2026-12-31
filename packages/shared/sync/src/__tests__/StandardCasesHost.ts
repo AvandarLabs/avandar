@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { makeObjectFromEntries, matchLiteral, pickProps } from "@avandar/utils";
 import { openStandardHostChannel } from "@sync/src/__tests__/openStandardHostChannel/openStandardHostChannel.ts";
 import {
   TEST_WORKSPACE_ID,
@@ -9,10 +10,14 @@ import {
 } from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
 import { bindCrud } from "@sync/src/bindCrud/bindCrud.ts";
 import { expect } from "vitest";
+import { z } from "zod";
 import type { HostChild } from "@sync/src/__tests__/openStandardHostChannel/openStandardHostChannel.ts";
 import type { StandardModel } from "@sync/src/__tests__/standardCases.fixtures.ts";
 import type { SyncRow } from "@sync/src/bindCrud/bindCrud.ts";
-import type { Catalog, CatalogTable } from "@sync/src/register.types.ts";
+import type {
+  Catalog,
+  CatalogTable,
+} from "@sync/src/register/register.types.ts";
 import type {
   ClientCaseAdapter,
   ClientCaseName,
@@ -24,19 +29,21 @@ const hostDirectory = fileURLToPath(
 const targetDirectory = fileURLToPath(
   new URL("../../../../../.temp/standard-cases-target/", import.meta.url),
 );
-type RecordedOperation = {
-  operationId: string;
-  state: string;
-  requestBytes: number[];
-  refusalReason: string | null;
-};
-type DispatchResult = {
-  error: string | null;
-  requests: Array<{ route: string; bytes: number[] }>;
-};
-
-/** Builds the real stdio test host once for the standard client suite. */
-export function buildStandardHost(): void {
+const WireBytes = z.array(z.number().int().min(0).max(255));
+const RecordedOperations = z.array(
+  z.looseObject({
+    operationId: z.string(),
+    state: z.string(),
+    requestBytes: WireBytes,
+    refusalReason: z.string().nullable(),
+  }),
+);
+const DispatchReply = z.looseObject({
+  error: z.string().nullable(),
+  requests: z.array(z.looseObject({ route: z.string(), bytes: WireBytes })),
+});
+type DispatchResult = z.output<typeof DispatchReply>;
+function _buildStandardHost(): void {
   const result = spawnSync(
     "cargo",
     [
@@ -58,7 +65,7 @@ export function buildStandardHost(): void {
   }
 }
 
-type Command = <T>(input: unknown) => Promise<T>;
+type Command = (input: unknown) => Promise<unknown>;
 type Controls = ReturnType<typeof _controls>;
 type CaseContext = {
   controls: Controls;
@@ -82,8 +89,7 @@ function _spawn(): HostChild {
   ) as unknown as HostChild;
 }
 
-/** Opens a Rust host with line-delimited requests and scripted replies. */
-export async function openStandardHost(
+async function _openStandardHost(
   catalog: Catalog,
 ): Promise<
   Controls & { adapter: ClientCaseAdapter; close: () => Promise<void> }
@@ -119,20 +125,20 @@ function _controls(options: { catalog: Catalog; command: Command }) {
       return () => {};
     },
   };
-  function client(table: string) {
+  const client = (table: string) => {
     return bindCrud<StandardModel>(
       { modelName: table, tableName: table, dbTablePrimaryKey: "id" },
       host,
     );
-  }
+  };
   return {
     command,
     client,
-    operations: () => {
-      return command<RecordedOperation[]>({ kind: "operations" });
+    operations: async () => {
+      return RecordedOperations.parse(await command({ kind: "operations" }));
     },
-    dispatch: (input: { kind: "send" | "pull"; reply: unknown }) => {
-      return command<DispatchResult>(input);
+    dispatch: async (input: { kind: "send" | "pull"; reply: unknown }) => {
+      return DispatchReply.parse(await command(input));
     },
     accept: () => {
       return _accept(command);
@@ -152,34 +158,38 @@ function _controls(options: { catalog: Catalog; command: Command }) {
     },
   };
 }
-function _snapshot(options: {
+async function _snapshot(options: {
   catalog: Catalog;
   command: Command;
   rows: Record<string, SyncRow[]>;
 }): Promise<DispatchResult> {
   const { catalog, command, rows } = options;
-  return command({
-    kind: "pull",
-    reply: {
-      complete: true,
-      rows: Object.fromEntries(
-        catalog.tables.map(({ name }) => {
-          return [name, rows[name] ?? []];
-        }),
-      ),
-    },
-  });
+  return DispatchReply.parse(
+    await command({
+      kind: "pull",
+      reply: {
+        complete: true,
+        rows: makeObjectFromEntries(
+          catalog.tables.map(({ name }) => {
+            return [name, rows[name] ?? []];
+          }),
+        ),
+      },
+    }),
+  );
 }
 async function _accept(command: Command): Promise<DispatchResult> {
-  const nextOperation = (
-    await command<RecordedOperation[]>({ kind: "operations" })
+  const nextOperation = RecordedOperations.parse(
+    await command({ kind: "operations" }),
   ).find((op) => {
     return op.state === "waiting" || op.state === "sending";
   });
-  return command({
-    kind: "send",
-    reply: { operationId: nextOperation?.operationId, status: "accepted" },
-  });
+  return DispatchReply.parse(
+    await command({
+      kind: "send",
+      reply: { operationId: nextOperation?.operationId, status: "accepted" },
+    }),
+  );
 }
 async function _runCreate({
   api,
@@ -274,9 +284,7 @@ async function _runRefuse({
   expect(refusal.error).toBeNull();
   expect(await api.getById({ id })).toMatchObject({ [field]: "North" });
   expect(
-    (await controls.operations()).map(({ state, refusalReason }) => {
-      return { state, refusalReason };
-    }),
+    (await controls.operations()).map(pickProps(["state", "refusalReason"])),
   ).toEqual([
     { state: "accepted", refusalReason: null },
     { state: "refused", refusalReason: "forbidden" },
@@ -310,21 +318,54 @@ async function _runCase({
     await _runCreate(context);
     return;
   }
-  await api.update({ id: context.id, data: { [context.field]: "South" } });
-  switch (name) {
-    case "edit":
-      await _runEdit(context);
-      return;
-    case "restart":
-      await _runRestart(context);
-      return;
-    case "repeat":
-      await _runRepeat(context);
-      return;
-    case "refuse":
-      await _runRefuse(context);
-      return;
-    default:
-      throw new Error(`No runnable capability for ${name}`);
-  }
+  await _runNamedCase({ context, name });
 }
+
+async function _runNamedCase({
+  context,
+  name,
+}: {
+  context: CaseContext;
+  name: Exclude<ClientCaseName, "create">;
+}): Promise<void> {
+  const { api } = context;
+  await api.update({ id: context.id, data: { [context.field]: "South" } });
+  const unavailable = () => {
+    throw new Error(`No runnable capability for ${name}`);
+  };
+  const handlers = {
+    edit: () => {
+      return _runEdit(context);
+    },
+    restart: () => {
+      return _runRestart(context);
+    },
+    repeat: () => {
+      return _runRepeat(context);
+    },
+    refuse: () => {
+      return _runRefuse(context);
+    },
+    delete: unavailable,
+    conflict: unavailable,
+    lostAccess: unavailable,
+  } satisfies Record<typeof name, () => Promise<void>>;
+  if (!Object.hasOwn(handlers, name)) {
+    unavailable();
+  }
+  await matchLiteral(name, handlers);
+}
+
+/**
+ * Builds the real test executable and opens its scripted client contract
+ * host.
+ */
+export const StandardCasesHost = {
+  /** Builds the stdio executable once for the standard client suite. */
+  build: _buildStandardHost,
+  /**
+   * Returns a case adapter, scripted controls and a close function for an
+   * isolated store.
+   */
+  open: _openStandardHost,
+};

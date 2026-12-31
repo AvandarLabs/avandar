@@ -1,10 +1,11 @@
 import { collect, register } from "@avandar/sync";
+import { prop, propEq } from "@avandar/utils";
 import {
   facts,
   makeChildFacts,
   parsers,
 } from "@sync/src/__tests__/register.fixtures.ts";
-import { resetRegistrations } from "@sync/src/register.ts";
+import { resetRegistrations } from "@sync/src/register/register.ts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient.ts";
@@ -31,7 +32,6 @@ afterEach(() => {
   resetRegistrations();
   vi.unstubAllEnvs();
 });
-
 it("A new client registers without another list", () => {
   createRdbCrudClient({
     modelName: "ChartLabel",
@@ -66,7 +66,9 @@ it("collects a client with custom queries without constructing a session", () =>
       throw new Error("collection must not execute custom queries");
     },
   } as never);
-  collect(facts);
+  expect(collect(facts).tables).toEqual([
+    expect.objectContaining({ name: "chart_labels", standard: false }),
+  ]);
   expect(AvaSupabase.db).not.toHaveBeenCalled();
 });
 
@@ -141,11 +143,10 @@ it("excludes a reasoned server-only table and column", () => {
     parsers: { dbKeys: ["id", "workspace_id"] },
     serverOnly: { columns: { label: "licensed text" } },
   });
-  expect(
-    collect(facts).tables[0]?.columns.map((column) => {
-      return column.name;
-    }),
-  ).toEqual(["id", "workspace_id"]);
+  expect(collect(facts).tables[0]?.columns.map(prop("name"))).toEqual([
+    "id",
+    "workspace_id",
+  ]);
 });
 
 it.each(["constructor", "ordinary"])(
@@ -171,11 +172,11 @@ it("accepts an explicit reason for excluding the constructor column", () => {
     ...spec,
     serverOnly: { columns: { constructor: "Provider metadata" } },
   });
-  expect(
-    collect(schema).tables[0]?.columns.map(({ name }) => {
-      return name;
-    }),
-  ).toEqual(["id", "label", "workspace_id"]);
+  expect(collect(schema).tables[0]?.columns.map(prop("name"))).toEqual([
+    "id",
+    "label",
+    "workspace_id",
+  ]);
 });
 
 it("rejects unknown parser keys and unreadable columns", () => {
@@ -216,13 +217,11 @@ it("rejects an update grant without an insert grant", () => {
 it("keeps generated columns read-only despite a table write grant", () => {
   register(spec);
   const generated = structuredClone(facts);
-  generated.tables[0]!.columns.find((column) => {
-    return column.name === "label";
-  })!.generatedSql = "'generated'";
+  generated.tables[0]!.columns.find(propEq("name", "label"))!.generatedSql =
+    "'generated'";
   expect(
-    collect(generated).tables[0]?.columns.find((column) => {
-      return column.name === "label";
-    })?.writePolicy,
+    collect(generated).tables[0]?.columns.find(propEq("name", "label"))
+      ?.writePolicy,
   ).toBe("read_only");
 });
 
@@ -261,7 +260,7 @@ it("rejects ambiguous, nullable, and missing scope paths", () => {
   }).toThrow(/Unplaceable scope/);
 });
 
-it("requires account declaration for a relation without a workspace path", () => {
+it("assigns explicit account scope to a relation without a workspace path", () => {
   const scopedFacts = makeChildFacts();
   scopedFacts.tables[1]!.foreignKeys = [];
   register({
@@ -273,7 +272,7 @@ it("requires account declaration for a relation without a workspace path", () =>
   expect(collect(scopedFacts).tables[0]?.scope).toEqual({ account: true });
 });
 
-it("retains dynamic defaults as expressions without freezing identity or time", () => {
+it("retains the SQL expressions and runtime tags for UUID and person defaults", () => {
   register(spec);
   const defaults = structuredClone(facts);
   defaults.tables[0]!.columns[0]!.defaultSql = "gen_random_uuid()";
@@ -301,22 +300,18 @@ it.each([
 ])("preserves the Postgres string value of %s", (sql, value) => {
   register(spec);
   const defaults = structuredClone(facts);
-  defaults.tables[0]!.columns.find((column) => {
-    return column.name === "label";
-  })!.defaultSql = sql;
+  defaults.tables[0]!.columns.find(propEq("name", "label"))!.defaultSql = sql;
   expect(
-    collect(defaults).tables[0]?.columns.find((column) => {
-      return column.name === "label";
-    })?.defaultValue,
+    collect(defaults).tables[0]?.columns.find(propEq("name", "label"))
+      ?.defaultValue,
   ).toEqual({ kind: "literal", value });
 });
 
 it("rejects unsupported escapes instead of storing their spelling", () => {
   register(spec);
   const defaults = structuredClone(facts);
-  defaults.tables[0]!.columns.find((column) => {
-    return column.name === "label";
-  })!.defaultSql = "E'\\x0a'";
+  defaults.tables[0]!.columns.find(propEq("name", "label"))!.defaultSql =
+    "E'\\x0a'";
   expect(() => {
     return collect(defaults);
   }).toThrow(/Unsupported.*escape.*\\x.*(?:[Tt]each|[Cc]lassify)/);

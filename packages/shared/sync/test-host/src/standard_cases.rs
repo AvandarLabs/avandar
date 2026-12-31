@@ -7,7 +7,10 @@ use std::process::ExitCode;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sync_core::{Catalog, Core, DeliveryError, Operation, Read, Route, Transport, pull, send_next};
+use sync_core::{
+    Catalog, Core, DeliveryError, Operation, Read, Route, SyncError, Transport, pull, send_next,
+};
+use thiserror::Error;
 use uuid::Uuid;
 
 use crate::{PageOperationInput, PageReadInput};
@@ -21,12 +24,12 @@ struct Config {
     catalog: String,
 }
 
-struct ScriptedTransport {
-    reply: Value,
+struct ScriptedTransport<'reply> {
+    reply: &'reply Value,
     requests: RefCell<Vec<Value>>,
 }
 
-impl Transport for ScriptedTransport {
+impl Transport for ScriptedTransport<'_> {
     fn request(&self, route: Route, bytes: &[u8]) -> Result<Vec<u8>, DeliveryError> {
         self.requests.borrow_mut().push(json!({
             "route": match route { Route::Apply => "apply", Route::Pull => "pull" },
@@ -35,7 +38,7 @@ impl Transport for ScriptedTransport {
         if self.reply.get("unknown").and_then(Value::as_bool) == Some(true) {
             return Err(DeliveryError::unknown("scripted reply lost"));
         }
-        serde_json::to_vec(&self.reply)
+        serde_json::to_vec(self.reply)
             .map_err(|_| DeliveryError::never_sent("invalid scripted reply"))
     }
 }
@@ -47,15 +50,14 @@ struct StandardHost {
 }
 
 impl StandardHost {
-    fn open(config: Config) -> Result<Self, String> {
+    fn open(config: Config) -> Result<Self, RunError> {
         let catalog = Catalog::parse(
             config.catalog.as_bytes(),
             config.workspace_id,
             config.person_id,
         )
-        .map_err(|error| error.to_string())?;
-        let core =
-            Core::open(&config.db_path, catalog.clone()).map_err(|error| error.to_string())?;
+        .map_err(RunError::OpenCatalog)?;
+        let core = Core::open(&config.db_path, catalog.clone()).map_err(RunError::OpenStore)?;
         Ok(Self {
             core: Some(core),
             path: config.db_path,
@@ -95,9 +97,9 @@ impl StandardHost {
     }
 
     fn command(&mut self, input: &Value) -> Result<Value, String> {
-        match input.get("kind").and_then(Value::as_str) {
-            Some("request") => self.request(input["request"].clone()),
-            Some("restart") => {
+        match Command::parse(input)? {
+            Command::Request => self.request(input["request"].clone()),
+            Command::Restart => {
                 drop(self.core.take());
                 self.core = Some(
                     Core::open(&self.path, self.catalog.clone())
@@ -105,7 +107,7 @@ impl StandardHost {
                 );
                 Ok(Value::Null)
             }
-            Some("operations") => serde_json::to_value(
+            Command::Operations => serde_json::to_value(
                 self.core
                     .as_ref()
                     .ok_or("host is closed")?
@@ -113,24 +115,63 @@ impl StandardHost {
                     .map_err(|error| error.to_string())?,
             )
             .map_err(|error| error.to_string()),
-            Some(kind @ ("send" | "pull")) => {
+            Command::Deliver(delivery) => {
                 let transport = ScriptedTransport {
-                    reply: input["reply"].clone(),
+                    reply: &input["reply"],
                     requests: RefCell::new(Vec::new()),
                 };
                 let core = self.core.as_mut().ok_or("host is closed")?;
-                let result = if kind == "send" {
-                    send_next(core, &transport)
-                } else {
-                    pull(core, &transport)
+                let result = match delivery {
+                    Delivery::Send => send_next(core, &transport),
+                    Delivery::Pull => pull(core, &transport),
                 };
                 Ok(
                     json!({"error": result.err().map(|error| error.to_string()), "requests": transport.requests.into_inner()}),
                 )
             }
+        }
+    }
+}
+
+enum Delivery {
+    Send,
+    Pull,
+}
+
+enum Command {
+    Request,
+    Restart,
+    Operations,
+    Deliver(Delivery),
+}
+
+impl Command {
+    fn parse(input: &Value) -> Result<Self, String> {
+        match input.get("kind").and_then(Value::as_str) {
+            Some("request") => Ok(Self::Request),
+            Some("restart") => Ok(Self::Restart),
+            Some("operations") => Ok(Self::Operations),
+            Some("send") => Ok(Self::Deliver(Delivery::Send)),
+            Some("pull") => Ok(Self::Deliver(Delivery::Pull)),
             _ => Err("unknown standard host command".to_owned()),
         }
     }
+}
+
+#[derive(Debug, Error)]
+enum RunError {
+    #[error("missing standard host configuration")]
+    MissingConfiguration,
+    #[error("could not read standard host input")]
+    ReadInput(#[source] io::Error),
+    #[error("invalid standard host configuration")]
+    ParseConfiguration(#[source] serde_json::Error),
+    #[error("invalid standard host catalog")]
+    OpenCatalog(#[source] SyncError),
+    #[error("could not open standard host store")]
+    OpenStore(#[source] SyncError),
+    #[error("could not write standard host output")]
+    WriteOutput(#[source] io::Error),
 }
 
 fn write_reply(output: &mut impl Write, reply: Result<Value, String>) -> io::Result<()> {
@@ -143,23 +184,23 @@ fn write_reply(output: &mut impl Write, reply: Result<Value, String>) -> io::Res
     output.flush()
 }
 
-fn run() -> Result<(), String> {
+fn run() -> Result<(), RunError> {
     let stdin = io::stdin();
     let mut lines = stdin.lock().lines();
     let line = lines
         .next()
-        .ok_or("missing standard host configuration")?
-        .map_err(|error| error.to_string())?;
-    let config: Config = serde_json::from_str(&line).map_err(|error| error.to_string())?;
+        .ok_or(RunError::MissingConfiguration)?
+        .map_err(RunError::ReadInput)?;
+    let config: Config = serde_json::from_str(&line).map_err(RunError::ParseConfiguration)?;
     let mut host = StandardHost::open(config)?;
     let mut output = io::stdout().lock();
-    write_reply(&mut output, Ok(Value::Null)).map_err(|error| error.to_string())?;
+    write_reply(&mut output, Ok(Value::Null)).map_err(RunError::WriteOutput)?;
     for line in lines.by_ref() {
-        let line = line.map_err(|error| error.to_string())?;
+        let line = line.map_err(RunError::ReadInput)?;
         let reply = serde_json::from_str(&line)
             .map_err(|error| error.to_string())
             .and_then(|input| host.command(&input));
-        write_reply(&mut output, reply).map_err(|error| error.to_string())?;
+        write_reply(&mut output, reply).map_err(RunError::WriteOutput)?;
     }
     drop(lines);
     drop(output);
@@ -181,7 +222,7 @@ mod tests {
     #[test]
     fn scripted_transport_returns_exact_bytes_and_records_lost_reply_requests() {
         let transport = ScriptedTransport {
-            reply: json!({"unknown": true}),
+            reply: &json!({"unknown": true}),
             requests: RefCell::new(Vec::new()),
         };
         assert!(matches!(
@@ -193,7 +234,7 @@ mod tests {
             json!(b"unchanged".to_vec())
         );
         let transport = ScriptedTransport {
-            reply: json!({"complete": true, "rows": {}}),
+            reply: &json!({"complete": true, "rows": {}}),
             requests: RefCell::new(Vec::new()),
         };
         assert_eq!(

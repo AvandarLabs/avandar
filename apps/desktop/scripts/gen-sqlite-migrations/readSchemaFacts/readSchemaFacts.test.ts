@@ -34,7 +34,7 @@ it("keeps read-only grants, column update grants and generated columns", () => {
   ).toContain("visibility");
 });
 
-it("keeps defaults and composite foreign keys without evaluating them", () => {
+it("retains the now() expression and cascading composite foreign key", () => {
   const [table] = readSchemaFacts([
     `create table public.child (id uuid primary key default gen_random_uuid(), workspace_id uuid not null, parent_id uuid not null, created_at timestamptz not null default now(), owner_id uuid default auth.uid(), name text default 'a,b', foreign key (workspace_id, parent_id) references public.parent (workspace_id, id) on delete cascade); grant select, insert on public.child to authenticated;`,
   ]).tables;

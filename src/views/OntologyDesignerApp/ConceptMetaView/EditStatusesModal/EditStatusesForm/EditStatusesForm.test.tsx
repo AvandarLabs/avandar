@@ -1,7 +1,7 @@
 import { Model } from "@avandar/models";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@/test-utils";
-import { createPostgrestErrorForTest } from "@/test-utils/__tests__/supabaseFixtures";
+import { SupabaseFixtures } from "@/test-utils/__tests__/SupabaseFixtures";
 import { pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
 import { EditStatusesForm } from "@/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/EditStatusesForm";
 import type { Concept } from "$/models/ontology/Concept/Concept";
@@ -98,7 +98,7 @@ describe("EditStatusesForm", () => {
   });
 
   it("explains a refused save without showing the database's message", () => {
-    const saveError: PostgrestError = createPostgrestErrorForTest({
+    const saveError: PostgrestError = SupabaseFixtures.createPostgrestError({
       message: "duplicate key value violates unique constraint",
       details: "",
       hint: "status_names_not_unique",

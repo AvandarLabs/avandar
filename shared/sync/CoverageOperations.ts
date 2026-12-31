@@ -1,8 +1,8 @@
 import { relative } from "node:path";
 import ts from "typescript";
 import { CoverageDatabase } from "$/sync/CoverageDatabase.ts";
-import { CoverageSource } from "$/sync/CoverageSource.ts";
-import type { CoverageContext } from "$/sync/CoverageSource.ts";
+import { CoverageSource } from "$/sync/CoverageSource/CoverageSource.ts";
+import type { CoverageContext } from "$/sync/CoverageSource/CoverageSource.ts";
 
 const { WRITES } = CoverageDatabase;
 const {
@@ -34,16 +34,24 @@ function _recordDynamicRoute(options: {
   transport: "api" | "stream";
 }): void {
   const { context, node, method, transport } = options;
-  const requestedMethod = _property(node.arguments[0], "method");
+  const requestedMethod = _property({
+    node: node.arguments[0],
+    name: "method",
+  });
   context.calls.push(
-    _site(context, node, {
-      method:
-        requestedMethod && !_values(context, requestedMethod).length
-          ? "request.method"
-          : method,
-      target: "request.route",
-      kind: "live",
-      transport,
+    _site({
+      context,
+      node,
+      data: {
+        method:
+          requestedMethod &&
+          !_values({ context, expression: requestedMethod }).length
+            ? "request.method"
+            : method,
+        target: "request.route",
+        kind: "live",
+        transport,
+      },
     }),
   );
 }
@@ -71,27 +79,39 @@ function _recordRouteMatches(options: RecordRouteMatchesOptions): void {
   }
   matches.forEach((match) => {
     context.calls.push(
-      _site(context, node, {
-        method,
-        target: match.target,
-        kind: "live",
-        transport,
-        ...(match.target === "chat/:workspaceId/session-secret"
-          ? { nativeOnly: true }
-          : {}),
+      _site({
+        context,
+        node,
+        data: {
+          method,
+          target: match.target,
+          kind: "live",
+          transport,
+          ...(match.target === "chat/:workspaceId/session-secret"
+            ? { nativeOnly: true }
+            : {}),
+        },
       }),
     );
   });
 }
 
-function _route(
-  context: Readonly<CoverageContext>,
-  node: ts.CallExpression,
-  method: string,
-  expression: ts.Expression | undefined,
-  transport: "api" | "stream",
-): void {
-  const targets = _values(context, expression).map((value) => {
+type RouteOptions = {
+  context: Readonly<CoverageContext>;
+  node: ts.CallExpression;
+  method: string;
+  expression: ts.Expression | undefined;
+  transport: "api" | "stream";
+};
+
+function _route({
+  context,
+  node,
+  method,
+  expression,
+  transport,
+}: RouteOptions): void {
+  const targets = _values({ context, expression }).map((value) => {
     return transport === "stream" ? `${value}/api/stream` : value;
   });
   const file = relative(context.root, context.source.fileName);
@@ -134,45 +154,55 @@ function _chain(node: ts.CallExpression): ts.CallExpression[] {
     : [node];
 }
 
-function _from(
-  context: Readonly<CoverageContext>,
-  node: ts.Expression,
+function _from({
+  context,
+  node,
   seen = new Set<ts.Node>(),
-): ts.CallExpression | undefined {
-  node = CoverageSource.binding(context, node);
+}: {
+  context: Readonly<CoverageContext>;
+  node: ts.Expression;
+  seen?: Set<ts.Node>;
+}): ts.CallExpression | undefined {
+  node = CoverageSource.binding({ context, expression: node });
   if (seen.has(node)) {
     return undefined;
   }
   const nextSeen = new Set(seen).add(node);
   if (ts.isCallExpression(node)) {
-    const { method, receiver } = _access(context, node);
+    const { method, receiver } = _access({ context, node });
     if (method === "from") {
       return node;
     }
-    return receiver ? _from(context, receiver, nextSeen) : undefined;
+    return receiver
+      ? _from({ context, node: receiver, seen: nextSeen })
+      : undefined;
   }
   const declaration =
     context.checker.getSymbolAtLocation(node)?.valueDeclaration;
   return declaration &&
     ts.isVariableDeclaration(declaration) &&
     declaration.initializer
-    ? _from(context, _unwrap(declaration.initializer), nextSeen)
+    ? _from({ context, node: _unwrap(declaration.initializer), seen: nextSeen })
     : undefined;
 }
 
-function _objectValues(
-  context: Readonly<CoverageContext>,
-  node: ts.Expression | undefined,
-  property: string,
-): string[] {
+function _objectValues({
+  context,
+  node,
+  property,
+}: {
+  context: Readonly<CoverageContext>;
+  node: ts.Expression | undefined;
+  property: string;
+}): string[] {
   if (!node) {
     return [];
   }
   const expression = _unwrap(node);
   if (ts.isConditionalExpression(expression)) {
     return [
-      ..._objectValues(context, expression.whenTrue, property),
-      ..._objectValues(context, expression.whenFalse, property),
+      ..._objectValues({ context, node: expression.whenTrue, property }),
+      ..._objectValues({ context, node: expression.whenFalse, property }),
     ];
   }
   if (ts.isIdentifier(expression)) {
@@ -181,10 +211,13 @@ function _objectValues(
     return declaration &&
       ts.isVariableDeclaration(declaration) &&
       declaration.initializer !== node
-      ? _objectValues(context, declaration.initializer, property)
+      ? _objectValues({ context, node: declaration.initializer, property })
       : [];
   }
-  return _values(context, _property(expression, property));
+  return _values({
+    context,
+    expression: _property({ node: expression, name: property }),
+  });
 }
 
 function _isNativeModuleImport(node: ts.Node): boolean {
@@ -204,11 +237,15 @@ function _isNativeImport(declaration: ts.Declaration): boolean {
   return statement !== undefined && _isNativeModuleImport(statement);
 }
 
-function _nativeInvoke(
-  context: Readonly<CoverageContext>,
-  node: ts.CallExpression,
-  expression = CoverageSource.path(context, node.expression),
-): boolean {
+function _nativeInvoke({
+  context,
+  node,
+  expression = CoverageSource.path({ context, expression: node.expression }),
+}: {
+  context: Readonly<CoverageContext>;
+  node: ts.CallExpression;
+  expression?: string;
+}): boolean {
   const explicitGlobal = /\b__TAURI__\b/.test(expression);
   if (
     !explicitGlobal &&
@@ -216,31 +253,35 @@ function _nativeInvoke(
   ) {
     return false;
   }
-  const receiver = _access(context, node).receiver ?? _unwrap(node.expression);
-  if (ts.isIdentifier(receiver)) {
-    const symbol = context.checker.getSymbolAtLocation(receiver);
-    if (symbol) {
-      return (symbol.declarations ?? []).some(_isNativeImport);
-    }
-  }
-  return explicitGlobal;
+  const receiver =
+    _access({ context, node }).receiver ?? _unwrap(node.expression);
+  const symbol = ts.isIdentifier(receiver)
+    ? context.checker.getSymbolAtLocation(receiver)
+    : undefined;
+  return symbol
+    ? (symbol.declarations ?? []).some(_isNativeImport)
+    : explicitGlobal;
 }
 
-function _isTransport(
-  context: Readonly<CoverageContext>,
-  expression: ts.Expression,
+function _isTransport({
+  context,
+  expression,
   seen = new Set<ts.Node>(),
-): boolean {
+}: {
+  context: Readonly<CoverageContext>;
+  expression: ts.Expression;
+  seen?: Set<ts.Node>;
+}): boolean {
   const node = _unwrap(expression);
   if (seen.has(node)) {
     return false;
   }
   seen.add(node);
   if (ts.isCallExpression(node)) {
-    const { method, receiver } = _access(context, node);
+    const { method, receiver } = _access({ context, node });
     return (
       method === "createClient" ||
-      (!!receiver && _isTransport(context, receiver, seen))
+      (!!receiver && _isTransport({ context, expression: receiver, seen }))
     );
   }
   const declaration = ts.isIdentifier(node)
@@ -249,7 +290,7 @@ function _isTransport(
   const name =
     declaration && ts.isImportSpecifier(declaration)
       ? (declaration.propertyName ?? declaration.name).text
-      : CoverageSource.path(context, node);
+      : CoverageSource.path({ context, expression: node });
   if (
     /(?:^|\.)(?:APIClient|[Ss]erverApiClient|AvaSupabase(?:DBClient)?|[Ss]upabase(?:Admin)?(?:Client)?|db(?:Client)?|CrosswalkMappingClient|sqliteTransport)$|\.(?:auth|functions|storage)$/.test(
       name,
@@ -282,17 +323,21 @@ function _declarationIsTransport(options: {
   return (
     (!!reference &&
       ts.isIdentifier(reference) &&
-      _isTransport(context, reference, seen)) ||
+      _isTransport({ context, expression: reference, seen })) ||
     (!!declaration.initializer &&
-      _isTransport(context, declaration.initializer, seen))
+      _isTransport({ context, expression: declaration.initializer, seen }))
   );
 }
 
-function _database(
-  context: Readonly<CoverageContext>,
-  node: ts.CallExpression,
-  selected?: readonly ts.CallExpression[],
-): void {
+function _database({
+  context,
+  node,
+  selected,
+}: {
+  context: Readonly<CoverageContext>;
+  node: ts.CallExpression;
+  selected?: readonly ts.CallExpression[];
+}): void {
   const chain = _chain(node);
   const parent = _outerExpression(chain.at(-1) ?? node).parent;
   CoverageDatabase.database({

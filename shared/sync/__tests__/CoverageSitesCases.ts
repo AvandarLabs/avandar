@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 /** Coverage gates report the exact new operation requiring registration. */
 import { afterEach, describe, expect, it } from "vitest";
 import { CoverageFixtures } from "$/sync/__tests__/CoverageFixtures.ts";
@@ -32,9 +33,7 @@ describe("sync coverage", () => {
 export async function loadRows() { return db.db().from("datasets").select("id"); }`,
     });
     const current = inventory(root);
-    const baseline = current.filter((site) => {
-      return site.kind === "import";
-    });
+    const baseline = current.filter(propEq("kind", "import"));
     expect(() => {
       checkCoverage(current, baseline);
     }).toThrow(/Rows\.ts:2.*loadRows.*select.*datasets/);
@@ -104,11 +103,7 @@ export function read() { return window[sdk]["invoke"]("read_rows"); }`,
       "src/desktop/Handlers.ts": `import * as handlers from "@tauri-apps/api/core";
 export function run(handlers, name) { handlers[name](); }`,
     });
-    expect(
-      inventory(root).map((site) => {
-        return site.method;
-      }),
-    ).toEqual(["import"]);
+    expect(inventory(root).map(prop("method"))).toEqual(["import"]);
   });
 
   it.each([
@@ -125,11 +120,7 @@ export function run(api, handlers, key, route) { ${call}; }`,
     expect(() => {
       sites = inventory(root);
     }).not.toThrow();
-    expect(
-      sites.map((site) => {
-        return site.method;
-      }),
-    ).toEqual(["import"]);
+    expect(sites.map(prop("method"))).toEqual(["import"]);
   });
 
   it("keeps indexed database and storage operations distinct across chains and builder variables", () => {
@@ -180,11 +171,7 @@ export function load() {
 export async function load() { await import("@supabase/supabase-js"); return nativeCall("read_rows"); }`,
     });
     const sites = inventory(root);
-    expect(
-      sites.filter((site) => {
-        return site.kind === "import";
-      }),
-    ).toHaveLength(2);
+    expect(sites.filter(propEq("kind", "import"))).toHaveLength(2);
     expect(sites).toContainEqual(
       expect.objectContaining({
         method: "invoke",
@@ -203,11 +190,7 @@ export const load = () => read("read_rows");`,
       });
       const sites = inventory(root);
       expect(sites).toHaveLength(2);
-      expect(
-        sites.every((site) => {
-          return site.kind === "registered";
-        }),
-      ).toBe(true);
+      expect(sites.every(propEq("kind", "registered"))).toBe(true);
       expect(() => {
         checkCoverage(sites, []);
       }).not.toThrow();
@@ -219,11 +202,7 @@ export const load = () => read("read_rows");`,
       "src/components/Read.ts": `import { invoke as read } from "@tauri-apps/api/core";
 export const load = () => read("read_rows");`,
     });
-    expect(
-      inventory(root).map((site) => {
-        return site.kind;
-      }),
-    ).toEqual(["import", "live"]);
+    expect(inventory(root).map(prop("kind"))).toEqual(["import", "live"]);
   });
 
   describe.each(["src/desktop", "shared/platform", "src/components"])(
@@ -261,9 +240,7 @@ export const load = () => ${call}("https://fixture.invalid/rows", { method: "POS
             checkCoverage(sites, []);
           }).not.toThrow();
         } else {
-          const imports = sites.filter((site) => {
-            return site.kind === "import";
-          });
+          const imports = sites.filter(propEq("kind", "import"));
           expect(() => {
             checkCoverage(sites, imports);
           }).toThrow(/unclassified live.*Http\.ts.*fetch/);

@@ -1,6 +1,6 @@
 import { relative } from "node:path";
-import { CoverageSource } from "$/sync/CoverageSource.ts";
-import type { CoverageContext } from "$/sync/CoverageSource.ts";
+import { CoverageSource } from "$/sync/CoverageSource/CoverageSource.ts";
+import type { CoverageContext } from "$/sync/CoverageSource/CoverageSource.ts";
 import type ts from "typescript";
 
 const WRITES = new Set([
@@ -44,23 +44,31 @@ function _includes(options: {
 }): void {
   const { context, operation } = options;
   const file = relative(context.root, context.source.fileName);
-  _values(context, operation.arguments[0]).forEach((projection) => {
-    const tables = [
-      ...projection.matchAll(/(?:\b\w+\s*:\s*)?\b(\w+)(?:!\w+)?\s*\(/g),
-    ];
-    tables.forEach((match) => {
-      const target = match[1]!;
-      context.calls.push(
-        _site(context, operation, {
-          method: "include",
-          target,
-          kind: "query",
-          transport: "supabase",
-          ...(_isAccessHelper({ file, target }) ? { accessHelper: true } : {}),
-        }),
-      );
-    });
-  });
+  _values({ context, expression: operation.arguments[0] }).forEach(
+    (projection) => {
+      const tables = [
+        ...projection.matchAll(/(?:\b\w+\s*:\s*)?\b(\w+)(?:!\w+)?\s*\(/g),
+      ];
+      tables.forEach((match) => {
+        const target = match[1]!;
+        context.calls.push(
+          _site({
+            context,
+            node: operation,
+            data: {
+              method: "include",
+              target,
+              kind: "query",
+              transport: "supabase",
+              ...(_isAccessHelper({ file, target })
+                ? { accessHelper: true }
+                : {}),
+            },
+          }),
+        );
+      });
+    },
+  );
 }
 
 function _recordDatabaseSites(options: {
@@ -70,25 +78,33 @@ function _recordDatabaseSites(options: {
   storage: boolean;
 }): void {
   const { context, node, operations, storage } = options;
-  const targets = CoverageSource.callTargets(context, node, "table");
+  const targets = CoverageSource.callTargets({
+    context,
+    node,
+    fallback: "table",
+  });
   (operations.length ? operations : [node]).forEach((operation) => {
-    const { method } = _access(context, operation);
+    const { method } = _access({ context, node: operation });
     const kind = storage ? "live" : WRITES.has(method) ? "mutation" : "query";
     targets.forEach((target) => {
-      const site = _site(context, operation, {
-        method,
-        target,
-        kind,
-        transport: storage ? "storage" : "supabase",
+      const site = _site({
+        context,
+        node: operation,
+        data: {
+          method,
+          target,
+          kind,
+          transport: storage ? "storage" : "supabase",
+        },
       });
-      if (
+      const accessHelper =
         _isAccessHelper({ file: site.file, target }) &&
         !target.startsWith("dynamic:") &&
-        _name(node.arguments[0]) !== "resourceTable"
-      ) {
-        site.accessHelper = true;
-      }
-      context.calls.push(site);
+        _name(node.arguments[0]) !== "resourceTable";
+      context.calls.push({
+        ...site,
+        ...(accessHelper ? { accessHelper: true } : {}),
+      });
     });
     if (method === "select") {
       _includes({ context, operation });
@@ -100,12 +116,12 @@ function _databaseChain(options: {
   context: Readonly<CoverageContext>;
   chain: readonly ts.CallExpression[];
   storage: boolean;
-}): readonly ts.CallExpression[] {
+}): ts.CallExpression[] {
   const { context, chain, storage } = options;
   return storage
     ? chain.slice(0, 1)
     : chain.filter((call) => {
-        const { method } = _access(context, call);
+        const { method } = _access({ context, node: call });
         return (
           WRITES.has(method) ||
           method === "select" ||
@@ -125,8 +141,10 @@ type DatabaseOptions = {
 
 function _database(options: DatabaseOptions): void {
   const { context, node, selected, chain, stored } = options;
-  const source = _access(context, node).receiver;
-  const receiver = source ? CoverageSource.path(context, source) : "";
+  const source = _access({ context, node }).receiver;
+  const receiver = source
+    ? CoverageSource.path({ context, expression: source })
+    : "";
   const storage = /\.storage$/.test(receiver);
   if (
     storage &&
@@ -135,7 +153,7 @@ function _database(options: DatabaseOptions): void {
     return;
   }
   const dataChain = chain.some((call) => {
-    const { method } = _access(context, call);
+    const { method } = _access({ context, node: call });
     return WRITES.has(method) || method === "select";
   });
   if (

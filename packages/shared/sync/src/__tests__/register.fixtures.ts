@@ -1,4 +1,5 @@
 import { makeParserRegistry } from "@avandar/clients";
+import { identity } from "@avandar/utils";
 import { z } from "zod";
 import type { SchemaFacts, SchemaRelation } from "@avandar/sync";
 
@@ -24,15 +25,9 @@ const schema = z.object({
 export const parsers = makeParserRegistry<ChartLabel>().build({
   modelName: "ChartLabel",
   DBReadSchema: schema,
-  fromDBReadToModelRead: (row) => {
-    return row;
-  },
-  fromModelInsertToDBInsert: (row) => {
-    return row;
-  },
-  fromModelUpdateToDBUpdate: (row) => {
-    return row;
-  },
+  fromDBReadToModelRead: identity,
+  fromModelInsertToDBInsert: identity,
+  fromModelUpdateToDBUpdate: identity,
 });
 /** Synthetic SQL facts joined to the chart-label client in tests. */
 export const facts: SchemaFacts = {

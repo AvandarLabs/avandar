@@ -1,6 +1,8 @@
+import { valEq } from "@utils/guards/hofs/valEq.ts";
 import type { SchemaFacts, SchemaRelation } from "@avandar/sync";
 
-type Privilege = "select" | "insert" | "update" | "delete";
+const PRIVILEGES = ["select", "insert", "update", "delete"] as const;
+type Privilege = (typeof PRIVILEGES)[number];
 type Grantee = "authenticated" | "public";
 /** One grantee's table and column privileges for readSchemaFacts. */
 export type Grants = {
@@ -9,8 +11,6 @@ export type Grants = {
 };
 /** Grants kept separate until readSchemaFacts computes effective privileges. */
 export type RelationGrants = Record<Grantee, Grants>;
-type ReadContext = { facts: SchemaFacts; grants: Map<string, RelationGrants> };
-const PRIVILEGES: Privilege[] = ["select", "insert", "update", "delete"];
 const TARGET = '(?:("\\w+"|\\w+)\\.)?("\\w+"|\\w+)';
 type PrivilegeOptions = {
   privilege: string;
@@ -147,10 +147,17 @@ function _applyPrivilege({
   table,
   granting,
 }: PrivilegeOptions): void {
-  const parsed =
-    /^(select|insert|update|delete|all(?: privileges)?|references|trigger|truncate)(?: § ?(\d+))?$/i.exec(
-      privilege.trim(),
-    );
+  const acceptedPrivileges = [
+    ...PRIVILEGES,
+    "all(?: privileges)?",
+    "references",
+    "trigger",
+    "truncate",
+  ].join("|");
+  const parsed = new RegExp(
+    `^(${acceptedPrivileges})(?: § ?(\\d+))?$`,
+    "i",
+  ).exec(privilege.trim());
   if (!parsed) {
     throw new Error(
       `Unreadable grant on ${table.name}. Teach readSchemaFacts its privilege syntax.`,
@@ -159,9 +166,7 @@ function _applyPrivilege({
   const kind = parsed[1]!.toLowerCase();
   const kinds = kind.startsWith("all")
     ? PRIVILEGES
-    : PRIVILEGES.filter((candidate) => {
-        return candidate === kind;
-      });
+    : PRIVILEGES.filter(valEq(kind));
   const columns =
     parsed[2] === undefined ? undefined : _list(atoms[Number(parsed[2])]!);
   kinds.forEach((permission) => {
@@ -185,13 +190,48 @@ function _emptyGrants(): Grants {
   };
 }
 
+type ApplyGrantPrivilegesOptions = {
+  privileges: string;
+  grantees: Grantee[];
+  atoms: string[];
+  table: SchemaRelation;
+  access: RelationGrants;
+  granting: boolean;
+};
+
+function _applyGrantPrivileges({
+  privileges,
+  grantees,
+  atoms,
+  table,
+  access,
+  granting,
+}: ApplyGrantPrivilegesOptions): void {
+  privileges.split(",").forEach((privilege) => {
+    grantees.forEach((grantee) => {
+      _applyPrivilege({
+        privilege,
+        atoms,
+        table,
+        access: access[grantee],
+        granting,
+      });
+    });
+  });
+}
+
 /** Applies one SQL grant or revoke to each relevant role in readSchemaFacts. */
 export function applySchemaGrant({
   text,
   atoms,
   facts,
   grants,
-}: ReadContext & { text: string; atoms: string[] }): void {
+}: {
+  text: string;
+  atoms: string[];
+  facts: SchemaFacts;
+  grants: Map<string, RelationGrants>;
+}): void {
   if (
     / on (?:function|procedure|schema|sequence|type|language|database) /i.test(
       text,
@@ -217,15 +257,12 @@ export function applySchemaGrant({
     authenticated: _emptyGrants(),
   };
   grants.set(name, access);
-  privileges.split(",").forEach((privilege) => {
-    grantees.forEach((grantee) => {
-      _applyPrivilege({
-        privilege,
-        atoms,
-        table,
-        access: access[grantee],
-        granting,
-      });
-    });
+  _applyGrantPrivileges({
+    privileges,
+    grantees,
+    atoms,
+    table,
+    access,
+    granting,
   });
 }

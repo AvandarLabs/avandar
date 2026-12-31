@@ -1,15 +1,15 @@
 /** Application inventory keeps hosted, catalog and protected-table evidence. */
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { prop, propEq } from "@avandar/utils";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { CoverageFixtures } from "$/sync/__tests__/CoverageFixtures.ts";
-import { AccessTables } from "$/sync/accessTables.ts";
+import { AccessTables } from "$/sync/AccessTables.ts";
 import { checkCoverage, inventory } from "$/sync/checkCoverage.ts";
-import { generateCatalog } from "$/sync/collect.ts";
+import { CatalogGenerator } from "$/sync/collect.ts";
 import type { CallSite } from "$/sync/checkCoverage.ts";
 
 const ROOT = CoverageFixtures.ROOT;
-const _fixture = CoverageFixtures.create;
 
 describe("application inventory", () => {
   afterEach(CoverageFixtures.removeAll);
@@ -34,20 +34,12 @@ describe("application inventory", () => {
   it("matches factory registrations to the catalog and records every custom client's operations", () => {
     const catalog = JSON.parse(
       readFileSync(join(ROOT, "shared/sync/catalog.gen.json"), "utf8"),
-    ) as Awaited<ReturnType<typeof generateCatalog>>;
-    const clients = sites.filter((site) => {
-      return site.transport === "client";
-    });
+    ) as Awaited<ReturnType<typeof CatalogGenerator.generateCatalog>>;
+    const clients = sites.filter(propEq("transport", "client"));
     const registered = clients.flatMap((site) => {
       return site.kind === "registered" ? [site.target] : [];
     });
-    expect(registered.sort()).toEqual(
-      catalog.tables
-        .map(({ name }) => {
-          return name;
-        })
-        .sort(),
-    );
+    expect(registered.sort()).toEqual(catalog.tables.map(prop("name")).sort());
     const custom = new Set(
       clients.flatMap((site) => {
         return site.method.startsWith("custom-") ? [site.target] : [];
@@ -105,13 +97,7 @@ describe("application inventory", () => {
         site.method.startsWith("custom-")
       );
     });
-    expect(
-      methods
-        .map((site) => {
-          return site.symbol;
-        })
-        .sort(),
-    ).toEqual([...expected].sort());
+    expect(methods.map(prop("symbol")).sort()).toEqual([...expected].sort());
     expect(
       methods.every((site) => {
         return !!site.line && !!site.column;
@@ -147,11 +133,7 @@ describe("application inventory", () => {
         );
       }),
     ).toEqual([]);
-    expect(
-      sites.filter((site) => {
-        return site.transport === "stream";
-      }),
-    ).toHaveLength(1);
+    expect(sites.filter(propEq("transport", "stream"))).toHaveLength(1);
   });
 
   it("keeps map and dataset checks beside the conditional dashboard mutation", () => {
@@ -284,16 +266,12 @@ describe("application inventory", () => {
         ].map((match) => {
           return match[1]!;
         }),
-        helperTables: sites
-          .filter((site) => {
-            return site.accessHelper;
-          })
-          .map((site) => {
-            return {
-              table: site.target,
-              evidence: `${site.file}:${site.line}`,
-            };
-          }),
+        helperTables: sites.filter(prop("accessHelper")).map((site) => {
+          return {
+            table: site.target,
+            evidence: `${site.file}:${site.line}`,
+          };
+        }),
       });
     }).not.toThrow();
   });
@@ -301,27 +279,23 @@ describe("application inventory", () => {
   describe("regenerated catalog", () => {
     const exceptionsPath = join(ROOT, "shared/sync/exceptions.json");
     let exceptionsBefore: string;
-    let catalog: Awaited<ReturnType<typeof generateCatalog>>;
+    let catalog: Awaited<ReturnType<typeof CatalogGenerator.generateCatalog>>;
     let generatedBytes: string;
 
     beforeAll(async () => {
       exceptionsBefore = readFileSync(exceptionsPath, "utf8");
-      const output = join(_fixture({}), "catalog.json");
-      catalog = await generateCatalog({ root: ROOT, output });
+      const output = join(CoverageFixtures.create({}), "catalog.json");
+      catalog = await CatalogGenerator.generateCatalog({ root: ROOT, output });
       generatedBytes = readFileSync(output, "utf8");
     }, 120000);
 
     it("command-only policy overrides invite grants including delete", () => {
-      const invites = catalog.tables.find((table) => {
-        return table.name === "workspace_invites";
-      })!;
+      const invites = catalog.tables.find(propEq("name", "workspace_invites"))!;
       expect(invites.writable).toBe(false);
       expect(invites.deletable).toBe(false);
-      expect(
-        invites.columns.every((column) => {
-          return column.writePolicy === "read_only";
-        }),
-      ).toBe(true);
+      expect(invites.columns.every(propEq("writePolicy", "read_only"))).toBe(
+        true,
+      );
     });
 
     it("catalog regeneration never edits the exception baseline", () => {

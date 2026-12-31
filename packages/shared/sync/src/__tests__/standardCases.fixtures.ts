@@ -1,10 +1,11 @@
 import { makeParserRegistry } from "@avandar/clients";
+import { identity } from "@avandar/utils";
 import { readSchemaFacts } from "@desktop/scripts/gen-sqlite-migrations/readSchemaFacts/readSchemaFacts.ts";
-import { collect, resetRegistrations } from "@sync/src/register.ts";
+import { collect, resetRegistrations } from "@sync/src/register/register.ts";
 import { z } from "zod";
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient.ts";
 import type { SyncRow } from "@sync/src/bindCrud/bindCrud.ts";
-import type { Catalog } from "@sync/src/register.types.ts";
+import type { Catalog } from "@sync/src/register/register.types.ts";
 
 /** Structural synthetic model whose own columns exercise the CRUD binding. */
 export type StandardModel = {
@@ -25,7 +26,10 @@ export const standardSchema = [
   `create table public.chart_labels (id uuid primary key default gen_random_uuid(), workspace_id uuid not null, folder_id uuid not null references public.chart_folders(id) on delete cascade, text text not null, author_id uuid not null default auth.uid(), created_at timestamptz not null default now()); grant select, insert, update, delete on public.chart_labels to authenticated;`,
 ];
 
-/** Discovers factories with or without the additional label client. */
+/**
+ * Returns a synthetic catalog so tests can compare discovery with and
+ * without the label client.
+ */
 export function discoverStandardClients(includeLabel: boolean = true): Catalog {
   resetRegistrations();
   ["chart_folders", ...(includeLabel ? ["chart_labels"] : [])].forEach(
@@ -42,15 +46,9 @@ export function discoverStandardClients(includeLabel: boolean = true): Catalog {
       const parsers = makeParserRegistry<StandardModel>().build({
         modelName: tableName,
         DBReadSchema: schema,
-        fromDBReadToModelRead: (row) => {
-          return row;
-        },
-        fromModelInsertToDBInsert: (row) => {
-          return row;
-        },
-        fromModelUpdateToDBUpdate: (row) => {
-          return row;
-        },
+        fromDBReadToModelRead: identity,
+        fromModelInsertToDBInsert: identity,
+        fromModelUpdateToDBUpdate: identity,
       });
       createRdbCrudClient({
         modelName: tableName,

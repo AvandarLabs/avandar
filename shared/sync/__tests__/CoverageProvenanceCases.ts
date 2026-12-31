@@ -1,12 +1,13 @@
 /** Transport identity follows supported local bindings and semantic syntax. */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { propEq } from "@avandar/utils";
 import { afterEach, describe, expect, it } from "vitest";
-import { BINDING_CASES } from "$/sync/__tests__/CoverageBindingCases.ts";
+import { BINDING_CASES } from "$/sync/__tests__/CoverageBindingCases.constants.ts";
 import { CoverageFixtures } from "$/sync/__tests__/CoverageFixtures.ts";
 import { checkCoverage, inventory } from "$/sync/checkCoverage.ts";
 import { checkExceptionGrowth } from "$/sync/checkExceptionGrowth.ts";
-import { CoverageSource } from "$/sync/CoverageSource.ts";
+import { CoverageSource } from "$/sync/CoverageSource/CoverageSource.ts";
 
 function _sites(body: string) {
   return inventory(
@@ -14,9 +15,7 @@ function _sites(body: string) {
       "src/Probe.ts": `export async function load() { ${body} }`,
       "supabase/functions/ChatRoutes.ts": CoverageFixtures.routes,
     }),
-  ).filter((site) => {
-    return site.file === "src/Probe.ts";
-  });
+  ).filter(propEq("file", "src/Probe.ts"));
 }
 
 afterEach(CoverageFixtures.removeAll);
@@ -239,6 +238,7 @@ describe("transport provenance", () => {
   ])("keeps semantic identity for %s", (direct, formatted) => {
     const baseline = _sites(direct);
     const current = _sites(formatted);
+    expect(baseline).not.toHaveLength(0);
     expect(current.map(CoverageSource.key)).toEqual(
       baseline.map(CoverageSource.key),
     );
@@ -370,6 +370,13 @@ describe("transport provenance", () => {
       "src/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache.ts";
     const source = readFileSync(join(CoverageFixtures.ROOT, file), "utf8");
     const baseline = inventory(CoverageFixtures.create({ [file]: source }));
+    expect(baseline).toContainEqual(
+      expect.objectContaining({
+        kind: "local",
+        transport: "dexie",
+        target: "AvaDexie.DB.transaction",
+      }),
+    );
     const current = inventory(
       CoverageFixtures.create({ [file]: source.replace(/^ +/gm, "\t") }),
     );

@@ -1,3 +1,4 @@
+import { propEq, propNotEq } from "@avandar/utils";
 import { getColumnDefaultFromSql } from "@sync/src/getColumnDefaultFromSql.ts";
 import type {
   Catalog,
@@ -10,10 +11,10 @@ import type {
   SchemaFacts,
   SchemaForeignKey,
   SchemaRelation,
-} from "@sync/src/register.types.ts";
+} from "@sync/src/register/register.types.ts";
 
 const registrations = new Map<string, ClientSpec>();
-const SQL_TYPES: Record<string, CatalogColumn["columnType"]> = {
+const SQL_TYPES: Partial<Record<string, CatalogColumn["columnType"]>> = {
   uuid: "uuid",
   text: "text",
   tsvector: "text",
@@ -31,14 +32,14 @@ const SQL_TYPES: Record<string, CatalogColumn["columnType"]> = {
 type TableContext = {
   spec: ClientSpec;
   relation: SchemaRelation;
-  facts: SchemaFacts;
+  facts: Readonly<SchemaFacts>;
   view: boolean;
 };
 type ColumnContext = {
   column: SchemaColumn;
   relation: SchemaRelation;
   scope: CatalogScope;
-  facts: SchemaFacts;
+  facts: Readonly<SchemaFacts>;
 };
 function _requireReason({
   name,
@@ -86,12 +87,7 @@ function _scopeParents({
 function _scope(context: TableContext): CatalogScope {
   const { spec, relation } = context;
   const direct = _hasWorkspace(relation);
-  if (
-    relation.columns.some((column) => {
-      return column.name === "workspace_id";
-    }) &&
-    !direct
-  ) {
+  if (relation.columns.some(propEq("name", "workspace_id")) && !direct) {
     throw new Error(
       `Invalid scope for ${relation.name}. workspace_id must be a required UUID.`,
     );
@@ -111,7 +107,7 @@ function _scope(context: TableContext): CatalogScope {
     );
   }
   if (parents.length === 1) {
-    return { through: parents[0]!.columns, column: "workspace_id" };
+    return { through: [...parents[0]!.columns], column: "workspace_id" };
   }
   if (spec.syncScope === "account") {
     return { account: true };
@@ -157,11 +153,17 @@ function _writePolicy({
 function _column(context: ColumnContext): CatalogColumn {
   const { column, relation, facts } = context;
   const type = column.type.replace(/^public\./, "");
+  const enumValues = Object.hasOwn(facts.enums, type)
+    ? facts.enums[type]
+    : undefined;
+  const scalarType = Object.hasOwn(SQL_TYPES, type)
+    ? SQL_TYPES[type]
+    : undefined;
   const columnType = type.endsWith("[]")
     ? "json"
-    : facts.enums[type]
+    : enumValues
       ? "text"
-      : SQL_TYPES[type];
+      : scalarType;
   if (!columnType) {
     throw new Error(
       `Unsupported catalog type ${relation.name}.${column.name}: ${column.type}. Classify this SQL type before syncing it.`,
@@ -175,7 +177,7 @@ function _column(context: ColumnContext): CatalogColumn {
     ...column,
     columnType,
     writePolicy: _writePolicy(context),
-    ...(facts.enums[type] ? { enumValues: facts.enums[type] } : {}),
+    ...(enumValues ? { enumValues: [...enumValues] } : {}),
     ...(defaultValue ? { defaultValue } : {}),
   };
 }
@@ -187,11 +189,7 @@ function _checkExclusions({ spec, relation }: TableContext): void {
       : {};
   Object.entries(excluded).forEach(([name, reason]) => {
     _requireReason({ name: `${spec.tableName}.${name}`, reason });
-    if (
-      !relation.columns.some((column) => {
-        return column.name === name;
-      })
-    ) {
+    if (!relation.columns.some(propEq("name", name))) {
       throw new Error(
         `Unknown serverOnly column ${spec.tableName}.${name}. Remove the stale mark.`,
       );
@@ -219,11 +217,7 @@ function _checkKeys({ spec, relation }: TableContext): void {
     );
   }
   keys.forEach((name) => {
-    if (
-      !relation.columns.some((column) => {
-        return column.name === name;
-      })
-    ) {
+    if (!relation.columns.some(propEq("name", name))) {
       throw new Error(
         `Unknown parser key ${spec.tableName}.${name}. Align the parser with the SQL schema.`,
       );
@@ -265,7 +259,41 @@ function _makeTable(context: TableContext): CatalogTable {
       `Unreadable scope for ${relation.name}. Keep every scope column in the parser.`,
     );
   }
-  const columns = relation.columns
+  const columns = _tableColumns({ spec, relation, scope, facts });
+  return {
+    name: relation.name,
+    modelName: spec.modelName,
+    primaryKey: spec.dbTablePrimaryKey,
+    uniqueKeys: relation.uniqueKeys.map((key) => {
+      return [...key];
+    }),
+    foreignKeys: relation.foreignKeys.map((key) => {
+      return {
+        ...key,
+        columns: [...key.columns],
+        references: [...key.references],
+      };
+    }),
+    columns,
+    scope,
+    writable: columns.some(propNotEq("writePolicy", "read_only")),
+    deletable: relation.grants.delete,
+    standard: spec.queries === undefined && spec.mutations === undefined,
+  };
+}
+
+function _tableColumns({
+  spec,
+  relation,
+  scope,
+  facts,
+}: {
+  spec: ClientSpec;
+  relation: SchemaRelation;
+  scope: CatalogScope;
+  facts: SchemaFacts;
+}): CatalogColumn[] {
+  return relation.columns
     .filter((column) => {
       return spec.parsers.dbKeys.includes(column.name);
     })
@@ -275,24 +303,9 @@ function _makeTable(context: TableContext): CatalogTable {
     .sort((a, b) => {
       return a.name.localeCompare(b.name);
     });
-  return {
-    name: relation.name,
-    modelName: spec.modelName,
-    primaryKey: spec.dbTablePrimaryKey,
-    uniqueKeys: relation.uniqueKeys,
-    foreignKeys: relation.foreignKeys,
-    columns,
-    scope,
-    writable: columns.some((column) => {
-      return column.writePolicy !== "read_only";
-    }),
-    deletable: relation.grants.delete,
-    standard: spec.queries === undefined && spec.mutations === undefined,
-  };
 }
 
-/** Records a factory's schema for a build, such as catalog generation. */
-export function register(spec: ClientSpec): void {
+function _register(spec: ClientSpec): void {
   if (registrations.has(spec.tableName)) {
     throw new Error(
       `Duplicate sync client for ${spec.tableName}. Keep one factory registration per relation.`,
@@ -301,18 +314,15 @@ export function register(spec: ClientSpec): void {
   registrations.set(spec.tableName, spec);
 }
 
-/** Reports how many factory calls the discovery build evaluated. */
-export function getRegistrationCount(): number {
+function _getRegistrationCount(): number {
   return registrations.size;
 }
 
-/** Clears registrations before an isolated discovery run or test. */
-export function resetRegistrations(): void {
+function _resetRegistrations(): void {
   registrations.clear();
 }
 
-/** Joins client registrations to SQL facts for local schema consumers. */
-export function collect(facts: SchemaFacts): Catalog {
+function _collect(facts: Readonly<SchemaFacts>): Catalog {
   const catalog: Catalog = {
     contract: 1,
     tables: [],
@@ -347,3 +357,36 @@ export function collect(facts: SchemaFacts): Catalog {
     });
   return catalog;
 }
+
+/** Owns one build's client registrations and the catalog they produce. */
+const ClientRegistration = {
+  /** Records a factory's schema for a build, such as catalog generation. */
+  register: _register,
+  /**
+   * Counts unique registered relations so discovery can compare them with
+   * the factory calls it found.
+   */
+  getRegistrationCount: _getRegistrationCount,
+  /** Clears the registry between independent discovery builds and tests. */
+  resetRegistrations: _resetRegistrations,
+  /**
+   * Joins registered clients with SQL facts to produce a catalog for local
+   * schema consumers.
+   */
+  collect: _collect,
+};
+
+/** Records a factory's schema for a build, such as catalog generation. */
+export const register = ClientRegistration.register;
+/**
+ * Counts unique registered relations so discovery can compare them with
+ * the factory calls it found.
+ */
+export const getRegistrationCount = ClientRegistration.getRegistrationCount;
+/** Clears the registry between independent discovery builds and tests. */
+export const resetRegistrations = ClientRegistration.resetRegistrations;
+/**
+ * Joins registered clients with SQL facts to produce a catalog for local
+ * schema consumers.
+ */
+export const collect = ClientRegistration.collect;

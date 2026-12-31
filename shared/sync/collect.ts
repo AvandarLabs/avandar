@@ -107,7 +107,7 @@ function _platformPlugin(): Plugin {
   return {
     name: "sync-collection-platform-boundaries",
     enforce: "pre",
-    resolveId(id) {
+    resolveId: (id) => {
       if (id.includes("?worker")) {
         return "\0sync-worker";
       }
@@ -121,7 +121,7 @@ function _platformPlugin(): Plugin {
       }
       return undefined;
     },
-    load(id) {
+    load: (id) => {
       if (id === "\0sync-worker") {
         return 'export default class {constructor() {throw new Error("Worker access during client collection");}}';
       }
@@ -143,7 +143,7 @@ function _writeEntry({
     .map((name) => {
       return readFileSync(join(root, "supabase/schemas", name), "utf8");
     });
-  const runtime = join(root, "packages/shared/sync/src/register.ts");
+  const runtime = join(root, "packages/shared/sync/src/register/register.ts");
   writeFileSync(
     entry,
     [
@@ -152,7 +152,7 @@ function _writeEntry({
       }),
       `import {collect, getRegistrationCount} from ${JSON.stringify(runtime)};`,
       `import {readSchemaFacts} from ${JSON.stringify(join(root, "apps/desktop/scripts/gen-sqlite-migrations/readSchemaFacts/readSchemaFacts.ts"))};`,
-      `import {AccessTables} from ${JSON.stringify(join(root, "shared/sync/accessTables.ts"))};`,
+      `import {AccessTables} from ${JSON.stringify(join(root, "shared/sync/AccessTables.ts"))};`,
       `if (getRegistrationCount() !== ${modules.reduce((count, module) => {
         return count + module.factories;
       }, 0)}) throw new Error("A factory call did not register at module load. Export a module-level client.");`,
@@ -196,8 +196,7 @@ async function _buildCollection({
   });
 }
 
-/** Finds real factory calls so adding a client never requires another list. */
-export function findClientModules(root: string = ROOT): ClientModule[] {
+function _getClientModulesFromRoot(root: string = ROOT): ClientModule[] {
   return ["src", "shared"]
     .flatMap((directory) => {
       return readdirSync(join(root, directory), {
@@ -221,15 +220,11 @@ export function findClientModules(root: string = ROOT): ClientModule[] {
     });
 }
 
-/**
- * Imports factory modules in an isolated build with network, auth and UI
- * adapters stubbed. Runtime parsers and the real CRUD factory remain intact.
- */
-export async function discoverClients(
+async function _discoverClients(
   options: DiscoveryOptions = {},
 ): Promise<Catalog> {
   const root = options.root ?? ROOT;
-  const modules = options.modules ?? findClientModules(root);
+  const modules = options.modules ?? _getClientModulesFromRoot(root);
   mkdirSync(join(root, ".temp"), { recursive: true });
   const directory = mkdtempSync(join(root, ".temp/sync-collect-"));
   const context = { root, directory, entry: join(directory, "entry.ts") };
@@ -245,22 +240,22 @@ export async function discoverClients(
   }
 }
 
-/** Writes canonical catalog bytes, or refuses stale output in check mode. */
-export async function generateCatalog(
+async function _generateCatalog(
   options: DiscoveryOptions & { check?: boolean; output?: string } = {},
 ): Promise<Catalog> {
-  const catalog = await discoverClients(options);
+  const catalog = await _discoverClients(options);
   const output =
     options.output ??
     join(options.root ?? ROOT, "shared/sync/catalog.gen.json");
   const bytes = `${JSON.stringify(catalog, null, 2)}\n`;
   if (options.check) {
-    let existing: string | undefined;
-    try {
-      existing = readFileSync(output, "utf8");
-    } catch {
-      existing = undefined;
-    }
+    const existing = (() => {
+      try {
+        return readFileSync(output, "utf8");
+      } catch {
+        return undefined;
+      }
+    })();
     if (existing !== bytes) {
       throw new Error(
         "Stale sync catalog. Run pnpm sync:generate and commit the generated output.",
@@ -272,11 +267,30 @@ export async function generateCatalog(
   return catalog;
 }
 
+/** Collects factory metadata and emits the local sync catalog. */
+export const CatalogGenerator = {
+  /**
+   * Finds source paths and direct factory-call counts for isolated client
+   * discovery.
+   */
+  getClientModulesFromRoot: _getClientModulesFromRoot,
+  /**
+   * Returns the validated catalog from an isolated discovery build that
+   * uses the real factories without network, auth, or UI access.
+   */
+  discoverClients: _discoverClients,
+  /**
+   * Writes or checks the canonical catalog bytes and returns the catalog,
+   * for example during drift verification.
+   */
+  generateCatalog: _generateCatalog,
+};
+
 if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  const catalog = await generateCatalog({
+  const catalog = await CatalogGenerator.generateCatalog({
     check: process.argv.includes("--check"),
   });
   console.info(

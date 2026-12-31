@@ -24,12 +24,6 @@ function _create(files: Readonly<Record<string, string>>): string {
   return root;
 }
 
-function _removeAll(): void {
-  FIXTURES.splice(0).forEach((path) => {
-    rmSync(path, { recursive: true, force: true });
-  });
-}
-
 function _importOverrides(): unknown[] {
   const config = JSON.parse(readFileSync(join(ROOT, ".oxlintrc.json"), "utf8"));
   return config.overrides.flatMap(
@@ -98,11 +92,13 @@ function _probeOutput(root: string): string {
     .join("\n");
 }
 
-function _lintImports(): string {
-  return _probeOutput(_probeRoot());
-}
-
-function _git(root: string, args: readonly string[]): string {
+function _git({
+  root,
+  args,
+}: {
+  root: string;
+  args: readonly string[];
+}): string {
   return execFileSync("git", [...args], {
     cwd: root,
     encoding: "utf8",
@@ -110,18 +106,21 @@ function _git(root: string, args: readonly string[]): string {
   }).trim();
 }
 
-function _commit(root: string, message: string): string {
-  _git(root, ["add", "."]);
-  _git(root, [
-    "-c",
-    "user.name=Coverage fixture",
-    "-c",
-    "user.email=coverage@example.invalid",
-    "commit",
-    "-qm",
-    message,
-  ]);
-  return _git(root, ["rev-parse", "HEAD"]);
+function _commit({ root, message }: { root: string; message: string }): string {
+  _git({ root, args: ["add", "."] });
+  _git({
+    root,
+    args: [
+      "-c",
+      "user.name=Coverage fixture",
+      "-c",
+      "user.email=coverage@example.invalid",
+      "commit",
+      "-qm",
+      message,
+    ],
+  });
+  return _git({ root, args: ["rev-parse", "HEAD"] });
 }
 
 /** Isolated sources and repos for coverage checks without running the app. */
@@ -131,9 +130,15 @@ export const CoverageFixtures = {
   /** Writes a temporary source tree owned by the current test. */
   create: _create,
   /** Removes all temporary trees after the current test. */
-  removeAll: _removeAll,
+  removeAll: (): void => {
+    FIXTURES.splice(0).forEach((path) => {
+      rmSync(path, { recursive: true, force: true });
+    });
+  },
   /** Runs only import restrictions against an isolated feature-source probe. */
-  lintImports: _lintImports,
+  lintImports: (): string => {
+    return _probeOutput(_probeRoot());
+  },
   /** Runs a local Git command inside a synthetic repository. */
   git: _git,
   /** Records a fixture revision without repository hooks or config. */

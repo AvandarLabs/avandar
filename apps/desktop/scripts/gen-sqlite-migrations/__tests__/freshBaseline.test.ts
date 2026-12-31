@@ -133,7 +133,7 @@ it("loads the baseline and every migration in order with one composite membershi
   }
 });
 
-it("the committed baseline matches the current schema with only the membership index updated", () => {
+it("the committed baseline is byte-identical to the current generated SQL", () => {
   expect(readFileSync(BASELINE_PATH, "utf8")).toBe(makeBaselineFromSchemas());
 });
 

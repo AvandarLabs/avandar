@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, TestProviders } from "@/test-utils";
-import { createPostgrestErrorForTest } from "@/test-utils/__tests__/supabaseFixtures";
+import { SupabaseFixtures } from "@/test-utils/__tests__/SupabaseFixtures";
 import { useRecordAssigneeChange } from "@/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
@@ -106,7 +106,7 @@ function _renderAssigneeChange(individual: Individual.T = RECORD): {
 }
 
 function _failWithHint(hint: string): void {
-  const error: PostgrestError = createPostgrestErrorForTest({
+  const error: PostgrestError = SupabaseFixtures.createPostgrestError({
     message: "refused",
     details: "",
     hint,

@@ -58,16 +58,17 @@ export function loadMigrationsFromDir(dir: string): readonly Migration[] {
   // A fresh baseline already contains this exact transition. Keep all other
   // statements and migration failures intact, including the old-baseline path.
   return migrations.map((migration) => {
-    if (
-      migration.name !== "20261221232650_crosswalk_layout_visibility.gen.sql"
-    ) {
-      return migration;
-    }
-    return {
-      ...migration,
-      sql: migration.sql.replace(index, (statement) => {
-        return statement.replace(/create index/i, "CREATE INDEX IF NOT EXISTS");
-      }),
-    };
+    return migration.name ===
+      "20261221232650_crosswalk_layout_visibility.gen.sql"
+      ? {
+          ...migration,
+          sql: migration.sql.replace(index, (statement) => {
+            return statement.replace(
+              /create index/i,
+              "CREATE INDEX IF NOT EXISTS",
+            );
+          }),
+        }
+      : migration;
   });
 }

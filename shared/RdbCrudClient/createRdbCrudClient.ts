@@ -155,7 +155,10 @@ function _createPlatformCrudFunctions<M extends AnySupabaseCrudModelSpec>(
   };
 }
 
-/** Returns a client sentinel that refuses runtime calls during discovery. */
+/**
+ * Registers the specification for createRdbCrudClient during discovery.
+ * Returns a sentinel that rejects runtime property access in that build.
+ */
 function _createCollectionClient<
   M extends AnySupabaseCrudModelSpec,
   Q extends ClientReturningOnlyPromises,
