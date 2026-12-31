@@ -7,11 +7,15 @@ type Props = { value: string; onSave: (value: string) => void; onEscape?: () => 
 
 /** Lets an author describe an otherwise undescribed picture. */
 export function PictureDescription({ value, onSave, onEscape }: Props): ReactNode {
+  if (value.trim()) return null;
+  return <DescriptionField key={value} value={value} onSave={onSave} onEscape={onEscape} />;
+}
+
+function DescriptionField({ value, onSave, onEscape }: Props): ReactNode {
   const { t } = useLingui();
   const id = useId();
   const cancelled = useRef(false);
   const [draft, setDraft] = useState(value);
-  if (value.trim()) return null;
   return <div className={css.description}>
     <input data-picture-description aria-label={t`Describe this picture`} aria-describedby={id} placeholder={t`Describe this picture`} value={draft} onChange={(event) => { setDraft(event.currentTarget.value); }} onBlur={() => { if (!cancelled.current) onSave(draft); cancelled.current = false; }} onKeyDown={(event) => {
       if (event.key === "Enter") {

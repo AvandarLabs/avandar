@@ -33,7 +33,7 @@ export function PictureBlockView({ editor, node, getPos }: ReactNodeViewProps): 
   const select = () => { const pos = getPos(); if (typeof pos === "number") selectDataPageBlock(editor.view, pos); };
   const unavailable = isDesktop() ? "desktop" : dataPageId === undefined ? "workspace" : undefined;
   return <NodeViewWrapper className={css.block} contentEditable={false} onKeyDown={(event) => { if (event.key === "Escape" && !opened) { event.stopPropagation(); select(); } }}>
-    <div className={css.content} onDragStart={(event) => { event.preventDefault(); }}>
+    <div className={css.content} onDragStartCapture={(event) => { event.preventDefault(); }}>
     {canEdit && <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(event) => {
       const file = event.currentTarget.files?.[0];
       event.currentTarget.value = "";
@@ -52,7 +52,7 @@ export function PictureBlockView({ editor, node, getPos }: ReactNodeViewProps): 
     <div className={css.frame}>
       {canEdit && upload?.status === "working" ? <PictureSpot onChoose={choose} upload={upload} /> : picture ? <>
         <ImageBlock block={{ type: "image", id, picture, alt: alt ?? "", caption: caption ?? undefined, width: pictureWidth ?? undefined, height: pictureHeight ?? undefined }} />
-        {canEdit && <PictureMenu opened={opened} onClose={() => { setOpened(false); }} onChoose={() => { setOpened(false); choose(); }} onRemove={() => {
+        {canEdit && <PictureMenu unavailable={unavailable} opened={opened} onClose={() => { setOpened(false); }} onChoose={() => { setOpened(false); choose(); }} onRemove={() => {
           const pos = getPos();
           if (typeof pos === "number" && editor.isEditable) editor.view.dispatch(closeHistory(editor.state.tr.delete(pos, pos + node.nodeSize)));
         }} alt={alt ?? ""} caption={caption ?? ""} onAlt={(value) => { save({ alt: value }); }} onCaption={(value) => { save({ caption: value }); }}>

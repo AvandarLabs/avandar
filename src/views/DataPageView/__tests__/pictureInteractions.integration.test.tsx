@@ -10,6 +10,7 @@ import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { EditorContent } from '@tiptap/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { i18n } from '@/i18n/i18n';
+import * as desktop from '$/platform/isDesktop';
 import { createDataPageNodes } from '@/views/DataPageView/document/createDataPageNodes';
 import { DataPageUpkeep } from '@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep';
 import { BlockGuards } from '@/views/DataPageView/editor/BlockGuards/BlockGuards';
@@ -18,11 +19,12 @@ import { AddLine } from '@/views/DataPageView/editor/SlashMenu/AddLine/AddLine';
 import { createSlashMenuExtension } from '@/views/DataPageView/editor/SlashMenu/createSlashMenuExtension';
 import { DataPageEditorSessionContext } from '@/views/DataPageView/page/DataPageEditorSession';
 import { PictureFilesExtension } from '@/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension';
+import type { DataPage } from '$/models/DataPage/DataPage';
 import { PictureKeys } from '@/views/DataPageView/pictures/PictureKeys/PictureKeys';
 
 function open(content: object[], session?: { isReadOnly: boolean; saving: { getSnapshot: () => { status: string } } }) {
   const editor = new Editor({ extensions: [...createDataPageNodes(createDataPageNodeViews({} as never)), PictureFilesExtension, PictureKeys, BlockGuards, DataPageUpkeep, createSlashMenuExtension()], content: { type: 'doc', content } });
-  editor.storage.pictureFiles.dataPageId = 'page';
+  editor.storage.pictureFiles.dataPageId = 'page' as DataPage.Id;
   const start = vi.spyOn(editor.storage.pictureFiles.uploads, 'start');
   start.mockImplementation(() => {});
   const listeners = new Set<() => void>();
@@ -183,4 +185,41 @@ it('keeps a left-behind spot choosable, shows refusals, and clears provenance af
   act(() => { start.mock.calls.at(-1)![0].onStored({ fileId: 'new.png', width: 100, height: 100 }); });
   expect(editor.state.doc.firstChild?.attrs).toMatchObject({ picture: { fileId: 'new.png' }, alt: 'A chart', caption: 'Sales', isPictureLeftBehind: false });
   act(() => { editor.destroy(); });
+});
+
+
+it('cancels a native image drag before the editor retains dragging state', async () => {
+  const { editor, container } = open([image({ url: 'https://example.com/picture.png' }), paragraph]);
+  const img = await waitFor(() => { const element = container.querySelector('img[data-page-picture]'); expect(element).toBeTruthy(); return element!; });
+  const drag = new Event('dragstart', { bubbles: true, cancelable: true });
+  const dataTransfer = { clearData: vi.fn(), setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: '', files: [], types: [] };
+  Object.defineProperty(drag, 'dataTransfer', { value: dataTransfer });
+  let preventedAtTarget = false;
+  img.addEventListener('dragstart', (event) => { preventedAtTarget = event.defaultPrevented; }, { once: true });
+  act(() => { img.dispatchEvent(drag); });
+  expect(drag.defaultPrevented).toBe(true);
+  expect(preventedAtTarget).toBe(true);
+  expect(dataTransfer.setData).not.toHaveBeenCalled();
+  expect(editor.view.dragging).toBeFalsy();
+  act(() => { editor.destroy(); });
+});
+
+it.each(['desktop', 'workspace'] as const)('explains why replacing a picture is unavailable in %s', async (reason) => {
+  const desktopSpy = vi.spyOn(desktop, 'isDesktop').mockReturnValue(reason === 'desktop');
+  const { editor, container } = open([image({ fileId: 'old.png' }), paragraph]);
+  if (reason === 'workspace') editor.storage.pictureFiles.dataPageId = undefined;
+  const trigger = await screen.findByRole('button', { name: /change this picture/i });
+  trigger.focus();
+  fireEvent.click(trigger);
+  const description = await screen.findByRole('textbox', { name: /describe it for people/i });
+  const choice = screen.getByText('Choose another picture').closest('button')!;
+  expect((choice as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.getByText(reason === 'desktop' ? 'Add pictures in your browser. They show up here as descriptions.' : 'Pictures can be added once the page is saved in a workspace.')).toBeTruthy();
+  expect(description).toBeTruthy();
+  expect(screen.getByText('Remove').closest('button')?.disabled).toBe(false);
+  const click = vi.spyOn(container.querySelector('input[type=file]')!, 'click');
+  fireEvent.click(choice);
+  expect(click).not.toHaveBeenCalled();
+  act(() => { editor.destroy(); });
+  desktopSpy.mockRestore();
 });

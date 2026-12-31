@@ -6,6 +6,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { i18n } from "@/i18n/i18n";
 import { PictureBlockView } from "./PictureBlockView";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { ReactNodeViewProps } from "@tiptap/react";
 
 function open(editable = true) {
@@ -49,7 +50,7 @@ it("mounts a node view for an inserted picture and prevents dragging it", async 
   const { container } = render(<MantineProvider><I18nProvider i18n={i18n}><Page /></I18nProvider></MantineProvider>);
   const { act, waitFor } = await import("@testing-library/react");
   await waitFor(() => { expect(activeEditor).toBeTruthy(); });
-  activeEditor!.storage.pictureFiles.dataPageId = "page";
+  activeEditor!.storage.pictureFiles.dataPageId = "page" as DataPage.Id;
   act(() => { activeEditor!.commands.insertContentAt(0, { type: "image", attrs: { id: "inserted", picture: null, alt: "" } }); });
   await waitFor(() => { expect(container.querySelector('[data-tile-id="inserted"] button')).toBeTruthy(); });
   const outer = container.querySelector('[data-tile-id="inserted"]')!;

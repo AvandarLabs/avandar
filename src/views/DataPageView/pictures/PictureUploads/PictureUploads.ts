@@ -79,7 +79,7 @@ export function createPictureUploads(): PictureUploads {
       options,
       account: options.expectedAccountId !== undefined
         ? Promise.resolve(options.expectedAccountId)
-        : AuthClient.getCurrentSession().then((session) => session?.user.id).catch(() => undefined),
+        : AuthClient.getCurrentSession().then((session) => (session?.user.id as User.Id | undefined)).catch(() => undefined),
       state: { status: "working", previewAddress: URL.createObjectURL(options.file) },
     };
     entries.set(options.key, entry); notify(); enqueue(entry);

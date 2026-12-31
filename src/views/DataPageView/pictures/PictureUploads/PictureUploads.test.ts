@@ -1,6 +1,7 @@
 /** Covers the queue's ordering, replacement, retry and preview lifetime. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPictureUploads } from "./PictureUploads";
+import type { User } from "$/models/User/User";
 import type { DataPage } from "$/models/DataPage/DataPage";
 
 const { upload, getCurrentSession } = vi.hoisted(() => ({ upload: vi.fn(), getCurrentSession: vi.fn() }));
@@ -51,7 +52,7 @@ describe("PictureUploads", () => {
     getCurrentSession.mockResolvedValue({ user: { id: "other" } });
     upload.mockResolvedValue(stored);
     const uploads = createPictureUploads();
-    uploads.start({ key: "a", file: first, dataPageId: page, expectedAccountId: "owner" as never, onStored: vi.fn() });
+    uploads.start({ key: "a", file: first, dataPageId: page, expectedAccountId: "owner" as User.Id, onStored: vi.fn() });
     await uploads.waitUntilIdle();
     expect(upload.mock.calls[0]?.[0].expectedAccountId).toBe("owner");
   });

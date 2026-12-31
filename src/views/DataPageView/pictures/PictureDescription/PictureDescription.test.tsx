@@ -42,3 +42,20 @@ it("saves once and focuses the next undescribed picture in the same row", () => 
   fireEvent.keyDown(fields[1]!, { key: "Enter" });
   expect(document.activeElement).not.toBe(fields[2]);
 });
+
+it("does not restore an undone description on blur", () => {
+  const save = vi.fn();
+  const view = (value: string) => <I18nProvider i18n={i18n}><PictureDescription value={value} onSave={save} /></I18nProvider>;
+  const { rerender } = render(view(""));
+  const field = screen.getByRole("textbox");
+  field.focus();
+  fireEvent.change(field, { target: { value: "A chart" } });
+  fireEvent.keyDown(field, { key: "Enter" });
+  rerender(view("A chart"));
+  rerender(view(""));
+  const restored = screen.getByRole("textbox") as HTMLInputElement;
+  expect(restored.value).toBe("");
+  restored.focus();
+  fireEvent.blur(restored);
+  expect(save).not.toHaveBeenLastCalledWith("A chart");
+});
