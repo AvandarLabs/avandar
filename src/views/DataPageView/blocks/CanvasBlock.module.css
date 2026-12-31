@@ -44,6 +44,18 @@
   position: relative;
 }
 
+/*
+ * A gadget that shares its item with other blocks has a frame 6px around it and
+ * a height handle 12px below. The padding is room for both, and the margin
+ * takes it back, so that nothing moves.
+ */
+.canvasItem:not([data-lone-drawing]) > .content:has([data-page-gadget]) {
+  block-size: calc(100% + 18px);
+  box-sizing: border-box;
+  margin: -6px -6px -12px;
+  padding: 6px 6px 12px;
+}
+
 .content > :first-child {
   margin-block-start: 0;
 }

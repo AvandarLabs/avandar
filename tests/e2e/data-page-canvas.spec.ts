@@ -539,6 +539,69 @@ test.describe("Data page: canvas areas", () => {
     });
   });
 
+  test("a gadget that shares an item with text keeps its frame and handle", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const [note] = AREA.items;
+    const [gadget] = makeSampleGadgets(["a"]);
+    await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [
+        {
+          ...AREA,
+          items: [
+            // Just tall enough for the line and the gadget under it.
+            {
+              ...note!,
+              height: 175,
+              blocks: [...note!.blocks, { ...gadget, height: 100 }],
+            },
+            {
+              ...note!,
+              id: "plain",
+              x: 600,
+              blocks: [_makeLine("alone", "Staff are short")],
+            },
+          ],
+        },
+      ],
+    });
+    const getBox = async (selector: string) => {
+      return (await page.locator(`[contenteditable] ${selector}`).boundingBox())!;
+    };
+    const content = page.locator(
+      '[contenteditable] [data-tile-id="note"] > [class*="content"]',
+    );
+    const contentBox = (await content.boundingBox())!;
+    const frame = await getBox('[data-tile-id="a"] > [class*="gadgetBorder"]');
+    const handle = await getBox('[data-tile-id="a"] > [data-height-handle]');
+
+    // Nothing of the frame or the handle is cut off, and nothing scrolls.
+    expect(frame.x).toBeGreaterThanOrEqual(contentBox.x);
+    expect(frame.x + frame.width).toBeLessThanOrEqual(
+      contentBox.x + contentBox.width,
+    );
+    expect(handle.y + handle.height).toBeLessThanOrEqual(
+      contentBox.y + contentBox.height,
+    );
+    expect(
+      await content.evaluate((element) => {
+        return element.scrollHeight - element.clientHeight;
+      }),
+    ).toBe(0);
+
+    // The text lies where it does in an item without a gadget.
+    const getInset = async (item: string, line: string) => {
+      const outer = await getBox(`[data-tile-id="${item}"]`);
+      const inner = await getBox(`[data-tile-id="${line}"]`);
+      return { x: inner.x - outer.x, y: inner.y - outer.y };
+    };
+    expect(await getInset("note", "words")).toEqual(
+      await getInset("plain", "alone"),
+    );
+  });
+
   test("text selected across two items cannot be dragged apart", async ({
     page,
     e2eWorkerDb,
