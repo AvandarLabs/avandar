@@ -1,0 +1,756 @@
+/**
+ * Page filters on the page editor's development address, from choosing a field
+ * to clearing it. Each test opens its own page with the same blocks over three
+ * imported datasets and adds its filters the way an author does. The numbers it
+ * expects are computed from the rows written to those datasets.
+ */
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { chromium } from "@playwright/test";
+import {
+  signInAtPath,
+  withDataPageContext,
+} from "./dataPagePublicLinkTestHelpers";
+import { expect, test } from "./fixtures/e2e.fixture";
+import { deleteDatasetFixture } from "./helpers/deleteDatasetFixture";
+import { deleteMapsByIds } from "./helpers/deleteMapsByIds";
+import { importDatasetViaUi } from "./helpers/importDatasetViaUi";
+import { openDevDataPage } from "./helpers/openDevDataPage";
+import { seedAvaMap } from "./helpers/seedAvaMap";
+import {
+  createSupabaseAdminClient,
+  getWorkspaceIdBySlug,
+} from "./helpers/supabaseAdminClient";
+import { MEDIUM_WAIT } from "./helpers/timeouts";
+import type { E2EWorkerDb } from "./fixtures/e2e.fixture";
+import type { DevDataPage } from "./helpers/openDevDataPage";
+import type { Browser, Locator, Page } from "@playwright/test";
+
+const CASE_ROWS = [
+  { county: "Alameda", date: "2020-01-01", cases: 2 },
+  { county: "Alameda", date: "2020-02-01", cases: 3 },
+  { county: "Kern", date: "2020-01-01", cases: 4 },
+  { county: "Kern", date: "2020-02-01", cases: 6 },
+  { county: "Orange", date: "2020-01-01", cases: 20 },
+  { county: "Orange", date: "2020-03-01", cases: 30 },
+];
+/** Alpine has beds and no cases, so choosing it leaves the cases empty. */
+const BED_ROWS = [
+  { county: "Alameda", beds: 100 },
+  { county: "Alpine", beds: 5 },
+  { county: "Kern", beds: 50 },
+];
+const CLINIC_ROWS = [
+  { clinic: "North", doses: 7 },
+  { clinic: "South", doses: 9 },
+];
+const CASES_FILE = "cases.csv";
+const BEDS_FILE = "hospital-beds.csv";
+const CLINICS_FILE = "clinics.csv";
+
+type CaseRow = (typeof CASE_ROWS)[number];
+
+function _sumCases(rows: readonly CaseRow[]): number {
+  return rows.reduce((total, { cases }) => {
+    return total + cases;
+  }, 0);
+}
+
+/** The cases of each month, in order, in one county or in all of them. */
+function _getMonthTotals(county?: string): number[] {
+  const rows = CASE_ROWS.filter((row) => {
+    return !county || row.county === county;
+  });
+  const months = [
+    ...new Set(
+      rows.map(({ date }) => {
+        return date;
+      }),
+    ),
+  ].toSorted();
+  return months.map((month) => {
+    return _sumCases(
+      rows.filter(({ date }) => {
+        return date === month;
+      }),
+    );
+  });
+}
+
+/** Each county's part of all cases, in percent. */
+function _getShares(): Record<string, number> {
+  const total = _sumCases(CASE_ROWS);
+  return Object.fromEntries(
+    CASE_ROWS.map(({ county }) => {
+      const cases = _sumCases(
+        CASE_ROWS.filter((row) => {
+          return row.county === county;
+        }),
+      );
+      return [county, (100 * cases) / total];
+    }),
+  );
+}
+
+const TOTAL = _sumCases(CASE_ROWS);
+const KERN_TOTAL = _sumCases(
+  CASE_ROWS.filter(({ county }) => {
+    return county === "Kern";
+  }),
+);
+
+const seeded: {
+  workspaceId?: string;
+  mapId?: string;
+  datasetIds: Record<string, string>;
+} = { datasetIds: {} };
+
+const BLOCK_IDS = {
+  total: crypto.randomUUID(),
+  months: crypto.randomUUID(),
+  shares: crypto.randomUUID(),
+  beds: crypto.randomUUID(),
+  doses: crypto.randomUUID(),
+  map: crypto.randomUUID(),
+};
+
+function _makeChart(
+  options: Readonly<{
+    id: string;
+    name: string;
+    sql: string;
+    vizConfig: object;
+  }>,
+): object {
+  const { id, name, sql, vizConfig } = options;
+  return {
+    type: "gadget",
+    id,
+    kind: "chart",
+    name,
+    settings: {
+      query: { sql },
+      columns: { keyedBy: "columnName", vizConfig },
+    },
+  };
+}
+
+function _makeBlocks(): object[] {
+  const cases = seeded.datasetIds[CASES_FILE];
+  return [
+    {
+      type: "gadget",
+      id: BLOCK_IDS.total,
+      kind: "number",
+      name: "Total cases",
+      settings: {
+        query: { sql: `SELECT SUM("cases") AS "cases" FROM "${cases}"` },
+      },
+    },
+    _makeChart({
+      id: BLOCK_IDS.months,
+      name: "Cases by month",
+      sql:
+        `SELECT "date", SUM("cases") AS "cases" FROM "${cases}" ` +
+        `GROUP BY "date" ORDER BY "date"`,
+      vizConfig: { vizType: "table" },
+    }),
+    _makeChart({
+      id: BLOCK_IDS.shares,
+      name: "Share of cases",
+      sql:
+        `SELECT "county", SUM("cases") * 100.0 / SUM(SUM("cases")) OVER () ` +
+        `AS "share" FROM "${cases}" GROUP BY "county" ORDER BY "county"`,
+      vizConfig: {
+        vizType: "bar",
+        xAxisKey: "county",
+        series: [{ renderAs: "bar", key: "share" }],
+        withLegend: false,
+      },
+    }),
+    _makeChart({
+      id: BLOCK_IDS.beds,
+      name: "Beds by county",
+      sql:
+        `SELECT "county", SUM("beds") AS "beds" ` +
+        `FROM "${seeded.datasetIds[BEDS_FILE]}" ` +
+        `GROUP BY "county" ORDER BY "county"`,
+      vizConfig: { vizType: "table" },
+    }),
+    _makeChart({
+      id: BLOCK_IDS.doses,
+      name: "Doses by clinic",
+      sql:
+        `SELECT "clinic", SUM("doses") AS "doses" ` +
+        `FROM "${seeded.datasetIds[CLINICS_FILE]}" ` +
+        `GROUP BY "clinic" ORDER BY "clinic"`,
+      vizConfig: { vizType: "table" },
+    }),
+    {
+      type: "gadget",
+      id: BLOCK_IDS.map,
+      kind: "map",
+      name: "Where cases are",
+      settings: {
+        mapId: seeded.mapId,
+        view: { type: "saved" },
+        showLegend: true,
+        isInteractive: true,
+      },
+    },
+  ];
+}
+
+/**
+ * Lets a test hold back the answer for a county: a query that names it is not
+ * handed to the database until the test says so.
+ */
+async function _installDataHold(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    const hold = { text: "", held: [] as Array<() => void> };
+    (window as unknown as { dataHold: typeof hold }).dataHold = hold;
+    Worker.prototype.postMessage = function postOrHold(
+      this: Worker,
+      ...args: unknown[]
+    ) {
+      const send = () => {
+        post.apply(this, args as Parameters<typeof post>);
+      };
+      const data = (args[0] as { data?: unknown } | undefined)?.data;
+      const isHeld =
+        !!hold.text &&
+        Array.isArray(data) &&
+        data.some((item) => {
+          return typeof item === "string" && item.includes(hold.text);
+        });
+      if (isHeld) {
+        hold.held.push(send);
+        return;
+      }
+      send();
+    } as typeof post;
+  });
+}
+
+async function _holdData(page: Page, text: string): Promise<void> {
+  await page.evaluate((heldText) => {
+    (window as unknown as { dataHold: { text: string } }).dataHold.text =
+      heldText;
+  }, text);
+}
+
+async function _countHeld(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    return (window as unknown as { dataHold: { held: unknown[] } }).dataHold
+      .held.length;
+  });
+}
+
+async function _releaseData(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const hold = (
+      window as unknown as {
+        dataHold: { text: string; held: Array<() => void> };
+      }
+    ).dataHold;
+    hold.text = "";
+    hold.held.splice(0).forEach((send) => {
+      send();
+    });
+  });
+}
+
+/** Opens the page in a context that can keep the datasets' rows. */
+async function _withPage(
+  options: Readonly<{
+    browser: Browser;
+    baseURL: string | undefined;
+    e2eWorkerDb: E2EWorkerDb;
+    language?: "ar";
+    run: (page: Page, devPage: DevDataPage) => Promise<void>;
+  }>,
+): Promise<void> {
+  const { browser, baseURL, e2eWorkerDb, language, run } = options;
+  await withDataPageContext({
+    browser,
+    baseURL,
+    run: async (context) => {
+      const page = await context.newPage();
+      await _installDataHold(page);
+      const devPage = await openDevDataPage(page, {
+        e2eWorkerDb,
+        blocks: _makeBlocks(),
+        language,
+      });
+      await expect(_block(page, "total").getByText(String(TOTAL))).toBeVisible({
+        timeout: MEDIUM_WAIT,
+      });
+      await run(page, devPage);
+    },
+  });
+}
+
+function _block(page: Page, name: keyof typeof BLOCK_IDS): Locator {
+  return page.locator(`[data-tile-id="${BLOCK_IDS[name]}"]`);
+}
+
+/** Adds a County filter on the cases, which opens its list of counties. */
+async function _addCountyFilter(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Add page filter" }).click();
+  // The cases are on the most blocks, so their fields are listed first.
+  await page.getByRole("option", { name: /^county/i }).first().click();
+  await expect(
+    page.getByRole("combobox", { name: "Search county" }),
+  ).toBeVisible();
+}
+
+async function _chooseCounty(page: Page, county: string): Promise<void> {
+  await page.getByRole("option", { name: county, exact: true }).click();
+  await page.keyboard.press("Escape");
+}
+
+/** The last cell of each row of a table block, without its header. */
+async function _readLastColumn(block: Locator): Promise<number[]> {
+  const rows = await block
+    .getByRole("row")
+    .filter({ has: block.page().getByRole("gridcell") })
+    .all();
+  const cells = await Promise.all(
+    rows.map((row) => {
+      return row.getByRole("gridcell").last().innerText();
+    }),
+  );
+  return cells.map(Number);
+}
+
+async function _expectLastColumn(
+  block: Locator,
+  values: readonly number[],
+): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        return _readLastColumn(block);
+      },
+      { timeout: MEDIUM_WAIT },
+    )
+    .toEqual(values);
+}
+
+/** Each county's share as the chart's marks name it. */
+async function _expectShares(
+  page: Page,
+  shares: Readonly<Record<string, number>>,
+): Promise<void> {
+  const marks = _block(page, "shares").getByRole("img", { name: /, share: / });
+  await expect(marks).toHaveCount(Object.keys(shares).length, {
+    timeout: MEDIUM_WAIT,
+  });
+  for (const [county, share] of Object.entries(shares)) {
+    const mark = _block(page, "shares").getByRole("img", {
+      name: new RegExp(`^${county}, share: `),
+    });
+    const label = (await mark.getAttribute("aria-label")) ?? "";
+    expect(Number.parseFloat(label.split(": ")[1]!), county).toBeCloseTo(
+      share,
+      0,
+    );
+  }
+}
+
+/** Presses Tab until the control has focus. */
+async function _tabTo(
+  options: Readonly<{ control: Locator; tabKey: string }>,
+): Promise<void> {
+  const { control, tabKey } = options;
+  await expect(control).toBeVisible();
+  await expect(async () => {
+    const isFocused = await control.evaluate((element) => {
+      return element === document.activeElement;
+    });
+    if (!isFocused) {
+      await control.page().keyboard.press(tabKey);
+    }
+    await expect(control).toBeFocused({ timeout: 50 });
+  }).toPass({ timeout: MEDIUM_WAIT, intervals: [0] });
+}
+
+/** Writes the rows to a CSV file and imports it through the app. */
+async function _importRows(
+  options: Readonly<{
+    browser: Browser;
+    baseURL: string | undefined;
+    e2eWorkerDb: E2EWorkerDb;
+    fileName: string;
+    rows: ReadonlyArray<Record<string, string | number>>;
+  }>,
+): Promise<void> {
+  const { browser, baseURL, e2eWorkerDb, fileName, rows } = options;
+  const { workspaceSlug, primaryUser } = e2eWorkerDb;
+  const directory = await mkdtemp(join(tmpdir(), "e2e-page-filters-"));
+  const filePath = join(directory, fileName);
+  await writeFile(
+    filePath,
+    [
+      Object.keys(rows[0]!).join(","),
+      ...rows.map((row) => {
+        return Object.values(row).join(",");
+      }),
+    ].join("\n"),
+  );
+  // WebKit can only import with a persistent profile, so Chromium does.
+  const importer =
+    browser.browserType().name() === "webkit"
+      ? await chromium.launch({ headless: true })
+      : browser;
+  try {
+    await withDataPageContext({
+      browser: importer,
+      baseURL,
+      run: async (context) => {
+        const page = await context.newPage();
+        await signInAtPath({
+          page,
+          path: `/${workspaceSlug}`,
+          user: primaryUser,
+        });
+        await importDatasetViaUi({
+          page,
+          workspaceSlug,
+          filePath,
+          expectedRowCount: rows.length,
+          onDatasetCreated: (id) => {
+            seeded.datasetIds[fileName] = id;
+          },
+        });
+      },
+    });
+  } finally {
+    if (importer !== browser) {
+      await importer.close();
+    }
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+test.describe("page filters", () => {
+  test.beforeAll(async ({ e2eWorkerDb }) => {
+    const admin = createSupabaseAdminClient();
+    seeded.workspaceId = await getWorkspaceIdBySlug({
+      supabaseAdminClient: admin,
+      slug: e2eWorkerDb.workspaceSlug,
+    });
+    seeded.mapId = await seedAvaMap({
+      admin,
+      workspaceId: seeded.workspaceId,
+      ownerEmail: e2eWorkerDb.primaryUser.email,
+      name: "Where cases are",
+    });
+  });
+
+  // One hook for each import, so that each has a timeout of its own.
+  for (const [fileName, rows] of [
+    [CASES_FILE, CASE_ROWS],
+    [BEDS_FILE, BED_ROWS],
+    [CLINICS_FILE, CLINIC_ROWS],
+  ] as const) {
+    test.beforeAll(async ({ browser, e2eWorkerDb }, testInfo) => {
+      await _importRows({
+        browser,
+        baseURL: testInfo.project.use.baseURL,
+        e2eWorkerDb,
+        fileName,
+        rows,
+      });
+    });
+  }
+
+  test.afterAll(async () => {
+    const admin = createSupabaseAdminClient();
+    const { workspaceId, mapId, datasetIds } = seeded;
+    if (mapId) {
+      await deleteMapsByIds({ admin, mapIds: [mapId] });
+    }
+    for (const datasetId of Object.values(datasetIds)) {
+      await deleteDatasetFixture({
+        admin,
+        datasetId,
+        workspaceId: workspaceId!,
+      });
+    }
+  });
+
+  test("a chosen county changes the blocks that have it and the others say why not", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await _withPage({
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      run: async (page) => {
+        const total = _block(page, "total");
+        const months = _block(page, "months");
+        await _expectLastColumn(months, _getMonthTotals());
+        await _addCountyFilter(page);
+
+        await _holdData(page, "'Kern'");
+        await _chooseCounty(page, "Kern");
+        await expect
+          .poll(async () => {
+            return _countHeld(page);
+          })
+          .toBeGreaterThan(0);
+        await expect(
+          page.getByRole("button", { name: "county, Kern" }),
+        ).toBeVisible();
+        await expect(total).toContainText(String(TOTAL));
+        await expect(total).not.toContainText("Kern");
+        await expect(months).not.toContainText("Kern");
+        await _releaseData(page);
+
+        await expect(total.getByText(String(KERN_TOTAL))).toBeVisible({
+          timeout: MEDIUM_WAIT,
+        });
+        await expect(total).toContainText("Kern");
+        await _expectLastColumn(months, _getMonthTotals("Kern"));
+        await expect(months).toContainText("Kern");
+        await expect(_block(page, "beds")).toContainText(
+          "Not filtered by county. The county in " +
+            `${BEDS_FILE} isn't linked yet.`,
+        );
+        await expect(_block(page, "doses")).toContainText(
+          "Not filtered by county. This data has no county.",
+        );
+        await expect(_block(page, "map")).toContainText(
+          "Not filtered by county. Maps don't follow filters yet.",
+        );
+      },
+    });
+  });
+
+  test("a chart with its filter turned off shows every county and says so", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await _withPage({
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      run: async (page) => {
+        await _addCountyFilter(page);
+        await _chooseCounty(page, "Kern");
+        await _expectShares(page, { Kern: 100 });
+        const shares = _block(page, "shares");
+        await shares.getByRole("button", { name: "Edit chart" }).click();
+        await expect(
+          page.getByText("Filtering changes what the shares are part of."),
+        ).toBeVisible();
+        await page
+          .getByRole("switch", { name: "Follow county" })
+          .click({ force: true });
+        await _expectShares(page, _getShares());
+        await expect(shares).toContainText(
+          "Not filtered by county. It is turned off for this block.",
+        );
+      },
+    });
+  });
+
+  test("a county without cases leaves nothing until it is cleared from a block", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await _withPage({
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      run: async (page) => {
+        await _addCountyFilter(page);
+        // A block only offers to follow once something is chosen.
+        await _chooseCounty(page, "Kern");
+        await _block(page, "beds")
+          .getByRole("button", { name: "Filter this too" })
+          .click();
+        await page.getByRole("button", { name: "county, Kern" }).click();
+        await page
+          .getByRole("option", { name: "Alpine", exact: true })
+          .click();
+        await _chooseCounty(page, "Kern");
+        const total = _block(page, "total");
+        await expect(total).toContainText("Nothing for Alpine.", {
+          timeout: MEDIUM_WAIT,
+        });
+        await total.getByRole("button", { name: "Clear county" }).click();
+        await expect(total.getByText(String(TOTAL))).toBeVisible({
+          timeout: MEDIUM_WAIT,
+        });
+        await expect(
+          page.getByRole("button", { name: "county, All" }),
+        ).toBeVisible();
+      },
+    });
+  });
+
+  test("the keyboard alone chooses a county with the app in Arabic", async ({
+    browser,
+    baseURL,
+    browserName,
+    e2eWorkerDb,
+  }) => {
+    await _withPage({
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      language: "ar",
+      run: async (page) => {
+        // WebKit moves to buttons with Option and Tab, as Safari does.
+        const tabKey = browserName === "webkit" ? "Alt+Tab" : "Tab";
+        await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+        await page.locator("[data-page-title]").click();
+        await _tabTo({
+          control: page.getByRole("button", {
+            name: "إضافة عامل تصفية للصفحة",
+          }),
+          tabKey,
+        });
+        await page.keyboard.press("Enter");
+        await expect(
+          page.getByRole("option", { name: /^county/ }).first(),
+        ).toBeVisible();
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("Enter");
+        const search = page.getByRole("combobox", { name: /county/ });
+        await expect(search).toBeFocused();
+        await expect(page.getByRole("option", { name: "Kern" })).toBeVisible();
+        await page.keyboard.type("Ker");
+        await expect(page.getByRole("option")).toHaveCount(1);
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("Space");
+        await page.keyboard.press("Escape");
+        await expect(
+          page.getByRole("button", { name: "county, Kern" }),
+        ).toBeFocused();
+
+        const total = _block(page, "total");
+        await expect(total.getByText(String(KERN_TOTAL))).toBeVisible({
+          timeout: MEDIUM_WAIT,
+        });
+        await _expectLastColumn(
+          _block(page, "months"),
+          _getMonthTotals("Kern"),
+        );
+        await expect(_block(page, "doses")).toContainText(
+          "لم تتم التصفية حسب county.",
+        );
+        await expect(_block(page, "map")).toContainText(
+          "لم تتم التصفية حسب county.",
+        );
+      },
+    });
+  });
+
+  test("a choice is still there after a reload because readers start with it", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await _withPage({
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      run: async (page, devPage) => {
+        await _addCountyFilter(page);
+        await expect(
+          page.getByText("Readers start with what you choose here."),
+        ).toBeVisible();
+        await _chooseCounty(page, "Kern");
+        const stored = await devPage.read();
+        expect(stored.filters).toMatchObject([{ defaults: ["Kern"] }]);
+        await page.reload();
+        await expect(
+          page.getByRole("button", { name: "county, Kern" }),
+        ).toBeVisible({ timeout: MEDIUM_WAIT });
+        await expect(
+          _block(page, "total").getByText(String(KERN_TOTAL)),
+        ).toBeVisible({ timeout: MEDIUM_WAIT });
+      },
+    });
+  });
+
+  test("other data with a county follows after one click and one undo takes it back", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await _withPage({
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      run: async (page) => {
+        const beds = _block(page, "beds");
+        const allBeds = BED_ROWS.map((row) => {
+          return row.beds;
+        });
+        const unlinked =
+          `The county in ${BEDS_FILE} isn't linked yet.` as const;
+        await _addCountyFilter(page);
+        await _chooseCounty(page, "Kern");
+        await expect(beds).toContainText(unlinked);
+        await _expectLastColumn(beds, allBeds);
+        await beds.getByRole("button", { name: "Filter this too" }).click();
+        await _expectLastColumn(beds, [50]);
+        await expect(beds).not.toContainText(unlinked);
+        await page.getByRole("button", { name: "Undo", exact: true }).click();
+        await expect(beds).toContainText(unlinked, { timeout: MEDIUM_WAIT });
+        await _expectLastColumn(beds, allBeds);
+        await expect(
+          page.getByRole("button", { name: "county, Kern" }),
+        ).toBeVisible();
+      },
+    });
+  });
+
+  test("the bar stays in reach and covers no block scrolled into view", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await _withPage({
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      run: async (page) => {
+        await _addCountyFilter(page);
+        await _chooseCounty(page, "Kern");
+        const bar = page.getByRole("group", { name: "Page filters" });
+        for (const size of [
+          { width: 1440, height: 700 },
+          { width: 375, height: 700 },
+        ]) {
+          await page.setViewportSize(size);
+          for (const name of ["shares", "doses", "map"] as const) {
+            const block = _block(page, name);
+            await expect(async () => {
+              await block.evaluate((element) => {
+                element.scrollIntoView();
+              });
+              const barBox = (await bar.boundingBox())!;
+              const blockBox = (await block.boundingBox())!;
+              expect(barBox.y).toBeGreaterThanOrEqual(0);
+              expect(barBox.y + barBox.height).toBeLessThan(size.height);
+              expect(blockBox.y).toBeGreaterThanOrEqual(
+                barBox.y + barBox.height - 1,
+              );
+            }, `${name} at ${size.width}`).toPass({ timeout: MEDIUM_WAIT });
+          }
+        }
+      },
+    });
+  });
+});
