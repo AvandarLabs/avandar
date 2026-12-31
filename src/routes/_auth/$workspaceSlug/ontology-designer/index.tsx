@@ -1,32 +1,18 @@
-import { where } from "@avandar/utils";
+import { noop, where } from "@avandar/utils";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Loader, Text } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
-import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
-import { useChatSessions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
 import { useHasPermission } from "@/hooks/permissions/useHasPermission/useHasPermission";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { CaseTypeHome } from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome";
+import { useStartCaseDesign } from "@/views/OntologyDesignerApp/useStartCaseDesign";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { CaseTypeHomeItem } from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome";
 import type { ReactNode } from "react";
-
-/**
- * The New case type card's action: start a case-design session, then open
- * chat in case design. Without loaded sessions it only opens case design.
- */
-function useStartCaseDesign(): () => void {
-  const dispatch = ChatPanelStateManager.useDispatch();
-  const sessions = useChatSessions();
-  return () => {
-    sessions?.startCaseDesignSession();
-    dispatch.beginCaseDesign();
-  };
-}
 
 function useConfirmDeleteCaseType(
   concepts: readonly Concept.T[] | undefined,
@@ -103,7 +89,8 @@ function OntologyDesignerRoot(): ReactNode {
   return (
     <CaseTypeHome
       caseTypes={concepts ?? []}
-      onCreate={canCreateCaseType ? startCaseDesign : undefined}
+      onCreate={canCreateCaseType ? (startCaseDesign ?? noop) : undefined}
+      isCreateDisabled={!startCaseDesign}
       onDeleteCaseType={canDeleteCaseType ? confirmDeleteCaseType : undefined}
       onOpenCaseType={(caseType) => {
         navigate(

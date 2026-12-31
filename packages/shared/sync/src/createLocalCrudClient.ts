@@ -69,6 +69,12 @@ export type LocalStore = {
   readonly files?: LocalFileStore;
   /** Returns the value under a key, or undefined when there is none. */
   read: (scope: Readonly<LocalScope>, key: string) => Promise<unknown>;
+  /**
+   * Present when the store can answer without waiting, as a browser's local
+   * storage can. Returns the current value, and the same object until the
+   * record changes. Throws when the storage cannot be read.
+   */
+  readNow?: (scope: Readonly<LocalScope>, key: string) => unknown;
   /** Adds or replaces the value under a key. */
   write: (
     scope: Readonly<LocalScope>,

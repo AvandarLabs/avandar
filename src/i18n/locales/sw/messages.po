@@ -1427,6 +1427,10 @@ msgstr "Avandar haikuweza kuthibitisha kuwa hoja hii inasoma tu seti zako za "
 msgid "Removing offline models"
 msgstr "Inaondoa modeli za nje ya mtandao"
 
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError.tsx
+msgid "Could not check for an unsent update"
+msgstr "Haikuweza kuangalia kama kuna taarifa ambayo haijatumwa"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionAddInput.tsx
 msgid "Source value for {value}"
 msgstr "Thamani chanzo ya {value}"
@@ -3857,6 +3861,7 @@ msgid "The boundaries and names shown do not imply official endorsement or "
 msgstr "Mipaka na majina yaliyoonyeshwa hayamaanishi uidhinishaji au kukubalika "
 "rasmi."
 
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
 #: src/views/DataManagerApp/DatasetMetaView/useRefreshPostgresTableDataset/useRefreshPostgresTableDataset.ts
 msgid "Try again. If it keeps failing, reload the page."
 msgstr "Jaribu tena. Ikiendelea kushindikana, pakia upya ukurasa."
@@ -8867,12 +8872,14 @@ msgid "Create Workspace"
 msgstr "Unda Mahali pa Kazi"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/EarlierActivityControl.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
@@ -10476,6 +10483,10 @@ msgstr "Onyesha jumla ya {measureColumn} kwa mwezi katika {datasetName}"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/KeepApartButton.tsx
 msgid "Keep apart"
 msgstr "Weka kando"
+
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
+msgid "Could not open the chats on this device"
+msgstr "Haikuweza kufungua soga kwenye kifaa hiki"
 
 #. placeholder {0}: operationalState.featureCount
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/ReadyOperationalStatus.tsx
@@ -13050,6 +13061,10 @@ msgstr "Eneo limehifadhiwa."
 msgid "Dataset failed to load"
 msgstr "Dataset ilishindwa kupakia"
 
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
+msgid "Loading your chats"
+msgstr "Inapakia soga zako"
+
 #: shared/copy/avaDataTypeLabel.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
 msgid "Decimal"
@@ -13752,6 +13767,13 @@ msgstr "Mchoro wa bure"
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsPage.tsx
 msgid "Settings"
 msgstr "Mipangilio"
+
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError.tsx
+msgid "This device may still have an update that you started for this case. Try "
+"again before you write a new one. If it keeps failing, reload the page."
+msgstr "Kifaa hiki bado kinaweza kuwa na taarifa uliyoanza kuandika kwa kesi "
+"hii. Jaribu tena kabla ya kuandika mpya. Ikiendelea kushindikana, pakia "
+"upya ukurasa."
 
 #: src/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation.ts
 msgid "This query uses a column named \"{columnName}\" that isn't in the data."

@@ -29,6 +29,8 @@ export type ActiveSessionSnapshot = {
   workspaceId: string | undefined;
   userId: string | undefined;
   sessionId: string | undefined;
+  /** Which composer the session uses. Its stored chat names it as well. */
+  sessionKind: ChatSessionKind;
   contextTray: ContextTrayRefs;
   pendingClarification: StoredChatThread["pendingClarification"];
   pendingCaseTypeDraft: StoredChatThread["pendingCaseTypeDraft"];
@@ -116,6 +118,7 @@ function _createInitialRefs(
         workspaceId: undefined,
         userId: undefined,
         sessionId: undefined,
+        sessionKind: "data",
         contextTray: deps.contextTray,
         pendingClarification: deps.pendingClarification,
         pendingCaseTypeDraft: deps.pendingCaseTypeDraft,
@@ -161,6 +164,7 @@ function _syncRefs({
       workspaceId: activeSnapshot.workspaceId,
       userId: activeSnapshot.userId,
       sessionId: activeSnapshot.sessionId,
+      sessionKind: activeSnapshot.sessionKind,
       contextTray: deps.contextTray,
       pendingClarification: deps.pendingClarification,
       pendingCaseTypeDraft: deps.pendingCaseTypeDraft,

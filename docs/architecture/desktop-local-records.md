@@ -1,17 +1,20 @@
 # Records that stay on this computer
 
-Some data never goes to the server: privacy logs, and the files of datasets
-that a person keeps local. This document says where each kind lives, who owns
-it, and what clearing it does.
+Some data never goes to the server: privacy logs, chats, drafts that were not
+sent, and the files of datasets that a person keeps local. This document says
+where each kind lives, who owns it, and what clearing it does.
 
 ## The parts
 
 | Part | Where | What it does |
 | --- | --- | --- |
 | `createLocalCrudClient` | `packages/shared/sync/src/createLocalCrudClient.ts` | Creates a client with the usual reads and writes. It has no transport, so a write reaches neither the change queue nor the server. |
-| `LocalStore` | Same file | The calls a store offers: `read`, `write`, `update`, `list`, `remove` and `removeAll`. Every call names a project, a person and optionally a workspace. |
+| `LocalStore` | Same file | The calls a store offers: `read`, `write`, `update`, `list`, `remove` and `removeAll`. Every call names a project, a person and optionally a workspace. A store that can answer without waiting also has `readNow`. |
 | `createDexieLocalStore` | `src/clients/localRecords/createDexieLocalStore.ts` | The store of the web app, over the Dexie tables. |
 | `LocalRecords` | `packages/shared/sync/core/src/local_records.rs` | The store for the desktop app, over the person's SQLite files. It offers the same calls. The desktop app does not call it yet. |
+| `createBrowserStorageLocalStore` | `src/clients/localRecords/createBrowserStorageLocalStore.ts` | The web app's store of chats and drafts, over the browser's local storage. It has `readNow`. |
+| `createLocalRecordCache` | `src/clients/localRecords/createLocalRecordCache.ts` | Lets a screen read one person's records of one workspace while it renders, over a store that answers later. |
+| `LocalRecordCaches` | `src/clients/localRecords/LocalRecordCaches.ts` | The caches of the chats and drafts that screens show. Every store of chats goes through it. |
 | `getLocalStore` | `src/clients/localRecords/getLocalStore.ts` | Returns the store for the person the app shows as signed in. |
 | `SignedInPerson` | `src/clients/localRecords/SignedInPerson.ts` | Remembers that person. `useAuth` writes it together with the user it returns. |
 | `LocalRecordQueries` | `src/clients/localRecords/LocalRecordQueries.ts` | Forgets cached answers when somebody else signs in, and keeps them out of the persisted query cache. |
@@ -32,6 +35,51 @@ A record's key is `<model name>/<row ID>`. Listing with the prefix
   columns that it does not name.
 - An update cannot move a record to another workspace. Both stores refuse it
   with `unsupported_operation`.
+
+## Chats and drafts
+
+Chat screens read their records while they render, and a store can take time to
+answer. `LocalRecordCaches` therefore keeps one cache per person and workspace.
+
+- Open the cache with `useLocalRecords` and wait for `ready`. Until then a
+  missing record is not known to be missing. The chat panel shows a loader and
+  the case composer a placeholder. Neither shows an empty history. "New chat"
+  and "New case type" are disabled.
+- A change can be made while the records load, for example when a post finishes.
+  `ready` comes only after it was stored or refused, so a read never returns the
+  value before it.
+- `failed` means that the storage cannot be read. The chat panel and the case
+  composer say so and offer to try again. The panel creates no new list of
+  chats, and the composer offers no box to write in, because either would
+  replace what is stored. "New chat" stays disabled, and "New case type" only
+  opens the panel, where the retry is. After a retry that works, the stored
+  draft is back.
+- The cache forgets its records when no screen shows them any more. A load that
+  finishes after the person or the workspace changed is dropped with it.
+- Changes reach the store in the order in which they were made. A change that
+  the store refuses is logged, and its text stays readable until the person
+  leaves the workspace. It does not survive a restart. The log names no chat,
+  person or text, because somebody else can be signed in by then.
+- Each cache has a store that is open for its own person. A chat that is saved
+  while somebody else signs in is still saved for its author.
+- A change to a record whose cache is closed, for example a dashboard that was
+  saved after the person left the workspace, reads the stored value first.
+- In the browser, local storage answers at once, so nothing is loaded or copied.
+  Every read sees what other tabs wrote. A text that this tab could not store
+  is shown only until another tab changes the same record.
+
+`saveThread` and `restoreThread` in `chatSessionLifecycleHelpers.ts` save and
+return one chat: its messages, its open question or case type, and what was
+attached. The owner names the project, person, workspace, chat and composer.
+
+- A clarification answer keeps the text that was sent. The label that the person
+  chose is beside it, in the message's `metadata.custom`, for display only.
+- A consent decision keeps its outcome and the approved wording. Anything else
+  that came with an approval is removed before the message is stored, and a
+  decision that is not valid is removed whole. Approval handles,
+  acknowledgements and secrets stay in memory.
+- A dashboard card is part of its message. What the person did with it is in
+  `AgentDashboardCardStore`, so a card without a status is still open.
 
 ## Who owns a record
 
@@ -134,9 +182,9 @@ account and one for each workspace. The synced tables use the same files.
 
 | Storage | Kind | What it holds |
 | --- | --- | --- |
-| `ChatThreadStore` | Local record | The open conversation, by workspace and person. |
+| `ChatThreadStore` | Local record | One conversation, by workspace, person and session. |
 | `ChatSessionStore` | Local record | The list of a person's conversations. |
-| `AgentDashboardCardStore` | Local record | Dashboard cards the assistant proposed in a conversation. |
+| `AgentDashboardCardStore` | Local record | What a person did with the dashboard cards the assistant proposed in a conversation. |
 | `ChatContextTrayStore` | Local record | What a person attached to a conversation. |
 | `caseActivityDraftStorage` | Local record | A case comment that was not sent yet. |
 | `DataAgentDatasetCache` | Cache that can be rebuilt | Dataset descriptions for the assistant, for one tab. |
@@ -147,10 +195,27 @@ account and one for each workspace. The synced tables use the same files.
 | `useLanguagePreference` | Device setting | The language of a workspace. |
 | `ChatPanelProvider` | Device setting | Whether the assistant panel is open. |
 | `DataAgentFeature` | Device setting | Whether the data agent is on. |
+| `ChromePanelState` | Device setting | Which map panels are collapsed, under `ava:gis:chrome-panels`. |
 | `aiPanelAutoOpened` | Tab state | Whether the assistant panel already opened by itself. Signing out clears it. |
 | `SessionRecovery` | Tab state | When the app last tried to recover from a broken session. |
 
-These still call browser storage directly. Only the storage behind a declared
+The Data Explorer stores nothing here. Its open query and chart are in the page's address, so a reload keeps them and a new window starts empty.
+
+The five local records are behind `createBrowserStorageLocalStore`, under these
+names. Changing a name hides what people have stored under it. `W`, `P`, `S` and
+`C` stand for the IDs of the workspace, person, session and case.
+
+| Record key | Name in local storage |
+| --- | --- |
+| `ChatSessionIndex/index` | `ava.chat.sessions.W.P` |
+| `ChatThread/S` | `ava.chat.thread.W.P.S` |
+| `ChatThread/legacy` | `ava.chat.thread.W.P`, from before chats had a list |
+| `ChatContextTray/S` | `ava.chat.tray.W.P.S` |
+| `ChatContextTray/legacy` | `ava.chat.context.W.P`, from before chats had a list |
+| `AgentDashboardCards/S` | `ava.chat.dashboardCards.W.P.S` |
+| `CaseActivityDraft/C` | `ava:case-activity-draft:P:W:C` |
+
+The rest still call browser storage directly. Only the storage behind a declared
 `LocalStore` is registered in the data access inventory.
 
 ## Adding a kind of local record
@@ -162,3 +227,7 @@ These still call browser storage directly. Only the storage behind a declared
 4. Add the client to `LocalRecordQueries` if screens read it through query
    hooks.
 5. Add the table to this document. A test fails while it is missing.
+
+A kind that a screen reads while it renders goes into `STORAGE_NAMES` of
+`createBrowserStorageLocalStore` instead. Read and change it through
+`LocalRecordCaches`.

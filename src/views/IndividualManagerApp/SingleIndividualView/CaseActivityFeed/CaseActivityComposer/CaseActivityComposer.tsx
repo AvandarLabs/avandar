@@ -1,6 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
+import { Skeleton } from "@mantine/core";
 import { RichTextComposer } from "@/components/RichText/RichTextComposer/RichTextComposer";
 import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
+import { CaseActivityDraftLoadError } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError";
 import { OfflineNotice } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/OfflineNotice";
 import { useCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/useCaseActivityDraft";
 import { usePostCaseComment } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/usePostCaseComment";
@@ -17,7 +19,8 @@ type Props = {
 
 /**
  * The composer docked under a case's feed. Keeps a per-case draft on this
- * device, and while offline keeps the text editable but blocks posting.
+ * device, and while offline keeps the text editable but blocks posting. It
+ * offers no box until the stored draft is read, so nothing can replace it.
  */
 export function CaseActivityComposer({
   workspaceId,
@@ -32,6 +35,12 @@ export function CaseActivityComposer({
     individualId,
   });
 
+  if (draft.status === "loading") {
+    return <Skeleton h={96} aria-hidden />;
+  }
+  if (draft.status === "failed") {
+    return <CaseActivityDraftLoadError onRetry={draft.retry} />;
+  }
   return (
     <RichTextComposer
       key={`${workspaceId}:${individualId}`}

@@ -98,6 +98,15 @@ export const ChatPanelStateManager = createAppStateManager({
         pendingCaseTypeDraft: undefined,
       };
     },
+    /** Forgets what belongs to one chat, for when no chat is loaded. */
+    clearChat: (state: Readonly<ChatPanelState>) => {
+      return {
+        ...state,
+        pendingClarification: undefined,
+        pendingCaseTypeDraft: undefined,
+        contextTray: initialState.contextTray,
+      };
+    },
     setPendingClarification: (
       state: Readonly<ChatPanelState>,
       pendingClarification: PendingClarification | undefined,

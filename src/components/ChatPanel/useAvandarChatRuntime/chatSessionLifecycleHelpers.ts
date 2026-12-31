@@ -1,10 +1,14 @@
 /** Persistence and owner helpers shared by `useChatSessionLifecycle`. */
+import { BROWSER_PROJECT } from "@/clients/localRecords/createBrowserStorageLocalStore";
+import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
 import { ChatContextTrayStore } from "@/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore";
+import { readChatSessionKind } from "@/components/ChatPanel/ChatSessionStore/ChatSessionStore";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import { PendingHostedConsent } from "@/components/ChatPanel/useAvandarChatRuntime/PendingHostedConsent";
 import { makeNewChatThreadMessagesFromPageContext } from "@/components/ChatPanel/useChatViewTranscript/makeThreadMessagesFromSnapshot";
 import { makeLikeFromThreadMessage } from "@/components/ChatPanel/useChatViewTranscript/threadMessageHelpers";
+import { Logger } from "@/utils/Logger";
 import type {
   ChatSessionIndex,
   ChatSessionKind,
@@ -26,6 +30,7 @@ export const EMPTY_ACTIVE_SESSION_SNAPSHOT: ActiveSessionSnapshot = {
   workspaceId: undefined,
   userId: undefined,
   sessionId: undefined,
+  sessionKind: "data",
   contextTray: [],
   pendingClarification: undefined,
   pendingCaseTypeDraft: undefined,
@@ -105,20 +110,133 @@ export function serializeOwnedSessionMessages(
   });
 }
 
-/** Writes or clears the context tray for `options`'s owning session slot. */
-export function writeSessionContextTray(
-  options: Readonly<ChatSessionOwner & { contextTray: ContextTrayRefs }>,
-): void {
-  const identity = {
-    workspaceId: options.workspaceId,
-    userId: options.userId,
-    sessionId: options.sessionId,
-  };
-  if (options.contextTray.length === 0) {
-    ChatContextTrayStore.clear(identity);
-    return;
+/**
+ * Writes or clears the context tray for `options`'s owning session slot.
+ * Resolves to whether storage took the change.
+ */
+export async function writeSessionContextTray(
+  options: Readonly<
+    ChatSessionOwner & { project?: string; contextTray: ContextTrayRefs }
+  >,
+): Promise<boolean> {
+  const { contextTray, ...identity } = options;
+  if (contextTray.length === 0) {
+    return ChatContextTrayStore.clear(identity);
   }
-  ChatContextTrayStore.write({ ...identity, refs: options.contextTray });
+  return ChatContextTrayStore.write({ ...identity, refs: contextTray });
+}
+
+/** Everything that identifies one stored chat. */
+export type ThreadOwner = {
+  project: string;
+  person: string;
+  workspace: string;
+  /** The ID of the chat's session. */
+  chat: string;
+  /** Which composer and which reply path the chat uses. */
+  mode: ChatSessionKind;
+};
+
+/**
+ * What a chat needs to look the same after a restart. Without a tray, saving
+ * leaves the stored tray as it is.
+ */
+export type ThreadSnapshot = Omit<StoredChatThread, "messages"> & {
+  messages: readonly ThreadMessageLike[];
+  contextTray?: ContextTrayRefs;
+};
+
+/** Raised when a chat could not be stored, or names the wrong composer. */
+class ThreadNotSavedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ThreadNotSavedError";
+  }
+}
+
+function _makeIdentityFromThreadOwner(owner: Readonly<ThreadOwner>) {
+  return {
+    project: owner.project,
+    userId: owner.person,
+    workspaceId: owner.workspace,
+    sessionId: owner.chat,
+  };
+}
+
+/** Tells whether the list of chats gives this chat another composer. */
+function _isOtherMode(owner: Readonly<ThreadOwner>): boolean {
+  const identity = _makeIdentityFromThreadOwner(owner);
+  const storedKind = readChatSessionKind(identity, identity.sessionId);
+  return storedKind !== undefined && storedKind !== owner.mode;
+}
+
+/** Names the stored chat that a session of this browser belongs to. */
+export function makeThreadOwnerFromSession(
+  options: Readonly<ChatSessionOwner & { sessionKind: ChatSessionKind }>,
+): ThreadOwner {
+  return {
+    project: BROWSER_PROJECT,
+    person: options.userId,
+    workspace: options.workspaceId,
+    chat: options.sessionId,
+    mode: options.sessionKind,
+  };
+}
+
+/**
+ * Saves a chat for the owner it names, whoever is signed in and whichever
+ * chat is open by the time it is stored. Rejects when a part of it was not
+ * stored. That part stays readable while the owner's records are open.
+ */
+export async function saveThread(
+  owner: Readonly<ThreadOwner>,
+  snapshot: Readonly<ThreadSnapshot>,
+): Promise<void> {
+  if (_isOtherMode(owner)) {
+    throw new ThreadNotSavedError("The chat uses another composer.");
+  }
+  const { contextTray, ...thread } = snapshot;
+  const identity = _makeIdentityFromThreadOwner(owner);
+  const didWrite = await Promise.all([
+    ChatThreadStore.writeRecord({ ...identity, ...thread }),
+    contextTray === undefined ||
+      writeSessionContextTray({ ...identity, contextTray }),
+  ]);
+  if (!didWrite.every(Boolean)) {
+    throw new ThreadNotSavedError("The device did not store the whole chat.");
+  }
+}
+
+/**
+ * Logs that `saveThread` rejected, for callers that cannot tell the person.
+ * The log names neither the chat nor its author, because somebody else can be
+ * signed in by then.
+ */
+export function logUnsavedThread(error: unknown): void {
+  Logger.error(error, { devMsg: "Saving a chat on this device failed" });
+}
+
+/**
+ * Returns a stored chat, or undefined when its owner has no such chat.
+ * Rejects when the device's storage cannot be read, so a caller can tell the
+ * two apart.
+ */
+export async function restoreThread(
+  owner: Readonly<ThreadOwner>,
+): Promise<ThreadSnapshot | undefined> {
+  const identity = _makeIdentityFromThreadOwner(owner);
+  const close = LocalRecordCaches.open(identity);
+  try {
+    await LocalRecordCaches.load(identity);
+    return ChatThreadStore.has(identity) && !_isOtherMode(owner)
+      ? {
+          ...ChatThreadStore.readRecord(identity),
+          contextTray: ChatContextTrayStore.read(identity),
+        }
+      : undefined;
+  } finally {
+    close();
+  }
 }
 
 /** Persists the active session under its owner, bumps generation, cancels. */
@@ -131,13 +249,19 @@ export function detachActiveChatSession(
   if (!owner) {
     return;
   }
-  ChatThreadStore.writeRecord({
-    ...owner,
-    messages: serializeOwnedSessionMessages({ refs, runtime, owner }),
-    pendingClarification: snapshot.pendingClarification,
-    pendingCaseTypeDraft: snapshot.pendingCaseTypeDraft,
-  });
-  writeSessionContextTray({ ...owner, contextTray: snapshot.contextTray });
+  // The write starts here, under the outgoing owner.
+  saveThread(
+    makeThreadOwnerFromSession({
+      ...owner,
+      sessionKind: snapshot.sessionKind,
+    }),
+    {
+      messages: serializeOwnedSessionMessages({ refs, runtime, owner }),
+      pendingClarification: snapshot.pendingClarification,
+      pendingCaseTypeDraft: snapshot.pendingCaseTypeDraft,
+      contextTray: snapshot.contextTray,
+    },
+  ).catch(logUnsavedThread);
   refs.activeSessionIdRef.current = undefined;
   refs.activeSessionSnapshotRef.current = EMPTY_ACTIVE_SESSION_SNAPSHOT;
   refs.chatGenerationRef.current += 1;

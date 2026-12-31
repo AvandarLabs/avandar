@@ -15,8 +15,9 @@
  * What is faked: the network (`APIClient.post` for the chat turn,
  * `runStructuredQueryWithMetadata` for query execution), identity hooks, and
  * leaf UI that needs a live backend. `AppShell` is replaced by a shell that
- * mounts the chat runtime the way `ChatPanel` does (always mounted, outside
- * the routed content) without its header and thread UI.
+ * mounts the real `ChatPanel` outside the routed content, so the runtime waits
+ * for the chats as it does in the app. Only the panel's header and thread UI
+ * are replaced.
  */
 import { vi } from "vitest";
 import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
@@ -41,6 +42,12 @@ type HoistedHarness = {
   sessions?: ChatSessionActions;
 };
 
+type SignedInAccount = {
+  /** Unset for the member that the fixtures name. */
+  userId?: string;
+  listeners: Set<() => void>;
+};
+
 // Live handles the mocked shell and the explorer stand-in publish for the
 // test body, plus the network fakes each test programs.
 const {
@@ -48,13 +55,16 @@ const {
   hoistedApiPostMock,
   hoistedRunQueryMock,
   hoistedReadChatMapMock,
+  hoistedAccount,
 } = vi.hoisted(() => {
   const harnessState: HoistedHarness = {};
+  const account: SignedInAccount = { listeners: new Set() };
   return {
     hoistedHarness: harnessState,
     hoistedApiPostMock: vi.fn(),
     hoistedRunQueryMock: vi.fn(),
     hoistedReadChatMapMock: vi.fn(),
+    hoistedAccount: account,
   };
 });
 
@@ -74,6 +84,17 @@ export const runQueryMock = hoistedRunQueryMock;
 /** Stands in for `readChatMap`, which verifies map access before placement. */
 export const readChatMapMock = hoistedReadChatMapMock;
 
+/**
+ * Changes who is signed in while the app stays mounted. Without a user ID,
+ * the member that the fixtures name is signed in again.
+ */
+export function signInAs(userId?: string): void {
+  hoistedAccount.userId = userId;
+  hoistedAccount.listeners.forEach((listener) => {
+    listener();
+  });
+}
+
 vi.mock("@/hooks/workspaces/useCurrentWorkspace", async () => {
   const { useParams } = await import("@tanstack/react-router");
   const { WORKSPACE_A, WORKSPACE_B } =
@@ -89,11 +110,21 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", async () => {
 });
 
 vi.mock("@/hooks/users/useCurrentUser", async () => {
+  const { useSyncExternalStore } = await import("react");
   const { USER_ID } =
     await import("@/components/ChatPanel/useAvandarChatRuntime/__tests__/useAvandarChatRuntime.fixtures");
+  const subscribe = (listener: () => void) => {
+    hoistedAccount.listeners.add(listener);
+    return () => {
+      hoistedAccount.listeners.delete(listener);
+    };
+  };
   return {
     useCurrentUser: () => {
-      return { id: USER_ID };
+      const userId = useSyncExternalStore(subscribe, () => {
+        return hoistedAccount.userId ?? USER_ID;
+      });
+      return { id: userId };
     },
   };
 });
@@ -225,14 +256,42 @@ vi.mock("@/components/Nux/NuxRoot/NuxRoot", () => {
   };
 });
 
-// Mounts the chat runtime where `AppShell` mounts `ChatPanel`: beside the
-// routed content, for as long as the shell is mounted.
-vi.mock("@/components/AppShell/AppShell", async () => {
+vi.mock("@/components/ChatPanel/ChatPanelHeader/ChatPanelHeader", () => {
+  return {
+    ChatPanelHeader: () => {
+      return null;
+    },
+  };
+});
+
+vi.mock(
+  "@/components/Nux/NuxTour/useNuxOpenChatPanel/NuxOpenChatPanelEffect",
+  () => {
+    return {
+      NuxOpenChatPanelEffect: () => {
+        return null;
+      },
+    };
+  },
+);
+
+// `ChatPanel` renders the thread inside the runtime's provider, so this is
+// where the runtime can be read.
+vi.mock("@/components/ChatPanel/ChatThread/ChatThread", async () => {
   const { useAssistantRuntime } = await import("@assistant-ui/react");
-  const { ChatSessionRuntimeProvider } =
-    await import("@/components/ChatPanel/useAvandarChatRuntime/ChatSessionRuntimeProvider/ChatSessionRuntimeProvider");
-  const { ChatViewTranscriptSync } =
-    await import("@/components/ChatPanel/useChatViewTranscript/ChatViewTranscriptSync");
+  return {
+    ChatThread: () => {
+      hoistedHarness.runtime = useAssistantRuntime();
+      return null;
+    },
+  };
+});
+
+// Mounts `ChatPanel` where `AppShell` does: beside the routed content, for as
+// long as the shell is mounted.
+vi.mock("@/components/AppShell/AppShell", async () => {
+  const { ChatPanel } =
+    await import("@/components/ChatPanel/ChatPanel/ChatPanel");
   const { ChatPanelStateManager } =
     await import("@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager");
   const { useChatSessions } =
@@ -240,12 +299,7 @@ vi.mock("@/components/AppShell/AppShell", async () => {
   const { NewCaseTypeButton } =
     await import("@/views/OntologyDesignerApp/NewCaseTypeButton");
 
-  function ChatRuntimeStandInBridge(): null {
-    hoistedHarness.runtime = useAssistantRuntime();
-    return null;
-  }
-
-  function ChatPanelStandIn(): React.ReactNode {
+  function ChatHarnessBridge(): null {
     const sessions = useChatSessions();
     hoistedHarness.startNewChat = () => {
       sessions?.startDataSession();
@@ -253,13 +307,7 @@ vi.mock("@/components/AppShell/AppShell", async () => {
     hoistedHarness.chatPanelState = ChatPanelStateManager.useState();
     hoistedHarness.chatPanelDispatch = ChatPanelStateManager.useDispatch();
     hoistedHarness.sessions = sessions;
-    return (
-      <ChatSessionRuntimeProvider>
-        <ChatRuntimeStandInBridge />
-        <ChatViewTranscriptSync />
-        <NewCaseTypeButton />
-      </ChatSessionRuntimeProvider>
-    );
+    return null;
   }
 
   return {
@@ -267,7 +315,9 @@ vi.mock("@/components/AppShell/AppShell", async () => {
       return (
         <>
           {children}
-          <ChatPanelStandIn />
+          <ChatHarnessBridge />
+          <NewCaseTypeButton />
+          <ChatPanel />
         </>
       );
     },

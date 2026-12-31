@@ -3075,60 +3075,6 @@
     "transport": "api"
   },
   {
-    "file": "src/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore.ts",
-    "symbol": "_readRaw",
-    "owner": "chat",
-    "method": "getItem",
-    "target": "window.localStorage.getItem",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore.ts",
-    "symbol": "_write",
-    "owner": "chat",
-    "method": "setItem",
-    "target": "window.localStorage.setItem",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore.ts",
-    "symbol": "clear",
-    "owner": "chat",
-    "method": "removeItem",
-    "target": "window.localStorage.removeItem",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore.ts",
-    "symbol": "read",
-    "owner": "chat",
-    "method": "getItem",
-    "target": "window.localStorage.getItem",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore.ts",
-    "symbol": "write",
-    "owner": "chat",
-    "method": "setItem",
-    "target": "window.localStorage.setItem",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore.ts",
-    "symbol": "clear",
-    "owner": "chat",
-    "method": "removeItem",
-    "target": "window.localStorage.removeItem",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
     "file": "src/components/ChatPanel/ChatPanelProvider/ChatPanelContents.tsx",
     "symbol": "ChatPanelContents",
     "owner": "chat",
@@ -3147,24 +3093,6 @@
     "transport": "dexie"
   },
   {
-    "file": "src/components/ChatPanel/ChatSessionStore/ChatSessionStore.ts",
-    "symbol": "_writeIndex",
-    "owner": "chat",
-    "method": "setItem",
-    "target": "window.localStorage.setItem",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/components/ChatPanel/ChatSessionStore/ChatSessionStore.ts",
-    "symbol": "loadChatSessions",
-    "owner": "chat",
-    "method": "getItem",
-    "target": "window.localStorage.getItem",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
     "file": "src/components/ChatPanel/ChatSessionTitle/requestChatSessionTitle.ts",
     "symbol": "requestChatSessionTitle",
     "owner": "chat",
@@ -3172,33 +3100,6 @@
     "target": "chat/:workspaceId/title/:promptId",
     "kind": "live",
     "transport": "api"
-  },
-  {
-    "file": "src/components/ChatPanel/ChatThreadStore/ChatThreadStore.ts",
-    "symbol": "readRecord",
-    "owner": "chat",
-    "method": "getItem",
-    "target": "window.localStorage.getItem",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/components/ChatPanel/ChatThreadStore/ChatThreadStore.ts",
-    "symbol": "writeRecord",
-    "owner": "chat",
-    "method": "setItem",
-    "target": "window.localStorage.setItem",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/components/ChatPanel/ChatThreadStore/ChatThreadStore.ts",
-    "symbol": "clear",
-    "owner": "chat",
-    "method": "removeItem",
-    "target": "window.localStorage.removeItem",
-    "kind": "local",
-    "transport": "dexie"
   },
   {
     "file": "src/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnExecutors.ts",
@@ -4064,33 +3965,6 @@
     "target": "geocode/search",
     "kind": "live",
     "transport": "api"
-  },
-  {
-    "file": "src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage.ts",
-    "symbol": "loadCaseActivityDraft",
-    "owner": "CaseActivityComposer",
-    "method": "getItem",
-    "target": "window.localStorage.getItem",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage.ts",
-    "symbol": "saveCaseActivityDraft",
-    "owner": "CaseActivityComposer",
-    "method": "setItem",
-    "target": "window.localStorage.setItem",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage.ts",
-    "symbol": "clearCaseActivityDraft",
-    "owner": "CaseActivityComposer",
-    "method": "removeItem",
-    "target": "window.localStorage.removeItem",
-    "kind": "local",
-    "transport": "dexie"
   },
   {
     "file": "src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal.ts",

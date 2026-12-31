@@ -1,12 +1,14 @@
 import { useEffect } from "react";
 import { CaseDesignKickoff } from "@/components/ChatPanel/CaseDesignKickoff/CaseDesignKickoff";
-import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
 import {
   detachActiveChatSession,
   EMPTY_ACTIVE_SESSION_SNAPSHOT,
   getChatSessionOwner,
   isSameChatSessionOwner,
   loadChatSessionState,
+  logUnsavedThread,
+  makeThreadOwnerFromSession,
+  saveThread,
   serializeOwnedSessionMessages,
   writeSessionContextTray,
   type ChatSessionOwner,
@@ -107,6 +109,7 @@ function _loadAndApplySession(
     runtime,
     snapshot: {
       ...owner,
+      sessionKind: loaded.sessionKind,
       contextTray: loaded.contextTray,
       pendingClarification: loaded.pendingClarification,
       pendingCaseTypeDraft: loaded.pendingCaseTypeDraft,
@@ -139,27 +142,33 @@ function _persistCompletedRunThread(
     return;
   }
   const messages = serializeOwnedSessionMessages({ refs, runtime, owner });
-  const didWrite = ChatThreadStore.writeRecord({
-    ...owner,
+  const titleRequest = {
     messages,
-    pendingClarification: refs.pendingClarificationRef.current,
-    pendingCaseTypeDraft: refs.pendingCaseTypeDraftRef.current,
-  });
+    mask: refs.titleMaskRef.current,
+    sessionId: owner.sessionId,
+    workspaceId: owner.workspaceId,
+    sessions: refs.sessionsRef.current,
+    ...refs.titleRequestCopyRef.current,
+  };
+  // A chat that was not stored gets no title.
+  saveThread(
+    makeThreadOwnerFromSession({
+      ...owner,
+      sessionKind: refs.activeSessionSnapshotRef.current.sessionKind,
+    }),
+    {
+      messages,
+      pendingClarification: refs.pendingClarificationRef.current,
+      pendingCaseTypeDraft: refs.pendingCaseTypeDraftRef.current,
+    },
+  ).then(() => {
+    requestStoredSessionTitle(titleRequest);
+  }, logUnsavedThread);
   PendingHostedConsent.prune({
     pending: refs.pendingHostedConsentRef.current,
     messages: runtime.thread.getState().messages,
     scope: { ...owner, generation: refs.chatGenerationRef.current },
   });
-  if (didWrite) {
-    requestStoredSessionTitle({
-      messages,
-      mask: refs.titleMaskRef.current,
-      sessionId: owner.sessionId,
-      workspaceId: owner.workspaceId,
-      sessions: refs.sessionsRef.current,
-      ...refs.titleRequestCopyRef.current,
-    });
-  }
 }
 
 function _switchSelectedSession(
@@ -228,7 +237,7 @@ function usePersistContextTrayEffect(options: {
         refs.skipNextTrayPersistRef.current = false;
         return;
       }
-      writeSessionContextTray({ ...owner, contextTray });
+      void writeSessionContextTray({ ...owner, contextTray });
     },
     [contextTray, refs, user, workspaceId],
   );

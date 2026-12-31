@@ -43,6 +43,8 @@ The app supplies the `LocalStore`. A store is opened for one owner, a project an
 - run `update` as one step that no other tab or window can interrupt;
 - reject when the storage fails, and return `undefined` only for an absent record.
 
+A store that can answer without waiting, such as a browser's local storage, also has `readNow`.
+
 A store that keeps no bytes supplies `files`. The client then puts a file ID in each of the spec's `byteFields`.
 
 Two stores of the web app, in `src/clients/localRecords/`, each make one exception to these rules:

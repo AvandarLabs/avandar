@@ -1,4 +1,6 @@
 import { prop } from "@avandar/utils";
+import { HostedUserMessage } from "$/agent/HostedUserMessage/HostedUserMessage";
+import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import type {
   ChatClarifyRequest,
@@ -8,12 +10,14 @@ import type { ThreadMessageLike } from "@assistant-ui/react";
 
 /**
  * Workspace, user, and optional session that identify a persisted chat
- * thread slot. `ChatThreadStore` uses this to pick the localStorage key.
+ * thread slot. `ChatThreadStore` uses this to pick the record. The project is
+ * the one that this browser serves, unless another is given.
  */
 export type ChatThreadIdentity = {
   workspaceId: string;
   userId: string;
   sessionId?: string;
+  project?: string;
 };
 
 /**
@@ -34,11 +38,11 @@ export type StoredChatThread = {
   pendingCaseTypeDraft?: ChatProposedCaseType;
 };
 
-type WriteRecordOptions = ChatThreadIdentity & {
+type StorableChatThread = Omit<StoredChatThread, "messages"> & {
   messages: readonly ThreadMessageLike[];
-  pendingClarification?: StoredPendingClarification;
-  pendingCaseTypeDraft?: ChatProposedCaseType;
 };
+
+type WriteRecordOptions = ChatThreadIdentity & StorableChatThread;
 
 function _messageText(message: ThreadMessageLike): string {
   if (typeof message.content === "string") {
@@ -74,9 +78,25 @@ function _hasIdentity(options: Readonly<ChatThreadIdentity>): boolean {
   return options.workspaceId.length > 0 && options.userId.length > 0;
 }
 
-function _storageKey(options: Readonly<ChatThreadIdentity>): string {
-  const base = `ava.chat.thread.${options.workspaceId}.${options.userId}`;
-  return options.sessionId ? `${base}.${options.sessionId}` : base;
+function _getAddress(options: Readonly<ChatThreadIdentity>) {
+  const { workspaceId, userId, project, sessionId } = options;
+  return {
+    owner: { workspaceId, userId, project },
+    kind: "ChatThread" as const,
+    rowId: sessionId || "legacy",
+  };
+}
+
+/**
+ * Keeps only the outcome and the approved wording of a consent decision, so
+ * nothing that came with the approval is stored. Keeps nothing of a decision
+ * that is not valid.
+ */
+function _toStoredMessage(message: ThreadMessageLike): ThreadMessageLike {
+  const decision = HostedUserMessage.getDecision(message.metadata);
+  return decision
+    ? HostedUserMessage.markDecision(message, decision)
+    : HostedUserMessage.removeDecision(message);
 }
 
 function _isNonNullObject(value: unknown): value is Record<string, unknown> {
@@ -102,22 +122,31 @@ function _parseStoredThread(parsed: unknown): StoredChatThread {
   return record;
 }
 
+function _toStoredThread(
+  options: Readonly<StorableChatThread>,
+): StoredChatThread {
+  return {
+    messages: _stripTrailingViewEvents(options.messages).map(_toStoredMessage),
+    pendingClarification: options.pendingClarification,
+    pendingCaseTypeDraft: options.pendingCaseTypeDraft,
+  };
+}
+
 /**
- * Persists the live chat thread in localStorage, keyed by workspace, user,
- * and optional session. `useAvandarChatRuntime` reads and writes the
- * unscoped slot; `readRecord` and `writeRecord` keep pending cards on the
- * same blob as the messages.
+ * Persists the live chat thread on this device, keyed by workspace, user,
+ * and optional session. Open the owner in `LocalRecordCaches` before reading:
+ * until its records are loaded, every thread reads as empty.
+ *
+ * `useAvandarChatRuntime` reads the selected session's slot. `readRecord` and
+ * `writeRecord` keep pending cards on the same record as the messages.
  */
 export const ChatThreadStore = {
-  /**
-   * Builds the unscoped localStorage key for a workspace-user thread slot,
-   * without a session id. `readLegacy` and `clearLegacy` use this key.
-   */
-  legacyStorageKey: (options: Readonly<ChatThreadIdentity>): string => {
-    return _storageKey({
-      workspaceId: options.workspaceId,
-      userId: options.userId,
-    });
+  /** Tells whether the slot holds a thread. */
+  has: (options: Readonly<ChatThreadIdentity>): boolean => {
+    return (
+      _hasIdentity(options) &&
+      LocalRecordCaches.read(_getAddress(options)) !== undefined
+    );
   },
 
   /**
@@ -126,43 +155,23 @@ export const ChatThreadStore = {
    * non-null object.
    */
   readRecord: (options: Readonly<ChatThreadIdentity>): StoredChatThread => {
-    if (!_hasIdentity(options)) {
-      return { messages: [] };
-    }
-    try {
-      const raw = window.localStorage.getItem(_storageKey(options));
-      if (!raw) {
-        return { messages: [] };
-      }
-      return _parseStoredThread(JSON.parse(raw));
-    } catch {
-      return { messages: [] };
-    }
+    return _hasIdentity(options)
+      ? _parseStoredThread(LocalRecordCaches.read(_getAddress(options)))
+      : { messages: [] };
   },
 
   /**
    * Persists a thread record, omitting a trailing pending view change.
-   * Returns false when storage refuses the write, leaving the previous
-   * record in place.
+   * Resolves to false when storage refuses the write. The record then stays
+   * readable until its owner is closed, but it does not survive a restart.
    */
-  writeRecord: (options: Readonly<WriteRecordOptions>): boolean => {
-    if (!_hasIdentity(options)) {
-      return false;
-    }
-    const committed = _stripTrailingViewEvents(options.messages);
-    try {
-      window.localStorage.setItem(
-        _storageKey(options),
-        JSON.stringify({
-          messages: committed,
-          pendingClarification: options.pendingClarification,
-          pendingCaseTypeDraft: options.pendingCaseTypeDraft,
-        } satisfies StoredChatThread),
-      );
-      return true;
-    } catch {
-      return false;
-    }
+  writeRecord: async (
+    options: Readonly<WriteRecordOptions>,
+  ): Promise<boolean> => {
+    return (
+      _hasIdentity(options) &&
+      LocalRecordCaches.write(_getAddress(options), _toStoredThread(options))
+    );
   },
 
   /**
@@ -177,53 +186,42 @@ export const ChatThreadStore = {
    * Persists committed thread messages, omitting a trailing pending view
    * change. Leaves any stored pending cards in place.
    */
-  write: (
+  write: async (
     options: Readonly<
       ChatThreadIdentity & { messages: readonly ThreadMessageLike[] }
     >,
-  ): void => {
-    if (!_hasIdentity(options)) {
-      return;
-    }
-    const current = ChatThreadStore.readRecord(options);
-    ChatThreadStore.writeRecord({
-      ...options,
-      pendingClarification: current.pendingClarification,
-      pendingCaseTypeDraft: current.pendingCaseTypeDraft,
-    });
+  ): Promise<boolean> => {
+    return (
+      _hasIdentity(options) &&
+      LocalRecordCaches.update(_getAddress(options), (current) => {
+        return _toStoredThread({
+          ..._parseStoredThread(current),
+          messages: options.messages,
+        });
+      })
+    );
   },
 
   /**
-   * Reads the unscoped thread record the live chat still uses, ignoring
-   * any session id on `options`.
+   * Reads the unscoped thread record from before chats had sessions,
+   * ignoring any session id on `options`.
    */
   readLegacy: (options: Readonly<ChatThreadIdentity>): StoredChatThread => {
-    return ChatThreadStore.readRecord({
-      workspaceId: options.workspaceId,
-      userId: options.userId,
-    });
+    return ChatThreadStore.readRecord({ ...options, sessionId: undefined });
   },
 
   /** Removes the persisted thread slot for the given identity. */
   clear: (options: Readonly<ChatThreadIdentity>): void => {
-    if (!_hasIdentity(options)) {
-      return;
-    }
-    try {
-      window.localStorage.removeItem(_storageKey(options));
-    } catch {
-      // Storage unavailable: nothing to clear.
+    if (_hasIdentity(options)) {
+      void LocalRecordCaches.remove(_getAddress(options));
     }
   },
 
   /**
-   * Removes the unscoped thread slot the live chat still uses, ignoring
-   * any session id on `options`.
+   * Removes the unscoped thread slot from before chats had sessions,
+   * ignoring any session id on `options`.
    */
   clearLegacy: (options: Readonly<ChatThreadIdentity>): void => {
-    ChatThreadStore.clear({
-      workspaceId: options.workspaceId,
-      userId: options.userId,
-    });
+    ChatThreadStore.clear({ ...options, sessionId: undefined });
   },
 };

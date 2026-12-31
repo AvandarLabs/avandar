@@ -16,6 +16,8 @@ type Props = {
   caseTypes: readonly CaseTypeHomeItem[];
   /** Omitted when the user cannot create case types. */
   onCreate?: () => void;
+  /** Set while a case type cannot be created yet, to disable the card. */
+  isCreateDisabled?: boolean;
   onOpenCaseType: (caseType: CaseTypeHomeItem) => void;
   /** Omitted when the caller does not support deleting case types. */
   onDeleteCaseType?: (caseType: CaseTypeHomeItem) => void;
@@ -29,6 +31,7 @@ type Props = {
 export function CaseTypeHome({
   caseTypes,
   onCreate,
+  isCreateDisabled = false,
   onOpenCaseType,
   onDeleteCaseType,
   isLoading = false,
@@ -65,7 +68,12 @@ export function CaseTypeHome({
               />
             );
           })}
-          {onCreate ? <NewCaseTypeCard onCreate={onCreate} /> : null}
+          {onCreate ? (
+            <NewCaseTypeCard
+              onCreate={onCreate}
+              isDisabled={isCreateDisabled}
+            />
+          ) : null}
         </div>
       )}
     </div>

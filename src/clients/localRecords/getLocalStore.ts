@@ -1,13 +1,8 @@
+import { BROWSER_PROJECT } from "@/clients/localRecords/createBrowserStorageLocalStore";
 import { createDexieLocalStore } from "@/clients/localRecords/createDexieLocalStore";
 import { SignedInPerson } from "@/clients/localRecords/SignedInPerson";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import type { LocalStore } from "@avandar/sync";
-
-/**
- * Names the only project whose records a browser database holds. The database
- * belongs to one web address, which serves one project.
- */
-const BROWSER_PROJECT = "browser";
 
 /**
  * Returns the store of records that stay on this computer, always open for
