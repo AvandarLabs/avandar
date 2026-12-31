@@ -76,6 +76,7 @@ function _readDraftText(userId: string): string | undefined {
 
 /** Types at the start of the box. */
 function _type(text: string): void {
+  // oxlint-disable-next-line avandar/no-double-assertion -- editor on DOM
   const box = screen.getByRole("textbox") as unknown as { editor: Editor };
   act(() => {
     box.editor.commands.insertContentAt(1, text);

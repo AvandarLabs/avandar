@@ -10,6 +10,32 @@ import { proposedCaseTypeToCreatedCaseType } from "@/views/OntologyDesignerApp/p
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatProposedCaseType } from "$/types/chat.types";
 
+/** Removes a proposal that was created from the chat it came from. */
+function _removeProposal(
+  options: Readonly<{
+    dispatch: ReturnType<typeof ChatPanelStateManager.useDispatch>;
+    openChat: ReturnType<typeof ChatPanelStateManager.useState>["openChat"];
+    proposedDraft: ChatProposedCaseType;
+  }>,
+): void {
+  const { dispatch, openChat, proposedDraft } = options;
+  // Leaving a chat stores its cards again. Render now, so that a chat which
+  // is being left at this moment does so before its proposal is removed.
+  flushSync(() => {
+    dispatch.removeCreatedCaseTypeDraft({
+      chat: openChat,
+      draft: proposedDraft,
+    });
+  });
+  if (openChat) {
+    void ChatThreadStore.replaceCards({
+      ...openChat,
+      from: { pendingCaseTypeDraft: proposedDraft },
+      to: {},
+    });
+  }
+}
+
 /**
  * Persists a reviewed draft through the same path the concept creator form
  * uses. `proposedDraft` is the proposal as the chat holds it, without the
@@ -33,24 +59,6 @@ export function useCaseTypeDraftCreation(
   const { openChat } = ChatPanelStateManager.useState();
   const [isCreating, setIsCreating] = useState(false);
 
-  const removeProposal = () => {
-    // Leaving a chat stores its cards again. Render now, so that a chat which
-    // is being left at this moment does so before its proposal is removed.
-    flushSync(() => {
-      dispatch.removeCreatedCaseTypeDraft({
-        chat: openChat,
-        draft: proposedDraft,
-      });
-    });
-    if (openChat) {
-      void ChatThreadStore.replaceCards({
-        ...openChat,
-        from: { pendingCaseTypeDraft: proposedDraft },
-        to: {},
-      });
-    }
-  };
-
   return {
     isCreating,
     createCaseType: async (draft) => {
@@ -60,7 +68,7 @@ export function useCaseTypeDraftCreation(
           caseTypes: [proposedCaseTypeToCreatedCaseType(draft)],
           workspaceId,
         });
-        removeProposal();
+        _removeProposal({ dispatch, openChat, proposedDraft });
         notifySuccess(i18n._(msg`Created ${draft.name}`));
       } catch {
         notifyError({

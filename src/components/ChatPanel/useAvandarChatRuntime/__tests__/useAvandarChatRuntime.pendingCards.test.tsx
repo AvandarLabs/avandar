@@ -181,7 +181,9 @@ describe("pending cards after a restart", () => {
     await renderAppAt("/alpha/data-explorer");
     await _getReply({ clarification: QUESTION });
     await _restart();
-    await _waitForCards({ pendingClarification: QUESTION });
+    await expect(
+      _waitForCards({ pendingClarification: QUESTION }),
+    ).resolves.toBeUndefined();
   });
 
   it("shows the second question after the first was answered", async () => {
@@ -190,14 +192,18 @@ describe("pending cards after a restart", () => {
     _removeCard("pendingClarification");
     await _getReply({ clarification: NEXT_QUESTION });
     await _restart();
-    await _waitForCards({ pendingClarification: NEXT_QUESTION });
+    await expect(
+      _waitForCards({ pendingClarification: NEXT_QUESTION }),
+    ).resolves.toBeUndefined();
   });
 
   it("shows the case type that the last reply proposed", async () => {
     await renderAppAt("/alpha/data-explorer");
     await _getReply({ proposedCaseType: DRAFT });
     await _restart();
-    await _waitForCards({ pendingCaseTypeDraft: DRAFT });
+    await expect(
+      _waitForCards({ pendingCaseTypeDraft: DRAFT }),
+    ).resolves.toBeUndefined();
   });
 
   it("shows the card of the first reply in a new chat", async () => {
@@ -205,10 +211,12 @@ describe("pending cards after a restart", () => {
     await renderAppAt("/alpha/data-explorer");
     await _getReply({ clarification: QUESTION, proposedCaseType: DRAFT });
     await _restart();
-    await _waitForCards({
-      pendingClarification: QUESTION,
-      pendingCaseTypeDraft: DRAFT,
-    });
+    await expect(
+      _waitForCards({
+        pendingClarification: QUESTION,
+        pendingCaseTypeDraft: DRAFT,
+      }),
+    ).resolves.toBeUndefined();
   });
 
   it("shows no question after it got an answer and a plain reply", async () => {

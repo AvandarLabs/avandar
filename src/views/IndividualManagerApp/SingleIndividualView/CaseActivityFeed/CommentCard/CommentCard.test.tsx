@@ -149,6 +149,7 @@ describe("CommentCard", () => {
     await _pickAction("Edit");
     const box = await screen.findByRole("textbox", { name: "Edit comment" });
     act(() => {
+      // oxlint-disable-next-line avandar/no-double-assertion -- editor on DOM
       (box as unknown as { editor: Editor }).editor.commands.insertContentAt(
         1,
         "Not sent yet. ",

@@ -197,7 +197,7 @@ describe("ChatThreadStore", () => {
       messages,
       pendingClarification: first,
     });
-    const replace = async (from: typeof first, to: typeof first) => {
+    const replace = async (...[from, to]: Array<typeof first>) => {
       await ChatThreadStore.replaceCards({
         ...thread,
         from: { pendingClarification: from },
