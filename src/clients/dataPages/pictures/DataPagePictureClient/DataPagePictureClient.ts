@@ -1,20 +1,23 @@
-import { isDefined, promiseMapSequential, prop } from "@avandar/utils";
-import { StorageApiError } from "@supabase/supabase-js";
+import { prop } from "@avandar/utils";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { DataPagePictures } from "$/models/DataPage/DataPagePictures/DataPagePictures";
 import { isDesktop } from "$/platform/isDesktop";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { copyDataPagePictures } from "@/clients/dataPages/pictures/DataPagePictureClient/copyDataPagePictures";
+import { getDataPagePictureBucket } from "@/clients/dataPages/pictures/DataPagePictureClient/getDataPagePictureBucket";
 import { PictureFiles } from "@/clients/dataPages/pictures/PictureFiles/PictureFiles";
 import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
-import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
+import type { PictureBucket } from "@/clients/dataPages/pictures/DataPagePictureClient/getDataPagePictureBucket";
 import type { PictureRefusal } from "@/clients/dataPages/pictures/PictureFiles/PictureFiles";
 
 export type { PictureRefusal };
 
 type ListedFile = { name: string; created_at: string | null };
-type PictureBucket = ReturnType<AvaSupabaseDBClient["storage"]["from"]>;
+type UploadResult =
+  | { status: "stored"; fileId: string; width: number; height: number }
+  | { status: "refused"; reason: PictureRefusal };
 
 type DeleteUnusedOptions = {
   dataPageId: DataPage.Id;
@@ -36,20 +39,13 @@ export class PicturesNeedWebError extends Error {
   }
 }
 
-function _getBucket(): PictureBucket {
-  return AvaSupabase.db().storage.from(DataPagePictures.BUCKET).throwOnError();
-}
-
 async function _upload(
   options: Readonly<{
     dataPageId: DataPage.Id;
     file: Blob;
     expectedAccountId?: User.Id;
   }>,
-): Promise<
-  | { status: "stored"; fileId: string; width: number; height: number }
-  | { status: "refused"; reason: PictureRefusal }
-> {
+): Promise<UploadResult> {
   if (isDesktop()) {
     throw new PicturesNeedWebError();
   }
@@ -71,7 +67,7 @@ async function _upload(
   if ((await AuthClient.getCurrentSession())?.user.id !== session.user.id) {
     throw new Error("The picture's account is no longer signed in");
   }
-  const bucket = _getBucket().setHeader(
+  const bucket = getDataPagePictureBucket().setHeader(
     "Authorization",
     `Bearer ${session.access_token}`,
   );
@@ -90,7 +86,7 @@ async function _download(
     throw new PicturesNeedWebError();
   }
   const path = DataPagePictures.getDraftPath(options);
-  let bucket = _getBucket();
+  let bucket = getDataPagePictureBucket();
   if (options.expectedAccountId !== undefined) {
     const session = await AuthClient.getCurrentSession();
     if (session?.user.id !== options.expectedAccountId) {
@@ -106,103 +102,6 @@ async function _download(
     throw new Error("The stored picture could not be downloaded");
   }
   return data;
-}
-
-function _isCopyConflict(error: unknown): boolean {
-  return (
-    error instanceof StorageApiError &&
-    (error.status === 409 ||
-      String(error.statusCode) === "409" ||
-      error.code === "ResourceAlreadyExists" ||
-      error.code === "Duplicate")
-  );
-}
-
-async function _copyAll(
-  options: Readonly<{
-    from: DataPage.Id;
-    to: DataPage.Id;
-    fileIds: readonly string[];
-    expectedAccountId?: User.Id;
-  }>,
-): Promise<string[]> {
-  const { from, to, fileIds, expectedAccountId } = options;
-  if (isDesktop() || fileIds.length === 0) {
-    return [];
-  }
-  const getSession = () => {
-    return AuthClient.getCurrentSession().catch(() => {
-      return undefined;
-    });
-  };
-  const session = await getSession();
-  if (
-    session === undefined ||
-    (expectedAccountId !== undefined && session.user.id !== expectedAccountId)
-  ) {
-    return [...fileIds];
-  }
-  const accountId = session.user.id;
-  let bucket: PictureBucket;
-  try {
-    // The shared SDK client may change sessions while a copy is in flight.
-    bucket = _getBucket().setHeader(
-      "Authorization",
-      `Bearer ${session.access_token}`,
-    );
-  } catch {
-    return [...fileIds];
-  }
-  let stillSignedIn = true;
-  const isCurrentAccount = async () => {
-    if (stillSignedIn) {
-      stillSignedIn = (await getSession())?.user.id === accountId;
-    }
-    return stillSignedIn;
-  };
-  const copy = async (
-    copyOptions: Readonly<{ fileId: string; isRetry: boolean }>,
-  ) => {
-    const { fileId, isRetry } = copyOptions;
-    try {
-      if (!(await isCurrentAccount())) {
-        return fileId;
-      }
-      const fromPath = DataPagePictures.getDraftPath({
-        dataPageId: from,
-        fileId,
-      });
-      const toPath = DataPagePictures.getDraftPath({ dataPageId: to, fileId });
-      await bucket.copy(fromPath, toPath).catch(async (error: unknown) => {
-        if (
-          !isRetry ||
-          !_isCopyConflict(error) ||
-          !(await isCurrentAccount())
-        ) {
-          throw error;
-        }
-        // The first copy may have stored the immutable destination before
-        // its response was lost.
-        const { data, error: lookupError } = await bucket.exists(toPath);
-        if (!data || lookupError !== null) {
-          throw error;
-        }
-      });
-      return undefined;
-    } catch {
-      return fileId;
-    }
-  };
-  const firstPass = await promiseMapSequential(fileIds, (fileId) => {
-    return copy({ fileId, isRetry: false });
-  });
-  const retry = await promiseMapSequential(
-    firstPass.filter(isDefined),
-    (fileId) => {
-      return copy({ fileId, isRetry: true });
-    },
-  );
-  return retry.filter(isDefined);
 }
 
 async function _listFiles(
@@ -279,16 +178,29 @@ async function _isStillStored(
   return count === 1;
 }
 
+async function _listUnusedFiles(
+  options: Readonly<{
+    bucket: PictureBucket;
+    dataPageId: DataPage.Id;
+    storedText: string;
+    isOld: (timestamp: string | null) => boolean;
+  }>,
+): Promise<ListedFile[]> {
+  const { bucket, dataPageId, storedText, isOld } = options;
+  return (await _listFiles({ bucket, dataPageId })).filter((file) => {
+    return (
+      DataPagePictures.isFileId(file.name) &&
+      isOld(file.created_at) &&
+      !storedText.includes(file.name)
+    );
+  });
+}
+
 async function _deleteUnused(
   options: Readonly<DeleteUnusedOptions>,
 ): Promise<void> {
-  const {
-    dataPageId,
-    expectedAccountId,
-    storedText,
-    revision,
-    draftUpdatedAt,
-  } = options;
+  const { dataPageId, expectedAccountId } = options;
+  const { storedText, revision, draftUpdatedAt } = options;
   const restCutoff = Date.now() - REST_MS;
   const isOld = (timestamp: string | null) => {
     return timestamp !== null && Date.parse(timestamp) < restCutoff;
@@ -302,19 +214,15 @@ async function _deleteUnused(
   }
   // The SDK's shared client can switch sessions while a request is pending.
   const authorization = `Bearer ${session.access_token}`;
-  const bucket = _getBucket().setHeader("Authorization", authorization);
+  const bucket = getDataPagePictureBucket().setHeader(
+    "Authorization",
+    authorization,
+  );
   const isCurrentAccount = async () => {
-    return (
-      (await AuthClient.getCurrentSession())?.user.id === expectedAccountId
-    );
+    const currentSession = await AuthClient.getCurrentSession();
+    return currentSession?.user.id === expectedAccountId;
   };
-  const files = (await _listFiles({ bucket, dataPageId })).filter((file) => {
-    return (
-      DataPagePictures.isFileId(file.name) &&
-      isOld(file.created_at) &&
-      !storedText.includes(file.name)
-    );
-  });
+  const files = await _listUnusedFiles({ bucket, dataPageId, storedText, isOld });
   // The editor may have read an offline copy. HEAD always checks the server.
   if (
     files.length === 0 ||
@@ -339,7 +247,7 @@ async function _deleteAll(
     return;
   }
   const { dataPageId } = options;
-  const bucket = _getBucket();
+  const bucket = getDataPagePictureBucket();
   const files = await _listFiles({ bucket, dataPageId });
   await _removeFiles({
     bucket,
@@ -355,7 +263,7 @@ async function _deleteAll(
  */
 export const DataPagePictureClient = {
   /** Redraws and stores a chosen picture, or reports why it was refused. */
-  upload: (options: Parameters<typeof _upload>[0]) => {
+  upload: (options: Parameters<typeof _upload>[0]): Promise<UploadResult> => {
     return UploadsInProgress.track(_upload(options));
   },
 
@@ -366,8 +274,10 @@ export const DataPagePictureClient = {
    * Copies a page's pictures for the initiating account and returns the missing
    * names.
    */
-  copyAll: (options: Parameters<typeof _copyAll>[0]) => {
-    return UploadsInProgress.track(_copyAll(options));
+  copyAll: (
+    options: Parameters<typeof copyDataPagePictures>[0],
+  ): Promise<string[]> => {
+    return UploadsInProgress.track(copyDataPagePictures(options));
   },
 
   /**

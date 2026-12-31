@@ -62,6 +62,38 @@ function _isPictureType(value: string): value is PictureFileType {
   return Object.hasOwn(SIGNATURES_BY_TYPE, value);
 }
 
+async function _encodeCanvas(options: {
+  canvas: HTMLCanvasElement;
+  context: CanvasRenderingContext2D;
+  type: PictureFileType;
+  size: { width: number; height: number };
+}): Promise<ReadyPicture | undefined> {
+  const { canvas, context, type, size } = options;
+  const { width, height } = size;
+  // Browsers without a WebP encoder write PNG instead. JPEG comes last
+  // because it removes transparency.
+  for (const wantedType of [type, "image/webp", "image/jpeg"] as const) {
+    if (wantedType === "image/jpeg" && type !== "image/jpeg") {
+      context.globalCompositeOperation = "destination-over";
+      context.fillStyle = "white";
+      context.fillRect(0, 0, width, height);
+    }
+    const quality =
+      wantedType === "image/png" ? undefined : JPEG_AND_WEBP_QUALITY;
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, wantedType, quality);
+    });
+    if (
+      blob !== null &&
+      _isPictureType(blob.type) &&
+      blob.size <= DataPagePictures.MAX_STORED_BYTES
+    ) {
+      return { blob, type: blob.type, width, height };
+    }
+  }
+  return undefined;
+}
+
 async function _drawAgain(options: {
   file: Blob;
   type: PictureFileType;
@@ -73,10 +105,11 @@ async function _drawAgain(options: {
     const image = new Image();
     image.src = address;
     await image.decode();
-    const { width, height } = _getStoredSize({
+    const size = _getStoredSize({
       width: image.naturalWidth,
       height: image.naturalHeight,
     });
+    const { width, height } = size;
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
@@ -90,28 +123,7 @@ async function _drawAgain(options: {
     context.imageSmoothingQuality = "high";
     context.drawImage(image, 0, 0, width, height);
 
-    // Browsers without a WebP encoder write PNG instead. JPEG comes last
-    // because it removes transparency.
-    for (const wantedType of [type, "image/webp", "image/jpeg"] as const) {
-      if (wantedType === "image/jpeg" && type !== "image/jpeg") {
-        context.globalCompositeOperation = "destination-over";
-        context.fillStyle = "white";
-        context.fillRect(0, 0, width, height);
-      }
-      const quality =
-        wantedType === "image/png" ? undefined : JPEG_AND_WEBP_QUALITY;
-      const blob = await new Promise<Blob | null>((resolve) => {
-        canvas.toBlob(resolve, wantedType, quality);
-      });
-      if (
-        blob !== null &&
-        _isPictureType(blob.type) &&
-        blob.size <= DataPagePictures.MAX_STORED_BYTES
-      ) {
-        return { blob, type: blob.type, width, height };
-      }
-    }
-    return undefined;
+    return await _encodeCanvas({ canvas, context, type, size });
   } finally {
     URL.revokeObjectURL(address);
   }

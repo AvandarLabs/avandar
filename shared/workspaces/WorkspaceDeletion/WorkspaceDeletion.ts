@@ -212,6 +212,21 @@ async function _removeFiles(
   }, 0);
 }
 
+async function _removeFilesInFolders(
+  options: Readonly<{
+    supabaseAdminClient: AvaSupabaseDBClient;
+    folders: ReadonlyArray<{ bucket: string; prefix: string }>;
+    onBatchRemoved?: (count: number) => void;
+  }>,
+): Promise<number> {
+  const { supabaseAdminClient, folders, onBatchRemoved } = options;
+  const fileLists = await _listFilesInFolders({
+    supabaseAdminClient,
+    folders,
+  });
+  return _removeFiles({ supabaseAdminClient, fileLists, onBatchRemoved });
+}
+
 type RunCleanupOptions<TResult> = {
   step: WorkspaceCleanupStep;
   deleteOptions: DeleteWorkspaceOptions;
@@ -261,12 +276,11 @@ async function _deleteDataPageFiles(
     step: "dataPageSnapshots",
     deleteOptions: options,
     fallback: 0,
-    run: async () => {
-      const fileLists = await _listFilesInFolders({
+    run: () => {
+      return _removeFilesInFolders({
         supabaseAdminClient,
         folders: snapshots,
       });
-      return _removeFiles({ supabaseAdminClient, fileLists });
     },
   });
   let removedPictureCount = 0;
@@ -275,13 +289,9 @@ async function _deleteDataPageFiles(
     deleteOptions: options,
     fallback: undefined,
     run: async () => {
-      const fileLists = await _listFilesInFolders({
+      await _removeFilesInFolders({
         supabaseAdminClient,
         folders: pictures,
-      });
-      await _removeFiles({
-        supabaseAdminClient,
-        fileLists,
         onBatchRemoved: (count) => {
           removedPictureCount += count;
         },
