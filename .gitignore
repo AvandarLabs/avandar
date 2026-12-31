@@ -31,6 +31,8 @@ dist-ssr
 !.env.example.edge
 !.env.pipelines.example
 !.env.pipeline-server.prod.example
+!.env.job-server.example
+!.env.job-server.deploy.example
 !.env.video-producer.example
 *client_secret*
 

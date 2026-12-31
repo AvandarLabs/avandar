@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.node.json",
+  "compilerOptions": {
+    "baseUrl": "../../",
+    "ignoreDeprecations": "6.0",
+    "moduleResolution": "bundler",
+    "noEmit": false
+  },
+  "include": ["src/**/*.ts"]
+}
