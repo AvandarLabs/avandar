@@ -18,17 +18,94 @@ import {
   runLocationJoinKeysScenario,
 } from "@/clients/__tests__/locationJoinKeys.executed.fixtures";
 import {
+  LOCATED_USER_ID,
+  makeLocationSettingsForTest,
+} from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
+import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
+import { buildCollectAddressChainsResult } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/buildCollectAddressChainsResult";
+import {
   LOCATION_MATCH_NOT_FOUND,
   LOCATION_MATCH_PLACED_BY_HAND,
 } from "@/clients/qetl/QueryMediator/datasetLocations/LocationLookup/LocationLookup";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
-import type { ExecutedRowRecord } from "@/clients/__tests__/locationJoinKeys.executed.fixtures";
+import type {
+  ExecutedRowRecord,
+  LocationJoinKeysCrossCheckResult,
+} from "@/clients/__tests__/locationJoinKeys.executed.fixtures";
 
 const CORE_DATASET_ID = "20000000-0000-4000-8000-000000000011" as Dataset.Id;
 const PROJECTED_DATASET_ID =
   "20000000-0000-4000-8000-000000000012" as Dataset.Id;
 const LONG_DATASET_ID = "20000000-0000-4000-8000-000000000013" as Dataset.Id;
+const UNICODE_DATASET_ID = "20000000-0000-4000-8000-000000000014" as Dataset.Id;
+
+/** A BOM-only cell, a plain address, and two with non-ASCII whitespace. */
+const UNICODE_STORED_SQL = `SELECT * FROM (VALUES
+  (1, chr(65279)),
+  (2, '10 Downing St'),
+  (3, '10' || chr(160) || 'Downing St' || chr(65279)),
+  (4, chr(160) || '221B' || chr(12288) || 'Baker St' || chr(160))
+) AS t(row_id, street)`;
+
+/** Found locations under the keys the rows above are already stored with. */
+const UNICODE_FOUND_ROWS: GeocodedAddress.T[] = [
+  makeFoundLocationFixture({
+    id: "60000000-0000-4000-8000-000000000021" as GeocodedAddress.Id,
+    datasetId: UNICODE_DATASET_ID,
+    addressKey: "10 downing st",
+    addressText: "10 Downing St",
+    latitude: 10,
+  }),
+  makeFoundLocationFixture({
+    id: "60000000-0000-4000-8000-000000000022" as GeocodedAddress.Id,
+    datasetId: UNICODE_DATASET_ID,
+    addressKey: "10\u00A0downing st\uFEFF",
+    addressText: "10\u00A0Downing St\uFEFF",
+    latitude: 20,
+  }),
+  makeFoundLocationFixture({
+    id: "60000000-0000-4000-8000-000000000023" as GeocodedAddress.Id,
+    datasetId: UNICODE_DATASET_ID,
+    addressKey: "221b\u3000baker st",
+    addressText: "221B\u3000Baker St",
+    latitude: 30,
+  }),
+];
+
+/** Collects and joins the non-ASCII whitespace rows with `foundRows`. */
+async function _runUnicodeScenario(
+  foundRows: GeocodedAddress.T[],
+): Promise<LocationJoinKeysCrossCheckResult> {
+  return await runLocationJoinKeysScenario({
+    datasetId: UNICODE_DATASET_ID,
+    storedSql: UNICODE_STORED_SQL,
+    addressColumns: ["street"],
+    buildFoundRows: () => {
+      return foundRows;
+    },
+  });
+}
+
+/** Runs the check found locations pass before a dataset load uses them. */
+function _validateFoundRows(rows: GeocodedAddress.T[]): GeocodedAddress.T[] {
+  const binding = makeLocationSettingsForTest({
+    datasetId: UNICODE_DATASET_ID,
+    workspaceId: UNICODE_FOUND_ROWS[0]!.workspaceId,
+  });
+  return LocationSnapshots.validateAndFreezeFoundLocations({
+    rows,
+    binding,
+    ticket: {
+      userId: LOCATED_USER_ID,
+      workspaceId: binding.workspaceId,
+      datasetId: binding.datasetId,
+      sessionGeneration: 0,
+      datasetEpoch: 0,
+      platform: "web",
+    },
+  });
+}
 
 function _projectOutcomes(
   rows: ReadonlyArray<Readonly<ExecutedRowRecord>>,
@@ -218,5 +295,85 @@ describe("locationJoinKeys collection and join cross-check, executed", () => {
     expect(_projectOutcomes(result.publicRows)).toEqual(expectedOrder);
     expect(_projectOutcomes(result.numberedRows)).toEqual(expectedOrder);
     _expectLocationSchemaBoundary(result);
+  });
+
+  it("drops a BOM-only row from chains and distinct totals but still counts it as a row", async () => {
+    const { collected } = await _runUnicodeScenario([]);
+    const totals = buildCollectAddressChainsResult({
+      distinctAddresses: collected,
+      foundLocations: UNICODE_FOUND_ROWS.slice(0, 1),
+      countryName: "United Kingdom",
+      onlyMissing: false,
+      limit: undefined,
+    });
+
+    expect(totals.rowCount).toBe(4);
+    expect(totals.distinctAddressCount).toBe(3);
+    expect(totals.missingAddressCount).toBe(2);
+    expect(
+      totals.chains.map((chain) => {
+        return [chain.addressKey, chain.addressText];
+      }),
+    ).toEqual(
+      UNICODE_FOUND_ROWS.map((row) => {
+        return [row.addressKey, row.addressText];
+      }),
+    );
+    expect(totals.rowCountByAddressKey).toEqual({
+      "10 downing st": 1,
+      "10\u00A0downing st\uFEFF": 1,
+      "221b\u3000baker st": 1,
+    });
+  });
+
+  it("joins stored keys with and without non-ASCII whitespace to exactly their own rows", async () => {
+    const result = await _runUnicodeScenario(UNICODE_FOUND_ROWS);
+
+    const expectedOutcomes = [
+      [1, null, null, null],
+      [2, 10, 0, "address"],
+      [3, 20, 0, "address"],
+      [4, 30, 0, "address"],
+    ];
+    expect(_projectOutcomes(result.publicRows)).toEqual(expectedOutcomes);
+    expect(_projectOutcomes(result.numberedRows)).toEqual(expectedOutcomes);
+  });
+
+  it("joins a stored key that starts with a BOM and passes found-location validation", async () => {
+    const foundRow = makeFoundLocationFixture({
+      id: "60000000-0000-4000-8000-000000000024" as GeocodedAddress.Id,
+      datasetId: UNICODE_DATASET_ID,
+      addressKey: "\uFEFF10\u00A0downing st",
+      addressText: "\uFEFF10\u00A0Downing St",
+      latitude: 40,
+    });
+    const result = await runLocationJoinKeysScenario({
+      datasetId: UNICODE_DATASET_ID,
+      storedSql: `SELECT 1 AS row_id,
+        chr(65279) || '10' || chr(160) || 'Downing St' AS street`,
+      addressColumns: ["street"],
+      buildFoundRows: () => {
+        return _validateFoundRows([foundRow]);
+      },
+    });
+
+    expect(_projectOutcomes(result.publicRows)).toEqual([
+      [1, 40, 0, "address"],
+    ]);
+  });
+
+  it("collects only addresses that pass found-location validation", async () => {
+    const { collected } = await _runUnicodeScenario([]);
+    const collectedRows = collected.addresses.map((row, index) => {
+      return makeFoundLocationFixture({
+        id: `60000000-0000-4000-8000-00000000003${index}` as GeocodedAddress.Id,
+        datasetId: UNICODE_DATASET_ID,
+        addressKey: row.addressKey,
+        addressText: row.addressText,
+      });
+    });
+
+    expect(collectedRows).toHaveLength(3);
+    expect(_validateFoundRows(collectedRows)).toEqual(collectedRows);
   });
 });

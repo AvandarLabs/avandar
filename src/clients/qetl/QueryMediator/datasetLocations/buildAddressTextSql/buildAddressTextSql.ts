@@ -1,5 +1,6 @@
 import { MAX_ADDRESS_COLUMNS } from "$/utils/geocoding/geocoding.constants";
 import { buildAddressPartSql } from "@/clients/qetl/QueryMediator/datasetLocations/buildAddressPartSql/buildAddressPartSql";
+import { buildNonBlankAddressValueSql } from "@/clients/qetl/QueryMediator/datasetLocations/buildNonBlankAddressValueSql/buildNonBlankAddressValueSql";
 
 function _assertAddressColumnCount(columnCount: number): void {
   if (columnCount < 1 || columnCount > MAX_ADDRESS_COLUMNS) {
@@ -17,7 +18,8 @@ function _assertAddressColumnCount(columnCount: number): void {
  *
  * @param columnSqls The address columns, already quoted for DuckDB, most
  *   specific first. One to MAX_ADDRESS_COLUMNS of them.
- * @returns A DuckDB VARCHAR expression, null when every part is blank.
+ * @returns A DuckDB VARCHAR expression, null when the joined text is empty or
+ *   only whitespace.
  */
 export function buildAddressTextSql(columnSqls: readonly string[]): string {
   _assertAddressColumnCount(columnSqls.length);
@@ -25,5 +27,7 @@ export function buildAddressTextSql(columnSqls: readonly string[]): string {
   const nonBlankPartSqls = columnSqls.map((columnSql) => {
     return `NULLIF(${buildAddressPartSql(columnSql)}, '')`;
   });
-  return `NULLIF(concat_ws(', ', ${nonBlankPartSqls.join(", ")}), '')`;
+  return buildNonBlankAddressValueSql(
+    `NULLIF(concat_ws(', ', ${nonBlankPartSqls.join(", ")}), '')`,
+  );
 }

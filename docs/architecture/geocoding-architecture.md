@@ -325,6 +325,16 @@ row whose address columns are all blank has no key (`NULL`). Both
 paths evaluate the SQL over the stored Parquet column names before any
 rename, cast, or conversion, so editing a column never changes a key.
 
+An address text made only of whitespace is blank too, so its text and key
+are both `NULL`. `buildNonBlankAddressValueSql`
+(`src/clients/qetl/QueryMediator/datasetLocations/buildNonBlankAddressValueSql/buildNonBlankAddressValueSql.ts`)
+makes that check on the joined text. It counts every character that
+JavaScript's `\s` matches, including the byte order mark (U+FEFF), which
+is the same test found locations must pass when they are read. It never
+edits a text it keeps: an address with non-ASCII whitespace or a byte
+order mark next to other characters keeps those characters in its key, so
+it still matches the location stored for it.
+
 ## Lookup chains and address collection
 
 ### Entry points and types

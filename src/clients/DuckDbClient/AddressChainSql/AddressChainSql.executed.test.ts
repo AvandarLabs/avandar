@@ -180,6 +180,87 @@ describe("AddressChainSql, executed", () => {
     expect(rowCount).toBe(3);
   });
 
+  it("treats U+FEFF BOM-only and Unicode-whitespace-only cells as blank while keeping ordinary addresses", async () => {
+    const { distinctRows, rowCount } = await _collectFromParquet({
+      storedSql: `SELECT * FROM (VALUES
+        (1, chr(65279)),
+        (2, chr(160)),
+        (3, chr(12288)),
+        (4, '10 Downing St')
+      ) AS t(row_id, street)`,
+      addressColumnOriginalNames: ["street"],
+    });
+
+    expect(rowCount).toBe(4);
+    expect(distinctRows).toEqual([
+      {
+        address_key: "10 downing st",
+        address_text: "10 Downing St",
+        part_0: "10 Downing St",
+        row_count: 1n,
+      },
+    ]);
+  });
+
+  it("treats every JavaScript whitespace character as blank, alone and combined", async () => {
+    const whitespaceCodePoints = Array.from(
+      { length: 0xffff },
+      (_element, index) => {
+        return index + 1;
+      },
+    ).filter((codePoint) => {
+      return /\s/.test(String.fromCodePoint(codePoint));
+    });
+    const cellSqls = whitespaceCodePoints.map((codePoint) => {
+      return `(chr(${codePoint}))`;
+    });
+    const { distinctRows, rowCount } = await _collectFromParquet({
+      storedSql: `SELECT * FROM (VALUES
+        ${cellSqls.join(", ")}, (chr(65279) || ' ' || chr(160))
+      ) AS t(street)`,
+      addressColumnOriginalNames: ["street"],
+    });
+
+    expect(whitespaceCodePoints).toHaveLength(25);
+    expect(rowCount).toBe(26);
+    expect(distinctRows).toEqual([]);
+  });
+
+  it("preserves nonblank address keys and texts that contain non-ASCII whitespace or a BOM", async () => {
+    const preserved = await withDuckDb(async (connection) => {
+      await connection.run(`CREATE TABLE addresses AS SELECT * FROM (VALUES
+        (chr(65279) || '10' || chr(160) || 'Downing St', NULL),
+        (chr(160) || '221B' || chr(12288) || 'Baker St' || chr(160), ''),
+        ('5' || chr(8232) || 'Mill Ln' || chr(65279), NULL),
+        (chr(65279), 'York')
+      ) AS t(street, city)`);
+      const distinctSql = AddressChainSql.buildDistinctAddresses({
+        relationSql: "addresses",
+        addressColumnOriginalNames: ["street", "city"],
+      });
+      // Compare inside DuckDB: reading text into JavaScript drops a leading
+      // BOM, so a changed key could look the same here.
+      const reader = await connection.runAndReadAll(`SELECT stored.label
+        FROM (VALUES
+          ('leading BOM', chr(65279) || '10' || chr(160) || 'Downing St'),
+          ('inner wide space', '221B' || chr(12288) || 'Baker St'),
+          ('trailing BOM', '5' || chr(8232) || 'Mill Ln' || chr(65279)),
+          ('BOM-only part', chr(65279) || ', York')
+        ) AS stored(label, address_text)
+        JOIN (${distinctSql}) AS collected
+          ON collected.address_text = stored.address_text
+          AND collected.address_key = lower(stored.address_text)`);
+      return reader.getRows().flat();
+    });
+
+    expect(preserved).toHaveSameMembers([
+      "leading BOM",
+      "inner wide space",
+      "trailing BOM",
+      "BOM-only part",
+    ]);
+  });
+
   it("returns zero distinct keys and row count zero for an empty Parquet file", async () => {
     const { distinctRows, rowCount } = await _collectFromParquet({
       storedSql: `SELECT
