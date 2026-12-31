@@ -8,7 +8,10 @@ import {
 } from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgent.fixtures";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
-import type { AssistantMessage, ToolResultMessage } from "@earendil-works/pi-ai";
+import type {
+  AssistantMessage,
+  ToolResultMessage,
+} from "@earendil-works/pi-ai";
 
 const UNKNOWN_ALIAS =
   "Unknown table alias. Use an exact table alias listed under DATASETS.";
@@ -91,18 +94,21 @@ describe("describe_columns validation in the model transcript", () => {
     ["t0", ["estado"], UNKNOWN_COLUMN],
     ["t0", ["Estado", "Status"], UNKNOWN_COLUMN],
     ["t9", ["Estado"], UNKNOWN_ALIAS],
-  ] as const)("guides recovery after %s and %j", async (table, columns, text) => {
-    const readColumnDetails = vi.fn();
-    const { agent, requests } = _createAgent(
-      [_describeCall(table, [...columns])],
-      readColumnDetails,
-    );
+  ] as const)(
+    "guides recovery after %s and %j",
+    async (table, columns, text) => {
+      const readColumnDetails = vi.fn();
+      const { agent, requests } = _createAgent(
+        [_describeCall(table, [...columns])],
+        readColumnDetails,
+      );
 
-    await agent.ask({ message: "What statuses are there?" });
+      await agent.ask({ message: "What statuses are there?" });
 
-    _expectError(requests[1]?.[0], text);
-    expect(readColumnDetails).not.toHaveBeenCalled();
-  });
+      _expectError(requests[1]?.[0], text);
+      expect(readColumnDetails).not.toHaveBeenCalled();
+    },
+  );
 
   it("keeps the validation error alongside the corrected result", async () => {
     const { agent, requests } = _createAgent(
