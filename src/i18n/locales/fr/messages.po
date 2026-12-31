@@ -195,6 +195,10 @@ msgstr "Mots-clés"
 msgid "This query isn't written correctly, so it couldn't be read."
 msgstr "Cette requête n’est pas correctement rédigée et n’a pas pu être lue."
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {value}."
+msgstr ""
+
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetSection.tsx
 msgid "Its conversions follow the dictionaries, so later edits to them show up "
 "here right away."
@@ -507,7 +511,7 @@ msgstr "Sélectionnez un axe X et au moins une série pour l’afficher."
 msgid "steps order"
 msgstr "étapes ordre"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLine.tsx
 msgid "Not filtered by the page's {names}."
 msgstr ""
 
@@ -1727,7 +1731,7 @@ msgstr "Vous pouvez choisir de rendre votre tableau de bord visible par tous "
 "uniquement, ou par vous seul. Vous pouvez modifier ce choix à tout "
 "moment."
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Filter this too"
 msgstr ""
 
@@ -3268,7 +3272,7 @@ msgstr "Synchroniser le jeu de données en ligne ?"
 msgid "Prints the layer's features as a table after the map."
 msgstr "Imprime les entités de la couche sous forme de tableau après la carte."
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "From {from}"
 msgstr ""
 
@@ -3395,7 +3399,7 @@ msgstr "Lecture des valeurs de {datasetName} sur cet appareil"
 msgid "Buffer around a layer"
 msgstr "Zone tampon autour d’un calque"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "This block only has totals."
 msgstr ""
 
@@ -4117,7 +4121,7 @@ msgstr "Appliquer un dictionnaire"
 msgid "Date column"
 msgstr "Colonne de date"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/NothingForChoice.tsx
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
 msgid "Nothing for {values}."
 msgstr ""
 
@@ -4304,7 +4308,7 @@ msgstr "Modifier les statuts"
 msgid "Review columns"
 msgstr "Vérifier les colonnes"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "This block has its own."
 msgstr ""
 
@@ -4566,7 +4570,7 @@ msgstr "Manuel"
 msgid "Understanding your question…"
 msgstr "Compréhension de votre question…"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "The {names} in {dataName} isn't linked yet."
 msgstr ""
 
@@ -5011,7 +5015,7 @@ msgstr "Désactiver"
 msgid "How it is filled"
 msgstr "Mode de remplissage"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "contains \"{text}\""
 msgstr ""
 
@@ -5485,6 +5489,10 @@ msgstr "La prise en charge de la géométrie est en cours de téléchargement. C
 msgid "Cancel"
 msgstr "Annuler"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for the {count} chosen in {label}."
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/RefreshRecordsButton.tsx
 msgid "No attributes or dataset are configured."
 msgstr "Aucun attribut ni jeu de données n’est configuré."
@@ -5527,7 +5535,7 @@ msgstr "Les jeux de données comportant les mêmes colonnes sont mis en "
 msgid "Data scope"
 msgstr "Portée des données"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is {value}."
 msgstr ""
 
@@ -5726,7 +5734,7 @@ msgstr "{label} ajouté"
 msgid "and is also equal to..."
 msgstr "et est également égal à..."
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is {from} to {to}."
 msgstr ""
 
@@ -6049,7 +6057,7 @@ msgstr "Vous serez invité à confirmer votre mot de passe actuel."
 msgid "Set by your question: ''{0}''"
 msgstr "Défini par votre question : « {0} »"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "{count} chosen"
 msgstr ""
 
@@ -6390,7 +6398,7 @@ msgstr "Importez une feuille de calcul dans Avandar."
 msgid "Approximate country location"
 msgstr "Emplacement approximatif du pays"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "Maps don't follow filters yet."
 msgstr ""
 
@@ -6640,7 +6648,7 @@ msgid "We couldn't load the data needed to check what this dashboard will "
 msgstr "Nous n’avons pas pu charger les données nécessaires pour vérifier ce "
 "que ce tableau de bord publiera."
 
-#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
+#: src/views/DataPageView/page/filters/BlockFilterSettings/FollowSwitches.tsx
 msgid "Follow {label}"
 msgstr ""
 
@@ -7727,7 +7735,7 @@ msgstr "Aucune organisation"
 msgid "Hide X axis"
 msgstr "Masquer l’axe X"
 
-#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
+#: src/views/DataPageView/page/filters/BlockFilterSettings/FollowSwitches.tsx
 msgid "Follow page filters"
 msgstr ""
 
@@ -7850,7 +7858,7 @@ msgstr "Détails du jeu de données"
 msgid "Case type: {name}"
 msgstr "Type de dossier : {name}"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "{from} to {to}"
 msgstr ""
 
@@ -8427,7 +8435,7 @@ msgstr "Couleurs des classes"
 msgid "<0>Shift</0> <1>Enter</1> embed"
 msgstr "<0>Maj</0> <1>Entrée</1> intégrer"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Turn on"
 msgstr ""
 
@@ -9164,7 +9172,7 @@ msgstr "Certaines parties de ce SQL ne peuvent pas être représentées dans le 
 "formulaire manuel. Le formulaire affiche une approximation au mieux ; "
 "c’est le SQL qui est réellement exécuté."
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "This data has no {names}."
 msgstr ""
 
@@ -9844,6 +9852,10 @@ msgstr "Position de l’unité"
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
 msgid "Edit user group"
 msgstr "Modifier le groupe d'utilisateurs"
+
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} until {to}."
+msgstr ""
 
 #: src/components/layouts/AuthLayout/AuthFooter.tsx
 msgid "Privacy Policy"
@@ -10835,7 +10847,7 @@ msgstr "Vide"
 #: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilterInput.tsx
 #: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/FilterPBlockInput.tsx
 #: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "All"
 msgstr "Tous"
 
@@ -11666,7 +11678,7 @@ msgstr "Un séparateur a été ajouté à votre tableau de bord."
 msgid "Stacked"
 msgstr "Empilé"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} contains \"{text}\"."
 msgstr ""
 
@@ -12408,6 +12420,10 @@ msgstr "De {dictionaryName} › {entryName}. Les valeurs ont été converties en
 #: src/lib/offline/registerOfflineServiceWorker/ServiceWorkerUpdateNotification/ServiceWorkerUpdateNotification.tsx
 msgid "Update now"
 msgstr "Mettre à jour maintenant"
+
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} containing \"{text}\"."
+msgstr ""
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "Mean"
@@ -13451,6 +13467,10 @@ msgstr "Content de vous revoir !"
 msgid "Dictionaries"
 msgstr "Dictionnaires"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} from {from} on."
+msgstr ""
+
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow/GoogleSheetsConnectorRow.tsx
 msgid "There was an error while trying to authenticate with Google Sheets."
 msgstr "Une erreur s'est produite lors de la tentative d'authentification avec "
@@ -13888,6 +13908,10 @@ msgstr "Appliquer l’étalonnage"
 msgid "Could not generate QR code"
 msgstr "Impossible de générer le code QR"
 
+#: src/views/DataPageView/page/filters/describeAppliedValues.ts
+msgid "{label}: {described}"
+msgstr ""
+
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/FilterRemoveAction/FilterRemoveAction.tsx
 msgid "Remove condition"
 msgstr "Supprimer la condition"
@@ -14144,7 +14168,7 @@ msgstr "Très petit"
 msgid "People with access"
 msgstr "Personnes ayant accès"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLine.tsx
 msgid "Not filtered by {names}."
 msgstr ""
 
@@ -14336,7 +14360,7 @@ msgstr "La limite de jeux de données de votre forfait est atteinte. Impossible 
 msgid "Install"
 msgstr "Installer"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is until {to}."
 msgstr ""
 
@@ -14947,7 +14971,7 @@ msgstr "Apprend les valeurs et la signification des colonnes utilisées par vos 
 msgid "Isochrone from a point"
 msgstr "Isochrone à partir d’un point"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "{count, plural, one {It is turned off for this block.} other {They are "
 "turned off for this block.}}"
 msgstr ""
@@ -15221,7 +15245,7 @@ msgstr "S'il y a plusieurs valeurs {attributeName} pour un {0}, alors..."
 msgid "This dataset has no columns yet."
 msgstr "Ce jeu de données ne contient encore aucune colonne."
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Filter {label} too"
 msgstr ""
 
@@ -15233,7 +15257,7 @@ msgstr "Expression de colonne sans nom dans SELECT ; ignorée."
 msgid "Building match"
 msgstr "Bâtiment correspondant"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Turn on {label}"
 msgstr ""
 
@@ -15693,7 +15717,7 @@ msgstr "Échec de la mise à jour du nom d'affichage"
 msgid "Code list"
 msgstr "Liste de codes"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is from {from}."
 msgstr ""
 
@@ -16575,6 +16599,10 @@ msgstr "Aggregate n’affiche les zones qu’après au moins {0} enregistrements
 msgid "Dataset saved"
 msgstr "Ensemble de données enregistré"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} from {from} to {to}."
+msgstr ""
+
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "Connection timed out"
 msgstr "Délai de connexion dépassé"
@@ -16902,6 +16930,10 @@ msgstr "Sélectionnez une colonne de valeurs pour générer ce graphique."
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"
 msgstr "Nom de l’entrée"
+
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for this choice: {values}."
+msgstr ""
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a pie chart."
@@ -17638,7 +17670,7 @@ msgstr "Tout le monde"
 msgid "Removed the records for {slotTitle}"
 msgstr "Enregistrements supprimés pour {slotTitle}"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "Until {to}"
 msgstr ""
 

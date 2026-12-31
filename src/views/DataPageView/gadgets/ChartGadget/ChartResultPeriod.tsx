@@ -1,7 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
 import { Text } from "@mantine/core";
 import { formatQueryResultDate } from "@/lib/ui/viz/formatQueryResultDate/formatQueryResultDate";
-import { formatValueList } from "@/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues";
+import {
+  describeAppliedValues,
+  formatValueList,
+} from "@/views/DataPageView/page/filters/describeAppliedValues";
+import type { AppliedFilter } from "$/models/DataPage/filters/AppliedFilter.types";
 import type { getResultPeriodFromRows } from "./getResultPeriodFromRows/getResultPeriodFromRows";
 import type { ReactNode } from "react";
 
@@ -11,12 +15,12 @@ import type { ReactNode } from "react";
  */
 export function ChartResultPeriod({
   period,
-  values,
+  filters = [],
 }: Readonly<{
   period: ReturnType<typeof getResultPeriodFromRows>;
 
-  /** What each filter in use keeps. */
-  values: readonly string[];
+  /** The filters that narrowed the result. */
+  filters?: readonly AppliedFilter[];
 }>): ReactNode {
   const { t, i18n } = useLingui();
   const formatter = new Intl.DateTimeFormat(i18n.locale, {
@@ -37,10 +41,19 @@ export function ChartResultPeriod({
       : first === last
         ? first
         : t`${first} to ${last}`;
-  const parts = [...(days ? [days] : []), ...values];
+  // A period already says which days these are.
+  const named = filters.filter(({ test }) => {
+    return !days || !("from" in test || "to" in test);
+  });
+  const parts = [
+    ...(days ? [days] : []),
+    ...describeAppliedValues({ applied: named, i18n }).map(({ value }) => {
+      return value;
+    }),
+  ];
   return parts.length > 0 ? (
     <Text fz={13} c="dimmed">
-      {formatValueList({ values: parts, locale: i18n.locale })}
+      {formatValueList(parts)}
     </Text>
   ) : null;
 }

@@ -15,7 +15,7 @@ import {
 } from "@/views/DataPageView/page/DataPageEditorSession";
 import { countUnfollowedBlocks } from "@/views/DataPageView/page/filters/countUnfollowedBlocks/countUnfollowedBlocks";
 import { FilterBar } from "@/views/DataPageView/page/filters/FilterBar/FilterBar";
-import { makePageFilterChanges } from "@/views/DataPageView/page/filters/makePageFilterChanges/makePageFilterChanges";
+import { makePageFilterChanges } from "@/views/DataPageView/page/filters/makePageFilterChanges";
 import { ChartResultMatch } from "@/views/DataPageView/page/filters/useBlockFilterScope/ChartResultMatch";
 import { useSourceFields } from "@/views/DataPageView/page/filters/useSourceFields/useSourceFields";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";

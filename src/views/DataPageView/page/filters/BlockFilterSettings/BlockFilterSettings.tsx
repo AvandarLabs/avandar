@@ -1,9 +1,9 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Stack, Switch, Text } from "@mantine/core";
+import { Trans } from "@lingui/react/macro";
+import { Stack, Text } from "@mantine/core";
 import { doesSqlShowShares } from "$/models/DataPage/filters/doesSqlShowShares/doesSqlShowShares";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
 import { AddFilterButton } from "@/views/DataPageView/page/filters/AddFilterButton/AddFilterButton";
-import { followPageFilter } from "@/views/DataPageView/page/filters/followPageFilter/followPageFilter";
+import { FollowSwitches } from "@/views/DataPageView/page/filters/BlockFilterSettings/FollowSwitches";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 import type { GadgetBlockChanges } from "@/views/DataPageView/widgets/updateGadgetBlock";
@@ -15,57 +15,9 @@ type Props = {
   filters: readonly DataPageDocument.Filter[];
   data: GadgetDataSource;
   onChange: (changes: GadgetBlockChanges) => void;
+  /** Called with the id of a filter just added for this block. */
+  onAdded?: (filterId: string) => void;
 };
-
-/** One switch for all the page's filters, and one for each. */
-function _FollowSwitches({
-  block,
-  filters,
-  onChange,
-}: Readonly<Omit<Props, "data">>): ReactNode {
-  const { t } = useLingui();
-  const { pageFilters } = block;
-  const filterIds = filters.map(({ id }) => {
-    return id;
-  });
-  return (
-    <>
-      <Switch
-        color="neutral.6"
-        label={t`Follow page filters`}
-        checked={pageFilters !== "none"}
-        onChange={(event) => {
-          onChange({
-            pageFilters: event.currentTarget.checked ? undefined : "none",
-          });
-        }}
-      />
-      {filters.map(({ id, label }) => {
-        return (
-          <Switch
-            key={id}
-            ms="md"
-            color="neutral.6"
-            label={t`Follow ${label}`}
-            checked={
-              pageFilters !== "none" && !pageFilters?.except.includes(id)
-            }
-            onChange={(event) => {
-              onChange({
-                pageFilters: followPageFilter({
-                  pageFilters,
-                  filterId: id,
-                  isFollowed: event.currentTarget.checked,
-                  filterIds,
-                }),
-              });
-            }}
-          />
-        );
-      })}
-    </>
-  );
-}
 
 /**
  * The "Filters" section of a block's settings: which page filters it follows,
@@ -76,6 +28,7 @@ export function BlockFilterSettings({
   filters,
   data,
   onChange,
+  onAdded,
 }: Readonly<Props>): ReactNode {
   const opened = GadgetDescriptors.openBlock(block);
   const sql =
@@ -92,7 +45,7 @@ export function BlockFilterSettings({
         <Trans>Filters</Trans>
       </Text>
       {filters.length > 0 ? (
-        <_FollowSwitches {...{ block, filters, onChange }} />
+        <FollowSwitches {...{ block, filters, onChange }} />
       ) : null}
       {filters.length > 0 && sql && doesSqlShowShares(sql) ? (
         <Text size="xs" c="neutral.7">
@@ -108,6 +61,7 @@ export function BlockFilterSettings({
           }}
           onAdd={(filter) => {
             onChange({ ownFilters: [...(block.ownFilters ?? []), filter] });
+            onAdded?.(filter.id);
           }}
         />
       ) : null}

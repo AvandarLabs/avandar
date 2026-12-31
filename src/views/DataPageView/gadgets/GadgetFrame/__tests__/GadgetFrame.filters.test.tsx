@@ -124,22 +124,30 @@ function _setup({
   };
 }
 
-it.each(["edit", "read"] as const)(
-  "names Kern with Kern's numbers and no sooner, in %s mode",
-  async (mode) => {
-    for (const block of [NUMBER, CHART]) {
-      const test = _setup({ block, mode });
-      await screen.findByText(block === NUMBER ? "1,200" : /May 1, 2020/);
-      test.filter();
-      expect(screen.queryByText(/Kern/)).toBeNull();
-      await test.settle(_rows([{ day: "2020-05-02", cases: 7 }]));
-      expect(
-        await screen.findByText(
-          block === NUMBER ? "Kern" : "May 2, 2020, Kern",
-        ),
-      ).toBeVisible();
-      document.body.innerHTML = "";
-    }
+it.each([
+  { mode: "edit", block: NUMBER, before: "1,200", after: "Kern" },
+  { mode: "read", block: NUMBER, before: "1,200", after: "Kern" },
+  {
+    mode: "edit",
+    block: CHART,
+    before: "May 1, 2020",
+    after: "May 2, 2020, Kern",
+  },
+  {
+    mode: "read",
+    block: CHART,
+    before: "May 1, 2020",
+    after: "May 2, 2020, Kern",
+  },
+] as const)(
+  "names Kern with Kern's $block.kind and no sooner, in $mode mode",
+  async ({ mode, block, before, after }) => {
+    const test = _setup({ block, mode });
+    await screen.findByText(before);
+    test.filter();
+    expect(screen.queryByText(/Kern/)).toBeNull();
+    await test.settle(_rows([{ day: "2020-05-02", cases: 7 }]));
+    expect(await screen.findByText(after)).toBeVisible();
   },
 );
 

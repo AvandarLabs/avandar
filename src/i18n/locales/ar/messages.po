@@ -188,6 +188,10 @@ msgstr "الكلمات المفتاحية"
 msgid "This query isn't written correctly, so it couldn't be read."
 msgstr "هذا الاستعلام غير مكتوب بشكل صحيح، لذا تعذّرت قراءته."
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {value}."
+msgstr ""
+
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetSection.tsx
 msgid "Its conversions follow the dictionaries, so later edits to them show up "
 "here right away."
@@ -489,7 +493,7 @@ msgstr "اختر محور X وسلسلة واحدة على الأقل لرسمه
 msgid "steps order"
 msgstr "خطوات ترتيب"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLine.tsx
 msgid "Not filtered by the page's {names}."
 msgstr ""
 
@@ -1677,7 +1681,7 @@ msgid "You can choose to let everyone in your workspace see your dashboard, or "
 msgstr "يمكنك اختيار السماح للجميع في مساحة عملك برؤية لوحة المعلومات، أو "
 "لأشخاص محددين فقط، أو حتى لك وحدك. ويمكنك تغيير هذا الإعداد متى شئت."
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Filter this too"
 msgstr ""
 
@@ -3185,7 +3189,7 @@ msgstr "مزامنة مجموعة البيانات عبر الإنترنت؟"
 msgid "Prints the layer's features as a table after the map."
 msgstr "يطبع معالم الطبقة في جدول بعد الخريطة."
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "From {from}"
 msgstr ""
 
@@ -3310,7 +3314,7 @@ msgstr "قراءة قيم {datasetName} على هذا الجهاز"
 msgid "Buffer around a layer"
 msgstr "نطاق حول طبقة"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "This block only has totals."
 msgstr ""
 
@@ -4006,7 +4010,7 @@ msgstr "تطبيق قاموس"
 msgid "Date column"
 msgstr "عمود التاريخ"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/NothingForChoice.tsx
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
 msgid "Nothing for {values}."
 msgstr ""
 
@@ -4186,7 +4190,7 @@ msgstr "تحرير الحالات"
 msgid "Review columns"
 msgstr "مراجعة الأعمدة"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "This block has its own."
 msgstr ""
 
@@ -4443,7 +4447,7 @@ msgstr "يدوي"
 msgid "Understanding your question…"
 msgstr "جارٍ فهم سؤالك…"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "The {names} in {dataName} isn't linked yet."
 msgstr ""
 
@@ -4876,7 +4880,7 @@ msgstr "تعطيل"
 msgid "How it is filled"
 msgstr "كيفية تعبئتها"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "contains \"{text}\""
 msgstr ""
 
@@ -5342,6 +5346,10 @@ msgstr "لا يزال يجري تنزيل دعم الأشكال الهندسية
 msgid "Cancel"
 msgstr "إلغاء"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for the {count} chosen in {label}."
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/RefreshRecordsButton.tsx
 msgid "No attributes or dataset are configured."
 msgstr "لم يتم إعداد أي سمات أو مجموعة بيانات."
@@ -5382,7 +5390,7 @@ msgstr "تُعيَّن مجموعات البيانات ذات الأعمدة ن�
 msgid "Data scope"
 msgstr "نطاق البيانات"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is {value}."
 msgstr ""
 
@@ -5578,7 +5586,7 @@ msgstr "تمت إضافة {label}"
 msgid "and is also equal to..."
 msgstr "ويساوي أيضًا..."
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is {from} to {to}."
 msgstr ""
 
@@ -5888,7 +5896,7 @@ msgstr "سيُطلب منك تأكيد كلمة المرور الحالية."
 msgid "Set by your question: ''{0}''"
 msgstr "حدّده سؤالك: «{0}»"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "{count} chosen"
 msgstr ""
 
@@ -6221,7 +6229,7 @@ msgstr "أدرِج جدول بيانات في Avandar."
 msgid "Approximate country location"
 msgstr "موقع تقريبي على مستوى البلد"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "Maps don't follow filters yet."
 msgstr ""
 
@@ -6466,7 +6474,7 @@ msgid "We couldn't load the data needed to check what this dashboard will "
 "publish."
 msgstr "تعذّر تحميل البيانات اللازمة للتحقق مما ستنشره لوحة المعلومات هذه."
 
-#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
+#: src/views/DataPageView/page/filters/BlockFilterSettings/FollowSwitches.tsx
 msgid "Follow {label}"
 msgstr ""
 
@@ -7519,7 +7527,7 @@ msgstr "لا توجد مؤسسات"
 msgid "Hide X axis"
 msgstr "إخفاء المحور X"
 
-#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
+#: src/views/DataPageView/page/filters/BlockFilterSettings/FollowSwitches.tsx
 msgid "Follow page filters"
 msgstr ""
 
@@ -7641,7 +7649,7 @@ msgstr "تفاصيل مجموعة البيانات"
 msgid "Case type: {name}"
 msgstr "نوع الحالة: {name}"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "{from} to {to}"
 msgstr ""
 
@@ -8213,7 +8221,7 @@ msgstr "ألوان الفئات"
 msgid "<0>Shift</0> <1>Enter</1> embed"
 msgstr "<0>Shift</0> <1>Enter</1> للتضمين"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Turn on"
 msgstr ""
 
@@ -8928,7 +8936,7 @@ msgid "Parts of this SQL could not be represented in the Manual form. The form "
 msgstr "تعذّر تمثيل أجزاء من SQL في النموذج اليدوي. يعرض النموذج تقريبًا بأفضل "
 "جهد؛ أما SQL فهو ما يُنفَّذ فعليًا."
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "This data has no {names}."
 msgstr ""
 
@@ -9590,6 +9598,10 @@ msgstr "موضع الوحدة"
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
 msgid "Edit user group"
 msgstr "تعديل مجموعة المستخدمين"
+
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} until {to}."
+msgstr ""
 
 #: src/components/layouts/AuthLayout/AuthFooter.tsx
 msgid "Privacy Policy"
@@ -10557,7 +10569,7 @@ msgstr "فارغ"
 #: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilterInput.tsx
 #: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/FilterPBlockInput.tsx
 #: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "All"
 msgstr "الكل"
 
@@ -11367,7 +11379,7 @@ msgstr "تمت إضافة فاصل إلى لوحة المعلومات."
 msgid "Stacked"
 msgstr "متراص"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} contains \"{text}\"."
 msgstr ""
 
@@ -12085,6 +12097,10 @@ msgstr "من {dictionaryName} › {entryName}. تم تحويل القيم إلى
 #: src/lib/offline/registerOfflineServiceWorker/ServiceWorkerUpdateNotification/ServiceWorkerUpdateNotification.tsx
 msgid "Update now"
 msgstr "التحديث الآن"
+
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} containing \"{text}\"."
+msgstr ""
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "Mean"
@@ -13098,6 +13114,10 @@ msgstr "مرحبًا بعودتك!"
 msgid "Dictionaries"
 msgstr "القواميس"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} from {from} on."
+msgstr ""
+
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow/GoogleSheetsConnectorRow.tsx
 msgid "There was an error while trying to authenticate with Google Sheets."
 msgstr "حدث خطأ أثناء محاولة المصادقة مع جوجل شيتس."
@@ -13527,6 +13547,10 @@ msgstr "تطبيق المعايرة"
 msgid "Could not generate QR code"
 msgstr "تعذر إنشاء رمز الاستجابة السريعة"
 
+#: src/views/DataPageView/page/filters/describeAppliedValues.ts
+msgid "{label}: {described}"
+msgstr ""
+
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/FilterRemoveAction/FilterRemoveAction.tsx
 msgid "Remove condition"
 msgstr "إزالة الشرط"
@@ -13775,7 +13799,7 @@ msgstr "صغير جدًا"
 msgid "People with access"
 msgstr "الأشخاص الذين لديهم وصول"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLine.tsx
 msgid "Not filtered by {names}."
 msgstr ""
 
@@ -13962,7 +13986,7 @@ msgstr "تم الوصول إلى الحد الأقصى لمجموعة البيا
 msgid "Install"
 msgstr "تثبيت"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is until {to}."
 msgstr ""
 
@@ -14560,7 +14584,7 @@ msgstr "يتعلم القيم ومعاني الأعمدة التي تستخدم�
 msgid "Isochrone from a point"
 msgstr "منطقة زمن الوصول من نقطة"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "{count, plural, one {It is turned off for this block.} other {They are "
 "turned off for this block.}}"
 msgstr ""
@@ -14827,7 +14851,7 @@ msgstr "إذا كانت هناك قيم متعددة لـ {attributeName} لوا
 msgid "This dataset has no columns yet."
 msgstr "لا تحتوي مجموعة البيانات هذه على أعمدة بعد."
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Filter {label} too"
 msgstr ""
 
@@ -14839,7 +14863,7 @@ msgstr "تعبير عمود غير مُسمّى في SELECT؛ تم تخطيه."
 msgid "Building match"
 msgstr "مبنى مطابق"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Turn on {label}"
 msgstr ""
 
@@ -15289,7 +15313,7 @@ msgstr "فشل في تحديث اسم العرض"
 msgid "Code list"
 msgstr "قائمة الرموز"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is from {from}."
 msgstr ""
 
@@ -16146,6 +16170,10 @@ msgstr "لا يرسم التجميع المناطق إلا بعد وجود {0} �
 msgid "Dataset saved"
 msgstr "تم حفظ مجموعة البيانات"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} from {from} to {to}."
+msgstr ""
+
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "Connection timed out"
 msgstr "انتهت مهلة الاتصال"
@@ -16463,6 +16491,10 @@ msgstr "اختر عمود القيم لرسم هذا المخطط."
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"
 msgstr "اسم الإدخال"
+
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for this choice: {values}."
+msgstr ""
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a pie chart."
@@ -17180,7 +17212,7 @@ msgstr "أي شخص"
 msgid "Removed the records for {slotTitle}"
 msgstr "تمت إزالة السجلات الخاصة بـ {slotTitle}"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "Until {to}"
 msgstr ""
 

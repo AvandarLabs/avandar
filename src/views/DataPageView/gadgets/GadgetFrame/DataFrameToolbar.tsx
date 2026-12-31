@@ -21,6 +21,7 @@ export type DataFrameToolbarProps = Pick<
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
   saveSettings: (settings: Json) => void;
+  openAddedFilter: (filterId: string) => void;
 };
 
 function _canEditSettings(state: GadgetFrameState): boolean {
@@ -43,6 +44,7 @@ export function DataFrameToolbar({
   settingsOpen,
   setSettingsOpen,
   saveSettings,
+  openAddedFilter,
   data,
   filters = [],
 }: Readonly<DataFrameToolbarProps>): ReactNode {
@@ -62,7 +64,10 @@ export function DataFrameToolbar({
           result: _getSettingsRows(state),
           showTitleControl: <GadgetTitleSwitch {...{ block, onChange }} />,
           filterSettings: (
-            <BlockFilterSettings {...{ block, filters, data, onChange }} />
+            <BlockFilterSettings
+              {...{ block, filters, data, onChange }}
+              onAdded={openAddedFilter}
+            />
           ),
         }}
       >

@@ -189,6 +189,10 @@ msgstr "Keywords"
 msgid "This query isn't written correctly, so it couldn't be read."
 msgstr "This query isn't written correctly, so it couldn't be read."
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {value}."
+msgstr "Nothing for {value}."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetSection.tsx
 msgid "Its conversions follow the dictionaries, so later edits to them show up "
 "here right away."
@@ -492,7 +496,7 @@ msgstr "Choose an X axis and at least one series to draw it."
 msgid "steps order"
 msgstr "steps order"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLine.tsx
 msgid "Not filtered by the page's {names}."
 msgstr "Not filtered by the page's {names}."
 
@@ -1682,7 +1686,7 @@ msgstr "You can choose to let everyone in your workspace see your dashboard, or 
 "only specific people, or even just for yourself. You can always change "
 "this whenever you want."
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Filter this too"
 msgstr "Filter this too"
 
@@ -3184,7 +3188,7 @@ msgstr "Sync dataset online?"
 msgid "Prints the layer's features as a table after the map."
 msgstr "Prints the layer's features as a table after the map."
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "From {from}"
 msgstr "From {from}"
 
@@ -3309,7 +3313,7 @@ msgstr "Reading the values of {datasetName} on this device"
 msgid "Buffer around a layer"
 msgstr "Buffer around a layer"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "This block only has totals."
 msgstr "This block only has totals."
 
@@ -4008,7 +4012,7 @@ msgstr "Apply a dictionary"
 msgid "Date column"
 msgstr "Date column"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/NothingForChoice.tsx
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
 msgid "Nothing for {values}."
 msgstr "Nothing for {values}."
 
@@ -4187,7 +4191,7 @@ msgstr "Edit statuses"
 msgid "Review columns"
 msgstr "Review columns"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "This block has its own."
 msgstr "This block has its own."
 
@@ -4443,7 +4447,7 @@ msgstr "Manual"
 msgid "Understanding your question…"
 msgstr "Understanding your question…"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "The {names} in {dataName} isn't linked yet."
 msgstr "The {names} in {dataName} isn't linked yet."
 
@@ -4876,7 +4880,7 @@ msgstr "Disable"
 msgid "How it is filled"
 msgstr "How it is filled"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "contains \"{text}\""
 msgstr "contains \"{text}\""
 
@@ -5342,6 +5346,10 @@ msgstr "Geometry support is still downloading. This can take a moment on a slow 
 msgid "Cancel"
 msgstr "Cancel"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for the {count} chosen in {label}."
+msgstr "Nothing for the {count} chosen in {label}."
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/RefreshRecordsButton.tsx
 msgid "No attributes or dataset are configured."
 msgstr "No attributes or dataset are configured."
@@ -5382,7 +5390,7 @@ msgstr "Datasets with the same columns are mapped once, together."
 msgid "Data scope"
 msgstr "Data scope"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is {value}."
 msgstr "{label} is {value}."
 
@@ -5575,7 +5583,7 @@ msgstr "{label} added"
 msgid "and is also equal to..."
 msgstr "and is also equal to..."
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is {from} to {to}."
 msgstr "{label} is {from} to {to}."
 
@@ -5889,7 +5897,7 @@ msgstr "You'll be asked to confirm your current password."
 msgid "Set by your question: ''{0}''"
 msgstr "Set by your question: ''{0}''"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "{count} chosen"
 msgstr "{count} chosen"
 
@@ -6223,7 +6231,7 @@ msgstr "Bring a spreadsheet into Avandar."
 msgid "Approximate country location"
 msgstr "Approximate country location"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "Maps don't follow filters yet."
 msgstr "Maps don't follow filters yet."
 
@@ -6469,7 +6477,7 @@ msgid "We couldn't load the data needed to check what this dashboard will "
 msgstr "We couldn't load the data needed to check what this dashboard will "
 "publish."
 
-#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
+#: src/views/DataPageView/page/filters/BlockFilterSettings/FollowSwitches.tsx
 msgid "Follow {label}"
 msgstr "Follow {label}"
 
@@ -7526,7 +7534,7 @@ msgstr "No organizations"
 msgid "Hide X axis"
 msgstr "Hide X axis"
 
-#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
+#: src/views/DataPageView/page/filters/BlockFilterSettings/FollowSwitches.tsx
 msgid "Follow page filters"
 msgstr "Follow page filters"
 
@@ -7647,7 +7655,7 @@ msgstr "Dataset details"
 msgid "Case type: {name}"
 msgstr "Case type: {name}"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "{from} to {to}"
 msgstr "{from} to {to}"
 
@@ -8214,7 +8222,7 @@ msgstr "Class colors"
 msgid "<0>Shift</0> <1>Enter</1> embed"
 msgstr "<0>Shift</0> <1>Enter</1> embed"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Turn on"
 msgstr "Turn on"
 
@@ -8931,7 +8939,7 @@ msgid "Parts of this SQL could not be represented in the Manual form. The form "
 msgstr "Parts of this SQL could not be represented in the Manual form. The form "
 "shows a best-effort approximation; the SQL is what actually runs."
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "This data has no {names}."
 msgstr "This data has no {names}."
 
@@ -9594,6 +9602,10 @@ msgstr "Unit position"
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
 msgid "Edit user group"
 msgstr "Edit user group"
+
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} until {to}."
+msgstr "Nothing for {label} until {to}."
 
 #: src/components/layouts/AuthLayout/AuthFooter.tsx
 msgid "Privacy Policy"
@@ -10563,7 +10575,7 @@ msgstr "Empty"
 #: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilterInput.tsx
 #: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/FilterPBlockInput.tsx
 #: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "All"
 msgstr "All"
 
@@ -11377,7 +11389,7 @@ msgstr "Added a divider to your dashboard."
 msgid "Stacked"
 msgstr "Stacked"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} contains \"{text}\"."
 msgstr "{label} contains \"{text}\"."
 
@@ -12101,6 +12113,10 @@ msgstr "From {dictionaryName} › {entryName}. The values were converted to thes
 #: src/lib/offline/registerOfflineServiceWorker/ServiceWorkerUpdateNotification/ServiceWorkerUpdateNotification.tsx
 msgid "Update now"
 msgstr "Update now"
+
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} containing \"{text}\"."
+msgstr "Nothing for {label} containing \"{text}\"."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "Mean"
@@ -13117,6 +13133,10 @@ msgstr "Welcome back!"
 msgid "Dictionaries"
 msgstr "Dictionaries"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} from {from} on."
+msgstr "Nothing for {label} from {from} on."
+
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow/GoogleSheetsConnectorRow.tsx
 msgid "There was an error while trying to authenticate with Google Sheets."
 msgstr "There was an error while trying to authenticate with Google Sheets."
@@ -13544,6 +13564,10 @@ msgstr "Apply calibration"
 msgid "Could not generate QR code"
 msgstr "Could not generate QR code"
 
+#: src/views/DataPageView/page/filters/describeAppliedValues.ts
+msgid "{label}: {described}"
+msgstr "{label}: {described}"
+
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/FilterRemoveAction/FilterRemoveAction.tsx
 msgid "Remove condition"
 msgstr "Remove condition"
@@ -13793,7 +13817,7 @@ msgstr "Extra small"
 msgid "People with access"
 msgstr "People with access"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLine.tsx
 msgid "Not filtered by {names}."
 msgstr "Not filtered by {names}."
 
@@ -13980,7 +14004,7 @@ msgstr "Your plan's dataset limit is reached, so a new dataset can't be added."
 msgid "Install"
 msgstr "Install"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is until {to}."
 msgstr "{label} is until {to}."
 
@@ -14579,7 +14603,7 @@ msgstr "Learns the values and column meanings your datasets use"
 msgid "Isochrone from a point"
 msgstr "Isochrone from a point"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "{count, plural, one {It is turned off for this block.} other {They are "
 "turned off for this block.}}"
 msgstr "{count, plural, one {It is turned off for this block.} other {They are "
@@ -14849,7 +14873,7 @@ msgstr "If there are multiple {attributeName} values for one {0}, then..."
 msgid "This dataset has no columns yet."
 msgstr "This dataset has no columns yet."
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Filter {label} too"
 msgstr "Filter {label} too"
 
@@ -14861,7 +14885,7 @@ msgstr "Unnamed column expression in SELECT; skipped."
 msgid "Building match"
 msgstr "Building match"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Turn on {label}"
 msgstr "Turn on {label}"
 
@@ -15311,7 +15335,7 @@ msgstr "Failed to update display name"
 msgid "Code list"
 msgstr "Code list"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is from {from}."
 msgstr "{label} is from {from}."
 
@@ -16168,6 +16192,10 @@ msgstr "Aggregate only draws areas after at least {0} contributing records. "
 msgid "Dataset saved"
 msgstr "Dataset saved"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} from {from} to {to}."
+msgstr "Nothing for {label} from {from} to {to}."
+
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "Connection timed out"
 msgstr "Connection timed out"
@@ -16489,6 +16517,10 @@ msgstr "Choose a value column to draw this chart."
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"
 msgstr "Entry name"
+
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for this choice: {values}."
+msgstr "Nothing for this choice: {values}."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a pie chart."
@@ -17205,7 +17237,7 @@ msgstr "Anyone"
 msgid "Removed the records for {slotTitle}"
 msgstr "Removed the records for {slotTitle}"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "Until {to}"
 msgstr "Until {to}"
 

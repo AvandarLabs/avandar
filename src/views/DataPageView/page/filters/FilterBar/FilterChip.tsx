@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { ActionIcon, Box, Button, Text, VisuallyHidden } from "@mantine/core";
 import { IconChevronDown, IconX } from "@tabler/icons-react";
 import { useRef } from "react";
-import { describeFilterTest } from "@/views/DataPageView/page/filters/describeFilterTest/describeFilterTest";
+import { describeFilterTest } from "@/views/DataPageView/page/filters/describeFilterTest";
 import { FilterPopover } from "@/views/DataPageView/page/filters/FilterEditors/FilterPopover";
 import { FilterPopoverShell } from "@/views/DataPageView/page/filters/FilterEditors/FilterPopoverShell";
 import css from "./FilterBar.module.css";
@@ -46,7 +46,7 @@ export function FilterChip({
   const value = describeFilterTest({ test, i18n });
   const contents = (
     <>
-      <Text span inherit className={css.label}>
+      <Text span inherit className={css.label} title={label}>
         {label}
       </Text>
       <VisuallyHidden>, </VisuallyHidden>

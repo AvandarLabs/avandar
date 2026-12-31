@@ -11,7 +11,7 @@ import {
   isFilterRenamed,
   isTypedChoice,
   makePageFilterChanges,
-} from "@/views/DataPageView/page/filters/makePageFilterChanges/makePageFilterChanges";
+} from "@/views/DataPageView/page/filters/makePageFilterChanges";
 import { useBlockFilterScope } from "@/views/DataPageView/page/filters/useBlockFilterScope/useBlockFilterScope";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { GadgetFrameProps } from "@/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.types";

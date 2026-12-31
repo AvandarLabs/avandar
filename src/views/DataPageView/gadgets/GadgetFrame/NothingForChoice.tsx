@@ -1,12 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Group, Stack, Text } from "@mantine/core";
-import {
-  describeAppliedValues,
-  formatValueList,
-} from "@/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues";
+import { describeAppliedValues } from "@/views/DataPageView/page/filters/describeAppliedValues";
+import { describeNothingForChoice } from "@/views/DataPageView/page/filters/describeNothingForChoice";
 import { focusBlock } from "./focusBlock";
-import type { AppliedFilter } from "$/models/DataPage/filters/AppliedFilter.types";
-import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types";
+import type {
+  AppliedFilter,
+  FilterTest,
+} from "$/models/DataPage/filters/AppliedFilter.types";
 import type { ReactNode } from "react";
 
 /** Says that the choice leaves no rows, and offers to clear it. */
@@ -20,16 +20,10 @@ export function NothingForChoice({
 }>): ReactNode {
   const { i18n } = useLingui();
   const filters = describeAppliedValues({ applied, i18n });
-  const values = formatValueList({
-    values: filters.map(({ value }) => {
-      return value;
-    }),
-    locale: i18n.locale,
-  });
   return (
     <Stack gap="xs" align="flex-start">
       <Text size="sm" c="dimmed">
-        <Trans>Nothing for {values}.</Trans>
+        {describeNothingForChoice({ choices: filters, i18n })}
       </Text>
       {onChoose ? (
         <Group gap="xs">

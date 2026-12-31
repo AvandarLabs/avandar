@@ -1,16 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
-import { Group, Stack, Text } from "@mantine/core";
-import { IconFilter } from "@tabler/icons-react";
+import { Stack } from "@mantine/core";
 import { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
-import {
-  describeAppliedValues,
-  formatValueList,
-} from "@/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues";
-import css from "./GadgetFrame.module.css";
+import { describeAppliedValues } from "@/views/DataPageView/page/filters/describeAppliedValues";
+import { FollowedValues } from "./FollowedValues";
 import { OwnFilterChips } from "./OwnFilterChips";
 import { SkippedFilterLines } from "./SkippedFilterLines";
+import { UnlinkedFilterLines } from "./UnlinkedFilterLines";
 import type { GadgetFrameProps } from "./GadgetFrame.types";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type Props = Pick<
   GadgetFrameProps,
@@ -23,28 +20,17 @@ type Props = Pick<
   | "onChange"
   | "onChoose"
   | "onChangeFilter"
-> & {
-  /** The block as it is now, which its chips and buttons change. */
-  currentBlock: GadgetFrameProps["block"];
+> &
+  Pick<
+    ComponentProps<typeof OwnFilterChips>,
+    "addedFilterId" | "onAddedClose"
+  > & {
+    /** The block as it is now, which its chips and buttons change. */
+    currentBlock: GadgetFrameProps["block"];
 
-  /** False until the numbers that `scope` narrows are on screen. */
-  isShowingResult: boolean;
-};
-
-/** What a number follows, beside its numbers. */
-function _FollowedValues({
-  values,
-}: Readonly<{ values: readonly string[] }>): ReactNode {
-  const { i18n } = useLingui();
-  return (
-    <Group gap={6} wrap="nowrap" className={css.filterLine}>
-      <IconFilter size={14} aria-hidden />
-      <Text span inherit dir="auto">
-        {formatValueList({ values, locale: i18n.locale })}
-      </Text>
-    </Group>
-  );
-}
+    /** False until the numbers that `scope` narrows are on screen. */
+    isShowingResult: boolean;
+  };
 
 /**
  * The lines between a block's title and its drawing: its own filters, and what
@@ -60,6 +46,8 @@ export function GadgetFilterLine({
   filters = [],
   choices,
   isShowingResult,
+  addedFilterId,
+  onAddedClose,
   onChange,
   onChoose,
   onChangeFilter,
@@ -95,6 +83,13 @@ export function GadgetFilterLine({
           },
         }
       : undefined;
+  const Lines =
+    isAuthor &&
+    scope.skipped.some(({ reason }) => {
+      return reason === "not_linked";
+    })
+      ? UnlinkedFilterLines
+      : SkippedFilterLines;
   return (
     <Stack gap={4} mb="xxs" data-testid="filter-line">
       {ownFilters.length > 0 ? (
@@ -102,12 +97,14 @@ export function GadgetFilterLine({
           filters={ownFilters}
           choices={choices ?? FilterChoices.fromDefaults(ownFilters)}
           data={data}
+          addedFilterId={addedFilterId}
+          onAddedClose={onAddedClose}
           onChoose={onChoose}
           editing={editing}
         />
       ) : null}
-      {values.length > 0 ? <_FollowedValues values={values} /> : null}
-      <SkippedFilterLines
+      {values.length > 0 ? <FollowedValues values={values} /> : null}
+      <Lines
         block={block}
         currentBlock={currentBlock}
         skipped={scope.skipped}

@@ -54,6 +54,7 @@ function useDataFrameEditing({
 }: Pick<DataFrameProps, "block" | "onChange">) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const [addedFilterId, setAddedFilterId] = useState<string>();
   const region = useRef<HTMLElement>(null);
   const saveSettings = (settings: Json) => {
     onChange?.(
@@ -65,7 +66,17 @@ function useDataFrameEditing({
     setAnnouncement(message);
     region.current?.focus();
   };
+  // Closes the settings, so that the new filter's chip can be chosen from.
+  const openAddedFilter = (filterId: string) => {
+    setSettingsOpen(false);
+    setAddedFilterId(filterId);
+  };
   return {
+    addedFilterId,
+    openAddedFilter,
+    closeAddedFilter: () => {
+      setAddedFilterId(undefined);
+    },
     settingsOpen,
     setSettingsOpen,
     announcement,
@@ -212,6 +223,8 @@ export function DataFrame({ mode, ...gadgetProps }: DataFrameProps): ReactNode {
           {...gadgetProps}
           {...frame.shown}
           currentBlock={gadgetProps.block}
+          addedFilterId={frame.addedFilterId}
+          onAddedClose={frame.closeAddedFilter}
           mode={mode}
           isShowingResult={
             state.kind === "ready" &&

@@ -1,4 +1,3 @@
-import { getNumberFromResult } from "@/views/DataPageView/gadgets/NumberGadget/getNumberFromResult/getNumberFromResult";
 import type { GadgetFrameState } from "./makeGadgetFrameStateFromLoad/makeGadgetFrameStateFromLoad";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
@@ -6,7 +5,8 @@ import type { NumberGadgetSettings } from "$/models/DataPage/gadgets/NumberGadge
 
 /**
  * Whether filters left no rows. A number then reads one row that holds no
- * value, as a sum of nothing does.
+ * value, as a sum of nothing does. A value that cannot be shown as a number,
+ * or a column that is not there, is something else.
  */
 export function isNothingForChoice({
   state,
@@ -23,13 +23,24 @@ export function isNothingForChoice({
   if (state.kind === "empty") {
     return true;
   }
+  if (
+    block.kind !== "number" ||
+    state.kind !== "ready" ||
+    state.result.type !== "rows"
+  ) {
+    return false;
+  }
+  const row = state.result.rows.data[0];
+  if (!row) {
+    return true;
+  }
+  const { valueColumn } = block.settings as NumberGadgetSettings;
+  const values =
+    valueColumn === undefined ? Object.values(row) : [row[valueColumn]];
   return (
-    block.kind === "number" &&
-    state.kind === "ready" &&
-    state.result.type === "rows" &&
-    getNumberFromResult(
-      state.result.rows,
-      (block.settings as NumberGadgetSettings).valueColumn,
-    ) === undefined
+    values.length > 0 &&
+    values.every((value) => {
+      return value === null;
+    })
   );
 }

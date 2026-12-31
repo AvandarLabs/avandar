@@ -181,6 +181,10 @@ msgstr "關鍵字"
 msgid "This query isn't written correctly, so it couldn't be read."
 msgstr "此查詢的寫法不正確，因此無法讀取。"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {value}."
+msgstr ""
+
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetSection.tsx
 msgid "Its conversions follow the dictionaries, so later edits to them show up "
 "here right away."
@@ -473,7 +477,7 @@ msgstr "選擇 X 軸和至少一個數列以繪製圖表。"
 msgid "steps order"
 msgstr "步驟 順序"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLine.tsx
 msgid "Not filtered by the page's {names}."
 msgstr ""
 
@@ -1629,7 +1633,7 @@ msgid "You can choose to let everyone in your workspace see your dashboard, or "
 "this whenever you want."
 msgstr "您可以選擇讓工作區中的所有人查看您的儀表板、僅限特定人員查看，或只供自己查看。您隨時都可以變更此設定。"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Filter this too"
 msgstr ""
 
@@ -3086,7 +3090,7 @@ msgstr "要同步至線上嗎？"
 msgid "Prints the layer's features as a table after the map."
 msgstr "在地圖後方以表格列印圖層的圖徵。"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "From {from}"
 msgstr ""
 
@@ -3208,7 +3212,7 @@ msgstr "正在此裝置上讀取 {datasetName} 的值"
 msgid "Buffer around a layer"
 msgstr "圖層周圍的緩衝區"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "This block only has totals."
 msgstr ""
 
@@ -3890,7 +3894,7 @@ msgstr "套用字典"
 msgid "Date column"
 msgstr "日期欄"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/NothingForChoice.tsx
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
 msgid "Nothing for {values}."
 msgstr ""
 
@@ -4064,7 +4068,7 @@ msgstr "編輯狀態"
 msgid "Review columns"
 msgstr "檢閱欄"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "This block has its own."
 msgstr ""
 
@@ -4313,7 +4317,7 @@ msgstr "手動"
 msgid "Understanding your question…"
 msgstr "正在了解您的問題…"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "The {names} in {dataName} isn't linked yet."
 msgstr ""
 
@@ -4730,7 +4734,7 @@ msgstr "停用"
 msgid "How it is filled"
 msgstr "填入方式"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "contains \"{text}\""
 msgstr ""
 
@@ -5185,6 +5189,10 @@ msgstr "幾何功能正在下載。在網路較慢時可能需要稍等。"
 msgid "Cancel"
 msgstr "取消"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for the {count} chosen in {label}."
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/RefreshRecordsButton.tsx
 msgid "No attributes or dataset are configured."
 msgstr "尚未設定屬性或資料集。"
@@ -5224,7 +5232,7 @@ msgstr "具有相同欄位的資料集會一起對應一次。"
 msgid "Data scope"
 msgstr "數據範圍"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is {value}."
 msgstr ""
 
@@ -5413,7 +5421,7 @@ msgstr "已新增{label}"
 msgid "and is also equal to..."
 msgstr "並且也等於..."
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is {from} to {to}."
 msgstr ""
 
@@ -5711,7 +5719,7 @@ msgstr "系統將要求您確認當前密碼。"
 msgid "Set by your question: ''{0}''"
 msgstr "依你的問題設定：「{0}」"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "{count} chosen"
 msgstr ""
 
@@ -6031,7 +6039,7 @@ msgstr "將試算表匯入 Avandar。"
 msgid "Approximate country location"
 msgstr "國家/地區層級的近似位置"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "Maps don't follow filters yet."
 msgstr ""
 
@@ -6272,7 +6280,7 @@ msgid "We couldn't load the data needed to check what this dashboard will "
 "publish."
 msgstr "我們無法載入檢查此儀表板將發布內容所需的資料。"
 
-#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
+#: src/views/DataPageView/page/filters/BlockFilterSettings/FollowSwitches.tsx
 msgid "Follow {label}"
 msgstr ""
 
@@ -7297,7 +7305,7 @@ msgstr "沒有組織"
 msgid "Hide X axis"
 msgstr "隱藏 X 軸"
 
-#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
+#: src/views/DataPageView/page/filters/BlockFilterSettings/FollowSwitches.tsx
 msgid "Follow page filters"
 msgstr ""
 
@@ -7415,7 +7423,7 @@ msgstr "資料集詳細資料"
 msgid "Case type: {name}"
 msgstr "個案類型：{name}"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "{from} to {to}"
 msgstr ""
 
@@ -7969,7 +7977,7 @@ msgstr "分類顏色"
 msgid "<0>Shift</0> <1>Enter</1> embed"
 msgstr "<0>Shift</0> <1>Enter</1> 嵌入"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Turn on"
 msgstr ""
 
@@ -8655,7 +8663,7 @@ msgid "Parts of this SQL could not be represented in the Manual form. The form "
 "shows a best-effort approximation; the SQL is what actually runs."
 msgstr "此 SQL 的部分內容無法在手動表單中表示。表單會顯示盡力近似的結果；實際執行的是 SQL。"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "This data has no {names}."
 msgstr ""
 
@@ -9303,6 +9311,10 @@ msgstr "單位位置"
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
 msgid "Edit user group"
 msgstr "編輯用戶群組"
+
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} until {to}."
+msgstr ""
 
 #: src/components/layouts/AuthLayout/AuthFooter.tsx
 msgid "Privacy Policy"
@@ -10246,7 +10258,7 @@ msgstr "空的"
 #: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilterInput.tsx
 #: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/FilterPBlockInput.tsx
 #: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "All"
 msgstr "全部"
 
@@ -11036,7 +11048,7 @@ msgstr "已將分隔線新增至您的儀表板。"
 msgid "Stacked"
 msgstr "堆疊"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} contains \"{text}\"."
 msgstr ""
 
@@ -11740,6 +11752,10 @@ msgstr "來自 {dictionaryName} › {entryName}。值已轉換為這些來源值
 #: src/lib/offline/registerOfflineServiceWorker/ServiceWorkerUpdateNotification/ServiceWorkerUpdateNotification.tsx
 msgid "Update now"
 msgstr "立即更新"
+
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} containing \"{text}\"."
+msgstr ""
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "Mean"
@@ -12716,6 +12732,10 @@ msgstr "歡迎回來！"
 msgid "Dictionaries"
 msgstr "字典"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} from {from} on."
+msgstr ""
+
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow/GoogleSheetsConnectorRow.tsx
 msgid "There was an error while trying to authenticate with Google Sheets."
 msgstr "嘗試與 Google 表單驗證時發生錯誤。"
@@ -13130,6 +13150,10 @@ msgstr "套用校準"
 msgid "Could not generate QR code"
 msgstr "無法生成 QR 碼"
 
+#: src/views/DataPageView/page/filters/describeAppliedValues.ts
+msgid "{label}: {described}"
+msgstr ""
+
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/FilterRemoveAction/FilterRemoveAction.tsx
 msgid "Remove condition"
 msgstr "移除條件"
@@ -13373,7 +13397,7 @@ msgstr "特小"
 msgid "People with access"
 msgstr "有訪問權限的人"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLine.tsx
 msgid "Not filtered by {names}."
 msgstr ""
 
@@ -13551,7 +13575,7 @@ msgstr "已達到您方案的資料集上限，因此無法新增資料集。"
 msgid "Install"
 msgstr "安裝"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is until {to}."
 msgstr ""
 
@@ -14138,7 +14162,7 @@ msgstr "學習資料集所使用的值及欄位意義"
 msgid "Isochrone from a point"
 msgstr "從點建立等時圈"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
 msgid "{count, plural, one {It is turned off for this block.} other {They are "
 "turned off for this block.}}"
 msgstr ""
@@ -14398,7 +14422,7 @@ msgstr "如果一個 {0} 有多個 {attributeName} 值，那麼..."
 msgid "This dataset has no columns yet."
 msgstr "此資料集尚未有欄位。"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Filter {label} too"
 msgstr ""
 
@@ -14410,7 +14434,7 @@ msgstr "SELECT 中的未命名欄位運算式；已略過。"
 msgid "Building match"
 msgstr "建築物相符"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLines.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
 msgid "Turn on {label}"
 msgstr ""
 
@@ -14847,7 +14871,7 @@ msgstr "更新顯示名稱失敗"
 msgid "Code list"
 msgstr "代碼清單"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence.ts
 msgid "{label} is from {from}."
 msgstr ""
 
@@ -15670,6 +15694,10 @@ msgstr "彙總只會在至少有 {0} 筆資料參與時繪製區域。低於此�
 msgid "Dataset saved"
 msgstr "資料集已儲存"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} from {from} to {to}."
+msgstr ""
+
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "Connection timed out"
 msgstr "連線逾時"
@@ -15974,6 +16002,10 @@ msgstr "選擇值欄以繪製此圖表。"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"
 msgstr "項目名稱"
+
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for this choice: {values}."
+msgstr ""
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a pie chart."
@@ -16673,7 +16705,7 @@ msgstr "任何人"
 msgid "Removed the records for {slotTitle}"
 msgstr "已移除 {slotTitle} 的記錄"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "Until {to}"
 msgstr ""
 

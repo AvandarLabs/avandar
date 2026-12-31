@@ -1,5 +1,5 @@
 import { msg } from "@lingui/core/macro";
-import { formatFilterDays } from "@/views/DataPageView/page/filters/formatFilterDays/formatFilterDays";
+import { formatFilterDays } from "@/views/DataPageView/page/filters/formatFilterDays";
 import type { I18n } from "@lingui/core";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types";
 

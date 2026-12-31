@@ -338,6 +338,43 @@ describe("what a block offers", () => {
     expect(screen.queryByRole("option")).toBeNull();
   });
 
+  it("shows why a filter was turned off where it cannot be turned on", () => {
+    renderLine({
+      block: _chart(A, { pageFilters: "none" }),
+      mode: "edit",
+      isReadOnly: true,
+    });
+    expect(_text()).toContain(
+      "Not filtered by County. It is turned off for this block.",
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("adds the other data to a block's own filter too", () => {
+    const own = { ...OWN_COUNTY, defaults: ["Kern"] };
+    renderLine({
+      block: _chart(C, { ownFilters: [own] }),
+      filters: [],
+      mode: "edit",
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Filter this too" }),
+    );
+    expect(onChangeFilter).toHaveBeenCalledWith({
+      ...own,
+      targets: [...own.targets, { datasetId: C, columnName: "County" }],
+    });
+  });
+
+  it("gives a chip the whole name of its filter, in case it is cut", () => {
+    renderLine({
+      block: _chart(A, { ownFilters: [OWN_COUNTY] }),
+      filters: [],
+      mode: "edit",
+    });
+    expect(screen.getByTitle("County")).toHaveTextContent("County");
+  });
+
   it.each(["edit", "read"] as const)(
     "lets a block's own filter be changed, in %s mode",
     async (mode) => {

@@ -1,7 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { describeFilterSentence } from "@/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence";
+import { describeFilterSentence } from "@/views/DataPageView/page/filters/describeFilterSentence";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types";
 import type { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";

@@ -152,7 +152,10 @@ function _chart(id: string, datasetId: string): DataPageDocument.GadgetBlock {
   };
 }
 
-function _setup(blocks = [_chart("chartA", A), _chart("chartB", B)]): void {
+function _setup(
+  blocks = [_chart("chartA", A), _chart("chartB", B)],
+  { isReadOnly = false } = {},
+): void {
   const widgetHosts = createWidgetHostRegistry();
   const element = document.body.appendChild(document.createElement("div"));
   editor = new Editor({
@@ -176,7 +179,7 @@ function _setup(blocks = [_chart("chartA", A), _chart("chartB", B)]): void {
   render(
     <QueryClientProvider client={client}>
       <DataPageEditorSessionContext.Provider
-        value={{ editor, widgetHosts } as DataPageEditorSession}
+        value={{ editor, widgetHosts, isReadOnly } as DataPageEditorSession}
       >
         <WidgetHostLayer />
       </DataPageEditorSessionContext.Provider>
@@ -375,4 +378,21 @@ it("gives a copied block's own filter an id and a choice of its own", () => {
   const copied = DataPageEditorAdapter.fromEditor(editor.getJSON());
   expect(DataPageDocument.getStorageProblems(copied)).toEqual([]);
   expect(Object.keys(FilterChoices.fromDocument(copied))).toHaveLength(2);
+});
+
+it("opens nothing from a block's own chip on a page that cannot be edited", async () => {
+  source.load.mockResolvedValue(READY);
+  source.getFields.mockResolvedValue(FIELDS);
+  _setup(
+    [
+      {
+        ..._chart("chartA", A),
+        ownFilters: [{ ...COUNTY, id: "own", defaults: ["Kern"] }],
+      },
+    ],
+    { isReadOnly: true },
+  );
+  fireEvent.click(await screen.findByText("Kern"));
+  expect(screen.queryByRole("option")).toBeNull();
+  expect(screen.queryByRole("button", { name: /County/ })).toBeNull();
 });

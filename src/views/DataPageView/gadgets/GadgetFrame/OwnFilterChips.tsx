@@ -1,6 +1,7 @@
 import { Group } from "@mantine/core";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FilterChip } from "@/views/DataPageView/page/filters/FilterBar/FilterChip";
+import { focusBlock } from "./focusBlock";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types";
 import type { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
@@ -11,6 +12,10 @@ type Props = {
   filters: readonly DataPageDocument.Filter[];
   choices: FilterChoices;
   data: GadgetDataSource;
+  /** A filter just added to the block, whose chip opens at once. */
+  addedFilterId?: string;
+  /** Called once the added chip is closed, or another one is opened. */
+  onAddedClose?: () => void;
   /** Absent on a page that cannot be edited: the chips only say what is. */
   onChoose?: (filterId: string, test: FilterTest | undefined) => void;
   /** Author only. */
@@ -25,12 +30,16 @@ export function OwnFilterChips({
   filters,
   choices,
   data,
+  addedFilterId,
+  onAddedClose,
   onChoose,
   editing,
 }: Readonly<Props>): ReactNode {
-  const [openId, setOpenId] = useState<string>();
+  const [chosenOpenId, setOpenId] = useState<string>();
+  const openId = chosenOpenId ?? addedFilterId;
+  const chips = useRef<HTMLDivElement>(null);
   return (
-    <Group gap={8}>
+    <Group ref={chips} gap={8}>
       {filters.map((filter) => {
         return (
           <FilterChip
@@ -41,6 +50,9 @@ export function OwnFilterChips({
             data={data}
             isOpen={openId === filter.id}
             onOpenChange={(isOpen) => {
+              if (addedFilterId !== undefined) {
+                onAddedClose?.();
+              }
               setOpenId((current) => {
                 return isOpen
                   ? filter.id
@@ -59,7 +71,12 @@ export function OwnFilterChips({
               editing && {
                 onChange: editing.onChange,
                 onRemove: () => {
+                  // The chip that was pressed goes away with its filter.
+                  if (chips.current) {
+                    focusBlock(chips.current);
+                  }
                   setOpenId(undefined);
+                  onAddedClose?.();
                   editing.onRemove(filter.id);
                 },
               }
