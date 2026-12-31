@@ -121,7 +121,7 @@ async function _openDataset(
   );
   await expect(
     options.page
-      .getByRole("paragraph")
+      .getByRole("heading", { level: 3 })
       .filter({ hasText: options.datasetName }),
   ).toBeVisible({ timeout: MEDIUM_WAIT });
 }
