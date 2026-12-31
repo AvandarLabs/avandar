@@ -827,4 +827,35 @@ test.describe("page filters", () => {
       },
     });
   });
+
+  test("the clear button on a chip brings every county back", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await _withPage({
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      run: async (page) => {
+        await _addCountyFilter(page);
+        await _chooseCounty(page, "Kern");
+        const total = _block(page, "total");
+        await expect(total.getByText(String(KERN_TOTAL))).toBeVisible({
+          timeout: MEDIUM_WAIT,
+        });
+        // Pressed near its top and held, as a person may, so that the pressed
+        // style is drawn before the release.
+        await page
+          .getByRole("button", { name: "Clear county" })
+          .click({ position: { x: 8, y: 4 }, delay: 200 });
+        await expect(
+          page.getByRole("button", { name: "county, All" }),
+        ).toBeFocused();
+        await expect(total.getByText(String(TOTAL))).toBeVisible({
+          timeout: MEDIUM_WAIT,
+        });
+      },
+    });
+  });
 });

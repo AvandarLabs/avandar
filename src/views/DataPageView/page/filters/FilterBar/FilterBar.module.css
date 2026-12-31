@@ -50,11 +50,15 @@
   padding-inline-end: 34px;
 }
 
+/*
+ * Centred without a transform. A pressed button gets a transform of its own,
+ * which would move this one from under the pointer.
+ */
 .clear {
-  inset-block-start: 50%;
+  inset-block: 0;
   inset-inline-end: 6px;
+  margin-block: auto;
   position: absolute;
-  transform: translateY(-50%);
 }
 
 /*
