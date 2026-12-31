@@ -337,7 +337,6 @@ test("FilmThemeMessages.isFilmThemeAcknowledgement accepts matching ready acknow
 
 test("ThemeExportState strict readiness requires requestKey, hash, fitOk, and fontsReady", () => {
   const base = {
-    isScene: false,
     hasDraftIssues: false,
     expectedHash: "hash-1",
     expectedRequestKey: "req-1",
