@@ -422,7 +422,7 @@ msgstr "MAYÚSCULAS"
 msgid "Skip to map tools"
 msgstr "Ir a las herramientas del mapa"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogTitle.tsx
 msgid "{count, plural, one {Keep your version?} other {Keep your # versions?}}"
 msgstr "{count, plural, one {¿Conservar tu versión?} other {¿Conservar tus # "
 "versiones?}}"
@@ -883,7 +883,7 @@ msgstr "Crear cuenta"
 msgid "No layer can be filtered by this buffer."
 msgstr "Ninguna capa se puede filtrar con este búfer."
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuFields.tsx
 msgid "Text under the picture"
 msgstr "Texto debajo de la imagen"
 
@@ -2602,7 +2602,7 @@ msgid "Ask the map's owner to share the map and its data with you."
 msgstr "Pida al propietario del mapa que comparta el mapa y sus datos con "
 "usted."
 
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "The picture itself was not copied. Choose it again."
 msgstr "La imagen no se copió. Vuelve a elegirla."
 
@@ -6195,7 +6195,7 @@ msgstr "Vincule una geometría en la capa seleccionada para crear un área de "
 msgid "Attached as reference, values unchanged"
 msgstr "Adjunto como referencia; valores sin cambios"
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuFields.tsx
 msgid "What the picture shows"
 msgstr "Qué muestra la imagen"
 
@@ -6323,7 +6323,7 @@ msgstr "Resultado"
 msgid "Manage who can view or edit"
 msgstr "Administrar quién puede ver o editar"
 
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "or drop one here"
 msgstr "o suelta una aquí"
 
@@ -6810,8 +6810,8 @@ msgstr "+ Agregar filtro de fila"
 msgid "Chosen from the data"
 msgstr "Elegido de los datos"
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "Add pictures in your browser. They show up here as descriptions."
 msgstr "Añade las imágenes en tu navegador. Aquí se mostrarán sus "
 "descripciones."
@@ -6984,7 +6984,7 @@ msgstr "Es posible que no tenga permiso para editar este conjunto de datos o "
 "que se haya eliminado. Si aún aparece en Fuentes de datos, solicite "
 "acceso de edición al administrador del espacio de trabajo."
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuFields.tsx
 msgid "Describe it for people who cannot see it"
 msgstr "Describe la imagen para quienes no pueden verla"
 
@@ -7033,7 +7033,7 @@ msgid "{0} distinct"
 msgstr "{0} distintos"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogActions.tsx
 msgid "Stay"
 msgstr "Quedarse"
 
@@ -7606,8 +7606,7 @@ msgstr "Esa región no está en una página que hayamos leído. Se conservaron l
 msgid "Advanced geometry settings"
 msgstr "Configuración avanzada de geometría"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureChangeMenu.tsx
 msgid "Change this picture"
 msgstr "Cambiar esta imagen"
 
@@ -8587,7 +8586,7 @@ msgstr "Exportar asignación"
 msgid "Source value"
 msgstr "Valor de origen"
 
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPicture.tsx
 msgid "Add a logo"
 msgstr "Añadir un logotipo"
 
@@ -9256,7 +9255,7 @@ msgstr "Agregue columnas calculadas a una consulta de Data Explorer al ejecutar 
 msgid "View records"
 msgstr "Ver registros"
 
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "Drop to add"
 msgstr "Suelta para añadir"
 
@@ -9292,10 +9291,10 @@ msgstr "Crear espacio de trabajo"
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/DataPageView/page/PageBar/SaveStatus/RetrySaveButton.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
 #: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
@@ -9837,9 +9836,9 @@ msgid "Offline mode answers your questions with models that run on this "
 msgstr "El modo sin conexión responde tus preguntas con modelos que se ejecutan "
 "en esta computadora en lugar de los servidores de Avandar."
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "This picture is too large. Use one under 50 MB"
 msgstr "Esta imagen es demasiado grande. Usa una de menos de 50 MB"
 
@@ -9932,7 +9931,7 @@ msgstr "Volver a los paneles"
 msgid "No rows"
 msgstr "Sin filas"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogTitle.tsx
 msgid "We couldn't confirm your last save"
 msgstr "No pudimos confirmar el último guardado"
 
@@ -10559,7 +10558,7 @@ msgstr "Esta es una hoja de cálculo de Google. Agréguela desde Conectores para
 msgid "Detected"
 msgstr "Detectado"
 
-#: src/views/DataPageView/blocks/DataPageImage/DataPageImage.tsx
+#: src/views/DataPageView/blocks/DataPageImage/DataPageImagePlaceholder.tsx
 msgid "Picture without a description"
 msgstr "Imagen sin descripción"
 
@@ -11643,7 +11642,7 @@ msgstr "Actualizar suscripción"
 msgid "The source has no rows."
 msgstr "La fuente no tiene filas."
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
 msgid "Choose another picture"
 msgstr "Elegir otra imagen"
 
@@ -12665,7 +12664,7 @@ msgstr "El procesamiento de datos falló"
 msgid "And"
 msgstr "Y"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogActions.tsx
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
 msgid "Leave anyway"
 msgstr "Salir de todos modos"
@@ -13777,9 +13776,9 @@ msgstr "{label}, resultado {ordinal}"
 msgid "Only match"
 msgstr "Solo coincidencia"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "The picture was not added."
 msgstr "No se pudo añadir la imagen."
 
@@ -13850,8 +13849,8 @@ msgstr "Primero"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 #: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureSlot.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Remove"
@@ -14645,7 +14644,7 @@ msgstr "No pudimos crear una copia. Tus cambios siguen aquí. Pide al "
 msgid "Role for new share"
 msgstr "Rol para nuevo compartir"
 
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPicture.tsx
 msgid "Add a cover picture"
 msgstr "Añadir una imagen de portada"
 
@@ -14692,7 +14691,7 @@ msgstr "No se aceptó el nombre de usuario o la contraseña. Verifique las "
 msgid "Current Plan"
 msgstr "Plan actual"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogTitle.tsx
 msgid "{count, plural, one {A picture is still being added} other {# pictures "
 "are still being added}}"
 msgstr "{count, plural, one {Todavía se está añadiendo una imagen} other "
@@ -16397,10 +16396,10 @@ msgstr "Aggregate solo dibuja áreas después de al menos {0} registros "
 msgid "Dataset saved"
 msgstr "Conjunto de datos guardado"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
 #: src/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension.ts
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "Use a PNG, JPEG or WebP picture"
 msgstr "Usa una imagen PNG, JPEG o WebP"
 
@@ -17019,8 +17018,8 @@ msgstr "Esta entrada del catálogo no tiene metadatos de columnas. Aún no se "
 msgid "Displaced"
 msgstr "Desplazado"
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "Pictures can be added once the page is saved in a workspace."
 msgstr "Puedes añadir imágenes cuando la página esté guardada en un espacio de "
 "trabajo."
@@ -17837,9 +17836,9 @@ msgstr "Guardar lugar"
 msgid "Reactions"
 msgstr "Reacciones"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "We couldn't read this picture. Try another one"
 msgstr "No se pudo leer esta imagen. Prueba con otra"
 

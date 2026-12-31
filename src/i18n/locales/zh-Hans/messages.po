@@ -391,7 +391,7 @@ msgstr "大写"
 msgid "Skip to map tools"
 msgstr "跳转到地图工具"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogTitle.tsx
 msgid "{count, plural, one {Keep your version?} other {Keep your # versions?}}"
 msgstr "{count, plural, one {保留您的版本？} other {保留您的 # 个版本？}}"
 
@@ -835,7 +835,7 @@ msgstr "创建账户"
 msgid "No layer can be filtered by this buffer."
 msgstr "没有图层可以使用此缓冲区进行筛选。"
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuFields.tsx
 msgid "Text under the picture"
 msgstr "图片下方的文字"
 
@@ -2468,7 +2468,7 @@ msgstr "创建失败"
 msgid "Ask the map's owner to share the map and its data with you."
 msgstr "请联系地图所有者，与您共享地图及其数据。"
 
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "The picture itself was not copied. Choose it again."
 msgstr "图片本身未复制。请重新选择图片。"
 
@@ -5890,7 +5890,7 @@ msgstr "在选定图层上绑定几何图形以创建缓冲区。"
 msgid "Attached as reference, values unchanged"
 msgstr "作为参考附加，值未更改"
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuFields.tsx
 msgid "What the picture shows"
 msgstr "图片展示的内容"
 
@@ -6014,7 +6014,7 @@ msgstr "结果"
 msgid "Manage who can view or edit"
 msgstr "管理查看或编辑权限"
 
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "or drop one here"
 msgstr "或将图片拖到此处"
 
@@ -6480,8 +6480,8 @@ msgstr "+ 添加行过滤器"
 msgid "Chosen from the data"
 msgstr "从数据中选择"
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "Add pictures in your browser. They show up here as descriptions."
 msgstr "请在浏览器中添加图片。此处会显示图片的描述。"
 
@@ -6641,7 +6641,7 @@ msgid "You may not have permission to edit this dataset, or it may have been "
 "access."
 msgstr "您可能没有编辑此数据集的权限，或者该数据集已被删除。如果它仍显示在“数据源”中，请向工作区管理员申请编辑权限。"
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuFields.tsx
 msgid "Describe it for people who cannot see it"
 msgstr "为看不到图片的人描述这张图片"
 
@@ -6687,7 +6687,7 @@ msgid "{0} distinct"
 msgstr "{0} 个不同值"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogActions.tsx
 msgid "Stay"
 msgstr "留下"
 
@@ -7238,8 +7238,7 @@ msgstr "该区域不在我们读取的页面上。已保留基于规则的结果
 msgid "Advanced geometry settings"
 msgstr "高级几何设置"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureChangeMenu.tsx
 msgid "Change this picture"
 msgstr "更改此图片"
 
@@ -8175,7 +8174,7 @@ msgstr "导出映射"
 msgid "Source value"
 msgstr "源值"
 
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPicture.tsx
 msgid "Add a logo"
 msgstr "添加标志"
 
@@ -8813,7 +8812,7 @@ msgstr "运行 Data Explorer 查询工具时，向查询中添加计算列"
 msgid "View records"
 msgstr "查看记录"
 
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "Drop to add"
 msgstr "松开即可添加"
 
@@ -8846,10 +8845,10 @@ msgstr "创建工作区"
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/DataPageView/page/PageBar/SaveStatus/RetrySaveButton.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
 #: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
@@ -9365,9 +9364,9 @@ msgid "Offline mode answers your questions with models that run on this "
 "computer instead of on Avandar's servers."
 msgstr "离线模式使用在此计算机上运行的模型回答问题，而不是使用 Avandar 的服务器。"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "This picture is too large. Use one under 50 MB"
 msgstr "此图片过大。请使用小于 50 MB 的图片"
 
@@ -9458,7 +9457,7 @@ msgstr "返回仪表板"
 msgid "No rows"
 msgstr "无行"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogTitle.tsx
 msgid "We couldn't confirm your last save"
 msgstr "我们无法确认上次保存是否成功"
 
@@ -10058,7 +10057,7 @@ msgstr "这是 Google Sheet。请从“连接器”中添加，以保持连接�
 msgid "Detected"
 msgstr "已检测到"
 
-#: src/views/DataPageView/blocks/DataPageImage/DataPageImage.tsx
+#: src/views/DataPageView/blocks/DataPageImage/DataPageImagePlaceholder.tsx
 msgid "Picture without a description"
 msgstr "没有描述的图片"
 
@@ -11103,7 +11102,7 @@ msgstr "更新订阅"
 msgid "The source has no rows."
 msgstr "源没有任何行。"
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
 msgid "Choose another picture"
 msgstr "选择另一张图片"
 
@@ -12072,7 +12071,7 @@ msgstr "数据处理失败"
 msgid "And"
 msgstr "且"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogActions.tsx
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
 msgid "Leave anyway"
 msgstr "仍然离开"
@@ -13125,9 +13124,9 @@ msgstr "{label}，第 {ordinal} 个结果"
 msgid "Only match"
 msgstr "仅匹配"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "The picture was not added."
 msgstr "未能添加图片。"
 
@@ -13194,8 +13193,8 @@ msgstr "第一项"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 #: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureSlot.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Remove"
@@ -13952,7 +13951,7 @@ msgstr "无法创建副本。您的更改仍在这里。请向工作区管理员
 msgid "Role for new share"
 msgstr "新共享的角色"
 
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPicture.tsx
 msgid "Add a cover picture"
 msgstr "添加封面图片"
 
@@ -13997,7 +13996,7 @@ msgstr "用户名或密码未被接受。请检查凭据后重试。"
 msgid "Current Plan"
 msgstr "当前计划"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogTitle.tsx
 msgid "{count, plural, one {A picture is still being added} other {# pictures "
 "are still being added}}"
 msgstr "{count, plural, other {仍有 # 张图片正在添加}}"
@@ -15611,10 +15610,10 @@ msgstr "只有在至少有 {0} 条记录参与时，聚合结果才会绘制区�
 msgid "Dataset saved"
 msgstr "数据集已保存"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
 #: src/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension.ts
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "Use a PNG, JPEG or WebP picture"
 msgstr "请使用 PNG、JPEG 或 WebP 图片"
 
@@ -16202,8 +16201,8 @@ msgstr "此目录条目没有列元数据，暂时无法导入。"
 msgid "Displaced"
 msgstr "已偏移"
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "Pictures can be added once the page is saved in a workspace."
 msgstr "将页面保存到工作区后，即可添加图片。"
 
@@ -16981,9 +16980,9 @@ msgstr "保存地点"
 msgid "Reactions"
 msgstr "反应"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "We couldn't read this picture. Try another one"
 msgstr "无法读取此图片。请尝试另一张"
 

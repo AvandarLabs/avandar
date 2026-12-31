@@ -414,7 +414,7 @@ msgstr "HERUFI KUBWA"
 msgid "Skip to map tools"
 msgstr "Ruka hadi zana za ramani"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogTitle.tsx
 msgid "{count, plural, one {Keep your version?} other {Keep your # versions?}}"
 msgstr "{count, plural, one {Udumishe toleo lako?} other {Udumishe matoleo yako "
 "#?}}"
@@ -879,7 +879,7 @@ msgstr "Unda akaunti"
 msgid "No layer can be filtered by this buffer."
 msgstr "Hakuna safu inayoweza kuchujwa kwa kutumia buffer hii."
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuFields.tsx
 msgid "Text under the picture"
 msgstr "Maandishi chini ya picha"
 
@@ -2590,7 +2590,7 @@ msgstr "Kuunda kumeshindikana"
 msgid "Ask the map's owner to share the map and its data with you."
 msgstr "Mwombe mmiliki wa ramani akushirikishe ramani na data yake."
 
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "The picture itself was not copied. Choose it again."
 msgstr "Picha yenyewe haikunakiliwa. Ichague tena."
 
@@ -6172,7 +6172,7 @@ msgstr "Unganisha jiometri kwenye safu iliyochaguliwa ili kuunda bafa yake."
 msgid "Attached as reference, values unchanged"
 msgstr "Imeambatishwa kama marejeleo, thamani hazijabadilishwa"
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuFields.tsx
 msgid "What the picture shows"
 msgstr "Picha inaonyesha nini"
 
@@ -6299,7 +6299,7 @@ msgstr "Matokeo"
 msgid "Manage who can view or edit"
 msgstr "Dhibiti watakaoiona au kuihariri"
 
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "or drop one here"
 msgstr "au dondosha picha hapa"
 
@@ -6783,8 +6783,8 @@ msgstr "+ Ongeza kichujio cha safu"
 msgid "Chosen from the data"
 msgstr "Imechaguliwa kutoka kwenye data"
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "Add pictures in your browser. They show up here as descriptions."
 msgstr "Ongeza picha kwenye kivinjari chako. Maelezo yake yataonekana hapa."
 
@@ -6954,7 +6954,7 @@ msgstr "Huenda huna ruhusa ya kuhariri mkusanyiko huu wa data, au huenda "
 "umefutwa. Ikiwa bado uko kwenye Vyanzo vya Data, mwombe msimamizi wa "
 "nafasi ya kazi akupatie ruhusa ya kuhariri."
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuFields.tsx
 msgid "Describe it for people who cannot see it"
 msgstr "Eleza picha kwa watu ambao hawawezi kuiona"
 
@@ -7003,7 +7003,7 @@ msgid "{0} distinct"
 msgstr "{0} tofauti"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogActions.tsx
 msgid "Stay"
 msgstr "Baki"
 
@@ -7574,8 +7574,7 @@ msgstr "Eneo hilo halipo kwenye ukurasa tulioujumuisha katika usomaji. "
 msgid "Advanced geometry settings"
 msgstr "Mipangilio mahiri ya jiometri"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureChangeMenu.tsx
 msgid "Change this picture"
 msgstr "Badilisha picha hii"
 
@@ -8550,7 +8549,7 @@ msgstr "Hamisha ulinganifu"
 msgid "Source value"
 msgstr "Thamani ya chanzo"
 
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPicture.tsx
 msgid "Add a logo"
 msgstr "Ongeza nembo"
 
@@ -9214,7 +9213,7 @@ msgstr "Ongeza safu wima zilizokokotolewa kwenye hoja ya Data Explorer "
 msgid "View records"
 msgstr "Tazama rekodi"
 
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "Drop to add"
 msgstr "Dondosha ili kuongeza"
 
@@ -9250,10 +9249,10 @@ msgstr "Unda Mahali pa Kazi"
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/DataPageView/page/PageBar/SaveStatus/RetrySaveButton.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
 #: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
@@ -9791,9 +9790,9 @@ msgid "Offline mode answers your questions with models that run on this "
 msgstr "Hali ya nje ya mtandao hujibu maswali yako kwa kutumia modeli "
 "zinazoendeshwa kwenye kompyuta hii badala ya seva za Avandar."
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "This picture is too large. Use one under 50 MB"
 msgstr "Picha hii ni kubwa mno. Tumia picha iliyo chini ya MB 50"
 
@@ -9886,7 +9885,7 @@ msgstr "Rudi kwa dashibodi"
 msgid "No rows"
 msgstr "Hakuna safu"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogTitle.tsx
 msgid "We couldn't confirm your last save"
 msgstr "Hatukuweza kuthibitisha hifadhi yako ya mwisho"
 
@@ -10512,7 +10511,7 @@ msgstr "Hii ni Google Sheet. Iongeze kutoka kwenye Viunganishi ili ibaki "
 msgid "Detected"
 msgstr "Imetambuliwa"
 
-#: src/views/DataPageView/blocks/DataPageImage/DataPageImage.tsx
+#: src/views/DataPageView/blocks/DataPageImage/DataPageImagePlaceholder.tsx
 msgid "Picture without a description"
 msgstr "Picha isiyo na maelezo"
 
@@ -11596,7 +11595,7 @@ msgstr "Sasisha usajili"
 msgid "The source has no rows."
 msgstr "Chanzo hakina safu."
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
 msgid "Choose another picture"
 msgstr "Chagua picha nyingine"
 
@@ -12610,7 +12609,7 @@ msgstr "Usindikaji wa data umeshindwa"
 msgid "And"
 msgstr "Na"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogActions.tsx
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
 msgid "Leave anyway"
 msgstr "Ondoka hata hivyo"
@@ -13716,9 +13715,9 @@ msgstr "{label}, tokeo la {ordinal}"
 msgid "Only match"
 msgstr "Linganisha pekee"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "The picture was not added."
 msgstr "Picha haikuongezwa."
 
@@ -13789,8 +13788,8 @@ msgstr "Kwanza"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 #: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureSlot.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Remove"
@@ -14574,7 +14573,7 @@ msgstr "Hatukuweza kuunda nakala. Mabadiliko yako bado yako hapa. Omba "
 msgid "Role for new share"
 msgstr "Jukumu la kushiriki mpya"
 
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPicture.tsx
 msgid "Add a cover picture"
 msgstr "Ongeza picha ya jalada"
 
@@ -14621,7 +14620,7 @@ msgstr "Jina la mtumiaji au nenosiri halikukubaliwa. Kagua vitambulisho na "
 msgid "Current Plan"
 msgstr "Mpango wa Sasa"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogTitle.tsx
 msgid "{count, plural, one {A picture is still being added} other {# pictures "
 "are still being added}}"
 msgstr "{count, plural, one {Picha moja bado inaongezwa} other {Picha # bado "
@@ -16313,10 +16312,10 @@ msgstr "Jumlisha huchora maeneo tu baada ya angalau rekodi {0} zinazochangia. "
 msgid "Dataset saved"
 msgstr "Dataset imehifadhiwa"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
 #: src/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension.ts
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "Use a PNG, JPEG or WebP picture"
 msgstr "Tumia picha ya PNG, JPEG au WebP"
 
@@ -16931,8 +16930,8 @@ msgstr "Orodha hii ya katalogi haina metadata ya safu wima. Bado haiwezi "
 msgid "Displaced"
 msgstr "Imehamishwa"
 
-#: src/views/DataPageView/pictures/PictureMenu/PictureMenu.tsx
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "Pictures can be added once the page is saved in a workspace."
 msgstr "Unaweza kuongeza picha baada ya kuhifadhi ukurasa katika eneo la kazi."
 
@@ -17740,9 +17739,9 @@ msgstr "Hifadhi mahali"
 msgid "Reactions"
 msgstr "Miitikio"
 
-#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
-#: src/views/DataPageView/pictures/HeaderPicture.tsx
-#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "We couldn't read this picture. Try another one"
 msgstr "Hatukuweza kusoma picha hii. Jaribu picha nyingine"
 
