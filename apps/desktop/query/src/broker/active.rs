@@ -1,25 +1,80 @@
-//! The query that a session's helper is working on.
+//! The query or import that a session's helper is working on.
 
 use std::{
     collections::VecDeque,
+    mem,
     time::{Duration, Instant},
 };
 
 use super::{
     helper::Helper,
     scratch::{Count, Scratch},
-    session::Answer,
+    session::{Answer, reply},
 };
-use crate::{ArrowPage, Limits, QueryError};
+use crate::{
+    ArrowPage, Limits, QueryError,
+    import::ImportError,
+    wire::{ImportTask, Imported, Request},
+};
 
 /// How often a session's helper and scratch folder are measured during a run.
 pub(super) const MEASURE_INTERVAL: Duration = Duration::from_millis(50);
 
-/// A query that is not over yet.
+/// A query or an import that is not over yet.
 pub(super) struct Run {
     pub(super) number: u64,
-    pub(super) sql: String,
+    pub(super) work: Work,
+    /// Callers that wait for a page. An import has none.
     pub(super) askers: VecDeque<Answer<Option<ArrowPage>>>,
+}
+
+/// What the helper does in a run.
+pub(super) enum Work {
+    /// Runs these statements.
+    Query(String),
+    /// Reads a chosen file.
+    Import(Import),
+}
+
+/// What a helper made of a chosen file, or its reason.
+pub(super) type Outcome = Result<Imported, ImportError>;
+
+pub(super) struct Import {
+    pub(super) task: ImportTask,
+    pub(super) asker: Answer<Outcome>,
+    /// What the helper reported. The caller gets it when the run is over.
+    pub(super) outcome: Option<Outcome>,
+}
+
+impl Import {
+    /// Tells the caller how the run ended. A file that could not be read keeps
+    /// its own reason.
+    pub(super) fn settle(self, result: Result<(), QueryError>) {
+        let outcome = match self.outcome {
+            Some(Err(reason)) => Ok(Err(reason)),
+            Some(Ok(imported)) => result.map(|()| Ok(imported)),
+            // The driver ends the session of a helper that reports success here.
+            None => result.and(Err(QueryError::HelperStopped)),
+        };
+        reply(&self.asker, outcome);
+    }
+}
+
+impl Run {
+    /// Returns what the helper is asked, and keeps the rest.
+    pub(super) fn request(&mut self) -> Request {
+        let run = self.number;
+        match &mut self.work {
+            Work::Query(sql) => Request::Start {
+                run,
+                sql: mem::take(sql),
+            },
+            Work::Import(import) => Request::Import {
+                run,
+                job: import.task.clone(),
+            },
+        }
+    }
 }
 
 /// Where the helper's work on a run stands.
@@ -35,7 +90,7 @@ pub(super) enum Progress {
     Ended(Result<(), QueryError>),
 }
 
-/// The query that the helper is working on.
+/// The run that the helper is working on.
 pub(super) struct Active {
     pub(super) run: Run,
     pub(super) progress: Progress,
@@ -92,7 +147,7 @@ impl Active {
             Some(scratch_count) => scratch_count,
             None => self
                 .scratch_count
-                .insert(Count::start(&scratch.0).map_err(|_| QueryError::ScratchLimit)?),
+                .insert(Count::start(scratch.path()).map_err(|_| QueryError::ScratchLimit)?),
         };
         scratch_count.go_on(limits)
     }
@@ -103,7 +158,7 @@ impl Active {
 pub(super) fn active_run() -> Active {
     let run = Run {
         number: 1,
-        sql: String::new(),
+        work: Work::Query(String::new()),
         askers: VecDeque::new(),
     };
     Active::new(run, Limits::default().run_time)

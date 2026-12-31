@@ -11,7 +11,10 @@ use std::{
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
-use crate::{Limits, QueryError};
+use crate::{
+    Limits, QueryError,
+    import::{Column, Details, ImportError, ImportOptions},
+};
 
 /// Longest message either side accepts from the other.
 pub const MAX_MESSAGE_BYTES: usize = 1024 * 1024;
@@ -23,10 +26,44 @@ pub const MAX_TEXT_BYTES: usize = 128 * 1024;
 /// Largest page of a result.
 pub const MAX_PAGE_BYTES: usize = 4 * 1024 * 1024;
 
+/// The name of an import's result in the scratch folder.
+pub const STAGED_FILE: &str = "staged.parquet";
+
+/// The temporary table that keeps the first rows of an inspected file.
+pub const PREVIEW_TABLE: &str = "import_preview";
+
+/// A chosen file, and what to do with it.
+#[derive(Clone, Deserialize, Serialize)]
+pub struct ImportTask {
+    pub action: ImportAction,
+    /// The name by which the helper opens the file.
+    pub source: PathBuf,
+    pub options: ImportOptions,
+}
+
+/// What an import makes of a file.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub enum ImportAction {
+    /// Keeps the first rows in [`PREVIEW_TABLE`].
+    Inspect,
+    /// Writes every row to [`STAGED_FILE`].
+    Convert,
+}
+
+/// What the helper says about a file that it read.
+#[derive(Clone, Deserialize, Eq, PartialEq, Serialize)]
+pub struct Imported {
+    pub columns: Vec<Column>,
+    /// How many rows the table or the file of the action has.
+    pub rows: u64,
+    pub details: Details,
+}
+
 /// What the broker asks the helper to do.
 ///
-/// Runs are numbered from one. The helper answers every request except
-/// `Cancel` with one reply.
+/// Runs are numbered from one. The helper answers every request with one reply,
+/// except for two. `Import` gets `Imported` and then `Done` or `Ended`, and
+/// `Cancel` gets no reply of its own.
 #[derive(Deserialize, Serialize)]
 pub enum Request {
     /// Starts the engine. This is the first and only request of its kind.
@@ -40,6 +77,8 @@ pub enum Request {
     },
     /// Runs SQL and asks for the first page of its result.
     Start { run: u64, sql: String },
+    /// Reads a chosen file, which is the only one of its session.
+    Import { run: u64, job: ImportTask },
     /// Asks for the next page of the current result.
     Next { run: u64 },
     /// Stops a run at any point. The run still ends with `Done` or `Ended`,
@@ -59,6 +98,12 @@ pub enum Reply {
         /// Travels in a frame of its own.
         #[serde(skip)]
         page: Vec<u8>,
+    },
+    /// What an import found, or why it could not go on. The run then ends as
+    /// every other.
+    Imported {
+        run: u64,
+        outcome: Result<Imported, ImportError>,
     },
     /// The run is over and cleaned up, and the helper can start another.
     Done {

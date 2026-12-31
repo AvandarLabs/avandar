@@ -15,6 +15,8 @@ pub struct Engine {
     connection: Connection,
     /// The settings when the session started.
     settings: Vec<Setting>,
+    scratch: PathBuf,
+    limits: Limits,
 }
 
 /// A setting's name, and its value if it has one.
@@ -35,6 +37,8 @@ impl Engine {
         let mut engine = Self {
             connection,
             settings: Vec::new(),
+            scratch: scratch.to_path_buf(),
+            limits,
         };
         // Listing extensions reads their folder, which the lock forbids.
         let extensions: String = engine
@@ -97,6 +101,19 @@ impl Engine {
             .map_err(|_| QueryError::EngineUnavailable)
     }
 
+    pub const fn connection(&self) -> &Connection {
+        &self.connection
+    }
+
+    /// Returns the folder that the session can write to.
+    pub fn scratch(&self) -> &Path {
+        &self.scratch
+    }
+
+    pub const fn limits(&self) -> Limits {
+        self.limits
+    }
+
     /// Returns a function that stops the statement which is running, if any.
     pub fn interrupter(&self) -> impl Fn() + Send + 'static {
         let handle = self.connection.interrupt_handle();
@@ -108,7 +125,6 @@ impl Engine {
     pub fn run(
         &self,
         sql: &str,
-        result_limit: u64,
         mut deliver: impl FnMut(Vec<u8>) -> Result<(), QueryError>,
     ) -> Result<(), QueryError> {
         let mut statement = self.connection.prepare(sql).map_err(failure)?;
@@ -124,7 +140,7 @@ impl Engine {
         let mut page = pages.next()?.map_or_else(|| pages.encode(&[]), Ok)?;
         loop {
             result_bytes += page.len() as u64;
-            if result_bytes > result_limit {
+            if result_bytes > self.limits.result_bytes {
                 return Err(QueryError::ResultLimit);
             }
             deliver(page)?;
@@ -202,7 +218,7 @@ fn encode(schema: &SchemaRef, batches: &[RecordBatch]) -> Result<Vec<u8>, QueryE
 
 /// Says which limit a statement passed, if any. The engine's message can name a
 /// path or repeat the statement, so it goes no further.
-fn failure(error: duckdb::Error) -> QueryError {
+pub fn failure(error: duckdb::Error) -> QueryError {
     let duckdb::Error::DuckDBFailure(_, Some(message)) = error else {
         return QueryError::StatementFailed;
     };
@@ -235,6 +251,6 @@ fn configured(scratch: &Path, limits: Limits) -> duckdb::Result<Config> {
         .threads(limits.threads.into())
 }
 
-fn literal(text: &str) -> String {
+pub fn literal(text: &str) -> String {
     format!("'{}'", text.replace('\'', "''"))
 }

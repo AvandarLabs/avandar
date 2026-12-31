@@ -18,6 +18,25 @@ use crate::{
 /// program is slow, because the system checks it.
 pub(super) const START_LIMIT: Duration = Duration::from_secs(60);
 
+/// What a session is opened for.
+#[derive(Clone, Copy)]
+pub(super) enum Purpose {
+    Queries,
+    Import,
+}
+
+impl Purpose {
+    /// The time zone of the session's engine. A person who asks about a day
+    /// means one of their own, but what a file says must not depend on the
+    /// computer that imports it.
+    fn time_zone(self) -> Option<String> {
+        match self {
+            Self::Queries => iana_time_zone::get_timezone().ok(),
+            Self::Import => Some("UTC".into()),
+        }
+    }
+}
+
 /// Waits for a new helper's first reply, which says whether its engine is ready.
 pub(super) fn wait_until_ready(
     events: &Receiver<Event>,
@@ -27,14 +46,22 @@ pub(super) fn wait_until_ready(
         Ok(Event::Reply(Ok(Reply::Ready))) => Ok(()),
         Ok(Event::Reply(Ok(Reply::Refused(error)))) => Err(error),
         Err(RecvTimeoutError::Timeout) => Err(QueryError::EngineUnavailable),
+        Ok(Event::Close) => Err(QueryError::SessionClosed),
         Ok(
             Event::Scope(_)
             | Event::Start { .. }
+            | Event::Import { .. }
             | Event::Next { .. }
             | Event::Cancel { .. }
-            | Event::Close
+            | Event::HandOver(_)
             | Event::Reply(
-                Err(_) | Ok(Reply::Page { .. } | Reply::Done { .. } | Reply::Ended { .. }),
+                Err(_)
+                | Ok(
+                    Reply::Page { .. }
+                    | Reply::Imported { .. }
+                    | Reply::Done { .. }
+                    | Reply::Ended { .. },
+                ),
             ),
         )
         | Err(RecvTimeoutError::Disconnected) => Err(QueryError::ConfinementFailed),
@@ -54,11 +81,12 @@ impl Helper {
         scratch: &Scratch,
         files: Vec<PathBuf>,
         limits: Limits,
+        purpose: Purpose,
         events: SyncSender<Event>,
     ) -> Result<Self, QueryError> {
         let access = Access {
             files,
-            scratch: scratch.0.clone(),
+            scratch: scratch.path().to_path_buf(),
         };
         let Confined { pipes, process } =
             sandbox::launch(program, &[], &access, limits.helper_memory_bytes)
@@ -71,7 +99,7 @@ impl Helper {
             files: access.files,
             scratch: access.scratch,
             limits,
-            time_zone: iana_time_zone::get_timezone().ok(),
+            time_zone: purpose.time_zone(),
         });
         Ok(helper)
     }
@@ -130,6 +158,25 @@ mod tests {
         let waited = wait_until_ready(&events, Duration::from_millis(1));
 
         assert_eq!(waited, Err(QueryError::EngineUnavailable));
+    }
+
+    #[test]
+    fn a_session_that_is_closed_while_it_opens_does_not_wait_for_its_helper() {
+        let (caller, events) = mpsc::sync_channel(1);
+        caller.send(Event::Close).unwrap();
+
+        let waited = wait_until_ready(&events, START_LIMIT);
+
+        assert_eq!(waited, Err(QueryError::SessionClosed));
+    }
+
+    #[test]
+    fn an_import_runs_in_utc_and_a_query_in_the_zone_of_the_computer() {
+        assert_eq!(Purpose::Import.time_zone().as_deref(), Some("UTC"));
+        assert_eq!(
+            Purpose::Queries.time_zone(),
+            iana_time_zone::get_timezone().ok()
+        );
     }
 
     #[test]

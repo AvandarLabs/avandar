@@ -7,6 +7,8 @@
 
 mod active;
 mod approved_file;
+#[cfg(unix)]
+mod deletion;
 mod driver;
 mod helper;
 mod scratch;
@@ -23,11 +25,16 @@ use uuid::Uuid;
 
 use self::{
     approved_file::verified_path,
-    scratch::delete_leftovers,
-    session::{Event, Session},
+    helper::Purpose,
+    scratch::{delete_leftovers, plain_name_of},
+    session::{Event, Opening, Session},
 };
+pub use self::{scratch::Scratch, session::Closer};
 use crate::{
-    ApprovedFile, ArrowPage, HelperProgram, Limits, QueryError, QueryRequest, Scope, lock,
+    ApprovedFile, ArrowPage, HelperProgram, Limits, QueryError, QueryRequest, Scope,
+    import::{ImportError, ImportJob},
+    lock,
+    wire::{ImportTask, Imported, STAGED_FILE},
 };
 
 /// Queries of one session that can wait for their turn at once.
@@ -103,19 +110,57 @@ impl Broker {
         files: &[ApprovedFile],
         limits: Limits,
     ) -> Result<SessionId, QueryError> {
-        if limits.helper_memory_bytes <= limits.memory_bytes
-            || limits.scratch_entries < limits.scratch_bytes / LARGEST_SHARED_BLOCK_BYTES
-        {
-            return Err(QueryError::InvalidLimits);
-        }
+        check(limits)?;
         let files = files
             .iter()
             .map(verified_path)
             .collect::<Result<Vec<_>, _>>()?;
+        let opening = Opening::new(&self.scratch_root)?;
+        let session = opening.start(scope, &self.helper, files, limits, Purpose::Queries)?;
+        Ok(self.register(session))
+    }
+
+    /// Starts a confined helper that can read the chosen file at `source` and
+    /// nothing else. Returns the session and the name by which its helper
+    /// opens the file. A cancel of `job` closes the session at any time.
+    ///
+    /// The caller checks that the file is the one that was chosen.
+    pub(crate) fn open_import(
+        &self,
+        scope: Scope,
+        source: &Path,
+        limits: Limits,
+        job: &ImportJob,
+    ) -> Result<(SessionId, PathBuf), ImportError> {
+        check(limits)?;
+        let opening = Opening::new(&self.scratch_root)?;
+        let name = plain_name_of(source, &opening.scratch)?;
+        job.follow(opening.closer(), opening.scratch.path().join(STAGED_FILE))?;
+        let files = vec![source.to_path_buf()];
+        let session = opening.start(scope, &self.helper, files, limits, Purpose::Import)?;
+        Ok((self.register(session), name))
+    }
+
+    /// Reads a chosen file in the session that [`Broker::open_import`] opened
+    /// for it, and returns when that is over.
+    pub(crate) fn import(&self, id: SessionId, task: ImportTask) -> Result<Imported, ImportError> {
+        self.session(id)?
+            .ask(|answer| Event::Import { task, answer })?
+    }
+
+    /// Closes a session, but returns its scratch folder instead of deleting it.
+    /// The helper is gone by then, so nothing changes the folder any more.
+    pub(crate) fn hand_over_scratch(&self, id: SessionId) -> Result<Scratch, QueryError> {
+        let session = lock(&self.sessions).remove(&id);
+        session
+            .ok_or(QueryError::SessionClosed)?
+            .ask(Event::HandOver)
+    }
+
+    fn register(&self, session: Session) -> SessionId {
         let id = SessionId(Uuid::new_v4());
-        let session = Session::open(scope, &self.helper, &self.scratch_root, files, limits)?;
         lock(&self.sessions).insert(id, Arc::new(session));
-        Ok(id)
+        id
     }
 
     /// Returns whose data an open session reads.
@@ -198,6 +243,16 @@ impl Broker {
             .cloned()
             .ok_or(QueryError::SessionClosed)
     }
+}
+
+/// Checks that the limits fit together.
+const fn check(limits: Limits) -> Result<(), QueryError> {
+    if limits.helper_memory_bytes <= limits.memory_bytes
+        || limits.scratch_entries < limits.scratch_bytes / LARGEST_SHARED_BLOCK_BYTES
+    {
+        return Err(QueryError::InvalidLimits);
+    }
+    Ok(())
 }
 
 #[cfg(test)]

@@ -1,9 +1,13 @@
 //! What several test programs need to open sessions and read results.
 #![allow(dead_code, reason = "each test program uses a part of this module")]
 
+#[cfg(unix)]
+use std::process::Command;
 use std::{
     fs,
     path::{Path, PathBuf},
+    thread,
+    time::{Duration, Instant},
 };
 
 use arrow::{
@@ -80,6 +84,61 @@ pub fn first_text(batches: Vec<RecordBatch>) -> Option<String> {
     let is_text = column.data_type() == &DataType::Utf8;
     (is_text && !column.is_empty() && column.is_valid(0))
         .then(|| column.as_string::<i32>().value(0).to_owned())
+}
+
+/// The process IDs of the helpers that run in `folder` or below it. Each runs in
+/// its scratch folder.
+#[cfg(unix)]
+pub fn helpers_in(folder: &Path) -> Vec<String> {
+    let user = nix::unistd::Uid::current().to_string();
+    helpers_among(["-u", &user], folder)
+}
+
+/// Like [`helpers_in`], but only the helpers that this process started, which
+/// takes far less time to find out.
+#[cfg(unix)]
+pub fn own_helpers_in(folder: &Path) -> Vec<String> {
+    let children = Command::new("/usr/bin/pgrep")
+        .args(["-P", &std::process::id().to_string()])
+        .output()
+        .unwrap();
+    let children = String::from_utf8(children.stdout).unwrap();
+    let children: Vec<_> = children.lines().collect();
+    if children.is_empty() {
+        return Vec::new();
+    }
+    helpers_among(["-p", &children.join(",")], folder)
+}
+
+#[cfg(unix)]
+fn helpers_among(processes: [&str; 2], folder: &Path) -> Vec<String> {
+    let folder = fs::canonicalize(folder).unwrap();
+    let listing = Command::new("/usr/sbin/lsof")
+        .args(["-w", "-a", "-d", "cwd", "-Fpn"])
+        .args(processes)
+        .output()
+        .unwrap();
+    let listing = String::from_utf8_lossy(&listing.stdout).into_owned();
+    let mut helpers = Vec::new();
+    let mut process = "";
+    listing.lines().for_each(|line| {
+        if let Some(id) = line.strip_prefix('p') {
+            process = id;
+        } else if let Some(path) = line.strip_prefix('n')
+            && Path::new(path).starts_with(&folder)
+        {
+            helpers.push(process.to_owned());
+        }
+    });
+    helpers
+}
+
+pub fn wait_until(what: &str, is_true: impl Fn() -> bool) {
+    let started = Instant::now();
+    while !is_true() {
+        assert!(started.elapsed() < Duration::from_secs(60), "{what}");
+        thread::sleep(Duration::from_millis(5));
+    }
 }
 
 /// Reads a whole result and returns its first text value. With several

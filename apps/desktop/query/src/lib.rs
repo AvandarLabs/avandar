@@ -5,6 +5,7 @@
 //! own scratch folder, and do nothing else.
 
 mod broker;
+mod import;
 pub mod sandbox;
 pub mod wire;
 
@@ -19,6 +20,11 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 pub use broker::{Broker, MAX_WAITING, QueryId, SessionId};
+pub use import::{
+    Column, CsvDetails, CsvOptions, Details, FileHandle, ImportError, ImportJob, ImportOptions,
+    ImportProgress, ImportStep, Importer, Preview, SourceFormat, SourceInfo, StagedDataset,
+    WorkbookDetails, WorkbookOptions,
+};
 pub use wire::{MAX_PAGE_BYTES, MAX_TEXT_BYTES};
 
 /// Why a session or statement did not succeed.
@@ -197,6 +203,11 @@ pub struct Limits {
     /// From a query's first work to the end of its cleanup, including the time
     /// its caller takes between pages.
     pub run_time: Duration,
+    /// What all parts of an Excel workbook may unpack to together.
+    pub workbook_bytes: u64,
+    /// How many cells the table of an Excel sheet may have, empty ones
+    /// included.
+    pub workbook_cells: u64,
 }
 
 impl Default for Limits {
@@ -209,6 +220,21 @@ impl Default for Limits {
             scratch_entries: 10_000,
             result_bytes: 128 * 1024 * 1024,
             run_time: Duration::from_secs(120),
+            workbook_bytes: 4 * 1024 * 1024 * 1024,
+            workbook_cells: 100_000_000,
+        }
+    }
+}
+
+impl Limits {
+    /// The limits of an import, which reads and writes a whole file.
+    #[must_use]
+    pub fn for_import() -> Self {
+        Self {
+            scratch_bytes: 8 * 1024 * 1024 * 1024,
+            scratch_entries: 40_000,
+            run_time: Duration::from_secs(30 * 60),
+            ..Self::default()
         }
     }
 }

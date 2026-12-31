@@ -6,7 +6,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
-        mpsc::{self, SyncSender},
+        mpsc::{self, Receiver, SyncSender},
     },
     thread::JoinHandle,
 };
@@ -14,11 +14,15 @@ use std::{
 use uuid::Uuid;
 
 use super::{
+    active::Outcome,
     driver::Driver,
-    helper::{Helper, START_LIMIT, spawn, wait_until_ready},
+    helper::{Helper, Purpose, START_LIMIT, spawn, wait_until_ready},
     scratch::Scratch,
 };
-use crate::{ArrowPage, HelperProgram, Limits, QueryError, Scope, lock, wire::Reply};
+use crate::{
+    ArrowPage, HelperProgram, Limits, QueryError, Scope, lock,
+    wire::{ImportTask, Reply},
+};
 
 /// Where a session's driver sends the result of one call.
 pub(super) type Answer<T> = SyncSender<Result<T, QueryError>>;
@@ -30,6 +34,11 @@ pub(super) enum Event {
         sql: String,
         answer: Answer<u64>,
     },
+    /// Is answered when the import is over.
+    Import {
+        task: ImportTask,
+        answer: Answer<Outcome>,
+    },
     Next {
         run: u64,
         answer: Answer<Option<ArrowPage>>,
@@ -39,6 +48,9 @@ pub(super) enum Event {
         answer: Answer<()>,
     },
     Close,
+    /// Ends the helper as `Close` does and answers with the scratch folder,
+    /// which nothing changes any more.
+    HandOver(Answer<Scratch>),
     /// Holds an error when the helper ended or broke the message format.
     Reply(io::Result<Reply>),
 }
@@ -61,21 +73,57 @@ impl fmt::Debug for Session {
     }
 }
 
-impl Session {
-    /// Returns once the engine is ready or could not start.
-    pub(super) fn open(
-        scope: Scope,
-        program: &HelperProgram,
-        scratch_root: &Path,
-        files: Vec<PathBuf>,
-        limits: Limits,
-    ) -> Result<Self, QueryError> {
+/// Closes a session from any thread, even while it opens.
+pub struct Closer(SyncSender<Event>);
+
+impl Closer {
+    /// Returns once the session has taken notice or is already closed. Its
+    /// helper ends and its scratch folder is deleted right after that.
+    pub fn close(&self) {
+        // Fails only when the session is already closed.
+        let _ = self.0.send(Event::Close);
+    }
+}
+
+/// A session whose helper has not started.
+pub(super) struct Opening {
+    sender: SyncSender<Event>,
+    events: Receiver<Event>,
+    pub(super) scratch: Scratch,
+}
+
+impl Opening {
+    pub(super) fn new(scratch_root: &Path) -> Result<Self, QueryError> {
         // Without room for events, a helper cannot fill the broker's memory
         // with replies that nobody asked for.
         let (sender, events) = mpsc::sync_channel(0);
         let scratch = Scratch::create(scratch_root.join(Uuid::new_v4().to_string()))?;
-        let helper = Helper::launch(program, &scratch, files, limits, sender.clone())?;
-        // Nobody else can send an event yet.
+        Ok(Self {
+            sender,
+            events,
+            scratch,
+        })
+    }
+
+    pub(super) fn closer(&self) -> Closer {
+        Closer(self.sender.clone())
+    }
+
+    /// Returns once the engine is ready, could not start or was closed.
+    pub(super) fn start(
+        self,
+        scope: Scope,
+        program: &HelperProgram,
+        files: Vec<PathBuf>,
+        limits: Limits,
+        purpose: Purpose,
+    ) -> Result<Session, QueryError> {
+        let Self {
+            sender,
+            events,
+            scratch,
+        } = self;
+        let helper = Helper::launch(program, &scratch, files, limits, purpose, sender.clone())?;
         wait_until_ready(&events, START_LIMIT)?;
         let unread = Unread::default();
         let driver = Driver {
@@ -87,16 +135,19 @@ impl Session {
             waiting: VecDeque::new(),
             active: None,
             unread: Arc::clone(&unread),
+            heir: None,
             scratch,
         };
         let driver = spawn(move || driver.drive())?;
-        Ok(Self {
+        Ok(Session {
             events: sender,
             unread,
             driver: Mutex::new(Some(driver)),
         })
     }
+}
 
+impl Session {
     pub(super) fn ask<T>(&self, event: impl FnOnce(Answer<T>) -> Event) -> Result<T, QueryError> {
         let (answer, result) = mpsc::sync_channel(1);
         self.events

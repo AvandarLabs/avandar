@@ -4,6 +4,8 @@
 mod abandoned_helpers;
 #[path = "../common/mod.rs"]
 mod common;
+#[cfg(target_os = "macos")]
+mod leftovers;
 mod limits;
 #[cfg(target_os = "macos")]
 mod memory_use;
@@ -37,7 +39,9 @@ use avandar_query::{
     sandbox::{self, Access, Confined},
     wire::{Reply, Request, receive_reply, send},
 };
-use common::{approve, batches, request, scope, sql_literal_from_path};
+#[cfg(unix)]
+use common::helpers_in;
+use common::{approve, batches, request, scope, sql_literal_from_path, wait_until};
 #[cfg(target_os = "macos")]
 use libproc::libproc::pid_rusage::{RUsageInfoV0, pidrusage};
 use tempfile::TempDir;
@@ -117,31 +121,6 @@ fn crash_helper_in(scratch: &Path) {
         .args(["-KILL", &helpers[0]])
         .status();
     assert!(killed.unwrap().success());
-}
-
-/// The process IDs of the helpers that run in `folder` or below it. Each runs in
-/// its scratch folder.
-#[cfg(unix)]
-fn helpers_in(folder: &Path) -> Vec<String> {
-    let folder = fs::canonicalize(folder).unwrap();
-    let user = nix::unistd::Uid::current().to_string();
-    let listing = Command::new("/usr/sbin/lsof")
-        .args(["-w", "-a", "-u", &user, "-d", "cwd", "-Fpn"])
-        .output()
-        .unwrap();
-    let listing = String::from_utf8_lossy(&listing.stdout).into_owned();
-    let mut helpers = Vec::new();
-    let mut process = "";
-    listing.lines().for_each(|line| {
-        if let Some(id) = line.strip_prefix('p') {
-            process = id;
-        } else if let Some(path) = line.strip_prefix('n')
-            && Path::new(path).starts_with(&folder)
-        {
-            helpers.push(process.to_owned());
-        }
-    });
-    helpers
 }
 
 #[derive(Clone, Copy)]
@@ -259,14 +238,6 @@ fn assert_only_this_session_ends(
             sql_literal_from_path(&file.path)
         ));
         assert_eq!(text, Ok(Some("stored".into())));
-    }
-}
-
-fn wait_until(what: &str, is_true: impl Fn() -> bool) {
-    let started = Instant::now();
-    while !is_true() {
-        assert!(started.elapsed() < Duration::from_secs(60), "{what}");
-        thread::sleep(Duration::from_millis(5));
     }
 }
 
