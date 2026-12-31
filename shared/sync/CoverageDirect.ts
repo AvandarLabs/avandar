@@ -67,7 +67,7 @@ function _recordLocalOrClientCall(options: {
 }): void {
   const { context, node, method, expression } = options;
   if (
-    /^(?:(?:AvaDexie|Dexie|AvaDexieVersionManager|DexieDBVersionManager|(?:window\.)?(?:localStorage|sessionStorage|indexedDB))\.|getFilteredDexieCollection\(\)\.)/.test(
+    /^(?:(?:AvaDexie|Dexie|AvaDexieVersionManager|DexieDBVersionManager|(?:(?:window|globalThis|self)\.)?(?:localStorage|sessionStorage|indexedDB))\.|getFilteredDexieCollection\(\)\.)/.test(
       expression,
     ) &&
     method !== "some" &&
@@ -84,7 +84,7 @@ function _recordLocalOrClientCall(options: {
   } else if (/sqliteTransport\.query$/.test(expression)) {
     _sqlite({ context, node });
   } else if (
-    /^(?:AvaSupabase(?:DBClient)?|[Ss]upabase(?:Admin)?(?:Client)?|db(?:Client)?)(?=[.(]).*(?:\.auth\.|\.channel$|\.functions\.)/.test(
+    /^(?:createClient|[\w$.()]+\.client|(?:[\w$.()]+\.)?(?:AvaSupabase(?:DBClient)?|[Ss]upabase(?:Admin)?(?:Client)?|db(?:Client)?))(?=[.(]).*(?:\.auth\.|\.channel$|\.functions\.)/.test(
       expression,
     )
   ) {

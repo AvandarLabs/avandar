@@ -45,6 +45,7 @@ export type CoverageContext = {
   checker: ts.TypeChecker;
   routes: CallSite[];
   calls: CallSite[];
+  fallbacks: Map<ts.CallExpression, CallSite[]>;
 };
 
 /** The invoked member and its binding for the transport visitors. */

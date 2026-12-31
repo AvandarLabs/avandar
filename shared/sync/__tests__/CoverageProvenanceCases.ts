@@ -11,7 +11,7 @@ import { CoverageSource } from "$/sync/CoverageSource.ts";
 function _sites(body: string) {
   return inventory(
     CoverageFixtures.create({
-      "src/Probe.ts": `export function load() { ${body} }`,
+      "src/Probe.ts": `export async function load() { ${body} }`,
       "supabase/functions/ChatRoutes.ts": CoverageFixtures.routes,
     }),
   ).filter((site) => {
@@ -61,6 +61,128 @@ describe("transport provenance", () => {
   );
 
   it.each([
+    "const client = createClient(url, key); client",
+    "const db = config.db; db",
+    "let db = AvaSupabase.db(); db",
+    "(config.db ?? AvaSupabase.db())",
+    "(flag ? config.db : AvaSupabase.db())",
+    "(await getClient())",
+    "useSupabase()",
+    "createSupabaseAdminClient()",
+    "const clients = { db: AvaSupabase.db() }; clients.db",
+  ])("rejects a commandless delete from %s", (receiver) => {
+    const sites = _sites(`${receiver}.from('workspace_memberships').delete();`);
+    expect(sites).toMatchObject([
+      {
+        method: "delete",
+        target: "workspace_memberships",
+        kind: "mutation",
+        transport: "supabase",
+      },
+    ]);
+    expect(() => {
+      checkCoverage(sites, sites);
+    }).toThrow(/Commandless.*delete workspace_memberships/);
+  });
+
+  it.each([
+    [
+      "const db = config.db; const table = db.from('workspace_memberships'); table.delete();",
+      "delete",
+    ],
+    [
+      "const table = AvaSupabase.db().from('workspace_memberships'); removeRow(table);",
+      "from",
+    ],
+    ["const table = AvaSupabase.db().from('workspace_memberships');", "from"],
+    [
+      "function remove() { table.delete(); } const table = AvaSupabase.db().from('workspace_memberships');",
+      "delete",
+    ],
+    [
+      "const table = (AvaSupabase.db().from('workspace_memberships')); table.delete();",
+      "delete",
+    ],
+    [
+      "const table = AvaSupabase.db().from('workspace_memberships').eq('id', id); table.delete();",
+      "delete",
+    ],
+  ])("records one table operation for %s", (body, method) => {
+    expect(_sites(body)).toMatchObject([
+      { method, target: "workspace_memberships", transport: "supabase" },
+    ]);
+  });
+
+  it.each([
+    "const sb = config.client; sb",
+    "const clients = { db: AvaSupabase.db() }; clients.db",
+  ])("records the storage download from %s", (receiver) => {
+    const sites = _sites(`${receiver}.storage.from('avatars').download('x');`);
+    expect(sites).toMatchObject([
+      { method: "download", target: "avatars", kind: "live", transport: "storage" },
+    ]);
+  });
+
+  it.each(["createClient(url, key)", "config.db", "const db = config.db; db"])(
+    "records live Supabase methods from %s",
+    (receiver) => {
+      expect(_sites(`${receiver}.auth.getUser();`)).toMatchObject([
+        { method: "getUser", kind: "live", transport: "supabase" },
+      ]);
+      expect(_sites(`${receiver}.functions.invoke('operation');`)).toMatchObject([
+        { method: "invoke", kind: "live", transport: "supabase" },
+      ]);
+      expect(_sites(`${receiver}.channel('updates');`)).toMatchObject([
+        { method: "channel", kind: "live", transport: "supabase" },
+      ]);
+    },
+  );
+
+  it.each([
+    ["deps.dbClient.auth.getUser()", "getUser"],
+    ["const client = deps.dbClient; client.functions.invoke('operation')", "invoke"],
+    ["deps.supabase.channel('updates')", "channel"],
+    ["getDeps().dbClient.auth.getUser()", "getUser"],
+    [
+      "const client = getDeps().dbClient; client.functions.invoke('operation')",
+      "invoke",
+    ],
+    ["getDeps().supabase.channel('updates')", "channel"],
+  ])("records live Supabase methods for %s", (body, method) => {
+    expect(_sites(body)).toMatchObject([
+      { method, kind: "live", transport: "supabase" },
+    ]);
+  });
+
+  it.each(["globalThis", "self"])("records browser storage on %s", (receiver) => {
+    const body = `
+      ${receiver}.localStorage.setItem('key', 'value');
+      ${receiver}.sessionStorage.setItem('key', 'value');
+      ${receiver}.indexedDB.open('test');
+    `;
+    expect(_sites(body)).toMatchObject([
+      {
+        method: "setItem",
+        kind: "local",
+        transport: "dexie",
+        target: `${receiver}.localStorage.setItem`,
+      },
+      {
+        method: "setItem",
+        kind: "local",
+        transport: "dexie",
+        target: `${receiver}.sessionStorage.setItem`,
+      },
+      {
+        method: "open",
+        kind: "local",
+        transport: "dexie",
+        target: `${receiver}.indexedDB.open`,
+      },
+    ]);
+  });
+
+  it.each([
     "buildDexieLabel()",
     "translate('dexie').toUpperCase()",
     "color.channel('r')",
@@ -76,6 +198,11 @@ describe("transport provenance", () => {
     "const fetch = cb; fetch('x')",
     "const store = {storage:{from:()=>({list:()=>[]})}}; store.storage.from('names').list()",
     "let bucket = AvaSupabase.db().storage.from('docs'); bucket.download('x')",
+    "deps.state.auth.focus()",
+    "getDeps().form.auth.focus()",
+    "const client = deps.state; client.functions.list()",
+    "const deps = {dbClient: {auth: {focus() {}}}}; deps.dbClient.auth.focus()",
+    "Array.from('x')",
   ])("does not invent transport provenance for %s", (source) => {
     expect(_sites(source)).toEqual([]);
   });

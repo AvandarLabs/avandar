@@ -17,6 +17,8 @@ const WRITES = new Set([
   "bulkDelete",
   "clear",
 ]);
+const LOCAL_STORAGE =
+  /^local:(?!.*\.(?:db(?:Client)?|[Ss]upabase(?:Admin)?(?:Client)?|client)\.storage$)/;
 const {
   values: _values,
   site: _site,
@@ -119,22 +121,18 @@ function _database(options: {
   node: ts.CallExpression;
   selected?: readonly ts.CallExpression[];
   chain: readonly ts.CallExpression[];
+  stored: boolean;
 }): void {
-  const { context, node, selected, chain } = options;
+  const { context, node, selected, chain, stored } = options;
+  const source = _access(context, node).receiver;
+  const receiver = source ? CoverageSource.path(context, source) : "";
+  const storage = /\.storage$/.test(receiver);
   if (
-    !selected &&
-    !chain.length &&
-    (ts.isVariableDeclaration(node.parent) ||
-      CoverageSource.isMember(node.parent))
+    storage &&
+    (LOCAL_STORAGE.test(receiver) || (stored && !selected && !chain.length))
   ) {
     return;
   }
-  const source = _access(context, node).receiver;
-  const receiver = source ? CoverageSource.path(context, source) : "";
-  if (receiver.startsWith("local:")) {
-    return;
-  }
-  const storage = /\.storage$/.test(receiver);
   const dataChain = chain.some((call) => {
     const { method } = _access(context, call);
     return WRITES.has(method) || method === "select";
@@ -148,8 +146,14 @@ function _database(options: {
     return;
   }
   const operations = selected ?? _databaseChain({ context, chain, storage });
+  const fallback = stored && !operations.length;
+  const calls = fallback ? [] : context.calls;
+  // A downstream operation replaces the fallback in either source order.
+  if (stored && (selected || (fallback && !context.fallbacks.has(node)))) {
+    context.fallbacks.set(node, fallback ? calls : []);
+  }
   _recordDatabaseSites({
-    context,
+    context: fallback ? { ...context, calls } : context,
     node,
     operations,
     storage,

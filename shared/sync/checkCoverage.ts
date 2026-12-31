@@ -81,15 +81,10 @@ function _scanSources(options: {
   const { root, sources, checker } = options;
   const routes: CallSite[] = [];
   const calls: CallSite[] = [];
+  const fallbacks = new Map<ts.CallExpression, CallSite[]>();
+  const state = { root, sources, checker, routes, calls, fallbacks };
   sources.forEach((source) => {
-    const context: CoverageContext = {
-      root,
-      source,
-      sources,
-      checker,
-      routes,
-      calls,
-    };
+    const context: CoverageContext = { ...state, source };
     CoverageScan.routes({ context, node: source });
   });
   sources.forEach((source) => {
@@ -97,12 +92,13 @@ function _scanSources(options: {
       return;
     }
     CoverageScan.visit({
-      context: { root, source, sources, checker, routes, calls },
+      context: { ...state, source },
       node: source,
     });
   });
+  const deferred = [...fallbacks.values()].flat();
   const unique = new Map(
-    [...routes, ...calls].map((site) => {
+    [...routes, ...calls, ...deferred].map((site) => {
       return [`${_key(site)}:${site.line}:${site.column}`, site];
     }),
   );

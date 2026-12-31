@@ -293,11 +293,14 @@ function _database(
   node: ts.CallExpression,
   selected?: readonly ts.CallExpression[],
 ): void {
+  const chain = _chain(node);
+  const parent = _outerExpression(chain.at(-1) ?? node).parent;
   CoverageDatabase.database({
     context,
     node,
     selected,
-    chain: _chain(node).slice(1),
+    chain: chain.slice(1),
+    stored: ts.isVariableDeclaration(parent) || CoverageSource.isMember(parent),
   });
 }
 
