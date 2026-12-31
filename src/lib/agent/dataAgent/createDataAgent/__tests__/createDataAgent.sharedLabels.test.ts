@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   HOST,
   MODEL,
+  createAssistantMessage,
   scriptedStream,
   textMessage,
   toolCallMessage,
@@ -163,6 +164,38 @@ describe("describe_columns in the agent", () => {
     const reply = await dataAgent.ask({ message: "¿Quién tiene más?" });
 
     expect(reply.text).toBe(summary);
+  });
+
+  it.each([
+    ["Pendientes.", "Pendientes.\n\nEstado: En revisión, Recibida"],
+    ["En revisión y Recibida.", "En revisión y Recibida."],
+  ])("names counted labels in mixed-batch prose: %s", async (prose, expected) => {
+    const batch = createAssistantMessage(
+      [
+        {
+          type: "toolCall",
+          id: "query-id",
+          name: "run_query",
+          arguments: { sql: PENDING_SQL, summary: "Resumen." },
+        },
+        {
+          type: "toolCall",
+          id: "metadata-id",
+          name: "describe_columns",
+          arguments: { table: "t0", columns: ["Estado"], labels: false },
+        },
+      ],
+      "toolUse",
+    );
+    const { dataAgent, requests } = _createAgent({
+      host: _createSharingHost(),
+      messages: [DESCRIBE_CALL, batch, textMessage(prose)],
+    });
+
+    const reply = await dataAgent.ask({ message: "¿Quién tiene más?" });
+
+    expect(requests).toHaveLength(3);
+    expect(reply.text).toBe(expected);
   });
 
   it("still names the labels in a later question", async () => {

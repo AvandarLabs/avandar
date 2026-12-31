@@ -225,8 +225,7 @@ export function getDataAgentReplyTextFromMessages(
     .join("\n")
     .trim();
   const reply = text || summary;
-  // "Nobody matches" also rests on which labels were counted.
-  return outcome?.kind === "empty"
+  return outcome?.kind === "empty" || outcome?.kind === "rows"
     ? nameCountedLabels({ text: reply, columns: countedColumns })
     : reply;
 }
