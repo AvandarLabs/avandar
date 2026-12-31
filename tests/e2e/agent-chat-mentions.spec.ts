@@ -244,7 +244,8 @@ test.describe("agent context in the chat", () => {
         context: { conversationDatasetIds: string[]; [key: string]: unknown };
         [key: string]: unknown;
       };
-      const { conversationDatasetIds, ...remainingContext } = parsedBody.context;
+      const { conversationDatasetIds, ...remainingContext } =
+        parsedBody.context;
       expect(conversationDatasetIds).toEqual([datasetId]);
       expect(
         JSON.stringify({ ...parsedBody, context: remainingContext }),
