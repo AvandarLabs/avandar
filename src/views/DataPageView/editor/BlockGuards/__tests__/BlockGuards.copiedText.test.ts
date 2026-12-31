@@ -137,6 +137,15 @@ function _select(editor: Editor, [from, to]: Range): void {
   });
 }
 
+/** Selects the whole block that starts at `position`. */
+function _selectBlock(editor: Editor, position: number): void {
+  editor.view.dispatch(
+    editor.state.tr.setSelection(
+      NodeSelection.create(editor.state.doc, position),
+    ),
+  );
+}
+
 /** Copies or cuts as someone does, and returns the copied HTML. */
 function _take(editor: Editor, type: "copy" | "cut"): string {
   const clipboardData = new DataTransfer();
@@ -189,12 +198,17 @@ function _bullets(...texts: string[]): object {
   };
 }
 
+/** What the written item holds, as the page starts out. */
+const WRITTEN_ITEM = ["alpha", "omega", UNO_DOS, "tail"];
+
 /** What is copied from the written item, and what it reads as once pasted. */
 const ITEM_COPIES: ReadonlyArray<{
   name: string;
   range: Range;
   /** The lines that pasting at the end of a line `before` gives. */
   pasted: (before: string) => unknown[];
+  /** What cutting it leaves above the last line of the written item. */
+  left: unknown[];
 }> = [
   {
     name: "a word",
@@ -205,6 +219,7 @@ const ITEM_COPIES: ReadonlyArray<{
     pasted: (before) => {
       return [`${before}lp`];
     },
+    left: ["aha", "omega", UNO_DOS],
   },
   {
     name: "one line",
@@ -215,6 +230,7 @@ const ITEM_COPIES: ReadonlyArray<{
     pasted: (before) => {
       return [`${before}alpha`];
     },
+    left: ["", "omega", UNO_DOS],
   },
   {
     name: "two lines",
@@ -225,6 +241,7 @@ const ITEM_COPIES: ReadonlyArray<{
     pasted: (before) => {
       return [`${before}pha`, "om"];
     },
+    left: ["alega", UNO_DOS],
   },
   {
     name: "a line with a list",
@@ -235,6 +252,7 @@ const ITEM_COPIES: ReadonlyArray<{
     pasted: (before) => {
       return [`${before}ega`, _bullets("un")];
     },
+    left: ["alpha", "omo", _bullets("dos")],
   },
 ];
 
@@ -304,7 +322,7 @@ describe("BlockGuards when pasting text copied inside a canvas item", () => {
 
   it.each(ITEM_COPIES)(
     "pastes $name that was cut at the cursor",
-    ({ range, pasted }) => {
+    ({ range, pasted, left }) => {
       const editor = _createEditor();
       _select(editor, range);
       const html = _take(editor, "cut");
@@ -315,9 +333,11 @@ describe("BlockGuards when pasting text copied inside a canvas item", () => {
       editor.view.pasteHTML(html);
 
       expect(_blockNames(editor)).toEqual(PAGE_BLOCKS);
-      const items = _itemsOf(editor) as unknown[][];
-      expect(items).toHaveLength(3);
-      expect(items[0]!.slice(-pasted("tail").length)).toEqual(pasted("tail"));
+      expect(_itemsOf(editor)).toEqual([
+        [...left, ...pasted("tail")],
+        ["beta"],
+        [""],
+      ]);
     },
   );
 
@@ -402,11 +422,7 @@ describe("BlockGuards when pasting text copied inside a canvas item", () => {
         .reduce((total, node) => {
           return total + node.nodeSize;
         }, 0);
-      editor.view.dispatch(
-        editor.state.tr.setSelection(
-          NodeSelection.create(editor.state.doc, position),
-        ),
-      );
+      _selectBlock(editor, position);
       const html = _take(editor, "copy");
       _select(editor, [
         ["beta", 2],
@@ -422,4 +438,48 @@ describe("BlockGuards when pasting text copied inside a canvas item", () => {
       expect(_itemsOf(editor)[1]).toEqual(["beta"]);
     },
   );
+
+  it("pastes lines from an item below a selected area", () => {
+    const editor = _createEditor();
+    _select(editor, [
+      ["alpha", 2],
+      ["omega", 2],
+    ]);
+    const html = _take(editor, "copy");
+    _selectBlock(editor, 0);
+    editor.view.pasteHTML(html);
+
+    expect(_blockNames(editor)).toEqual([
+      "canvasArea",
+      "paragraph",
+      "paragraph",
+      ...PAGE_BLOCKS.slice(1),
+    ]);
+    expect(_itemsOf(editor)).toEqual([WRITTEN_ITEM, ["beta"], [""]]);
+    expect(
+      editor.state.doc.children.slice(1, 3).map((node) => {
+        return node.textContent;
+      }),
+    ).toEqual(["pha", "om"]);
+  });
+
+  it("pastes a whole item as another item of the area", () => {
+    const editor = _createEditor();
+    // The first item starts right inside the area.
+    _selectBlock(editor, 1);
+    const html = _take(editor, "copy");
+    _select(editor, [
+      ["beta", 2],
+      ["beta", 2],
+    ]);
+    editor.view.pasteHTML(html);
+
+    expect(_blockNames(editor)).toEqual(PAGE_BLOCKS);
+    expect(_itemsOf(editor)).toEqual([
+      WRITTEN_ITEM,
+      ["beta"],
+      [""],
+      WRITTEN_ITEM,
+    ]);
+  });
 });
