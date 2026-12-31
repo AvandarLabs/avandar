@@ -1,4 +1,5 @@
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
+import type { User } from "$/models/User/User";
 import type { DataPage } from "$/models/DataPage/DataPage";
 
 /** Loads the stored pictures for one page, with its own cache identity. */
@@ -9,13 +10,13 @@ export type DataPagePictureSource = {
 
 /** Lets a draft editor load pictures by their file ID in the page's folder. */
 export function createDraftPictureSource(
-  options: Readonly<{ dataPageId: DataPage.Id }>,
+  options: Readonly<{ dataPageId: DataPage.Id; expectedAccountId?: User.Id }>,
 ): DataPagePictureSource {
-  const { dataPageId } = options;
+  const { dataPageId, expectedAccountId } = options;
   return {
-    id: `draft:${dataPageId}`,
+    id: `draft:${dataPageId}:${expectedAccountId ?? ""}`,
     load: (fileId) => {
-      return DataPagePictureClient.download({ dataPageId, fileId });
+      return DataPagePictureClient.download({ dataPageId, fileId, expectedAccountId });
     },
   };
 }

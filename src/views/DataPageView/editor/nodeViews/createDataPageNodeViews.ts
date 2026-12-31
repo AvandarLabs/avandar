@@ -3,6 +3,7 @@ import { BoxNodeView } from "@/views/DataPageView/editor/nodeViews/BoxNodeView/B
 import { ColumnNodeView } from "@/views/DataPageView/editor/nodeViews/ColumnNodeView/ColumnNodeView";
 import { createGadgetNodeView } from "@/views/DataPageView/editor/nodeViews/createGadgetNodeView/createGadgetNodeView";
 import { createRowNodeView } from "@/views/DataPageView/editor/nodeViews/createRowNodeView";
+import { PictureBlockView } from "@/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView";
 import { LockedBlockNodeView } from "@/views/DataPageView/editor/nodeViews/LockedBlockNodeView/LockedBlockNodeView";
 import type { DataPageNodeViewContext } from "@/views/DataPageView/editor/nodeViews/DataPageNodeViewContext.types";
 import type { NodeViewRenderer } from "@tiptap/core";
@@ -20,6 +21,10 @@ export function createDataPageNodeViews(
     container: BoxNodeView.create(),
     cellContainer: BoxNodeView.create(),
     gadget: createGadgetNodeView(context),
+    image: ReactNodeViewRenderer(PictureBlockView, {
+      attrs: ({ node }) => ({ "data-tile-id": node.attrs.id ?? "" }),
+      stopEvent: ({ event }) => !(event instanceof DragEvent),
+    }),
     lockedBlock: ReactNodeViewRenderer(LockedBlockNodeView),
   };
 }

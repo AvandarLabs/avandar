@@ -1,0 +1,11 @@
+.block { position: relative; }
+.frame { position: relative; }
+.change { position: absolute; inset: 0; border: 0; background: transparent; cursor: pointer; }
+.change:focus-visible { outline: 1px solid var(--ava-border-focus); outline-offset: 4px; }
+[class~="ProseMirror-selectednode"] > .block { outline: 1px solid var(--selected-border, var(--ava-border-focus)); outline-offset: 4px; }
+[data-lone-drawing] .block { block-size: 100%; display: flex; flex-direction: column; outline: none; }
+[data-lone-drawing] .content { flex: 1; min-block-size: 0; display: flex; flex-direction: column; }
+[data-lone-drawing] .frame { flex: 1; min-block-size: 0; }
+
+.error { color: var(--mantine-color-error); font-size: 13px; }
+.error button { border: 0; background: transparent; color: var(--mantine-color-primary-7); cursor: pointer; }

@@ -8,11 +8,13 @@ import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/use
 import type { PageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import type { DataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
 import type { WidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
+import type { PictureUploads } from "@/views/DataPageView/pictures/PictureUploads/PictureUploads";
 import type { Editor } from "@tiptap/react";
 
 /** The loaded editor's save controls, kept by DataPageView across reloads. */
 export type DataPageEditorGuardControls = {
   saving: DataPageSaving;
+  pictures: PictureUploads;
   holdCurrentVersion: () => void;
 };
 

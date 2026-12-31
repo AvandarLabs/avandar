@@ -43,7 +43,7 @@ function _getBucket(): PictureBucket {
 }
 
 async function _upload(
-  options: Readonly<{ dataPageId: DataPage.Id; file: Blob }>,
+  options: Readonly<{ dataPageId: DataPage.Id; file: Blob; expectedAccountId?: User.Id }>,
 ): Promise<
   | { status: "stored"; fileId: string; width: number; height: number }
   | { status: "refused"; reason: PictureRefusal }
@@ -51,7 +51,11 @@ async function _upload(
   if (isDesktop()) {
     throw new PicturesNeedWebError();
   }
-  const { dataPageId, file } = options;
+  const { dataPageId, file, expectedAccountId } = options;
+  const session = await AuthClient.getCurrentSession();
+  if (!session || (expectedAccountId !== undefined && session.user.id !== expectedAccountId)) {
+    throw new Error("The picture's account is no longer signed in");
+  }
   const prepared = await PictureFiles.prepare(file);
   if (prepared.status === "refused") {
     return prepared;
@@ -59,18 +63,30 @@ async function _upload(
   const { blob, type, width, height } = prepared.picture;
   const fileId = DataPagePictures.makeFileId(type);
   const path = DataPagePictures.getDraftPath({ dataPageId, fileId });
-  await _getBucket().upload(path, blob, { contentType: type, upsert: false });
+  if ((await AuthClient.getCurrentSession())?.user.id !== session.user.id) {
+    throw new Error("The picture's account is no longer signed in");
+  }
+  const bucket = _getBucket().setHeader("Authorization", `Bearer ${session.access_token}`);
+  await bucket.upload(path, blob, { contentType: type, upsert: false });
   return { status: "stored", fileId, width, height };
 }
 
 async function _download(
-  options: Readonly<{ dataPageId: DataPage.Id; fileId: string }>,
+  options: Readonly<{ dataPageId: DataPage.Id; fileId: string; expectedAccountId?: User.Id }>,
 ): Promise<Blob> {
   if (isDesktop()) {
     throw new PicturesNeedWebError();
   }
   const path = DataPagePictures.getDraftPath(options);
-  const { data } = await _getBucket().download(path);
+  let bucket = _getBucket();
+  if (options.expectedAccountId !== undefined) {
+    const session = await AuthClient.getCurrentSession();
+    if (session?.user.id !== options.expectedAccountId) {
+      throw new Error("The picture's account is no longer signed in");
+    }
+    bucket = bucket.setHeader("Authorization", `Bearer ${session.access_token}`);
+  }
+  const { data } = await bucket.download(path);
   if (data === null) {
     throw new Error("The stored picture could not be downloaded");
   }

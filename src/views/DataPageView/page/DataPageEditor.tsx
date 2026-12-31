@@ -9,6 +9,8 @@ import { PageNotice } from "@/views/DataPageView/page/PageNotice/PageNotice";
 import { PageSheet } from "@/views/DataPageView/page/PageSheet/PageSheet";
 import { useDataPageEditor } from "@/views/DataPageView/page/useDataPageEditor";
 import { useDataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
+import { useConnectPictures } from "@/views/DataPageView/pictures/useConnectPictures";
+import type { User } from "$/models/User/User";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
 import type {
@@ -20,6 +22,7 @@ import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/use
 import type { ContextType, ReactNode } from "react";
 
 type Props = {
+  expectedAccountId?: User.Id;
   startInTitle?: boolean;
   onGuardControls: (controls: DataPageEditorGuardControls | undefined) => void;
   askToDropHeldVersion: (id: string) => void;
@@ -63,11 +66,11 @@ function useEditorGuardControls(
     }
   }, [saving.status, holdCurrentVersion]);
   useLayoutEffect(() => {
-    onGuardControls({ saving, holdCurrentVersion });
+    onGuardControls({ saving, pictures: editor.storage.pictureFiles.uploads, holdCurrentVersion });
     return () => {
       return onGuardControls(undefined);
     };
-  }, [onGuardControls, saving, holdCurrentVersion]);
+  }, [onGuardControls, saving, holdCurrentVersion, editor]);
 }
 
 type EditorSessionOptions = {
@@ -140,6 +143,7 @@ export function DataPageEditor({
   onOpenCopy,
   isReadOnly = false,
   startInTitle = false,
+  expectedAccountId,
   ...sessionOptions
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
@@ -151,6 +155,7 @@ export function DataPageEditor({
       document.querySelector<HTMLElement>("[data-page-title]")?.focus();
     },
   });
+  useConnectPictures({ editor, page: sessionOptions.page, expectedAccountId });
   const saving = useDataPageSaving({ editor, store, revision, isReadOnly });
   useEditorGuardControls({ editor, saving, heldVersions, onGuardControls });
   const session = useEditorSession({

@@ -51,7 +51,11 @@ function _chooseItem(options: {
   }
   const position = cleanPosition ?? getDataPageBlockPosition(tr.selection);
   if (position !== undefined) {
-    insertDataPageBlock(tr, { block: item.makeBlock(), position });
+    const block = item.makeBlock();
+    const inserted = insertDataPageBlock(tr, { block, position });
+    if (inserted !== undefined && block.type === "image") {
+      editor.storage.pictureFiles?.pendingAdditions.add(block.id);
+    }
   }
   view.dispatch(closeHistory(tr).scrollIntoView());
   view.focus();

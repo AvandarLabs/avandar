@@ -1,0 +1,4 @@
+.description { display: flex; flex-direction: column; gap: 2px; }
+.description input { border: 0; border-radius: 6px; background: transparent; padding: 6px 8px; font: inherit; font-size: 14px; }
+.description input:hover, .description input:focus { background: var(--mantine-color-neutral-0); }
+.description span { padding-inline: 8px; color: var(--mantine-color-dimmed); font-size: 13px; }

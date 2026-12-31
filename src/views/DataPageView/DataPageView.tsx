@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isDesktop } from "$/platform/isDesktop";
+import { createDraftPictureSource } from "@/clients/dataPages/pictures/DataPagePictureSource";
+import { DataPagePictureSourceContext } from "@/views/DataPageView/pictures/DataPagePictureSourceContext";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { pageReloads } from "@/views/DataPageView/notices/ReloadNotice/pageReloads";
 import { useHeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
@@ -7,6 +10,7 @@ import { useGuardUnsavedPage } from "@/views/DataPageView/storage/useGuardUnsave
 import { useLoadedDataPage } from "@/views/DataPageView/storage/useLoadedDataPage/useLoadedDataPage";
 import { DataPageEditorContent } from "./DataPageEditorContent";
 import type { DataPage } from "$/models/DataPage/DataPage";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { CopiedDataPage } from "@/clients/dataPages/drafts/copyDataPage/copyDataPage";
 import type { DataPageEditorGuardControls } from "@/views/DataPageView/page/DataPageEditorSession";
@@ -88,6 +92,10 @@ function usePageEditorGuard(
   const saving = useEditorSavingBridge(controls);
   const guard = useGuardUnsavedPage({
     saving,
+    pictures: {
+      getWorkingCount: () => controls.current?.pictures.getWorkingCount() ?? 0,
+      waitUntilIdle: () => controls.current?.pictures.waitUntilIdle() ?? Promise.resolve(),
+    },
     heldVersions,
     isActive,
     guardSignOut,
@@ -100,11 +108,11 @@ function usePageEditorGuard(
 }
 
 function useEditorPage(
-  options: Readonly<Pick<Props, "store" | "page" | "onReady">>,
+  options: Readonly<Pick<Props, "store" | "page" | "onReady"> & { accountId: User.Id | undefined }>,
 ): ReturnType<typeof useLoadedDataPage> & { isActive: boolean } {
   const { store, page, onReady } = options;
   const user = useCurrentUser();
-  const [accountId] = useState(user?.id);
+  const accountId = options.accountId;
   const isActive =
     page === undefined || (accountId !== undefined && accountId === user?.id);
   const { loading, attempt, onLoadAgain } = useLoadedDataPage({
@@ -140,7 +148,11 @@ export function DataPageView({
   onCopiesSaved,
   startInTitle,
 }: Readonly<Props>): ReactNode {
+  const user = useCurrentUser();
+  const [accountId] = useState(user?.id);
+  const source = useMemo(() => page && accountId && !isDesktop() ? createDraftPictureSource({ dataPageId: page.dataPageId, expectedAccountId: accountId }) : undefined, [page?.dataPageId, accountId]);
   const { loading, attempt, onLoadAgain, isActive } = useEditorPage({
+    accountId,
     store,
     page,
     onReady,
@@ -154,6 +166,7 @@ export function DataPageView({
   });
   return (
     <>
+      <DataPagePictureSourceContext.Provider value={source}>
       <DataPageEditorContent
         loading={loading}
         attempt={attempt}
@@ -161,6 +174,7 @@ export function DataPageView({
         page={page}
         editorProps={{
           store,
+          expectedAccountId: accountId,
           startInTitle,
           heldVersions,
           onOpenCopy,
@@ -169,6 +183,7 @@ export function DataPageView({
           isLeaveDialogActive: guard.isDialogActive,
         }}
       />
+      </DataPagePictureSourceContext.Provider>
       <LeavePageDialog {...guard.dialogProps} />
     </>
   );

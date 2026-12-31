@@ -101,6 +101,17 @@ beforeEach(() => {
 });
 
 describe("DataPagePictureClient.upload", () => {
+  it("does not send bytes when the account switches during preparation", async () => {
+    const preparation = Promise.withResolvers<Awaited<ReturnType<typeof PictureFiles.prepare>>>();
+    prepare.mockReturnValueOnce(preparation.promise);
+    const upload = DataPagePictureClient.upload({ dataPageId: PAGE_ID, file: CHOSEN, expectedAccountId: ACCOUNT_ID });
+    await vi.waitFor(() => expect(prepare).toHaveBeenCalled());
+    getCurrentSession.mockResolvedValue(OTHER_SESSION);
+    preparation.resolve(PREPARED);
+    await expect(upload).rejects.toThrow();
+    expect(bucket.upload).not.toHaveBeenCalled();
+  });
+
   it("stores the redrawn bytes under a new name with their actual format", async () => {
     const result = await DataPagePictureClient.upload({
       dataPageId: PAGE_ID,
@@ -120,6 +131,7 @@ describe("DataPagePictureClient.upload", () => {
       throw new Error("Expected the picture to be stored");
     }
     expect(storageFrom).toHaveBeenCalledExactlyOnceWith("data-page-pictures");
+    expect(bucket.setHeader).toHaveBeenCalledWith("Authorization", "Bearer owner-token");
     expect(bucket.upload).toHaveBeenCalledExactlyOnceWith(
       `${PAGE_ID}/${result.fileId}`,
       REDRAWN,
@@ -505,6 +517,17 @@ describe("DataPagePictureClient.deleteAll", () => {
 });
 
 describe("draft picture sources", () => {
+  it("pins editor reads and cache identity to the opening account", async () => {
+    bucket.download.mockResolvedValue({ data: REDRAWN, error: null });
+    const source = createDraftPictureSource({ dataPageId: PAGE_ID, expectedAccountId: ACCOUNT_ID });
+    expect(source.id).not.toBe(createDraftPictureSource({ dataPageId: PAGE_ID, expectedAccountId: OTHER_SESSION.user.id as User.Id }).id);
+    await expect(source.load(PNG_ID)).resolves.toBe(REDRAWN);
+    expect(bucket.setHeader).toHaveBeenCalledWith("Authorization", "Bearer owner-token");
+    getCurrentSession.mockResolvedValue(OTHER_SESSION);
+    await expect(source.load(PNG_ID)).rejects.toThrow();
+    expect(bucket.download).toHaveBeenCalledTimes(1);
+  });
+
   it("loads the private picture as a blob and gives each draft its own cache identity", async () => {
     bucket.download.mockResolvedValueOnce({ data: REDRAWN, error: null });
     const source = createDraftPictureSource({ dataPageId: PAGE_ID });

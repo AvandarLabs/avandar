@@ -6,7 +6,8 @@ import type { ReactNode } from "react";
 /** The question waiting for an author before dropping edits or leaving. */
 export type LeavePageQuestion =
   | { kind: "held"; ids: string[] }
-  | { kind: "unsaved" };
+  | { kind: "unsaved" }
+  | { kind: "pictures"; count: number };
 
 type Props = {
   question: LeavePageQuestion | undefined;
@@ -29,7 +30,7 @@ export function LeavePageDialog({
   ...choices
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const count = question?.kind === "held" ? question.ids.length : 0;
+  const count = question?.kind === "held" ? question.ids.length : question?.kind === "pictures" ? question.count : 0;
   const held = question?.kind === "held";
   return (
     <Modal
@@ -43,6 +44,8 @@ export function LeavePageDialog({
             one="Keep your version?"
             other="Keep your # versions?"
           />
+        ) : question?.kind === "pictures" ? (
+          <Plural value={count} one="A picture is still being added" other="# pictures are still being added" />
         ) : (
           t`We couldn't confirm your last save`
         )
@@ -54,6 +57,7 @@ export function LeavePageDialog({
     >
       <LeavePageDialogContent
         held={held}
+        pictures={question?.kind === "pictures"}
         count={count}
         isWorking={isWorking}
         onStay={onStay}

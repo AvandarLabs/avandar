@@ -5,6 +5,7 @@ import { SavedPageSignOutGuard } from "@/lib/auth/SavedPageSignOutGuard";
 import { useCopyChoices } from "./useCopyChoices";
 import type { LeavePageDialog, LeavePageQuestion } from "./LeavePageDialog";
 import type { CopiedDataPage } from "@/clients/dataPages/drafts/copyDataPage/copyDataPage";
+import type { PictureUploads } from "@/views/DataPageView/pictures/PictureUploads/PictureUploads";
 import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
 import type { DataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
 import type {
@@ -28,6 +29,7 @@ type PendingQuestion = {
 
 type UseGuardUnsavedPageOptions = {
   saving: DataPageSaving;
+  pictures: Pick<PictureUploads, "getWorkingCount" | "waitUntilIdle">;
   heldVersions: HeldVersions;
   isActive?: boolean;
   guardSignOut?: boolean;
@@ -124,6 +126,7 @@ async function _saveBeforeLeaving(
   options: Readonly<{
     latest: GuardOptionsRef;
     mounted: RefObject<boolean>;
+    picturesOnly?: boolean;
   }>,
 ): Promise<Awaited<ReturnType<DataPageSaving["saveNow"]>> | undefined> {
   const { latest, mounted } = options;
@@ -148,10 +151,23 @@ async function _saveBeforeLeaving(
     }
     return result;
   };
-  const result = await Promise.race([saveLatest(), timeout]);
+  let saved: Awaited<ReturnType<DataPageSaving["saveNow"]>> | undefined;
+  const work = async () => {
+    const shouldWait = !options.picturesOnly &&
+      latest.current.saving.getSnapshot().status !== "refused" &&
+      latest.current.pictures.getWorkingCount() > 0;
+    const idle = shouldWait ? latest.current.pictures.waitUntilIdle() : undefined;
+    saved = await saveLatest();
+    if (!idle || saved.status !== "saved" || !waiting || !mounted.current) return saved;
+    await idle;
+    if (!waiting || !mounted.current) return saved;
+    saved = await saveLatest();
+    return saved;
+  };
+  const result = await Promise.race([work(), timeout]);
   waiting = false;
   clearTimeout(timer);
-  return result;
+  return result ?? (saved?.status === "saved" && latest.current.saving.getSnapshot().status === "saved" ? saved : undefined);
 }
 
 type NavigationGuardOptions = {
@@ -167,10 +183,11 @@ async function _shouldStayAfterSave(
   options: Readonly<{
     result: Awaited<ReturnType<DataPageSaving["saveNow"]>> | undefined;
     latest: GuardOptionsRef;
+    mounted: RefObject<boolean>;
     ask: QuestionActions["ask"];
   }>,
-): Promise<boolean> {
-  const { result, latest, ask } = options;
+): Promise<"stay" | "leave" | "continue"> {
+  const { result, latest, mounted, ask } = options;
   if (result?.status === "stale") {
     latest.current.holdCurrentVersion();
   } else if (result?.status !== "saved") {
@@ -179,10 +196,20 @@ async function _shouldStayAfterSave(
       scope: "navigation",
     });
     if (choice === "stay") {
-      return true;
+      return "stay";
     }
   }
-  return false;
+  if (result?.status === "saved" && latest.current.saving.getSnapshot().status === "saved") {
+    const count = latest.current.pictures.getWorkingCount();
+    if (count > 0) {
+      const choice = await ask({ question: { kind: "pictures", count }, scope: "navigation" });
+      if (choice === "stay" || !mounted.current) return "stay";
+      // A completed upload may have changed the document while the question was open.
+      await _saveBeforeLeaving({ latest, mounted, picturesOnly: true });
+      return mounted.current ? "leave" : "stay";
+    }
+  }
+  return "continue";
 }
 
 async function _shouldBlockNavigation(
@@ -208,7 +235,7 @@ async function _shouldBlockNavigation(
     ) {
       return true;
     }
-    if (latest.current.saving.status === "stale") {
+    if (latest.current.saving.getSnapshot().status === "stale") {
       // The on-screen version was among the held versions just settled.
       return false;
     }
@@ -216,8 +243,9 @@ async function _shouldBlockNavigation(
     if (!mounted.current) {
       return true;
     }
-    if (await _shouldStayAfterSave({ result, latest, ask })) {
-      return true;
+    const choice = await _shouldStayAfterSave({ result, latest, mounted, ask });
+    if (choice !== "continue") {
+      return choice === "stay";
     }
     // A background save may have found another conflict during the question.
     const finalHeldChoice = await askAboutHeldVersions();
@@ -259,7 +287,7 @@ function useNavigationGuard(
     });
   }, [ask, askAboutHeldVersions, latest, mounted, pending]);
   const enableBeforeUnload = useCallback(() => {
-    return latest.current.heldVersions.versions.length > 0;
+    return latest.current.heldVersions.versions.length > 0 || latest.current.pictures.getWorkingCount() > 0;
   }, [latest]);
   useBlocker({ shouldBlockFn, enableBeforeUnload, disabled: !isActive });
   useEffect(
