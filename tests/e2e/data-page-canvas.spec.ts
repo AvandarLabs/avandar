@@ -43,6 +43,26 @@ const AREA = {
   ],
 };
 
+function _makeLine(id: string, text: string): DataPageDocument.ParagraphBlock {
+  return { type: "paragraph", id, content: [{ type: "text", text }] };
+}
+
+/** Narrows the window until an area stacks its items. */
+async function _narrowPage(options: {
+  page: Page;
+  area: Locator;
+}): Promise<void> {
+  const { page, area } = options;
+  await page.setViewportSize({ width: 500, height: 900 });
+  // The app's sidebar folds away after the window narrows, and moves the
+  // page. Measure once the area has arrived.
+  await expect
+    .poll(async () => {
+      return (await area.boundingBox())!.x;
+    })
+    .toBeLessThan(80);
+}
+
 /** The page under test, with what these tests do on it. */
 function _createCanvasPage(options: { page: Page; devPage: DevDataPage }) {
   const { page, devPage } = options;
@@ -335,15 +355,8 @@ test.describe("Data page: canvas areas", () => {
     });
     const canvas = _createCanvasPage({ page, devPage });
 
-    await page.setViewportSize({ width: 500, height: 900 });
+    await _narrowPage({ page, area: canvas.getBlock("area") });
 
-    // The app's sidebar folds away after the window narrows, and moves the
-    // page. Measure once the area has arrived.
-    await expect
-      .poll(async () => {
-        return (await canvas.getBlock("area").boundingBox())!.x;
-      })
-      .toBeLessThan(80);
     const note = await getPointIn(canvas.getBlock("note"), { x: 0, y: 1 });
     const chart = await getPointIn(canvas.getBlock("chart"), { x: 0, y: 0 });
     expect(chart.y).toBeGreaterThan(note.y);
@@ -354,4 +367,51 @@ test.describe("Data page: canvas areas", () => {
     await page.keyboard.press("ArrowDown");
     expect(await canvas.getItem("note")).toMatchObject({ x: 60, y: 40 });
   });
+
+  for (const { name, items } of [
+    { name: "a filled area", items: AREA.items },
+    { name: "an empty area", items: [] },
+  ]) {
+    test(`a block dropped on ${name} lands on it, or beside it when narrow`, async ({
+      page,
+      e2eWorkerDb,
+    }) => {
+      const devPage = await openDevDataPage(page, {
+        e2eWorkerDb,
+        blocks: [
+          _makeLine("first", "Above the area"),
+          { ...AREA, items },
+          _makeLine("last", "Below the area"),
+        ],
+      });
+      const canvas = _createCanvasPage({ page, devPage });
+      const area = canvas.getBlock("area");
+      const getIds = async () => {
+        return (await devPage.read()).blocks.map(({ id }) => {
+          return id;
+        });
+      };
+      const dropOnArea = async (id: string, y: number) => {
+        await dragBlock(page, {
+          block: canvas.getBlock(id),
+          getTarget: () => {
+            return getPointIn(area, { x: 0.3, y });
+          },
+        });
+      };
+
+      await dropOnArea("last", 0.8);
+      expect(await getIds()).toEqual(["first", "area"]);
+      expect(await canvas.getItems()).toHaveLength(items.length + 1);
+      await page.keyboard.press("ControlOrMeta+z");
+
+      await _narrowPage({ page, area });
+      await dropOnArea("last", 0.25);
+      expect(await getIds()).toEqual(["first", "last", "area"]);
+      await page.keyboard.press("ControlOrMeta+z");
+      await dropOnArea("first", 0.75);
+      expect(await getIds()).toEqual(["area", "first", "last"]);
+      expect(await canvas.getItems()).toHaveLength(items.length);
+    });
+  }
 });
