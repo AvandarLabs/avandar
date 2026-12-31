@@ -7,7 +7,7 @@ set search_path to extensions, public;
 -- These tests issue SQL deletes as the Storage API does.
 set local storage.allow_delete_query to 'true';
 
-select plan(73);
+select plan(76);
 
 select is(
   public.util__data_page_picture_page_id (
@@ -107,11 +107,28 @@ values
   ('dd004001-0000-4000-8000-000000000001'::uuid, 'dd001001-0000-4000-8000-000000000001'::uuid, 'data_page'::public.resource_type, 'dd005001-0000-4000-8000-000000000001'::uuid, 'user'::public.share_principal_type, 'dd000003-0000-4000-8000-000000000003'::uuid, 'viewer'::public.role_level),
   ('dd004002-0000-4000-8000-000000000002'::uuid, 'dd001001-0000-4000-8000-000000000001'::uuid, 'data_page'::public.resource_type, 'dd005002-0000-4000-8000-000000000002'::uuid, 'user'::public.share_principal_type, 'dd000004-0000-4000-8000-000000000004'::uuid, 'editor'::public.role_level);
 
-insert into storage.objects (bucket_id, name, owner)
+insert into storage.objects (bucket_id, name, owner, created_at)
+select
+  'data-page-pictures', page_id || '/dd0a0001-0000-4000-8000-000000000001.jpg',
+  'dd000001-0000-4000-8000-000000000001', now() - interval '25 hours'
+from (values
+  ('dd005001-0000-4000-8000-000000000001'),
+  ('dd005002-0000-4000-8000-000000000002'),
+  ('dd005005-0000-4000-8000-000000000005')
+) as pages(page_id);
+
+-- Backdate saved drafts in the fixture. Actual saves still set the server time.
+alter table public.data_pages__drafts disable trigger tr__data_pages__drafts__guard_revision;
+insert into public.data_pages__drafts (data_page_id, document, revision, updated_at)
 values
-  ('data-page-pictures', 'dd005001-0000-4000-8000-000000000001/dd0a0001-0000-4000-8000-000000000001.jpg', 'dd000001-0000-4000-8000-000000000001'),
-  ('data-page-pictures', 'dd005002-0000-4000-8000-000000000002/dd0a0001-0000-4000-8000-000000000001.jpg', 'dd000001-0000-4000-8000-000000000001'),
-  ('data-page-pictures', 'dd005005-0000-4000-8000-000000000005/dd0a0001-0000-4000-8000-000000000001.jpg', 'dd000001-0000-4000-8000-000000000001');
+  ('dd005001-0000-4000-8000-000000000001',
+    '{"pictures":["dd0a0002-0000-4000-8000-000000000002.jpg","dd0a0004-0000-4000-8000-000000000004.jpg","dd0a0005-0000-4000-8000-000000000005.jpg","dd0a0006-0000-4000-8000-000000000006.jpg","dd0a0007-0000-4000-8000-000000000007.jpg","dd0a0008-0000-4000-8000-000000000008.jpg"]}',
+    1, now() - interval '25 hours'),
+  ('dd005002-0000-4000-8000-000000000002', '{}', 1, now() - interval '25 hours'),
+  ('dd005005-0000-4000-8000-000000000005',
+    '{"header":{"logo":{"picture":{"fileId":"dd0a0002-0000-4000-8000-000000000002.webp"}}}}',
+    1, now() - interval '25 hours');
+alter table public.data_pages__drafts enable trigger tr__data_pages__drafts__guard_revision;
 
 -- Even when the page is public, its draft pictures require draft access.
 set local role authenticated;
@@ -416,14 +433,21 @@ select lives_ok(
 
 reset role;
 
-insert into public.data_pages__drafts (data_page_id, document, revision)
-values (
-  'dd005001-0000-4000-8000-000000000001',
-  '{"pictures":["dd0a0002-0000-4000-8000-000000000002.jpg","dd0a0004-0000-4000-8000-000000000004.jpg","dd0a0005-0000-4000-8000-000000000005.jpg","dd0a0006-0000-4000-8000-000000000006.jpg","dd0a0007-0000-4000-8000-000000000007.jpg","dd0a0008-0000-4000-8000-000000000008.jpg"]}',
-  1
-);
-insert into storage.objects (bucket_id, name)
-values ('data-page-pictures', 'dd005001-0000-4000-8000-000000000001/dd0a0003-0000-4000-8000-000000000003.jpg');
+update storage.objects set created_at = now() - interval '25 hours'
+where bucket_id = 'data-page-pictures'
+  and name in (
+    'dd005001-0000-4000-8000-000000000001/dd0a0002-0000-4000-8000-000000000002.jpg',
+    'dd005002-0000-4000-8000-000000000002/dd0a0002-0000-4000-8000-000000000002.png'
+  );
+
+insert into storage.objects (bucket_id, name, created_at)
+values
+  ('data-page-pictures', 'dd005001-0000-4000-8000-000000000001/dd0a0003-0000-4000-8000-000000000003.jpg', now() - interval '25 hours'),
+  ('data-page-pictures', 'dd005001-0000-4000-8000-000000000001/dd0a0009-0000-4000-8000-000000000009.jpg', now() - interval '23 hours'),
+  ('data-page-pictures', 'dd005001-0000-4000-8000-000000000001/dd0a0010-0000-4000-8000-000000000010.jpg', now() - interval '25 hours');
+
+delete from public.data_pages__drafts
+where data_page_id = 'dd005002-0000-4000-8000-000000000002';
 
 set local role authenticated;
 set local "request.jwt.claims" to '{"sub":"dd000001-0000-4000-8000-000000000001"}';
@@ -438,6 +462,33 @@ select results_eq(
     returning name$$,
   array['dd005001-0000-4000-8000-000000000001/dd0a0003-0000-4000-8000-000000000003.jpg'],
   'a picture cleanup batch keeps the current draft file and removes an unreferenced one'
+);
+
+select is_empty(
+  $$delete from storage.objects
+    where bucket_id = 'data-page-pictures'
+      and name = 'dd005001-0000-4000-8000-000000000001/dd0a0009-0000-4000-8000-000000000009.jpg'
+    returning name$$,
+  'a picture less than a day old remains when the draft is old'
+);
+
+update public.data_pages__drafts set revision = 2
+where data_page_id = 'dd005001-0000-4000-8000-000000000001';
+
+select is_empty(
+  $$delete from storage.objects
+    where bucket_id = 'data-page-pictures'
+      and name = 'dd005001-0000-4000-8000-000000000001/dd0a0010-0000-4000-8000-000000000010.jpg'
+    returning name$$,
+  'an old unreferenced picture remains when the draft was recently saved'
+);
+
+select is_empty(
+  $$delete from storage.objects
+    where bucket_id = 'data-page-pictures'
+      and name = 'dd005002-0000-4000-8000-000000000002/dd0a0002-0000-4000-8000-000000000002.png'
+    returning name$$,
+  'an old picture remains when an existing page has no saved draft'
 );
 
 reset role;
@@ -547,13 +598,6 @@ select results_eq(
 );
 
 reset role;
-
-insert into public.data_pages__drafts (data_page_id, document, revision)
-values (
-  'dd005005-0000-4000-8000-000000000005',
-  '{"header":{"logo":{"picture":{"fileId":"dd0a0002-0000-4000-8000-000000000002.webp"}}}}',
-  1
-);
 
 set local role service_role;
 set local "request.jwt.claims" to '{}';

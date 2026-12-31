@@ -199,9 +199,10 @@ create trigger tr__objects__guard_draft_picture_insert before insert on storage.
 execute function private.data_pages__guard_draft_picture_insert ();
 
 /**
- * Keeps a file referenced by the committed draft out of the Storage delete
- * result. Storage removes bytes only for the metadata rows it deletes.
- * Page deletion and service-role maintenance can remove referenced files.
+ * Keeps draft pictures out of ordinary Storage deletes until both the file
+ * and the saved draft are over a day old and the draft omits the file.
+ * Storage removes bytes only for the metadata rows it deletes.
+ * Page deletion and service-role maintenance bypass these conditions.
  */
 create or replace function private.data_pages__guard_draft_picture_delete () returns trigger language plpgsql security definer
 set
@@ -211,6 +212,8 @@ declare
   v_transition public.data_page_snapshot_transition_kind;
   v_claim_revision uuid;
   v_document jsonb;
+  v_draft_updated_at timestamptz;
+  v_cutoff timestamptz;
 begin
   if current_setting('role', true) = 'service_role' then
     return old;
@@ -236,10 +239,17 @@ begin
     return old;
   end if;
 
-  select d.document into v_document
+  select d.document, d.updated_at into v_document, v_draft_updated_at
   from public.data_pages__drafts d
   where d.data_page_id = v_page_id
   for share;
+
+  -- Read the clock after waiting for any concurrent save.
+  v_cutoff := clock_timestamp() - interval '24 hours';
+  if v_draft_updated_at is null or v_draft_updated_at >= v_cutoff or
+    old.created_at is null or old.created_at >= v_cutoff then
+    return null;
+  end if;
 
   -- Look for the exact JSON string even in a document from a newer editor.
   if strpos(v_document::text, to_jsonb(split_part(old.name, '/', 2))::text) > 0 then

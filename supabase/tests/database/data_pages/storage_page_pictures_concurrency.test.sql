@@ -71,6 +71,12 @@ declare
       '{"header":{"cover":{"picture":{"fileId":"df10a001-0000-4000-8000-000000000001.jpg"}}}}'
     )::text
   $save$;
+  v_save_without_picture text := $save_without_picture$
+    select public.rpc_data_pages__save_draft(
+      'df105001-0000-4000-8000-000000000001', 1,
+      '{"header":{"title":"New title"}}'
+    )::text
+  $save_without_picture$;
   v_create_page text := $create_page$
     insert into public.data_pages (id, workspace_id, owner_id, owner_profile_id, name, config)
     values (
@@ -82,6 +88,7 @@ declare
   v_operations jsonb := jsonb_build_object(
     'upload', v_metadata_write || ' returning name',
     'claim', v_claim, 'collect', v_collect, 'save', v_save,
+    'save_without_picture', v_save_without_picture,
     'create_page', v_create_page, 'delete_workspace', v_workspace_delete
   );
   v_first_pid int;
@@ -127,8 +134,13 @@ begin
   if 'collect' in (p_first, p_second) then
     perform dblink_exec(v_connection, v_upload || $initial$
       ;
-      insert into public.data_pages__drafts (data_page_id, document, revision)
-      values ('df105001-0000-4000-8000-000000000001', '{"header":{}}', 1)
+      update storage.objects set created_at = now() - interval '25 hours'
+      where bucket_id = 'data-page-pictures'
+        and name = 'df105001-0000-4000-8000-000000000001/df10a001-0000-4000-8000-000000000001.jpg';
+      alter table public.data_pages__drafts disable trigger tr__data_pages__drafts__guard_revision;
+      insert into public.data_pages__drafts (data_page_id, document, revision, updated_at)
+      values ('df105001-0000-4000-8000-000000000001', '{"header":{}}', 1, now() - interval '25 hours');
+      alter table public.data_pages__drafts enable trigger tr__data_pages__drafts__guard_revision;
     $initial$);
   end if;
 
@@ -217,7 +229,7 @@ exception when others then
 end;
 $$;
 
-select plan(9);
+select plan(10);
 
 select results_eq(
   $$select * from pg_temp.overlap_data_page_picture_writes('upload', 'claim')$$,
@@ -235,6 +247,12 @@ select results_eq(
   $$select * from pg_temp.overlap_data_page_picture_writes('save', 'collect')$$,
   $$values (true, '2'::text, null::text, true)$$,
   'Storage cleanup waits for a concurrent save restoring the picture and keeps it'
+);
+
+select results_eq(
+  $$select * from pg_temp.overlap_data_page_picture_writes('save_without_picture', 'collect')$$,
+  $$values (true, '2'::text, null::text, true)$$,
+  'Storage cleanup keeps an unused old picture when a text-only save commits ahead of it'
 );
 
 select results_eq(

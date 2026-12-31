@@ -208,6 +208,8 @@ async function _deleteUnused(
 ): Promise<void> {
   const { dataPageId, expectedAccountId } = options;
   const { storedText, revision, draftUpdatedAt } = options;
+  // These checks skip unnecessary requests. Storage checks both ages and the
+  // current draft under locks using the database clock.
   const restCutoff = Date.now() - REST_MS;
   if (isDesktop() || !_isOld({ timestamp: draftUpdatedAt, restCutoff })) {
     return;
