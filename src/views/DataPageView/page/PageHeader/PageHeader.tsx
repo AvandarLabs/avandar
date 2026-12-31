@@ -5,9 +5,10 @@ import { focusDataPage } from "@/views/DataPageView/editor/focusDataPage";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import { OpeningLineInput } from "@/views/DataPageView/page/PageHeader/OpeningLineInput/OpeningLineInput";
 import { PageByline } from "@/views/DataPageView/page/PageHeader/PageByline";
-import { PageCover } from "@/views/DataPageView/page/PageHeader/PageCover";
+import { PageCover } from "@/views/DataPageView/page/PageHeader/PageCover/PageCover";
 import css from "@/views/DataPageView/page/PageHeader/PageHeader.module.css";
-import { PageLogo } from "@/views/DataPageView/page/PageHeader/PageLogo";
+import { PageLogo } from "@/views/DataPageView/page/PageHeader/PageLogo/PageLogo";
+import { AddHeaderPictures } from "@/views/DataPageView/pictures/AddHeaderPictures";
 import { PageTitle } from "@/views/DataPageView/page/PageHeader/PageTitle/PageTitle";
 import type { Editor } from "@tiptap/core";
 import type { ReactNode } from "react";
@@ -53,6 +54,7 @@ export function PageHeader(): ReactNode {
     <header className={css.pageHeader}>
       <PageCover />
       <PageLogo />
+      <AddHeaderPictures />
       <PageTitle input={title} onEnterBody={enterBody} />
       <PageByline />
       {!isReadOnly && !isOpeningLine ? (

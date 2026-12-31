@@ -8,7 +8,7 @@ import css from "./DataPageImage.module.css";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { CSSProperties, ReactNode } from "react";
 
-type Props = { picture: DataPageDocument.Picture; alt: string; width?: number; height?: number; fit?: "contain" | "cover"; className?: string; isOptional?: boolean };
+type Props = { picture: DataPageDocument.Picture; alt: string; width?: number; height?: number; fit?: "contain" | "cover"; className?: string; isOptional?: boolean; onMissingClick?: () => void };
 
 function _useObjectAddress(file: Blob | undefined): string | undefined {
   const [entry, setEntry] = useState<{ file: Blob; address: string }>();
@@ -22,7 +22,7 @@ function _useObjectAddress(file: Blob | undefined): string | undefined {
 }
 
 /** Displays a page picture and its description during failure or offline use. */
-export function DataPageImage({ picture, alt, width, height, fit = "contain", className, isOptional = false }: Props): ReactNode {
+export function DataPageImage({ picture, alt, width, height, fit = "contain", className, isOptional = false, onMissingClick }: Props): ReactNode {
   const { t } = useLingui();
   const source = useContext(DataPagePictureSourceContext);
   const isOnline = useIsOnline();
@@ -42,6 +42,7 @@ export function DataPageImage({ picture, alt, width, height, fit = "contain", cl
   if (isMissing && !hasDescription && isOptional) { return null; }
   if (address === undefined || isMissing) {
     const text = hasDescription ? alt : t`Picture without a description`;
+    if (isMissing && !hasDescription && onMissingClick) { return <button type="button" data-page-picture-placeholder="" className={cx(css.dataPageImagePlace, className)} style={style} onClick={onMissingClick}>{text}</button>; }
     return <div data-page-picture-placeholder="" className={cx(css.dataPageImagePlace, className)} style={style} aria-busy={!isMissing} role={isMissing ? "img" : undefined} aria-label={isMissing ? text : undefined}>{isMissing ? text : null}</div>;
   }
   return <img data-page-picture="" className={cx(css.dataPageImagePicture, className)} style={{ ...style, objectFit: fit }} src={address} alt={alt} width={width} height={height} referrerPolicy="no-referrer" onError={() => { setFailure({ address, hasFailed: true }); }} />;

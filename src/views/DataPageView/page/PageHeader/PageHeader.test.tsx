@@ -259,3 +259,17 @@ it("does not expose the opening trigger on a read-only page", () => {
     editor.destroy();
   }
 });
+
+it.each(["Add a cover picture", "Add a logo"])(
+  "offers %s before the title",
+  (name) => {
+    const { editor, view, title } = _renderHeader();
+    try {
+      const button = view.getByRole("button", { name });
+      expect(button.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    } finally {
+      cleanup();
+      editor.destroy();
+    }
+  },
+);
