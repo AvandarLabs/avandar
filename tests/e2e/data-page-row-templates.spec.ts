@@ -69,10 +69,13 @@ const ROW_NAMES = [
  * How many pixels of two screenshots of the same size differ clearly. Edges of
  * icons may be drawn a little differently each time, which this leaves out.
  */
-async function _countChangedPixels(
-  page: Page,
-  images: readonly [Buffer, Buffer],
-): Promise<number> {
+async function _countChangedPixels({
+  page,
+  images,
+}: Readonly<{
+  page: Page;
+  images: readonly [Buffer, Buffer];
+}>): Promise<number> {
   const sources = images.map((image) => {
     return `data:image/png;base64,${image.toString("base64")}`;
   });
@@ -89,14 +92,15 @@ async function _countChangedPixels(
       }),
     );
     const [first, second] = pixels as [Uint8ClampedArray, Uint8ClampedArray];
-    let count = 0;
-    for (let index = 0; index < first.length; index += 4) {
-      const difference = [0, 1, 2].map((channel) => {
-        return Math.abs(first[index + channel]! - second[index + channel]!);
+    const changes = Array.from({ length: first.length / 4 }, (_, pixel) => {
+      const start = pixel * 4;
+      return [0, 1, 2].some((channel) => {
+        return (
+          Math.abs(first[start + channel]! - second[start + channel]!) > 96
+        );
       });
-      count += Math.max(...difference) > 96 ? 1 : 0;
-    }
-    return count;
+    });
+    return changes.filter(Boolean).length;
   }, sources);
 }
 
@@ -296,7 +300,9 @@ test.describe("Data page: ready-made rows", () => {
     await expect(getBlank(1)).toHaveAttribute("data-placeholder", /\S/);
     expect(await spot.boundingBox()).toEqual(box);
     const after = await page.screenshot({ clip: box });
-    expect(await _countChangedPixels(page, [buttons, after])).toBeLessThan(20);
+    expect(
+      await _countChangedPixels({ page, images: [buttons, after] }),
+    ).toBeLessThan(20);
   });
 
   ROW_NAMES.forEach(({ language, names }) => {
