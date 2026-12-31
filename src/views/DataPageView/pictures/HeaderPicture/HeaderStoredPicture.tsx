@@ -27,7 +27,11 @@ export function HeaderStoredPicture({
         fit={part === "cover" ? "cover" : "contain"}
         className={css.picture}
         isOptional={controls.isReadOnly}
-        onMissingClick={controls.editable ? controls.onChoose : undefined}
+        onMissingClick={
+          controls.editable && controls.unavailable === undefined
+            ? controls.onChoose
+            : undefined
+        }
       />
       {controls.editable ? (
         <PictureChangeMenu

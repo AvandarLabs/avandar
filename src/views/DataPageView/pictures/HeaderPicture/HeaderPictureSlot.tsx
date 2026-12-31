@@ -16,6 +16,12 @@ type Props = {
 /** Displays the cover or logo slot and its available editing controls. */
 export function HeaderPictureSlot({ part, controls }: Props): ReactNode {
   const { editable, value, upload, unavailable, onChoose, onRetry } = controls;
+  const canRemoveEmpty =
+    editable &&
+    !value?.picture &&
+    (value !== undefined ||
+      upload?.status === "failed" ||
+      upload?.status === "refused");
   return (
     <div className={part === "cover" ? css.cover : css.logo}>
       {value?.picture && (!editable || upload?.status !== "working") ? (
@@ -34,7 +40,7 @@ export function HeaderPictureSlot({ part, controls }: Props): ReactNode {
           onRetry={onRetry}
         />
       ) : null}
-      {editable && value && !value.picture ? (
+      {canRemoveEmpty ? (
         <Button
           variant="subtle"
           color="danger"

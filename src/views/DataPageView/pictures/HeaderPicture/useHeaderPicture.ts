@@ -211,7 +211,9 @@ function useHeaderPictureEdits({
     onRemove: () => {
       if (editor.isEditable && !sessionRef.current.isReadOnly) {
         uploads?.discard(`header-${part}`);
-        _setHeaderPicture({ editor, part, value: undefined });
+        if (getDataPageAttribute(editor.state, "header")[part] !== undefined) {
+          _setHeaderPicture({ editor, part, value: undefined });
+        }
       }
       setOpened(false);
     },

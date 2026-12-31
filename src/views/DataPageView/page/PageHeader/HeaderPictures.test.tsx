@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
 import { afterEach, expect, it, vi } from "vitest";
+import * as desktop from "$/platform/isDesktop";
+import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { i18n } from "@/i18n/i18n";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import {
@@ -339,8 +341,6 @@ it.each([
 ] as const)(
   "removes a %s after a %s replacement and restores its add action",
   async (part, outcome) => {
-    const { DataPagePictureClient } =
-      await import("@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient");
     const upload = vi.spyOn(DataPagePictureClient, "upload");
     if (outcome === "failed") {
       upload.mockRejectedValue(new Error("offline"));
@@ -374,5 +374,90 @@ it.each([
       }),
     ).toBeTruthy();
     upload.mockRestore();
+  },
+);
+
+it.each([
+  ["cover", "failed"],
+  ["cover", "refused"],
+  ["logo", "failed"],
+  ["logo", "refused"],
+] as const)(
+  "dismisses an initial %s upload after it is %s",
+  async (part, outcome) => {
+    const upload = vi.spyOn(DataPagePictureClient, "upload");
+    try {
+      if (outcome === "failed") {
+        upload.mockRejectedValue(new Error("offline"));
+      } else {
+        upload.mockResolvedValue({ status: "refused", reason: "wrong_type" });
+      }
+      const { editor, storage, start, view } = _setup();
+      start.mockRestore();
+      fireEvent.change(view.getByRole("textbox", { name: "Page title" }), {
+        target: { value: "Before adding the picture" },
+      });
+      const input = view.container.querySelector<HTMLInputElement>(
+        `input[data-header-picture-input="${part}"]`,
+      )!;
+      fireEvent.change(input, {
+        target: { files: [new File(["x"], "x.png", { type: "image/png" })] },
+      });
+      await act(async () => {
+        await storage.uploads.waitUntilIdle();
+      });
+
+      expect(storage.uploads.get(`header-${part}`)?.status).toBe(outcome);
+      fireEvent.click(view.getByRole("button", { name: "Remove" }));
+      expect(getDataPageAttribute(editor.state, "header")[part]).toBeUndefined();
+      expect(storage.uploads.get(`header-${part}`)).toBeUndefined();
+      expect(
+        view.getByRole("button", {
+          name: part === "cover" ? "Add a cover picture" : "Add a logo",
+        }),
+      ).toBeTruthy();
+      act(() => {
+        editor.commands.undo();
+      });
+      expect(getDataPageAttribute(editor.state, "header")).toEqual({
+        title: "",
+      });
+    } finally {
+      upload.mockRestore();
+    }
+  },
+);
+
+it.each(["cover", "logo"] as const)(
+  "explains how to replace a missing undescribed %s on desktop",
+  async (part) => {
+    const isDesktop = vi.spyOn(desktop, "isDesktop").mockReturnValue(true);
+    try {
+      const { view } = _setup({
+        header: {
+          title: "Title",
+          [part]: { picture: { fileId: "missing" }, alt: "" },
+        },
+      });
+      const input = view.container.querySelector<HTMLInputElement>(
+        `input[data-header-picture-input="${part}"]`,
+      )!;
+      const click = vi.spyOn(input, "click");
+      expect(
+        view.queryByRole("button", { name: "Picture without a description" }),
+      ).toBeNull();
+      fireEvent.click(view.getByRole("button", { name: "Change this picture" }));
+      expect(
+        await view.findByText(
+          "Add pictures in your browser. They show up here as descriptions.",
+        ),
+      ).toBeTruthy();
+      const replace = view.getByText("Choose another picture").closest("button")!;
+      expect(replace.disabled).toBe(true);
+      fireEvent.click(replace);
+      expect(click).not.toHaveBeenCalled();
+    } finally {
+      isDesktop.mockRestore();
+    }
   },
 );
