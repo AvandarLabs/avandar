@@ -263,10 +263,9 @@ pub fn handle_window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) 
             if let (Some(main_window), Some(window_state)) = (
                 app.get_webview_window(MAIN_WINDOW_LABEL),
                 app.try_state::<ManagedWindowState>(),
-            ) {
-                if let Some(rect) = capture_window_geometry(&main_window) {
-                    window_state.record_geometry(rect);
-                }
+            ) && let Some(rect) = capture_window_geometry(&main_window)
+            {
+                window_state.record_geometry(rect);
             }
         }
         WindowEvent::CloseRequested { api, .. } => {

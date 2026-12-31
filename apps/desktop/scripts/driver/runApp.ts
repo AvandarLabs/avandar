@@ -268,6 +268,7 @@ export async function runAppCli(
     startTimeoutMs: parsed.startTimeoutMs,
     runTimeoutMs: parsed.runTimeoutMs,
     inspect: parsed.inspect,
+    services: parsed.services,
   });
   const evidence = await readEvidenceReport(evidenceDir);
   const summary = formatCliRunSummary({

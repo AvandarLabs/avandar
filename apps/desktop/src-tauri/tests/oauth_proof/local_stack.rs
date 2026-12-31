@@ -1,6 +1,8 @@
 //! A running local Supabase and one approved sign-in on it.
 
 use std::path::Path;
+use std::sync::Mutex;
+use std::time::Duration;
 
 use avandar_desktop::session::config::BuildValues;
 use avandar_desktop::session::{AuthServer, NativeSession, NativeSettings, SessionError};
@@ -26,6 +28,25 @@ pub struct LocalStack {
     api: Url,
     anon_key: String,
     service_role_key: String,
+    /// Paths that delete what this test created, oldest first.
+    created: Mutex<Vec<String>>,
+}
+
+/// A dataset that exists only for one test, owned by its workspace's owner.
+pub struct Dataset {
+    pub owner: Uuid,
+    workspace: Uuid,
+    id: Uuid,
+}
+
+impl Dataset {
+    /// Where the app keeps this dataset's data.
+    pub fn file_path(&self) -> String {
+        format!(
+            "/storage/v1/object/workspaces/{}/datasets/{}.parquet",
+            self.workspace, self.id
+        )
+    }
 }
 
 /// The browser's session, which the app must never need.
@@ -86,7 +107,15 @@ fn query_value(address: &str, name: &str) -> String {
 impl LocalStack {
     /// Connects to the stack that the environment names.
     pub fn from_env() -> Self {
-        let api = Url::parse(&variable("AVANDAR_PROOF_API_URL")).expect("local API address");
+        Self::new(
+            &variable("AVANDAR_PROOF_API_URL"),
+            variable("AVANDAR_PROOF_ANON_KEY"),
+            variable("AVANDAR_PROOF_SERVICE_ROLE_KEY"),
+        )
+    }
+
+    pub fn new(api: &str, anon_key: String, service_role_key: String) -> Self {
+        let api = Url::parse(api).expect("local API address");
         let is_local = match api.host() {
             Some(Host::Ipv4(ip)) => ip.is_loopback(),
             Some(Host::Ipv6(ip)) => ip.is_loopback(),
@@ -100,9 +129,14 @@ impl LocalStack {
                 .build()
                 .expect("HTTP client"),
             api,
-            anon_key: variable("AVANDAR_PROOF_ANON_KEY"),
-            service_role_key: variable("AVANDAR_PROOF_SERVICE_ROLE_KEY"),
+            anon_key,
+            service_role_key,
+            created: Mutex::new(Vec::new()),
         }
+    }
+
+    fn remove_later(&self, path: String) {
+        self.created.lock().expect("created paths").push(path);
     }
 
     pub fn anon_key(&self) -> &str {
@@ -147,20 +181,60 @@ impl LocalStack {
         Self::send(self.request(Method::POST, path, bearer).json(body)).await
     }
 
-    pub async fn delete(&self, path: &str, bearer: &str) -> Reply {
-        Self::send(self.request(Method::DELETE, path, bearer)).await
-    }
-
     pub async fn upload(&self, path: &str, bearer: &str) -> Reply {
         let request = self
             .request(Method::POST, path, bearer)
             .header("content-type", "text/plain")
             .body("synthetic proof");
-        Self::send(request).await
+        let reply = Self::send(request).await;
+        if reply.status == 200 {
+            self.remove_later(path.to_owned());
+        }
+        reply
+    }
+
+    /// The one value of one column that a query must return.
+    async fn single_id(&self, path: &str, column: &str) -> Uuid {
+        let rows = self.get(path, &self.service_role_key).await;
+        assert_eq!(rows.status, 200);
+        text(&rows.body[0][column]).parse().expect("row ID")
+    }
+
+    /// Adds a dataset to a seed workspace, in the name of its owner.
+    pub async fn create_dataset(&self, workspace_slug: &str) -> Dataset {
+        let workspaces = format!("/rest/v1/workspaces?select=id,owner_id&slug=eq.{workspace_slug}");
+        let workspace = self.single_id(&workspaces, "id").await;
+        let owner = self.single_id(&workspaces, "owner_id").await;
+        let profiles = format!(
+            "/rest/v1/user_profiles?select=id&workspace_id=eq.{workspace}&user_id=eq.{owner}"
+        );
+        let profile = self.single_id(&profiles, "id").await;
+        let id = Uuid::new_v4();
+        self.remove_later(format!("/rest/v1/datasets?id=eq.{id}"));
+        let created = self
+            .post(
+                "/rest/v1/datasets",
+                &self.service_role_key,
+                &json!({
+                    "id": id,
+                    "owner_id": owner,
+                    "owner_profile_id": profile,
+                    "workspace_id": workspace,
+                    "name": "Desktop session proof",
+                    "source_type": "csv_file",
+                }),
+            )
+            .await;
+        assert_eq!(created.status, 201);
+        Dataset {
+            owner,
+            workspace,
+            id,
+        }
     }
 
     /// Registers this app as a public client with one exact return address.
-    async fn register_client(&self) -> String {
+    pub async fn register_client(&self) -> String {
         let registered = self
             .post(
                 "/auth/v1/admin/oauth/clients",
@@ -179,9 +253,11 @@ impl LocalStack {
             "client registration answered {}. Is the OAuth server turned on?",
             registered.status
         );
+        let client_id = text(&registered.body["client_id"]);
+        self.remove_later(format!("/auth/v1/admin/oauth/clients/{client_id}"));
         assert_eq!(registered.body["client_type"], "public");
         assert!(registered.body.get("client_secret").is_none());
-        text(&registered.body["client_id"])
+        client_id
     }
 
     async fn sign_in_browser(&self) -> BrowserSession {
@@ -249,6 +325,56 @@ impl LocalStack {
     }
 }
 
+/// Removes what the test created, the newest first, also after a failed
+/// assertion.
+impl Drop for LocalStack {
+    fn drop(&mut self) {
+        let created = std::mem::take(
+            self.created
+                .get_mut()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        );
+        if created.is_empty() {
+            return;
+        }
+        let (api, key) = (self.api.clone(), self.service_role_key.clone());
+        // The test's own runtime cannot run anything while it drops this.
+        let left = std::thread::spawn(move || remove_all(&api, &key, created))
+            .join()
+            .unwrap_or_else(|_| vec!["everything".to_owned()]);
+        if std::thread::panicking() {
+            // A second panic would hide the first one.
+            if !left.is_empty() {
+                eprintln!("not removed from the local stack: {left:?}");
+            }
+        } else {
+            assert!(left.is_empty(), "not removed: {left:?}");
+        }
+    }
+}
+
+/// Returns the paths that could not be removed.
+#[tokio::main(flavor = "current_thread")]
+async fn remove_all(api: &Url, service_role_key: &str, created: Vec<String>) -> Vec<String> {
+    let http = Client::builder()
+        .timeout(Duration::from_secs(10))
+        .build()
+        .expect("HTTP client");
+    let mut left = Vec::new();
+    for path in created.into_iter().rev() {
+        let removed = http
+            .delete(api.join(&path).expect("local path"))
+            .header("apikey", service_role_key)
+            .bearer_auth(service_role_key)
+            .send()
+            .await;
+        if !removed.is_ok_and(|reply| reply.status().is_success()) {
+            left.push(path);
+        }
+    }
+    left
+}
+
 impl<'a> SignIn<'a> {
     pub async fn start(stack: &'a LocalStack) -> Self {
         let client_id = stack.register_client().await;
@@ -282,16 +408,6 @@ impl<'a> SignIn<'a> {
         self.stack
             .request_authorization(&self.client_id, return_address, &self.verifier, "state")
             .await
-    }
-
-    /// Removes the test client, and every session it was given.
-    pub async fn finish(self) {
-        let path = format!("/auth/v1/admin/oauth/clients/{}", self.client_id);
-        let removed = self
-            .stack
-            .delete(&path, self.stack.service_role_key())
-            .await;
-        assert!(matches!(removed.status, 200 | 204));
     }
 }
 

@@ -77,10 +77,10 @@ fn host_with_blocked_guard() -> GuardedHost {
             TrustedOriginPolicy::for_runtime(None, false, true),
         ),
         move |event| {
-            if let HostEventPayload::Parts(parts) = &event.payload {
-                if parts.parts().database == PartState::Ready {
-                    let _ = ready_tx.send(());
-                }
+            if let HostEventPayload::Parts(parts) = &event.payload
+                && parts.parts().database == PartState::Ready
+            {
+                let _ = ready_tx.send(());
             }
             Ok(())
         },

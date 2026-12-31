@@ -123,13 +123,14 @@ mod mac {
             // errSecInteractionNotAllowed, errSecInteractionRequired: the
             // Keychain is locked and no prompt could appear.
             Some(-25308 | -25315) => SessionError::StoreLocked,
-            // errSecUserCanceled: the person closed the system's prompt.
-            Some(-128) => SessionError::StoreDenied {
+            // errSecUserCanceled, errSecAuthFailed: the person closed the
+            // system's prompt or mistyped the password.
+            Some(-128 | -25293) => SessionError::StoreDenied {
                 can_ask_again: true,
             },
             // errSecWrPerm, errSecNoAccessForItem, errSecReadOnly,
-            // errSecAuthFailed, errSecMissingEntitlement.
-            Some(-61 | -25243 | -25292 | -25293 | -34018) => SessionError::StoreDenied {
+            // errSecMissingEntitlement.
+            Some(-61 | -25243 | -25292 | -34018) => SessionError::StoreDenied {
                 can_ask_again: false,
             },
             _ => SessionError::StoreUnavailable,
@@ -147,20 +148,24 @@ mod mac {
         }
 
         #[test]
-        fn a_locked_keychain_differs_from_denied_access() {
+        fn a_locked_keychain_is_recognized() {
             assert_eq!(from_status(-25308), SessionError::StoreLocked);
-            assert_eq!(
-                from_status(-128),
-                SessionError::StoreDenied {
-                    can_ask_again: true
+        }
+
+        #[test]
+        fn denied_access_says_whether_another_attempt_asks_again() {
+            for (codes, can_ask_again) in [
+                ([-128, -25293].as_slice(), true),
+                ([-61, -25243, -25292, -34018].as_slice(), false),
+            ] {
+                for code in codes {
+                    assert_eq!(
+                        from_status(*code),
+                        SessionError::StoreDenied { can_ask_again },
+                        "{code}"
+                    );
                 }
-            );
-            assert_eq!(
-                from_status(-25293),
-                SessionError::StoreDenied {
-                    can_ask_again: false
-                }
-            );
+            }
         }
 
         #[test]

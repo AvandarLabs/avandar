@@ -191,6 +191,34 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
     }).toThrow(/unsupported/i);
   });
 
+  it("accepts the same service flags in driver:build", () => {
+    const target = "--target=aarch64-apple-darwin";
+    expect(
+      parseBuildDriverCliArgs([
+        target,
+        "--supabase-api-url",
+        "http://127.0.0.1:54321",
+        "--supabase-anon-key=public-key",
+        "--app-url=http://localhost:5173",
+        "--oauth-client-id=22222222-2222-4222-8222-222222222222",
+      ]).services,
+    ).toEqual({
+      supabaseApiUrl: "http://127.0.0.1:54321",
+      supabaseAnonKey: "public-key",
+      appUrl: "http://localhost:5173",
+      oauthClientId: "22222222-2222-4222-8222-222222222222",
+    });
+    expect(() => {
+      parseBuildDriverCliArgs([
+        target,
+        "--supabase-api-url=https://project.supabase.co",
+      ]);
+    }).toThrow(/Driver service override supabaseApiUrl/);
+    expect(() => {
+      parseBuildDriverCliArgs([target, "--app-url"]);
+    }).toThrow("Missing value for --app-url");
+  });
+
   it("strips ambient Vite and Tauri env vars from stand-in process env", () => {
     const sanitized = makeStandinProcessEnv(
       { VITE_APP_URL: "http://127.0.0.1:1/" },

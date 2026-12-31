@@ -51,10 +51,10 @@ const fn is_reparse_point(_: &fs::Metadata) -> bool {
 pub(super) fn ensure_private_directory(path: &Path) -> Result<(), HostError> {
     validate_path(path)?;
     if checked_metadata(path)?.is_none() {
-        if let Some(parent) = path.parent() {
-            if !parent.exists() {
-                ensure_private_directory(parent)?;
-            }
+        if let Some(parent) = path.parent()
+            && !parent.exists()
+        {
+            ensure_private_directory(parent)?;
         }
         #[cfg(unix)]
         let mut builder = fs::DirBuilder::new();
@@ -106,10 +106,10 @@ pub(super) fn ensure_private_directory(path: &Path) -> Result<(), HostError> {
 
 pub fn private_file(path: &Path, create_new: bool) -> Result<File, HostError> {
     validate_path(path)?;
-    if let Some(metadata) = checked_metadata(path)? {
-        if !metadata.is_file() {
-            return Err(HostError::invalid_payload());
-        }
+    if let Some(metadata) = checked_metadata(path)?
+        && !metadata.is_file()
+    {
+        return Err(HostError::invalid_payload());
     }
     #[cfg(unix)]
     {

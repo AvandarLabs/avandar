@@ -8,6 +8,17 @@ export type DriverServiceOverrides = {
   oauthClientId?: string;
 };
 
+/** Command-line flags of `driver:run` and `driver:build` by service value. */
+export const DRIVER_SERVICE_NAME_BY_FLAG: ReadonlyMap<
+  string,
+  keyof DriverServiceOverrides
+> = new Map([
+  ["--supabase-api-url", "supabaseApiUrl"],
+  ["--supabase-anon-key", "supabaseAnonKey"],
+  ["--app-url", "appUrl"],
+  ["--oauth-client-id", "oauthClientId"],
+]);
+
 type OverrideRule = {
   envKey: string;
   expected: string;

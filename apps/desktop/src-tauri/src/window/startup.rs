@@ -78,10 +78,10 @@ fn record_transition_error(
     part: Part,
     transition: PartTransition,
 ) -> PartState {
-    if transition.state == PartState::Failed {
-        if let Some(error) = transition.error {
-            part_errors.insert(part, error);
-        }
+    if transition.state == PartState::Failed
+        && let Some(error) = transition.error
+    {
+        part_errors.insert(part, error);
     }
     transition.state
 }

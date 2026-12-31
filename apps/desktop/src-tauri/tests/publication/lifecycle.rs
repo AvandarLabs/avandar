@@ -116,10 +116,10 @@ fn normal_close_drains_tasks_before_releasing_active_parts() {
             TrustedOriginPolicy::for_runtime(None, false, false),
         ),
         move |event| {
-            if let avandar_desktop::host::HostEventPayload::Parts(parts) = &event.payload {
-                if parts.parts().database == PartState::Ready {
-                    let _ = ready_tx.send(());
-                }
+            if let avandar_desktop::host::HostEventPayload::Parts(parts) = &event.payload
+                && parts.parts().database == PartState::Ready
+            {
+                let _ = ready_tx.send(());
             }
             Ok(())
         },

@@ -1,9 +1,9 @@
 //! Proves against a running local Supabase that the OAuth server gives this app
 //! a session of its own.
 //!
-//! Every test needs the seeded local stack with its OAuth server turned on, so
-//! all of them are ignored by default. Run them by name with these variables
-//! from `supabase status`:
+//! The proofs need the seeded local stack with its OAuth server turned on, so
+//! all of them are ignored by default. Each removes what it created, also when
+//! it fails. Run them by name with these variables from `supabase status`:
 //!
 //! - `AVANDAR_PROOF_API_URL`: address of the local API. Any other computer is refused.
 //! - `AVANDAR_PROOF_ANON_KEY`: public key.
@@ -19,7 +19,8 @@ mod local_stack;
 use avandar_desktop::session::{NativeSession, SessionError};
 use local_stack::{LocalStack, Reply, SignIn};
 use serde_json::{Value, json};
-use uuid::Uuid;
+use wiremock::matchers::{method, path};
+use wiremock::{Mock, MockServer, ResponseTemplate};
 
 /// Workspace of the seed user who signs in.
 const OWN_WORKSPACE: &str = "avandar-labs";
@@ -64,13 +65,11 @@ async fn proof() -> Proof {
     assert!(can_read_workspace(&stack, stack.service_role_key(), FOREIGN_WORKSPACE).await);
 
     let app = renewed.access_token.expose();
-    let proof = Proof {
+    Proof {
         is_independent: session_id(app) != session_id(&sign_in.browser.access_token),
         allowed_row: can_read_workspace(&stack, app, OWN_WORKSPACE).await,
         foreign_row: can_read_workspace(&stack, app, FOREIGN_WORKSPACE).await,
-    };
-    sign_in.finish().await;
-    proof
+    }
 }
 
 #[tokio::test]
@@ -90,16 +89,18 @@ async fn storage_applies_its_rules_to_the_app_session() {
     let session = sign_in.exchange().await.expect("accepted code");
     let app = session.access_token.expose();
 
-    let file = format!("desktop-session-proof/{}.txt", Uuid::new_v4());
-    let shared = format!("/storage/v1/object/opendata/{file}");
-    assert_ne!(stack.upload(&shared, stack.anon_key()).await.status, 200);
-    assert_eq!(stack.upload(&shared, app).await.status, 200);
-    let foreign = format!("/storage/v1/object/workspaces/{}/{file}", Uuid::new_v4());
-    assert_ne!(stack.upload(&foreign, app).await.status, 200);
+    // Both files have the form that the storage rules expect, so only the
+    // person's access to the dataset can decide.
+    let own = stack.create_dataset(OWN_WORKSPACE).await;
+    let foreign = stack.create_dataset(FOREIGN_WORKSPACE).await;
+    assert_eq!(own.owner, sign_in.browser.person);
+    assert_ne!(foreign.owner, sign_in.browser.person);
 
-    let removed = stack.delete(&shared, stack.service_role_key()).await;
-    assert_eq!(removed.status, 200);
-    sign_in.finish().await;
+    assert_eq!(stack.upload(&own.file_path(), app).await.status, 200);
+    let refused = stack.upload(&foreign.file_path(), app).await;
+    assert_ne!(refused.status, 200);
+    // Storage reports a refusal by its rules here. The HTTP status is 400.
+    assert_eq!(refused.body["statusCode"], "403");
 }
 
 #[tokio::test]
@@ -121,7 +122,6 @@ async fn a_local_function_accepts_the_app_session() {
     assert_ne!(accepted.body["reason"], "not-public");
     let unknown_caller = stack.post(path, stack.anon_key(), &request).await;
     assert_eq!(unknown_caller.status, 401);
-    sign_in.finish().await;
 }
 
 #[tokio::test]
@@ -155,7 +155,6 @@ async fn signing_out_in_the_browser_keeps_the_app_signed_in() {
         .expect("the app's own session");
     let app = renewed.access_token.expose();
     assert!(can_read_workspace(&stack, app, OWN_WORKSPACE).await);
-    sign_in.finish().await;
 }
 
 #[tokio::test]
@@ -174,7 +173,6 @@ async fn a_changed_return_address_is_refused() {
     // The server also refuses to start a sign-in that returns elsewhere.
     let unregistered = sign_in.request_authorization("avandar-test://other").await;
     assert_eq!(unregistered.status, 400);
-    sign_in.finish().await;
 }
 
 #[tokio::test]
@@ -186,7 +184,6 @@ async fn a_missing_verifier_is_refused() {
         sign_in.server.exchange(&sign_in.code, "").await.err(),
         Some(SessionError::Rejected)
     );
-    sign_in.finish().await;
 }
 
 #[tokio::test]
@@ -196,5 +193,64 @@ async fn a_reused_code_is_refused() {
     let sign_in = SignIn::start(&stack).await;
     sign_in.exchange().await.expect("first use");
     assert_eq!(sign_in.exchange().await.err(), Some(SessionError::Rejected));
-    sign_in.finish().await;
+}
+
+/// Runs without the local stack: a fake server records what is removed.
+#[tokio::test]
+async fn a_failed_proof_removes_what_it_created() {
+    const ROW: &str = "11111111-1111-4111-8111-111111111111";
+    let server = MockServer::start().await;
+    let row = json!([{ "id": ROW, "owner_id": ROW }]);
+    let client = json!({ "client_id": "proof-client", "client_type": "public" });
+    for (verb, route, reply) in [
+        (
+            "POST",
+            "/auth/v1/admin/oauth/clients",
+            ResponseTemplate::new(201).set_body_json(client),
+        ),
+        (
+            "GET",
+            "/rest/v1/workspaces",
+            ResponseTemplate::new(200).set_body_json(&row),
+        ),
+        (
+            "GET",
+            "/rest/v1/user_profiles",
+            ResponseTemplate::new(200).set_body_json(&row),
+        ),
+        ("POST", "/rest/v1/datasets", ResponseTemplate::new(201)),
+    ] {
+        Mock::given(method(verb))
+            .and(path(route))
+            .respond_with(reply)
+            .mount(&server)
+            .await;
+    }
+    Mock::given(wiremock::matchers::any())
+        .respond_with(ResponseTemplate::new(200))
+        .with_priority(10)
+        .mount(&server)
+        .await;
+
+    let address = server.uri();
+    let proof = tokio::spawn(async move {
+        let stack = LocalStack::new(&address, "public".to_owned(), "service".to_owned());
+        stack.register_client().await;
+        let dataset = stack.create_dataset(OWN_WORKSPACE).await;
+        assert_eq!(stack.upload(&dataset.file_path(), "app").await.status, 200);
+        panic!("a failed assertion");
+    });
+    assert!(proof.await.expect_err("failed proof").is_panic());
+
+    let requests = server.received_requests().await.expect("recorded requests");
+    let removed: Vec<_> = requests
+        .iter()
+        .filter(|request| request.method.as_str() == "DELETE")
+        .map(|request| {
+            assert_eq!(request.headers["authorization"], "Bearer service");
+            request.url.path().split('/').nth(3).unwrap_or_default()
+        })
+        .collect();
+    // The newest goes first: the file, its dataset, then the client.
+    assert_eq!(removed, ["object", "datasets", "admin"]);
 }

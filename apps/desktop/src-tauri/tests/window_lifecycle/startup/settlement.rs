@@ -13,10 +13,10 @@ pub(super) fn settled_host<L: PartLauncher>(
     let host = SettledHost(avandar_desktop::host::ManagedHost::with_event_sink(
         build_host_state(launcher, policy),
         move |event| {
-            if let avandar_desktop::host::HostEventPayload::Parts(parts) = &event.payload {
-                if parts.parts() == expected {
-                    let _ = ready_tx.try_send(());
-                }
+            if let avandar_desktop::host::HostEventPayload::Parts(parts) = &event.payload
+                && parts.parts() == expected
+            {
+                let _ = ready_tx.try_send(());
             }
             Ok(())
         },
@@ -44,13 +44,13 @@ impl SettledHost {
             _ => None,
         };
         let result = self.0.with_state(|state| state.dispatch(caller, request));
-        if result.is_ok() {
-            if let Some(part) = part {
-                let deadline = std::time::Instant::now() + Duration::from_secs(2);
-                while self.snapshot().parts.state_of(part) == PartState::Starting {
-                    assert!(std::time::Instant::now() < deadline, "retry must complete");
-                    std::thread::yield_now();
-                }
+        if result.is_ok()
+            && let Some(part) = part
+        {
+            let deadline = std::time::Instant::now() + Duration::from_secs(2);
+            while self.snapshot().parts.state_of(part) == PartState::Starting {
+                assert!(std::time::Instant::now() < deadline, "retry must complete");
+                std::thread::yield_now();
             }
         }
         result

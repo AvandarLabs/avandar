@@ -154,10 +154,10 @@ fn scheduling_retry_releases_host_lock_during_a_delayed_launch() {
             TrustedOriginPolicy::for_runtime(None, false, true),
         ),
         move |event| {
-            if let avandar_desktop::host::HostEventPayload::Parts(parts) = &event.payload {
-                if parts.parts().database == PartState::Failed {
-                    let _ = failed_tx.send(());
-                }
+            if let avandar_desktop::host::HostEventPayload::Parts(parts) = &event.payload
+                && parts.parts().database == PartState::Failed
+            {
+                let _ = failed_tx.send(());
             }
             Ok(())
         },

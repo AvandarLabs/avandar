@@ -79,10 +79,10 @@ impl Default for SignalBus {
 impl SignalBus {
     fn add_subscriber(&self, lease: Option<Weak<Lease>>) -> Receiver<Signal> {
         let (sender, receiver) = bounded(QUEUE_CAPACITY);
-        if let Ok(mut state) = self.state.lock() {
-            if !state.closed {
-                state.subscribers.push(Subscriber { sender, lease });
-            }
+        if let Ok(mut state) = self.state.lock()
+            && !state.closed
+        {
+            state.subscribers.push(Subscriber { sender, lease });
         }
         receiver
     }

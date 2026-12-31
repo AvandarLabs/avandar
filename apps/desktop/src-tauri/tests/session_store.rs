@@ -371,6 +371,22 @@ fn every_configuration_has_one_return_address() {
     }
 }
 
+/// Uses the real credential store under a service name of its own.
+///
+/// The Mac Keychain gives an entry to the program that wrote it, and it knows a
+/// program by its signature. Cargo's own signature changes with every build, so
+/// after an interrupted run the next build would have to ask for the leftover
+/// entry. Sign each build with one certificate and one identifier instead.
+/// `security find-identity -v -p codesigning` lists the certificates. From
+/// `apps/desktop/src-tauri`:
+///
+/// ```sh
+/// test=$(cargo test --test session_store --no-run --message-format=json |
+///   jq -r 'select(.target.name == "session_store" and .executable).executable')
+/// codesign --force --sign "$SIGNING_CERTIFICATE" \
+///   --identifier com.avandarlabs.desktop.session-store-test "$test"
+/// "$test" --ignored --exact the_real_store_keeps_replaces_and_removes_one_entry
+/// ```
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 #[test]
 #[ignore = "writes one entry to the real credential store of the signed-in account"]

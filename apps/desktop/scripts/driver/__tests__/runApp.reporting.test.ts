@@ -20,6 +20,7 @@ import {
   getHostDriverTarget,
   parseRunAppCliArgs,
   readEvidenceReport,
+  runAppCli,
   sanitizeDriverText,
 } from "../runApp";
 import {
@@ -155,6 +156,60 @@ describe("WDIO hooks, CLI reporting, and log/SQL sanitization", () => {
       }).target,
     ).toBe("x86_64-apple-darwin");
     expect(getHostDriverTarget("arm64")).toBe("aarch64-apple-darwin");
+  });
+
+  it("hands the service flags of driver:run to the run", async () => {
+    const services: Array<unknown> = [];
+    const workspace = await _makeWorkspace();
+    await runAppCli(
+      [
+        "--target",
+        "aarch64-apple-darwin",
+        "--spec=tests/launch.spec.ts",
+        "--supabase-api-url",
+        "http://127.0.0.1:54321",
+        "--supabase-anon-key=public-key",
+        "--app-url=http://localhost:5173",
+        "--oauth-client-id",
+        "22222222-2222-4222-8222-222222222222",
+      ],
+      {
+        repoRoot: workspace.workspaceDir,
+        writeStdout: () => {},
+        runAppFn: async (_target, _spec, options) => {
+          services.push(options?.services);
+          return 0;
+        },
+      },
+    );
+    expect(services).toEqual([
+      {
+        supabaseApiUrl: "http://127.0.0.1:54321",
+        supabaseAnonKey: "public-key",
+        appUrl: "http://localhost:5173",
+        oauthClientId: "22222222-2222-4222-8222-222222222222",
+      },
+    ]);
+  });
+
+  it.each([
+    ["--supabase-api-url", "https://project.supabase.co"],
+    ["--app-url", "https://app.example.com"],
+    ["--supabase-anon-key", "two words"],
+    ["--oauth-client-id", "not-an-id"],
+  ])("refuses a wrong %s in driver:run without repeating it", (flag, value) => {
+    const parse = (...extra: readonly string[]) => {
+      return () => {
+        return parseRunAppCliArgs([
+          "--target=aarch64-apple-darwin",
+          "--spec=tests/launch.spec.ts",
+          ...extra,
+        ]);
+      };
+    };
+    expect(parse(flag, value)).toThrow(/Driver service override/);
+    expect(parse(flag, value)).not.toThrow(value);
+    expect(parse(flag)).toThrow(`Missing value for ${flag}`);
   });
 
   it("redacts SQL statements, quoted secrets with spaces, Cookie headers, and split-chunk secrets", async () => {
