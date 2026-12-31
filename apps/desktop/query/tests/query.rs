@@ -421,6 +421,27 @@ fn a_run_that_fills_the_scratch_folder_returns_the_scratch_limit() {
 }
 
 #[test]
+fn a_run_that_writes_a_long_log_to_scratch_returns_the_scratch_limit() {
+    let fixture = Fixture::new();
+    let session = fixture.open(Limits {
+        scratch_bytes: 1024 * 1024,
+        ..Limits::default()
+    });
+    let log = session.scratch().join("log");
+
+    // Left alone, this logs 100 GB.
+    let outcome = session.outcome(session.start(&format!(
+        "CALL enable_logging(storage = 'file', storage_path = {}); \
+         SELECT count(write_log(repeat('x', 1000))) FROM range(100000000)",
+        quoted(&log)
+    )));
+
+    assert_eq!(outcome, Err(QueryError::ScratchLimit));
+    assert!(!log.exists());
+    session.assert_open("a long log");
+}
+
+#[test]
 fn a_query_that_needs_too_much_memory_returns_the_memory_limit() {
     let fixture = Fixture::new();
     let session = fixture.open(memory(64));
@@ -631,8 +652,8 @@ fn shown(value: &ArrayRef) -> String {
     }
 }
 
-/// `DuckDB` in the browser returns the same Arrow types and values for this
-/// statement.
+/// `DuckDB` in the browser returns these Arrow types and values for the same
+/// statement. The comparison leaves out the name of a time zone.
 #[test]
 fn values_and_their_types_match_the_browser() {
     let fixture = Fixture::new();
@@ -730,8 +751,8 @@ const EXPECTED_VALUES: &[(&str, &str, &str)] = &[
     ("id", "Utf8", "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"),
 ];
 
-/// The engine in the browser also uses the computer's zone. In another zone, the
-/// same moment can fall on another day.
+/// The day on which a moment falls depends on the zone. The comparison of values
+/// above leaves out the zone's name.
 #[cfg(target_os = "macos")]
 #[test]
 fn a_session_uses_the_time_zone_of_the_computer() {
@@ -834,7 +855,7 @@ fn a_file_larger_than_memory_is_sorted_and_grouped_in_bounded_memory() {
         "large.blob",
         &format!("SELECT md5(i::VARCHAR) AS label, i FROM range({ROWS}) numbers(i)"),
     );
-    // With one thread, what the engine cannot spill does not depend on timing.
+    // With one thread, every run takes the same steps in the same order.
     let limits = Limits {
         threads: 1,
         ..memory(256)
@@ -983,49 +1004,7 @@ mod misbehaving_helper {
         /// broker starts it again.
         fn with_steps(steps: &[Step]) -> Self {
             let root = tempfile::tempdir().unwrap();
-            let steps: String = steps
-                .iter()
-                .map(|step| match step {
-                    Step::Receive => "receive();".to_owned(),
-                    Step::Send(bytes) => {
-                        let list: Vec<_> = bytes.iter().map(u8::to_string).collect();
-                        let list = list.join(",");
-                        let length = bytes.len();
-                        format!("{{ unsigned char b[] = {{{list}}}; write(1, b, {length}); }}")
-                    }
-                    Step::ExpectNoRequest => "expect_no_request();".to_owned(),
-                    Step::Hang => "for (;;) pause();".to_owned(),
-                })
-                .collect();
-            let source = root.path().join("helper.c");
-            fs::write(
-                &source,
-                format!(
-                    "#include <poll.h>\n#include <stdlib.h>\n#include <unistd.h>\n\
-                 static void take(unsigned char *b, unsigned n) {{\
-                   while (n) {{ long c = read(0, b, n); if (c <= 0) exit(1); b += c; n -= c; }} }}\
-                 static void receive(void) {{\
-                   unsigned char l[4]; take(l, 4);\
-                   unsigned n = l[0] | l[1] << 8 | l[2] << 16; unsigned char *b = malloc(n);\
-                   take(b, n); free(b); }}\
-                 static void expect_no_request(void) {{\
-                   struct pollfd p = {{0, POLLIN, 0}}; if (poll(&p, 1, 1000)) exit(1); }}\
-                 int main(void) {{ {steps} return 0; }}"
-                ),
-            )
-            .unwrap();
-            let architecture = if cfg!(target_arch = "aarch64") {
-                "arm64"
-            } else {
-                "x86_64"
-            };
-            let helper = root.path().join("helper");
-            let built = Command::new("cc")
-                .args(["-w", "-arch", architecture, "-o"])
-                .args([&helper, &source])
-                .status()
-                .unwrap();
-            assert!(built.success());
+            let helper = build_helper(root.path(), steps);
             Self::with_helper(root, &helper)
         }
 
@@ -1036,6 +1015,57 @@ mod misbehaving_helper {
             let steps: Vec<_> = opened.into_iter().chain(steps).collect();
             Self::with_steps(&steps)
         }
+    }
+
+    /// Builds a program that takes `steps` in place of the helper in `folder`. A
+    /// helper that already runs goes on as it was.
+    fn build_helper(folder: &Path, steps: &[Step]) -> PathBuf {
+        let steps: String = steps
+            .iter()
+            .map(|step| match step {
+                Step::Receive => "receive();".to_owned(),
+                Step::Send(bytes) => {
+                    let list: Vec<_> = bytes.iter().map(u8::to_string).collect();
+                    let list = list.join(",");
+                    let length = bytes.len();
+                    format!("{{ unsigned char b[] = {{{list}}}; write(1, b, {length}); }}")
+                }
+                Step::ExpectNoRequest => "expect_no_request();".to_owned(),
+                Step::Hang => "for (;;) pause();".to_owned(),
+            })
+            .collect();
+        let source = folder.join("helper.c");
+        fs::write(
+            &source,
+            format!(
+                "#include <poll.h>\n#include <stdlib.h>\n#include <unistd.h>\n\
+             static void take(unsigned char *b, unsigned n) {{\
+               while (n) {{ long c = read(0, b, n); if (c <= 0) exit(1); b += c; n -= c; }} }}\
+             static void receive(void) {{\
+               unsigned char l[4]; take(l, 4);\
+               unsigned n = l[0] | l[1] << 8 | l[2] << 16; unsigned char *b = malloc(n);\
+               take(b, n); free(b); }}\
+             static void expect_no_request(void) {{\
+               struct pollfd p = {{0, POLLIN, 0}}; if (poll(&p, 1, 1000)) exit(1); }}\
+             int main(void) {{ {steps} return 0; }}"
+            ),
+        )
+        .unwrap();
+        let architecture = if cfg!(target_arch = "aarch64") {
+            "arm64"
+        } else {
+            "x86_64"
+        };
+        let built_helper = folder.join("built-helper");
+        let built = Command::new("cc")
+            .args(["-w", "-arch", architecture, "-o"])
+            .args([&built_helper, &source])
+            .status()
+            .unwrap();
+        assert!(built.success());
+        let helper = folder.join("helper");
+        fs::rename(built_helper, &helper).unwrap();
+        helper
     }
 
     fn bytes_of(reply: &Reply) -> Vec<u8> {
@@ -1202,6 +1232,23 @@ mod misbehaving_helper {
             assert_eq!(outcome, Err(QueryError::HelperStopped));
         }
         assert_eq!(session.broker.scope(session.id), Ok(scope("a")));
+    }
+
+    #[test]
+    fn a_replacement_that_refuses_to_start_closes_the_session() {
+        // Ends a moment after it received its first query.
+        let fixture = Fixture::after_start([Step::ExpectNoRequest]);
+        let session = fixture.open(Limits::default());
+        let refused = sent(&Reply::Refused(QueryError::EngineUnavailable));
+        build_helper(fixture.root.path(), &[Step::Receive, refused, Step::Hang]);
+
+        let [first, second, third] = ["first", "second", "third"].map(|sql| session.start(sql));
+
+        assert_eq!(session.outcome(first), Err(QueryError::HelperStopped));
+        assert_eq!(session.outcome(second), Err(QueryError::EngineUnavailable));
+        assert_eq!(session.outcome(third), Err(QueryError::SessionClosed));
+        session.assert_closed();
+        assert!(helpers_in(fixture.root.path()).is_empty());
     }
 
     #[test]

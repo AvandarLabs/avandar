@@ -519,7 +519,11 @@ impl Driver {
                     self::reply(&opened, Ok(()));
                 }
             }
-            Ok(Reply::Refused(error)) if !helper.is_ready => self.fail_start(error),
+            // Another helper for this session would refuse as well.
+            Ok(Reply::Refused(error)) if !helper.is_ready => {
+                self.fail_start(error);
+                self.is_open = false;
+            }
             Ok(Reply::Page { run, page }) if is_awaited(run) => self.accept_page(page),
             Ok(Reply::Done { run, result }) if is_awaited(run) => {
                 if self.scratch_is_full() {

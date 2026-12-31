@@ -39,7 +39,8 @@ pub enum QueryError {
     /// An approved file no longer has its recorded length or digest.
     #[error("an approved file has changed")]
     FileChanged,
-    /// The helper did not start with every restriction in place.
+    /// The helper did not start with every restriction in place. When the
+    /// helper itself finds this, the session is closed.
     #[error("the query helper could not be confined")]
     ConfinementFailed,
     /// The engine did not start with the settings a session needs, or could not
@@ -144,7 +145,7 @@ pub struct ApprovedFile {
 /// Budgets that are fixed for the life of a session.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct Limits {
-    /// What the engine may use for its data. Its helper needs some more.
+    /// The memory that the engine may use for its data.
     pub memory_bytes: u64,
     pub threads: u32,
     /// The size of everything in the session's scratch folder.
