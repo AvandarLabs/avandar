@@ -6,7 +6,7 @@ use std::sync::{Arc, PoisonError};
 
 use super::SessionError;
 use super::handle::Reply;
-use super::person::Person;
+use super::person::{People, Person};
 use super::service::Service;
 use super::vault::AnnouncedSignOut;
 
@@ -39,7 +39,7 @@ pub(super) fn remove_rejected(
     service: &Arc<Service>,
     holder: Holder,
 ) -> impl Future<Output = Result<(), SessionError>> + Send + use<> {
-    finish_removal(service, Some(holder), Vec::new())
+    finish_removal(service, Some(holder), |_| Vec::new())
 }
 
 /// Signs everyone out who is known here. Returns and replies how the removal
@@ -55,7 +55,7 @@ pub(super) fn sign_out(
     reply: Reply<()>,
 ) -> impl Future<Output = Result<(), SessionError>> + Send + use<> {
     service.vault.request_sign_out(announced);
-    let removal = finish_removal(service, holder, service.people.take_all());
+    let removal = finish_removal(service, holder, People::take_all);
     let signing_out = tauri::async_runtime::spawn(async move {
         let removed = removal.await;
         let _ = reply.send(removed);
@@ -82,11 +82,12 @@ pub(super) async fn finish_sign_out(
         service.people.replace_current(stored.into());
     }
     service.vault.request_removal();
-    finish_removal(service, Some(holder), service.people.take_all()).await
+    finish_removal(service, Some(holder), People::take_all).await
 }
 
-/// Records the requested removal, carries it out, and ends the sessions of
-/// `ended` on the server. Through `holder`, quitting waits for the removal.
+/// Records the requested removal, carries it out, and ends the sessions of the
+/// people whom `take_ended` returns on the server. Quitting always waits until
+/// these requests have begun, and through `holder` also for the removal.
 ///
 /// This computer always comes first. The server hears of the end as soon as the
 /// record is safe, also when the store makes the person wait or refuses. If the
@@ -94,19 +95,25 @@ pub(super) async fn finish_sign_out(
 fn finish_removal(
     service: &Arc<Service>,
     holder: Option<Holder>,
-    ended: Vec<Person>,
+    take_ended: fn(&People) -> Vec<Person>,
 ) -> impl Future<Output = Result<(), SessionError>> + Send + use<> {
     let service = Arc::clone(service);
+    // Before anyone is taken. A quit that cancels their sign-in right now finds
+    // nobody any more, and stops delaying itself.
+    let delayed_quit = service.delay_quit();
+    let ended = take_ended(&service.people);
     // `ended` holds the watched session too, so no quit has to cancel it.
-    let sign_in_watch = service.take_sign_in_watch();
+    drop(service.take_sign_in_watch());
     let removal = tauri::async_runtime::spawn(async move {
         let removed = if service.vault.record_removal().await {
             end_on_server(&service, ended);
-            drop(sign_in_watch);
+            // By now each request delays quitting itself.
+            drop(delayed_quit);
             service.vault.finish_change().await
         } else {
             let removed = service.vault.finish_change().await;
             end_on_server(&service, ended);
+            drop(delayed_quit);
             removed
         };
         drop(holder);

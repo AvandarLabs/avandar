@@ -371,5 +371,7 @@ async fn sign_out_requests_are_at_most_thirty_seconds_apart() {
     let second = server.pause_next_request();
     first.resume();
     second.entered().await;
+    server.answer_logouts(None);
     second.resume();
+    until("the server hears of it", || !server.logouts().is_empty()).await;
 }

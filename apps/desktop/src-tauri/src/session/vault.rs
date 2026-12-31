@@ -75,10 +75,14 @@ impl Unconfirmed {
             && matches!(self.change, Some(Change::FirstSave(_) | Change::Save(_)))
     }
 
+    const fn has_first_save(&self) -> bool {
+        matches!(self.change, Some(Change::FirstSave(_)))
+    }
+
     /// Replaces a first save with the removal of the entry. Returns whether
     /// there was one.
     fn cancel_first_save(&mut self) -> bool {
-        let is_unconfirmed = matches!(self.change, Some(Change::FirstSave(_)));
+        let is_unconfirmed = self.has_first_save();
         if is_unconfirmed {
             self.replace_change(Change::Clear);
         }
@@ -178,11 +182,13 @@ impl Vault {
     /// Returns a storage failure when the removal could not be recorded.
     pub(super) async fn cancel_first_save(&self) -> Result<bool, SessionError> {
         self.with_record(|record, unconfirmed| {
-            let is_cancelled = lock(unconfirmed).cancel_first_save();
-            if is_cancelled {
-                record.write()?;
+            if !lock(unconfirmed).has_first_save() {
+                return Ok(false);
             }
-            Ok(is_cancelled)
+            record.write()?;
+            // Confirming the save takes the record as well, so only a newer
+            // change can have replaced it meanwhile.
+            Ok(lock(unconfirmed).cancel_first_save())
         })
         .await
     }

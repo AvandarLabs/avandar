@@ -156,6 +156,25 @@ async fn only_a_first_save_can_be_cancelled() {
 }
 
 #[tokio::test]
+async fn a_cancel_without_a_record_reports_a_storage_failure() {
+    let (_folder, profiles) = profiles();
+    let (store, _saves, answer) = prompting_store();
+    let vault = Vault::new(store.clone(), record_in(&profiles), Duration::from_secs(5));
+    let blocked_record = profiles.join(".signed-out");
+    std::fs::create_dir(&blocked_record).expect("something that is no record");
+    vault.request_first_save(session());
+    assert_eq!(
+        vault.cancel_first_save().await,
+        Err(SessionError::StoreUnavailable)
+    );
+
+    std::fs::remove_dir(&blocked_record).expect("repaired folder");
+    answer.send(()).expect("answered prompt");
+    assert_eq!(vault.finish_change().await, Ok(()));
+    assert_eq!(store.load(), Ok(Some(session())));
+}
+
+#[tokio::test]
 async fn the_record_stays_until_the_last_of_two_sign_outs_has_ended() {
     let (_folder, profiles) = profiles();
     let (store, _saves, _answer) = prompting_store();

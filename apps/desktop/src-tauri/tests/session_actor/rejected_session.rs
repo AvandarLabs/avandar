@@ -153,6 +153,7 @@ async fn a_restart_after_an_unsaved_session_still_renews() {
     let computer = Computer::with_session(&server);
     let app = renew_twice_with_a_locked_store(&computer, &server).await;
     app.quit();
+    assert_eq!(server.logouts(), []);
     computer.store.fail_with(None);
     let restarted = computer.start_settled(&server).await;
     assert_eq!(restarted.state(), State::Online);

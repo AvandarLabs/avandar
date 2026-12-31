@@ -2,8 +2,7 @@
 
 use avandar_desktop::session::{SessionStore, Token};
 
-use super::recorded_sign_out::assert_restart_ends_signed_out;
-use super::support::Paused;
+use super::support::{Paused, assert_restart_ends_signed_out};
 use super::*;
 
 #[tokio::test]

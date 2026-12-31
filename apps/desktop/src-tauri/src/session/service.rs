@@ -54,7 +54,9 @@ impl Service {
     }
 
     pub fn keep_sign_in_watch(&self, watch: SignInWatch) {
-        *self.known_sign_in_watch() = Some(watch);
+        let earlier = self.known_sign_in_watch().replace(watch);
+        // Without the lock, because this ends a quit delay of the host.
+        drop(earlier);
     }
 
     /// Takes over the session that is not saved yet, if there is one.

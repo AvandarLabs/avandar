@@ -1,13 +1,15 @@
 //! One computer, on which the app can quit and start again.
 
+use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use avandar_desktop::host::HostError;
+use avandar_desktop::host::{HostError, PartState};
 use avandar_desktop::profile::{Lease, Profile};
 use avandar_desktop::session::{
-    AuthServer, SessionError, SessionLimits, SessionResources, SessionStore,
+    AuthServer, SessionError, SessionLimits, SessionResources, SessionState, SessionStatus,
+    SessionStore,
 };
 use avandar_desktop::signals::SignalBus;
 use tempfile::TempDir;
@@ -100,4 +102,27 @@ impl Computer {
         app.settled().await;
         app
     }
+}
+
+/// Starts the app again. It must finish the sign-out before anything else.
+///
+/// Another process holds the person's profile meanwhile, so the session part
+/// would fail if it opened that profile.
+pub async fn assert_restart_ends_signed_out(computer: &Computer, server: &SignInServer) {
+    let record = computer.sign_out_record();
+    let recorded_bytes = fs::metadata(&record).map(|file| file.len()).ok();
+    let other = computer.open_profile(server).expect("closed profile");
+    let restarted = computer.start_settled(server).await;
+    assert_eq!(restarted.session.state(), SessionStatus::default());
+    assert_eq!(restarted.part(), PartState::Ready);
+    let shown = restarted.shown_states();
+    assert!(
+        shown.iter().all(|state| *state == SessionState::SignedOut),
+        "the person was reported: {shown:?}"
+    );
+    assert_eq!(computer.store.entry(), None);
+    assert_eq!(recorded_bytes, Some(0), "the record is an empty file");
+    assert!(!record.exists(), "the record outlived the entry");
+    restarted.quit();
+    other.close();
 }

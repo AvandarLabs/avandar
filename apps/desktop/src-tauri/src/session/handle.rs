@@ -204,7 +204,8 @@ impl Session {
     /// Trades a one-time code for the app's own session, stores it, and opens
     /// the person's profile.
     ///
-    /// Returns [`SessionState::SignedOut`] when a later sign-out cancelled it.
+    /// Returns [`SessionState::SignedOut`] when a later sign-out or a quit
+    /// cancelled it.
     ///
     /// # Errors
     /// Returns [`SessionError::Rejected`] for a refused code, and a connection
