@@ -104,11 +104,10 @@ function useChartResult({ blockId, settings, result }: ChartResultProps) {
     result,
     vizType: bound.vizConfig.vizType,
   });
-  const candidate = cutToTopGroups({
-    rows: result.data,
-    groupColumn,
-    count: numTopGroups,
-  });
+  const cutTo = (count: number | undefined) => {
+    return cutToTopGroups({ rows: result.data, groupColumn, count });
+  };
+  const candidate = cutTo(numTopGroups);
   const candidateInput = useCategorySplitChartInput({
     columns: bound.columns,
     data: [...candidate.rows],
@@ -122,10 +121,7 @@ function useChartResult({ blockId, settings, result }: ChartResultProps) {
     candidate,
     inputLength: candidateInput.data.length,
   });
-  const cut =
-    finalCount === numTopGroups
-      ? candidate
-      : cutToTopGroups({ rows: result.data, groupColumn, count: finalCount });
+  const cut = finalCount === numTopGroups ? candidate : cutTo(finalCount);
   const period = getResultPeriodFromRows({ rows: result.data, dateColumns });
   const periodField = getPeriodField({
     form: settings.query.form,

@@ -23,6 +23,35 @@ type ChartGadgetSettingsProps = Readonly<{
   onChange: (nextSettings: Settings) => void;
 }>;
 
+/** The settings with a drawing picked, or changed, for its bound columns. */
+function _withVizConfig({
+  settings,
+  config,
+  pickedDrawing,
+  registry,
+}: {
+  settings: Settings;
+  config: AvaVizConfig.T;
+  pickedDrawing: boolean;
+  registry: ReturnType<typeof bindChartColumns>["registry"];
+}): Settings {
+  const chosen =
+    pickedDrawing ||
+    (settings.columns.keyedBy === "columnId" &&
+      settings.columns.vizConfig.vizTypeChosenByAuthor);
+  const vizConfig = chosen
+    ? { ...config, vizTypeChosenByAuthor: true as const }
+    : config;
+  return withChartGroupLimit({
+    ...settings,
+    columns: {
+      keyedBy: "columnId",
+      vizConfig,
+      registry: { ...registry, columns: [...registry.columns] },
+    },
+  });
+}
+
 function useBoundChartSettings({
   settings,
   onChange,
@@ -47,23 +76,8 @@ function useBoundChartSettings({
     });
   }, [settings, result, blockId, isPlaceholderData]);
   const writeConfig = (config: AvaVizConfig.T, pickedDrawing = false): void => {
-    const chosen =
-      pickedDrawing ||
-      (settings.columns.keyedBy === "columnId" &&
-        settings.columns.vizConfig.vizTypeChosenByAuthor);
-    const vizConfig = chosen
-      ? { ...config, vizTypeChosenByAuthor: true as const }
-      : config;
-    onChange(
-      withChartGroupLimit({
-        ...settings,
-        columns: {
-          keyedBy: "columnId",
-          vizConfig,
-          registry: { ...bound.registry, columns: [...bound.registry.columns] },
-        },
-      }),
-    );
+    const { registry } = bound;
+    onChange(_withVizConfig({ settings, config, pickedDrawing, registry }));
   };
   return {
     blockId,
@@ -159,14 +173,8 @@ export function ChartGadgetSettings({
   settings,
   onChange,
 }: ChartGadgetSettingsProps): ReactNode {
-  const {
-    blockId,
-    result,
-    showTitleControl,
-    filterSettings,
-    bound,
-    writeConfig,
-  } = useBoundChartSettings({ settings, onChange });
+  const chart = useBoundChartSettings({ settings, onChange });
+  const { blockId, bound, writeConfig } = chart;
   const baseQueryKey = hashKey([blockId, settings.query]);
   const { chooseData, setChooseData, writeQuestion, writeQuery } =
     useChartQuerySettings({
@@ -188,15 +196,15 @@ export function ChartGadgetSettings({
         onQuestion={writeQuestion}
       />
       <ChartDrawingSettings bound={bound} writeConfig={writeConfig} />
-      {showTitleControl}
-      {filterSettings}
+      {chart.showTitleControl}
+      {chart.filterSettings}
       <ChartExtraSettings
         blockId={blockId}
         baseQueryKey={baseQueryKey}
         query={settings.query}
         writeQuery={writeQuery}
         bound={bound}
-        rows={result?.data}
+        rows={chart.result?.data}
         writeConfig={writeConfig}
       />
     </Stack>

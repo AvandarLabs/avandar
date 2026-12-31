@@ -1,0 +1,53 @@
+import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
+import { useGadgetResult } from "@/views/DataPageView/gadgets/data/useGadgetResult/useGadgetResult";
+import { makeGadgetFrameStateFromLoad } from "./makeGadgetFrameStateFromLoad/makeGadgetFrameStateFromLoad";
+import { useShownLoad } from "./useShownLoad";
+import type { GadgetFrameProps } from "./GadgetFrame.types";
+
+/**
+ * A data block's result as its frame draws it: what is on screen, the state it
+ * is in, and loading it again.
+ */
+export function useDataFrameState({
+  block,
+  data,
+  scope,
+  isScopeLoading = false,
+  hasScopeFailed = false,
+  retryScope,
+}: Readonly<GadgetFrameProps>) {
+  const opened = GadgetDescriptors.openBlock(block);
+  const { load, isLoading, isPlaceholderData, retry } = useGadgetResult({
+    block,
+    data,
+    filters: scope.applied,
+    isReady: (opened?.isReady ?? false) && !isScopeLoading && !hasScopeFailed,
+  });
+  const { shown, shownLoad } = useShownLoad({
+    block,
+    scope,
+    load,
+    isPlaceholderData,
+    isRemoved: !opened?.isReady || hasScopeFailed,
+  });
+  const state = makeGadgetFrameStateFromLoad({
+    opened,
+    load:
+      hasScopeFailed && opened?.isReady
+        ? { status: "unavailable", reason: "failed" }
+        : shownLoad,
+    isLoading: isLoading || isScopeLoading,
+    isPlaceholderData,
+  });
+  return {
+    shown,
+    state,
+    retry: () => {
+      retryScope?.();
+      // Without its filters known there is nothing to load yet.
+      if (!hasScopeFailed) {
+        retry();
+      }
+    },
+  };
+}

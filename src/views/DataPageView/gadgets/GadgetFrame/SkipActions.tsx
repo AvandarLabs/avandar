@@ -1,8 +1,5 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Button } from "@mantine/core";
-import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
-import { followPageFilter } from "@/views/DataPageView/page/filters/followPageFilter";
-import { focusBlock } from "./focusBlock";
+import { LinkFilterButtons } from "./LinkFilterButtons";
+import { TurnOnFilterButtons } from "./TurnOnFilterButtons";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { SkippedFilterLineData } from "./makeSkippedFilterLines";
 import type { GadgetBlockChanges } from "@/views/DataPageView/widgets/updateGadgetBlock";
@@ -27,67 +24,27 @@ export function SkipActions({
   onChange,
   onChangeFilter,
 }: Readonly<Props>): ReactNode {
-  const { t } = useLingui();
-  const { unlinked } = line;
-  const { reason } = line.skipped[0]!;
-  const isSingle = line.skipped.length === 1;
+  const { skipped, unlinked } = line;
+  const { reason } = skipped[0]!;
   if (reason === "turned_off" && onChange) {
-    return line.skipped.map(({ filterId, label }) => {
-      return (
-        <Button
-          key={filterId}
-          variant="default"
-          size="compact-xs"
-          aria-label={t`Turn on ${label}`}
-          onClick={(event) => {
-            focusBlock(event.currentTarget);
-            onChange({
-              pageFilters: followPageFilter({
-                pageFilters: currentBlock.pageFilters,
-                filterId,
-                isFollowed: true,
-                filterIds: filters.map(({ id }) => {
-                  return id;
-                }),
-              }),
-            });
-          }}
-        >
-          {isSingle ? <Trans>Turn on</Trans> : <Trans>Turn on {label}</Trans>}
-        </Button>
-      );
-    });
+    return (
+      <TurnOnFilterButtons
+        skipped={skipped}
+        currentBlock={currentBlock}
+        filters={filters}
+        onChange={onChange}
+      />
+    );
   }
   if (reason !== "not_linked" || !unlinked || !onChangeFilter) {
     return null;
   }
-  const allFilters = [...filters, ...(currentBlock.ownFilters ?? [])];
-  return line.skipped.map(({ filterId, label }) => {
-    const filter = allFilters.find(({ id }) => {
-      return id === filterId;
-    });
-    return filter ? (
-      <Button
-        key={filterId}
-        variant="default"
-        size="compact-xs"
-        onClick={(event) => {
-          focusBlock(event.currentTarget);
-          onChangeFilter(
-            DataPageFilters.addDataset({
-              filter,
-              datasetId: unlinked.datasetId,
-              columnNames: unlinked.columnNames,
-            }),
-          );
-        }}
-      >
-        {isSingle ? (
-          <Trans>Filter this too</Trans>
-        ) : (
-          <Trans>Filter {label} too</Trans>
-        )}
-      </Button>
-    ) : null;
-  });
+  return (
+    <LinkFilterButtons
+      skipped={skipped}
+      unlinked={unlinked}
+      filters={[...filters, ...(currentBlock.ownFilters ?? [])]}
+      onChangeFilter={onChangeFilter}
+    />
+  );
 }

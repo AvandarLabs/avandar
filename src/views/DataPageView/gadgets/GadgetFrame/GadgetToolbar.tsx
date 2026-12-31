@@ -24,18 +24,20 @@ function _closeOnEscape({
   }
 }
 
+type Props = {
+  kind: string;
+  opened: boolean;
+  setOpened: (open: boolean) => void;
+  children: ReactNode;
+};
+
 /** The editor's immediate settings for one block. */
 export function GadgetToolbar({
   kind,
   opened,
   setOpened,
   children,
-}: Readonly<{
-  kind: string;
-  opened: boolean;
-  setOpened: (open: boolean) => void;
-  children: ReactNode;
-}>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { i18n } = useLingui();
   const label = i18n._(GadgetViews.get(kind)?.editLabel ?? msg`Edit block`);
   const button = useRef<HTMLButtonElement>(null);

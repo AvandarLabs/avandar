@@ -34,20 +34,44 @@ function _getSettingsRows(state: GadgetFrameState) {
     : undefined;
 }
 
+/** What the open settings form of a block is given. */
+function _makeSettingsContext({
+  block,
+  state,
+  filters,
+  data,
+  onChange,
+  openAddedFilter,
+}: Pick<DataFrameToolbarProps, "block" | "state" | "data"> &
+  Required<
+    Pick<DataFrameToolbarProps, "filters" | "onChange" | "openAddedFilter">
+  >) {
+  return {
+    blockId: block.id,
+    isPlaceholderData: state.kind === "ready" && state.isPlaceholderData,
+    result: _getSettingsRows(state),
+    showTitleControl: <GadgetTitleSwitch {...{ block, onChange }} />,
+    filterSettings: (
+      <BlockFilterSettings
+        {...{ block, filters, data, onChange }}
+        onAdded={openAddedFilter}
+      />
+    ),
+  };
+}
+
 /** Provides the editable settings popover for a ready data gadget. */
 export function DataFrameToolbar({
-  block,
-  onChange,
   mode,
   drawing,
-  state,
   settingsOpen,
   setSettingsOpen,
   saveSettings,
-  openAddedFilter,
-  data,
+  onChange,
   filters = [],
+  ...props
 }: Readonly<DataFrameToolbarProps>): ReactNode {
+  const { block, state } = props;
   if (mode !== "edit" || !onChange || !drawing || !_canEditSettings(state)) {
     return null;
   }
@@ -58,18 +82,7 @@ export function DataFrameToolbar({
       setOpened={setSettingsOpen}
     >
       <GadgetSettingsContext.Provider
-        value={{
-          blockId: block.id,
-          isPlaceholderData: state.kind === "ready" && state.isPlaceholderData,
-          result: _getSettingsRows(state),
-          showTitleControl: <GadgetTitleSwitch {...{ block, onChange }} />,
-          filterSettings: (
-            <BlockFilterSettings
-              {...{ block, filters, data, onChange }}
-              onAdded={openAddedFilter}
-            />
-          ),
-        }}
+        value={_makeSettingsContext({ ...props, onChange, filters })}
       >
         <ResettableGadgetBoundary
           kind={block.kind}

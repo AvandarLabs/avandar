@@ -1,7 +1,7 @@
 import { Group } from "@mantine/core";
 import { useRef, useState } from "react";
-import { FilterChip } from "@/views/DataPageView/page/filters/FilterBar/FilterChip";
 import { focusBlock } from "./focusBlock";
+import { OwnFilterChip } from "./OwnFilterChip";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types";
 import type { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
@@ -25,6 +25,36 @@ type Props = {
   };
 };
 
+/** Which of a block's chips is open: one just added opens at once. */
+function _useOpenChip({
+  addedFilterId,
+  onAddedClose,
+}: Pick<Props, "addedFilterId" | "onAddedClose">) {
+  const [chosenOpenId, setOpenId] = useState<string>();
+  return {
+    openId: chosenOpenId ?? addedFilterId,
+    setChipOpen: ({
+      filterId,
+      isOpen,
+    }: {
+      filterId: string;
+      isOpen: boolean;
+    }) => {
+      if (addedFilterId !== undefined) {
+        onAddedClose?.();
+      }
+      setOpenId((current) => {
+        const closed = current === filterId ? undefined : current;
+        return isOpen ? filterId : closed;
+      });
+    },
+    closeChips: () => {
+      setOpenId(undefined);
+      onAddedClose?.();
+    },
+  };
+}
+
 /** A block's own filters, as small chips that change only that block. */
 export function OwnFilterChips({
   filters,
@@ -35,51 +65,32 @@ export function OwnFilterChips({
   onChoose,
   editing,
 }: Readonly<Props>): ReactNode {
-  const [chosenOpenId, setOpenId] = useState<string>();
-  const openId = chosenOpenId ?? addedFilterId;
+  const open = _useOpenChip({ addedFilterId, onAddedClose });
   const chips = useRef<HTMLDivElement>(null);
+  const remove = (filterId: string) => {
+    // The chip that was pressed goes away with its filter.
+    if (chips.current) {
+      focusBlock(chips.current);
+    }
+    open.closeChips();
+    editing?.onRemove(filterId);
+  };
   return (
     <Group ref={chips} gap={8}>
       {filters.map((filter) => {
         return (
-          <FilterChip
+          <OwnFilterChip
             key={filter.id}
-            isCompact
             filter={filter}
             test={choices[filter.id]}
             data={data}
-            isOpen={openId === filter.id}
+            isOpen={open.openId === filter.id}
             onOpenChange={(isOpen) => {
-              if (addedFilterId !== undefined) {
-                onAddedClose?.();
-              }
-              setOpenId((current) => {
-                return isOpen
-                  ? filter.id
-                  : current === filter.id
-                    ? undefined
-                    : current;
-              });
+              open.setChipOpen({ filterId: filter.id, isOpen });
             }}
-            onChoose={
-              onChoose &&
-              ((test) => {
-                onChoose(filter.id, test);
-              })
-            }
+            onChoose={onChoose}
             editing={
-              editing && {
-                onChange: editing.onChange,
-                onRemove: () => {
-                  // The chip that was pressed goes away with its filter.
-                  if (chips.current) {
-                    focusBlock(chips.current);
-                  }
-                  setOpenId(undefined);
-                  onAddedClose?.();
-                  editing.onRemove(filter.id);
-                },
-              }
+              editing && { onChange: editing.onChange, onRemove: remove }
             }
           />
         );
