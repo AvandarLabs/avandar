@@ -7469,7 +7469,7 @@ msgstr "Le nom du jeu de données doit comporter moins de {maxDatasetNameLength}
 
 #: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
 msgid "free place anywhere overlap on top layers position"
-msgstr "libre placer n’importe où superposer dessus couches position"
+msgstr "libre placer partout superposer dessus couches position"
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "4258 - ETRS89"
