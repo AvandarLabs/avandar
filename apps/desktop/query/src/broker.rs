@@ -8,15 +8,16 @@
 use std::{
     collections::{HashMap, VecDeque},
     fmt,
-    fs::{self, File},
+    fs::{self, DirEntry, File, Metadata, ReadDir},
     io::{self, ErrorKind, Read},
+    iter::Fuse,
     mem,
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
         mpsc::{self, Receiver, RecvTimeoutError, Sender, SyncSender},
     },
-    thread,
+    thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
 
@@ -41,6 +42,15 @@ const CANCEL_LIMIT: Duration = Duration::from_secs(5);
 
 /// How often a session's helper and scratch folder are measured during a run.
 const MEASURE_INTERVAL: Duration = Duration::from_millis(50);
+
+/// How many entries of a scratch folder the driver counts in one turn at most.
+const TURN_ENTRIES: usize = 500;
+
+/// How long the driver counts in one turn at most.
+const TURN_TIME: Duration = Duration::from_millis(10);
+
+/// The engine writes every block larger than this to a file of its own.
+const LARGEST_SHARED_BLOCK_BYTES: u64 = 256 * 1024;
 
 const HASH_BUFFER_BYTES: usize = 64 * 1024;
 
@@ -104,7 +114,9 @@ impl Broker {
         files: &[ApprovedFile],
         limits: Limits,
     ) -> Result<SessionId, QueryError> {
-        if limits.helper_memory_bytes <= limits.memory_bytes {
+        if limits.helper_memory_bytes <= limits.memory_bytes
+            || limits.scratch_entries < limits.scratch_bytes / LARGEST_SHARED_BLOCK_BYTES
+        {
             return Err(QueryError::InvalidLimits);
         }
         let files = files
@@ -216,7 +228,7 @@ enum Event {
         run: u64,
         answer: Answer<()>,
     },
-    Close(Answer<()>),
+    Close,
     /// Holds an error when the helper ended or broke the message format.
     Reply(io::Result<Reply>),
 }
@@ -229,6 +241,8 @@ type Unread = Arc<Mutex<HashMap<u64, Result<(), QueryError>>>>;
 struct Session {
     events: SyncSender<Event>,
     unread: Unread,
+    /// Empty once someone waits for the driver's end.
+    driver: Mutex<Option<JoinHandle<()>>>,
 }
 
 impl fmt::Debug for Session {
@@ -249,7 +263,8 @@ impl Session {
         // Without room for events, a helper cannot fill the broker's memory
         // with replies that nobody asked for.
         let (sender, events) = mpsc::sync_channel(0);
-        let helper = Helper::launch(program, scratch_root, files, limits, sender.clone())?;
+        let scratch = Scratch::create(scratch_root.join(Uuid::new_v4().to_string()))?;
+        let helper = Helper::launch(program, &scratch, files, limits, sender.clone())?;
         // Nobody else can send an event yet.
         wait_until_ready(&events, START_LIMIT)?;
         let unread = Unread::default();
@@ -262,11 +277,13 @@ impl Session {
             waiting: VecDeque::new(),
             active: None,
             unread: Arc::clone(&unread),
+            scratch,
         };
-        spawn(move || driver.drive())?;
+        let driver = spawn(move || driver.drive())?;
         Ok(Self {
             events: sender,
             unread,
+            driver: Mutex::new(Some(driver)),
         })
     }
 
@@ -290,9 +307,15 @@ impl Session {
         result
     }
 
+    /// Returns once the scratch folder is deleted.
     fn close(&self) {
         // Fails only when the session is already closed.
-        let _ = self.ask(Event::Close);
+        let _ = self.events.send(Event::Close);
+        let driver = lock(&self.driver).take();
+        if let Some(driver) = driver {
+            // Fails only when the driver panicked, which ended it too.
+            let _ = driver.join();
+        }
     }
 }
 
@@ -312,24 +335,21 @@ fn wait_until_ready(events: &Receiver<Event>, limit: Duration) -> Result<(), Que
     }
 }
 
-/// A running helper and the folder it may write to. Fields drop in order, so
-/// the helper is gone before its scratch folder is deleted.
+/// A running helper.
 struct Helper {
     requests: Sender<Request>,
     process: Process,
-    scratch: Scratch,
 }
 
 impl Helper {
     /// Starts a helper. Its first reply says whether its engine is ready.
     fn launch(
         program: &HelperProgram,
-        scratch_root: &Path,
+        scratch: &Scratch,
         files: Vec<PathBuf>,
         limits: Limits,
         events: SyncSender<Event>,
     ) -> Result<Self, QueryError> {
-        let scratch = Scratch::create(scratch_root.join(Uuid::new_v4().to_string()))?;
         let access = Access {
             files,
             scratch: scratch.0.clone(),
@@ -340,7 +360,6 @@ impl Helper {
         let helper = Self {
             requests: connect(pipes, events)?,
             process,
-            scratch,
         };
         helper.send(Request::Open {
             files: access.files,
@@ -377,9 +396,68 @@ struct Active {
     due: Instant,
     /// When to measure the helper and its scratch folder again.
     measure_at: Instant,
+    /// The part of the scratch folder that is counted so far, unless the driver
+    /// is between two counts.
+    count: Option<Count>,
+    /// The result that the helper reported. Callers get it once the helper and
+    /// its scratch folder are measured again.
+    ended: Option<Result<(), QueryError>>,
+}
+
+impl Active {
+    /// The helper has just been asked to start `run`.
+    fn new(run: Run, run_time: Duration) -> Self {
+        let now = Instant::now();
+        Self {
+            run,
+            is_awaited: true,
+            is_cancelled: false,
+            page: None,
+            received_bytes: 0,
+            due: now + run_time,
+            measure_at: now + MEASURE_INTERVAL,
+            count: None,
+            ended: None,
+        }
+    }
+
+    /// Keeps the result of the run until everything is measured once more, from
+    /// the start, because the run can have written to scratch until now.
+    fn accept_end(&mut self, result: Result<(), QueryError>) {
+        self.is_awaited = false;
+        self.ended = Some(result);
+        self.count = None;
+        self.measure_at = Instant::now();
+    }
+
+    /// Measures the whole helper and the next part of its scratch folder.
+    /// Returns whether that was the last part, or the limit that was passed.
+    fn measure(
+        &mut self,
+        helper: &Helper,
+        scratch: &Scratch,
+        limits: &Limits,
+    ) -> Result<bool, QueryError> {
+        match helper.process.exceeds_memory_limit() {
+            Ok(false) => {}
+            Ok(true) => return Err(QueryError::MemoryLimit),
+            Err(_) => return Err(QueryError::EngineUnavailable),
+        }
+        // A folder that cannot be counted is as good as full.
+        let count = match &mut self.count {
+            Some(count) => count,
+            None => self
+                .count
+                .insert(Count::start(&scratch.0).map_err(|_| QueryError::ScratchLimit)?),
+        };
+        count.go_on(limits)
+    }
 }
 
 /// Owns one session. It lives on a thread of its own until the session closes.
+///
+/// Fields drop in order: the way for callers first, and the scratch folder last,
+/// after its helper.
 struct Driver {
     scope: Scope,
     limits: Limits,
@@ -390,6 +468,7 @@ struct Driver {
     waiting: VecDeque<Run>,
     active: Option<Active>,
     unread: Unread,
+    scratch: Scratch,
 }
 
 impl Driver {
@@ -430,10 +509,7 @@ impl Driver {
                 self.cancel(run);
                 reply(&answer, Ok(()));
             }
-            Event::Close(answer) => {
-                self.helper = None;
-                reply(&answer, Ok(()));
-            }
+            Event::Close => self.helper = None,
             Event::Reply(reply) => self.handle_reply(reply),
         }
     }
@@ -472,7 +548,8 @@ impl Driver {
     fn cancel(&mut self, run: u64) {
         if let Some(active) = self.current(run) {
             active.is_cancelled = true;
-            active.is_awaited = true;
+            // A helper that is done with the run does not answer a cancel.
+            active.is_awaited = active.ended.is_none();
             active.page = None;
             active.due = active.due.min(Instant::now() + CANCEL_LIMIT);
             let askers = mem::take(&mut active.run.askers);
@@ -505,7 +582,7 @@ impl Driver {
         {
             reply(&asker, Ok(active.page.take()));
         }
-        if !active.run.askers.is_empty() && !active.is_awaited {
+        if !active.run.askers.is_empty() && !active.is_awaited && active.ended.is_none() {
             active.is_awaited = true;
             if let Some(helper) = &self.helper {
                 helper.send(Request::Next {
@@ -524,10 +601,8 @@ impl Driver {
         match reply {
             Ok(Reply::Page { run, page }) if is_awaited(run) => self.accept_page(page),
             Ok(Reply::Done { run, result }) if is_awaited(run) => {
-                if let Some(error) = self.passed_limit() {
-                    self.end(error);
-                } else {
-                    self.finish(result);
+                if let Some(active) = &mut self.active {
+                    active.accept_end(result);
                 }
             }
             Ok(Reply::Ended { run, error }) if is_awaited(run) => self.end(error),
@@ -557,34 +632,31 @@ impl Driver {
 
     fn enforce_limits(&mut self) {
         let now = Instant::now();
-        let Some(active) = &self.active else {
+        // A session that was just closed has nothing left to measure.
+        let (Some(helper), Some(active)) = (&self.helper, &mut self.active) else {
             return;
         };
         if active.due <= now {
             self.end(QueryError::TimeLimit);
         } else if active.measure_at <= now {
-            if let Some(error) = self.passed_limit() {
-                self.end(error);
-            } else if let Some(active) = &mut self.active {
-                active.measure_at = Instant::now() + MEASURE_INTERVAL;
+            match active.measure(helper, &self.scratch, &self.limits) {
+                Ok(true) => self.accept_measurement(),
+                // The next turn goes on with the count.
+                Ok(false) => {}
+                Err(error) => self.end(error),
             }
         }
     }
 
-    /// Measures the whole scratch folder and the whole helper, and returns the
-    /// limit that one of them is above.
-    fn passed_limit(&self) -> Option<QueryError> {
-        let helper = self.helper.as_ref()?;
-        // A folder that cannot be measured is as good as full.
-        let is_full = size_of_folder(&helper.scratch.0)
-            .map_or(true, |bytes| bytes > self.limits.scratch_bytes);
-        if is_full {
-            return Some(QueryError::ScratchLimit);
-        }
-        match helper.process.exceeds_memory_limit() {
-            Ok(false) => None,
-            Ok(true) => Some(QueryError::MemoryLimit),
-            Err(_) => Some(QueryError::EngineUnavailable),
+    /// Goes on after a measurement that found nothing above its limit.
+    fn accept_measurement(&mut self) {
+        let Some(active) = &mut self.active else {
+            return;
+        };
+        active.count = None;
+        active.measure_at = Instant::now() + MEASURE_INTERVAL;
+        if let Some(result) = active.ended {
+            self.finish(result);
         }
     }
 
@@ -598,20 +670,11 @@ impl Driver {
         let Some(mut run) = self.waiting.pop_front() else {
             return;
         };
-        let now = Instant::now();
         helper.send(Request::Start {
             run: run.number,
             sql: mem::take(&mut run.sql),
         });
-        self.active = Some(Active {
-            run,
-            is_awaited: true,
-            is_cancelled: false,
-            page: None,
-            received_bytes: 0,
-            due: now + self.limits.run_time,
-            measure_at: now + MEASURE_INTERVAL,
-        });
+        self.active = Some(Active::new(run, self.limits.run_time));
     }
 
     /// Closes the session. The helper is gone when the active run gets `error`.
@@ -679,15 +742,14 @@ fn connect(pipes: Pipes, events: SyncSender<Event>) -> Result<Sender<Request>, Q
     Ok(sender)
 }
 
-fn spawn(work: impl FnOnce() + Send + 'static) -> Result<(), QueryError> {
+fn spawn(work: impl FnOnce() + Send + 'static) -> Result<JoinHandle<()>, QueryError> {
     thread::Builder::new()
         .name("avandar-query".into())
         .spawn(work)
-        .map(drop)
         .map_err(|_| QueryError::EngineUnavailable)
 }
 
-/// A folder only this user can open, deleted with its helper.
+/// A folder only this user can open, deleted with its session.
 struct Scratch(PathBuf);
 
 impl Scratch {
@@ -712,24 +774,87 @@ impl Drop for Scratch {
     }
 }
 
-/// Adds up the files in a folder that a helper may be changing.
-fn size_of_folder(folder: &Path) -> io::Result<u64> {
-    let mut bytes = 0;
-    for entry in fs::read_dir(folder)? {
-        let entry = entry?;
-        let size = entry.metadata().and_then(|metadata| {
-            if metadata.is_dir() {
-                size_of_folder(&entry.path())
-            } else {
-                Ok(metadata.len())
-            }
-        });
-        bytes += match size {
-            Err(error) if error.kind() == ErrorKind::NotFound => 0,
-            size => size?,
-        };
+/// Counts what is in a folder that a helper may be changing.
+struct Count {
+    /// The folder that is open now, the only one.
+    folder: Fuse<ReadDir>,
+    /// Folders that were found and not opened yet.
+    unopened: Vec<PathBuf>,
+    /// Files and folders.
+    entries: u64,
+    /// What the files take.
+    bytes: u64,
+}
+
+impl Count {
+    fn start(folder: &Path) -> io::Result<Self> {
+        Ok(Self {
+            folder: fs::read_dir(folder)?.fuse(),
+            unopened: Vec::new(),
+            entries: 0,
+            bytes: 0,
+        })
     }
-    Ok(bytes)
+
+    /// Takes one turn, which ends early at the first entry above a limit.
+    /// Returns whether everything is counted, or that the folder is full.
+    fn go_on(&mut self, limits: &Limits) -> Result<bool, QueryError> {
+        let started = Instant::now();
+        for _ in 0..TURN_ENTRIES {
+            if !self.advance().map_err(|_| QueryError::ScratchLimit)? {
+                return Ok(true);
+            }
+            if self.bytes > limits.scratch_bytes || self.entries > limits.scratch_entries {
+                return Err(QueryError::ScratchLimit);
+            }
+            if started.elapsed() >= TURN_TIME {
+                break;
+            }
+        }
+        Ok(false)
+    }
+
+    /// Adds at most one entry. Returns whether there can be more.
+    fn advance(&mut self) -> io::Result<bool> {
+        let added = if let Some(entry) = self.folder.next() {
+            entry.and_then(|entry| self.add(&entry))
+        } else if let Some(folder) = self.unopened.pop() {
+            fs::read_dir(folder).map(|folder| self.folder = folder.fuse())
+        } else {
+            return Ok(false);
+        };
+        match added {
+            // It was deleted in the meantime.
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(true),
+            added => added.map(|()| true),
+        }
+    }
+
+    fn add(&mut self, entry: &DirEntry) -> io::Result<()> {
+        let metadata = entry.metadata()?;
+        self.entries += 1;
+        if metadata.is_dir() {
+            self.unopened.push(entry.path());
+        } else {
+            self.bytes += size_of_file(&metadata);
+        }
+        Ok(())
+    }
+}
+
+/// The space that a file takes, or its length when that is more.
+#[cfg(unix)]
+fn size_of_file(metadata: &Metadata) -> u64 {
+    use std::os::unix::fs::MetadataExt;
+    // The system counts in blocks of this size on every disk.
+    const BLOCK_BYTES: u64 = 512;
+    metadata.len().max(metadata.blocks() * BLOCK_BYTES)
+}
+
+/// The length of a file.
+#[cfg(not(unix))]
+fn size_of_file(metadata: &Metadata) -> u64 {
+    metadata.len()
 }
 
 /// Deletes the scratch folders in `scratch_root`, which are the ones named
@@ -816,5 +941,95 @@ mod tests {
 
             assert_eq!(waited, Err(QueryError::ConfinementFailed));
         }
+    }
+
+    fn active_run() -> Active {
+        let run = Run {
+            number: 1,
+            sql: String::new(),
+            askers: VecDeque::new(),
+        };
+        Active::new(run, Limits::default().run_time)
+    }
+
+    #[test]
+    fn a_run_does_not_succeed_when_its_session_closes_first() {
+        let folder = tempfile::tempdir().unwrap();
+        let (asker, answer) = mpsc::sync_channel(1);
+        let mut active = active_run();
+        active.run.askers.push_back(asker);
+        active.accept_end(Ok(()));
+        let (_callers, events) = mpsc::sync_channel(0);
+        let mut driver = Driver {
+            scope: Scope {
+                project: String::new(),
+                person: String::new(),
+                workspace: String::new(),
+                public_revision: None,
+            },
+            limits: Limits::default(),
+            events,
+            helper: None,
+            run_count: 1,
+            waiting: VecDeque::new(),
+            active: Some(active),
+            unread: Unread::default(),
+            scratch: Scratch::create(folder.path().join("scratch")).unwrap(),
+        };
+
+        driver.handle(Event::Close);
+        driver.enforce_limits();
+        drop(driver);
+
+        assert!(answer.recv().is_err(), "the caller got a result");
+    }
+
+    #[test]
+    fn a_result_is_held_until_scratch_is_counted_from_the_start() {
+        let folder = tempfile::tempdir().unwrap();
+        for file in 0..TURN_ENTRIES {
+            File::create(folder.path().join(file.to_string())).unwrap();
+        }
+        let mut count = Count::start(folder.path()).unwrap();
+        assert_eq!(count.go_on(&Limits::default()), Ok(false));
+        assert!(count.entries > 0);
+        let mut active = active_run();
+        active.count = Some(count);
+
+        active.accept_end(Ok(()));
+
+        assert_eq!(active.ended, Some(Ok(())));
+        assert!(active.count.is_none(), "the old count went on");
+        assert!(active.measure_at <= Instant::now());
+    }
+
+    #[test]
+    fn a_folder_is_counted_in_parts_up_to_the_first_entry_above_a_limit() {
+        let folder = tempfile::tempdir().unwrap();
+        for file in 0..TURN_ENTRIES {
+            File::create(folder.path().join(file.to_string())).unwrap();
+        }
+        let counted_with = |scratch_entries| {
+            let limits = Limits {
+                scratch_entries,
+                ..Limits::default()
+            };
+            let mut count = Count::start(folder.path()).unwrap();
+            let mut turns = 1;
+            let mut result = count.go_on(&limits);
+            while result == Ok(false) {
+                turns += 1;
+                result = count.go_on(&limits);
+            }
+            (result, count.entries, turns)
+        };
+
+        let all = TURN_ENTRIES as u64;
+        let (result, entries, turns) = counted_with(all);
+        assert_eq!((result, entries), (Ok(true), all));
+        assert!(turns > 1);
+
+        let (result, entries, _) = counted_with(10);
+        assert_eq!((result, entries), (Err(QueryError::ScratchLimit), 11));
     }
 }

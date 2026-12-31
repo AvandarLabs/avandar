@@ -31,8 +31,9 @@ pub enum QueryError {
     #[error("the query helper is missing")]
     HelperMissing,
     /// [`Limits::helper_memory_bytes`] is not larger than
-    /// [`Limits::memory_bytes`].
-    #[error("the memory limits do not fit together")]
+    /// [`Limits::memory_bytes`], or [`Limits::scratch_entries`] is too low for
+    /// [`Limits::scratch_bytes`].
+    #[error("the limits do not fit together")]
     InvalidLimits,
     /// The scratch folder cannot be created or resolved.
     #[error("the scratch folder is unavailable")]
@@ -78,7 +79,8 @@ pub enum QueryError {
     #[error("the query needs too much memory")]
     MemoryLimit,
     /// The query needs more than [`Limits::scratch_bytes`] for its data, or the
-    /// session's scratch folder holds more than that, which closes the session.
+    /// session's scratch folder holds more than that or more than
+    /// [`Limits::scratch_entries`], which closes the session.
     #[error("the query needs too much scratch space")]
     ScratchLimit,
     /// The result is larger than [`Limits::result_bytes`].
@@ -162,6 +164,11 @@ pub struct Limits {
     pub threads: u32,
     /// The size of everything in the session's scratch folder.
     pub scratch_bytes: u64,
+    /// How many files and folders the session's scratch folder may hold,
+    /// counted through all its subfolders and across all the session's queries.
+    /// The engine writes every block larger than 256 KiB to a file of its own,
+    /// so a session needs at least one for each 256 KiB of `scratch_bytes`.
+    pub scratch_entries: u64,
     /// The size of one query's pages together.
     pub result_bytes: u64,
     /// From a query's first work to the end of its cleanup, including the time
@@ -176,6 +183,7 @@ impl Default for Limits {
             helper_memory_bytes: 2 * 1024 * 1024 * 1024,
             threads: 2,
             scratch_bytes: 2 * 1024 * 1024 * 1024,
+            scratch_entries: 10_000,
             result_bytes: 128 * 1024 * 1024,
             run_time: Duration::from_secs(120),
         }

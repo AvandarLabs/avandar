@@ -140,6 +140,7 @@ impl Fixture {
 
         assert_eq!(session.run(sql), Err(error), "{sql}");
         assert_eq!(session.run("SELECT 1"), Err(QueryError::SessionClosed));
+        self.broker.close(session.id);
         assert!(!scratch.exists(), "{sql}");
     }
 }

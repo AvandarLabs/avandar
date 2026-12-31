@@ -259,6 +259,11 @@ fn wait_until(what: &str, is_true: impl Fn() -> bool) {
     }
 }
 
+/// Waits until a session that has ended has deleted what it wrote.
+fn wait_until_deleted(path: &Path) {
+    wait_until("the files of the session stayed", || !path.exists());
+}
+
 fn holds_spilled_data(scratch: &Path) -> bool {
     fs::read_dir(scratch).is_ok_and(|mut entries| entries.next().is_some())
 }
@@ -325,7 +330,7 @@ fn helper_death_ends_only_its_own_session() {
         },
     );
 
-    assert!(!scratch.exists(), "the crashed helper's files stayed");
+    wait_until_deleted(&scratch);
 }
 
 #[test]
@@ -448,7 +453,7 @@ fn a_cancelled_run_with_a_change_closes_the_session() {
     session.wait_until_closed();
     assert_eq!(session.next(query), Err(QueryError::Cancelled));
     session.assert_closed();
-    assert!(!scratch.exists());
+    wait_until_deleted(&scratch);
 }
 
 #[test]
@@ -508,14 +513,14 @@ fn a_run_that_fills_the_scratch_folder_ends_the_session_with_the_scratch_limit()
         QueryError::ScratchLimit,
         |_| {},
     );
-    assert!(!written.exists());
+    wait_until_deleted(&written);
 
     // This one is over before the folder is measured for the first time.
     let session = fixture.open(little_scratch());
     let written = session.scratch().join("written");
     let outcome = session.run(&copy_lines(40_000, &written));
     assert_eq!(outcome, Err(QueryError::ScratchLimit));
-    assert!(!written.exists());
+    wait_until_deleted(&written);
     session.assert_closed();
 }
 
@@ -533,8 +538,104 @@ fn a_run_that_writes_a_long_log_to_scratch_returns_the_scratch_limit() {
     )));
 
     assert_eq!(outcome, Err(QueryError::ScratchLimit));
-    assert!(!log.exists());
+    wait_until_deleted(&log);
     session.assert_closed();
+}
+
+/// Default limits, except for 16 MiB of scratch in at most 100 files and
+/// folders.
+fn few_entries() -> Limits {
+    Limits {
+        scratch_bytes: 16 * 1024 * 1024,
+        scratch_entries: 100,
+        ..Limits::default()
+    }
+}
+
+/// Writes one small file for each of `count` rows, each in a folder of its own
+/// inside `folder`.
+fn copy_partitions(count: u64, folder: &Path) -> String {
+    format!(
+        "COPY (SELECT i AS part, i AS value FROM range({count}) numbers(i)) TO {} \
+         (FORMAT CSV, PARTITION_BY (part))",
+        quoted(folder)
+    )
+}
+
+#[test]
+fn a_run_that_writes_too_many_files_ends_the_session_with_the_scratch_limit() {
+    let fixture = Fixture::new();
+    let file = fixture.store_text();
+    let session = fixture.open_with(std::slice::from_ref(&file), few_entries());
+    let scratch = session.scratch();
+
+    assert_only_this_session_ends(
+        &fixture,
+        session,
+        &file,
+        &copy_partitions(1000, &scratch.join("written")),
+        QueryError::ScratchLimit,
+        |_| {},
+    );
+
+    wait_until_deleted(&scratch);
+}
+
+#[test]
+fn the_files_of_all_runs_count_towards_the_scratch_limit() {
+    let fixture = Fixture::new();
+    let session = fixture.open(few_entries());
+    let scratch = session.scratch();
+
+    let first = session.run(&copy_partitions(30, &scratch.join("first")));
+    let second = session.run(&copy_partitions(30, &scratch.join("second")));
+
+    assert_eq!(first, Ok(None));
+    assert_eq!(second, Err(QueryError::ScratchLimit));
+    session.assert_closed();
+    fixture.broker.close(session.id);
+    assert!(!scratch.exists());
+}
+
+/// The engine writes each of these values to a file of its own.
+#[test]
+fn a_table_of_large_values_can_use_a_file_for_each_of_them() {
+    let fixture = Fixture::new();
+    let session = fixture.open(Limits {
+        scratch_bytes: 256 * 1024 * 1024,
+        scratch_entries: 1100,
+        ..memory(64)
+    });
+    let scratch = session.scratch();
+    session
+        .run("CREATE TEMPORARY TABLE large (value VARCHAR)")
+        .unwrap();
+
+    // Together, all of them do not fit the engine's memory.
+    for _ in 0..45 {
+        session
+            .run("INSERT INTO large SELECT repeat('x', 260 * 1024) FROM range(20)")
+            .unwrap();
+    }
+
+    assert_eq!(
+        session.run("SELECT count(*)::VARCHAR FROM large"),
+        Ok(Some("900".into()))
+    );
+    let files = fs::read_dir(scratch).unwrap().count();
+    assert!(files > 500, "{files}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_file_counts_towards_the_scratch_limit_with_the_space_it_takes() {
+    let fixture = Fixture::new();
+    let session = fixture.open(little_scratch());
+    let written = session.scratch().join("written");
+
+    let outcome = session.run(&copy_partitions(1000, &written));
+
+    assert_eq!(outcome, Err(QueryError::ScratchLimit));
 }
 
 #[test]
@@ -604,6 +705,23 @@ fn a_session_needs_a_helper_limit_above_the_memory_of_its_engine() {
 
     assert_eq!(opened(engine_bytes), Err(QueryError::InvalidLimits));
     assert_eq!(opened(engine_bytes + 1), Ok(()));
+}
+
+#[test]
+fn a_session_needs_as_many_scratch_files_as_its_engine_can_write() {
+    let fixture = Fixture::new();
+    let opened = |scratch_entries| {
+        let limits = Limits {
+            scratch_bytes: 256 * 1024 * 1024,
+            scratch_entries,
+            ..Limits::default()
+        };
+        fixture.broker.open(scope("a"), &[], limits).map(drop)
+    };
+
+    assert_eq!(opened(1000), Err(QueryError::InvalidLimits));
+    assert_eq!(opened(1023), Err(QueryError::InvalidLimits));
+    assert_eq!(opened(1024), Ok(()));
 }
 
 #[test]
