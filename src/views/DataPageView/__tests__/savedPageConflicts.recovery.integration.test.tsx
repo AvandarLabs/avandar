@@ -242,14 +242,20 @@ it.each(["success", "failure"] as const)(
         screen.getByRole("button", { name: "Keep mine as a copy" }),
       );
       await waitFor(() => {
-        return expect(onOpenCopy).toHaveBeenCalledWith("retry");
+        return expect(onOpenCopy).toHaveBeenCalledWith({
+          dataPageId: "retry",
+          missingPictureCount: 0,
+        });
       });
       expect(rpc).toHaveBeenCalledTimes(2);
     } else {
       await act(async () => {
         pending.resolve({ data: "copy", error: null });
       });
-      expect(onOpenCopy).toHaveBeenCalledWith("copy");
+      expect(onOpenCopy).toHaveBeenCalledWith({
+        dataPageId: "copy",
+        missingPictureCount: 0,
+      });
       expect(rpc).toHaveBeenCalledTimes(1);
     }
     expect(onOpenCopy).toHaveBeenCalledTimes(1);

@@ -7,6 +7,7 @@ import type { WorkspaceCleanupFailure } from "$/workspaces/WorkspaceDeletion/Wor
 
 const WORKSPACE_ID = "11111111-1111-4111-8111-111111111111";
 const DATA_PAGE_ID = "22222222-2222-4222-8222-222222222222";
+const DRAFT_ONLY_PAGE_ID = "33333333-3333-4333-8333-333333333333";
 
 /** The most rows PostgREST returns for one request, its `max_rows` setting. */
 const POSTGREST_MAX_ROWS = 1000;
@@ -243,6 +244,33 @@ describe("WorkspaceDeletion.deleteWorkspace", () => {
     });
   });
 
+  it("counts pictures removed for both published and draft-only pages", async () => {
+    const otherPagePicture = "another-page/cover.png";
+    const store = _createStore({
+      dataPageIds: [DATA_PAGE_ID, DRAFT_ONLY_PAGE_ID],
+      filesByBucket: {
+        published: [`data-pages/${DATA_PAGE_ID}/snapshot.json`],
+        "data-page-pictures": [
+          `${DATA_PAGE_ID}/cover.png`,
+          `${DRAFT_ONLY_PAGE_ID}/logo.webp`,
+          otherPagePicture,
+        ],
+      },
+    });
+
+    const result = await WorkspaceDeletion.deleteWorkspace({
+      supabaseAdminClient: _createFakeClient(store),
+      workspaceId: WORKSPACE_ID,
+      revokePolarSubscription: _createRevoker(store),
+    });
+
+    expect(result.removedFileCount).toBe(3);
+    expect(store.filesByBucket).toEqual({
+      published: [],
+      "data-page-pictures": [otherPagePicture],
+    });
+  });
+
   it("removes more than 1,000 files in calls of at most 1,000 paths", async () => {
     const paths = Array.from({ length: 2345 }, (_, index) => {
       return `${WORKSPACE_ID}/datasets/file-${index}.parquet`;
@@ -350,6 +378,21 @@ describe("WorkspaceDeletion.deleteWorkspace", () => {
 });
 
 describe("WorkspaceDeletion.listFiles", () => {
+  it("lists a draft-only page's pictures for the deletion preview", async () => {
+    const path = `${DRAFT_ONLY_PAGE_ID}/cover.png`;
+    const store = _createStore({
+      dataPageIds: [DRAFT_ONLY_PAGE_ID],
+      filesByBucket: { "data-page-pictures": [path] },
+    });
+
+    await expect(
+      WorkspaceDeletion.listFiles({
+        supabaseAdminClient: _createFakeClient(store),
+        workspaceId: WORKSPACE_ID,
+      }),
+    ).resolves.toEqual([{ bucket: "data-page-pictures", paths: [path] }]);
+  });
+
   it("lists every file in a nested folder that spans several pages", async () => {
     const paths = Array.from({ length: 250 }, (_, index) => {
       return `${WORKSPACE_ID}/datasets/nested/file-${index}.parquet`;

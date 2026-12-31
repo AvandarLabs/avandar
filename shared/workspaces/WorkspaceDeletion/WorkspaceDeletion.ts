@@ -12,6 +12,9 @@ const STORAGE_REMOVE_LIMIT = 1000;
 /** The bucket holding each workspace's files under `<workspaceId>/`. */
 const WORKSPACES_BUCKET = "workspaces";
 
+/** The bucket holding unpublished pictures under `<dataPageId>/`. */
+const DATA_PAGE_PICTURES_BUCKET = "data-page-pictures";
+
 /**
  * Buckets holding published data page snapshots. A snapshot is named
  * `data-pages/<dataPageId>/...` with no workspace segment, so the
@@ -129,25 +132,30 @@ async function _listDataPageIds(options: WorkspaceOptions): Promise<string[]> {
   return dataPages.map(prop("id"));
 }
 
-async function _listSnapshotFiles(
+async function _listDataPageFiles(
   options: WorkspaceOptions,
 ): Promise<WorkspaceFileList[]> {
   const { supabaseAdminClient } = options;
   const dataPageIds = await _listDataPageIds(options);
-  const fileLists = await Promise.all(
-    dataPageIds.flatMap((dataPageId) => {
-      return DATA_PAGE_SNAPSHOT_BUCKETS.flatMap((bucket) => {
-        return DATA_PAGE_SNAPSHOT_FOLDERS.map(async (folder) => {
-          return {
-            bucket,
-            paths: await _listFilePaths({
-              supabaseAdminClient,
-              bucket,
-              prefix: `${folder}/${dataPageId}`,
-            }),
-          };
-        });
+  const pageFolders = dataPageIds.flatMap((dataPageId) => {
+    const snapshotFolders = DATA_PAGE_SNAPSHOT_BUCKETS.flatMap((bucket) => {
+      return DATA_PAGE_SNAPSHOT_FOLDERS.map((folder) => {
+        return { bucket, prefix: `${folder}/${dataPageId}` };
       });
+    });
+    return [
+      ...snapshotFolders,
+      { bucket: DATA_PAGE_PICTURES_BUCKET, prefix: dataPageId },
+    ];
+  });
+  const fileLists = await Promise.all(
+    pageFolders.map(async ({ bucket, prefix }) => {
+      const paths = await _listFilePaths({
+        supabaseAdminClient,
+        bucket,
+        prefix,
+      });
+      return { bucket, paths };
     }),
   );
   return fileLists.filter((fileList) => {
@@ -263,14 +271,13 @@ async function _deleteWorkspace(
       return _removeFiles({ supabaseAdminClient, fileLists });
     },
   });
-  // Snapshots go before the workspace row: the cascade drops the data pages
-  // that map snapshot paths to this workspace.
-  const removedSnapshotCount = await _runCleanup({
+  // The workspace cascade drops the page IDs that identify these files.
+  const removedDataPageFileCount = await _runCleanup({
     step: "dataPageSnapshots",
     deleteOptions: options,
     fallback: 0,
     run: async () => {
-      const fileLists = await _listSnapshotFiles(options);
+      const fileLists = await _listDataPageFiles(options);
       return _removeFiles({ supabaseAdminClient, fileLists });
     },
   });
@@ -282,14 +289,14 @@ async function _deleteWorkspace(
     .throwOnError();
   return {
     hadSubscription,
-    removedFileCount: removedWorkspaceFileCount + removedSnapshotCount,
+    removedFileCount: removedWorkspaceFileCount + removedDataPageFileCount,
   };
 }
 
 /**
  * Deletes a workspace the way the product does: its subscription (revoked in
- * Polar first), its files in the `workspaces` bucket, its data page snapshots,
- * and then the row, which cascades to every workspace-scoped table.
+ * Polar first), its files in the `workspaces` bucket, its data page snapshots
+ * and pictures, and then the row, which cascades to every workspace-scoped table.
  *
  * Used by the workspace delete route and by `ava user delete`.
  */
@@ -298,11 +305,11 @@ export const WorkspaceDeletion = {
   listFiles: async (
     options: WorkspaceOptions,
   ): Promise<WorkspaceFileList[]> => {
-    const [workspaceFiles, snapshotFiles] = await Promise.all([
+    const [workspaceFiles, dataPageFiles] = await Promise.all([
       _listWorkspaceBucketFiles(options),
-      _listSnapshotFiles(options),
+      _listDataPageFiles(options),
     ]);
-    return [...workspaceFiles, ...snapshotFiles];
+    return [...workspaceFiles, ...dataPageFiles];
   },
 
   /**

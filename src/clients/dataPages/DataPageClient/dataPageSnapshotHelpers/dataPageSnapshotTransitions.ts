@@ -1,6 +1,7 @@
 import { assertIsDefined } from "@avandar/utils";
 import { uuid } from "$/lib/uuid";
 import { DataPageSnapshotTransition } from "@/clients/dataPages/DataPageSnapshotTransition/DataPageSnapshotTransition";
+import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { updateDataPageRowIfUnchanged } from "@/clients/dataPages/updateDataPageRowIfUnchanged";
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
 import { SnapshotStorageUtils } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
@@ -183,6 +184,8 @@ async function _deleteDataPageAfterCleanup(
     dataPageId: DataPage.Id;
   }>,
 ): Promise<void> {
+  // Storage checks access against the page row, so clear its pictures first.
+  await DataPagePictureClient.deleteAll({ dataPageId: options.dataPageId });
   const deletedDataPageId = await (async (): Promise<string | undefined> => {
     try {
       const { data } = await options.context.dbClient
@@ -235,8 +238,8 @@ async function _finalizeCleanupToDraft(
 }
 
 /**
- * Empties every snapshot bucket for a data page, then either deletes the row
- * or returns it to draft, depending on the claimed transition kind.
+ * Empties every snapshot bucket for a data page, then either clears its
+ * pictures and deletes the row or returns it to draft.
  */
 export async function finishCleanupTransition(
   options: Readonly<{

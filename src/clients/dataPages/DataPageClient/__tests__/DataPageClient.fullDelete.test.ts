@@ -27,9 +27,21 @@ import {
   makePublishSettings,
   setUpDataPageTransitionMocks,
 } from "@/clients/dataPages/DataPageClient/__tests__/dataPageTransitionScenarios";
+import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
+
+vi.mock(
+  "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient",
+  () => {
+    return { DataPagePictureClient: { deleteAll: vi.fn() } };
+  },
+);
 
 beforeEach(() => {
   setUpDataPageTransitionMocks();
+  vi.mocked(DataPagePictureClient.deleteAll).mockReset();
+  vi.mocked(DataPagePictureClient.deleteAll).mockImplementation(async () => {
+    operationLog.push("clear:data-page-pictures");
+  });
 });
 
 describe("DataPageClient.fullDelete", () => {
@@ -71,7 +83,7 @@ describe("DataPageClient.fullDelete", () => {
     expect(dbDeleteEqMock).toHaveBeenCalledWith("id", DATA_PAGE_ID);
   });
 
-  it("revokes snapshot access before clearing buckets and deleting", async () => {
+  it("claims the page before removing snapshots and pictures, then deletes the row", async () => {
     uuidMock.mockReturnValueOnce(CLEANUP_REVISION);
     getDataPageByIdMock.mockResolvedValueOnce({
       ...DATA_PAGE,
@@ -85,8 +97,12 @@ describe("DataPageClient.fullDelete", () => {
       "update:draft",
       "clear:published",
       "clear:published-private",
+      "clear:data-page-pictures",
       "delete-row",
     ]);
+    expect(DataPagePictureClient.deleteAll).toHaveBeenCalledExactlyOnceWith({
+      dataPageId: DATA_PAGE_ID,
+    });
     expect(dbUpdateMock).toHaveBeenCalledWith(
       expect.objectContaining({
         snapshotTransitionRevision: CLEANUP_REVISION,
@@ -177,6 +193,27 @@ describe("DataPageClient.fullDelete", () => {
       updatedAt: persistedVisibilityState.updatedAt,
     });
     await DataPageClient.fullDelete({ id: DATA_PAGE_ID });
+    expect(dbDeleteMock).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the claimed row for a retry when removing its pictures fails", async () => {
+    uuidMock.mockReturnValueOnce(CLEANUP_REVISION);
+    const error = new Error("Picture cleanup failed");
+    vi.mocked(DataPagePictureClient.deleteAll).mockRejectedValueOnce(error);
+
+    await expect(DataPageClient.fullDelete({ id: DATA_PAGE_ID })).rejects.toBe(
+      error,
+    );
+    expect(dbDeleteMock).not.toHaveBeenCalled();
+    expect(persistedVisibilityState.snapshotTransitionKind).toBe("delete");
+    expect(persistedVisibilityState.snapshotTransitionRevision).toBe(
+      CLEANUP_REVISION,
+    );
+
+    await DataPageClient.fullDelete({ id: DATA_PAGE_ID });
+
+    expect(DataPagePictureClient.deleteAll).toHaveBeenCalledTimes(2);
+    expect(uuidMock).toHaveBeenCalledOnce();
     expect(dbDeleteMock).toHaveBeenCalledOnce();
   });
 

@@ -1,7 +1,7 @@
 import { useEditorState } from "@tiptap/react";
 import { createContext, useContext } from "react";
 import { getDataPageAttribute } from "@/views/DataPageView/editor/dataPageAttributes";
-import type { DataPage } from "$/models/DataPage/DataPage";
+import type { CopiedDataPage } from "@/clients/dataPages/drafts/copyDataPage/copyDataPage";
 import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
 import type { DataPageAttributes } from "@/views/DataPageView/editor/dataPageAttributes";
 import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
@@ -27,7 +27,7 @@ export type DataPageEditorSession = {
   saving: DataPageSaving;
   page: DataPageIdentity | undefined;
   heldVersions: HeldVersions;
-  onOpenCopy: ((dataPageId: DataPage.Id) => void) | undefined;
+  onOpenCopy: ((copy: CopiedDataPage) => void) | undefined;
   askToDropHeldVersion: (id: string) => void;
   /** The leave question owns focus through its closing transition. */
   isLeaveDialogActive: boolean;

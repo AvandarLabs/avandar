@@ -10,7 +10,8 @@ import { getCopyFailureMessageDescriptorFromError } from "@/views/DataPageView/s
 import { DataPageConflictBand } from "./DataPageConflictBand";
 import { DataPageHeldVersionList } from "./DataPageHeldVersionList";
 import { EditRefusalNotice } from "./EditRefusalNotice";
-import type { DataPage } from "$/models/DataPage/DataPage";
+import type { CopiedDataPage } from "@/clients/dataPages/drafts/copyDataPage/copyDataPage";
+import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
 import type { ReactNode, Ref, RefObject } from "react";
 
@@ -73,7 +74,7 @@ type KeepHeldVersionState = {
 function useKeepHeldVersion(
   options: Readonly<{
     keepAsCopy: HeldVersions["keepAsCopy"];
-    onOpenCopy: ((dataPageId: DataPage.Id) => void) | undefined;
+    onOpenCopy: DataPageEditorSession["onOpenCopy"];
   }>,
 ): KeepHeldVersionState {
   const { keepAsCopy, onOpenCopy } = options;
@@ -89,9 +90,9 @@ function useKeepHeldVersion(
     copying.current = true;
     setCopyingId(id);
     setError(undefined);
-    let dataPageId: DataPage.Id;
+    let copy: CopiedDataPage;
     try {
-      dataPageId = await keepAsCopy(id);
+      copy = await keepAsCopy(id);
     } catch (failure) {
       Logger.error(failure, {
         devMsg: "A held page version could not be copied",
@@ -108,7 +109,7 @@ function useKeepHeldVersion(
     }
     // Staying on this page can leave a blocked navigation pending.
     if (mounted.current) {
-      onOpenCopy?.(dataPageId);
+      onOpenCopy?.(copy);
     }
   };
   return { copyingId, error, keep };

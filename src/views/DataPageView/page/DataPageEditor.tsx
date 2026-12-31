@@ -9,10 +9,12 @@ import { PageNotice } from "@/views/DataPageView/page/PageNotice/PageNotice";
 import { PageSheet } from "@/views/DataPageView/page/PageSheet/PageSheet";
 import { useDataPageEditor } from "@/views/DataPageView/page/useDataPageEditor";
 import { useDataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
-import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
-import type { DataPageEditorGuardControls } from "@/views/DataPageView/page/DataPageEditorSession";
+import type {
+  DataPageEditorGuardControls,
+  DataPageEditorSession,
+} from "@/views/DataPageView/page/DataPageEditorSession";
 import type { DataPageStore } from "@/views/DataPageView/storage/DataPageStore.types";
 import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
 import type { ContextType, ReactNode } from "react";
@@ -24,7 +26,7 @@ type Props = {
   isLeaveDialogActive: boolean;
   page: DataPageIdentity | undefined;
   heldVersions: HeldVersions;
-  onOpenCopy?: (dataPageId: DataPage.Id) => void;
+  onOpenCopy?: DataPageEditorSession["onOpenCopy"];
   document: DataPageDocument.T;
 
   /** The revision `document` was loaded at. */

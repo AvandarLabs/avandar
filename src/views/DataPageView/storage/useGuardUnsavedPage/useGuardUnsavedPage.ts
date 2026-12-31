@@ -3,8 +3,8 @@ import { useBlocker, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SavedPageSignOutGuard } from "@/lib/auth/SavedPageSignOutGuard";
 import { useCopyChoices } from "./useCopyChoices";
-import type { DataPage } from "$/models/DataPage/DataPage";
 import type { LeavePageDialog, LeavePageQuestion } from "./LeavePageDialog";
+import type { CopiedDataPage } from "@/clients/dataPages/drafts/copyDataPage/copyDataPage";
 import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
 import type { DataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
 import type {
@@ -15,7 +15,7 @@ import type {
 } from "react";
 
 /** Stored copies the route can offer to open after a leave or close choice. */
-export type SavedHeldVersion = { dataPageId: DataPage.Id; name: string };
+export type SavedHeldVersion = CopiedDataPage & { name: string };
 
 const LEAVE_LIMIT_MS = 2000;
 type Choice = "stay" | "leave";

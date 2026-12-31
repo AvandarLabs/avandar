@@ -32,8 +32,8 @@ function _copyHeldVersions(
         },
         title: version?.document.header.title ?? "",
       });
-      const dataPageId = await latest.current.heldVersions.keepAsCopy(id);
-      return { dataPageId, name };
+      const copy = await latest.current.heldVersions.keepAsCopy(id);
+      return { ...copy, name };
     }),
   );
 }

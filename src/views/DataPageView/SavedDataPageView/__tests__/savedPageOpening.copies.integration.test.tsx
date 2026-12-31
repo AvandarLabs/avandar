@@ -7,6 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
+import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import {
   savedPageFixtureUser,
   mocks,
@@ -21,6 +22,9 @@ import {
   DataPageDocument,
 } from "./savedPageOpeningFixture";
 import type { User } from "$/models/User/User";
+
+const COVER_FILE_ID = "11111111-1111-4111-8111-111111111111.png";
+const LOGO_FILE_ID = "22222222-2222-4222-8222-222222222222.webp";
 
 async function stayAfterCopyingOneVersion() {
   const { router } = await openSavedPage();
@@ -159,6 +163,7 @@ it("leaves the new account's lists untouched when a pending copy settles", async
   });
 });
 it("opens the stored conflict copy with title focus and a working original link", async () => {
+  const show = vi.spyOn(notifications, "show");
   const { router, queryClient } = await openSavedPage();
   await screen.findByRole("textbox", { name: "Page title" });
   await causeSavedPageConflict("My edits");
@@ -196,6 +201,11 @@ it("opens the stored conflict copy with title focus and a working original link"
   expect(document.activeElement).toBe(field);
   expect((field as HTMLTextAreaElement).selectionStart).toBe(12);
   expect(await screen.findByText("This is your copy")).toBeTruthy();
+  expect(show.mock.lastCall?.[0]).toMatchObject({
+    title: "This is your copy",
+    color: "success",
+  });
+  expect(show.mock.lastCall?.[0].autoClose).toBeUndefined();
   const original = screen.getByRole("link", { name: "Open the original" });
   expect(original).toHaveAttribute(
     "href",
@@ -227,6 +237,7 @@ it("opens the stored conflict copy with title focus and a working original link"
   expect(screen.queryByText("This is your copy")).toBeNull();
 });
 it("keeps the requested destination after a guarded copy and links the saved version", async () => {
+  const show = vi.spyOn(notifications, "show");
   const { router, queryClient } = await openSavedPage();
   await screen.findByRole("textbox", { name: "Page title" });
   await causeSavedPageConflict("My edits");
@@ -250,12 +261,121 @@ it("keeps the requested destination after a guarded copy and links the saved ver
   expect(
     await screen.findByText("Your version is saved as Meals (copy)"),
   ).toBeTruthy();
+  expect(show.mock.lastCall?.[0]).toMatchObject({
+    title: "Your version is saved as Meals (copy)",
+    color: "success",
+  });
+  expect(show.mock.lastCall?.[0].autoClose).toBeUndefined();
   expect(screen.getByRole("link", { name: "Meals (copy)" })).toHaveAttribute(
     "href",
     `/acme/dashboards/edit/${COPY_ID}`,
   );
   expect(router.state.location.pathname).toBe("/acme/dashboards");
 });
+
+it.each([
+  {
+    action: "open",
+    missingCount: 1,
+    warning: "1 picture could not be copied. Choose it again on this page.",
+  },
+  {
+    action: "open",
+    missingCount: 2,
+    warning: "2 pictures could not be copied. Choose them again on this page.",
+  },
+  {
+    action: "leave",
+    missingCount: 1,
+    warning: "1 picture could not be copied. Choose it again there.",
+  },
+  {
+    action: "leave",
+    missingCount: 2,
+    warning: "2 pictures could not be copied. Choose them again there.",
+  },
+])(
+  "warns about $missingCount missing pictures above the link after choosing to $action",
+  async ({ action, missingCount, warning }) => {
+    const fileIds = [COVER_FILE_ID, LOGO_FILE_ID];
+    const copyPictures = vi
+      .spyOn(DataPagePictureClient, "copyAll")
+      .mockResolvedValue(fileIds.slice(0, missingCount));
+    const show = vi.spyOn(notifications, "show");
+    const draft = DataPageDocument.makeEmpty();
+    draftFixtureState.documentJson = {
+      ...draft,
+      header: {
+        title: "Meals",
+        cover: { picture: { fileId: COVER_FILE_ID }, alt: "Dining room" },
+        logo: { picture: { fileId: LOGO_FILE_ID }, alt: "Meals logo" },
+      },
+    };
+    const { router } = await openSavedPage();
+    await screen.findByRole("textbox", { name: "Page title" });
+    await causeSavedPageConflict("My edits");
+    let control = screen.getByRole("button", { name: "Keep mine as a copy" });
+    const ready = Promise.withResolvers<void>();
+    if (action === "leave") {
+      act(() => {
+        void router.navigate({
+          to: "/$workspaceSlug/dashboards",
+          params: { workspaceSlug: "acme" },
+        });
+      });
+      control = within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Keep mine as a copy",
+      });
+    } else {
+      draftFixtureState.copyDraftRead = ready.promise;
+      draftFixtureState.documentJson = {
+        ...draft,
+        header: { title: "Meals (copy)" },
+      };
+    }
+    fireEvent.click(control);
+    const opensCopy = action === "open";
+    const destination = opensCopy
+      ? `/acme/dashboards/edit/${COPY_ID}`
+      : "/acme/dashboards";
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(destination);
+    });
+    if (opensCopy) {
+      expect(screen.queryByText(warning)).toBeNull();
+      ready.resolve();
+      await screen.findByDisplayValue("Meals (copy)");
+    } else {
+      await screen.findByText("Dashboard list");
+    }
+    const title = opensCopy
+      ? "This is your copy"
+      : "Your version is saved as Meals (copy)";
+    const titleElement = await screen.findByText(title);
+    const warningElement = screen.getByText(warning);
+    const link = screen.getByRole("link", {
+      name: opensCopy ? "Open the original" : "Meals (copy)",
+    });
+    expect(link).toHaveAttribute(
+      "href",
+      `/acme/dashboards/edit/${opensCopy ? DATA_PAGE_ID : COPY_ID}`,
+    );
+    expect(titleElement.compareDocumentPosition(warningElement)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(warningElement.compareDocumentPosition(link)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(show).toHaveBeenCalledWith(
+      expect.objectContaining({ title, color: "warning", autoClose: 10_000 }),
+    );
+    expect(copyPictures).toHaveBeenCalledExactlyOnceWith({
+      from: DATA_PAGE_ID,
+      to: COPY_ID,
+      fileIds,
+    });
+  },
+);
 
 it.each([
   {

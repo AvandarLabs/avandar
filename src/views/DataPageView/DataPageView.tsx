@@ -8,6 +8,7 @@ import { useLoadedDataPage } from "@/views/DataPageView/storage/useLoadedDataPag
 import { DataPageEditorContent } from "./DataPageEditorContent";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { CopiedDataPage } from "@/clients/dataPages/drafts/copyDataPage/copyDataPage";
 import type { DataPageEditorGuardControls } from "@/views/DataPageView/page/DataPageEditorSession";
 import type { DataPageStore } from "@/views/DataPageView/storage/DataPageStore.types";
 import type { DataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
@@ -28,7 +29,7 @@ type Props = {
   startInTitle?: boolean;
   page?: DataPageIdentity;
   onReady?: () => void;
-  onOpenCopy?: (dataPageId: DataPage.Id) => void;
+  onOpenCopy?: (copy: CopiedDataPage) => void;
   onCopiesSaved?: (copies: SavedHeldVersion[]) => void;
 };
 

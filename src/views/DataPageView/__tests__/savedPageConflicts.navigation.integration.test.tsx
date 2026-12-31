@@ -65,8 +65,8 @@ it("retries only the failed copy before reaching the original destination", asyn
       return copies;
     }),
   ).toEqual([
-    { dataPageId: "copy", name: "Meals (copy)" },
-    { dataPageId: "retry-copy", name: "Meals (copy)" },
+    { dataPageId: "copy", name: "Meals (copy)", missingPictureCount: 0 },
+    { dataPageId: "retry-copy", name: "Meals (copy)", missingPictureCount: 0 },
   ]);
 });
 

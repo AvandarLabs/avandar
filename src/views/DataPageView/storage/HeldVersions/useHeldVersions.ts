@@ -3,16 +3,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
-import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
+import { copyDataPage } from "@/clients/dataPages/drafts/copyDataPage/copyDataPage";
 import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
 import { makeCopyNameAndTitleFromTitle } from "@/clients/dataPages/drafts/makeCopyNameAndTitleFromTitle/makeCopyNameAndTitleFromTitle";
 import { usePlatformInfo } from "@/hooks/usePlatformInfo/usePlatformInfo";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { reduceHeldVersions } from "./HeldVersions";
-import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { User } from "$/models/User/User";
 import type { HeldVersion } from "./HeldVersions";
+import type { CopiedDataPage } from "@/clients/dataPages/drafts/copyDataPage/copyDataPage";
 import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
 import type { I18n } from "@lingui/core";
 import type { QueryClient } from "@tanstack/react-query";
@@ -27,7 +27,7 @@ export type HeldVersions = {
   /** Loads the newer page while keeping the held versions. */
   showTheirs: () => void;
   /** Shares pending copies by version and releases only stored versions. */
-  keepAsCopy: (id: string) => Promise<DataPage.Id>;
+  keepAsCopy: (id: string) => Promise<CopiedDataPage>;
   /** Called only after the author explicitly chooses to delete this version. */
   drop: (id: string) => void;
 };
@@ -117,7 +117,7 @@ async function _assertCopyAuthor(
 
 async function _copyVersion(
   options: Readonly<CopyVersionOptions>,
-): Promise<DataPage.Id> {
+): Promise<CopiedDataPage> {
   const { page, version, accountId, i18n } = options;
   await _assertCopyAuthor(options);
   const { name, title } = makeCopyNameAndTitleFromTitle({
@@ -126,10 +126,10 @@ async function _copyVersion(
     },
     title: version.document.header.title,
   });
-  let dataPageId: DataPage.Id;
+  let copy: CopiedDataPage;
   let sameAccount: boolean;
   try {
-    dataPageId = await DataPageDraftClient.createPageCopy({
+    copy = await copyDataPage({
       sourceDataPageId: page.dataPageId,
       expectedAccountId: accountId,
       name,
@@ -145,7 +145,7 @@ async function _copyVersion(
     throw new Error("The page's account changed while its copy was stored");
   }
   options.dispatch({ type: "letGo", id: version.id });
-  return dataPageId;
+  return copy;
 }
 
 type HoldCopyOptions = Omit<
@@ -155,11 +155,11 @@ type HoldCopyOptions = Omit<
   page: DataPageIdentity | undefined;
   accountId: User.Id | undefined;
   versions: RefObject<HeldVersion[]>;
-  pendingCopies: RefObject<Map<string, Promise<DataPage.Id>>>;
+  pendingCopies: RefObject<Map<string, Promise<CopiedDataPage>>>;
   id: string;
 };
 
-function _keepAsCopy(options: Readonly<HoldCopyOptions>): Promise<DataPage.Id> {
+function _keepAsCopy(options: Readonly<HoldCopyOptions>): Promise<CopiedDataPage> {
   const {
     page,
     versions,
@@ -256,7 +256,7 @@ export function useHeldVersions(
   const currentAccountId = useRef(user?.id);
   currentAccountId.current = user?.id;
   const state = useHeldVersionState();
-  const pendingCopies = useRef(new Map<string, Promise<DataPage.Id>>());
+  const pendingCopies = useRef(new Map<string, Promise<CopiedDataPage>>());
   return _makeHeldVersionApi({
     ...state,
     page,
