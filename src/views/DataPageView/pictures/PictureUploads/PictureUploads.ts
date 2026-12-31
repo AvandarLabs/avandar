@@ -14,7 +14,7 @@ type StartOptions = { key: string; file: Blob; dataPageId: DataPage.Id; expected
 export type PictureUploads = {
   start: (options: StartOptions) => void;
   tryAgain: (key: string) => void;
-  discard: (key: string) => void;
+  discard: (key: string, onStored?: StartOptions["onStored"]) => void;
   get: (key: string) => PictureUpload | undefined;
   subscribe: (listener: () => void) => () => void;
   getWorkingCount: () => number;
@@ -93,9 +93,9 @@ export function createPictureUploads(): PictureUploads {
       entry.state = { status: "working", previewAddress: URL.createObjectURL(entry.options.file) };
       notify(); enqueue(entry);
     },
-    discard: (key) => {
+    discard: (key, onStored) => {
       const entry = entries.get(key);
-      if (!entry || destroyed) return;
+      if (!entry || destroyed || (onStored !== undefined && entry.options.onStored !== onStored)) return;
       revoke(entry);
       entries.delete(key);
       notify();

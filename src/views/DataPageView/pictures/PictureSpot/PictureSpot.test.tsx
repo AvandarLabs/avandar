@@ -18,6 +18,11 @@ it("explains why an unavailable spot is disabled", () => {
   expect(screen.getByText("Pictures can be added once the page is saved in a workspace.")).toBeTruthy();
 });
 
+it("prompts the user to drop a file while it is held over the spot", () => {
+  render(<I18nProvider i18n={i18n}><PictureSpot onChoose={() => {}} isDropTarget isLeftBehind /></I18nProvider>);
+  expect(screen.getByText("Drop to add")).toBeTruthy();
+});
+
 it("offers a retry for a failed upload without nesting buttons", () => {
   const retry = vi.fn();
   render(<I18nProvider i18n={i18n}><PictureSpot onChoose={() => {}} onRetry={retry} upload={{ status: "failed" }} /></I18nProvider>);

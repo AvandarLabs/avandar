@@ -16,7 +16,7 @@ import type { ReactNodeViewProps } from "@tiptap/react";
 import type { ReactNode } from "react";
 
 /** Draws a picture and the author's controls inside the page editor. */
-export function PictureBlockView({ editor, node, getPos }: ReactNodeViewProps): ReactNode {
+export function PictureBlockView({ editor, node, getPos, decorations }: ReactNodeViewProps): ReactNode {
   const { t } = useLingui();
   const session = useContext(DataPageEditorSessionContext);
   const sessionRef = useRef(session);
@@ -32,6 +32,7 @@ export function PictureBlockView({ editor, node, getPos }: ReactNodeViewProps): 
   const save = (changes: Parameters<typeof updatePictureBlock>[1]["changes"]) => { updatePictureBlock(editor, { id, changes }); };
   const select = () => { const pos = getPos(); if (typeof pos === "number") selectDataPageBlock(editor.view, pos); };
   const unavailable = isDesktop() ? "desktop" : dataPageId === undefined ? "workspace" : undefined;
+  const isDropTarget = decorations?.some((decoration) => decoration.spec.isPictureDropTarget === true);
   return <NodeViewWrapper className={css.block} contentEditable={false} onKeyDown={(event) => { if (event.key === "Escape" && !opened) { event.stopPropagation(); select(); } }}>
     <div className={css.content} onDragStartCapture={(event) => { event.preventDefault(); }}>
     {canEdit && <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(event) => {
@@ -61,7 +62,7 @@ export function PictureBlockView({ editor, node, getPos }: ReactNodeViewProps): 
         {canEdit && (upload?.status === "failed" || upload?.status === "refused") && <div className={css.error}>
           {upload.status === "failed" ? <><span>{t`The picture was not added.`}</span> <button type="button" onClick={() => { uploads.tryAgain(id); }}>{t`Try again`}</button></> : upload.reason === "wrong_type" ? t`Use a PNG, JPEG or WebP picture` : upload.reason === "too_large" ? t`This picture is too large. Use one under 50 MB` : t`We couldn't read this picture. Try another one`}
         </div>}
-      </> : canEdit ? <PictureSpot onChoose={choose} onRetry={() => { uploads.tryAgain(id); }} upload={upload} unavailable={unavailable} isLeftBehind={isPictureLeftBehind} /> : null}
+      </> : canEdit ? <PictureSpot onChoose={choose} onRetry={() => { uploads.tryAgain(id); }} upload={upload} unavailable={unavailable} isLeftBehind={isPictureLeftBehind} isDropTarget={isDropTarget} /> : null}
     </div>
     {canEdit && <PictureDescription onEscape={select} value={alt ?? ""} onSave={(value) => { if (value !== (alt ?? "")) save({ alt: value }); }} />}
     </div>

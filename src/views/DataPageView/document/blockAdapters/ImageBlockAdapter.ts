@@ -23,6 +23,7 @@ const ImageNode = Node.create({
       copiedFrom: { isValid: (value) => typeof value === "string" },
     }),
     isPictureLeftBehind: { default: false, rendered: false },
+    pictureDropId: { default: null, rendered: false, parseHTML: () => null },
   }),
   parseHTML: () => [{ tag: "figure[data-page-image]" }],
   renderHTML: ({ HTMLAttributes }) => ["figure", mergeAttributes(HTMLAttributes, { "data-page-image": "" })],

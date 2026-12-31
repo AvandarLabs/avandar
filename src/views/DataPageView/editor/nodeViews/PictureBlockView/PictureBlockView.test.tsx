@@ -54,6 +54,14 @@ it("mounts a node view for an inserted picture and prevents dragging it", async 
   act(() => { activeEditor!.commands.insertContentAt(0, { type: "image", attrs: { id: "inserted", picture: null, alt: "" } }); });
   await waitFor(() => { expect(container.querySelector('[data-tile-id="inserted"] button')).toBeTruthy(); });
   const outer = container.querySelector('[data-tile-id="inserted"]')!;
+  const hover = new DragEvent("dragover", { bubbles: true, cancelable: true });
+  Object.defineProperty(hover, "dataTransfer", { value: { types: ["Files"], dropEffect: "" } });
+  act(() => { outer.querySelector("button")!.dispatchEvent(hover); });
+  expect(hover.defaultPrevented).toBe(true);
+  expect(screen.getByText("Drop to add")).toBeTruthy();
+  expect(container.querySelector("[data-drop-line]")).toBeNull();
+  act(() => { outer.dispatchEvent(new DragEvent("dragleave", { bubbles: true })); });
+  expect(screen.queryByText("Drop to add")).toBeNull();
   act(() => { activeEditor!.view.dispatch(activeEditor!.state.tr.setSelection(NodeSelection.create(activeEditor!.state.doc, 0))); });
   expect(activeEditor!.state.selection).toBeInstanceOf(NodeSelection);
   act(() => { activeEditor!.view.dom.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true })); });

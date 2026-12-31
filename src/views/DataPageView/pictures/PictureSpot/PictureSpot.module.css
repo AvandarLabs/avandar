@@ -15,6 +15,7 @@
 }
 [data-page-column] .spot { min-block-size: 120px; }
 .spot:disabled { cursor: not-allowed; }
+[data-drop-on-spot] .spot { border-color: var(--mantine-color-primary-6); }
 .hint { color: var(--mantine-color-dimmed); font-size: 13px; font-weight: 400; }
 .preview { position: relative; overflow: hidden; }
 .preview img { display: block; max-inline-size: 100%; opacity: 0.6; }
