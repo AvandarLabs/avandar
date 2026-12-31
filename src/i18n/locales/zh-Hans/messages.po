@@ -1633,7 +1633,7 @@ msgid "You can choose to let everyone in your workspace see your dashboard, or "
 "this whenever you want."
 msgstr "您可以选择让工作区中的所有人查看您的仪表板，也可以仅允许特定人员查看，甚至只供自己查看。您随时都可以更改此设置。"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/LinkFilterButtons.tsx
 msgid "Filter this too"
 msgstr "同时筛选此数据"
 
@@ -2434,7 +2434,7 @@ msgstr "目录位于 <0/>，并根据人们的需求不断扩充。没找到需�
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogResultsHeader/DataCatalogResultsToolbar.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataList.tsx
 #: src/views/DataManagerApp/NewDataDictionaryModal/NewDataDictionaryForm.tsx
-#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterNameInput.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributeChips.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/RoleGroupEditorModal.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupEditorModal.tsx
@@ -2609,7 +2609,7 @@ msgstr "用户组"
 msgid "Actions"
 msgstr "操作"
 
-#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterModeChoice.tsx
 msgid "Several values"
 msgstr "多个值"
 
@@ -2670,7 +2670,7 @@ msgstr "用户名"
 msgid "Column name in SQL"
 msgstr "SQL 中的列名"
 
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldSearchInput.tsx
 msgid "Search fields"
 msgstr "搜索字段"
 
@@ -3335,8 +3335,8 @@ msgstr "副标题"
 msgid "Map values"
 msgstr "映射值"
 
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
-#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldSearchInput.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValueSearchInput.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchButton.tsx
 msgid "Search"
 msgstr "搜索"
@@ -4014,7 +4014,7 @@ msgstr "用表单更改覆盖 SQL"
 msgid "Chosen from the data: these are target values."
 msgstr "从数据中选取：这些是目标值。"
 
-#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValueSearchInput.tsx
 msgid "Search {label}"
 msgstr "搜索{label}"
 
@@ -4239,7 +4239,7 @@ msgstr "发布"
 msgid "Prod reporting replica"
 msgstr "生产环境报表副本"
 
-#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterModeChoice.tsx
 msgid "People can choose"
 msgstr "可供选择的方式"
 
@@ -4624,7 +4624,7 @@ msgstr "交叉映射已删除"
 msgid "Step"
 msgstr "阶梯"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/DataFrame.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/getAutomaticTitle.ts
 msgid "Block"
 msgstr "区块"
 
@@ -6015,7 +6015,7 @@ msgid "Data source"
 msgstr "数据源"
 
 #: src/components/caseFields/ValueShapeControl.tsx
-#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterModeChoice.tsx
 msgid "One value"
 msgstr "一个值"
 
@@ -6223,7 +6223,7 @@ msgstr "来自这 {regionCount} 个区域的行"
 msgid "Y axis maximum"
 msgstr "Y 轴最大值"
 
-#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterTrigger.tsx
 msgid "Only for this block"
 msgstr "仅用于此区块"
 
@@ -6281,7 +6281,7 @@ msgid "We couldn't load the data needed to check what this dashboard will "
 "publish."
 msgstr "我们无法加载检查此仪表板将发布的内容所需的数据。"
 
-#: src/views/DataPageView/page/filters/BlockFilterSettings/FollowSwitches.tsx
+#: src/views/DataPageView/page/filters/BlockFilterSettings/FollowFilterSwitch.tsx
 msgid "Follow {label}"
 msgstr "跟随{label}"
 
@@ -7872,7 +7872,7 @@ msgstr "线性"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/SaveStep/SaveFooter.tsx
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotatorCaptureStatus.tsx
-#: src/views/DataPageView/page/filters/FilterEditors/FilterPopover.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/FilterSettingsView.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationEditorHeader.tsx
 #: src/views/GisApp/panels/LayerInspector/MatchReport/MatchReport.tsx
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReport.tsx
@@ -7979,7 +7979,7 @@ msgstr "分类颜色"
 msgid "<0>Shift</0> <1>Enter</1> embed"
 msgstr "<0>Shift</0> <1>Enter</1> 嵌入"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/TurnOnFilterButtons.tsx
 msgid "Turn on"
 msgstr "开启"
 
@@ -8138,7 +8138,7 @@ msgstr "已映射的值"
 msgid "Count how many rows there are in {datasetName}"
 msgstr "计算 {datasetName} 中有多少行"
 
-#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValueListNotes.tsx
 msgid "No values found."
 msgstr "未找到任何值。"
 
@@ -8890,7 +8890,7 @@ msgstr "创建工作区"
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValuesLoadError.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9948,7 +9948,7 @@ msgstr "创建关联数据集"
 msgid "Edit map"
 msgstr "编辑地图"
 
-#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{count, plural, one {# block did not change.} other {# blocks did not "
 "change.}}"
 msgstr "{count, plural, other {# 个区块未改变。}}"
@@ -10785,7 +10785,7 @@ msgstr "地图“{mapName}”按一列进行着色，但该列从未发布，例
 msgid "Y axis tick color"
 msgstr "Y 轴刻度颜色"
 
-#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValuesLoadError.tsx
 msgid "The values of {label} could not load. Check your internet connection, "
 "then try again."
 msgstr "无法加载{label}的值。请检查网络连接后重试。"
@@ -10935,7 +10935,7 @@ msgstr "没有匹配的 P-code。"
 
 #: src/views/DataExplorerApp/DataExplorerResetAndOpenButtons.tsx
 #: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilters.tsx
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/ResetFiltersButton.tsx
 msgid "Reset"
 msgstr "重置"
 
@@ -11836,7 +11836,7 @@ msgstr "图层查询失败。这通常意味着数据集已发生变化，或在
 msgid "Your name"
 msgstr "您的姓名"
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/ShowMoreFiltersButton.tsx
 msgid "{hiddenCount, plural, other {# more}}"
 msgstr "{hiddenCount, plural, other {另外 # 个}}"
 
@@ -13276,7 +13276,7 @@ msgstr "高级选项"
 msgid "The source no longer has this dataset."
 msgstr "该源已不再提供此数据集。"
 
-#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "Filters cleared."
 msgstr "已清除筛选条件。"
 
@@ -13899,7 +13899,7 @@ msgstr "在 {serviceName} 上打开"
 msgid "Optional. You can choose these records later on the plugin's card."
 msgstr "可选。稍后可以在插件卡片上选择这些记录。"
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/FilterBarFrame.tsx
 msgid "Page filters"
 msgstr "页面筛选条件"
 
@@ -13921,7 +13921,7 @@ msgid "Avandar can't add this kind of dataset yet."
 msgstr "Avandar 暂时无法添加此类数据集。"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogNoMatchesState.tsx
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/ResetFiltersButton.tsx
 msgid "Clear filters"
 msgstr "清除筛选条件"
 
@@ -14007,7 +14007,7 @@ msgid "billing portal."
 msgstr "账单门户。"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useValuesSeenSummary.ts
-#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterModeChoice.tsx
 msgid "Dates"
 msgstr "日期"
 
@@ -14106,7 +14106,7 @@ msgid "We couldn’t reach address search. Try again or choose a point on the "
 "map."
 msgstr "无法访问地址搜索服务。请重试或在地图上选择一个点。"
 
-#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "Filters reset."
 msgstr "已重置筛选条件。"
 
@@ -14432,7 +14432,7 @@ msgstr "如果一个 {0} 有多个 {attributeName} 值，那么..."
 msgid "This dataset has no columns yet."
 msgstr "此数据集尚无列。"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/LinkFilterButtons.tsx
 msgid "Filter {label} too"
 msgstr "同时按{label}筛选"
 
@@ -14444,7 +14444,7 @@ msgstr "SELECT 中的列表达式未命名；已跳过。"
 msgid "Building match"
 msgstr "建筑物匹配"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/TurnOnFilterButtons.tsx
 msgid "Turn on {label}"
 msgstr "开启{label}"
 
@@ -14537,7 +14537,8 @@ msgid "Smallest heading"
 msgstr "最小标题"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldOptions.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldSearchInput.tsx
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupFieldSelect.tsx
 msgid "Fields"
 msgstr "字段"
@@ -15729,7 +15730,7 @@ msgstr "柱间距"
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createParagraphBlockConfig.tsx
 #: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
 #: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
-#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterModeChoice.tsx
 #: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
@@ -16235,7 +16236,7 @@ msgstr "最大"
 msgid "Color mode"
 msgstr "颜色模式"
 
-#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterTrigger.tsx
 msgid "Add page filter"
 msgstr "添加页面筛选条件"
 
@@ -16263,7 +16264,7 @@ msgid "{valueCount, plural, one {# value} other {# values}} · {entryCount, "
 msgstr "{valueCount, plural, one {# 个值} other {# 个值}} · {entryCount, plural, "
 "one {由 # 个条目使用} other {由 # 个条目使用}}"
 
-#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValueListNotes.tsx
 msgid "Type to find more"
 msgstr "输入以查找更多"
 
@@ -16460,7 +16461,7 @@ msgid "Start with"
 msgstr "开始使用"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
-#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValueListNotes.tsx
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
 msgid "Loading"
@@ -16507,7 +16508,7 @@ msgstr "{name}的平均值"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetClearButton.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/NothingForChoice.tsx
-#: src/views/DataPageView/page/filters/FilterBar/FilterChip.tsx
+#: src/views/DataPageView/page/filters/FilterBar/ClearFilterButton.tsx
 msgid "Clear {label}"
 msgstr "清除 {label}"
 

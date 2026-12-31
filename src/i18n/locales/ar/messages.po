@@ -1681,7 +1681,7 @@ msgid "You can choose to let everyone in your workspace see your dashboard, or "
 msgstr "يمكنك اختيار السماح للجميع في مساحة عملك برؤية لوحة المعلومات، أو "
 "لأشخاص محددين فقط، أو حتى لك وحدك. ويمكنك تغيير هذا الإعداد متى شئت."
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/LinkFilterButtons.tsx
 msgid "Filter this too"
 msgstr "صفِّ هذا أيضًا"
 
@@ -2509,7 +2509,7 @@ msgstr "الفهرس متاح في <0/> وينمو استنادًا إلى ما 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogResultsHeader/DataCatalogResultsToolbar.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataList.tsx
 #: src/views/DataManagerApp/NewDataDictionaryModal/NewDataDictionaryForm.tsx
-#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterNameInput.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributeChips.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/RoleGroupEditorModal.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupEditorModal.tsx
@@ -2691,7 +2691,7 @@ msgstr "مجموعات المستخدمين"
 msgid "Actions"
 msgstr "الإجراءات"
 
-#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterModeChoice.tsx
 msgid "Several values"
 msgstr "عدة قيم"
 
@@ -2753,7 +2753,7 @@ msgstr "اسم المستخدم"
 msgid "Column name in SQL"
 msgstr "اسم العمود في SQL"
 
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldSearchInput.tsx
 msgid "Search fields"
 msgstr "البحث في الحقول"
 
@@ -3440,8 +3440,8 @@ msgstr "العنوان الفرعي"
 msgid "Map values"
 msgstr "مطابقة القيم"
 
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
-#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldSearchInput.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValueSearchInput.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchButton.tsx
 msgid "Search"
 msgstr "بحث"
@@ -4134,7 +4134,7 @@ msgstr "استبدال SQL بتغييرات النموذج"
 msgid "Chosen from the data: these are target values."
 msgstr "مُختارة من البيانات: هذه هي قيم الهدف."
 
-#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValueSearchInput.tsx
 msgid "Search {label}"
 msgstr "البحث في {label}"
 
@@ -4365,7 +4365,7 @@ msgstr "انشره"
 msgid "Prod reporting replica"
 msgstr "نسخة متماثلة لإعداد تقارير الإنتاج"
 
-#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterModeChoice.tsx
 msgid "People can choose"
 msgstr "يمكن للأشخاص اختيار"
 
@@ -4766,7 +4766,7 @@ msgstr "تم حذف جدول المطابقة"
 msgid "Step"
 msgstr "خطوة"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/DataFrame.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/getAutomaticTitle.ts
 msgid "Block"
 msgstr "كتلة"
 
@@ -6203,7 +6203,7 @@ msgid "Data source"
 msgstr "مصدر البيانات"
 
 #: src/components/caseFields/ValueShapeControl.tsx
-#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterModeChoice.tsx
 msgid "One value"
 msgstr "قيمة واحدة"
 
@@ -6415,7 +6415,7 @@ msgstr "الصفوف من هذه المناطق وعددها {regionCount}"
 msgid "Y axis maximum"
 msgstr "الحد الأقصى للمحور Y"
 
-#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterTrigger.tsx
 msgid "Only for this block"
 msgstr "لهذه الكتلة فقط"
 
@@ -6474,7 +6474,7 @@ msgid "We couldn't load the data needed to check what this dashboard will "
 "publish."
 msgstr "تعذّر تحميل البيانات اللازمة للتحقق مما ستنشره لوحة المعلومات هذه."
 
-#: src/views/DataPageView/page/filters/BlockFilterSettings/FollowSwitches.tsx
+#: src/views/DataPageView/page/filters/BlockFilterSettings/FollowFilterSwitch.tsx
 msgid "Follow {label}"
 msgstr "اتباع {label}"
 
@@ -8110,7 +8110,7 @@ msgstr "خطي"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/SaveStep/SaveFooter.tsx
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotatorCaptureStatus.tsx
-#: src/views/DataPageView/page/filters/FilterEditors/FilterPopover.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/FilterSettingsView.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationEditorHeader.tsx
 #: src/views/GisApp/panels/LayerInspector/MatchReport/MatchReport.tsx
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReport.tsx
@@ -8221,7 +8221,7 @@ msgstr "ألوان الفئات"
 msgid "<0>Shift</0> <1>Enter</1> embed"
 msgstr "<0>Shift</0> <1>Enter</1> للتضمين"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/TurnOnFilterButtons.tsx
 msgid "Turn on"
 msgstr "تشغيل"
 
@@ -8387,7 +8387,7 @@ msgstr "القيم المعيّنة"
 msgid "Count how many rows there are in {datasetName}"
 msgstr "احسب عدد الصفوف الموجودة في {datasetName}"
 
-#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValueListNotes.tsx
 msgid "No values found."
 msgstr "لم يتم العثور على قيم."
 
@@ -9163,7 +9163,7 @@ msgstr "إنشاء مساحة عمل"
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValuesLoadError.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -10249,7 +10249,7 @@ msgstr "إنشاء مجموعة بيانات مرتبطة"
 msgid "Edit map"
 msgstr "تعديل الخريطة"
 
-#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{count, plural, one {# block did not change.} other {# blocks did not "
 "change.}}"
 msgstr "{count, plural, zero {لم تبق أي كتلة دون تغيير.} one {لم تتغير كتلة "
@@ -11112,7 +11112,7 @@ msgstr "تم تلوين الخريطة «{mapName}» باستخدام عمود �
 msgid "Y axis tick color"
 msgstr "لون تدريجات المحور Y"
 
-#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValuesLoadError.tsx
 msgid "The values of {label} could not load. Check your internet connection, "
 "then try again."
 msgstr "تعذر تحميل قيم {label}. تحقق من اتصالك بالإنترنت ثم أعد المحاولة."
@@ -11264,7 +11264,7 @@ msgstr "لا يوجد رمز P مطابق."
 
 #: src/views/DataExplorerApp/DataExplorerResetAndOpenButtons.tsx
 #: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilters.tsx
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/ResetFiltersButton.tsx
 msgid "Reset"
 msgstr "إعادة تعيين"
 
@@ -12185,7 +12185,7 @@ msgstr "فشل استعلام الطبقة. يعني هذا عادةً أن مج
 msgid "Your name"
 msgstr "اسمك"
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/ShowMoreFiltersButton.tsx
 msgid "{hiddenCount, plural, other {# more}}"
 msgstr "{hiddenCount, plural, zero {# إضافية} one {# إضافي} two {# إضافيان} few "
 "{# إضافية} many {# إضافيًا} other {# إضافي}}"
@@ -13677,7 +13677,7 @@ msgstr "خيارات متقدمة"
 msgid "The source no longer has this dataset."
 msgstr "لم تعد مجموعة البيانات هذه متوفرة في المصدر."
 
-#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "Filters cleared."
 msgstr "تم مسح عوامل التصفية."
 
@@ -14315,7 +14315,7 @@ msgstr "افتحه على {serviceName}"
 msgid "Optional. You can choose these records later on the plugin's card."
 msgstr "اختياري. يمكنك اختيار هذه السجلات لاحقًا من بطاقة المكوّن الإضافي."
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/FilterBarFrame.tsx
 msgid "Page filters"
 msgstr "عوامل تصفية الصفحة"
 
@@ -14337,7 +14337,7 @@ msgid "Avandar can't add this kind of dataset yet."
 msgstr "لا يستطيع Avandar إضافة هذا النوع من مجموعات البيانات حتى الآن."
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogNoMatchesState.tsx
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/ResetFiltersButton.tsx
 msgid "Clear filters"
 msgstr "مسح عوامل التصفية"
 
@@ -14425,7 +14425,7 @@ msgid "billing portal."
 msgstr "بوابة الفوترة."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useValuesSeenSummary.ts
-#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterModeChoice.tsx
 msgid "Dates"
 msgstr "التواريخ"
 
@@ -14527,7 +14527,7 @@ msgid "We couldn’t reach address search. Try again or choose a point on the "
 msgstr "تعذّر الوصول إلى خدمة البحث عن العناوين. حاول مرة أخرى أو اختر نقطة على "
 "الخريطة."
 
-#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "Filters reset."
 msgstr "تمت إعادة تعيين عوامل التصفية."
 
@@ -14865,7 +14865,7 @@ msgstr "إذا كانت هناك قيم متعددة لـ {attributeName} لوا
 msgid "This dataset has no columns yet."
 msgstr "لا تحتوي مجموعة البيانات هذه على أعمدة بعد."
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/LinkFilterButtons.tsx
 msgid "Filter {label} too"
 msgstr "صفِّ {label} أيضًا"
 
@@ -14877,7 +14877,7 @@ msgstr "تعبير عمود غير مُسمّى في SELECT؛ تم تخطيه."
 msgid "Building match"
 msgstr "مبنى مطابق"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/SkipActions.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/TurnOnFilterButtons.tsx
 msgid "Turn on {label}"
 msgstr "تشغيل {label}"
 
@@ -14973,7 +14973,8 @@ msgid "Smallest heading"
 msgstr "عنوان أصغر"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
-#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldOptions.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldSearchInput.tsx
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupFieldSelect.tsx
 msgid "Fields"
 msgstr "الحقول"
@@ -16209,7 +16210,7 @@ msgstr "فجوة الأشرطة"
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createParagraphBlockConfig.tsx
 #: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
 #: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
-#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterModeChoice.tsx
 #: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
@@ -16730,7 +16731,7 @@ msgstr "الحد الأقصى"
 msgid "Color mode"
 msgstr "وضع الألوان"
 
-#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterTrigger.tsx
 msgid "Add page filter"
 msgstr "إضافة عامل تصفية للصفحة"
 
@@ -16758,7 +16759,7 @@ msgid "{valueCount, plural, one {# value} other {# values}} · {entryCount, "
 msgstr "{valueCount, plural, one {# قيمة} other {# قيم}} · {entryCount, plural, "
 "one {مستخدم بواسطة إدخال واحد} other {مستخدم بواسطة # إدخالات}}"
 
-#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValueListNotes.tsx
 msgid "Type to find more"
 msgstr "اكتب للعثور على المزيد"
 
@@ -16965,7 +16966,7 @@ msgid "Start with"
 msgstr "ابدأ بـ"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
-#: src/views/DataPageView/page/filters/FilterEditors/ValueListEditor.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValueListNotes.tsx
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
 msgid "Loading"
@@ -17012,7 +17013,7 @@ msgstr "متوسط {name}"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetClearButton.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/NothingForChoice.tsx
-#: src/views/DataPageView/page/filters/FilterBar/FilterChip.tsx
+#: src/views/DataPageView/page/filters/FilterBar/ClearFilterButton.tsx
 msgid "Clear {label}"
 msgstr "مسح {label}"
 
