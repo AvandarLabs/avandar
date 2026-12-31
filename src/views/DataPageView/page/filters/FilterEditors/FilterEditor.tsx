@@ -7,6 +7,7 @@ import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 import type { ReactNode } from "react";
 
+/** What the control for one filter's choice works with. */
 export type FilterEditorProps = {
   filter: DataPageDocument.Filter;
   test: FilterTest | undefined;

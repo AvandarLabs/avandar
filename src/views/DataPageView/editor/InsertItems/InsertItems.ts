@@ -42,8 +42,8 @@ type Translate = (message: MessageDescriptor) => string;
 
 /**
  * How well an item answers a search: 0 when the search is its whole name, 1
- * when its name starts with it, 2 when a later word of its name does, 3 when one of
- * its other words does.
+ * when its name starts with it, 2 when a later word of its name does, 3 when
+ * one of its other words does.
  */
 function _getRank(options: {
   item: InsertItem;

@@ -1,14 +1,10 @@
 import { Combobox, Group, Text } from "@mantine/core";
 import { useFieldValues } from "@/views/DataPageView/page/filters/useFieldValues/useFieldValues";
 import css from "./FieldPicker.module.css";
+import { getFieldKey } from "./getFieldKey";
 import type { FilterableField } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 import type { ReactNode } from "react";
-
-/** Tells one field from another, for example as the value of its option. */
-export function getFieldKey(field: Readonly<FilterableField>): string {
-  return JSON.stringify(field.target);
-}
 
 /** One field, with a few of its values to recognize it by. */
 export function FieldOption({

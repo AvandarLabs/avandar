@@ -10,8 +10,9 @@ import {
 import { useLayoutEffect, useRef, useState } from "react";
 import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import { useSetupDatasets } from "@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets";
-import { FieldOption, getFieldKey } from "./FieldOption";
+import { FieldOption } from "./FieldOption";
 import css from "./FieldPicker.module.css";
+import { getFieldKey } from "./getFieldKey";
 import type { FilterableField } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import type { GadgetSources } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";

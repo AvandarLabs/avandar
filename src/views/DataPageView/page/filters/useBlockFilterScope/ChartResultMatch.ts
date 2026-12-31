@@ -39,6 +39,9 @@ function _match({
     });
     return {
       ...block,
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         TypeScript cannot prove that the typed viz config and column registry
+         are Json. */
       settings: {
         ...settings,
         columns: {
