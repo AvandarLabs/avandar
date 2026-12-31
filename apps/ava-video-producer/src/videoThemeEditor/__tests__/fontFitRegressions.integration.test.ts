@@ -19,7 +19,6 @@ import type { StockRequest } from "../../stock/contracts/StockContract.types";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 
 const BASE_EXPORT_INPUT = {
-  isScene: false,
   hasDraftIssues: false,
   expectedHash: "hashA",
   expectedRequestKey: "film:r3:hashA:0",
@@ -93,7 +92,6 @@ test("editing A -> B (overflow) -> A requires a fresh monotonic revision reply",
     acknowledgement: replyA1,
   });
   const state = makeCompositionThemeStateFromReplies({
-    isScene: false,
     hasDraftIssues: false,
     expectedHash: REV_A2.themeHash,
     requestKey: REV_A2.requestKey,

@@ -472,6 +472,7 @@ dependencies = [
  "portable-pty",
  "pulldown-cmark",
  "ratatui",
+ "ratatui-mouse",
  "regex",
  "rustix",
  "serde",
@@ -1480,6 +1481,17 @@ checksum = "ed7dc68daa7498a43e4d68e0eb078427e10c38fbcfbb1e42d955f1fa2140d814"
 dependencies = [
  "ratatui-core",
  "ratatui-widgets",
+]
+
+[[package]]
+name = "ratatui-mouse"
+version = "0.1.0"
+source = "git+https://github.com/AvandarLabs/avandar-tui-kit?tag=v0.1.0#1e360ebf3729c8ec2f580488041d009b1da17e01"
+dependencies = [
+ "crossterm",
+ "ratatui",
+ "unicode-segmentation",
+ "vt100",
 ]
 
 [[package]]
