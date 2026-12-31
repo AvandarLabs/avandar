@@ -146,6 +146,55 @@ describe("BlockFilterScope", () => {
     expect(get({ ...map(M), settings: {} })).toEqual(BlockFilterScope.empty);
   });
 
+  it.each([
+    ["a chart with no query", chart("")],
+    [
+      "a number with no query",
+      { ...chart(""), kind: "number", settings: { query: { sql: "" } } },
+    ],
+    [
+      "a map with no map chosen",
+      {
+        ...map(M),
+        settings: {
+          view: { type: "saved" },
+          showLegend: true,
+          isInteractive: true,
+        },
+      },
+    ],
+  ])("says nothing about %s", (_, block) => {
+    expect(get(block)).toEqual(BlockFilterScope.empty);
+  });
+
+  it.each([
+    ["chart", chart("SELECT 1")],
+    [
+      "number",
+      {
+        ...chart(""),
+        kind: "number",
+        settings: { query: { sql: "SELECT 1" } },
+      },
+    ],
+  ])("says a %s reading no dataset has no such field", (_, block) => {
+    expect(get(block).skipped).toEqual([
+      { filterId: "f1", label: "County", reason: "no_field" },
+    ]);
+  });
+
+  it("names a block's own filter before the turned off page filter", () => {
+    const block = {
+      ...chart(`SELECT sum("cases") FROM "${A}"`),
+      pageFilters: "none" as const,
+      ownFilters: [{ ...COUNTY, id: "own", defaults: [] }],
+    };
+
+    expect(get(block).skipped).toEqual([
+      { filterId: "f1", label: "County", reason: "own_filter" },
+    ]);
+  });
+
   it("applies a block's own filter whatever the page does", () => {
     const block = {
       ...chart(`SELECT sum("cases") FROM "${A}"`),

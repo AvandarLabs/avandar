@@ -68,10 +68,10 @@ function _getSkipReason(
   }>,
 ): FilterSkipReason {
   const { filter, opened, fields } = options;
-  const { datasetIds, caseTypeIds } = opened.sources;
-  if (datasetIds.length === 0 && caseTypeIds.length === 0) {
+  if (opened.loadRequest.type !== "rows") {
     return "not_supported";
   }
+  const { datasetIds, caseTypeIds } = opened.sources;
   const isInData = filter.targets.some((target) => {
     return "datasetId" in target
       ? datasetIds.includes(target.datasetId) &&
@@ -152,21 +152,24 @@ export const BlockFilterScope = {
 
   /**
    * The block's scope for the page's filters and its own. A filter with no
-   * choice is left out. A chart whose SQL cannot be read must first have its
-   * stored columns matched to its current result, or it follows nothing.
+   * choice is left out, and a block that is not set up yet has an empty scope.
+   * A chart whose SQL cannot be read must first have its stored columns matched
+   * to its current result, or it follows nothing.
    */
-  get: (options: {
-    block: DataPageDocument.GadgetBlock;
-    filters: readonly DataPageDocument.Filter[];
-    choices: FilterChoices;
-    fields: SourceFields;
+  get: (
+    options: Readonly<{
+      block: Readonly<DataPageDocument.GadgetBlock>;
+      filters: readonly DataPageDocument.Filter[];
+      choices: FilterChoices;
+      fields: Readonly<SourceFields>;
 
-    /** Accepted for fields linked across datasets, and not read. */
-    fieldLinks?: readonly DataPageDocument.FieldLink[];
-  }): BlockFilterScope => {
+      /** Accepted for fields linked across datasets, and not read. */
+      fieldLinks?: readonly DataPageDocument.FieldLink[];
+    }>,
+  ): BlockFilterScope => {
     const { block, filters, choices, fields } = options;
     const opened = GadgetDescriptors.openBlock(block);
-    if (!opened) {
+    if (!opened?.isReady) {
       return EMPTY_SCOPE;
     }
     const filterFields = opened.getFilterFields(fields);
