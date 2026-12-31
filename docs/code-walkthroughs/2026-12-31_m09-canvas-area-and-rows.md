@@ -20,6 +20,36 @@ thirds, one third" arrive with blank spots. "Four numbers" and "Map and two
 charts" arrive with gadgets that say what they still need
 (`editor/InsertItems/RowTemplates.ts`).
 
+## What shows on top while you edit
+
+Items lie on each other in their stored order. The editor shows two things
+above that order. Neither changes the page, so neither adds an undo step or
+marks anything unsaved, and readers see only the stored order.
+
+**The frame of the selected item** is drawn above everything on the area, and
+takes no presses. The contents stay where they are in the order, so "Send back"
+and "Bring forward" show at once. The corner that changes the size lies above
+the frame, so it can be pressed even where another item lies on the selected
+one.
+
+**The item with the caret** comes to the front once the caret is at a spot that
+another item covers, so that the caret and the words can be seen. It stays in
+front while the caret stays in it, also while a link for its words is typed.
+Escape, Tab, a click elsewhere, a block action or leaving the page put the order
+back. Selected words never bring an item forward, so dragging a selection under
+a small item does not hide that item. A click whose caret lands under another
+item brings the item forward at once.
+
+An item normally keeps its contents in a layer of its own, so that a map's
+legend and buttons stay under whatever lies on the map. A selected item gives
+that layer up for its frame, and its contents keep one. The frame is in
+`createCanvasItemNodeView.module.css`, and the caret is followed by
+`editor/createCaretFrontPlugin/`.
+
+A caret that is off screen at that moment is not seen as covered until the next
+change. In WebKit the right arrow at the end of an item's text stays in that
+item, while the up and down arrows move to another item's text.
+
 ## Places out of 1200, heights in pixels
 
 An item's `x` and `width` are out of 1200, so it keeps its share of the area's
@@ -103,12 +133,11 @@ land on one.
 
 | Check | Result |
 | --- | --- |
-| Unit tests of `src/views/DataPageView` | 1012 passed |
-| `data-page-canvas*.spec.ts`, Chromium | 17 of 17 passed before the column sizing above |
-| `data-page-rows.spec.ts`, Chromium and WebKit | 10 of 10 passed on the finished code |
+| Unit tests of `src/views/DataPageView` | 1026 passed |
+| `data-page-canvas*.spec.ts`, Chromium, Firefox and WebKit | 23 of 23 passed in each |
+| `data-page-rows.spec.ts`, Chromium and WebKit | 10 of 10 passed |
 | `data-page-rows.spec.ts`, Firefox | 9 of 10 passed. The four empty numbers test finds 1 pixel of each card out of sight, with either column sizing |
-| Canvas specs, Firefox and WebKit | Passed on an earlier version, before later canvas fixes |
-| Layout controls, dense layout and imported layout specs, Chromium | 17 of 17 passed on the finished code |
+| Layout controls, dense layout and imported layout specs, Chromium | 17 of 17 passed, before the later canvas fixes |
 | Data page specs for writing, keyboard, gadget blocks, gadgets and layout, Chromium | 23 of 23 passed before the column sizing above |
 | Keyboard only, Chromium | Walked a canvas area and a two column row |
 | Real gadgets and a county map, Chromium | Looked at |
@@ -119,4 +148,4 @@ land on one.
 - Touch.
 - VoiceOver, which was not driven.
 - A canvas area in the viewer or on a published page.
-- Canvas specs in Firefox and WebKit on the finished code.
+- A real map under a selected item. A sample block stood in for it.

@@ -2,6 +2,7 @@ import { Extension } from "@tiptap/core";
 import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
 import { BlockActionRunner } from "@/views/DataPageView/editor/BlockActions/BlockActionRunner";
 import { describePlace } from "@/views/DataPageView/editor/BlockActions/describePlace";
+import { createCaretFrontPlugin } from "@/views/DataPageView/editor/createCaretFrontPlugin/createCaretFrontPlugin";
 import { PageMeasure } from "@/views/DataPageView/editor/interactions/PageMeasure";
 import { measureCanvasSurface } from "@/views/DataPageView/editor/interactions/startCanvasItemDrag";
 import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles/LayoutStyles";
@@ -267,6 +268,7 @@ export function createCanvasKeys(options: CanvasKeysOptions): Extension {
     },
     addProseMirrorPlugins: () => {
       return [
+        createCaretFrontPlugin(),
         new Plugin({
           key: new PluginKey("canvasKeys"),
           appendTransaction: (_transactions, _previous, state) => {

@@ -41,6 +41,7 @@
 /* The element right around the blocks of an item. */
 .content {
   block-size: 100%;
+  isolation: isolate;
   overflow: hidden auto;
   position: relative;
 }

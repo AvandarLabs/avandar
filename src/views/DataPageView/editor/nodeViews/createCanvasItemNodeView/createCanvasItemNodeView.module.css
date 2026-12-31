@@ -17,8 +17,33 @@
   border-color: var(--ava-border-default);
 }
 
-.canvasItem[class~="ProseMirror-selectednode"] > .canvasItemEdge {
-  border-color: var(--selected-border, var(--ava-border-focus));
+/*
+ * The frame of a selected item is drawn above everything on the area, and takes
+ * no presses. The item gives up its own layer for that, and only its contents
+ * keep one.
+ */
+.canvasItem[class~="ProseMirror-selectednode"] {
+  isolation: auto;
+}
+
+.canvasItem[class~="ProseMirror-selectednode"]::before {
+  border: 1px solid var(--selected-border, var(--ava-border-focus));
+  border-radius: var(--mantine-radius-sm);
+  content: "";
+  inset: -6px;
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+}
+
+/*
+ * The item with the caret, once another item covered it. A page nobody is in
+ * shows the items in their own order.
+ */
+[aria-readonly="false"][class~="ProseMirror-focused"]
+  .canvasItem[data-caret-front],
+:has([data-text-toolbar]:focus-within) .canvasItem[data-caret-front] {
+  z-index: 1;
 }
 
 /* The edge and the padding move an item. This corner changes its size. */
@@ -47,8 +72,10 @@
   position: absolute;
 }
 
+/* Above the frame, which would otherwise run across the corner. */
 .canvasItem[class~="ProseMirror-selectednode"] > .canvasItemCorner {
   opacity: var(--selected-handle-opacity, 1);
+  z-index: 1;
 }
 
 .canvasItem:hover > .canvasItemCorner {
@@ -73,6 +100,7 @@
   }
 }
 
+[aria-readonly="true"] .canvasItem::before,
 [aria-readonly="true"] :is(.canvasItemEdge, .canvasItemCorner) {
   display: none;
 }
