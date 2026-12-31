@@ -327,6 +327,7 @@ fn a_fault_above_the_table_costs_no_row_in_silence() {
         // The engine finds this title itself.
         ("\"Clinic \"North\" report\"\n", &small, None, line_1),
         ("\"Clinic \"North\" report\"\n", &large, None, line_1),
+        ("\"Clinic\n", &large, None, line_1),
         // Line 2 does not end like the rows.
         ("a\nreport\r\n", &large, Some(2), ImportError::BrokenFile),
     ] {
@@ -342,6 +343,49 @@ fn a_fault_above_the_table_costs_no_row_in_silence() {
         );
     }
     importer.assert_nothing_left();
+}
+
+/// The engine then does not detect the options, and its words are about them.
+#[test]
+fn a_fault_above_the_table_is_not_blamed_on_the_options() {
+    let importer = importer();
+    let skip = |skip_rows| CsvOptions {
+        skip_rows: Some(skip_rows),
+        ..CsvOptions::default()
+    };
+    let line_1 = ImportError::BrokenLine { line: 1 };
+    for (above, num_rows, skip_rows, expected) in [
+        ("\"Clinic\n", 500, 1, line_1),
+        ("a\nreport\r\n", 500, 2, ImportError::BrokenFile),
+        ("a\nreport\r\n", 30_000, 2, ImportError::BrokenFile),
+    ] {
+        let rows = "1,a\n".repeat(num_rows);
+        let file = admit_csv(&importer, format!("{above}id,name\n{rows}"));
+        let options = ImportOptions::Csv(skip(skip_rows));
+
+        let preview = importer.inspect(scope("a"), file, &options, &ImportJob::default());
+        let staged = convert_csv(&importer, file, skip(skip_rows));
+
+        let what = format!("{above:?}, {num_rows} rows");
+        assert_eq!(preview.err(), Some(expected), "{what}");
+        assert_eq!(staged.err(), Some(expected), "{what}");
+    }
+    importer.assert_nothing_left();
+}
+
+#[test]
+fn a_second_kind_of_line_end_in_a_late_row_is_not_blamed_on_the_options() {
+    let importer = importer();
+    let rows = "1,a\n".repeat(30_000);
+    let file = admit_csv(&importer, format!("t\nid,name\n{rows}1,b\r\n"));
+    let options = CsvOptions {
+        skip_rows: Some(1),
+        ..CsvOptions::default()
+    };
+
+    let result = convert_csv(&importer, file, options);
+
+    assert_eq!(result.err(), Some(ImportError::BrokenFile));
 }
 
 /// Two of three columns keep no row in a strict attempt, so a relaxed one
@@ -592,6 +636,30 @@ fn options_that_the_engine_refuses_are_named_as_the_reason() {
         assert_eq!(staged.err(), Some(ImportError::InvalidOptions), "{what}");
     }
     importer.assert_nothing_left();
+}
+
+/// Read with such a delimiter, the quotation marks of the file look broken.
+#[test]
+fn a_mark_that_is_too_long_is_the_reason_also_in_a_file_with_quotes() {
+    let importer = importer();
+    let file = admit_csv(&importer, "\"id\",\"name\"\n\"1\",\"a\"\n\"2\",\"b\"\n");
+    for place in 0..4 {
+        let long = |mark| (place == mark).then(|| "abcde".to_owned());
+        let options = ImportOptions::Csv(CsvOptions {
+            delimiter: long(0),
+            quote: long(1),
+            escape: long(2),
+            comment: long(3),
+            ..CsvOptions::default()
+        });
+
+        let job = ImportJob::default();
+        let preview = importer.inspect(scope("a"), file, &options, &job);
+        let staged = importer.convert(scope("a"), file, &options, &job);
+
+        assert_eq!(preview.err(), Some(ImportError::InvalidOptions), "{place}");
+        assert_eq!(staged.err(), Some(ImportError::InvalidOptions), "{place}");
+    }
 }
 
 /// A quote in a name or an option must not end the text around it.

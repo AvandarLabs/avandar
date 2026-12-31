@@ -509,21 +509,24 @@ mod tests {
 
     #[test]
     fn only_a_blank_cell_before_a_comment_is_a_row_that_the_engine_drops() {
-        let dialect = CsvDialect {
-            comment: Some("#".into()),
-            ..dialect()
-        };
-        for (row, result) in [
-            ("1, # \"note", Err(ImportError::BrokenFile)),
-            ("1,   # \"note", Err(ImportError::BrokenFile)),
-            ("1,# \"note", Ok(())),
-            ("1,a # \"note", Ok(())),
-            ("1,\"\" # \"note", Ok(())),
-            (" # \"note", Ok(())),
+        for (skip_rows, row, result) in [
+            (0, "1, # \"note", Err(ImportError::BrokenFile)),
+            (0, "1,   # \"note", Err(ImportError::BrokenFile)),
+            // The row is left out.
+            (2, "1, # \"note", Err(ImportError::BrokenFile)),
+            (0, "1,# \"note", Ok(())),
+            (0, "1,a # \"note", Ok(())),
+            (0, "1,\"\" # \"note", Ok(())),
+            (0, " # \"note", Ok(())),
         ] {
+            let dialect = CsvDialect {
+                comment: Some("#".into()),
+                skip_rows,
+                ..dialect()
+            };
             let text = format!("h,k\n{row}\n2,b\n");
 
-            assert_eq!(check(&text, &dialect, true), result, "{row}");
+            assert_eq!(check(&text, &dialect, true), result, "{skip_rows}, {row}");
         }
     }
 

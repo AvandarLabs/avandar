@@ -71,7 +71,7 @@ struct CsvFile<'a> {
 impl CsvFile<'_> {
     /// Follows `sniffCsvFile`.
     fn preview(&self) -> Result<(Kept, CsvDialect), Failure> {
-        let dialect = self.sniff(&dialect_from_options(self.options))?;
+        let dialect = self.detect()?;
         let kept = self.reader.keep_preview(&self.rows(&dialect, false))?;
         Ok((kept, dialect))
     }
@@ -80,7 +80,7 @@ impl CsvFile<'_> {
     /// was lost to a quote that nobody detected. It stops early when another
     /// attempt would do the same again.
     fn load(&self) -> Result<(Kept, CsvDialect), Failure> {
-        let mut dialect = self.sniff(&dialect_from_options(self.options))?;
+        let mut dialect = self.detect()?;
         let mut is_strict = true;
         let mut attempt = 1;
         loop {
@@ -128,19 +128,26 @@ impl CsvFile<'_> {
     ) -> Result<Vec<(u64, RowLines)>, Failure> {
         let positions = match result {
             Ok(_) | Err(Failure::Known(ImportError::NoRows)) => Some(self.rejected_positions()?),
-            Err(Failure::Engine(error)) if is_cut_in_character(error) => None,
+            Err(Failure::Engine(error))
+                if is_cut_in_character(error) || is_invalid_state(error) =>
+            {
+                None
+            }
             Err(_) => return Ok(Vec::new()),
         };
         let has_rejects = positions.is_some();
         let positions = positions.unwrap_or_default();
-        let go_on = || self.reader.go_on();
-        let lines = check_quotes(self.text.read()?, marks, &positions, go_on)?;
+        let lines = self.check(marks, &positions)?;
         // Two kinds of line ends in one file can hide a fault from the check
         // that the engine sees.
         if has_rejects && self.has_rejects_of("'UNQUOTED VALUE'")? {
             return Err(ImportError::BrokenFile.into());
         }
         Ok(positions.into_iter().zip(lines).collect())
+    }
+
+    fn check(&self, marks: &Marks, positions: &[u64]) -> Result<Vec<RowLines>, ImportError> {
+        check_quotes(self.text.read()?, marks, positions, || self.reader.go_on())
     }
 
     /// Returns where the rejected rows start, in ascending order.
@@ -164,6 +171,17 @@ impl CsvFile<'_> {
         self.reader
             .stage_with(&self.rows(dialect, is_strict), COPY_OPTIONS)?;
         self.reader.staged()
+    }
+
+    /// Detects what the person did not choose. A fault in the file can keep the
+    /// engine from that, and then it says only that nothing fits.
+    fn detect(&self) -> Result<CsvDialect, Failure> {
+        let chosen = dialect_from_options(self.options);
+        let result = self.sniff(&chosen);
+        if matches!(&result, Err(Failure::Engine(error)) if !is_refused_option(error)) {
+            self.check(&Marks::new(&chosen, true), &[])?;
+        }
+        result
     }
 
     /// Detects what is not `known` yet. Follows `sniffCsvWithDuckDb` and
@@ -298,10 +316,27 @@ fn is_cut_in_character(error: &duckdb::Error) -> bool {
     message_of(error).contains("Invalid unicode")
 }
 
+/// Reports whether the engine ended at a line that does not end like the others.
+/// It blames the options for that too.
+fn is_invalid_state(error: &duckdb::Error) -> bool {
+    message_of(error).starts_with("Invalid Input Error: The CSV Parser state machine")
+}
+
 /// Reports whether the engine refuses an option, or finds nothing in the file
 /// that fits the options. Anything else that it says is about the file.
 fn is_about_options(error: &duckdb::Error) -> bool {
-    [
+    let is_nothing_found = [
+        "Invalid Input Error: Error when sniffing file",
+        "Invalid Input Error: CSV Sniffer",
+    ]
+    .iter()
+    .any(|start| message_of(error).starts_with(start));
+    is_nothing_found || is_refused_option(error)
+}
+
+/// Reports whether the engine refuses an option whatever the file has.
+fn is_refused_option(error: &duckdb::Error) -> bool {
+    let is_refused = [
         "Binder Error",
         "Catalog Error",
         "Parser Error",
@@ -311,9 +346,8 @@ fn is_about_options(error: &duckdb::Error) -> bool {
         "Invalid Input Error: Value ",
         // A format of dates or moments.
         "Invalid Input Error: Could not parse ",
-        "Invalid Input Error: Error when sniffing file",
-        "Invalid Input Error: CSV Sniffer",
     ]
     .iter()
-    .any(|start| message_of(error).starts_with(start))
+    .any(|start| message_of(error).starts_with(start));
+    is_refused && !is_invalid_state(error)
 }
