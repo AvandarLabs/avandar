@@ -12,6 +12,7 @@ use crate::host::PartState;
 use crate::profile::Profile;
 use crate::window::DEFAULT_CLEANUP_TIMEOUT;
 
+mod browser_login;
 mod fixtures;
 
 use fixtures::{

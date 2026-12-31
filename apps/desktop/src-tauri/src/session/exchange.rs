@@ -1,4 +1,5 @@
-//! Requests to the sign-in server's token and sign-out endpoints.
+//! The sign-in server: the address of its sign-in page, and the requests to its
+//! token and sign-out endpoints.
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -113,6 +114,25 @@ impl AuthServer {
             return_address: return_address.to_owned(),
             project: settings.project(),
         })
+    }
+
+    /// The address at which the person signs in, for the browser. The browser
+    /// then returns to this app with a one-time code and `state`. Only the
+    /// verifier behind `challenge` makes the code worth anything.
+    #[must_use]
+    pub fn authorize_address(&self, challenge: &str, state: &str) -> Url {
+        let mut address = self.token_url.clone();
+        address.set_path("/auth/v1/oauth/authorize");
+        address
+            .query_pairs_mut()
+            .append_pair("response_type", "code")
+            .append_pair("client_id", &self.client_id)
+            .append_pair("redirect_uri", &self.return_address)
+            .append_pair("code_challenge_method", "S256")
+            .append_pair("code_challenge", challenge)
+            .append_pair("scope", "email profile")
+            .append_pair("state", state);
+        address
     }
 
     /// Trades a one-time code and its PKCE verifier for the app's own session.

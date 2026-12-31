@@ -8,7 +8,9 @@ use avandar_desktop::host::{
     MAX_PAYLOAD_BYTES, ManagedHost, MenuAction, Part, PartReporter, PartState, PartTransition,
     SessionSnapshot,
 };
-use avandar_desktop::session::{Identity, SessionError, SessionState, SessionStatus};
+use avandar_desktop::session::{
+    Identity, Login, LoginStatus, SessionError, SessionState, SessionStatus,
+};
 use avandar_desktop::window::startup::LaunchedPart;
 use tauri::ipc::InvokeBody;
 use uuid::Uuid;
@@ -30,8 +32,7 @@ fn status(state: SessionState, name: &str) -> SessionStatus {
     SessionStatus {
         state,
         identity: Some(person(name, 1)),
-        sign_out_error: None,
-        comes_with_failure: false,
+        ..SessionStatus::default()
     }
 }
 
@@ -263,23 +264,82 @@ fn a_very_long_name_still_reaches_the_window() {
 }
 
 #[test]
-fn both_session_commands_check_the_caller_and_the_payload() {
-    for command in ["session_snapshot", "session_sign_out"] {
+fn every_session_command_checks_the_caller_and_the_payload() {
+    let nothing = serde_json::json!({});
+    let login = serde_json::json!({ "id": Uuid::from_u128(3) });
+    for (command, accepted) in [
+        ("session_snapshot", &nothing),
+        ("session_sign_out", &nothing),
+        ("session_start_login", &nothing),
+        ("session_cancel_login", &login),
+    ] {
         let mut host = HostState::default();
-        let empty = InvokeBody::Json(serde_json::json!({}));
+        let body = InvokeBody::Json(accepted.clone());
         assert!(
-            host.dispatch_invoke_body(&main_frame(), command, &empty)
+            host.dispatch_invoke_body(&main_frame(), command, &body)
                 .is_ok()
         );
         let denied = host
-            .dispatch_invoke_body(&subframe(), command, &empty)
+            .dispatch_invoke_body(&subframe(), command, &body)
             .expect_err("a frame inside the page");
         assert_eq!(denied.code, HostErrorCode::SubframeDenied);
-        let extra = InvokeBody::Json(serde_json::json!({ "person": "somebody" }));
+        let mut extra = accepted.clone();
+        extra["person"] = serde_json::json!("somebody");
         let rejected = host
-            .dispatch_invoke_body(&main_frame(), command, &extra)
+            .dispatch_invoke_body(&main_frame(), command, &InvokeBody::Json(extra))
             .expect_err("an extra field");
         assert_eq!(rejected.code, HostErrorCode::InvalidPayload);
+    }
+}
+
+fn login(status: LoginStatus) -> Login {
+    let id = serde_json::json!(Uuid::from_u128(3));
+    Login {
+        id: serde_json::from_value(id).expect("an ID"),
+        expires_at: 1_800_000_600_000,
+        status,
+    }
+}
+
+#[test]
+fn every_change_of_a_browser_sign_in_is_one_event_without_its_id() {
+    let mut followed = Followed::new();
+    for status in [
+        LoginStatus::Waiting,
+        LoginStatus::Waiting,
+        LoginStatus::Finishing,
+        LoginStatus::ConnectionFailed,
+    ] {
+        followed.change(SessionStatus {
+            login: Some(login(status)),
+            ..SessionStatus::default()
+        });
+    }
+    let shown = followed.read();
+    assert_eq!((shown.seq, shown.state), (3, SessionState::SignedOut));
+    let shown = shown.login.expect("the browser sign-in");
+    assert_eq!(shown.status, LoginStatus::ConnectionFailed);
+    assert_eq!(shown.expires_at, 1_800_000_600_000);
+    let events = serde_json::to_string(&followed.host.drain_events()).expect("events");
+    assert!(!events.contains(&Uuid::from_u128(3).to_string()));
+}
+
+#[test]
+fn only_a_session_without_a_person_shows_a_browser_sign_in() {
+    for (state, is_shown) in [
+        (SessionState::SignedOut, true),
+        (SessionState::Rejected, true),
+        (SessionState::Refreshing, false),
+        (SessionState::Online, false),
+        (SessionState::OfflineKnown, false),
+        (SessionState::StoreLocked, false),
+    ] {
+        let mut followed = Followed::new();
+        followed.change(SessionStatus {
+            login: Some(login(LoginStatus::Waiting)),
+            ..status(state, NAME)
+        });
+        assert_eq!(followed.read().login.is_some(), is_shown, "{state:?}");
     }
 }
 

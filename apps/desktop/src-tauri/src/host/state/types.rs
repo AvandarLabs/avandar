@@ -5,6 +5,7 @@ use super::super::protocol::{
     HostCloseReplyRequest, HostRetryRequest, HostSetMenuRequest, HostSnapshot, PartState,
     SessionSnapshot,
 };
+use crate::session::LoginId;
 
 /// Redacted diagnostic record containing only static event labels, enum codes, and numeric counters.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -46,6 +47,8 @@ pub enum HostResponse {
     Snapshot(HostSnapshot),
     /// The session, with the person if one is known.
     Session(SessionSnapshot),
+    /// The browser sign-in that the window wants to end.
+    CancelLogin(LoginId),
     /// Empty success acknowledgement.
     Ack,
 }

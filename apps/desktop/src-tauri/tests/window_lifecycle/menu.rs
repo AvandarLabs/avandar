@@ -278,7 +278,9 @@ fn failed_menu_sync_does_not_block_about_or_guarded_close() {
         .expect("authorized host_snapshot must succeed")
     {
         HostResponse::Snapshot(snap) => snap,
-        HostResponse::Session(_) | HostResponse::Ack => panic!("expected Snapshot response"),
+        HostResponse::Session(_) | HostResponse::CancelLogin(_) | HostResponse::Ack => {
+            panic!("expected Snapshot response")
+        }
     };
     let mut emitted_about = Vec::<HostEvent>::new();
     let flushed = flush_deferred_about_with(&host, &window_state, |event| -> Result<(), ()> {

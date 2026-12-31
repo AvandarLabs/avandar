@@ -5,10 +5,11 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use serde::{Deserialize, Serialize};
 use tokio::sync::{mpsc, oneshot};
 
+use super::request::{RefreshReason, Reply, Request};
 use super::service::Service;
 use super::sign_out::sign_out;
 use super::vault::AnnouncedSignOut;
-use super::{Identity, SessionError};
+use super::{Identity, Login, LoginId, SessionError};
 
 /// How the app stands with the sign-in server.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
@@ -43,6 +44,8 @@ pub struct SessionStatus {
     /// Set for the status with which an actor gave up. The host shows it only
     /// together with the failure of the session part.
     pub comes_with_failure: bool,
+    /// The newest browser sign-in, while nobody is signed in.
+    pub login: Option<Login>,
 }
 
 impl SessionStatus {
@@ -54,6 +57,7 @@ impl SessionStatus {
             identity,
             sign_out_error: None,
             comes_with_failure: false,
+            login: None,
         }
     }
 }
@@ -67,50 +71,6 @@ pub enum SessionChange {
     /// sign-out has ended while no actor ran, so the reason why the part stopped
     /// is gone with the person.
     SignedOutAlone,
-}
-
-/// Why a renewal is wanted.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum RefreshReason {
-    /// The session part started with a known person.
-    Start,
-    /// The computer woke up.
-    Wake,
-    /// The local network changed.
-    Reconnect,
-    /// The pause after a renewal that could not finish is over.
-    Retry,
-    /// Native work needs a session that the server confirmed just now.
-    Work,
-}
-
-impl RefreshReason {
-    /// Whether an earlier connection failure says nothing about this attempt.
-    pub(super) const fn has_new_connection(self) -> bool {
-        match self {
-            Self::Wake | Self::Reconnect => true,
-            Self::Start | Self::Retry | Self::Work => false,
-        }
-    }
-}
-
-pub(super) type Reply<T> = oneshot::Sender<Result<T, SessionError>>;
-
-/// One request to the actor. It can hold secrets, so it cannot be printed.
-pub(super) enum Request {
-    Refresh {
-        reason: RefreshReason,
-        reply: Option<Reply<SessionState>>,
-    },
-    SignIn {
-        code: String,
-        verifier: String,
-        reply: Reply<SessionState>,
-    },
-    SignOut {
-        announced: AnnouncedSignOut,
-        reply: Reply<()>,
-    },
 }
 
 type ChangeHandler = Arc<dyn Fn(SessionChange) + Send + Sync>;
@@ -219,6 +179,32 @@ impl Session {
             reply,
         })
         .await
+    }
+
+    /// Starts a sign-in in the person's browser, in the place of an earlier one,
+    /// and opens the page. The person has ten minutes. [`Self::state`] says how
+    /// the sign-in stands, also when no browser opened.
+    ///
+    /// # Errors
+    /// Returns [`SessionError::AlreadySignedIn`] while a person is signed in, and
+    /// a store failure when the sign-in cannot be saved. Nothing opens then. An
+    /// app without a session service returns the reason why it has none.
+    pub async fn start_login(&self) -> Result<LoginId, SessionError> {
+        if let Err(error) = &self.shared().service {
+            return Err(*error);
+        }
+        self.ask(|reply| Request::StartLogin { reply }).await
+    }
+
+    /// Ends the browser sign-in with this ID, so that no link can finish it any
+    /// more. Nothing happens if a newer one has replaced it or if a person is
+    /// signed in by now.
+    ///
+    /// # Errors
+    /// Returns a store failure when the next start of the app could take the
+    /// sign-in up again.
+    pub async fn cancel_login(&self, id: LoginId) -> Result<(), SessionError> {
+        self.ask(|reply| Request::CancelLogin { id, reply }).await
     }
 
     /// Records the sign-out on this computer, closes the profile, and removes
@@ -384,7 +370,7 @@ impl LoneSignOut {
                     state: SessionState::StoreLocked,
                     identity: self.identity,
                     sign_out_error: Some(error),
-                    comes_with_failure: false,
+                    ..SessionStatus::default()
                 },
             ),
         }

@@ -43,6 +43,13 @@ pub enum SessionError {
     /// The sign-in server answered but could not complete the request now.
     #[error("the sign-in server could not complete the request")]
     Server,
+    /// A person is signed in, so nobody can start a browser sign-in.
+    #[error("a person is signed in already")]
+    AlreadySignedIn,
+    /// The system handed over something that is no return from the browser to
+    /// this app.
+    #[error("the link does not return to a sign-in of this app")]
+    LinkRefused,
 }
 
 impl SessionError {
@@ -72,7 +79,9 @@ impl SessionError {
             | Self::Network
             | Self::Timeout
             | Self::Proxy
-            | Self::Server => HostError::internal(),
+            | Self::Server
+            | Self::AlreadySignedIn
+            | Self::LinkRefused => HostError::internal(),
         }
     }
 }

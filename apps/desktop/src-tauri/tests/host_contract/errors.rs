@@ -391,7 +391,9 @@ fn typed_part_errors_preserve_retryability_across_events_and_resnapshot() {
         .expect("resnapshot must succeed")
     {
         HostResponse::Snapshot(snapshot) => snapshot,
-        HostResponse::Session(_) | HostResponse::Ack => panic!("expected Snapshot response"),
+        HostResponse::Session(_) | HostResponse::CancelLogin(_) | HostResponse::Ack => {
+            panic!("expected Snapshot response")
+        }
     };
     assert_eq!(
         resnapshot.part_errors.get(&Part::Session),

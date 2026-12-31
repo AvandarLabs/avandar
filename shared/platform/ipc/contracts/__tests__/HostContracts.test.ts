@@ -49,6 +49,8 @@ describe("HostContracts wire names and limits", () => {
       HostContracts.closeReply.name,
       SessionContracts.snapshot.name,
       SessionContracts.signOut.name,
+      SessionContracts.startLogin.name,
+      SessionContracts.cancelLogin.name,
     ]).toEqual(SAMPLES.wire.operations);
     expect(HOST_EVENT_KINDS).toEqual(SAMPLES.wire.eventKinds);
     expect(HostContracts.LIMITS.MAX_SAFE_INTEGER).toBe(

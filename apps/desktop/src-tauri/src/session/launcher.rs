@@ -2,17 +2,19 @@
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use tauri::{AppHandle, Manager, Runtime};
 
+use super::browser::system_browser;
 use super::lifecycle;
 use super::person::People;
-use super::record::SignOutRecord;
+use super::record::Records;
 use super::service::Service;
 use super::vault::Vault;
 use super::{
-    AuthServer, NativeSettings, Session, SessionError, SessionState, SessionStore, return_address,
+    AuthServer, NativeSettings, OpenBrowser, ReturnLinks, Session, SessionError, SessionState,
+    SessionStore, return_address,
 };
 use crate::backoff::Backoff;
 use crate::host::{HostError, Part, PartState, PartTransition};
@@ -22,6 +24,9 @@ use crate::window::startup::LaunchedPart;
 use crate::window::{DefaultPartLauncher, PartLauncher};
 
 const LONGEST_RETRY_PAUSE: Duration = Duration::from_secs(5 * 60);
+
+/// Tells the time of the computer's clock.
+pub type Clock = Arc<dyn Fn() -> SystemTime + Send + Sync>;
 
 /// How long the session waits for others.
 #[derive(Clone, Copy, Debug)]
@@ -59,6 +64,13 @@ pub struct SessionResources {
     pub profiles: Result<PathBuf, HostError>,
     /// Reports wake and network changes.
     pub signals: Arc<SignalBus>,
+    /// Brings the links with which the browser returns to the app.
+    pub links: ReturnLinks,
+    /// Opens the sign-in page.
+    pub open_browser: OpenBrowser,
+    /// Decides when a browser sign-in is over. A timer alone cannot, because it
+    /// stands still while the computer sleeps.
+    pub clock: Clock,
     /// How long the session waits for others.
     pub limits: SessionLimits,
 }
@@ -81,18 +93,20 @@ impl SessionPartLauncher {
                 store,
                 profiles,
                 signals,
+                links,
+                open_browser,
+                clock,
                 limits,
             } = resources;
             Arc::new(Service {
                 server,
-                vault: Vault::new(
-                    store,
-                    SignOutRecord::new(profiles.clone()),
-                    limits.store_wait,
-                ),
+                vault: Vault::new(store, Records::new(profiles.clone()), limits.store_wait),
                 people: People::default(),
                 profiles,
                 signals,
+                links,
+                open_browser,
+                clock,
                 retry: Backoff::new(limits.first_retry, LONGEST_RETRY_PAUSE),
                 sign_out_retry: Backoff::new(limits.first_retry, limits.longest_sign_out_pause),
                 server_sign_outs: Mutex::default(),
@@ -155,23 +169,31 @@ impl PartLauncher for SessionPartLauncher {
     }
 }
 
-/// Prepares this build's session with the system's credential store, and lets
-/// the app's commands reach it as managed [`Session`] state.
+/// Prepares this build's session with the system's credential store and browser,
+/// and lets the app's commands reach it as managed [`Session`] state. The app
+/// already manages its [`ReturnLinks`].
 pub fn launcher<R: Runtime>(app: &AppHandle<R>) -> SessionPartLauncher {
-    prepare(app, system_store(&app.config().identifier))
+    prepare(
+        app,
+        system_store(&app.config().identifier),
+        system_browser(),
+    )
 }
 
-/// Like [`launcher`], with another credential store.
+/// Like [`launcher`], with another credential store and another way to open the
+/// sign-in page.
 pub fn launcher_with_store<R: Runtime>(
     app: &AppHandle<R>,
     store: Arc<dyn SessionStore>,
+    open_browser: OpenBrowser,
 ) -> SessionPartLauncher {
-    prepare(app, Ok(store))
+    prepare(app, Ok(store), open_browser)
 }
 
 fn prepare<R: Runtime>(
     app: &AppHandle<R>,
     store: Result<Arc<dyn SessionStore>, SessionError>,
+    open_browser: OpenBrowser,
 ) -> SessionPartLauncher {
     let resources = store.and_then(|store| {
         let settings = NativeSettings::from_build()?;
@@ -183,6 +205,9 @@ fn prepare<R: Runtime>(
                 .path()
                 .map(std::path::Path::to_path_buf),
             signals: Arc::clone(app_signals()),
+            links: app.state::<ReturnLinks>().inner().clone(),
+            open_browser,
+            clock: Arc::new(SystemTime::now),
             limits: SessionLimits::default(),
         })
     });

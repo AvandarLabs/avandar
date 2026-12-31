@@ -75,10 +75,26 @@ fn manage_host(app: &tauri::App) {
 ///
 /// Returns an error when Tauri cannot initialize or build the application.
 pub fn run() -> tauri::Result<()> {
+    let context = tauri::generate_context!();
+    // Made before the app, because a link that starts the app comes first.
+    let links = session::ReturnLinks::from_config(context.config());
+    // Windows passes a link as an argument, and macOS as an event.
+    let has_link_arguments = cfg!(target_os = "windows");
+    if has_link_arguments {
+        // Any other start has no link, and that is no failure.
+        let _ = links.accept_arguments(std::env::args_os());
+    }
+    let second_start_links = links.clone();
     let app = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            window::focus_main_window(app);
-        }))
+        .plugin(tauri_plugin_single_instance::init(
+            move |app, args, _cwd| {
+                if has_link_arguments {
+                    let _ = second_start_links.accept_arguments(args);
+                }
+                window::focus_main_window(app);
+            },
+        ))
+        .manage(links.clone())
         .plugin(host::guard_plugin())
         .setup(|app| {
             setup_app(app);
@@ -96,13 +112,15 @@ pub fn run() -> tauri::Result<()> {
             host::commands::host_close_reply,
             session::commands::session_snapshot,
             session::commands::session_sign_out,
+            session::commands::session_start_login,
+            session::commands::session_cancel_login,
         ])
-        .build(tauri::generate_context!())?;
+        .build(context)?;
 
     #[cfg(target_os = "macos")]
     let _wake_monitor = signals::attach_wake_monitor();
-    app.run(|app_handle, event| {
-        window::handle_run_event(app_handle, &event);
+    app.run(move |app_handle, event| {
+        window::handle_run_event(app_handle, &event, &links);
     });
     Ok(())
 }

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-session-start-login"
+description = "Enables the session_start_login command without any pre-configured scope."
+commands.allow = ["session_start_login"]
+
+[[permission]]
+identifier = "deny-session-start-login"
+description = "Denies the session_start_login command without any pre-configured scope."
+commands.deny = ["session_start_login"]

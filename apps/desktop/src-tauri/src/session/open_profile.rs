@@ -9,10 +9,10 @@ use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use super::RefreshReason;
-use super::handle::Request;
+use super::request::{Request, forward_signals};
 use crate::host::{HostError, HostErrorCode};
 use crate::profile::{Lease, Profile};
-use crate::signals::{Signal, SignalBus, SignalKind};
+use crate::signals::{SignalBus, SignalKind};
 
 /// Longest wait for the disk while a profile opens.
 const OPEN_LIMIT: Duration = Duration::from_secs(10);
@@ -47,11 +47,9 @@ impl OpenProfile {
             let holder = holder;
             let lease = Arc::new(Profile::open(&root?, project, person)?);
             let received = signals.subscribe_for_lease(&lease);
-            let (ends, ended) = crossbeam_channel::bounded(0);
-            std::thread::Builder::new()
-                .name("avandar-session-signals".into())
-                .spawn(move || forward_signals(&received, &ended, &requests))
-                .map_err(|_| HostError::internal())?;
+            let ends =
+                forward_signals("avandar-session-signals", received, requests, renewal_after)
+                    .map_err(|_| HostError::internal())?;
             Ok(Self {
                 person,
                 _lease: lease,
@@ -70,35 +68,18 @@ impl OpenProfile {
     }
 }
 
-/// Turns the signals that call for a renewal into requests, until the profile
-/// closes or the actor ends.
-fn forward_signals(
-    signals: &crossbeam_channel::Receiver<Signal>,
-    ended: &crossbeam_channel::Receiver<Infallible>,
-    requests: &mpsc::Sender<Request>,
-) {
-    loop {
-        let signal = crossbeam_channel::select! {
-            recv(signals) -> signal => signal,
-            recv(ended) -> _ => return,
-        };
-        let reason = match signal.map(|signal| signal.kind) {
-            Ok(SignalKind::Wake) => RefreshReason::Wake,
-            Ok(SignalKind::Network) => RefreshReason::Reconnect,
-            Ok(
-                SignalKind::Start
-                | SignalKind::Foreground
-                | SignalKind::BeforeClose
-                | SignalKind::BeforeUpdate,
-            ) => continue,
-            Err(_) => return,
-        };
-        let request = Request::Refresh {
-            reason,
-            reply: None,
-        };
-        if requests.blocking_send(request).is_err() {
-            return;
-        }
-    }
+/// The renewal that a signal calls for.
+const fn renewal_after(signal: SignalKind) -> Option<Request> {
+    let reason = match signal {
+        SignalKind::Wake => RefreshReason::Wake,
+        SignalKind::Network => RefreshReason::Reconnect,
+        SignalKind::Start
+        | SignalKind::Foreground
+        | SignalKind::BeforeClose
+        | SignalKind::BeforeUpdate => return None,
+    };
+    Some(Request::Refresh {
+        reason,
+        reply: None,
+    })
 }

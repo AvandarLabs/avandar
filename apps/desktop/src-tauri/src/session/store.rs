@@ -1,24 +1,27 @@
-//! Where the session survives a restart: the system's credential store.
+//! Where the session and a waiting browser sign-in survive a restart: the
+//! system's credential store.
 
 use std::sync::Arc;
 
-use super::{SessionError, StoredSession};
+use super::{LoginAttempt, SessionError, StoredSession};
 
 #[cfg(target_os = "macos")]
 use mac as platform;
 #[cfg(target_os = "windows")]
 use windows as platform;
 
-/// One session entry. Every call may block, because the system can wait for
-/// the person to answer a prompt. Use [`with_store`] from async code.
+/// One entry for the session, and one for a waiting browser sign-in.
+///
+/// Every call may block, because the system can wait for the person to
+/// answer a prompt. Use [`with_store`] from async code.
 pub trait SessionStore: Send + Sync {
-    /// Reads the entry. A missing entry means nobody is signed in.
+    /// Reads the session. A missing entry means nobody is signed in.
     ///
     /// # Errors
     /// Returns a store failure. It never means that nobody is signed in.
     fn load(&self) -> Result<Option<StoredSession>, SessionError>;
 
-    /// Writes or replaces the entry.
+    /// Writes or replaces the session.
     ///
     /// By the time a renewed session is saved, the server has already replaced
     /// its refresh token, and it still accepts only the direct predecessor of
@@ -30,11 +33,29 @@ pub trait SessionStore: Send + Sync {
     /// Returns a store failure. The previous entry may still be there.
     fn save(&self, session: &StoredSession) -> Result<(), SessionError>;
 
-    /// Removes the entry. Removing a missing entry succeeds.
+    /// Removes the session. Removing a missing entry succeeds.
     ///
     /// # Errors
     /// Returns a store failure. The entry may still be there.
     fn clear(&self) -> Result<(), SessionError>;
+
+    /// Reads the attempt. An unreadable entry counts as none.
+    ///
+    /// # Errors
+    /// Returns a store failure. It never means that there is no attempt.
+    fn load_attempt(&self) -> Result<Option<LoginAttempt>, SessionError>;
+
+    /// Writes or replaces the attempt.
+    ///
+    /// # Errors
+    /// Returns a store failure. The previous entry may still be there.
+    fn save_attempt(&self, attempt: &LoginAttempt) -> Result<(), SessionError>;
+
+    /// Removes the attempt. Removing a missing entry succeeds.
+    ///
+    /// # Errors
+    /// Returns a store failure. The entry may still be there.
+    fn clear_attempt(&self) -> Result<(), SessionError>;
 }
 
 /// Runs one store call on a blocking worker, so that a prompt which nobody
@@ -56,60 +77,91 @@ pub async fn with_store<T: Send + 'static>(
         .unwrap_or(Err(SessionError::StoreUnavailable))
 }
 
-/// The session entry in the Mac Keychain or the Windows Credential Manager.
+/// The entries in the Mac Keychain or the Windows Credential Manager. They are
+/// apart, because Windows keeps at most 2,560 bytes in one.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub struct NativeSessionStore {
-    entry: platform::Entry,
+    session: platform::Entry,
+    attempt: platform::Entry,
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 impl NativeSessionStore {
-    /// Names the entry after the app identifier, so that development and test
+    /// Names the entries after the app identifier, so that development and test
     /// builds never share one with the installed app. Nothing is read yet.
     ///
     /// # Errors
     /// Returns [`SessionError::StoreUnavailable`] for a name that the system
     /// does not accept.
     pub fn new(app_identifier: &str) -> Result<Self, SessionError> {
-        platform::entry(app_identifier, "session")
-            .map(|entry| Self { entry })
-            .map_err(|error| platform::store_error(&error))
-    }
-
-    fn read(&self) -> Result<Option<Vec<u8>>, SessionError> {
-        match self.entry.get_secret() {
-            Ok(bytes) => Ok(Some(bytes)),
-            Err(platform::Error::NoEntry) => Ok(None),
-            Err(error) => Err(platform::store_error(&error)),
-        }
+        let entry = |account| {
+            platform::entry(app_identifier, account).map_err(|error| platform::store_error(&error))
+        };
+        Ok(Self {
+            session: entry("session")?,
+            attempt: entry("sign-in")?,
+        })
     }
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 impl SessionStore for NativeSessionStore {
     fn load(&self) -> Result<Option<StoredSession>, SessionError> {
-        Ok(self.read()?.as_deref().and_then(StoredSession::from_entry))
+        let bytes = read(&self.session)?;
+        Ok(bytes.as_deref().and_then(StoredSession::from_entry))
     }
 
     fn save(&self, session: &StoredSession) -> Result<(), SessionError> {
-        self.entry
-            .set_secret(&session.to_entry())
-            .map_err(|error| platform::store_error(&error))
+        write(&self.session, &session.to_entry())
     }
 
     fn clear(&self) -> Result<(), SessionError> {
-        match self.entry.delete_credential() {
-            Ok(()) | Err(platform::Error::NoEntry) => {}
-            Err(error) => return Err(platform::store_error(&error)),
-        }
-        // The Mac library reports success even when the Keychain kept the
-        // entry, so only a second look proves that it is gone.
-        match self.read()? {
-            None => Ok(()),
-            Some(_) => Err(SessionError::StoreDenied {
-                can_ask_again: false,
-            }),
-        }
+        remove(&self.session)
+    }
+
+    fn load_attempt(&self) -> Result<Option<LoginAttempt>, SessionError> {
+        let bytes = read(&self.attempt)?;
+        Ok(bytes.as_deref().and_then(LoginAttempt::from_entry))
+    }
+
+    fn save_attempt(&self, attempt: &LoginAttempt) -> Result<(), SessionError> {
+        write(&self.attempt, &attempt.to_entry())
+    }
+
+    fn clear_attempt(&self) -> Result<(), SessionError> {
+        remove(&self.attempt)
+    }
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn read(entry: &platform::Entry) -> Result<Option<Vec<u8>>, SessionError> {
+    match entry.get_secret() {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(platform::Error::NoEntry) => Ok(None),
+        Err(error) => Err(platform::store_error(&error)),
+    }
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn write(entry: &platform::Entry, bytes: &[u8]) -> Result<(), SessionError> {
+    entry
+        .set_secret(bytes)
+        .map_err(|error| platform::store_error(&error))
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn remove(entry: &platform::Entry) -> Result<(), SessionError> {
+    match entry.delete_credential() {
+        Ok(()) | Err(platform::Error::NoEntry) => {}
+        Err(error) => return Err(platform::store_error(&error)),
+    }
+    // The Mac library reports success even when the Keychain kept the entry, so
+    // only a second look proves that it is gone.
+    match read(entry)? {
+        None => Ok(()),
+        Some(_) => Err(SessionError::StoreDenied {
+            can_ask_again: false,
+        }),
     }
 }
 

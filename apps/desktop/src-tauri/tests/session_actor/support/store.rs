@@ -3,7 +3,7 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
-use avandar_desktop::session::{SessionError, SessionStore, StoredSession};
+use avandar_desktop::session::{LoginAttempt, SessionError, SessionStore, StoredSession};
 
 use super::gate::{Gate, Paused, gate, pass};
 use super::lock;
@@ -16,6 +16,7 @@ pub struct FakeStore {
     /// How many calls pass before `gate` stops one.
     calls_before_gate: AtomicUsize,
     pub(super) entry: Mutex<Option<StoredSession>>,
+    attempt: Mutex<Option<LoginAttempt>>,
     calls: AtomicUsize,
 }
 
@@ -33,6 +34,13 @@ impl FakeStore {
         }
         let failure = *lock(&self.failure);
         failure.map_or_else(|| Ok(lock(&self.entry)), Err)
+    }
+
+    /// The entry of a browser sign-in. Calls for it are neither counted nor
+    /// stopped.
+    fn attempt(&self) -> Result<MutexGuard<'_, Option<LoginAttempt>>, SessionError> {
+        let failure = *lock(&self.failure);
+        failure.map_or_else(|| Ok(lock(&self.attempt)), Err)
     }
 
     pub fn fail_with(&self, failure: Option<SessionError>) {
@@ -73,6 +81,20 @@ impl SessionStore for FakeStore {
 
     fn clear(&self) -> Result<(), SessionError> {
         *self.access()? = None;
+        Ok(())
+    }
+
+    fn load_attempt(&self) -> Result<Option<LoginAttempt>, SessionError> {
+        Ok(self.attempt()?.clone())
+    }
+
+    fn save_attempt(&self, attempt: &LoginAttempt) -> Result<(), SessionError> {
+        *self.attempt()? = Some(attempt.clone());
+        Ok(())
+    }
+
+    fn clear_attempt(&self) -> Result<(), SessionError> {
+        *self.attempt()? = None;
         Ok(())
     }
 }

@@ -4,7 +4,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -16,8 +16,8 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 use super::super::super::config::BuildValues;
 use super::super::super::service::Service;
 use super::super::super::{
-    AuthServer, Identity, NativeSettings, SessionError, SessionLimits, SessionPartLauncher,
-    SessionResources, SessionStore, StoredSession, Token,
+    AuthServer, Identity, LoginAttempt, NativeSettings, ReturnLinks, SessionError, SessionLimits,
+    SessionPartLauncher, SessionResources, SessionStore, StoredSession, Token,
 };
 use super::super::{Session, SessionState};
 use crate::host::{CallerContext, CloseReason, ManagedHost, PartState, TrustedOriginPolicy};
@@ -27,10 +27,11 @@ use crate::window::{ManagedWindowState, build_host_state};
 pub(super) const PERSON: Uuid = Uuid::from_u128(7);
 const SIGN_OUT_PATH: &str = "/auth/v1/logout";
 
-/// Keeps one entry in memory. It can refuse to give it up, or take its time.
+/// Keeps both entries in memory. It can refuse to give one up, or take its time.
 #[derive(Default)]
 pub(super) struct MemoryStore {
     entry: Mutex<Option<StoredSession>>,
+    attempt: Mutex<Option<LoginAttempt>>,
     pub(super) refuses_removal: AtomicBool,
     /// The next removal lasts until the sender is dropped.
     paused_removal: Mutex<Option<Receiver<()>>>,
@@ -74,6 +75,22 @@ impl MemoryStore {
     pub(super) fn entry(&self) -> MutexGuard<'_, Option<StoredSession>> {
         self.entry.lock().expect("entry")
     }
+
+    pub(super) fn attempt(&self) -> MutexGuard<'_, Option<LoginAttempt>> {
+        self.attempt.lock().expect("attempt")
+    }
+
+    /// Waits for a paused removal, and says whether it may happen.
+    fn allow_removal(&self) -> Result<(), SessionError> {
+        let paused = self.paused_removal.lock().expect("pause").take();
+        if let Some(resumed) = paused {
+            let _ = resumed.recv();
+        }
+        if self.refuses_removal.load(Ordering::SeqCst) {
+            return Err(SessionError::StoreLocked);
+        }
+        Ok(())
+    }
 }
 
 impl SessionStore for MemoryStore {
@@ -91,14 +108,23 @@ impl SessionStore for MemoryStore {
     }
 
     fn clear(&self) -> Result<(), SessionError> {
-        let paused = self.paused_removal.lock().expect("pause").take();
-        if let Some(resumed) = paused {
-            let _ = resumed.recv();
-        }
-        if self.refuses_removal.load(Ordering::SeqCst) {
-            return Err(SessionError::StoreLocked);
-        }
+        self.allow_removal()?;
         *self.entry() = None;
+        Ok(())
+    }
+
+    fn load_attempt(&self) -> Result<Option<LoginAttempt>, SessionError> {
+        Ok(self.attempt().clone())
+    }
+
+    fn save_attempt(&self, attempt: &LoginAttempt) -> Result<(), SessionError> {
+        *self.attempt() = Some(attempt.clone());
+        Ok(())
+    }
+
+    fn clear_attempt(&self) -> Result<(), SessionError> {
+        self.allow_removal()?;
+        *self.attempt() = None;
         Ok(())
     }
 }
@@ -163,6 +189,9 @@ impl App {
             store: Arc::clone(store) as Arc<dyn SessionStore>,
             profiles: Ok(profiles.to_path_buf()),
             signals: Arc::clone(&signals),
+            links: ReturnLinks::new(None),
+            open_browser: Arc::new(|_| Ok(())),
+            clock: Arc::new(SystemTime::now),
             limits: SessionLimits {
                 store_wait,
                 // No repeat during a test.

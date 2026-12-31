@@ -6,8 +6,8 @@ use std::sync::Arc;
 use tokio::time::Instant;
 
 use super::super::failure::Failure;
-use super::super::handle::{Reply, Request};
 use super::super::person::{Renewal, renew};
+use super::super::request::{Reply, Request};
 use super::super::sign_out::{record_rejection, remove_rejected};
 use super::super::{RefreshReason, SessionError, SessionState};
 use super::{Actor, Repeat};
@@ -81,7 +81,15 @@ impl Actor {
                     }
                     Repeat::Save => Some(Request::Refresh { reason, reply }),
                 },
-                other @ (Some(Request::SignIn { .. } | Request::SignOut { .. }) | None) => other,
+                other @ (Some(
+                    Request::SignIn { .. }
+                    | Request::SignOut { .. }
+                    | Request::StartLogin { .. }
+                    | Request::CancelLogin { .. }
+                    | Request::CheckLogin
+                    | Request::BrowserNotOpened { .. },
+                )
+                | None) => other,
             };
             self.repeat = Some((Instant::now(), repeat));
             self.postponed.extend(interrupting);
@@ -126,7 +134,9 @@ impl Actor {
                 | SessionError::Proxy
                 | SessionError::Server
                 | SessionError::NotRunning
-                | SessionError::SessionNotConfigured),
+                | SessionError::SessionNotConfigured
+                | SessionError::AlreadySignedIn
+                | SessionError::LinkRefused),
             ) => {
                 self.go_offline(error);
                 Ok(())

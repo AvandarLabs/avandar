@@ -6,7 +6,7 @@ mod profile_driver {
         CloseReason, HostError, HostErrorCode, ManagedHost, Part, PartState, PartTransition,
     };
     use crate::profile::{Lease, Profile, ProfileRoot};
-    use crate::session::{self, NativeSettings, SessionPartLauncher};
+    use crate::session::{self, NativeSettings, OpenBrowser, SessionPartLauncher};
     use crate::session_sign_in::{self, Credentials};
     use crate::signals::{self, Signal, SignalKind};
     use crate::window::{self, ManagedWindowState, PartLauncher, startup::LaunchedPart};
@@ -181,6 +181,14 @@ mod profile_driver {
         }
     }
 
+    /// Leaves the address of the sign-in page to the spec, and opens nothing.
+    fn open_browser(home: PathBuf) -> OpenBrowser {
+        Arc::new(move |address| {
+            save(&home, "opened-address", address.as_str());
+            Ok(())
+        })
+    }
+
     /// Signs the seed user in when the spec asks for it, if the run has its
     /// credentials. The spec reads the outcome from the run folder.
     fn sign_in_on_request(app: AppHandle, home: PathBuf, launcher: &SessionPartLauncher) {
@@ -244,6 +252,7 @@ mod profile_driver {
         let session = session::launcher_with_store(
             &handle,
             Arc::new(FileSessionStore::in_run_folder(&home)),
+            open_browser(home.clone()),
         );
         sign_in_on_request(handle.clone(), home.clone(), &session);
         if spec.ends_with("launch.spec.ts") {

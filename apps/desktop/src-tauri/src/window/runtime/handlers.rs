@@ -12,6 +12,7 @@ use crate::host::{
     CloseReason, HOST_EVENT_CHANNEL, HostError, MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL, ManagedHost,
     MenuAction, MenuLabels,
 };
+use crate::session::ReturnLinks;
 
 use super::super::bounds::{capture_window_geometry, restore_window_geometry};
 use super::super::menu::{MenuDispatch, build_tauri_menu, dispatch_menu_id};
@@ -294,8 +295,15 @@ pub fn handle_page_load<R: Runtime>(webview: &Webview<R>, payload: &PageLoadPayl
     }
 }
 
-/// Handles application-level exit and macOS dock reopen events.
-pub fn handle_run_event<R: Runtime>(app: &AppHandle<R>, event: &RunEvent) {
+/// Handles application-level exit, macOS dock reopen events, and the links that
+/// macOS hands over.
+///
+/// A link holds a one-time code. `tao` logs the whole link at level `trace`, so
+/// no logger of this app may take `tao` at that level.
+pub fn handle_run_event<R: Runtime>(app: &AppHandle<R>, event: &RunEvent, links: &ReturnLinks) {
+    // Windows passes links as arguments instead.
+    #[cfg(not(target_os = "macos"))]
+    let _ = links;
     match event {
         RunEvent::ExitRequested { api, .. } => {
             let permitted = app
@@ -317,6 +325,15 @@ pub fn handle_run_event<R: Runtime>(app: &AppHandle<R>, event: &RunEvent) {
                     );
                 }
             }
+        }
+        #[cfg(target_os = "macos")]
+        RunEvent::Opened { urls } => {
+            for url in urls {
+                // The session tells the window what a link has changed.
+                let _ = links.accept_return(url);
+            }
+            // Without a window yet, the app is starting and will show one.
+            focus_main_window(app);
         }
         #[cfg(target_os = "macos")]
         RunEvent::Reopen {

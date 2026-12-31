@@ -5,10 +5,11 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use tokio::task::JoinSet;
 
-use super::AuthServer;
+use super::launcher::Clock;
 use super::person::People;
 use super::sign_in_watch::SignInWatch;
 use super::vault::Vault;
+use super::{AuthServer, OpenBrowser, ReturnLinks};
 use crate::backoff::Backoff;
 use crate::host::HostError;
 use crate::signals::SignalBus;
@@ -23,6 +24,11 @@ pub(super) struct Service {
     pub people: People,
     pub profiles: Result<PathBuf, HostError>,
     pub signals: Arc<SignalBus>,
+    /// Links from the browser that no actor has looked at yet.
+    pub links: ReturnLinks,
+    pub open_browser: OpenBrowser,
+    /// Decides when a browser sign-in is over.
+    pub clock: Clock,
     /// Pauses between renewals, and between attempts to use the store.
     pub retry: Backoff,
     /// Pauses between requests to end one session on the server.

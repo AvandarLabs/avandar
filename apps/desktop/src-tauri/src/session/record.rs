@@ -1,4 +1,5 @@
-//! The file that remembers a sign-out until the stored session is gone.
+//! Files that remember what has ended until the credential store has let go of
+//! it.
 
 use std::fs;
 use std::io;
@@ -9,7 +10,8 @@ use crate::profile::{
     checked_metadata, ensure_private_directory, storage_error, sync_directory, write_marker,
 };
 
-const FILE_NAME: &str = ".signed-out";
+const SIGN_OUT_FILE: &str = ".signed-out";
+const ENDED_ATTEMPT_FILE: &str = ".sign-in-ended";
 
 /// What is known about the file without asking the disk.
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -20,19 +22,39 @@ enum LastSeen {
     Safe,
 }
 
-/// An empty private file beside the project folders. It does not say who
-/// signed out. Every method can wait for the disk.
-pub(super) struct SignOutRecord {
+/// What the next start of the app must know, because the credential store may
+/// still hold an entry that no longer counts.
+pub(super) struct Records {
+    /// The session in the store has ended.
+    pub sign_out: Record,
+    /// The browser sign-in in the store has ended.
+    pub ended_attempt: Record,
+}
+
+impl Records {
+    /// Names the files in the parent of every person's local storage. Nothing
+    /// is read yet.
+    pub(super) fn new(folder: Result<PathBuf, HostError>) -> Self {
+        Self {
+            sign_out: Record::new(folder.clone(), SIGN_OUT_FILE),
+            ended_attempt: Record::new(folder, ENDED_ATTEMPT_FILE),
+        }
+    }
+}
+
+/// An empty private file beside the project folders. It does not say whose
+/// entry has ended. Every method can wait for the disk.
+pub(super) struct Record {
     folder: Result<PathBuf, HostError>,
+    file_name: &'static str,
     last_seen: LastSeen,
 }
 
-impl SignOutRecord {
-    /// Names the file in the parent of every person's local storage. Nothing is
-    /// read yet.
-    pub(super) const fn new(folder: Result<PathBuf, HostError>) -> Self {
+impl Record {
+    const fn new(folder: Result<PathBuf, HostError>, file_name: &'static str) -> Self {
         Self {
             folder,
+            file_name,
             last_seen: LastSeen::Unknown,
         }
     }
@@ -42,7 +64,7 @@ impl SignOutRecord {
     /// the name of the file.
     pub(super) fn exists(&mut self) -> Result<bool, HostError> {
         self.last_seen = LastSeen::Unknown;
-        match checked_metadata(&self.folder()?.join(FILE_NAME))? {
+        match checked_metadata(&self.folder()?.join(self.file_name))? {
             Some(metadata) if metadata.is_file() => Ok(true),
             Some(_) => Err(HostError::invalid_payload()),
             None => {
@@ -63,7 +85,7 @@ impl SignOutRecord {
         if checked_metadata(folder)?.is_none() {
             ensure_private_directory(folder)?;
         }
-        write_marker(&folder.join(FILE_NAME), folder)?;
+        write_marker(&folder.join(self.file_name), folder)?;
         self.last_seen = LastSeen::Safe;
         Ok(())
     }
@@ -76,7 +98,7 @@ impl SignOutRecord {
         }
         self.last_seen = LastSeen::Unknown;
         let folder = self.folder()?;
-        match fs::remove_file(folder.join(FILE_NAME)) {
+        match fs::remove_file(folder.join(self.file_name)) {
             Err(error) if error.kind() != io::ErrorKind::NotFound => {
                 return Err(storage_error(error));
             }
@@ -98,6 +120,8 @@ mod tests {
 
     use super::*;
 
+    const FILE_NAME: &str = SIGN_OUT_FILE;
+
     fn profiles() -> (TempDir, PathBuf) {
         let folder = TempDir::new().expect("folder");
         let path = folder.path().canonicalize().expect("path").join("profiles");
@@ -108,7 +132,7 @@ mod tests {
     fn a_record_that_is_safe_costs_no_second_write() {
         let (_folder, profiles) = profiles();
         let file = profiles.join(FILE_NAME);
-        let mut record = SignOutRecord::new(Ok(profiles));
+        let mut record = Record::new(Ok(profiles), FILE_NAME);
         record.write().expect("the first write");
         assert!(file.is_file());
         fs::remove_file(&file).expect("the record");
@@ -129,7 +153,7 @@ mod tests {
         fs::create_dir(&profiles).expect("profiles");
         let mode = |mode| fs::Permissions::from_mode(mode);
         fs::set_permissions(&profiles, mode(0o750)).expect("other permissions");
-        SignOutRecord::new(Ok(profiles.clone()))
+        Record::new(Ok(profiles.clone()), FILE_NAME)
             .write()
             .expect("the record");
         let is_mode = |path: &Path| {

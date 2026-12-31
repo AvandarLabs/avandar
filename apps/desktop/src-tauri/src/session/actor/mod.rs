@@ -7,21 +7,22 @@ use tokio::sync::mpsc;
 use tokio::task::spawn_blocking;
 use tokio::time::Instant;
 
+use self::login::BrowserLogin;
 use super::failure::Failure;
-use super::handle::{Reply, Request};
 use super::open_profile::OpenProfile;
-use super::person::Exchange;
+use super::request::{Reply, Request};
 use super::service::Service;
-use super::sign_in_watch::SignInWatch;
-use super::sign_out::{Holder, end_on_server, finish_sign_out, sign_out};
+use super::sign_out::{Holder, finish_sign_out, sign_out};
 use super::vault::AnnouncedSignOut;
 use super::{
-    Identity, NativeSession, RefreshReason, Session, SessionError, SessionState, SessionStatus,
+    Identity, LoginStatus, RefreshReason, Session, SessionError, SessionState, SessionStatus,
 };
 use crate::backoff::Backoff;
 use crate::host::HostError;
 
+mod login;
 mod renewal;
+mod sign_in;
 
 /// What the actor does again by itself after a pause.
 #[derive(Clone, Copy)]
@@ -37,6 +38,10 @@ enum Repeat {
 enum Task {
     Serve(Request),
     Save,
+    /// Look at the links that the browser has sent back.
+    AnswerLogin,
+    /// The browser sign-in has taken too long.
+    EndLogin,
 }
 
 pub(super) struct Actor {
@@ -46,8 +51,9 @@ pub(super) struct Actor {
     requests: mpsc::Receiver<Request>,
     /// Requests that arrived during another one. They come before `requests`.
     postponed: VecDeque<Request>,
-    /// Lets the thread of an open profile turn signals into requests.
-    signal_requests: mpsc::Sender<Request>,
+    /// Lets other threads turn signals, and the outcome of their work, into
+    /// requests.
+    own_requests: mpsc::Sender<Request>,
     /// Copied into everything that can hold the profile, and into a removal
     /// from the store.
     holder: Holder,
@@ -58,6 +64,8 @@ pub(super) struct Actor {
     retry: Backoff,
     /// The next automatic attempt, and when it is due.
     repeat: Option<(Instant, Repeat)>,
+    /// The newest browser sign-in, until a person is signed in.
+    login: Option<BrowserLogin>,
 }
 
 impl Actor {
@@ -66,27 +74,29 @@ impl Actor {
     pub(super) fn new(
         service: Arc<Service>,
         session: Session,
-        (signal_requests, requests): (mpsc::Sender<Request>, mpsc::Receiver<Request>),
+        (own_requests, requests): (mpsc::Sender<Request>, mpsc::Receiver<Request>),
         holder: Holder,
     ) -> Self {
         Self {
-            attempt: session.attach(signal_requests.clone()),
+            attempt: session.attach(own_requests.clone()),
             retry: service.retry,
             service,
             session,
             requests,
             postponed: VecDeque::new(),
-            signal_requests,
+            own_requests,
             holder,
             profile: None,
             without_person: Ok(SessionState::SignedOut),
             waiters: Vec::new(),
             repeat: None,
+            login: None,
         }
     }
 
     /// Frees the profile and refuses later requests.
     pub(super) async fn close(mut self) {
+        self.finish_late_cancels();
         self.close_profile().await;
         self.session.detach(self.attempt);
     }
@@ -110,8 +120,10 @@ impl Actor {
     /// Opens the profile of the person in the credential store. An identity of
     /// another project counts as signed out, and nothing is opened or sent. An
     /// unfinished sign-out comes before all of this, and leaves nobody to open.
+    /// Without a person, a browser sign-in may still wait for its link.
     async fn open_known_person(&mut self) -> Result<(), Failure> {
         if self.finish_open_sign_out().await? {
+            self.load_login().await?;
             self.publish(SessionState::SignedOut, None);
             return Ok(());
         }
@@ -127,6 +139,7 @@ impl Actor {
         let identity = stored.as_ref().map(|stored| stored.identity.clone());
         self.service.people.set_current(stored.map(Into::into));
         let Some(identity) = identity else {
+            self.load_login().await?;
             self.publish(SessionState::SignedOut, None);
             return Ok(());
         };
@@ -155,6 +168,10 @@ impl Actor {
                 reply: None,
             });
         }
+        // Links can have come before this actor, also before an earlier one.
+        if let Err(failure) = self.answer_login().await {
+            return Some(failure);
+        }
         loop {
             let task = match self.postponed.pop_front() {
                 Some(request) => Task::Serve(request),
@@ -172,7 +189,28 @@ impl Actor {
                 Task::Serve(Request::SignOut { announced, reply }) => {
                     self.sign_out(announced, reply).await
                 }
+                Task::Serve(Request::StartLogin { reply }) => {
+                    self.start_login(reply).await;
+                    Ok(())
+                }
+                Task::Serve(Request::CancelLogin { id, reply }) => {
+                    self.cancel_login(id, reply);
+                    Ok(())
+                }
+                Task::Serve(Request::CheckLogin) => {
+                    self.check_login();
+                    Ok(())
+                }
+                Task::Serve(Request::BrowserNotOpened { id }) => {
+                    self.end_unopened_login(id);
+                    Ok(())
+                }
                 Task::Save => self.save_again().await,
+                Task::AnswerLogin => self.answer_login().await,
+                Task::EndLogin => {
+                    self.end_login(LoginStatus::Expired);
+                    Ok(())
+                }
             };
             if let Err(failure) = served {
                 return Some(failure);
@@ -191,9 +229,19 @@ impl Actor {
                 None => std::future::pending().await,
             }
         };
+        let login_end = self.login.as_ref().and_then(BrowserLogin::end);
+        let login_ended = async move {
+            match login_end {
+                Some(at) => tokio::time::sleep_until(at).await,
+                None => std::future::pending().await,
+            }
+        };
         tokio::select! {
             biased;
+            // A cancel or a sign-out comes before a link that arrived with it.
             request = self.requests.recv() => request.map(Task::Serve),
+            () = self.service.links.arrival() => Some(Task::AnswerLogin),
+            () = login_ended => Some(Task::EndLogin),
             repeat = due => Some(match repeat {
                 Repeat::Refresh => Task::Serve(Request::Refresh {
                     reason: RefreshReason::Retry,
@@ -211,98 +259,27 @@ impl Actor {
         self.answer(Ok(SessionState::Online));
     }
 
-    /// Trades the code for a session. Renewals wait for the outcome, a further
-    /// sign-in comes afterwards, and a sign-out cancels everything before it.
-    async fn sign_in(
-        &mut self,
-        code: String,
-        verifier: String,
-        reply: Reply<SessionState>,
-    ) -> Result<(), Failure> {
-        // Leaving drops it, and that ends a session that nobody takes.
-        let mut exchange = Exchange::start(&self.service, code, verifier);
-        let exchanged = loop {
-            tokio::select! {
-                biased;
-                request = self.requests.recv() => match request {
-                    Some(Request::Refresh { reason, reply }) => {
-                        self.join_renewal(reason, reply);
-                        // Due after a refused code. A new session cancels it.
-                        self.repeat = Some((Instant::now(), Repeat::Refresh));
-                    }
-                    Some(later @ Request::SignIn { .. }) => self.postponed.push_back(later),
-                    Some(sign_out @ Request::SignOut { .. }) => {
-                        self.waiters.push(reply);
-                        self.postponed.push_front(sign_out);
-                        return Ok(());
-                    }
-                    None => return Ok(()),
-                },
-                exchanged = &mut exchange.outcome => {
-                    break exchanged.unwrap_or(Err(SessionError::NotRunning));
-                }
-            }
-        };
-        match exchanged {
-            Ok(session) => {
-                self.waiters.push(reply);
-                self.adopt(session).await
-            }
-            // This says nothing about a person who is already signed in.
-            Err(error) => {
-                let _ = reply.send(Err(error));
-                Ok(())
-            }
-        }
-    }
-
-    /// Stores a new session, and only then ends the one before it and opens the
-    /// person's profile. A quit before the session is stored cancels the
-    /// sign-in.
-    async fn adopt(&mut self, session: NativeSession) -> Result<(), Failure> {
-        let stored = session.stored.clone();
-        let identity = stored.identity.clone();
-        self.service.people.replace_current(session.into());
-        self.service.vault.request_first_save(stored);
-        SignInWatch::start(&self.service);
-        self.service
-            .vault
-            .finish_change()
-            .await
-            .map_err(|error| Failure::store(error, Some(identity.clone())))?;
-        self.finish_saved_sign_in();
-        if self.service.people.stored().is_none() {
-            // The app quit during the save, and that signed everyone out.
-            self.repeat = None;
-            self.close_profile().await;
-            self.without_person = Ok(SessionState::SignedOut);
-            self.show_signed_out();
-            return Ok(());
-        }
-        self.open_profile(&identity).await?;
-        self.go_online(identity);
-        Ok(())
-    }
-
-    /// Ends the sessions before the one that the store has just confirmed. From
-    /// here on a quit keeps that one.
-    fn finish_saved_sign_in(&self) {
-        end_on_server(&self.service, self.service.people.take_replaced());
-        drop(self.service.take_sign_in_watch());
-    }
-
     async fn sign_out(
         &mut self,
         announced: AnnouncedSignOut,
         reply: Reply<()>,
     ) -> Result<(), Failure> {
         self.repeat = None;
+        // The sign-out ends it in the store too.
+        self.forget_login();
         for postponed in std::mem::take(&mut self.postponed) {
             match postponed {
                 Request::Refresh { reply, .. } => self.waiters.extend(reply),
                 Request::SignIn { reply, .. } => self.waiters.push(reply),
                 // It has its own announcement, and follows this one.
                 sign_out @ Request::SignOut { .. } => self.postponed.push_back(sign_out),
+                Request::StartLogin { reply } => {
+                    let _ = reply.send(Err(SessionError::NotRunning));
+                }
+                Request::CancelLogin { reply, .. } => {
+                    let _ = reply.send(Ok(()));
+                }
+                Request::CheckLogin | Request::BrowserNotOpened { .. } => {}
             }
         }
         let identity = self.identity();
@@ -343,7 +320,7 @@ impl Actor {
             self.service.profiles.clone(),
             (project, person),
             Arc::clone(&self.service.signals),
-            self.signal_requests.clone(),
+            self.own_requests.clone(),
             self.holder.clone(),
         )
         .await;
@@ -381,8 +358,11 @@ impl Actor {
     }
 
     fn publish(&self, state: SessionState, identity: Option<Identity>) {
-        self.session
-            .publish(self.attempt, SessionStatus::new(state, identity));
+        let status = SessionStatus {
+            login: self.shown_login(state),
+            ..SessionStatus::new(state, identity)
+        };
+        self.session.publish(self.attempt, status);
     }
 
     fn answer(&mut self, result: Result<SessionState, SessionError>) {

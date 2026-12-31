@@ -3,13 +3,13 @@
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use avandar_desktop::host::{HostError, PartState};
 use avandar_desktop::profile::{Lease, Profile};
 use avandar_desktop::session::{
-    AuthServer, SessionError, SessionLimits, SessionResources, SessionState, SessionStatus,
-    SessionStore,
+    AuthServer, ReturnLinks, SessionError, SessionLimits, SessionResources, SessionState,
+    SessionStatus, SessionStore,
 };
 use avandar_desktop::signals::SignalBus;
 use tempfile::TempDir;
@@ -90,6 +90,9 @@ impl Computer {
                 store: Arc::clone(&self.store) as Arc<dyn SessionStore>,
                 profiles: Ok(self.profiles()),
                 signals: Arc::clone(&signals),
+                links: ReturnLinks::new(None),
+                open_browser: Arc::new(|_| Ok(())),
+                clock: Arc::new(SystemTime::now),
                 limits: self.limits,
             }),
             signals,
