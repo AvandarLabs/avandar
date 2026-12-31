@@ -102,7 +102,7 @@ impl Computer {
     /// Starts the app and waits for the outcome of its first renewal.
     pub async fn start_settled(&self, server: &SignInServer) -> App {
         let app = self.start(server);
-        app.settled().await;
+        app.wait_until_settled().await;
         app
     }
 }

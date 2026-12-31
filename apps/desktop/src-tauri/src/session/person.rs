@@ -54,7 +54,7 @@ impl From<NativeSession> for Person {
     }
 }
 
-/// Who is signed in. All attempts of the session part share it, so that a
+/// Who is signed in. All runs of the session part share it, so that a
 /// sign-out finds every session, also when no actor runs.
 #[derive(Default)]
 pub(super) struct People(Mutex<Known>);

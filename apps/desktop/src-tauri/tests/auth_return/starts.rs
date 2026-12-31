@@ -27,13 +27,13 @@ async fn nothing_opens_when_the_attempt_cannot_be_saved() {
     let server = SignInServer::start().await;
     let computer = Computer::new();
     let app = computer.start(&server);
-    app.started().await;
+    app.wait_until_part_settled().await;
     computer.store.fail_with(Some(SessionError::StoreLocked));
     assert_eq!(
         app.session.start_login().await,
         Err(SessionError::StoreLocked)
     );
-    app.is_idle().await;
+    app.wait_until_idle().await;
     assert_eq!((app.opened_pages(), app.login_status()), (0, None));
     assert_eq!(app.part(), PartState::Ready);
 
@@ -48,7 +48,7 @@ async fn nobody_starts_a_browser_sign_in_while_a_person_is_signed_in() {
     let computer = Computer::new();
     computer.keep_earlier_session(&server);
     let app = computer.start(&server);
-    app.started().await;
+    app.wait_until_part_settled().await;
     assert_eq!(
         app.session.start_login().await,
         Err(SessionError::AlreadySignedIn)
@@ -70,7 +70,7 @@ async fn a_link_that_starts_the_app_is_exchanged_once() {
         let mut links = vec![link(&[("code", CODE), ("state", "another")]); wrong_links];
         links.push(page.answer());
         let restarted = computer.start_with_links(&server, &links);
-        restarted.is_online().await;
+        restarted.wait_until_online().await;
         assert_eq!(server.exchanges().len(), 1);
         assert!(page.belongs_to(&server.exchanges()[0]["code_verifier"]));
         assert_eq!(computer.store.person(), Some(PERSON));
@@ -88,12 +88,12 @@ async fn a_link_waits_until_a_locked_store_opens() {
 
     computer.store.fail_with(Some(SessionError::StoreLocked));
     let restarted = computer.start_with_links(&server, &[page.answer()]);
-    restarted.started().await;
+    restarted.wait_until_part_settled().await;
     assert_eq!(restarted.part(), PartState::Failed);
     assert_eq!(restarted.state(), SessionState::StoreLocked);
     computer.store.fail_with(None);
     restarted.retry().await;
-    restarted.is_online().await;
+    restarted.wait_until_online().await;
     assert_eq!(server.exchanges().len(), 1);
     restarted.quit();
 }
@@ -112,18 +112,18 @@ async fn a_recorded_sign_out_ends_before_a_link_brings_the_next_person() {
     std::fs::write(&record, "").expect("record");
 
     let restarted = computer.start_with_links(&server, &[page.answer()]);
-    restarted.is_online().await;
+    restarted.wait_until_online().await;
     let states = restarted.shown_states();
     for hidden in [SessionState::Refreshing, SessionState::OfflineKnown] {
         assert!(!states.contains(&hidden), "somebody was shown: {states:?}");
     }
-    assert!(!restarted.visible_text().contains("Earlier Person"));
+    assert!(!restarted.all_visible_text().contains("Earlier Person"));
     assert_eq!(computer.store.person(), Some(PERSON));
     assert!(!record.exists());
     restarted.quit();
 
     let again = computer.start(&server);
-    again.started().await;
+    again.wait_until_part_settled().await;
     let shown = again.session.state().identity.expect("the person");
     assert_eq!(shown.person, PERSON);
     assert_ne!(computer.store.person(), Some(EARLIER_PERSON));
@@ -152,7 +152,7 @@ async fn answer_after(meanwhile: Meanwhile, change_clock: fn(&Computer)) -> (usi
             app.quit();
             change_clock(&computer);
             app = computer.start_with_links(&server, &[page.answer()]);
-            app.started().await;
+            app.wait_until_part_settled().await;
         }
         Meanwhile::Asleep => {
             change_clock(&computer);
@@ -160,7 +160,7 @@ async fn answer_after(meanwhile: Meanwhile, change_clock: fn(&Computer)) -> (usi
             app.links.accept_return(&page.answer()).expect("a link");
         }
     }
-    app.is_idle().await;
+    app.wait_until_idle().await;
     (server.exchanges().len(), computer, app)
 }
 
@@ -173,13 +173,13 @@ async fn a_link_counts_for_ten_minutes_of_the_computers_clock() {
     for meanwhile in [Meanwhile::Running, Meanwhile::Closed, Meanwhile::Asleep] {
         let (exchanges, _computer, app) = answer_after(meanwhile, just_in_time).await;
         assert_eq!(exchanges, 1, "{meanwhile:?}");
-        app.is_online().await;
+        app.wait_until_online().await;
         app.quit();
         for change_clock in [too_late, set_back] {
             let (exchanges, computer, app) = answer_after(meanwhile, change_clock).await;
             assert_eq!(exchanges, 0, "{meanwhile:?}");
             assert_eq!(app.login_status(), Some(LoginStatus::Expired));
-            computer.store.loses_attempt().await;
+            computer.store.wait_until_attempt_is_gone().await;
             app.quit();
         }
     }
@@ -193,7 +193,7 @@ async fn waking_up_shows_that_the_time_is_over() {
     app.open_page().await;
     computer.pass_time(10 * MINUTE);
     app.signals.record_now(SignalKind::Wake);
-    app.shows(LoginStatus::Expired).await;
-    computer.store.loses_attempt().await;
+    app.wait_for_login(LoginStatus::Expired).await;
+    computer.store.wait_until_attempt_is_gone().await;
     app.quit();
 }

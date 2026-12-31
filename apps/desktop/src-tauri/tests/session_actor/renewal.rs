@@ -12,7 +12,7 @@ async fn burst(count: usize) -> Burst {
     let computer = Computer::with_session(&server);
     let running = server.pause_next_request();
     let app = computer.start(&server);
-    app.part_settled().await;
+    app.wait_until_part_settled().await;
     let callers = join_all((0..count).map(|_| app.session.refresh(RefreshReason::Work)));
     // Each caller has asked before the paused reply arrives.
     let (results, ()) = tokio::join!(callers, async { running.resume() });
@@ -103,7 +103,7 @@ async fn wake_and_reconnect_renew_the_session() {
         app.signals.record_now(kind);
         until("a renewal", || server.renewals().len() == count).await;
         // A signal during a renewal would share it instead of starting one.
-        app.settled().await;
+        app.wait_until_settled().await;
     }
 }
 

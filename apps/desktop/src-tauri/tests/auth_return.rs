@@ -9,12 +9,15 @@ use url::Url;
 
 #[path = "auth_return/ends.rs"]
 mod ends;
+#[path = "session_support/mod.rs"]
+mod session_support;
 #[path = "auth_return/starts.rs"]
 mod starts;
 #[path = "auth_return/support/mod.rs"]
 mod support;
 
-use support::{App, CODE, Computer, EARLIER_PERSON, OpenedPage, PERSON, SignInServer, link, until};
+use session_support::until;
+use support::{App, CODE, Computer, EARLIER_PERSON, OpenedPage, PERSON, SignInServer, link};
 
 const MINUTE: Duration = Duration::from_secs(60);
 
@@ -38,12 +41,12 @@ fn deliver_twice() -> Delivered {
         for _ in 0..2 {
             app.links.accept_return(&page.answer()).expect("a link");
         }
-        app.is_idle().await;
+        app.wait_until_idle().await;
         app.links.accept_return(&page.answer()).expect("a link");
-        app.is_idle().await;
+        app.wait_until_idle().await;
         let exchanges = server.exchanges().len();
         if exchanges == 1 {
-            app.is_online().await;
+            app.wait_until_online().await;
             assert_eq!(computer.store.person(), Some(PERSON));
             assert!(!computer.store.has_attempt());
         }
@@ -100,7 +103,7 @@ fn invalid_returns() -> InvalidReturns {
             let app = computer.start(&server);
             let page = app.open_page().await;
             let _ = app.links.accept_return(&make_link(&page));
-            app.is_idle().await;
+            app.wait_until_idle().await;
             let is_refused = server.exchanges().is_empty();
             // It does nothing, so the right link still works.
             assert_eq!(app.login_status(), Some(LoginStatus::Waiting), "{name}");
@@ -112,10 +115,10 @@ fn invalid_returns() -> InvalidReturns {
         let page = app.open_page().await;
         computer.pass_time(10 * MINUTE);
         app.links.accept_return(&page.answer()).expect("a link");
-        app.is_idle().await;
+        app.wait_until_idle().await;
         returns.push(("an expired sign-in", server.exchanges().is_empty()));
         assert_eq!(app.login_status(), Some(LoginStatus::Expired));
-        computer.store.loses_attempt().await;
+        computer.store.wait_until_attempt_is_gone().await;
         app.quit();
         InvalidReturns(returns)
     })
@@ -137,20 +140,20 @@ fn exchange_requires_stored_verifier() -> bool {
         // Another app has the link, and perhaps a sign-in of its own.
         let other_computer = Computer::new();
         let other_app = other_computer.start(&server);
-        other_app.started().await;
+        other_app.wait_until_part_settled().await;
         for _ in 0..2 {
             other_app
                 .links
                 .accept_return(&page.answer())
                 .expect("a link");
-            other_app.is_idle().await;
+            other_app.wait_until_idle().await;
             other_app.open_page().await;
         }
         let is_sent_elsewhere = !server.exchanges().is_empty();
         other_app.quit();
 
         app.links.accept_return(&page.answer()).expect("a link");
-        app.is_online().await;
+        app.wait_until_online().await;
         app.quit();
         let exchanges = server.exchanges();
         !is_sent_elsewhere

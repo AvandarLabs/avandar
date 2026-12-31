@@ -7,12 +7,14 @@ use std::time::Duration;
 
 use tokio::task::spawn_blocking;
 
+use self::change::{finish_in_store, settle_records};
 use self::unconfirmed::{Change, Unconfirmed};
 use super::record::Records;
 use super::{SessionError, SessionStore, StoredSession, with_store};
 use crate::host::HostError;
 
 mod attempt;
+mod change;
 mod unconfirmed;
 
 /// Longest wait for the disk while a record is read or written.
@@ -29,11 +31,11 @@ pub(super) struct AnnouncedSignOut {
 /// Runs one store call at a time, and remembers a change that the store did
 /// not accept. Every later call finishes that change first.
 ///
-/// All attempts of the session part share one vault. A call that an earlier
-/// attempt left behind an open password prompt therefore cannot land after a
+/// All runs of the session part share one vault. A call that an earlier
+/// one left behind an open password prompt therefore cannot land after a
 /// newer change, and a session that could not be saved survives the retry.
 ///
-/// A denied removal is the exception. Each attempt can show the system's prompt,
+/// A denied removal is the exception. Each try can show the system's prompt,
 /// so only [`Self::load_for_removal`] at a start and a new change reach the
 /// store again.
 ///
@@ -167,13 +169,13 @@ impl Vault {
     /// the record.
     pub(super) async fn record_removal(&self) -> bool {
         self.with_records(|records, unconfirmed| {
-            let attempt = attempt::record_end(records, unconfirmed);
+            let recorded_end = attempt::record_end(records, unconfirmed);
             // The disk can be so slow that the removal has ended meanwhile.
             let is_needed = lock(unconfirmed).needs_removal();
             if is_needed {
                 records.sign_out.write()?;
             }
-            attempt.map(|()| is_needed)
+            recorded_end.map(|()| is_needed)
         })
         .await
         .unwrap_or(false)
@@ -258,86 +260,6 @@ impl Vault {
         paused.recv().expect("paused disk");
         resume
     }
-}
-
-/// A change that the store has accepted.
-struct Accepted {
-    number: u64,
-    is_save: bool,
-    /// The ends of browser sign-ins that a removal has carried out too.
-    ended_attempts: Option<u64>,
-}
-
-/// Passes the unconfirmed change to the store. Returns nothing without one.
-fn finish_in_store(
-    store: &dyn SessionStore,
-    unconfirmed: &Mutex<Unconfirmed>,
-) -> Result<Option<Accepted>, SessionError> {
-    let (number, change) = {
-        let unconfirmed = lock(unconfirmed);
-        if let Some(error) = unconfirmed.denied {
-            return Err(error);
-        }
-        (unconfirmed.number, unconfirmed.change.clone())
-    };
-    let (is_save, ended_attempts) = match change {
-        None => return Ok(None),
-        Some(Change::FirstSave(session) | Change::Save(session)) => {
-            store.save(&session)?;
-            (true, None)
-        }
-        Some(Change::Clear) => {
-            let cleared = store
-                .clear()
-                .and_then(|()| attempt::clear_ended(store, unconfirmed));
-            let ended_attempts = cleared.inspect_err(|error| {
-                // Noted here, because nobody may wait for this call any more.
-                if matches!(error, SessionError::StoreDenied { .. }) {
-                    lock(unconfirmed).deny_change(number, *error);
-                }
-            })?;
-            (false, ended_attempts)
-        }
-    };
-    Ok(Some(Accepted {
-        number,
-        is_save,
-        ended_attempts,
-    }))
-}
-
-/// Removes the record if the accepted change is the newest one, and forgets the
-/// change.
-fn settle_records(
-    accepted: &Accepted,
-    unconfirmed: &Mutex<Unconfirmed>,
-    records: &Mutex<Records>,
-) -> Result<(), SessionError> {
-    let Accepted {
-        number,
-        is_save,
-        ended_attempts,
-    } = *accepted;
-    // A newer sign-out writes its record after it is known here. So it either
-    // stops this removal, or waits for the lock and writes the record again.
-    let mut records = lock(records);
-    if let Some(ended_attempts) = ended_attempts {
-        // The entry is gone. A record that stays costs one more removal.
-        let _ = attempt::settle(ended_attempts, &mut records, unconfirmed);
-    }
-    let is_newest = {
-        let unconfirmed = lock(unconfirmed);
-        unconfirmed.number == number && !unconfirmed.awaits_sign_out()
-    };
-    // With the record, the next start would end the session that was just
-    // saved. After a removal it finds nothing to end.
-    if is_newest && records.sign_out.remove().is_err() && is_save {
-        return Err(SessionError::StoreUnavailable);
-    }
-    // A newer change stays, because its own call has not reached the store.
-    lock(unconfirmed).drop_change(number);
-    drop(records);
-    Ok(())
 }
 
 /// Says during `work` that the call whose turn it is waits for the disk.

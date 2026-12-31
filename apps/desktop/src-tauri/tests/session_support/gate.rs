@@ -7,12 +7,12 @@ use crossbeam_channel::{Receiver, Sender, unbounded};
 use super::{PATIENCE, lock, until};
 
 /// Stops one call in the middle until the test lets it go on.
-pub(super) struct Gate {
+pub struct Gate {
     entered: Sender<()>,
-    resume: Receiver<()>,
+    resumed: Receiver<()>,
 }
 
-/// The test's side of a [`Gate`].
+/// The test's side of a [`Gate`]. Dropping it lets the call go on too.
 pub struct Paused {
     entered: Receiver<()>,
     resume: Sender<()>,
@@ -28,25 +28,21 @@ impl Paused {
     }
 }
 
-pub(super) fn gate() -> (Gate, Paused) {
+/// Lets `gate` stop the next call that passes it.
+pub fn pause(gate: &Mutex<Option<Gate>>) -> Paused {
     let (entered, was_entered) = unbounded();
     let (resume, resumed) = unbounded();
-    (
-        Gate {
-            entered,
-            resume: resumed,
-        },
-        Paused {
-            entered: was_entered,
-            resume,
-        },
-    )
+    *lock(gate) = Some(Gate { entered, resumed });
+    Paused {
+        entered: was_entered,
+        resume,
+    }
 }
 
-pub(super) fn pass(gate: &Mutex<Option<Gate>>) {
+pub fn pass(gate: &Mutex<Option<Gate>>) {
     let gate = lock(gate).take();
     if let Some(gate) = gate {
         let _ = gate.entered.send(());
-        let _ = gate.resume.recv_timeout(PATIENCE);
+        let _ = gate.resumed.recv_timeout(PATIENCE);
     }
 }

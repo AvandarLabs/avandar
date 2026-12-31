@@ -66,7 +66,7 @@ async fn a_store_that_cannot_be_opened_never_looks_signed_out() {
         Err(SessionError::StoreUnavailable),
         Arc::new(SignalBus::default()),
     );
-    app.part_settled().await;
+    app.wait_until_part_settled().await;
     assert_eq!(app.part_error().code, HostErrorCode::StorageUnavailable);
     assert_eq!(app.shown().state, State::StoreLocked);
     assert_eq!(
@@ -255,7 +255,7 @@ async fn a_build_without_settings_offers_no_retry() {
         Err(SessionError::SessionNotConfigured),
         Arc::new(SignalBus::default()),
     );
-    app.settled().await;
+    app.wait_until_settled().await;
     assert_eq!(app.part_error().code, HostErrorCode::SessionNotConfigured);
     assert!(!app.part_error().retryable);
     assert_eq!(app.session.state(), SessionStatus::default());

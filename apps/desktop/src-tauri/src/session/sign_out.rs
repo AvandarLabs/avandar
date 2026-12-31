@@ -68,7 +68,7 @@ pub(super) fn sign_out(
     }
 }
 
-/// Finishes what an earlier attempt or an earlier run left of a sign-out. Reads
+/// Finishes what an earlier actor or an earlier run of the app left of a sign-out. Reads
 /// the entry first, because the server may not have heard of the end of its
 /// session. It never hears of a session of another project.
 pub(super) async fn finish_sign_out(

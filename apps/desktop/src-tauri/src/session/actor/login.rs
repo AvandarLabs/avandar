@@ -313,15 +313,10 @@ impl Actor {
 
     /// The browser sign-in as a status with `state` may carry it.
     pub(super) fn shown_login(&self, state: SessionState) -> Option<Login> {
-        match state {
-            SessionState::SignedOut | SessionState::Rejected => {
-                self.login.as_ref().map(|login| login.shown)
-            }
-            SessionState::Refreshing
-            | SessionState::Online
-            | SessionState::OfflineKnown
-            | SessionState::StoreLocked => None,
-        }
+        self.login
+            .as_ref()
+            .filter(|_| state.can_have_login())
+            .map(|login| login.shown)
     }
 
     fn show_login_status(&mut self, status: LoginStatus) {

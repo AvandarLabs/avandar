@@ -1,4 +1,4 @@
-//! What the session part keeps across its attempts.
+//! What the session part keeps across its runs.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -17,7 +17,7 @@ use crate::signals::SignalBus;
 /// Returns a value for which quitting waits until it is dropped.
 pub(super) type QuitDelay = Arc<dyn Fn() -> Box<dyn Send> + Send + Sync>;
 
-/// What every attempt of the session part shares.
+/// What every run of the session part shares.
 pub(super) struct Service {
     pub server: AuthServer,
     pub vault: Vault,

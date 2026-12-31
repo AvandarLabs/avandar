@@ -5,8 +5,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use avandar_desktop::session::{LoginAttempt, SessionError, SessionStore, StoredSession};
 
-use super::gate::{Gate, Paused, gate, pass};
-use super::lock;
+use super::{Gate, Paused, lock, pass, pause};
 
 /// A credential store in memory. It can fail, or stop in the middle of a call.
 #[derive(Default)]
@@ -53,10 +52,8 @@ impl FakeStore {
 
     /// Lets `skipped` more calls pass, and stops the one after them.
     pub fn pause_call_after(&self, skipped: usize) -> Paused {
-        let (gate, paused) = gate();
         self.calls_before_gate.store(skipped, Ordering::SeqCst);
-        *lock(&self.gate) = Some(gate);
-        paused
+        pause(&self.gate)
     }
 
     /// How often the app has reached the store, and could have shown a prompt.

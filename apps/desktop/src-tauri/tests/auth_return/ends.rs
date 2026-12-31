@@ -10,11 +10,11 @@ async fn a_new_attempt_replaces_the_earlier_one() {
     let earlier = app.open_page().await;
     let newer = app.open_page().await;
     app.links.accept_return(&earlier.answer()).expect("a link");
-    app.is_idle().await;
+    app.wait_until_idle().await;
     assert_eq!(server.exchanges().len(), 0);
     assert_eq!(app.login_status(), Some(LoginStatus::Waiting));
     app.links.accept_return(&newer.answer()).expect("a link");
-    app.is_online().await;
+    app.wait_until_online().await;
     assert!(newer.belongs_to(&server.exchanges()[0]["code_verifier"]));
     app.quit();
 }
@@ -35,16 +35,16 @@ async fn a_refusal_ends_only_the_attempt_that_it_answers() {
     app.links
         .accept_return(&refusal("another"))
         .expect("a link");
-    app.is_idle().await;
+    app.wait_until_idle().await;
     assert_eq!(app.login_status(), Some(LoginStatus::Waiting));
     app.links
         .accept_return(&refusal(&page.value("state")))
         .expect("a link");
-    app.shows(LoginStatus::Refused).await;
+    app.wait_for_login(LoginStatus::Refused).await;
     app.links.accept_return(&page.answer()).expect("a link");
-    app.is_idle().await;
+    app.wait_until_idle().await;
     assert_eq!(server.exchanges().len(), 0);
-    computer.store.loses_attempt().await;
+    computer.store.wait_until_attempt_is_gone().await;
     app.quit();
 }
 
@@ -63,13 +63,13 @@ async fn a_code_that_the_server_refuses_or_never_gets_ends_the_attempt() {
             server.disconnect().await;
         }
         app.links.accept_return(&page.answer()).expect("a link");
-        app.shows(status).await;
+        app.wait_for_login(status).await;
         assert_eq!(app.state(), SessionState::SignedOut);
         assert!(!computer.store.has_attempt());
         assert_eq!(server.exchanges().len(), usize::from(is_connected));
         // The person starts again.
         app.open_page().await;
-        app.shows(LoginStatus::Waiting).await;
+        app.wait_for_login(LoginStatus::Waiting).await;
         app.quit();
     }
 }
@@ -79,11 +79,11 @@ async fn an_attempt_without_a_browser_ends() {
     let server = SignInServer::start().await;
     let computer = Computer::new();
     let app = computer.start(&server);
-    app.started().await;
+    app.wait_until_part_settled().await;
     app.remove_browser();
     app.session.start_login().await.expect("started sign-in");
-    app.shows(LoginStatus::BrowserNotOpened).await;
-    computer.store.loses_attempt().await;
+    app.wait_for_login(LoginStatus::BrowserNotOpened).await;
+    computer.store.wait_until_attempt_is_gone().await;
     app.quit();
 }
 
@@ -117,7 +117,7 @@ async fn an_ended_attempt_takes_no_link() {
         assert!(!computer.store.has_attempt(), "{ending:?}");
         assert_eq!(app.login_status(), None);
         app.links.accept_return(&page.answer()).expect("a link");
-        app.is_idle().await;
+        app.wait_until_idle().await;
         assert_eq!(server.exchanges().len(), 0, "{ending:?}");
         app.quit();
     }
@@ -142,8 +142,8 @@ async fn an_ended_attempt_stays_ended_when_the_store_keeps_it() {
         assert!(computer.store.has_attempt());
 
         let restarted = computer.start_with_links(&server, &[page.answer()]);
-        restarted.started().await;
-        restarted.is_idle().await;
+        restarted.wait_until_part_settled().await;
+        restarted.wait_until_idle().await;
         assert_eq!(server.exchanges().len(), 0, "{ending:?}");
         assert_eq!(restarted.state(), SessionState::SignedOut);
         assert_eq!(restarted.login_status(), None);
@@ -152,7 +152,7 @@ async fn an_ended_attempt_stays_ended_when_the_store_keeps_it() {
         let page = restarted.open_page().await;
         restarted.quit();
         let again = computer.start_with_links(&server, &[page.answer()]);
-        again.is_online().await;
+        again.wait_until_online().await;
         again.quit();
     }
 }
@@ -183,7 +183,7 @@ async fn cancelling_an_earlier_attempt_leaves_the_newer_one() {
     let newer = app.open_page().await;
     assert_eq!(app.session.cancel_login(earlier).await, Ok(()));
     app.links.accept_return(&newer.answer()).expect("a link");
-    app.is_online().await;
+    app.wait_until_online().await;
     app.quit();
 }
 
@@ -200,9 +200,9 @@ async fn an_exchange_that_the_person_ends_brings_no_session() {
         assert_eq!(app.login_status(), Some(LoginStatus::Finishing));
         assert_eq!(end(&app, ending).await, Ok(()));
         assert_eq!(app.login_status(), None, "{ending:?}");
-        drop(exchange);
+        exchange.resume();
         until("the server ends the session", || server.sign_outs() == 1).await;
-        app.is_idle().await;
+        app.wait_until_idle().await;
         assert_eq!(app.state(), SessionState::SignedOut);
         assert_eq!(computer.store.person(), None);
         app.quit();
@@ -219,9 +219,9 @@ async fn a_new_attempt_ends_the_exchange_of_the_earlier_one() {
     app.links.accept_return(&page.answer()).expect("a link");
     exchange.entered().await;
     app.open_page().await;
-    drop(exchange);
+    exchange.resume();
     until("the server ends the session", || server.sign_outs() == 1).await;
-    app.is_idle().await;
+    app.wait_until_idle().await;
     assert_eq!(app.login_status(), Some(LoginStatus::Waiting));
     assert_eq!(computer.store.person(), None);
     app.quit();
@@ -236,12 +236,15 @@ async fn an_exchange_during_a_quit_brings_no_session() {
     let exchange = server.pause_next_exchange();
     app.links.accept_return(&page.answer()).expect("a link");
     exchange.entered().await;
-    assert!(app.quit_during(exchange), "the app quit without the answer");
+    assert!(
+        app.quit_during_call(&exchange),
+        "the app quit without the answer"
+    );
     assert_eq!(server.sign_outs(), 1, "the server heard of it in time");
 
     let restarted = computer.start_with_links(&server, &[page.answer()]);
-    restarted.started().await;
-    restarted.is_idle().await;
+    restarted.wait_until_part_settled().await;
+    restarted.wait_until_idle().await;
     assert_eq!(server.exchanges().len(), 1);
     assert_eq!(restarted.state(), SessionState::SignedOut);
     assert_eq!(restarted.login_status(), None);
@@ -254,10 +257,10 @@ async fn no_secret_of_the_sign_in_becomes_visible() {
     let computer = Computer::new();
     let app = computer.start(&server);
     let page = app.open_page().await;
-    let mut visible = app.visible_text();
+    let mut visible = app.all_visible_text();
     app.links.accept_return(&page.answer()).expect("a link");
-    app.is_online().await;
-    visible += &app.visible_text();
+    app.wait_until_online().await;
+    visible += &app.all_visible_text();
     let state = page.value("state");
     let verifier = server.exchanges()[0]["code_verifier"].clone();
     let link = page.answer().to_string();
@@ -291,7 +294,7 @@ async fn a_match_that_the_store_does_not_let_go_of_is_never_exchanged() {
     assert_eq!(app.login_status(), None);
     assert!(!computer.store.has_attempt());
     app.links.accept_return(&page.answer()).expect("a link");
-    app.is_idle().await;
+    app.wait_until_idle().await;
     assert_eq!(server.exchanges().len(), 0);
     app.quit();
 }
@@ -304,9 +307,9 @@ async fn another_way_to_sign_in_ends_the_attempt() {
     let page = app.open_page().await;
     let signed_in = app.session.sign_in("another-code", "a-verifier").await;
     assert_eq!(signed_in, Ok(SessionState::Online));
-    computer.store.loses_attempt().await;
+    computer.store.wait_until_attempt_is_gone().await;
     app.links.accept_return(&page.answer()).expect("a link");
-    app.is_idle().await;
+    app.wait_until_idle().await;
     assert_eq!(server.exchanges().len(), 1);
     app.quit();
 }

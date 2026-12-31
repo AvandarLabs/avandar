@@ -129,20 +129,9 @@ impl SessionSnapshot {
                 .map(Into::into),
             login: status
                 .login
-                .filter(|_| can_have_login(status.state))
+                .filter(|_| status.state.can_have_login())
                 .map(Into::into),
         }
-    }
-}
-
-/// Whether nobody is signed in, and the app knows that.
-const fn can_have_login(state: SessionState) -> bool {
-    match state {
-        SessionState::SignedOut | SessionState::Rejected => true,
-        SessionState::Refreshing
-        | SessionState::Online
-        | SessionState::OfflineKnown
-        | SessionState::StoreLocked => false,
     }
 }
 
@@ -156,7 +145,7 @@ pub fn parse_session_snapshot_json(raw: &str) -> Result<SessionSnapshot, HostErr
     ensure_payload_size(raw.len())?;
     let snapshot: SessionSnapshot = parse_strict_json(raw)?;
     let has_wrong_person = snapshot.state == SessionState::SignedOut && snapshot.identity.is_some();
-    let has_wrong_login = snapshot.login.is_some() && !can_have_login(snapshot.state);
+    let has_wrong_login = snapshot.login.is_some() && !snapshot.state.can_have_login();
     if has_wrong_person || has_wrong_login {
         return Err(HostError::invalid_payload());
     }

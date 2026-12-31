@@ -14,8 +14,7 @@ use uuid::Uuid;
 use wiremock::matchers::any;
 use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
 
-use super::gate::{Gate, Paused, gate, pass};
-use super::{CODE, EMAIL, PASSWORD, PERSON, PERSON_NAME, lock, until};
+use super::{CODE, EMAIL, Gate, PASSWORD, PERSON, PERSON_NAME, Paused, lock, pass, pause, until};
 
 /// Number of the newest refresh token, who it belongs to, and what was asked.
 struct Issued {
@@ -244,9 +243,7 @@ impl SignInServer {
     }
 
     pub fn pause_next_request(&self) -> Paused {
-        let (gate, paused) = gate();
-        *lock(&self.rules.gate) = Some(gate);
-        paused
+        pause(&self.rules.gate)
     }
 
     pub fn renewals(&self) -> Vec<String> {

@@ -36,7 +36,7 @@ impl FakeStore {
     }
 
     /// Waits for a removal of which the app does not report the end.
-    pub async fn loses_attempt(&self) {
+    pub async fn wait_until_attempt_is_gone(&self) {
         until("the attempt is removed", || !self.has_attempt()).await;
     }
 

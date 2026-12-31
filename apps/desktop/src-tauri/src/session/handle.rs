@@ -31,6 +31,17 @@ pub enum SessionState {
     StoreLocked,
 }
 
+impl SessionState {
+    /// Whether a browser sign-in can be shown beside this state. That is so
+    /// while nobody is signed in, and the app knows that.
+    pub(crate) const fn can_have_login(self) -> bool {
+        match self {
+            Self::SignedOut | Self::Rejected => true,
+            Self::Refreshing | Self::Online | Self::OfflineKnown | Self::StoreLocked => false,
+        }
+    }
+}
+
 /// The session as the app may show it. It never holds a token.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct SessionStatus {
@@ -77,8 +88,8 @@ type ChangeHandler = Arc<dyn Fn(SessionChange) + Send + Sync>;
 
 struct Shared {
     status: SessionStatus,
-    /// Identifies the newest actor. Only that one may change the status.
-    attempt: u64,
+    /// Number of the newest actor's run. Only that actor may change the status.
+    run: u64,
     requests: Option<mpsc::Sender<Request>>,
     /// Lets a sign-out work without an actor. Otherwise it says why nobody can
     /// sign in or out.
@@ -110,7 +121,7 @@ impl Session {
     pub(super) fn new(service: Result<Arc<Service>, SessionError>, state: SessionState) -> Self {
         let shared = Shared {
             status: SessionStatus::new(state, None),
-            attempt: 0,
+            run: 0,
             requests: None,
             service,
             on_change: None,
@@ -253,8 +264,8 @@ impl Session {
                 answered => return answered,
             }
             // The actor failed before it came to this request, or none runs.
-            if let Some(attempt) = self.sign_out_without_actor(service, announced) {
-                return attempt.finish(self).await;
+            if let Some(signing_out) = self.sign_out_without_actor(service, announced) {
+                return signing_out.finish(self).await;
             }
         }
     }
@@ -274,7 +285,7 @@ impl Session {
         // An actor that starts after this lock finds the removal in the vault.
         drop(sign_out(service, announced, None, reply));
         Some(LoneSignOut {
-            attempt: shared.attempt,
+            run: shared.run,
             identity: shared.status.identity.clone(),
             removed,
         })
@@ -291,32 +302,32 @@ impl Session {
         answer.await.unwrap_or(Err(SessionError::NotRunning))
     }
 
-    /// Sends later requests to a new actor. Returns its number.
+    /// Sends later requests to a new actor. Returns the number of its run.
     pub(super) fn attach(&self, requests: mpsc::Sender<Request>) -> u64 {
         let mut shared = self.shared();
-        shared.attempt += 1;
+        shared.run += 1;
         shared.requests = Some(requests);
-        shared.attempt
+        shared.run
     }
 
     /// Ends the service of one actor, unless a newer one replaced it.
-    pub(super) fn detach(&self, attempt: u64) {
+    pub(super) fn detach(&self, run: u64) {
         let mut shared = self.shared();
-        if shared.attempt == attempt {
+        if shared.run == run {
             shared.requests = None;
         }
     }
 
     /// Shows a status, unless a newer actor replaced the caller.
-    pub(super) fn publish(&self, attempt: u64, status: SessionStatus) {
-        self.record(attempt, status);
+    pub(super) fn publish(&self, run: u64, status: SessionStatus) {
+        self.record(run, status);
         self.report(SessionChange::Status);
     }
 
     /// Shows the end of a sign-out that no actor carried out. An actor that
     /// runs by now has found the removal in the vault, and goes on.
-    fn publish_signed_out(&self, attempt: u64) {
-        self.record(attempt, SessionStatus::default());
+    fn publish_signed_out(&self, run: u64) {
+        self.record(run, SessionStatus::default());
         let change = if self.shared().has_actor() {
             SessionChange::Status
         } else {
@@ -335,9 +346,9 @@ impl Session {
 
     /// Keeps a status that comes with a failure of the session part. The host
     /// shows both at once when it hears of the failure.
-    pub(super) fn record(&self, attempt: u64, status: SessionStatus) {
+    pub(super) fn record(&self, run: u64, status: SessionStatus) {
         let mut shared = self.shared();
-        if shared.attempt == attempt {
+        if shared.run == run {
             shared.status = status;
         }
     }
@@ -349,8 +360,8 @@ impl Session {
 
 /// A sign-out that no actor carries out.
 struct LoneSignOut {
-    /// The newest attempt when it began.
-    attempt: u64,
+    /// The newest run of an actor when it began.
+    run: u64,
     identity: Option<Identity>,
     removed: oneshot::Receiver<Result<(), SessionError>>,
 }
@@ -363,9 +374,9 @@ impl LoneSignOut {
             .await
             .unwrap_or(Err(SessionError::StoreUnavailable));
         match removed {
-            Ok(()) => session.publish_signed_out(self.attempt),
+            Ok(()) => session.publish_signed_out(self.run),
             Err(error) => session.publish(
-                self.attempt,
+                self.run,
                 SessionStatus {
                     state: SessionState::StoreLocked,
                     identity: self.identity,

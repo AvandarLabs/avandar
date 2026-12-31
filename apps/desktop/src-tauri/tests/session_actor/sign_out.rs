@@ -197,7 +197,7 @@ async fn sign_out_while_the_profile_cannot_be_opened_makes_the_part_ready_again(
     assert_eq!(app.part_error().code, HostErrorCode::ProfileInUse);
     assert_eq!(app.session.sign_out().await, Ok(()));
     app.assert_start_was_shown_with(State::SignedOut);
-    app.part_settled().await;
+    app.wait_until_part_settled().await;
     assert_eq!(app.part(), PartState::Ready);
     assert!(app.snapshot().part_errors.is_empty());
     assert_eq!(app.session.state(), SessionStatus::default());

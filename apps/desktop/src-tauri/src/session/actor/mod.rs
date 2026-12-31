@@ -47,7 +47,8 @@ enum Task {
 pub(super) struct Actor {
     service: Arc<Service>,
     session: Session,
-    attempt: u64,
+    /// Number of this actor's run.
+    run: u64,
     requests: mpsc::Receiver<Request>,
     /// Requests that arrived during another one. They come before `requests`.
     postponed: VecDeque<Request>,
@@ -62,7 +63,7 @@ pub(super) struct Actor {
     without_person: Result<SessionState, SessionError>,
     waiters: Vec<Reply<SessionState>>,
     retry: Backoff,
-    /// The next automatic attempt, and when it is due.
+    /// What the actor repeats next by itself, and when that is due.
     repeat: Option<(Instant, Repeat)>,
     /// The newest browser sign-in, until a person is signed in.
     login: Option<BrowserLogin>,
@@ -78,7 +79,7 @@ impl Actor {
         holder: Holder,
     ) -> Self {
         Self {
-            attempt: session.attach(own_requests.clone()),
+            run: session.attach(own_requests.clone()),
             retry: service.retry,
             service,
             session,
@@ -98,7 +99,7 @@ impl Actor {
     pub(super) async fn close(mut self) {
         self.finish_late_cancels();
         self.close_profile().await;
-        self.session.detach(self.attempt);
+        self.session.detach(self.run);
     }
 
     /// Returns the failure that ended the service after a successful start.
@@ -139,7 +140,7 @@ impl Actor {
             self.publish(SessionState::SignedOut, None);
             return Ok(());
         }
-        // Loading also saved what an earlier attempt could not save.
+        // Loading also saved what an earlier actor could not save.
         self.finish_saved_sign_in();
         let identity = stored.as_ref().map(|stored| stored.identity.clone());
         self.service.people.set_current(stored.map(Into::into));
@@ -353,7 +354,7 @@ impl Actor {
             comes_with_failure: true,
             ..SessionStatus::new(failure.state, failure.identity)
         };
-        self.session.record(self.attempt, status);
+        self.session.record(self.run, status);
         self.answer(Err(failure.answer));
         failure.part
     }
@@ -367,7 +368,7 @@ impl Actor {
             login: self.shown_login(state),
             ..SessionStatus::new(state, identity)
         };
-        self.session.publish(self.attempt, status);
+        self.session.publish(self.run, status);
     }
 
     fn answer(&mut self, result: Result<SessionState, SessionError>) {

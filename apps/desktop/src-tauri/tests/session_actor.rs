@@ -26,6 +26,8 @@ mod recorded_sign_out;
 mod rejected_session;
 #[path = "session_actor/renewal.rs"]
 mod renewal;
+#[path = "session_support/mod.rs"]
+mod session_support;
 #[path = "session_actor/sign_in.rs"]
 mod sign_in;
 #[path = "session_actor/sign_out.rs"]

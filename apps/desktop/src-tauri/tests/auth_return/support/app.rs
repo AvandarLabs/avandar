@@ -1,19 +1,15 @@
 //! One start of the app, and the browser that it opens.
 
 use std::io;
+use std::ops::Deref;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use avandar_desktop::host::{
-    CallerContext, CloseReason, HostEvent, HostEventPayload, ManagedHost, PartState,
-    TrustedOriginPolicy,
-};
 use avandar_desktop::session::{
-    AuthServer, LoginStatus, ReturnLinks, Session, SessionLimits, SessionPartLauncher,
-    SessionResources, SessionState, SessionStore,
+    AuthServer, LoginStatus, ReturnLinks, SessionLimits, SessionResources, SessionState,
+    SessionStore,
 };
 use avandar_desktop::signals::SignalBus;
-use avandar_desktop::window::{ManagedWindowState, build_host_state};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde_json::json;
@@ -21,6 +17,7 @@ use sha2::{Digest, Sha256};
 use url::Url;
 use uuid::Uuid;
 
+use super::super::session_support::App as RunningApp;
 use super::{CODE, Computer, PATIENCE, Paused, RETURN_ADDRESS, SignInServer, lock, until};
 
 /// The page that the app opened, as the browser sees it.
@@ -51,15 +48,22 @@ pub fn link(values: &[(&str, &str)]) -> Url {
     Url::parse_with_params(RETURN_ADDRESS, values).expect("a link")
 }
 
-/// The started app as the person, the system and the window see it.
+/// The started app, the links that the system hands to it, and the browser that
+/// it opens.
 pub struct App {
-    host: ManagedHost,
-    pub session: Session,
-    pub signals: Arc<SignalBus>,
+    running: RunningApp,
     pub links: ReturnLinks,
     opened: Arc<Mutex<Vec<OpenedPage>>>,
     has_browser: Arc<Mutex<bool>>,
-    events: Arc<Mutex<Vec<HostEvent>>>,
+}
+
+/// Everything that a test can ask of any started app.
+impl Deref for App {
+    type Target = RunningApp;
+
+    fn deref(&self) -> &RunningApp {
+        &self.running
+    }
 }
 
 impl App {
@@ -90,29 +94,11 @@ impl App {
                 longest_sign_out_pause: Duration::from_secs(3600),
             },
         };
-        let launcher = Arc::new(SessionPartLauncher::new(Ok(resources)));
-        let session = launcher.session();
-        let mut state = build_host_state(
-            launcher,
-            TrustedOriginPolicy::for_runtime(None, false, false),
-        );
-        let shown = session.clone();
-        state.set_session_source(move || shown.state());
-        let events = Arc::new(Mutex::new(Vec::new()));
-        let recorded = Arc::clone(&events);
-        let host = ManagedHost::with_event_sink(state, move |event| {
-            lock(&recorded).push(event.clone());
-            Ok(())
-        });
-        host.follow_session(&session);
         Self {
-            host,
-            session,
-            signals,
+            running: RunningApp::start(Ok(resources), signals),
             links,
             opened,
             has_browser,
-            events,
         }
     }
 
@@ -120,35 +106,14 @@ impl App {
         *lock(&self.has_browser) = false;
     }
 
-    pub fn state(&self) -> SessionState {
-        self.session.state().state
-    }
-
     /// How the browser sign-in stands, as the window reads it.
     pub fn login_status(&self) -> Option<LoginStatus> {
-        let snapshot = self
-            .host
-            .with_state(|state| Ok(state.session_snapshot()))
-            .expect("session snapshot");
-        snapshot.login.map(|login| login.status)
-    }
-
-    pub fn part(&self) -> PartState {
-        self.host
-            .with_state(|state| Ok(state.snapshot().parts.session))
-            .expect("snapshot")
-    }
-
-    pub async fn started(&self) {
-        until("the session part starts", || {
-            self.part() != PartState::Starting
-        })
-        .await;
+        self.shown().login.map(|login| login.status)
     }
 
     /// Starts a browser sign-in, and returns the page that opened for it.
     pub async fn open_page(&self) -> OpenedPage {
-        self.started().await;
+        self.wait_until_part_settled().await;
         let before = self.opened_pages();
         self.session.start_login().await.expect("started sign-in");
         until("the page opens", || self.opened_pages() > before).await;
@@ -160,14 +125,14 @@ impl App {
     }
 
     /// Waits for the outcome of the links that the app has.
-    pub async fn shows(&self, status: LoginStatus) {
+    pub async fn wait_for_login(&self, status: LoginStatus) {
         until(&format!("the sign-in is {status:?}"), || {
             self.login_status() == Some(status)
         })
         .await;
     }
 
-    pub async fn is_online(&self) {
+    pub async fn wait_until_online(&self) {
         until("the person is signed in", || {
             self.state() == SessionState::Online
         })
@@ -175,7 +140,7 @@ impl App {
     }
 
     /// Waits until the app has looked at every link and every signal so far.
-    pub async fn is_idle(&self) {
+    pub async fn wait_until_idle(&self) {
         // Asking for this changes nothing, and the app answers in order. The
         // pause lets it reach what came before the second question.
         let unknown = serde_json::from_value(json!(Uuid::nil())).expect("an ID");
@@ -185,69 +150,17 @@ impl App {
         }
     }
 
-    /// Asks for a retry as the window does, and waits for its outcome.
-    pub async fn retry(&self) {
-        let caller = CallerContext {
-            window_label: "main".into(),
-            webview_label: "main".into(),
-            origin_url: if cfg!(windows) {
-                "https://tauri.localhost/"
-            } else {
-                "tauri://localhost/"
-            }
-            .into(),
-            is_main_frame: true,
-        };
-        let body = tauri::ipc::InvokeBody::Json(json!({ "part": "session" }));
-        self.host.retry(&caller, &body).await.expect("retry");
-        self.started().await;
-    }
-
-    pub fn quit(&self) {
-        ManagedWindowState::new(None).finish_native_close(
-            &self.host,
-            &self.signals,
-            CloseReason::Quit,
-        );
-    }
-
     /// Quits, and lets `paused` go on once the app has stopped its session part.
     /// Returns whether quitting has waited for that.
-    pub fn quit_during(&self, paused: Paused) -> bool {
-        std::thread::scope(|scope| {
-            let quitting = scope.spawn(|| self.quit());
-            std::thread::sleep(Duration::from_millis(100));
-            let has_waited = !quitting.is_finished();
-            drop(paused);
-            quitting.join().expect("quit");
-            has_waited
-        })
+    pub fn quit_during_call(&self, paused: &Paused) -> bool {
+        let (has_waited, _) = self.quit_during(Duration::from_millis(100), || paused.resume());
+        has_waited
     }
 
-    /// The states of all session events, oldest first.
-    pub fn shown_states(&self) -> Vec<SessionState> {
-        lock(&self.events)
-            .iter()
-            .filter_map(|event| match &event.payload {
-                HostEventPayload::Session(session) => Some(session.state),
-                _ => None,
-            })
-            .collect()
-    }
-
-    /// Everything that the window and the diagnostics received.
-    pub fn visible_text(&self) -> String {
-        let events = serde_json::to_string(&*lock(&self.events)).expect("events");
-        let rest = self
-            .host
-            .with_state(|state| {
-                Ok([
-                    serde_json::to_string(&state.snapshot()).expect("snapshot"),
-                    serde_json::to_string(&state.session_snapshot()).expect("session"),
-                    format!("{:?}", state.diagnostics()),
-                ])
-            })
-            .expect("state");
-        format!("{events}\n{}", rest.join("\n"))
+    /// Everything that the window and the diagnostics received, also what the
+    /// window read.
+    pub fn all_visible_text(&self) -> String {
+        let shown = serde_json::to_string(&self.shown()).expect("session snapshot");
+        format!("{}\n{shown}", self.visible_text())
     }
 }
