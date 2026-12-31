@@ -39,6 +39,8 @@ type PictureFilesStorage = {
   expectedAccountId: User.Id | undefined;
   getSavingStatus?: () => DataPageSaving["status"];
   listenForBodyFileDrops?: (body: HTMLElement) => () => void;
+  /** Lets the opening input offer file gestures before trying rich or plain text. */
+  pasteAtPageStart?: (event: ClipboardEvent, onInserted: () => void) => boolean;
   pendingAdditions: Set<string>;
 };
 
@@ -51,7 +53,7 @@ declare module "@tiptap/core" {
 type Spot = { id: string; position: number };
 type FileDrop = { kind: "spot"; spot: Spot } | ({ kind: "line" } & BlockDrop);
 type Insertion =
-  | { kind: "paste"; position: number; range: Range | undefined }
+  | { kind: "paste"; position: number; range: Range | undefined; beforeBlock?: true }
   | { kind: "spot"; spot: Spot }
   | { kind: "drop"; target: BlockDropTarget; useBlankEnd?: boolean };
 type Destination = {
@@ -60,6 +62,7 @@ type Destination = {
   doc: ProseMirrorNode;
   selection: Selection;
   insertion: Insertion;
+  onInserted?: () => void;
 };
 type Addition = { id: string; file: File; token: PictureUploadToken };
 type UploadIntent = Omit<Addition, "token"> & Pick<Destination, "dataPageId" | "expectedAccountId">;
@@ -197,7 +200,7 @@ function _rebaseInsertion(destination: Destination, doc: ProseMirrorNode): Inser
   if (mapped === undefined) return undefined;
   if (insertion.kind === "spot") return { kind: "spot", spot: { ...insertion.spot, position: mapped } };
   const offset = mapped - position;
-  return { kind: "paste", position: mapped, range: insertion.range && { from: insertion.range.from + offset, to: insertion.range.to + offset } };
+  return { ...insertion, position: mapped, range: insertion.range && { from: insertion.range.from + offset, to: insertion.range.to + offset } };
 }
 
 /** Takes the temporary add line out of a valid gesture without recording its query. */
@@ -220,7 +223,12 @@ function _prepareInsertion(view: EditorView, insertion: Insertion): Insertion {
 
 function _insertPictures(tr: Transaction, insertion: Insertion, files: readonly File[]): Addition[] {
   const added: Addition[] = [];
-  let position = insertion.kind === "paste" ? insertion.position : undefined;
+  let position = insertion.kind === "paste" && !insertion.beforeBlock ? insertion.position : undefined;
+  const target = insertion.kind === "drop"
+    ? insertion.target
+    : insertion.kind === "paste" && insertion.beforeBlock
+      ? { type: "insert" as const, position: insertion.position }
+      : undefined;
   const last = tr.doc.lastChild;
   if (insertion.kind === "drop" && insertion.useBlankEnd && insertion.target.type === "insert" && insertion.target.position === tr.doc.content.size && last?.type.name === "paragraph" && last.content.size === 0) {
     position = tr.doc.content.size - last.nodeSize;
@@ -240,10 +248,10 @@ function _insertPictures(tr: Transaction, insertion: Insertion, files: readonly 
     }
     const id = uuid();
     const token = { id };
-    if (insertion.kind === "drop" && position === undefined) {
-      if (!_canPlacePicture(tr.doc, insertion.target)) return added;
+    if (target && position === undefined) {
+      if (!_canPlacePicture(tr.doc, target)) return added;
       const node = tr.doc.type.schema.nodes.image!.create({ id, pictureUploadToken: token });
-      position = placeBlock(tr, { target: insertion.target, node });
+      position = placeBlock(tr, { target, node });
       tr.setSelection(NodeSelection.create(tr.doc, position));
     } else if (position !== undefined) {
       position = insertDataPageBlock(tr, { block: { type: "image", id, picture: null, alt: "" }, position });
@@ -344,6 +352,7 @@ export const PictureFilesExtension = Extension.create<never, PictureFilesStorage
       if (bookmark) tr.setSelection(bookmark.map(tr.mapping).resolve(tr.doc));
       for (const { token, id, file } of added) intents.set(token, { id, file, dataPageId, expectedAccountId });
       view.dispatch(closeHistory(tr).scrollIntoView());
+      destination.onInserted?.();
     };
     const addFiles = async (files: File[], destination: Destination) => {
       const release = storage.uploads.beginPreparation(files.length);
@@ -354,10 +363,23 @@ export const PictureFilesExtension = Extension.create<never, PictureFilesStorage
         release();
       }
     };
-    const capture = (view: EditorView, insertion: Insertion): Destination | undefined => {
+    const capture = (view: EditorView, insertion: Insertion, onInserted?: () => void): Destination | undefined => {
       const { dataPageId, expectedAccountId } = storage;
       const { doc, selection } = view.state;
-      return dataPageId === undefined ? undefined : { dataPageId, expectedAccountId, doc, selection, insertion };
+      return dataPageId === undefined ? undefined : { dataPageId, expectedAccountId, doc, selection, insertion, onInserted };
+    };
+    const pasteFiles = (view: EditorView, event: ClipboardEvent, onInsertedAtPageStart?: () => void): boolean => {
+      const clipboard = event.clipboardData;
+      const files = Array.from(clipboard?.files ?? []);
+      if (!files.length || _clipboardHasHtmlText(view.dom.ownerDocument, clipboard)) return false;
+      if (canAdd(view)) {
+        const insertion: Insertion = onInsertedAtPageStart
+          ? { kind: "paste", position: 0, range: undefined, beforeBlock: true }
+          : _capturePaste(view.state);
+        const destination = capture(view, insertion, onInsertedAtPageStart);
+        if (destination) void addFiles(files, destination);
+      }
+      return true;
     };
     const listenForFileDrops = (view: EditorView, area: HTMLElement): (() => void) => {
       const listeners = new AbortController();
@@ -397,6 +419,7 @@ export const PictureFilesExtension = Extension.create<never, PictureFilesStorage
       return () => { listeners.abort(); };
     };
     storage.listenForBodyFileDrops = (body) => listenForFileDrops(editor.view, body);
+    storage.pasteAtPageStart = (event, onInserted) => pasteFiles(editor.view, event, onInserted);
     return [new Plugin<FileDrop | null>({
       key: dropKey,
       state: {
@@ -429,16 +452,7 @@ export const PictureFilesExtension = Extension.create<never, PictureFilesStorage
             return true;
           },
         },
-        handlePaste: (view, event) => {
-          const clipboard = event.clipboardData;
-          const files = Array.from(clipboard?.files ?? []);
-          if (!files.length || _clipboardHasHtmlText(view.dom.ownerDocument, clipboard)) return false;
-          if (canAdd(view)) {
-            const destination = capture(view, _capturePaste(view.state));
-            if (destination) void addFiles(files, destination);
-          }
-          return true;
-        },
+        handlePaste: (view, event) => pasteFiles(view, event),
         transformCopied: (slice) => _changeSlice(slice, () => ({ copiedFrom: storage.dataPageId ?? null, isPictureLeftBehind: false, pictureUploadToken: null })),
         transformPasted: (slice) => _changeSlice(slice, ({ picture, copiedFrom }) => picture !== null && "fileId" in picture && copiedFrom !== (storage.dataPageId ?? null)
           ? { copiedFrom: null, picture: null, isPictureLeftBehind: true, pictureUploadToken: null }

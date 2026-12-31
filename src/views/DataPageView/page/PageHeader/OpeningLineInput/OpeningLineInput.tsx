@@ -36,6 +36,21 @@ function _onPasteOpening(options: {
 }): void {
   const { event, editor, close } = options;
   event.preventDefault();
+  const input = event.currentTarget;
+  const onPictureInserted = () => {
+    if (input.ownerDocument.activeElement === input) {
+      close();
+      focusDataPage(editor);
+    }
+  };
+  if (
+    editor.storage.pictureFiles?.pasteAtPageStart?.(
+      event.nativeEvent,
+      onPictureInserted,
+    )
+  ) {
+    return;
+  }
   if (PageStartPaste.pasteAtPageStart(editor.view, event.nativeEvent)) {
     close();
     focusDataPage(editor);
