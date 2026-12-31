@@ -178,8 +178,8 @@ export function DataPageEditor({
       document.querySelector<HTMLElement>("[data-page-title]")?.focus();
     },
   });
-  useConnectPictures({ editor, page: sessionOptions.page, expectedAccountId });
   const saving = useDataPageSaving({ editor, store, revision, isReadOnly });
+  useConnectPictures({ editor, page: sessionOptions.page, expectedAccountId, getSavingSnapshot: saving.getSnapshot });
   useEditorGuardControls({ editor, saving, heldVersions, onGuardControls });
   const session = useEditorSession({
     startInTitle,

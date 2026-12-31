@@ -4,6 +4,7 @@ import { PICTURE_ATTRIBUTES } from "@/views/DataPageView/document/blockAdapters/
 import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import type { Editor } from "@tiptap/core";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { PictureUploadToken } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
 /** Finds where a picture with this id starts, including inside rows and boxes. */
@@ -21,14 +22,14 @@ export function updatePictureBlock(editor: Editor, options: {
   id: string;
   changes: Partial<Pick<DataPageDocument.ImageBlock, "picture" | "alt" | "caption" | "width" | "height">>;
   isPartOfAdding?: boolean;
-  pictureDropId?: string;
+  pictureUploadToken?: PictureUploadToken;
 }): boolean {
   if (editor.isDestroyed || !editor.isEditable) return false;
   const position = findPictureBlock(editor.state.doc, options.id);
   if (position === undefined) return false;
-  if (options.pictureDropId !== undefined && editor.state.doc.nodeAt(position)?.attrs.pictureDropId !== options.pictureDropId) return false;
+  if (options.pictureUploadToken !== undefined && editor.state.doc.nodeAt(position)?.attrs.pictureUploadToken !== options.pictureUploadToken) return false;
   const { tr } = editor.state;
-  setBlockAttributes(tr, { position, attributes: { ...Object.fromEntries(objectKeys(options.changes).map((name) => [PICTURE_ATTRIBUTES[name], options.changes[name] ?? null])), ...(options.changes.picture ? { isPictureLeftBehind: false, pictureDropId: null } : {}) } });
+  setBlockAttributes(tr, { position, attributes: { ...Object.fromEntries(objectKeys(options.changes).map((name) => [PICTURE_ATTRIBUTES[name], options.changes[name] ?? null])), ...(options.changes.picture ? { isPictureLeftBehind: false, pictureUploadToken: null } : {}) } });
   editor.view.dispatch(options.isPartOfAdding ? tr.setMeta("addToHistory", false) : closeHistory(tr));
   return true;
 }

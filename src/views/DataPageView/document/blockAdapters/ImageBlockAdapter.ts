@@ -8,6 +8,9 @@ const canStore = createFieldCheck({ type: "image", id: "image", picture: null, a
 /** Maps stored picture fields to their editor attributes. */
 export const PICTURE_ATTRIBUTES = { picture: "picture", alt: "alt", caption: "caption", width: "pictureWidth", height: "pictureHeight" } as const;
 
+/** Identifies an unfinished file gesture while its node remains in editor history. */
+export type PictureUploadToken = Readonly<{ id: string }>;
+
 const ImageNode = Node.create({
   name: "image",
   group: "pageBlock cellBlock",
@@ -23,7 +26,7 @@ const ImageNode = Node.create({
       copiedFrom: { isValid: (value) => typeof value === "string" },
     }),
     isPictureLeftBehind: { default: false, rendered: false },
-    pictureDropId: { default: null, rendered: false, parseHTML: () => null },
+    pictureUploadToken: { default: null, rendered: false, parseHTML: () => null },
   }),
   parseHTML: () => [{ tag: "figure[data-page-image]" }],
   renderHTML: ({ HTMLAttributes }) => ["figure", mergeAttributes(HTMLAttributes, { "data-page-image": "" })],

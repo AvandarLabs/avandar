@@ -270,7 +270,6 @@ export const AddLine = {
     if (!line) {
       return undefined;
     }
-    openLines.delete(view);
     const position = findAddLinePosition({ doc: view.state.doc, line });
     const node =
       position === undefined ? null : view.state.doc.nodeAt(position);
@@ -283,6 +282,7 @@ export const AddLine = {
     ) {
       return undefined;
     }
+    openLines.delete(view);
     const tr = removeAddLine({ tr: view.state.tr, line });
     const mappedPosition = tr.mapping.map(position, -1);
     const $pos = tr.doc.resolve(mappedPosition);

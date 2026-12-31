@@ -17,23 +17,27 @@ import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
 import { placeBlock } from "@/views/DataPageView/layout/BlockMoves/placeBlock";
 import { MAX_ROW_COLUMNS } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
 import { findDropTarget } from "@/views/DataPageView/layout/findDropTarget/findDropTarget";
+import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import { createPictureUploads } from "@/views/DataPageView/pictures/PictureUploads/PictureUploads";
 import { findPictureBlock, updatePictureBlock } from "@/views/DataPageView/pictures/updatePictureBlock/updatePictureBlock";
 import overlayCss from "@/views/DataPageView/page/PageOverlays/PageOverlays.module.css";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
+import type { PictureUploadToken } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter";
 import type { BlockDropTarget } from "@/views/DataPageView/layout/PageGeometry.types";
 import type { BlockDrop } from "@/views/DataPageView/layout/findDropTarget/findDropTarget";
 import type { PictureUploads } from "@/views/DataPageView/pictures/PictureUploads/PictureUploads";
+import type { DataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
 import type { Range } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import type { EditorState, Transaction } from "@tiptap/pm/state";
+import type { EditorState, Selection, Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
 type PictureFilesStorage = {
   uploads: PictureUploads;
   dataPageId: DataPage.Id | undefined;
   expectedAccountId: User.Id | undefined;
+  getSavingStatus?: () => DataPageSaving["status"];
   pendingAdditions: Set<string>;
 };
 
@@ -53,9 +57,11 @@ type Destination = {
   dataPageId: DataPage.Id;
   expectedAccountId: User.Id | undefined;
   doc: ProseMirrorNode;
+  selection: Selection;
   insertion: Insertion;
 };
-type Addition = { id: string; file: File; pictureDropId?: string };
+type Addition = { id: string; file: File; token: PictureUploadToken };
+type UploadIntent = Omit<Addition, "token"> & Pick<Destination, "dataPageId" | "expectedAccountId">;
 type UploadCompletion = Parameters<PictureUploads["start"]>[0]["onStored"];
 
 const dropKey = new PluginKey<FileDrop | null>("pictureFileDrop");
@@ -216,24 +222,26 @@ function _insertPictures(tr: Transaction, insertion: Insertion, files: readonly 
       const { id, position: spotPosition } = insertion.spot;
       const node = tr.doc.nodeAt(spotPosition);
       if (!node || node.attrs.picture !== null) return added;
-      const pictureDropId = uuid();
+      const token = { id: uuid() };
       // The replacement gives history the original spot while storage fills its successor.
-      tr.replaceWith(spotPosition, spotPosition + node.nodeSize, node.type.create({ ...node.attrs, pictureDropId }, null, node.marks));
+      tr.replaceWith(spotPosition, spotPosition + node.nodeSize, node.type.create({ ...node.attrs, pictureUploadToken: token }, null, node.marks));
       tr.setSelection(NodeSelection.create(tr.doc, spotPosition));
       position = spotPosition;
-      added.push({ id, file, pictureDropId });
+      added.push({ id, file, token });
       continue;
     }
     const id = uuid();
+    const token = { id };
     if (insertion.kind === "drop" && position === undefined) {
       if (!_canPlacePicture(tr.doc, insertion.target)) return added;
-      const node = tr.doc.type.schema.nodes.image!.create({ id });
+      const node = tr.doc.type.schema.nodes.image!.create({ id, pictureUploadToken: token });
       position = placeBlock(tr, { target: insertion.target, node });
       tr.setSelection(NodeSelection.create(tr.doc, position));
     } else if (position !== undefined) {
       position = insertDataPageBlock(tr, { block: { type: "image", id, picture: null, alt: "" }, position });
+      if (position !== undefined) setBlockAttributes(tr, { position, attributes: { pictureUploadToken: token } });
     }
-    if (position !== undefined) added.push({ file, id });
+    if (position !== undefined) added.push({ file, id, token });
   }
   return added;
 }
@@ -264,13 +272,54 @@ export const PictureFilesExtension = Extension.create<never, PictureFilesStorage
   },
   addProseMirrorPlugins() {
     const { storage, editor } = this;
-    const uploading = new Map<string, { addition: Addition; onStored: UploadCompletion }>();
-    const canAdd = (view: EditorView) => view.editable && storage.dataPageId !== undefined && !isDesktop();
+    // The document and its history hold the token, so abandoning history releases its file.
+    const intents = new WeakMap<PictureUploadToken, UploadIntent>();
+    const uploading = new Map<string, { token: PictureUploadToken; onStored: UploadCompletion }>();
+    const canAdd = (view: EditorView) => {
+      const status = storage.getSavingStatus?.();
+      return view.editable && status !== "stale" && status !== "refused" && storage.dataPageId !== undefined && !isDesktop();
+    };
+    const isOpeningPage = ({ dataPageId, expectedAccountId }: Pick<Destination, "dataPageId" | "expectedAccountId">) =>
+      storage.dataPageId === dataPageId && storage.expectedAccountId === expectedAccountId;
+    const syncUploads = (view: EditorView) => {
+      const attached = new Map<string, PictureUploadToken>();
+      const allowed = canAdd(view);
+      if (allowed) view.state.doc.descendants((node) => {
+        if (node.type.name !== "image") return;
+        const token = node.attrs.pictureUploadToken as PictureUploadToken | null;
+        const intent = token && intents.get(token);
+        if (!token || !intent) return;
+        if (!isOpeningPage(intent)) {
+          intents.delete(token);
+        } else if (intent.id === node.attrs.id && node.attrs.picture === null) {
+          attached.set(intent.id, token);
+        }
+      });
+      for (const [id, { token, onStored }] of uploading) {
+        if (attached.get(id) !== token) {
+          uploading.delete(id);
+          storage.uploads.discard(id, onStored);
+        }
+      }
+      for (const [id, token] of attached) {
+        if (uploading.has(id)) continue;
+        const intent = intents.get(token)!;
+        const { file, dataPageId, expectedAccountId } = intent;
+        const onStored: UploadCompletion = ({ fileId, width, height }) => {
+          if (uploading.get(id)?.onStored !== onStored) return;
+          uploading.delete(id);
+          intents.delete(token);
+          if (editor.isDestroyed || !canAdd(editor.view) || !isOpeningPage(intent)) return;
+          updatePictureBlock(editor, { id, changes: { picture: { fileId }, width, height }, isPartOfAdding: true, pictureUploadToken: token });
+        };
+        uploading.set(id, { token, onStored });
+        storage.uploads.start({ key: id, file, dataPageId, expectedAccountId, onStored });
+      }
+    };
     const addFiles = async (files: File[], destination: Destination) => {
       const supported = await Promise.all(files.map(_hasSupportedType));
       const { dataPageId, expectedAccountId } = destination;
-      const isOpeningPage = () => storage.dataPageId === dataPageId && storage.expectedAccountId === expectedAccountId;
-      if (editor.isDestroyed || !canAdd(editor.view) || !isOpeningPage()) return;
+      if (editor.isDestroyed || !canAdd(editor.view) || !isOpeningPage(destination)) return;
       if (supported.includes(false)) notifyError(i18n._(msg`Use a PNG, JPEG or WebP picture`));
       const valid = files.filter((_file, index) => supported[index]);
       if (!valid.length) return;
@@ -278,26 +327,20 @@ export const PictureFilesExtension = Extension.create<never, PictureFilesStorage
       const current = _rebaseInsertion(destination, view.state.doc);
       if (!current) return;
       if (current.kind === "spot" && storage.uploads.get(current.spot.id)?.status === "working") return;
+      const movedCaret = current.kind === "paste" && !view.state.selection.eq(destination.selection);
       const insertion = _prepareInsertion(view, current);
       const { tr } = view.state;
+      const bookmark = movedCaret ? tr.selection.getBookmark() : undefined;
       const added = _insertPictures(tr, insertion, valid);
       if (!added.length) return;
+      if (bookmark) tr.setSelection(bookmark.map(tr.mapping).resolve(tr.doc));
+      for (const { token, id, file } of added) intents.set(token, { id, file, dataPageId, expectedAccountId });
       view.dispatch(closeHistory(tr).scrollIntoView());
-      for (const addition of added) {
-        const { id, file, pictureDropId } = addition;
-        const onStored: UploadCompletion = ({ fileId, width, height }) => {
-          if (uploading.get(id)?.onStored !== onStored) return;
-          uploading.delete(id);
-          if (editor.isDestroyed || !canAdd(editor.view) || !isOpeningPage()) return;
-          updatePictureBlock(editor, { id, changes: { picture: { fileId }, width, height }, isPartOfAdding: true, pictureDropId });
-        };
-        uploading.set(id, { addition, onStored });
-        storage.uploads.start({ key: id, file, dataPageId, expectedAccountId, onStored });
-      }
     };
     const capture = (view: EditorView, insertion: Insertion): Destination | undefined => {
       const { dataPageId, expectedAccountId } = storage;
-      return dataPageId === undefined ? undefined : { dataPageId, expectedAccountId, doc: view.state.doc, insertion };
+      const { doc, selection } = view.state;
+      return dataPageId === undefined ? undefined : { dataPageId, expectedAccountId, doc, selection, insertion };
     };
     const listenForFileDrops = (view: EditorView): (() => void) => {
       const listeners = new AbortController();
@@ -345,15 +388,7 @@ export const PictureFilesExtension = Extension.create<never, PictureFilesStorage
       view: (editorView) => ({
         destroy: listenForFileDrops(editorView),
         update: (view, previous) => {
-          if (view.state.doc === previous.doc) return;
-          for (const [id, { addition, onStored }] of uploading) {
-            const position = findPictureBlock(view.state.doc, id);
-            const node = position === undefined ? null : view.state.doc.nodeAt(position);
-            if (!node || (addition.pictureDropId !== undefined && node.attrs.pictureDropId !== addition.pictureDropId)) {
-              uploading.delete(id);
-              storage.uploads.discard(id, onStored);
-            }
-          }
+          if (view.state.doc !== previous.doc) syncUploads(view);
         },
       }),
       props: {
@@ -375,10 +410,10 @@ export const PictureFilesExtension = Extension.create<never, PictureFilesStorage
           }
           return true;
         },
-        transformCopied: (slice) => _changeSlice(slice, () => ({ copiedFrom: storage.dataPageId ?? null, isPictureLeftBehind: false, pictureDropId: null })),
+        transformCopied: (slice) => _changeSlice(slice, () => ({ copiedFrom: storage.dataPageId ?? null, isPictureLeftBehind: false, pictureUploadToken: null })),
         transformPasted: (slice) => _changeSlice(slice, ({ picture, copiedFrom }) => picture !== null && "fileId" in picture && copiedFrom !== (storage.dataPageId ?? null)
-          ? { copiedFrom: null, picture: null, isPictureLeftBehind: true, pictureDropId: null }
-          : { copiedFrom: null, isPictureLeftBehind: false, pictureDropId: null }),
+          ? { copiedFrom: null, picture: null, isPictureLeftBehind: true, pictureUploadToken: null }
+          : { copiedFrom: null, isPictureLeftBehind: false, pictureUploadToken: null }),
       },
     })];
   },
