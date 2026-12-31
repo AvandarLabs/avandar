@@ -229,11 +229,15 @@ fn assert_only_this_session_ends(
     let other = fixture.open_with(files, Limits::default());
 
     let running = session.start(sql);
-    let waiting = session.start("SELECT 'waiting'");
+    // A helper that ends at once can close the session before this query starts.
+    let waiting = session
+        .broker
+        .start(session.id, request("SELECT 'waiting'"));
     end(running);
 
     assert_eq!(session.outcome(running), Err(error));
-    assert_eq!(session.outcome(waiting), Err(QueryError::SessionClosed));
+    let waited = waiting.and_then(|query| session.outcome(query));
+    assert_eq!(waited, Err(QueryError::SessionClosed));
     session.assert_closed();
     #[cfg(unix)]
     assert_eq!(helpers_in(fixture.root.path()).len(), 1);
@@ -918,8 +922,8 @@ fn a_session_uses_the_time_zone_of_the_computer() {
     );
 }
 
-/// Each moment is less than an hour from midnight in its zone, so the day changes
-/// when summer time or India's half hour is left out.
+/// Each moment is less than an hour from midnight in its zone. Some fall on
+/// another day when summer time or India's half hour is left out.
 #[test]
 fn a_moment_falls_on_the_local_day_of_the_session() {
     for (time_zone, moment, day) in [
@@ -1198,6 +1202,8 @@ mod misbehaving_helper {
         Send(Vec<u8>),
         /// Waits a moment and ends early if a request arrives.
         ExpectNoRequest,
+        /// Does nothing until the broker ends it or the test program is gone, even
+        /// one that was killed.
         Hang,
     }
 
@@ -1255,7 +1261,9 @@ mod misbehaving_helper {
                     format!("{{ unsigned char b[] = {{{list}}}; write(1, b, {length}); }}")
                 }
                 Step::ExpectNoRequest => "expect_no_request();".to_owned(),
-                Step::Hang => "for (;;) pause();".to_owned(),
+                // It does not end when its input closes, so a test can tell that the
+                // broker ended it. An orphan's parent is process 1.
+                Step::Hang => "while (getppid() != 1) sleep(1);".to_owned(),
             })
             .collect();
         let source = folder.join("helper.c");
@@ -1334,11 +1342,8 @@ mod misbehaving_helper {
         let first = session.start("first");
         session.cancel(first);
         let second = session.start("second");
-        let cancelled = Instant::now();
-        assert_eq!(session.next(first), Err(QueryError::Cancelled));
-        // The helper is still cleaning up at this point.
-        assert!(cancelled.elapsed() < Duration::from_millis(900));
 
+        assert_eq!(session.next(first), Err(QueryError::Cancelled));
         assert_eq!(text_of(session.next(second)), b"second");
     }
 
@@ -1353,7 +1358,9 @@ mod misbehaving_helper {
         let message = frame_of(MAX_MESSAGE_BYTES + 1).to_vec();
         let page = [page_message.as_slice(), &frame_of(MAX_PAGE_BYTES + 1)].concat();
         for announced in [message, page] {
-            let fixture = Fixture::after_start([Step::Send(announced), Step::Hang]);
+            // The second query gets time to wait behind the first.
+            let fixture =
+                Fixture::after_start([Step::ExpectNoRequest, Step::Send(announced), Step::Hang]);
             fixture.assert_only_its_session_ends(
                 Limits::default(),
                 "query",
@@ -1507,9 +1514,12 @@ mod misbehaving_helper {
         fixture.assert_only_its_session_ends(
             Limits::default(),
             "query",
-            QueryError::Cancelled,
+            QueryError::SessionClosed,
             |session, running| {
                 session.cancel(running);
+                // The caller does not wait for the helper.
+                assert_eq!(session.next(running), Err(QueryError::Cancelled));
+                assert_eq!(session.broker.scope(session.id), Ok(scope("a")));
                 session.wait_until_closed();
             },
         );

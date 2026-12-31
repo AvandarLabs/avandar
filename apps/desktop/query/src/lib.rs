@@ -47,8 +47,9 @@ pub enum QueryError {
     /// did not open.
     #[error("the query helper could not be confined")]
     ConfinementFailed,
-    /// The engine did not start with the settings a session needs, or could not
-    /// list them after a run. The session is closed.
+    /// The engine did not start in time or with the settings a session needs,
+    /// could not list them after a run, or the app could not read how much
+    /// memory the helper uses. The session is closed.
     #[error("the query engine is unavailable")]
     EngineUnavailable,
     /// The session is closed or never existed. A query that was waiting when its

@@ -251,11 +251,7 @@ impl Session {
         let (sender, events) = mpsc::sync_channel(0);
         let helper = Helper::launch(program, scratch_root, files, limits, sender.clone())?;
         // Nobody else can send an event yet.
-        match events.recv_timeout(START_LIMIT) {
-            Ok(Event::Reply(Ok(Reply::Ready))) => {}
-            Ok(Event::Reply(Ok(Reply::Refused(error)))) => return Err(error),
-            _ => return Err(QueryError::ConfinementFailed),
-        }
+        wait_until_ready(&events, START_LIMIT)?;
         let unread = Unread::default();
         let driver = Driver {
             scope,
@@ -303,6 +299,16 @@ impl Session {
 impl Drop for Session {
     fn drop(&mut self) {
         self.close();
+    }
+}
+
+/// Waits for a new helper's first reply, which says whether its engine is ready.
+fn wait_until_ready(events: &Receiver<Event>, limit: Duration) -> Result<(), QueryError> {
+    match events.recv_timeout(limit) {
+        Ok(Event::Reply(Ok(Reply::Ready))) => Ok(()),
+        Ok(Event::Reply(Ok(Reply::Refused(error)))) => Err(error),
+        Err(RecvTimeoutError::Timeout) => Err(QueryError::EngineUnavailable),
+        _ => Err(QueryError::ConfinementFailed),
     }
 }
 
@@ -777,5 +783,38 @@ fn digest_of(contents: &mut impl Read) -> io::Result<[u8; 32]> {
             return Ok(hasher.finalize().into());
         }
         hasher.update(&buffer[..count]);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_helper_that_does_not_reply_in_time_is_unavailable() {
+        let (_helper, events) = mpsc::sync_channel(0);
+
+        let waited = wait_until_ready(&events, Duration::from_millis(1));
+
+        assert_eq!(waited, Err(QueryError::EngineUnavailable));
+    }
+
+    #[test]
+    fn a_helper_that_ends_or_breaks_the_format_before_it_is_ready_is_not_confined() {
+        for first in [
+            Err(ErrorKind::UnexpectedEof.into()),
+            Err(ErrorKind::InvalidData.into()),
+            Ok(Reply::Done {
+                run: 1,
+                result: Ok(()),
+            }),
+        ] {
+            let (helper, events) = mpsc::sync_channel(1);
+            helper.send(Event::Reply(first)).unwrap();
+
+            let waited = wait_until_ready(&events, START_LIMIT);
+
+            assert_eq!(waited, Err(QueryError::ConfinementFailed));
+        }
     }
 }
