@@ -99,7 +99,11 @@ export const Route = createFileRoute(
     return undefined;
   },
   loader: async ({ params, context }) => {
-    if (context?.draftAccessDenied) {
+    if (
+      context &&
+      "draftAccessDenied" in context &&
+      context.draftAccessDenied === true
+    ) {
       return undefined;
     }
     const dataPageId = params.dataPageId as DataPage.Id;
