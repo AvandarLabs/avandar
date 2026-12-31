@@ -4,10 +4,22 @@ import type { ClusterSelection } from "@/views/GisApp/MapCanvas/MapInstanceHelpe
 import type { MapToolMode } from "@/views/GisApp/tools/MapToolMode.types";
 import type { RefObject } from "react";
 
-/** Receives a feature together with the MapLibre layer that rendered it. */
+/** A point under a click, with the MapLibre layer that rendered it. */
+export type PointHit = {
+  feature: GeoJSON.Feature;
+  renderedLayerId: string;
+};
+
+/**
+ * Receives a feature together with the MapLibre layer that rendered it.
+ *
+ * A map click also passes `additionalPoints`, the individual points under the
+ * topmost one, so a handler can offer every row at that spot.
+ */
 export type MapFeatureClickHandler = (
   feature: GeoJSON.Feature,
   renderedLayerId: string,
+  additionalPoints?: readonly PointHit[],
 ) => void;
 
 /** Receives the identity of a clicked cluster. */

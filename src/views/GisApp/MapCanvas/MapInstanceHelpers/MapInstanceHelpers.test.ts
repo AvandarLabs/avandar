@@ -16,6 +16,9 @@ const { eventHandlers, mapConstructorMock, mapLibreMapMock } = vi.hoisted(
       easeTo: vi.fn(),
       getLayer: vi.fn(),
       getSource: vi.fn(),
+      getZoom: vi.fn(() => {
+        return 8;
+      }),
       off: vi.fn(),
       on: vi.fn((eventName: string, handler: (event: unknown) => void) => {
         handlers[eventName] = handler;
@@ -215,6 +218,138 @@ describe("MapInstanceHelpers map click", () => {
     eventHandlers.click?.({ point: { x: 10, y: 12 } });
 
     expect(mapLibreMapMock.queryRenderedFeatures).not.toHaveBeenCalled();
+    expect(onFeatureClick).not.toHaveBeenCalled();
+    expect(onClusterClick).not.toHaveBeenCalled();
+  });
+});
+
+describe("MapInstanceHelpers map click on stacked features", () => {
+  const makeHit = (
+    layerId: string,
+    options: Readonly<{
+      geometry?: GeoJSON.Geometry;
+      properties?: GeoJSON.GeoJsonProperties;
+    }> = {},
+  ) => {
+    return {
+      type: "Feature" as const,
+      geometry: options.geometry ?? {
+        type: "Point" as const,
+        coordinates: [-73.9, 40.7],
+      },
+      properties: options.properties ?? {},
+      layer: { id: layerId },
+      source: `source-${layerId}`,
+    };
+  };
+  const makePoint = (layerId: string, longitude: number) => {
+    return makeHit(layerId, {
+      geometry: { type: "Point", coordinates: [longitude, 40.7] },
+    });
+  };
+  const top = makePoint("top", -73.9);
+  const second = makePoint("second", -73.901);
+  const third = makePoint("third", -73.902);
+  const bubble = makeHit("bubble", {
+    properties: { cluster_id: 42, point_count: 100 },
+  });
+  const cell = makeHit("cell", { properties: { point_count: 5 } });
+  const singleRowCell = makeHit("single-cell", {
+    properties: { point_count: 1 },
+  });
+  const polygon = makeHit("polygon", {
+    geometry: {
+      type: "Polygon",
+      coordinates: [
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 0],
+        ],
+      ],
+    },
+  });
+
+  function clickOn(hits: ReadonlyArray<ReturnType<typeof makeHit>>): {
+    onFeatureClick: ReturnType<typeof vi.fn>;
+    onClusterClick: ReturnType<typeof vi.fn>;
+  } {
+    const onFeatureClick = vi.fn();
+    const onClusterClick = vi.fn();
+    mapLibreMapMock.getLayer.mockReturnValue({ id: "any" });
+    mapLibreMapMock.queryRenderedFeatures.mockReturnValue(hits);
+    attachMapWithLatestValues({
+      basemapRef: { current: basemap },
+      interactiveLayerIdsRef: { current: ["any"] },
+      onFeatureClickRef: { current: onFeatureClick },
+      onClusterClickRef: { current: onClusterClick },
+      mapToolModeRef: { current: { type: "pan" } },
+    });
+    eventHandlers.click?.({ point: { x: 10, y: 12 } });
+    return { onFeatureClick, onClusterClick };
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("passes lower individual points in render order in one call", () => {
+    const { onFeatureClick, onClusterClick } = clickOn([
+      top,
+      bubble,
+      cell,
+      polygon,
+      second,
+      third,
+    ]);
+
+    expect(mapLibreMapMock.queryRenderedFeatures).toHaveBeenCalledOnce();
+    expect(onFeatureClick).toHaveBeenCalledOnce();
+    expect(onFeatureClick).toHaveBeenCalledWith(top, top.layer.id, [
+      { feature: second, renderedLayerId: second.layer.id },
+      { feature: third, renderedLayerId: third.layer.id },
+    ]);
+    expect(onClusterClick).not.toHaveBeenCalled();
+    expect(mapLibreMapMock.easeTo).not.toHaveBeenCalled();
+  });
+
+  it("leaves clusters above plain points on the cluster path", () => {
+    const { onFeatureClick, onClusterClick } = clickOn([bubble, top, second]);
+
+    expect(onClusterClick).toHaveBeenCalledOnce();
+    expect(onFeatureClick).not.toHaveBeenCalled();
+  });
+
+  it("zooms two levels for an aggregate cell above plain points", () => {
+    const { onFeatureClick, onClusterClick } = clickOn([cell, top, second]);
+
+    expect(mapLibreMapMock.easeTo).toHaveBeenCalledWith({
+      center: [-73.9, 40.7],
+      zoom: 10,
+    });
+    expect(onFeatureClick).not.toHaveBeenCalled();
+    expect(onClusterClick).not.toHaveBeenCalled();
+  });
+
+  it("keeps a shape click direct when points lie underneath", () => {
+    const { onFeatureClick } = clickOn([polygon, top, second]);
+
+    expect(onFeatureClick).toHaveBeenCalledWith(polygon, polygon.layer.id);
+  });
+
+  it("keeps a lone single-row cell click direct", () => {
+    const { onFeatureClick } = clickOn([singleRowCell]);
+
+    expect(onFeatureClick).toHaveBeenCalledWith(
+      singleRowCell,
+      singleRowCell.layer.id,
+    );
+  });
+
+  it("does nothing on an empty result", () => {
+    const { onFeatureClick, onClusterClick } = clickOn([]);
+
     expect(onFeatureClick).not.toHaveBeenCalled();
     expect(onClusterClick).not.toHaveBeenCalled();
   });

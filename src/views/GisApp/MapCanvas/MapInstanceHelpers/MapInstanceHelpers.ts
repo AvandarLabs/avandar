@@ -3,7 +3,10 @@ import { applyMapStyles } from "@/views/GisApp/basemap/applyMapStyles";
 import { BasemapStyle } from "@/views/GisApp/basemap/BasemapStyle";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapSpec } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/MapSpec.types";
-import type { LatestMapValues } from "@/views/GisApp/MapCanvas/useLatestMapValues";
+import type {
+  LatestMapValues,
+  PointHit,
+} from "@/views/GisApp/MapCanvas/useLatestMapValues";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 
@@ -182,6 +185,29 @@ function _getAggregatedCellCoordinates(
   return feature.geometry.coordinates as [number, number];
 }
 
+/**
+ * The individual points drawn beneath a clicked point, top first. Empty when
+ * the clicked feature is not a point, since only points stack into one list.
+ */
+function _getPointsBeneath(
+  top: maplibregl.MapGeoJSONFeature,
+  beneath: readonly maplibregl.MapGeoJSONFeature[],
+): PointHit[] {
+  if (top.geometry.type !== "Point") {
+    return [];
+  }
+  return beneath
+    .filter((feature) => {
+      return feature.geometry.type === "Point" && !_isClusterFeature(feature);
+    })
+    .map((feature) => {
+      return {
+        feature: feature as GeoJSON.Feature,
+        renderedLayerId: feature.layer.id,
+      };
+    });
+}
+
 /** Creates the single map-level click handler used by every rendered layer. */
 function _createMapClickHandler(
   options: Readonly<{
@@ -202,7 +228,7 @@ function _createMapClickHandler(
     if (layerIds.length === 0) {
       return;
     }
-    const [feature] = map.queryRenderedFeatures(event.point, {
+    const [feature, ...beneath] = map.queryRenderedFeatures(event.point, {
       layers: layerIds,
     });
     if (!feature) {
@@ -220,9 +246,11 @@ function _createMapClickHandler(
       }
       return;
     }
+    const additionalPoints = _getPointsBeneath(feature, beneath);
     latestValues.onFeatureClickRef.current(
       feature as GeoJSON.Feature,
       feature.layer.id,
+      ...(additionalPoints.length > 0 ? [additionalPoints] : []),
     );
   };
 }
