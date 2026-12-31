@@ -579,7 +579,8 @@
         "video": {
           "semantic": {
             "color": {
-              "accent": "$atomic.swatch.citron"
+              "accent": "$atomic.swatch.citron",
+              "inactive": "$primary"
             },
             "text": {
               "graphic": {

@@ -43,10 +43,12 @@ The rules in
 Night uses `$atomic.swatch.citron` (`#f0ec7c`) in 23 stock animations.
 Use a local `color.accent` when the main action should stand out, as in
 the route in Follow the connection or the selected dots and count in
-Cohort matrix. Use a local `color.highlight` for a detail alongside blue,
-such as the gate in Wait for every required branch or the closed road in
-Keep the delivery moving. The shared accent stays sky blue and the shared
-highlight stays gold. Data Pipeline keeps its blue progress indicators.
+Cohort matrix. The remaining Cohort matrix dots and their legend marker
+use Night's sky blue at 30% opacity. Use a local `color.highlight` for a
+detail alongside blue, such as the gate in Wait for every required branch
+or the closed road in Keep the delivery moving. The shared accent stays
+sky blue and the shared highlight stays gold. Data Pipeline keeps its blue
+progress indicators.
 
 ## Keeping composition and film posters current
 
