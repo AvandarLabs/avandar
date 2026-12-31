@@ -108,6 +108,9 @@ export function useGadgetResult({
   const request = makeGadgetDataRequestFromBlock(block);
   const [load, , query] = useQuery({
     enabled: isReady,
+    /* oxlint-disable-next-line @tanstack/query/exhaustive-deps --
+       A released reader must not share a key with the result it left, so that
+       the result is dropped. */
     queryKey: isReleased
       ? ["data-page-gadget-released"]
       : makeGadgetResultQueryKey({

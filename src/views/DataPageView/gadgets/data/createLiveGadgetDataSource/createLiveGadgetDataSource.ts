@@ -100,6 +100,28 @@ async function _getFilteredSql({
   return filtered.sql;
 }
 
+/** The rows of a gadget's SQL, narrowed to those its filters keep. */
+async function _loadRows({
+  workspaceId,
+  ...filterOptions
+}: Parameters<typeof _getFilteredSql>[0] & {
+  workspaceId: Workspace.Id;
+}): Promise<GadgetLoad> {
+  const rawSql = await _getFilteredSql(filterOptions);
+  if (rawSql === undefined) {
+    return { status: "unavailable", reason: "failed" };
+  }
+  const { result } = await runStructuredQueryWithMetadata({
+    auth: "workspace",
+    workspaceId,
+    query: StructuredQuery.makeEmpty(),
+    rawSql,
+  });
+  return result.data.length === 0
+    ? { status: "empty" }
+    : { status: "ready", result: { type: "rows", rows: result } };
+}
+
 async function _loadGadget({
   workspaceId,
   inWorkspace,
@@ -130,24 +152,13 @@ async function _loadGadget({
     if (loadRequest.type !== "rows") {
       return { status: "unavailable", reason: "failed" };
     }
-    const rawSql = await _getFilteredSql({
+    return await _loadRows({
+      workspaceId,
       sql: loadRequest.sql,
       filters,
       sources: request.sources,
       inWorkspace,
     });
-    if (rawSql === undefined) {
-      return { status: "unavailable", reason: "failed" };
-    }
-    const { result } = await runStructuredQueryWithMetadata({
-      auth: "workspace",
-      workspaceId,
-      query: StructuredQuery.makeEmpty(),
-      rawSql,
-    });
-    return result.data.length === 0
-      ? { status: "empty" }
-      : { status: "ready", result: { type: "rows", rows: result } };
   } catch (error) {
     Logger.error(error, { devMsg: "Loading gadget data failed" });
     return { status: "unavailable", reason: "failed" };
@@ -186,20 +197,18 @@ async function _getLiveFields({
   return { datasets: fields, caseTypes: {} };
 }
 
-/** The values of every readable target, each one once. */
-async function _getLiveFieldValues({
+/** The distinct values of each target that names a readable column. */
+async function _getValueLists({
   targets,
   search,
   limit,
   inWorkspace,
-}: Parameters<GadgetDataSource["getFieldValues"]>[0] & {
-  inWorkspace: WorkspaceFilter;
-}): ReturnType<GadgetDataSource["getFieldValues"]> {
+}: Parameters<typeof _getLiveFieldValues>[0]) {
   const [datasets, columns] = await Promise.all([
     DatasetClient.getAll(inWorkspace),
     DatasetColumnClient.getAll(inWorkspace),
   ]);
-  const lists = await Promise.all(
+  return Promise.all(
     targets.flatMap((target) => {
       if (!("datasetId" in target)) {
         return [];
@@ -222,6 +231,16 @@ async function _getLiveFieldValues({
         : [];
     }),
   );
+}
+
+/** The values of every readable target, each one once. */
+async function _getLiveFieldValues(
+  options: Parameters<GadgetDataSource["getFieldValues"]>[0] & {
+    inWorkspace: WorkspaceFilter;
+  },
+): ReturnType<GadgetDataSource["getFieldValues"]> {
+  const { limit } = options;
+  const lists = await _getValueLists(options);
   const values = [
     ...new Set(
       lists.flatMap((list) => {
