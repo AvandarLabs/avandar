@@ -24,7 +24,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use postgres::config::Host as PgHost;
-use postgres::{Client, Config, IsolationLevel, NoTls};
+use postgres::{Client, Config, NoTls};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use url::Url;
