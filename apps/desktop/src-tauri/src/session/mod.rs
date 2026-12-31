@@ -13,6 +13,7 @@ mod model;
 mod open_profile;
 mod person;
 mod record;
+mod service;
 mod settings;
 mod sign_out;
 mod store;

@@ -9,7 +9,8 @@ use futures_util::FutureExt as _;
 use tokio::sync::{mpsc, oneshot};
 
 use super::Session;
-use super::actor::{Actor, Service};
+use super::actor::Actor;
+use super::service::Service;
 use crate::host::{HostError, PartReporter};
 
 const QUEUED_REQUESTS: usize = 64;

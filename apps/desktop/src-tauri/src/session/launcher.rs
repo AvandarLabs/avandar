@@ -6,10 +6,10 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Manager, Runtime};
 
-use super::actor::Service;
 use super::lifecycle;
 use super::person::People;
 use super::record::SignOutRecord;
+use super::service::Service;
 use super::vault::Vault;
 use super::{
     AuthServer, NativeSettings, Session, SessionError, SessionState, SessionStore, return_address,

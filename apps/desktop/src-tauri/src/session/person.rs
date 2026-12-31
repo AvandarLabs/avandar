@@ -6,7 +6,7 @@ use std::time::SystemTime;
 
 use tokio::sync::oneshot;
 
-use super::actor::Service;
+use super::service::Service;
 use super::sign_out::end_on_server;
 use super::{NativeSession, SessionError, StoredSession, Token};
 

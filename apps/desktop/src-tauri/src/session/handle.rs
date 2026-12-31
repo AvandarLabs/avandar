@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use serde::{Deserialize, Serialize};
 use tokio::sync::{mpsc, oneshot};
 
-use super::actor::Service;
+use super::service::Service;
 use super::sign_out::sign_out;
 use super::vault::AnnouncedSignOut;
 use super::{Identity, SessionError};

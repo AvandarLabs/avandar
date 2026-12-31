@@ -5,9 +5,9 @@ use std::future::Future;
 use std::sync::{Arc, PoisonError};
 
 use super::SessionError;
-use super::actor::Service;
 use super::handle::Reply;
 use super::person::Person;
+use super::service::Service;
 use super::vault::AnnouncedSignOut;
 
 /// Keeps the release of an actor waiting for as long as it exists.
