@@ -689,9 +689,12 @@ test.describe("Data page: canvas areas", () => {
 
     await canvas.getBlock("next").click();
     await page.keyboard.press("End");
+    // Typing puts the editor's own caret here, so the paste cannot run ahead of
+    // the click.
+    await page.keyboard.type(" ");
     await page.keyboard.press("ControlOrMeta+v");
 
-    await expect(canvas.getBlock("next")).toContainText("Staff are shortBeds");
+    await expect(canvas.getBlock("next")).toContainText("Staff are short Beds");
     const { blocks } = await devPage.read();
     expect(blocks).toHaveLength(1);
     expect(await canvas.getItems()).toMatchObject([
@@ -699,7 +702,7 @@ test.describe("Data page: canvas areas", () => {
         id: "note",
         blocks: [
           { id: "words" },
-          { id: "next", content: [{ text: "Staff are shortBeds" }] },
+          { id: "next", content: [{ text: "Staff are short Beds" }] },
         ],
       },
     ]);
