@@ -6,8 +6,7 @@ change from the page document to the sentence under a block.
 
 ## The shape of it
 
-Two pure functions decide everything. The bar, the block, publishing and later a
-server call the same two.
+Two pure functions decide everything.
 
 | Question | Answered by |
 | --- | --- |
@@ -15,14 +14,16 @@ server call the same two.
 | What SQL does a block run with those filters? | `applyFiltersToSql` |
 
 Both live in `shared/models/DataPage/filters/`, which imports no browser code, no
-React and nothing from `src`. The executed tests run them against DuckDB in Node.
+React and nothing from `src`. A block calls both. The bar asks
+`BlockFilterScope` how many blocks do not follow a filter. The DuckDB tests run
+`applyFiltersToSql` only, in Node.
 
 ## The filters are part of the document
 
 A page filter and a block's own filter are document data, so undo, redo and
 saving cover them. Two modules keep the meaning of what is stored:
 
-- `DataPageFilters` makes a filter for a field and changes its kind. A field
+- `DataPageFilters` makes a filter for a field and changes its kind. A filter
   follows only the dataset it was chosen from. Another dataset with a field of
   the same name is offered, never assumed.
 - `FilterChoices` says what is chosen. A filter that keeps every row is left out,
@@ -51,9 +52,10 @@ numbers, because the list shows `12.5` where the column holds `12.500`.
 ## Never an old number under a new name
 
 A block keeps what is on screen together with the block and filters it was loaded
-with. The drawing, the automatic title and the filter line come from that pair.
-The typed title and the settings come from the block as it is now. A block names
-Kern only once Kern's numbers are there.
+with. The drawing, the automatic title, and the filter line's sentences and
+values come from that pair. The typed title and the settings come from the block
+as it is now. A block's sentences name Kern only once Kern's numbers are there.
+A block's own filter chip is the control, so it shows the current choice at once.
 
 Loads are keyed on what changes the result (the field and the choice), so
 renaming a filter does not load anything. A result on screen is not loaded again
@@ -68,7 +70,7 @@ stay.
 ## What the author sees
 
 `PageFilterBar` reads and writes the page. `FilterBar` takes plain values and has
-no editor import, so a reader view can use it unchanged. Adding a filter is two
+no editor import. Adding a filter is two
 steps in one popover: choose a field, then choose values. The bar sticks to the
 top, and publishes its height so that a block scrolled into view is not hidden
 under it.
@@ -77,7 +79,7 @@ A block says what it did:
 
 | Case | Line |
 | --- | --- |
-| It follows | The period or value line names the choice |
+| It follows | The period or value line names the choice. A period of single days stands for a date filter on its own field |
 | Its data has no such field | "Not filtered by County. This data has no County." |
 | Another dataset has a field of that name | "isn't linked yet", with "Filter this too" |
 | It opted out | "It is turned off for this block.", with "Turn on" |
@@ -87,11 +89,11 @@ A block says what it did:
 "Edit chart" and "Edit number" have a "Filters" section: one switch per page
 filter, and filters for this block only.
 
-## Publishing
+## The fields that filters read
 
-`getFilterPublishFields` lists the dataset fields that filters read, with the
-filters and blocks behind each, including filters that are at "All". Publishing
-needs those fields even when no block returns them.
+`getFilterPublishFields` returns the fields that filters read, with the filters
+and blocks behind each. It counts filters that are at "All", and lists a field
+whether or not a block's query returns it.
 
 ## Where to look
 
