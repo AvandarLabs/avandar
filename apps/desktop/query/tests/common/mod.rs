@@ -3,6 +3,8 @@
 
 #[cfg(unix)]
 use std::process::Command;
+#[cfg(target_os = "macos")]
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -15,7 +17,11 @@ use arrow::{
     datatypes::DataType,
     ipc::reader::StreamReader,
 };
+#[cfg(target_os = "macos")]
+use avandar_query::Limits;
 use avandar_query::{ApprovedFile, ArrowPage, Broker, QueryError, QueryRequest, Scope, SessionId};
+#[cfg(target_os = "macos")]
+use libproc::libproc::pid_rusage::{RUsageInfoV0, pidrusage};
 use sha2::{Digest, Sha256};
 
 pub fn scope(workspace: &str) -> Scope {
@@ -141,6 +147,20 @@ pub fn wait_until(what: &str, is_true: impl Fn() -> bool) {
     }
 }
 
+/// Reads a whole result.
+pub fn read(
+    broker: &Broker,
+    session: SessionId,
+    sql: &str,
+) -> Result<Vec<RecordBatch>, QueryError> {
+    let query = broker.start(session, request(sql))?;
+    let mut rows = Vec::new();
+    while let Some(page) = broker.next(query)? {
+        rows.extend(batches(page));
+    }
+    Ok(rows)
+}
+
 /// Reads a whole result and returns its first text value. With several
 /// statements, the result is the last one's.
 pub fn run(broker: &Broker, session: SessionId, sql: &str) -> Result<Option<String>, QueryError> {
@@ -150,4 +170,77 @@ pub fn run(broker: &Broker, session: SessionId, sql: &str) -> Result<Option<Stri
         first = first.or_else(|| Some(batches(page)));
     }
     Ok(first.and_then(first_text))
+}
+
+/// What a helper used while it worked.
+#[cfg(target_os = "macos")]
+pub struct Usage {
+    pub peak_footprint_mebibytes: u64,
+    pub peak_resident_mebibytes: u64,
+    pub peak_scratch_mebibytes: u64,
+    pub time: Duration,
+}
+
+/// Does `work` and measures a helper every few milliseconds until the work or
+/// the helper ends. `helper` returns its process ID and its scratch folder, or
+/// `None` while it has not started.
+#[cfg(target_os = "macos")]
+pub fn measured<T>(
+    helper: impl Fn() -> Option<(i32, PathBuf)> + Sync,
+    work: impl FnOnce() -> T,
+) -> (T, Usage) {
+    let is_done = AtomicBool::new(false);
+    thread::scope(|threads| {
+        let watcher = threads.spawn(|| {
+            let mut peaks = (0, 0, 0);
+            let mut known = None;
+            while !is_done.load(Ordering::Relaxed) {
+                known = known.or_else(&helper);
+                if let Some((process, scratch)) = &known {
+                    let Ok(memory) = pidrusage::<RUsageInfoV0>(*process) else {
+                        break;
+                    };
+                    let files = fs::read_dir(scratch).into_iter().flatten().flatten();
+                    let written: u64 = files
+                        .filter_map(|file| file.metadata().ok())
+                        .map(|metadata| metadata.len())
+                        .sum();
+                    peaks = (
+                        peaks.0.max(memory.ri_phys_footprint),
+                        peaks.1.max(memory.ri_resident_size),
+                        peaks.2.max(written),
+                    );
+                }
+                thread::sleep(Duration::from_millis(10));
+            }
+            peaks
+        });
+        let started = Instant::now();
+        let result = work();
+        let time = started.elapsed();
+        is_done.store(true, Ordering::Relaxed);
+        let (footprint, resident, scratch) = watcher.join().unwrap();
+        let usage = Usage {
+            peak_footprint_mebibytes: footprint / 1024 / 1024,
+            peak_resident_mebibytes: resident / 1024 / 1024,
+            peak_scratch_mebibytes: scratch / 1024 / 1024,
+            time,
+        };
+        (result, usage)
+    })
+}
+
+/// Prints what work on a file of `file_bytes` used.
+#[cfg(target_os = "macos")]
+pub fn report(name: &str, file_bytes: u64, limits: Limits, usage: &Usage) {
+    println!(
+        "{name}: file {} MiB, engine memory {} MiB, helper {} MiB footprint and {} MiB resident, \
+         {} MiB scratch, {:?}",
+        file_bytes / 1024 / 1024,
+        limits.memory_bytes / 1024 / 1024,
+        usage.peak_footprint_mebibytes,
+        usage.peak_resident_mebibytes,
+        usage.peak_scratch_mebibytes,
+        usage.time
+    );
 }

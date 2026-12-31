@@ -38,7 +38,8 @@ pub enum ImportError {
     /// The text of the file is in an encoding that is not supported.
     #[error("the text encoding is not supported")]
     UnsupportedEncoding,
-    /// The options do not fit the file's format, or the engine refuses one.
+    /// The options do not fit the file or its format, are too long together, or
+    /// the engine refuses one.
     #[error("the import options are not valid")]
     InvalidOptions,
     /// The file has no row to import.

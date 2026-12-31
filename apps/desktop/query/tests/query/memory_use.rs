@@ -2,76 +2,18 @@
 
 use super::*;
 
-/// What a helper used while it worked on one query.
-#[cfg(target_os = "macos")]
-struct Usage {
-    peak_footprint_mebibytes: u64,
-    peak_resident_mebibytes: u64,
-    peak_scratch_mebibytes: u64,
-    time: Duration,
-}
+use common::{Usage, report};
 
-/// Runs a query and measures its helper every few milliseconds until the query
-/// or the helper ends.
+/// Runs a query and measures its helper until the query or the helper ends.
 #[cfg(target_os = "macos")]
 fn measured(
     fixture: &Fixture,
     session: Session<'_>,
     sql: &str,
 ) -> (Result<Option<String>, QueryError>, Usage) {
-    let scratch = session.scratch();
     let helper = helpers_in(fixture.root.path()).remove(0);
-    let helper = helper.parse().unwrap();
-    let is_done = AtomicBool::new(false);
-    thread::scope(|threads| {
-        let watcher = threads.spawn(|| {
-            let mut peaks = (0, 0, 0);
-            while !is_done.load(Ordering::Relaxed) {
-                let Ok(memory) = pidrusage::<RUsageInfoV0>(helper) else {
-                    break;
-                };
-                let files = fs::read_dir(&scratch).into_iter().flatten().flatten();
-                let spilled: u64 = files
-                    .filter_map(|file| file.metadata().ok())
-                    .map(|metadata| metadata.len())
-                    .sum();
-                peaks = (
-                    peaks.0.max(memory.ri_phys_footprint),
-                    peaks.1.max(memory.ri_resident_size),
-                    peaks.2.max(spilled),
-                );
-                thread::sleep(Duration::from_millis(10));
-            }
-            peaks
-        });
-        let started = Instant::now();
-        let answer = session.run(sql);
-        let time = started.elapsed();
-        is_done.store(true, Ordering::Relaxed);
-        let (footprint, resident, scratch) = watcher.join().unwrap();
-        let usage = Usage {
-            peak_footprint_mebibytes: footprint / 1024 / 1024,
-            peak_resident_mebibytes: resident / 1024 / 1024,
-            peak_scratch_mebibytes: scratch / 1024 / 1024,
-            time,
-        };
-        (answer, usage)
-    })
-}
-
-/// Prints what a query over a file of `file_bytes` used.
-#[cfg(target_os = "macos")]
-fn report(name: &str, file_bytes: u64, limits: Limits, usage: &Usage) {
-    println!(
-        "{name}: file {} MiB, engine memory {} MiB, helper {} MiB footprint and {} MiB resident, \
-         {} MiB scratch, {:?}",
-        file_bytes / 1024 / 1024,
-        limits.memory_bytes / 1024 / 1024,
-        usage.peak_footprint_mebibytes,
-        usage.peak_resident_mebibytes,
-        usage.peak_scratch_mebibytes,
-        usage.time
-    );
+    let place = (helper.parse().unwrap(), session.scratch());
+    common::measured(|| Some(place.clone()), || session.run(sql))
 }
 
 /// Takes the middle row of a file of `num_rows` rows in order of its labels, and

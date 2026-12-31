@@ -17,7 +17,7 @@ use crate::{
     ArrowPage, Limits, QueryError, Scope,
     import::ImportError,
     lock,
-    wire::{ImportTask, MAX_TEXT_BYTES, Reply, Request},
+    wire::{self, ImportTask, MAX_TEXT_BYTES, Reply, Request},
 };
 
 use super::MAX_WAITING;
@@ -81,13 +81,7 @@ impl Driver {
         match event {
             Event::Scope(answer) => reply(&answer, Ok(self.scope.clone())),
             Event::Start { sql, answer } => reply(&answer, self.enqueue_query(sql)),
-            Event::Import { task, answer } => {
-                self.enqueue(Work::Import(Import {
-                    task,
-                    asker: answer,
-                    outcome: None,
-                }));
-            }
+            Event::Import { task, answer } => self.enqueue_import(task, answer),
             Event::Next { run, answer } => self.next(run, answer),
             Event::Cancel { run, answer } => {
                 self.cancel(run);
@@ -110,6 +104,23 @@ impl Driver {
             return Err(QueryError::TooManyWaiting);
         }
         Ok(self.enqueue(Work::Query(sql)))
+    }
+
+    /// Queues an import unless its options take more than one message.
+    fn enqueue_import(&mut self, task: ImportTask, asker: Answer<Outcome>) {
+        let longest_request = Request::Import {
+            run: u64::MAX,
+            job: task.clone(),
+        };
+        if wire::fits(&longest_request) {
+            self.enqueue(Work::Import(Box::new(Import {
+                task,
+                asker,
+                outcome: None,
+            })));
+        } else {
+            reply(&asker, Ok(Err(ImportError::InvalidOptions)));
+        }
     }
 
     fn enqueue(&mut self, work: Work) -> u64 {
@@ -432,7 +443,7 @@ mod tests {
     fn importing_driver(folder: &Path) -> (Driver, Receiver<Result<Outcome, QueryError>>) {
         let (asker, answer) = mpsc::sync_channel(1);
         let mut active = active_run();
-        active.run.work = Work::Import(Import {
+        active.run.work = Work::Import(Box::new(Import {
             task: ImportTask {
                 action: ImportAction::Convert,
                 source: "source".into(),
@@ -440,7 +451,7 @@ mod tests {
             },
             asker,
             outcome: None,
-        });
+        }));
         (driver_with(active, folder), answer)
     }
 

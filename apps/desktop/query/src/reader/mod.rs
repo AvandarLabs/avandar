@@ -4,14 +4,19 @@
 //! The engine's messages contain the path of the file and can quote its cells,
 //! so they are sorted into reasons here and go no further.
 
+mod csv;
+mod csv_dialect;
 mod parquet;
+mod utf8_text;
 
-use std::fs::File;
+use std::{fs::File, path::PathBuf};
 
 use avandar_query::{
     Column, ImportError, ImportOptions, QueryError,
     wire::{ImportTask, Imported, PREVIEW_TABLE, STAGED_FILE},
 };
+
+use duckdb::types::FromSql;
 
 use crate::engine::{Engine, failure, literal};
 
@@ -32,8 +37,40 @@ pub fn import(
         is_cancelled,
     };
     match &task.options {
-        ImportOptions::Csv(_) | ImportOptions::Workbook(_) => Err(ImportError::UnsupportedFormat),
-        ImportOptions::Parquet => parquet::import(&reader, task),
+        ImportOptions::Csv(options) => csv::import(&reader, task, options),
+        ImportOptions::Workbook(_) => Err(ImportError::UnsupportedFormat),
+        ImportOptions::Parquet => {
+            parquet::import(&reader, task).map_err(|failure| failure.sorted(reason))
+        }
+    }
+}
+
+/// Why a step over the chosen file did not succeed.
+enum Failure {
+    Known(ImportError),
+    /// What the engine says. Each format sorts it in its own way, and only the
+    /// reason goes on from there.
+    Engine(duckdb::Error),
+}
+
+impl Failure {
+    fn sorted(self, reason: impl FnOnce(duckdb::Error) -> ImportError) -> ImportError {
+        match self {
+            Self::Known(error) => error,
+            Self::Engine(error) => reason(error),
+        }
+    }
+}
+
+impl From<ImportError> for Failure {
+    fn from(error: ImportError) -> Self {
+        Self::Known(error)
+    }
+}
+
+impl From<duckdb::Error> for Failure {
+    fn from(error: duckdb::Error) -> Self {
+        Self::Engine(error)
     }
 }
 
@@ -48,7 +85,7 @@ type Kept = (Vec<Column>, u64);
 
 impl Reader<'_> {
     /// Keeps the first rows of `select` in [`PREVIEW_TABLE`].
-    fn keep_preview(&self, select: &str) -> Result<Kept, ImportError> {
+    fn keep_preview(&self, select: &str) -> Result<Kept, Failure> {
         self.execute(&format!(
             "CREATE TEMP TABLE {PREVIEW_TABLE} AS FROM ({select}) LIMIT {PREVIEW_ROWS}"
         ))?;
@@ -57,48 +94,57 @@ impl Reader<'_> {
 
     /// Writes every row of `select` to [`STAGED_FILE`]. Nothing of the chosen
     /// file gets there but its rows, the names and the types of its columns.
-    fn stage(&self, select: &str) -> Result<Kept, ImportError> {
-        let staged = self.engine.scratch().join(STAGED_FILE);
+    fn stage(&self, select: &str) -> Result<(), Failure> {
         self.execute(&format!(
             "COPY ({select}) TO {} (FORMAT PARQUET, COMPRESSION ZSTD)",
-            literal(&staged.to_string_lossy())
-        ))?;
-        let kept = self.describe(&parquet::rows_of(&staged))?;
+            literal(&self.staged_file().to_string_lossy())
+        ))
+    }
+
+    /// Describes what [`Reader::stage`] wrote. A file without rows is not worth
+    /// keeping.
+    fn staged(&self) -> Result<Kept, Failure> {
+        let kept = self.describe(&parquet::rows_of(&self.staged_file()))?;
         if kept.1 == 0 {
-            return Err(ImportError::NoRows);
+            return Err(ImportError::NoRows.into());
         }
         Ok(kept)
     }
 
-    fn describe(&self, rows: &str) -> Result<Kept, ImportError> {
+    fn staged_file(&self) -> PathBuf {
+        self.engine.scratch().join(STAGED_FILE)
+    }
+
+    fn describe(&self, rows: &str) -> Result<Kept, Failure> {
         self.go_on()?;
         let connection = self.engine.connection();
         let columns = connection
             .prepare(&format!(
                 "SELECT column_name, column_type FROM (DESCRIBE {rows})"
-            ))
-            .and_then(|mut statement| {
-                statement
-                    .query_map([], |row| {
-                        Ok(Column {
-                            name: row.get(0)?,
-                            data_type: row.get(1)?,
-                        })
-                    })?
-                    .collect()
-            })
-            .map_err(reason)?;
-        let count = connection
-            .query_row(&format!("SELECT count(*)::UBIGINT {rows}"), [], |row| {
-                row.get(0)
-            })
-            .map_err(reason)?;
-        Ok((columns, count))
+            ))?
+            .query_map([], |row| {
+                Ok(Column {
+                    name: row.get(0)?,
+                    data_type: row.get(1)?,
+                })
+            })?
+            .collect::<Result<_, _>>()?;
+        Ok((
+            columns,
+            self.value(&format!("SELECT count(*)::UBIGINT {rows}"))?,
+        ))
     }
 
-    fn execute(&self, sql: &str) -> Result<(), ImportError> {
+    /// Returns the only value of a query.
+    fn value<T: FromSql>(&self, sql: &str) -> Result<T, Failure> {
         self.go_on()?;
-        self.engine.connection().execute_batch(sql).map_err(reason)
+        let connection = self.engine.connection();
+        Ok(connection.query_row(sql, [], |row| row.get(0))?)
+    }
+
+    fn execute(&self, sql: &str) -> Result<(), Failure> {
+        self.go_on()?;
+        Ok(self.engine.connection().execute_batch(sql)?)
     }
 
     /// Fails once the run is cancelled. The engine forgets an interrupt that

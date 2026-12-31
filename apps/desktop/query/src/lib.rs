@@ -21,9 +21,9 @@ use thiserror::Error;
 
 pub use broker::{Broker, MAX_WAITING, QueryId, SessionId};
 pub use import::{
-    Column, CsvDetails, CsvOptions, Details, FileHandle, ImportError, ImportJob, ImportOptions,
-    ImportProgress, ImportStep, Importer, Preview, SourceFormat, SourceInfo, StagedDataset,
-    WorkbookDetails, WorkbookOptions,
+    Column, CsvDetails, CsvDialect, CsvOptions, Details, FileHandle, ImportError, ImportJob,
+    ImportOptions, ImportProgress, ImportStep, Importer, Preview, SourceFormat, SourceInfo,
+    StagedDataset, WorkbookDetails, WorkbookOptions,
 };
 pub use wire::{MAX_PAGE_BYTES, MAX_TEXT_BYTES};
 

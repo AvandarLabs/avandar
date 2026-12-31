@@ -32,6 +32,10 @@ pub const STAGED_FILE: &str = "staged.parquet";
 /// The temporary table that keeps the first rows of an inspected file.
 pub const PREVIEW_TABLE: &str = "import_preview";
 
+/// The temporary table that keeps the lines of a converted CSV file that did
+/// not become rows.
+pub const REJECTS_TABLE: &str = "import_rejects";
+
 /// A chosen file, and what to do with it.
 #[derive(Clone, Deserialize, Serialize)]
 pub struct ImportTask {
@@ -112,6 +116,12 @@ pub enum Reply {
     },
     /// The run is over with this error, and the helper stops.
     Ended { run: u64, error: QueryError },
+}
+
+/// Reports whether a message is short enough for the other side to accept it.
+#[must_use]
+pub fn fits(message: &impl Serialize) -> bool {
+    serde_json::to_vec(message).is_ok_and(|bytes| bytes.len() <= MAX_MESSAGE_BYTES)
 }
 
 /// Writes one message.

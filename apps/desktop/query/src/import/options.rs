@@ -5,10 +5,37 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use super::SourceFormat;
+use crate::ArrowPage;
 
-/// How to read a CSV file.
+/// How to read a CSV file. Whatever is left out is detected, unless its field
+/// names a default. A blank quote or format counts as left out.
 #[derive(Clone, Default, Deserialize, Eq, PartialEq, Serialize)]
-pub struct CsvOptions {}
+#[serde(default)]
+pub struct CsvOptions {
+    /// How many lines to leave out at the start of the file.
+    pub skip_rows: Option<u32>,
+    /// What stands between two cells. It is a comma by default, and never
+    /// detected.
+    pub delimiter: Option<String>,
+    /// What stands around a cell that contains a delimiter or a line end.
+    pub quote: Option<String>,
+    /// What stands before a quote that belongs to its cell. A blank text
+    /// switches off its detection, and is a double quote where quotes are in
+    /// use.
+    pub escape: Option<String>,
+    /// What a line starts with that is no row. A blank text switches off its
+    /// detection, so every line can be a row.
+    pub comment: Option<String>,
+    /// Whether the first row names the columns. It does by default.
+    pub has_header: Option<bool>,
+    /// How dates are written, for example `%d/%m/%Y`.
+    pub date_format: Option<String>,
+    /// How moments are written, for example `%d/%m/%Y %H:%M`.
+    pub timestamp_format: Option<String>,
+    /// Every column in the order of the file. The type is one that the engine
+    /// knows.
+    pub columns: Vec<Column>,
+}
 
 /// How to read an Excel workbook.
 #[derive(Clone, Default, Deserialize, Eq, PartialEq, Serialize)]
@@ -33,9 +60,36 @@ impl ImportOptions {
     }
 }
 
+/// How the rows of a CSV file were read: what the person asked for, and what
+/// was detected.
+#[derive(Clone, Default, Deserialize, Eq, PartialEq, Serialize)]
+pub struct CsvDialect {
+    pub delimiter: String,
+    pub quote: Option<String>,
+    pub escape: Option<String>,
+    /// The line end in escaped form, for example `\r\n`.
+    pub newline_delimiter: Option<String>,
+    pub comment: Option<String>,
+    pub skip_rows: u32,
+    pub has_header: bool,
+    pub columns: Vec<Column>,
+    pub date_format: Option<String>,
+    pub timestamp_format: Option<String>,
+}
+
 /// What reading a CSV file found out about it.
 #[derive(Clone, Default, Deserialize, Eq, PartialEq, Serialize)]
-pub struct CsvDetails {}
+pub struct CsvDetails {
+    /// In a box, because it is far larger than what other formats have to say.
+    pub dialect: Box<CsvDialect>,
+    /// One entry for each error that kept a line from becoming a row, up to
+    /// 1,001 errors, with the number and the start of the line. A line with
+    /// two errors has two entries, so count different values of `line` to
+    /// count lost lines. A preview has none. These are not serialized, because
+    /// pages are not text.
+    #[serde(skip)]
+    pub rejected_rows: Vec<ArrowPage>,
+}
 
 /// What reading a workbook found out about it.
 #[derive(Clone, Default, Deserialize, Eq, PartialEq, Serialize)]

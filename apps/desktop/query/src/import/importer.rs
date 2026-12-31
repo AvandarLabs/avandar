@@ -17,7 +17,7 @@ use super::{
 use crate::{
     ArrowPage, Broker, Limits, QueryRequest, Scope, SessionId,
     broker::Scratch,
-    wire::{ImportAction, ImportTask, Imported, PREVIEW_TABLE},
+    wire::{ImportAction, ImportTask, Imported, PREVIEW_TABLE, REJECTS_TABLE},
 };
 
 /// The start of a chosen file.
@@ -162,7 +162,10 @@ impl Importer {
     ) -> Result<StagedDataset, ImportError> {
         self.with_source(file, options, job, |source| {
             let session = Session::open(self, scope, source, job)?;
-            let imported = session.import(ImportAction::Convert, options)?;
+            let mut imported = session.import(ImportAction::Convert, options)?;
+            if let Details::Csv(details) = &mut imported.details {
+                details.rejected_rows = session.read_table(REJECTS_TABLE)?;
+            }
             let scratch = session.hand_over_scratch()?;
             job.enter(ImportStep::Checking);
             StagedDataset::accept(scratch, imported, &self.limits, job)

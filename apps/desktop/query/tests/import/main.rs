@@ -3,7 +3,10 @@
 
 #[path = "../common/mod.rs"]
 mod common;
+mod csv;
 mod jobs;
+#[cfg(target_os = "macos")]
+mod memory_use;
 mod parquet;
 mod sources;
 
@@ -21,8 +24,8 @@ use arrow::{
     datatypes::{DataType, Int64Type, TimeUnit},
 };
 use avandar_query::{
-    Broker, Details, FileHandle, HelperProgram, ImportError, ImportJob, ImportOptions, ImportStep,
-    Importer, Limits, Preview, QueryError, SourceFormat, StagedDataset,
+    Broker, CsvOptions, Details, FileHandle, HelperProgram, ImportError, ImportJob, ImportOptions,
+    ImportStep, Importer, Limits, Preview, QueryError, SourceFormat, StagedDataset,
 };
 use common::{batches, scope, sql_literal_from_path, wait_until};
 use sha2::{Digest, Sha256};
@@ -160,16 +163,24 @@ fn convert_with(
     file: FileHandle,
     job: &ImportJob,
 ) -> Result<StagedDataset, ImportError> {
-    importer.convert(scope("a"), file, &ImportOptions::Parquet, job)
+    importer.convert(scope("a"), file, &options_for(importer, file), job)
 }
 
 fn inspect(importer: &Importer, file: FileHandle) -> Result<Preview, ImportError> {
     importer.inspect(
         scope("a"),
         file,
-        &ImportOptions::Parquet,
+        &options_for(importer, file),
         &ImportJob::default(),
     )
+}
+
+/// The options that leave everything to the importer.
+fn options_for(importer: &Importer, file: FileHandle) -> ImportOptions {
+    match importer.source(file).map(|source| source.format) {
+        Ok(SourceFormat::Csv) => ImportOptions::Csv(CsvOptions::default()),
+        _ => ImportOptions::Parquet,
+    }
 }
 
 /// Both ways to read a file, without what they return.
@@ -204,6 +215,12 @@ fn bytes_of(staged: &StagedDataset) -> Vec<u8> {
 /// The first text value that `select` returns for the staged file, which it
 /// calls `staged`.
 fn query_staged(importer: &Fixture, staged: &StagedDataset, select: &str) -> Option<String> {
+    common::first_text(read_staged(importer, staged, select))
+}
+
+/// Everything that `select` returns for the staged file, which it calls
+/// `staged`.
+fn read_staged(importer: &Fixture, staged: &StagedDataset, select: &str) -> Vec<RecordBatch> {
     let published = importer.store("published.blob", &bytes_of(staged));
     let file = common::approve(&published);
     let session = importer
@@ -214,9 +231,9 @@ fn query_staged(importer: &Fixture, staged: &StagedDataset, select: &str) -> Opt
         "WITH staged AS (SELECT * FROM read_parquet({})) {select}",
         sql_literal_from_path(&published)
     );
-    let first = common::run(&importer.broker, session, &sql).unwrap();
+    let batches = common::read(&importer.broker, session, &sql).unwrap();
     importer.broker.close(session);
-    first
+    batches
 }
 
 fn preview_batches(preview: Preview) -> Vec<RecordBatch> {

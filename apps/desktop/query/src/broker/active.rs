@@ -32,8 +32,8 @@ pub(super) struct Run {
 pub(super) enum Work {
     /// Runs these statements.
     Query(String),
-    /// Reads a chosen file.
-    Import(Import),
+    /// Reads a chosen file. In a box, because it is far larger than a query.
+    Import(Box<Import>),
 }
 
 /// What a helper made of a chosen file, or its reason.

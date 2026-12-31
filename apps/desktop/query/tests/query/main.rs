@@ -18,8 +18,6 @@ mod values;
 
 #[cfg(unix)]
 use std::process::{Command, Stdio};
-#[cfg(target_os = "macos")]
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -42,8 +40,6 @@ use avandar_query::{
 #[cfg(unix)]
 use common::helpers_in;
 use common::{approve, batches, request, scope, sql_literal_from_path, wait_until};
-#[cfg(target_os = "macos")]
-use libproc::libproc::pid_rusage::{RUsageInfoV0, pidrusage};
 use tempfile::TempDir;
 
 const HELPER: &str = env!("CARGO_BIN_EXE_avandar-query-helper");
