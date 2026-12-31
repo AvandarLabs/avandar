@@ -14,7 +14,11 @@ const { from, select, eq, insert, update, maybeSingle } = vi.hoisted(() => {
     maybeSingle: vi.fn(),
   };
 });
-const db = vi.hoisted(() => vi.fn(() => ({ from })));
+const db = vi.hoisted(() => {
+  return vi.fn(() => {
+    return { from };
+  });
+});
 vi.mock("$/db/supabase/AvaSupabase", () => {
   return {
     AvaSupabase: { db },
