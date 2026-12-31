@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-/** Behavioral tests for the live chat thread localStorage slot. */
+/** Behavioral tests for the live chat thread kept on this device. */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import { ChatThreadStore } from "./ChatThreadStore";
 import type { ThreadMessageLike } from "@assistant-ui/react";
 
 const WORKSPACE_ID = "ws-1";
 const USER_ID = "user-1";
+const LEGACY_THREAD_NAME = "ava.chat.thread.ws-1.user-1";
 
 afterEach(() => {
   window.localStorage.clear();
@@ -65,13 +67,7 @@ describe("ChatThreadStore", () => {
         userId: USER_ID,
       }),
     ).toEqual([]);
-    window.localStorage.setItem(
-      ChatThreadStore.legacyStorageKey({
-        workspaceId: WORKSPACE_ID,
-        userId: USER_ID,
-      }),
-      "{not-json",
-    );
+    window.localStorage.setItem(LEGACY_THREAD_NAME, "{not-json");
     expect(
       ChatThreadStore.read({
         workspaceId: WORKSPACE_ID,
@@ -123,14 +119,9 @@ describe("ChatThreadStore", () => {
     expect(
       ChatThreadStore.read({ workspaceId: WORKSPACE_ID, userId: USER_ID }),
     ).toEqual(messages);
-    expect(
-      window.localStorage.getItem(
-        ChatThreadStore.legacyStorageKey({
-          workspaceId: WORKSPACE_ID,
-          userId: USER_ID,
-        }),
-      ),
-    ).not.toContain("rows");
+    expect(window.localStorage.getItem(LEGACY_THREAD_NAME)).not.toContain(
+      "rows",
+    );
   });
 
   it("keeps two sessions' messages apart", () => {
@@ -186,29 +177,168 @@ describe("ChatThreadStore", () => {
     ).toMatchObject({ pendingClarification, pendingCaseTypeDraft });
   });
 
-  it("leaves the previous record in place when storage refuses the write", () => {
+  it("replaces only a changed card that the thread still holds", async () => {
+    const thread = {
+      workspaceId: WORKSPACE_ID,
+      userId: USER_ID,
+      sessionId: "session-a",
+    };
+    const messages: ThreadMessageLike[] = [{ role: "user", content: "alpha" }];
+    const makeQuestion = (question: string) => {
+      return {
+        question,
+        responseShape: { kind: "free_text" as const },
+        turnNumber: 1 as const,
+      };
+    };
+    const [first, second, third] = ["1?", "2?", "3?"].map(makeQuestion);
+    ChatThreadStore.writeRecord({
+      ...thread,
+      messages,
+      pendingClarification: first,
+    });
+    const replace = async (...[from, to]: Array<typeof first>) => {
+      await ChatThreadStore.replaceCards({
+        ...thread,
+        from: { pendingClarification: from },
+        to: { pendingClarification: to },
+      });
+      return ChatThreadStore.readRecord(thread);
+    };
+
+    expect(await replace(first, second)).toEqual({
+      messages,
+      pendingClarification: second,
+    });
+    expect(await replace(first, third)).toEqual({
+      messages,
+      pendingClarification: second,
+    });
+    expect(await replace(second, undefined)).toEqual({ messages });
+  });
+
+  it("stores no card for a thread that is not stored", async () => {
+    await ChatThreadStore.replaceCards({
+      workspaceId: WORKSPACE_ID,
+      userId: USER_ID,
+      sessionId: "session-a",
+      from: {},
+      to: {
+        pendingCaseTypeDraft: {
+          name: "Measles",
+          allowManualCreation: false,
+          sourceDatasets: [],
+          attributes: [],
+          manualEntryAttributes: [],
+        },
+      },
+    });
+    expect(window.localStorage).toHaveLength(0);
+  });
+
+  it("names a session's thread as this browser always has", () => {
     ChatThreadStore.writeRecord({
       workspaceId: WORKSPACE_ID,
       userId: USER_ID,
       sessionId: "session-a",
-      messages: [{ role: "user", content: "kept" }],
+      messages: [{ role: "user", content: "alpha" }],
     });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("quota");
-    });
-    const wrote = ChatThreadStore.writeRecord({
+    expect(
+      window.localStorage.getItem("ava.chat.thread.ws-1.user-1.session-a"),
+    ).toBe('{"messages":[{"role":"user","content":"alpha"}]}');
+  });
+
+  it("stores the approved wording without anything that came with it", () => {
+    ChatThreadStore.writeRecord({
       workspaceId: WORKSPACE_ID,
       userId: USER_ID,
       sessionId: "session-a",
-      messages: [{ role: "user", content: "dropped" }],
+      messages: [
+        {
+          role: "assistant",
+          content: "reply",
+          metadata: {
+            custom: {
+              hostedUserMessage: {
+                status: "approved",
+                text: "approved wording",
+                approvalHandle: "one-use-handle",
+              },
+            },
+          },
+        },
+      ],
     });
-    expect(wrote).toBe(false);
     expect(
       ChatThreadStore.readRecord({
         workspaceId: WORKSPACE_ID,
         userId: USER_ID,
         sessionId: "session-a",
-      }).messages,
-    ).toEqual([{ role: "user", content: "kept" }]);
+      }).messages[0]?.metadata?.custom,
+    ).toEqual({
+      hostedUserMessage: { status: "approved", text: "approved wording" },
+    });
+  });
+
+  it("stores nothing of a consent decision that is not valid", () => {
+    ChatThreadStore.writeRecord({
+      workspaceId: WORKSPACE_ID,
+      userId: USER_ID,
+      sessionId: "session-a",
+      messages: [
+        {
+          role: "assistant",
+          content: "reply",
+          metadata: {
+            custom: {
+              hostedUserMessage: {
+                status: "approved",
+                text: 42,
+                approvalHandle: "one-use-handle",
+              },
+              clarificationPresetLabel: "Queens",
+            },
+          },
+        },
+      ],
+    });
+    expect(
+      window.localStorage.getItem("ava.chat.thread.ws-1.user-1.session-a"),
+    ).not.toContain("one-use-handle");
+    expect(
+      ChatThreadStore.readRecord({
+        workspaceId: WORKSPACE_ID,
+        userId: USER_ID,
+        sessionId: "session-a",
+      }).messages[0]?.metadata?.custom,
+    ).toEqual({ clarificationPresetLabel: "Queens" });
+  });
+
+  it("keeps the text readable when storage refuses the write", async () => {
+    const thread = {
+      workspaceId: WORKSPACE_ID,
+      userId: USER_ID,
+      sessionId: "session-a",
+    };
+    const close = LocalRecordCaches.open(thread);
+    await ChatThreadStore.writeRecord({
+      ...thread,
+      messages: [{ role: "user", content: "stored" }],
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+    const didWrite = await ChatThreadStore.writeRecord({
+      ...thread,
+      messages: [{ role: "user", content: "unsaved" }],
+    });
+    expect(didWrite).toBe(false);
+    expect(ChatThreadStore.readRecord(thread).messages).toEqual([
+      { role: "user", content: "unsaved" },
+    ]);
+    expect(
+      window.localStorage.getItem("ava.chat.thread.ws-1.user-1.session-a"),
+    ).toContain("stored");
+    close();
   });
 });

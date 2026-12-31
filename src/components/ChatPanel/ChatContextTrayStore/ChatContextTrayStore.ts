@@ -1,24 +1,28 @@
 import { MAX_ATTACHED_GADGETS } from "$/agent/mentions/AgentGadgetContext";
 import { isChatMentionType } from "$/agent/mentions/ChatMentionToken";
 import { isGadgetRef } from "$/models/gadgets/Gadget/Gadget";
+import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
+import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 
 type ChatTrayIdentity = {
   workspaceId: string;
   userId: string;
   sessionId?: string;
+  project?: string;
 };
 
 function _hasIdentity(options: Readonly<ChatTrayIdentity>): boolean {
   return options.workspaceId.length > 0 && options.userId.length > 0;
 }
 
-function _storageKey(options: Readonly<ChatTrayIdentity>): string {
-  const { workspaceId, userId, sessionId } = options;
-  if (!sessionId) {
-    return `ava.chat.context.${workspaceId}.${userId}`;
-  }
-  return `ava.chat.tray.${workspaceId}.${userId}.${sessionId}`;
+function _getAddress(options: Readonly<ChatTrayIdentity>): LocalRecordAddress {
+  const { workspaceId, userId, project, sessionId } = options;
+  return {
+    owner: { workspaceId, userId, project },
+    kind: "ChatContextTray",
+    rowId: sessionId || "legacy",
+  };
 }
 
 function _isTrayRef(value: unknown): value is Gadget.Ref {
@@ -34,11 +38,10 @@ function _toPlainRef(ref: Gadget.Ref): Gadget.Ref {
   };
 }
 
-function _refsFromStored(raw: string | null): Gadget.Ref[] {
-  const parsed: unknown = raw ? JSON.parse(raw) : undefined;
+function _parseStoredRefs(stored: unknown): Gadget.Ref[] {
   const refs: unknown =
-    typeof parsed === "object" && parsed !== null && "refs" in parsed
-      ? parsed.refs
+    typeof stored === "object" && stored !== null && "refs" in stored
+      ? stored.refs
       : [];
   return Array.isArray(refs)
     ? refs.filter(_isTrayRef).slice(0, MAX_ATTACHED_GADGETS).map(_toPlainRef)
@@ -47,27 +50,20 @@ function _refsFromStored(raw: string | null): Gadget.Ref[] {
 
 /**
  * Persists the chat's context tray per workspace, user, and optional
- * session in localStorage, beside the thread `ChatThreadStore` keeps.
+ * session on this device, beside the thread `ChatThreadStore` keeps.
  * Stores refs only, never names. Reading drops anything that is not a
  * chat mention ref and keeps at most five. A call with no session id
- * uses the workspace-and-user key.
+ * uses the tray from before chats had sessions.
+ *
+ * Open the owner in `LocalRecordCaches` before reading: until its records
+ * are loaded, every tray reads as empty.
  */
 export const ChatContextTrayStore = {
-  /** Storage key exposed by `ChatContextTrayStore`. */
-  storageKey: _storageKey,
-
-  /** Read exposed by `ChatContextTrayStore`. */
+  /** Returns the refs in a session's tray, in the order they were added. */
   read: (options: Readonly<ChatTrayIdentity>): Gadget.Ref[] => {
-    if (!_hasIdentity(options)) {
-      return [];
-    }
-    try {
-      return _refsFromStored(
-        window.localStorage.getItem(ChatContextTrayStore.storageKey(options)),
-      );
-    } catch {
-      return [];
-    }
+    return _hasIdentity(options)
+      ? _parseStoredRefs(LocalRecordCaches.read(_getAddress(options)))
+      : [];
   },
 
   /**
@@ -75,47 +71,36 @@ export const ChatContextTrayStore = {
    * use it to load the slot `read` uses when no session is given.
    */
   readLegacy: (options: Readonly<ChatTrayIdentity>): Gadget.Ref[] => {
-    const { workspaceId, userId } = options;
-    return ChatContextTrayStore.read({ workspaceId, userId });
+    return ChatContextTrayStore.read({ ...options, sessionId: undefined });
   },
 
-  /** Write exposed by `ChatContextTrayStore`. */
-  write: (
+  /**
+   * Replaces a session's tray. Resolves to false when storage refuses it. The
+   * tray then stays readable until its owner is closed.
+   */
+  write: async (
     options: Readonly<ChatTrayIdentity & { refs: readonly Gadget.Ref[] }>,
-  ): boolean => {
-    if (!_hasIdentity(options)) {
-      return true;
-    }
-    try {
-      window.localStorage.setItem(
-        ChatContextTrayStore.storageKey(options),
-        JSON.stringify({ refs: options.refs.map(_toPlainRef) }),
-      );
-      return true;
-    } catch {
-      // Private browsing or quota exceeded: in memory only for this session.
-      return false;
-    }
+  ): Promise<boolean> => {
+    return (
+      !_hasIdentity(options) ||
+      LocalRecordCaches.write(_getAddress(options), {
+        refs: options.refs.map(_toPlainRef),
+      })
+    );
   },
 
-  /** Clear exposed by `ChatContextTrayStore`. */
-  clear: (options: Readonly<ChatTrayIdentity>): void => {
-    if (!_hasIdentity(options)) {
-      return;
-    }
-    try {
-      window.localStorage.removeItem(ChatContextTrayStore.storageKey(options));
-    } catch {
-      // Storage unavailable: nothing to clear.
-    }
+  /** Deletes a session's tray. Resolves to false when storage refuses it. */
+  clear: async (options: Readonly<ChatTrayIdentity>): Promise<boolean> => {
+    return (
+      !_hasIdentity(options) || LocalRecordCaches.remove(_getAddress(options))
+    );
   },
 
   /**
    * Clears the workspace-and-user tray, ignoring any session id. Callers
    * use it to discard the slot `clear` uses when no session is given.
    */
-  clearLegacy: (options: Readonly<ChatTrayIdentity>): void => {
-    const { workspaceId, userId } = options;
-    ChatContextTrayStore.clear({ workspaceId, userId });
+  clearLegacy: (options: Readonly<ChatTrayIdentity>): Promise<boolean> => {
+    return ChatContextTrayStore.clear({ ...options, sessionId: undefined });
   },
 };

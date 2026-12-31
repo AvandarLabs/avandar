@@ -9,7 +9,8 @@ import css from "@/components/ChatPanel/ChatPanelHeader/ChatPanelHeader.module.c
 import type { ReactNode } from "react";
 
 type Props = {
-  onNewChatClick: () => void;
+  /** Omitted while no chat can be started, to disable the New chat button. */
+  onNewChatClick?: () => void;
   onClose: () => void;
 };
 
@@ -27,6 +28,7 @@ export function ChatPanelHeaderActions({
           variant="subtle"
           size="md"
           color="neutral"
+          disabled={!onNewChatClick}
           onClick={onNewChatClick}
           aria-label={t`New chat`}
         >

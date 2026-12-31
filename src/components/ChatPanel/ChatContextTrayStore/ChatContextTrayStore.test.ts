@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
-/** Behavioral tests for the chat context tray's localStorage slot. */
+/** Behavioral tests for the chat context tray kept on this device. */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ChatContextTrayStore } from "./ChatContextTrayStore";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 
 const IDENTITY = { workspaceId: "ws-1", userId: "user-1" };
+const LEGACY_TRAY_NAME = "ava.chat.context.ws-1.user-1";
 
 function _buildDatasetRef(index: number): Gadget.Ref {
   return {
@@ -46,7 +47,7 @@ describe("ChatContextTrayStore", () => {
 
   it("drops cases, malformed refs, and anything past five", () => {
     window.localStorage.setItem(
-      ChatContextTrayStore.storageKey(IDENTITY),
+      LEGACY_TRAY_NAME,
       JSON.stringify({
         refs: [CASE_REF, { gadgetType: "dataset" }, ...SIX_DATASET_REFS],
       }),
@@ -58,10 +59,7 @@ describe("ChatContextTrayStore", () => {
   });
 
   it("returns nothing for corrupt JSON", () => {
-    window.localStorage.setItem(
-      ChatContextTrayStore.storageKey(IDENTITY),
-      "{not json",
-    );
+    window.localStorage.setItem(LEGACY_TRAY_NAME, "{not json");
 
     expect(ChatContextTrayStore.read(IDENTITY)).toEqual([]);
   });
@@ -71,9 +69,7 @@ describe("ChatContextTrayStore", () => {
 
     ChatContextTrayStore.write({ ...IDENTITY, refs: [refWithName] });
 
-    const raw = window.localStorage.getItem(
-      ChatContextTrayStore.storageKey(IDENTITY),
-    );
+    const raw = window.localStorage.getItem(LEGACY_TRAY_NAME);
     expect(JSON.parse(raw ?? "")).toEqual({ refs: [DATASET_REF] });
   });
 
@@ -83,9 +79,7 @@ describe("ChatContextTrayStore", () => {
     ChatContextTrayStore.clear(IDENTITY);
 
     expect(ChatContextTrayStore.read(IDENTITY)).toEqual([]);
-    expect(
-      window.localStorage.getItem(ChatContextTrayStore.storageKey(IDENTITY)),
-    ).toBeNull();
+    expect(window.localStorage.getItem(LEGACY_TRAY_NAME)).toBeNull();
   });
 
   it("does nothing without a workspace or user", () => {
@@ -101,8 +95,8 @@ describe("ChatContextTrayStore", () => {
     );
   });
 
-  it("returns true when an empty workspace id leaves storage unchanged", () => {
-    const didWrite = ChatContextTrayStore.write({
+  it("returns true when an empty workspace id leaves storage unchanged", async () => {
+    const didWrite = await ChatContextTrayStore.write({
       workspaceId: "",
       userId: "user-1",
       refs: [DATASET_REF],
@@ -127,18 +121,13 @@ describe("ChatContextTrayStore", () => {
       ChatContextTrayStore.read({ ...IDENTITY, sessionId: "session-a" }),
     ).toEqual([DATASET_REF]);
     expect(
-      ChatContextTrayStore.storageKey({
-        ...IDENTITY,
-        sessionId: "session-a",
-      }),
-    ).toBe(
-      `ava.chat.tray.${IDENTITY.workspaceId}.${IDENTITY.userId}.session-a`,
-    );
+      window.localStorage.getItem("ava.chat.tray.ws-1.user-1.session-a"),
+    ).toBe(JSON.stringify({ refs: [DATASET_REF] }));
   });
 
   it("reads the tray key this browser used before sessions existed", () => {
     window.localStorage.setItem(
-      `ava.chat.context.${IDENTITY.workspaceId}.${IDENTITY.userId}`,
+      LEGACY_TRAY_NAME,
       JSON.stringify({ refs: [DATASET_REF] }),
     );
     expect(ChatContextTrayStore.readLegacy(IDENTITY)).toEqual([DATASET_REF]);

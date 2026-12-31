@@ -26,6 +26,7 @@ export type LifecycleTarget = {
 
 /** Mocked `ChatPanelStateManager` dispatch callbacks used by the harness. */
 export type LifecycleDispatchMocks = {
+  setOpenChat: ReturnType<typeof vi.fn>;
   setContextTray: ReturnType<typeof vi.fn>;
   setPendingClarification: ReturnType<typeof vi.fn>;
   setPendingCaseTypeDraft: ReturnType<typeof vi.fn>;
@@ -153,6 +154,7 @@ export function HostedConsentLifecycleHarness(
     user,
     sessions,
     contextTray: [],
+    cards: {},
     chatPanelDispatch:
       createPartialDoubleForTest<
         Parameters<typeof useChatSessionLifecycle>[0]["chatPanelDispatch"]

@@ -1,7 +1,9 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SignedInPerson } from "@/clients/localRecords/SignedInPerson";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { recordClarificationShown } from "./recordClarificationShown";
+import type { User } from "$/models/User/User";
 import type { ChatClarifyRequest } from "$/types/chat.types";
 
 const CLARIFICATION: ChatClarifyRequest = {
@@ -16,6 +18,7 @@ const CLARIFICATION: ChatClarifyRequest = {
 
 describe("recordClarificationShown", () => {
   beforeEach(async () => {
+    SignedInPerson.setId("user-1" as User.Id);
     await AvaDexie.DB.ClarificationAuditEntry.clear();
   });
 
@@ -63,7 +66,7 @@ describe("recordClarificationShown", () => {
 
   it("returns an id when the audit write fails", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.spyOn(AvaDexie.DB.ClarificationAuditEntry, "add").mockRejectedValueOnce(
+    vi.spyOn(AvaDexie.DB, "transaction").mockRejectedValueOnce(
       new Error("write failed"),
     );
 

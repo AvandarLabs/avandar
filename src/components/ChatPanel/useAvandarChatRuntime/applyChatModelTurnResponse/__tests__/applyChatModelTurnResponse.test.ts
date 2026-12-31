@@ -2,9 +2,11 @@ import "fake-indexeddb/auto";
 import { Model } from "@avandar/models";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { SignedInPerson } from "@/clients/localRecords/SignedInPerson";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { applyChatModelTurnResponse } from "../applyChatModelTurnResponse";
+import type { User } from "$/models/User/User";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 
 const { canEditWorkspaceDashboardMock, readChatMapMock } = vi.hoisted(() => {
@@ -197,6 +199,7 @@ describe("applyChatModelTurnResponse", () => {
 
 describe("applyChatModelTurnResponse question cards", () => {
   beforeEach(async () => {
+    SignedInPerson.setId("user-1" as User.Id);
     await AvaDexie.DB.ClarificationAuditEntry.clear();
   });
 

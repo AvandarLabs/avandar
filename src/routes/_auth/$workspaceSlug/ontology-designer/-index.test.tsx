@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeHasPermissionFromAppRoles, render } from "@/test-utils";
 import type { PermissionKey } from "$/models/Permissions/Permissions";
+import type { LocalRecordCacheStatus } from "@/clients/localRecords/createLocalRecordCache";
 import type { ReactNode } from "react";
 
 const {
@@ -9,13 +10,15 @@ const {
   caseTypeHomeMock,
   chatSessions,
   hasPermissionMock,
+  openPanelMock,
   startCaseDesignSessionMock,
 } = vi.hoisted(() => {
   return {
     beginCaseDesignMock: vi.fn(),
     caseTypeHomeMock: vi.fn(),
-    chatSessions: { isMounted: true },
+    chatSessions: { status: "ready" as LocalRecordCacheStatus },
     hasPermissionMock: vi.fn<(permissionKey: PermissionKey) => boolean>(),
+    openPanelMock: vi.fn(),
     startCaseDesignSessionMock: vi.fn(),
   };
 });
@@ -55,7 +58,7 @@ vi.mock(
     return {
       ChatPanelStateManager: {
         useDispatch: () => {
-          return { beginCaseDesign: beginCaseDesignMock };
+          return { beginCaseDesign: beginCaseDesignMock, open: openPanelMock };
         },
       },
     };
@@ -65,9 +68,12 @@ vi.mock(
 vi.mock("@/components/ChatPanel/ChatSessionProvider/useChatSessions", () => {
   return {
     useChatSessions: () => {
-      return chatSessions.isMounted
+      return chatSessions.status === "ready"
         ? { startCaseDesignSession: startCaseDesignSessionMock }
         : undefined;
+    },
+    useChatSessionsLoad: () => {
+      return { status: chatSessions.status, retry: vi.fn() };
     },
   };
 });
@@ -97,6 +103,7 @@ const { Route } = await import("./index");
 
 type CaseTypeHomeHandlers = {
   onCreate?: () => void;
+  isCreateDisabled?: boolean;
   onDeleteCaseType?: unknown;
 };
 
@@ -115,8 +122,9 @@ describe("/$workspaceSlug/ontology-designer/", () => {
     beginCaseDesignMock.mockReset();
     caseTypeHomeMock.mockReset();
     hasPermissionMock.mockReset();
+    openPanelMock.mockReset();
     startCaseDesignSessionMock.mockReset();
-    chatSessions.isMounted = true;
+    chatSessions.status = "ready";
   });
 
   it("hands a case_types viewer's home no create action", () => {
@@ -151,11 +159,28 @@ describe("/$workspaceSlug/ontology-designer/", () => {
     );
   });
 
-  it("only opens case design when no chat sessions are loaded", () => {
-    chatSessions.isMounted = false;
-    _renderHomeFor({ case_types: "editor" }).onCreate?.();
+  it("disables the New case type card until the chats are loaded", () => {
+    chatSessions.status = "loading";
+    const home = _renderHomeFor({ case_types: "editor" });
+    home.onCreate?.();
 
+    expect(home.isCreateDisabled).toBe(true);
+    expect(beginCaseDesignMock).not.toHaveBeenCalled();
+
+    chatSessions.status = "ready";
+    expect(_renderHomeFor({ case_types: "editor" }).isCreateDisabled).toBe(
+      false,
+    );
+  });
+
+  it("only opens the chat panel when the chats could not be loaded", () => {
+    chatSessions.status = "failed";
+    const home = _renderHomeFor({ case_types: "editor" });
+    home.onCreate?.();
+
+    expect(home.isCreateDisabled).toBe(false);
+    expect(openPanelMock).toHaveBeenCalledOnce();
     expect(startCaseDesignSessionMock).not.toHaveBeenCalled();
-    expect(beginCaseDesignMock).toHaveBeenCalledOnce();
+    expect(beginCaseDesignMock).not.toHaveBeenCalled();
   });
 });

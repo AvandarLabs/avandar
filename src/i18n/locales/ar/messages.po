@@ -1400,6 +1400,10 @@ msgstr "تعذّر على Avandar التأكد من أن هذا الاستعلا
 msgid "Removing offline models"
 msgstr "إزالة النماذج غير المتصلة"
 
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
+msgid "Could not check for an unsent update"
+msgstr "تعذّر التحقق من وجود تحديث لم يُرسَل"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionAddInput.tsx
 msgid "Source value for {value}"
 msgstr "قيمة المصدر لـ {value}"
@@ -3801,6 +3805,7 @@ msgid "The boundaries and names shown do not imply official endorsement or "
 "acceptance."
 msgstr "لا تعني الحدود والأسماء المعروضة تأييدًا أو قبولًا رسميًا."
 
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
 #: src/views/DataManagerApp/DatasetMetaView/useRefreshPostgresTableDataset/useRefreshPostgresTableDataset.ts
 msgid "Try again. If it keeps failing, reload the page."
 msgstr "حاول مرة أخرى. إذا استمر الفشل، أعد تحميل الصفحة."
@@ -8753,12 +8758,14 @@ msgstr "إنشاء مساحة عمل"
 
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/EarlierActivityControl.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
@@ -8961,12 +8968,6 @@ msgstr "اسم الخريطة"
 #: src/views/DataExplorerApp/QueryResultsError/QueryResultsErrorToggles.tsx
 msgid "Hide SQL"
 msgstr "إخفاء SQL"
-
-#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
-msgid "Permanently delete all consent decisions on this device? This action "
-"cannot be undone, and the log on other devices is not affected."
-msgstr "هل تريد حذف جميع قرارات الموافقة بشكل دائم على هذا الجهاز؟ لا يمكن "
-"التراجع عن هذا الإجراء، وسجل الأجهزة الأخرى غير متأثر."
 
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuFooter.tsx
 msgid "<0>Enter</0> link"
@@ -10355,6 +10356,10 @@ msgstr "عرض إجمالي {measureColumn} حسب الشهر في {datasetName}
 msgid "Keep apart"
 msgstr "إبقاؤها منفصلة"
 
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
+msgid "Could not open the chats on this device"
+msgstr "تعذّر فتح المحادثات على هذا الجهاز"
+
 #. placeholder {0}: operationalState.featureCount
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/ReadyOperationalStatus.tsx
 msgid "{0} no data"
@@ -10957,6 +10962,12 @@ msgstr "لا يحتوي المصدر على صفوف."
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Target values become source values"
 msgstr "تصبح القيم المستهدفة قيم مصدر"
+
+#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
+msgid "Permanently delete your consent decisions on this device? This action "
+"cannot be undone, and the log on other devices is not affected."
+msgstr "هل تريد حذف قرارات الموافقة الخاصة بك على هذا الجهاز نهائيًا؟ لا يمكن "
+"التراجع عن هذا الإجراء، ولن يتأثر السجل على الأجهزة الأخرى."
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReport.tsx
 msgid "Unmapped rows are still counted in this layer's totals. They are "
@@ -12884,6 +12895,10 @@ msgstr "تم حفظ المكان."
 msgid "Dataset failed to load"
 msgstr "فشل تحميل مجموعة البيانات"
 
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
+msgid "Loading your chats"
+msgstr "جارٍ تحميل محادثاتك"
+
 #: shared/copy/avaDataTypeLabel.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
 msgid "Decimal"
@@ -13583,6 +13598,12 @@ msgstr "رسم حر"
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsPage.tsx
 msgid "Settings"
 msgstr "الإعدادات"
+
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
+msgid "This device may still have an update that you started for this case. Try "
+"again before you write a new one. If it keeps failing, reload the page."
+msgstr "قد يحتوي هذا الجهاز على تحديث بدأت كتابته لهذه الحالة. حاول مرة أخرى "
+"قبل كتابة تحديث جديد. إذا استمر الفشل، أعد تحميل الصفحة."
 
 #: src/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation.ts
 msgid "This query uses a column named \"{columnName}\" that isn't in the data."

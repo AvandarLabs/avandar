@@ -13,6 +13,7 @@ import type { ZodSchemaEqualsTypes } from "@avandar/utils/zod";
 const DBReadSchema = z.object({
   id: uuidType<ClarificationAuditEntry.Id>(),
   workspaceId: z.string(),
+  userId: z.string(),
   threadId: z.string().nullable(),
   timestamp: z.number(),
   turnNumber: z.union([z.literal(1), z.literal(2), z.literal(3)]),

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { UserId } from "$/models/User/User.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { LocalDatasetRecords } from "@/clients/datasets/LocalDatasetClient/localDatasetSourceCache";
 
 const mocks = vi.hoisted(() => {
   return { loadCsv: vi.fn() };
@@ -10,18 +11,6 @@ const mocks = vi.hoisted(() => {
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
   return {
     DuckDbClient: { loadCsv: mocks.loadCsv },
-  };
-});
-vi.mock("@/db/dexie/AvaDexie", () => {
-  return {
-    AvaDexie: {
-      DB: {
-        LocalDataset: {
-          update: vi.fn().mockResolvedValue(1),
-          get: vi.fn().mockResolvedValue(undefined),
-        },
-      },
-    },
   };
 });
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
@@ -76,8 +65,13 @@ describe("conversion survives the workspace guard unmount", () => {
         finish = resolve;
       });
     });
+    const records: Pick<LocalDatasetRecords, "update" | "read"> = {
+      update: vi.fn().mockResolvedValue(undefined),
+      read: vi.fn().mockResolvedValue(undefined),
+    };
     const view = render(<Guard />);
     const operation = runBackgroundParquetTranscoding({
+      records: records as LocalDatasetRecords,
       datasetId: "dataset" as DatasetId,
       userId: "user" as UserId,
       workspaceId: "workspace" as Workspace.Id,

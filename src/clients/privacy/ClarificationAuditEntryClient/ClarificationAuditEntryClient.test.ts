@@ -1,8 +1,10 @@
 import "fake-indexeddb/auto";
+import { prop, propEq } from "@avandar/utils";
+import { InMemoryLocalProfiles } from "@sync/src/__tests__/InMemoryLocalProfiles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AvaDexie } from "@/db/dexie/AvaDexie";
+import { LOCAL_STORE_HARNESSES } from "@/clients/localRecords/__tests__/LocalStoreHarnesses";
 import { ClarificationAuditEntryParsers } from "@/models/privacy/ClarificationAuditEntry/ClarificationAuditEntryParsers";
-import { ClarificationAuditEntryClient } from "./ClarificationAuditEntryClient";
+import { createClarificationAuditEntryClient } from "./ClarificationAuditEntryClient";
 import type { ChatClarifyRequest } from "$/types/chat.types";
 import type { ClarificationAuditEntry } from "@/models/privacy/ClarificationAuditEntry/ClarificationAuditEntry";
 
@@ -30,6 +32,7 @@ function _createEntry(
   return {
     id: crypto.randomUUID() as ClarificationAuditEntry.Id,
     workspaceId: "workspace-1",
+    userId: "user-1",
     threadId: null,
     timestamp: NOW,
     turnNumber: 1,
@@ -46,167 +49,176 @@ function _createEntry(
   };
 }
 
-describe("ClarificationAuditEntryClient", () => {
-  beforeEach(async () => {
-    await AvaDexie.DB.ClarificationAuditEntry.clear();
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(NOW);
-  });
+describe.each(LOCAL_STORE_HARNESSES)(
+  "ClarificationAuditEntryClient on $name",
+  (harness) => {
+    let client: ReturnType<typeof createClarificationAuditEntryClient>;
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.useRealTimers();
-  });
+    const getRow = async (id: ClarificationAuditEntry.Id) => {
+      return (await harness.getRows("ClarificationAuditEntry")).find(
+        propEq("id", id),
+      );
+    };
 
-  it("records fixed-option request metadata", async () => {
-    const parserSpy = vi.spyOn(
-      ClarificationAuditEntryParsers,
-      "fromModelInsertToDBInsert",
-    );
-
-    await ClarificationAuditEntryClient.recordShown({
-      workspaceId: "workspace-1",
-      threadId: "thread-1",
-      request: _createRequest(),
+    beforeEach(async () => {
+      await harness.reset();
+      client = createClarificationAuditEntryClient(harness.open("user-1"));
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(NOW);
     });
 
-    expect(await AvaDexie.DB.ClarificationAuditEntry.toArray()).toEqual([
-      expect.objectContaining({
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    });
+
+    it("records fixed-option request metadata", async () => {
+      const parserSpy = vi.spyOn(
+        ClarificationAuditEntryParsers,
+        "fromModelInsertToDBInsert",
+      );
+
+      await client.recordShown({
         workspaceId: "workspace-1",
         threadId: "thread-1",
-        responseShape: "fixed_options_single",
-        optionsCount: 2,
-        questionLengthChars: 37,
-        rationaleProvided: true,
-        timestamp: NOW,
-      }),
-    ]);
-    expect(parserSpy).toHaveBeenCalledOnce();
-  });
+        request: _createRequest(),
+      });
 
-  it("records discovery requests with an unknown option count", async () => {
-    await ClarificationAuditEntryClient.recordShown({
-      workspaceId: "workspace-1",
-      request: _createRequest({
-        responseShape: {
-          kind: "discovery",
-          query: "select distinct region from sales",
-          column: "region",
-          multi: true,
-          candidateValues: ["North"],
+      expect(await harness.getRows("ClarificationAuditEntry")).toEqual([
+        expect.objectContaining({
+          workspaceId: "workspace-1",
+          threadId: "thread-1",
+          responseShape: "fixed_options_single",
+          optionsCount: 2,
+          questionLengthChars: 37,
+          rationaleProvided: true,
+          timestamp: NOW,
+        }),
+      ]);
+      expect(parserSpy).toHaveBeenCalledOnce();
+    });
+
+    it("records discovery requests with an unknown option count", async () => {
+      await client.recordShown({
+        workspaceId: "workspace-1",
+        request: _createRequest({
+          responseShape: {
+            kind: "discovery",
+            query: "select distinct region from sales",
+            column: "region",
+            multi: true,
+            candidateValues: ["North"],
+          },
+        }),
+      });
+
+      expect(await harness.getRows("ClarificationAuditEntry")).toEqual([
+        expect.objectContaining({
+          responseShape: "discovery_multi",
+          optionsCount: null,
+        }),
+      ]);
+    });
+
+    it("settles an outcome with elapsed answer time", async () => {
+      const id = await client.recordShown({
+        workspaceId: "workspace-1",
+        request: _createRequest(),
+      });
+      vi.setSystemTime(NOW + 500);
+      const parserSpy = vi.spyOn(
+        ClarificationAuditEntryParsers,
+        "fromModelUpdateToDBUpdate",
+      );
+
+      await client.recordOutcome({
+        id,
+        outcome: "cancelled",
+      });
+
+      expect(await getRow(id)).toMatchObject({
+        outcome: "cancelled",
+        timeToAnswerMs: 500,
+      });
+      expect(parserSpy).toHaveBeenCalledWith({
+        outcome: "cancelled",
+        timeToAnswerMs: 500,
+      });
+    });
+
+    it("settles an unknown pending entry without elapsed answer time", async () => {
+      const id = crypto.randomUUID() as ClarificationAuditEntry.Id;
+      await harness.seed("ClarificationAuditEntry", [_createEntry({ id })]);
+
+      await client.recordOutcome({
+        id,
+        outcome: "cap_reached",
+      });
+
+      expect(await getRow(id)).toMatchObject({
+        outcome: "cap_reached",
+        timeToAnswerMs: null,
+      });
+    });
+
+    it("lists only workspace entries with newest first", async () => {
+      const parserSpy = vi.spyOn(
+        ClarificationAuditEntryParsers,
+        "fromDBReadToModelRead",
+      );
+      await harness.seed("ClarificationAuditEntry", [
+        _createEntry({ timestamp: NOW - 1 }),
+        _createEntry({ timestamp: NOW - 3 }),
+        _createEntry({ timestamp: NOW - 2 }),
+        _createEntry({ workspaceId: "workspace-2" }),
+      ]);
+
+      expect(
+        (await client.listClarificationLog("workspace-1")).map(
+          prop("timestamp"),
+        ),
+      ).toEqual([NOW - 1, NOW - 2, NOW - 3]);
+      expect(parserSpy).toHaveBeenCalledTimes(3);
+    });
+
+    it("rejects invalid rows read from IndexedDB", async () => {
+      await harness.seed("ClarificationAuditEntry", [
+        {
+          ..._createEntry(),
+          outcome: "invalid",
         },
-      }),
+      ]);
+
+      await expect(client.listClarificationLog("workspace-1")).rejects.toThrow(
+        "[ClarificationAuditEntry:DBReadSchema]",
+      );
     });
 
-    expect(await AvaDexie.DB.ClarificationAuditEntry.toArray()).toEqual([
-      expect.objectContaining({
-        responseShape: "discovery_multi",
-        optionsCount: null,
-      }),
-    ]);
-  });
+    it("does not reject when audit record or outcome writes fail", async () => {
+      const recordWarning = vi
+        .spyOn(console, "warn")
+        .mockImplementation(() => {});
+      const failing = InMemoryLocalProfiles.createFailingStore(
+        harness.open("user-1"),
+      );
+      client = createClarificationAuditEntryClient(failing.store);
+      const add = failing.failNextWrite();
 
-  it("settles an outcome with elapsed answer time", async () => {
-    const id = await ClarificationAuditEntryClient.recordShown({
-      workspaceId: "workspace-1",
-      request: _createRequest(),
+      const id = await client.recordShown({
+        workspaceId: "workspace-1",
+        request: _createRequest(),
+      });
+
+      await harness.seed("ClarificationAuditEntry", [_createEntry({ id })]);
+      const update = failing.failNextWrite();
+      await expect(
+        client.recordOutcome({ id, outcome: "answered" }),
+      ).resolves.toBeUndefined();
+
+      expect(add).toHaveBeenCalledOnce();
+      expect(id).toEqual(expect.any(String));
+      expect(update).toHaveBeenCalledOnce();
+      expect(recordWarning).toHaveBeenCalledTimes(2);
     });
-    vi.setSystemTime(NOW + 500);
-    const parserSpy = vi.spyOn(
-      ClarificationAuditEntryParsers,
-      "fromModelUpdateToDBUpdate",
-    );
-
-    await ClarificationAuditEntryClient.recordOutcome({
-      id,
-      outcome: "cancelled",
-    });
-
-    expect(await AvaDexie.DB.ClarificationAuditEntry.get(id)).toMatchObject({
-      outcome: "cancelled",
-      timeToAnswerMs: 500,
-    });
-    expect(parserSpy).toHaveBeenCalledWith({
-      outcome: "cancelled",
-      timeToAnswerMs: 500,
-    });
-  });
-
-  it("settles an unknown pending entry without elapsed answer time", async () => {
-    const id = crypto.randomUUID() as ClarificationAuditEntry.Id;
-    await AvaDexie.DB.ClarificationAuditEntry.add(_createEntry({ id }));
-
-    await ClarificationAuditEntryClient.recordOutcome({
-      id,
-      outcome: "cap_reached",
-    });
-
-    expect(await AvaDexie.DB.ClarificationAuditEntry.get(id)).toMatchObject({
-      outcome: "cap_reached",
-      timeToAnswerMs: null,
-    });
-  });
-
-  it("lists only workspace entries with newest first", async () => {
-    const parserSpy = vi.spyOn(
-      ClarificationAuditEntryParsers,
-      "fromDBReadToModelRead",
-    );
-    await AvaDexie.DB.ClarificationAuditEntry.bulkAdd([
-      _createEntry({ timestamp: NOW - 1 }),
-      _createEntry({ timestamp: NOW - 3 }),
-      _createEntry({ timestamp: NOW - 2 }),
-      _createEntry({ workspaceId: "workspace-2" }),
-    ]);
-
-    expect(
-      (
-        await ClarificationAuditEntryClient.listClarificationLog("workspace-1")
-      ).map((entry) => {
-        return entry.timestamp;
-      }),
-    ).toEqual([NOW - 1, NOW - 2, NOW - 3]);
-    expect(parserSpy).toHaveBeenCalledTimes(3);
-  });
-
-  it("rejects invalid rows read from IndexedDB", async () => {
-    /* oxlint-disable-next-line avandar/no-double-assertion --
-       the test writes a row whose outcome is outside the
-       ClarificationAuditEntry union on purpose, to prove the IndexedDB read
-       schema rejects it */
-    await AvaDexie.DB.ClarificationAuditEntry.put({
-      ..._createEntry(),
-      outcome: "invalid",
-    } as unknown as ClarificationAuditEntry.T);
-
-    await expect(
-      ClarificationAuditEntryClient.listClarificationLog("workspace-1"),
-    ).rejects.toThrow("[ClarificationAuditEntry:DBReadSchema]");
-  });
-
-  it("does not reject when audit record or outcome writes fail", async () => {
-    const recordWarning = vi
-      .spyOn(console, "warn")
-      .mockImplementation(() => {});
-    const add = vi
-      .spyOn(AvaDexie.DB.ClarificationAuditEntry, "add")
-      .mockRejectedValueOnce(new Error("write failed"));
-
-    const id = await ClarificationAuditEntryClient.recordShown({
-      workspaceId: "workspace-1",
-      request: _createRequest(),
-    });
-
-    const update = vi
-      .spyOn(AvaDexie.DB.ClarificationAuditEntry, "update")
-      .mockRejectedValueOnce(new Error("update failed"));
-    await expect(
-      ClarificationAuditEntryClient.recordOutcome({ id, outcome: "answered" }),
-    ).resolves.toBeUndefined();
-
-    expect(add).toHaveBeenCalledOnce();
-    expect(id).toEqual(expect.any(String));
-    expect(update).toHaveBeenCalledOnce();
-    expect(recordWarning).toHaveBeenCalledTimes(2);
-  });
-});
+  },
+);

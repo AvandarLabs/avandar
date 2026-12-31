@@ -1,5 +1,6 @@
 import { relative } from "node:path";
 import ts from "typescript";
+import { CoverageLocalStore } from "$/sync/CoverageLocalStore.ts";
 import { CoverageOperations } from "$/sync/CoverageOperations.ts";
 import { CoverageSource } from "$/sync/CoverageSource/CoverageSource.ts";
 import type { CoverageContext } from "$/sync/CoverageSource/CoverageSource.ts";
@@ -122,7 +123,14 @@ function _recordDexieCall(options: {
         data: {
           method,
           target: expression,
-          kind: "local",
+          // A version declares the tables of the browser database, and its
+          // upgrade can change or clear their rows. Server calls inside an
+          // upgrade are recorded separately, each with its own kind. The
+          // inventory does not record calls to the browser's file system.
+          kind:
+            method === "defineVersion" || CoverageLocalStore.isInsideStore(node)
+              ? "registered"
+              : "local",
           transport: "dexie",
         },
       }),

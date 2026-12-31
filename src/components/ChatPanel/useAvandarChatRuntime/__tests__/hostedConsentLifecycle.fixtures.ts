@@ -57,6 +57,7 @@ export function mountHostedConsentLifecycle(
 } {
   let runtime: AssistantRuntime | undefined;
   const chatPanelDispatch: LifecycleDispatchMocks = {
+    setOpenChat: vi.fn(),
     setContextTray: vi.fn(),
     setPendingClarification: vi.fn(),
     setPendingCaseTypeDraft: vi.fn(),

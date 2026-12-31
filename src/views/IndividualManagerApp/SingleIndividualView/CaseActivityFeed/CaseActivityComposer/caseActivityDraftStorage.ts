@@ -2,7 +2,10 @@ import {
   isRichTextDocument,
   richTextToPlainText,
 } from "$/models/RichTextDocument/RichTextDocument";
+import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
+import { isSameStoredValue } from "@/components/ChatPanel/isSameStoredValue";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
+import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 
 /**
  * Whose draft, for which case. Drafts are kept per member so two people
@@ -14,29 +17,30 @@ export type CaseActivityDraftScope = Readonly<{
   individualId: string;
 }>;
 
-function _buildDraftKey(scope: CaseActivityDraftScope): string {
-  return `ava:case-activity-draft:${scope.userId}:${scope.workspaceId}:${scope.individualId}`;
+function _getAddress(scope: CaseActivityDraftScope): LocalRecordAddress {
+  const { userId, workspaceId, individualId } = scope;
+  return {
+    owner: { userId, workspaceId },
+    kind: "CaseActivityDraft",
+    rowId: individualId,
+  };
 }
 
-/** The member's unsent update for a case on this device, if any. */
+/**
+ * The member's unsent update for a case on this device, if any. Wait until
+ * the member's records are `ready` in `LocalRecordCaches`.
+ */
 export function loadCaseActivityDraft(
   scope: CaseActivityDraftScope,
 ): RichTextDocument.T | undefined {
-  try {
-    const storedValue = window.localStorage.getItem(_buildDraftKey(scope));
-    if (storedValue === null) {
-      return undefined;
-    }
-    const parsedValue: unknown = JSON.parse(storedValue);
-    return isRichTextDocument(parsedValue) ? parsedValue : undefined;
-  } catch {
-    return undefined;
-  }
+  const stored = LocalRecordCaches.read(_getAddress(scope));
+  return isRichTextDocument(stored) ? stored : undefined;
 }
 
 /**
  * Keeps the member's unsent update for a case on this device, or forgets it
- * once the document has no text left.
+ * once the document has no text left. A draft that storage refuses stays
+ * readable until the member leaves the workspace.
  */
 export function saveCaseActivityDraft(
   scope: CaseActivityDraftScope,
@@ -46,39 +50,27 @@ export function saveCaseActivityDraft(
     clearCaseActivityDraft(scope);
     return;
   }
-  try {
-    window.localStorage.setItem(
-      _buildDraftKey(scope),
-      JSON.stringify(document),
-    );
-  } catch {
-    // Storage can be full or blocked; a lost draft is better than a crash.
-  }
+  void LocalRecordCaches.write(_getAddress(scope), document);
 }
 
 /** Forgets the member's unsent update for a case after it is posted. */
 export function clearCaseActivityDraft(scope: CaseActivityDraftScope): void {
-  try {
-    window.localStorage.removeItem(_buildDraftKey(scope));
-  } catch {
-    // Storage can be blocked; see saveCaseActivityDraft.
-  }
+  void LocalRecordCaches.remove(_getAddress(scope));
 }
 
 /**
  * Forgets the case's draft only if it still holds `postedDocument`, so a
- * newer draft written after the post started survives.
+ * newer draft written after the post started survives. It also works after
+ * the member left the workspace while the update was being posted.
  */
 export function clearCaseActivityDraftIfUnchanged(
   scope: CaseActivityDraftScope,
   postedDocument: RichTextDocument.T,
 ): void {
-  const storedDraft = loadCaseActivityDraft(scope);
-  if (
-    storedDraft !== undefined &&
-    JSON.stringify(storedDraft) !== JSON.stringify(postedDocument)
-  ) {
-    return;
-  }
-  clearCaseActivityDraft(scope);
+  void LocalRecordCaches.remove(_getAddress(scope), (stored) => {
+    return (
+      !isRichTextDocument(stored) ||
+      isSameStoredValue({ left: stored, right: postedDocument })
+    );
+  });
 }

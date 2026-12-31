@@ -6,15 +6,24 @@ import type { ReactNode } from "react";
 
 type Props = {
   onCreate: () => void;
+  isDisabled: boolean;
 };
 
 /**
  * Renders a new case type action and calls onCreate when selected.
  * Use it, for example, to offer creation from a case type home screen.
  */
-export function NewCaseTypeCard({ onCreate }: Readonly<Props>): ReactNode {
+export function NewCaseTypeCard({
+  onCreate,
+  isDisabled,
+}: Readonly<Props>): ReactNode {
   return (
-    <button type="button" className={css.createCard} onClick={onCreate}>
+    <button
+      type="button"
+      className={css.createCard}
+      disabled={isDisabled}
+      onClick={onCreate}
+    >
       <ThemeIcon size={48} radius="xl" color="primary">
         <IconPlus size={28} stroke={1.75} aria-hidden />
       </ThemeIcon>
