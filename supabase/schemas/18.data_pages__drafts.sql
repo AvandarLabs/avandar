@@ -287,7 +287,8 @@ from
   authenticated,
   service_role;
 
-create trigger tr__data_pages__refuse_id_with_pictures after insert on public.data_pages for each row
+create trigger tr__data_pages__refuse_id_with_pictures
+after insert on public.data_pages for each row
 execute function private.data_pages__refuse_id_with_pictures ();
 
 -- Both checks are needed. The first says the role is high enough. The second is
