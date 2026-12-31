@@ -1,9 +1,6 @@
 import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
-import {
-  matchBlockToResult,
-  needsResultColumns,
-} from "@/views/DataPageView/page/filters/useBlockFilterScope/matchBlockToResult";
+import { ChartResultMatch } from "@/views/DataPageView/page/filters/useBlockFilterScope/ChartResultMatch";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
 import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
@@ -35,12 +32,12 @@ export function countUnfollowedBlocks({
 }>): number {
   return blocks.filter((block) => {
     let matched = block;
-    if (needsResultColumns(GadgetDescriptors.openBlock(block))) {
+    if (ChartResultMatch.isNeeded(GadgetDescriptors.openBlock(block))) {
       const result = getResult(block);
       if (!result) {
         return false;
       }
-      matched = matchBlockToResult({ block, result });
+      matched = ChartResultMatch.match({ block, result });
     }
     return BlockFilterScope.get({
       block: matched,

@@ -5353,7 +5353,7 @@ msgstr "تُعيَّن مجموعات البيانات ذات الأعمدة ن�
 msgid "Data scope"
 msgstr "نطاق البيانات"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is {value}."
 msgstr ""
 
@@ -5549,7 +5549,7 @@ msgstr "تمت إضافة {label}"
 msgid "and is also equal to..."
 msgstr "ويساوي أيضًا..."
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is {from} to {to}."
 msgstr ""
 
@@ -10184,7 +10184,7 @@ msgstr "إنشاء مجموعة بيانات مرتبطة"
 msgid "Edit map"
 msgstr "تعديل الخريطة"
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "{count, plural, one {# block did not change.} other {# blocks did not "
 "change.}}"
 msgstr ""
@@ -11314,7 +11314,7 @@ msgstr "تمت إضافة فاصل إلى لوحة المعلومات."
 msgid "Stacked"
 msgstr "متراص"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} contains \"{text}\"."
 msgstr ""
 
@@ -13590,7 +13590,7 @@ msgstr "خيارات متقدمة"
 msgid "The source no longer has this dataset."
 msgstr "لم تعد مجموعة البيانات هذه متوفرة في المصدر."
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "Filters cleared."
 msgstr ""
 
@@ -13906,7 +13906,7 @@ msgstr "تم الوصول إلى الحد الأقصى لمجموعة البيا
 msgid "Install"
 msgstr "تثبيت"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is until {to}."
 msgstr ""
 
@@ -14436,7 +14436,7 @@ msgid "We couldn’t reach address search. Try again or choose a point on the "
 msgstr "تعذّر الوصول إلى خدمة البحث عن العناوين. حاول مرة أخرى أو اختر نقطة على "
 "الخريطة."
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "Filters reset."
 msgstr ""
 
@@ -15220,7 +15220,7 @@ msgstr "فشل في تحديث اسم العرض"
 msgid "Code list"
 msgstr "قائمة الرموز"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is from {from}."
 msgstr ""
 

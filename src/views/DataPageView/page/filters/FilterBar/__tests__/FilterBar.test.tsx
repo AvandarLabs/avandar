@@ -757,3 +757,37 @@ it.each([
     around.style.getPropertyValue("--data-page-filter-bar-height"),
   ).toBe(height);
 });
+
+it("does not say there are no values while a search is loading", async () => {
+  vi.mocked(data.getFieldValues).mockImplementation(async ({ search }) => {
+    if (search === "zza") {
+      await new Promise(() => {});
+    }
+    return { values: search ? [] : ["Kern"], hasMore: false };
+  });
+  _render();
+  await _openChip();
+  await screen.findByRole("option", { name: "Kern" });
+  const search = screen.getByRole("combobox", { name: "Search County" });
+  fireEvent.change(search, { target: { value: "zz" } });
+  expect(await screen.findByText("No values found.")).toBeInTheDocument();
+  fireEvent.change(search, { target: { value: "zza" } });
+  expect(screen.queryByText("No values found.")).not.toBeInTheDocument();
+  await _sleep(400);
+  expect(screen.queryByText("No values found.")).not.toBeInTheDocument();
+});
+
+it("puts a date back when it is left half typed", async () => {
+  _render({
+    filters: [{ ...COUNTY, mode: "date_range" }],
+    choices: { f1: { from: "2019-01-01" } },
+  });
+  fireEvent.click(screen.getByRole("button", { name: /^County, / }));
+  const from = await screen.findByLabelText("From");
+  fireEvent.change(from, { target: { value: "0002-11-01" } });
+  await _sleep(400);
+  expect(from).toHaveValue("0002-11-01");
+  fireEvent.blur(from);
+  expect(from).toHaveValue("2019-01-01");
+  expect(onChoose).not.toHaveBeenCalled();
+});

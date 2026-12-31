@@ -16,7 +16,7 @@ import {
 } from "@/views/DataPageView/page/DataPageEditorSession";
 import { countUnfollowedBlocks } from "@/views/DataPageView/page/filters/countUnfollowedBlocks/countUnfollowedBlocks";
 import { FilterBar } from "@/views/DataPageView/page/filters/FilterBar/FilterBar";
-import { getRowsResult } from "@/views/DataPageView/page/filters/useBlockFilterScope/matchBlockToResult";
+import { ChartResultMatch } from "@/views/DataPageView/page/filters/useBlockFilterScope/ChartResultMatch";
 import { useSourceFields } from "@/views/DataPageView/page/filters/useSourceFields/useSourceFields";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types";
@@ -142,7 +142,7 @@ function _useHeldResult(
   const { user } = ROOT_ROUTE.useRouteContext();
   const client = useQueryClient();
   return (block) => {
-    return getRowsResult(
+    return ChartResultMatch.getRows(
       client.getQueryData<GadgetLoad>(
         makeGadgetResultQueryKey({
           dataKey: data.key,

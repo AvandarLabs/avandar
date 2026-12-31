@@ -5451,7 +5451,7 @@ msgstr "Los conjuntos de datos con las mismas columnas se mapean una sola vez, "
 msgid "Data scope"
 msgstr "Alcance de datos"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is {value}."
 msgstr ""
 
@@ -5649,7 +5649,7 @@ msgstr "Se añadió {label}"
 msgid "and is also equal to..."
 msgstr "y también es igual a..."
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is {from} to {to}."
 msgstr ""
 
@@ -10365,7 +10365,7 @@ msgstr "Crear conjunto de datos vinculado"
 msgid "Edit map"
 msgstr "Editar mapa"
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "{count, plural, one {# block did not change.} other {# blocks did not "
 "change.}}"
 msgstr ""
@@ -11511,7 +11511,7 @@ msgstr "Se agregó un separador a su panel."
 msgid "Stacked"
 msgstr "Apilado"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} contains \"{text}\"."
 msgstr ""
 
@@ -13837,7 +13837,7 @@ msgstr "Opciones avanzadas"
 msgid "The source no longer has this dataset."
 msgstr "El origen ya no contiene este conjunto de datos."
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "Filters cleared."
 msgstr ""
 
@@ -14159,7 +14159,7 @@ msgstr "Se alcanzó el límite de conjuntos de datos de tu plan, por lo que no s
 msgid "Install"
 msgstr "Instalar"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is until {to}."
 msgstr ""
 
@@ -14701,7 +14701,7 @@ msgid "We couldn’t reach address search. Try again or choose a point on the "
 msgstr "No pudimos acceder a la búsqueda de direcciones. Inténtalo de nuevo o "
 "elige un punto en el mapa."
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "Filters reset."
 msgstr ""
 
@@ -15504,7 +15504,7 @@ msgstr "Error al actualizar el nombre para mostrar"
 msgid "Code list"
 msgstr "Lista de códigos"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is from {from}."
 msgstr ""
 

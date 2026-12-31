@@ -4,6 +4,7 @@ import type { FilterableField } from "$/models/DataPage/filters/DataPageFilters/
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 import type { ReactNode } from "react";
 
+/** Tells one field from another, for example as the value of its option. */
 export function getFieldKey(field: Readonly<FilterableField>): string {
   return JSON.stringify(field.target);
 }

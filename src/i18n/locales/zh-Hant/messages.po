@@ -5195,7 +5195,7 @@ msgstr "具有相同欄位的資料集會一起對應一次。"
 msgid "Data scope"
 msgstr "數據範圍"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is {value}."
 msgstr ""
 
@@ -5384,7 +5384,7 @@ msgstr "已新增{label}"
 msgid "and is also equal to..."
 msgstr "並且也等於..."
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is {from} to {to}."
 msgstr ""
 
@@ -9881,7 +9881,7 @@ msgstr "建立連結資料集"
 msgid "Edit map"
 msgstr "編輯地圖"
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "{count, plural, one {# block did not change.} other {# blocks did not "
 "change.}}"
 msgstr ""
@@ -10983,7 +10983,7 @@ msgstr "已將分隔線新增至您的儀表板。"
 msgid "Stacked"
 msgstr "堆疊"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} contains \"{text}\"."
 msgstr ""
 
@@ -13192,7 +13192,7 @@ msgstr "進階選項"
 msgid "The source no longer has this dataset."
 msgstr "來源已不再提供此資料集。"
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "Filters cleared."
 msgstr ""
 
@@ -13495,7 +13495,7 @@ msgstr "已達到您方案的資料集上限，因此無法新增資料集。"
 msgid "Install"
 msgstr "安裝"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is until {to}."
 msgstr ""
 
@@ -14016,7 +14016,7 @@ msgid "We couldn’t reach address search. Try again or choose a point on the "
 "map."
 msgstr "無法連線至地址搜尋服務。請重試或在地圖上選擇一個點。"
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "Filters reset."
 msgstr ""
 
@@ -14778,7 +14778,7 @@ msgstr "更新顯示名稱失敗"
 msgid "Code list"
 msgstr "代碼清單"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is from {from}."
 msgstr ""
 

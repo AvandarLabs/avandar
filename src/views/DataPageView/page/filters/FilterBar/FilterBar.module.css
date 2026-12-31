@@ -58,8 +58,8 @@
 }
 
 /*
- * The value is shortened when room runs out. A name long enough to leave it
- * none is shortened too.
+ * The value gives way first when room runs out. A name is cut only at a fixed
+ * width, never one taken from the chip, which is as wide as its contents.
  */
 .chipLabel,
 .staticChip {
@@ -79,9 +79,10 @@
 
 .label {
   color: var(--mantine-color-neutral-palette-7);
-  flex-shrink: 0;
+  flex: 0 1 auto;
   font-weight: 400;
-  max-inline-size: calc(100% - 9ch);
+  max-inline-size: 140px;
+  min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -89,11 +90,18 @@
 
 .value {
   color: var(--mantine-color-text);
-  min-inline-size: 0;
+  flex: 0 1000 auto;
+  min-inline-size: 3ch;
+}
+
+/* Half-width chips have less room for a long name. */
+.bar[data-limited] .label {
+  max-inline-size: 72px;
 }
 
 .valueInUse {
   color: var(--mantine-color-primary-7);
+  min-inline-size: 4ch;
 }
 
 .dropdown {

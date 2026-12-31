@@ -5431,7 +5431,7 @@ msgstr "Seti za data zilizo na safu wima zilezile hupangiliwa mara moja, "
 msgid "Data scope"
 msgstr "Muktadha wa data"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is {value}."
 msgstr ""
 
@@ -5629,7 +5629,7 @@ msgstr "{label} imeongezwa"
 msgid "and is also equal to..."
 msgstr "na pia ni sawa na..."
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is {from} to {to}."
 msgstr ""
 
@@ -10316,7 +10316,7 @@ msgstr "Unda seti ya data iliyounganishwa"
 msgid "Edit map"
 msgstr "Hariri ramani"
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "{count, plural, one {# block did not change.} other {# blocks did not "
 "change.}}"
 msgstr ""
@@ -11461,7 +11461,7 @@ msgstr "Imeongeza kitenganishi kwenye dashibodi yako."
 msgid "Stacked"
 msgstr "Zilizopangwa kwa tabaka"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} contains \"{text}\"."
 msgstr ""
 
@@ -13773,7 +13773,7 @@ msgstr "Mipangilio ya kina"
 msgid "The source no longer has this dataset."
 msgstr "Chanzo hakina tena mkusanyiko huu wa data."
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "Filters cleared."
 msgstr ""
 
@@ -14091,7 +14091,7 @@ msgstr "Kikomo cha seti za data cha mpango wako kimefikiwa, hivyo seti mpya ya "
 msgid "Install"
 msgstr "Sakinisha"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is until {to}."
 msgstr ""
 
@@ -14627,7 +14627,7 @@ msgid "We couldn’t reach address search. Try again or choose a point on the "
 msgstr "Hatukuweza kufikia huduma ya kutafuta anwani. Jaribu tena au uchague "
 "sehemu kwenye ramani."
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "Filters reset."
 msgstr ""
 
@@ -15422,7 +15422,7 @@ msgstr "Imeshindwa kuboresha jina la kuonyesha"
 msgid "Code list"
 msgstr "Orodha ya misimbo"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is from {from}."
 msgstr ""
 

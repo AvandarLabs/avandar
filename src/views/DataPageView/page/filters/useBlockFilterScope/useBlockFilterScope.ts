@@ -3,11 +3,7 @@ import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/Blo
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
 import { useSourceFields } from "@/views/DataPageView/page/filters/useSourceFields/useSourceFields";
 import { useGadgetResult } from "@/views/DataPageView/gadgets/data/useGadgetResult/useGadgetResult";
-import {
-  getRowsResult,
-  matchBlockToResult,
-  needsResultColumns,
-} from "./matchBlockToResult";
+import { ChartResultMatch } from "./ChartResultMatch";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
@@ -40,9 +36,9 @@ function _useMatchedBlock({
     isReady: isEnabled,
     isReleased: !isEnabled,
   });
-  const result = isPlaceholderData ? undefined : getRowsResult(load);
+  const result = isPlaceholderData ? undefined : ChartResultMatch.getRows(load);
   const copy = useMemo(() => {
-    return result && matchBlockToResult({ block, result });
+    return result && ChartResultMatch.match({ block, result });
   }, [block, result]);
   if (!isEnabled) {
     return { matched: block, isLoading: false };
@@ -87,7 +83,7 @@ export function useBlockFilterScope({
   const result = _useMatchedBlock({
     block,
     data,
-    isEnabled: isFiltering && needsResultColumns(opened),
+    isEnabled: isFiltering && ChartResultMatch.isNeeded(opened),
   });
   const isLoading = source.isLoading || result.isLoading;
   const fields = readsFields ? source.fields : NO_FIELDS;

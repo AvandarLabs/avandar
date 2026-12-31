@@ -54,7 +54,8 @@ function _useOfferedValues({
     limit: ROW_LIMIT,
   });
   if (!isListed) {
-    return found;
+    // A search that typing has not settled on yet is still to be answered.
+    return { ...found, isLoading: found.isLoading || search !== settledSearch };
   }
   const needle = search.toLowerCase();
   const matches = filter.options.filter((value) => {

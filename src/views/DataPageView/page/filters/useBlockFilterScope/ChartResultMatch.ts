@@ -1,7 +1,3 @@
-/**
- * How a chart whose SQL cannot be read is told what it can follow: by the
- * columns of its result without filters.
- */
 import { GadgetSql } from "$/models/DataPage/gadgets/GadgetSql/GadgetSql";
 import { bindChartColumns } from "@/views/DataPageView/gadgets/ChartGadget/bindChartColumns/bindChartColumns";
 import { Logger } from "@/utils/Logger";
@@ -12,8 +8,7 @@ import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { Json } from "$/types/database.types";
 import type { GadgetLoad } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 
-/** A chart whose SQL cannot be read is matched to what it returns. */
-export function needsResultColumns(
+function _isNeeded(
   opened: OpenedGadgetDescriptor | undefined,
 ): boolean {
   return (
@@ -23,8 +18,7 @@ export function needsResultColumns(
   );
 }
 
-/** The rows a load holds, if it holds any. */
-export function getRowsResult(
+function _getRows(
   load: GadgetLoad | undefined,
 ): QueryResult.T | undefined {
   return (
@@ -35,11 +29,7 @@ export function getRowsResult(
     : undefined;
 }
 
-/**
- * A copy of a chart whose stored columns are those of its current result, or
- * the chart as it is when its saved drawing is too incomplete to match.
- */
-export function matchBlockToResult({
+function _match({
   block,
   result,
 }: Readonly<{
@@ -69,3 +59,22 @@ export function matchBlockToResult({
     return block;
   }
 }
+
+/**
+ * Tells what a chart whose SQL cannot be read can follow, by the columns of its
+ * result without filters. For example to narrow such a chart, or to count the
+ * blocks that a filter did not change.
+ */
+export const ChartResultMatch = {
+  /** Whether only the chart's result can tell which fields it has. */
+  isNeeded: _isNeeded,
+
+  /** The rows a load holds, if it holds any. */
+  getRows: _getRows,
+
+  /**
+   * A copy of the chart whose stored columns are those of its result, or the
+   * chart as it is when its saved drawing is too incomplete to match.
+   */
+  match: _match,
+};

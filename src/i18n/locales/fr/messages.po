@@ -5498,7 +5498,7 @@ msgstr "Les jeux de données comportant les mêmes colonnes sont mis en "
 msgid "Data scope"
 msgstr "Portée des données"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is {value}."
 msgstr ""
 
@@ -5697,7 +5697,7 @@ msgstr "{label} ajouté"
 msgid "and is also equal to..."
 msgstr "et est également égal à..."
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is {from} to {to}."
 msgstr ""
 
@@ -10456,7 +10456,7 @@ msgstr "Créer un jeu de données associé"
 msgid "Edit map"
 msgstr "Modifier la carte"
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "{count, plural, one {# block did not change.} other {# blocks did not "
 "change.}}"
 msgstr ""
@@ -11613,7 +11613,7 @@ msgstr "Un séparateur a été ajouté à votre tableau de bord."
 msgid "Stacked"
 msgstr "Empilé"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} contains \"{text}\"."
 msgstr ""
 
@@ -13955,7 +13955,7 @@ msgstr "Options avancées"
 msgid "The source no longer has this dataset."
 msgstr "La source ne contient plus ce jeu de données."
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "Filters cleared."
 msgstr ""
 
@@ -14280,7 +14280,7 @@ msgstr "La limite de jeux de données de votre forfait est atteinte. Impossible 
 msgid "Install"
 msgstr "Installer"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is until {to}."
 msgstr ""
 
@@ -14821,7 +14821,7 @@ msgid "We couldn’t reach address search. Try again or choose a point on the "
 msgstr "Impossible d’accéder à la recherche d’adresses. Réessayez ou choisissez "
 "un point sur la carte."
 
-#: src/views/DataPageView/page/filters/FilterBar/FilterBar.tsx
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncement.ts
 msgid "Filters reset."
 msgstr ""
 
@@ -15624,7 +15624,7 @@ msgstr "Échec de la mise à jour du nom d'affichage"
 msgid "Code list"
 msgstr "Liste de codes"
 
-#: src/views/DataPageView/page/filters/describeFilterTest/describeFilterTest.ts
+#: src/views/DataPageView/page/filters/describeFilterSentence/describeFilterSentence.ts
 msgid "{label} is from {from}."
 msgstr ""
 

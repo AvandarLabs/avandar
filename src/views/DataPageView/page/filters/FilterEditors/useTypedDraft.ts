@@ -6,7 +6,8 @@ const TYPING_PAUSE_MS = 300;
 /**
  * What is being typed into a filter's inputs. It is written after a pause, on
  * blur, or as the inputs close. A value changed from outside, for example by an
- * undo, replaces the draft and whatever was still to be written.
+ * undo, replaces the draft and whatever was still to be written. A draft left
+ * half typed goes back to what the filter holds.
  */
 export function useTypedDraft({
   value,
@@ -53,6 +54,9 @@ export function useTypedDraft({
     },
     finish: () => {
       apply.flush();
+      if (toValue(draft) === undefined) {
+        setDraft(held.current);
+      }
     },
   };
 }

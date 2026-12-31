@@ -45,7 +45,8 @@ export function useFieldValues({
   return {
     values: found?.values ?? NO_VALUES,
     hasMore: found?.hasMore ?? false,
-    isLoading,
+    // The values of an earlier search stand in while the next ones load.
+    isLoading: isLoading || query.isPlaceholderData,
     hasFailed: !found && query.isError,
     retry: () => {
       void query.refetch();
