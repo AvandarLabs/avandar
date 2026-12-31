@@ -9,10 +9,7 @@ import { getAvaPageMetadataFromDashboard } from "@/views/DashboardApp/AvaPage/ut
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import { DashboardEditorContent } from "@/views/DashboardApp/DashboardEditorView/DashboardEditorContent";
-import {
-  createDashboardSaveOrderState,
-  enqueueDashboardSave,
-} from "@/views/DashboardApp/DashboardEditorView/dashboardSaveHelpers";
+import { enqueueDashboardSave } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveHelpers";
 import { useDashboardPuckConfig } from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig";
 import "@puckeditor/core/puck.css";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
@@ -156,7 +153,6 @@ function useSaveDashboard(
   const { dashboard, dashboardTitle, editorData } = options;
   const { id: dashboardId, workspaceId } = dashboard;
   const pendingSavesRef = useRef(new WeakMap<object, PendingSaveSnapshot>());
-  const saveOrderRef = useRef(createDashboardSaveOrderState());
   const appliedSaveSequenceRef = useRef(0);
   const [saveDashboard] = useDashboardSaveMutation({
     dashboard,
@@ -179,7 +175,6 @@ function useSaveDashboard(
         queryClient,
         pendingSavesRef,
         editorSnapshot: editorData,
-        saveOrder: saveOrderRef.current,
         saveDashboard,
         notifySaveFailure,
       });

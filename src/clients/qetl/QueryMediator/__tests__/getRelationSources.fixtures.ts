@@ -68,7 +68,20 @@ vi.mock("@/clients/datasets/source-datasets/XlsxFileDatasetClient", () => {
 });
 
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
-  return { VirtualDatasetClient: _withCacheChain(virtualGetAllMock) };
+  return {
+    VirtualDatasetClient: {
+      ..._withCacheChain(virtualGetAllMock),
+      getAll: virtualGetAllMock,
+      getClientName: () => {
+        return "VirtualDataset";
+      },
+      QueryKeys: {
+        getAll: (filters: unknown) => {
+          return ["VirtualDataset", "getAll", filters];
+        },
+      },
+    },
+  };
 });
 
 vi.mock("@/clients/datasets/source-datasets/OpenDataDatasetClient", () => {

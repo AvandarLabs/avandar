@@ -11,6 +11,7 @@ import { PLACES_MAX_ROWS } from "@/clients/places/places.constants";
 import { VirtualPlacesStore as PlacesStore } from "@/clients/places/VirtualPlacesStore/VirtualPlacesStore";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
+import { clearVirtualDatasetCaches } from "@/lib/datasets/clearVirtualDatasetCaches/clearVirtualDatasetCaches";
 import { Logger } from "@/utils/Logger";
 import {
   notifyError,
@@ -18,7 +19,6 @@ import {
   notifyWarning,
 } from "@/utils/notifications/notify";
 import { createPlacesLayer } from "@/views/GisApp/places/createPlacesLayer/createPlacesLayer";
-import { refreshPlacesDatasetCaches } from "@/views/GisApp/places/refreshPlacesDatasetCaches/refreshPlacesDatasetCaches";
 import { usePlacesErrorMessage } from "@/views/GisApp/places/usePlacesErrorMessage";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -98,7 +98,7 @@ async function _refreshAfterWrite(
   target: Readonly<SignedInPlacesSession & { datasetId: Dataset.Id }>,
 ): Promise<boolean> {
   try {
-    await refreshPlacesDatasetCaches({
+    await clearVirtualDatasetCaches({
       ...target,
       queryClient: AvaQueryClient,
     });

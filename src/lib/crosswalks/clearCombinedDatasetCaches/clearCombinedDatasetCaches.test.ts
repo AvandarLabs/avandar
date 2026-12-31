@@ -6,8 +6,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 
 const mocks = vi.hoisted(() => {
   return {
-    clearCachedDatasetRows: vi.fn(),
-    invalidateDatasetRowQueries: vi.fn(),
+    clearVirtualDatasetCaches: vi.fn(),
     invalidateCrosswalkQueries: vi.fn(() => {
       return Promise.resolve();
     }),
@@ -22,18 +21,12 @@ function _named(name: string) {
   };
 }
 
-vi.mock("@/views/DataManagerApp/DatasetMetaView/clearCachedDatasetRows", () => {
-  return { clearCachedDatasetRows: mocks.clearCachedDatasetRows };
-});
 vi.mock(
-  "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/invalidateDatasetRowQueries",
+  "@/lib/datasets/clearVirtualDatasetCaches/clearVirtualDatasetCaches",
   () => {
-    return { invalidateDatasetRowQueries: mocks.invalidateDatasetRowQueries };
+    return { clearVirtualDatasetCaches: mocks.clearVirtualDatasetCaches };
   },
 );
-vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
-  return { VirtualDatasetClient: _named("VirtualDatasetClient") };
-});
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return { DatasetClient: _named("DatasetClient") };
 });
@@ -61,10 +54,6 @@ const OPTIONS = {
 
 function _seedQueryClient(): QueryClient {
   const queryClient = new QueryClient();
-  queryClient.setQueryData(
-    ["VirtualDatasetClient", "getAll", { where: {} }],
-    [{ rawSql: "old" }],
-  );
   [
     "DatasetClient",
     "DatasetColumnClient",
@@ -81,29 +70,17 @@ describe("clearCombinedDatasetCaches", () => {
     vi.clearAllMocks();
   });
 
-  it("drops this tab's cached rows for the combined dataset", async () => {
-    await clearCombinedDatasetCaches({
-      queryClient: _seedQueryClient(),
-      ...OPTIONS,
-    });
-
-    expect(mocks.clearCachedDatasetRows).toHaveBeenCalledWith(OPTIONS);
-  });
-
-  it("removes cached virtual datasets so the next read fetches the new SQL", async () => {
+  it("clears the rows of the combined dataset and of what is built from it", async () => {
     const queryClient = _seedQueryClient();
     await clearCombinedDatasetCaches({ queryClient, ...OPTIONS });
 
-    expect(
-      queryClient.getQueryData([
-        "VirtualDatasetClient",
-        "getAll",
-        { where: {} },
-      ]),
-    ).toBeUndefined();
+    expect(mocks.clearVirtualDatasetCaches).toHaveBeenCalledWith({
+      queryClient,
+      ...OPTIONS,
+    });
   });
 
-  it("marks the dataset, its columns, its bindings, the crosswalks, and every row query stale", async () => {
+  it("marks the dataset, its columns, its bindings, and the crosswalks stale", async () => {
     const queryClient = _seedQueryClient();
     await clearCombinedDatasetCaches({ queryClient, ...OPTIONS });
 
@@ -117,7 +94,18 @@ describe("clearCombinedDatasetCaches", () => {
     expect(
       queryClient.getQueryState(["DashboardClient", "getAll"])?.isInvalidated,
     ).toBe(false);
-    expect(mocks.invalidateDatasetRowQueries).toHaveBeenCalledWith(queryClient);
+    expect(mocks.invalidateCrosswalkQueries).toHaveBeenCalledWith(queryClient);
+  });
+
+  it("still marks them stale when the rows cannot be cleared", async () => {
+    mocks.clearVirtualDatasetCaches.mockRejectedValueOnce(new Error("offline"));
+    const queryClient = _seedQueryClient();
+    await expect(
+      clearCombinedDatasetCaches({ queryClient, ...OPTIONS }),
+    ).rejects.toThrow("offline");
+    expect(
+      queryClient.getQueryState(["DatasetClient", "getAll"])?.isInvalidated,
+    ).toBe(true);
     expect(mocks.invalidateCrosswalkQueries).toHaveBeenCalledWith(queryClient);
   });
 });

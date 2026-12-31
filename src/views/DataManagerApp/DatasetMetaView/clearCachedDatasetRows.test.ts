@@ -122,6 +122,25 @@ describe("clearCachedDatasetRows", () => {
     });
   });
 
+  it("clears the derived datasets the caller names, each once", async () => {
+    virtualGetAllMock.mockResolvedValue([{ datasetId: LINKED_ID }]);
+
+    await clearCachedDatasetRows({
+      ...OPTIONS,
+      derivedDatasetIds: [LINKED_ID, COMBINED_ID],
+    });
+
+    expect(evictMock).toHaveBeenCalledWith(
+      [
+        { kind: "dataset", id: SHEET_ID },
+        { kind: "dataset", id: LINKED_ID },
+        { kind: "dataset", id: COMBINED_ID },
+      ],
+      PRINCIPAL,
+    );
+    expect(dropLocalDatasetMock).toHaveBeenCalledTimes(3);
+  });
+
   it("finds a crosswalk a dataset joined since the last refresh", async () => {
     await clearCachedDatasetRows(OPTIONS);
     expect(evictMock).toHaveBeenLastCalledWith(

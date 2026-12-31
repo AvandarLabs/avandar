@@ -1,5 +1,6 @@
 import { createModule } from "@avandar/modules";
 import { makePrincipalKeyFromPublicSession } from "$/models/relations/RelationCacheKey/RelationCacheKey";
+import { LocalPublicDatasetRawDataClient } from "@/clients/datasets/LocalPublicDatasetRawDataClient/LocalPublicDatasetRawDataClient";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { QueryMediatorFactory } from "@/clients/qetl/QueryMediator/QueryMediator";
 import { LocalPublicDatasetRelationCache } from "@/clients/qetl/RelationCache/LocalPublicDatasetRelationCache/LocalPublicDatasetRelationCache";
@@ -57,6 +58,32 @@ function _getReferencedPublishedDatasetIds(
   });
 }
 
+function _createPreparePublicDuckDbDatasets(
+  owner: Readonly<{
+    bucket: SnapshotBucketName;
+    dashboardId: Dashboard.Id;
+    snapshotRevision: string;
+  }>,
+) {
+  return async ({
+    datasetIds,
+    datasetDuckDbLease,
+  }: Pick<
+    Parameters<typeof LocalPublicDatasetRawDataClient.loadDatasetsToMemory>[0],
+    "datasetIds" | "datasetDuckDbLease"
+  >) => {
+    await LocalPublicDatasetRawDataClient.loadDatasetsToMemory({
+      ...owner,
+      datasetIds,
+      datasetDuckDbLease,
+    });
+    DatasetDuckDbCoordinator.assertPublicSnapshotDatasetOwners({
+      datasetIds,
+      owner,
+    });
+  };
+}
+
 function _createQetlClient(
   options: Readonly<{
     bucket: SnapshotBucketName;
@@ -98,12 +125,7 @@ function _createQetlClient(
         dashboardId,
         snapshotRevision,
       }),
-      prepareDuckDbDatasets: async ({ datasetIds }) => {
-        DatasetDuckDbCoordinator.assertPublicSnapshotDatasetOwners({
-          datasetIds,
-          owner,
-        });
-      },
+      prepareDuckDbDatasets: _createPreparePublicDuckDbDatasets(owner),
     },
   });
 }
@@ -156,17 +178,10 @@ export type IPublicQetlClient = Module<
 >;
 
 /**
- * Executes SQL only against the immutable snapshot committed by a dashboard.
- *
- * This path deliberately has no workspace membership check, unlike
- * `WorkspaceQuerySession`. It is authorized structurally instead: the reachable
- * dataset ids are exactly the ones `PublicDatasetParquetStorageClient` lists
- * for the requested snapshot revision, `_getReferencedPublishedDatasetIds`
- * intersects the SQL's table references with that list, and
- * `assertPublicSnapshotDatasetOwners` rejects a table loaded by any other
- * snapshot. A dataset outside the snapshot therefore yields nothing, so a
- * membership check would add a second, parallel authorization mechanism
- * without narrowing what this client can read.
+ * Executes dashboard queries against their committed snapshot revision.
+ * The snapshot's published dataset list supplies the allowed relations.
+ * Each query loads its own snapshot under its dataset lease, including when a
+ * live workspace query or another snapshot replaces a shared DuckDB table.
  */
 export const PublicQuerySession = createModule("PublicQuerySession", {
   builder: () => {

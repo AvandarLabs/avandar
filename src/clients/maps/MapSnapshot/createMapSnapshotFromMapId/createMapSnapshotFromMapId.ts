@@ -131,6 +131,7 @@ export async function createMapSnapshotFromMapId(
     mapConfig: inputs.config,
     queryContext: {
       ..._createQueryContext({ avaMap, inputs, jitterSalt }),
+      rebuildVirtualDatasets: true,
       ...(options.assertQueryRelations
         ? { assertQueryRelations: options.assertQueryRelations }
         : {}),

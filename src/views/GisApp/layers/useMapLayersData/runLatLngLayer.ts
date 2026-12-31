@@ -28,6 +28,7 @@ type RunLatLngLayerOptions = {
   stack: readonly MapLayer.T[];
   resolveMetadata: SpatialFilterCompileOptions["resolveMetadata"];
   signal?: AbortSignal;
+  rebuildVirtualDatasets?: boolean;
   assertQueryRelations?: QueryRelationAssertion;
 };
 
@@ -105,6 +106,7 @@ export async function runLatLngLayer(
           rawSql,
           workspaceId: options.workspaceId,
           signal: options.signal,
+          rebuildVirtualDatasets: options.rebuildVirtualDatasets,
           ...(options.assertQueryRelations
             ? { assertQueryRelations: options.assertQueryRelations }
             : {}),

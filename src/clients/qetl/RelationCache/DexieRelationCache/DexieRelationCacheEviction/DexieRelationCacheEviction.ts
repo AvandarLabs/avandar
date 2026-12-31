@@ -1,7 +1,30 @@
 import { RelationRef } from "$/models/relations/RelationRef/RelationRef";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { PrincipalKey } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 import type { RelationCacheEntry } from "$/models/relations/RelationCachePort/RelationCachePort.types";
+
+async function _getVirtualDatasetIdsFromPrincipal(
+  principal: PrincipalKey,
+): Promise<Dataset.Id[]> {
+  const entries = await AvaDexie.DB.RelationCacheEntry.where("principalKey")
+    .equals(principal)
+    .toArray();
+  return [
+    ...new Set(
+      entries
+        .filter((entry) => {
+          return (
+            entry.relationKind === "dataset" &&
+            entry.definitionKind === "virtual_sql"
+          );
+        })
+        .map((entry) => {
+          return entry.tableName as Dataset.Id;
+        }),
+    ),
+  ];
+}
 
 async function _bulkDeleteEntriesAndPayloads(
   identityKeys: readonly string[],
@@ -139,6 +162,9 @@ async function _evictToMakeRoomFor(incomingBytes: number): Promise<void> {
  * payload rows together.
  */
 export const DexieRelationCacheEviction = {
+  /** Lists persisted virtual dataset IDs for a principal. */
+  getVirtualDatasetIdsFromPrincipal: _getVirtualDatasetIdsFromPrincipal,
+
   /**
    * Deletes both rows for every identity key in `identityKeys`. Does **not**
    * open its own transaction: every caller must already be running inside an

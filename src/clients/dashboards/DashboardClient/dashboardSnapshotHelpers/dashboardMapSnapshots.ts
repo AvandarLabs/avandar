@@ -13,6 +13,34 @@ import type {
   SnapshotBucketName,
 } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 
+function _compileMapSnapshot(options: {
+  mapId: AvaMap.Id;
+  workspaceId: Dashboard.T["workspaceId"];
+  loadedMap: LoadedMapQueryInputs | undefined;
+  publishSettings: PublishSettings.T | undefined;
+}): Promise<MapSnapshot> {
+  const { mapId, workspaceId, loadedMap, publishSettings } = options;
+  return createMapSnapshotFromMapId({
+    mapId,
+    workspaceId,
+    ...(loadedMap ? { loadedMap } : {}),
+    ...(loadedMap && publishSettings
+      ? {
+          assertQueryRelations: createPublishQueryAssertion({
+            settings: publishSettings,
+            workspaceId: loadedMap.avaMap.workspaceId,
+            datasets: loadedMap.inputs.datasets,
+            datasetColumns: loadedMap.inputs.datasetColumns,
+            map: {
+              mapId: loadedMap.avaMap.id,
+              name: loadedMap.avaMap.name,
+            },
+          }),
+        }
+      : {}),
+  });
+}
+
 /**
  * Compiles every map a dashboard shows, but only for a public publish. A
  * workspace dashboard renders its maps live for viewers who can open them.
@@ -30,9 +58,13 @@ export async function prepareMapSnapshots(
   if (options.visibility !== "public") {
     return [];
   }
+  const mapIds = DashboardMapBlocks.getMapIds(options.dashboard.config);
+  if (mapIds.length === 0) {
+    return [];
+  }
   const { publishSettings } = options;
   const snapshots: MapSnapshot[] = [];
-  for (const mapId of DashboardMapBlocks.getMapIds(options.dashboard.config)) {
+  for (const mapId of mapIds) {
     const loadedMap = options.inputsByMapId?.get(mapId);
     if (options.inputsByMapId) {
       assertIsDefined(loadedMap, { name: `validated inputs for map ${mapId}` });
@@ -40,24 +72,11 @@ export async function prepareMapSnapshots(
     // Maps compile one at a time so DuckDB holds one map's layers at once.
     // react-doctor-disable-next-line
     snapshots.push(
-      await createMapSnapshotFromMapId({
+      await _compileMapSnapshot({
         mapId,
         workspaceId: options.dashboard.workspaceId,
-        ...(loadedMap ? { loadedMap } : {}),
-        ...(loadedMap && publishSettings
-          ? {
-              assertQueryRelations: createPublishQueryAssertion({
-                settings: publishSettings,
-                workspaceId: loadedMap.avaMap.workspaceId,
-                datasets: loadedMap.inputs.datasets,
-                datasetColumns: loadedMap.inputs.datasetColumns,
-                map: {
-                  mapId: loadedMap.avaMap.id,
-                  name: loadedMap.avaMap.name,
-                },
-              }),
-            }
-          : {}),
+        loadedMap,
+        publishSettings,
       }),
     );
   }

@@ -99,18 +99,8 @@ vi.mock("@avandar/query-hooks", () => {
   };
 });
 
-vi.mock("@avandar/utils", () => {
-  return {
-    isDefined: <Value>(value: Value | undefined): value is Value => {
-      return value !== undefined;
-    },
-    promiseMap: async <Value, Result>(
-      values: readonly Value[],
-      mapper: (value: Value) => Promise<Result>,
-    ) => {
-      return await Promise.all(values.map(mapper));
-    },
-  };
+vi.mock("@avandar/utils", async (importOriginal) => {
+  return { ...(await importOriginal<object>()) };
 });
 
 vi.mock(

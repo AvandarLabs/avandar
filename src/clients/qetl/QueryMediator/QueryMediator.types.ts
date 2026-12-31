@@ -25,6 +25,7 @@ import type {
   ConceptRelationPlan,
   ConceptSpineRestriction,
 } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type { FreshColumnCatalog } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 import type { UnknownObject } from "@avandar/utils";
 
 /** A column whose stored name, type, or values differ from the source data. */
@@ -235,6 +236,12 @@ export type RunQetlQueryOptions = {
    * data to the concept planner, never into the SQL.
    */
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+  /**
+   * Builds every virtual dataset this query reads from its current SQL.
+   * Each execution reads required virtual records directly and stores its
+   * rebuilt rows in the queryable and storage tiers.
+   */
+  rebuildVirtualDatasets?: boolean;
   /** Checks this query's resolved plans and those of its nested queries. */
   assertQueryRelations?: QueryRelationAssertion;
   derivedDatasetId?: Dataset.Id;
@@ -255,6 +262,9 @@ export type QetlRunQuery = {
 
 /** Options for the part of a Qetl query that runs under a held lease. */
 export type RunLeasedQueryOptions = {
+  freshColumnCatalog?: FreshColumnCatalog;
+  /** Current SQL records shared by every nested rebuild in this execution. */
+  freshVirtualRecordsByDatasetId?: Map<Dataset.Id, VirtualDataset.T>;
   datasetDuckDbLease: DatasetDuckDbLease;
   queryDependencies: readonly Dataset.Id[];
   /** Concept relations to register once the datasets they read are loaded. */
@@ -264,6 +274,8 @@ export type RunLeasedQueryOptions = {
   signal?: AbortSignal;
   /** The caller's stated column sets, overriding inference per dataset. */
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
+  /** Builds virtual datasets from their SQL, never from earlier rows. */
+  rebuildVirtualDatasets?: boolean;
   /** Requires virtual sources to execute under this query's assertion. */
   assertQueryRelations?: QueryRelationAssertion;
   derivedDatasetId?: Dataset.Id;

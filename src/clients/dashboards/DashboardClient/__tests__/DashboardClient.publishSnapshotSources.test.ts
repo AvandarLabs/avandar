@@ -99,21 +99,46 @@ vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
   return {
     VirtualDatasetClient: {
-      getOne: vi.fn().mockResolvedValue({ rawSql: "SELECT 1 AS one" }),
+      getClientName: () => {
+        return "VirtualDataset";
+      },
+      QueryKeys: {
+        getAll: (filters: unknown) => {
+          return ["VirtualDataset", "getAll", filters];
+        },
+      },
+      getOne: vi.fn(async () => {
+        return {
+          datasetId: DATASET_ID,
+          rawSql: "SELECT 1 AS one",
+        };
+      }),
     },
   };
 });
 
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
-  return { DatasetClient: { getAll: datasetGetAllMock } };
+  return {
+    DatasetClient: {
+      getAll: datasetGetAllMock,
+    },
+  };
 });
 
 vi.mock("@/clients/datasets/DatasetColumnClient", () => {
-  return { DatasetColumnClient: { getAll: datasetColumnGetAllMock } };
+  return {
+    DatasetColumnClient: {
+      getAll: datasetColumnGetAllMock,
+    },
+  };
 });
 
 vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", () => {
-  return { DictionaryBindingClient: { getAll: bindingGetAllMock } };
+  return {
+    DictionaryBindingClient: {
+      getAll: bindingGetAllMock,
+    },
+  };
 });
 
 vi.mock("@/utils/notifications/notify", () => {

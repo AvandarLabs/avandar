@@ -115,6 +115,15 @@ vi.mock("@/clients/datasets/source-datasets/CsvFileDatasetClient", () => {
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
   return {
     VirtualDatasetClient: {
+      getAll: virtualSourceDatasetGetAllMock,
+      getClientName: () => {
+        return "VirtualDataset";
+      },
+      QueryKeys: {
+        getAll: (filters: unknown) => {
+          return ["VirtualDataset", "getAll", filters];
+        },
+      },
       withCache: () => {
         return {
           withEnsureQueryData: () => {
@@ -129,6 +138,7 @@ vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
 vi.mock("@/clients/datasets/DatasetColumnClient", () => {
   return {
     DatasetColumnClient: {
+      getAll: datasetColumnGetAllMock,
       QueryKeys: {
         getAll: () => {
           return ["DatasetColumnClient", "getAll"];

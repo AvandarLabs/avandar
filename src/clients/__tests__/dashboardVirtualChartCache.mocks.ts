@@ -1,9 +1,11 @@
 /** Module mocks for virtual chart cache publication integration tests. */
 import { vi } from "vitest";
 import { uuid } from "$/lib/uuid";
+import { createVirtualDatasetReads } from "./createVirtualDatasetReads";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { DatasetFilterShape } from "./createVirtualDatasetReads";
 import type {
   createConceptPublicationFixture,
   createMapPublicationFixture,
@@ -13,6 +15,7 @@ import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 
 const mocks = vi.hoisted(() => {
   return {
+    online: true,
     datasets: vi.fn(),
     columns: vi.fn(),
     virtualDatasets: vi.fn(),
@@ -29,6 +32,7 @@ const mocks = vi.hoisted(() => {
     query: vi.fn(),
     loadParquet: vi.fn(),
     loadCsv: vi.fn(),
+    dropTableViewAndFile: vi.fn(),
     tables: vi.fn(),
     claim: vi.fn(),
     commit: vi.fn(),
@@ -46,6 +50,15 @@ const mocks = vi.hoisted(() => {
 /** Shared Vitest mocks for virtual chart cache publication tests. */
 export const virtualChartCacheMocks = mocks;
 
+// Node has no `navigator.onLine`, so it would count as offline.
+vi.mock("@avandar/browser-utils", async (importOriginal) => {
+  return {
+    ...(await importOriginal<typeof import("@avandar/browser-utils")>()),
+    getIsOnline: () => {
+      return virtualChartCacheMocks.online;
+    },
+  };
+});
 vi.mock("@/clients/AuthClient/AuthClient", () => {
   return { AuthClient: { getCurrentSession: virtualChartCacheMocks.session } };
 });
@@ -76,6 +89,15 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
 vi.mock("@lingui/core/macro", () => {
   return {
     msg: (strings: TemplateStringsArray, ...values: unknown[]) => {
+      if (
+        strings[0] ===
+        "Some datasets are not synced online yet or failed to publish. "
+      ) {
+        return {
+          id: "Some datasets are not synced online yet or failed to publish. {errorMessage}",
+          values: { errorMessage: values[0] },
+        };
+      }
       return strings.reduce((acc, part, index) => {
         return `${acc}${part}${String(values[index] ?? "")}`;
       }, "");
@@ -85,43 +107,33 @@ vi.mock("@lingui/core/macro", () => {
 vi.mock("@/utils/notifications/notify", () => {
   return { notifyError: virtualChartCacheMocks.notify };
 });
-vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
+vi.mock(
+  "@/clients/datasets/DatasetClient/DatasetClient",
+  async (importOriginal) => {
+    const { DatasetClient: client } =
+      await importOriginal<
+        typeof import("@/clients/datasets/DatasetClient/DatasetClient")
+      >();
+    const { withQueryHooks } = await import("@avandar/query-hooks");
+    return {
+      DatasetClient: withQueryHooks(
+        { ...client, getAll: virtualChartCacheMocks.datasets },
+        { queryFns: ["getAll"] },
+      ),
+    };
+  },
+);
+vi.mock("@/clients/datasets/DatasetColumnClient", async (importOriginal) => {
+  const { DatasetColumnClient: client } =
+    await importOriginal<
+      typeof import("@/clients/datasets/DatasetColumnClient")
+    >();
+  const { withQueryHooks } = await import("@avandar/query-hooks");
   return {
-    DatasetClient: {
-      getAll: virtualChartCacheMocks.datasets,
-      withCache: () => {
-        return {
-          withEnsureQueryData: () => {
-            return { getAll: virtualChartCacheMocks.datasets };
-          },
-          withFetchQuery: () => {
-            return { getAll: virtualChartCacheMocks.datasets };
-          },
-        };
-      },
-    },
-  };
-});
-vi.mock("@/clients/datasets/DatasetColumnClient", () => {
-  return {
-    DatasetColumnClient: {
-      getAll: virtualChartCacheMocks.columns,
-      QueryKeys: {
-        getAll: () => {
-          return ["DatasetColumnClient", "getAll"];
-        },
-      },
-      withCache: () => {
-        return {
-          withEnsureQueryData: () => {
-            return { getAll: virtualChartCacheMocks.columns };
-          },
-          withFetchQuery: () => {
-            return { getAll: virtualChartCacheMocks.columns };
-          },
-        };
-      },
-    },
+    DatasetColumnClient: withQueryHooks(
+      { ...client, getAll: virtualChartCacheMocks.columns },
+      { queryFns: ["getAll"] },
+    ),
   };
 });
 vi.mock(
@@ -157,17 +169,24 @@ vi.mock("@/clients/datasets/source-datasets/CsvFileDatasetClient", () => {
     },
   };
 });
-vi.mock("@/clients/ontology/ConceptClient", () => {
+vi.mock("@/clients/crosswalks/CrosswalkDatasetClient", () => {
   return {
-    ConceptClient: {
-      withCache: () => {
-        return {
-          withEnsureQueryData: () => {
-            return { getAll: virtualChartCacheMocks.concepts };
-          },
-        };
+    CrosswalkDatasetClient: {
+      getAll: async () => {
+        return [];
       },
     },
+  };
+});
+vi.mock("@/clients/ontology/ConceptClient", async (importOriginal) => {
+  const { ConceptClient: client } =
+    await importOriginal<typeof import("@/clients/ontology/ConceptClient")>();
+  const { withQueryHooks } = await import("@avandar/query-hooks");
+  return {
+    ConceptClient: withQueryHooks(
+      { ...client, getAll: virtualChartCacheMocks.concepts },
+      { queryFns: ["getAll"] },
+    ),
   };
 });
 vi.mock("@/clients/ontology/ConceptAttributeClient", () => {
@@ -195,6 +214,9 @@ vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", async () => {
   return {
     DictionaryBindingClient: {
       ...NO_DICTIONARY_BINDINGS_CLIENT_MODULE.DictionaryBindingClient,
+      getClientName: () => {
+        return "DictionaryBindingClient";
+      },
       getAll: async () => {
         return [];
       },
@@ -220,6 +242,10 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
       runRawQuery: virtualChartCacheMocks.query,
       loadParquet: virtualChartCacheMocks.loadParquet,
       loadCsv: virtualChartCacheMocks.loadCsv,
+      dropTableViewAndFile: virtualChartCacheMocks.dropTableViewAndFile,
+      projectParquetBlob: async ({ parquetBlob }: { parquetBlob: Blob }) => {
+        return parquetBlob;
+      },
       getTableOrViewNames: virtualChartCacheMocks.tables,
     },
   };
@@ -259,37 +285,6 @@ vi.mock(
   },
 );
 
-type FilterShape = {
-  where?: {
-    id?: { in?: readonly string[] };
-    dataset_id?: { in?: readonly string[]; eq?: string };
-  };
-};
-
-function _resetVirtualDatasetMocks(
-  sqlById: ReadonlyMap<Dataset.Id, string>,
-): void {
-  const chartMocks = virtualChartCacheMocks;
-  chartMocks.virtualDatasets.mockImplementation(
-    async (filters?: FilterShape) => {
-      return [...sqlById]
-        .filter(([id]) => {
-          return (
-            !filters?.where?.dataset_id?.in ||
-            filters.where.dataset_id.in.includes(id)
-          );
-        })
-        .map(([datasetId, rawSql]) => {
-          return { datasetId, rawSql };
-        });
-    },
-  );
-  chartMocks.virtualDataset.mockImplementation(async (filters: FilterShape) => {
-    const datasetId = filters.where?.dataset_id?.eq as Dataset.Id;
-    return { datasetId, rawSql: sqlById.get(datasetId) };
-  });
-}
-
 function _resetDatasetAndVirtualMocks({
   allDatasets,
   allColumns,
@@ -300,25 +295,31 @@ function _resetDatasetAndVirtualMocks({
   sqlById: ReadonlyMap<Dataset.Id, string>;
 }>): void {
   const chartMocks = virtualChartCacheMocks;
-  chartMocks.datasets.mockImplementation(async (filters?: FilterShape) => {
-    const sources = filters?.where?.dataset_id?.in;
-    return sources
-      ? sources.map((datasetId) => {
-          return { datasetId };
-        })
-      : allDatasets.filter(({ id }) => {
-          return !filters?.where?.id?.in || filters.where.id.in.includes(id);
-        });
-  });
-  chartMocks.columns.mockImplementation(async (filters?: FilterShape) => {
-    return allColumns.filter((column) => {
-      return (
-        !filters?.where?.dataset_id?.in ||
-        filters.where.dataset_id.in.includes(column.datasetId)
-      );
-    });
-  });
-  _resetVirtualDatasetMocks(sqlById);
+  chartMocks.datasets.mockImplementation(
+    async (filters?: DatasetFilterShape) => {
+      const sources = filters?.where?.dataset_id?.in;
+      return sources
+        ? sources.map((datasetId) => {
+            return { datasetId };
+          })
+        : allDatasets.filter(({ id }) => {
+            return !filters?.where?.id?.in || filters.where.id.in.includes(id);
+          });
+    },
+  );
+  chartMocks.columns.mockImplementation(
+    async (filters?: DatasetFilterShape) => {
+      return allColumns.filter((column) => {
+        return (
+          !filters?.where?.dataset_id?.in ||
+          filters.where.dataset_id.in.includes(column.datasetId)
+        );
+      });
+    },
+  );
+  const virtualReads = createVirtualDatasetReads(sqlById);
+  chartMocks.virtualDatasets.mockImplementation(virtualReads.getAll);
+  chartMocks.virtualDataset.mockImplementation(virtualReads.getOne);
 }
 
 type ResetVirtualChartCacheMocksOptions = {
@@ -358,18 +359,13 @@ function _resetPublishTransitionMocks(
 }
 
 /** Resets all virtual chart cache publication mocks for one test run. */
-export function resetVirtualChartCacheMocks({
-  allDatasets,
-  allColumns,
-  sqlById,
-  concept,
-  conceptId,
-  root,
-  rootDataset,
-  claim,
-}: Readonly<ResetVirtualChartCacheMocksOptions>): void {
-  _resetDatasetAndVirtualMocks({ allDatasets, allColumns, sqlById });
-  _resetPublishTransitionMocks(claim);
+export function resetVirtualChartCacheMocks(
+  options: Readonly<ResetVirtualChartCacheMocksOptions>,
+): void {
+  const { concept, conceptId, root, rootDataset } = options;
+  virtualChartCacheMocks.online = true;
+  _resetDatasetAndVirtualMocks(options);
+  _resetPublishTransitionMocks(options.claim);
   const chartMocks = virtualChartCacheMocks;
   chartMocks.attributes.mockResolvedValue(
     concept.conceptAttributes.map((attribute) => {

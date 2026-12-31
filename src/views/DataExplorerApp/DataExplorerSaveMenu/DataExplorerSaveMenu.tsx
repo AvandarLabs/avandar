@@ -1,11 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Menu, Tooltip } from "@mantine/core";
-import { IconChevronDown, IconInfoCircle } from "@tabler/icons-react";
+import { Button, Menu } from "@mantine/core";
+import { IconChevronDown } from "@tabler/icons-react";
 import { useState } from "react";
 import { NuxAnchors } from "@/components/Nux/NuxAnchors/NuxAnchors";
 import { useNuxExplorerSaveMenu } from "@/components/Nux/NuxTour/useNuxExplorerSaveMenu";
 import { DataExplorerOpenDatasetMenuItems } from "@/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems";
 import { DataExplorerSaveAsMenuItems } from "@/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveAsMenuItems";
+import { RunQueryFirstHint } from "@/views/DataExplorerApp/DataExplorerSaveMenu/RunQueryFirstHint";
+import { useSaveOverDataset } from "@/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { UnknownDataFrame } from "@avandar/utils";
 import type { ReactNode } from "react";
@@ -18,6 +20,10 @@ type Props = {
   workspaceSlug: string;
 };
 
+function isSaveDisabled(props: Readonly<Props>): boolean {
+  return props.queryResultData.length === 0 || props.savableSql === undefined;
+}
+
 /**
  * The Data Explorer toolbar's Save dropdown.
  *
@@ -27,14 +33,11 @@ type Props = {
 export function DataExplorerSaveMenu(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { shouldHoldOpen, shouldForceCreateMode } = useNuxExplorerSaveMenu();
+  const [saveOverDataset, isSavingOver] = useSaveOverDataset();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const isSaveDisabled =
-    props.queryResultData.length === 0 || props.savableSql === undefined;
   const runAQueryFirstHint =
     props.savableSql === undefined ? (
-      <Tooltip label={t`Run a query first.`}>
-        <IconInfoCircle size={16} />
-      </Tooltip>
+      <RunQueryFirstHint label={t`Run a query first.`} />
     ) : null;
   return (
     <Menu
@@ -56,11 +59,14 @@ export function DataExplorerSaveMenu(props: Readonly<Props>): ReactNode {
         </Button>
       </Menu.Target>
       <Menu.Dropdown>
-        <DataExplorerOpenDatasetMenuItems />
+        <DataExplorerOpenDatasetMenuItems
+          saveOverDataset={saveOverDataset}
+          isSavingOver={isSavingOver}
+        />
         <DataExplorerSaveAsMenuItems
           {...props}
           savableSql={props.savableSql ?? ""}
-          isSaveDisabled={isSaveDisabled}
+          isSaveDisabled={isSaveDisabled(props)}
           runAQueryFirstHint={runAQueryFirstHint}
           shouldForceCreateMode={shouldForceCreateMode}
         />

@@ -14,7 +14,9 @@ import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { OpenDataDatasetClient } from "@/clients/datasets/source-datasets/OpenDataDatasetClient";
+import { syncCachedVirtualDatasetRecords } from "@/clients/datasets/source-datasets/syncCachedVirtualDatasetRecords/syncCachedVirtualDatasetRecords";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { CircularVirtualDatasetDependencyError } from "@/clients/qetl/QueryMediator/CircularVirtualDatasetDependencyError";
 import { getColumnReplacementsFromColumns } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
@@ -49,6 +51,7 @@ async function _runWorkspaceSnapshotQuery(
     rawSql: materializedSql,
     workspaceId: options.workspaceId,
     returnType: "parquet",
+    rebuildVirtualDatasets: true,
     ...(options.assertQueryRelations
       ? {
           assertQueryRelations: options.assertQueryRelations,
@@ -81,6 +84,7 @@ async function _getVirtualDatasetSnapshotBlob(
     where("dataset_id", "eq", options.dataset.id),
   );
   assertIsDefined(virtualDataset, { name: "virtualDataset" });
+  syncCachedVirtualDatasetRecords(AvaQueryClient, [virtualDataset]);
   return await _runWorkspaceSnapshotQuery({
     ...options,
     baseSelectExpr: virtualDataset.rawSql,
@@ -131,13 +135,9 @@ async function _getSnapshotDatasetBlob(
       return _getVirtualDatasetSnapshotBlob(options);
     })
     .with("google_sheets", "postgres_table", () => {
-      // Acquired live at query time, so there is no parquet in Storage to
-      // copy: every slice is read through the workspace query.
       return _queryDatasetSnapshotBlob(options);
     })
     .with("csv_file", "xlsx_file", "pdf_file", () => {
-      // A whole-dataset slice with no renamed or cast column is copied from
-      // the parquet already stored for the upload; anything else is queried.
       return canCopyStoredParquet
         ? DatasetParquetStorageClient.downloadDataset({
             workspaceId: options.workspaceId,
@@ -151,20 +151,17 @@ async function _getSnapshotDatasetBlob(
         ? _downloadOpenDataSnapshot(dataset)
         : _queryDatasetSnapshotBlob(options);
     })
-    // Exhaustive, so a new source type has to choose where its rows come from.
     .exhaustive();
 }
-
 async function _uploadDatasetSnapshot(
   options: Readonly<UploadDatasetSnapshotOptions>,
 ): Promise<void> {
-  const parquetBlob = await _getSnapshotDatasetBlob(options);
   await PublicDatasetParquetStorageClient.uploadDataset({
     bucket: options.bucket,
     dashboardId: options.dashboardId,
     snapshotRevision: options.snapshotRevision,
     datasetId: options.dataset.id,
-    parquetBlob,
+    parquetBlob: await _getSnapshotDatasetBlob(options),
   });
 }
 
@@ -327,12 +324,19 @@ async function _uploadOneDashboardSnapshot({
 }
 
 function _notifyUploadFailure(error: unknown): void {
-  const errorMessage = error instanceof Error ? error.message : String(error);
+  const errorMessage =
+    error instanceof CircularVirtualDatasetDependencyError
+      ? ""
+      : error instanceof Error
+        ? error.message
+        : String(error);
   notifyError({
     title: i18n._(msg`Unable to publish dashboard`),
-    message: i18n._(
-      msg`Some datasets are not synced online yet or failed to publish. ${errorMessage}`,
-    ),
+    message: i18n
+      ._(
+        msg`Some datasets are not synced online yet or failed to publish. ${errorMessage}`,
+      )
+      .trim(),
   });
 }
 
@@ -363,31 +367,14 @@ async function _uploadDashboardSnapshots(
 export async function uploadPreparedSnapshots(
   options: Readonly<StagePublishSnapshotOptions & { snapshotRevision: string }>,
 ): Promise<void> {
-  if (options.prepared.datasetIds.length === 0) {
+  const { prepared } = options;
+  if (prepared.datasetIds.length === 0) {
     return;
-  }
-  if (options.prepared.derivedSnapshotAssertionContext) {
-    // Refresh definitions before the concurrent dataset uploads start.
-    AvaQueryClient.removeQueries({
-      queryKey: [VirtualDatasetClient.getClientName()],
-    });
   }
   options.logger.log("Copying dataset parquet blobs to the snapshot bucket", {
     dashboardId: options.dashboard.id,
-    dependentDatasetIds: options.prepared.datasetIds,
+    dependentDatasetIds: prepared.datasetIds,
     uploadBucket: options.bucket,
   });
-  await _uploadDashboardSnapshots({
-    bucket: options.bucket,
-    dashboard: options.dashboard,
-    datasetIdsWithColumnReplacements:
-      options.prepared.datasetIdsWithColumnReplacements,
-    datasets: options.prepared.datasets,
-    logger: options.logger,
-    slices: options.prepared.slices,
-    plansByDataset: options.prepared.plansByDataset,
-    snapshotRevision: options.snapshotRevision,
-    derivedSnapshotAssertionContext:
-      options.prepared.derivedSnapshotAssertionContext,
-  });
+  await _uploadDashboardSnapshots({ ...options, ...prepared });
 }

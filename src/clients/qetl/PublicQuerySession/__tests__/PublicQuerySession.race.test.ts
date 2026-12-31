@@ -289,7 +289,7 @@ describe("public snapshot DuckDB coordination", () => {
     expect(state.loadedRevision).toBe(SECOND_REVISION);
   });
 
-  it("rejects revision A after revision B owns the bare table", async () => {
+  it("reloads revision A after revision B owns the bare table", async () => {
     vi.resetModules();
     const state: SnapshotState = {
       hasSecondLoadStarted: false,
@@ -313,7 +313,59 @@ describe("public snapshot DuckDB coordination", () => {
         visibility: "public",
         snapshotRevision: FIRST_REVISION,
       }),
-    ).rejects.toThrow("snapshot tables changed before query execution");
-    expect(runQueryMock).not.toHaveBeenCalled();
+    ).resolves.toEqual({ data: [{ snapshotRevision: FIRST_REVISION }] });
+    expect(runQueryMock).toHaveBeenCalledOnce();
+  });
+});
+
+it("reads a workspace-published chart's snapshot after a live map reads the same dataset", async () => {
+  vi.resetModules();
+  const state: SnapshotState = {
+    hasSecondLoadStarted: false,
+    loadedRevision: undefined,
+  };
+  _configureSnapshotStorage(state);
+  const executeChart = vi.fn(async () => {
+    return { data: [{ snapshotRevision: state.loadedRevision }] };
+  });
+  _configureCoordinatedQuery(executeChart);
+  const { LocalPublicDatasetRawDataClient, PublicQuerySession } =
+    await _getPublicSnapshotClients();
+  const { DatasetDuckDbCoordinator } =
+    await import("@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator");
+  await LocalPublicDatasetRawDataClient.loadDatasetsToMemory({
+    bucket: "published-private",
+    dashboardId: DASHBOARD_ID,
+    datasetIds: [DATASET_ID],
+    snapshotRevision: FIRST_REVISION,
+  });
+  const liveMapRows =
+    await DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
+      datasetIds: [DATASET_ID],
+      operation: async (datasetDuckDbLease) => {
+        await dropTableViewAndFileMock({
+          tableOrViewName: DATASET_ID,
+          datasetDuckDbLease,
+        });
+        DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(DATASET_ID);
+        state.loadedRevision = "live map rows";
+        return [{ snapshotRevision: state.loadedRevision }];
+      },
+    });
+  expect(liveMapRows).toEqual([{ snapshotRevision: "live map rows" }]);
+  await expect(
+    PublicQuerySession.runQuery({
+      rawSql: `SELECT * FROM "${DATASET_ID}"`,
+      dashboardId: DASHBOARD_ID,
+      visibility: "workspace",
+      snapshotRevision: FIRST_REVISION,
+    }),
+  ).resolves.toEqual({ data: [{ snapshotRevision: FIRST_REVISION }] });
+  expect(executeChart).toHaveBeenCalledOnce();
+  expect(fetchPublicDatasetToIndexedDBMock).toHaveBeenLastCalledWith({
+    bucket: "published-private",
+    dashboardId: DASHBOARD_ID,
+    datasetId: DATASET_ID,
+    snapshotRevision: FIRST_REVISION,
   });
 });

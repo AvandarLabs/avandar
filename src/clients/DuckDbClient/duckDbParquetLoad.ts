@@ -1,6 +1,7 @@
-import { promiseMapSequential } from "@avandar/utils";
+import { objectFilter, promiseMapSequential } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { uuid } from "$/lib/uuid";
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { registerParquetFile } from "@/clients/DuckDbClient/duckDbFileRegistry";
@@ -36,26 +37,21 @@ type ProjectionClauses = Readonly<{
 async function _createParquetView(
   options: ViewLoadContext & ProjectionClauses,
 ): Promise<void> {
-  await options.conn.query("SET enable_external_file_cache = false");
-  try {
-    await options.client.runRawQuery(
-      `CREATE VIEW IF NOT EXISTS "$tableName$" AS
+  await options.client.runRawQuery(
+    `CREATE VIEW IF NOT EXISTS "$tableName$" AS
     SELECT * $excludeClause$ $replaceClause$
     FROM read_parquet("$tableName$")`,
-      {
-        conn: options.conn,
-        datasetDuckDbLease: options.datasetDuckDbLease,
-        [TRUSTED_INTERNAL_SQL]: true,
-        params: {
-          tableName: options.tableName,
-          replaceClause: options.replaceClause,
-          excludeClause: options.excludeClause,
-        },
+    {
+      conn: options.conn,
+      datasetDuckDbLease: options.datasetDuckDbLease,
+      [TRUSTED_INTERNAL_SQL]: true,
+      params: {
+        tableName: options.tableName,
+        replaceClause: options.replaceClause,
+        excludeClause: options.excludeClause,
       },
-    );
-  } finally {
-    await options.conn.query("SET enable_external_file_cache = true");
-  }
+    },
+  );
 }
 
 /**
@@ -116,6 +112,36 @@ async function _dropAuxiliaryView(
   });
 }
 
+/** Keeps replacements for columns present in the registered Parquet file. */
+async function _getColumnReplacementsInFile(
+  options: ViewLoadContext &
+    Readonly<{
+      columnReplacements: DuckDbLoadParquetOptions["columnReplacements"];
+    }>,
+): Promise<DuckDbLoadParquetOptions["columnReplacements"]> {
+  const { columnReplacements } = options;
+  if (!columnReplacements || Object.keys(columnReplacements).length === 0) {
+    return columnReplacements;
+  }
+  const { data } = await options.client.runRawQuery<{ column_name: string }>(
+    `DESCRIBE SELECT * FROM read_parquet("$tableName$")`,
+    {
+      conn: options.conn,
+      datasetDuckDbLease: options.datasetDuckDbLease,
+      params: { tableName: options.tableName },
+      [TRUSTED_INTERNAL_SQL]: true,
+    },
+  );
+  const columnNames = new Set(
+    data.map((row) => {
+      return foldSqlIdentifier(row.column_name);
+    }),
+  );
+  return objectFilter(columnReplacements, (columnName) => {
+    return columnNames.has(foldSqlIdentifier(columnName));
+  });
+}
+
 /**
  * Reads, from the registered file, the values each ordered column's
  * conversion keeps beside its labels, by original column name. They
@@ -159,26 +185,32 @@ async function _createRelationViews(
   options: ViewLoadContext &
     Readonly<{
       columnReplacements: DuckDbLoadParquetOptions["columnReplacements"];
+      filtersColumnReplacementsToFile?: boolean;
     }>,
 ): Promise<void> {
-  const { columnReplacements, ...context } = options;
-  const keptValuesByColumn = await _readKeptEnumValues(options);
+  const columnReplacements = options.filtersColumnReplacementsToFile
+    ? await _getColumnReplacementsInFile(options)
+    : options.columnReplacements;
+  const keptValuesByColumn = await _readKeptEnumValues({
+    ...options,
+    columnReplacements,
+  });
   const projectionClauses = getParquetProjectionClauses(columnReplacements, {
     keptValuesByColumn,
   });
-  await _createParquetView({ ...context, ...projectionClauses });
-  const rowsViewName = getRowNumberedViewName(context.tableName);
-  await _dropAuxiliaryView({ ...context, viewName: rowsViewName });
+  await _createParquetView({ ...options, ...projectionClauses });
+  const rowsViewName = getRowNumberedViewName(options.tableName);
+  await _dropAuxiliaryView({ ...options, viewName: rowsViewName });
   await _createAuxiliaryView({
-    ...context,
+    ...options,
     ...projectionClauses,
     viewName: rowsViewName,
     readParquetOptions: ", file_row_number = true",
   });
-  const rawViewName = getRawValuesViewName(context.tableName);
-  await _dropAuxiliaryView({ ...context, viewName: rawViewName });
+  const rawViewName = getRawValuesViewName(options.tableName);
+  await _dropAuxiliaryView({ ...options, viewName: rawViewName });
   await _createAuxiliaryView({
-    ...context,
+    ...options,
     ...getParquetProjectionClauses(columnReplacements, {
       omitsValueMappings: true,
     }),
@@ -230,13 +262,20 @@ export async function loadParquetIntoDuckDb(
 
   const conn = await client.connect();
   try {
-    await _createRelationViews({
-      client,
-      conn,
-      datasetDuckDbLease: options.datasetDuckDbLease,
-      tableName,
-      columnReplacements,
-    });
+    await conn.query("SET enable_external_file_cache = false");
+    try {
+      await _createRelationViews({
+        client,
+        conn,
+        datasetDuckDbLease: options.datasetDuckDbLease,
+        tableName,
+        columnReplacements,
+        filtersColumnReplacementsToFile:
+          options.filtersColumnReplacementsToFile,
+      });
+    } finally {
+      await conn.query("SET enable_external_file_cache = true");
+    }
     return await _getParquetLoadResult({
       client,
       tableName,

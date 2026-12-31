@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => {
     readPlaces: vi.fn(),
     writePlaces: vi.fn(),
     createPlacesDataset: vi.fn(),
-    refreshPlacesDatasetCaches: vi.fn(),
+    clearVirtualDatasetCaches: vi.fn(),
     notifyError: vi.fn(),
     notifySuccess: vi.fn(),
     notifyWarning: vi.fn(),
@@ -35,9 +35,9 @@ vi.mock("@/clients/places/VirtualPlacesStore/VirtualPlacesStore", () => {
 });
 
 vi.mock(
-  "@/views/GisApp/places/refreshPlacesDatasetCaches/refreshPlacesDatasetCaches",
+  "@/lib/datasets/clearVirtualDatasetCaches/clearVirtualDatasetCaches",
   () => {
-    return { refreshPlacesDatasetCaches: mocks.refreshPlacesDatasetCaches };
+    return { clearVirtualDatasetCaches: mocks.clearVirtualDatasetCaches };
   },
 );
 
@@ -134,7 +134,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.readPlaces.mockResolvedValue([] satisfies PlaceRow[]);
   mocks.writePlaces.mockResolvedValue(undefined);
-  mocks.refreshPlacesDatasetCaches.mockResolvedValue(undefined);
+  mocks.clearVirtualDatasetCaches.mockResolvedValue(undefined);
 });
 
 describe("usePlacesActions", () => {
@@ -144,9 +144,9 @@ describe("usePlacesActions", () => {
       result.current.savePlace(PLACE_INPUT);
     });
     await waitFor(() => {
-      expect(mocks.refreshPlacesDatasetCaches).toHaveBeenCalledOnce();
+      expect(mocks.clearVirtualDatasetCaches).toHaveBeenCalledOnce();
     });
-    const [refreshOptions] = mocks.refreshPlacesDatasetCaches.mock.calls[0]!;
+    const [refreshOptions] = mocks.clearVirtualDatasetCaches.mock.calls[0]!;
     expect(refreshOptions.datasetId).toBe(DATASET_ID);
     // Identity, not equality: a QueryClient keeps its state in private
     // fields, so any two clients compare as deeply equal.
@@ -212,7 +212,7 @@ describe("usePlacesActions", () => {
   });
 
   it("reports a save as done when only the map refresh fails", async () => {
-    mocks.refreshPlacesDatasetCaches.mockRejectedValue(new Error("stale"));
+    mocks.clearVirtualDatasetCaches.mockRejectedValue(new Error("stale"));
     const app = _createApp();
     const result = _renderActions(app);
     act(() => {
@@ -230,7 +230,7 @@ describe("usePlacesActions", () => {
     mocks.readPlaces.mockResolvedValue([
       { ...PLACE_INPUT, placeId: "place-1" },
     ] satisfies PlaceRow[]);
-    mocks.refreshPlacesDatasetCaches.mockRejectedValue(new Error("stale"));
+    mocks.clearVirtualDatasetCaches.mockRejectedValue(new Error("stale"));
     const result = _renderActions();
     act(() => {
       _getFeatureActions(result).onDelete({

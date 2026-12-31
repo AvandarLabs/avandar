@@ -128,6 +128,7 @@ describe("createMapSnapshotFromMapId", () => {
           datasets: [],
           datasetColumns: [],
           jitterSalt: MAP_SALT,
+          rebuildVirtualDatasets: true,
         },
       }),
     );

@@ -5,9 +5,7 @@ import { getLimitedDerivedDatasetSources } from "$/models/DataPage/publishing/ge
 import { planPublishDatasets } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import { getDatasetReadsFromSql } from "@/clients/dashboards/getDerivedDatasetReads/getDatasetReadsFromSql";
-import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
-import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type {
   PublishDatasetRead,
   PublishMap,
@@ -162,9 +160,6 @@ function _assertMapPublishReads({
 export function createPublishQueryAssertion(
   options: Readonly<PublishQueryAssertionOptions>,
 ): QueryRelationAssertion {
-  AvaQueryClient.removeQueries({
-    queryKey: [VirtualDatasetClient.getClientName()],
-  });
   const { columnsByDataset, availableColumnsByDatasetId, getDataset } =
     _buildAssertionLookup(options);
   return (check) => {

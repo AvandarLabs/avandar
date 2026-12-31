@@ -61,6 +61,8 @@ export type DuckDbLoadParquetOptions = {
       originalCopyDataType?: DuckDbDataType;
     }
   >;
+  /** Filters replacements to the file's headers for full virtual results. */
+  filtersColumnReplacementsToFile?: boolean;
   datasetDuckDbLease?: DatasetDuckDbLease;
 };
 

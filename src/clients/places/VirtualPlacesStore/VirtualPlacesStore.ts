@@ -151,7 +151,7 @@ function usePlacesDatasetIds(
 /**
  * A places dataset stored as a virtual dataset whose `raw_sql` is a `VALUES`
  * list. Every write replaces the whole list; callers drop cached copies of
- * the rows afterwards (see `refreshPlacesDatasetCaches`). Reads and writes
+ * the rows afterwards (see `clearVirtualDatasetCaches`). Reads and writes
  * throw `PlacesNotEditableError` when the dataset cannot be edited as places.
  */
 export const VirtualPlacesStore: PlacesStore = {

@@ -1,3 +1,4 @@
+import { getIsOnline } from "@avandar/browser-utils";
 import { where } from "@avandar/utils";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -18,17 +19,72 @@ export function makeVirtualRelationDefinition(
   return { kind: VIRTUAL_SQL_DEFINITION_KIND, text: rawSql };
 }
 
+function _rememberVirtualRecord({
+  datasetIds,
+  rawSqlByDatasetId,
+  data,
+}: Readonly<{
+  datasetIds: readonly Dataset.Id[];
+  rawSqlByDatasetId: Map<Dataset.Id, string>;
+  data: unknown;
+}>): void {
+  const records = Array.isArray(data) ? data : [data];
+  records.forEach((record: unknown) => {
+    if (
+      record === null ||
+      typeof record !== "object" ||
+      !("datasetId" in record) ||
+      !("rawSql" in record) ||
+      typeof record.rawSql !== "string"
+    ) {
+      return;
+    }
+    const datasetId = record.datasetId as Dataset.Id;
+    if (datasetIds.includes(datasetId) && !rawSqlByDatasetId.has(datasetId)) {
+      rawSqlByDatasetId.set(datasetId, record.rawSql);
+    }
+  });
+}
+
+function _getCachedVirtualDefinitions(
+  datasetIds: readonly Dataset.Id[],
+): Record<string, LogicalDefinition> {
+  const rawSqlByDatasetId = new Map<Dataset.Id, string>();
+  if (VirtualDatasetClient.QueryKeys?.getAll) {
+    datasetIds.forEach((id) => {
+      _rememberVirtualRecord({
+        datasetIds,
+        rawSqlByDatasetId,
+        data: AvaQueryClient.getQueryData(
+          VirtualDatasetClient.QueryKeys.getAll(
+            where("dataset_id", "in", [id]),
+          ),
+        ),
+      });
+    });
+  }
+  if (VirtualDatasetClient.getClientName) {
+    AvaQueryClient.getQueryCache()
+      .findAll({ queryKey: [VirtualDatasetClient.getClientName()] })
+      .forEach((query) => {
+        _rememberVirtualRecord({
+          datasetIds,
+          rawSqlByDatasetId,
+          data: query.state.data,
+        });
+      });
+  }
+  return Object.fromEntries(
+    [...rawSqlByDatasetId].map(([id, rawSql]) => {
+      return [id, makeVirtualRelationDefinition(rawSql)];
+    }),
+  );
+}
+
 /**
- * Each virtual dataset's definition among `datasetIds`, read from the same
- * cached virtual records acquisition reads, so a probe's token and the rows
- * stored under it come from the same SQL. Other datasets are left out: they
- * have no defining text. Used by the query runner before it probes the
- * storage tier.
- *
- * A failed read is logged and finds no definitions, so the query still runs:
- * every other dataset is served as before, and a virtual dataset probes with
- * no definition, so it is served only from rows cached before its definition
- * was keyed, and otherwise acquired again.
+ * Reads virtual SQL definitions for the query runner's storage probes.
+ * Offline reads and failed batch reads assemble definitions from cached
+ * records.
  */
 export async function getVirtualRelationDefinitions(
   datasetIds: readonly Dataset.Id[],
@@ -36,10 +92,20 @@ export async function getVirtualRelationDefinitions(
   if (datasetIds.length === 0) {
     return {};
   }
+  const filters = where("dataset_id", "in", datasetIds);
+  if (
+    getIsOnline() === false &&
+    VirtualDatasetClient.QueryKeys?.getAll &&
+    AvaQueryClient.getQueryData(
+      VirtualDatasetClient.QueryKeys.getAll(filters),
+    ) === undefined
+  ) {
+    return _getCachedVirtualDefinitions(datasetIds);
+  }
   try {
     const sources = await VirtualDatasetClient.withCache(AvaQueryClient)
       .withEnsureQueryData()
-      .getAll(where("dataset_id", "in", datasetIds));
+      .getAll(filters);
     return Object.fromEntries(
       sources.map((source) => {
         return [source.datasetId, makeVirtualRelationDefinition(source.rawSql)];
@@ -50,6 +116,6 @@ export async function getVirtualRelationDefinitions(
       "Could not read virtual dataset definitions; the query runs without them",
       { error },
     );
-    return {};
+    return _getCachedVirtualDefinitions(datasetIds);
   }
 }

@@ -106,6 +106,13 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
     DatasetClient: {
       withCache: () => {
         return {
+          withFetchQuery: () => {
+            return {
+              getAll: vi.fn(async () => {
+                return [{ id: DATASET_ID }];
+              }),
+            };
+          },
           withEnsureQueryData: () => {
             return {
               getAll: vi.fn(async () => {

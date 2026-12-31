@@ -44,6 +44,9 @@ function _cachedClient(getAll: unknown) {
   return {
     withCache: () => {
       return {
+        withFetchQuery: () => {
+          return { getAll };
+        },
         withEnsureQueryData: () => {
           return { getAll };
         },

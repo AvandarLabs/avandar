@@ -1,4 +1,12 @@
-import { isDefined, makeBucketRecord, where } from "@avandar/utils";
+import { getIsOnline } from "@avandar/browser-utils";
+import {
+  isDefined,
+  makeBucketRecord,
+  makeIdLookupMap,
+  prop,
+  propEq,
+  where,
+} from "@avandar/utils";
 import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import { DataDictionaryCodeListClient } from "@/clients/dataDictionaries/DataDictionaryCodeListClient";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
@@ -8,6 +16,7 @@ import {
   getProjectionKey,
 } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { readFreshDatasetColumns } from "@/lib/dataDictionaries/loadColumnReplacements/readFreshDatasetColumns";
 import { Logger } from "@/utils/Logger";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
@@ -15,6 +24,13 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { LoadedColumnReplacements } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { QueryKey } from "@tanstack/react-query";
+
+/** Catalog records shared by nested queries within one rebuild execution. */
+export type FreshColumnCatalog = {
+  columnsByDatasetId: Map<Dataset.Id, DatasetColumn.T[]>;
+  bindingsByDatasetId: Map<Dataset.Id, DictionaryBinding.T[]>;
+  codeListsById: Map<DataDictionaryCodeList.Id, DataDictionaryCodeList.T>;
+};
 
 const NO_CONVERSIONS: ReadonlyMap<string, ColumnConversion.T> = new Map();
 
@@ -35,6 +51,12 @@ const NO_REPLACEMENTS: LoadedColumnReplacements = {
 async function _fetchOrCached<Row>(
   options: Readonly<{ queryKey: QueryKey; fetch: () => Promise<Row[]> }>,
 ): Promise<Row[]> {
+  if (getIsOnline() === false) {
+    const cachedRows = AvaQueryClient.getQueryData<Row[]>(options.queryKey);
+    if (cachedRows !== undefined) {
+      return cachedRows;
+    }
+  }
   try {
     return await options.fetch();
   } catch (error) {
@@ -155,26 +177,137 @@ async function _readColumns(
   }
 }
 
-/**
- * Each dataset's renames, casts, and conversions, and the projection key the
- * queryable tier checks its loaded view against, read from the dataset
- * catalog with the user's own permissions. Used by the query runner before
- * every workspace query that names a dataset. When the columns cannot be
- * read, it returns no replacements and no keys rather than failing the query.
- */
-export async function loadColumnReplacements(
-  datasetIds: readonly Dataset.Id[],
-): Promise<LoadedColumnReplacements> {
-  if (datasetIds.length === 0) {
-    return NO_REPLACEMENTS;
+async function _readFreshConvertBindings({
+  datasetIds,
+  freshCatalog,
+}: Readonly<{
+  datasetIds: readonly Dataset.Id[];
+  freshCatalog: FreshColumnCatalog;
+}>): Promise<DictionaryBinding.T[]> {
+  const filters = (ids: readonly Dataset.Id[]) => {
+    return {
+      where: { dataset_id: { in: [...ids] }, mode: { eq: "convert" } },
+    } as const;
+  };
+  const missingIds = datasetIds.filter((id) => {
+    return !freshCatalog.bindingsByDatasetId.has(id);
+  });
+  if (missingIds.length > 0) {
+    const fetched = await DictionaryBindingClient.getAll(filters(missingIds));
+    const buckets = makeBucketRecord(fetched, { key: "datasetId" });
+    missingIds.forEach((id) => {
+      const bindings = buckets[id] ?? [];
+      freshCatalog.bindingsByDatasetId.set(id, bindings);
+      if (datasetIds.length > 1 && DictionaryBindingClient.QueryKeys?.getAll) {
+        AvaQueryClient.setQueryData(
+          DictionaryBindingClient.QueryKeys.getAll(filters([id])),
+          bindings,
+        );
+      }
+    });
   }
-  const columns = await _readColumns(datasetIds);
-  if (columns === undefined) {
-    return NO_REPLACEMENTS;
+  const bindings = datasetIds.flatMap((id) => {
+    return freshCatalog.bindingsByDatasetId.get(id) ?? [];
+  });
+  if (DictionaryBindingClient.QueryKeys?.getAll) {
+    AvaQueryClient.setQueryData(
+      DictionaryBindingClient.QueryKeys.getAll(filters(datasetIds)),
+      bindings,
+    );
   }
-  // Read whole, never narrowed to the columns a query needs, so each
-  // conversion sees its keep-original copy.
-  const conversions = await _readConversions({ datasetIds, columns });
+  return bindings;
+}
+
+function _getCompleteCodeListsById(
+  options: Readonly<{
+    missingIds: readonly DataDictionaryCodeList.Id[];
+    fetched: readonly DataDictionaryCodeList.T[];
+  }>,
+): Map<DataDictionaryCodeList.Id, DataDictionaryCodeList.T> {
+  const fetchedById = makeIdLookupMap(options.fetched);
+  const unresolvedIds = options.missingIds.filter((id) => {
+    return !fetchedById.has(id);
+  });
+  if (unresolvedIds.length > 0) {
+    throw new Error(
+      `Missing dictionary code lists: ${unresolvedIds.join(", ")}`,
+    );
+  }
+  return fetchedById;
+}
+
+async function _fetchMissingFreshCodeLists({
+  ids,
+  freshCatalog,
+}: Readonly<{
+  ids: readonly DataDictionaryCodeList.Id[];
+  freshCatalog: FreshColumnCatalog;
+}>): Promise<void> {
+  const missingIds = ids.filter((id) => {
+    return !freshCatalog.codeListsById.has(id);
+  });
+  if (missingIds.length === 0) {
+    return;
+  }
+  const fetched = await DataDictionaryCodeListClient.getAll(
+    where("id", "in", missingIds),
+  );
+  const fetchedById = _getCompleteCodeListsById({ missingIds, fetched });
+  fetched.forEach((codeList) => {
+    freshCatalog.codeListsById.set(codeList.id, codeList);
+  });
+  if (ids.length > 1 && DataDictionaryCodeListClient.QueryKeys?.getAll) {
+    missingIds.forEach((id) => {
+      const codeList = fetchedById.get(id)!;
+      AvaQueryClient.setQueryData(
+        DataDictionaryCodeListClient.QueryKeys.getAll(where("id", "in", [id])),
+        [codeList],
+      );
+    });
+  }
+}
+
+async function _readFreshLiveCodeLists({
+  bindings,
+  freshCatalog,
+}: Readonly<{
+  bindings: readonly DictionaryBinding.T[];
+  freshCatalog: FreshColumnCatalog;
+}>): Promise<DataDictionaryCodeList.T[]> {
+  const ids = [
+    ...new Set(
+      bindings
+        .filter(propEq("pinnedPairs", undefined))
+        .map(prop("codeListId"))
+        .filter(isDefined),
+    ),
+  ];
+  if (ids.length === 0) {
+    return [];
+  }
+  await _fetchMissingFreshCodeLists({ ids, freshCatalog });
+  const codeLists = ids.flatMap((id) => {
+    const codeList = freshCatalog.codeListsById.get(id);
+    return codeList ? [codeList] : [];
+  });
+  if (DataDictionaryCodeListClient.QueryKeys?.getAll) {
+    AvaQueryClient.setQueryData(
+      DataDictionaryCodeListClient.QueryKeys.getAll(where("id", "in", ids)),
+      codeLists,
+    );
+  }
+  return codeLists;
+}
+
+function _buildLoadedColumnReplacements({
+  datasetIds,
+  columns,
+  conversions,
+}: Readonly<{
+  datasetIds: readonly Dataset.Id[];
+  columns: readonly DatasetColumn.T[];
+  conversions: ReadonlyMap<string, ColumnConversion.T>;
+}>): LoadedColumnReplacements {
   const columnsByDatasetId = makeBucketRecord(columns, { key: "datasetId" });
   const replacementsByDatasetId = Object.fromEntries(
     datasetIds.map((datasetId) => {
@@ -197,4 +330,40 @@ export async function loadColumnReplacements(
       ),
     ),
   };
+}
+
+/**
+ * Loads catalog projections for workspace queries, including column
+ * conversions. Rebuilds share direct catalog reads and propagate catalog
+ * errors. Ordinary queries use cached records offline and cached fallback
+ * values on read errors.
+ */
+export async function loadColumnReplacements(
+  datasetIds: readonly Dataset.Id[],
+  options?: Readonly<{ freshCatalog?: FreshColumnCatalog }>,
+): Promise<LoadedColumnReplacements> {
+  if (datasetIds.length === 0) {
+    return NO_REPLACEMENTS;
+  }
+  const freshCatalog = options?.freshCatalog;
+  const columns = freshCatalog
+    ? await readFreshDatasetColumns({ datasetIds, freshCatalog })
+    : await _readColumns(datasetIds);
+  if (columns === undefined) {
+    return NO_REPLACEMENTS;
+  }
+  // Read whole, never narrowed to the columns a query needs, so each
+  // conversion sees its keep-original copy.
+  const bindings = freshCatalog
+    ? await _readFreshConvertBindings({ datasetIds, freshCatalog })
+    : undefined;
+  const conversions =
+    freshCatalog && bindings
+      ? ColumnConversion.fromRows({
+          columns,
+          bindings,
+          codeLists: await _readFreshLiveCodeLists({ bindings, freshCatalog }),
+        })
+      : await _readConversions({ datasetIds, columns });
+  return _buildLoadedColumnReplacements({ datasetIds, columns, conversions });
 }

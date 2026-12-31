@@ -11,6 +11,14 @@ const mocks = vi.hoisted(() => {
   };
 });
 
+vi.mock("@avandar/browser-utils", async (importOriginal) => {
+  return {
+    ...(await importOriginal<typeof import("@avandar/browser-utils")>()),
+    getIsOnline: () => {
+      return true;
+    },
+  };
+});
 vi.mock("@/views/DataManagerApp/DatasetMetaView/clearCachedDatasetRows", () => {
   return { clearCachedDatasetRows: mocks.clearCachedDatasetRows };
 });

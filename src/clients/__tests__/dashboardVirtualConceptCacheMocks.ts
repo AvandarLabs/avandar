@@ -78,9 +78,18 @@ vi.mock("@/clients/WorkspaceClient", () => {
 vi.mock("@/clients/ontology/ConceptClient", () => {
   return {
     ConceptClient: {
+      getAll: getConceptsMock,
+      QueryKeys: {
+        getAll: (params: unknown) => {
+          return ["ConceptClient", "getAll", params];
+        },
+      },
       withCache: () => {
         return {
           withEnsureQueryData: () => {
+            return { getAll: getConceptsMock };
+          },
+          withFetchQuery: () => {
             return { getAll: getConceptsMock };
           },
         };
@@ -152,6 +161,11 @@ vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", () => {
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
     DatasetClient: {
+      QueryKeys: {
+        getAll: (params: unknown) => {
+          return ["DatasetClient", "getAll", params];
+        },
+      },
       getAll: getDatasetsMock,
       withCache: () => {
         return {
@@ -191,6 +205,11 @@ vi.mock("@/clients/datasets/DatasetColumnClient", () => {
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
   return {
     VirtualDatasetClient: {
+      QueryKeys: {
+        getAll: (params: unknown) => {
+          return ["VirtualDatasetClient", "getAll", params];
+        },
+      },
       getClientName: () => {
         return "VirtualDatasetClient";
       },

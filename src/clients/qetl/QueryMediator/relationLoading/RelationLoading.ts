@@ -217,6 +217,9 @@ async function _loadRelationBytes(
       tableName: relation.datasetId,
       blob: relation.parquetBlob,
       datasetDuckDbLease: options.datasetDuckDbLease,
+      filtersColumnReplacementsToFile:
+        relation.columns === "all" &&
+        relation.definition?.kind === "virtual_sql",
       columnReplacements: makeIdLookupRecord(
         replacements.filter((replacement) => {
           return _isReplacementInLoadedRelation({

@@ -1,3 +1,4 @@
+import { DashboardSaveOrder } from "@/clients/dashboards/DashboardSaveOrder/DashboardSaveOrder";
 import { DashboardColumnBindingPreparation } from "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
 import { getDashboardTitleFromPuckData } from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
@@ -17,13 +18,6 @@ export type PendingSaveSnapshot = {
   sequence: number;
 };
 
-/** Mutable per-dashboard save ordering state shared across queued saves. */
-export type DashboardSaveOrderState = {
-  nextSequence: number;
-  latestSequenceByDashboard: Map<Dashboard.Id, number>;
-  saveTailByDashboard: Map<Dashboard.Id, Promise<void>>;
-};
-
 /** Options for preparing and saving a dashboard document in sequence. */
 export type SavePreparedDashboardOptions = {
   savedData: AvaPageData;
@@ -36,51 +30,10 @@ export type SavePreparedDashboardOptions = {
   sequence: number;
   saveDashboard: DashboardUpdateMutationResult[0];
   notifySaveFailure: (error: unknown) => void;
-  saveOrder: DashboardSaveOrderState;
 };
 
-async function _runSaveMutation(
-  options: Readonly<{
-    dashboardId: Dashboard.Id;
-    saveDashboard: DashboardUpdateMutationResult[0];
-    saveTailByDashboard: Map<Dashboard.Id, Promise<void>>;
-    variables: {
-      id: Dashboard.Id;
-      data: { name: string; config: Dashboard.T["config"] };
-    };
-  }>,
-): Promise<void> {
-  const { dashboardId, saveDashboard, saveTailByDashboard, variables } =
-    options;
-  const mutation = (async () => {
-    try {
-      if (saveDashboard.async) {
-        await saveDashboard.async(variables);
-      } else {
-        await saveDashboard(variables);
-      }
-    } catch {
-      // Mutation errors are handled by the mutation hook.
-    }
-  })();
-  saveTailByDashboard.set(dashboardId, mutation);
-  await mutation;
-  if (saveTailByDashboard.get(dashboardId) === mutation) {
-    saveTailByDashboard.delete(dashboardId);
-  }
-}
-
-/** Creates initial mutable per-dashboard save ordering state. */
-export function createDashboardSaveOrderState(): DashboardSaveOrderState {
-  return {
-    nextSequence: 0,
-    latestSequenceByDashboard: new Map<Dashboard.Id, number>(),
-    saveTailByDashboard: new Map<Dashboard.Id, Promise<void>>(),
-  };
-}
-
 async function _prepareDocumentForSave(
-  options: Readonly<SavePreparedDashboardOptions>,
+  options: Readonly<Omit<SavePreparedDashboardOptions, "sequence">>,
 ): Promise<
   | Awaited<
       ReturnType<typeof DashboardColumnBindingPreparation.prepareDocument>
@@ -99,54 +52,41 @@ async function _prepareDocumentForSave(
   }
 }
 
-async function _prepareAndSaveDashboard(
-  options: Readonly<SavePreparedDashboardOptions>,
-): Promise<void> {
-  const { dashboardId, sequence, saveOrder } = options;
-  const { latestSequenceByDashboard, saveTailByDashboard } = saveOrder;
-  const tail = saveTailByDashboard.get(dashboardId);
-  if (tail) {
-    await tail;
-  }
-  if (latestSequenceByDashboard.get(dashboardId) !== sequence) {
-    return;
-  }
-  const preparedData = await _prepareDocumentForSave(options);
-  if (
-    preparedData === undefined ||
-    latestSequenceByDashboard.get(dashboardId) !== sequence
-  ) {
-    return;
-  }
-  const variables = {
-    id: dashboardId,
-    data: {
-      name:
-        getDashboardTitleFromPuckData(options.savedData) ??
-        options.dashboardTitle,
-      config: preparedData as Dashboard.T["config"],
-    },
-  };
-  options.pendingSavesRef.current.set(variables, {
-    editorData: options.editorSnapshot,
-    sequence,
-  });
-  await _runSaveMutation({
-    dashboardId,
-    saveDashboard: options.saveDashboard,
-    saveTailByDashboard,
-    variables,
-  });
-}
-
 /** Assigns the next sequence number and queues a dashboard save. */
 export function enqueueDashboardSave(
   options: Readonly<Omit<SavePreparedDashboardOptions, "sequence">>,
 ): void {
-  const sequence = ++options.saveOrder.nextSequence;
-  options.saveOrder.latestSequenceByDashboard.set(
-    options.dashboardId,
-    sequence,
-  );
-  void _prepareAndSaveDashboard({ ...options, sequence });
+  DashboardSaveOrder.enqueueLatestSave({
+    dashboardId: options.dashboardId,
+    prepare: () => {
+      return _prepareDocumentForSave(options);
+    },
+    commit: async (preparedData, sequence) => {
+      const variables = {
+        id: options.dashboardId,
+        data: {
+          name:
+            getDashboardTitleFromPuckData(options.savedData) ??
+            options.dashboardTitle,
+          config: preparedData as Dashboard.T["config"],
+        },
+      };
+      options.pendingSavesRef.current.set(variables, {
+        editorData: options.editorSnapshot,
+        sequence,
+      });
+      if (options.saveDashboard.async) {
+        await options.saveDashboard.async(variables);
+      } else {
+        await options.saveDashboard(variables);
+      }
+    },
+  });
+}
+
+/** Waits for pending dashboard writes, with a ten-second deadline. */
+export async function waitForDashboardSaves(
+  dashboardId: Dashboard.Id,
+): Promise<void> {
+  await DashboardSaveOrder.waitForSaves(dashboardId);
 }
