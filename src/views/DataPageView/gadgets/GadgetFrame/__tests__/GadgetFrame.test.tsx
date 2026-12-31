@@ -173,6 +173,18 @@ it.each([
   expect(screen.getByRole("region")).toHaveAttribute("data-grows");
 });
 
+it("lets a number block grow to hold its setup card", () => {
+  render(
+    <GadgetFrame
+      block={{ ...block, settings: { query: { sql: "" } } }}
+      data={data}
+      scope={BlockFilterScope.empty}
+      mode="edit"
+    />,
+  );
+  expect(screen.getByRole("region")).toHaveAttribute("data-grows");
+});
+
 it("keeps a number block at its height while it loads", () => {
   mock.isLoading = true;
   render(

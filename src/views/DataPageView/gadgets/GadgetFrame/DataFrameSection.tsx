@@ -31,10 +31,10 @@ export function DataFrameSection({
         state.kind === "ready" && state.isRefreshing ? true : undefined
       }
       // A number's words can need more than its block's height, whether they
-      // are a result, no rows or a reason there is none.
+      // are a result, no rows, a reason there is none or its setup card.
       data-grows={
         kind === "number" &&
-        ["ready", "empty", "unavailable"].includes(state.kind)
+        ["ready", "empty", "unavailable", "not_set_up"].includes(state.kind)
           ? true
           : undefined
       }
