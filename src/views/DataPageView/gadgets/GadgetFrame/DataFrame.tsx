@@ -73,6 +73,29 @@ function useDataFrameEditing({
   };
 }
 
+type Inputs = Pick<GadgetFrameProps, "block" | "scope">;
+
+/**
+ * The block and filters that what is on screen was loaded with, so that it is
+ * never drawn under the names of what is still loading.
+ */
+function useShownInputs({
+  block,
+  scope,
+  isLoaded,
+  isPlaceholderData,
+}: Inputs & { isLoaded: boolean; isPlaceholderData: boolean }): Inputs {
+  const [loaded, setLoaded] = useState<Inputs>({ block, scope });
+  const isNewer =
+    isLoaded &&
+    !isPlaceholderData &&
+    (loaded.block !== block || loaded.scope !== scope);
+  if (isNewer) {
+    setLoaded({ block, scope });
+  }
+  return isPlaceholderData ? loaded : { block, scope };
+}
+
 function useDataFrame({
   block,
   data,
@@ -101,9 +124,15 @@ function useDataFrame({
     isPlaceholderData,
   });
   const drawing = view?.drawing.type === "data" ? view.drawing : undefined;
-  const automatic = _getAutomaticTitle({
+  const shown = useShownInputs({
     block,
-    hasDescriptor: !!opened,
+    scope,
+    isLoaded: load !== undefined,
+    isPlaceholderData,
+  });
+  const automatic = _getAutomaticTitle({
+    block: shown.block,
+    hasDescriptor: !!GadgetDescriptors.openBlock(shown.block),
     view,
     i18n,
   });
@@ -115,6 +144,7 @@ function useDataFrame({
   const editor = useDataFrameEditing({ block, onChange });
   return {
     ...editor,
+    shown,
     state,
     retry: scopeFailure?.retry ?? retry,
     drawing,
@@ -154,7 +184,7 @@ export function DataFrame({ mode, ...gadgetProps }: DataFrameProps): ReactNode {
       {privateUnavailable ? null : (
         <DataFrameTitle mode={mode} {...gadgetProps} {...frame} />
       )}
-      <GadgetFilterLine />
+      <GadgetFilterLine {...frame.shown} />
       <DataFrameContent
         mode={mode}
         {...gadgetProps}

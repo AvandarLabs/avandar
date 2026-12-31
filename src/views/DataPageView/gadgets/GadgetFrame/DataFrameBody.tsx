@@ -10,8 +10,10 @@ import type { ReactNode } from "react";
 
 type DataFrameBodyProps = Pick<
   GadgetFrameProps,
-  "block" | "data" | "mode" | "scope"
+  "block" | "data" | "mode"
 > & {
+  /** The block and filters that the drawing on screen was loaded with. */
+  shown: Pick<GadgetFrameProps, "block" | "scope">;
   drawing?: Extract<AnyGadgetView["drawing"], { type: "data" }>;
   state: GadgetFrameState;
   retry: () => void;
@@ -25,7 +27,7 @@ export function DataFrameBody({
   block,
   data,
   mode,
-  scope,
+  shown,
   drawing,
   state,
   retry,
@@ -40,9 +42,9 @@ export function DataFrameBody({
   ) : state.kind === "ready" && drawing ? (
     <div className={state.isRefreshing ? css.refreshing : css.drawing}>
       {drawing.renderWidget({
-        block,
+        block: shown.block,
         data,
-        filters: scope.applied,
+        filters: shown.scope.applied,
         mode,
       })}
     </div>

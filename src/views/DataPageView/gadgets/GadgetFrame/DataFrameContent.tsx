@@ -9,8 +9,10 @@ import type { ReactNode } from "react";
 
 type DataFrameContentProps = Pick<
   GadgetFrameProps,
-  "block" | "data" | "mode" | "scope"
+  "block" | "data" | "mode"
 > & {
+  /** The block and filters that the drawing on screen was loaded with. */
+  shown: Pick<GadgetFrameProps, "block" | "scope">;
   drawing?: Extract<AnyGadgetView["drawing"], { type: "data" }>;
   state: GadgetFrameState;
   retry: () => void;
