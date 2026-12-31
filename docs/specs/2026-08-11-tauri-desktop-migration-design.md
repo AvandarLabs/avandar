@@ -161,7 +161,7 @@ Avandar app                       Browser                         Supabase Auth
 This is the standard flow for installed apps ([RFC 8252](https://www.rfc-editor.org/rfc/rfc8252)) on the [Supabase OAuth server](https://supabase.com/docs/guides/auth/oauth-server/getting-started), with one registered public client and one exact return address.
 
 - **Another app that sees the link gains nothing.** The code works once, for a short time, and only together with the PKCE secret. That secret never leaves the native side.
-- **A lost link is not a dead end.** The page keeps an **Open Avandar** button until the code expires. The app shows **Waiting for the browser**, with Cancel and Try again. The attempt is kept in the credential store for a few minutes, so the link also works if the app was closed in between.
+- **A lost link is not a dead end.** The page keeps an **Open Avandar** button until the code expires. The app shows **Waiting for the browser**, with Cancel and Try again. The attempt is kept in the credential store for 10 minutes, as long as the server accepts it, so the link also works if the app was closed in between.
 - **Only expected links count.** The app accepts one address shape with the matching state. It ignores anything else, and it ignores a link it did not ask for.
 - **The computer gets its own session.** It does not copy the browser's session. Signing out in one place does not sign out the other.
 
@@ -524,7 +524,7 @@ The desktop app must do everything the web app does, or say why not. For each ar
 | Plugins | The [two bundled plugins](../../plugins/bundled.yaml): settings, commands, charts, data slots, imported content, removal |
 | Copy, links, print | Copied links use the web address. Copy text and images, context menus, print, show in folder |
 | Exports | CSV, Excel, text, images, QR code, consent record, dashboard and map PDF. Long and international names, cancel, replace, full disk |
-| State that lives in the browser today | Chat threads, drafts, explorer tabs, language, flags and model choice each get a home that survives a restart |
+| State that lives in the browser today | Chat threads, drafts, the Explorer's last query and chart, language, flags and model choice each get a home that survives a restart |
 
 **New user guide (PX6).** T31 enables the guide for eligible workspace
 owners and settings admins in a wide window. Use the last known plan offline.

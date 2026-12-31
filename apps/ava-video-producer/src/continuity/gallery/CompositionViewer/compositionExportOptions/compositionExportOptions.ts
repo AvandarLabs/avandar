@@ -1,9 +1,7 @@
 import type { ContinuityAppearance } from "../../../continuityAppearance/continuityAppearance";
 /**
- * Options an export may carry. Continuity studies send their full
- * appearance; scene studies send only the caption choice, because palette,
- * camera, blur, annotation and roughness settings do not reach plain
- * storyboard scenes.
+ * Render flags sent alongside the export theme. Scenes take the caption
+ * choice, and continuity compositions also take their appearance settings.
  */
 export type CompositionExportOptions =
   | ContinuityAppearance
