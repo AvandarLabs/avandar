@@ -5,7 +5,8 @@ import { convertWordLists } from "@/views/DataPageView/editor/cleanPastedHtml/co
 const SLICE_ATTRIBUTE = "data-pm-slice";
 
 /** Holds blocks. Around copied text it only says where the text was. */
-const LAYOUT_SELECTOR = "[data-page-column], [data-page-box]";
+const LAYOUT_SELECTOR =
+  "[data-page-column], [data-page-box], [data-page-canvas-item]";
 
 /** Parts of a pasted document that are not its text. */
 const DROPPED_SELECTOR = [
@@ -46,8 +47,8 @@ function _unwrapOpenLevels(options: {
 }
 
 /**
- * Removes opened column or box wrappers around copied text for
- * `cleanPastedHtml`. A box copied whole keeps its wrapper.
+ * Removes opened column, box or canvas item wrappers around copied text for
+ * `cleanPastedHtml`. What is copied whole keeps its wrapper.
  */
 function _unwrapOpenLayout(options: {
   body: HTMLElement;
