@@ -1,5 +1,26 @@
 # @avandar/etl
 
+## 0.6.0
+
+### Minor Changes
+
+- feat: Added comment and documentation lint rules ([#355](https://github.com/AvandarLabs/avandar/issues/355))
+
+- feat: Oxlint TypeScript guided lints ([#358](https://github.com/AvandarLabs/avandar/issues/358))
+
+### Patch Changes
+
+- docs: rehome living docs, specs, and the archive ([#361](https://github.com/AvandarLabs/avandar/issues/361))
+
+- chore(lint): enable name-large-inline-object-type and fix backlog ([#366](https://github.com/AvandarLabs/avandar/issues/366))
+
+- chore(lint): enable no-double-assertion and fix backlog ([#367](https://github.com/AvandarLabs/avandar/issues/367))
+
+- chore(lint): enable function-signature-shape and fix backlog ([#368](https://github.com/AvandarLabs/avandar/issues/368))
+
+- Updated dependencies []:
+  - @avandar/utils@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes
