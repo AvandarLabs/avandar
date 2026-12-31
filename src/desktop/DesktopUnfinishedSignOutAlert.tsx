@@ -2,10 +2,10 @@ import { Trans } from "@lingui/react/macro";
 import { DesktopAlertCard } from "./DesktopAlertCard";
 import type { ReactNode } from "react";
 
-type Props = {
-  /** The session part cannot be retried, so a restart is the way on. */
+type Props = Readonly<{
+  /** No Retry button is offered, so a restart is the way on. */
   isRetryRefused: boolean;
-};
+}>;
 
 /**
  * Says that the saved sign-in could not be removed, and what to do next.

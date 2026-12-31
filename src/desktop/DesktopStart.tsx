@@ -6,8 +6,8 @@ import { DesktopAccountSection } from "./DesktopAccountSection";
 import { DesktopCloseDialog } from "./DesktopCloseDialog/DesktopCloseDialog";
 import { DesktopFailedPartsList } from "./DesktopFailedPartsList";
 import { DesktopShellLayout } from "./DesktopShellLayout/DesktopShellLayout";
+import { DesktopStartLead } from "./DesktopStartLead";
 import { DesktopStatusList } from "./DesktopStatusList/DesktopStatusList";
-import { isDesktopSignInOffered } from "./isDesktopSignInOffered";
 import type {
   HostClosePayload,
   HostCloseReplyRequest,
@@ -182,19 +182,6 @@ function useCloseReply({
   return { isSubmitting, onStay, onConfirm };
 }
 
-/** Asks for a sign-in only while the window also offers one. */
-function _getLead(
-  options: Parameters<typeof isDesktopSignInOffered>[0],
-): ReactNode {
-  return isDesktopSignInOffered(options) ? (
-    <Trans>
-      Sign in to open your workspaces, or check local desktop readiness below.
-    </Trans>
-  ) : (
-    <Trans>Check local desktop readiness below.</Trans>
-  );
-}
-
 /**
  * Renders the local desktop start surface from a validated `HostSnapshot`,
  * showing who is signed in, surfacing pre-mount About events, handling close
@@ -228,7 +215,7 @@ export function DesktopStart({
 
   return (
     <DesktopShellLayout
-      lead={_getLead({ account, snapshot })}
+      lead={<DesktopStartLead account={account} snapshot={snapshot} />}
       overlay={closeOverlay}
       isInert={Boolean(pendingClose)}
     >
@@ -236,6 +223,7 @@ export function DesktopStart({
       <DesktopAccountSection
         account={account}
         snapshot={snapshot}
+        sessionRetryState={partRetryStates?.session}
         onSignOut={onSignOut}
         onRefreshAccount={onRefreshAccount}
       />

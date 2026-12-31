@@ -2,31 +2,21 @@ import { match } from "ts-pattern";
 import { DesktopSessionEndedNotice } from "./DesktopSessionEndedNotice";
 import { DesktopSessionReadAlert } from "./DesktopSessionReadAlert";
 import { DesktopSignedInPerson } from "./DesktopSignedInPerson";
-import { DesktopSignedOutAction } from "./DesktopSignedOutAction/DesktopSignedOutAction";
+import { DesktopSignedOutContent } from "./DesktopSignedOutContent";
 import { DesktopSignInCheckNotice } from "./DesktopSignInCheckNotice";
 import { DesktopUnfinishedSignOutAlert } from "./DesktopUnfinishedSignOutAlert";
-import { isDesktopSignInOffered } from "./isDesktopSignInOffered";
 import type { HostSnapshot } from "$/platform/ipc/contracts/HostContracts";
+import type { PartRetryUiState } from "./DesktopErrorClassification";
 import type { DesktopAccountState } from "./desktopSession.types";
 import type { ReactNode } from "react";
 
-type Props = {
+type Props = Readonly<{
   account?: DesktopAccountState;
   snapshot: HostSnapshot;
+  sessionRetryState?: PartRetryUiState;
   onSignOut?: () => Promise<void>;
   onRefreshAccount?: () => Promise<void>;
-};
-
-/** Offers a sign-in once nothing is still checking for one. */
-function _getSignedOutContent(options: {
-  account: DesktopAccountState;
-  snapshot: HostSnapshot;
-}): ReactNode {
-  if (options.snapshot.parts.session === "starting") {
-    return <DesktopSignInCheckNotice />;
-  }
-  return isDesktopSignInOffered(options) ? <DesktopSignedOutAction /> : null;
-}
+}>;
 
 /**
  * Shows who is signed in on this computer, with a way to sign out, or offers to
@@ -39,6 +29,7 @@ function _getSignedOutContent(options: {
 export function DesktopAccountSection({
   account,
   snapshot,
+  sessionRetryState,
   onSignOut,
   onRefreshAccount,
 }: Props): ReactNode {
@@ -51,7 +42,9 @@ export function DesktopAccountSection({
   }
   return match(session.state)
     .with("signedOut", () => {
-      return _getSignedOutContent({ account, snapshot });
+      return (
+        <DesktopSignedOutContent account={account} snapshot={snapshot} />
+      );
     })
     .with("rejected", () => {
       return <DesktopSessionEndedNotice />;
@@ -75,7 +68,13 @@ export function DesktopAccountSection({
       return account.hasSignOutError ? (
         <DesktopUnfinishedSignOutAlert
           // While a retry runs there is no error, and the text stays.
-          isRetryRefused={snapshot.partErrors?.session?.retryable === false}
+          // The session part's own alert offers no Retry button in these
+          // cases, so the text must not ask for one.
+          isRetryRefused={
+            snapshot.partErrors?.session?.retryable === false ||
+            sessionRetryState?.retryable === false ||
+            sessionRetryState?.isStatusUnconfirmed === true
+          }
         />
       ) : null;
     })
