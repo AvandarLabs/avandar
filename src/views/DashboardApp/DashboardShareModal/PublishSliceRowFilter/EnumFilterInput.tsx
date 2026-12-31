@@ -1,5 +1,5 @@
 import { TagsInput } from "@mantine/core";
-import type { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/PublishSliceConfig";
+import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 import type { ReactNode } from "react";
 
 type Props = {

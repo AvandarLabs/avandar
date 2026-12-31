@@ -66,7 +66,7 @@ src/
 │   ├── mode.rs        DispatchControl: bulk vs eager, the send-all request, the held count (atomics)
 │   └── reply_watcher.rs  baseline-then-log-once detector for new agent replies (pure)
 └── tui/
-    ├── mod.rs         terminal setup/teardown, run()
+    ├── mod.rs         launch and run()
     ├── startup/
     │   ├── mod.rs     resolve the launch target (repo, agent, comparison, ports, paths) and assemble App
     │   ├── surface.rs start difit, the comment poller, and the browser shell
@@ -76,7 +76,7 @@ src/
     │   ├── review_surface.rs  web shell requests and pane restarts
     │   ├── llm.rs     difit log, session meta, guide-ready transition, code-change warning, comment injection
     │   ├── scroll.rs  markdown scroll + vim motions + open-under-cursor; per-pane scrolling for the wheel
-    │   └── select.rs  drag-to-copy: map mouse cells onto a pane, extend, copy on release
+    │   └── select.rs  mouse reports, pane surfaces, and clipboard notices
     ├── draw.rs        two-half layout, main-view tab strip + log/test-plan/guide routing, palette overlay
     ├── draw_palette.rs  the command-palette modal renderer
     ├── start_review/   the "no diff review found, start one?" modal
@@ -93,9 +93,8 @@ src/
     ├── markdown/      diff-guide markdown → ratatui Text (mod.rs walk, inline.rs, table.rs)
     ├── change_alert.rs  pure change-author attribution + restart-alert wording
     ├── event_loop.rs  50ms loop: draw, inject, route input (incl. palette + main-view keys)
-    ├── mouse.rs       mouse routing: wheel scrolls the pane under the pointer, click focuses, drag selects; the mouse modes dif enables
-    ├── multi_click.rs  double/triple-click counting and the word / line under the pointer (pure)
-    ├── selection.rs   the selection model in content coordinates, its highlight, and text extraction from vt100 / rendered markdown (pure)
+    ├── terminal.rs    terminal setup and teardown, including on panic
+    ├── mouse.rs       mouse targets and controller settings
     └── keymap.rs      key→bytes encoder + prompt injection into the LLM pane
 ```
 
@@ -146,33 +145,35 @@ cursor/scroll overlay.
 
 ## Mouse: wheel, click, drag-to-copy
 
-`dif` runs on the alternate screen, which has no terminal scrollback, so the
-terminal cannot scroll or select inside the panes by itself. `dif` turns on
-mouse reporting for button presses (DECSET 1000), drags while a button is held
-(1002), and SGR coordinates (1006), and does the rest itself (`tui/mouse.rs`):
+The tagged `ratatui-mouse` dependency handles gestures, text ranges, and
+edge-scroll timing. dif registers the drawn panes and tabs as hit areas and
+owns the focus, clipboard, and notices. The main pane's target includes its
+view so a selection only paints over the content it belongs to.
 
-- **Wheel** scrolls the pane under the pointer (vt100 scrollback for a PTY
-  pane, the cursor for a markdown view), whichever pane has focus.
-- **Click** focuses the pane under the pointer.
-- **Drag** selects text, tmux-style, and **release** copies it
-  (`clipboard.rs`). The selection lives in *content* coordinates (a PTY line is
-  its viewport row minus the vt100 scrollback offset), so it stays on the same
-  text while the pane scrolls. Copying reads the cells back out of the vt100
-  screen, stepping the scrollback so a selection taller than the pane copies in
-  full, and joining soft-wrapped rows without a newline. Markdown views copy
-  from the plain text of their rendered lines.
-- **Double-click** selects the word under the pointer and **triple-click** its
-  line (`tui/multi_click.rs` counts presses on one cell within 500ms). A line
-  is bounded by its pane, never the terminal: a PTY row is already the pane's
-  width (plus soft-wrapped rows in view), and a markdown line is clipped to the
-  visible columns.
+- **Wheel** scrolls the pane under the pointer (vt100 history for a PTY or
+  the cursor for a markdown view). In the agent pane, a mouse request takes
+  precedence. An alternate-screen agent without a mouse request receives
+  arrow keys in its current cursor mode.
+- **Click** focuses a pane or opens a main-view tab.
+- **Drag** selects across rows within one pane. Holding the pointer past an
+  edge keeps scrolling, and release copies the selection. PTY copies join
+  soft wraps and preserve the pane's scroll offset.
+- **Double-click** selects a word and **triple-click** selects a logical line.
+  The presses can land on adjacent cells, and dragging extends the selection
+  by its starting unit.
+- **Forward** sends pane-relative mouse bytes only to the agent's existing
+  PTY input writer. Shift or Alt selects locally when that modifier reaches
+  dif. The log uses the same vt100 selection adapter and stays read-only.
+- **Select text** starts keyboard selection at the bottom of the focused
+  pane's viewport. The draw pass shows the selection cursor. The controller
+  consumes selection keys before the regular keyboard handler can send them
+  to the agent. Mouse input stays local while a modal is open.
 
-Bare pointer motion (1003) stays off: hover never floods the loop, and iTerm2
-keeps its ⌘-hover link underline and ⌘-click. iTerm2 keeps 1000/1002/1003 in
-one slot, and resetting any of them turns reporting off entirely, so `dif`
-only ever sets modes and never resets one until teardown. (Before this, `dif`
-reset 1002/1003 after crossterm's `EnableMouseCapture`, which silently turned
-off the wheel too.)
+On Unix, dif asks for presses, button drags, and SGR coordinates. iTerm2
+uses a single tracking slot, so startup enables those modes in order.
+Cleanup resets all tracking and coordinate modes on the drawing stream, leaves
+the alternate screen, shows the cursor, and restores raw mode. The same
+cleanup runs after an input or draw error and before a panic is reported.
 
 The clipboard is written with `pbcopy`. Over SSH (`SSH_CONNECTION` /
 `SSH_TTY`), `dif` also emits an OSC 52 escape so the user's own terminal sets
@@ -187,8 +188,8 @@ OSC 52 is a few lines in `clipboard.rs` rather than a new dependency.
 - **Per-pane reader/writer/waiter threads** - each `PtyPane` spawns three (PTY
   master → vt100 parser, mpsc channel → PTY master, child wait → exit status).
   Two panes (difit, LLM) → six. A "Refresh diff" respawns the difit pane: its
-  old three threads wind down on EOF and three fresh ones start against the same
-  parser.
+  old threads wind down and the new reader gets a fresh parser with the
+  previous main screen and scrollback.
 - **Poller thread.** Seeds each new difit comment session from shared threads
   and private PR content. Subsequent polls sync GitHub and reconcile changes
   between the browser and `threads.json`. HTTP and Git calls stay off the
@@ -272,10 +273,13 @@ gained two capabilities for this:
   Because the difit command is launched with `exec difit …`, the pane's tracked
   PID is difit itself, so the signal frees the port instead of orphaning a
   server behind the wrapper shell.
-- `respawn_shell_command_with_env()` - spawn a fresh child into a new PTY while
-  **reusing the existing `vt100` parser**, so the pane's screen + scrollback (the
-  log) carry over. A respawn replaces the per-child handles (writer/killer/exit
-  + master) but keeps the shared parser, leaving the log continuous.
+- `respawn_shell_command_with_env()` - start a new PTY and parser. Once the
+  new handles are ready, move the screen under the old parser's write lock,
+  leave the alternate screen if active, and reset input modes to their
+  defaults before starting the new reader. The main screen and its
+  scrollback survive. Late bytes from the old PTY stay in its own parser.
+  Both agent restart paths also forget the controller's agent target so a
+  held button cannot send a release to the new process.
 
 `App::restart_difit` orchestrates: write a `[dif]` status line into the pane,
 kill difit, `server::wait_until_port_free` (so the relaunch rebinds the same

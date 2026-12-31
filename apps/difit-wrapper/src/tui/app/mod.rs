@@ -19,11 +19,11 @@ use crate::web;
 
 use super::guide::Guide;
 use super::main_diff_view::MainDiffView;
-use super::mouse::PaneAreas;
-use super::multi_click::ClickTracker;
+use ratatui_mouse::{HitAreas, MouseController};
+
+use super::mouse::Target;
 use super::open_target;
 use super::palette::{PaletteAction, PaletteState};
-use super::selection::Selection;
 use super::start_review::StartReviewModal;
 use super::vim::VimState;
 
@@ -122,13 +122,10 @@ pub struct App {
     pub palette: Option<PaletteState>,
     /// Whether the `Alt+S` keyboard-shortcuts help modal is open.
     pub help_open: bool,
-    /// Where each pane's content was drawn last frame, for mouse hit-testing.
-    pub pane_areas: PaneAreas,
-    /// The mouse text selection, highlighted until the next click or key.
-    pub selection: Option<Selection>,
-    /// Counts rapid presses so a double-click selects a word and a
-    /// triple-click a line.
-    pub clicks: ClickTracker,
+    /// Mouse gesture state for the two panes and the main view tabs.
+    pub mouse: MouseController<Target>,
+    /// Interactive rectangles from the most recent draw.
+    pub hit_areas: HitAreas<Target>,
     /// A short status message (e.g. "Copied 42 characters") and when it was
     /// raised; the statusline shows it briefly in place of the shortcut chips.
     pub notice: Option<(String, Instant)>,
@@ -170,7 +167,7 @@ impl App {
 
     /// Set the active main view and focus the (left) diff pane, clearing any
     /// half-typed vim count so it never carries across a view switch.
-    const fn set_main_view(&mut self, view: MainDiffView) {
+    pub(super) const fn set_main_view(&mut self, view: MainDiffView) {
         self.active_diff_view = view;
         self.focus = Panel::Difit;
         self.vim.reset();
@@ -223,6 +220,7 @@ impl App {
             PaletteAction::OpenInBrowser => self.open_in_browser(),
             PaletteAction::NewLlmSession => self.new_llm_session(),
             PaletteAction::ResyncGithub => self.resync_with_github(),
+            PaletteAction::SelectText => self.select_text(),
         }
         self.close_palette();
     }
