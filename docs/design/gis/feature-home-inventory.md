@@ -163,6 +163,7 @@ configured; the secondary surface is where its effect is read.
 | Scale bar, coordinate readout, attribution | Bottom bar | Export layout | Same reason as above. |
 | Coordinate validation panel | Opens from the dropped-rows status overlay | Layer row partial-map state | The overlay is where row loss is noticed. The layer row is how you find which layer lost rows when several are loaded. |
 | Map PBlock in a dashboard | GIS export menu, "Add to dashboard" | The dashboard's own block chrome | Authoring happens in GIS. Rendering is dashboard-owned and shows map, legend, and attribution only, with no panels. |
+| Find locations from addresses | Data Sources, dataset actions menu | None | Finding locations changes the dataset, so it starts where datasets are managed. |
 
 ---
 

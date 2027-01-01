@@ -211,6 +211,7 @@ Public outcomes and error codes for `geocode_dataset`:
 | `failed` | `geocoding_reconciliation_required` | Unverified dispatch/acceptance or ledger conflict while owned; confirmed counts only and durable hold remains protected. |
 | `failed` | `geocoding_settings_changed` | Location settings or input columns changed while owned; never recreates cleared locations. |
 | `failed` | `invalid_payload` | Malformed stored payload or state, or payload/job ownership mismatch. |
+| `failed` | `geocoding_store_unavailable` | The handler context has no claim-scoped `geocodeStore`, so the run stops before any lookup or location write. |
 | `failed` | `gave_up` | Handler threw or timed out for inactivity on its third attempt. |
 | `failed` | `unsupported_job_type` | Claimed job type has no registered handler. |
 

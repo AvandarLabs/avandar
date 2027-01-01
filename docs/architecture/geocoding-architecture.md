@@ -201,6 +201,52 @@ matched level, or confidence. A `manual` row is always found and has no
 precision, matched level, or confidence. `matched_level` is 0 to 2 and
 `confidence` is 0 to 1.
 
+## The Find locations flow
+
+`openFindLocationsModal({ datasetId, initialStep?, onRunStarted? })` in
+`src/views/DataManagerApp/FindLocationsModal/openFindLocationsModal.tsx`
+opens a four-page modal. The one place that opens it is the dataset actions
+menu in Data Sources, for people who can edit the dataset. The menu entry is
+disabled while offline and for a virtual dataset. The desktop app has no
+entry, and the opener does nothing there. `initialStep: "confirm"` opens on
+the second page when the saved settings name only columns the dataset still
+has.
+
+| Page | What happens | Addresses that leave the browser |
+| --- | --- | --- |
+| Address | Ordered address columns, country, and language. Up to three examples are read in the browser with `collectAddressChains`. | None |
+| Check and agree | Counts, the lookups left this month, and up to five sample texts. "Agree and preview" saves the settings, reloads the dataset, and checks its address columns are still there. | None. Only the settings are sent. |
+| Preview | The first lookup text of the first five addresses goes to `geocode/search`, each distinct text once per agreement. Results are rated with `makeGeocodeOutcomeFromChainAndResults` and matches are pinned on a small `MapCanvas`. | At most five texts, not counted against the allowance. A text over 200 characters is not sent. |
+| Start | `rpc_background_jobs__start_geocode_dataset`, then `jobs/wake`. The modal closes. | The run's addresses |
+
+- **Services.** The pages save, search, and start runs through one
+  `FindLocationsServices` object built by `createFindLocationsServices`, so
+  tests can pass fakes. Its calls belong to the session and dataset access the
+  modal was opened with. When either ends, the person has to agree again.
+  Saved settings are read with `CatalogReads.getGeocodingBindingQuery`, and
+  the column choices exclude the three location columns.
+- **Lookups.** A run needs one lookup per distinct first-level text. When the
+  workspace has fewer left, the browser sends only what they cover, starting
+  with the addresses shared by the most rows. One run sends at most
+  `MAX_CHAINS_PER_JOB` addresses.
+- **Refusals.** The Start page first checks the agreed columns still exist.
+  `GeocodeStartRefusedError` means nothing started, and its `kind` (a start
+  hint, or `session_refreshed`) picks the message. Any other error may have
+  started a run, so the running jobs must be read again before another press.
+- **Wake failure.** When `jobs/wake` answers 503, the browser cancels the run
+  and reads the job to confirm it. A run whose cancellation is not confirmed,
+  and one whose wake failed any other way, counts as started.
+- **Consent.** The settings save records who first agreed. Each run the server
+  accepts from this flow also writes one `find_locations` entry to the browser
+  consent log, which the workspace privacy log shows as "Finding locations".
+- **Refresh.** Saving the settings refreshes the dataset's views. The dataset
+  page remembers a run started from its menu, per person and for the life of
+  the tab, and renders `FindLocationsRunWatcher`, which calls
+  `invalidateLocatedDatasetQueries` when the run ends.
+- **Privacy.** Queries whose results hold addresses set
+  `meta: { persist: false }`, and the preview and the start keep them in
+  component state. No log line carries an address.
+
 ## RPCs
 
 | RPC | Who | What |
@@ -542,6 +588,11 @@ Callers collect authorized lookup chains through:
   `AddressChainSql.buildRowCount` directly over `read_parquet(...)` under
   the dataset's `DatasetDuckDbLease` with `TRUSTED_INTERNAL_SQL` and
   `SANITIZE_RAW_QUERY_ERRORS`.
+
+`readDistinctAddresses` prefixes the key, text and every part with `~` in its
+outermost projection and removes one prefix per value after Arrow decoding,
+because decoding drops a U+FEFF that starts a value. The SQL keys and the join
+do not carry the prefix.
 
 Key exported types (`src/clients/qetl/QueryMediator/QueryMediator.types.ts`,
 `src/clients/DuckDbClient/readDistinctAddresses/readDistinctAddresses.ts`,
