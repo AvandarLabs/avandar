@@ -9,6 +9,7 @@ import { PageViewLine } from "@/views/DataPageView/page/PageView/PageViewLine";
 import { DataPagePictureSourceContext } from "@/views/DataPageView/pictures/DataPagePictureSourceContext";
 import { DataPageReader } from "@/views/DataPageView/reader/DataPageReader";
 import { useFilterChoices } from "@/views/DataPageView/reader/useFilterChoices/useFilterChoices";
+import css from "./DraftReaderPage.module.css";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { User } from "$/models/User/User";
@@ -50,6 +51,7 @@ export function DraftReaderPage({
 
   return (
     <Box
+      className={css.draft}
       bg="var(--ava-surface-raised)"
       mih="calc(100dvh - var(--ava-shell-main-offset-top, 0px))"
     >

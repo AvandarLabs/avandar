@@ -101,9 +101,11 @@ const NINE_FILTERS = Array.from({ length: 9 }, (_, index) => {
 function ControlledReader({
   document,
   data,
+  tileId,
 }: Readonly<{
   document: DataPageDocument.T;
   data: GadgetDataSource;
+  tileId?: string;
 }>): ReactNode {
   const { choices, setChoices } = useFilterChoices(document);
   return (
@@ -113,12 +115,13 @@ function ControlledReader({
       mode="read"
       choices={choices}
       onChoicesChange={setChoices}
+      tileId={tileId}
     />
   );
 }
 
 /** Opens the real reader with county data and caller-owned choices. */
-function _renderFilterReader(document: DataPageDocument.T) {
+function _renderFilterReader(document: DataPageDocument.T, tileId?: string) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -144,7 +147,7 @@ function _renderFilterReader(document: DataPageDocument.T) {
     values: ["Kern", "Alpine"],
     hasMore: false,
   });
-  const element = <ControlledReader document={document} data={data} />;
+  const element = <ControlledReader document={document} data={data} tileId={tileId} />;
   return {
     data,
     ...render(element, {
@@ -206,6 +209,63 @@ it("has no filter bar on a page without filters", () => {
   _renderFilterReader({ ...DataPageDocument.makeEmpty(), blocks: [CHART] });
   expect(screen.queryByRole("group", { name: "Page filters" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
+});
+
+it("opens a linked chart after the filter bar has its measured height", ({ onTestFinished }) => {
+  vi.useFakeTimers();
+  vi.stubGlobal("CSS", { escape: (id: string) => id });
+  let publishHeight = noop;
+  vi.stubGlobal("ResizeObserver", function ResizeObserver(notify: () => void) {
+    return {
+      observe: (element: HTMLElement) => {
+        if (element.hasAttribute("data-page-filter-bar")) {
+          publishHeight = notify;
+        }
+      },
+      disconnect: noop,
+    };
+  });
+  const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get");
+  height.mockImplementation(function getHeight(this: HTMLElement) {
+    return this.hasAttribute("data-limited") ? 97 : 53;
+  });
+  const scroll = vi.spyOn(HTMLElement.prototype, "scrollIntoView");
+  onTestFinished(() => {
+    pageWidth.current = 0;
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+  const document = {
+    ...DataPageDocument.makeEmpty(),
+    filters: NINE_FILTERS,
+    blocks: [CHART],
+  };
+  const { rerender, data } = _renderFilterReader(document, CHART.id);
+  const chart = screen
+    .getByRole("region", { name: "Cases by county" })
+    .closest("[data-tile-id]");
+  expect(chart).not.toBeNull();
+  act(() => {
+    vi.advanceTimersByTime(50);
+  });
+  expect(scroll).not.toHaveBeenCalled();
+  expect(chart).not.toHaveFocus();
+
+  pageWidth.current = 375;
+  rerender(<ControlledReader document={document} data={data} tileId={CHART.id} />);
+  act(() => {
+    vi.advanceTimersByTime(50);
+  });
+  expect(scroll).not.toHaveBeenCalled();
+  expect(chart).not.toHaveFocus();
+
+  act(() => {
+    publishHeight();
+    vi.advanceTimersByTime(50);
+  });
+  expect(scroll).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ block: "start" }));
+  expect(chart).toHaveFocus();
 });
 
 it("shows four filter slots on a narrow page and every filter on a wide page", ({ onTestFinished }) => {

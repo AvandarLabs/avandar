@@ -1,4 +1,6 @@
 import { Box, Stack } from "@mantine/core";
+import { useLayoutEffect, useRef, useState } from "react";
+import { ResponsiveContainer } from "recharts";
 import { VIZ_RENDER_LIMITS } from "$/config/GlobalVizConfig";
 import { DataQuestion } from "$/models/DataPage/gadgets/DataQuestion/DataQuestion";
 import { getDateColumns } from "@/components/VisualizationContainer/getDateColumns";
@@ -145,17 +147,60 @@ export function ChartResult({
 }: ChartResultProps): ReactNode {
   const { input, cut, period, periodField, oversizedFirstGroup } =
     useChartResult({ blockId, settings, result });
+  const isPlot =
+    input.vizConfig.vizType !== "table" && input.vizConfig.vizType !== "plugin";
+  const plotArea = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useLayoutEffect(function measurePlotArea() {
+    const element = plotArea.current;
+    if (!isPlot || !element) {
+      return undefined;
+    }
+    const applySize = (
+      bounds: Readonly<Pick<DOMRect, "width" | "height">>,
+    ): void => {
+      const width = Math.round(bounds.width);
+      const height = Math.round(bounds.height);
+      // The editor keeps its plot mounted while a preview hides its layout.
+      if (width > 0 && height > 0) {
+        setSize((previous) => {
+          return previous.width === width && previous.height === height
+            ? previous
+            : { width, height };
+        });
+      }
+    };
+    applySize(element.getBoundingClientRect());
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) {
+        applySize(entry.contentRect);
+      }
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [isPlot]);
+  const visualization = (
+    <VisualizationContainer
+      columns={input.columns}
+      rawColumns={result.columns}
+      data={input.data}
+      dateColumns={input.dateColumns}
+      vizConfig={input.vizConfig}
+    />
+  );
   return (
     <Stack h="100%" gap="xs">
       <ChartResultPeriod {...{ period, periodField, filters }} />
-      <Box flex={1} mih={0}>
-        <VisualizationContainer
-          columns={input.columns}
-          rawColumns={result.columns}
-          data={input.data}
-          dateColumns={input.dateColumns}
-          vizConfig={input.vizConfig}
-        />
+      <Box ref={plotArea} flex={1} mih={0}>
+        {isPlot ? (
+          <ResponsiveContainer width={size.width} height={size.height}>
+            {visualization}
+          </ResponsiveContainer>
+        ) : (
+          visualization
+        )}
       </Box>
       {oversizedFirstGroup ? null : (
         <ChartCutNote shown={cut.shown} total={cut.total} />

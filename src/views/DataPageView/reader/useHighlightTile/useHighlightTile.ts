@@ -8,23 +8,33 @@ const HIGHLIGHT_DURATION_MS = 2400;
 /** How long to keep looking for a tile that has not rendered yet. */
 const MAX_WAIT_MS = 2000;
 
-/**
- * Calls `onFound` with the first element matching `selector` once it is in
- * the document, checking every animation frame for up to `maxWaitMs`.
- * Returns a function that stops looking.
- */
+function _hasMeasuredFilterBar(root: HTMLElement | null | undefined): boolean {
+  const bar = root?.querySelector<HTMLElement>(
+    "[data-page-filter-bar][data-sticky]",
+  );
+  if (!bar) {
+    return true;
+  }
+  const height = bar.offsetHeight;
+  const publishedHeight = bar.parentElement?.style.getPropertyValue(
+    "--data-page-filter-bar-height",
+  );
+  return height > 0 && publishedHeight === `${height}px`;
+}
+
 function _waitForElement(options: {
   selector: string;
   maxWaitMs: number;
   onFound: (element: HTMLElement) => void;
   root?: RefObject<HTMLElement | null>;
+  isReady: () => boolean;
 }): () => void {
-  const { selector, maxWaitMs, onFound, root } = options;
+  const { selector, maxWaitMs, onFound, root, isReady } = options;
   const startedAt = Date.now();
   let frameId = 0;
   const check = (): void => {
     const element = (root === undefined ? document : root.current)?.querySelector<HTMLElement>(selector);
-    if (element) {
+    if (element && isReady()) {
       onFound(element);
     } else if (Date.now() - startedAt < maxWaitMs) {
       frameId = window.requestAnimationFrame(check);
@@ -59,6 +69,7 @@ export function useHighlightTile(
       selector: `[data-tile-id="${CSS.escape(tileId)}"]`,
       maxWaitMs: MAX_WAIT_MS,
       root,
+      isReady: () => place !== "top" || _hasMeasuredFilterBar(root?.current),
       onFound: (tile) => {
         const prefersReducedMotion = window.matchMedia(
           "(prefers-reduced-motion: reduce)",

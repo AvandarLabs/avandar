@@ -36,7 +36,6 @@ export function DataPageReader({
 }: Readonly<Props>): ReactNode {
   const titleId = useId();
   const articleRef = useRef<HTMLElement>(null);
-  useHighlightTile(tileId, { place: "top", root: articleRef });
   const { ref: pageRef, width: pageWidth } = useElementSize<HTMLElement>();
   const { blocks, header, filters, style, gadgets, start } = useMemo(() => {
     const readerDocument = makeReaderDocument(document);
@@ -46,6 +45,11 @@ export function DataPageReader({
       start: FilterChoices.fromDocument(document),
     };
   }, [document]);
+  // The measured width determines how many lines the filter bar takes.
+  useHighlightTile(filters.length === 0 || pageWidth > 0 ? tileId : undefined, {
+    place: "top",
+    root: articleRef,
+  });
   const reader = useMemo<Reader>(() => {
     return {
       data,
