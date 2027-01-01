@@ -46,19 +46,19 @@ export async function getRoleGroupsWithMatrices(
   return (data ?? []).map(createRoleGroupWithMatrixFromRow);
 }
 
-/** Loads per-app roles for any workspace member (settings-admin UI). */
-export async function getMemberAppRoles(
-  { dbClient, baseLogger }: PermissionsOpDeps,
-  {
-    workspaceId,
-    userId,
-  }: { workspaceId: Workspace.Id; userId: User.Id | undefined },
-): Promise<UserAppRolesMatrix> {
-  const logger = baseLogger.appendName("getMemberAppRoles");
-  logger.log("fetch member app roles", { workspaceId, userId });
-  if (userId === undefined) {
-    throw new Error("getMemberAppRoles requires a user id.");
-  }
+/** A member's stored role group, or null when the person is not a member. */
+async function _getStoredMemberRole({
+  dbClient,
+  workspaceId,
+  userId,
+}: Readonly<{
+  dbClient: AvaSupabaseDBClient;
+  workspaceId: Workspace.Id;
+  userId: User.Id;
+}>): Promise<{
+  roleGroupId: string | null;
+  roleMatrix: UserAppRolesMatrix;
+} | null> {
   const { data: membership } = await dbClient
     .from("workspace_memberships")
     .select(
@@ -74,14 +74,41 @@ export async function getMemberAppRoles(
     .maybeSingle()
     .throwOnError();
   if (!membership) {
+    return null;
+  }
+  const appRolesList = membership.role_groups?.role_group_app_roles ?? [];
+  return {
+    roleGroupId: membership.role_group_id,
+    roleMatrix: Permissions.RolesMatrix.rowsToUserAppRolesMatrix(
+      appRolesList.map((row) => {
+        return { app: row.app, role: row.role };
+      }),
+    ),
+  };
+}
+
+/** Loads per-app roles for any workspace member (settings-admin UI). */
+export async function getMemberAppRoles(
+  { dbClient, baseLogger }: PermissionsOpDeps,
+  {
+    workspaceId,
+    userId,
+  }: { workspaceId: Workspace.Id; userId: User.Id | undefined },
+): Promise<UserAppRolesMatrix> {
+  const logger = baseLogger.appendName("getMemberAppRoles");
+  logger.log("fetch member app roles", { workspaceId, userId });
+  if (userId === undefined) {
+    throw new Error("getMemberAppRoles requires a user id.");
+  }
+  const storedRole = await _getStoredMemberRole({
+    dbClient,
+    workspaceId,
+    userId,
+  });
+  if (!storedRole) {
     throw new Error("Workspace membership not found.");
   }
-  const appRolesList = membership?.role_groups?.role_group_app_roles ?? [];
-  return Permissions.RolesMatrix.rowsToUserAppRolesMatrix(
-    appRolesList.map((row) => {
-      return { app: row.app, role: row.role };
-    }),
-  );
+  return storedRole.roleMatrix;
 }
 
 /** Resolves the signed-in user's effective role on a resource. */
@@ -113,7 +140,11 @@ type SaveMemberWorkspaceRolesParams = {
   knownRoleGroups: readonly RoleGroupWithMatrix[];
 };
 
-/** Persists a member's role group and tag memberships. */
+/**
+ * Saves a member's role and user groups, writing only what changed. An entry
+ * that stays the same keeps its stored time, which says since when the member
+ * has had that access.
+ */
 export async function saveMemberWorkspaceRoles(
   { dbClient, baseLogger }: PermissionsOpDeps,
   params: SaveMemberWorkspaceRolesParams,
@@ -123,18 +154,36 @@ export async function saveMemberWorkspaceRoles(
     membershipId: params.membershipId,
     userId: params.userId,
   });
-  const resolvedGroupId = await getRoleGroupIdFromMatrix({
+  const storedRole = await _getStoredMemberRole({
     dbClient,
     workspaceId: params.workspaceId,
-    targetMatrix: params.targetMatrix,
-    knownRoleGroups: params.knownRoleGroups,
+    userId: params.userId,
   });
-  await dbClient
-    .from("workspace_memberships")
-    .update({ role_group_id: resolvedGroupId })
-    .eq("id", params.membershipId)
-    .eq("workspace_id", params.workspaceId)
-    .throwOnError();
+  const storedGroupId = storedRole?.roleGroupId ?? null;
+  // Several role groups can hold equal rights. A member stays in their own.
+  const isStoredRoleKept =
+    storedRole !== null &&
+    storedGroupId !== null &&
+    Permissions.RolesMatrix.areRoleMatricesEqual(
+      storedRole.roleMatrix,
+      params.targetMatrix,
+    );
+  const roleGroupId = isStoredRoleKept
+    ? storedGroupId
+    : await getRoleGroupIdFromMatrix({
+        dbClient,
+        workspaceId: params.workspaceId,
+        targetMatrix: params.targetMatrix,
+        knownRoleGroups: params.knownRoleGroups,
+      });
+  if (roleGroupId !== storedGroupId) {
+    await dbClient
+      .from("workspace_memberships")
+      .update({ role_group_id: roleGroupId })
+      .eq("id", params.membershipId)
+      .eq("workspace_id", params.workspaceId)
+      .throwOnError();
+  }
   await saveUserGroupMemberships({
     dbClient,
     workspaceId: params.workspaceId,

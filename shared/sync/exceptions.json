@@ -1488,9 +1488,19 @@
   },
   {
     "file": "src/clients/permissions/PermissionMembershipHelpers.ts",
-    "symbol": "saveUserGroupMemberships",
+    "symbol": "getUserGroupMembershipsFromWorkspace",
     "owner": "permissions",
     "method": "select",
+    "target": "user_group_memberships",
+    "kind": "query",
+    "transport": "supabase",
+    "accessHelper": true
+  },
+  {
+    "file": "src/clients/permissions/PermissionMembershipHelpers.ts",
+    "symbol": "getUserGroupMembershipsFromWorkspace",
+    "owner": "permissions",
+    "method": "include",
     "target": "user_groups",
     "kind": "query",
     "transport": "supabase",
@@ -1580,7 +1590,7 @@
   },
   {
     "file": "src/clients/permissions/PermissionsClientOperations.ts",
-    "symbol": "getMemberAppRoles",
+    "symbol": "_getStoredMemberRole",
     "owner": "permissions",
     "method": "include",
     "target": "role_group_app_roles",
@@ -1590,7 +1600,7 @@
   },
   {
     "file": "src/clients/permissions/PermissionsClientOperations.ts",
-    "symbol": "getMemberAppRoles",
+    "symbol": "_getStoredMemberRole",
     "owner": "permissions",
     "method": "include",
     "target": "role_groups",
@@ -1600,7 +1610,7 @@
   },
   {
     "file": "src/clients/permissions/PermissionsClientOperations.ts",
-    "symbol": "getMemberAppRoles",
+    "symbol": "_getStoredMemberRole",
     "owner": "permissions",
     "method": "select",
     "target": "workspace_memberships",
@@ -2846,26 +2856,6 @@
     "owner": "clients",
     "method": "select",
     "target": "workspace_memberships",
-    "kind": "query",
-    "transport": "supabase",
-    "accessHelper": true
-  },
-  {
-    "file": "src/clients/WorkspaceClient.ts",
-    "symbol": "_getUsersForWorkspace",
-    "owner": "clients",
-    "method": "select",
-    "target": "user_group_memberships",
-    "kind": "query",
-    "transport": "supabase",
-    "accessHelper": true
-  },
-  {
-    "file": "src/clients/WorkspaceClient.ts",
-    "symbol": "_getUsersForWorkspace",
-    "owner": "clients",
-    "method": "include",
-    "target": "user_groups",
     "kind": "query",
     "transport": "supabase",
     "accessHelper": true

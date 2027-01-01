@@ -5,6 +5,7 @@ import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient";
 import { createServerApiClient } from "$/ServerApiClient";
 import { APIClient } from "@/clients/APIClient";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { getUserGroupMembershipsFromWorkspace } from "@/clients/permissions/PermissionMembershipHelpers";
 import { UserProfileDBReadToModelReadSchema } from "@/clients/UserClient";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 import type { UserId } from "$/models/User/User.types";
@@ -121,7 +122,7 @@ async function _getUsersForWorkspace({
     throw new Error("User not found.");
   }
 
-  const [{ data: memberships }, { data: tagMemberships }] = await Promise.all([
+  const [{ data: memberships }, tagMemberships] = await Promise.all([
     dbClient
       .from("workspace_memberships")
       .select(
@@ -136,14 +137,10 @@ async function _getUsersForWorkspace({
       )
       .eq("workspace_id", workspaceId)
       .throwOnError(),
-    dbClient
-      .from("user_group_memberships")
-      .select(`user_id, user_groups!inner ( id, name, color, workspace_id )`)
-      .eq("user_groups.workspace_id", workspaceId)
-      .throwOnError(),
+    getUserGroupMembershipsFromWorkspace({ dbClient, workspaceId }),
   ]);
 
-  const tagsByUserId = _groupTagsByUserId(tagMemberships ?? []);
+  const tagsByUserId = _groupTagsByUserId(tagMemberships);
   return (memberships ?? [])
     .map((membership) => {
       return _mapMembershipToProfile({

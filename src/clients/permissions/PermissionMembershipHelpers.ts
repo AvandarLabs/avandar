@@ -77,9 +77,39 @@ export async function getRoleGroupIdFromMatrix({
     : _createRoleGroup({ dbClient, workspaceId, targetMatrix });
 }
 
+type UserGroupMembership = {
+  user_id: string;
+  user_groups: { id: string; name: string; color: string };
+};
+
 /**
- * Replaces a member's user-group tags within one workspace. Its inputs are the
- * database client, workspace, user, and user-group IDs.
+ * Loads which people are in which user groups of one workspace, for example to
+ * show the groups of every member. Pass `userId` to get one person's groups.
+ * Groups of other workspaces are left out.
+ */
+export async function getUserGroupMembershipsFromWorkspace({
+  dbClient,
+  workspaceId,
+  userId,
+}: Readonly<{
+  dbClient: AvaSupabaseDBClient;
+  workspaceId: Workspace.Id;
+  userId?: User.Id;
+}>): Promise<UserGroupMembership[]> {
+  const memberships = dbClient
+    .from("user_group_memberships")
+    .select(`user_id, user_groups!inner ( id, name, color, workspace_id )`)
+    .eq("user_groups.workspace_id", workspaceId);
+  const { data } = await (
+    userId ? memberships.eq("user_id", userId) : memberships
+  ).throwOnError();
+  return data ?? [];
+}
+
+/**
+ * Gives a member exactly these user groups within one workspace. A group they
+ * already have keeps its stored entry, because the time of that entry says
+ * since when the member has had the group's access.
  */
 export async function saveUserGroupMemberships({
   dbClient,
@@ -92,27 +122,33 @@ export async function saveUserGroupMemberships({
   userId: User.Id;
   userGroupIds: readonly string[];
 }>): Promise<void> {
-  const { data: workspaceGroups } = await dbClient
-    .from("user_groups")
-    .select("id")
-    .eq("workspace_id", workspaceId)
-    .throwOnError();
-  const workspaceGroupIds = (workspaceGroups ?? []).map((g) => {
-    return g.id;
+  const storedMemberships = await getUserGroupMembershipsFromWorkspace({
+    dbClient,
+    workspaceId,
+    userId,
   });
-  if (workspaceGroupIds.length > 0) {
+  const storedGroupIds = storedMemberships.map((membership) => {
+    return membership.user_groups.id;
+  });
+  const removedGroupIds = storedGroupIds.filter((id) => {
+    return !userGroupIds.includes(id);
+  });
+  const addedGroupIds = userGroupIds.filter((id) => {
+    return !storedGroupIds.includes(id);
+  });
+  if (removedGroupIds.length > 0) {
     await dbClient
       .from("user_group_memberships")
       .delete()
       .eq("user_id", userId)
-      .in("user_group_id", workspaceGroupIds)
+      .in("user_group_id", removedGroupIds)
       .throwOnError();
   }
-  if (userGroupIds.length > 0) {
+  if (addedGroupIds.length > 0) {
     await dbClient
       .from("user_group_memberships")
       .insert(
-        userGroupIds.map((userGroupId) => {
+        addedGroupIds.map((userGroupId) => {
           return { user_group_id: userGroupId, user_id: userId };
         }),
       )
