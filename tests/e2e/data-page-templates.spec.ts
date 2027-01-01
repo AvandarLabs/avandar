@@ -171,7 +171,7 @@ test.describe("Data page templates and setup", () => {
       const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
       await tabTo(page, page.getByRole("button", { name: /Article or blog post/ }), tab);
       await page.keyboard.press("Enter");
-      await tabTo(page, page.getByRole("button", { name: "Page setup" }), tab);
+      await tabTo(page, page.getByRole("button", { name: "Page setup" }), browserName === "firefox" ? "Shift+Tab" : tab);
       await page.keyboard.press("Enter");
       const narrow = page.getByRole("radio", { name: /Narrow/ });
       await tabTo(page, narrow, tab);
