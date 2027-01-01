@@ -2,9 +2,11 @@ import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useRouter } from "@tanstack/react-router";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
+import { INCOMPLETE_LOCATION_SOURCES_MESSAGE } from "@/clients/dashboards/DashboardClient/incompleteLocationSourcesMessage";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
 import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
+import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { isShareableDashboardLimitError } from "@/utils/isShareableDashboardLimitError/isShareableDashboardLimitError";
@@ -25,6 +27,9 @@ function usePublishErrorMessage(
     }
     if (error instanceof PublishPreviewStaleError) {
       return t`This dashboard changed after you opened this window. Close this window, open it again, and review what will be published.`;
+    }
+    if (error instanceof IncompleteLocationSourcesError) {
+      return i18n._(INCOMPLETE_LOCATION_SOURCES_MESSAGE);
     }
     const assurance =
       visibility === "draft"

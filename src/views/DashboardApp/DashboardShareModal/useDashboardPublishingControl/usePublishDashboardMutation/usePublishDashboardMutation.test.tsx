@@ -7,6 +7,7 @@ import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/P
 import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
 import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
+import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { i18n } from "@/i18n/i18n";
 import { notifyError } from "@/utils/notifications/notify";
@@ -16,6 +17,9 @@ import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ReactNode } from "react";
+
+const INCOMPLETE_LOCATIONS_COPY =
+  "Nothing new was published because locations for some of the data this dashboard uses could not be read. Check your internet connection, then publish again. If it still fails, check the location settings for that data.";
 
 const invalidate = vi.hoisted(() => {
   return vi.fn().mockResolvedValue(undefined);
@@ -347,6 +351,26 @@ describe("usePublishDashboardMutation", () => {
     });
     consoleError.mockRestore();
   });
+
+  it.each(["draft", "public"] as const)(
+    "says why incomplete locations stopped a %s publish",
+    (visibility) => {
+      const error = new IncompleteLocationSourcesError();
+      const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+      _renderPublishMutation(makeDashboard(visibility));
+
+      publishOnError?.(error);
+
+      expect(notifyError).toHaveBeenCalledExactlyOnceWith({
+        title: "Could not publish dashboard",
+        message: INCOMPLETE_LOCATIONS_COPY,
+      });
+      expect(consoleError).toHaveBeenCalledWith(error);
+      consoleError.mockRestore();
+    },
+  );
 
   it("reports only the map guidance when publishing a draft", () => {
     const consoleError = vi

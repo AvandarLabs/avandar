@@ -7,6 +7,7 @@ import { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceCon
 import { planDashboardPublishDatasets } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/planDashboardPublishDatasets";
 import { createDerivedDatasetQueryAssertion } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishQueryAssertionHelpers";
 import { getSnapshotReplacementMetadata } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/snapshotReplacementMetadata";
+import { INCOMPLETE_LOCATION_SOURCES_MESSAGE } from "@/clients/dashboards/DashboardClient/incompleteLocationSourcesMessage";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { getDatasetIdsFromDashboardConfig } from "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig";
@@ -15,11 +16,13 @@ import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { OpenDataDatasetClient } from "@/clients/datasets/source-datasets/OpenDataDatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
 import { OpenDatasetParquetStorageClient } from "@/clients/storage/OpenDatasetParquetStorageClient/OpenDatasetParquetStorageClient";
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -281,13 +284,21 @@ async function _materializeDashboardSnapshot({
   return { datasetId: dataset.id, parquetBlob };
 }
 
-function _notifyUploadFailure(error: unknown): void {
+function _uploadFailureMessage(error: unknown): string {
+  if (error instanceof IncompleteLocationSourcesError) {
+    Logger.error(error, { devMsg: "Reading snapshot locations failed" });
+    return i18n._(INCOMPLETE_LOCATION_SOURCES_MESSAGE);
+  }
   const errorMessage = error instanceof Error ? error.message : String(error);
+  return i18n._(
+    msg`Some datasets are not synced online yet or failed to publish. ${errorMessage}`,
+  );
+}
+
+function _notifyUploadFailure(error: unknown): void {
   notifyError({
     title: i18n._(msg`Unable to publish dashboard`),
-    message: i18n._(
-      msg`Some datasets are not synced online yet or failed to publish. ${errorMessage}`,
-    ),
+    message: _uploadFailureMessage(error),
   });
 }
 

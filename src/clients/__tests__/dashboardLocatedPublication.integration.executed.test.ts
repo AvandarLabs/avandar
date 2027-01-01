@@ -18,6 +18,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { Logger } from "@/utils/Logger";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { locatedPublicationMocks as mocks } from "@/clients/__tests__/dashboardLocatedPublication.mocks";
@@ -51,6 +52,8 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { NodeDuckDbHarness } from "@/clients/__tests__/locationRefresh.executed.fixtures";
 
+const INCOMPLETE_LOCATIONS_COPY =
+  "Nothing new was published because locations for some of the data this dashboard uses could not be read. Check your internet connection, then publish again. If it still fails, check the location settings for that data.";
 const SIBLING_ID = "22222222-2222-4222-8222-222222222231" as Dataset.Id;
 const MIDDLE_ID = "22222222-2222-4222-8222-222222222232" as Dataset.Id;
 const OUTER_ID = "22222222-2222-4222-8222-222222222233" as Dataset.Id;
@@ -582,6 +585,8 @@ describe("publishing virtual datasets over a located dataset", () => {
           _dropCachedAnswers();
           mocks.uploadDataset.mockClear();
           mocks.uploadMap.mockClear();
+          mocks.notify.mockClear();
+          const logError = vi.spyOn(Logger, "error");
           // The independent sibling is read first, so it is ready to upload
           // by the time the virtual dataset's source fails.
           _breakLocationSource(mode);
@@ -593,6 +598,17 @@ describe("publishing virtual datasets over a located dataset", () => {
           expect(mocks.uploadDataset).not.toHaveBeenCalled();
           expect(mocks.uploadMap).not.toHaveBeenCalled();
           expect(mocks.commit).toHaveBeenCalledTimes(1);
+          expect(mocks.notify.mock.calls.length).toBeGreaterThan(0);
+          mocks.notify.mock.calls.forEach(([notification]) => {
+            expect(notification).toEqual({
+              title: "Unable to publish dashboard",
+              message: INCOMPLETE_LOCATIONS_COPY,
+            });
+          });
+          expect(logError).toHaveBeenCalledWith(
+            expect.objectContaining({ name: "IncompleteLocationSourcesError" }),
+            expect.anything(),
+          );
         });
       },
     );
