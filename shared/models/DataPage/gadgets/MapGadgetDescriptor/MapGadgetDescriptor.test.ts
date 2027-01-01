@@ -117,11 +117,11 @@ describe("MapGadgetDescriptor", () => {
     },
   );
 
-  it("lists built-in descriptors in chart, number, map order", () => {
+  it("lists all built-in descriptors in registry order", () => {
     expect(
       GadgetDescriptors.all.map((descriptor) => {
         return descriptor.kind;
       }),
-    ).toEqual(["chart", "number", "map"]);
+    ).toEqual(["embed", "static_table", "chart", "number", "map"]);
   });
 });
