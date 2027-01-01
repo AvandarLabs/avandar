@@ -373,3 +373,71 @@ describe("FeatureInspector point results hidden fields", () => {
     expect(onEdit).toHaveBeenCalledWith({ datasetId, placeId: "p1" });
   });
 });
+
+/**
+ * A layer with its popup on all fields whose saved query selects only what
+ * `binding` reads, and whose hydrated source also has `loc_name`.
+ */
+function _makeAllFieldsLayer(
+  options: Readonly<{
+    name: string;
+    coordinates: readonly string[];
+    binding: "geometryColumn" | "latLngColumns";
+  }>,
+): MapLayer.T {
+  const coordinates = options.coordinates.map(_makeColumn);
+  const [first, second] = coordinates;
+  const base = MapLayer.makeEmpty(options.name);
+  return {
+    ...base,
+    source: {
+      ...base.source,
+      queryColumns: coordinates,
+      sourceColumns: [...coordinates, _makeColumn("loc_name")],
+    },
+    geoBinding:
+      options.binding === "geometryColumn"
+        ? {
+            type: "geometryColumn",
+            column: first!.id,
+            encoding: "wkt",
+            family: "point",
+            simplification: undefined,
+            sourceCrs: undefined,
+          }
+        : {
+            type: "latLngColumns",
+            latitude: first!.id,
+            longitude: second!.id,
+          },
+  };
+}
+
+describe("FeatureInspector point results with all fields", () => {
+  it.each([
+    { binding: "geometryColumn" as const, coordinates: ["the_geom"] },
+    { binding: "latLngColumns" as const, coordinates: ["lat", "lon"] },
+  ])("names each row of a $binding layer", (options) => {
+    const layer = _makeAllFieldsLayer({ name: "Schools", ...options });
+    const rows = ["Lakeside", "Hillview"].map((loc_name) => {
+      return _makePoint({ loc_name });
+    });
+
+    render(
+      _makeInspector({
+        pointResults: _makeResults([{ layer, features: rows, page: 1 }]),
+      }),
+    );
+
+    const schools = _getGroups()[0]!;
+    expect(within(schools).getByText("Lakeside")).toBeInTheDocument();
+    expect(within(schools).getByText("Hillview")).toBeInTheDocument();
+    expect(
+      within(schools)
+        .getAllByRole("columnheader")
+        .map((header) => {
+          return header.textContent;
+        }),
+    ).toEqual(["loc_name", ""]);
+  });
+});
