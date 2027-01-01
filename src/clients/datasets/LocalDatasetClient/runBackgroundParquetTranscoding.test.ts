@@ -328,9 +328,16 @@ describe("runBackgroundParquetTranscoding reconciliation", () => {
     expect(mocks.notifyWarning).toHaveBeenCalledTimes(1);
   });
 
-  it.each([401, 403])(
-    "ends location access when the server answers %s to the settings request",
-    async (status) => {
+  it.each(
+    (["getDatasetOne", "getColumnsAll", "getBindingByDatasetId"] as const)
+      .flatMap((refusedRead) => {
+        return [401, 403].map((status) => {
+          return { refusedRead, status };
+        });
+      }),
+  )(
+    "ends location access when the server answers $status to $refusedRead",
+    async ({ refusedRead, status }) => {
       LocationReadScope.resetForTest();
       LocationReadScope.onAuthChange("SIGNED_IN", USER_ID);
       const ticket = LocationReadScope.capture({
@@ -338,7 +345,7 @@ describe("runBackgroundParquetTranscoding reconciliation", () => {
         workspaceId: WORKSPACE_ID,
         datasetId: DATASET_ID,
       });
-      mocks.getBindingByDatasetId.mockRejectedValue(
+      mocks[refusedRead].mockRejectedValue(
         Object.assign(new Error("refused"), { status }),
       );
 

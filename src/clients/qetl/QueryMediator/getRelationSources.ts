@@ -320,19 +320,33 @@ async function _getExtractorsForSourceType(
     datasetsById: DatasetsById;
   }>,
 ): Promise<RelationSource[]> {
-  return await _EXTRACTOR_READER_BY_SOURCE_TYPE[options.sourceType]({
-    ids: options.datasetsBySourceType[options.sourceType].map(prop("id")),
-    datasetsById: options.datasetsById,
+  const ids = options.datasetsBySourceType[options.sourceType].map(prop("id"));
+  return await LocationReadScope.runRefusableRead({
+    datasetIds: ids,
+    read: () => {
+      return _EXTRACTOR_READER_BY_SOURCE_TYPE[options.sourceType]({
+        ids,
+        datasetsById: options.datasetsById,
+      });
+    },
   });
 }
 
-/** Resolves each relation to the source record that says how to fetch it. */
+/**
+ * Resolves each relation to the source record that says how to fetch it. A
+ * request the server refuses ends location access to the datasets it named.
+ */
 export async function getRelationSources(
   relation: readonly Dataset.Id[],
 ): Promise<RelationSource[]> {
-  const datasets = await DatasetClient.withCache(AvaQueryClient)
-    .withEnsureQueryData()
-    .getAll(where("id", "in", relation));
+  const datasets = await LocationReadScope.runRefusableRead({
+    datasetIds: relation,
+    read: () => {
+      return DatasetClient.withCache(AvaQueryClient)
+        .withEnsureQueryData()
+        .getAll(where("id", "in", relation));
+    },
+  });
   const datasetsById = makeIdLookupRecord(datasets);
   const datasetsBySourceType = makeBucketRecord(datasets, {
     key: "sourceType",

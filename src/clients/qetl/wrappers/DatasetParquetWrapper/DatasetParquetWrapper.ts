@@ -3,12 +3,14 @@ import { match } from "ts-pattern";
 import { GlobalAppConfig } from "$/config/GlobalAppConfig";
 import { DataCatalogListingClient } from "@/clients/data-catalog-listings/DataCatalogListingClient";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
+import { getRefusedReadStatusFromError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
 import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { CsvFileDatasetClient } from "@/clients/datasets/source-datasets/CsvFileDatasetClient";
 import { OpenDataDatasetClient } from "@/clients/datasets/source-datasets/OpenDataDatasetClient";
 import { PdfFileDatasetClient } from "@/clients/datasets/source-datasets/PdfFileDatasetClient";
 import { XlsxFileDatasetClient } from "@/clients/datasets/source-datasets/XlsxFileDatasetClient";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { readDatasetRelationSchema } from "@/clients/qetl/wrappers/DatasetParquetWrapper/readDatasetRelationSchema";
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -123,9 +125,14 @@ type ApiOpenDataOptions = Pick<
  * the surface `withEnsureQueryData()` exposes.
  */
 async function _getDataset(datasetId: Dataset.Id): Promise<Dataset.T> {
-  const datasets = await DatasetClient.withCache(AvaQueryClient)
-    .withEnsureQueryData()
-    .getAll(where("id", "in", [datasetId]));
+  const datasets = await LocationReadScope.runRefusableRead({
+    datasetIds: [datasetId],
+    read: () => {
+      return DatasetClient.withCache(AvaQueryClient)
+        .withEnsureQueryData()
+        .getAll(where("id", "in", [datasetId]));
+    },
+  });
   const dataset = datasets[0];
   if (!dataset) {
     throw new Error(`Dataset '${datasetId}' does not exist`);
@@ -168,10 +175,15 @@ async function _isKeptOffline(options: {
       return PdfFileDatasetClient;
     })
     .exhaustive();
-  const sourceDatasets = await sourceClient
-    .withCache(AvaQueryClient)
-    .withEnsureQueryData()
-    .getAll(where("dataset_id", "in", [options.datasetId]));
+  const sourceDatasets = await LocationReadScope.runRefusableRead({
+    datasetIds: [options.datasetId],
+    read: () => {
+      return sourceClient
+        .withCache(AvaQueryClient)
+        .withEnsureQueryData()
+        .getAll(where("dataset_id", "in", [options.datasetId]));
+    },
+  });
   return sourceDatasets[0]?.isInCloudStorage === false;
 }
 
@@ -179,7 +191,8 @@ async function _isKeptOffline(options: {
  * Reads an uploaded-file dataset's Parquet. A file kept offline has no stored
  * copy, so this device's copy is the only one. Any other file is downloaded,
  * and this device's copy answers when the download fails: offline, or when a
- * cached source record has not yet seen the file made offline-only.
+ * cached source record has not yet seen the file made offline-only. It never
+ * answers for a download the server refused.
  */
 async function _readStoredFileParquet(options: {
   dataset: Readonly<Dataset.T>;
@@ -196,20 +209,26 @@ async function _readStoredFileParquet(options: {
     return localParquet;
   }
   try {
-    const parquetBlob = await DatasetParquetStorageClient.downloadDataset({
-      datasetId: dataset.id,
-      workspaceId: dataset.workspaceId,
+    return await LocationReadScope.runRefusableRead({
+      datasetIds: [dataset.id],
+      read: () => {
+        return DatasetParquetStorageClient.downloadDataset({
+          datasetId: dataset.id,
+          workspaceId: dataset.workspaceId,
+          throwIfNotFound: true,
+        });
+      },
     });
-    if (!parquetBlob) {
-      throw new Error(
-        `Failed to download data for ${sourceType} dataset '${dataset.id}' (${dataset.name})`,
-      );
-    }
-    return parquetBlob;
   } catch (downloadError) {
+    if (getRefusedReadStatusFromError(downloadError) !== undefined) {
+      throw downloadError;
+    }
     const localParquet = await _findLocalParquet(dataset.id);
     if (!localParquet) {
-      throw downloadError;
+      throw new Error(
+        `Failed to download data for ${sourceType} dataset '${dataset.id}' (${dataset.name})`,
+        { cause: downloadError },
+      );
     }
     return localParquet;
   }
@@ -297,18 +316,28 @@ async function _downloadOpenDataParquet(options: {
   apiOptions: Readonly<ApiOpenDataOptions>;
 }): Promise<FetchedParquet> {
   const { dataset, apiOptions } = options;
-  const sourceDatasets = await OpenDataDatasetClient.withCache(AvaQueryClient)
-    .withEnsureQueryData()
-    .getAll(where("dataset_id", "in", [dataset.id]));
+  const sourceDatasets = await LocationReadScope.runRefusableRead({
+    datasetIds: [dataset.id],
+    read: () => {
+      return OpenDataDatasetClient.withCache(AvaQueryClient)
+        .withEnsureQueryData()
+        .getAll(where("dataset_id", "in", [dataset.id]));
+    },
+  });
   const sourceDataset = sourceDatasets[0];
   if (!sourceDataset) {
     throw new Error(
       `No open data source record for dataset '${dataset.id}' (${dataset.name})`,
     );
   }
-  const catalogListing = await DataCatalogListingClient.getOne(
-    where("id", "eq", sourceDataset.catalogListingId),
-  );
+  const catalogListing = await LocationReadScope.runRefusableRead({
+    datasetIds: [dataset.id],
+    read: () => {
+      return DataCatalogListingClient.getOne(
+        where("id", "eq", sourceDataset.catalogListingId),
+      );
+    },
+  });
   if (catalogListing?.accessKind === "api_resource") {
     return await _downloadApiOpenData({
       catalogListingId: catalogListing.id,

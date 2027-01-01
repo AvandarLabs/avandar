@@ -59,6 +59,21 @@ export function getReconcilableColumnsByOriginalName({
   );
 }
 
+/**
+ * Runs one server read about the dataset, which ends location access when the
+ * server refuses it. Imported lazily for the same reason as the clients.
+ */
+async function _runDatasetRead<Data>(
+  options: Readonly<{ datasetId: DatasetId; read: () => Promise<Data> }>,
+): Promise<Data> {
+  const { LocationReadScope } =
+    await import("@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope");
+  return await LocationReadScope.runRefusableRead({
+    datasetIds: [options.datasetId],
+    read: options.read,
+  });
+}
+
 async function _loadReconcilableColumns(datasetId: DatasetId): Promise<
   | Readonly<{
       columns: readonly DatasetColumn.T[];
@@ -75,21 +90,27 @@ async function _loadReconcilableColumns(datasetId: DatasetId): Promise<
       await import("@/clients/datasets/DatasetColumnClient");
     const { DatasetGeocodingBindingClient } =
       await import("@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient");
-    const { LocationReadScope } =
-      await import("@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope");
 
-    const existingDataset = await DatasetClient.getOne({
-      where: { id: { eq: datasetId } },
+    const existingDataset = await _runDatasetRead({
+      datasetId,
+      read: () => {
+        return DatasetClient.getOne({ where: { id: { eq: datasetId } } });
+      },
     });
     if (!existingDataset) {
       return undefined;
     }
     const [existingColumns, locationSettings] = await Promise.all([
-      DatasetColumnClient.getAll({
-        where: { dataset_id: { eq: datasetId } },
+      _runDatasetRead({
+        datasetId,
+        read: () => {
+          return DatasetColumnClient.getAll({
+            where: { dataset_id: { eq: datasetId } },
+          });
+        },
       }),
-      LocationReadScope.runRefusableRead({
-        datasetIds: [datasetId],
+      _runDatasetRead({
+        datasetId,
         read: () => {
           return DatasetGeocodingBindingClient.getByDatasetId({ datasetId });
         },

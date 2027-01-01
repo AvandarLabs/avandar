@@ -2,7 +2,9 @@ import { isDefined, makeBucketRecord, where } from "@avandar/utils";
 import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import { DataDictionaryCodeListClient } from "@/clients/dataDictionaries/DataDictionaryCodeListClient";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
+import { getRefusedReadStatusFromError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { NO_DATASET_LOCATIONS } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/loadDatasetLocations";
 import {
   getColumnReplacementsFromColumns,
@@ -33,14 +35,25 @@ const NO_REPLACEMENTS: LoadedColumnReplacements = {
 /**
  * Reads fresh rows when the cached ones are invalidated or stale, and falls
  * back to the cached rows when that read fails, so a converted dataset keeps
- * converting through a dropped request.
+ * converting through a dropped request. A read the server refuses ends
+ * location access and is never answered from the cache.
  */
 async function _fetchOrCached<Row>(
-  options: Readonly<{ queryKey: QueryKey; fetch: () => Promise<Row[]> }>,
+  options: Readonly<{
+    datasetIds: readonly Dataset.Id[];
+    queryKey: QueryKey;
+    fetch: () => Promise<Row[]>;
+  }>,
 ): Promise<Row[]> {
   try {
-    return await options.fetch();
+    return await LocationReadScope.runRefusableRead({
+      datasetIds: options.datasetIds,
+      read: options.fetch,
+    });
   } catch (error) {
+    if (getRefusedReadStatusFromError(error) !== undefined) {
+      throw error;
+    }
     const cachedRows = AvaQueryClient.getQueryData<Row[]>(options.queryKey);
     if (cachedRows === undefined) {
       throw error;
@@ -56,6 +69,7 @@ async function _readConvertBindings(
     where: { dataset_id: { in: [...datasetIds] }, mode: { eq: "convert" } },
   } as const;
   return await _fetchOrCached({
+    datasetIds,
     queryKey: DictionaryBindingClient.QueryKeys.getAll(params),
     fetch: () => {
       return DictionaryBindingClient.withCache(AvaQueryClient)
@@ -67,11 +81,14 @@ async function _readConvertBindings(
 
 /** The live code lists the unpinned bindings translate through. */
 async function _readLiveCodeLists(
-  bindings: readonly DictionaryBinding.T[],
+  options: Readonly<{
+    bindings: readonly DictionaryBinding.T[];
+    datasetIds: readonly Dataset.Id[];
+  }>,
 ): Promise<DataDictionaryCodeList.T[]> {
   const codeListIds = [
     ...new Set(
-      bindings
+      options.bindings
         .filter((binding) => {
           return binding.pinnedPairs === undefined;
         })
@@ -86,6 +103,7 @@ async function _readLiveCodeLists(
   }
   const params = where("id", "in", codeListIds);
   return await _fetchOrCached({
+    datasetIds: options.datasetIds,
     queryKey: DataDictionaryCodeListClient.QueryKeys.getAll(params),
     fetch: () => {
       return DataDictionaryCodeListClient.withCache(AvaQueryClient)
@@ -112,7 +130,10 @@ async function _readConversions(
     if (bindings.length === 0) {
       return NO_CONVERSIONS;
     }
-    const codeLists = await _readLiveCodeLists(bindings);
+    const codeLists = await _readLiveCodeLists({
+      bindings,
+      datasetIds: options.datasetIds,
+    });
     // Every column of the datasets, keep-original copies included: a
     // conversion finds its copy's name among them, and relation loading
     // narrows to the loaded subset only after the replacements are built.

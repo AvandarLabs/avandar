@@ -1,6 +1,7 @@
 import { where } from "@avandar/utils";
 import { match } from "ts-pattern";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { createRelationRegistry } from "@/clients/qetl/RelationRegistry/RelationRegistry";
 import { createDatasetParquetWrapper } from "@/clients/qetl/wrappers/DatasetParquetWrapper/DatasetParquetWrapper";
 import { createGoogleSheetsWrapper } from "@/clients/qetl/wrappers/GoogleSheetsWrapper/GoogleSheetsWrapper";
@@ -135,9 +136,14 @@ const DATASET_CAPABILITIES = {
 } satisfies RelationCapabilities;
 
 async function _getDataset(id: Dataset.Id): Promise<Dataset.T> {
-  const datasets = await DatasetClient.withCache(AvaQueryClient)
-    .withEnsureQueryData()
-    .getAll(where("id", "in", [id]));
+  const datasets = await LocationReadScope.runRefusableRead({
+    datasetIds: [id],
+    read: () => {
+      return DatasetClient.withCache(AvaQueryClient)
+        .withEnsureQueryData()
+        .getAll(where("id", "in", [id]));
+    },
+  });
   const dataset = datasets[0];
   if (!dataset) {
     throw new Error(`No dataset found for relation '${id}'`);

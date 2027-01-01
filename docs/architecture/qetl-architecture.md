@@ -520,15 +520,45 @@ never in the persisted IndexedDB query cache:
   `LocationReadScopeError` or any read the server answered with 401 or 403.
 - **Refused reads.** When the server answers a location reader with HTTP 401,
   `LocationReadScope.runRefusableRead` revokes the session scope, and with HTTP
-  403 it revokes every dataset the read named. This covers settings and found
-  locations (query loads, mounted queries, and `collectAddressChains`), the
-  dataset, workspace list, and dataset list requests that authorize a mounted
-  query, dataset columns (`readDatasetColumns`, which then never answers from
-  cache), the settings that publishing a dashboard reads
-  (`getLocatedDatasetBindings`), and the settings that importing a file reads
-  (`runBackgroundParquetTranscoding`). A query that reads settings or found
-  locations fails with the sanitized refusal, also when it waited on another
-  reader's request, and a mounted query that was refused ends in an error.
+  403 it revokes every dataset the read named. Every server read on these paths
+  goes through it:
+  - **Authorizing.** The workspace list (`assertWorkspaceMembership`) and the
+    dataset list (`assertWorkspaceRelations`) behind `runQuery`,
+    `collectAddressChains`, and mounted queries, the dataset by ID behind a
+    mounted query, and the dataset and concept lists read to lease DuckDB
+    tables (`createWorkspaceQetlClientCache`).
+  - **Locations.** Settings, found locations, and dataset columns
+    (`readDatasetColumns`, which then never answers from cache).
+  - **Loading.** Dataset rows, source records, and schemas
+    (`getRelationSources`, the source wrappers), virtual dataset SQL,
+    dictionary conversions (`loadColumnReplacements`), stored Parquet, and the
+    Postgres and Google Sheets routes. A refused read is never answered from a
+    cached row or from this device's copy of the file.
+  - **Concepts.** Every list and record a concept plan reads.
+  - **Publishing and importing.** The dashboard, its publish settings, the
+    lists a limited publish and its preview are planned from, the rows,
+    columns, settings, and files that are copied, and the dataset, columns, and
+    settings that `runBackgroundParquetTranscoding` reads.
+
+  Three kinds of answer end nothing: Google refusing its own grant
+  (`GoogleDriveError`), a public file URL, and a dashboard or publish settings
+  row answered with 403, which is about no dataset. Maps load their inputs in
+  `MapQueryInputsLoader`, so when a dashboard is published without limits, a 403
+  for those inputs stops the publish but ends no access. A query that reads
+  settings or found locations fails with the sanitized refusal, also when it
+  waited on another reader's request, and a mounted query that was refused ends
+  in an error.
+- **Reads that name no dataset.** A list is refused for the datasets it was
+  read for: the ones the statement names, or the one whose addresses are
+  collected. A statement that names a concept can reach any dataset, so a 403
+  ends access to every dataset of the workspace that access was granted to
+  (`getRefusableDatasetIdsFromSql`), and so does a 403 for the lists a limited
+  publish is planned from.
+- **Keeping the status.** A refusal is recognized by its HTTP status, so a read
+  built by hand goes through `awaitSupabaseReadResponse`, as the CRUD clients
+  do. `.throwOnError()` drops the status: a refusal without a code would end
+  nothing and be retried. Storage names the real status in `statusCode`, which
+  `DatasetParquetStorageClient` reads.
 - **Which access a refusal ends.** Access that changed after the read began is
   left alone, and each part is judged by its own changes
   (`refusedReadRevocation.ts`). A 401 looks only at the session, so it ends the
@@ -544,8 +574,8 @@ never in the persisted IndexedDB query cache:
 - **Outdated refusals.** The Supabase client refreshes an expired token before
   it sends a request, so a 401 is normally final at once. A refusal is not
   final when it answers a request sent before the same session's token was
-  refreshed (401 only), or a shared dataset, workspace, or column request sent
-  before access was revoked (`outdatedRefusals.ts`). Ending the session outdates
+  refreshed (401 only), or a shared dataset, workspace, column, source record,
+  or dictionary request sent before access was revoked (`outdatedRefusals.ts`). Ending the session outdates
   such a request for every reader. Ending access to a dataset outdates it only
   for a 403 and only for that dataset, including the workspace list and dataset
   list requests, which name no dataset. After an outdated refusal the reader

@@ -1,6 +1,7 @@
 import { isPlainObject } from "@avandar/utils";
 import { GoogleDriveError } from "$/connectors/googleSheets/GoogleDriveClient/GoogleDriveError";
 import { fetchEdgeFunctionRoute } from "@/clients/fetchEdgeFunctionRoute/fetchEdgeFunctionRoute";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { AcquiredGoogleSheetTabCsv } from "$/connectors/googleSheets/GoogleDriveClient/GoogleDriveClient.types";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { SourceVersion } from "$/models/relations/RelationCapabilities/RelationCapabilities.types";
@@ -15,8 +16,8 @@ type DatasetReadOptions = {
 /**
  * The error a failed route answered with: a `GoogleDriveError` when the edge
  * function classified a Google failure, so the existing copy applies, or a
- * plain `Error` for anything else, such as a 403 for a dataset the caller
- * cannot see.
+ * plain `Error` with the HTTP status for anything else, such as a 403 for a
+ * dataset the caller cannot see.
  */
 async function _getErrorFromResponse(response: Response): Promise<Error> {
   const body = (await response.json().catch(() => {
@@ -33,26 +34,44 @@ async function _getErrorFromResponse(response: Response): Promise<Error> {
   }
   const detail =
     typeof routeError === "string" ? routeError : `HTTP ${response.status}`;
-  return new Error(`Reading a Google Sheets dataset failed: ${detail}`);
+  return Object.assign(
+    new Error(`Reading a Google Sheets dataset failed: ${detail}`),
+    { status: response.status },
+  );
 }
 
 /**
  * Calls one of the `google-sheets` edge function's dataset routes with the
  * caller's session. Fetched directly rather than through `APIClient`, whose
  * parsing would turn the CSV body into a JSON-decoded string and hide the
- * version header.
+ * version header. A route that refuses the caller also ends location access.
  */
 async function _fetchDatasetRoute(
   options: Readonly<DatasetReadOptions & { route: "csv" | "version" }>,
 ): Promise<Response> {
-  const response = await fetchEdgeFunctionRoute({
-    path: `google-sheets/datasets/${encodeURIComponent(options.datasetId)}/${options.route}`,
-    fetch: options.datasetFetch,
+  const answer = await LocationReadScope.runRefusableRead({
+    datasetIds: [options.datasetId],
+    read: async () => {
+      const response = await fetchEdgeFunctionRoute({
+        path: `google-sheets/datasets/${encodeURIComponent(options.datasetId)}/${options.route}`,
+        fetch: options.datasetFetch,
+      });
+      if (response.ok) {
+        return response;
+      }
+      const error = await _getErrorFromResponse(response);
+      // Google refusing its own grant says nothing about the caller's access
+      // to the dataset, whatever HTTP status it came with.
+      if (error instanceof GoogleDriveError) {
+        return error;
+      }
+      throw error;
+    },
   });
-  if (!response.ok) {
-    throw await _getErrorFromResponse(response);
+  if (answer instanceof GoogleDriveError) {
+    throw answer;
   }
-  return response;
+  return answer;
 }
 
 async function _fetchCsv(

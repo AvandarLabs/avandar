@@ -12,6 +12,19 @@ import {
 import { getScopeDependencies } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeStore";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
+/** Client query-key prefixes holding what a dataset's rows are loaded with. */
+const SOURCE_QUERY_PREFIXES = [
+  "CsvFileDatasetClient",
+  "DataDictionaryCodeListClient",
+  "DictionaryBindingClient",
+  "GoogleSheetsDatasetClient",
+  "OpenDataDatasetClient",
+  "PdfFileDatasetClient",
+  "PostgresTableDatasetClient",
+  "VirtualDatasetClient",
+  "XlsxFileDatasetClient",
+] as const;
+
 /** Access a refusal can end: the whole session, or one dataset. */
 export type RefusableAccess = "session" | Dataset.Id;
 
@@ -56,8 +69,8 @@ function _rememberChangesForPendingRequests(
 }
 
 /**
- * Outdates the pending dataset, workspace, and column requests for the access
- * that just ended. Called when access is revoked, which cancels location
+ * Outdates the pending dataset, workspace, column, and source requests for the
+ * access that just ended. Called when access is revoked, which cancels location
  * requests but lets these finish for the ordinary screens that share them.
  * They still count against any other access, and the change is remembered for
  * every request because the dataset and workspace lists name no dataset.
@@ -67,7 +80,7 @@ export function outdatePendingRequestsOnRevocation(
 ): void {
   _rememberChangesForPendingRequests({
     changes: endedAccess,
-    prefixes: AUTH_AND_COLUMN_QUERY_PREFIXES,
+    prefixes: [...AUTH_AND_COLUMN_QUERY_PREFIXES, ...SOURCE_QUERY_PREFIXES],
   });
 }
 
@@ -81,6 +94,7 @@ export function outdatePendingRequestsOnTokenRefresh(): void {
     prefixes: [
       ...LOCATION_CLIENT_QUERY_PREFIXES,
       ...AUTH_AND_COLUMN_QUERY_PREFIXES,
+      ...SOURCE_QUERY_PREFIXES,
     ],
   });
 }

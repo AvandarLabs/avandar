@@ -1,6 +1,7 @@
 import { where } from "@avandar/utils";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { DuckDbDataTypeUtils } from "@/clients/DuckDbClient/DuckDbDataType";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { RelationSchema } from "$/models/relations/RelationSchema/RelationSchema.types";
@@ -20,9 +21,14 @@ import type { RelationSchema } from "$/models/relations/RelationSchema/RelationS
 export async function readDatasetRelationSchema(
   datasetId: Dataset.Id,
 ): Promise<RelationSchema> {
-  const columns = await DatasetColumnClient.withCache(AvaQueryClient)
-    .withEnsureQueryData()
-    .getAll(where("dataset_id", "in", [datasetId]));
+  const columns = await LocationReadScope.runRefusableRead({
+    datasetIds: [datasetId],
+    read: () => {
+      return DatasetColumnClient.withCache(AvaQueryClient)
+        .withEnsureQueryData()
+        .getAll(where("dataset_id", "in", [datasetId]));
+    },
+  });
   return {
     columns: columns.map((column) => {
       return {

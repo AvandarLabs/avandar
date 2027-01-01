@@ -239,11 +239,9 @@ async function _attemptRead<Data>(
  * that access was granted again or before the token was refreshed, the read
  * runs once more, and a second refusal is final whatever changed meanwhile.
  *
- * Used by the settings and found-location readers of `CatalogReads`, by
- * `readDatasetColumnsWithFallback` and `readNullableDatasetById`, by
- * `LocationReadScope.authorizeDatasetRead`, and by the two readers that skip
- * the query cache: `getLocatedDatasetBindings` and
- * `runBackgroundParquetTranscoding`.
+ * Every server read that authorizes, plans, or loads a workspace query, address
+ * collection, or publish goes through it. A read that names no dataset, such as
+ * the workspace list, passes the datasets it is made for.
  */
 export function runRefusableRead<Data>(
   options: RefusableReadOptions<Data>,
