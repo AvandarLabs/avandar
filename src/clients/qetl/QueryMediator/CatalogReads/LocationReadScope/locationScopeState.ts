@@ -63,9 +63,7 @@ function _isSameUserLiveRefresh(
     options.invalidateAuthAndColumns &&
     !scopeState.isSignedOut &&
     scopeState.authenticatedUserId !== undefined &&
-    (options.reason === "signed-in" ||
-      options.reason === "token-refreshed" ||
-      options.reason === "reconnect")
+    (options.reason === "signed-in" || options.reason === "token-refreshed")
   );
 }
 

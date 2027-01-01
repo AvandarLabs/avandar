@@ -39,8 +39,7 @@ export type LocationReadScopeSessionReason =
   | "account-switch"
   | "signed-in"
   | "token-refreshed"
-  | "initial-session"
-  | "reconnect";
+  | "initial-session";
 
 /** Notification emitted synchronously when a location read scope changes. */
 export type LocationReadScopeEvent =

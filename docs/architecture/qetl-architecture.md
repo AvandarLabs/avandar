@@ -438,8 +438,8 @@ never in the persisted IndexedDB query cache:
 - **Eviction.** `AvandarQueryClientProvider` excludes `meta.persist === false`
   and root keys `"DatasetGeocodingBindingClient"` and `"GeocodedAddressClient"`
   from IndexedDB persistence (`shouldDehydrateQuery`). On sign-out, account
-  switch, missing identity, token refresh, reconnect, or workspace/dataset
-  denial, `LocationReadScope` advances the relevant generation or epoch,
+  switch, missing identity, a new login by the same user (a different session
+  ID), or workspace/dataset denial, `LocationReadScope` advances the relevant generation or epoch,
   synchronously cancels, resets observer state (`data: undefined`,
   `isInvalidated: true`), clears scope proofs, and removes unobserved location
   queries (`cancelResetAndRemoveLocationQueries`), invalidates auth and column
@@ -447,12 +447,14 @@ never in the persisted IndexedDB query cache:
   `ConceptClient`), clears affected `WorkspaceQuerySession` mediators, marks
   non-public DuckDB projections `reloadRequired` and tables invalid, and queues
   lease-first generation-guarded DuckDB drops (`locationPhysicalInvalidation.ts`).
-  On same-user live refreshes (`SIGNED_IN`, `TOKEN_REFRESHED`, and reconnect),
-  `LocationReadScope` restarts active fetching auth and column observers and,
-  strictly after emitting the session event, refetches active mounted location
-  observers (`DatasetGeocodingBindingClient` before `GeocodedAddressClient`)
-  under the new generation while leaving unobserved entries removed and
-  security revocations without automatic restarts.
+  After a new login by the same user, mounted location observers refetch under
+  the new generation, settings before found rows. An auth event that repeats
+  the current session keeps the generation, loaded views, and running queries,
+  and refetches only mounted location observers that an earlier failure left
+  empty. A browser reconnect or a desktop token refresh also keeps the
+  generation: it invalidates location, auth, and column queries, emits a
+  `catalog` event, and refetches mounted location observers. Security
+  revocations never restart observers automatically.
   `LocationSnapshots` also evicts unverified entries before fetch, drops stale
   found queries on binding revision changes or unbound transitions, and
   discards stale data on unsafe failures. `AvaQueryClient` never auto-retries
@@ -468,7 +470,8 @@ never in the persisted IndexedDB query cache:
   the full query batch on scope errors, membership/relation denials, or fatal
   server auth codes (`42501`, `PGRST301`, `PGRST302`, `PGRST303`) while
   degrading ordinary errors per dataset with logs carrying only `{ datasetId,
-  state }`.
+  state }`. When a dataset load gets an HTTP 401, it revokes the session scope,
+  and when it gets an HTTP 403, it revokes the dataset. Both stop the batch.
 - **Complete fallback.** `CatalogReads` (`catalogReadsExecutors.ts`) reuses a
   prior verified warm snapshot on error only when all of the following hold:
   `ticket.platform === "web"`, the query is not invalidated, scope and epochs

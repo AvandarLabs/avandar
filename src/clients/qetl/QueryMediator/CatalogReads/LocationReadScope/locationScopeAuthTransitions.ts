@@ -1,8 +1,7 @@
 /**
  * Auth-event and session-sync transitions for `LocationReadScope`: advances
  * generations synchronously on sign-out, account replacement, same-account new
- * login, missing identity, and authenticated refresh while ignoring late
- * initial session reads.
+ * login, and missing identity while ignoring late initial session reads.
  */
 
 import { purgeUnownedLocationQueries } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationQueryCacheCleanup";
