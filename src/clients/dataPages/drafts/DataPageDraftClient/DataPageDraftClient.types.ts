@@ -49,6 +49,15 @@ export type SaveDraftOptions = {
   expectedAccountId?: User.Id;
 };
 
+/** The web editor can still receive the closing reply if it stays open. */
+export type ClosingDraftOptions = SaveDraftOptions & {
+  /**
+   * Called synchronously for a queued web request. The promise gives the
+   * saved revision, or undefined when the request cannot be confirmed.
+   */
+  onHandoff?: (reply: Promise<number | undefined>) => void;
+};
+
 /** Draft storage used by page editors on the web and desktop. */
 export type DataPageDraftClientApi = {
   /** Undefined means no readable row. Request failures reject. */
@@ -97,7 +106,7 @@ export type DataPageDraftClientApi = {
     }>,
   ) => Promise<DataPage.Id>;
   /** Hands off a closing save. False means it could not be sent. */
-  saveDraftWhileClosing: (options: Readonly<SaveDraftOptions>) => boolean;
+  saveDraftWhileClosing: (options: Readonly<ClosingDraftOptions>) => boolean;
 };
 
 /** Platform boundaries injected into the draft client for transport tests. */

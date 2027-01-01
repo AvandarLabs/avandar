@@ -1,5 +1,5 @@
 /** Covers draft saves, conflicts, closing handoff and account changes. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
 import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
@@ -12,6 +12,18 @@ import {
   WORKSPACE_ID,
 } from "./createWorkspaceDataPageStore.fixtures";
 import type { User } from "$/models/User/User";
+
+function _setUpClosingSave(): ReturnType<typeof setUpWorkspaceStore> & {
+  closing: PromiseWithResolvers<number | undefined>;
+} {
+  const setup = setUpWorkspaceStore();
+  const closing = Promise.withResolvers<number | undefined>();
+  setup.client.saveDraftWhileClosing.mockImplementation(({ onHandoff }) => {
+    onHandoff?.(closing.promise);
+    return true;
+  });
+  return { ...setup, closing };
+}
 
 describe("createWorkspaceDataPageStore", () => {
   it.each(["article", "blank"] as const)(
@@ -481,6 +493,7 @@ describe("createWorkspaceDataPageStore", () => {
     await store.load();
     expect(store.saveWhileClosing?.(PAGE, 4, "blank")).toBe(true);
     expect(client.saveDraftWhileClosing).toHaveBeenCalledExactlyOnceWith({
+      onHandoff: expect.any(Function),
       dataPageId: DATA_PAGE_ID,
       document: PAGE,
       expectedRevision: 4,
@@ -489,6 +502,98 @@ describe("createWorkspaceDataPageStore", () => {
     client.saveDraft.mockResolvedValueOnce({ status: "stale" });
     client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5 });
     await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({
+      status: "saved",
+      revision: 5,
+    });
+  });
+
+  it("accepts the acknowledged closing revision without saving the same edit twice", async () => {
+    const { store, client, closing } = _setUpClosingSave();
+    await store.load();
+    await store.save(PAGE, 4, "article");
+    const changed = { ...PAGE, header: { title: "More cases" } };
+    expect(store.saveWhileClosing?.(changed, 5, "article")).toBe(true);
+    closing.resolve(6);
+    await expect(store.save(changed, 5, "article")).resolves.toEqual({
+      status: "saved",
+      revision: 6,
+    });
+    expect(client.saveDraft).toHaveBeenCalledOnce();
+  });
+
+  it("omits a type skipped during an acknowledged closing save until the selection changes", async () => {
+    const { store, client, closing } = _setUpClosingSave();
+    await store.load();
+    expect(store.saveWhileClosing?.(PAGE, 4, "article")).toBe(true);
+    closing.resolve(5);
+    client.getDraft.mockResolvedValue({ ...DRAFT, revision: 5 });
+    client.saveDraft.mockResolvedValue({ status: "saved", revision: 6 });
+    const changed = { ...PAGE, header: { title: "More cases" } };
+    await expect(store.save(changed, 4, "article")).resolves.toEqual({
+      status: "saved",
+      revision: 6,
+    });
+    expect(client.saveDraft).toHaveBeenCalledExactlyOnceWith({
+      dataPageId: DATA_PAGE_ID,
+      document: changed,
+      expectedRevision: 5,
+      expectedAccountId: ACCOUNT_ID,
+    });
+    client.saveDraft.mockResolvedValue({ status: "saved", revision: 7 });
+    await store.save(changed, 6, "donor_report");
+    expect(client.saveDraft.mock.lastCall?.[0].pageType).toBe("donor_report");
+  });
+
+  it("rejects a closing acknowledgment if the signed-in account changes", async () => {
+    const { store, client, getCurrentAccountId, closing } = _setUpClosingSave();
+    await store.load();
+    expect(store.saveWhileClosing?.(PAGE, 4, "article")).toBe(true);
+    closing.resolve(5);
+    getCurrentAccountId.mockResolvedValueOnce("account-b" as User.Id);
+    await expect(store.save(PAGE, 4, "article")).resolves.toEqual({ status: "stale" });
+    await expect(store.save(PAGE, 4, "article")).resolves.toEqual({ status: "stale" });
+    expect(client.saveDraft).not.toHaveBeenCalled();
+  });
+
+  it("preserves a newer writer's revision when the closing reply races a stale retry", async () => {
+    const { store, client, closing } = _setUpClosingSave();
+    await store.load();
+    expect(store.saveWhileClosing?.(PAGE, 4, "article")).toBe(true);
+    client.saveDraft.mockImplementationOnce(async () => {
+      closing.resolve(5);
+      return { status: "stale" };
+    });
+    client.getDraft.mockResolvedValue({ ...DRAFT, revision: 6 });
+    await expect(store.save(PAGE, 4, "article")).resolves.toEqual({
+      status: "stale",
+      updatedBy: ACCOUNT_ID,
+    });
+    expect(client.saveDraft).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a competing type when the closing response never arrives", async () => {
+    vi.useFakeTimers();
+    try {
+      const { store, client } = _setUpClosingSave();
+      await store.load();
+      await store.save(PAGE, 4, "article");
+      expect(store.saveWhileClosing?.(PAGE, 5, "article")).toBe(true);
+      client.getDraft.mockResolvedValue({ ...DRAFT, revision: 6, pageType: "donor_report" });
+      client.saveDraft.mockResolvedValue({ status: "stale" });
+      const retry = store.save(PAGE, 5, "article");
+      await vi.advanceTimersByTimeAsync(10_000);
+      await expect(retry).resolves.toEqual({ status: "stale", updatedBy: ACCOUNT_ID });
+      expect(client.saveDraft).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not wait for a closing response before saving an uncommitted edit", async () => {
+    const { store } = _setUpClosingSave();
+    await store.load();
+    expect(store.saveWhileClosing?.(PAGE, 4, "article")).toBe(true);
+    await expect(store.save(PAGE, 4, "article")).resolves.toEqual({
       status: "saved",
       revision: 5,
     });

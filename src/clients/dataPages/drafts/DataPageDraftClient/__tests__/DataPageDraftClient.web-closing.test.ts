@@ -10,6 +10,7 @@ import {
   WORKSPACE_ID,
 } from "./DataPageDraftClientTestFixtures";
 import type { DataPage } from "$/models/DataPage/DataPage";
+import type { DataPageDraftClientApi } from "../DataPageDraftClient.types";
 import type { Session } from "@supabase/supabase-js";
 
 const SAVE = {
@@ -18,7 +19,57 @@ const SAVE = {
   expectedRevision: 3,
 };
 
+function _observeClosingSave(
+  client: Readonly<DataPageDraftClientApi>,
+): Promise<Array<number | undefined>> {
+  const replies: Array<Promise<number | undefined>> = [];
+  const handedOff = client.saveDraftWhileClosing({
+    ...SAVE,
+    onHandoff: (reply) => {
+      replies.push(reply);
+    },
+  });
+  expect(handedOff).toBe(true);
+  return Promise.all(replies);
+}
+
 describe("DataPageDraftClient on the web", () => {
+  it.each([
+    { body: "4", status: 200, expected: 4 },
+    { body: "5", status: 200, expected: undefined },
+    { body: '"4"', status: 200, expected: undefined },
+    { body: "invalid", status: 200, expected: undefined },
+    { body: "4", status: 409, expected: undefined },
+  ])(
+    "reports only an acknowledged successor for closing response $status with $body",
+    async ({ body, status, expected }) => {
+      const { client, fetch } = createTestClient();
+      await client.saveDraft(SAVE);
+      fetch.mockResolvedValueOnce(new Response(body, { status }));
+      await expect(_observeClosingSave(client)).resolves.toEqual([expected]);
+    },
+  );
+
+  it("ignores a closing reply after signing out and back into the same account", async () => {
+    const { client, fetch, authChanged } = createTestClient();
+    await client.saveDraft(SAVE);
+    const response = Promise.withResolvers<Response>();
+    fetch.mockReturnValueOnce(response.promise);
+    const replies = _observeClosingSave(client);
+    authChanged("SIGNED_OUT", null);
+    authChanged("SIGNED_IN", makeSession());
+    response.resolve(new Response("4"));
+    await expect(replies).resolves.toEqual([undefined]);
+  });
+
+  it("leaves a closing write unconfirmed when fetch rejects", async () => {
+    const { client, fetch } = createTestClient();
+    await client.saveDraft(SAVE);
+    fetch.mockRejectedValueOnce(new TypeError("Offline"));
+    const replies = _observeClosingSave(client);
+    await expect(replies).resolves.toEqual([undefined]);
+  });
+
   it("keeps an offline tab open when its closing save cannot be sent", async () => {
     const { client, fetch } = createTestClient();
     await client.saveDraft(SAVE);

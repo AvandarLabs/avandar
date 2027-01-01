@@ -2,9 +2,9 @@ import { WebDraftOperations } from "./WebDraftOperations";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type {
+  ClosingDraftOptions,
   DataPageDraftClientApi,
   DataPageDraftClientDependencies,
-  SaveDraftOptions,
 } from "./DataPageDraftClient.types";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 
@@ -155,7 +155,7 @@ function _handoffDraft(
   params: Readonly<{
     state: WebDraftState;
     dependencies: Readonly<DataPageDraftClientDependencies>;
-    options: Readonly<SaveDraftOptions>;
+    options: Readonly<ClosingDraftOptions>;
   }>,
 ): boolean {
   const { state, dependencies, options } = params;
@@ -174,7 +174,9 @@ function _handoffDraft(
     ) {
       return false;
     }
-    void dependencies
+    const { currentAccountId, accountGeneration } = state;
+    const { expectedRevision, onHandoff } = options;
+    const reply = dependencies
       .fetch(
         `${dependencies.getApiUrl()}/rest/v1/rpc/rpc_data_pages__save_draft`,
         {
@@ -188,7 +190,26 @@ function _handoffDraft(
           },
         },
       )
-      .catch(() => {});
+      .then(async (response) => {
+        if (!response.ok || !onHandoff) {
+          return undefined;
+        }
+        const revision: unknown = await response.json();
+        if (
+          state.currentAccountId !== currentAccountId ||
+          state.accountGeneration !== accountGeneration ||
+          typeof revision !== "number" ||
+          revision !== expectedRevision + 1 ||
+          !Number.isSafeInteger(revision)
+        ) {
+          return undefined;
+        }
+        return revision;
+      })
+      .catch(() => {
+        return undefined;
+      });
+    onHandoff?.(reply);
     return true;
   } catch {
     return false;

@@ -24,6 +24,9 @@ import type {
 } from "@/views/DataPageView/storage/DataPageStore.types";
 import type { QueryClient } from "@tanstack/react-query";
 
+/** How long a stale retry waits for the closing request to identify itself. */
+const CLOSING_REPLY_WAIT_MS = 2_000;
+
 type WorkspaceDataPageStoreOptions = {
   dataPageId: DataPage.Id;
   workspaceId: Workspace.Id;
@@ -43,6 +46,7 @@ type PendingSave = {
   expectedRevision: number;
   unconfirmed: Map<string, DraftTypeEvidence[]>;
   acknowledged?: AcknowledgedDraftSave;
+  closingReply?: Promise<void>;
 };
 
 type DraftSaveIdentity = { documentHash: string; selectedType: DataPageType };
@@ -253,6 +257,7 @@ function _createSaveDraft(
       }
       attempt.expectedRevision = acknowledged.revision;
       attempt.acknowledged = undefined;
+      attempt.closingReply = undefined;
       attempt.unconfirmed.clear();
     }
     const { expectedRevision } = attempt;
@@ -331,6 +336,15 @@ type ReconcileDraftOptions = {
   retry: () => Promise<SaveDataPageResult>;
 };
 
+async function _waitForClosingReply(reply: Promise<void>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, CLOSING_REPLY_WAIT_MS);
+  });
+  await Promise.race([reply, timeout]);
+  clearTimeout(timer);
+}
+
 async function _reconcileDraftSave(
   options: Readonly<ReconcileDraftOptions>,
 ): Promise<SaveDataPageResult> {
@@ -340,7 +354,12 @@ async function _reconcileDraftSave(
   const { unconfirmed } = attempt;
   // A single snapshot keeps recovery from comparing a new draft to a cached
   // page row.
-  const stored = await _readDraftForSave(resources);
+  // Stay can start the ordinary save before the keepalive reply arrives.
+  // Only a stale retry needs to wait, and a lost reply must not block it.
+  const [stored] = await Promise.all([
+    _readDraftForSave(resources),
+    attempt.closingReply && _waitForClosingReply(attempt.closingReply),
+  ]);
   const afterRead = await getAccountFailure();
   if (afterRead) {
     return afterRead;
@@ -357,6 +376,12 @@ async function _reconcileDraftSave(
     return { status: "stale", updatedBy: stored.updatedBy };
   }
   const storedHash = hashKey([stored.document]);
+  if (
+    attempt.acknowledged?.revision === stored.revision &&
+    attempt.acknowledged.documentHash === storedHash
+  ) {
+    return retry();
+  }
   const candidates = unconfirmed.get(storedHash);
   if (!candidates) {
     return { status: "stale", updatedBy: stored.updatedBy };
@@ -379,6 +404,7 @@ async function _reconcileDraftSave(
     return { status: "saved", revision: stored.revision };
   }
   attempt.expectedRevision = stored.revision;
+  attempt.closingReply = undefined;
   unconfirmed.clear();
   return retry();
 }
@@ -475,7 +501,11 @@ function _handoffDraft(
     requestedType,
     baseType: base?.revision === expectedRevision ? base.pageType : undefined,
   };
+  let closingReply: Promise<number | undefined> | undefined;
   const handedOver = client.saveDraftWhileClosing({
+    onHandoff: (reply) => {
+      closingReply = reply;
+    },
     dataPageId,
     document,
     expectedRevision,
@@ -484,6 +514,15 @@ function _handoffDraft(
   });
   if (handedOver) {
     _recordUnconfirmedSave(attempt, sent);
+    attempt.closingReply = closingReply?.then((savedRevision) => {
+      if (
+        savedRevision === expectedRevision + 1 &&
+        attempt.expectedRevision === expectedRevision
+      ) {
+        // Only the matching pending save can consume this acknowledgment.
+        attempt.acknowledged = { ...sent, revision: savedRevision };
+      }
+    });
   }
   return handedOver;
 }
