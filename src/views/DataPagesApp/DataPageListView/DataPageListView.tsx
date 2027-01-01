@@ -117,6 +117,7 @@ async function _createDataPage(
       workspaceId: options.workspaceId,
       name,
       document: DataPageDocument.makeEmpty(),
+      pageType: "blank",
     });
   }
   const created = await DataPageClient.insert({

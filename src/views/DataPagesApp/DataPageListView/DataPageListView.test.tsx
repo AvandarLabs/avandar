@@ -199,6 +199,7 @@ it.each(["", "enable-data-pages"])(
       expect(create).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
         name: "Untitled dashboard",
+        pageType: "blank",
         document: expect.objectContaining({
           version: DataPageDocument.VERSION,
           header: { title: "" },
