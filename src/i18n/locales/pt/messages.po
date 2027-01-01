@@ -3483,7 +3483,7 @@ msgstr "Arquivo Excel"
 msgid "Combine"
 msgstr "Combinar"
 
-#: src/views/DataManagerApp/FindLocationsModal/RunStep/useStartLabel.ts
+#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunStep.tsx
 msgid "{addressCount, plural, one {Find # location} other {Find # locations}}"
 msgstr "{addressCount, plural, one {Buscar # local} other {Buscar # locais}}"
 
@@ -5461,7 +5461,7 @@ msgstr "Não está mais em desenvolvimento."
 msgid "Column 8"
 msgstr "Coluna 8"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Exact address"
 msgstr "Endereço exato"
 
@@ -8361,7 +8361,7 @@ msgstr "Cores das classes"
 msgid "<0>Shift</0> <1>Enter</1> embed"
 msgstr "<0>Shift</0> <1>Enter</1> incorporar"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "District or town"
 msgstr "Distrito ou cidade"
 
@@ -8812,7 +8812,7 @@ msgid "Anyone with the link can view this {resource}. People and groups below "
 msgstr "Qualquer pessoa com o link pode visualizar este {resource}. As pessoas "
 "e os grupos abaixo ainda controlam quem pode editá-lo."
 
-#: src/views/DataManagerApp/FindLocationsModal/RunStep/useStartLabel.ts
+#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunStep.tsx
 msgid "Find locations"
 msgstr "Buscar locais"
 
@@ -14737,7 +14737,7 @@ msgstr "Ler como uma data ({format})"
 msgid "Loading dataset"
 msgstr "Carregando o conjunto de dados"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Region"
 msgstr "Região"
 
@@ -14979,7 +14979,7 @@ msgstr "Aguardando"
 msgid "This custom URL is already taken"
 msgstr "Este URL personalizado já está em uso"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Street"
 msgstr "Rua"
 

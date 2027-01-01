@@ -3307,7 +3307,7 @@ msgstr "Excel 檔案"
 msgid "Combine"
 msgstr "合併"
 
-#: src/views/DataManagerApp/FindLocationsModal/RunStep/useStartLabel.ts
+#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunStep.tsx
 msgid "{addressCount, plural, one {Find # location} other {Find # locations}}"
 msgstr "{addressCount, plural, other {尋找 # 個地點}}"
 
@@ -5185,7 +5185,7 @@ msgstr "已不再處理。"
 msgid "Column 8"
 msgstr "第 8 欄"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Exact address"
 msgstr "精確地址"
 
@@ -7941,7 +7941,7 @@ msgstr "分類顏色"
 msgid "<0>Shift</0> <1>Enter</1> embed"
 msgstr "<0>Shift</0> <1>Enter</1> 嵌入"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "District or town"
 msgstr "區或城鎮"
 
@@ -8361,7 +8361,7 @@ msgid "Anyone with the link can view this {resource}. People and groups below "
 "still control who can edit it."
 msgstr "任何取得連結的人都能查看此{resource}。下方的人員和群組仍可控制誰能編輯。"
 
-#: src/views/DataManagerApp/FindLocationsModal/RunStep/useStartLabel.ts
+#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunStep.tsx
 msgid "Find locations"
 msgstr "尋找地點"
 
@@ -14001,7 +14001,7 @@ msgstr "讀取為日期（{format}）"
 msgid "Loading dataset"
 msgstr "正在載入資料集"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Region"
 msgstr "地區"
 
@@ -14228,7 +14228,7 @@ msgstr "等待中"
 msgid "This custom URL is already taken"
 msgstr "此自訂 URL 已被使用"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Street"
 msgstr "街道"
 

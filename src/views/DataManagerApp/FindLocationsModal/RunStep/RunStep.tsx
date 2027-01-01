@@ -1,3 +1,4 @@
+import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Button, Stack } from "@mantine/core";
 import { useMemo } from "react";
@@ -9,7 +10,6 @@ import { planLocationsRun } from "@/views/DataManagerApp/FindLocationsModal/RunS
 import { RunFailureCallout } from "@/views/DataManagerApp/FindLocationsModal/RunStep/RunFailureCallout/RunFailureCallout";
 import { useRunFailureMessages } from "@/views/DataManagerApp/FindLocationsModal/RunStep/RunFailureCallout/useRunFailureMessages";
 import { RunPlanDescription } from "@/views/DataManagerApp/FindLocationsModal/RunStep/RunPlanDescription";
-import { useStartLabel } from "@/views/DataManagerApp/FindLocationsModal/RunStep/useStartLabel";
 import type { AgreedRunSummary } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 import type { LocationsRunStarter } from "@/views/DataManagerApp/FindLocationsModal/RunStep/useStartLocationsRun";
 
@@ -39,7 +39,14 @@ function useRunStepContent(props: Props) {
   const plan = useMemo(() => {
     return planLocationsRun({ ...summary, remainingLookups });
   }, [summary, remainingLookups]);
-  const startLabel = useStartLabel(plan);
+  const { t } = useLingui();
+  const addressCount = plan.chainsToSend.length;
+  const startLabel = plan.isTrimmedByAllowance && addressCount > 0
+    ? plural(addressCount, {
+        one: "Find # location",
+        other: "Find # locations",
+      })
+    : t`Find locations`;
   const ended = useRunFailureMessages(startLabel).geocoding_settings_changed;
   // A refusal for the settings says so already, and a start under way has its
   // own answer coming.

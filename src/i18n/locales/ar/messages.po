@@ -3423,7 +3423,7 @@ msgstr "ملف Excel"
 msgid "Combine"
 msgstr "دمج"
 
-#: src/views/DataManagerApp/FindLocationsModal/RunStep/useStartLabel.ts
+#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunStep.tsx
 msgid "{addressCount, plural, one {Find # location} other {Find # locations}}"
 msgstr "{addressCount, plural, zero {البحث عن # موقع} one {البحث عن موقع واحد} "
 "two {البحث عن موقعين} few {البحث عن # مواقع} many {البحث عن # موقعًا} "
@@ -5367,7 +5367,7 @@ msgstr "لم يعد العمل جارياً عليه."
 msgid "Column 8"
 msgstr "العمود 8"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Exact address"
 msgstr "العنوان الدقيق"
 
@@ -8233,7 +8233,7 @@ msgstr "ألوان الفئات"
 msgid "<0>Shift</0> <1>Enter</1> embed"
 msgstr "<0>Shift</0> <1>Enter</1> للتضمين"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "District or town"
 msgstr "الحي أو البلدة"
 
@@ -8674,7 +8674,7 @@ msgid "Anyone with the link can view this {resource}. People and groups below "
 msgstr "يمكن لأي شخص لديه الرابط عرض هذا {resource}. يظل الأشخاص والمجموعات "
 "أدناه يتحكمون في من يمكنه تحريره."
 
-#: src/views/DataManagerApp/FindLocationsModal/RunStep/useStartLabel.ts
+#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunStep.tsx
 msgid "Find locations"
 msgstr "البحث عن المواقع"
 
@@ -14499,7 +14499,7 @@ msgstr "تُقرأ كتاريخ ({format})"
 msgid "Loading dataset"
 msgstr "جارٍ تحميل مجموعة البيانات"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Region"
 msgstr "المنطقة"
 
@@ -14735,7 +14735,7 @@ msgstr "في الانتظار"
 msgid "This custom URL is already taken"
 msgstr "عنوان URL المخصص هذا مستخدم بالفعل"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Street"
 msgstr "الشارع"
 

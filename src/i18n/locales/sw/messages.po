@@ -3473,7 +3473,7 @@ msgstr "Faili la Excel"
 msgid "Combine"
 msgstr "Unganisha"
 
-#: src/views/DataManagerApp/FindLocationsModal/RunStep/useStartLabel.ts
+#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunStep.tsx
 msgid "{addressCount, plural, one {Find # location} other {Find # locations}}"
 msgstr "{addressCount, plural, one {Tafuta eneo #} other {Tafuta maeneo #}}"
 
@@ -5444,7 +5444,7 @@ msgstr "Haifanyiwikiwa tena."
 msgid "Column 8"
 msgstr "Safu wima ya 8"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Exact address"
 msgstr "Anwani kamili"
 
@@ -8332,7 +8332,7 @@ msgstr "Rangi za madaraja"
 msgid "<0>Shift</0> <1>Enter</1> embed"
 msgstr "<0>Shift</0> <1>Enter</1> pachika"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "District or town"
 msgstr "Wilaya au mji"
 
@@ -8782,7 +8782,7 @@ msgstr "Mtu yeyote aliye na kiungo anaweza kutazama {resource} hii. Watu na "
 "vikundi vilivyo hapa chini bado vinadhibiti ni nani anayeweza "
 "kuihariri."
 
-#: src/views/DataManagerApp/FindLocationsModal/RunStep/useStartLabel.ts
+#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunStep.tsx
 msgid "Find locations"
 msgstr "Tafuta maeneo"
 
@@ -14685,7 +14685,7 @@ msgstr "Soma kama tarehe ({format})"
 msgid "Loading dataset"
 msgstr "Inapakia seti ya data"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Region"
 msgstr "Mkoa"
 
@@ -14926,7 +14926,7 @@ msgstr "Inasubiri"
 msgid "This custom URL is already taken"
 msgstr "URL hii maalum tayari inatumika"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Street"
 msgstr "Mtaa"
 

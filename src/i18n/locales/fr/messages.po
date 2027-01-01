@@ -3516,7 +3516,7 @@ msgstr "Fichier Excel"
 msgid "Combine"
 msgstr "Combiner"
 
-#: src/views/DataManagerApp/FindLocationsModal/RunStep/useStartLabel.ts
+#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunStep.tsx
 msgid "{addressCount, plural, one {Find # location} other {Find # locations}}"
 msgstr "{addressCount, plural, one {Rechercher # lieu} other {Rechercher # "
 "lieux}}"
@@ -5519,7 +5519,7 @@ msgstr "N’est plus en cours de traitement."
 msgid "Column 8"
 msgstr "Colonne 8"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Exact address"
 msgstr "Adresse exacte"
 
@@ -8451,7 +8451,7 @@ msgstr "Couleurs des classes"
 msgid "<0>Shift</0> <1>Enter</1> embed"
 msgstr "<0>Maj</0> <1>Entrée</1> intégrer"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "District or town"
 msgstr "Quartier ou ville"
 
@@ -8908,7 +8908,7 @@ msgstr "Toute personne disposant du lien peut consulter ce {resource}. Les "
 "personnes et les groupes ci-dessous contrôlent toujours les accès en "
 "modification."
 
-#: src/views/DataManagerApp/FindLocationsModal/RunStep/useStartLabel.ts
+#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunStep.tsx
 msgid "Find locations"
 msgstr "Rechercher des lieux"
 
@@ -14892,7 +14892,7 @@ msgstr "Lire comme une date ({format})"
 msgid "Loading dataset"
 msgstr "Chargement du jeu de données"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Region"
 msgstr "Région"
 
@@ -15136,7 +15136,7 @@ msgstr "En attente"
 msgid "This custom URL is already taken"
 msgstr "Cette URL personnalisée est déjà utilisée"
 
-#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels.ts
+#: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Street"
 msgstr "Rue"
 

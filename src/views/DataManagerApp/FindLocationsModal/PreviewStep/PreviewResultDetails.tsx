@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { Text } from "@mantine/core";
 import { match } from "ts-pattern";
-import { useMatchQualityLabels } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/useMatchQualityLabels";
+import type { GeocodePrecision } from "$/utils/geocoding/geocoding.types";
 import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/buildPreviewResult/buildPreviewResult";
 
 type Props = Readonly<{ result: PreviewResult }>;
@@ -9,7 +9,12 @@ type Props = Readonly<{ result: PreviewResult }>;
 /** The match quality and the matched place, or why there is no pin. */
 export function PreviewResultDetails({ result }: Props): JSX.Element {
   const { t } = useLingui();
-  const qualityLabels = useMatchQualityLabels();
+  const qualityLabels: Record<GeocodePrecision, string> = {
+    address: t`Exact address`,
+    street: t`Street`,
+    district: t`District or town`,
+    region: t`Region`,
+  };
   if (result.kind === "matched") {
     return (
       <>
