@@ -16,11 +16,13 @@ const DRAFT_URL =
 function _request({
   account,
   refresh = 1,
+  url = DRAFT_URL,
 }: {
   account: string | undefined;
   refresh?: number;
+  url?: string;
 }): Request {
-  return new Request(DRAFT_URL, {
+  return new Request(url, {
     headers:
       account === undefined
         ? {}
@@ -225,26 +227,53 @@ describe("makeDraftRuntimeCachingFromSupabaseApiUrl", () => {
       await expect(read(_request({ account: undefined }))).rejects.toThrow();
 
       online = true;
-      cacheChanges.length = 0;
-      const putStarted = Promise.withResolvers<void>();
-      const putCanFinish = Promise.withResolvers<void>();
-      beforePut = () => {
-        putStarted.resolve();
-        return putCanFinish.promise;
+      const expectCacheChangeAfterPut = async (request: Request) => {
+        cacheChanges.length = 0;
+        const putStarted = Promise.withResolvers<void>();
+        const putCanFinish = Promise.withResolvers<void>();
+        beforePut = () => {
+          putStarted.resolve();
+          return putCanFinish.promise;
+        };
+        const refresh = read(request);
+        await putStarted.promise;
+        try {
+          expect(cacheChanges).toEqual([]);
+        } finally {
+          putCanFinish.resolve();
+          await refresh;
+          beforePut = undefined;
+        }
+        expect(cacheChanges).toEqual([
+          { accountId: "account-a", dataPageId: "page" },
+        ]);
       };
-      const refresh = read(_request({ account: "account-a" }));
-      await putStarted.promise;
-      try {
-        expect(cacheChanges).toEqual([]);
-      } finally {
-        putCanFinish.resolve();
-        await refresh;
-        beforePut = undefined;
-      }
-      expect(cacheChanges).toEqual([
-        { accountId: "account-a", dataPageId: "page" },
-      ]);
+      await expectCacheChangeAfterPut(_request({ account: "account-a" }));
 
+      const existenceUrl = new URL(DRAFT_URL);
+      existenceUrl.searchParams.set("select", "data_page_id");
+      const existence = _request({
+        account: "account-a",
+        url: existenceUrl.href,
+      });
+      for (const [body, status] of [
+        ['[{"data_page_id":"page"}]', 200],
+        ["[]", 200],
+        ["Forbidden", 403],
+      ] as const) {
+        online = true;
+        answer = new Response(body, { status });
+        await expectCacheChangeAfterPut(existence);
+        online = false;
+        const cached = await read(existence);
+        expect(cached?.status).toBe(status);
+        expect(await cached?.text()).toBe(body);
+      }
+      await expect(
+        read(_request({ account: "account-b", url: existenceUrl.href })),
+      ).rejects.toThrow();
+
+      online = true;
       const olderRequestStarted = Promise.withResolvers<void>();
       const olderReply = Promise.withResolvers<Response>();
       nextFetch = () => {

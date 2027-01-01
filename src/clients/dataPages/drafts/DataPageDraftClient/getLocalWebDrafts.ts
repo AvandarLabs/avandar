@@ -1,3 +1,4 @@
+import { isPlainObject } from "@avandar/utils";
 import { DRAFT_CACHE_MAX_AGE_SECONDS } from "$/dataPages/draftCache";
 import { OfflineDraftRevisions } from "../OfflineDraftRevisions/OfflineDraftRevisions";
 import {
@@ -30,6 +31,8 @@ type DraftEntry = {
   draft: { document: unknown; revision: number } | undefined;
 };
 
+type DraftCacheEntry = DraftEntry | { id: DataPage.Id; hasDraft: true };
+
 async function _readCachedDraft({
   cache,
   key,
@@ -38,7 +41,7 @@ async function _readCachedDraft({
   cache: Cache;
   key: Request;
   accountId: string;
-}>): Promise<DraftEntry | undefined> {
+}>): Promise<DraftCacheEntry | undefined> {
   const params = new URL(key.url).searchParams;
   if (params.get("__avandar_draft_account") !== accountId) {
     return undefined;
@@ -51,7 +54,8 @@ async function _readCachedDraft({
   const select = params.get("select")?.replace(/\s/g, "");
   const base = DRAFT_COLUMNS.replace(/\s/g, "");
   const preferred = select === DRAFT_COLUMNS_WITH_PAGE_TYPE.replace(/\s/g, "");
-  if (select !== base && !preferred) {
+  const checksExistence = select === "data_page_id";
+  if (select !== base && !preferred && !checksExistence) {
     return undefined;
   }
   const response = await cache.match(key);
@@ -59,6 +63,11 @@ async function _readCachedDraft({
     return undefined;
   }
   const row = await _readCachedRow(response);
+  if (checksExistence) {
+    return isPlainObject(row) && row["data_page_id"] === dataPageId
+      ? { id: dataPageId, hasDraft: true }
+      : undefined;
+  }
   const minimumRevision = await OfflineDraftRevisions.get({
     accountId,
     dataPageId,
@@ -77,10 +86,16 @@ async function _readCachedDraft({
 }
 
 function _selectLocalDrafts(
-  entries: ReadonlyArray<DraftEntry | undefined>,
+  entries: ReadonlyArray<DraftCacheEntry | undefined>,
 ): Map<DataPage.Id, unknown> {
+  // A copy can cache a document without the editor's draft existence check.
+  const existingDraftIds = new Set(
+    entries.flatMap((entry) => {
+      return entry && "hasDraft" in entry ? [entry.id] : [];
+    }),
+  );
   const valid = entries.filter((entry) => {
-    return entry !== undefined;
+    return entry !== undefined && "preferred" in entry;
   });
   const unavailable = new Set(
     valid
@@ -93,7 +108,9 @@ function _selectLocalDrafts(
   );
   const drafts = valid
     .filter((entry) => {
-      return entry.draft && !unavailable.has(entry.id);
+      return (
+        entry.draft && existingDraftIds.has(entry.id) && !unavailable.has(entry.id)
+      );
     })
     .sort((a, b) => {
       return a.draft!.revision - b.draft!.revision;

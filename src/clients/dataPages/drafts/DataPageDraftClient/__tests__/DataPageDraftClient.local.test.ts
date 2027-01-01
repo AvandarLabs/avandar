@@ -37,8 +37,20 @@ describe("local drafts", () => {
         { document: { value: "new" }, revision: 2 },
       ],
       [
+        url({ id: DATA_PAGE_ID, account: USER_ID, projection: "data_page_id" }),
+        [{ data_page_id: DATA_PAGE_ID }],
+      ],
+      [
         url({ id: "other", account: "another-account", projection: ENRICHED }),
         { document: { value: "secret" }, revision: 3 },
+      ],
+      [
+        url({
+          id: "other",
+          account: "another-account",
+          projection: "data_page_id",
+        }),
+        [{ data_page_id: "other" }],
       ],
       [
         url({ id: "refusal", account: USER_ID, projection: ENRICHED }),
@@ -102,17 +114,21 @@ describe("local drafts", () => {
     key.searchParams.set("data_page_id", `eq.${dataPageId}`);
     key.searchParams.set("__avandar_draft_account", USER_ID);
     key.searchParams.set("select", ENRICHED);
+    const existenceKey = new URL(key);
+    existenceKey.searchParams.set("select", "data_page_id");
+    let revision = 2;
     const cache = {
       keys: async () => {
-        return [new Request(key)];
+        return [new Request(key), new Request(existenceKey)];
       },
-      match: vi.fn().mockImplementation((request: Request) => {
-        return request.url === key.href
-          ? new Response(
-              JSON.stringify({ document: { revision: 2 }, revision: 2 }),
-            )
-          : undefined;
-      }),
+      match: async (request: Request) => {
+        if (request.url === existenceKey.href) {
+          return new Response(JSON.stringify([{ data_page_id: dataPageId }]));
+        }
+        return new Response(
+          JSON.stringify({ document: { revision }, revision }),
+        );
+      },
     };
     vi.stubGlobal("caches", {
       has: async () => {
@@ -124,9 +140,7 @@ describe("local drafts", () => {
     });
     const { client } = createTestClient();
     expect(await client.getLocalDrafts()).toEqual(new Map());
-    cache.match.mockResolvedValueOnce(
-      new Response(JSON.stringify({ document: { revision: 3 }, revision: 3 })),
-    );
+    revision = 3;
     expect(await client.getLocalDrafts()).toEqual(
       new Map([[dataPageId, { revision: 3 }]]),
     );
@@ -144,12 +158,20 @@ describe("local drafts", () => {
       draftKey.searchParams.set("data_page_id", `eq.${dataPageId}`);
       draftKey.searchParams.set("__avandar_draft_account", USER_ID);
       draftKey.searchParams.set("select", ENRICHED);
+      const existenceKey = new URL(draftKey);
+      existenceKey.searchParams.set("select", "data_page_id");
       const draft = (revision: number) => {
         return new Response(
           JSON.stringify({ document: { revision }, revision }),
         );
       };
-      const draftEntries = new Map([[draftKey.href, draft(1)]]);
+      const draftEntries = new Map([
+        [draftKey.href, draft(1)],
+        [
+          existenceKey.href,
+          new Response(JSON.stringify([{ data_page_id: dataPageId }])),
+        ],
+      ]);
       cacheEntries.set("supabase-drafts", draftEntries);
       vi.stubGlobal("caches", {
         has: async (name: string) => {

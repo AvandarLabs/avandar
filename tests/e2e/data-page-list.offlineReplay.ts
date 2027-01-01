@@ -10,9 +10,10 @@ export async function replayCapturedReads({
   await Promise.all(
     entries.map(([url, body]) => {
       const key = new URL(url);
+      const select = key.searchParams.get("select");
       if (
         key.pathname !== "/rest/v1/data_pages__drafts" ||
-        !key.searchParams.get("select")?.split(",").includes("document")
+        (select !== "data_page_id" && !select?.split(",").includes("document"))
       ) {
         return Promise.resolve();
       }

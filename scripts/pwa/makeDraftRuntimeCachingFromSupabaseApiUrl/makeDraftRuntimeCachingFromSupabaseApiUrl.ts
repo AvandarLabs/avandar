@@ -51,6 +51,9 @@ const draftCachePlugin = {
         return column.trim();
       });
     const pageFilter = params.get("data_page_id");
+    if (pageFilter?.startsWith("eq.") && columns?.join() === "data_page_id") {
+      state.draftCachePageId = pageFilter.slice(3);
+    }
     if (
       !pageFilter?.startsWith("eq.") ||
       !columns?.includes("document") ||

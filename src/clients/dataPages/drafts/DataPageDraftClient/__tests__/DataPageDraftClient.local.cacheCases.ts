@@ -9,6 +9,11 @@ import {
 const BASE = "data_page_id,document,revision,updated_at,updated_by";
 
 const ENRICHED = `${BASE},data_pages(page_type)`;
+const EXISTS_URL = `https://example.test/data_pages__drafts?data_page_id=eq.${DATA_PAGE_ID}&__avandar_draft_account=${USER_ID}&select=data_page_id`;
+
+function _makeExistenceResponse(): Response {
+  return new Response(JSON.stringify([{ data_page_id: DATA_PAGE_ID }]));
+}
 
 it.each([false, true])(
   "chooses the newest revision regardless of entry order (%s)",
@@ -31,11 +36,17 @@ it.each([false, true])(
       open: async () => {
         return {
           keys: async () => {
-            return entries.map(({ request }) => {
-              return request;
-            });
+            return [
+              ...entries.map(({ request }) => {
+                return request;
+              }),
+              new Request(EXISTS_URL),
+            ];
           },
           match: async (request: Request) => {
+            if (request.url === EXISTS_URL) {
+              return _makeExistenceResponse();
+            }
             return new Response(
               JSON.stringify([
                 {
@@ -107,7 +118,10 @@ it.each([401, 403, 404, 200])(
       const preferred = new Request(
         `https://example.test/data_pages__drafts?data_page_id=eq.${DATA_PAGE_ID}&__avandar_draft_account=${USER_ID}&select=${ENRICHED}`,
       );
-      const requests = reverse ? [preferred, base] : [base, preferred];
+      const exists = new Request(EXISTS_URL);
+      const requests = reverse
+        ? [preferred, base, exists]
+        : [exists, base, preferred];
       vi.stubGlobal("caches", {
         has: async () => {
           return true;
@@ -118,6 +132,9 @@ it.each([401, 403, 404, 200])(
               return requests;
             },
             match: async (request: Request) => {
+              if (request.url === EXISTS_URL) {
+                return _makeExistenceResponse();
+              }
               return request.url === base.url
                 ? new Response(
                     JSON.stringify({ document: { old: true }, revision: 5 }),
@@ -185,9 +202,12 @@ it.each([
       open: async () => {
         return {
           keys: async () => {
-            return [request];
+            return [request, new Request(EXISTS_URL)];
           },
-          match: async () => {
+          match: async (entry: Request) => {
+            if (entry.url === EXISTS_URL) {
+              return _makeExistenceResponse();
+            }
             return new Response(
               JSON.stringify({ document: { local: true }, revision: 1 }),
               { headers: date ? { Date: date } : {} },
@@ -201,3 +221,69 @@ it.each([
     );
   },
 );
+
+it.each([
+  { label: "a copy-only cache", exists: undefined },
+  { label: "an empty existence response", exists: [] },
+  { label: "another page's row", exists: [{ data_page_id: "other" }] },
+  {
+    label: "another account's existence response",
+    exists: [{ data_page_id: DATA_PAGE_ID }],
+    account: "another-account",
+  },
+  {
+    label: "an expired existence response",
+    exists: [{ data_page_id: DATA_PAGE_ID }],
+    date: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toUTCString(),
+  },
+  {
+    label: "a refused existence response",
+    exists: [{ data_page_id: DATA_PAGE_ID }],
+    status: 403,
+  },
+])("does not list a draft as available offline with $label", async ({
+  exists,
+  account,
+  date,
+  status,
+}) => {
+  const documentKey = new URL(EXISTS_URL);
+  documentKey.searchParams.set("select", ENRICHED);
+  const existenceKey = new URL(EXISTS_URL);
+  if (account) {
+    existenceKey.searchParams.set("__avandar_draft_account", account);
+  }
+  const entries = new Map([
+    [
+      documentKey.href,
+      new Response(JSON.stringify({ document: {}, revision: 1 })),
+    ],
+  ]);
+  if (exists !== undefined) {
+    entries.set(
+      existenceKey.href,
+      new Response(JSON.stringify(exists), {
+        status,
+        headers: date ? { Date: date } : {},
+      }),
+    );
+  }
+  vi.stubGlobal("caches", {
+    has: async () => {
+      return true;
+    },
+    open: async () => ({
+      keys: async () => {
+        return Array.from(entries.keys(), (key) => {
+          return new Request(key);
+        });
+      },
+      match: async (entry: Request) => {
+        return entries.get(entry.url);
+      },
+    }),
+  });
+  expect(await createTestClient().client.getLocalDrafts()).toEqual(
+    new Map(),
+  );
+});
