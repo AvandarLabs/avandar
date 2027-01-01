@@ -51,8 +51,10 @@ describe("GisAppFeatureDrawer", () => {
         onView: vi.fn(),
       },
       categoryValueNames: new Map(),
-      mapInstance: { mapRef: { current: undefined } },
-    } as unknown as GisAppState;
+      mapInstance: {
+        mapRef: { current: undefined },
+      } as GisAppState["mapInstance"],
+    } satisfies Partial<GisAppState> as GisAppState;
 
     render(
       <GisAppFeatureDrawer
