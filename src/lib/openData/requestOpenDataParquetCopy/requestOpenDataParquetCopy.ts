@@ -79,8 +79,8 @@ async function _readAnswer(
  * @param options.accessToken The caller's token, when it is already read.
  * @param options.completeSample A sample that holds the whole source.
  * @returns The copy's state.
- * @throws When the route answers with anything but a copy answer, such as a
- *   listing the caller cannot see.
+ * @throws An error with the HTTP `status` when the route answers with anything
+ *   but a copy answer, such as a listing the caller cannot see.
  */
 export async function requestOpenDataParquetCopy(
   catalogListingId: DataCatalogListing.Id,
@@ -109,8 +109,9 @@ export async function requestOpenDataParquetCopy(
   );
   const answer = await _readAnswer(response);
   if (answer === undefined) {
-    throw new Error(
-      `Open data Parquet copy request failed: ${response.status}`,
+    throw Object.assign(
+      new Error(`Open data Parquet copy request failed: ${response.status}`),
+      { status: response.status },
     );
   }
   return answer;

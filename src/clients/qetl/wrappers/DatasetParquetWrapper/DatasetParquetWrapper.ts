@@ -287,17 +287,24 @@ async function _mergeCopyParts(
 /** Reads an API-backed catalog listing from its Parquet copy. */
 async function _downloadApiOpenData(
   options: Readonly<
-    ApiOpenDataOptions & { catalogListingId: DataCatalogListing.Id }
+    ApiOpenDataOptions & {
+      catalogListingId: DataCatalogListing.Id;
+      datasetId: Dataset.Id;
+    }
   >,
 ): Promise<FetchedParquet> {
-  if (!options.fetchApiOpenDataParquetCopy) {
+  const { catalogListingId, fetchApiOpenDataParquetCopy } = options;
+  if (!fetchApiOpenDataParquetCopy) {
     throw new Error(
-      `No Parquet copy fetch for catalog listing '${options.catalogListingId}'`,
+      `No Parquet copy fetch for catalog listing '${catalogListingId}'`,
     );
   }
-  const copy = await options.fetchApiOpenDataParquetCopy(
-    options.catalogListingId,
-  );
+  const copy = await LocationReadScope.runRefusableRead({
+    datasetIds: [options.datasetId],
+    read: () => {
+      return fetchApiOpenDataParquetCopy(catalogListingId);
+    },
+  });
   return {
     parquetBlob: await _mergeCopyParts({ ...options, copy }),
     sourceVersion: copy.sourceVersion,
@@ -341,6 +348,7 @@ async function _downloadOpenDataParquet(options: {
   if (catalogListing?.accessKind === "api_resource") {
     return await _downloadApiOpenData({
       catalogListingId: catalogListing.id,
+      datasetId: dataset.id,
       ...apiOptions,
     });
   }

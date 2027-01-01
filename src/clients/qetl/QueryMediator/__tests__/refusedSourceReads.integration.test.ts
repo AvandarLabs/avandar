@@ -32,6 +32,7 @@ import {
   captureCatalogTestTicket,
   catchRejection,
   createDeferred,
+  makeCatalogTestDataset,
 } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { OTHER_DATASET_ID } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/__tests__/collectAddressChains.fixtures";
@@ -45,6 +46,7 @@ import { readDatasetRelationSchema } from "@/clients/qetl/wrappers/DatasetParque
 import { createPostgresTableWrapper } from "@/clients/qetl/wrappers/PostgresTableWrapper/PostgresTableWrapper";
 import { createVirtualDatasetWrapper } from "@/clients/qetl/wrappers/VirtualDatasetWrapper/VirtualDatasetWrapper";
 import { loadColumnReplacements } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
+import { fetchOpenDataParquetCopy } from "@/lib/openData/fetchOpenDataParquetCopy/fetchOpenDataParquetCopy";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { HttpAnswer } from "@/clients/qetl/QueryMediator/__tests__/refusedHttpReads.fixtures";
 import type { ILogger } from "@avandar/logger";
@@ -91,8 +93,78 @@ const ACQUIRE_OPTIONS = {
   },
 } as const;
 
+/** A listing read through its source's API, so its rows are a built copy. */
+const CATALOG_LISTING_ROW = {
+  id: "55555555-5555-4555-8555-555555555552",
+  created_at: ROW_TIMESTAMP,
+  updated_at: ROW_TIMESTAMP,
+  date_of_last_sync: null,
+  date_of_last_update: null,
+  coverage_start_date: null,
+  coverage_end_date: null,
+  parquet_file_name: null,
+  display_name: "Open data listing",
+  pipeline_name: null,
+  pipeline_run_id: null,
+  organization1_name: "City",
+  external_service_name: null,
+  external_dataset_id: null,
+  source_url: null,
+  canonical_urls: null,
+  license: null,
+  update_frequency: null,
+  description: null,
+  notes: null,
+  metadata: null,
+  access_kind: "api_resource",
+  api_service: "socrata",
+  api_base_url: null,
+  api_resource_id: null,
+  api_resource_format: null,
+  pipeline_scope_keys: [],
+  date_column_type_last_verified: null,
+  is_invalid: false,
+  invalid_dataset_reason: null,
+  is_workspace_loadable: true,
+  source_asset_type: null,
+  source_download_url: null,
+  organization2_name: null,
+  organization3_name: null,
+  organization4_name: null,
+  domains: null,
+  tags: null,
+  additional_source_metadata: null,
+  drive_id: null,
+  parquet_cache_status: null,
+  parquet_cache_build_id: null,
+  parquet_cache_build_started_at: null,
+  parquet_cache_failure_code: null,
+  parquet_cache_folder_path: null,
+  parquet_cache_part_count: null,
+  parquet_cache_source_version: null,
+  parquet_cache_built_at: null,
+  parquet_cache_row_count: null,
+  parquet_cache_byte_size: null,
+  parquet_cache_checked_at: null,
+  parquet_cache_checked_source_version: null,
+  companion_listings: [],
+  api_freshness_probe: null,
+  search_vector: null,
+} as const;
+
 const ROWS_BY_TABLE = {
   datasets: [makeDatasetRow()],
+  datasets__open_data: [
+    {
+      id: "55555555-5555-4555-8555-555555555551",
+      dataset_id: LOCATED_DATASET_ID,
+      workspace_id: LOCATED_WORKSPACE_ID,
+      catalog_listing_id: CATALOG_LISTING_ROW.id,
+      created_at: ROW_TIMESTAMP,
+      updated_at: ROW_TIMESTAMP,
+    },
+  ],
+  data_catalog_listings: [CATALOG_LISTING_ROW],
   dataset_columns__dictionary_bindings: [
     {
       id: "44444444-4444-4444-8444-444444444441",
@@ -187,6 +259,18 @@ const REPORTED_READS: readonly ReadCase[] = [
     resource: STORED_PARQUET,
     run: async () => {
       return await createDatasetParquetWrapper().acquire?.(ACQUIRE_OPTIONS);
+    },
+  },
+  {
+    read: "the request for an open data copy",
+    resource: LIVE_SOURCE,
+    run: async () => {
+      return await createDatasetParquetWrapper({
+        getDataset: async () => {
+          return { ...makeCatalogTestDataset(), sourceType: "open_data" };
+        },
+        fetchApiOpenDataParquetCopy: fetchOpenDataParquetCopy,
+      }).acquire?.(ACQUIRE_OPTIONS);
     },
   },
   {

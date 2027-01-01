@@ -535,9 +535,10 @@ never in the persisted IndexedDB query cache:
     (`readDatasetColumns`, which then never answers from cache).
   - **Loading.** Dataset rows, source records, and schemas
     (`getRelationSources`, the source wrappers), virtual dataset SQL,
-    dictionary conversions (`loadColumnReplacements`), stored Parquet, and the
-    Postgres and Google Sheets routes. A refused read is never answered from a
-    cached row or from this device's copy of the file.
+    dictionary conversions (`loadColumnReplacements`), stored Parquet, the
+    request for an open data copy, and the Postgres and Google Sheets routes. A
+    refused read is never answered from a cached row or from this device's copy
+    of the file.
   - **Concepts.** Every list and record a concept plan reads.
   - **Publishing and importing.** The dashboard, its publish settings, the
     lists a limited publish and its preview are planned from, the rows,
