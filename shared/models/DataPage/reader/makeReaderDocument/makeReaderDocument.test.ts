@@ -414,6 +414,74 @@ describe("makeReaderDocument", () => {
     ]);
   });
 
+  it("a list left with a blank entry stays on the page without its heading", () => {
+    const blankEntry = { content: [] };
+    const list = {
+      type: "list",
+      id: "list",
+      list: {
+        ordered: false,
+        items: [{ content: [], hint: "Step" }, blankEntry],
+      },
+    } satisfies DataPageDocument.TextBlock;
+
+    expect(_read([_heading(1, "Results"), list])).toEqual([
+      { ...list, list: { ...list.list, items: [blankEntry] } },
+    ]);
+  });
+
+  it("neighbors widen when a list in the middle column loses a nested entry and only blank entries remain", () => {
+    const first = _paragraph("First");
+    const last = _paragraph("Last");
+    const list = {
+      type: "list",
+      id: "list",
+      list: {
+        ordered: false,
+        items: [
+          {
+            content: [],
+            lists: [
+              {
+                ordered: false,
+                items: [{ content: [], hint: "Step" }, { content: [] }],
+              },
+            ],
+          },
+        ],
+      },
+    } satisfies DataPageDocument.TextBlock;
+    const row = _row([[first], [list], [last]]);
+
+    expect(_read([row])).toEqual([
+      {
+        ...row,
+        columns: [
+          { id: "column-0", width: 600, blocks: [first] },
+          { id: "column-2", width: 600, blocks: [last] },
+        ],
+      },
+    ]);
+  });
+
+  it("a heading stays when a surviving blank list entry only loses its hint", () => {
+    const heading = _heading(1, "Results");
+    const entry = {
+      content: [],
+      lists: [{ ordered: false, items: [{ content: [] }] }],
+    } satisfies DataPageDocument.ListItem;
+    const list = {
+      type: "list",
+      id: "list",
+      list: { ordered: false, items: [{ ...entry, hint: "Step" }] },
+    } satisfies DataPageDocument.TextBlock;
+
+    expect(_read([heading, list])).toEqual([
+      heading,
+      { ...list, list: { ...list.list, items: [entry] } },
+    ]);
+  });
+
   it("a page of only spots is one blank line", () => {
     expect(_read([_spot("spot")])).toMatchObject([
       { type: "paragraph", content: [] },

@@ -14,7 +14,7 @@ function _withoutHints(block: DataPageDocument.Block): DataPageDocument.Block {
     case "list":
       return {
         ...block,
-        list: EmptySpots.getListWithoutEmptySpots(block.list) ?? block.list,
+        list: EmptySpots.getListForReaders(block.list).list ?? block.list,
       };
     default:
       return block;

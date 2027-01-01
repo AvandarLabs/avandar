@@ -6,49 +6,73 @@ export type EmptySpot =
   | { place: "title" | "subtitle" | "author" | "date" | "cover" | "logo" }
   | { place: "block"; blockId: string };
 
+type BlockOmission = "emptySpot" | "listEntries" | undefined;
+
 function _isBlankLine(content: readonly DataPageDocument.Inline[]): boolean {
   return content.every((inline) => {
     return inline.type === "hardBreak" || inline.text.trim() === "";
   });
 }
 
-function _getListWithoutEmptySpots(
+function _getListForReaders(
   list: Readonly<DataPageDocument.List>,
-): DataPageDocument.List | undefined {
+): { list: DataPageDocument.List | undefined; hasOmittedEntries: boolean } {
+  let hasOmittedEntries = false;
   const items = list.items.flatMap((item): DataPageDocument.ListItem[] => {
     const { hint, lists = [], content } = item;
     const innerLists = lists.flatMap((innerList) => {
-      return _getListWithoutEmptySpots(innerList) ?? [];
+      const result = _getListForReaders(innerList);
+      hasOmittedEntries ||= result.hasOmittedEntries;
+      return result.list ?? [];
     });
     const isEmptySpot = hint !== undefined && _isBlankLine(content);
     if (isEmptySpot && innerLists.length === 0) {
+      hasOmittedEntries = true;
       return [];
     }
     return [{ content, ...(innerLists.length > 0 ? { lists: innerLists } : {}) }];
   });
-  return items.length > 0 ? { ...list, items } : undefined;
+  return {
+    list: items.length > 0 ? { ...list, items } : undefined,
+    hasOmittedEntries,
+  };
 }
 
-function _isEmptySpot(block: Readonly<DataPageDocument.Block>): boolean {
+function _getBlockOmission(
+  block: Readonly<DataPageDocument.Block>,
+): BlockOmission {
   switch (block.type) {
     case "paragraph":
     case "heading":
-      return block.hint !== undefined && _isBlankLine(block.content);
+      return block.hint !== undefined && _isBlankLine(block.content)
+        ? "emptySpot"
+        : undefined;
     case "quote":
-      return (
-        block.hint !== undefined &&
+      return block.hint !== undefined &&
         _isBlankLine(block.content) &&
         !block.cite?.trim()
-      );
-    case "list":
-      return _getListWithoutEmptySpots(block.list) === undefined;
+        ? "emptySpot"
+        : undefined;
+    case "list": {
+      const result = _getListForReaders(block.list);
+      if (result.list === undefined) {
+        return "emptySpot";
+      }
+      return result.hasOmittedEntries ? "listEntries" : undefined;
+    }
     case "image":
-      return block.picture === null;
+      return block.picture === null ? "emptySpot" : undefined;
     case "gadget":
-      return GadgetDescriptors.openBlock(block)?.isReady === false;
+      return GadgetDescriptors.openBlock(block)?.isReady === false
+        ? "emptySpot"
+        : undefined;
     default:
-      return false;
+      return undefined;
   }
+}
+
+function _isEmptySpot(block: Readonly<DataPageDocument.Block>): boolean {
+  return _getBlockOmission(block) === "emptySpot";
 }
 
 function _getEmptySpots(document: Readonly<DataPageDocument.T>): EmptySpot[] {
@@ -81,8 +105,10 @@ export const EmptySpots = {
   getAll: _getEmptySpots,
   /** Whether nothing of a block has been filled in, so readers never see it. */
   isEmptySpot: _isEmptySpot,
-  /** A list without hints or unfilled entries, or undefined when none remain. */
-  getListWithoutEmptySpots: _getListWithoutEmptySpots,
+  /** Classifies unfilled blocks and partially unfilled lists for filtering. */
+  getBlockOmission: _getBlockOmission,
+  /** A list without hints, with whether any entries were omitted at any depth. */
+  getListForReaders: _getListForReaders,
   /** Whether a line has nothing on it to read. */
   isBlankLine: _isBlankLine,
 };

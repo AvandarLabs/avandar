@@ -71,6 +71,7 @@ export function getLeftOutBlocks(
   document: Readonly<DataPageDocument.T>,
 ): ReadonlySet<Block> {
   const leftOut = new Set<Block>();
+  const listsWithOmittedEntries = new Set<Block>();
   const insides = new Map<Block, Findings>();
 
   const isContent = (block: Block): boolean => {
@@ -86,7 +87,7 @@ export function getLeftOutBlocks(
     return {
       hasContent: blocks.some(isContent),
       hasLeftOut: blocks.some((block) => {
-        return leftOut.has(block);
+        return leftOut.has(block) || listsWithOmittedEntries.has(block);
       }),
     };
   };
@@ -97,12 +98,15 @@ export function getLeftOutBlocks(
   // Inner lists come first, so what a block holds is settled before the block.
   DataPageDocument.getBlockLists(document).forEach(({ parent, blocks }) => {
     blocks.forEach((block) => {
+      const omission = EmptySpots.getBlockOmission(block);
       if (
         block.type === "unknown" ||
-        EmptySpots.isEmptySpot(block) ||
+        omission === "emptySpot" ||
         isPointless(insides.get(block))
       ) {
         leftOut.add(block);
+      } else if (omission === "listEntries") {
+        listsWithOmittedEntries.add(block);
       }
     });
 
