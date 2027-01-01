@@ -362,7 +362,7 @@ declare
   v_person record;
   v_before jsonb;
   v_difference text;
-  v_workspace uuid;
+  v_proof private.sync_deletion_evidence;
 begin
   for v_id in execute format('select %I from public.%I', v_key, p_table) loop
     select jsonb_object_agg(name, v_id::text = any (pg_temp.readable(name, p_table, true))) into v_before from people;
@@ -371,11 +371,11 @@ begin
       set local session_replication_role = replica;
       execute format('delete from public.%I where %I = $1', p_table, v_key) using v_id;
       set local session_replication_role = origin;
-      select workspace_id into strict v_workspace from private.sync_deletion_evidence where table_id = p_table and row_id = v_id;
+      select * into strict v_proof from private.sync_deletion_evidence where table_id = p_table and row_id = v_id;
       for v_person in select * from people loop
-        if private.sync_deletion_evidence__allows(v_person.id, v_workspace, p_table, v_id) is distinct from (
+        if private.sync_deletion_evidence__allows(v_person.id, v_proof) is distinct from (
           (v_before ->> v_person.name)::boolean
-          and (v_workspace is null or public.util__is_workspace_member(v_workspace, v_person.id))
+          and (v_proof.workspace_id is null or public.util__is_workspace_member(v_proof.workspace_id, v_person.id))
         ) then
           v_difference := format('%s %s: %s could%s read it', p_table, v_id, v_person.name,
             case when (v_before ->> v_person.name)::boolean then '' else ' not' end);
@@ -424,16 +424,16 @@ rollback to savepoint scenario;
 
 savepoint scenario;
 select pg_temp.delete_as('owner', 'crosswalks', id) from seeded where name = 'crosswalk';
-select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', 'd7100001-0000-4000-8000-000000000001', 'crosswalks__mappings', id), true,
-  'a mapping of an open layout is proved to a viewer') from seeded where name = 'mapping d7500001';
-select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', 'd7100001-0000-4000-8000-000000000001', 'crosswalks__mappings', id), false,
-  'a visible crosswalk does not prove a mapping of a closed layout') from seeded where name = 'mapping d7500003';
+select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', e), true,
+  'a mapping of an open layout is proved to a viewer') from seeded s join private.sync_deletion_evidence e on e.row_id = s.id where s.name = 'mapping d7500001';
+select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', e), false,
+  'a visible crosswalk does not prove a mapping of a closed layout') from seeded s join private.sync_deletion_evidence e on e.row_id = s.id where s.name = 'mapping d7500003';
 -- The dataset closes to the viewer. Neither the layout nor its proof changes.
 update public.datasets set is_restricted = true where id = 'd7500001-0000-4000-8000-000000000001';
-select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', 'd7100001-0000-4000-8000-000000000001', 'crosswalks__mappings', id), false,
-  'losing the dataset later withdraws proof of the mapping') from seeded where name = 'mapping d7500001';
-select is(private.sync_deletion_evidence__allows('d7000001-0000-4000-8000-000000000001', 'd7100001-0000-4000-8000-000000000001', 'crosswalks__mappings', id), true,
-  'a person who can still open the dataset keeps proof of the mapping') from seeded where name = 'mapping d7500001';
+select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', e), false,
+  'losing the dataset later withdraws proof of the mapping') from seeded s join private.sync_deletion_evidence e on e.row_id = s.id where s.name = 'mapping d7500001';
+select is(private.sync_deletion_evidence__allows('d7000001-0000-4000-8000-000000000001', e), true,
+  'a person who can still open the dataset keeps proof of the mapping') from seeded s join private.sync_deletion_evidence e on e.row_id = s.id where s.name = 'mapping d7500001';
 rollback to savepoint scenario;
 
 -- A live record never counts as deleted, even when the person cannot see it.
@@ -524,7 +524,7 @@ $$;
 
 /** Asks the proof itself, also for a table that no client may write. */
 create function pg_temp.has_proof (p_name text, p_table text, p_key uuid) returns boolean language sql as $$
-  select coalesce(bool_or(private.sync_deletion_evidence__allows((select id from people where name = p_name), e.workspace_id, p_table, p_key)), false)
+  select coalesce(bool_or(private.sync_deletion_evidence__allows((select id from people where name = p_name), e)), false)
   from private.sync_deletion_evidence e where e.table_id = p_table and e.row_id = p_key;
 $$;
 

@@ -1,3 +1,5 @@
+drop trigger if exists "tr__sync_replaced_versions__review" on "public"."sync_replaced_versions";
+
 drop policy "sync_replaced_versions__review" on "public"."sync_replaced_versions";
 
 drop policy "sync_replaced_versions__select" on "public"."sync_replaced_versions";
@@ -16,11 +18,23 @@ drop index if exists "private"."sync_deletion_evidence_pkey";
 
 drop index if exists "public"."sync_replaced_versions__unique_field";
 
-CREATE UNIQUE INDEX sync_deletion_evidence__record ON private.sync_deletion_evidence USING btree (table_id, row_id, workspace_id) NULLS NOT DISTINCT;
+alter table "private"."sync_deletion_evidence" add column "id" uuid not null default gen_random_uuid();
+
+alter table "private"."sync_deletion_evidence" add column "position" bigint generated always as identity not null;
+
+alter table "public"."sync_replaced_versions" add column "deletion_id" uuid;
+
+CREATE UNIQUE INDEX sync_deletion_evidence__deletion ON private.sync_deletion_evidence USING btree (table_id, row_id, workspace_id, deleted_at) NULLS NOT DISTINCT;
+
+CREATE INDEX sync_replaced_versions__deletion ON public.sync_replaced_versions USING btree (deletion_id) WHERE (deletion_id IS NOT NULL);
+
+CREATE UNIQUE INDEX sync_deletion_evidence_pkey ON private.sync_deletion_evidence USING btree (id);
 
 CREATE UNIQUE INDEX sync_replaced_versions__unique_field ON public.sync_replaced_versions USING btree (replacing_user_id, operation_id, table_id, row_id, field_name, previous_user_id) NULLS NOT DISTINCT;
 
-alter table "private"."sync_deletion_evidence" add constraint "sync_deletion_evidence__record" UNIQUE using index "sync_deletion_evidence__record";
+alter table "private"."sync_deletion_evidence" add constraint "sync_deletion_evidence_pkey" PRIMARY KEY using index "sync_deletion_evidence_pkey";
+
+alter table "private"."sync_deletion_evidence" add constraint "sync_deletion_evidence__deletion" UNIQUE using index "sync_deletion_evidence__deletion";
 
 alter table "public"."sync_replaced_versions" add constraint "sync_replaced_versions__unique_field" UNIQUE using index "sync_replaced_versions__unique_field";
 
@@ -59,39 +73,28 @@ end;
 $function$
 ;
 
-CREATE OR REPLACE FUNCTION private.sync_deletion_evidence__allows(p_user_id uuid, p_workspace_id uuid, p_table_id text, p_row_id uuid)
+CREATE OR REPLACE FUNCTION private.sync_deletion_evidence__allows(p_user_id uuid, p_proof private.sync_deletion_evidence)
  RETURNS boolean
  LANGUAGE plpgsql
  STABLE
  SET search_path TO ''
 AS $function$
 declare
-  v_proof private.sync_deletion_evidence;
-  v_type public.resource_type := private.sync_access__resource_type (p_table_id);
+  v_type public.resource_type := private.sync_access__resource_type (p_proof.table_id);
   v_past jsonb := '{"past": {}}';
   v_facts jsonb;
   v_has_datasets boolean;
   v_has_datasets_now boolean;
   v_was_open boolean;
   v_is_open boolean;
+  v_layout_id uuid := (p_proof.facts ->> 'layout_id')::uuid;
+  v_gone_layout private.sync_deletion_evidence;
   v_dataset_ids uuid[];
 begin
-  select e.*
-  into v_proof
-  from private.sync_deletion_evidence e
-  where
-    e.table_id = p_table_id and
-    e.row_id = p_row_id and
-    e.workspace_id is not distinct from p_workspace_id;
-
-  if not found then
-    return false;
-  end if;
-
-  if v_proof.workspace_id is not null then
+  if p_proof.workspace_id is not null then
     select jsonb_build_object('past', jsonb_build_object(
       'is_owner', r.workspace_owner_id = p_user_id,
-      'app_roles', case when wm.updated_at < v_proof.deleted_at
+      'app_roles', case when wm.updated_at < p_proof.deleted_at
         then r.app_roles -> wm.role_group_id::text
       end
     ))
@@ -99,11 +102,11 @@ begin
     from public.workspace_memberships wm
     left join private.sync_deletion_roles r on
       r.workspace_id = wm.workspace_id and
-      r.deleted_at = v_proof.deleted_at
+      r.deleted_at = p_proof.deleted_at
     where
-      wm.workspace_id = v_proof.workspace_id and
+      wm.workspace_id = p_proof.workspace_id and
       wm.user_id = p_user_id and
-      wm.created_at <= v_proof.deleted_at;
+      wm.created_at <= p_proof.deleted_at;
 
     if not found then
       return false;
@@ -112,7 +115,7 @@ begin
 
   if v_type is not null then
     v_facts := private.sync_deletion_evidence__facts_for (
-      p_user_id, v_proof.facts -> 'resource', v_proof.deleted_at
+      p_user_id, p_proof.facts -> 'resource', p_proof.deleted_at
     );
     v_was_open := private.util__person_may_select_resource (
       p_user_id, v_type, v_facts || v_past
@@ -124,14 +127,14 @@ begin
     select
       count(*) > 0,
       coalesce(bool_or(private.sync_access__dataset_allows (
-        p_user_id, p_table_id, private.sync_deletion_evidence__facts_for (
+        p_user_id, p_proof.table_id, private.sync_deletion_evidence__facts_for (
           p_user_id,
           coalesce(d -> 'facts', gone.facts -> 'resource'),
-          v_proof.deleted_at
+          p_proof.deleted_at
         ) || v_past
       )), false),
       coalesce(bool_or(private.sync_access__dataset_allows (
-        p_user_id, p_table_id, coalesce(
+        p_user_id, p_proof.table_id, coalesce(
           live.facts,
           private.sync_deletion_evidence__facts_for (
             p_user_id, gone.facts -> 'resource', gone.deleted_at
@@ -139,29 +142,33 @@ begin
         )
       )), false)
     into v_has_datasets, v_was_open, v_is_open
-    from jsonb_array_elements(v_proof.facts -> 'datasets') d
+    from jsonb_array_elements(p_proof.facts -> 'datasets') d
+    left join lateral private.sync_deletion_evidence__followed (
+      p_proof, 'datasets', (d ->> 'id')::uuid
+    ) gone on true
     left join lateral (
       select private.util__resource_access_facts ('dataset', ds.id) as facts
       from public.datasets ds
       where
         ds.id = (d ->> 'id')::uuid and
-        ds.workspace_id = v_proof.workspace_id
-    ) live on true
-    left join private.sync_deletion_evidence gone on
-      gone.table_id = 'datasets' and
-      gone.row_id = (d ->> 'id')::uuid and
-      gone.workspace_id = v_proof.workspace_id;
+        ds.workspace_id = p_proof.workspace_id and
+        d ? 'facts' and
+        gone.id is null
+    ) live on true;
     v_has_datasets_now := v_has_datasets;
-    if exists (
+    v_gone_layout := private.sync_deletion_evidence__followed (
+      p_proof, 'crosswalks__layouts', v_layout_id
+    );
+    if v_gone_layout.id is null and exists (
       select 1
       from public.crosswalks__layouts l
       where
-        l.id = (v_proof.facts ->> 'layout_id')::uuid and
-        l.workspace_id = v_proof.workspace_id
+        l.id = v_layout_id and
+        l.workspace_id = p_proof.workspace_id
     ) then
       v_dataset_ids := private.sync_access__dataset_ids (
         'crosswalks__layouts',
-        jsonb_build_object('id', v_proof.facts ->> 'layout_id')
+        jsonb_build_object('id', v_layout_id)
       );
       v_has_datasets_now := cardinality(v_dataset_ids) > 0;
       v_is_open := exists (
@@ -169,7 +176,7 @@ begin
         from unnest(v_dataset_ids) d (id)
         where private.sync_access__dataset_allows (
           p_user_id,
-          p_table_id,
+          p_proof.table_id,
           private.util__resource_access_facts ('dataset', d.id)
         )
       );
@@ -177,10 +184,10 @@ begin
   end if;
 
   return private.sync_access__allows (
-    p_user_id, p_table_id, v_proof.workspace_id, v_proof.owner_id,
+    p_user_id, p_proof.table_id, p_proof.workspace_id, p_proof.owner_id,
     v_has_datasets, v_was_open, v_past -> 'past'
   ) and private.sync_access__allows (
-    p_user_id, p_table_id, v_proof.workspace_id, v_proof.owner_id,
+    p_user_id, p_proof.table_id, p_proof.workspace_id, p_proof.owner_id,
     v_has_datasets_now, v_is_open
   );
 end;
@@ -196,19 +203,18 @@ AS $function$
 begin
   delete from public.sync_replaced_versions v
   using erased e
-  where
-    v.table_id = e.table_id and
-    v.row_id = e.row_id and
-    v.workspace_id is not distinct from e.workspace_id;
+  where v.deletion_id = e.id;
 
   delete from public.sync_replaced_versions v
   using (
     select
       k.id,
-      k.workspace_id,
+      named.workspace_id,
+      named.deleted_at,
       c.table_id,
       (k.value -> 0 ->> private.sync_access__key_column (c.table_id))::uuid as row_id
     from public.sync_replaced_versions k
+    inner join private.sync_deletion_evidence named on named.id = k.deletion_id
     cross join lateral (select split_part(k.field_name, ':', 2) as table_id) c
     where
       k.field_name like 'children:%' and
@@ -217,10 +223,32 @@ begin
   inner join erased e on
     e.table_id = part.table_id and
     e.row_id = part.row_id and
-    e.workspace_id = part.workspace_id
+    e.workspace_id = part.workspace_id and
+    e.deleted_at = part.deleted_at
   where v.id = part.id;
   return null;
 end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.sync_deletion_evidence__followed(p_proof private.sync_deletion_evidence, p_table_id text, p_row_id uuid)
+ RETURNS private.sync_deletion_evidence
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select e.*
+  from private.sync_deletion_evidence e
+  where
+    e.table_id = p_table_id and
+    e.row_id = p_row_id and
+    e.workspace_id = p_proof.workspace_id and
+    (
+      e.deleted_at = p_proof.deleted_at or
+      e.position > p_proof.position
+    )
+  order by e.position
+  limit 1;
 $function$
 ;
 
@@ -251,10 +279,22 @@ begin
         e.workspace_id is null or
         sync_missing_reason.workspace_id is null
       ) and
-      not private.sync_access__exists (e.workspace_id, e.table_id, e.row_id) and
-      private.sync_deletion_evidence__allows (
-        auth.uid (), e.workspace_id, e.table_id, e.row_id
-      )
+      (
+        (e.facts ->> 'deleted_by')::uuid = auth.uid () or
+        not (
+          private.sync_access__exists (e.workspace_id, e.table_id, e.row_id) or
+          exists (
+            select 1
+            from private.sync_deletion_evidence later
+            where
+              later.table_id = e.table_id and
+              later.row_id = e.row_id and
+              later.workspace_id is not distinct from e.workspace_id and
+              later.position > e.position
+          )
+        )
+      ) and
+      private.sync_deletion_evidence__allows (auth.uid (), e)
   ) then
     return 'deleted';
   end if;
@@ -322,6 +362,49 @@ end;
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION private.sync_replaced_versions__close(p_table_id text, p_row_id uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_stack text;
+begin
+  get diagnostics v_stack = pg_context;
+  if auth.uid() is null or split_part(v_stack,E'\n',2) !~
+    '^PL/pgSQL function public\.sync_apply\(jsonb\) line [0-9]+ at assignment$'
+  then
+    raise exception 'Direct sync metadata access is not permitted' using errcode='42501';
+  end if;
+  update public.sync_replaced_versions set deletion_id=gen_random_uuid()
+  where table_id=p_table_id and row_id=p_row_id and deletion_id is null;
+  return true;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.sync_replaced_versions__discard(p_table_id text, p_row_id uuid, p_operation_id uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_stack text;
+begin
+  get diagnostics v_stack = pg_context;
+  if auth.uid() is null or split_part(v_stack,E'\n',2) !~
+    '^PL/pgSQL function public\.sync_apply\(jsonb\) line [0-9]+ at assignment$'
+  then
+    raise exception 'Direct sync metadata access is not permitted' using errcode='42501';
+  end if;
+  delete from public.sync_replaced_versions
+  where table_id=p_table_id and row_id=p_row_id and operation_id=p_operation_id
+    and replacing_user_id=auth.uid() and deletion_id is null;
+  return true;
+end;
+$function$
+;
+
 CREATE OR REPLACE FUNCTION private.sync_replaced_versions__erase_comment()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -333,13 +416,14 @@ begin
   where
     v.table_id = 'comments' and
     v.row_id = new.id and
-    v.workspace_id = new.workspace_id;
+    v.workspace_id = new.workspace_id and
+    v.deletion_id is null;
   return null;
 end;
 $function$
 ;
 
-CREATE OR REPLACE FUNCTION private.sync_replaced_versions__readable(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb)
+CREATE OR REPLACE FUNCTION private.sync_replaced_versions__readable(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb, p_deletion_id uuid)
  RETURNS boolean
  LANGUAGE plpgsql
  STABLE
@@ -348,9 +432,7 @@ AS $function$
 declare
   v_rel oid := to_regclass(format('public.%I',p_table_id));
   v_child text := case when p_field_name like 'children:%' then split_part(p_field_name,':',2) end;
-  v_child_id uuid;
-  v_access text := 'live';
-  v_has_host constant boolean := to_regprocedure('private.sync_version_access(uuid,text,uuid)') is not null;
+  v_access text;
 begin
   if v_rel is null or p_table_id='sync_replaced_versions' then return false; end if;
   if v_child is not null then
@@ -362,24 +444,25 @@ begin
     where a.attrelid=v_rel and a.attname=p_field_name and not a.attisdropped
       and has_column_privilege(v_rel,a.attnum,'SELECT')) then return false; end if;
 
-  if v_has_host then
-    v_access := private.sync_version_access(p_workspace_id,p_table_id,p_row_id);
+  -- Only a host can prove a deletion. It also knows the workspace of a record
+  -- that has no `workspace_id` of its own.
+  if to_regprocedure('private.sync_version_access(uuid,text,uuid,uuid)') is not null then
+    v_access := private.sync_version_access(p_workspace_id,p_table_id,p_row_id,p_deletion_id);
+  elsif p_deletion_id is null then v_access := 'live';
   end if;
-  if v_access is null or v_access='reader' or
-    (v_access='live' and not private.sync_record__visible(p_table_id,p_row_id,p_workspace_id)) then
-    return false;
+  if p_deletion_id is null then
+    -- A whole record and its child records are only kept by a delete.
+    return v_access is not distinct from 'live' and v_child is null and p_field_name<>'$row'
+      and private.sync_record__visible(p_table_id,p_row_id,p_workspace_id);
   end if;
+  if v_access is distinct from 'participant' then return false; end if;
   if v_child is null then return true; end if;
 
   -- One part holds only records that the same people may read, so the first
   -- one answers for all of them.
-  v_child_id := (p_value->0->>private.sync_record__key(v_child))::uuid;
-  v_access := 'live';
-  if v_has_host then
-    v_access := private.sync_version_access(p_workspace_id,v_child,v_child_id);
-  end if;
-  return v_access is not null and
-    (v_access<>'live' or private.sync_record__visible(v_child,v_child_id,p_workspace_id));
+  v_access := private.sync_version_access(p_workspace_id,v_child,
+    (p_value->0->>private.sync_record__key(v_child))::uuid,p_deletion_id);
+  return v_access is not null;
 end;
 $function$
 ;
@@ -432,7 +515,7 @@ end;
 $function$
 ;
 
-CREATE OR REPLACE FUNCTION private.sync_version_access(workspace_id uuid, table_id text, row_id uuid)
+CREATE OR REPLACE FUNCTION private.sync_version_access(workspace_id uuid, table_id text, row_id uuid, deletion_id uuid)
  RETURNS text
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
@@ -443,13 +526,15 @@ declare
 begin
   get diagnostics v_stack = pg_context;
   if auth.uid () is null or split_part(v_stack, E'\n', 2) !~
-    '^PL/pgSQL function private\.sync_replaced_versions__readable\(uuid,text,uuid,text,jsonb\) line [0-9]+ at assignment$'
+    '^PL/pgSQL function private\.sync_replaced_versions__readable\(uuid,text,uuid,text,jsonb,uuid\) line [0-9]+ at assignment$'
   then
     raise exception 'Direct sync metadata access is not permitted'
       using errcode = '42501';
   end if;
-  if private.sync_access__exists (workspace_id, table_id, row_id) then
-    return 'live';
+  if deletion_id is null then
+    return case when private.sync_access__exists (workspace_id, table_id, row_id)
+      then 'live'
+    end;
   end if;
   return (
     select case
@@ -457,14 +542,14 @@ begin
         auth.uid () = (e.facts ->> 'deleted_by')::uuid then 'participant'
       else 'reader'
     end
-    from private.sync_deletion_evidence e
+    from private.sync_deletion_evidence named
+    inner join private.sync_deletion_evidence e on e.deleted_at = named.deleted_at
     where
+      named.id = sync_version_access.deletion_id and
       e.table_id = sync_version_access.table_id and
       e.row_id = sync_version_access.row_id and
       e.workspace_id is not distinct from sync_version_access.workspace_id and
-      private.sync_deletion_evidence__allows (
-        auth.uid (), e.workspace_id, e.table_id, e.row_id
-      )
+      private.sync_deletion_evidence__allows (auth.uid (), e)
   );
 end;
 $function$
@@ -559,17 +644,12 @@ begin
               v.table_id = $1 and
               v.row_id = r.id and
               v.workspace_id is not distinct from r.workspace_id and
+              v.deletion_id is null and
               v.previous_user_id is not null and
               private.sync_access__may_read (v.previous_user_id, $1, r.body)
           )
         from removed r
-        on conflict (table_id, row_id, workspace_id) do update
-        set
-          owner_id = excluded.owner_id,
-          deleted_at = excluded.deleted_at,
-          facts = excluded.facts,
-          previous_writer_ids = excluded.previous_writer_ids
-        where e.deleted_at <> excluded.deleted_at
+        on conflict (table_id, row_id, workspace_id, deleted_at) do nothing
         returning e.row_id, e.workspace_id
       )
       select array_agg(row_id), array_agg(distinct workspace_id) from captured
@@ -583,6 +663,21 @@ begin
   if v_captured is null then
     return;
   end if;
+
+  -- What was kept of these records stays with this deletion, also when their
+  -- keys are used again.
+  update public.sync_replaced_versions v
+  set
+    deletion_id = e.id
+  from private.sync_deletion_evidence e
+  where
+    e.table_id = p_table_id and
+    e.row_id = any (v_captured) and
+    e.deleted_at = now() and
+    v.table_id = e.table_id and
+    v.row_id = e.row_id and
+    v.workspace_id is not distinct from e.workspace_id and
+    v.deletion_id is null;
 
   insert into private.sync_deletion_roles (
     workspace_id, workspace_owner_id, app_roles
@@ -705,6 +800,8 @@ declare
   v_message text;
   v_hint text;
   v_applying boolean := false;
+  v_is_early boolean;
+  v_kept_early integer[] := '{}';
   v_position integer;
   v_index integer;
   v_change jsonb;
@@ -962,7 +1059,21 @@ begin
     end if;
 
     v_applying := not v_replay;
-    for v_change,v_position in select value,ordinality-1 from jsonb_array_elements(v_changes) with ordinality where not v_replay loop
+    -- A delete can take along a record that a later change deletes as well.
+    -- So just before the first delete, every later one is compared and keeps
+    -- what it did not know. One whose record is still there in its own turn
+    -- starts over, because changes in between count too.
+    for v_change,v_position,v_is_early in
+      select c.value,c.position,turn.is_early
+      from (
+        select value,ordinality-1 as position,value->>'kind'='delete' as removes,
+          min(ordinality-1) filter (where value->>'kind'='delete') over () as first_removal
+        from jsonb_array_elements(v_changes) with ordinality
+      ) c
+      cross join (values (true),(false)) turn(is_early)
+      where not v_replay and (not turn.is_early or (c.removes and c.position>c.first_removal))
+      order by case when turn.is_early then c.first_removal else c.position end,turn.is_early desc,c.position
+    loop
       v_table := v_change->>'table'; v_key := (v_change->>'key')::uuid;
       v_pk := v_change->>'pk'; v_rel := (v_change->>'rel')::oid;
       v_kind := v_change->>'kind'; v_data := v_change->'data';
@@ -977,13 +1088,15 @@ begin
         v_projection,v_table,v_pk,
         case when (v_change->>'hasWorkspace')::boolean and v_workspace is not null then 'and workspace_id=$2' else '' end);
       execute v_read_sql into v_current using v_key,v_workspace;
+      continue when v_is_early and v_current is null;
       if v_kind='upsert' then
         v_kind := case when v_current is null then 'insert' else 'update' end;
         if v_kind='update' then v_data := v_data-v_pk; end if;
       end if;
       if v_kind in ('update','delete') and v_current is null then
         -- Deleting what is already deleted is done, also when an earlier
-        -- change of this request removed it.
+        -- change of this request removed it. What that delete did not know
+        -- was kept before the removal.
         if v_kind='delete' and to_regprocedure('private.sync_missing_reason(uuid,text,uuid)') is not null then
           v_answer := private.sync_missing_reason(v_workspace,v_table,v_key);
           continue when v_answer='deleted';
@@ -1057,6 +1170,9 @@ begin
         if not has_table_privilege(v_rel,'DELETE') then
           raise exception using errcode='AV001',message='forbidden';
         end if;
+        if not v_is_early and v_position=any(v_kept_early) then
+          v_done := private.sync_replaced_versions__discard(v_table,v_key,v_operation);
+        end if;
         -- Everyone whose value the caller did not see keeps the record. When
         -- only child records changed, it is kept without an author.
         v_authors := '{}';
@@ -1106,7 +1222,9 @@ begin
           foreach v_previous in array v_authors loop
             v_done := private.sync_replaced_versions__record(v_workspace,v_table,v_key,'$row',v_current,v_previous,v_operation);
           end loop;
+          if v_is_early then v_kept_early := v_kept_early || v_position; end if;
         end if;
+        continue when v_is_early;
         if to_regprocedure('private.sync_before_delete(text,uuid)') is not null then
           v_hook_result := private.sync_before_delete(v_table,v_key);
         end if;
@@ -1156,6 +1274,9 @@ begin
         get diagnostics v_count=row_count;
       end if;
       if v_count<>1 then raise exception using errcode='AV001',message='unavailable'; end if;
+      if v_kind='insert' then
+        v_done := private.sync_replaced_versions__close(v_table,v_key);
+      end if;
       if v_kind<>'delete' then
         -- A trigger can keep the stored value, for example the time of a first
         -- review. Only a value that really changed has a new writer, and only
@@ -1256,8 +1377,8 @@ $function$
   as permissive
   for update
   to authenticated
-using ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(workspace_id, table_id, row_id, field_name, value)))
-with check ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(workspace_id, table_id, row_id, field_name, value)));
+using ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(workspace_id, table_id, row_id, field_name, value, deletion_id)))
+with check ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(workspace_id, table_id, row_id, field_name, value, deletion_id)));
 
 
 
@@ -1266,12 +1387,14 @@ with check ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interv
   as permissive
   for select
   to authenticated
-using ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(workspace_id, table_id, row_id, field_name, value)));
+using ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(workspace_id, table_id, row_id, field_name, value, deletion_id)));
 
 
 CREATE TRIGGER tr__sync_deletion_evidence__erase_versions AFTER DELETE ON private.sync_deletion_evidence REFERENCING OLD TABLE AS erased FOR EACH STATEMENT EXECUTE FUNCTION private.sync_deletion_evidence__erase_versions();
 
 CREATE TRIGGER tr__comments__erase_replaced_versions AFTER UPDATE ON public.comments FOR EACH ROW WHEN (((old.deleted_at IS NULL) AND (new.deleted_at IS NOT NULL))) EXECUTE FUNCTION private.sync_replaced_versions__erase_comment();
+
+CREATE TRIGGER tr__sync_replaced_versions__review BEFORE UPDATE OF reviewed_at ON public.sync_replaced_versions FOR EACH ROW EXECUTE FUNCTION private.sync_replaced_versions__review();
 
 
 
@@ -1279,8 +1402,9 @@ CREATE TRIGGER tr__comments__erase_replaced_versions AFTER UPDATE ON public.comm
 -- and view grants. Appended by `pnpm db:new-migration` from what
 -- `supabase/schemas/` declares. Do not hand-edit; re-run the command.
 revoke all privileges on function private.sync_access__exists(p_workspace_id uuid, p_table_id text, p_row_id uuid) from public, anon, authenticated, service_role;
-revoke all privileges on function private.sync_deletion_evidence__allows(p_user_id uuid, p_workspace_id uuid, p_table_id text, p_row_id uuid) from public, anon, authenticated, service_role;
+revoke all privileges on function private.sync_deletion_evidence__allows(p_user_id uuid, p_proof private.sync_deletion_evidence) from public, anon, authenticated, service_role;
 revoke all privileges on function private.sync_deletion_evidence__erase_versions() from public, anon, authenticated, service_role;
+revoke all privileges on function private.sync_deletion_evidence__followed(p_proof private.sync_deletion_evidence, p_table_id text, p_row_id uuid) from public, anon, authenticated, service_role;
 revoke all privileges on function private.sync_missing_reason(workspace_id uuid, table_id text, row_id uuid) from public, anon, authenticated, service_role;
 grant EXECUTE on function private.sync_missing_reason(workspace_id uuid, table_id text, row_id uuid) to "authenticated";
 revoke all privileges on function private.sync_read_scope(p_table_id text, p_row jsonb) from public, anon, authenticated, service_role;
@@ -1288,10 +1412,14 @@ revoke all privileges on function private.sync_record__key(p_table_id text) from
 grant EXECUTE on function private.sync_record__key(p_table_id text) to "authenticated";
 revoke all privileges on function private.sync_record__visible(p_table_id text, p_row_id uuid, p_workspace_id uuid) from public, anon, authenticated, service_role;
 grant EXECUTE on function private.sync_record__visible(p_table_id text, p_row_id uuid, p_workspace_id uuid) to "authenticated";
+revoke all privileges on function private.sync_replaced_versions__close(p_table_id text, p_row_id uuid) from public, anon, authenticated, service_role;
+grant EXECUTE on function private.sync_replaced_versions__close(p_table_id text, p_row_id uuid) to "authenticated";
+revoke all privileges on function private.sync_replaced_versions__discard(p_table_id text, p_row_id uuid, p_operation_id uuid) from public, anon, authenticated, service_role;
+grant EXECUTE on function private.sync_replaced_versions__discard(p_table_id text, p_row_id uuid, p_operation_id uuid) to "authenticated";
 revoke all privileges on function private.sync_replaced_versions__erase_comment() from public, anon, authenticated, service_role;
-revoke all privileges on function private.sync_replaced_versions__readable(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb) from public, anon, authenticated, service_role;
-grant EXECUTE on function private.sync_replaced_versions__readable(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb) to "authenticated";
+revoke all privileges on function private.sync_replaced_versions__readable(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb, p_deletion_id uuid) from public, anon, authenticated, service_role;
+grant EXECUTE on function private.sync_replaced_versions__readable(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb, p_deletion_id uuid) to "authenticated";
 revoke all privileges on function private.sync_replaced_versions__record_children(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_child_table_id text, p_rows jsonb, p_operation_id uuid) from public, anon, authenticated, service_role;
 grant EXECUTE on function private.sync_replaced_versions__record_children(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_child_table_id text, p_rows jsonb, p_operation_id uuid) to "authenticated";
-revoke all privileges on function private.sync_version_access(workspace_id uuid, table_id text, row_id uuid) from public, anon, authenticated, service_role;
-grant EXECUTE on function private.sync_version_access(workspace_id uuid, table_id text, row_id uuid) to "authenticated";
+revoke all privileges on function private.sync_version_access(workspace_id uuid, table_id text, row_id uuid, deletion_id uuid) from public, anon, authenticated, service_role;
+grant EXECUTE on function private.sync_version_access(workspace_id uuid, table_id text, row_id uuid, deletion_id uuid) to "authenticated";

@@ -3443,6 +3443,7 @@ export type Database = {
       sync_replaced_versions: {
         Row: {
           created_at: string
+          deletion_id: string | null
           field_name: string
           id: string
           operation_id: string
@@ -3456,6 +3457,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          deletion_id?: string | null
           field_name: string
           id?: string
           operation_id: string
@@ -3469,6 +3471,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          deletion_id?: string | null
           field_name?: string
           id?: string
           operation_id?: string

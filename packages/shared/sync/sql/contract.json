@@ -109,7 +109,7 @@
       "missing": "all child records of one table share their readers"
     },
     {
-      "signature": "private.sync_version_access(uuid,text,uuid)",
+      "signature": "private.sync_version_access(uuid,text,uuid,uuid)",
       "returns": "text",
       "allowed": ["live", "participant", "reader", null],
       "missing": "kept versions of deleted records stay hidden"

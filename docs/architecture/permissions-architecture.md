@@ -430,6 +430,14 @@ versions belong to one workspace (or to none, for a person's own account
 records) and are always looked up with it. The same id in another workspace
 names another record.
 
+An id that is used again after a deletion names another record too. Each
+deletion has its own proof, and `sync_replaced_versions.deletion_id` ties a kept
+version to the deletion of its record. Reading and erasing follow that tie, not
+the record that has the id now. A deleted record that followed a dataset or a
+layout is judged by the one it had. An edit does not say which of two records
+with one id it meant, so then only the person who deleted the first one is told
+that it was deleted.
+
 The SELECT policies on `datasets` and on the tables under it that follow
 dataset access have two forms, which must accept the same rows. Normally they
 ask the access rule about each row. While `sync.reads_in_bulk` is `on`, which

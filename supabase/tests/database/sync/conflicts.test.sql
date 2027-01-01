@@ -817,6 +817,115 @@ delete from private.sync_deletion_evidence where workspace_id = 'd8100001-0000-4
 select is(pg_temp.kept(), '[]', 'until its own proof is erased');
 rollback to savepoint scenario;
 
+-- The same key in the same workspace. Each kept version stays with the record
+-- it was kept of, whoever makes a new record with that key.
+create function pg_temp.made_again (p_name text, p_key uuid) returns jsonb language sql as $$
+  select jsonb_build_object('table', 'maps', 'key', p_key, 'kind', 'insert', 'data', jsonb_build_object('owner_id', id,
+    'owner_profile_id', overlay(id::text placing 'd83' from 1 for 3), 'name', p_name || ' again', 'is_restricted', true, 'config', '{}'::jsonb))
+  from people where name = p_name;
+$$;
+/** Makes that map with an ordinary insert, as a page or a script can. */
+create function pg_temp.insert_directly (p_name text, p_key uuid) returns void language plpgsql as $$
+declare v_row jsonb := pg_temp.made_again(p_name, p_key) -> 'data' || jsonb_build_object('id', p_key, 'workspace_id', 'd8100001-0000-4000-8000-000000000001');
+begin
+  perform pg_temp.sign_in(p_name);
+  set local role authenticated;
+  insert into public.maps (id, workspace_id, owner_id, owner_profile_id, name, is_restricted, config)
+  select id, workspace_id, owner_id, owner_profile_id, name, is_restricted, config from jsonb_populate_record(null::public.maps, v_row);
+  reset role;
+end;
+$$;
+savepoint scenario;
+create temporary table stale as select pg_temp.seen('ana', 'web', 'maps', pg_temp.id_of('map')) as seen;
+select pg_temp.save('eve', jsonb_build_array(pg_temp.edit(seen, '{"name": "Eve"}'))) from stale;
+savepoint shared;
+delete from public.resource_shares where resource_id = pg_temp.id_of('map');
+select pg_temp.save('ana', jsonb_build_array(pg_temp.edit(seen, '{"config": {"title": "later"}}'))) from stale;
+select is(pg_temp.outcome('ana', jsonb_build_array(pg_temp.removal(seen))), 'accepted', 'a map is deleted after an author lost it') from stale;
+select is(pg_temp.kept('ana'), '["$row Eve by ana", "$row Eve by eve"]', 'the person who deleted it reads what was kept');
+select is(pg_temp.kept('eve'), '[]', 'the author does not');
+savepoint deleted;
+select pg_temp.insert_directly('eve', pg_temp.id_of('map'));
+select is(pg_temp.kept('eve'), '[]', 'an ordinary insert with the same key opens nothing');
+rollback to savepoint deleted;
+select is(pg_temp.outcome('eve', jsonb_build_array(pg_temp.made_again('eve', pg_temp.id_of('map')))), 'accepted', 'that author makes a map with the same key');
+select is(pg_temp.kept('eve'), '[]', 'which opens nothing of the deleted one');
+select is(pg_temp.kept('ana'), '["$row Eve by ana", "$row Eve by eve"]', 'and takes nothing from the person who deleted it');
+select is(pg_temp.outcome('ana', jsonb_build_array(pg_temp.edit(seen, '{"name": "late"}'))), 'deleted', 'who is still told that it was deleted') from stale;
+select is(pg_temp.outcome('ana', jsonb_build_array(pg_temp.removal(seen))), 'accepted', 'and can delete it twice') from stale;
+select is(pg_temp.outcome('eve', jsonb_build_array(pg_temp.edit(seen, '{"name": "second"}'))), 'accepted', 'an edit replaces a name of the new map') from stale;
+select is(pg_temp.kept('eve'), '["name eve again by eve"]', 'which is read like that of any other map');
+select pg_temp.let_an_hour_pass();
+select is(pg_temp.outcome('eve', jsonb_build_array(pg_temp.removal(seen))), 'accepted', 'the new map is deleted too') from stale;
+select is(pg_temp.kept('eve'), '["$row second by eve", "name eve again by eve"]', 'its author reads what was kept of it and no more');
+select is(pg_temp.kept('ana'), '["$row Eve by ana", "$row Eve by eve"]', 'the first one stays with the person who deleted it');
+select is(pg_temp.outcome('ana', jsonb_build_array(pg_temp.edit(seen, '{"name": "late"}'))), 'deleted', 'who is told the same as before') from stale;
+select is((select array_agg(previous_writer_ids order by deleted_at) from private.sync_deletion_evidence where table_id = 'maps'),
+  array[array[(select id from people where name = 'ana')], array[(select id from people where name = 'eve')]], 'each deletion names its own earlier writers');
+rollback to savepoint shared;
+
+-- The first map goes by an ordinary delete, which leaves no proof.
+select pg_temp.save('ana', jsonb_build_array(pg_temp.edit(seen, '{"config": {"title": "Ana"}}'))) from stale;
+select pg_temp.save('eve', jsonb_build_array(pg_temp.edit(seen, '{"config": {"title": "Eve"}}'))) from stale;
+select is(pg_temp.kept('eve'), '["config {\"title\": \"Ana\"} by ana"]', 'a person reads what they replaced in a shared map');
+delete from public.resource_shares where resource_id = pg_temp.id_of('map');
+select is(pg_temp.kept('eve'), '[]', 'and loses it with the map');
+select pg_temp.sign_in('ana');
+set local role authenticated;
+delete from public.maps where id = (select row_id from public.sync_replaced_versions);
+reset role;
+select is(pg_temp.outcome('eve', jsonb_build_array(pg_temp.made_again('eve', pg_temp.id_of('map')))), 'accepted', 'the key is used again after an ordinary delete');
+select is(pg_temp.kept('eve') || pg_temp.kept('ana'), '[]', 'nobody reads the replaced value through the new map');
+select is(pg_temp.outcome('ana', jsonb_build_array(pg_temp.edit(seen, '{"name": "late"}'))), 'unavailable', 'and nobody is told of a deletion') from stale;
+select pg_temp.save('eve', jsonb_build_array(pg_temp.edit(seen, '{"name": "second"}'))) from stale;
+select is(pg_temp.kept('eve'), '["name eve again by eve"]', 'a replaced value of the new map is read as usual');
+select is(pg_temp.outcome('eve', jsonb_build_array(pg_temp.removal(seen))), 'accepted', 'the new map is deleted with proof') from stale;
+select is(pg_temp.kept('eve'), '["$row second by eve", "name eve again by eve"]', 'which opens only its own versions');
+rollback to savepoint scenario;
+
+-- Erasing a person erases what was kept of their own record and no other.
+savepoint scenario;
+insert into seeded select 'plan', pg_temp.seed('maps', jsonb_build_object('owner_id', p.id,
+  'owner_profile_id', 'd8300003-0000-4000-8000-000000000003', 'name', 'start')) from people p where p.name = 'eve';
+create temporary table stale as select pg_temp.seen('ben', 'web', 'maps', pg_temp.id_of('plan')) as seen;
+select pg_temp.save('ana', jsonb_build_array(pg_temp.edit(seen, '{"name": "Ana"}'))) from stale;
+select pg_temp.save('ben', jsonb_build_array(pg_temp.removal(seen))) from stale;
+select is(pg_temp.kept(), '["$row Ana by ana"]', 'a map of one person is kept for another');
+select is(pg_temp.outcome('ana', jsonb_build_array(pg_temp.edit(seen, '{"name": "late"}'))), 'deleted', 'who is told that it was deleted') from stale;
+select pg_temp.let_an_hour_pass();
+select is(pg_temp.outcome('ben', jsonb_build_array(pg_temp.made_again('ben', pg_temp.id_of('plan')))), 'accepted', 'somebody else makes a map with its key');
+select pg_temp.save('ben', jsonb_build_array(pg_temp.edit(seen, '{"name": "second"}'))) from stale;
+savepoint again;
+delete from auth.users where id = (select id from people where name = 'eve');
+select is(pg_temp.kept(), '["name ben again by ben"]', 'erasing the owner of the first map leaves the versions of the new one');
+select is(pg_temp.kept('ben'), '["name ben again by ben"]', 'and they stay readable');
+rollback to savepoint again;
+select pg_temp.save('ben', jsonb_build_array(pg_temp.removal(seen))) from stale;
+select is(pg_temp.kept(), '["$row Ana by ana", "$row second by ben", "name ben again by ben"]', 'the new map is deleted as well');
+select is(pg_temp.outcome(person, jsonb_build_array(pg_temp.edit(seen, '{"name": "late"}'))), answer, format('an edit could mean either map, so only the person who deleted them is told: %s', person))
+from stale, (values ('ana', 'unavailable'), ('ben', 'deleted')) v (person, answer);
+delete from auth.users where id = (select id from people where name = 'eve');
+select is(pg_temp.kept(), '["$row second by ben", "name ben again by ben"]', 'erasing the owner of the first map still erases its content');
+rollback to savepoint scenario;
+
+-- A deleted record follows the dataset it had, not a new one with its key.
+savepoint scenario;
+insert into seeded select 'inner', pg_temp.seed('dataset_columns', jsonb_build_object('dataset_id', pg_temp.id_of('shared dataset'), 'name', 'inner'));
+insert into public.sync_replaced_versions (table_id, row_id, field_name, value, previous_user_id, replacing_user_id, operation_id)
+select 'dataset_columns', pg_temp.id_of('inner'), 'name', '"early"', e.id, a.id, gen_random_uuid() from people e, people a where e.name = 'eve' and a.name = 'ana';
+select is(pg_temp.outcome('ana', jsonb_build_array(pg_temp.removal(pg_temp.seen('ana', 'web', 'dataset_columns', pg_temp.id_of('inner'))))), 'accepted', 'a column is deleted');
+select is(pg_temp.kept('eve'), '["name early by eve"]', 'an author with its dataset reads a replaced name');
+select pg_temp.let_an_hour_pass();
+delete from public.resource_shares where resource_id = pg_temp.id_of('shared dataset');
+select is(pg_temp.kept('eve'), '[]', 'and loses it with the dataset');
+select is(pg_temp.outcome('ana', jsonb_build_array(pg_temp.removal(pg_temp.seen('ana', 'web', 'datasets', pg_temp.id_of('shared dataset'))))), 'accepted', 'which is deleted later');
+select is(pg_temp.outcome('eve', jsonb_build_array(jsonb_build_object('table', 'datasets', 'kind', 'insert', 'key', pg_temp.id_of('shared dataset'),
+  'data', jsonb_build_object('owner_id', id, 'owner_profile_id', 'd8300003-0000-4000-8000-000000000003', 'name', 'Own', 'source_type', 'csv_file')))),
+  'accepted', 'that author makes a dataset with its key') from people where name = 'eve';
+select is(pg_temp.kept('eve'), '[]', 'which does not bring the name back');
+select is(pg_temp.kept('ana'), '["name early by eve"]', 'the person who deleted both still reads it');
+rollback to savepoint scenario;
+
 -- The same for a dataset that decides who reads its columns.
 savepoint scenario;
 select pg_temp.open_second_workspace();
@@ -911,6 +1020,46 @@ select is(pg_temp.outcome('ben', jsonb_build_array(pg_temp.removal(concept || '{
   'one save can delete a record and a child record that went with it') from gone;
 rollback to savepoint scenario;
 
+-- One save that deletes a record and, in any order, records that go with it.
+savepoint scenario;
+create temporary table gone as select pg_temp.seen('ben', 'web', 'individuals', pg_temp.id_of('case')) as item,
+  pg_temp.seen('ben', 'web', 'concepts', pg_temp.id_of('concept')) as concept,
+  pg_temp.seen('ben', 'web', 'dataset_columns', pg_temp.id_of('latitude')) as latitude,
+  pg_temp.seen('ben', 'web', 'dataset_columns', pg_temp.id_of('longitude')) as longitude;
+select pg_temp.save('ana', jsonb_build_array(pg_temp.edit(item, '{"name": "newer"}'), pg_temp.edit(longitude, '{"name": "newer"}'))) from gone;
+create function pg_temp.kept_after (p_changes jsonb) returns jsonb language plpgsql as $$
+declare v_result jsonb;
+begin
+  begin
+    v_result := jsonb_build_array(pg_temp.outcome('ben', p_changes), pg_temp.kept('ben'), pg_temp.kept('ana'), pg_temp.kept());
+    raise exception using errcode = 'AV002';
+  exception when sqlstate 'AV002' then return v_result;
+  end;
+end;
+$$;
+create temporary table expected as select jsonb_build_array('accepted', kept, '["$row newer by ana"]'::jsonb, kept) as answer
+from (select '["$row newer by ana", "children:comments:0 ? by nobody"]'::jsonb as kept) v;
+savepoint renamed;
+select is(pg_temp.kept_after(jsonb_build_array(pg_temp.removal(item), pg_temp.removal(concept))), answer, 'a case and then its case type keep the newer case') from gone, expected;
+select is(pg_temp.kept_after(jsonb_build_array(pg_temp.removal(concept), pg_temp.removal(item))), answer, 'so do the case type and then the case') from gone, expected;
+select is(pg_temp.kept_after(jsonb_build_array(pg_temp.removal(concept), pg_temp.removal(item, true))), '["changed", [], [], []]',
+  'a strict delete of the case is refused after its case type too') from gone;
+select is(pg_temp.outcome('ben', jsonb_build_array(pg_temp.removal(concept), pg_temp.removal(item || '{"from": {"name": "newer"}}', true))), 'accepted',
+  'and accepted when it names the newer case') from gone;
+select is(pg_temp.kept(), '[]', 'which keeps nothing');
+rollback to savepoint renamed;
+select is(pg_temp.kept_after(jsonb_build_array(pg_temp.removal(latitude), pg_temp.removal(longitude))) -> 1,
+  '["$row newer by ana", "children:datasets__geocoding_bindings:0 ? by nobody"]',
+  'a column that goes with its sibling is kept as well') from gone;
+select is(pg_temp.kept_after(jsonb_build_array(pg_temp.removal(latitude), pg_temp.removal(item))) -> 3, expected.answer -> 3,
+  'a record that stays until its own delete is kept once') from gone, expected;
+select is(pg_temp.kept_after(jsonb_build_array(
+  pg_temp.removal(latitude),
+  jsonb_build_object('table', 'individuals', 'key', pg_temp.id_of('other case'), 'kind', 'update', 'from', '{"name": "other case"}'::jsonb, 'data', '{"name": "mine"}'::jsonb),
+  pg_temp.removal(concept || '{"from": {"name": "Older"}}'))) -> 3 ->> 2, 'children:individuals:0 mine by ben',
+  'a record is kept as it is when its own delete comes') from gone;
+rollback to savepoint scenario;
+
 -- Every missing record of a refused save gets its own answer.
 savepoint scenario;
 create temporary table offline as select jsonb_build_array(
@@ -992,6 +1141,14 @@ select pg_temp.make_elsewhere('comments', jsonb_build_object('id', pg_temp.id_of
 update public.comments set deleted_at = now(), body = null, body_text = null where id = pg_temp.id_of('comment');
 select is(pg_temp.kept(), '["body_text first by eve"]', 'deleting a comment with the same key in another workspace erases nothing here');
 rollback to savepoint replaced;
+select pg_temp.save('ben', jsonb_build_array(pg_temp.removal(pg_temp.seen('ben', 'web', 'individuals', pg_temp.id_of('case')))));
+set local session_replication_role = replica;
+select pg_temp.seed('comments', jsonb_build_object('id', pg_temp.id_of('comment'), 'individual_id', pg_temp.id_of('other case'),
+  'author_user_id', id, 'body', '{"type": "doc"}'::jsonb, 'body_text', 'again')) from people where name = 'eve';
+set local session_replication_role = origin;
+update public.comments set deleted_at = now(), body = null, body_text = null where id = pg_temp.id_of('comment');
+select is(pg_temp.kept('eve'), '["body_text first by eve"]', 'nor does deleting a new comment with its key in the same workspace');
+rollback to savepoint replaced;
 insert into public.sync_replaced_versions (table_id, row_id, field_name, value, previous_user_id, replacing_user_id, operation_id)
 select 'comment_reactions', pg_temp.id_of('reaction'), 'kind', '"like"', e.id, a.id, gen_random_uuid() from people e, people a where e.name = 'eve' and a.name = 'ana';
 select is(pg_temp.outcome('kim', jsonb_build_array(pg_temp.removal(pg_temp.seen('kim', 'web', 'comment_reactions', pg_temp.id_of('reaction'))))),
@@ -1064,10 +1221,14 @@ rollback to savepoint scenario;
 -- The functions behind this answer nobody who calls them directly.
 select pg_temp.sign_in('ana');
 set local role authenticated;
-select throws_ok($q$select private.sync_version_access(null, 'maps', gen_random_uuid())$q$, '42501', 'Direct sync metadata access is not permitted',
+select throws_ok($q$select private.sync_version_access(null, 'maps', gen_random_uuid(), gen_random_uuid())$q$, '42501', 'Direct sync metadata access is not permitted',
   'a signed-in person cannot ask for the proof of a deletion');
 select throws_ok($q$select private.sync_replaced_versions__record_children(null, 'maps', gen_random_uuid(), 'comments', '[]', gen_random_uuid())$q$,
   '42501', 'Direct sync metadata access is not permitted', 'nor store a kept version');
+select throws_ok($q$select private.sync_replaced_versions__discard('maps', gen_random_uuid(), gen_random_uuid())$q$,
+  '42501', 'Direct sync metadata access is not permitted', 'nor remove one');
+select throws_ok($q$select private.sync_replaced_versions__close('maps', gen_random_uuid())$q$,
+  '42501', 'Direct sync metadata access is not permitted', 'nor close those of a record');
 select throws_ok($q$select private.sync_read_scope('maps', '{}')$q$, '42501', null, 'nor learn who reads a record');
 reset role;
 

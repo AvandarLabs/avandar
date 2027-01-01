@@ -7,7 +7,8 @@
  * or any content.
  *
  * A record is its table, its key and its workspace together. The same key in
- * another workspace names another record, with its own proof.
+ * another workspace names another record, and so does the same key once its
+ * record was deleted. Every deletion therefore has its own proof.
  *
  * Nothing expires. A row lasts as long as its workspace and the account of the
  * person whose record it was. The table lives in `private`, which PostgREST
@@ -36,7 +37,12 @@ create table private.sync_deletion_evidence (
   -- Previous writers of a kept version who could still read the record just
   -- before it was deleted
   previous_writer_ids uuid[] not null default '{}'::uuid[],
-  constraint sync_deletion_evidence__record unique nulls not distinct (table_id, row_id, workspace_id)
+  -- Names this deletion. The kept versions of the record carry it
+  id uuid primary key default gen_random_uuid(),
+  -- The order of deletions. Transactions can end in another order than they
+  -- began, so `deleted_at` does not show it
+  position bigint generated always as identity,
+  constraint sync_deletion_evidence__deletion unique nulls not distinct (table_id, row_id, workspace_id, deleted_at)
 );
 
 alter table private.sync_deletion_evidence enable row level security;

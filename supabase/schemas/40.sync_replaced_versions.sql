@@ -7,6 +7,10 @@
  * for each person whose value the delete did not know, and its child records
  * are kept once for each person who last wrote a value in them. Without a
  * known author `previous_user_id` is null.
+ *
+ * `deletion_id` is null while the record exists, and names its deletion
+ * afterwards. A new record with the same key is another record, so it opens
+ * nothing that was kept of the first one.
  */
 create table public.sync_replaced_versions (
   id uuid primary key default gen_random_uuid(),
@@ -20,6 +24,7 @@ create table public.sync_replaced_versions (
   operation_id uuid not null,
   created_at timestamptz not null default now(),
   reviewed_at timestamptz,
+  deletion_id uuid,
   constraint sync_replaced_versions__unique_field unique nulls not distinct (
     replacing_user_id,
     operation_id,
@@ -35,6 +40,10 @@ create index sync_replaced_versions__record on public.sync_replaced_versions (ta
 create index sync_replaced_versions__reviewed on public.sync_replaced_versions (reviewed_at)
 where
   reviewed_at is not null;
+
+create index sync_replaced_versions__deletion on public.sync_replaced_versions (deletion_id)
+where
+  deletion_id is not null;
 
 alter table public.sync_replaced_versions enable row level security;
 
@@ -101,29 +110,30 @@ execute on function private.sync_record__visible (text, uuid, uuid) to authentic
 /**
  * Whether the caller may read the source of a retained version.
  *
- * The source is the record with that key in the workspace of the version. The
- * same key in another workspace names another record. A record that still
- * exists decides through its ordinary reads. For a deleted record the host's
- * proof decides: it names the person who deleted the record and the earlier
- * writers who could still read it. Child records are judged by their own rule
- * as well, because a person can lose them while the record they belonged to
- * stays open. Without a host every record counts as one that exists.
+ * A record that still exists, in the workspace of the version, decides through
+ * its ordinary reads. For a deleted record the host's proof of that deletion
+ * decides, also when its key is in use again: it names the person who deleted
+ * the record and the earlier writers who could still read it. Child records
+ * are judged by their own rule as well, because a person can lose them while
+ * the record they belonged to stays open. Without proof nobody reads a version
+ * of a deleted record.
+ *
+ * @param p_deletion_id Deletion of the record, or null while it exists.
  */
 create or replace function private.sync_replaced_versions__readable (
   p_workspace_id uuid,
   p_table_id text,
   p_row_id uuid,
   p_field_name text,
-  p_value jsonb
+  p_value jsonb,
+  p_deletion_id uuid
 ) returns boolean language plpgsql stable security invoker
 set
   search_path = '' as $$
 declare
   v_rel oid := to_regclass(format('public.%I',p_table_id));
   v_child text := case when p_field_name like 'children:%' then split_part(p_field_name,':',2) end;
-  v_child_id uuid;
-  v_access text := 'live';
-  v_has_host constant boolean := to_regprocedure('private.sync_version_access(uuid,text,uuid)') is not null;
+  v_access text;
 begin
   if v_rel is null or p_table_id='sync_replaced_versions' then return false; end if;
   if v_child is not null then
@@ -135,28 +145,29 @@ begin
     where a.attrelid=v_rel and a.attname=p_field_name and not a.attisdropped
       and has_column_privilege(v_rel,a.attnum,'SELECT')) then return false; end if;
 
-  if v_has_host then
-    v_access := private.sync_version_access(p_workspace_id,p_table_id,p_row_id);
+  -- Only a host can prove a deletion. It also knows the workspace of a record
+  -- that has no `workspace_id` of its own.
+  if to_regprocedure('private.sync_version_access(uuid,text,uuid,uuid)') is not null then
+    v_access := private.sync_version_access(p_workspace_id,p_table_id,p_row_id,p_deletion_id);
+  elsif p_deletion_id is null then v_access := 'live';
   end if;
-  if v_access is null or v_access='reader' or
-    (v_access='live' and not private.sync_record__visible(p_table_id,p_row_id,p_workspace_id)) then
-    return false;
+  if p_deletion_id is null then
+    -- A whole record and its child records are only kept by a delete.
+    return v_access is not distinct from 'live' and v_child is null and p_field_name<>'$row'
+      and private.sync_record__visible(p_table_id,p_row_id,p_workspace_id);
   end if;
+  if v_access is distinct from 'participant' then return false; end if;
   if v_child is null then return true; end if;
 
   -- One part holds only records that the same people may read, so the first
   -- one answers for all of them.
-  v_child_id := (p_value->0->>private.sync_record__key(v_child))::uuid;
-  v_access := 'live';
-  if v_has_host then
-    v_access := private.sync_version_access(p_workspace_id,v_child,v_child_id);
-  end if;
-  return v_access is not null and
-    (v_access<>'live' or private.sync_record__visible(v_child,v_child_id,p_workspace_id));
+  v_access := private.sync_version_access(p_workspace_id,v_child,
+    (p_value->0->>private.sync_record__key(v_child))::uuid,p_deletion_id);
+  return v_access is not null;
 end;
 $$;
 
-revoke all on function private.sync_replaced_versions__readable (uuid, text, uuid, text, jsonb)
+revoke all on function private.sync_replaced_versions__readable (uuid, text, uuid, text, jsonb, uuid)
 from
   public,
   anon,
@@ -164,7 +175,7 @@ from
   service_role;
 
 grant
-execute on function private.sync_replaced_versions__readable (uuid, text, uuid, text, jsonb) to authenticated;
+execute on function private.sync_replaced_versions__readable (uuid, text, uuid, text, jsonb, uuid) to authenticated;
 
 create policy sync_replaced_versions__select on public.sync_replaced_versions for
 select
@@ -174,7 +185,14 @@ select
       reviewed_at > now() - interval '30 days'
     ) and
     auth.uid () in (previous_user_id, replacing_user_id) and
-    private.sync_replaced_versions__readable (workspace_id, table_id, row_id, field_name, value)
+    private.sync_replaced_versions__readable (
+      workspace_id,
+      table_id,
+      row_id,
+      field_name,
+      value,
+      deletion_id
+    )
   );
 
 create policy sync_replaced_versions__review on public.sync_replaced_versions
@@ -185,7 +203,14 @@ for update
       reviewed_at > now() - interval '30 days'
     ) and
     auth.uid () in (previous_user_id, replacing_user_id) and
-    private.sync_replaced_versions__readable (workspace_id, table_id, row_id, field_name, value)
+    private.sync_replaced_versions__readable (
+      workspace_id,
+      table_id,
+      row_id,
+      field_name,
+      value,
+      deletion_id
+    )
   )
 with
   check (
@@ -194,7 +219,14 @@ with
       reviewed_at > now() - interval '30 days'
     ) and
     auth.uid () in (previous_user_id, replacing_user_id) and
-    private.sync_replaced_versions__readable (workspace_id, table_id, row_id, field_name, value)
+    private.sync_replaced_versions__readable (
+      workspace_id,
+      table_id,
+      row_id,
+      field_name,
+      value,
+      deletion_id
+    )
   );
 
 grant
@@ -229,7 +261,7 @@ from
   service_role;
 
 create trigger tr__sync_replaced_versions__review before
-update on public.sync_replaced_versions for each row
+update of reviewed_at on public.sync_replaced_versions for each row
 execute function private.sync_replaced_versions__review ();
 
 /** Stores one replaced field only for the active apply caller. */
@@ -355,6 +387,71 @@ from
 
 grant
 execute on function private.sync_replaced_versions__record_children (uuid, text, uuid, text, jsonb, uuid) to authenticated;
+
+/**
+ * Removes what one save kept of a record, only for the active apply caller. The
+ * save then compares the record again and keeps what is true by then.
+ */
+create or replace function private.sync_replaced_versions__discard (p_table_id text, p_row_id uuid, p_operation_id uuid) returns boolean language plpgsql security definer
+set
+  search_path = '' as $$
+declare v_stack text;
+begin
+  get diagnostics v_stack = pg_context;
+  if auth.uid() is null or split_part(v_stack,E'\n',2) !~
+    '^PL/pgSQL function public\.sync_apply\(jsonb\) line [0-9]+ at assignment$'
+  then
+    raise exception 'Direct sync metadata access is not permitted' using errcode='42501';
+  end if;
+  delete from public.sync_replaced_versions
+  where table_id=p_table_id and row_id=p_row_id and operation_id=p_operation_id
+    and replacing_user_id=auth.uid() and deletion_id is null;
+  return true;
+end;
+$$;
+
+revoke all on function private.sync_replaced_versions__discard (text, uuid, uuid)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+grant
+execute on function private.sync_replaced_versions__discard (text, uuid, uuid) to authenticated;
+
+/**
+ * Closes the versions of an earlier record once a save made a new one with its
+ * key, only for the active apply caller. A version that no deletion claimed by
+ * then belongs to a record that went without proof. It gets the name of a
+ * deletion that has none.
+ */
+create or replace function private.sync_replaced_versions__close (p_table_id text, p_row_id uuid) returns boolean language plpgsql security definer
+set
+  search_path = '' as $$
+declare v_stack text;
+begin
+  get diagnostics v_stack = pg_context;
+  if auth.uid() is null or split_part(v_stack,E'\n',2) !~
+    '^PL/pgSQL function public\.sync_apply\(jsonb\) line [0-9]+ at assignment$'
+  then
+    raise exception 'Direct sync metadata access is not permitted' using errcode='42501';
+  end if;
+  update public.sync_replaced_versions set deletion_id=gen_random_uuid()
+  where table_id=p_table_id and row_id=p_row_id and deletion_id is null;
+  return true;
+end;
+$$;
+
+revoke all on function private.sync_replaced_versions__close (text, uuid)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+grant
+execute on function private.sync_replaced_versions__close (text, uuid) to authenticated;
 
 /**
  * Removes versions reviewed at least thirty days ago by the server clock.

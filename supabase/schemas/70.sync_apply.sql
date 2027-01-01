@@ -12,9 +12,10 @@
  * save meets this one, Postgres raises `40001`. Nothing is stored, and the same
  * bytes may be sent again.
  *
- * The last save to arrive wins. A value it replaces is kept when the save did
- * not name it in `from`. A name that is empty in a JSON value counts as
- * missing, so `{"a": null}` equals `{}`.
+ * The last save to arrive wins. A value it replaces is kept when `from` names
+ * the field with another value. A field that `from` leaves out is replaced and
+ * not kept, because the save does not say what the person saw. A name that is
+ * empty in a JSON value counts as missing, so `{"a": null}` equals `{}`.
  *
  * @param p_request Contract, operationId, workspaceId, changes and requires.
  * @returns Status, operationId, a safe refusal reason or current readable rows.
@@ -44,6 +45,8 @@ declare
   v_message text;
   v_hint text;
   v_applying boolean := false;
+  v_is_early boolean;
+  v_kept_early integer[] := '{}';
   v_position integer;
   v_index integer;
   v_change jsonb;
@@ -301,7 +304,21 @@ begin
     end if;
 
     v_applying := not v_replay;
-    for v_change,v_position in select value,ordinality-1 from jsonb_array_elements(v_changes) with ordinality where not v_replay loop
+    -- A delete can take along a record that a later change deletes as well.
+    -- So just before the first delete, every later one is compared and keeps
+    -- what it did not know. One whose record is still there in its own turn
+    -- starts over, because changes in between count too.
+    for v_change,v_position,v_is_early in
+      select c.value,c.position,turn.is_early
+      from (
+        select value,ordinality-1 as position,value->>'kind'='delete' as removes,
+          min(ordinality-1) filter (where value->>'kind'='delete') over () as first_removal
+        from jsonb_array_elements(v_changes) with ordinality
+      ) c
+      cross join (values (true),(false)) turn(is_early)
+      where not v_replay and (not turn.is_early or (c.removes and c.position>c.first_removal))
+      order by case when turn.is_early then c.first_removal else c.position end,turn.is_early desc,c.position
+    loop
       v_table := v_change->>'table'; v_key := (v_change->>'key')::uuid;
       v_pk := v_change->>'pk'; v_rel := (v_change->>'rel')::oid;
       v_kind := v_change->>'kind'; v_data := v_change->'data';
@@ -316,13 +333,15 @@ begin
         v_projection,v_table,v_pk,
         case when (v_change->>'hasWorkspace')::boolean and v_workspace is not null then 'and workspace_id=$2' else '' end);
       execute v_read_sql into v_current using v_key,v_workspace;
+      continue when v_is_early and v_current is null;
       if v_kind='upsert' then
         v_kind := case when v_current is null then 'insert' else 'update' end;
         if v_kind='update' then v_data := v_data-v_pk; end if;
       end if;
       if v_kind in ('update','delete') and v_current is null then
         -- Deleting what is already deleted is done, also when an earlier
-        -- change of this request removed it.
+        -- change of this request removed it. What that delete did not know
+        -- was kept before the removal.
         if v_kind='delete' and to_regprocedure('private.sync_missing_reason(uuid,text,uuid)') is not null then
           v_answer := private.sync_missing_reason(v_workspace,v_table,v_key);
           continue when v_answer='deleted';
@@ -396,6 +415,9 @@ begin
         if not has_table_privilege(v_rel,'DELETE') then
           raise exception using errcode='AV001',message='forbidden';
         end if;
+        if not v_is_early and v_position=any(v_kept_early) then
+          v_done := private.sync_replaced_versions__discard(v_table,v_key,v_operation);
+        end if;
         -- Everyone whose value the caller did not see keeps the record. When
         -- only child records changed, it is kept without an author.
         v_authors := '{}';
@@ -445,7 +467,9 @@ begin
           foreach v_previous in array v_authors loop
             v_done := private.sync_replaced_versions__record(v_workspace,v_table,v_key,'$row',v_current,v_previous,v_operation);
           end loop;
+          if v_is_early then v_kept_early := v_kept_early || v_position; end if;
         end if;
+        continue when v_is_early;
         if to_regprocedure('private.sync_before_delete(text,uuid)') is not null then
           v_hook_result := private.sync_before_delete(v_table,v_key);
         end if;
@@ -495,6 +519,9 @@ begin
         get diagnostics v_count=row_count;
       end if;
       if v_count<>1 then raise exception using errcode='AV001',message='unavailable'; end if;
+      if v_kind='insert' then
+        v_done := private.sync_replaced_versions__close(v_table,v_key);
+      end if;
       if v_kind<>'delete' then
         -- A trigger can keep the stored value, for example the time of a first
         -- review. Only a value that really changed has a new writer, and only
