@@ -92,6 +92,7 @@ function useHeaderPictureRevision({
         (before === undefined) !== (after === undefined)
       ) {
         revision.current += 1;
+        editor.storage.pictureFiles?.uploads.discard(HEADER_UPLOAD_KEYS[part]);
       }
     };
     editor.on("transaction", onTransaction);

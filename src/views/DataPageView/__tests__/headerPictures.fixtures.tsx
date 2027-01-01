@@ -7,6 +7,7 @@ import { vi } from "vitest";
 import { i18n } from "@/i18n/i18n";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
+import { BlankPageChoices } from "@/views/DataPageView/page/BlankPageChoices/BlankPageChoices";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
 import { PageSetupButton } from "@/views/DataPageView/page/PageSetup/PageSetupButton";
 import { PageHeader } from "@/views/DataPageView/page/PageHeader/PageHeader";
@@ -41,10 +42,12 @@ export function createHeaderPicturesFixture({
   header = { title: "" },
   isReadOnly = false,
   withoutWorkspace = false,
+  withChoices = false,
 }: {
   header?: Record<string, unknown>;
   isReadOnly?: boolean;
   withoutWorkspace?: boolean;
+  withChoices?: boolean;
 } = {}): HeaderPicturesFixture {
   const editor = new Editor({
     element: document.createElement("div"),
@@ -78,6 +81,7 @@ export function createHeaderPicturesFixture({
             <PageSetupButton />
             <main>
               <PageHeader />
+              {withChoices ? <BlankPageChoices /> : null}
             </main>
           </DataPageEditorSessionContext.Provider>
         </QueryClientProvider>

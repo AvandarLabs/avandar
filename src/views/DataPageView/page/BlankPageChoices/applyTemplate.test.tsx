@@ -32,3 +32,28 @@ it("keeps a pending logo when applying a template without one", () => {
   expect(editor.getJSON().attrs?.header.logo).toEqual(original.header.logo);
   editor.destroy();
 });
+
+it("preserves all filled fields, theme, typography, filters and links across undo and redo", () => {
+  const empty = DataPageDocument.makeEmpty();
+  const original: DataPageDocument.T = {
+    ...empty,
+    header: { title: "Title", hideTitle: true, subtitle: "Subtitle", author: "Author", date: "2026-04-01", cover: { picture: { fileId: "cover" }, alt: "Cover" }, logo: { picture: { fileId: "logo" }, alt: "Logo" } },
+    style: { ...empty.style, width: "full", theme: "ocean", typography: "serif" },
+    filters: [{ id: "filter", label: "Filter", mode: "contains", default: "a", targets: [{ datasetId: "dataset", columnName: "name" }] }],
+    fieldLinks: [{ id: "link", fields: [{ datasetId: "dataset", columnName: "name" }] }],
+  };
+  const json = DataPageEditorAdapter.toEditor(original);
+  const editor = new Editor({ extensions: [...createDataPageNodes(), DataPageUpkeep], content: { ...json, attrs: { ...json.attrs, pageType: "dashboard" } } });
+  const before = editor.getJSON();
+  const template = DataPageTemplates[2]!;
+  const templateDocument = template.makeDocument(({ message }) => message ?? "");
+  applyTemplate(editor, { template: { ...template, makeDocument: () => templateDocument }, translate: ({ message }) => message ?? "" });
+  const after = editor.getJSON();
+  expect(DataPageEditorAdapter.fromEditor(after)).toEqual({ ...templateDocument, header: original.header, style: { ...original.style, width: "narrow" }, filters: original.filters, fieldLinks: original.fieldLinks });
+  expect(after.attrs?.pageType).toBe("article");
+  expect(undo(editor.state, editor.view.dispatch)).toBe(true);
+  expect(editor.getJSON()).toEqual(before);
+  expect(redo(editor.state, editor.view.dispatch)).toBe(true);
+  expect(editor.getJSON()).toEqual(after);
+  editor.destroy();
+});

@@ -68,7 +68,10 @@ it("selects the first dashboard number when the page already has a title", async
   setDataPageAttribute(editor, { name: "header", value: { title: "Title" } });
   fireEvent.click(view.getByRole("button", { name: /Dashboard/ }));
   expect(editor.state.selection).toBeInstanceOf(NodeSelection);
-  expect((editor.state.selection as InstanceType<typeof NodeSelection>).node.type.name).toBe("gadget");
+  const selection = editor.state.selection as InstanceType<typeof NodeSelection>;
+  const firstNumber = editor.state.doc.firstChild!.firstChild!.firstChild!;
+  expect(selection.node).toBe(firstNumber);
+  expect(selection.from).toBe(2);
   editor.destroy();
 });
 
@@ -100,5 +103,17 @@ it("focuses the title without changing the page when choosing Blank", () => {
   fireEvent.click(view.getByRole("button", { name: /Blank/ }));
   expect(editor.getJSON()).toEqual(before);
   expect(document.activeElement).toBe(view.container.querySelector("[data-page-title]"));
+  editor.destroy();
+});
+
+
+it("places the cursor in the first Donor report spot when the page has a title", async () => {
+  const { setDataPageAttribute } = await import("@/views/DataPageView/editor/dataPageAttributes");
+  const { editor, view } = setup();
+  setDataPageAttribute(editor, { name: "header", value: { title: "Title" } });
+  fireEvent.click(view.getByRole("button", { name: /Donor report/ }));
+  expect(editor.state.selection.from).toBe(1);
+  expect(editor.state.selection.$from.parent).toBe(editor.state.doc.firstChild);
+  expect(editor.state.selection.$from.parent.attrs.hint).toContain("Thank them");
   editor.destroy();
 });
