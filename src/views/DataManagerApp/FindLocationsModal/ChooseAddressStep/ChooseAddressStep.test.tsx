@@ -1,0 +1,130 @@
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, screen, waitFor, within } from "@/test-utils";
+import { getMantineSelectDropdown, pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
+import { createTestContextValue, LATITUDE_COLUMN, LOCATION_MATCH_COLUMN, LONGITUDE_COLUMN, createFakeServices, makeSavedSettings, renderInFindLocationsContext, resetFindLocationsTestState, TEST_COLUMNS, TEST_DRAFT, TEST_QUERY_CLIENT, TEST_WORKSPACE_ID } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+import { ChooseAddressStep } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/ChooseAddressStep";
+import type { FindLocationsContextValue } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
+import type { AddressSettingsDraft, FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
+
+function ChooseAddressHarness(props: {
+  initialDraft: AddressSettingsDraft;
+  onNext: () => void;
+}): JSX.Element {
+  const [draft, setDraft] = useState(props.initialDraft);
+  return <ChooseAddressStep draft={draft} onDraftChange={setDraft} onNext={props.onNext} />;
+}
+
+function _renderStep(
+  initialDraft: AddressSettingsDraft,
+  contextValue: FindLocationsContextValue = createTestContextValue(),
+): { onNext: () => void; services: FindLocationsServices } {
+  const onNext = vi.fn();
+  renderInFindLocationsContext(
+    <ChooseAddressHarness initialDraft={initialDraft} onNext={onNext} />,
+    contextValue,
+  );
+  return { onNext, services: contextValue.services };
+}
+
+function _addColumnOptionNames(): string[] {
+  const combobox = screen.getByRole("combobox", { name: "Add a column" });
+  fireEvent.click(combobox);
+  fireEvent.focus(combobox);
+  const dropdown = getMantineSelectDropdown("Add a column");
+  return within(dropdown).queryAllByRole("option", { hidden: true }).map((option) => {
+    return option.textContent ?? "";
+  });
+}
+
+function _exampleTexts(): string[] {
+  const list = screen.getByRole("list", { name: "Examples from the first rows" });
+  return within(list).getAllByRole("listitem").map((item) => {
+    return item.textContent ?? "";
+  });
+}
+
+describe("ChooseAddressStep", () => {
+  afterEach(() => {
+    resetFindLocationsTestState();
+  });
+
+  it("shows examples joined in the chosen column order", async () => {
+    const { services } = _renderStep(TEST_DRAFT);
+
+    await waitFor(() => {
+      expect(_exampleTexts()[0]).toBe("Calle Falsa 123, Miraflores, Lima");
+    });
+    expect(services.collectAddressChains).toHaveBeenCalledWith(
+      expect.objectContaining({ workspaceId: TEST_WORKSPACE_ID, onlyMissing: false }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Move district up" }));
+
+    await waitFor(() => {
+      expect(_exampleTexts()[0]).toBe("Miraflores, Calle Falsa 123, Lima");
+    });
+  });
+
+  it("adds and removes address columns", () => {
+    _renderStep(TEST_DRAFT);
+    const chosenList = screen.getByRole("list", { name: "Address columns, most specific first" });
+
+    pickMantineSelectOption("Add a column", "site");
+    expect(within(chosenList).getAllByRole("listitem")).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "Remove street" }));
+
+    expect(within(chosenList).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("never offers the filled latitude, longitude, or location_match columns", () => {
+    _renderStep(
+      TEST_DRAFT,
+      createTestContextValue({
+        columns: [...TEST_COLUMNS, LATITUDE_COLUMN, LONGITUDE_COLUMN, LOCATION_MATCH_COLUMN],
+        saved: makeSavedSettings(),
+      }),
+    );
+
+    // TEST_DRAFT already holds street, district, and city.
+    expect(_addColumnOptionNames()).toEqual(["site"]);
+  });
+
+  it("waits for a country before going on", () => {
+    const { onNext } = _renderStep({ ...TEST_DRAFT, countryCode: undefined });
+    const nextButton = screen.getByRole("button", { name: "Next" });
+
+    expect(nextButton).toBeDisabled();
+    pickMantineSelectOption("Country", "Peru");
+    fireEvent.click(nextButton);
+
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it("says how to go on when the examples cannot be read", async () => {
+    const services = createFakeServices({
+      collectAddressChains: vi.fn(async () => {
+        throw new Error("The read failed");
+      }),
+    });
+    _renderStep(TEST_DRAFT, createTestContextValue({ services }));
+
+    expect(
+      await screen.findByText(
+        "The examples could not be read. Close this window and try again.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps no addresses cached once the page closes", async () => {
+    _renderStep(TEST_DRAFT);
+    await waitFor(() => {
+      expect(_exampleTexts()).toHaveLength(3);
+    });
+
+    cleanup();
+
+    await waitFor(() => {
+      expect(TEST_QUERY_CLIENT.getQueryCache().getAll()).toEqual([]);
+    });
+  });
+});

@@ -1,0 +1,38 @@
+import { MAX_ADDRESS_COLUMNS } from "$/utils/geocoding/geocoding.constants";
+import { Select } from "@avandar/ui";
+import { useLingui } from "@lingui/react/macro";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+
+type Props = Readonly<{
+  choices: readonly DatasetColumn.T[];
+  selectedColumnIds: readonly DatasetColumn.Id[];
+  onAdd: (columnId: DatasetColumn.Id) => void;
+}>;
+
+/** Adds one more address column, up to six, from those not chosen yet. */
+export function AddColumnSelect({ choices, selectedColumnIds, onAdd }: Props): JSX.Element {
+  const { t } = useLingui();
+  const addOptions = choices
+    .filter((column) => {
+      return !selectedColumnIds.includes(column.id);
+    })
+    .map((column) => {
+      return { value: column.id, label: column.name };
+    });
+  const isFull = selectedColumnIds.length >= MAX_ADDRESS_COLUMNS;
+  return (
+    <Select<DatasetColumn.Id>
+      label={t`Add a column`}
+      placeholder={isFull ? t`Up to six columns` : t`Choose a column`}
+      data={addOptions}
+      value={null}
+      searchable
+      disabled={isFull || addOptions.length === 0}
+      onChange={(columnId) => {
+        if (columnId !== null) {
+          onAdd(columnId);
+        }
+      }}
+    />
+  );
+}
