@@ -325,8 +325,9 @@ settings or matches make the attempt obsolete.
   since the uploaded rows were current when they were checked.
 - An attempt that turns out obsolete, or loses its scope, drops its virtual
   views under the held lease and discards its pending rows. An obsolete attempt
-  is retried once with a new one. Any other failure keeps the views, since their
-  rows are still checked before reuse.
+  is retried once with a new one. Any other failure, including a cancellation,
+  also discards the pending rows and drops only the views that hold them, so the
+  next run builds those rows again and can store them.
 
 **Location sources of virtual rows.** With each virtual dataset's rows, both
 tiers record every dataset they were read from, through nested virtual datasets

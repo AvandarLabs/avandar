@@ -1,8 +1,9 @@
 /**
  * How one run of a query ends: a successful run stores its new virtual rows,
- * and an obsolete one drops the virtual views it loaded.
+ * and a failed or obsolete one drops virtual views it loaded.
  */
 
+import { prop } from "@avandar/utils";
 import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { isLocationAuthDeniedError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import {
@@ -86,9 +87,10 @@ function _isObsoleteReadError(error: unknown): boolean {
 }
 
 /**
- * After a failure that makes an attempt's rows obsolete, drops its virtual
- * views, which were built from them, and any located dataset not dropped
- * already. Other failures keep every view, since its rows are still current.
+ * After a failed attempt, drops the views whose rows it had yet to store, so a
+ * later run builds and stores them. A failure that makes the attempt's rows
+ * obsolete drops all its virtual views, and any located dataset not dropped
+ * already.
  */
 export async function retireObsoleteAttempt(
   options: Readonly<{
@@ -100,12 +102,11 @@ export async function retireObsoleteAttempt(
 ): Promise<void> {
   const { attempt, error, queryOptions, scopeGuard } = options;
   const { datasetDuckDbLease, queryDependencies } = queryOptions;
-  if (!_isObsoleteReadError(error)) {
-    return;
-  }
   await retireObsoleteDatasetsUnderLease({
     datasetIds: [],
-    obsoleteSnapshotDatasetIds: [...attempt.provisionalDatasetIds],
+    obsoleteSnapshotDatasetIds: _isObsoleteReadError(error)
+      ? [...attempt.provisionalDatasetIds]
+      : attempt.pendingWrites.map(prop("datasetId")),
     datasetDuckDbLease,
   });
   if (
