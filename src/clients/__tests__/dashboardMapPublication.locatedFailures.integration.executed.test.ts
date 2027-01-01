@@ -107,12 +107,16 @@ describe.each(POLICIES)(
       {
         fault: "its latitude column is gone",
         columnId: LOCATED_LATITUDE_COLUMN_ID,
-        replace: () => [],
+        replace: () => {
+          return [];
+        },
       },
       {
         fault: "its longitude column is gone",
         columnId: LOCATED_LONGITUDE_COLUMN_ID,
-        replace: () => [],
+        replace: () => {
+          return [];
+        },
       },
       {
         fault: "its match column belongs to another dataset",
@@ -121,22 +125,19 @@ describe.each(POLICIES)(
           return [{ ...column, datasetId: FAST_DATASET_ID }];
         },
       },
-    ])(
-      "stops before claiming when $fault",
-      async ({ columnId, replace }) => {
-        mocks.columns.mockResolvedValue(
-          COLUMNS.flatMap((column) => {
-            return column.id === columnId ? replace(column) : [column];
-          }),
-        );
-        await withLocatedDuckDb(async () => {
-          await expect(
-            publishPage({ settings, maps: [LOCATED_MAP] }),
-          ).rejects.toMatchObject({ name: "IncompleteLocationSourcesError" });
-        });
-        _expectNothingPublished(false);
-      },
-    );
+    ])("stops before claiming when $fault", async ({ columnId, replace }) => {
+      mocks.columns.mockResolvedValue(
+        COLUMNS.flatMap((column) => {
+          return column.id === columnId ? replace(column) : [column];
+        }),
+      );
+      await withLocatedDuckDb(async () => {
+        await expect(
+          publishPage({ settings, maps: [LOCATED_MAP] }),
+        ).rejects.toMatchObject({ name: "IncompleteLocationSourcesError" });
+      });
+      _expectNothingPublished(false);
+    });
 
     it("stops before claiming when the map's dataset is hidden from the publisher", async () => {
       const readDatasets = mocks.datasets.getMockImplementation()!;

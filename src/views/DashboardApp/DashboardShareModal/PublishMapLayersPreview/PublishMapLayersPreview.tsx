@@ -4,11 +4,12 @@ import { Group, Loader, Stack, Text, Title } from "@mantine/core";
 import { IconMap } from "@tabler/icons-react";
 import { useMemo } from "react";
 import { prepareMapSnapshots } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
-import { DashboardMapBlocks } from "@/clients/dashboards/DashboardMapBlocks/DashboardMapBlocks";
 import { INCOMPLETE_LOCATION_SOURCES_MESSAGE } from "@/clients/dashboards/DashboardClient/incompleteLocationSourcesMessage";
+import { DashboardMapBlocks } from "@/clients/dashboards/DashboardMapBlocks/DashboardMapBlocks";
 import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
 import { PublishMapLayersList } from "@/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersList";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { I18n } from "@lingui/core";
 import type { ReactNode } from "react";
 
 type Props = { dashboard: Dashboard.T };
@@ -41,6 +42,20 @@ function usePublishMapPreview(dashboard: Dashboard.T): PublishMapPreview {
     isLoading,
     error: query.error,
   };
+}
+
+function _getPreviewErrorContent({
+  error,
+  i18n,
+}: Readonly<{ error: Error; i18n: I18n }>): ReactNode {
+  return error instanceof IncompleteLocationSourcesError ? (
+    i18n._(INCOMPLETE_LOCATION_SOURCES_MESSAGE)
+  ) : (
+    <Trans>
+      A map could not be prepared for publishing. Open it in Maps to check its
+      layers.
+    </Trans>
+  );
 }
 
 /**
@@ -76,14 +91,7 @@ export function PublishMapLayersPreview({
       ) : null}
       {preview.error ? (
         <Text size="xs" c="danger" role="alert">
-          {preview.error instanceof IncompleteLocationSourcesError ? (
-            i18n._(INCOMPLETE_LOCATION_SOURCES_MESSAGE)
-          ) : (
-            <Trans>
-              A map could not be prepared for publishing. Open it in Maps to
-              check its layers.
-            </Trans>
-          )}
+          {_getPreviewErrorContent({ error: preview.error, i18n })}
         </Text>
       ) : null}
       {preview.snapshots.map((snapshot) => {

@@ -7,12 +7,12 @@ import { MapQueryInputsLoader } from "@/clients/maps/MapSnapshot/MapQueryInputsL
 import { makeLocationSettingsForTest } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
+import { makeLocatedDatasetsFromBindings } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { MapQueryInputs } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
-import { makeLocatedDatasetsFromBindings } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import type { LocatedDatasetsRead } from "@/views/GisApp/layers/locatedDatasets/getLocatedDatasetsFromLayers/getLocatedDatasetsFromLayers";
 
 const {
@@ -147,9 +147,7 @@ describe("MapQueryInputsLoader", () => {
     });
 
     it("loads a located map spreading its points and querying how addresses matched", async () => {
-      getLocatedDatasetsMock.mockResolvedValue(
-        _makeLocatedRead({ bindings }),
-      );
+      getLocatedDatasetsMock.mockResolvedValue(_makeLocatedRead({ bindings }));
 
       const loaded = await MapQueryInputsLoader.loadMapQueryInputs(map);
 
@@ -168,9 +166,7 @@ describe("MapQueryInputsLoader", () => {
     });
 
     it("keeps every other input exactly as it was hydrated", async () => {
-      getLocatedDatasetsMock.mockResolvedValue(
-        _makeLocatedRead({ bindings }),
-      );
+      getLocatedDatasetsMock.mockResolvedValue(_makeLocatedRead({ bindings }));
 
       const { config, assertLocationSourcesCurrent, ...metadata } =
         await MapQueryInputsLoader.resolveLocatedMapQueryInputs({
@@ -217,9 +213,7 @@ describe("MapQueryInputsLoader", () => {
     });
 
     it("refuses a match column that the workspace metadata does not list", async () => {
-      getLocatedDatasetsMock.mockResolvedValue(
-        _makeLocatedRead({ bindings }),
-      );
+      getLocatedDatasetsMock.mockResolvedValue(_makeLocatedRead({ bindings }));
 
       await expect(
         MapQueryInputsLoader.resolveLocatedMapQueryInputs({
@@ -239,7 +233,7 @@ describe("MapQueryInputsLoader", () => {
         getLocatedDatasetsMock.mockResolvedValue(
           _makeLocatedRead({ bindings }),
         );
-        const faults: Array<DatasetColumn.T[]> = [
+        const faults: DatasetColumn.T[][] = [
           [],
           [{ ...column, datasetId: "another" as Dataset.Id }],
           [{ ...column, workspaceId: "another" as Workspace.Id }],
@@ -260,9 +254,7 @@ describe("MapQueryInputsLoader", () => {
     );
 
     it("loads a map whose location settings name an address column that is gone", async () => {
-      getLocatedDatasetsMock.mockResolvedValue(
-        _makeLocatedRead({ bindings }),
-      );
+      getLocatedDatasetsMock.mockResolvedValue(_makeLocatedRead({ bindings }));
 
       await expect(
         MapQueryInputsLoader.loadMapQueryInputs(map),

@@ -7,6 +7,7 @@ import {
   mockDuckDb,
 } from "@/clients/maps/MapSnapshot/compileMapSnapshot/__tests__/compileMapSnapshot.testHelpers";
 import { createMapSnapshotFromMapId } from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
+import { makeLocationSettingsForTest } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { createConceptPublicationFixture } from "./mapPublication.fixtures";
 import {
   getMapByIdMock,
@@ -24,7 +25,6 @@ import {
   dataset,
   datasetColumns,
 } from "./mapPublicationReadTestHelpers";
-import { makeLocationSettingsForTest } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { Workspace } from "$/models/Workspace/Workspace";
 

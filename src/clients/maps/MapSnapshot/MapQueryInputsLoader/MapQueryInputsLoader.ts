@@ -190,7 +190,11 @@ function _assertLocationOutputColumns(
       binding.longitudeColumnId,
       binding.matchColumnId,
     ];
-    if (!outputColumnIds.every((columnId) => ownColumnIds.has(columnId))) {
+    if (
+      !outputColumnIds.every((columnId) => {
+        return ownColumnIds.has(columnId);
+      })
+    ) {
       throw new Error(
         `Dataset ${binding.datasetId} has location settings for a column that is not in the workspace metadata.`,
       );

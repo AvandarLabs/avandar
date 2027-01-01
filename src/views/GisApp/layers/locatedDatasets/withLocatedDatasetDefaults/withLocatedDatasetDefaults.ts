@@ -45,9 +45,7 @@ function _withMatchColumn(
   // it keeps the catalog column's id out of a published map.
   const queryColumn =
     queriedColumn ??
-    layer.source.sourceColumns?.find(
-      propEq("baseColumn.id", matchColumnId),
-    ) ??
+    layer.source.sourceColumns?.find(propEq("baseColumn.id", matchColumnId)) ??
     (datasetColumn ? _makeMatchQueryColumn(datasetColumn) : undefined);
   // A grouped row has no single match to show.
   const isGrouped = Object.keys(layer.source.aggregations).length > 0;

@@ -104,8 +104,14 @@ describe("PublishMapLayersPreview", () => {
       ]),
     });
 
-    expect(await screen.findByText(/locations for some of the data this dashboard uses could not be read/)).toHaveAttribute("role", "alert");
-    expect(screen.queryByText(/Open it in Maps to check its layers/)).toBeNull();
+    expect(
+      await screen.findByText(
+        /locations for some of the data this dashboard uses could not be read/,
+      ),
+    ).toHaveAttribute("role", "alert");
+    expect(
+      screen.queryByText(/Open it in Maps to check its layers/),
+    ).toBeNull();
   });
 
   it("asks to check the layers when a map fails for another reason", async () => {
@@ -117,8 +123,14 @@ describe("PublishMapLayersPreview", () => {
       ]),
     });
 
-    expect(await screen.findByText(/Open it in Maps to check its layers/)).toHaveAttribute("role", "alert");
-    expect(screen.queryByText(/locations for some of the data this dashboard uses could not be read/)).toBeNull();
+    expect(
+      await screen.findByText(/Open it in Maps to check its layers/),
+    ).toHaveAttribute("role", "alert");
+    expect(
+      screen.queryByText(
+        /locations for some of the data this dashboard uses could not be read/,
+      ),
+    ).toBeNull();
   });
 
   it("shows nothing for a dashboard without maps", () => {

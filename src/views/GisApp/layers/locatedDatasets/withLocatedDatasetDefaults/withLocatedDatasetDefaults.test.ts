@@ -216,7 +216,7 @@ describe("withLocatedDatasetDefaults", () => {
         geoBinding: {
           type: "bufferOfLayer",
           layerId: source.id,
-          distance: 1,
+          distanceMeters: 1,
           distanceUnit: "km",
           dissolve: false,
           labelColumn: hydrated.id,
@@ -233,7 +233,11 @@ describe("withLocatedDatasetDefaults", () => {
       const matchColumns = queried!.source.queryColumns.filter((column) => {
         return column.baseColumn.id === matchColumn.id;
       });
-      expect(matchColumns.map(({ id }) => id)).toEqual([hydrated.id]);
+      expect(
+        matchColumns.map(({ id }) => {
+          return id;
+        }),
+      ).toEqual([hydrated.id]);
     },
   );
 
