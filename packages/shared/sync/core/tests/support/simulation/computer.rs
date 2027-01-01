@@ -289,10 +289,8 @@ impl Computer {
     pub fn dependents(&self, id: Uuid) -> Result<Vec<Uuid>, Violation> {
         let found = self.core.dependents(id);
         let found = found.map_err(|error| self.unexpected("question for dependents", &error))?;
-        let is_answered = matches!(self.line.get(id).state, Accepted);
-        let expected = self.line.dependents(&BTreeSet::from([id]));
-        // Nothing can be taken back any more once the server has accepted it.
-        if found == expected || is_answered {
+        let expected = self.line.dependents(id);
+        if found == expected {
             return Ok(found);
         }
         let (edit, found) = (number(id), describe_ids(&found));
@@ -304,6 +302,7 @@ impl Computer {
     /// Undoes an edit with its dependents. Returns whether that was possible.
     pub fn undo(&mut self, id: Uuid, seen: &[Uuid], is_current: bool) -> Result<bool, Violation> {
         let is_possible = self.line.get(id).state == Waiting;
+        let others = self.line.unsent_without(id);
         let result = self.core.undo(id, seen);
         match &result {
             Ok(()) if is_possible && is_current => {}
@@ -311,7 +310,7 @@ impl Computer {
             Err(SyncError::DependentsChanged) if is_possible && !is_current => return Ok(false),
             _ => return Err(self.wrong_answer("undoing", id, &result)),
         }
-        self.take_out(id, seen)?;
+        self.take_out(id, &others)?;
         Ok(true)
     }
 
@@ -323,6 +322,7 @@ impl Computer {
         is_current: bool,
     ) -> Result<bool, Violation> {
         let is_possible = !matches!(self.line.get(id).state, Waiting | Sending | Accepted);
+        let others = self.line.unsent_without(id);
         let resolution = Resolution::Discard {
             dependents: seen.to_vec(),
         };
@@ -333,7 +333,12 @@ impl Computer {
             Err(SyncError::DependentsChanged) if is_possible && !is_current => return Ok(false),
             _ => return Err(self.wrong_answer("discarding", id, &result)),
         }
-        self.take_out(id, seen)?;
+        if let [first, _, ..] = others[..]
+            && self.rule == Rule::DiscardMovesAnEdit
+        {
+            faults::move_edit(&self.path, first, self.last_seq + 1000);
+        }
+        self.take_out(id, &others)?;
         Ok(true)
     }
 
@@ -341,6 +346,9 @@ impl Computer {
     /// correction any more.
     pub fn fix(&mut self, id: Uuid, fix: Uuid, changes: Vec<Change>) -> Result<bool, Violation> {
         let refused_seq = self.line.get(id).seq;
+        let mut expected = self.line.unsent_without(id);
+        expected.push(fix);
+        expected.extend(self.line.dependents(id));
         let operation = Operation::new(fix, Some(WORKSPACE), changes.clone());
         let result = self.core.resolve(id, Resolution::Fix(operation));
         let is_impossible = matches!(
@@ -355,10 +363,10 @@ impl Computer {
         }
         let before = self.line.edits.clone();
         let Moved {
-            before_correction,
-            behind_correction,
-        } = self.line.take_out(&BTreeSet::from([id]));
-        let mut ids = self.add_all(before_correction);
+            dependents,
+            released,
+        } = self.line.take_out(id);
+        let mut ids = self.add_all(released);
         if is_impossible == self.line.can_save(&changes) {
             return Err(self.wrong_answer("correcting", id, &result));
         }
@@ -368,18 +376,40 @@ impl Computer {
         }
         self.taken_back.insert(id);
         ids.extend(self.add_all(vec![new_edit(fix, changes, false)]));
-        ids.extend(self.add_all(behind_correction));
+        ids.extend(self.add_all(dependents));
         self.take_places(&ids, Check::CorrectionCountsFromNow)?;
+        self.check_repaired_order(&expected)?;
         Ok(true)
     }
 
-    fn take_out(&mut self, id: Uuid, dependents: &[Uuid]) -> Step {
-        let removed: BTreeSet<_> = dependents.iter().copied().chain([id]).collect();
-        let moved = self.line.take_out(&removed);
-        self.taken_back.extend(removed);
-        let mut ids = self.add_all(moved.before_correction);
-        ids.extend(self.add_all(moved.behind_correction));
+    /// Takes an edit with its dependents out of the line, as the store has done.
+    /// These other unsent ones remain.
+    fn take_out(&mut self, id: Uuid, others: &[Uuid]) -> Step {
+        // First, because it knows nothing of the edits that `Line::take_out` moves.
+        self.check_repaired_order(others)?;
+        let Moved {
+            dependents,
+            released,
+        } = self.line.take_out(id);
+        self.taken_back.insert(id);
+        self.taken_back
+            .extend(dependents.iter().map(|edit| edit.id));
+        let ids = self.add_all(released);
         self.take_places(&ids, Check::OrderHolds)
+    }
+
+    /// Compares the order of unsent edits after a repair with the one that follows
+    /// from the line before it, whatever moved.
+    fn check_repaired_order(&self, expected: &[Uuid]) -> Step {
+        let stored = self.operations()?.into_iter();
+        let stored = stored.map(|edit| edit.operation_id);
+        let found: Vec<_> = stored.filter(|id| expected.contains(id)).collect();
+        if found == expected {
+            return Ok(());
+        }
+        let (found, expected) = (describe_ids(&found), describe_ids(expected));
+        let detail = format!("has the unsent edits {found} after a repair, not {expected}");
+        Err(self.violation(Check::RepairKeepsTheOrder, &detail))
     }
 
     /// Puts edits at the end of the line and returns their IDs.

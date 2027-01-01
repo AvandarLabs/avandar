@@ -45,10 +45,13 @@ fn used_records(changes: &[Change]) -> BTreeSet<RecordKey> {
     &changed_records(changes) | &referenced_records(changes)
 }
 
-/// Edits that go to the end of the line, each group in its old order.
+/// Edits that leave their place with an edit that is taken out, each group in its
+/// old order.
 pub struct Moved {
-    pub before_correction: Vec<Edit>,
-    pub behind_correction: Vec<Edit>,
+    /// Edits that depend on it.
+    pub dependents: Vec<Edit>,
+    /// Edits that go to the end of the line, but before a correction.
+    pub released: Vec<Edit>,
 }
 
 #[derive(Default)]
@@ -144,20 +147,14 @@ impl Line {
         None
     }
 
-    /// Edits that cannot be sent without these, in the order of the line.
-    pub fn dependents(&self, roots: &BTreeSet<Uuid>) -> Vec<Uuid> {
-        let mut missing = BTreeSet::new();
-        for (place, edit) in self.edits.iter().enumerate() {
-            if roots.contains(&edit.id) {
-                missing.extend(self.only_created_at(place));
-            }
-        }
-        let first_root = self.edits.iter().position(|edit| roots.contains(&edit.id));
-        let later = first_root.map_or(self.edits.len(), |place| place + 1);
+    /// Edits that cannot be sent without this one, in the order of the line.
+    pub fn dependents(&self, id: Uuid) -> Vec<Uuid> {
+        let root = self.edits.iter().position(|edit| edit.id == id);
+        let root = root.expect("an edit in the line");
+        let mut missing = self.only_created_at(root);
         let mut dependents = Vec::new();
-        for (place, edit) in self.edits.iter().enumerate().skip(later) {
-            let needs_one = !edit.used().is_disjoint(&missing);
-            if edit.is_unsent() && !roots.contains(&edit.id) && needs_one {
+        for (place, edit) in self.edits.iter().enumerate().skip(root + 1) {
+            if edit.is_unsent() && !edit.used().is_disjoint(&missing) {
                 dependents.push(edit.id);
                 missing.extend(self.only_created_at(place));
             }
@@ -166,11 +163,10 @@ impl Line {
     }
 
     /// Records that do not exist without the edit at this place. The server has
-    /// none, and no other create was accepted or is sent before it.
+    /// none, no create was accepted, and no other one is sent before it.
     fn only_created_at(&self, place: usize) -> BTreeSet<RecordKey> {
         let others = self.edits.iter().enumerate().filter(|(other, edit)| {
-            edit.state == Accepted && *other != place
-                || *other < place && matches!(edit.state, Waiting | Sending)
+            edit.state == Accepted || *other < place && matches!(edit.state, Waiting | Sending)
         });
         let created_by_others: BTreeSet<_> = others
             .flat_map(|(_, edit)| created_records(&edit.changes))
@@ -229,7 +225,7 @@ impl Line {
     /// Records the server's refusal, which blocks everything that depends on it.
     pub fn refuse(&mut self, id: Uuid) {
         self.get_mut(id).state = Refused;
-        for dependent in self.dependents(&BTreeSet::from([id])) {
+        for dependent in self.dependents(id) {
             let edit = self.get_mut(dependent);
             if edit.state == Waiting {
                 edit.state = Blocked;
@@ -238,15 +234,13 @@ impl Line {
         }
     }
 
-    /// The first edit that these blocked and that does not depend on them any more,
+    /// The first edit that this one blocked and that does not depend on it any more,
     /// because a pull has brought the record that it was blocked for.
-    pub fn first_released(&self, removed: &BTreeSet<Uuid>) -> Option<Uuid> {
-        let dependents = self.dependents(removed);
-        let mut released = self.edits.iter().filter(|edit| {
-            let is_blocked_by_one = edit.blocked_by.is_some_and(|id| removed.contains(&id));
-            is_blocked_by_one && !removed.contains(&edit.id) && !dependents.contains(&edit.id)
-        });
-        released.next().map(|edit| edit.id)
+    pub fn first_released(&self, id: Uuid) -> Option<Uuid> {
+        let dependents = self.dependents(id);
+        let blocked = self.edits.iter().filter(|edit| edit.blocked_by == Some(id));
+        let mut ids = blocked.map(|edit| edit.id);
+        ids.find(|blocked| !dependents.contains(blocked))
     }
 
     /// Records that a correction of this edit can refer to, and that will exist
@@ -255,16 +249,14 @@ impl Line {
         &self.known_records() - &self.records_behind_correction(refused)
     }
 
-    /// Records that the edits behind a correction of this edit create. They need
-    /// the corrected record, so each would need the other first if the correction
-    /// referred to one of them. The store accepts that and the server refuses the
-    /// correction. Nothing is lost, but no order would be right.
+    /// Records that exist only after the edits behind a correction of this edit.
+    /// These need the corrected record, so each would need the other first if the
+    /// correction referred to such a record. The store accepts that and the server
+    /// refuses the correction. Nothing is lost, but no order would be right.
     pub fn records_behind_correction(&self, refused: Uuid) -> BTreeSet<RecordKey> {
-        let behind = self.dependents(&BTreeSet::from([refused]));
-        let edits = behind.into_iter().map(|id| self.get(id));
-        edits
-            .flat_map(|edit| created_records(&edit.changes))
-            .collect()
+        let behind = self.dependents(refused).into_iter();
+        let created = behind.flat_map(|id| created_records(&self.get(id).changes));
+        &created.collect() & &self.hidden_records()
     }
 
     /// Records that the person can know: those on the screen, and those that were
@@ -274,30 +266,36 @@ impl Line {
         self.rows().into_keys().chain(hidden).collect()
     }
 
-    /// Takes edits out of the line for good, and returns those that move to its
-    /// end.
+    /// Unsent edits that do not depend on this one, in the order of the line.
+    pub fn unsent_without(&self, id: Uuid) -> Vec<Uuid> {
+        let dependents = self.dependents(id);
+        let others = self.ids_in(&[Waiting, Blocked]).into_iter();
+        others
+            .filter(|other| *other != id && !dependents.contains(other))
+            .collect()
+    }
+
+    /// Takes an edit out of the line for good, and returns those that leave their
+    /// place with it.
     ///
-    /// Only a correction and the edits that depend on it may go behind an edit that
-    /// was saved later and not sent yet. So when the first edit is released that
-    /// the removed ones blocked, all unsent ones after it move with it.
-    pub fn take_out(&mut self, removed: &BTreeSet<Uuid>) -> Moved {
-        let dependents = self.dependents(removed);
-        let first_released = self.first_released(removed);
+    /// Only a correction and its dependents may go behind an edit that was saved
+    /// later and not sent yet. So when the first edit is released that this one
+    /// blocked, all unsent ones after it move with it.
+    pub fn take_out(&mut self, id: Uuid) -> Moved {
+        let dependents = self.dependents(id);
+        let first_released = self.first_released(id);
         let mut moved = Moved {
-            before_correction: Vec::new(),
-            behind_correction: Vec::new(),
+            dependents: Vec::new(),
+            released: Vec::new(),
         };
         let mut is_after_released = false;
         for edit in std::mem::take(&mut self.edits) {
             is_after_released |= Some(edit.id) == first_released;
-            if removed.contains(&edit.id) {
-                continue;
-            }
             if dependents.contains(&edit.id) {
-                moved.behind_correction.push(edit);
+                moved.dependents.push(edit);
             } else if is_after_released && edit.is_unsent() {
-                moved.before_correction.push(edit);
-            } else {
+                moved.released.push(edit);
+            } else if edit.id != id {
                 self.edits.push(edit);
             }
         }

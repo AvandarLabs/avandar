@@ -1,20 +1,23 @@
 //! Chooses each step from the seed and carries it out.
 
+#[path = "world/choices.rs"]
+mod choices;
+#[path = "world/edits.rs"]
+mod edits;
+#[path = "world/web_client.rs"]
+mod web_client;
+
 use std::collections::BTreeSet;
 
-use serde_json::{Value, json};
-use sync_core::OperationState::{Accepted, Blocked, Refused, Sending, Waiting};
+use serde_json::json;
+use sync_core::DeliveryError;
+use sync_core::OperationState::{Accepted, Refused};
 use sync_core::send::{next_send_at, retry_now};
-use sync_core::{Change, DeliveryError, Row};
 use uuid::Uuid;
 
 use super::computer::{Computer, Delivery, InFlight};
-use super::line::Line;
 use super::random::Random;
-use super::records::{
-    COMMENTS, INDIVIDUALS, REACTIONS, RecordKey, TABLES, changed_records, columns_of,
-    created_records, describe_changes, describe_record, id, number, record_of,
-};
+use super::records::{COMMENTS, INDIVIDUALS, REACTIONS, id, number};
 use super::server::Server;
 use super::{Check, Event, Rule, Step, Trace, Violation};
 
@@ -110,279 +113,6 @@ impl World {
         id(self.last_number)
     }
 
-    // Saves and repairs.
-
-    /// Lets the server refuse the first edit of a computer. What can happen to the
-    /// edits behind a refused one takes many steps.
-    fn start_with_refusal(&mut self, index: usize) -> Step {
-        let changes = [INDIVIDUALS, COMMENTS].map(|table| self.choose_create(table));
-        self.save_changes(index, changes.to_vec(), false)?;
-        self.claim(index)?;
-        let in_flight = self.computers[index].in_flight.take();
-        let in_flight = self.arrive(index, in_flight.expect("a request"), Some(1));
-        self.receive_reply(index, in_flight)
-    }
-
-    fn save(&mut self, index: usize) -> Result<bool, Violation> {
-        let line = &self.computers[index].line;
-        let hidden: Vec<_> = line.hidden_records().into_iter().collect();
-        let mut known: Vec<_> = line.known_records().into_iter().collect();
-
-        let mut changes = vec![self.choose_change(&known, &hidden)];
-        if self.random.one_in(4) {
-            known.push(record_of(&changes[0]));
-            let second = self.choose_change(&known, &hidden);
-            if record_of(&second) != record_of(&changes[0]) {
-                changes.push(second);
-            }
-        }
-        let waits_for_file = self.random.one_in(6);
-        self.save_changes(index, changes, waits_for_file)?;
-        Ok(true)
-    }
-
-    fn save_changes(&mut self, index: usize, changes: Vec<Change>, waits_for_file: bool) -> Step {
-        let edit = self.next_id();
-        let file = if waits_for_file { " with a file" } else { "" };
-        let (name, changes_text) = (number(edit), describe_changes(&changes));
-        self.note(index, &format!("saves {name}{file}: {changes_text}"));
-        if waits_for_file {
-            self.trace.count(Event::SaveWaitsForFile);
-        }
-        let computer = &mut self.computers[index];
-        computer.save(edit, changes, waits_for_file)?;
-        if computer.line.get(edit).state == Blocked {
-            self.trace.count(Event::BlockedSave);
-        }
-        Ok(())
-    }
-
-    /// Lets somebody else create the record of a blocked edit, between edits of that
-    /// record. Later ones do not need the refused edit any more. Single random steps
-    /// hardly ever come in this order. Returns `false` if nothing can be blocked.
-    fn release_blocked_edits(&mut self, index: usize) -> Result<bool, Violation> {
-        let line = &self.computers[index].line;
-        let refused = line.edits.iter().filter(|edit| edit.state == Refused);
-        let created = refused.flat_map(|edit| created_records(&edit.changes));
-        let hidden = line.hidden_records();
-        let parents: Vec<_> = created
-            .filter(|record| record.0 != REACTIONS && hidden.contains(record))
-            .collect();
-        let Some(parent) = self.random.pick(&parents) else {
-            return Ok(false);
-        };
-        let (table, column) = if parent.0 == INDIVIDUALS {
-            (COMMENTS, "individual_id")
-        } else {
-            (REACTIONS, "comment_id")
-        };
-        let key = self.next_id();
-        let child = [(table.to_owned(), key.to_string())];
-        let columns = || columns_of(table).iter().map(|(name, _)| *name);
-        let mut data = self.choose_values(columns(), table, &[]);
-        data.insert(column.to_owned(), json!(parent.1));
-        let mut changes = vec![Change::insert(table, key, data)];
-        if self.random.one_in(2) {
-            changes.push(self.choose_create(&parent.0));
-        }
-        self.save_changes(index, changes, false)?;
-        for is_pulled in [false, true] {
-            if is_pulled {
-                let data = self.choose_values(columns(), table, &[]);
-                self.web_change(&Change::insert(table, key, data));
-                self.pull_all(index)?;
-            }
-            for _ in 0..2 {
-                let edit = self.choose_change(&child, &[]);
-                self.save_changes(index, vec![edit], false)?;
-            }
-        }
-        Ok(true)
-    }
-
-    fn choose_change(&mut self, known: &[RecordKey], hidden: &[RecordKey]) -> Change {
-        // A person can still have a record on the screen whose create was refused.
-        let candidates = if self.random.one_in(4) && !hidden.is_empty() {
-            hidden
-        } else {
-            known
-        };
-        if !self.random.one_in(3)
-            && let Some((table, key)) = self.random.pick(candidates)
-        {
-            let columns = columns_of(&table);
-            let only = self.random.pick(columns).expect("a column").0;
-            let data = if self.random.one_in(4) {
-                self.choose_values(columns.iter().map(|(name, _)| *name), &table, known)
-            } else {
-                self.choose_values([only], &table, known)
-            };
-            return Change::update(table, parse_key(&key), data);
-        }
-        // A person can also try once more to create a record that was refused.
-        let again = if self.random.one_in(6) {
-            self.random.pick(hidden)
-        } else {
-            None
-        };
-        let (table, key) = again.map_or_else(
-            || {
-                let table = self.random.pick(&TABLES).expect("a table").0;
-                (table.to_owned(), self.next_id())
-            },
-            |(table, key)| (table, parse_key(&key)),
-        );
-        let columns = columns_of(&table).iter().map(|(name, _)| *name);
-        let data = self.choose_values(columns, &table, known);
-        Change::insert(table, key, data)
-    }
-
-    fn choose_values<'a>(
-        &mut self,
-        columns: impl IntoIterator<Item = &'a str>,
-        table: &str,
-        known: &[RecordKey],
-    ) -> Row {
-        let values = columns.into_iter().map(|column| {
-            let mut all = columns_of(table).iter();
-            let target = all.find(|(name, _)| *name == column).expect("a column").1;
-            let value = target.map_or_else(
-                || {
-                    self.last_number += 1;
-                    json!(format!("text {}", self.last_number))
-                },
-                |target| {
-                    let targets: Vec<_> =
-                        known.iter().filter(|(table, _)| table == target).collect();
-                    let is_empty = self.random.one_in(6);
-                    let chosen = self.random.pick(&targets).filter(|_| !is_empty);
-                    chosen.map_or(Value::Null, |(_, key)| json!(key))
-                },
-            );
-            (column.to_owned(), value)
-        });
-        values.collect()
-    }
-
-    fn fix(&mut self, index: usize) -> Result<bool, Violation> {
-        let refused = self.computers[index].line.ids_in(&[Refused]);
-        let Some(refused) = self.random.pick(&refused) else {
-            return Ok(false);
-        };
-        self.fix_edit(index, refused)?;
-        Ok(true)
-    }
-
-    /// Corrects a refused edit with other values, or tries the same ones again.
-    /// Returns `false` if the records do not allow it any more.
-    fn fix_edit(&mut self, index: usize, refused: Uuid) -> Result<bool, Violation> {
-        let line = &self.computers[index].line;
-        let mut changes = line.get(refused).changes.clone();
-        let has_released = line.first_released(&BTreeSet::from([refused])).is_some();
-        let known = if self.rule == Rule::CorrectionUsesALaterRecord {
-            line.records_behind_correction(refused)
-        } else {
-            line.records_before_correction(refused)
-        };
-        let known: Vec<_> = known.into_iter().collect();
-        if !self.random.one_in(3) {
-            for change in &mut changes {
-                let columns: Vec<_> = change.data.keys().cloned().collect();
-                let columns = columns.iter().map(String::as_str);
-                change.data = self.choose_values(columns, &change.table, &known);
-            }
-        }
-        let fix = self.next_id();
-        let (old, new, text) = (number(refused), number(fix), describe_changes(&changes));
-        self.note(index, &format!("corrects {old} with {new}: {text}"));
-        let is_fixed = self.computers[index].fix(refused, fix, changes)?;
-        self.trace.count(if is_fixed {
-            Event::Correction
-        } else {
-            Event::ImpossibleCorrection
-        });
-        if is_fixed && has_released {
-            self.trace.count(Event::CorrectionReleasesAnEdit);
-        }
-        Ok(is_fixed)
-    }
-
-    fn discard(&mut self, index: usize) -> Result<bool, Violation> {
-        let line = &self.computers[index].line;
-        let refused = line.ids_in(&[Refused, Blocked]);
-        let Some(edit) = self.random.pick(&refused) else {
-            return Ok(false);
-        };
-        let (seen, is_current) = self.ask_for_dependents(index, edit)?;
-        self.discard_edit(index, edit, &seen, is_current)?;
-        Ok(true)
-    }
-
-    fn discard_edit(&mut self, index: usize, edit: Uuid, seen: &[Uuid], is_current: bool) -> Step {
-        self.note(index, &format!("discards {}", number(edit)));
-        let computer = &mut self.computers[index];
-        let removed = seen.iter().copied().chain([edit]).collect();
-        let has_released = computer.line.first_released(&removed).is_some();
-        if !computer.discard(edit, seen, is_current)? {
-            self.trace.count(Event::OutdatedList);
-            return Ok(());
-        }
-        self.trace.count(Event::Discard);
-        if has_released {
-            self.trace.count(Event::DiscardReleasesAnEdit);
-        }
-        Ok(())
-    }
-
-    fn undo(&mut self, index: usize) -> Result<bool, Violation> {
-        let line = &self.computers[index].line;
-        // Often an edit that can be undone, because others only test the refusal.
-        let states: &[_] = if self.random.one_in(2) {
-            &[Waiting, Sending, Accepted, Refused, Blocked]
-        } else {
-            &[Waiting]
-        };
-        let Some(edit) = self.random.pick(&line.ids_in(states)) else {
-            return Ok(false);
-        };
-        let (seen, is_current) = self.ask_for_dependents(index, edit)?;
-        self.note(index, &format!("undoes {}", number(edit)));
-        let is_undone = self.computers[index].undo(edit, &seen, is_current)?;
-        self.trace.count(match (is_undone, is_current) {
-            (true, _) => Event::Undo,
-            (false, true) => Event::ImpossibleUndo,
-            (false, false) => Event::OutdatedList,
-        });
-        Ok(true)
-    }
-
-    /// Returns the list that the person sees, and whether it is still right when
-    /// the person decides.
-    fn ask_for_dependents(
-        &mut self,
-        index: usize,
-        edit: Uuid,
-    ) -> Result<(Vec<Uuid>, bool), Violation> {
-        let mut seen = self.computers[index].dependents(edit)?;
-        let is_current = !self.random.one_in(6);
-        if !is_current && seen.pop().is_none() {
-            seen.push(edit);
-        }
-        Ok((seen, is_current))
-    }
-
-    fn receive_file(&mut self, index: usize) -> Result<bool, Violation> {
-        let edits = self.computers[index].line.edits.iter();
-        let waiting = edits.filter(|edit| edit.waits_for_file);
-        let waiting: Vec<_> = waiting.map(|edit| edit.id).collect();
-        let Some(edit) = self.random.pick(&waiting) else {
-            return Ok(false);
-        };
-        self.note(index, &format!("has the file of {}", number(edit)));
-        self.computers[index].file_ready(edit)?;
-        Ok(true)
-    }
-
     fn restart(&mut self, index: usize) -> bool {
         self.note(index, "restarts");
         self.trace.count(Event::Restart);
@@ -467,8 +197,11 @@ impl World {
     ) -> InFlight {
         if in_flight.reply.is_none() {
             let is_refused = refuse_one_in.is_some_and(|count| self.random.one_in(count));
-            let request = in_flight.attempt.request_bytes();
-            let reply = self.server.apply(request, is_refused);
+            let mut request = in_flight.attempt.request_bytes().to_vec();
+            if in_flight.is_repeat && self.rule == Rule::RepeatSendsOtherBytes {
+                request.push(b' ');
+            }
+            let reply = self.server.apply(&request, is_refused);
             let edit = number(in_flight.attempt.operation_id());
             let text = String::from_utf8_lossy(&reply).into_owned();
             self.note(index, &format!("reaches the server with {edit}: {text}"));
@@ -612,76 +345,6 @@ impl World {
         Ok(())
     }
 
-    // The web client.
-
-    /// Changes something without an operation. Returns `false` if the chosen
-    /// change is not possible.
-    fn web_step(&mut self) -> bool {
-        let lines = self.computers.iter().map(|computer| &computer.line);
-        let (wanted, event): (Vec<RecordKey>, _) = match self.random.below(10) {
-            0..=2 => {
-                let accepted = lines.flat_map(|line| &line.edits);
-                let accepted = accepted.filter(|edit| edit.state == Accepted);
-                let records = accepted.flat_map(|edit| changed_records(&edit.changes));
-                let on_server = records.filter(|record| self.server.rows().contains_key(record));
-                (on_server.collect(), Event::WebEditOfAcceptedRecord)
-            }
-            3..=4 => {
-                let refused = lines.flat_map(Line::hidden_records);
-                let missing = refused.filter(|record| !self.server.rows().contains_key(record));
-                (missing.collect(), Event::WebCreatesRefusedRecord)
-            }
-            5 => {
-                let table = self.random.pick(&TABLES).expect("a table").0;
-                let create = self.choose_create(table);
-                self.web_change(&create);
-                return true;
-            }
-            6 => (self.server_records(), Event::WebDelete),
-            _ => (self.server_records(), Event::WebEdit),
-        };
-        let Some(record) = self.random.pick(&wanted) else {
-            return false;
-        };
-        self.trace.count(event);
-        if event == Event::WebDelete {
-            let text = describe_record(&record);
-            self.trace.step(format!("the web client deletes {text}"));
-            self.server.delete(&record);
-            return true;
-        }
-        let (table, key) = record;
-        let known = self.server_records();
-        let change = if event == Event::WebCreatesRefusedRecord {
-            let columns = columns_of(&table).iter().map(|(name, _)| *name);
-            let data = self.choose_values(columns, &table, &known);
-            Change::insert(table, parse_key(&key), data)
-        } else {
-            let column = self.random.pick(columns_of(&table)).expect("a column").0;
-            let data = self.choose_values([column], &table, &known);
-            Change::update(table, parse_key(&key), data)
-        };
-        self.web_change(&change);
-        true
-    }
-
-    fn choose_create(&mut self, table: &str) -> Change {
-        let known = self.server_records();
-        let columns = columns_of(table).iter().map(|(name, _)| *name);
-        let data = self.choose_values(columns, table, &known);
-        Change::insert(table, self.next_id(), data)
-    }
-
-    fn web_change(&mut self, change: &Change) {
-        let text = describe_changes(std::slice::from_ref(change));
-        self.trace.step(format!("the web client saves: {text}"));
-        self.server.edit(change);
-    }
-
-    fn server_records(&self) -> Vec<RecordKey> {
-        self.server.rows().keys().cloned().collect()
-    }
-
     // The end.
 
     /// Brings every edit to its end and compares both computers with the server.
@@ -747,8 +410,4 @@ impl World {
         let check = Check::EverythingArrives;
         Err(Violation { check, detail })
     }
-}
-
-fn parse_key(key: &str) -> Uuid {
-    Uuid::parse_str(key).expect("a record key")
 }

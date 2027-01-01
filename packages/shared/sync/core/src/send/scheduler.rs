@@ -1,6 +1,6 @@
 //! When a line of edits may send again after a failure.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
 use uuid::Uuid;
@@ -77,6 +77,13 @@ impl SendLine {
                 ..Self::default()
             };
         }
+    }
+
+    /// Keeps the failures with the edit that failed last, if that has a new place.
+    /// The places are given by the old ones.
+    pub fn follow_moves(&mut self, new_seqs: &BTreeMap<i64, i64>) {
+        let new_seq = self.failed_seq.and_then(|seq| new_seqs.get(&seq));
+        self.failed_seq = new_seq.copied().or(self.failed_seq);
     }
 
     /// Plans the next attempt after `error` kept an edit from being settled.

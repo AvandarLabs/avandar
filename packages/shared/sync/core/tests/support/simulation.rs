@@ -5,8 +5,10 @@
 //! each computer is the real one. Beside it stands a model of what the person
 //! decided and what the server answered, and both are compared after each step.
 
+use std::any::Any;
 use std::collections::BTreeMap;
 use std::fmt;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 
 #[expect(dead_code, reason = "only other tests change rows before an answer")]
 #[path = "comparison_server.rs"]
@@ -45,12 +47,17 @@ pub enum Rule {
     CorrectionKeepsItsPlace,
     /// A correction uses a record that is created behind it.
     CorrectionUsesALaterRecord,
+    /// A discard puts an edit behind newer ones that were not sent yet.
+    DiscardMovesAnEdit,
     /// Pulls do not notice what another client changed.
     WebEditKeepsTheVersion,
     /// Pulls do not notice what an accepted edit changed.
     PullMissesAcceptedEdits,
     /// The queue never hears that a file has arrived.
     FileIsNeverReady,
+    /// A repeated request does not have the same bytes, for which the server of the
+    /// simulation panics.
+    RepeatSendsOtherBytes,
 }
 
 /// What must hold after every step.
@@ -71,6 +78,9 @@ pub enum Check {
     /// A correction stands behind every edit that was saved before it, and only the
     /// edits that depend on it stand behind it.
     CorrectionCountsFromNow,
+    /// Unsent edits keep their order when one is corrected, discarded or undone.
+    /// Only a correction goes to the end, with its dependents behind it.
+    RepairKeepsTheOrder,
     /// The screen shows the last pull with the line on top. In the end it shows
     /// the server's rows.
     RowsAgree,
@@ -78,6 +88,8 @@ pub enum Check {
     EverythingArrives,
     /// The store accepts and refuses calls only where the design says so.
     CallsAnswerAsDesigned,
+    /// Neither the store nor the simulation panics.
+    NothingPanics,
 }
 
 /// Situations that the schedules have to reach.
@@ -217,17 +229,33 @@ impl fmt::Display for InvariantError {
 
 /// Runs the schedule of a seed, then delivers everything and compares both
 /// computers with the server.
+///
+/// A panic is a broken invariant too, so that it names its seed and steps.
 pub fn simulate(seed: u64, steps: usize, rule: Rule) -> Result<Trace, InvariantError> {
-    let mut world = World::new(seed, rule);
-    match world.run(steps) {
-        Ok(()) => Ok(world.trace),
+    let mut world = None;
+    let run = || world.insert(World::new(seed, rule)).run(steps);
+    let result = catch_unwind(AssertUnwindSafe(run)).unwrap_or_else(|panic| {
+        Err(Violation {
+            check: Check::NothingPanics,
+            detail: describe_panic(panic),
+        })
+    });
+    let trace = world.map(|world| world.trace).unwrap_or_default();
+    match result {
+        Ok(()) => Ok(trace),
         Err(Violation { check, detail }) => Err(InvariantError {
             seed,
             steps,
             rule,
             check,
             detail,
-            trace: world.trace,
+            trace,
         }),
     }
+}
+
+fn describe_panic(panic: Box<dyn Any + Send>) -> String {
+    let text = panic.downcast::<String>().map(|text| *text);
+    let text = text.or_else(|panic| panic.downcast::<&str>().map(|text| (*text).to_owned()));
+    text.unwrap_or_else(|_| "a panic without a text".to_owned())
 }

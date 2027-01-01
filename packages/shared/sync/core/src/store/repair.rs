@@ -4,7 +4,7 @@
 //! makes the visible rows agree, all in one transaction. An edit keeps its
 //! operation ID and bytes when it moves, because the server has never stored it.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use rusqlite::{Connection, Transaction};
 use uuid::Uuid;
@@ -125,11 +125,12 @@ impl Core {
     ) -> Result<(), SyncError> {
         let (tx, catalog) = self.write_transaction()?;
         let (removed, correction) = plan(&tx, catalog)?;
-        let moves = find_moves(&tx, catalog, &removed)?;
-        let taken_out = &(&removed | &moves.before_correction) | &moves.behind_correction;
-        let event = replace_operations(&tx, catalog, &taken_out, &moves, correction.as_ref())?;
+        let moves = find_moves(&tx, catalog, &removed, correction.is_some())?;
+        let (event, new_seqs) =
+            replace_operations(&tx, catalog, &removed, &moves, correction.as_ref())?;
         tx.commit()?;
-        self.send_line.forget(&taken_out);
+        self.send_line.forget(&removed);
+        self.send_line.follow_moves(&new_seqs);
         self.publish_change(Some(event));
         Ok(())
     }
@@ -214,19 +215,27 @@ struct Moves {
 
 /// Returns the operations that must move when `removed` leave the line.
 ///
-/// Those that depend on removed ones follow the correction. An operation stays
-/// blocked when a pull brings the record that it was blocked for, although it
-/// depends on the removed ones no longer. It can be sent now, but not from its old
-/// place: if a later edit of the same record was sent, the visible row would show
-/// that one and the server would end with this one. So it moves, together with
-/// every unsent operation after it. They keep their order, so a newer value still
-/// wins and each record still comes before the operations that use it.
+/// Those that depend on a corrected one follow the correction. Without one nothing
+/// does, because everything that depends on a discarded or undone operation is
+/// removed with it.
+///
+/// An operation stays blocked when a pull brings the record that it was blocked
+/// for, although it depends on the removed ones no longer. It can be sent now, but
+/// not from its old place: if a later edit of the same record was sent, the visible
+/// row would show that one and the server would end with this one. So it moves,
+/// together with every unsent operation after it. They keep their order, so a newer
+/// value still wins and each record still comes before the operations that use it.
 fn find_moves(
     tx: &Transaction<'_>,
     catalog: &Catalog,
     removed: &BTreeSet<i64>,
+    is_correction: bool,
 ) -> Result<Moves, SyncError> {
-    let behind_correction = find_dependents(tx, catalog, removed)?;
+    let behind_correction = if is_correction {
+        find_dependents(tx, catalog, removed)?
+    } else {
+        BTreeSet::new()
+    };
     let others = removed | &behind_correction;
     let mut released = BTreeSet::new();
     for seq in removed {
@@ -248,25 +257,26 @@ fn find_moves(
 }
 
 /// Takes operations out of the line, and puts the correction and those that move
-/// at its end.
+/// at its end. Returns the new place of each one that moved by its old one.
 ///
 /// The end is the only place where visible rows and the server agree: edits of
 /// the same records can have been accepted in the meantime.
 fn replace_operations(
     tx: &Transaction<'_>,
     catalog: &Catalog,
-    taken_out: &BTreeSet<i64>,
+    removed: &BTreeSet<i64>,
     moves: &Moves,
     correction: Option<&ValidatedOperation>,
-) -> Result<ChangeEvent, SyncError> {
+) -> Result<(ChangeEvent, BTreeMap<i64, i64>), SyncError> {
     let load_moved = |seqs: &BTreeSet<i64>| {
         seqs.iter()
-            .map(|seq| load_moved_operation(tx, *seq))
-            .collect::<Result<Vec<_>, _>>()
+            .map(|seq| Ok((*seq, load_moved_operation(tx, *seq)?)))
+            .collect::<Result<Vec<_>, SyncError>>()
     };
     let before_correction = load_moved(&moves.before_correction)?;
     let behind_correction = load_moved(&moves.behind_correction)?;
 
+    let taken_out = &(removed | &moves.before_correction) | &moves.behind_correction;
     let mut records = BTreeSet::new();
     // A blocked operation names an earlier one, so the last goes first.
     for seq in taken_out.iter().rev() {
@@ -275,37 +285,48 @@ fn replace_operations(
     }
     show_remaining_edits(tx, catalog, &records)?;
 
-    for operation in &before_correction {
-        append_moved_operation(tx, catalog, operation)?;
+    let mut new_seqs = BTreeMap::new();
+    for (seq, operation) in &before_correction {
+        new_seqs.insert(*seq, append_moved_operation(tx, catalog, operation)?);
     }
     if let Some(correction) = correction {
         save_operation(tx, catalog, correction, false)?;
     }
-    for operation in &behind_correction {
-        append_moved_operation(tx, catalog, operation)?;
+    for (seq, operation) in &behind_correction {
+        new_seqs.insert(*seq, append_moved_operation(tx, catalog, operation)?);
     }
-    record_change(tx, &records)
+    Ok((record_change(tx, &records)?, new_seqs))
 }
 
-/// An operation on its way to the end of the line. Its failures do not move with
-/// it, so it is tried again at once.
+/// An operation on its way to the end of the line.
 struct MovedOperation {
     operation: ValidatedOperation,
     submitted_at: String,
     waits_for_file: bool,
+    attempts: i64,
+    last_error: Option<String>,
 }
 
 fn load_moved_operation(tx: &Transaction<'_>, seq: i64) -> Result<MovedOperation, SyncError> {
-    let (operation_id, request_bytes, submitted_at, waits_for_file) = tx.query_row(
-        "SELECT operation_id, request_bytes, submitted_at, waits_for_file
-         FROM operations WHERE seq = ?1",
-        [seq],
-        |row| {
-            let id: String = row.get(0)?;
-            let request_bytes: Vec<u8> = row.get(1)?;
-            Ok((id, request_bytes, row.get(2)?, row.get(3)?))
-        },
-    )?;
+    let (operation_id, request_bytes, submitted_at, waits_for_file, attempts, last_error) = tx
+        .query_row(
+            "SELECT operation_id, request_bytes, submitted_at, waits_for_file, attempts,
+                    last_error
+             FROM operations WHERE seq = ?1",
+            [seq],
+            |row| {
+                let id: String = row.get(0)?;
+                let request_bytes: Vec<u8> = row.get(1)?;
+                Ok((
+                    id,
+                    request_bytes,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                    row.get(5)?,
+                ))
+            },
+        )?;
     let request = decode_request::<Row>(seq, &request_bytes)?;
     let changes = request.changes.into_iter().map(|change| {
         Ok(ValidatedChange {
@@ -323,26 +344,36 @@ fn load_moved_operation(tx: &Transaction<'_>, seq: i64) -> Result<MovedOperation
         },
         submitted_at,
         waits_for_file,
+        attempts,
+        last_error,
     })
 }
 
-/// Adds a moved operation at the end of the line, and shows its changes unless a
-/// refused operation blocks it. No other edit comes after it, so its changes lie
-/// on top of the visible rows. It was validated when it was saved, and the server
-/// decides about records that have changed since.
+/// Adds a moved operation at the end of the line and returns its new place. Shows
+/// its changes unless a refused operation blocks it. No other edit comes after it,
+/// so its changes lie on top of the visible rows. It was validated when it was
+/// saved, and the server decides about records that have changed since.
 fn append_moved_operation(
     tx: &Transaction<'_>,
     catalog: &Catalog,
     moved: &MovedOperation,
-) -> Result<(), SyncError> {
+) -> Result<i64, SyncError> {
     let MovedOperation {
         operation,
         submitted_at,
         waits_for_file,
+        attempts,
+        last_error,
     } = moved;
-    let (_, state) = enqueue(tx, catalog, operation, submitted_at, *waits_for_file)?;
-    if state == OperationState::Blocked {
-        return Ok(());
+    let (seq, state) = enqueue(tx, catalog, operation, submitted_at, *waits_for_file)?;
+    let is_blocked = state == OperationState::Blocked;
+    tx.execute(
+        "UPDATE operations SET attempts = ?1, last_error = ?2 WHERE seq = ?3",
+        // What holds a blocked operation back is the refused one.
+        (attempts, last_error.as_ref().filter(|_| !is_blocked), seq),
+    )?;
+    if is_blocked {
+        return Ok(seq);
     }
     for change in &operation.changes {
         let table_spec = catalog
@@ -361,5 +392,5 @@ fn append_moved_operation(
             submitted_at,
         )?;
     }
-    Ok(())
+    Ok(seq)
 }

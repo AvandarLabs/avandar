@@ -559,22 +559,68 @@ fn an_edit_that_outlived_one_refused_create_still_waits_for_another() {
 }
 
 #[test]
-fn an_edit_that_moves_is_sent_without_the_wait_after_its_failure() {
+fn an_edit_that_moves_keeps_its_failures() {
     let (mut core, _computer, older) = core_with_an_edit_that_outlived_its_blocker();
-    let failed = save(&mut core, edit_title(NOTE, "failed"));
-    let now = Instant::now();
-    let attempt = claimed(&mut core, now);
-    let busy = Err(DeliveryError::from_database_code("40001", "try again"));
-    settle(&mut core, attempt, busy, now).expect_err("nothing was stored");
-    assert!(next_send_at(&core).is_some());
+    let failing = save(&mut core, edit_title(NOTE, "failing"));
+    let mut now = Instant::now();
+    let mut fail = |core: &mut Core| {
+        now = next_send_at(core).unwrap_or(now);
+        let attempt = claimed(core, now);
+        let busy = Err(DeliveryError::from_database_code("40001", "try again"));
+        settle(core, attempt, busy, now).expect_err("nothing was stored");
+    };
+    for _ in 0..5 {
+        fail(&mut core);
+    }
+    let failures = |core: &Core| {
+        let edits = core.operations().expect("operations");
+        let edit = edits.into_iter().find(|edit| edit.operation_id == failing);
+        let edit = edit.expect("the failing edit");
+        (edit.attempts, edit.last_error, edit.has_repeated_failures)
+    };
+    let before = failures(&core);
+    assert!(
+        before.0 == 5 && before.1.is_some() && before.2,
+        "{before:?}"
+    );
+    let wait = next_send_at(&core);
 
     discard(&mut core, REFUSED, &[REACTION_OPERATION]).expect("discard");
 
-    assert_eq!(next_send_at(&core), None);
-    let attempts = core.operations().expect("operations");
-    let attempts: Vec<_> = attempts.iter().map(|edit| edit.attempts).collect();
-    assert_eq!(attempts, [0, 0]);
-    assert_eq!(send_all(&mut core), [older, failed]);
+    assert_eq!(line(&core), [older, failing]);
+    assert_eq!(failures(&core), before);
+    assert_eq!(next_send_at(&core), wait);
+}
+
+#[test]
+fn a_discard_does_not_move_an_edit_that_another_refused_one_blocks() {
+    const NEW_PERSON: Uuid = id(21);
+    let (mut core, _computer) = downloaded_core();
+    save(&mut core, insert_comment(COMMENT));
+    refuse_next(&mut core, "forbidden");
+    let person = insert(id(103), "individuals", NEW_PERSON, json!({"name": "New"}));
+    let person = save(&mut core, person);
+    refuse_next(&mut core, "forbidden");
+    let text = Change::update("comments", COMMENT, object(json!({"body_text": "Edited"})));
+    let older = Change::update("notes", NOTE, object(json!({"title": "older"})));
+    let older = Operation::new(id(104), Some(WORKSPACE), vec![text, older]);
+    let older = save(&mut core, older);
+    let about_person = json!({"individual_id": NEW_PERSON, "body_text": "again"});
+    let again = save(
+        &mut core,
+        insert(id(105), "comments", COMMENT, about_person),
+    );
+    let newer = save(&mut core, edit_title(NOTE, "newer"));
+    assert_eq!(blockers(&core)[2..4], [Some(REFUSED); 2]);
+    assert_eq!(dependents(&core, person), [again]);
+
+    discard(&mut core, person, &[again]).expect("discard");
+    assert_eq!(line(&core), [REFUSED, older, newer]);
+    download_comment(&mut core);
+    discard(&mut core, REFUSED, &[]).expect("discard");
+
+    assert_eq!(line(&core), [older, newer]);
+    assert_eq!(title(&core, NOTE), "newer");
 }
 
 #[test]
