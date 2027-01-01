@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { richTextToPlainText } from "$/models/RichTextDocument/RichTextDocument";
 import { CommentClient } from "@/clients/comments/CommentClient";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
+import { Logger } from "@/utils/Logger";
+import { notifyError } from "@/utils/notifications/notify";
 import { CaseActivityComposer } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposer";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { Individual } from "$/models/ontology/Individual/Individual";
@@ -135,6 +137,7 @@ afterEach(() => {
   isOnline.value = true;
   signedInUser.id = "u1";
   vi.restoreAllMocks();
+  vi.mocked(notifyError).mockClear();
   window.localStorage.clear();
 });
 
@@ -336,6 +339,47 @@ describe("CaseActivityComposer when an update is posted again", () => {
     expect(await _postAndSettle(insert)).toEqual(firstAttempt);
   });
 
+  it("posts once when the box is emptied and the deletion is undone", async () => {
+    const insert = _spyOnInsert().mockRejectedValueOnce(
+      new Error("lost answer"),
+    );
+    _storeDraft({ userId: "u1", text: "Called the clinic" });
+    render(COMPOSER, { wrapper: _wrapper });
+    const firstAttempt = await _postAndSettle(insert);
+    act(() => {
+      _getEditor().chain().selectAll().deleteSelection().run();
+    });
+    await waitFor(() => {
+      expect(_readDraftText("u1") ?? "").toBe("");
+    });
+    act(() => {
+      _getEditor().commands.undo();
+    });
+    expect(screen.getByRole("textbox")).toHaveTextContent("Called the clinic");
+
+    insert.mockResolvedValue({} as Comment.T);
+    expect(await _postAndSettle(insert)).toEqual(firstAttempt);
+    expect(screen.getByRole("textbox")).toHaveTextContent(/^$/);
+    expect(_readDraftText("u1")).toBeUndefined();
+  });
+
+  it("opens an empty box again when the unsent text was deleted", async () => {
+    const insert = _spyOnInsert().mockRejectedValue(new Error("lost answer"));
+    _storeDraft({ userId: "u1", text: "Called the clinic" });
+    const { unmount } = render(COMPOSER, { wrapper: _wrapper });
+    const firstAttempt = await _postAndSettle(insert);
+    act(() => {
+      _getEditor().chain().selectAll().deleteSelection().run();
+    });
+    unmount();
+
+    render(COMPOSER, { wrapper: _wrapper });
+    expect(screen.getByRole("textbox")).toHaveTextContent(/^$/);
+    expect(screen.getByRole("button", { name: "Post" })).toBeDisabled();
+    _type("Called the clinic");
+    expect(await _postAndSettle(insert)).toEqual(firstAttempt);
+  });
+
   it("gives changed text a new intention", async () => {
     const insert = _spyOnInsert().mockRejectedValue(new Error("lost answer"));
     render(COMPOSER, { wrapper: _wrapper });
@@ -493,14 +537,59 @@ describe("CaseActivityComposer when its box is opened again during a post", () =
 
     expect(screen.getByRole("textbox")).toHaveTextContent("Called the clinic");
     expect(_readDraftText("u1")).toBe("Called the clinic");
+    expect(notifyError).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the same words written again when the first send is answered late", async () => {
+    await _postLeaveAndReturn();
+    insert.mockResolvedValue({} as Comment.T);
+    await _postAndSettle(insert);
+    _type("Called the clinic");
+    await _waitUntilDraftIs("Called the clinic");
+    await _succeed();
+
+    expect(screen.getByRole("textbox")).toHaveTextContent("Called the clinic");
+    expect(_readDraftText("u1")).toBe("Called the clinic");
+  });
+
+  it("logs a failed send without a message when the box that came back posted the update", async () => {
+    const logError = vi.spyOn(Logger, "error").mockImplementation(() => {});
+    await _postLeaveAndReturn();
+    insert.mockResolvedValue({} as Comment.T);
+    await _postAndSettle(insert);
+    const lostAnswer = new Error("lost answer");
+    await act(async () => {
+      post.reject(lostAnswer);
+    });
+
+    await waitFor(() => {
+      expect(logError).toHaveBeenCalledWith(lostAnswer, expect.anything());
+    });
+    expect(notifyError).not.toHaveBeenCalled();
   });
 
   it.each([
-    { whose: "another person", userId: "ben", individualId: "i1" },
-    { whose: "another case", userId: "u1", individualId: "i2" },
+    {
+      whose: "another person",
+      userId: "ben",
+      workspaceId: "w1",
+      individualId: "i1",
+    },
+    {
+      whose: "another case",
+      userId: "u1",
+      workspaceId: "w1",
+      individualId: "i2",
+    },
+    {
+      whose: "another workspace",
+      userId: "u1",
+      workspaceId: "w2",
+      individualId: "i1",
+    },
   ])(
     "leaves the same words in the box of $whose alone",
-    async ({ userId, individualId }) => {
+    async ({ userId, workspaceId, individualId }) => {
       post = Promise.withResolvers<Comment.T>();
       insert = _spyOnInsert().mockReturnValue(post.promise);
       const { unmount } = render(COMPOSER, { wrapper: _wrapper });
@@ -513,7 +602,7 @@ describe("CaseActivityComposer when its box is opened again during a post", () =
       signedInUser.id = userId;
       render(
         <CaseActivityComposer
-          workspaceId={"w1" as Workspace.Id}
+          workspaceId={workspaceId as Workspace.Id}
           individualId={individualId as Individual.Id}
           mentionCandidates={[]}
         />,

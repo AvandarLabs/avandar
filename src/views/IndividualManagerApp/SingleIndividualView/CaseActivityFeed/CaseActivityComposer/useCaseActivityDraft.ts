@@ -48,10 +48,7 @@ type CaseActivityDraft = {
     document: RichTextDocument.T,
     plainText: string,
   ) => Promise<CaseActivityAttempt>;
-  /**
-   * Ends the attempt that was just posted, and forgets the draft if it still
-   * holds the posted text.
-   */
+  /** Ends the attempt that was just posted, and forgets the posted text. */
   clearPostedDraft: (posted: CaseActivityAttempt) => void;
   /**
    * Calls the listener with each text that is posted for this member and

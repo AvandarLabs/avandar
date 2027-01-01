@@ -8,11 +8,18 @@ import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { CaseActivityAttempt } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
 
+/**
+ * The operation IDs of the attempts that succeeded since the page was loaded.
+ * They tell a box that was closed during its post that a later box already
+ * posted the same attempt.
+ */
+const POSTED_OPERATION_IDS = new Set<string>();
+
 type PostCaseComment = {
   /**
    * Sends exactly what the attempt holds. Resolves `true` once posted, also
-   * by an earlier send of the same attempt. On failure it says so and resolves
-   * `false`.
+   * by an earlier send of the same attempt. On failure it resolves `false` and
+   * says so, unless another send of the same attempt succeeded meanwhile.
    */
   postComment: (attempt: CaseActivityAttempt) => Promise<boolean>;
   isPosting: boolean;
@@ -33,6 +40,9 @@ export function usePostCaseComment(options: {
         intention,
       });
     },
+    onSuccess: (_comment, { intention }) => {
+      POSTED_OPERATION_IDS.add(intention.operationId);
+    },
     onSettled: () => {
       return queryClient.invalidateQueries({
         queryKey: buildCaseActivityFeedQueryKey(individualId),
@@ -47,9 +57,11 @@ export function usePostCaseComment(options: {
         return true;
       } catch (error) {
         Logger.error(error, { devMsg: "Posting a case comment failed" });
-        notifyError(
-          t`Your update was not posted. It is still in the box, so you can try again.`,
-        );
+        if (!POSTED_OPERATION_IDS.has(attempt.intention.operationId)) {
+          notifyError(
+            t`Your update was not posted. It is still in the box, so you can try again.`,
+          );
+        }
         return false;
       }
     },

@@ -111,14 +111,20 @@ the same text again. The draft therefore keeps its last attempt beside the
 text: an intention (the operation ID and the comment ID) and the exact values
 that were sent. It is stored before the request leaves.
 
-- The same text is sent again with the same IDs and values, also after a reload
-  or after typing and undoing. Other text is a new comment with new IDs.
+- The same text is sent again with the same IDs and values, also after a reload,
+  after typing and undoing, or after emptying the box and undoing. Other text
+  is a new comment with new IDs.
 - The server or the computer may answer that the comment ID exists already.
   `createRdbCrudClient` then reads that comment with the person's own access.
   If they can read it, the post succeeded. If not, the post fails and the text
   stays in the box.
 - An operation ID that was used for other content is always an error.
-- Emptying the box or posting successfully ends the attempt.
+- Only a successful post ends the attempt. Emptying the box keeps it beside an
+  empty document, which opens as an empty box. An empty document without an
+  attempt is not stored.
+- An attempt can be sent from two boxes, when one is closed during its post and
+  the case is opened again. The second answer changes nothing, because the
+  person can already have written the same words again.
 - Two browser tabs that both had the draft open before its first post can still
   make two comments.
 

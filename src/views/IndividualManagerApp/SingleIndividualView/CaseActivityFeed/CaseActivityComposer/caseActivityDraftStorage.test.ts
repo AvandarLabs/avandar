@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   beginCaseActivityAttempt,
-  clearCaseActivityDraft,
   clearPostedCaseActivityDraft,
   loadCaseActivityDraft,
   saveCaseActivityDraft,
@@ -24,6 +23,10 @@ function _document(text: string): RichTextDocument.T {
 }
 
 const DRAFT = _document("draft");
+const EMPTY_BOX: RichTextDocument.T = {
+  type: "doc",
+  content: [{ type: "paragraph" }],
+};
 
 function _beginAttempt(text: string): Promise<CaseActivityAttempt> {
   return beginCaseActivityAttempt(CASE_ONE, {
@@ -38,12 +41,10 @@ afterEach(() => {
 });
 
 describe("caseActivityDraftStorage", () => {
-  it("saves, loads, and clears a draft per case", () => {
+  it("loads a saved draft only for its own case", () => {
     saveCaseActivityDraft(CASE_ONE, DRAFT);
     expect(loadCaseActivityDraft(CASE_ONE)).toEqual({ document: DRAFT });
     expect(loadCaseActivityDraft(CASE_TWO)).toBeUndefined();
-    clearCaseActivityDraft(CASE_ONE);
-    expect(loadCaseActivityDraft(CASE_ONE)).toBeUndefined();
   });
 
   it("keeps each member's draft for the same case apart", () => {
@@ -56,10 +57,7 @@ describe("caseActivityDraftStorage", () => {
 
   it("forgets the draft when the saved document has no text", () => {
     saveCaseActivityDraft(CASE_ONE, DRAFT);
-    saveCaseActivityDraft(CASE_ONE, {
-      type: "doc",
-      content: [{ type: "paragraph" }],
-    });
+    saveCaseActivityDraft(CASE_ONE, EMPTY_BOX);
     expect(window.localStorage.getItem(STORAGE_NAME)).toBeNull();
   });
 
@@ -103,12 +101,21 @@ describe("caseActivityDraftStorage", () => {
     expect(await _beginAttempt("draft")).toEqual(attempt);
   });
 
-  it("ends the attempt when the box is emptied", async () => {
+  it("keeps the attempt when the box is emptied and uses it for the same text", async () => {
     const attempt = await _beginAttempt("draft");
-    saveCaseActivityDraft(CASE_ONE, { type: "doc", content: [] });
-    expect((await _beginAttempt("draft")).intention).not.toEqual(
-      attempt.intention,
-    );
+    saveCaseActivityDraft(CASE_ONE, EMPTY_BOX);
+    expect(loadCaseActivityDraft(CASE_ONE)).toEqual({
+      document: EMPTY_BOX,
+      attempt,
+    });
+    expect(await _beginAttempt("draft")).toEqual(attempt);
+  });
+
+  it("stores nothing once the attempt of an emptied box succeeds", async () => {
+    const attempt = await _beginAttempt("draft");
+    saveCaseActivityDraft(CASE_ONE, EMPTY_BOX);
+    await clearPostedCaseActivityDraft(CASE_ONE, attempt);
+    expect(window.localStorage.getItem(STORAGE_NAME)).toBeNull();
   });
 
   it("clears the draft after a post only while it holds the posted text", async () => {
@@ -129,8 +136,31 @@ describe("caseActivityDraftStorage", () => {
     expect(loadCaseActivityDraft(CASE_ONE)?.attempt).toEqual(later);
   });
 
-  it("tells only listeners for the same person and case what was posted", async () => {
-    const [onSame, onOtherCase, onOtherPerson, onStopped] = [
+  it("keeps a later attempt when the box holds the text of an earlier post that succeeds", async () => {
+    const earlier = await _beginAttempt("draft");
+    const later = await _beginAttempt("newer");
+    saveCaseActivityDraft(CASE_ONE, DRAFT);
+    await clearPostedCaseActivityDraft(CASE_ONE, earlier);
+    expect(loadCaseActivityDraft(CASE_ONE)).toEqual({
+      document: EMPTY_BOX,
+      attempt: later,
+    });
+  });
+
+  it("forgets an ended attempt that is still stored when it is posted again", async () => {
+    const attempt = await _beginAttempt("draft");
+    await clearPostedCaseActivityDraft(CASE_ONE, attempt);
+    window.localStorage.setItem(
+      STORAGE_NAME,
+      JSON.stringify({ document: DRAFT, attempt }),
+    );
+    await clearPostedCaseActivityDraft(CASE_ONE, attempt);
+    expect(window.localStorage.getItem(STORAGE_NAME)).toBeNull();
+  });
+
+  it("tells only listeners for the same person, workspace and case what was posted", async () => {
+    const [onSame, onOtherCase, onOtherPerson, onOtherWorkspace, onStopped] = [
+      vi.fn(),
       vi.fn(),
       vi.fn(),
       vi.fn(),
@@ -139,7 +169,14 @@ describe("caseActivityDraftStorage", () => {
     const unsubscribes = [
       subscribeToPostedCaseActivity({ ...CASE_ONE }, onSame),
       subscribeToPostedCaseActivity(CASE_TWO, onOtherCase),
-      subscribeToPostedCaseActivity({ ...CASE_ONE, userId: "u2" }, onOtherPerson),
+      subscribeToPostedCaseActivity(
+        { ...CASE_ONE, userId: "u2" },
+        onOtherPerson,
+      ),
+      subscribeToPostedCaseActivity(
+        { ...CASE_ONE, workspaceId: "w2" },
+        onOtherWorkspace,
+      ),
     ];
     subscribeToPostedCaseActivity(CASE_ONE, onStopped)();
 
@@ -148,6 +185,7 @@ describe("caseActivityDraftStorage", () => {
     expect(onSame.mock.calls).toEqual([[DRAFT]]);
     expect(onOtherCase).not.toHaveBeenCalled();
     expect(onOtherPerson).not.toHaveBeenCalled();
+    expect(onOtherWorkspace).not.toHaveBeenCalled();
     expect(onStopped).not.toHaveBeenCalled();
     unsubscribes.forEach((unsubscribe) => {
       unsubscribe();
