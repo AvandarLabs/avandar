@@ -67,15 +67,18 @@ function _showFeatureListRow({
  * The GIS shell's feature list drawer, bound to the layer whose list is
  * open. Rendered by `GisAppMapShell` in the in-flow drawer slot under the
  * map.
+ *
+ * It lists the layer as the map draws it, so a row carries `location_match`
+ * to its popup and the CSV download for a dataset with location settings.
  */
 export function GisAppFeatureListDrawer({ app, canvasRef }: Props): ReactNode {
   const layer = app.featureListLayerId
-    ? app.mapConfig.layers.find(propEq("id", app.featureListLayerId))
+    ? app.locatedMapConfig.layers.find(propEq("id", app.featureListLayerId))
     : undefined;
   return (
     <FeatureListDrawer
       layer={layer}
-      config={app.mapConfig}
+      config={app.locatedMapConfig}
       workspaceId={app.avaMap.workspaceId}
       canvasRef={canvasRef}
       onClose={app.closeFeatureList}
