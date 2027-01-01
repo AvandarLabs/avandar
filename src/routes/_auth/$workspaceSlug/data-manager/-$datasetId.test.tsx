@@ -53,6 +53,7 @@ vi.mock("@/views/DataManagerApp/DatasetMetaView/DatasetMetaTabs", async () => {
           value={descriptionField.description}
           onChange={descriptionField.onChange}
           onSave={descriptionField.onSave}
+          onCancel={descriptionField.onCancel}
         />
       );
     },

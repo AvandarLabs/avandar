@@ -162,7 +162,7 @@ props (`fz`, `fw`, `w`) go to the root.
 | `value`            | Current text (controlled)                                |
 | `onChange`         | Called as the user types in edit mode                    |
 | `onSave`           | Called with the new and previous text on a changed commit |
-| `onCancel`         | Called when an edit is discarded                         |
+| `onCancel`         | Called when an edit ends without a save                  |
 | `isSaving`         | Blocks editing while a save is in flight                 |
 | `disabled`         | Disables editing                                         |
 | `name`             | Labels the input; the text announces "Edit {name}"       |

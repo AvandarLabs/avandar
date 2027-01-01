@@ -59,6 +59,7 @@ function useEditableDescription({
   return {
     description: text,
     onChange,
+    onCancel: clearDraft,
     onSave: (newDescription) => {
       updateDataset(
         {

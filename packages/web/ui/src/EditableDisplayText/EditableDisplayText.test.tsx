@@ -94,11 +94,13 @@ describe("EditableDisplayText", () => {
     expect(onSave).toHaveBeenCalledExactlyOnceWith("Blurred title", "Title");
   });
 
-  it("does not save when the value did not change", () => {
+  it("cancels instead of saving when the value did not change", () => {
     const onSave = vi.fn();
-    render(<Harness onSave={onSave} />);
+    const onCancel = vi.fn();
+    render(<Harness onSave={onSave} onCancel={onCancel} />);
     fireEvent.keyDown(_startEditing("Title"), { key: "Enter" });
     expect(onSave).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledOnce();
   });
 
   it("restores the value and cancels with Escape", () => {

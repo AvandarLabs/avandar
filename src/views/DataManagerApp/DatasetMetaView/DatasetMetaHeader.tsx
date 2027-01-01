@@ -75,6 +75,7 @@ function useEditableDatasetName({
   return {
     datasetName,
     onChange,
+    onCancel: clearDraft,
     isSaveDisabled: trimmedLength < 2,
     nameError:
       trimmedLength > 0 && trimmedLength < 2
@@ -107,6 +108,7 @@ export function DatasetMetaHeader(props: Readonly<Props>): ReactNode {
           value={editableName.datasetName}
           onChange={editableName.onChange}
           onSave={editableName.onSave}
+          onCancel={editableName.onCancel}
           isSaving={props.isUpdatePending}
           isSaveDisabled={editableName.isSaveDisabled}
           minRows={1}

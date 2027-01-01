@@ -13,6 +13,7 @@ export type EditableDescriptionState = {
   description: string;
   onChange: (nextDescription: string) => void;
   onSave: (newDescription: string) => void;
+  onCancel: () => void;
 };
 
 type Props = {
@@ -42,6 +43,7 @@ export function DatasetMetadataTabPanel({
           isSaving={data.isUpdatePending}
           emptyDisplayText={t`No description yet. Add one so teammates know what this dataset covers.`}
           onSave={descriptionField.onSave}
+          onCancel={descriptionField.onCancel}
         />
       </Box>
       <AppViewSection

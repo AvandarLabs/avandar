@@ -7,7 +7,9 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
  * canceled, the typed text stays, whatever loads meanwhile.
  *
  * Save with `seenDataset`, the dataset as it was when the typing began. The
- * newest one would hide that somebody else changed the same text since.
+ * newest one would hide that somebody else changed the same text since. Call
+ * `clearDraft` when the save settles and when the field cancels the edit: a
+ * draft that is left behind hides everything that loads later.
  */
 export function useDatasetFieldDraft({
   dataset,
@@ -28,9 +30,7 @@ export function useDatasetFieldDraft({
     text: draft?.text ?? dataset[field] ?? "",
     seenDataset,
     onChange: (nextText) => {
-      // Canceling puts the seen text back, and then there is nothing to keep.
-      const isUnchanged = nextText === (seenDataset[field] ?? "");
-      setDraft(isUnchanged ? undefined : { text: nextText, seenDataset });
+      setDraft({ text: nextText, seenDataset });
     },
     clearDraft: () => {
       setDraft(undefined);
