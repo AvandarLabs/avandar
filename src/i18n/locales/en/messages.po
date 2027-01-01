@@ -2849,6 +2849,14 @@ msgstr "Defaults to \"Y vs X\""
 msgid "Funnel Chart"
 msgstr "Funnel Chart"
 
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
+msgid "Someone may have changed access for {displayName} or deleted a group at "
+"the same time. Close this panel, then open it again to see what was "
+"saved."
+msgstr "Someone may have changed access for {displayName} or deleted a group at "
+"the same time. Close this panel, then open it again to see what was "
+"saved."
+
 #: src/views/IndividualManagerApp/IndividualNavbar/StatusFilter/StatusFilter.tsx
 msgid "Show every status"
 msgstr "Show every status"

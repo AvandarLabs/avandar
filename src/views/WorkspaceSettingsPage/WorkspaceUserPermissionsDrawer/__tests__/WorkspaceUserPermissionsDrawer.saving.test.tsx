@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { Permissions } from "$/models/Permissions/Permissions";
+import { MemberAccessConflictError } from "@/clients/permissions/MemberAccessConflictError";
+import { MemberAccessPermissionError } from "@/clients/permissions/MemberAccessPermissionError";
 import { WorkspaceMembershipNotFoundError } from "@/clients/permissions/WorkspaceMembershipNotFoundError";
 import { fireEvent, waitFor } from "@/test-utils";
-import { SupabaseFixtures } from "@/test-utils/__tests__/SupabaseFixtures";
 import {
   addGroupWest,
   drawerMocks,
@@ -86,14 +87,7 @@ describe("WorkspaceUserPermissionsDrawer saving", () => {
   });
 
   it("names who can help when the person saving lacks permission", async () => {
-    drawerMocks.save.mockRejectedValue(
-      SupabaseFixtures.createPostgrestError({
-        code: "42501",
-        message: "violates row-level security",
-        details: "",
-        hint: "",
-      }),
-    );
+    drawerMocks.save.mockRejectedValue(new MemberAccessPermissionError());
     renderMemberList();
     await openDrawer();
     fireEvent.click(await getSaveButton());
@@ -105,6 +99,31 @@ describe("WorkspaceUserPermissionsDrawer saving", () => {
           "You do not have permission to change access for Amara. Ask a workspace settings administrator to make this change.",
       });
     });
+  });
+
+  it("claims no failure and no missing permission when access changed during the save", async () => {
+    drawerMocks.save.mockRejectedValue(new MemberAccessConflictError());
+    renderMemberList();
+    await openDrawer();
+    fireEvent.click(await getSaveButton());
+
+    await waitFor(() => {
+      expect(drawerMocks.notifyError).toHaveBeenCalledWith({
+        title: "We could not confirm that the permissions were saved",
+        message:
+          "Someone may have changed access for Amara or deleted a group at the same time. Close this panel, then open it again to see what was saved.",
+      });
+    });
+  });
+
+  it("saves in the name of the person who is signed in", async () => {
+    drawerMocks.getCurrentUser.mockReturnValue({ id: "signed-in" });
+    renderMemberList();
+    await openDrawer();
+    await saveAndClose();
+    expect(drawerMocks.save).toHaveBeenCalledWith(
+      expect.objectContaining({ savedByUserId: "signed-in" }),
+    );
   });
 
   it("gives the next step instead of the technical text when a save fails", async () => {

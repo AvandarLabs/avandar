@@ -39,12 +39,16 @@ const mocks = vi.hoisted(() => {
     readMembers: vi.fn<() => Promise<WorkspaceMemberProfile[]>>(),
     readRole: vi.fn<() => Promise<UserAppRolesMatrix>>(),
     save: vi.fn<(params: SaveParams) => Promise<void>>(),
+    getCurrentUser: vi.fn<() => { id: string }>(),
     notifyError:
       vi.fn<(options: { title: string; message: string }) => void>(),
   };
 });
 
-/** The reads, the save and the error message, for a test to set or inspect. */
+/**
+ * The reads, the save, the signed-in person and the error message, for a test
+ * to set or inspect.
+ */
 export const drawerMocks = mocks;
 
 vi.mock(
@@ -103,9 +107,7 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
 
 vi.mock("@/hooks/users/useCurrentUser", () => {
   return {
-    useCurrentUser: () => {
-      return { id: "member" };
-    },
+    useCurrentUser: mocks.getCurrentUser,
   };
 });
 
@@ -281,6 +283,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   storedAccess.roleMatrix = Permissions.RolesMatrix.Builtins.GlobalViewer;
   storedAccess.userGroupIds = ["north"];
+  mocks.getCurrentUser.mockReturnValue({ id: AMARA.userId });
   mocks.readMembers.mockImplementation(readStoredMembers);
   mocks.readRole.mockImplementation(async () => {
     return storedAccess.roleMatrix;

@@ -1,9 +1,11 @@
 import { createWebLogger } from "@avandar/logger";
-import { PostgrestError } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it } from "vitest";
 import { Permissions } from "$/models/Permissions/Permissions";
+import { MemberAccessConflictError } from "@/clients/permissions/MemberAccessConflictError";
+import { MemberAccessPermissionError } from "@/clients/permissions/MemberAccessPermissionError";
 import { saveMemberWorkspaceRoles } from "@/clients/permissions/PermissionsClientOperations";
 import {
+  ADMIN_ID,
   database,
   dbClient,
   getGroupEntry,
@@ -16,6 +18,7 @@ import {
   storeRoleGroup,
   WORKSPACE_ID,
 } from "./memberRoleAndGroupSave.fixtures";
+import type { User } from "$/models/User/User";
 
 type SaveParams = Parameters<typeof saveMemberWorkspaceRoles>[1];
 
@@ -28,7 +31,7 @@ async function _save(options: Partial<SaveParams>): Promise<void> {
     {
       workspaceId: WORKSPACE_ID,
       userId: MEMBER_ID,
-      membershipId: `membership-${options.userId ?? MEMBER_ID}`,
+      savedByUserId: database.signedInUserId,
       targetMatrix: GlobalViewer,
       userGroupIds: ["north", "south"],
       ...options,
@@ -114,27 +117,13 @@ describe("saving a member's role and groups", () => {
       return Response.json({ message: "Server error" }, { status: 500 });
     };
     await expect(_save(changes)).rejects.toThrow("Server error");
-    const membershipAfterFailure = getMembership();
-    expect(membershipAfterFailure?.role_group_id).toBe("editors");
+    expect(getGroupEntry("north")).toBeUndefined();
     expect(getGroupEntry("west")).toBeUndefined();
 
     await _save(changes);
-    expect(getMembership()).toEqual(membershipAfterFailure);
+    expect(getMembership()?.role_group_id).toBe("editors");
     expect(getGroupEntry("south")).toEqual(keptEntry);
-    expect(getGroupEntry("north")).toBeUndefined();
     expect(getGroupEntry("west")).toBeDefined();
-  });
-
-  it("fails with the database client's own error when a group is refused", async () => {
-    database.interruptions["POST user_group_memberships"] = () => {
-      return Response.json(
-        { code: "42501", message: "permission denied" },
-        { status: 403 },
-      );
-    };
-    const saving = _save({ userGroupIds: ["north", "south", "west"] });
-    await expect(saving).rejects.toBeInstanceOf(PostgrestError);
-    await expect(saving).rejects.toMatchObject({ code: "42501" });
   });
 
   it("writes nothing for a person who is no longer a member", async () => {
@@ -185,5 +174,118 @@ describe("saving a member's role and groups", () => {
     storeRoleGroup("editors", EmptyMatrix);
     await _save({ targetMatrix: GlobalEditor });
     expect(getMembership()?.role_group_id).toBe("nothing");
+  });
+
+  it("adds a group for admins who lower their own role", async () => {
+    await _save({
+      userId: ADMIN_ID,
+      targetMatrix: GlobalViewer,
+      userGroupIds: ["west"],
+    });
+    expect(getMembership(ADMIN_ID)?.role_group_id).toBe("viewers");
+    expect(getGroupEntry("west", ADMIN_ID)).toBeDefined();
+  });
+
+  it("succeeds without a write when admins who lowered their own role save again", async () => {
+    const changes = { userId: ADMIN_ID, userGroupIds: ["west"] };
+    await _save(changes);
+    const before = structuredClone(database.tables);
+    await expect(_save(changes)).resolves.toBeUndefined();
+    expect(database.tables).toEqual(before);
+  });
+});
+
+describe("a save of a member's role and groups that cannot complete", () => {
+  it.each([
+    ["is not a settings admin", "editors"],
+    ["has no role", null],
+  ])("writes nothing when the person saving %s", async (_reason, roleGroup) => {
+    storeMembership(roleGroup, ADMIN_ID);
+    const before = structuredClone(database.tables);
+    await expect(
+      _save({ targetMatrix: GlobalEditor, userGroupIds: ["north", "west"] }),
+    ).rejects.toBeInstanceOf(MemberAccessPermissionError);
+    expect(database.tables).toEqual(before);
+  });
+
+  it("names the missing permission when the person saving left the workspace", async () => {
+    database.signedInUserId = "someone-else" as User.Id;
+    // Someone who left the workspace sees none of its members.
+    removeMember();
+    await expect(_save({})).rejects.toBeInstanceOf(MemberAccessPermissionError);
+  });
+
+  it("fails as a conflict when a chosen group was deleted", async () => {
+    database.tables.user_groups = database.tables.user_groups!.filter((row) => {
+      return row.id !== "west";
+    });
+    await expect(
+      _save({ userGroupIds: ["north", "south", "west"] }),
+    ).rejects.toBeInstanceOf(MemberAccessConflictError);
+  });
+
+  it.each([
+    [
+      "the role",
+      "PATCH workspace_memberships",
+      { targetMatrix: GlobalEditor },
+    ],
+    [
+      "a removed group",
+      "DELETE user_group_memberships",
+      { userGroupIds: ["north"] },
+    ],
+    [
+      "an added group",
+      "POST user_group_memberships",
+      { userGroupIds: ["north", "south", "west"] },
+    ],
+  ] as const)(
+    "fails as a conflict when the person saving loses permission before %s is saved",
+    async (_part, write, changes) => {
+      database.interruptions[write] = () => {
+        storeMembership("viewers", ADMIN_ID);
+        return undefined;
+      };
+      await expect(_save(changes)).rejects.toBeInstanceOf(
+        MemberAccessConflictError,
+      );
+    },
+  );
+
+  it("fails as a conflict when the chosen role group is deleted before the role is saved", async () => {
+    database.interruptions["PATCH workspace_memberships"] = () => {
+      database.tables.role_groups = database.tables.role_groups!.filter(
+        (row) => {
+          return row.id !== "editors";
+        },
+      );
+      return undefined;
+    };
+    await expect(
+      _save({ targetMatrix: GlobalEditor }),
+    ).rejects.toBeInstanceOf(MemberAccessConflictError);
+  });
+
+  it("fails as a conflict when the rights of the role group change during the save", async () => {
+    database.interruptions["PATCH workspace_memberships"] = () => {
+      storeRoleGroup("editors", EmptyMatrix);
+      return undefined;
+    };
+    await expect(
+      _save({ targetMatrix: GlobalEditor }),
+    ).rejects.toBeInstanceOf(MemberAccessConflictError);
+  });
+
+  it("leaves no group entry when the member is removed during the save", async () => {
+    database.interruptions["POST user_group_memberships"] = () => {
+      removeMember();
+      return undefined;
+    };
+    await expect(
+      _save({ userGroupIds: ["north", "south", "west"] }),
+    ).rejects.toBeInstanceOf(MemberAccessConflictError);
+    expect(getGroupEntry("west")).toBeUndefined();
+    expect(getGroupEntry("elsewhere")).toBeDefined();
   });
 });

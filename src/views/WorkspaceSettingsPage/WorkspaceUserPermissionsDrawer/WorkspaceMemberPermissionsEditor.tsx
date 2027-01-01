@@ -2,9 +2,12 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, MultiSelect, Stack, Text } from "@mantine/core";
 import { useState } from "react";
 import { Permissions } from "$/models/Permissions/Permissions";
+import { MemberAccessConflictError } from "@/clients/permissions/MemberAccessConflictError";
+import { MemberAccessPermissionError } from "@/clients/permissions/MemberAccessPermissionError";
 import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
 import { WorkspaceMembershipNotFoundError } from "@/clients/permissions/WorkspaceMembershipNotFoundError";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
+import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { Logger } from "@/utils/Logger";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { WorkspaceAppRoleMatrixForm } from "@/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm";
@@ -12,13 +15,11 @@ import type {
   BuiltinPresetType,
   UserAppRolesMatrix,
 } from "$/models/Permissions/Permissions.types";
+import type { User } from "$/models/User/User";
 import type { WorkspaceMemberProfile } from "$/models/User/UserProfile.types";
 import type { WorkspaceId } from "$/models/Workspace/Workspace.types";
 import type { UserGroupRow } from "@/clients/permissions/PermissionsClient";
 import type { Dispatch, SetStateAction } from "react";
-
-/** What Postgres answers when a person may not make a change. */
-const PERMISSION_DENIED_CODE = "42501";
 
 type Props = {
   member: WorkspaceMemberProfile;
@@ -64,10 +65,17 @@ function useSaveMemberPermissionsMutation({
         });
         return;
       }
-      if ("code" in error && error.code === PERMISSION_DENIED_CODE) {
+      if (error instanceof MemberAccessPermissionError) {
         notifyError({
           title: t`Permissions not saved`,
           message: t`You do not have permission to change access for ${displayName}. Ask a workspace settings administrator to make this change.`,
+        });
+        return;
+      }
+      if (error instanceof MemberAccessConflictError) {
+        notifyError({
+          title: t`We could not confirm that the permissions were saved`,
+          message: t`Someone may have changed access for ${displayName} or deleted a group at the same time. Close this panel, then open it again to see what was saved.`,
         });
         return;
       }
@@ -86,6 +94,7 @@ function useSaveMemberPermissionsMutation({
 
 type SubmitMemberPermissionsOptions = {
   props: Props;
+  savedByUserId: User.Id | undefined;
   isSaving: boolean;
   rolesMatrix: UserAppRolesMatrix;
   tagIds: string[];
@@ -100,8 +109,8 @@ function _submitMemberPermissions(
   }
   params.saveMember({
     workspaceId: params.props.workspaceId,
-    membershipId: params.props.member.membershipId,
     userId: params.props.member.userId,
+    savedByUserId: params.savedByUserId,
     targetMatrix: params.rolesMatrix,
     userGroupIds: params.tagIds,
   });
@@ -109,6 +118,7 @@ function _submitMemberPermissions(
 
 function useMemberPermissionsEditorState(props: Props): EditorState {
   const { initialMatrix, initialTagIds } = props;
+  const currentUser = useCurrentUser();
   const [rolesMatrix, setRolesMatrix] =
     useState<UserAppRolesMatrix>(initialMatrix);
   const [builtinPresetType, setBuiltinPresetType] = useState<BuiltinPresetType>(
@@ -138,6 +148,7 @@ function useMemberPermissionsEditorState(props: Props): EditorState {
     onSave: () => {
       _submitMemberPermissions({
         props,
+        savedByUserId: currentUser?.id,
         isSaving,
         rolesMatrix,
         tagIds,

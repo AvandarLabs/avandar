@@ -80,6 +80,50 @@ export async function getRoleGroupIdFromMatrix({
     : _createRoleGroup({ dbClient, workspaceId, targetMatrix });
 }
 
+/** The role group that a member has, and the rights that it gives now. */
+export type StoredMemberRole = {
+  roleGroupId: string | null;
+  roleMatrix: UserAppRolesMatrix;
+};
+
+/**
+ * Reads a person's stored role group and rights in one workspace, for example
+ * to show them or to check a save. Undefined when the person is not a member,
+ * or when the signed-in person left and can no longer see who is.
+ */
+export async function getStoredMemberRole({
+  dbClient,
+  workspaceId,
+  userId,
+}: Readonly<{
+  dbClient: AvaSupabaseDBClient;
+  workspaceId: Workspace.Id;
+  userId: User.Id;
+}>): Promise<StoredMemberRole | undefined> {
+  const { data: membership } = await dbClient
+    .from("workspace_memberships")
+    .select(
+      `
+      role_group_id,
+      role_groups (
+        role_group_app_roles ( app, role )
+      )
+    `,
+    )
+    .eq("workspace_id", workspaceId)
+    .eq("user_id", userId)
+    .maybeSingle()
+    .throwOnError();
+  return membership
+    ? {
+        roleGroupId: membership.role_group_id,
+        roleMatrix: Permissions.RolesMatrix.rowsToUserAppRolesMatrix(
+          membership.role_groups?.role_group_app_roles ?? [],
+        ),
+      }
+    : undefined;
+}
+
 type UserGroupMembership = {
   user_id: string;
   user_groups: { id: string; name: string; color: string };
@@ -110,7 +154,7 @@ export async function getUserGroupMembershipsFromWorkspace({
 }
 
 /** Reads the IDs of the groups that a member has in one workspace. */
-async function _getUserGroupIdsOfMember(
+export async function getMemberUserGroupIds(
   options: Readonly<{
     dbClient: AvaSupabaseDBClient;
     workspaceId: Workspace.Id;
@@ -123,13 +167,33 @@ async function _getUserGroupIdsOfMember(
   });
 }
 
-/** Whether the database refused a row because an equal one is stored. */
-function _isUniqueViolation(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    "code" in error &&
-    error.code === UNIQUE_VIOLATION_CODE
-  );
+/** What a person can reach in one workspace, as the database holds it. */
+export type StoredMemberAccess = {
+  /** Undefined when the person is not a member. */
+  role: StoredMemberRole | undefined;
+  userGroupIds: readonly string[];
+};
+
+/**
+ * Reads the role and the user groups that a person has in one workspace, for
+ * example to compare them with what someone chose in a form.
+ */
+export async function getStoredMemberAccess(
+  member: Parameters<typeof getStoredMemberRole>[0],
+): Promise<StoredMemberAccess> {
+  const [role, userGroupIds] = await Promise.all([
+    getStoredMemberRole(member),
+    getMemberUserGroupIds(member),
+  ]);
+  return { role, userGroupIds };
+}
+
+/**
+ * Whether the database answered with this error code, for example to tell a
+ * row that is already stored from a failed request.
+ */
+export function hasDatabaseErrorCode(error: unknown, code: string): boolean {
+  return error instanceof Error && "code" in error && error.code === code;
 }
 
 /**
@@ -149,7 +213,7 @@ export async function saveUserGroupMemberships({
   userId: User.Id;
   userGroupIds: readonly string[];
 }>): Promise<void> {
-  const storedGroupIds = await _getUserGroupIdsOfMember({
+  const storedGroupIds = await getMemberUserGroupIds({
     dbClient,
     workspaceId,
     userId,
@@ -179,7 +243,10 @@ export async function saveUserGroupMemberships({
     }),
   );
   results.forEach((result) => {
-    if (result.status === "rejected" && !_isUniqueViolation(result.reason)) {
+    if (
+      result.status === "rejected" &&
+      !hasDatabaseErrorCode(result.reason, UNIQUE_VIOLATION_CODE)
+    ) {
       throw result.reason;
     }
   });
