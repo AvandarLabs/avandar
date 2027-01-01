@@ -87,6 +87,51 @@ describe("loadParquetIntoDuckDb", () => {
     ]);
   });
 
+  it("drains the row count before retiring a cancelled Parquet view", async ({ onTestFinished }) => {
+    const { client, runRawQuery } = _createFakeClient();
+    const controller = new AbortController();
+    const reason = new Error("Grant revoked");
+    const countStarted = Promise.withResolvers<void>();
+    const finishCount = Promise.withResolvers<void>();
+    const events: string[] = [];
+    onTestFinished(() => {
+      finishCount.resolve();
+      DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(SPINE_TABLE_NAME);
+    });
+    const run = runRawQuery.getMockImplementation()!;
+    runRawQuery.mockImplementation(async (sql: string, options) => {
+      if (sql.includes("count(*)")) {
+        countStarted.resolve();
+        await finishCount.promise;
+        events.push("count finished");
+      }
+      if (sql.startsWith('DESCRIBE "$tableName$"')) {
+        await countStarted.promise;
+        controller.abort(reason);
+      }
+      return run(sql, options);
+    });
+    vi.mocked(client.dropTableViewAndFile).mockImplementation(async () => {
+      if (controller.signal.aborted) {
+        events.push("view retired");
+      }
+    });
+
+    const loading = loadParquetIntoDuckDb({
+      client,
+      datasetDuckDbLease: {} as DatasetDuckDbLease,
+      tableName: SPINE_TABLE_NAME,
+      blob: new Blob(),
+      signal: controller.signal,
+    });
+    const rejection = expect(loading).rejects.toBe(reason);
+    await countStarted.promise;
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    finishCount.resolve();
+    await rejection;
+    expect(events).toEqual(["count finished", "view retired"]);
+  });
+
   it("uses configured physical replacements without inspecting Parquet headers", async () => {
     const { client, runRawQuery } = _createFakeClient("amount");
     await loadParquetIntoDuckDb({

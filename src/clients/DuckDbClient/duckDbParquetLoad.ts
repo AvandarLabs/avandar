@@ -222,6 +222,7 @@ async function _createRelationViews(
 async function _getParquetLoadResult(
   options: Readonly<{
     client: DuckDbClientOperations;
+    signal?: AbortSignal;
     tableName: string;
     datasetDuckDbLease: DatasetDuckDbLease;
   }>,
@@ -276,6 +277,7 @@ async function _registerAndLoadParquet(
     options.signal?.throwIfAborted();
     return await _getParquetLoadResult({
       client,
+      signal: options.signal,
       tableName,
       datasetDuckDbLease: options.datasetDuckDbLease,
     });

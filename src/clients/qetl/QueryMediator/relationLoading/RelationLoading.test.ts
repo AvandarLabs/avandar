@@ -7,11 +7,17 @@ import { MIMEType, prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import { registerParquetFile } from "@/clients/DuckDbClient/duckDbFileRegistry";
+import { loadParquetIntoDuckDb } from "@/clients/DuckDbClient/duckDbParquetLoad";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { RelationLoading } from "@/clients/qetl/QueryMediator/relationLoading/RelationLoading";
 import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import type {
+  DuckDbClientOperations,
+  RawQueryOptions,
+} from "@/clients/DuckDbClient/duckDbClientOperations";
 import type {
   QetlRunQuery,
   RelationSource,
@@ -31,6 +37,10 @@ const { getWrapperForRefMock, loadParquetMock } = vi.hoisted(() => {
 
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
   return { DuckDbClient: { loadParquet: loadParquetMock } };
+});
+
+vi.mock("@/clients/DuckDbClient/duckDbFileRegistry", () => {
+  return { registerParquetFile: vi.fn(async () => {}) };
 });
 
 vi.mock("@/clients/qetl/RelationRegistry/RelationRegistry", () => {
@@ -82,6 +92,118 @@ describe("RelationLoading.loadRelationBytes", () => {
     vi.clearAllMocks();
     QueryableRelationColumns.clear();
     loadParquetMock.mockResolvedValue({});
+  });
+
+  it("keeps the new grant's table usable after a cancelled relation load", async ({ onTestFinished }) => {
+    const otherDatasetId = "aaaaaaaa-4444-4444-8444-aaaaaaaaaaaa" as Dataset.Id;
+    const controller = new AbortController();
+    const reason = new Error("Grant revoked");
+    const pausedRegistration = Promise.withResolvers<void>();
+    const otherRegistration = Promise.withResolvers<void>();
+    const finishPausedRegistration = Promise.withResolvers<void>();
+    const otherCleanup = Promise.withResolvers<void>();
+    const oldBlob = new Blob(["old grant"]);
+    const freshBlob = new Blob(["new grant"]);
+    const registeredFiles = new Map<string, Blob>();
+    const views = new Map<string, Blob>();
+    const events: string[] = [];
+    const register = vi.mocked(registerParquetFile);
+    onTestFinished(() => {
+      finishPausedRegistration.resolve();
+      register.mockReset();
+      DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(DATASET_ID);
+      DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(otherDatasetId);
+    });
+    register.mockImplementation(async ({ blob, tableName }) => {
+      if (blob === oldBlob && tableName === DATASET_ID) {
+        pausedRegistration.resolve();
+        await finishPausedRegistration.promise;
+      }
+      if (tableName === otherDatasetId) {
+        otherRegistration.resolve();
+        await Promise.resolve();
+        controller.abort(reason);
+      }
+      registeredFiles.set(tableName, blob);
+    });
+    const client = createPartialDoubleForTest<DuckDbClientOperations>({
+      closeConnection: async () => {},
+      connect: async () => ({ query: async () => {} }),
+      getDb: async () => ({}),
+      dropTableViewAndFile: async ({ tableOrViewName }: { tableOrViewName: string }) => {
+        if (registeredFiles.get(tableOrViewName) === oldBlob && controller.signal.aborted) {
+          if (tableOrViewName === otherDatasetId) {
+            otherCleanup.resolve();
+          } else {
+            events.push("cancelled load cleaned up");
+          }
+        }
+        views.delete(tableOrViewName);
+        registeredFiles.delete(tableOrViewName);
+      },
+      runRawQuery: async (sql: string, options: RawQueryOptions) => {
+        if (sql.startsWith('CREATE VIEW IF NOT EXISTS "$tableName$"')) {
+          const tableName = String(options.params?.tableName);
+          const blob = registeredFiles.get(tableName);
+          if (blob) {
+            views.set(tableName, blob);
+          }
+        }
+        return { data: [{ count: 1n }] };
+      },
+    });
+    loadParquetMock.mockImplementation((options: Parameters<typeof loadParquetIntoDuckDb>[0]) => {
+      return loadParquetIntoDuckDb({ ...options, client });
+    });
+    const loadOptions = {
+      columnReplacements: undefined,
+      principalKey: PRINCIPAL_KEY,
+      relationCache: createInMemoryRelationCache(),
+      relationsToStore: [],
+    };
+    const oldRelation = {
+      datasetId: DATASET_ID,
+      parquetBlob: oldBlob,
+      columns: "all",
+      staleAt: undefined,
+    } as const;
+    const oldLoad = DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
+      datasetIds: [DATASET_ID, otherDatasetId],
+      operation: async (lease) => {
+        await RelationLoading.loadRelationBytes({
+          ...loadOptions,
+          datasetDuckDbLease: lease,
+          signal: controller.signal,
+          relations: [oldRelation, { ...oldRelation, datasetId: otherDatasetId }],
+        });
+      },
+    });
+    const oldRejection = expect(oldLoad).rejects.toBe(reason);
+    await Promise.all([pausedRegistration.promise, otherRegistration.promise]);
+    const freshLoad = DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
+      datasetIds: [DATASET_ID],
+      operation: async (lease) => {
+        events.push("new grant started");
+        await RelationLoading.loadRelationBytes({
+          ...loadOptions,
+          datasetDuckDbLease: lease,
+          signal: new AbortController().signal,
+          relations: [{ ...oldRelation, parquetBlob: freshBlob }],
+        });
+      },
+    });
+    await otherCleanup.promise;
+    // Give the queued grant a turn while the first registration is paused.
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    finishPausedRegistration.resolve();
+    await Promise.all([oldRejection, freshLoad]);
+
+    expect(events).toEqual(["cancelled load cleaned up", "new grant started"]);
+    expect(views.get(DATASET_ID)).toBe(freshBlob);
+    expect(() => {
+      DatasetDuckDbCoordinator.assertWorkspaceDatasetTables([DATASET_ID]);
+    }).not.toThrow();
+    expect(QueryableRelationColumns.getColumns(DATASET_ID)).toBe("all");
   });
 
   it("never records a cancelled relation as queryable", async ({ onTestFinished }) => {

@@ -87,6 +87,7 @@ export async function dropDuckDbTableViewAndFile(
 export async function getLoadedDuckDbTableShape(
   options: Readonly<{
     client: DuckDbClientOperations;
+    signal?: AbortSignal;
     tableName: string;
     datasetDuckDbLease: DatasetDuckDbLease;
   }>,
@@ -96,7 +97,7 @@ export async function getLoadedDuckDbTableShape(
     datasetDuckDbLease: options.datasetDuckDbLease,
     [TRUSTED_INTERNAL_SQL]: true,
   } as const;
-  const [schemaResult, countResult] = await Promise.all([
+  const reads = [
     options.client.runRawQuery<DuckDbColumnSchema>(
       `DESCRIBE "$tableName$"`,
       queryOptions,
@@ -105,7 +106,17 @@ export async function getLoadedDuckDbTableShape(
       `SELECT count(*) as count FROM "$tableName$"`,
       queryOptions,
     ),
-  ]);
+  ] as const;
+  const [schemaResult, countResult] = await Promise.all(reads).catch(
+    async (error: unknown) => {
+      if (options.signal) {
+        // Keep the view available until both started reads have finished.
+        await Promise.allSettled(reads);
+        options.signal.throwIfAborted();
+      }
+      throw error;
+    },
+  );
   return {
     columns: schemaResult.data,
     rowCount: Number(countResult.data[0]?.count ?? 0),

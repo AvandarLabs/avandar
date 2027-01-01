@@ -1,4 +1,4 @@
-import { makeIdLookupRecord, promiseMap } from "@avandar/utils";
+import { makeIdLookupRecord } from "@avandar/utils";
 import { unionColumnSets } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
@@ -215,7 +215,7 @@ async function _loadRelationBytes(
   options: Readonly<LoadRelationBytesOptions>,
 ): Promise<void> {
   await writeStoredRelationBytes({ ...options, logger: _relationLogger });
-  await promiseMap(options.relations, async (relation) => {
+  const loads = options.relations.map(async (relation) => {
     options.signal?.throwIfAborted();
     const replacements =
       options.columnReplacements?.replacementsByDatasetId[relation.datasetId] ??
@@ -256,6 +256,16 @@ async function _loadRelationBytes(
       }),
     });
   });
+  try {
+    await Promise.all(loads);
+  } catch (error) {
+    if (options.signal) {
+      // All started loads must finish cleanup under this lease.
+      await Promise.allSettled(loads);
+      options.signal.throwIfAborted();
+    }
+    throw error;
+  }
 }
 
 /** Probes the storage cache, fetches misses, then loads bytes for a query. */
