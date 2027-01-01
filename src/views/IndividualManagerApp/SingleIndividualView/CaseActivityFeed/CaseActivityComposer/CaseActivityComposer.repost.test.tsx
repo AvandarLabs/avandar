@@ -139,6 +139,31 @@ describe("CaseActivityComposer when an update is posted again", () => {
   });
 
   it.each([
+    { what: "a divider line", content: { type: "horizontalRule" } },
+    { what: "spaces", content: { type: "text", text: "   " } },
+    { what: "a line break", content: { type: "hardBreak" } },
+  ])(
+    "posts an update of only $what once after a lost answer and a reload",
+    async ({ content }) => {
+      const insert = spyOnInsert().mockRejectedValueOnce(
+        new Error("lost answer"),
+      );
+      const { unmount } = render(COMPOSER, { wrapper: wrapper });
+      act(() => {
+        getEditor().commands.insertContentAt(1, content);
+      });
+      const firstAttempt = await postAndSettle(insert);
+      unmount();
+
+      insert.mockResolvedValue({} as Comment.T);
+      render(COMPOSER, { wrapper: wrapper });
+      expect(await postAndSettle(insert)).toEqual(firstAttempt);
+      expect(screen.getByRole("button", { name: "Post" })).toBeDisabled();
+      expect(readDraftText("u1")).toBeUndefined();
+    },
+  );
+
+  it.each([
     {
       reason: "deleted",
       answerRepeat: async () => {

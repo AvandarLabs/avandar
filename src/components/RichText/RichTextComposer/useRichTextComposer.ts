@@ -8,11 +8,12 @@ import {
 } from "$/models/RichTextDocument/RichTextDocument";
 import { createRichTextExtensions } from "@/components/RichText/createRichTextExtensions";
 import { createMentionMenuSuggestion } from "@/components/RichText/MentionMenu/createMentionMenuSuggestion";
+import { useIsMounted } from "@/lib/hooks/state/useIsMounted";
 import { isSameStoredValue } from "@/lib/utils/objects/isSameStoredValue";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
 import type { MentionCandidate } from "@/components/RichText/UserMention/filterMentionCandidates";
 import type { Editor } from "@tiptap/core";
-import type { MutableRefObject } from "react";
+import type { MutableRefObject, RefObject } from "react";
 
 /** Resolves a mentioned workspace member ID to its display name. */
 type MembersLookup = {
@@ -120,6 +121,7 @@ function useComposerExtensions(options: {
 type RunSaveDocumentOptions = {
   editor: Editor;
   membersLookup: MembersLookup;
+  isMountedRef: Readonly<RefObject<boolean>>;
   isSavingRef: MutableRefObject<boolean>;
   setIsSaving: (isSaving: boolean) => void;
   setHasDisallowedLink: (hasDisallowedLink: boolean) => void;
@@ -151,7 +153,9 @@ function _runSaveDocument(options: RunSaveDocumentOptions): void {
     .then((didSave) => {
       isSavingRef.current = false;
       setIsSaving(false);
-      if (editor.isDestroyed) {
+      // The editor lives on for a moment after the box closed. Emptying it then
+      // would report a change, which can replace what the next box has saved.
+      if (!options.isMountedRef.current || editor.isDestroyed) {
         return;
       }
       editor.setEditable(true, false);
@@ -287,12 +291,14 @@ function _getComposerSubmitFlags({
 /** What is known about saving the box's text. */
 function useSaveState(): Pick<
   RunSaveDocumentOptions,
-  "isSavingRef" | "setIsSaving" | "setHasDisallowedLink"
+  "isMountedRef" | "isSavingRef" | "setIsSaving" | "setHasDisallowedLink"
 > & { isSaving: boolean; hasDisallowedLink: boolean } {
+  const isMountedRef = useIsMounted();
   const isSavingRef = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
   const [hasDisallowedLink, setHasDisallowedLink] = useState(false);
   return {
+    isMountedRef,
     isSavingRef,
     isSaving,
     setIsSaving,

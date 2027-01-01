@@ -298,6 +298,32 @@ describe("CaseActivityComposer when its box is opened again during a post", () =
     expect(notifyError).not.toHaveBeenCalled();
   });
 
+  it("keeps the next box's text when the answer comes as the first box closes", async () => {
+    post = Promise.withResolvers<Comment.T>();
+    insert = spyOnInsert()
+      .mockReturnValueOnce(post.promise)
+      .mockRejectedValue(new Error("lost answer"));
+    const { unmount } = render(COMPOSER, { wrapper: wrapper });
+    typeInBox("Called the clinic");
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() => {
+      expect(insert).toHaveBeenCalledTimes(1);
+    });
+    unmount();
+    await act(async () => {
+      post.resolve({} as Comment.T);
+    });
+    render(COMPOSER, { wrapper: wrapper });
+    typeInBox("No answer");
+    await postAndSettle(insert);
+    // Longer than the delay after which a box stores what it holds.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 450);
+    });
+
+    expect(readDraftText("u1")).toBe("No answer");
+  });
+
   it.each([
     {
       whose: "another person",

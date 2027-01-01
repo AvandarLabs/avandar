@@ -110,6 +110,18 @@ function _hasText(draft: StoredCaseActivityDraft): boolean {
   return richTextToPlainText(draft.document) !== "";
 }
 
+/**
+ * Tells whether the member emptied the box. An update can have no text, for
+ * example only a divider line, so what was sent last is never an emptied box.
+ */
+function _isEmptied(draft: StoredCaseActivityDraft): boolean {
+  const { document, attempt } = draft;
+  return (
+    !_hasText(draft) &&
+    !isSameStoredValue({ left: document, right: attempt?.body })
+  );
+}
+
 function _isWorthKeeping(
   draft: StoredCaseActivityDraft | undefined,
 ): draft is StoredCaseActivityDraft {
@@ -176,7 +188,7 @@ export function forgetEmptiedCaseActivityDraft(
 ): void {
   void LocalRecordCaches.remove(_getAddress(scope), (stored) => {
     const draft = _parseDraft(stored);
-    return draft !== undefined && !_hasText(draft);
+    return draft !== undefined && _isEmptied(draft);
   });
 }
 
