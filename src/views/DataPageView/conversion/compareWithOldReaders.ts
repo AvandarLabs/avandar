@@ -147,6 +147,26 @@ function _inLegacyReadingOrder(config: unknown): unknown {
   return { root, content, zones };
 }
 
+/** Gives the upgraded walk the stored order of each block's slots. */
+function _withStoredKeyOrder(stored: unknown, upgraded: unknown): unknown {
+  if (Array.isArray(stored) && Array.isArray(upgraded)) {
+    return upgraded.map((item: unknown, index) => {
+      return _withStoredKeyOrder(stored[index], item);
+    });
+  }
+  if (!isPlainObject(stored) || !isPlainObject(upgraded)) {
+    return upgraded;
+  }
+  const keys = new Set([...Object.keys(stored), ...Object.keys(upgraded)]);
+  return Object.fromEntries(
+    [...keys].flatMap((key) => {
+      return Object.hasOwn(upgraded, key)
+        ? [[key, _withStoredKeyOrder(stored[key], upgraded[key])]]
+        : [];
+    }),
+  );
+}
+
 function _getEmptiedChartIds({
   charts,
   changes,
@@ -196,7 +216,12 @@ function _readLegacyNodes(config: unknown) {
   const upgraded = upgradeStoredConfig(config);
   const upgradedNodes =
     upgraded.status === "ready"
-      ? collectDataVizNodes(_inLegacyReadingOrder(upgraded.page))
+      ? collectDataVizNodes(
+          _withStoredKeyOrder(
+            orderedConfig,
+            _inLegacyReadingOrder(upgraded.page),
+          ),
+        )
       : oldNodes;
   return { orderedConfig, oldNodes, upgradedNodes };
 }

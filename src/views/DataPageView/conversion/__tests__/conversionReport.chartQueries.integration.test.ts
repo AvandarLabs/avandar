@@ -6,9 +6,153 @@ import { convertAvaPageConfig } from "../convertAvaPageConfig";
 import {
   DATASET_ID,
   makeChart,
+  makeColumns,
   makeConfig,
   makeFilter,
 } from "../fixtures/makeAvaPageConfigs";
+
+const RIGHT_DATASET_ID = "00000000-0000-4000-8000-000000000002";
+const LEFT_SQL = `SELECT county FROM "${DATASET_ID}"`;
+const RIGHT_SQL = `SELECT county FROM "${RIGHT_DATASET_ID}"`;
+const COLUMN_FIELDS = {
+  datasets: { [DATASET_ID]: ["county"], [RIGHT_DATASET_ID]: ["county"] },
+  caseTypes: {},
+};
+
+it.for([undefined, 1, 2, 3, 4, 5])(
+  "compares each chart query to its own column on a version %s page",
+  (version) => {
+    const makeColumnChart = (id: string, rawSql: string) => {
+      return version === undefined
+        ? { type: "DataViz", props: { id, prompt: "County", sql: rawSql } }
+        : makeChart({ id, version: 0, rawSql });
+    };
+    const config = makeConfig({
+      version,
+      content: [
+        makeColumns({
+          col1: [makeColumnChart("z-left", LEFT_SQL)],
+          col2: [makeColumnChart("a-right", RIGHT_SQL)],
+        }),
+      ],
+    });
+    const fields = COLUMN_FIELDS;
+    const result = convertAvaPageConfig({ config, name: "Page", fields });
+    assert(result.status === "converted");
+    expect(compareWithOldReaders({ config, ...result, fields })).toEqual([]);
+
+    const exchanged = DataPageDocument.mapBlocks(result.document, (block) => {
+      return block.type === "gadget" && block.kind === "chart"
+        ? {
+            ...block,
+            settings: {
+              query: { sql: block.id === "z-left" ? RIGHT_SQL : LEFT_SQL },
+            },
+          }
+        : block;
+    });
+    expect(
+      compareWithOldReaders({
+        config,
+        ...result,
+        fields,
+        document: exchanged,
+      }),
+    ).toEqual([
+      `Missing dataset ${DATASET_ID} in chart z-left`,
+      `Unexpected dataset ${RIGHT_DATASET_ID} in chart z-left`,
+      `Missing dataset ${RIGHT_DATASET_ID} in chart a-right`,
+      `Unexpected dataset ${DATASET_ID} in chart a-right`,
+    ]);
+  },
+);
+
+it("compares local filters against their own chart's dataset", () => {
+  const localFilters = [
+    {
+      id: "local-county",
+      columnName: "county",
+      label: "County",
+      mode: "select_single",
+      defaultValue: "",
+    },
+  ];
+  const config = makeConfig({
+    version: 4,
+    content: [
+      makeColumns({
+        col1: [
+          makeChart({ id: "left", version: 0, rawSql: LEFT_SQL, localFilters }),
+        ],
+        col2: [
+          makeChart({ id: "right", version: 0, rawSql: RIGHT_SQL, localFilters }),
+        ],
+      }),
+    ],
+  });
+  const fields = COLUMN_FIELDS;
+  const result = convertAvaPageConfig({ config, name: "Page", fields });
+  assert(result.status === "converted");
+  expect(compareWithOldReaders({ config, ...result, fields })).toEqual([]);
+
+  const wrongTarget = DataPageDocument.mapBlocks(result.document, (block) => {
+    return block.type === "gadget" && block.id === "right"
+      ? {
+          ...block,
+          ownFilters: block.ownFilters?.map((filter) => {
+            return {
+              ...filter,
+              targets: [{ datasetId: DATASET_ID, columnName: "county" }],
+            };
+          }),
+        }
+      : block;
+  });
+  expect(
+    compareWithOldReaders({ config, ...result, fields, document: wrongTarget }),
+  ).toEqual(["Missing filter field county (local local-county on right)"]);
+});
+
+it("keeps visible chart occurrences distinct from a detached chart with the same ID", () => {
+  const detachedDataset = "00000000-0000-4000-8000-000000000003";
+  const { root, content } = makeConfig({
+    version: 4,
+    content: [
+      makeColumns({
+        col1: [makeChart({ id: "shared", version: 0, rawSql: LEFT_SQL })],
+        col2: [makeChart({ id: "shared", version: 0, rawSql: RIGHT_SQL })],
+      }),
+    ],
+  });
+  const config = {
+    root,
+    zones: {
+      detached: [
+        makeChart({
+          id: "shared",
+          version: 0,
+          rawSql: `SELECT county FROM "${detachedDataset}"`,
+        }),
+      ],
+    },
+    content,
+  };
+  const fields = {
+    ...COLUMN_FIELDS,
+    datasets: { ...COLUMN_FIELDS.datasets, [detachedDataset]: ["county"] },
+  };
+  const result = convertAvaPageConfig({ config, name: "Page", fields });
+  assert(result.status === "converted");
+  expect(compareWithOldReaders({ config, ...result, fields })).toEqual([]);
+
+  const document = DataPageDocument.filterBlocks(result.document, (block) => {
+    return block.type !== "gadget" || block.id !== "shared";
+  });
+  expect(compareWithOldReaders({ config, ...result, fields, document })).toEqual([
+    "Missing chart shared",
+    `Missing dataset ${DATASET_ID} in chart shared`,
+  ]);
+});
 
 it.for(["content first", "zones first"])(
   "pairs visible chart queries and filter fields with $0",
