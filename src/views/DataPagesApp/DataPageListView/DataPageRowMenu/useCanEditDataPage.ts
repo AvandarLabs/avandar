@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { createServerApiClient } from "$/ServerApiClient/createServerApiClient";
+import { Permissions } from "$/models/Permissions/Permissions";
+import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
 import { UserClient } from "@/clients/UserClient";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
+import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
 import { Logger } from "@/utils/Logger";
 import type { DataPageRow } from "../makeDataPageRows/makeDataPageRows";
@@ -12,9 +15,29 @@ type Permissions = {
 };
 
 type MenuPermissions = Permissions & {
+  canCreate: boolean;
   isChecking: boolean;
   isUnavailable: boolean;
 };
+
+function useCanCreate(active: boolean): boolean {
+  const userId = useCurrentUser()?.id;
+  const { id: workspaceId, ownerId } = useCurrentWorkspace();
+  const owner = userId !== undefined && ownerId === userId;
+  const [, , roles] = PermissionsClient.useGetMemberAppRoles({
+    workspaceId,
+    userId,
+    // A workspace admin can change the member's role between menu openings.
+    useQueryOptions: { enabled: active && !!userId && !owner, staleTime: 0 },
+  });
+  if (owner || !roles.isSuccess || roles.fetchStatus !== "idle") {
+    return owner;
+  }
+  return Permissions.rolesMatrixHasPermission({
+    roles: roles.data,
+    permissionKey: "data_pages__can_edit_data_page",
+  });
+}
 
 /** Gives DataPageRowMenu the edit and copy permissions for an open row menu. */
 export function useCanEditDataPage(
@@ -23,8 +46,8 @@ export function useCanEditDataPage(
   const { row, isOpen } = options;
   const accountId = useCurrentUser()?.id;
   const isOnline = useIsOnline();
-  const { id: dataPageId } = row.dataPage;
-  const known = row.isKnownToBeEditable;
+  const canCreate = useCanCreate(isOpen && isOnline);
+  const { dataPage: { id: dataPageId }, isKnownToBeEditable: known } = row;
   const permission = useQuery({
     queryKey: ["data-page-row-permissions", dataPageId, accountId],
     enabled: isOpen && isOnline && !known && accountId !== undefined,
@@ -58,9 +81,9 @@ export function useCanEditDataPage(
 
   return {
     canEdit: known || permission.data?.canEdit === true,
-    canCopy: known || permission.data?.canCopy === true,
+    canCopy: canCreate && (known || permission.data?.canCopy === true),
+    canCreate,
     isChecking: isOnline && !known && permission.isFetching,
-    isUnavailable:
-      !isOnline || (!known && (accountId === undefined || permission.isError)),
+    isUnavailable: !isOnline || (!known && (!accountId || permission.isError)),
   };
 }

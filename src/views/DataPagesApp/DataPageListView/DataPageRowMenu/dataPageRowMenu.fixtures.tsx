@@ -3,15 +3,18 @@ import { notifications } from "@mantine/notifications";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, vi } from "vitest";
 import * as serverApi from "$/ServerApiClient/createServerApiClient";
+import { Permissions } from "$/models/Permissions/Permissions";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import * as pageTypeClient from "@/clients/dataPages/changeDataPageType/changeDataPageType";
 import * as storedCopy from "@/clients/dataPages/drafts/copyStoredDataPage/copyStoredDataPage";
+import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
 import { UserClient } from "@/clients/UserClient";
 import { fireEvent, render, screen } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
 import { DataPageTable } from "../DataPageTable/DataPageTable";
 import type { DataPage } from "$/models/DataPage/DataPage";
+import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { DataPageListSearch } from "../DataPageListSearch";
@@ -86,9 +89,12 @@ const mocks = vi.hoisted(() => {
   return {
     accountId: "author",
     hasDraftGrant: vi.fn(),
+    getMemberRoles: vi.fn<() => Promise<UserAppRolesMatrix>>(),
     navigate: vi.fn(),
     online: true,
     platform: "web",
+    canCreateDataPage: true,
+    workspaceOwnerId: "another-account",
   };
 });
 
@@ -134,6 +140,24 @@ vi.mock("@/hooks/users/useCurrentUser", () => {
   };
 });
 
+vi.mock(
+  "@/clients/permissions/PermissionsClientOperations",
+  async (original) => {
+    const operations = await original<
+      typeof import("@/clients/permissions/PermissionsClientOperations")
+    >();
+    return { ...operations, getMemberAppRoles: mocks.getMemberRoles };
+  },
+);
+
+vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
+  return {
+    useCurrentWorkspace: () => {
+      return { id: WORKSPACE, ownerId: mocks.workspaceOwnerId };
+    },
+  };
+});
+
 vi.mock("@/hooks/usePlatformInfo/usePlatformInfo", () => {
   return {
     usePlatformInfo: () => {
@@ -150,12 +174,25 @@ vi.mock("@/lib/hooks/browser/useIsOnline/useIsOnline", () => {
   };
 });
 
+/** A role matrix with the data-page role under test. */
+export function makeDataPageRoles(canCreate: boolean): UserAppRolesMatrix {
+  return {
+    ...Permissions.RolesMatrix.Builtins.EmptyMatrix,
+    data_pages: canCreate ? "editor" : "viewer",
+  };
+}
+
 beforeEach(() => {
   mocks.accountId = ACCOUNT;
   mocks.online = true;
   mocks.platform = "web";
+  mocks.canCreateDataPage = true;
+  mocks.workspaceOwnerId = OTHER_ACCOUNT;
   mocks.navigate.mockReset().mockResolvedValue(undefined);
   mocks.hasDraftGrant.mockReset().mockResolvedValue(true);
+  mocks.getMemberRoles.mockReset().mockImplementation(async () => {
+    return makeDataPageRoles(mocks.canCreateDataPage);
+  });
   vi.spyOn(UserClient, "canAccessResource").mockResolvedValue(true);
   vi.spyOn(serverApi, "createServerApiClient").mockReturnValue(
     createPartialDoubleForTest<
@@ -216,6 +253,13 @@ export function renderList({
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 6 * 60_000 } },
   });
+  client.setQueryData(
+    PermissionsClient.QueryKeys.getMemberAppRoles({
+      workspaceId: WORKSPACE,
+      userId: mocks.accountId as User.Id,
+    }),
+    makeDataPageRoles(mocks.canCreateDataPage),
+  );
   const makeTable = (pages: DataPageRow[]): ReactElement => {
     return _makeTable({ pages, search });
   };

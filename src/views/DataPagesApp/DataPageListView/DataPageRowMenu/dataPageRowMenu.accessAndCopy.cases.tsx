@@ -7,6 +7,7 @@ import { UserClient } from "@/clients/UserClient";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import {
   ACCOUNT,
+  OWN_ROW,
   OTHER_ACCOUNT,
   WORKSPACE,
   PAGE,
@@ -76,6 +77,40 @@ it.each([
     );
   },
 );
+
+it.each([
+  { source: "owned", row: OWN_ROW },
+  { source: "shared", row: SHARED_ROW },
+])(
+  "keeps Change type without Copy for a $source page when creation is denied",
+  async ({ row }) => {
+    mocks.canCreateDataPage = false;
+    const { trigger } = renderList({ rows: [row] });
+    await openMenu(trigger);
+
+    await waitFor(() => {
+      return expect(
+        screen.getByRole("menuitem", { name: "Change type" }),
+      ).toBeEnabled();
+    });
+    expect(
+      screen.queryByRole("menuitem", { name: "Make a copy" }),
+    ).not.toBeInTheDocument();
+  },
+);
+
+it("allows a workspace owner to copy an editable page without a separate app role", async () => {
+  mocks.canCreateDataPage = false;
+  mocks.workspaceOwnerId = ACCOUNT;
+  const { trigger } = renderList({ rows: [SHARED_ROW] });
+  await openMenu(trigger);
+
+  await waitFor(() => {
+    return expect(
+      screen.getByRole("menuitem", { name: "Make a copy" }),
+    ).toBeEnabled();
+  });
+});
 
 it("keeps the reader link usable offline and disables the write actions", async () => {
   mocks.online = false;

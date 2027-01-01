@@ -49,6 +49,14 @@ vi.mock("@/hooks/users/useCurrentUser", () => {
   };
 });
 
+vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
+  return {
+    useCurrentWorkspace: () => {
+      return { id: "workspace", ownerId: "workspace-owner" };
+    },
+  };
+});
+
 function renderTable(table: ReactElement) {
   const client = new QueryClient();
   return render(table, {
