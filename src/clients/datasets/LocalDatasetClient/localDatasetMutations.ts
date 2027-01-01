@@ -283,17 +283,18 @@ function _makeResumeImport(
 function _makeDropLocalDataset(
   context: Readonly<LocalDatasetMutationContext>,
 ): LocalDatasetMutationRecord["dropLocalDataset"] {
-  return async (params) => {
+  return async ({ datasetId, datasetDuckDbLease }) => {
     const logger = context.logger.appendName("dropLocalDataset");
-    const { retainedOriginal } = await dropLocalDatasetData(params.datasetId);
+    const { retainedOriginal } = await dropLocalDatasetData(datasetId);
     logger.log(
       retainedOriginal
         ? "Dropped local dataset's derived data, keeping its retained original"
         : "Dropping local dataset",
-      params,
+      { datasetId },
     );
     await DuckDbClient.dropTableViewAndFile({
-      tableOrViewName: params.datasetId,
+      tableOrViewName: datasetId,
+      datasetDuckDbLease,
     });
   };
 }

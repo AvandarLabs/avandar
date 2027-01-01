@@ -31,6 +31,7 @@ import { LOCATED_PRINCIPAL_KEY } from "@/clients/qetl/QueryMediator/__tests__/da
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { User } from "$/models/User/User";
 import type { NodeDuckDbHarness } from "@/clients/__tests__/locationRefresh.executed.fixtures";
 import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
@@ -295,6 +296,47 @@ it("rebuilds a stored copy that does not say which sources it read", async () =>
       const rows = await read();
       expect(rows).toHaveLength(2);
       expect(rows[0]).toMatchObject({ row_id: 1, city: "Bogota" });
+    },
+  });
+});
+
+/** 10,000 matches, of which the uploads' rows use only `match`. */
+function _makeManyMatches(match: GeocodedAddress.T): GeocodedAddress.T[] {
+  const others = Array.from({ length: 9_999 }, (_unused, index) => {
+    return makeMatch({
+      id: `99999999-9999-4999-8999-${String(index).padStart(12, "0")}` as GeocodedAddress.Id,
+      addressKey: `${index} other st, bogota`,
+      updatedAt: "2026-12-31T12:00:00.000Z",
+    });
+  });
+  return [match, ...others];
+}
+
+it("describes 10,000 matches in under 1 KB and still follows an edit to one", async () => {
+  await _withSavedQuery({
+    datasetId: QUERY_ID,
+    tier: "storage",
+    run: async ({ countSavedQueryRuns, read, relationCache }) => {
+      const write = vi.spyOn(relationCache, "write");
+      await publishLocations({
+        datasetId: UPLOAD_ID,
+        matches: _makeManyMatches(makeMatch()),
+      });
+      expect((await read())[0]).toMatchObject(LOCATED_ROW);
+      const sources = write.mock.calls.flat().flatMap((stored) => {
+        return stored.locationSources ?? [];
+      });
+      expect(sources).toHaveLength(1);
+      expect(JSON.stringify(sources).length).toBeLessThan(1_000);
+      const runsWhenLocated = countSavedQueryRuns();
+      await read();
+      expect(countSavedQueryRuns()).toBe(runsWhenLocated);
+
+      await publishLocations({
+        datasetId: UPLOAD_ID,
+        matches: _makeManyMatches(makeEditedMatch(UPLOAD_ID)),
+      });
+      expect((await read())[0]).toMatchObject(EDITED_ROW);
     },
   });
 });

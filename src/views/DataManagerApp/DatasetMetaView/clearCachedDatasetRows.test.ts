@@ -89,7 +89,9 @@ describe("clearCachedDatasetRows", () => {
       ],
       PRINCIPAL,
     );
-    expect(dropLocalDatasetMock).toHaveBeenCalledWith({ datasetId: LINKED_ID });
+    expect(dropLocalDatasetMock).toHaveBeenCalledWith(
+      expect.objectContaining({ datasetId: LINKED_ID }),
+    );
   });
 
   it("clears the combined datasets of every crosswalk that stacks the dataset", async () => {
@@ -117,9 +119,9 @@ describe("clearCachedDatasetRows", () => {
       ],
       PRINCIPAL,
     );
-    expect(dropLocalDatasetMock).toHaveBeenCalledWith({
-      datasetId: COMBINED_ID,
-    });
+    expect(dropLocalDatasetMock).toHaveBeenCalledWith(
+      expect.objectContaining({ datasetId: COMBINED_ID }),
+    );
   });
 
   it("finds a crosswalk a dataset joined since the last refresh", async () => {
@@ -161,6 +163,8 @@ describe("clearCachedDatasetRows", () => {
       [{ kind: "dataset", id: SHEET_ID }],
       PRINCIPAL,
     );
-    expect(dropLocalDatasetMock).toHaveBeenCalledWith({ datasetId: SHEET_ID });
+    expect(dropLocalDatasetMock).toHaveBeenCalledWith(
+      expect.objectContaining({ datasetId: SHEET_ID }),
+    );
   });
 });

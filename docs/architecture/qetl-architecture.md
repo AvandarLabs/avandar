@@ -69,7 +69,7 @@ loading entirely; they only see tables already resident in the tab.
 | `ava_raw_<id>` | A third view over a dataset's Parquet file with its renames and casts over stored columns only, and neither dictionary conversions nor joined location columns: the values as stored, which profiling and the apply flow read |
 | `ava_geo_<id>` | Private DuckDB base table (`getLocationLookupTableName`) with fixed schema `(address_key VARCHAR, latitude DOUBLE, longitude DOUBLE, location_match VARCHAR)` holding a dataset's deduplicated found locations during load. Deliberately unknown to `RelationRef.fromTableName` and `DuckDbSqlAnalyzer` so user and public SQL can never inspect, read, or mutate it |
 | `LocationReadScope` / `LocationReadScopeTicket` | Process-wide session, workspace, and dataset epoch tracker (`LocationReadScope.ts`) that issues immutable per-dataset tickets `(userId, workspaceId, datasetId, sessionGeneration, datasetEpoch, platform)` and synchronously revokes caches, mediators, and DuckDB views on auth or access changes |
-| `LocationProjectionKey` | Composed projection key (`ava-location-projection:...`) combining the base replacement key, scope tuple, binding revision, PII-free found-location stamp (`LocationLookup.buildStamp`), and load state (`joined`, `unjoined`, `missing-inputs`, `unread-settings`, `broken`, `unread-rows`). Confirmed `unbound` datasets keep their plain base key unchanged |
+| `LocationProjectionKey` | Composed projection key (`ava-location-projection:...`) combining the base replacement key, scope tuple, binding revision, PII-free found-location stamp (the digest of `LocationLookup.buildStamp`), and load state (`joined`, `unjoined`, `missing-inputs`, `unread-settings`, `broken`, `unread-rows`). Confirmed `unbound` datasets keep their plain base key unchanged |
 | trusted internal SQL | SQL the DuckDB client or QETL builds itself (loaders, CSV sniffing, projection, concept views, `ava_geo_` lookup statements), marked with the `TRUSTED_INTERNAL_SQL` symbol so `runRawQuery` accepts it when the analyzer's only objection is a source it cannot inspect (`uninspectable-source`); ignored in public read mode |
 | `SANITIZE_RAW_QUERY_ERRORS` | Internal symbol on `RawQueryOptions` (`duckDbClientOperations.ts`) that redacts DuckDB logs and replaces caught execution errors with a fixed generic message during sensitive operations (CSV lookup import, stored-header checks when requested, distinct-address reads) |
 | `PRESERVE_LOCATION_LOOKUP_FOR_RELOAD` | Internal symbol on `dropTableViewAndFile` keeping a tracked `ava_geo_<id>` table across the opening drop of a joined Parquet reload so `replaceLocationLookup` replaces it on the active load connection |
@@ -319,10 +319,11 @@ settings or matches make the attempt obsolete.
 **Location sources of virtual rows.** With each virtual dataset's rows, both
 tiers record every dataset they were read from, through nested virtual datasets
 and concept contributors: `unbound`, or `ready` with the settings revision, the
-`LocationLookup.buildStamp`, and whether the join applied
+digest of the `LocationLookup.buildStamp`, and whether the join applied
 (`VirtualLocationSource` in
 [RelationCachePort.types.ts](../../shared/models/relations/RelationCachePort/RelationCachePort.types.ts)).
-No address, proof, or session value is recorded. Before an ordinary read reuses
+No address, proof, or session value is recorded, and the digest keeps each
+source short however many addresses were found. Before an ordinary read reuses
 the rows,
 [virtualLocationSources.ts](../../src/clients/qetl/QueryMediator/relationLoading/virtualLocationSources.ts)
 compares that list with the current catalog. It needs only the recorded ids, so
@@ -434,8 +435,8 @@ sidecar records the loaded column set, `staleAt`, `projectionKey`, an optional
   non-`unbound` location state (`ready`, `unread-settings`, `broken`,
   `unread-rows`), `LocationProjectionKey` composes
   `ava-location-projection:` plus `[baseProjectionKey, scopeTuple,
-  bindingRevision, stamp, loadState]`, where `stamp` (`LocationLookup.buildStamp`)
-  captures binding revision, ordered stored input names, current output aliases,
+  bindingRevision, stamp, loadState]`, where `stamp` (the SHA-256
+  digest of `LocationLookup.buildStamp`) captures binding revision, ordered stored input names, current output aliases,
   row count, max `updatedAt`, and sorted `[id, updatedAt, status, source,
   precision]` tuples without PII.
 - **Projection invalidation and recovery.** Any change to settings, column
@@ -589,7 +590,9 @@ rows beat no rows. Each source's "Refresh" action evicts both tiers at once.
 A virtual dataset (a linked dataset, for example) has no max age of its own:
 it returns the earliest stale-at time among the datasets its SQL read, so a
 linked dataset over a Google Sheet is materialized again when the Sheet's
-rows are. A source's Refresh also evicts the linked datasets that read it.
+rows are. A source's Refresh also evicts the linked datasets that read it. It
+evicts and drops under one lease (`clearCachedDatasetRows`), so a query that was
+already running cannot store the old rows again.
 
 **Storage key** ([RelationCacheKey.ts](../../shared/models/relations/RelationCacheKey/RelationCacheKey.ts)):
 
@@ -816,6 +819,7 @@ Do not break these without changing the reason they exist.
 | A virtual dataset's rows are reused only while every location source behind them is verified unchanged, and rows with an unverified source are never stored | Found locations change without any change to the SQL or to an uploaded file | `virtualLocationSources.ts`, `createCurrentLocationSourceReader.ts`, `probeRelationCache`, `probeStorageRelationCache` |
 | New virtual rows are stored only by an outermost query that succeeded and is still current, together or not at all | An obsolete, rejected, or aborted run must not replace good rows | `settleQueryAttempt.ts`, `writeStoredRelationBytes`, `DexieRelationCache.ts` (`assertCurrent` inside the transaction) |
 | New raw bytes are stored as they arrive, while the query's scope is current, and a nested load keeps the columns the queries around it read | A failed, aborted, or retried run must not lose bytes it read or leave a view without a column a running query needs | `queryRunnerRelationAcquisition.ts`, `QueryAttempt.getColumnsToKeep` |
+| A Refresh evicts stored rows and drops views under one lease | A query running during it would store the old rows again | `clearCachedDatasetRows.ts` |
 | One wrapper per relation kind; declared pushdown or acquirability must have a method | Resolution must not depend on registration order; wiring errors surface when the registry is built, which is once per `fetchRelationBytes` call rather than at startup | `createRelationRegistry` |
 | A spine's key column is `VARCHAR`, loaded through CSV, and empty ids are refused | Keys compare as text; user text must not enter SQL | `loadConceptSpine.ts` |
 
@@ -1053,6 +1057,7 @@ pnpm vitest run src/clients/qetl src/clients/DuckDbClient src/clients/__tests__ 
 | Location catalog snapshots, scope revocation, physical cleanup, auth transitions, and fallback | `CatalogReads/__tests__/CatalogReads.test.ts`, `CatalogReads.readDatasetColumns.test.ts`, `CatalogReads/LocationSnapshots/LocationSnapshots.test.ts`, `CatalogReads/LocationReadScope/__tests__/LocationReadScope.authAndScope.test.ts`, `LocationReadScope.physicalInvalidation.test.ts`, `LocationReadScope.cleanupEdgeCases.test.ts`, `CatalogReads/__tests__/locationScope.integration.test.ts`, `locationScope.revocationIsolation.integration.test.ts`, `src/clients/__tests__/locationCatalog*.integration.test.ts`, `src/hooks/auth/useAuth.test.tsx` |
 | Located views on load, physical coverage, projection reload, late account revocation, and unbound fallback | `datasetLocations/getDatasetLocationColumns/getDatasetLocationColumns.test.ts`, `datasetLocations/LocationLookup/LocationLookup.test.ts`, `datasetLocations/LocationProjectionKey/LocationProjectionKey.test.ts`, `datasetLocations/loadDatasetLocations/__tests__/*.test.ts`, `QueryMediator/__tests__/locationColumnsOnLoad.*.test.ts`, `locationProjectionReload.integration.test.ts`, `locationUnboundColumnsFallback.integration.test.ts`, `locationLateAccountChange.*.test.ts`, `QueryMediator/__tests__/probeRelationCache.test.ts`, `src/lib/dataDictionaries/loadColumnReplacements/__tests__/loadColumnReplacements.locations.test.ts` |
 | Saved query reuse, obsolete attempts, and commit order | `relationLoading/virtualLocationSources.test.ts`, `QueryAttempt/QueryAttempt.test.ts`, `QueryMediator/__tests__/probeRelationCache.virtualSources.test.ts`, `QueryMediator.virtualConceptCache.sources.test.ts`, `locationSnapshotConsumption.savedQueries.integration.test.ts`, `DexieRelationCache.sources.test.ts`, `src/clients/__tests__/locationRefreshVirtualSources.integration.executed.test.ts`, `locationRefreshRawRows.integration.executed.test.ts`, `dashboardLocatedPublicationSourceChange.integration.executed.test.ts` |
+| A Refresh that starts while a query reads the dataset | `src/views/DataManagerApp/DatasetMetaView/clearCachedDatasetRows.test.ts`, `__tests__/clearCachedDatasetRows.integration.executed.test.ts` |
 | Authorized address-chain collection, leasing, totals, selection, and TOCTOU guards | `datasetLocations/collectAddressChains/__tests__/collectAddressChains.leasing.test.ts`, `collectAddressChains.lifecycle.test.ts`, `collectAddressChains.policy.test.ts`, `collectAddressChains.selection.test.ts`, `collectAddressChains.toctouAndErrors.test.ts`, `collectAddressChains.totals.test.ts`, `QueryMediator/__tests__/QueryMediator.collectAddressChains.test.ts` |
 | Cold Postgres CSV header typing and edge physical column projection | `QueryMediator/relationLoading/readRelationCsv/readRelationCsv.test.ts`, `supabase/functions/connectors/postgres/createPostgresConnector/__tests__/datasetRelation.test.ts`, `datasetRelationErrors.test.ts`, `supabase/functions/connectors/ConnectorRoutes/ConnectorRoutes.test.ts` |
 | Stored-column readers: upload reconciliation, located dashboard snapshots, dictionary target filtering, and scope-guarded `ava_raw_` reads | `src/lib/datasetLocations/getStoredDatasetColumns/getStoredDatasetColumns.test.ts`, `src/lib/datasetLocations/LocationReadScopeGuard/LocationReadScopeGuard.test.ts`, `src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.test.ts`, `src/clients/dashboards/DashboardClient/__tests__/DashboardClient.getLocatedDatasetIds.test.ts`, `DashboardClient.publishLocatedSnapshots.test.ts`, `src/views/DataManagerApp/ApplyDictionariesView/getDictionaryTargetColumns/getDictionaryTargetColumns.test.ts`, `ApplyDictionariesView/__tests__/applyDictionariesRawReads.integration.test.tsx`, `ApplyDictionariesView/useApplyDictionariesData.test.tsx`, `useDatasetProfiles.test.ts`, `usePreviewRows.test.ts`, `useUnmatchedValues.test.ts`, `src/components/dataDictionaries/CodeListPopover/__tests__/unlabeledValueCountGating.integration.test.tsx`, `unlabeledValueCountScope.integration.test.tsx` |

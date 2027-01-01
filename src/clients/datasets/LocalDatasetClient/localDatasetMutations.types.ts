@@ -1,6 +1,7 @@
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 import type {
   DuckDbColumnSchema,
@@ -90,7 +91,11 @@ export type LocalDatasetMutationRecord = {
     params: Readonly<{ datasetId: Dataset.Id }>,
   ) => Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult | undefined>;
   dropLocalDataset: (
-    params: Readonly<{ datasetId: Dataset.Id }>,
+    params: Readonly<{
+      datasetId: Dataset.Id;
+      /** The lease a caller already holds on the dataset. */
+      datasetDuckDbLease?: DatasetDuckDbLease;
+    }>,
   ) => Promise<void>;
   fetchCloudDatasetToLocalStorage: (
     params: Readonly<{

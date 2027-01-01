@@ -96,7 +96,7 @@ async function _readFoundAndBuildEntry(
       bindingProof,
       ...(found.proof === undefined ? {} : { foundProof: found.proof }),
     });
-    return LocationCatalogBuilders.buildReadyLocationEntry({
+    return await LocationCatalogBuilders.buildReadyLocationEntry({
       datasetId,
       binding,
       locationColumns,

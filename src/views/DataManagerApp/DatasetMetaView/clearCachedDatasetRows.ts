@@ -4,6 +4,7 @@ import { CrosswalkClient } from "@/clients/crosswalks/CrosswalkClient";
 import { CrosswalkDatasetClient } from "@/clients/crosswalks/CrosswalkDatasetClient";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { Logger } from "@/utils/Logger";
@@ -69,6 +70,9 @@ async function _getCombinedDatasetIds(
  * the user's relation cache entries and the tables loaded into this tab's
  * DuckDB. The next query that reads any of them acquires its rows from
  * the source.
+ *
+ * Waits for the queries already reading these datasets, and holds off new ones
+ * until every copy is gone, so none stores the old rows again.
  */
 export async function clearCachedDatasetRows(
   options: Readonly<{
@@ -83,13 +87,21 @@ export async function clearCachedDatasetRows(
     _getCombinedDatasetIds(datasetId),
   ]);
   const datasetIds = [...new Set([datasetId, ...linkedIds, ...combinedIds])];
-  await DexieRelationCache.evict(
-    datasetIds.map((id) => {
-      return { kind: "dataset", id } as const;
-    }),
-    makePrincipalKeyFromWorkspaceSession({ workspaceId, userId }),
-  );
-  await promiseMap(datasetIds, async (id) => {
-    await LocalDatasetClient.dropLocalDataset({ datasetId: id });
+  await DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
+    datasetIds,
+    operation: async (datasetDuckDbLease) => {
+      await DexieRelationCache.evict(
+        datasetIds.map((id) => {
+          return { kind: "dataset", id } as const;
+        }),
+        makePrincipalKeyFromWorkspaceSession({ workspaceId, userId }),
+      );
+      await promiseMap(datasetIds, async (id) => {
+        await LocalDatasetClient.dropLocalDataset({
+          datasetId: id,
+          datasetDuckDbLease,
+        });
+      });
+    },
   });
 }
