@@ -18,11 +18,17 @@ export type AddressExamplesState = {
 export function useAddressExamples(
   addressColumnIds: readonly DatasetColumn.Id[],
 ): AddressExamplesState {
-  const { datasetId, workspaceId, services, columns } = useFindLocationsContext();
+  const context = useFindLocationsContext();
+  const { columns, datasetId, services, userId, workspaceId } = context;
   const addressColumnOriginalNames = columnIdsToOriginalNames({ columnIds: addressColumnIds, columns });
   const isEnabled = addressColumnOriginalNames.length > 0;
   const [collected, isLoading, queryResult] = useQuery({
-    queryKey: ["findLocations", "examples", datasetId, addressColumnOriginalNames],
+    queryKey: [
+      "findLocations",
+      "examples",
+      { userId, workspaceId, datasetId },
+      addressColumnOriginalNames,
+    ],
     queryFn: async () => {
       // The examples show the address as written, so no country is appended.
       return await services.collectAddressChains({

@@ -27,8 +27,14 @@ export function AddressExamples({ addressColumnIds }: Props): JSX.Element {
     body = <Loader size="xs" aria-label={t`Reading examples`} />;
   } else if (isError) {
     body = <Text size="sm" c="danger">{t`The examples could not be read. Close this window and try again.`}</Text>;
-  } else if (examples.length === 0) {
+  } else if (addressColumnIds.length === 0) {
     body = <Text size="sm" c="dimmed">{t`Choose a column to see examples.`}</Text>;
+  } else if (examples.length === 0) {
+    body = (
+      <Text size="sm" c="dimmed">
+        {t`The chosen columns hold no addresses. Choose other columns.`}
+      </Text>
+    );
   }
   return (
     <Stack gap={4}>

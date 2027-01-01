@@ -2,7 +2,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@/test-utils";
 import { getMantineSelectDropdown, pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
-import { createTestContextValue, LATITUDE_COLUMN, LOCATION_MATCH_COLUMN, LONGITUDE_COLUMN, createFakeServices, makeSavedSettings, renderInFindLocationsContext, resetFindLocationsTestState, STREET_COLUMN, TEST_COLUMNS, TEST_DRAFT, TEST_QUERY_CLIENT, TEST_WORKSPACE_ID } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+import { collectFromTestRows, createTestContextValue, LATITUDE_COLUMN, LOCATION_MATCH_COLUMN, LONGITUDE_COLUMN, createFakeServices, makeSavedSettings, renderInFindLocationsContext, resetFindLocationsTestState, STREET_COLUMN, TEST_COLUMNS, TEST_DRAFT, TEST_QUERY_CLIENT, TEST_WORKSPACE_ID } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
 import { ChooseAddressStep } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/ChooseAddressStep";
 import type { FindLocationsContextValue } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import type { AddressSettingsDraft, FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
@@ -18,13 +18,23 @@ function ChooseAddressHarness(props: {
 function _renderStep(
   initialDraft: AddressSettingsDraft,
   contextValue: FindLocationsContextValue = createTestContextValue(),
-): { onNext: () => void; services: FindLocationsServices } {
+): {
+  onNext: () => void;
+  services: FindLocationsServices;
+  changeContext: (overrides: Partial<FindLocationsContextValue>) => void;
+} {
   const onNext = vi.fn();
-  renderInFindLocationsContext(
+  const { changeContext } = renderInFindLocationsContext(
     <ChooseAddressHarness initialDraft={initialDraft} onNext={onNext} />,
     contextValue,
   );
-  return { onNext, services: contextValue.services };
+  return {
+    onNext,
+    services: contextValue.services,
+    changeContext: (overrides) => {
+      changeContext({ ...contextValue, ...overrides });
+    },
+  };
 }
 
 function _addColumnOptionNames(): string[] {
@@ -70,6 +80,51 @@ describe("ChooseAddressStep", () => {
     await waitFor(() => {
       expect(_exampleTexts()[0]).toBe("Miraflores, Calle Falsa 123, Lima");
     });
+  });
+
+  it("never shows one person's example addresses to the next", async () => {
+    const { changeContext } = _renderStep(TEST_DRAFT);
+    await waitFor(() => {
+      expect(_exampleTexts()).toHaveLength(3);
+    });
+
+    changeContext({
+      userId: "another person",
+      services: createFakeServices({
+        collectAddressChains: vi.fn(() => {
+          return new Promise<never>(() => {});
+        }),
+      }),
+    });
+
+    expect(screen.getByLabelText("Reading examples")).toBeInTheDocument();
+    expect(screen.queryByText(/Calle Falsa 123/)).not.toBeInTheDocument();
+  });
+
+  it("says when the chosen columns hold no addresses", async () => {
+    const services = createFakeServices({
+      collectAddressChains: vi.fn(async (options) => {
+        return { ...collectFromTestRows(options), chains: [] };
+      }),
+    });
+    _renderStep(TEST_DRAFT, createTestContextValue({ services }));
+
+    expect(
+      await screen.findByText(
+        "The chosen columns hold no addresses. Choose other columns.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Choose a column to see examples."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("asks for a column when none is chosen", () => {
+    _renderStep({ ...TEST_DRAFT, addressColumnIds: [] });
+
+    expect(
+      screen.getByText("Choose a column to see examples."),
+    ).toBeInTheDocument();
   });
 
   it("adds and removes address columns", () => {
