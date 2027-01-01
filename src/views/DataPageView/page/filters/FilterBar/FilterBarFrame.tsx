@@ -12,6 +12,7 @@ type Props = {
 
   /** What is said aloud about the last thing done to the filters. */
   announcement: string;
+  onFocusChange?: (focused: boolean) => void;
   children: ReactNode;
 };
 
@@ -20,6 +21,7 @@ export function FilterBarFrame({
   hasFilters,
   isLimited,
   announcement,
+  onFocusChange,
   children,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
@@ -36,6 +38,19 @@ export function FilterBarFrame({
         data-stuck={(hasFilters && isStuck) || undefined}
         data-page-filter-bar
         data-limited={isLimited || undefined}
+        onFocusCapture={() => {
+          onFocusChange?.(true);
+        }}
+        onBlurCapture={(event) => {
+          const next = event.relatedTarget;
+          if (
+            next instanceof Element &&
+            (event.currentTarget.contains(next) || next.closest("[data-filter-popover]"))
+          ) {
+            return;
+          }
+          onFocusChange?.(false);
+        }}
       >
         {children}
         {hasFilters ? (

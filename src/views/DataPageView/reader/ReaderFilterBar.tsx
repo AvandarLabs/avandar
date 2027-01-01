@@ -42,6 +42,7 @@ export function ReaderFilterBar({
       onChoose={onChoose}
       countUnfollowed={countUnfollowed}
       maxLines={isNarrow ? 2 : undefined}
+      reserveReset
       reset={
         canReset
           ? {

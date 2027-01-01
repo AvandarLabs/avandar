@@ -13,14 +13,22 @@ export function getShownFilters({
   choices,
   maxLines,
   openId,
+  reserveReset = false,
+  pinnedIds,
 }: Pick<FilterBarProps, "filters" | "choices" | "maxLines"> & {
   /** A chip with its popover open is always among those shown. */
   openId: string | undefined;
+  /** A place kept for a Reset button that may appear. */
+  reserveReset?: boolean;
+  /** The visible order to keep while the bar is being used. */
+  pinnedIds?: readonly string[];
 }): {
   shown: readonly DataPageDocument.Filter[];
   hiddenCount: number;
 } {
-  const room = maxLines ? maxLines * CHIPS_PER_LINE : filters.length;
+  const room = maxLines
+    ? maxLines * CHIPS_PER_LINE - Number(reserveReset)
+    : filters.length;
   if (filters.length <= room) {
     return { shown: filters, hiddenCount: 0 };
   }
@@ -28,9 +36,14 @@ export function getShownFilters({
     return Number(!choices[first.id]) - Number(!choices[second.id]);
   });
   // The last place goes to the button that opens the rest.
-  const shown = inUseFirst.slice(0, room - 1);
-  const hiddenOpen = inUseFirst.slice(room - 1).find(({ id }) => {
-    return id === openId;
+  const pinned = pinnedIds?.flatMap((id) => {
+    const filter = filters.find((item) => item.id === id);
+    return filter ? [filter] : [];
+  }) ?? [];
+  const shown = [...pinned, ...inUseFirst.filter((item) => !pinned.includes(item))]
+    .slice(0, room - 1);
+  const hiddenOpen = inUseFirst.find(({ id }) => {
+    return id === openId && !shown.some((item) => item.id === id);
   });
   if (hiddenOpen) {
     shown[shown.length - 1] = hiddenOpen;

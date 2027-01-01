@@ -38,6 +38,7 @@ type WithPageOptions = {
   baseURL: string | undefined;
   e2eWorkerDb: E2EWorkerDb;
   language?: "ar";
+  hasTouch?: boolean;
   run: (page: Page, devPage: DevDataPage) => Promise<void>;
 };
 
@@ -49,6 +50,7 @@ async function _withPage(
   await withDataPageContext({
     browser,
     baseURL,
+    hasTouch: options.hasTouch,
     run: async (context) => {
       const page = await context.newPage();
       await installDataHold(page);
@@ -68,7 +70,10 @@ async function _withPage(
 }
 
 /** Saves a map and imports the datasets before the specs of a suite run. */
-function _seedBeforeAll(seeded: SeededPageFilterData): void {
+function _seedBeforeAll(
+  seeded: SeededPageFilterData,
+  caseRows: ReadonlyArray<Record<string, string | number>>,
+): void {
   test.beforeAll(async ({ e2eWorkerDb }) => {
     const admin = createSupabaseAdminClient();
     seeded.workspaceId = await getWorkspaceIdBySlug({
@@ -85,7 +90,7 @@ function _seedBeforeAll(seeded: SeededPageFilterData): void {
 
   // One hook for each import, so that each has a timeout of its own.
   [
-    { fileName: CASES_FILE, rows: CASE_ROWS },
+    { fileName: CASES_FILE, rows: caseRows },
     { fileName: BEDS_FILE, rows: BED_ROWS },
     { fileName: CLINICS_FILE, rows: CLINIC_ROWS },
   ].forEach(({ fileName, rows }) => {
@@ -144,11 +149,13 @@ function _removeAfterAll(seeded: SeededPageFilterData): void {
  * Registers the hooks that seed and remove a suite's data. Call it inside a
  * `test.describe`, and open the page with what it returns.
  */
-export function setUpPageFilterSuite(): {
+export function setUpPageFilterSuite(options?: Readonly<{
+  caseRows?: ReadonlyArray<Record<string, string | number>>;
+}>): {
   withPage: (options: Readonly<WithPageOptions>) => Promise<void>;
 } {
   const seeded: SeededPageFilterData = { datasetIds: {} };
-  _seedBeforeAll(seeded);
+  _seedBeforeAll(seeded, options?.caseRows ?? CASE_ROWS);
   _removeAfterAll(seeded);
   return {
     withPage: async (options) => {

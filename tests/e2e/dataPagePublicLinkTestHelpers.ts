@@ -14,17 +14,18 @@ export async function withDataPageContext<T>(
   options: Readonly<{
     browser: Browser;
     baseURL: string | undefined;
+    hasTouch?: boolean;
     run: (context: BrowserContext) => Promise<T>;
   }>,
 ): Promise<T> {
-  const { browser, baseURL, run } = options;
+  const { browser, baseURL, hasTouch, run } = options;
   const browserType = browser.browserType();
   // WebKit stores Parquet blobs in IndexedDB with a persistent profile.
   const profileDirectory =
     browserType.name() === "webkit"
       ? await mkdtemp(join(tmpdir(), "e2e-data-page-webkit-"))
       : undefined;
-  const contextOptions = { baseURL, reducedMotion: "reduce" as const };
+  const contextOptions = { baseURL, hasTouch, reducedMotion: "reduce" as const };
   try {
     const context = profileDirectory
       ? await browserType.launchPersistentContext(profileDirectory, {

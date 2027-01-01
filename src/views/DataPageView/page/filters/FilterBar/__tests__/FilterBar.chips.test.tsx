@@ -1,6 +1,6 @@
 /** Exercises how the filter bar shows choices to authors and readers. */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@/test-utils";
+import { act, fireEvent, render, screen, within } from "@/test-utils";
 import { FilterBar } from "@/views/DataPageView/page/filters/FilterBar/FilterBar";
 import {
   COUNTY,
@@ -10,6 +10,7 @@ import {
   renderFilterBar,
   resetFilterBarFixtures,
 } from "./FilterBar.fixtures";
+import { renderStatefulBar } from "./FilterBar.statefulBar.fixtures";
 import { FilterBarTestWrapper } from "./FilterBarTestWrapper";
 
 vi.mock("@tanstack/react-router", async (original) => {
@@ -80,6 +81,25 @@ it("keeps filters in use on screen when the bar may show only two lines", async 
   );
 });
 
+it("keeps the cleared late filter in place while focus is in the bar", () => {
+  renderStatefulBar({
+    initialFilters: NINE_FILTERS,
+    initialChoices: {
+      f1: { in: ["Kern"] },
+      f8: { in: ["Kern"] },
+      f9: { in: ["Kern"] },
+    },
+    maxLines: 2,
+  });
+  const before = screen.getAllByRole("button", { name: /^Filter \d, / }).map((chip) => chip.getAttribute("data-filter-chip"));
+  act(() => {
+    screen.getByRole("button", { name: "Filter 8, Kern" }).focus();
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Clear Filter 8" }));
+  expect(screen.getByRole("button", { name: "Filter 8, All" })).toHaveFocus();
+  expect(screen.getAllByRole("button", { name: /^Filter \d, / }).map((chip) => chip.getAttribute("data-filter-chip"))).toEqual(before);
+});
+
 it("only says what is chosen on a page that cannot be edited", async () => {
   const { editing: _editing, onChoose: _onChoose, ...readOnlyProps } = props;
   render(<FilterBar {...readOnlyProps} choices={{ f1: { in: ["Kern"] } }} />, {
@@ -109,7 +129,9 @@ it("takes no space with no filters and nothing with data", () => {
 it("moves focus to the first chip that was hidden", () => {
   renderFilterBar({ filters: NINE_FILTERS, maxLines: 2 });
   const more = screen.getByRole("button", { name: "6 more" });
-  more.focus();
+  act(() => {
+    more.focus();
+  });
   fireEvent.click(more);
   expect(screen.getByRole("button", { name: "Filter 4, All" })).toHaveFocus();
 });

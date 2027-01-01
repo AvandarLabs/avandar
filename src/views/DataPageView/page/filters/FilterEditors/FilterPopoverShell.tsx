@@ -60,15 +60,19 @@ export function FilterPopoverShell({
         flip: true,
         shift: { padding: 16 },
         // Against the window, scrolling the page brings nothing into reach.
-        size: withinPortal ? false : { padding: 16 },
+        size: { padding: 16 },
       }}
+      preventPositionChangeWhenVisible={false}
       trapFocus
+      dismissMode="legacy"
+      clickOutsideCapture
       closeOnEscape={false}
       returnFocus={false}
     >
       <Popover.Target>{target}</Popover.Target>
       <Popover.Dropdown
         className={css.filterPopoverDropdown}
+        data-filter-popover
         data-fixed={withinPortal ? undefined : true}
         aria-label={label}
         // Otherwise the dialog takes the name of the button that opened it. An

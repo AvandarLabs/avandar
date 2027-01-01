@@ -1,3 +1,4 @@
+import { useLayoutEffect, useState } from "react";
 import { BarFilterChip } from "./BarFilterChip";
 import { getShownFilters } from "./getShownFilters";
 import { ShowMoreFiltersButton } from "./ShowMoreFiltersButton";
@@ -11,21 +12,41 @@ type Props = Pick<
   Pick<
     ComponentProps<typeof BarFilterChip>,
     "openId" | "setOpenId" | "announceChoice" | "onRemoved"
-  > & { onExpand: () => void };
+  > & {
+    onExpand: () => void;
+    isFocused: boolean;
+    reserveReset: boolean;
+  };
 
 /** The page's chips, and the button that shows those that did not fit. */
 export function FilterBarChips({
   maxLines,
   onExpand,
+  isFocused,
+  reserveReset,
   ...chipProps
 }: Readonly<Props>): ReactNode {
   const { filters, choices, openId } = chipProps;
+  const [shownIds, setShownIds] = useState<string[]>([]);
   const { shown, hiddenCount } = getShownFilters({
     filters,
     choices,
     maxLines,
     openId,
+    reserveReset,
+    pinnedIds: isFocused ? shownIds : undefined,
   });
+  useLayoutEffect(() => {
+    if (!isFocused) {
+      const nextIds = shown.map(({ id }) => id);
+      setShownIds((current) => {
+        return current.length === nextIds.length &&
+          current.every((id, index) => id === nextIds[index])
+          ? current
+          : nextIds;
+      });
+    }
+  }, [isFocused, shown]);
   const firstHidden = filters.find((filter) => {
     return !shown.includes(filter);
   });

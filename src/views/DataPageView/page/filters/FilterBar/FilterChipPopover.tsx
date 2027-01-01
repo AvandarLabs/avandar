@@ -1,3 +1,6 @@
+import { useMergedRef } from "@mantine/hooks";
+import { useRef } from "react";
+import { useRoomierSide } from "@/views/DataPageView/page/filters/useRoomierSide/useRoomierSide";
 import { FilterPopover } from "@/views/DataPageView/page/filters/FilterEditors/FilterPopover";
 import { FilterPopoverShell } from "@/views/DataPageView/page/filters/FilterEditors/FilterPopoverShell";
 import { FilterChipButton } from "./FilterChipButton";
@@ -25,15 +28,19 @@ export function FilterChipPopover({
   ...popoverProps
 }: Readonly<Props>): ReactNode {
   const { id, label } = popoverProps.filter;
+  const button = useRef<HTMLButtonElement>(null);
+  const buttonRef = useMergedRef(chipRef, button);
+  const side = useRoomierSide({ target: button, isOpen });
   return (
     <FilterPopoverShell
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       onEscape={popoverProps.onDone}
       label={label}
+      position={`${side}-start`}
       target={
         <FilterChipButton
-          ref={chipRef}
+          ref={buttonRef}
           isCompact={isCompact}
           isOpen={isOpen}
           onOpenChange={onOpenChange}

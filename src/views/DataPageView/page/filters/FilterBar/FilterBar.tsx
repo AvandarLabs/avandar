@@ -18,6 +18,7 @@ export function FilterBar({
   ...itemsProps
 }: FilterBarProps): ReactNode {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
   const { announcement, announceChoice, announceReset } = useAnnouncement({
     filters,
     choices,
@@ -33,6 +34,7 @@ export function FilterBar({
       hasFilters={hasFilters}
       isLimited={!!maxLines && !isExpanded}
       announcement={announcement}
+      onFocusChange={maxLines ? setIsFocused : undefined}
     >
       <FilterBarItems
         {...itemsProps}
@@ -43,6 +45,7 @@ export function FilterBar({
         countUnfollowed={countUnfollowed}
         canAdd={canAdd}
         isExpanded={isExpanded}
+        isFocused={isFocused}
         onExpand={() => {
           setIsExpanded(true);
         }}
