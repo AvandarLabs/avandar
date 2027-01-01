@@ -268,8 +268,8 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
       keysA.columnsKey.slice(0, 2),
       keysA.datasetKey,
       [workspaceId, "mapLayerData"],
-      ["mapLayerFeatureList"],
-      ["mapLayerFeatureCount"],
+      ["mapLayerFeatureList", workspaceId],
+      ["mapLayerFeatureCount", workspaceId],
       ["mapTimeExtent", workspaceId],
       GeocodingAllowanceClient.QueryKeys.get({ workspaceId }),
     ];

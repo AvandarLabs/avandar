@@ -71,8 +71,8 @@ export function getWorkspaceLocationFilters(
 ): readonly QueryFilters[] {
   return [
     { queryKey: [workspaceId, "mapLayerData"] },
-    { queryKey: ["mapLayerFeatureList"] },
-    { queryKey: ["mapLayerFeatureCount"] },
+    { queryKey: ["mapLayerFeatureList", workspaceId] },
+    { queryKey: ["mapLayerFeatureCount", workspaceId] },
     { queryKey: ["mapTimeExtent", workspaceId] },
     {
       queryKey: GeocodingAllowanceClient.QueryKeys.get({ workspaceId }),

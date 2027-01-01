@@ -25,6 +25,7 @@ import {
   LOCATED_ID,
   LOCATED_KEYS,
   makeDesktopTicket,
+  OTHER_WORKSPACE_ID,
   showQuery,
   signIn,
   WORKSPACE_ID,
@@ -296,6 +297,38 @@ describe("the map's own reads", () => {
 
       expect(queryFn).toHaveBeenCalledTimes(2);
       expect(_isStale(view)).toBe(false);
+    },
+  );
+
+  it.each(["mapLayerFeatureList", "mapLayerFeatureCount"] as const)(
+    "leaves another workspace's %s alone",
+    async (name) => {
+      allowDatasetRead();
+      const own = showQuery({
+        queryClient,
+        queryKey: [name, WORKSPACE_ID, "layer"],
+      });
+      const other = showQuery({
+        queryClient,
+        queryKey: [name, OTHER_WORKSPACE_ID, "layer"],
+        read: async (readCount) => {
+          if (readCount > 1) {
+            throw new Error("unavailable");
+          }
+          return "read 1";
+        },
+      });
+      const otherHiddenKey = [name, OTHER_WORKSPACE_ID, "hidden layer"];
+      queryClient.setQueryData(otherHiddenKey, "kept");
+      await _waitForReads();
+
+      await expect(_refresh()).resolves.toBeUndefined();
+
+      expect(own.queryFn).toHaveBeenCalledTimes(2);
+      expect(other.queryFn).toHaveBeenCalledTimes(1);
+      expect(queryClient.getQueryState(otherHiddenKey)?.isInvalidated).toBe(
+        false,
+      );
     },
   );
 });
