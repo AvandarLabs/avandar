@@ -166,6 +166,13 @@ describe("FeatureInspector point results", () => {
     });
   });
 
+  it("shows each layer its own page", () => {
+    render(_makeInspector({ pointResults: _makeStack(2) }));
+
+    expect(screen.getByText("R0")).toBeInTheDocument();
+    expect(screen.getByText("S50")).toBeInTheDocument();
+  });
+
   it("asks to change the page of only the paged layer", () => {
     render(_makeInspector({ pointResults: _makeStack(1) }));
 
