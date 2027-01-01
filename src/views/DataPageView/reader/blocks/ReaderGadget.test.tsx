@@ -9,6 +9,7 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { render, screen, waitFor } from "@/test-utils";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
+import { createTestViewerMap } from "@/views/GisApp/MapViewer/__tests__/MapViewer.testFixtures";
 import { createLiveGadgetDataSource } from "../../gadgets/data/createLiveGadgetDataSource/createLiveGadgetDataSource";
 import { GadgetFrame } from "../../gadgets/GadgetFrame/GadgetFrame";
 import { DataPageReader } from "../DataPageReader";
@@ -21,12 +22,20 @@ const mock = vi.hoisted(() => {
   return {
     getMap: vi.fn(),
     getDatasets: vi.fn(),
+    useGetMap: vi.fn(),
+    useGetDatasets: vi.fn(),
     startLayerQueries: vi.fn(),
   };
 });
 
 vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", () => {
-  return { AvaMapClient: { getById: mock.getMap } };
+  return {
+    AvaMapClient: {
+      getById: mock.getMap,
+      useGetById: mock.useGetMap,
+      useGetJitterSalt: () => ["test-salt", false],
+    },
+  };
 });
 vi.mock("@tanstack/react-router", async (importOriginal) => {
   return {
@@ -37,12 +46,22 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
   };
 });
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
-  return { DatasetClient: { getAll: mock.getDatasets } };
-});
-vi.mock("@/views/GisApp/MapViewer/MapViewer", () => {
   return {
-    MapViewer: () => {
-      mock.startLayerQueries();
+    DatasetClient: { getAll: mock.getDatasets, useGetAll: mock.useGetDatasets },
+  };
+});
+vi.mock("@/views/GisApp/setUpMapLibre/setUpMapLibre", () => {
+  return {};
+});
+vi.mock("@/views/GisApp/MapViewer/useLiveMapViewerState", async (importOriginal) => {
+  return {
+    ...(await importOriginal<typeof import("@/views/GisApp/MapViewer/useLiveMapViewerState")>()),
+    useLiveMapViewerState: mock.startLayerQueries,
+  };
+});
+vi.mock("@/views/GisApp/MapViewer/MapViewerFrame", () => {
+  return {
+    MapViewerFrame: () => {
       return <div data-testid="map-viewer" />;
     },
   };
@@ -68,6 +87,11 @@ const DATASETS = LAYERS.flatMap(({ source }) => {
   const { dataSource } = source;
   return dataSource && Model.isOfModelType(dataSource, "Dataset") ? [dataSource] : [];
 });
+const LIVE_MAP = {
+  ...createTestViewerMap(LAYERS),
+  id: MAP_ID,
+  workspaceId: WORKSPACE_ID,
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -77,6 +101,9 @@ beforeEach(() => {
     config: { ...AvaMapConfig.makeEmpty(), layers: LAYERS },
   });
   mock.getDatasets.mockResolvedValue(DATASETS);
+  mock.useGetMap.mockReturnValue([LIVE_MAP, false]);
+  mock.useGetDatasets.mockReturnValue([DATASETS, false]);
+  mock.startLayerQueries.mockReturnValue({});
 });
 
 function _renderWithQueries(ui: ReactElement) {
@@ -136,6 +163,57 @@ it("shows the title and draws the map when every layer is readable", async () =>
   expect(screen.getByText(AUTHOR_TITLE)).toBeVisible();
   expect(mock.startLayerQueries).toHaveBeenCalled();
   expect(mock.getDatasets).toHaveBeenCalledOnce();
+});
+
+it.each(["read", "print"] as const)("keeps the title and queries behind access to the actual map in %s mode", async (mode) => {
+  const currentMap = {
+    ...LIVE_MAP,
+    config: { ...LIVE_MAP.config, layers: [...LAYERS, createQueryableLayer()] },
+  };
+  mock.useGetMap.mockReturnValue([currentMap, false]);
+  mock.useGetDatasets.mockReturnValue([undefined, true]);
+  const data = createLiveGadgetDataSource({ workspaceId: WORKSPACE_ID });
+  const reader = () => {
+    return (
+      <DataPageReader
+        document={{ ...DataPageDocument.makeEmpty(), blocks: [MAP] }}
+        data={data}
+        mode={mode}
+        choices={{}}
+        onChoicesChange={noop}
+      />
+    );
+  };
+  const { container, rerender } = _renderWithQueries(reader());
+  await waitFor(() => {
+    expect(mock.useGetDatasets).toHaveBeenCalled();
+  });
+  expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+  expect(screen.getByRole("region", { name: "Map" })).toBeVisible();
+  expect(mock.startLayerQueries).not.toHaveBeenCalled();
+
+  mock.useGetDatasets.mockReturnValue([DATASETS, false]);
+  rerender(reader());
+  expect(screen.getByRole("region", { name: "Not available" })).toBeVisible();
+  expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+  expect(mock.startLayerQueries).not.toHaveBeenCalled();
+
+  mock.useGetMap.mockReturnValue([LIVE_MAP, false]);
+  rerender(reader());
+  expect(screen.getByRole("region", { name: AUTHOR_TITLE })).toContainElement(
+    screen.getByTestId("map-viewer"),
+  );
+  expect(mock.startLayerQueries).toHaveBeenLastCalledWith(
+    expect.objectContaining({ avaMap: LIVE_MAP }),
+  );
+
+  mock.startLayerQueries.mockClear();
+  mock.useGetMap.mockReturnValue([currentMap, false]);
+  rerender(reader());
+  expect(screen.getByRole("region", { name: "Not available" })).toBeVisible();
+  expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+  expect(screen.queryByTestId("map-viewer")).not.toBeInTheDocument();
+  expect(mock.startLayerQueries).not.toHaveBeenCalled();
 });
 
 it("checks access for a reader even after the editor drew the same map", async () => {

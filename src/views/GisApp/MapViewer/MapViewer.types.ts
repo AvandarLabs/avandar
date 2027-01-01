@@ -2,6 +2,7 @@ import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { ReactNode } from "react";
 
 /** Which camera a read-only map opens on: its saved view or a bookmark. */
 export type MapViewerCamera =
@@ -28,3 +29,8 @@ export type MapViewerDisplay = {
   showLegend: boolean;
   isInteractive: boolean;
 };
+
+/** The live map's access decision and the drawing it authorizes. */
+export type LiveMapViewerResult =
+  | { kind: "loading" | "noAccess" }
+  | { kind: "ready"; draw: (display: MapViewerDisplay) => ReactNode };

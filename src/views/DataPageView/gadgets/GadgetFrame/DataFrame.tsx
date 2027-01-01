@@ -1,13 +1,16 @@
 import { useLingui } from "@lingui/react/macro";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
+import { ReaderMapAccess } from "../MapGadget/ReaderMapAccess";
 import { DataFrameContent } from "./DataFrameContent";
 import { DataFrameFilterLine } from "./DataFrameFilterLine";
 import { DataFrameSection } from "./DataFrameSection";
 import { DataFrameTitle } from "./DataFrameTitle";
 import { getAutomaticTitle } from "./getAutomaticTitle";
+import { ResettableGadgetBoundary } from "./ResettableGadgetBoundary";
 import { useDataFrameEditing } from "./useDataFrameEditing";
 import { useDataFrameState } from "./useDataFrameState";
 import type { GadgetFrameProps } from "./GadgetFrame.types";
+import type { GadgetFrameState } from "./makeGadgetFrameStateFromLoad/makeGadgetFrameStateFromLoad";
 import type { AnyGadgetView } from "@/views/DataPageView/gadgets/GadgetView.types";
 import type { ReactNode } from "react";
 
@@ -16,27 +19,17 @@ type DataFrameProps = Readonly<
 >;
 
 function useDataFrame({ view, ...gadgetProps }: DataFrameProps) {
-  const { block, mode, onChange } = gadgetProps;
-  const { t, i18n } = useLingui();
+  const { block, onChange } = gadgetProps;
+  const { i18n } = useLingui();
   const { shown, state, retry } = useDataFrameState(gadgetProps);
   const drawing = view?.drawing.type === "data" ? view.drawing : undefined;
+  const shownDescriptor = GadgetDescriptors.openBlock(shown.block);
   const automatic = getAutomaticTitle({
     block: shown.block,
-    hasDescriptor: !!GadgetDescriptors.openBlock(shown.block),
+    hasDescriptor: !!shownDescriptor,
     view,
     i18n,
   });
-  const privateUnavailable =
-    mode !== "edit" &&
-    state.kind === "unavailable" &&
-    state.reason !== "failed";
-  const name =
-    block.kind === "map" &&
-    mode !== "edit" &&
-    (state.kind !== "ready" || state.isPlaceholderData)
-      ? undefined
-      : block.name;
-  const title = privateUnavailable ? t`Not available` : name || automatic;
   const editor = useDataFrameEditing({ block, onChange });
   return {
     ...editor,
@@ -45,55 +38,94 @@ function useDataFrame({ view, ...gadgetProps }: DataFrameProps) {
     retry,
     drawing,
     automatic,
-    name,
-    privateUnavailable,
-    title,
+    shownRequest: shownDescriptor?.loadRequest,
   };
 }
 
 /** Draws an interactive gadget and its data state. */
 export function DataFrame({ mode, ...gadgetProps }: DataFrameProps): ReactNode {
+  const { t } = useLingui();
   const frame = useDataFrame({ mode, ...gadgetProps });
-  const { state, privateUnavailable, setSettingsOpen } = frame;
+  const { block, data, onChange } = gadgetProps;
+  const { state, shownRequest, setSettingsOpen } = frame;
   if (
     (state.kind === "locked" || state.kind === "not_set_up") &&
     mode !== "edit"
   ) {
     return null;
   }
-  return (
-    <DataFrameSection
-      ref={frame.region}
-      title={frame.title}
-      kind={gadgetProps.block.kind}
-      state={state}
-      announcement={frame.announcement}
-    >
-      {privateUnavailable ? null : (
-        <DataFrameTitle mode={mode} {...gadgetProps} {...frame} />
-      )}
-      {privateUnavailable ? null : (
-        <DataFrameFilterLine
-          {...gadgetProps}
+  const renderFrame = (presented: GadgetFrameState): ReactNode => {
+    const privateUnavailable =
+      mode !== "edit" &&
+      presented.kind === "unavailable" &&
+      presented.reason !== "failed";
+    const name =
+      block.kind === "map" &&
+      mode !== "edit" &&
+      (presented.kind !== "ready" || presented.isPlaceholderData)
+        ? undefined
+        : block.name;
+    return (
+      <DataFrameSection
+        ref={frame.region}
+        title={privateUnavailable ? t`Not available` : name || frame.automatic}
+        kind={block.kind}
+        state={presented}
+        announcement={frame.announcement}
+      >
+        {privateUnavailable ? null : (
+          <DataFrameTitle mode={mode} {...gadgetProps} {...frame} name={name} />
+        )}
+        {privateUnavailable ? null : (
+          <DataFrameFilterLine
+            {...gadgetProps}
+            mode={mode}
+            shown={frame.shown}
+            state={presented}
+            addedFilterId={frame.addedFilterId}
+            closeAddedFilter={frame.closeAddedFilter}
+          />
+        )}
+        <DataFrameContent
           mode={mode}
-          shown={frame.shown}
-          state={state}
-          addedFilterId={frame.addedFilterId}
-          closeAddedFilter={frame.closeAddedFilter}
+          {...gadgetProps}
+          {...frame}
+          state={presented}
+          saveSettings={onChange && frame.saveSettings}
+          chooseSettings={
+            onChange &&
+            (() => {
+              setSettingsOpen(true);
+            })
+          }
         />
-      )}
-      <DataFrameContent
-        mode={mode}
-        {...gadgetProps}
-        {...frame}
-        saveSettings={gadgetProps.onChange && frame.saveSettings}
-        chooseSettings={
-          gadgetProps.onChange &&
-          (() => {
-            setSettingsOpen(true);
-          })
-        }
+      </DataFrameSection>
+    );
+  };
+  if (
+    mode === "edit" ||
+    block.kind !== "map" ||
+    state.kind !== "ready" ||
+    shownRequest?.type !== "map"
+  ) {
+    return renderFrame(state);
+  }
+  return (
+    <ResettableGadgetBoundary kind={block.kind} mode={mode} retry={frame.retry}>
+      <ReaderMapAccess
+        data={data}
+        mapId={shownRequest.mapId}
+        renderFrame={(access) => {
+          if (access === "ready") {
+            return renderFrame(state);
+          }
+          return renderFrame(
+            access === "loading"
+              ? { kind: "loading" }
+              : { kind: "unavailable", reason: "restricted" },
+          );
+        }}
       />
-    </DataFrameSection>
+    </ResettableGadgetBoundary>
   );
 }

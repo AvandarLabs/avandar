@@ -1,26 +1,26 @@
-import { matchLiteral } from "@avandar/utils";
 import { MapViewerFrame } from "@/views/GisApp/MapViewer/MapViewerFrame";
-import { MapViewerState } from "@/views/GisApp/MapViewer/MapViewerState";
 import {
   useLiveMapViewerState,
   useMapDatasetAccess,
 } from "@/views/GisApp/MapViewer/useLiveMapViewerState";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
-import type { MapViewerDisplay } from "@/views/GisApp/MapViewer/MapViewer.types";
+import type {
+  LiveMapViewerResult,
+  MapViewerDisplay,
+} from "@/views/GisApp/MapViewer/MapViewer.types";
 import type { ReactNode } from "react";
 
-type Props = {
+type MapProps = {
   avaMap: AvaMap.T;
   /** The salt that displaces the map's jittered points. */
   jitterSalt: string;
-  display: MapViewerDisplay;
 };
 
 function LiveMapViewerCanvas({
   avaMap,
   jitterSalt,
   display,
-}: Props): ReactNode {
+}: Readonly<MapProps & { display: MapViewerDisplay }>): ReactNode {
   const state = useLiveMapViewerState({
     avaMap,
     jitterSalt,
@@ -40,23 +40,25 @@ function LiveMapViewerCanvas({
 }
 
 /**
- * A live map the viewer can read, or no-access when a dataset is hidden.
- * Nothing is drawn or queried until dataset access is known.
+ * Supplies LiveMapViewer with the drawing only while every layer dataset
+ * of this map is readable.
  */
 export function LiveMapViewerContent({
   avaMap,
   jitterSalt,
-  display,
-}: Props): ReactNode {
+  render,
+}: Readonly<
+  MapProps & { render: (result: LiveMapViewerResult) => ReactNode }
+>): ReactNode {
   const datasetAccess = useMapDatasetAccess(avaMap);
-  return matchLiteral(datasetAccess, {
-    loading: () => {
-      return <MapViewerState kind="loading" heightPx={display.heightPx} />;
-    },
-    denied: () => {
-      return <MapViewerState kind="noAccess" heightPx={display.heightPx} />;
-    },
-    granted: () => {
+  if (datasetAccess !== "granted") {
+    return render({
+      kind: datasetAccess === "loading" ? "loading" : "noAccess",
+    });
+  }
+  return render({
+    kind: "ready",
+    draw: (display) => {
       return (
         <LiveMapViewerCanvas
           avaMap={avaMap}
