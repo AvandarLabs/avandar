@@ -237,6 +237,11 @@ has.
   saved either when the read fails or the person leaves the page meanwhile. A
   save that lands between this read and the page's own save is still replaced,
   because `rpc_datasets__save_geocoding_binding` does not compare versions.
+- **Ended agreements.** An agreement ends for good when a read shows settings
+  newer than its own save, when a read shows none after that save was seen, or
+  when a start is refused because the settings changed or are gone. The preview
+  searches stop, the Start page cannot send a run, and only a new agreement
+  continues.
 - **Lookups.** A run needs one lookup per distinct first-level text. When the
   workspace has fewer left, the browser sends only what they cover, starting
   with the addresses shared by the most rows. One run sends at most
