@@ -7,10 +7,13 @@
 
 import { Model } from "@avandar/models";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
+import { vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createNodeDuckDbHarness } from "@/clients/__tests__/locationRefresh.executed.fixtures";
+import { createApplicationDuckDb } from "@/clients/dashboards/DashboardSliceBuilder/__tests__/DashboardSliceBuilder.executed.helpers";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { createDuckDbParquetMethods } from "@/clients/DuckDbClient/duckDbClientMethods";
+import { runDuckDbRawQuery } from "@/clients/DuckDbClient/duckDbRawQuery/duckDbRawQuery";
 import {
   getRawValuesViewName,
   getRowNumberedViewName,
@@ -34,6 +37,7 @@ import type {
   DuckDbLoadParquetOptions,
 } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { DistinctAddresses } from "@/clients/DuckDbClient/readDistinctAddresses/readDistinctAddresses";
+import type { ILogger } from "@avandar/logger";
 
 /** Plain DuckDB row object returned by executed integration queries. */
 export type ExecutedRowRecord = Record<string, unknown>;
@@ -46,6 +50,12 @@ export type LocationJoinKeysScenarioConfig = {
   storedSql: string;
   addressColumns: readonly string[];
   columnReplacements?: Replacements;
+  /**
+   * The engine behind the collecting read. `native` (the default) is the Node
+   * driver. `arrow` is the app's DuckDB-Wasm engine, whose results are decoded
+   * from Arrow.
+   */
+  collectionMode?: "native" | "arrow";
   buildFoundRows: (
     collected: Readonly<DistinctAddresses>,
   ) => GeocodedAddress.T[];
@@ -60,6 +70,11 @@ export type LocationJoinKeysCrossCheckResult = {
   numberedSchema: ExecutedRowRecord[];
   rawSchema: ExecutedRowRecord[];
   rawRows: ExecutedRowRecord[];
+  /**
+   * Every `ava_raw_` value as the hex of its UTF-8 text. The Node driver drops
+   * a byte order mark that starts a value, so `rawRows` cannot show one.
+   */
+  rawHexRows: ExecutedRowRecord[];
 };
 
 const WORKSPACE_ID = "10000000-0000-4000-8000-000000000001" as Workspace.Id;
@@ -174,19 +189,71 @@ async function _readProductionViews(
     numberedSchema: await harness.readRows(`DESCRIBE ${rowsView}`),
     rawSchema: await harness.readRows(`DESCRIBE ${rawView}`),
     rawRows: await harness.readRows(`SELECT * FROM ${rawView} ORDER BY row_id`),
+    rawHexRows: await harness.readRows(
+      `SELECT hex(CAST(COLUMNS(*) AS VARCHAR))
+      FROM (SELECT * FROM ${rawView} ORDER BY row_id)`,
+    ),
   };
 }
 
-async function _collectFromHarness(
+/**
+ * Runs `operation` with the production raw query path over a local DuckDB-Wasm
+ * engine that holds the scenario's stored rows, so text goes through real Arrow
+ * vectors and `arrowTableToJS`.
+ */
+async function _withArrowRawQuery<Result>(
+  options: Readonly<{
+    config: LocationJoinKeysScenarioConfig;
+    operation: (
+      runRawQuery: NodeDuckDbHarness["runRawQuery"],
+    ) => Promise<Result>;
+  }>,
+): Promise<Result> {
+  const { datasetId, storedSql } = options.config;
+  const appDb = await createApplicationDuckDb();
+  const connection = appDb.connect();
+  try {
+    // The packaged engine has no Parquet reader and would download one. With
+    // extension loading off, this macro answers `read_parquet` instead.
+    [
+      "SET autoinstall_known_extensions = false",
+      "SET autoload_known_extensions = false",
+      `CREATE TABLE ${quoteSqlIdentifier(datasetId)} AS ${storedSql}`,
+      `CREATE MACRO read_parquet(file_name) AS TABLE
+        SELECT * FROM query_table(file_name)`,
+    ].forEach((sql) => {
+      connection.query(sql);
+    });
+    const client = createPartialDoubleForTest<DuckDbClientOperations>({
+      connect: async () => {
+        return connection;
+      },
+      closeConnection: async () => {},
+      logger: createPartialDoubleForTest<ILogger>({
+        log: vi.fn(),
+        warn: vi.fn(),
+        error: vi.fn(),
+      }),
+    });
+    return await options.operation((queryString, queryOptions = {}) => {
+      return runDuckDbRawQuery({ client, queryString, options: queryOptions });
+    });
+  } finally {
+    connection.close();
+    appDb.reset();
+  }
+}
+
+async function _collectDistinctAddresses(
   options: Readonly<{
     config: LocationJoinKeysScenarioConfig;
     datasetDuckDbLease: DatasetDuckDbLease;
-    harness: NodeDuckDbHarness;
+    runRawQuery: NodeDuckDbHarness["runRawQuery"];
   }>,
 ): Promise<DistinctAddresses> {
   const parquetMethods = createDuckDbParquetMethods(() => {
     return createPartialDoubleForTest<DuckDbClientOperations>({
-      runRawQuery: options.harness.runRawQuery,
+      runRawQuery: options.runRawQuery,
     });
   });
   return await parquetMethods.readDistinctAddresses({
@@ -210,11 +277,17 @@ async function _runLeasedCrossCheck(
     blob: parquetBlob,
     datasetDuckDbLease,
   });
-  const collected = await _collectFromHarness({
-    config,
-    datasetDuckDbLease,
-    harness,
-  });
+  const collect = (runRawQuery: NodeDuckDbHarness["runRawQuery"]) => {
+    return _collectDistinctAddresses({
+      config,
+      datasetDuckDbLease,
+      runRawQuery,
+    });
+  };
+  const collected =
+    config.collectionMode === "arrow"
+      ? await _withArrowRawQuery({ config, operation: collect })
+      : await collect(harness.runRawQuery);
   const foundRows = config.buildFoundRows(collected);
   const lookupCsvText = LocationLookup.buildCsvText(foundRows);
   await harness.loadParquet({

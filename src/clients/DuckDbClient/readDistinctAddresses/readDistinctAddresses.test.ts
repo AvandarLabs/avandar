@@ -38,23 +38,12 @@ const PUBLIC_OWNER: PublicSnapshotDuckDbOwner = {
   snapshotRevision: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
 };
 
-type StubClientResult = {
-  client: DuckDbClientOperations;
-  runRawQuery: ReturnType<typeof vi.fn>;
-};
-
 function _createStubClient(
   responses: ReadonlyArray<ReadonlyArray<Readonly<Record<string, unknown>>>>,
-): StubClientResult {
-  let callIndex = 0;
-  const runRawQuery = vi.fn(async () => {
-    const rows = responses[callIndex] ?? [];
-    callIndex += 1;
-    return {
-      data: rows.map((row) => {
-        return { ...row };
-      }),
-    };
+) {
+  const runRawQuery = vi.fn();
+  responses.forEach((rows) => {
+    runRawQuery.mockResolvedValueOnce({ data: rows });
   });
   return {
     client: createPartialDoubleForTest<DuckDbClientOperations>({ runRawQuery }),
@@ -62,12 +51,25 @@ function _createStubClient(
   };
 }
 
+/** The row DuckDB returns for `address`, with every text field prefixed. */
+function _makeRawRow(
+  address: Readonly<DistinctAddresses["addresses"][number]>,
+): Record<string, unknown> {
+  return {
+    address_key: `~${address.addressKey}`,
+    address_text: `~${address.addressText}`,
+    ...Object.fromEntries(
+      address.parts.map((part, index) => {
+        return [`part_${index}`, `~${part}`];
+      }),
+    ),
+    row_count: BigInt(address.rowCount),
+  };
+}
+
 function _makeArrowTable(
   rows: ReadonlyArray<Readonly<Record<string, unknown>>>,
-): Readonly<{
-  schema: Readonly<{ fields: readonly unknown[] }>;
-  toArray: () => Array<{ toJSON: () => Record<string, unknown> }>;
-}> {
+) {
   return {
     schema: { fields: [] },
     toArray: () => {
@@ -82,11 +84,7 @@ function _makeArrowTable(
   };
 }
 
-function _createRawQueryClient(queryImpl: ReturnType<typeof vi.fn>): Readonly<{
-  client: DuckDbClientOperations;
-  loggerError: ReturnType<typeof vi.fn>;
-  loggerLog: ReturnType<typeof vi.fn>;
-}> {
+function _createRawQueryClient(queryImpl: ReturnType<typeof vi.fn>) {
   const loggerError = vi.fn();
   const loggerLog = vi.fn();
   const conn = createPartialDoubleForTest<AsyncDuckDBConnection>({
@@ -117,17 +115,18 @@ function _createRawQueryClient(queryImpl: ReturnType<typeof vi.fn>): Readonly<{
 async function _readWithLease(
   options: Readonly<{
     client: DuckDbClientOperations;
-    tableName: string;
+    tableName?: string;
     addressColumnOriginalNames: readonly string[];
     leaseDatasetIds?: readonly string[];
   }>,
 ): Promise<DistinctAddresses> {
+  const { tableName = DATASET_ID } = options;
   return await DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
-    datasetIds: options.leaseDatasetIds ?? [options.tableName],
+    datasetIds: options.leaseDatasetIds ?? [tableName],
     operation: async (datasetDuckDbLease) => {
       return await readDistinctAddresses({
         client: options.client,
-        tableName: options.tableName,
+        tableName,
         addressColumnOriginalNames: options.addressColumnOriginalNames,
         datasetDuckDbLease,
       });
@@ -146,62 +145,51 @@ afterEach(_resetDatasetState);
 
 describe("readDistinctAddresses", () => {
   it("runs two trusted sensitive reads of the registered file with one lease, numeric counts, and positional parts", async () => {
+    const addresses = [
+      {
+        addressKey: "12, main st, york",
+        addressText: "  12, MaIN St, YORK  ",
+        parts: ["12", "MaIN St", "YORK"],
+        rowCount: 2,
+      },
+      {
+        addressKey: "york",
+        addressText: "York",
+        parts: ["", "", "York"],
+        rowCount: 1,
+      },
+    ];
     const { client, runRawQuery } = _createStubClient([
-      [
-        {
-          address_key: "12, main st, york",
-          address_text: "  12, MaIN St, YORK  ",
-          part_0: "12",
-          part_1: "MaIN St",
-          part_2: "YORK",
-          row_count: 2n,
-        },
-        {
-          address_key: "york",
-          address_text: "York",
-          part_0: "",
-          part_1: "",
-          part_2: "York",
-          row_count: 1n,
-        },
-      ],
+      addresses.map(_makeRawRow),
       [{ row_count: 6n }],
     ]);
 
     const result = await _readWithLease({
       client,
-      tableName: DATASET_ID,
       addressColumnOriginalNames: ["house_number", "street", "city"],
     });
 
-    expect(result).toEqual({
-      addresses: [
-        {
-          addressKey: "12, main st, york",
-          addressText: "  12, MaIN St, YORK  ",
-          parts: ["12", "MaIN St", "YORK"],
-          rowCount: 2,
-        },
-        {
-          addressKey: "york",
-          addressText: "York",
-          parts: ["", "", "York"],
-          rowCount: 1,
-        },
-      ],
-      rowCount: 6,
-    });
+    expect(result).toEqual({ addresses, rowCount: 6 });
     expect(typeof result.rowCount).toBe("number");
     expect(typeof result.addresses[0]?.rowCount).toBe("number");
     expect(runRawQuery).toHaveBeenCalledTimes(2);
 
     const relationSql = `read_parquet('${DATASET_ID}')`;
-    expect(runRawQuery.mock.calls[0]?.[0]).toBe(
-      AddressChainSql.buildDistinctAddresses({
-        relationSql,
-        addressColumnOriginalNames: ["house_number", "street", "city"],
-      }),
-    );
+    const distinctSql = AddressChainSql.buildDistinctAddresses({
+      relationSql,
+      addressColumnOriginalNames: ["house_number", "street", "city"],
+    });
+    expect(runRawQuery.mock.calls[0]?.[0]).toBe(`SELECT
+  '~' || d.address_key AS address_key,
+  '~' || d.address_text AS address_text,
+  '~' || d.part_0 AS part_0,
+  '~' || d.part_1 AS part_1,
+  '~' || d.part_2 AS part_2,
+  d.row_count
+FROM (
+${distinctSql}
+) AS d
+ORDER BY d.address_key`);
     expect(runRawQuery.mock.calls[1]?.[0]).toBe(
       AddressChainSql.buildRowCount(relationSql),
     );
@@ -223,6 +211,51 @@ describe("readDistinctAddresses", () => {
       expect(sql).not.toContain("ava_rows_");
     });
   });
+
+  it("returns leading tildes, repeated byte order marks and empty parts unchanged", async () => {
+    const addresses = ["~Alpha", "\uFEFF\uFEFFAlpha"].map((text) => {
+      return {
+        addressKey: text.toLowerCase(),
+        addressText: text,
+        parts: [text, ""],
+        rowCount: 1,
+      };
+    });
+    const { client } = _createStubClient([
+      addresses.map(_makeRawRow),
+      [{ row_count: 2n }],
+    ]);
+
+    const result = await _readWithLease({
+      client,
+      addressColumnOriginalNames: ["street", "city"],
+    });
+
+    expect(result.addresses).toEqual(addresses);
+  });
+
+  it.each(["address_key", "address_text", "part_0"])(
+    "rejects an unprefixed or non-string %s without exposing its value",
+    async (fieldName) => {
+      const validRow = {
+        address_key: "~alpha",
+        address_text: "~Alpha",
+        part_0: "~Alpha",
+        row_count: 1n,
+      };
+      const reads = ["PRIVATE_UNPREFIXED", 99_887_766, null].map((value) => {
+        const rawRows = [{ ...validRow, [fieldName]: value }];
+        return _readWithLease({
+          client: _createStubClient([rawRows, [{ row_count: 1n }]]).client,
+          addressColumnOriginalNames: ["street"],
+        }).catch(String);
+      });
+
+      expect(new Set(await Promise.all(reads))).toEqual(
+        new Set(["Error: Expected prefixed address text from DuckDB"]),
+      );
+    },
+  );
 
   it("quotes hostile file and column names without params interpolation", async () => {
     const hostileTable = "it's_$tableName$";
@@ -290,16 +323,14 @@ describe("readDistinctAddresses", () => {
   });
 
   it("exposes readDistinctAddresses through createDuckDbParquetMethods", async () => {
+    const address = {
+      addressKey: "york",
+      addressText: "York",
+      parts: ["", "York"],
+      rowCount: 1,
+    };
     const { client, runRawQuery } = _createStubClient([
-      [
-        {
-          address_key: "york",
-          address_text: "York",
-          part_0: "",
-          part_1: "York",
-          row_count: 1,
-        },
-      ],
+      [{ ..._makeRawRow(address), row_count: 1 }],
       [{ row_count: 2 }],
     ]);
     const parquetMethods = createDuckDbParquetMethods(() => {
@@ -318,53 +349,28 @@ describe("readDistinctAddresses", () => {
         },
       });
 
-    expect(result).toEqual({
-      addresses: [
-        {
-          addressKey: "york",
-          addressText: "York",
-          parts: ["", "York"],
-          rowCount: 1,
-        },
-      ],
-      rowCount: 2,
-    });
+    expect(result).toEqual({ addresses: [address], rowCount: 2 });
     expect(runRawQuery).toHaveBeenCalledTimes(2);
   });
 
   it("passes runDuckDbRawQuery analyzer checks and redacts sensitive engine diagnostics", async () => {
+    const address = {
+      addressKey: "12, main st",
+      addressText: "12, Main St",
+      parts: ["12", "Main St"],
+      rowCount: 2,
+    };
     const okQuery = vi
       .fn()
-      .mockResolvedValueOnce(
-        _makeArrowTable([
-          {
-            address_key: "12, main st",
-            address_text: "12, Main St",
-            part_0: "12",
-            part_1: "Main St",
-            row_count: 2n,
-          },
-        ]),
-      )
+      .mockResolvedValueOnce(_makeArrowTable([_makeRawRow(address)]))
       .mockResolvedValueOnce(_makeArrowTable([{ row_count: 3n }]));
     const okHarness = _createRawQueryClient(okQuery);
 
     const okResult = await _readWithLease({
       client: okHarness.client,
-      tableName: DATASET_ID,
       addressColumnOriginalNames: ["house_number", "street"],
     });
-    expect(okResult).toEqual({
-      addresses: [
-        {
-          addressKey: "12, main st",
-          addressText: "12, Main St",
-          parts: ["12", "Main St"],
-          rowCount: 2,
-        },
-      ],
-      rowCount: 3,
-    });
+    expect(okResult).toEqual({ addresses: [address], rowCount: 3 });
 
     const secretMarker = "PRIVATE_99_MAIN_ST_YORK";
     const failHarness = _createRawQueryClient(
@@ -374,7 +380,6 @@ describe("readDistinctAddresses", () => {
     );
     const caughtError = await _readWithLease({
       client: failHarness.client,
-      tableName: DATASET_ID,
       addressColumnOriginalNames: ["house_number", "street"],
     }).catch((error: unknown) => {
       return error;
