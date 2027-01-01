@@ -62,6 +62,14 @@ async function _retryUnauthorizedExecute(
   if (retry.kind === "failure") {
     return retry.reply;
   }
+  if (!BackgroundJobWire.canResendAfterRejection(op.kind)) {
+    // The token is fresh again, so the person's next press can succeed.
+    return BackgroundJobAuthHelpers.sessionOrStaleReply({
+      context,
+      owner,
+      status: 401,
+    });
+  }
   const retryReply = await _sendWithOwnerFence({
     context,
     owner,

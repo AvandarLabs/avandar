@@ -132,6 +132,9 @@ function _validateReplyForOp(
     .with({ kind: "cancel" }, () => {
       return parsed.kind === "rpcAccepted";
     })
+    .with({ kind: "startGeocodeDataset" }, () => {
+      return parsed.kind === "started" || parsed.kind === "startRefused";
+    })
     .with({ kind: "byId" }, ({ jobId }) => {
       return (
         parsed.kind === "rows" &&

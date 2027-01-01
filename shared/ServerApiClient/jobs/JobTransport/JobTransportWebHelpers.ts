@@ -1,4 +1,5 @@
 import { BackgroundJobFailureReplies } from "$/platform/ipc/contracts/BackgroundJobFailureReplies.ts";
+import { BackgroundJobWire } from "$/platform/ipc/contracts/BackgroundJobWire.ts";
 import { JobHttp } from "$/ServerApiClient/jobs/JobHttp/JobHttp.ts";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
 import { JobTransportHelpers } from "$/ServerApiClient/jobs/JobTransport/JobTransportHelpers.ts";
@@ -117,6 +118,10 @@ async function _recoverWebAfter401(
   if (retryBearer.kind === "failure") {
     return retryBearer.reply;
   }
+  if (!BackgroundJobWire.canResendAfterRejection(op.kind)) {
+    // The session is fresh again, so the person's next press can succeed.
+    return BackgroundJobFailureReplies.session(401);
+  }
   const retryReply = await _sendWebAttempt({
     op,
     ticket,
@@ -199,9 +204,12 @@ async function _executeWeb(
 
 /**
  * Web-side background job HTTP execution and single-retry 401 recovery helpers
- * used exclusively by `JobTransport`.
+ * used exclusively by `JobTransport`. A paid start is never resent.
  */
 export const JobTransportWebHelpers = {
-  /** Executes one owner-fenced web background job op with single 401 retry. */
+  /**
+   * Executes one owner-fenced web background job op, refreshing once on 401
+   * and resending only operations that cannot spend money.
+   */
   executeWeb: _executeWeb,
 };

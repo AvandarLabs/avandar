@@ -292,8 +292,9 @@ never "job", "geocode", "binding", or "provider").
 
 ### Auth, transport, and wake contract
 
-All four background job operations (`getById`, `getUnfinishedForCurrentUser`,
-`cancel`, and `wake`) require live online authentication.
+Every background job operation (`getById`, `getUnfinishedForCurrentUser`,
+`cancel`, `wake`, and `startGeocodeDataset`) requires live online
+authentication.
 
 - **`JobSession`**
   (`shared/ServerApiClient/jobs/JobSession/JobSession.ts`) coordinates
@@ -311,13 +312,28 @@ All four background job operations (`getById`, `getUnfinishedForCurrentUser`,
   `shared/platform/ipc/contracts/BackgroundJobContracts.ts`), never exposing
   bearer tokens across IPC and never falling back to renderer REST, SQLite, or
   offline queues. Web traffic uses `JobHttp` with single-flight 401 refresh.
+  After a 401 both paths refresh the session and resend the request once,
+  except a start, which is never resent
+  (`BackgroundJobWire.canResendAfterRejection`).
 - **`BackgroundJobClient`**
   (`src/clients/jobs/BackgroundJobClient/BackgroundJobClient.ts`) exposes
-  `getClientName`, `getById`, `getUnfinishedForCurrentUser`, `cancel`, and
-  `wake`, plus `forJobSession(ticket, signal)` for pre-captured ticket calls.
-  Errors (`BackgroundJobClientError`, `JobUnavailableError`, `JobWakeError`,
+  `getClientName`, `getById`, `getUnfinishedForCurrentUser`, `cancel`,
+  `wake`, and `startGeocodeDataset`, plus `forJobSession(ticket, signal)` for
+  pre-captured ticket calls. Errors (`BackgroundJobClientError`,
+  `GeocodeStartRefusedError`, `JobUnavailableError`, `JobWakeError`,
   `SessionExpiredError`) carry fixed messages and never include payloads,
   tokens, addresses, URLs, or raw server text.
+- **Starting a run.** `startGeocodeDataset({ datasetId, chains, expectedBinding })`
+  sends `rpc_background_jobs__start_geocode_dataset` at most once and returns
+  the accepted job ID. `createExpectedGeocodeBinding` copies the seven agreed
+  settings out of the save's result, keeping the timestamp's original text.
+  `getRefusalFromGeocodeChains` refuses an invalid selection as a whole before
+  anything is sent, and the desktop main process checks the same limits again.
+  `GeocodeStartRefusedError` carries one of the eight known hints and, for
+  `allowance_exceeded`, the lookups left. It is the only failure that proves
+  nothing started. After any other error the run may exist, so callers look for
+  it among the unfinished jobs and never send again on their own. The operation
+  has no query or mutation hook, so no cache holds the addresses.
 - **Wake `204`/`null` vs public `void`, and error status codes.** `POST /jobs/wake`
   returns HTTP `204` on success, `503` when job server edge config is missing
   or invalid, and `502` when forwarding to the job server fails. Low-level
@@ -330,10 +346,10 @@ All four background job operations (`getById`, `getUnfinishedForCurrentUser`,
   (offline, missing bridge, stale or unready session), `JobTransport.wake()`
   and `APIClient.post({ route: "jobs/wake" })` throw `JobUnavailableError` with
   no HTTP status, while `BackgroundJobClient` (`getById`,
-  `getUnfinishedForCurrentUser`, `cancel`, `wake`, and `forJobSession`) maps
-  admission blocks to `BackgroundJobClientError` (`kind: "unavailable"` or
-  `"stale"`, also with no HTTP status). Expired auth throws
-  `SessionExpiredError`.
+  `getUnfinishedForCurrentUser`, `cancel`, `wake`, `startGeocodeDataset`, and
+  `forJobSession`) maps admission blocks to `BackgroundJobClientError`
+  (`kind: "unavailable"` or `"stale"`, also with no HTTP status). Expired auth
+  throws `SessionExpiredError`.
 
 ### Metadata, RLS, polling, and recovery
 

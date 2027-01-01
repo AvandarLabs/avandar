@@ -1,5 +1,8 @@
 import { BackgroundJobFailureReplies } from "$/platform/ipc/contracts/BackgroundJobFailureReplies.ts";
-import { BACKGROUND_JOB_ROW_COLUMNS } from "$/platform/ipc/contracts/BackgroundJobRowHelpers.ts";
+import {
+  BACKGROUND_JOB_ROW_COLUMNS,
+  BackgroundJobRowHelpers,
+} from "$/platform/ipc/contracts/BackgroundJobRowHelpers.ts";
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 
 // Per-attempt HTTP deadline (longer than the edge's 10 s upstream limit).
@@ -226,6 +229,38 @@ function _buildReadHeaders(
   };
 }
 
+function _sendRpcAttempt(
+  options: Readonly<{
+    transport: Readonly<ValidatedJobTransport>;
+    rpcName: string;
+    args: Readonly<Record<string, unknown>>;
+  }>,
+): Promise<JobAttemptOutcome> {
+  const { transport, rpcName, args } = options;
+  return _sendAttempt({
+    transport,
+    url: `${transport.baseUrl}/rest/v1/rpc/${rpcName}`,
+    method: "POST",
+    headers: {
+      ..._buildReadHeaders(transport),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(args),
+  });
+}
+
+async function _readErrorBody(
+  response: Response,
+): Promise<Record<string, unknown> | undefined> {
+  try {
+    const parsed: unknown = await response.json();
+    return BackgroundJobRowHelpers.isPlainRecord(parsed) ? parsed : undefined;
+  } catch {
+    _cancelUnusedBody(response);
+    return undefined;
+  }
+}
+
 function _makeUnexpectedStatusReply(status: number): JobReply {
   return _isHttpErrorStatus(status)
     ? { kind: "failure", reason: "http", status, data: null }
@@ -272,7 +307,8 @@ async function _readJsonArray(
 
 /**
  * Low-level HTTP transport, timeout, body cancellation, and cursor helpers
- * used exclusively by `JobHttp` and `JobHttpReadHelpers`.
+ * used exclusively by `JobHttp`, `JobHttpReadHelpers`, and
+ * `JobHttpStartHelpers`.
  */
 export const JobHttpTransportHelpers = {
   /** Exact metadata-only column projection for background job GETs. */
@@ -291,6 +327,12 @@ export const JobHttpTransportHelpers = {
   cancelUnusedBody: _cancelUnusedBody,
   /** Sends one bounded, no-cookie, no-redirect, no-cache HTTP attempt. */
   sendAttempt: _sendAttempt,
+  /** Sends one bounded POST to a named database function. */
+  sendRpcAttempt: _sendRpcAttempt,
+  /** Reads an error response's JSON object, or undefined when unreadable. */
+  readErrorBody: _readErrorBody,
+  /** Builds the failure reply for a status the operation does not accept. */
+  makeUnexpectedStatusReply: _makeUnexpectedStatusReply,
   /**
    * Returns whether `nextCursor` strictly follows `previousCursor` in
    * `(created_at, id)`.

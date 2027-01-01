@@ -190,9 +190,10 @@ function _invokeWake(
 
 /**
  * Shared platform-fenced executor for authenticated background job operations
- * (`byId`, `unfinished`, `cancel`, `wake`). Routes desktop work exclusively
- * through Bun-main IPC and web work through `JobHttp` with single-flight 401
- * refresh, preserving sanitized wake errors and null 204 results.
+ * (`byId`, `unfinished`, `cancel`, `wake`, `startGeocodeDataset`). Routes
+ * desktop work exclusively through Bun-main IPC and web work through `JobHttp`
+ * with single-flight 401 refresh, preserving sanitized wake errors and null 204
+ * results. A 401 on a paid start refreshes the session without resending.
  */
 export const JobTransport = {
   /** Executes one fenced background job operation and returns a `JobReply`. */
