@@ -43,3 +43,34 @@ test("a curve that never doubles back keeps its own values", () => {
     assert.ok(Math.abs(value - raw) < tolerance, `f${frame}: ${value}, ${raw}`);
   });
 });
+
+test("legs of different lengths on one curve keep their own progress", () => {
+  const easing = Motion.bezier({ x1: 0.65, y1: 0, x2: 0.35, y2: 1 });
+  [14, 30, 14].forEach((length) => {
+    const halfway = getForwardProgress({
+      frame: 90 + length / 2,
+      from: 90,
+      to: 90 + length,
+      easing,
+    });
+    const quarter = getForwardProgress({
+      frame: 90 + 7 / 2,
+      from: 90,
+      to: 90 + length,
+      easing,
+    });
+    assert.ok(Math.abs(halfway - 0.5) < 1e-6, `${length}: ${halfway}`);
+    const expected = easing(3.5 / length);
+    assert.ok(Math.abs(quarter - expected) < 1e-3, `${length}: ${quarter}`);
+  });
+});
+
+test("a leg that a stopped tempo never ends stands at its first point", () => {
+  const easing = Motion.bezier({ x1: 0.65, y1: 0, x2: 0.35, y2: 1 });
+  [Infinity, 1e12].forEach((to) => {
+    [10, 0.25, 400].forEach((frame) => {
+      const progress = getForwardProgress({ frame, from: 0, to, easing });
+      assert.ok(progress >= 0 && progress < 1e-6, `${to} f${frame}`);
+    });
+  });
+});

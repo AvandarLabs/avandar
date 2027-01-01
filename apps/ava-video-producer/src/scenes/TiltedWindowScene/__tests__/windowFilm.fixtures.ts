@@ -4,9 +4,13 @@
  */
 import "../../../../tests/helpers/registerRemotionTestHooks";
 import fs from "node:fs";
-import { JSDOM } from "jsdom";
 import { createElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { cacheByMarkup } from "../../../../tests/helpers/cacheByMarkup/cacheByMarkup";
+import {
+  parseThemedMarkup,
+  THEME_STYLE_ATTRIBUTE,
+} from "../../../../tests/helpers/parseThemedMarkup/parseThemedMarkup";
 import type { Storyboard } from "../../../storyboard/schema/schema";
 import type {
   ResolvedTypeStyle,
@@ -35,9 +39,8 @@ const { TextLayout } = await import("../../layout/TextLayout");
 const { getStoryboardTextFitReport } =
   await import("../../../showcase/textFit/getStoryboardTextFitReport");
 
-type Style = Record<string, string>;
+type Style = Readonly<Record<string, string>>;
 
-const PARSER = new new JSDOM().window.DOMParser();
 const CUT = '<hr data-cut=""/>';
 
 /** The themes the app ships with. */
@@ -219,10 +222,7 @@ export function drawFrames(
   const markup = drawMarkup(options);
   return new Map(
     options.frames.map((frame, index) => {
-      return [
-        frame,
-        PARSER.parseFromString(markup[index], "text/html").body,
-      ] as const;
+      return [frame, parseThemedMarkup(markup[index]).body] as const;
     }),
   );
 }
@@ -237,16 +237,27 @@ export function drawFrame({
   return drawFrames({ ...options, frames: [frame] }).get(frame)!;
 }
 
-/** The inline styles of one element. */
+/** Kept by the text of a style, which most elements share with many others. */
+const _getStyleFromText = cacheByMarkup((text: string): Style => {
+  return Object.freeze(
+    Object.fromEntries(
+      text
+        .split(/;(?![^(]*\))/)
+        .filter(Boolean)
+        .map((rule) => {
+          const colon = rule.indexOf(":");
+          return [rule.slice(0, colon).trim(), rule.slice(colon + 1).trim()];
+        }),
+    ),
+  );
+});
+
+/** The inline styles of one element, as they stand now. */
 export function getStyle(element: Element): Style {
-  return Object.fromEntries(
-    (element.getAttribute("style") ?? "")
-      .split(/;(?![^(]*\))/)
-      .filter(Boolean)
-      .map((rule) => {
-        const colon = rule.indexOf(":");
-        return [rule.slice(0, colon).trim(), rule.slice(colon + 1).trim()];
-      }),
+  return _getStyleFromText(
+    element.getAttribute("style") ??
+      element.getAttribute(THEME_STYLE_ATTRIBUTE) ??
+      "",
   );
 }
 

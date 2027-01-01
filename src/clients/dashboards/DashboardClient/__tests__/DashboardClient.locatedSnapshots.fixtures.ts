@@ -12,6 +12,7 @@ import {
   WORKSPACE_ID,
 } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
@@ -19,7 +20,6 @@ import type { DatasetSource } from "$/models/datasets/DatasetSource/DatasetSourc
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { PreparedPublishSnapshot } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
-import type { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/PublishSliceConfig";
 
 /** Secondary workspace ID used to verify workspace scoping in tests. */
 export const OTHER_WORKSPACE_ID =
@@ -106,6 +106,9 @@ vi.mock("@/clients/datasets/source-datasets/OpenDataDatasetClient", () => {
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
   return {
     VirtualDatasetClient: {
+      getClientName: () => {
+        return "VirtualDatasetClient";
+      },
       getOne: vi.fn().mockResolvedValue({ rawSql: "SELECT 1 AS one" }),
     },
   };
@@ -133,7 +136,7 @@ vi.mock("@/utils/notifications/notify", () => {
 
 /** Snapshot publish helpers loaded after hoisted client mocks register. */
 export const { preparePublishSnapshot, uploadPreparedSnapshots } =
-  await import("@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots");
+  await import("@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots");
 
 /** Column options used by located snapshot test fixtures. */
 export type LocatedFixtureColumnOptions = {
@@ -316,10 +319,14 @@ export function makeDashboardForQueries(
 export async function prepareAndUploadSnapshots(
   options: Readonly<{
     dashboard: Dashboard.T;
-    incomingPublishConfig: PublishSliceConfig.Dashboard;
+    slices: PublishSettings.T["slices"];
   }>,
 ): Promise<PreparedPublishSnapshot> {
-  const prepared = await preparePublishSnapshot(options);
+  const prepared = await preparePublishSnapshot({
+    dashboard: options.dashboard,
+    settings: { version: 1, slices: options.slices },
+    maps: [],
+  });
   await uploadPreparedSnapshots({
     bucket: "published",
     dashboard: options.dashboard,
@@ -358,9 +365,7 @@ export function publishAllColumnsDataset(
     dashboard: makeDashboardForQueries({
       queries: [`SELECT * FROM "${datasetId}"`],
     }),
-    incomingPublishConfig: {
-      slices: { [datasetId]: { mode: "all_columns" } },
-    },
+    slices: { [datasetId]: { mode: "all_columns" } },
   });
 }
 

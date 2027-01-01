@@ -70,20 +70,12 @@ function _getPointFromMarkup({
   return tag === undefined ? undefined : { x: left, y: top };
 }
 
-/** Finds the ink of a mark, and reads each drawing only once. */
+/** Finds the ink of a mark. */
 function _makeInkFinder<Input>(
   drawShot: MarkedStage<Input>["drawShot"],
 ): MarkedStage<Input>["getMarkedInk"] {
-  const inks = _makeCache<Ink[]>();
   return ({ name, value, ...shot }) => {
-    const markup = drawShot(shot);
-    const ink = inks({
-      key: markup,
-      make: () => {
-        return getPaintedInkFromMarkup(markup);
-      },
-    });
-    return ink.filter((part) => {
+    return getPaintedInkFromMarkup(drawShot(shot)).filter((part) => {
       return _isMarked({ part, name, value });
     });
   };

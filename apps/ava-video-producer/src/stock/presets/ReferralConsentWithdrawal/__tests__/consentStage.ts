@@ -101,7 +101,6 @@ export const CONSENT_NAMES = Object.keys(CONSENT_INPUTS) as Array<
 >;
 
 const DRAWN = new Map<string, string>();
-const INK = new Map<string, Ink[]>();
 
 /** Draws one frame, or returns it if it has been drawn before. */
 export function drawConsent({
@@ -114,13 +113,6 @@ export function drawConsent({
     DRAWN.get(key) ?? consentStage.draw({ input, frame, themeName });
   DRAWN.set(key, drawn);
   return drawn;
-}
-
-/** The ink of a drawn frame. Tests ask for many marks of the same one. */
-function _getInk(markup: string): Ink[] {
-  const ink = INK.get(markup) ?? getPaintedInkFromMarkup(markup);
-  INK.set(markup, ink);
-  return ink;
 }
 
 type GetSpanOptions = {
@@ -155,7 +147,7 @@ export function getMarkedInk({
   value,
   ...shot
 }: Readonly<Shot & Readonly<{ name: string; value?: string }>>): Ink[] {
-  return _getInk(drawConsent(shot)).filter(({ data }) => {
+  return getPaintedInkFromMarkup(drawConsent(shot)).filter(({ data }) => {
     return value === undefined
       ? data[name] !== undefined
       : data[name] === value;

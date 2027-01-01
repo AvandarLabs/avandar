@@ -7,8 +7,8 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { JSDOM } from "jsdom";
 import study from "../../../../storyboards/explainers/study-spatial-continuation.json";
+import { parseThemedMarkup } from "../../../../tests/helpers/parseThemedMarkup/parseThemedMarkup";
 import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import type {
   StudyChanges,
@@ -66,7 +66,7 @@ function _parseDiagram({
     beatIndex,
     beatFrame: beatIndex === 0 ? frame : frame - scene.start,
   });
-  return { document: new JSDOM(markup).window.document, markup };
+  return { document: parseThemedMarkup(markup), markup };
 }
 
 /** Where a film frame shows each word and box of its diagram. */

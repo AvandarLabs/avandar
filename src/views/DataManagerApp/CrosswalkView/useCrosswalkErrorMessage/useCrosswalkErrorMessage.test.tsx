@@ -63,6 +63,18 @@ describe("useCrosswalkErrorMessage", () => {
     );
   });
 
+  it("explains a change that would affect layouts the user can't open", () => {
+    expect(_toMessage({ hint: "crosswalk_has_hidden_layouts" })).toBe(
+      "Some layouts hold only datasets you can't open, and this change would affect them, so nothing was saved. Reload the crosswalk to go back to what was last saved.",
+    );
+  });
+
+  it("explains a dataset whose columns match a layout the user can't open", () => {
+    expect(_toMessage({ hint: "layout_used_by_unreadable_dataset" })).toBe(
+      "A dataset you added has the same columns as a layout that holds only datasets you can't open, so nothing was saved. Remove it and save again, or ask someone who can open those datasets to add it.",
+    );
+  });
+
   it("says nothing was saved for an unknown error", () => {
     expect(_toMessage(new Error("boom"))).toBe(
       "Nothing was saved. Please try again.",

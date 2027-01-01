@@ -1,7 +1,7 @@
 /** Both values are equal until their field's decision, row by row. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mountInDom } from "../../../../../tests/helpers/mountInDom";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import {
   createGraphicTextPatch,
   getSourceWithThemePatch,

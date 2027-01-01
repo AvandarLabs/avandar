@@ -2,6 +2,76 @@
 
 Every visual and animation value a motion or composition draws comes from a video theme: colours, type, strokes, corners, shadows, glows, sketch, layout, motion timing, and camera. Themes are JSON files in `themes/`. Change a look by changing a theme, never by adding a literal to a renderer. The terms are defined in [the video producer nomenclature](../../../docs/nomenclature/video-producer-nomenclature.md#design-tokens).
 
+## Choosing an Atlas theme
+
+Use **Atlas theme** in the header to change the theme for the gallery and its
+previews. A fresh Motion Atlas opens in **Avandar Daylight**. The five ordinary
+choices are read-only built-ins in this order. Custom themes follow them.
+
+| Choice | Stable ID | Use |
+| --- | --- | --- |
+| Avandar Daylight | `avandar-daylight` | Cobalt on white for introductions and comparisons. |
+| Avandar Night | `avandar-night` | Navy and blue with citron to draw attention to a path, selection or change. |
+| Paper | `folio` | A light sheet with green paths for grouped inputs and results. |
+| Charcoal | `soundings` | Graphite, sage and mono labels for technical comparisons. |
+| Copper | `meridian` | Ink and copper for a headline value. |
+
+An explicit valid `?theme=<id>` wins over a remembered choice. Otherwise the
+Atlas restores an official or custom choice, then falls back to Daylight.
+The five choices work while theme discovery is pending or unavailable. A
+remembered custom theme takes effect when discovery finds it, unless the
+viewer has already chosen another theme.
+
+Compatibility themes `classic`, `avandar`, `starter`, `figtree-studio` and
+`inter-studio` remain available to saved films, snapshots, inheritance and
+explicit links. An explicit old link adds that one `(legacy)` choice while
+it is active. Switching away removes it from the menu. A remembered legacy
+choice alone opens Daylight. Stored drafts keep their existing keys.
+Daylight is a gallery default only. Films without an authored theme still
+resolve to Classic, and existing film defaults remain authored as before.
+
+Built-ins cannot be overwritten. Use **Save as new theme** to make an
+editable custom theme. The saved child inherits theme-level values, while
+item overrides belong only to the theme that declares them. For example,
+a copy of Night inherits its `citron` swatch but needs its own item overrides
+to use it. Review the new child's preview before saving or downloading it.
+The rules in
+[Making a theme in the Atlas](#making-a-theme-in-the-atlas) also cover drafts.
+
+### Citron in Avandar Night
+
+Night uses `$atomic.swatch.citron` (`#f0ec7c`) in 23 stock animations.
+Use a local `color.accent` when the main action should stand out, as in
+the route in Follow the connection or the selected dots and count in
+Cohort matrix. The remaining Cohort matrix dots and their legend marker
+use Night's sky blue at 30% opacity. Use a local `color.highlight` for a
+detail alongside blue, such as the gate in Wait for every required branch
+or the closed road in Keep the delivery moving. The shared accent stays
+sky blue and the shared highlight stays gold. Data Pipeline keeps its blue
+progress indicators.
+
+## Keeping composition and film posters current
+
+Composition and sample-film cards request the selected theme's JPEG from
+`showcase/assets/atlas/<theme-id>/<catalog-id>.jpg`. Generate each official
+set with the existing still pipeline, one job at a time:
+
+```sh
+for id in avandar-daylight avandar-night folio soundings meridian
+do
+  pnpm atlas:posters --theme "$id" || exit 1
+done
+pnpm test --test-name-pattern='every composition and sample film has a tracked|^no .* poster'
+```
+
+Each theme needs one JPEG per live continuity catalog entry and no orphaned
+files. Keep the Classic and Avandar sets too. Stage new posters before
+checking Git coverage. If an image is unavailable, the card keeps its
+labelled Classic fallback. Verify the requested image, decoded poster and
+live player together. Posters disable captions and camera travel to keep
+the still sharp. Player and download checks use the selected theme snapshot,
+including unsaved edits, as described below.
+
 ## Tiers
 
 | Tier      | Lives at                                                                                     | Holds                                                                                           | Example                                                               |
@@ -165,7 +235,7 @@ An edit made while a save runs is kept on top of the saved theme. A successful s
 
 ## Checks
 
-Every Atlas item (170 stock presets, 36 compositions and sample films, the fixed films, and 70 helper previews) is held to the theme by these guards. They run with `pnpm test`.
+Every Atlas item (170 stock presets, the live catalog of compositions and sample films, the fixed films, and 70 helper previews) is held to the theme by these guards. They run with `pnpm test`.
 
 | Guard                                                                                                                                                                                                                     | What it proves                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

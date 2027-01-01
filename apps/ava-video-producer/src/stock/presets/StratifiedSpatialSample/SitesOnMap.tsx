@@ -1,7 +1,7 @@
+import { getSitePlaces } from "./getSitePlaces";
 import { getSlotCuesFromIndex } from "./getSlotCuesFromIndex";
 import { SiteBadge } from "./SiteBadge";
 import { SiteDots } from "./SiteDots";
-import { useSitePlaces } from "./useSitePlaces";
 import type { Site } from "./getSitesFromInput";
 import type { Input } from "./StratifiedSpatialSample.schema";
 import type { ReactNode } from "react";
@@ -23,7 +23,7 @@ export function SitesOnMap({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { badges, leaders } = useSitePlaces({ sites: [...sites], strata });
+  const { badges, leaders } = getSitePlaces({ sites: [...sites], strata });
   return (
     <g>
       <SiteDots {...{ leaders, accent }} />

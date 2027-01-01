@@ -1,4 +1,4 @@
-"""The limits the orchestration contract puts on which dispatch a walkthrough
+"""The limits the subagent contract puts on which dispatch a walkthrough
 round may start next.
 
 `start` calls `check_can_start` before it opens a dispatch, and takes the
@@ -51,7 +51,7 @@ _PREDECESSORS: dict[str, tuple[str, str | None]] = {
 
 
 class RefusalError(Exception):
-    """A dispatch the orchestration contract forbids, or an unreadable
+    """A dispatch the subagent contract forbids, or an unreadable
     record. `main` prints the message and its `remedy`, then exits 1.
     """
 
@@ -80,10 +80,9 @@ def _predecessor_for(record: dict[str, Any], role: str) -> tuple[str, str | None
     """
     if role == "content-review" and record["passTier"] == "small":
         return ("author", None)
-    # Open questions are optional, so a round that can no longer ask for them
-    # still gets its style check.
-    if role == "style" and _attempt_for(record, "open-questions") > MAX_ATTEMPTS:
-        return _PREDECESSORS["open-questions"]
+    # The finished walkthrough always carries its Open questions section,
+    # so the style check waits for a completed open-questions dispatch
+    # even after that role has failed every attempt.
     return _PREDECESSORS.get(role)
 
 

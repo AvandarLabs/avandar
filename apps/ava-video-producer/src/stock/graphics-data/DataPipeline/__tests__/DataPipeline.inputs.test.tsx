@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mountInDom } from "../../../../../tests/helpers/mountInDom";
+import { getReactErrors } from "../../../../../tests/helpers/getReactErrors/getReactErrors";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { dataPipelineChangedInput } from "../../../presets/DataPipeline/DataPipeline.fixtures";
 import { makeInput, readPipeline, summarize } from "./pipelineDrawing";
-import { getReactErrors, makeStockElement } from "./stockDrawing";
+import { makeStockElement } from "./stockDrawing";
 
 test("a shorter pipeline is centered with its rail and both words", () => {
   [1, 2, 3, 4].forEach((count) => {

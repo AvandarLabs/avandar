@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mountInDom } from "../../../../../tests/helpers/mountInDom";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";

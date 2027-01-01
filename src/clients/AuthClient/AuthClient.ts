@@ -1,9 +1,9 @@
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
-import { isDesktop } from "$/platform/isDesktop";
+import { isDesktopHost } from "$/platform/waitForPlatform/waitForPlatform";
 import { ServerApiSessionRefresher } from "$/ServerApiClient";
 import {
   getCurrentSession,
-  platformSessionToSupabaseSession,
+  readSessionForAuth,
   registerUser,
   requestPasswordResetEmail,
   signInWithPassword,
@@ -11,6 +11,7 @@ import {
   updateEmail,
   updatePassword,
 } from "@/clients/AuthClient/authClientHelpers/authClientHelpers";
+import { platformSessionToSupabaseSession } from "@/clients/AuthClient/authClientHelpers/platformSessionConversions";
 import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
 import { notifyExpiredSession } from "@/utils/notifications/notifyExpiredSession";
 import type {
@@ -18,7 +19,10 @@ import type {
   AuthProvider,
   Session as PlatformSession,
 } from "$/platform/types/AuthProvider.types";
-import type { AuthClientState } from "@/clients/AuthClient/authClientHelpers/authClientHelpers";
+import type {
+  AuthClientState,
+  AuthSessionReadResult,
+} from "@/clients/AuthClient/authClientHelpers/authClientHelpers";
 import type {
   AuthChangeEvent,
   Session,
@@ -43,6 +47,8 @@ type AuthClient = {
   updateEmail: (email: string) => Promise<{ user: User }>;
   /** Gets the currently authenticated session, or undefined. */
   getCurrentSession: () => Promise<Session | undefined>;
+  /** Reads the session for root startup, distinguishing unavailable lookups. */
+  readSessionForAuth: () => Promise<AuthSessionReadResult>;
   /** Signs in a user. */
   signIn: (
     signInParams: Readonly<{
@@ -78,14 +84,51 @@ type AuthChangeCallback = (
   session: Session | null,
 ) => void;
 
-function _notifyDesktopAuthListeners(
+type AuthEntries = Set<{ callback: AuthChangeCallback }>;
+
+type AuthSubscriptionFactory = {
+  subscribe: (callback: AuthChangeCallback) => Subscription;
+  emit: (event: AuthChangeEvent, session: Session | null) => void;
+};
+
+type DesktopSubscriptionState = {
+  entries: AuthEntries;
+  unsub: (() => void) | undefined;
+  attachedProvider: AuthProvider | undefined;
+  nextSubId: number;
+};
+
+function _readRegisteredAuthProvider(): AuthProvider | undefined {
+  try {
+    return PlatformRegistry.getImpls().authProvider;
+  } catch {
+    return undefined;
+  }
+}
+
+function _emitAuthEvent(
   options: Readonly<{
-    listeners: ReadonlySet<AuthChangeCallback>;
+    entries: AuthEntries;
+    event: AuthChangeEvent;
+    session: Session | null;
+  }>,
+): void {
+  const { entries, event, session } = options;
+  Array.from(entries).forEach((entry) => {
+    if (entries.has(entry)) {
+      entry.callback(event, session);
+    }
+  });
+}
+
+function _emitDesktopSessionChange(
+  options: Readonly<{
+    entries: AuthEntries;
     platformSession: PlatformSession | undefined;
     reason: AuthChangeReason | undefined;
   }>,
 ): void {
-  const { listeners, platformSession, reason } = options;
+  const { entries, platformSession, reason } = options;
   const supabaseSession =
     platformSession === undefined
       ? null
@@ -96,47 +139,94 @@ function _notifyDesktopAuthListeners(
       : reason === "token-refreshed"
         ? "TOKEN_REFRESHED"
         : "SIGNED_IN";
-  Array.from(listeners).forEach((cb) => {
-    if (listeners.has(cb)) {
-      cb(event, supabaseSession);
-    }
+  _emitAuthEvent({ entries, event, session: supabaseSession });
+}
+
+function _addEntrySubscription(
+  options: Readonly<{
+    subId: string;
+    callback: AuthChangeCallback;
+    entries: AuthEntries;
+    onLastUnsubscribe: () => void;
+  }>,
+): Subscription {
+  const { subId, callback, entries, onLastUnsubscribe } = options;
+  const entry = { callback };
+  entries.add(entry);
+  let active = true;
+  return {
+    id: subId,
+    callback,
+    unsubscribe: () => {
+      if (!active) {
+        return;
+      }
+      active = false;
+      entries.delete(entry);
+      if (entries.size === 0) {
+        onLastUnsubscribe();
+      }
+    },
+  };
+}
+
+function _unlinkDesktopProvider(subState: DesktopSubscriptionState): void {
+  const currentUnsub = subState.unsub;
+  subState.unsub = undefined;
+  subState.attachedProvider = undefined;
+  currentUnsub?.();
+}
+
+function _ensureDesktopProviderAttached(options: {
+  subState: DesktopSubscriptionState;
+  provider: AuthProvider;
+}): void {
+  const { subState, provider } = options;
+  if (subState.unsub !== undefined && subState.attachedProvider === provider) {
+    return;
+  }
+  _unlinkDesktopProvider(subState);
+  subState.attachedProvider = provider;
+  subState.unsub = provider.onAuthChange((platformSession, reason) => {
+    _emitDesktopSessionChange({
+      entries: subState.entries,
+      platformSession,
+      reason,
+    });
   });
 }
 
-function _createDesktopAuthSubscriptionFactory(): (
-  callback: AuthChangeCallback,
-) => Subscription {
-  const listeners = new Set<AuthChangeCallback>();
-  let unsub: (() => void) | undefined;
-  let subscribedProvider: AuthProvider | undefined;
-
-  const detachProvider = (): void => {
-    const previousUnsub = unsub;
-    unsub = undefined;
-    subscribedProvider = undefined;
-    previousUnsub?.();
+function _createDesktopAuthSubscriptionFactory(): AuthSubscriptionFactory {
+  const subState: DesktopSubscriptionState = {
+    entries: new Set(),
+    unsub: undefined,
+    attachedProvider: undefined,
+    nextSubId: 1,
   };
 
-  return (callback: AuthChangeCallback): Subscription => {
-    const activeProvider = PlatformRegistry.getImpls().authProvider;
-    if (unsub === undefined || subscribedProvider !== activeProvider) {
-      detachProvider();
-      unsub = activeProvider.onAuthChange((platformSession, reason) => {
-        _notifyDesktopAuthListeners({ listeners, platformSession, reason });
-      });
-      subscribedProvider = activeProvider;
+  const subscribe = (callback: AuthChangeCallback): Subscription => {
+    const subId = `desktop-${subState.nextSubId}`;
+    subState.nextSubId += 1;
+    const provider = _readRegisteredAuthProvider();
+    if (provider === undefined) {
+      return { id: subId, callback, unsubscribe: () => {} };
     }
-    listeners.add(callback);
-    return {
-      id: `desktop-${Date.now()}`,
+    _ensureDesktopProviderAttached({ subState, provider });
+    return _addEntrySubscription({
+      subId,
       callback,
-      unsubscribe: () => {
-        listeners.delete(callback);
-        if (listeners.size === 0) {
-          detachProvider();
-        }
+      entries: subState.entries,
+      onLastUnsubscribe: () => {
+        _unlinkDesktopProvider(subState);
       },
-    };
+    });
+  };
+
+  return {
+    subscribe,
+    emit: (event, session) => {
+      _emitAuthEvent({ entries: subState.entries, event, session });
+    },
   };
 }
 
@@ -154,15 +244,127 @@ function _registerSessionExpiredHandler(): void {
   });
 }
 
+type WebSubscriptionState = {
+  entries: AuthEntries;
+  unsub: (() => void) | undefined;
+  nextSubId: number;
+};
+
+function _onRawWebAuthEvent(options: {
+  state: AuthClientState;
+  entries: AuthEntries;
+  event: AuthChangeEvent;
+  session: Session | null;
+}): void {
+  const { state, entries, event, session } = options;
+  if (event === "SIGNED_OUT") {
+    if ((state.activeSignOutCount ?? 0) > 0) {
+      return;
+    }
+    const sequence = (state.transitionSequence ?? 0) + 1;
+    state.transitionSequence = sequence;
+    state.webReauthenticationSequence = undefined;
+    state.winningWebTarget = { sequence, kind: "signedOut" };
+    state.supersededWebSignInDirty = false;
+    _emitAuthEvent({ entries, event: "SIGNED_OUT", session: null });
+    return;
+  }
+  if (
+    (state.reconcilingCount ?? 0) > 0 ||
+    (state.activeTransitionCount ?? 0) > 0
+  ) {
+    return;
+  }
+  if (session !== null) {
+    state.winningWebTarget = {
+      sequence: state.transitionSequence ?? 0,
+      kind: "session",
+      session,
+    };
+  }
+  _emitAuthEvent({ entries, event, session });
+}
+
+function _ensureWebSubscriptionAttached(options: {
+  subState: WebSubscriptionState;
+  state: AuthClientState;
+}): void {
+  const { subState, state } = options;
+  if (subState.unsub !== undefined) {
+    return;
+  }
+  const {
+    data: { subscription },
+  } = AvaSupabase.db().auth.onAuthStateChange((event, session) => {
+    _onRawWebAuthEvent({ state, entries: subState.entries, event, session });
+  });
+  subState.unsub = () => {
+    subscription.unsubscribe();
+  };
+}
+
+function _createWebAuthSubscriptionFactory(
+  state: AuthClientState,
+): AuthSubscriptionFactory {
+  const subState: WebSubscriptionState = {
+    entries: new Set(),
+    unsub: undefined,
+    nextSubId: 1,
+  };
+
+  const subscribe = (callback: AuthChangeCallback): Subscription => {
+    const subId = `web-${subState.nextSubId}`;
+    subState.nextSubId += 1;
+    _ensureWebSubscriptionAttached({ subState, state });
+    return _addEntrySubscription({
+      subId,
+      callback,
+      entries: subState.entries,
+      onLastUnsubscribe: () => {
+        const currentUnsub = subState.unsub;
+        subState.unsub = undefined;
+        currentUnsub?.();
+      },
+    });
+  };
+
+  return {
+    subscribe,
+    emit: (event, session) => {
+      _emitAuthEvent({ entries: subState.entries, event, session });
+    },
+  };
+}
+
+function _createInitialAuthState(
+  onDesktopSessionSync: AuthClientState["onDesktopSessionSync"],
+): AuthClientState {
+  return {
+    isManuallySignedOut: false,
+    transitionSequence: 0,
+    activeTransitionCount: 0,
+    activeSignOutCount: 0,
+    reconcilingCount: 0,
+    onDesktopSessionSync,
+  };
+}
+
 function _createAuthClient(): AuthClient {
-  const state: AuthClientState = { isManuallySignedOut: false };
-  const subscribeDesktopAuth = _createDesktopAuthSubscriptionFactory();
+  const desktopAuth = _createDesktopAuthSubscriptionFactory();
+  const state = _createInitialAuthState(desktopAuth.emit);
+  const webAuth = _createWebAuthSubscriptionFactory(state);
+  state.onWebSessionSync = webAuth.emit;
 
   return {
     requestPasswordResetEmail,
     updatePassword,
     updateEmail,
-    getCurrentSession,
+    getCurrentSession: () => {
+      return getCurrentSession(state);
+    },
+    readSessionForAuth: () => {
+      return readSessionForAuth(state);
+    },
     signIn: (signInParams) => {
       return signInWithPassword(signInParams, state);
     },
@@ -171,13 +373,9 @@ function _createAuthClient(): AuthClient {
       return signOutUser(state);
     },
     onAuthStateChange: (callback): Subscription => {
-      if (isDesktop()) {
-        return subscribeDesktopAuth(callback);
-      }
-      const {
-        data: { subscription },
-      } = AvaSupabase.db().auth.onAuthStateChange(callback);
-      return subscription;
+      return isDesktopHost()
+        ? desktopAuth.subscribe(callback)
+        : webAuth.subscribe(callback);
     },
     isManuallySignedOut: (): boolean => {
       return state.isManuallySignedOut;

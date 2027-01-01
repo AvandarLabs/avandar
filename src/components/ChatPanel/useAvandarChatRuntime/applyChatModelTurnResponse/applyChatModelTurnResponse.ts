@@ -285,6 +285,19 @@ function _buildUnappliedSqlResult(
   };
 }
 
+function _buildDashboardBlockFallback(
+  options: Readonly<ApplyChatModelTurnResponseOptions>,
+): string | undefined {
+  const block = options.response.dashboardBlock;
+  if (!block) {
+    return undefined;
+  }
+  const copy = options.copyRef.current;
+  return shouldQueueDashboardBlock(options.currentPageContext.dashboardId)
+    ? copy.formatDashboardBlockAdded(block)
+    : copy.dashboardOnlyBlock;
+}
+
 async function _finishAppliedTurn(
   options: Readonly<{
     turn: Readonly<ApplyChatModelTurnResponseOptions>;
@@ -312,6 +325,7 @@ async function _finishAppliedTurn(
   }
   const applied = await applyChatTurnResponse({
     response: options.turn.response,
+    dashboardBlockFallback: _buildDashboardBlockFallback(options.turn),
     sqlOutcome,
     sqlOutcomeCopy: {
       rows: options.turn.copyRef.current.sqlResultsReady,

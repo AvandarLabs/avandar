@@ -58,7 +58,8 @@ registerStockTextLayoutAssertions({
   },
 });
 test("registration keeps nested exclusions, caller oracles and all existing stress samples", () => {
-  assert.equal(SNAPSHOTS.length, 510);
+  // 40 prefixes on three frames, then three fixtures on 90 frames.
+  assert.equal(SNAPSHOTS.length, 40 * 3 + 3 * 90);
   assert.deepEqual(
     ORACLE_FRAMES,
     Array.from({ length: 40 }, () => {

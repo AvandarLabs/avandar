@@ -8,7 +8,6 @@
  * resolve in the new one. Runs the real adapter, `runDataAgentTurn`, the vault,
  * and title request with the model, network, and page read stubbed.
  */
-import { Model } from "@avandar/models";
 import {
   afterEach,
   beforeAll,
@@ -18,16 +17,17 @@ import {
   it,
   vi,
 } from "vitest";
-import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { createChatModelAdapter } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import { requestStoredSessionTitle } from "@/components/ChatPanel/useAvandarChatRuntime/requestStoredSessionTitle";
+import {
+  DASHBOARD_ID,
+  makeHostedReplyPrivacyFixture,
+} from "./hostedReplyPrivacy.fixtures";
 import type {
   AgentPageContext,
   AgentPageTile,
 } from "$/agent/pageContext/AgentPageContext";
-import type { Workspace } from "$/models/Workspace/Workspace";
+import type { HostedReplyPrivacyFixture } from "./hostedReplyPrivacy.fixtures";
 import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
-import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import type {
   ChatModelAdapter,
   ChatModelRunResult,
@@ -102,7 +102,6 @@ vi.mock(
   },
 );
 
-const DASHBOARD_ID = "cccccccc-3333-4333-8333-cccccccccccc";
 const DATASET = {
   id: "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb",
   name: "cases.csv",
@@ -134,51 +133,6 @@ const PAGE_WITH_DOE = _makeDashboardPage("Doe");
 const PAGE_WITH_SMITH = _makeDashboardPage("Smith");
 const PAGE_WITHOUT_VALUES = _makeDashboardPage();
 
-type Fixture = {
-  adapter: ChatModelAdapter;
-  chatGenerationRef: { current: number };
-  titleMaskRef: { current: ((text: string) => string) | undefined };
-};
-
-let workspaceCount = 0;
-
-/** A fresh adapter on its own workspace, so no conversation carries over. */
-function _createFixture(): Fixture {
-  workspaceCount += 1;
-  const workspaceId =
-    `workspace-hosted-reply-${workspaceCount}` as Workspace.Id;
-  const ref = <T>(current: T) => {
-    return { current };
-  };
-  const chatGenerationRef = ref(0);
-  const titleMaskRef = ref<((text: string) => string) | undefined>(undefined);
-  const adapter = createChatModelAdapter(
-    createPartialDoubleForTest<CreateChatModelAdapterOptions>({
-      chatGenerationRef,
-      lastTurnRef: ref(undefined),
-      pageContextRef: ref(Model.make("ChatPageContext", { app: "dashboards" })),
-      userRef: ref(undefined),
-      workspaceIdRef: ref(workspaceId),
-      workspaceRef: ref({
-        id: workspaceId,
-        slug: "acme",
-      } satisfies Partial<Workspace.T>),
-      pathnameRef: ref(`/acme/dashboards/edit/${DASHBOARD_ID}`),
-      dashboardEditorStateRef: ref({}),
-      parseSqlRef: ref(vi.fn()),
-      copyRef: ref({ agentUnavailable: "Could not answer." }),
-      dataExplorerDispatch: {},
-      dashboardEditorDispatch: {},
-      chatPanelDispatch: { setPendingClarification: vi.fn() },
-      contextTrayRef: ref([]),
-      sessionKindRef: ref("data"),
-      activeSessionIdRef: ref(undefined),
-      titleMaskRef,
-    }),
-  );
-  return { adapter, chatGenerationRef, titleMaskRef };
-}
-
 function _userMessage(text: string): ThreadMessageLike {
   return { role: "user", content: [{ type: "text", text }], metadata: {} };
 }
@@ -200,7 +154,7 @@ function _storedReply(result: ChatModelRunResult): ThreadMessageLike {
 }
 
 async function _run(options: {
-  fixture: Fixture;
+  fixture: HostedReplyPrivacyFixture;
   messages: readonly ThreadMessageLike[];
 }): Promise<ChatModelRunResult> {
   return (await options.fixture.adapter.run({
@@ -214,7 +168,7 @@ function _askedText(index: number): string {
 }
 
 /** Asks one question that the model answers with `MODEL_REPLY`. */
-async function _firstTurn(fixture: Fixture): Promise<{
+async function _firstTurn(fixture: HostedReplyPrivacyFixture): Promise<{
   result: ChatModelRunResult;
   thread: ThreadMessageLike[];
 }> {
@@ -269,13 +223,13 @@ describe("hosted reply privacy", () => {
   });
 
   it("shows the user the real value the model wrote as a placeholder", async () => {
-    const { result } = await _firstTurn(_createFixture());
+    const { result } = await _firstTurn(makeHostedReplyPrivacyFixture());
 
     expect(result.content?.[0]).toEqual({ type: "text", text: SHOWN_REPLY });
   });
 
   it("sends the next turn of the same conversation no real value", async () => {
-    const fixture = _createFixture();
+    const fixture = makeHostedReplyPrivacyFixture();
     const { thread } = await _firstTurn(fixture);
     createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_DOE);
     askMock.mockResolvedValueOnce({ text: "Ok." });
@@ -287,7 +241,7 @@ describe("hosted reply privacy", () => {
   });
 
   it("sends a recap after a reload no real value and no placeholder of the closed vault", async () => {
-    const fixture = _createFixture();
+    const fixture = makeHostedReplyPrivacyFixture();
     const { thread } = await _firstTurn(fixture);
     // A reload starts a new conversation with an empty vault, and the page
     // no longer shows the value, so the new vault never learns it.
@@ -304,7 +258,7 @@ describe("hosted reply privacy", () => {
   });
 
   it("sends the chat title request the placeholder, not the real value", async () => {
-    const fixture = _createFixture();
+    const fixture = makeHostedReplyPrivacyFixture();
     const { thread } = await _firstTurn(fixture);
 
     requestStoredSessionTitle({
@@ -325,8 +279,45 @@ describe("hosted reply privacy", () => {
     expect(excerpt).not.toContain("Doe");
   });
 
+  it("omits the clarification label from agent input and the hosted title request", async () => {
+    const fixture = makeHostedReplyPrivacyFixture();
+    const { thread } = await _firstTurn(fixture);
+    const wireAnswer = "[Clarification answer: <value 1>]";
+    const label = "Kings";
+    const messages = [
+      ...thread,
+      {
+        ..._userMessage(wireAnswer),
+        metadata: { custom: { clarificationPresetLabel: label } },
+      },
+    ];
+    createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_DOE);
+    askMock.mockResolvedValueOnce({ text: "Ok." });
+
+    const reply = await _run({ fixture, messages });
+    expect(_askedText(1)).toContain(wireAnswer);
+    expect(JSON.stringify(askMock.mock.calls[1])).not.toContain(label);
+
+    requestStoredSessionTitle({
+      messages: [...messages, _storedReply(reply)],
+      mask: fixture.titleMaskRef.current,
+      sessionId: "s1",
+      workspaceId: "ws-1",
+      sessions: _sessions(),
+      locale: "en",
+      placeholders: { data: "New chat", "case-design": "New case type" },
+    });
+
+    await vi.waitFor(() => {
+      expect(apiPostMock).toHaveBeenCalledOnce();
+    });
+    const { excerpt } = apiPostMock.mock.calls[0]![0].body;
+    expect(excerpt).toContain(`user: ${wireAnswer}`);
+    expect(JSON.stringify(apiPostMock.mock.calls[0])).not.toContain(label);
+  });
+
   it("gives the same number to a different value in a new conversation", async () => {
-    const fixture = _createFixture();
+    const fixture = makeHostedReplyPrivacyFixture();
     await _firstTurn(fixture);
     fixture.chatGenerationRef.current += 1;
     createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_SMITH);
@@ -342,7 +333,7 @@ describe("hosted reply privacy", () => {
   });
 
   it("never shows another person's value for a placeholder an earlier chat wrote", async () => {
-    const fixture = _createFixture();
+    const fixture = makeHostedReplyPrivacyFixture();
     const { thread } = await _firstTurn(fixture);
     // The user comes back to the thread after a session switch. The page now
     // filters on Smith, so the new vault numbers Smith `<value 1>`.
@@ -367,7 +358,7 @@ describe("hosted reply privacy", () => {
   });
 
   it("sends a new conversation the new vault's number only where the page shows it", async () => {
-    const fixture = _createFixture();
+    const fixture = makeHostedReplyPrivacyFixture();
     const { thread } = await _firstTurn(fixture);
     fixture.chatGenerationRef.current += 1;
     createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_SMITH);
@@ -384,7 +375,7 @@ describe("hosted reply privacy", () => {
   });
 
   it("shows and resends a placeholder no value stands for as written", async () => {
-    const fixture = _createFixture();
+    const fixture = makeHostedReplyPrivacyFixture();
     createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_DOE);
     askMock.mockResolvedValueOnce({ text: "<value 9> had 2 visits." });
     const question = _userMessage("Who visited?");

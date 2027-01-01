@@ -1,0 +1,412 @@
+{
+  "schemaVersion": 1,
+  "id": "avandar-daylight",
+  "label": "Avandar Daylight",
+  "extends": "figtree-studio",
+  "colors": {
+    "primary": [
+      "#f0f4fe",
+      "#d0dcfb",
+      "#afc4f8",
+      "#8eabf5",
+      "#6d93f2",
+      "#4d7bf0",
+      "#1d58eb",
+      "#0b4aea",
+      "#0835a7",
+      "#052065"
+    ],
+    "neutral": [
+      "#f4f5f7",
+      "#d6dbe2",
+      "#b8c2cd",
+      "#9ba8b7",
+      "#7d8ea2",
+      "#60758d",
+      "#425b78",
+      "#354a61",
+      "#29384a",
+      "#1c2734"
+    ]
+  },
+  "primaryShade": {
+    "light": 7,
+    "dark": 7
+  },
+  "radius": {
+    "full": "4px"
+  },
+  "other": {
+    "video": {
+      "atomic": {
+        "swatch": {
+          "ground": "#eff4fb",
+          "surface": "#ffffff",
+          "elevated": "#dfeafb",
+          "line": "#9dadc4",
+          "muted": "#425b78",
+          "mint": "#006750",
+          "cyan": "#006777",
+          "orange": "#963e22",
+          "rose": "#923850",
+          "lavender": "#58429d",
+          "sand": "#825524",
+          "teal": "#00768e",
+          "olive": "#4f5f28",
+          "pink": "#9c2e72",
+          "text": "#eff4fb",
+          "textDark": "#102a43",
+          "shadow": "#00000000",
+          "scrim": "#102a43b8",
+          "productBackdrop": "#eff4fb",
+          "starterBackground": "#eff4fb",
+          "starterGround": "#eff4fb",
+          "starterCard": "#ffffff",
+          "starterMuted": "#dfeafb",
+          "starterMutedForeground": "#425b78",
+          "starterForeground": "#102a43",
+          "starterBorder": "#9dadc4",
+          "starterBrand": "#0b4aea",
+          "starterBrandStrong": "#0b4aea",
+          "starterBrandSoft": "#d6e0fb",
+          "slate50": "#eff4fb",
+          "slate300": "#9dadc4",
+          "slate400": "#425b78",
+          "slate500": "#425b78",
+          "slate700": "#006777",
+          "slate800": "#102a43",
+          "slate900": "#102a43",
+          "slateInk": "#102a43",
+          "barNeutral": "#728394"
+        },
+        "multiplier": {
+          "corners": 0.3,
+          "rule": 1.15,
+          "wash": 0.75,
+          "off": 0
+        },
+        "strokeWidth": {
+          "3xs": 1,
+          "xs": 1.4,
+          "xl": 3.3
+        },
+        "glow": {
+          "halo": {
+            "blur": 0,
+            "spread": 0,
+            "opacity": 0
+          }
+        },
+        "letterSpacing": {
+          "wide": 0.055
+        }
+      },
+      "semantic": {
+        "color": {
+          "textMuted": {
+            "onDark": "$atomic.swatch.muted",
+            "onLight": "$atomic.swatch.muted"
+          },
+          "onAccent": {
+            "onDark": "$atomic.swatch.ground",
+            "onLight": "$atomic.swatch.textDark"
+          }
+        },
+        "text": {
+          "graphic": {
+            "eyebrow": {
+              "weight": "$atomic.fontWeight.bold",
+              "size": "$fontSizes.sm",
+              "color": "$color.accent",
+              "letterSpacing": "$atomic.letterSpacing.slight"
+            },
+            "heading": {
+              "weight": "$atomic.fontWeight.semibold"
+            },
+            "display": {
+              "weight": "$atomic.fontWeight.bold",
+              "letterSpacing": "$atomic.letterSpacing.headline"
+            },
+            "title": {
+              "weight": "$atomic.fontWeight.bold",
+              "letterSpacing": "$atomic.letterSpacing.headline"
+            },
+            "figure": {
+              "weight": "$atomic.fontWeight.bold",
+              "letterSpacing": "$atomic.letterSpacing.tight"
+            },
+            "panelTitle": {
+              "weight": "$atomic.fontWeight.semibold"
+            },
+            "cardTitle": {
+              "weight": "$atomic.fontWeight.semibold"
+            },
+            "detail": {
+              "weight": "$atomic.fontWeight.medium",
+              "size": "$fontSizes.2xs"
+            },
+            "secondary": {
+              "weight": "$atomic.fontWeight.medium"
+            },
+            "caption": {
+              "weight": "$atomic.fontWeight.medium"
+            },
+            "data": {
+              "weight": "$atomic.fontWeight.medium"
+            },
+            "note": {
+              "weight": "$atomic.fontWeight.medium"
+            },
+            "itemLabel": {
+              "weight": "$atomic.fontWeight.medium"
+            },
+            "field": {
+              "weight": "$atomic.fontWeight.medium"
+            },
+            "value": {
+              "weight": "$atomic.fontWeight.semibold"
+            }
+          },
+          "stage": {
+            "heading": {
+              "weight": "$atomic.fontWeight.bold"
+            },
+            "thesis": {
+              "weight": "$atomic.fontWeight.bold"
+            },
+            "sceneHeading": {
+              "weight": "$atomic.fontWeight.bold"
+            },
+            "title": {
+              "weight": "$atomic.fontWeight.bold",
+              "color": "$color.scene.foreground"
+            },
+            "kicker": {
+              "color": "$color.scene.mutedForeground",
+              "alpha": "$atomic.opacity.100"
+            },
+            "heroFigure": {
+              "weight": "$atomic.fontWeight.bold"
+            },
+            "figure": {
+              "weight": "$atomic.fontWeight.bold"
+            }
+          }
+        },
+        "corner": {
+          "scale": "$atomic.multiplier.corners"
+        },
+        "stroke": {
+          "scale": "$atomic.multiplier.rule"
+        },
+        "alpha": {
+          "washScale": "$atomic.multiplier.wash"
+        },
+        "elevation": {
+          "strength": "$atomic.multiplier.off"
+        }
+      }
+    }
+  },
+  "components": {
+    "Edge": {
+      "defaultProps": {
+        "cap": "butt"
+      }
+    },
+    "Route": {
+      "defaultProps": {
+        "cap": "butt"
+      }
+    },
+    "Check": {
+      "defaultProps": {
+        "cap": "butt",
+        "join": "miter"
+      }
+    },
+    "Pill": {
+      "defaultProps": {
+        "strokeAlpha": 0,
+        "fillAlpha": 0
+      }
+    },
+    "Card": {
+      "defaultProps": {
+        "strokeAlpha": 0,
+        "fillAlpha": 0.13
+      }
+    },
+    "Particle": {
+      "defaultProps": {
+        "haloAlpha": 0
+      }
+    },
+    "RadialNetwork": {
+      "defaultProps": {
+        "hubGlowAlpha": 0
+      }
+    },
+    "DataPipeline": {
+      "defaultProps": {
+        "activeTintAlpha": 0,
+        "activeStrokeAlpha": 0,
+        "iconFillAlpha": 0.1,
+        "iconStrokeAlpha": 0
+      }
+    },
+    "CodeFocus": {
+      "defaultProps": {
+        "highlightRadius": 0,
+        "highlightAlpha": 0.11,
+        "markerWidth": 4
+      }
+    },
+    "Panel": {
+      "defaultProps": {
+        "strokeWidth": 0
+      }
+    },
+    "SourceMerge": {
+      "defaultProps": {
+        "chipStrokeAlpha": 0,
+        "chipFillAlpha": 0.12,
+        "edgeAlpha": 0.75
+      }
+    },
+    "SchemaMapping": {
+      "defaultProps": {
+        "edgeAlpha": 0.9,
+        "fieldRadius": 0,
+        "ringAlpha": 0.75
+      }
+    }
+  },
+  "overrides": {
+    "line-trace": {
+      "other": {
+        "video": {
+          "semantic": {
+            "alpha": {
+              "washScale": "$atomic.multiplier.off"
+            }
+          }
+        }
+      }
+    },
+    "bar-comparison": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "scene": {
+                "muted": "$atomic.swatch.barNeutral"
+              }
+            }
+          }
+        }
+      }
+    },
+    "field-colour-cut": {
+      "other": {
+        "video": {
+          "atomic": {
+            "swatch": {
+              "slateInk": "#eff4fb",
+              "slate800": "#dfeafb"
+            }
+          }
+        }
+      },
+      "white": "#ffffff"
+    },
+    "fly-through": {
+      "other": {
+        "video": {
+          "atomic": {
+            "swatch": {
+              "slateInk": "#eff4fb",
+              "slate800": "#dfeafb"
+            }
+          }
+        }
+      }
+    },
+    "typography-reveals": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "scene": {
+                "ground": "$atomic.swatch.textDark",
+                "foreground": "$atomic.swatch.ground",
+                "mutedForeground": "$atomic.swatch.elevated",
+                "brandStrong": "$atomic.swatch.surface",
+                "background": "$atomic.swatch.textDark",
+                "card": "$atomic.swatch.muted"
+              }
+            }
+          }
+        }
+      }
+    },
+    "stepped-column-wipe": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "scene": {
+                "ground": "$atomic.swatch.textDark",
+                "foreground": "$atomic.swatch.ground",
+                "mutedForeground": "$atomic.swatch.elevated",
+                "brandStrong": "$atomic.swatch.surface",
+                "background": "$atomic.swatch.textDark",
+                "card": "$atomic.swatch.muted"
+              }
+            }
+          }
+        }
+      }
+    },
+    "heading-wipe": {
+      "white": "#ffffff"
+    },
+    "graph-packets": {
+      "white": "#ffffff"
+    },
+    "metric-counter": {
+      "other": {
+        "video": {
+          "semantic": {
+            "text": {
+              "graphic": {
+                "figure": {
+                  "color": "$color.accent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "word-reveal": {
+      "other": {
+        "video": {
+          "atomic": {
+            "swatch": {
+              "ground": "#0b4aea",
+              "text": "#b9dcff",
+              "muted": "#d8ebff",
+              "line": "#89c7ff"
+            }
+          },
+          "semantic": {
+            "color": {
+              "accent": "$atomic.swatch.starterCard"
+            }
+          }
+        }
+      }
+    }
+  }
+}

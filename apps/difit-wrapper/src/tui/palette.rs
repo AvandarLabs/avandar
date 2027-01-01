@@ -34,6 +34,8 @@ pub enum PaletteAction {
     ResyncGithub,
     /// Ask the LLM to critique the diff.
     CritiqueDiff,
+    /// Start keyboard selection in the focused pane.
+    SelectText,
 }
 
 /// One row in the global command palette.
@@ -72,6 +74,10 @@ pub const PALETTE_COMMANDS: &[PaletteCommand] = &[
         label: "Critique the diff",
         action: PaletteAction::CritiqueDiff,
     },
+    PaletteCommand {
+        label: "Select text",
+        action: PaletteAction::SelectText,
+    },
 ];
 
 /// The direct keystroke that runs `action` without opening the palette,
@@ -85,7 +91,7 @@ pub const fn shortcut_for(action: PaletteAction) -> Option<&'static str> {
         PaletteAction::OpenInBrowser => Some("^O"),
         PaletteAction::NewLlmSession => Some("^N"),
         PaletteAction::ResyncGithub => Some("^S"),
-        PaletteAction::CritiqueDiff => None,
+        PaletteAction::CritiqueDiff | PaletteAction::SelectText => None,
     }
 }
 
@@ -232,6 +238,7 @@ mod tests {
                 ("4. New LLM session".to_owned(), Some("^N")),
                 ("5. Resync with GitHub".to_owned(), Some("^S")),
                 ("6. Critique the diff".to_owned(), None),
+                ("7. Select text".to_owned(), None),
             ]
         );
     }

@@ -42,9 +42,6 @@ type Options = {
 
 type CarryPath = Pick<CoordinationPlan, "carryPath" | "grip">;
 
-/** A way to hold the marker that has room at both ends of the move. */
-type SteadyGrip = PricedGrip & Readonly<{ hindrances: Hindrances }>;
-
 /** A route for one way to hold the marker, and what it keeps clear of. */
 type GrippedRoute = {
   grip: RodGrip;
@@ -129,15 +126,16 @@ function _getStepCost({
     step: Readonly<{ from: StagePoint; to: StagePoint }>;
   }
 >): number {
+  const { from, to } = step;
   const isBlocked = obstacles.some((obstacle) => {
-    return getObstacleSpan({ ...step, obstacle }) > 0;
+    return getObstacleSpan({ from, to, obstacle }) > 0;
   });
   if (isBlocked) {
     return Infinity;
   }
-  const length = Math.hypot(step.to.x - step.from.x, step.to.y - step.from.y);
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
   return nuisances.reduce((total, { obstacle, cost }) => {
-    return total + cost * length * getObstacleSpan({ ...step, obstacle });
+    return total + cost * length * getObstacleSpan({ from, to, obstacle });
   }, length + TURN_COST);
 }
 
@@ -172,23 +170,15 @@ function _getRouteForGrip({
   });
 }
 
-/** Lists the ways to hold the marker that have room where it stands. */
-function _getSteadyGrips({
+/** Whether a way to hold the marker has room at both ends of the move. */
+function _isSteady({
   options: { from, to },
-  grips,
-  getHindrances,
-}: Readonly<SearchOptions>): readonly SteadyGrip[] {
-  return grips.reduce<readonly SteadyGrip[]>((steady, priced) => {
-    if (steady.length === MOST_TRIES) {
-      return steady;
-    }
-    const hindrances = getHindrances(priced.grip);
-    const obstacles = [...hindrances.obstacles, ...hindrances.endObstacles];
-    const isSteady = [from, to].every((point) => {
-      return !_isBlocked({ point, obstacles });
-    });
-    return isSteady ? [...steady, { ...priced, hindrances }] : steady;
-  }, []);
+  hindrances,
+}: Readonly<{ options: Options; hindrances: Hindrances }>): boolean {
+  const obstacles = [...hindrances.obstacles, ...hindrances.endObstacles];
+  return [from, to].every((point) => {
+    return !_isBlocked({ point, obstacles });
+  });
 }
 
 /**
@@ -196,37 +186,39 @@ function _getSteadyGrips({
  * hold the marker to the others.
  */
 function _getBestRoute({
+  options,
+  grips,
+  getHindrances,
   numCompared,
-  ...search
 }: Readonly<SearchOptions & Readonly<{ numCompared: number }>>):
   | GrippedRoute
   | undefined {
-  const { options } = search;
-  return _getSteadyGrips(search).reduce<{
-    best?: GrippedRoute;
-    numFound: number;
-  }>(
-    (found, { grip, price, hindrances }) => {
-      if (found.numFound === numCompared) {
-        return found;
-      }
-      const limit = (found.best?.route.cost ?? Infinity) - price;
+  let best: GrippedRoute | undefined;
+  let numTried = 0;
+  let numFound = 0;
+  /* oxlint-disable-next-line avandar/collection-loops --
+     Early exit after the tries, each of which needs the best one so far */
+  for (const { grip, price } of grips) {
+    if (numFound === numCompared || numTried === MOST_TRIES) {
+      break;
+    }
+    const hindrances = getHindrances(grip);
+    if (_isSteady({ options, hindrances })) {
+      const limit = (best?.route.cost ?? Infinity) - price;
       const route = _getRouteForGrip({ options, hindrances, limit });
-      if (!route) {
-        // Once there is a route, any other try is a comparison.
-        return { ...found, numFound: found.numFound + (found.best ? 1 : 0) };
-      }
-      return {
-        numFound: found.numFound + 1,
-        best: {
-          grip,
-          obstacles: hindrances.obstacles,
-          route: { ...route, cost: route.cost + price },
-        },
-      };
-    },
-    { numFound: 0 },
-  ).best;
+      numTried += 1;
+      // Once there is a route, any other try is a comparison.
+      numFound += route || best ? 1 : 0;
+      best = route
+        ? {
+            grip,
+            obstacles: hindrances.obstacles,
+            route: { ...route, cost: route.cost + price },
+          }
+        : best;
+    }
+  }
+  return best;
 }
 
 /** Plans the way of one marker and how it is held on it. */

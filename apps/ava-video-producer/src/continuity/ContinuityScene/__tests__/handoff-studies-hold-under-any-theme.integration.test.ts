@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import dissolveStudy from "../../../../storyboards/explainers/study-graphic-match.json";
 import spatialStudy from "../../../../storyboards/explainers/study-spatial-continuation.json";
-import { mountInDom } from "../../../../tests/helpers/mountInDom";
+import { mountInDom } from "../../../../tests/helpers/mountInDom/mountInDom";
 import {
   makeStockTextExtremes,
   STOCK_THEME_EXTREMES,

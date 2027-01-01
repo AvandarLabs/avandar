@@ -3,6 +3,7 @@ import { makeObject } from "@avandar/utils";
 import { getAvandarUtilsDirectoryFromRoot } from "../lib/getAvandarUtilsDirectoryFromRoot";
 import { yamlVitePlugin } from "../yaml/yamlVitePlugin";
 import { createProductBundlePlugin } from "./createProductBundlePlugin/createProductBundlePlugin";
+import { createTablerIconImportPlugin } from "./createTablerIconImportPlugin/createTablerIconImportPlugin";
 import {
   makeShowcasePathsFromAppRoot,
   type ShowcasePaths,
@@ -102,6 +103,7 @@ export function makeShowcaseViteConfigFromAppRoot({
     resolve: { alias: _createAliases(appRoot) },
     plugins: [
       yamlVitePlugin,
+      createTablerIconImportPlugin(),
       createProductBundlePlugin({
         productDirectory: paths.product,
         bundlesDirectory: BUNDLES_DIRECTORY,

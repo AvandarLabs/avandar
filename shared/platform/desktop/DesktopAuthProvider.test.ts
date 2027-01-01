@@ -4,7 +4,7 @@
  * and refresh coalescing without mutating main-process session storage.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DesktopAuthProvider } from "$/platform/desktop/DesktopAuthProvider.ts";
 import { __setIpcBridgeForTests } from "$/platform/ipc/client.ts";
 import { AuthContracts } from "$/platform/ipc/contracts/AuthContracts.ts";
@@ -140,11 +140,17 @@ function _installFakeIpcBridge(handlers: FakeIpcHandlers): {
   return { sentChannels };
 }
 
+beforeEach(() => {
+  // Auth IPC waits for the desktop platform marker as well as the bridge.
+  vi.stubGlobal("window", { __AVA_PLATFORM__: "desktop" });
+});
+
 afterEach(() => {
   activeUnsubscribes.splice(0).forEach((unsub) => {
     unsub();
   });
   __setIpcBridgeForTests(undefined);
+  vi.unstubAllGlobals();
 });
 
 describe("DesktopAuthProvider", () => {

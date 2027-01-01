@@ -1,10 +1,10 @@
 import { useId } from "react";
+import { getHomePlaces } from "./getHomePlaces";
 import { getMapPointFromPosition } from "./getMapPointFromPosition";
 import { HomeClearings } from "./HomeClearings";
 import { LayerDefinitions } from "./LayerDefinitions";
 import { ResultArea } from "./ResultArea";
 import { SheetOutline } from "./SheetOutline";
-import { useHomePlaces } from "./useHomePlaces";
 import type { Input } from "./GisLayerIntersectionTally.schema";
 import type { ReactNode } from "react";
 
@@ -24,7 +24,7 @@ function _getPathFromPolygon(
 export function LayerMap({ input, frame, accent }: Readonly<Props>): ReactNode {
   const identity = useId().replaceAll(":", "");
   const { households, layers, operation, showLayerOutlines } = input;
-  const { leaders } = useHomePlaces({ households, layers });
+  const { leaders } = getHomePlaces({ households, layers });
   const paths = layers.map(({ polygon }) => {
     return _getPathFromPolygon(polygon);
   });

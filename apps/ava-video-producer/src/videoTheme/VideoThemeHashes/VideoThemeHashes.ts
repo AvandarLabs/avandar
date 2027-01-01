@@ -29,20 +29,16 @@ function _cyrb53({
   text: string;
   seed: number;
 }>): number {
-  const [accumulatedFirst, accumulatedSecond] = Array.from(
-    { length: text.length },
-    (_, index) => {
-      return text.charCodeAt(index);
-    },
-  ).reduce<[number, number]>(
-    ([currentFirst, currentSecond], code) => {
-      return [
-        Math.imul(currentFirst ^ code, 2654435761),
-        Math.imul(currentSecond ^ code, 1597334677),
-      ];
-    },
-    [0xdeadbeef ^ seed, 0x41c6ce57 ^ seed],
-  );
+  let accumulatedFirst = 0xdeadbeef ^ seed;
+  let accumulatedSecond = 0x41c6ce57 ^ seed;
+  /* oxlint-disable-next-line avandar/collection-loops --
+     A theme is a long text: an array of its characters costs more than the
+     hash does. */
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index);
+    accumulatedFirst = Math.imul(accumulatedFirst ^ code, 2654435761);
+    accumulatedSecond = Math.imul(accumulatedSecond ^ code, 1597334677);
+  }
   const mixedFirst =
     Math.imul(accumulatedFirst ^ (accumulatedFirst >>> 16), 2246822507) ^
     Math.imul(accumulatedSecond ^ (accumulatedSecond >>> 13), 3266489909);

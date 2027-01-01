@@ -1,11 +1,11 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
+import { getNetworkLabelPlaces } from "./getNetworkLabelPlaces";
 import { getNetworkStateFromInput } from "./getNetworkStateFromInput";
 import { NETWORK_CUES } from "./networkCues.constants";
 import { NetworkHeadings } from "./NetworkHeadings";
 import { NetworkMap } from "./NetworkMap/NetworkMap";
 import { RoadKeyList } from "./RoadKeyList";
 import { StopList } from "./StopList";
-import { useNetworkLabelPlaces } from "./useNetworkLabelPlaces";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./TravelTimeNetworkFrontier.schema";
 import type { ReactNode } from "react";
@@ -24,7 +24,7 @@ export function TravelTimeNetworkFrontier({
   accent,
 }: Readonly<Props>): ReactNode {
   const state = getNetworkStateFromInput({ input, frame });
-  const places = useNetworkLabelPlaces(input);
+  const places = getNetworkLabelPlaces(input);
   const { modeLabel, budgetMinutes, showCosts } = input;
   return (
     <g>

@@ -11,7 +11,8 @@ import {
 import {
   preparePublishSnapshot,
   uploadPreparedSnapshots,
-} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots";
+} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots";
+import type { PublishDatasetPlan } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
@@ -174,22 +175,36 @@ function _makeColumn(name: string): DatasetColumn.T {
 async function _publishWholeDataset({
   sourceType,
   datasetIdsWithColumnReplacements = new Set(),
+  requiredLocationOutputsByDatasetId = {},
+  columns = "all",
+  hasPlan = true,
 }: {
   sourceType: DatasetSource.SourceType;
   datasetIdsWithColumnReplacements?: ReadonlySet<Dataset.Id>;
+  requiredLocationOutputsByDatasetId?: Readonly<
+    Record<string, readonly string[]>
+  >;
+  columns?: PublishDatasetPlan["columns"];
+  hasPlan?: boolean;
 }): Promise<void> {
+  const datasetPlan: PublishDatasetPlan = {
+    datasetId: DATASET_ID,
+    columns,
+    rowFilters: [],
+    usedBy: [],
+  };
   await uploadPreparedSnapshots({
     bucket: "published",
     dashboard: DASHBOARD,
     logger: createWebLogger({ loggerName: "publish", enabled: false }),
     prepared: {
-      columnsByDataset: { [DATASET_ID]: ["name", "population"] },
+      plan: { datasets: [datasetPlan], blockers: [], warnings: [] },
       datasetIdsWithColumnReplacements,
       datasets: [_makeDataset(sourceType)],
       datasetIds: [DATASET_ID],
-      publishConfig: { slices: { [DATASET_ID]: { mode: "all_columns" } } },
-      referenced: { perDataset: {}, unparseable: new Set<Dataset.Id>() },
-      requiredLocationOutputsByDatasetId: {},
+      slices: { [DATASET_ID]: { mode: "all_columns" } },
+      plansByDataset: new Map(hasPlan ? [[DATASET_ID, datasetPlan]] : []),
+      requiredLocationOutputsByDatasetId,
     },
     snapshotRevision: SNAPSHOT_REVISION,
     visibility: "public",
@@ -221,6 +236,16 @@ beforeEach(() => {
 });
 
 describe("publishing a whole-dataset (all_columns) slice", () => {
+  it("requires a dataset plan before acquiring or uploading its file", async () => {
+    await expect(
+      _publishWholeDataset({ sourceType: "csv_file", hasPlan: false }),
+    ).rejects.toThrow(`publish plan for dataset ${DATASET_ID}`);
+
+    expect(downloadDatasetMock).not.toHaveBeenCalled();
+    expect(runQueryMock).not.toHaveBeenCalled();
+    expect(uploadDatasetMock).not.toHaveBeenCalled();
+  });
+
   it.each(objectEntries(EXPECTED_ORIGIN_BY_SOURCE_TYPE))(
     "publishes a %s dataset's rows from the %s",
     async (sourceType, expectedOrigin) => {
@@ -263,6 +288,41 @@ describe("publishing a whole-dataset slice of a renamed or retyped dataset", () 
   );
 });
 
+describe("publishing a located dataset's whole-dataset slice", () => {
+  const locationOutputs = ["latitude", "longitude", "location_match"];
+
+  it("names the required location outputs when the whole dataset is published", async () => {
+    await _publishWholeDataset({
+      sourceType: "csv_file",
+      datasetIdsWithColumnReplacements: new Set([DATASET_ID]),
+      requiredLocationOutputsByDatasetId: { [DATASET_ID]: locationOutputs },
+    });
+
+    const outputs = `"latitude", "longitude", "location_match"`;
+    expect(runQueryMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rawSql: `SELECT * EXCLUDE (${outputs}), ${outputs} FROM (SELECT * FROM "${DATASET_ID}") AS _ava_slice`,
+      }),
+    );
+    expect(downloadDatasetMock).not.toHaveBeenCalled();
+  });
+
+  it("leaves the location outputs out of an explicit column subset", async () => {
+    await _publishWholeDataset({
+      sourceType: "csv_file",
+      datasetIdsWithColumnReplacements: new Set([DATASET_ID]),
+      requiredLocationOutputsByDatasetId: { [DATASET_ID]: locationOutputs },
+      columns: ["population"],
+    });
+
+    expect(runQueryMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rawSql: `SELECT _ava_slice."population" FROM (SELECT * FROM "${DATASET_ID}") AS _ava_slice`,
+      }),
+    );
+  });
+});
+
 describe("preparePublishSnapshot", () => {
   async function _prepareWithColumns(
     columns: readonly DatasetColumn.T[],
@@ -285,7 +345,8 @@ describe("preparePublishSnapshot", () => {
           ],
         },
       },
-      incomingPublishConfig: undefined,
+      settings: { version: 1, slices: {} },
+      maps: [],
     });
     return prepared.datasetIdsWithColumnReplacements;
   }

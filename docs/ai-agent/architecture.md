@@ -60,7 +60,8 @@ Browser                                                   Edge (Supabase)       
   opened before a deploy) holds the OpenRouter key, checks that the caller
   can use the Data Explorer in that workspace, builds the system prompt from
   the workspace's datasets and the tool list from `shared/agent/dataAgent`
-  (the browser sends only the conversation, D04), looks the requested model
+  (the browser sends the conversation and its initial dataset IDs to fix
+  the table aliases, D04), looks the requested model
   up in its own catalog (never trusting the client's model object, whose
   `baseUrl` could redirect our key), refuses models outside the roster, caps
   output tokens and context size, and streams Pi's proxy events back. For

@@ -1,4 +1,4 @@
-import { register } from "node:module";
+import { registerHooks } from "node:module";
 
 /**
  * A `TransitionSeries` that draws its transitions. Like Remotion's, it wraps a
@@ -76,21 +76,19 @@ const Series = ({ children }) => {
 };
 export const TransitionSeries = Object.assign(Series, { Sequence, Transition });
 `;
-const HOOKS = `
-const STUB_URL = ${JSON.stringify(
-  `data:text/javascript,${encodeURIComponent(TRANSITIONS_STUB)}`,
-)};
-export async function resolve(specifier, context, nextResolve) {
-  const parent = context.parentURL ?? "";
-  const isAppSource =
-    parent.startsWith("file:") && !parent.includes("/node_modules/");
-  return specifier === "@remotion/transitions" && isAppSource
-    ? { url: STUB_URL, shortCircuit: true }
-    : nextResolve(specifier, context);
-}`;
+const STUB_URL = `data:text/javascript,${encodeURIComponent(TRANSITIONS_STUB)}`;
 /**
  * Registers the hook. Import this module right after
  * `registerRemotionTestHooks` and before any composition, because the hook
  * registered last answers first.
  */
-register(`data:text/javascript,${encodeURIComponent(HOOKS)}`);
+registerHooks({
+  resolve: (specifier, context, nextResolve) => {
+    const parent = context.parentURL ?? "";
+    const isAppSource =
+      parent.startsWith("file:") && !parent.includes("/node_modules/");
+    return specifier === "@remotion/transitions" && isAppSource
+      ? { url: STUB_URL, shortCircuit: true }
+      : nextResolve(specifier, context);
+  },
+});

@@ -1,5 +1,5 @@
 import { prop } from "@avandar/utils";
-import { JSDOM } from "jsdom";
+import { parseThemedMarkup } from "../../../../../tests/helpers/parseThemedMarkup/parseThemedMarkup";
 import {
   SvgTextEnvelopes,
   type SvgTextElementEnvelope,
@@ -205,7 +205,7 @@ function _getLabels(document: Document): TraversalInk["labels"] {
  * tests measure clearance and contact on it instead of on authored props.
  */
 export function readTraversalInk(markup: string): TraversalInk {
-  const document = new JSDOM(`<main>${markup}</main>`).window.document;
+  const document = parseThemedMarkup(`<main>${markup}</main>`);
   const order = new Map(
     [...document.querySelectorAll("*")].map((element, index) => {
       return [element, index];

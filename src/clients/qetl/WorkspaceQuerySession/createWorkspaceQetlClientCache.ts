@@ -91,9 +91,10 @@ async function _getFreshWorkspaceDatasetIds(
 }
 
 /**
- * Every concept id the workspace owns. Read with `withFetchQuery` so
- * invalidation and staleness take effect on owner changes, and never reached
- * by a concept-free query.
+ * Concept ids the workspace authorizes for query planning and guarded leases,
+ * including coordinate spines needed by nested virtual queries. Read with
+ * `withFetchQuery` so invalidation and staleness take effect on owner changes,
+ * and never reached by a query that names no concept and no virtual dataset.
  */
 async function _getAllWorkspaceConceptIds(
   clientOptions: Readonly<WorkspaceQetlClientOptions>,
@@ -168,6 +169,29 @@ async function _planWorkspaceConceptRelations(
   }
 }
 
+/**
+ * The concept ids a guarded query must hold leases for. Only a query that
+ * reads a virtual dataset can reach a concept through nested SQL.
+ */
+async function _getWorkspaceDuckDbLeaseConceptIds(
+  options: Readonly<{
+    clientOptions: Readonly<WorkspaceQetlClientOptions>;
+    queryDependencies: readonly Dataset.Id[];
+  }>,
+): Promise<Concept.Id[]> {
+  const { clientOptions, queryDependencies } = options;
+  const datasets = await DatasetClient.withCache(AvaQueryClient)
+    .withEnsureQueryData()
+    .getAll(where("workspace_id", "eq", clientOptions.workspaceId));
+  return datasets.some((dataset) => {
+    return (
+      dataset.sourceType === "virtual" && queryDependencies.includes(dataset.id)
+    );
+  })
+    ? await _getAllWorkspaceConceptIds(clientOptions)
+    : [];
+}
+
 function _createWorkspaceQetlClient(
   options: Readonly<WorkspaceQetlClientOptions>,
 ): IQueryMediator {
@@ -202,6 +226,12 @@ function _createWorkspaceQetlClient(
       },
       getDuckDbLeaseDatasetIds: async () => {
         return await _getAllWorkspaceDatasetIds(options.workspaceId);
+      },
+      getDuckDbLeaseConceptIds: async (queryDependencies) => {
+        return await _getWorkspaceDuckDbLeaseConceptIds({
+          clientOptions: options,
+          queryDependencies,
+        });
       },
       relationCache: DexieRelationCache,
       principalKey: makePrincipalKeyFromWorkspaceSession({

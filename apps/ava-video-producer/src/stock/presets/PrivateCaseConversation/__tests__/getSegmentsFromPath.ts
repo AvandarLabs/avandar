@@ -13,14 +13,13 @@ function _drawTo({
   pen,
   points,
 }: Readonly<{ pen: Pen; points: readonly Point[] }>): Pen {
-  return {
-    ...pen,
-    at: points[points.length - 1],
-    segments: [
-      ...pen.segments,
-      { points: [pen.at, ...points], isStraight: points.length === 1 },
-    ],
-  };
+  // Appended in place: copying the list for every segment would make a long
+  // path cost the square of its length.
+  pen.segments.push({
+    points: [pen.at, ...points],
+    isStraight: points.length === 1,
+  });
+  return { ...pen, at: points[points.length - 1] };
 }
 
 function _runCommand({

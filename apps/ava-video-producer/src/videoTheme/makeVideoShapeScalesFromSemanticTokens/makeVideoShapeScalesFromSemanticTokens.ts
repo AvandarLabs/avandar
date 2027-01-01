@@ -16,14 +16,12 @@ export type VideoShapeScales = Readonly<{
   wash: (alpha: number) => number;
 }>;
 
-/**
- * Builds `VideoShapeScales` from a theme's semantic tokens. Use it through
- * `useGraphicShapeScales` in stock shapes and `useVideoShapeScales` on the
- * stage, for example to draw a preset's 5 px corner at the theme's style.
- */
-export function makeVideoShapeScalesFromSemanticTokens(
-  semantic: Pick<ResolvedVideoSemantic, "stroke" | "corner" | "alpha">,
-): VideoShapeScales {
+type ShapeTokens = Pick<ResolvedVideoSemantic, "stroke" | "corner" | "alpha">;
+
+/** Scales by a resolved theme's own tokens, which are never changed. */
+const SHAPE_SCALES = new WeakMap<ShapeTokens, VideoShapeScales>();
+
+function _makeShapeScales(semantic: ShapeTokens): VideoShapeScales {
   return {
     stroke: (width) => {
       return width * semantic.stroke.scale;
@@ -35,4 +33,22 @@ export function makeVideoShapeScalesFromSemanticTokens(
       return Math.min(1, alpha * semantic.alpha.washScale);
     },
   };
+}
+
+/**
+ * Builds `VideoShapeScales` from a theme's semantic tokens, once for each
+ * tokens object. Use it through `useGraphicShapeScales` in stock shapes and
+ * `useVideoShapeScales` on the stage, for example to draw a preset's 5 px
+ * corner at the theme's style.
+ */
+export function makeVideoShapeScalesFromSemanticTokens(
+  semantic: ShapeTokens,
+): VideoShapeScales {
+  const known = SHAPE_SCALES.get(semantic);
+  if (known) {
+    return known;
+  }
+  const scales = Object.freeze(_makeShapeScales(semantic));
+  SHAPE_SCALES.set(semantic, scales);
+  return scales;
 }

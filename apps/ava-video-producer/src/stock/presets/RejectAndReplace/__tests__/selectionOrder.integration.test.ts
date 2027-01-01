@@ -1,7 +1,7 @@
 /** Cues, contact, room and the criterion link under every theme. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mountInDom } from "../../../../../tests/helpers/mountInDom";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { DEFAULT_INPUT } from "../RejectAndReplace.fixtures";
 import {

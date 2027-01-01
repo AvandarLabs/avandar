@@ -201,6 +201,7 @@ export function makeTestDraft(
     codesOutputAs: "labels",
     addsSourceColumn: true,
     outputDatasetId: undefined,
+    hiddenLayoutCount: 0,
     columns: _makeDefaultDraftColumns(),
     layouts: [
       makeTestLayout(

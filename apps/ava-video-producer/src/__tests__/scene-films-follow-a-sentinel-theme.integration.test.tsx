@@ -92,11 +92,7 @@ function _filmFindings({
   return SentinelVideoTheme.findClassicValuesAcrossFrames({
     frames,
     render: (frame) => {
-      (
-        globalThis as {
-          __testFrame?: number;
-        }
-      ).__testFrame = frame;
+      Object.assign(globalThis, { __testFrame: frame });
       return renderToStaticMarkup(
         <VideoThemeScope
           overrideIds={[id]}

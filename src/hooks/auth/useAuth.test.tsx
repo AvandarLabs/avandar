@@ -1,6 +1,7 @@
-/** Tests `useAuth` platform readiness and `LocationReadScope` wiring. */
+/** Tests how `useAuth` wires auth events into `LocationReadScope`. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import {
   BINDING_KEY_A,
@@ -14,24 +15,24 @@ import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/Loc
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { useAuth } from "@/hooks/auth/useAuth";
 import { act, renderHook } from "@/test-utils";
+import type { AuthSessionReadResult } from "@/clients/AuthClient/authClientHelpers/authClientHelpers";
 import type { User } from "$/models/User/User";
-import type { Platform } from "$/platform/types/Platform.types";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import type { AnyRouter } from "@tanstack/react-router";
 
 const {
-  getCurrentSessionMock,
+  isDesktopHostMock,
   isDesktopMock,
   isManuallySignedOutMock,
   onAuthStateChangeMock,
-  waitForPlatformMock,
+  readSessionForAuthMock,
 } = vi.hoisted(() => {
   return {
-    getCurrentSessionMock: vi.fn(),
+    isDesktopHostMock: vi.fn(),
     isDesktopMock: vi.fn(),
     isManuallySignedOutMock: vi.fn(),
     onAuthStateChangeMock: vi.fn(),
-    waitForPlatformMock: vi.fn(),
+    readSessionForAuthMock: vi.fn(),
   };
 });
 
@@ -39,14 +40,20 @@ vi.mock("$/platform/isDesktop", () => {
   return { isDesktop: isDesktopMock };
 });
 vi.mock("$/platform/waitForPlatform/waitForPlatform", () => {
-  return { waitForPlatform: waitForPlatformMock };
+  return {
+    isDesktopHost: isDesktopHostMock,
+    waitForPlatform: async () => {
+      return "web";
+    },
+  };
 });
 vi.mock("@/clients/AuthClient/AuthClient", () => {
   return {
     AuthClient: {
-      getCurrentSession: getCurrentSessionMock,
+      readSessionForAuth: readSessionForAuthMock,
       onAuthStateChange: onAuthStateChangeMock,
       isManuallySignedOut: isManuallySignedOutMock,
+      resetManualSignOut: vi.fn(),
     },
   };
 });
@@ -110,6 +117,10 @@ function _makeJwtSession(sessionId: string): Session {
 const SESSION_A = _makeSession({ userId: USER_A });
 const SESSION_B = _makeSession({ userId: USER_B });
 
+function _knownSession(session: Session): AuthSessionReadResult {
+  return { kind: "known", session };
+}
+
 function _setOnline(value: boolean): void {
   Object.defineProperty(window.navigator, "onLine", {
     configurable: true,
@@ -143,8 +154,8 @@ async function _mountUseAuth() {
 }
 
 async function _mountWithPendingInitialSession() {
-  const initialSession = createDeferred<Session | undefined>();
-  getCurrentSessionMock.mockReturnValueOnce(initialSession.promise);
+  const initialSession = createDeferred<AuthSessionReadResult>();
+  readSessionForAuthMock.mockReturnValueOnce(initialSession.promise);
   const hook = await _mountUseAuth();
   return { initialSession, ...hook };
 }
@@ -172,10 +183,23 @@ beforeEach(() => {
     "onLine",
   );
   _setOnline(true);
-  waitForPlatformMock.mockResolvedValue("web" as Platform);
+  JobSession.__resetForTests();
+  JobSession.__configureForTests({
+    waitForPlatform: async () => {
+      return "web";
+    },
+    readWebSession: async () => {
+      return {
+        kind: "session",
+        userId: USER_A,
+        expiresAt: Date.now() + 600_000,
+      };
+    },
+  });
+  isDesktopHostMock.mockReturnValue(false);
   isDesktopMock.mockReturnValue(false);
   isManuallySignedOutMock.mockReturnValue(false);
-  getCurrentSessionMock.mockResolvedValue(SESSION_A);
+  readSessionForAuthMock.mockResolvedValue(_knownSession(SESSION_A));
   onAuthStateChangeMock.mockImplementation((cb: AuthCallback) => {
     authCallback = cb;
     return { id: "sub-1", callback: cb, unsubscribe: vi.fn() };
@@ -183,6 +207,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  JobSession.__resetForTests();
   LocationReadScope.resetForTest();
   AvaQueryClient.clear();
   if (originalOnLineDescriptor) {
@@ -203,21 +228,21 @@ describe("useAuth LocationReadScope integration", () => {
     unmount();
   });
 
-  it("ignores a late initial getCurrentSession result after a newer auth event", async () => {
+  it("ignores a late initial session result after a newer auth event", async () => {
     const { initialSession, result, unmount } =
       await _mountWithPendingInitialSession();
     expect(authCallback).toBeDefined();
     _emitAuth({ event: "SIGNED_IN", session: SESSION_B });
     expect(result.current.user?.id).toBe(USER_B);
     await _settleAndFlush(() => {
-      initialSession.resolve(SESSION_A);
+      initialSession.resolve(_knownSession(SESSION_A));
     });
     expect(result.current.user?.id).toBe(USER_B);
     expect(LocationReadScope.getAuthenticatedUserId()).toBe(USER_B);
     unmount();
   });
 
-  it("ignores a late initial getCurrentSession rejection after a newer auth event", async () => {
+  it("ignores a late unavailable initial lookup after a newer auth event", async () => {
     const { initialSession, result, unmount } =
       await _mountWithPendingInitialSession();
     expect(authCallback).toBeDefined();
@@ -225,7 +250,7 @@ describe("useAuth LocationReadScope integration", () => {
     expect(result.current.user?.id).toBe(USER_B);
     const genAfterSignIn = LocationReadScope.getSessionGeneration();
     await _settleAndFlush(() => {
-      initialSession.reject(new Error("transient session lookup failure"));
+      initialSession.resolve({ kind: "unavailable" });
     });
     expect(result.current.user?.id).toBe(USER_B);
     expect(LocationReadScope.getAuthenticatedUserId()).toBe(USER_B);
@@ -234,19 +259,22 @@ describe("useAuth LocationReadScope integration", () => {
     unmount();
   });
 
-  it("waits for platform readiness before subscribing or reading auth and revokes scope on readiness timeout", async () => {
-    const platformDeferred = createDeferred<Platform>();
-    waitForPlatformMock.mockReturnValueOnce(platformDeferred.promise);
+  it("subscribes at once on a loading desktop host and publishes no sign-out while the lookup is pending or unavailable", async () => {
+    isDesktopHostMock.mockReturnValue(true);
+    const recordPlatformSpy = vi.spyOn(LocationReadScope, "recordPlatform");
     const onAuthChangeSpy = vi.spyOn(LocationReadScope, "onAuthChange");
-    const { unmount } = await _mountUseAuth();
-    expect(onAuthStateChangeMock).not.toHaveBeenCalled();
-    expect(getCurrentSessionMock).not.toHaveBeenCalled();
+    const { initialSession, result, unmount } =
+      await _mountWithPendingInitialSession();
+    expect(recordPlatformSpy).toHaveBeenCalledWith("desktop");
+    expect(onAuthStateChangeMock).toHaveBeenCalledTimes(1);
+    _emitAuth({ event: "INITIAL_SESSION", session: null });
+    expect(onAuthChangeSpy).not.toHaveBeenCalled();
     await _settleAndFlush(() => {
-      platformDeferred.reject(new Error("desktop platform timeout"));
+      initialSession.resolve({ kind: "unavailable" });
     });
-    expect(onAuthStateChangeMock).not.toHaveBeenCalled();
-    expect(getCurrentSessionMock).not.toHaveBeenCalled();
-    expect(onAuthChangeSpy).toHaveBeenCalledWith("SIGNED_OUT", undefined);
+    expect(onAuthChangeSpy).not.toHaveBeenCalled();
+    expect(result.current.user).toBeUndefined();
+    expect(LocationReadScope.getAuthenticatedUserId()).toBeUndefined();
     unmount();
   });
 
@@ -261,15 +289,15 @@ describe("useAuth LocationReadScope integration", () => {
   });
 
   it("does not abort initial desktop session loading if a browser online event fires before any user is authenticated", async () => {
-    waitForPlatformMock.mockResolvedValueOnce("desktop");
+    isDesktopHostMock.mockReturnValue(true);
     const { initialSession, result, unmount } =
       await _mountWithPendingInitialSession();
-    expect(getCurrentSessionMock).toHaveBeenCalledTimes(1);
+    expect(readSessionForAuthMock).toHaveBeenCalledTimes(1);
     act(() => {
       window.dispatchEvent(new Event("online"));
     });
     await _settleAndFlush(() => {
-      initialSession.resolve(SESSION_A);
+      initialSession.resolve(_knownSession(SESSION_A));
     });
     expect(result.current.user?.id).toBe(USER_A);
     expect(LocationReadScope.getAuthenticatedUserId()).toBe(USER_A);
@@ -279,7 +307,7 @@ describe("useAuth LocationReadScope integration", () => {
   it("extracts JWT session_id to preserve same-session events and advance generation on session_id change", async () => {
     const onAuthChangeSpy = vi.spyOn(LocationReadScope, "onAuthChange");
     const jwtSess1 = _makeJwtSession("jwt-sess-1");
-    getCurrentSessionMock.mockResolvedValueOnce(jwtSess1);
+    readSessionForAuthMock.mockResolvedValueOnce(_knownSession(jwtSess1));
     const { unmount } = await _mountUseAuth();
     const genAfterInit = LocationReadScope.getSessionGeneration();
     expect(onAuthChangeSpy).toHaveBeenCalledWith("INITIAL_SESSION", USER_A, {
@@ -337,7 +365,7 @@ describe("useAuth LocationReadScope integration", () => {
       queryClient: AvaQueryClient,
       duckDbClient: { dropTableViewAndFile: dropTableMock },
     });
-    getCurrentSessionMock.mockResolvedValueOnce(jwtSess1);
+    readSessionForAuthMock.mockResolvedValueOnce(_knownSession(jwtSess1));
     const { unmount } = await _mountUseAuth();
     const ticket = LocationReadScope.capture({
       userId: USER_A,

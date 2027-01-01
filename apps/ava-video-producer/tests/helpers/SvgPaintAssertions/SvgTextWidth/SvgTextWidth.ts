@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { getContentKey } from "../../../../src/stock/caching/getContentKey/getContentKey";
 import { getConservativeWidthFromText } from "../../../../src/stock/text/getConservativeWidthFromText";
 import { getTextBoundsFromRun } from "../../../../src/textMetrics/getTextBoundsFromRun";
 import { getTextRunFromText } from "../../../../src/textMetrics/getTextRunFromText";
+import { setBoundedCacheEntry } from "../../../../src/textMetrics/setBoundedCacheEntry/setBoundedCacheEntry";
 import {
   SvgTextStyleHelpers,
   type SvgTextStyleLookupOptions,
@@ -67,7 +69,7 @@ function _getClassicWidthFromText({
 // Classic fallback preserves the reviewed Arial advances and grapheme floors.
 // Rendered strings, coordinates, transforms and layout rejection remain
 // checked independently from SVG output (separate from the Chrome oracle).
-function _getMetricsFromText(
+function _measureText(
   options: Readonly<SvgTextMeasurementOptions>,
 ): SvgTextMetrics {
   const { text, fontSize, anchor = "start", baseline = 0 } = options;
@@ -107,6 +109,34 @@ function _getMetricsFromText(
     top: baseline - fontSize,
     bottom: baseline + fontSize * 0.3,
   };
+}
+
+/** Most measured texts kept. */
+const MAX_METRICS = 4096;
+/** Metrics by everything an SVG says about a text. */
+const METRICS = new Map<string, SvgTextMetrics>();
+
+function _getMetricsFromText(
+  options: Readonly<SvgTextMeasurementOptions>,
+): SvgTextMetrics {
+  const { style, theme, ...attributes } = options;
+  if (style || theme) {
+    return _measureText(options);
+  }
+  // A label is the same on most frames of a film.
+  const key = getContentKey(attributes);
+  const known = METRICS.get(key);
+  if (known) {
+    return known;
+  }
+  const metrics = Object.freeze(_measureText(options));
+  setBoundedCacheEntry({
+    cache: METRICS,
+    key,
+    value: metrics,
+    maxEntries: MAX_METRICS,
+  });
+  return metrics;
 }
 
 function _getWidthFromText(

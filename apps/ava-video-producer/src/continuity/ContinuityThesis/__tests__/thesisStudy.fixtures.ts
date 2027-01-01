@@ -4,9 +4,9 @@
  * after the Remotion test hooks and the mark hooks.
  */
 import assert from "node:assert/strict";
-import { JSDOM } from "jsdom";
 import { renderToStaticMarkup } from "react-dom/server";
 import study from "../../../../storyboards/explainers/study-teaching-underline.json";
+import { parseThemedMarkup } from "../../../../tests/helpers/parseThemedMarkup/parseThemedMarkup";
 import { storyboardSchema } from "../../../storyboard/schema/schema";
 import { makeResolvedVideoThemeFromLibrary } from "../../../videoTheme/makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
@@ -52,7 +52,6 @@ export const BUILT_IN_THEME_IDS = [
   "figtree-studio",
   "inter-studio",
 ] as const;
-const PARSER = new new JSDOM().window.DOMParser();
 
 type SceneOptions = {
   themeId?: string;
@@ -151,7 +150,7 @@ export type DrawnStatement = {
 
 /** The statements that are on a frame, in beat order. */
 export function readStatements(markup: string): DrawnStatement[] {
-  const page = PARSER.parseFromString(markup, "text/html");
+  const page = parseThemedMarkup(markup);
   return Array.from(page.querySelectorAll("[data-continuity-beat]")).map(
     (root) => {
       const words = [

@@ -71,7 +71,7 @@ function _bundleWithProbe(
     outdir: path.join(options.directory, "out"),
     loader: { ".woff2": "dataurl" },
     // Let LivePlayer resolve the product bridge built by pnpm test on every
-    // shard. The showcase server builds its own copy in a separate job.
+    // shard. The showcase server test builds its own copy.
     plugins: [yamlPlugin],
     metafile: true,
     logLevel: "silent",

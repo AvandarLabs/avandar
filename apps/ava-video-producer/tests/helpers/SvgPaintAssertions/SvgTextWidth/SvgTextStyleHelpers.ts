@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { getOrInsertCacheEntry } from "../../../../src/stock/caching/getOrInsertCacheEntry";
 import { getTextStyleFromTypeStyle } from "../../../../src/textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { CuratedFontInstances } from "../../../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
 import {
@@ -68,7 +69,7 @@ function _normalizeFamilyName(fontFamily: string): string {
   return first.replace(/^(['"])(.*)\1$/, "$2").trim();
 }
 
-function _findCuratedFontId(fontFamily: string): string | undefined {
+function _readCuratedFontId(fontFamily: string): string | undefined {
   const normalized = _normalizeFamilyName(fontFamily);
   if (!normalized) {
     return undefined;
@@ -89,6 +90,19 @@ function _findCuratedFontId(fontFamily: string): string | undefined {
         _normalizeFamilyName(entry.stack) === normalized)
     );
   });
+}
+
+/** Curated font IDs by the few family lists that graphics paint with. */
+const FONT_IDS = new Map<string, { fontId: string | undefined }>();
+
+function _findCuratedFontId(fontFamily: string): string | undefined {
+  return getOrInsertCacheEntry({
+    cache: FONT_IDS,
+    key: fontFamily,
+    create: () => {
+      return { fontId: _readCuratedFontId(fontFamily) };
+    },
+  }).fontId;
 }
 
 function _hasValidCuratedShapingDeclarations(
@@ -210,7 +224,7 @@ function _getFiguresFromSvg({
   return "normal";
 }
 
-function _buildCuratedStyle(
+function _makeCuratedStyle(
   options: Readonly<CuratedStyleBuildOptions>,
 ): TextStyle {
   const instance = CuratedFontInstances.all.find((candidate) => {
@@ -236,6 +250,21 @@ function _buildCuratedStyle(
     textTransform: "none",
     features: DISABLED_FEATURES,
   };
+}
+
+/** Measured styles by their content, since text caches read them by object. */
+const CURATED_STYLES = new Map<string, TextStyle>();
+
+function _buildCuratedStyle(
+  options: Readonly<CuratedStyleBuildOptions>,
+): TextStyle {
+  return getOrInsertCacheEntry({
+    cache: CURATED_STYLES,
+    key: JSON.stringify(options),
+    create: () => {
+      return Object.freeze(_makeCuratedStyle(options));
+    },
+  });
 }
 
 function _getCuratedTextStyleFromSvg(

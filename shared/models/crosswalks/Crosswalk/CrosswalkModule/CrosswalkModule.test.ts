@@ -9,6 +9,8 @@ describe("Crosswalk.toSaveErrorHint", () => {
     "dataset_not_readable",
     "fill_invalid",
     "output_dataset_in_crosswalk",
+    "crosswalk_has_hidden_layouts",
+    "layout_used_by_unreadable_dataset",
   ] as const)("reads the save hint %s", (hint) => {
     expect(Crosswalk.toSaveErrorHint({ hint })).toBe(hint);
   });

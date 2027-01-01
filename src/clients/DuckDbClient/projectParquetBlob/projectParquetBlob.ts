@@ -1,6 +1,7 @@
 import { MIMEType } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { uuid } from "$/lib/uuid";
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
 import { normalizeColumns } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { registerParquetFile } from "@/clients/DuckDbClient/duckDbFileRegistry";
@@ -21,17 +22,11 @@ function _getNormalizedColumns(columns: readonly string[]): readonly string[] {
   return normalized;
 }
 
-function _foldAsciiLower(value: string): string {
-  return value.replace(/[A-Z]/g, (ch) => {
-    return ch.toLowerCase();
-  });
-}
-
 function _groupFileColumnsByFoldedName(
   fileColumns: readonly string[],
 ): ReadonlyMap<string, readonly string[]> {
   return fileColumns.reduce<Map<string, string[]>>((grouped, columnName) => {
-    const foldedName = _foldAsciiLower(columnName);
+    const foldedName = foldSqlIdentifier(columnName);
     const existing = grouped.get(foldedName);
     grouped.set(
       foldedName,
@@ -48,8 +43,9 @@ function _groupFileColumnsByFoldedName(
  * The requested names come from reading the query's tokens, which also
  * collects CTE names, aliases used outside their scope, and keywords such as
  * `QUALIFY`. Projecting a name the file lacks fails the whole query with a
- * binder error, so only the file's own columns are kept. Exact physical names
- * win first; otherwise ASCII case-folded lookup keeps all colliding headers.
+ * binder error, so only the file's own columns are kept. An exact physical
+ * name wins; otherwise DuckDB's ASCII-only case folding applies, and every
+ * file column that collides on the folded name is kept.
  */
 async function _getColumnsInFile(
   options: Readonly<{
@@ -78,7 +74,7 @@ async function _getColumnsInFile(
     if (exactFileColumns.has(columnName)) {
       return [columnName];
     }
-    return fileColumnsByFoldedName.get(_foldAsciiLower(columnName)) ?? [];
+    return fileColumnsByFoldedName.get(foldSqlIdentifier(columnName)) ?? [];
   });
   return [...new Set(columnsInFile)].sort();
 }

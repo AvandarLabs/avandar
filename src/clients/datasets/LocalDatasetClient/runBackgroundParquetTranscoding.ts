@@ -5,6 +5,7 @@ import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { getStoredDatasetColumns } from "@/lib/datasetLocations/getStoredDatasetColumns/getStoredDatasetColumns";
+import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 import {
   notifyError,
   notifySuccess,
@@ -260,7 +261,7 @@ type RunBackgroundParquetTranscodingParams = {
  * through its parsing -> ready lifecycle, drives the DuckDB transcode,
  * reconciles columns, and emits the success / failure toast.
  */
-export async function runBackgroundParquetTranscoding(
+async function _runBackgroundParquetTranscoding(
   params: RunBackgroundParquetTranscodingParams,
 ): Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult> {
   const { datasetId } = params;
@@ -307,4 +308,11 @@ export async function runBackgroundParquetTranscoding(
     await _onTranscodeFailure({ datasetId, displayName, err });
     throw err;
   }
+}
+
+/** Tracks a background conversion until its result or failure is settled. */
+export function runBackgroundParquetTranscoding(
+  params: RunBackgroundParquetTranscodingParams,
+): Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult> {
+  return UploadsInProgress.track(_runBackgroundParquetTranscoding(params));
 }

@@ -1,5 +1,10 @@
 import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
+import { ServerApiJobRefreshHelpers } from "$/ServerApiClient/ServerApiJobRefreshHelpers.ts";
+import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
+import type { JobRefreshOptions } from "$/ServerApiClient/ServerApiJobRefreshHelpers.ts";
 import type { Session } from "@supabase/supabase-js";
+
+export type { JobRefreshOptions } from "$/ServerApiClient/ServerApiJobRefreshHelpers.ts";
 
 /**
  * Thrown when a server call comes back `401 Unauthorized` and a session
@@ -68,6 +73,7 @@ export const ServerApiSessionRefresher = {
    */
   setOnExpired: (handler: (() => void) | undefined): void => {
     onSessionExpired = handler;
+    ServerApiJobRefreshHelpers.resetExpiredScopes();
   },
 
   /**
@@ -91,5 +97,25 @@ export const ServerApiSessionRefresher = {
       });
     }
     return inFlightRefresh;
+  },
+
+  /**
+   * Refreshes the web Supabase session under a same-scope single flight for
+   * background job requests and `JobSession` recovery. Reuses an already
+   * rotated bearer for the same scope, discards stale or cross-owner replies,
+   * and invokes the expiry handler once only on definitive current-session
+   * rejection.
+   */
+  refreshForJobs: (
+    ticket: Readonly<JobTicket>,
+    options?: Readonly<JobRefreshOptions>,
+  ): Promise<Session | undefined> => {
+    return ServerApiJobRefreshHelpers.refreshForJobs({
+      ticket,
+      refreshOptions: options,
+      notifyExpired: () => {
+        onSessionExpired?.();
+      },
+    });
   },
 };

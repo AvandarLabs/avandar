@@ -170,7 +170,6 @@ describe("PendingClarificationBlock", () => {
       id: pendingClarification.auditId,
       outcome: "answered",
     });
-    expect(appendMock).toHaveBeenCalledWith("[Clarification answer: First]");
   });
 
   it("does not clear the next session's clarification or append to the outgoing thread after unmount", async () => {
@@ -212,31 +211,50 @@ describe("PendingClarificationBlock", () => {
     expect(appendMock).not.toHaveBeenCalled();
   });
 
-  it("posts a picked option's value, never the label the card showed", async () => {
-    useStateMock.mockReturnValue({
-      pendingClarification: {
-        ...pendingClarification,
-        responseShape: {
-          kind: "fixed_options",
-          options: ["<value 1>", "Queens"],
-          optionLabels: ["Kings", "Queens"],
-          multi: false,
+  it.each([
+    {
+      value: "<value 1>",
+      multi: false,
+      wireValue: "<value 1>",
+      label: "Kings",
+    },
+    {
+      value: ["Queens", "<value 1>"],
+      multi: true,
+      wireValue: "Queens, <value 1>",
+      label: "Queens, Kings",
+    },
+  ])(
+    "keeps the selected label separate from the wire value $wireValue",
+    async ({ value, multi, wireValue, label }) => {
+      useStateMock.mockReturnValue({
+        pendingClarification: {
+          ...pendingClarification,
+          responseShape: {
+            kind: "fixed_options",
+            options: ["<value 1>", "Queens", "Other"],
+            optionLabels: ["Kings", "Queens"],
+            multi,
+          },
         },
-      },
-    });
-    render(<PendingClarificationBlock />);
-
-    await act(async () => {
-      await clarificationCardHarness.onAnswer?.({
-        answer: { kind: "preset", value: "<value 1>" },
       });
-    });
+      render(<PendingClarificationBlock />);
 
-    expect(appendMock).toHaveBeenCalledWith(
-      "[Clarification answer: <value 1>]",
-    );
-    expect(JSON.stringify(appendMock.mock.calls)).not.toContain("Kings");
-  });
+      await act(async () => {
+        await clarificationCardHarness.onAnswer?.({
+          answer: { kind: "preset", value },
+        });
+      });
+
+      expect(appendMock).toHaveBeenCalledWith({
+        role: "user",
+        content: [
+          { type: "text", text: `[Clarification answer: ${wireValue}]` },
+        ],
+        metadata: { custom: { clarificationPresetLabel: label } },
+      });
+    },
+  );
 
   it("records cancellation with the pending audit id when boundary consent is rejected", async () => {
     decideIfDataCanCrossBoundaryMock.mockResolvedValue({

@@ -242,9 +242,7 @@ describe("publishing located dashboard snapshots, executed", () => {
             dashboard: makeDashboardForQueries({
               queries: [`SELECT * FROM "${DATASET_ID}"`],
             }),
-            incomingPublishConfig: {
-              slices: { [DATASET_ID]: { mode: "all_columns" } },
-            },
+            slices: { [DATASET_ID]: { mode: "all_columns" } },
           }),
         ).rejects.toThrow(/latitude|not found|Binder Error/i);
         expect(uploadDatasetMock).not.toHaveBeenCalled();
@@ -270,9 +268,7 @@ describe("publishing located dashboard snapshots, executed", () => {
           dashboard: makeDashboardForQueries({
             queries: [`SELECT * FROM "${DATASET_ID}"`],
           }),
-          incomingPublishConfig: {
-            slices: { [DATASET_ID]: { mode: "all_columns" } },
-          },
+          slices: { [DATASET_ID]: { mode: "all_columns" } },
         });
 
         await _assertEmptyLookupExport({ connection, dir });

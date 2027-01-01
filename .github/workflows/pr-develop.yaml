@@ -327,9 +327,22 @@ jobs:
           # files are the ones pnpm install, TypeScript and the product
           # build's Lingui macro read, plus .env.video-producer.example, the
           # producer's key template, which lives in the root rather than in
-          # apps/ava-video-producer/. This workflow is listed so a change to
+          # apps/ava-video-producer/, and eslint/video-theme-*, the lint rules
+          # two producer tests load. This workflow is listed so a change to
           # the job runs the job.
+          #
+          # packages/lint/ and the product's test files are left out: the
+          # product build compiles neither. `grep -v` exits 1 when no file is
+          # left, which means no change.
           set +e
+          grep -Ev \
+            -e '^packages/lint/' \
+            -e '^(src|shared|packages)/.*\.test\.tsx?$' \
+            "$changed_files" > "$changed_files.inputs"
+          filter_status=$?
+          if [ "$filter_status" -gt 1 ]; then
+            exit "$filter_status"
+          fi
           grep -Eq \
             -e '^apps/ava-video-producer/' \
             -e '^(src|shared|packages|public)/' \
@@ -337,8 +350,9 @@ jobs:
             -e '^tsconfig[^/]*\.json$' \
             -e '^lingui\.config\.ts$' \
             -e '^\.env\.video-producer\.example$' \
+            -e '^eslint/video-theme-' \
             -e '^\.github/workflows/pr-develop\.yaml$' \
-            "$changed_files"
+            "$changed_files.inputs"
           match_status=$?
           set -e
           case "$match_status" in
@@ -363,12 +377,12 @@ jobs:
     # 26.04, so every run of this job gets the same Ubuntu release.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # One runner for the two full showcase builds. The others split both
-    # the remaining test files and the preset-by-theme text-fit matrix.
+    # Test files share processes, which are spread over the shards by cost.
+    # scripts/testing/getTestCost/ in the producer lists the slowest files.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: [1, 2, 3, 4, 5]
     permissions:
       contents: read
     steps:
@@ -407,13 +421,45 @@ jobs:
           printf "REMOTION_PUBLIC_KEY='%s'\nREMOTION_PRIVATE_KEY='%s'\n" \
             "$REMOTION_PUBLIC_KEY" "$REMOTION_PRIVATE_KEY" \
             > "$RUNNER_TEMP/remotion-license.env"
+      # The showcase server test reuses the site an earlier run built when
+      # nothing the site depends on changed. The test compares the inputs
+      # itself, so the newest entry is restored whatever its key. The site
+      # comes from a build made with the test's inert license key.
+      - name: Restore the cached showcase build
+        id: showcase-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/showcase-build-cache
+          key: showcase-build-none
+          restore-keys: showcase-build-
       - name: Run the producer suite
         working-directory: apps/ava-video-producer
         env:
           REMOTION_KEYS_FILE: ${{ runner.temp }}/remotion-license.env
+          AVA_PRODUCER_SHOWCASE_CACHE: ${{ runner.temp }}/showcase-build-cache
           AVA_PRODUCER_TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
           NODE_COMPILE_CACHE: ${{ runner.temp }}/producer-compile-cache
         run: pnpm test --test-concurrency=3
       - name: Remove the license key file
         if: always()
         run: rm -f "$RUNNER_TEMP/remotion-license.env"
+      # Only the shard that ran the server test and built a new site has a
+      # key other than the restored one.
+      - name: Find a new showcase build
+        id: showcase-build
+        env:
+          RESTORED_KEY: ${{ steps.showcase-cache.outputs.cache-matched-key }}
+        run: |
+          record="$RUNNER_TEMP/showcase-build-cache/build-record.json"
+          if [ -f "$record" ]; then
+            key="showcase-build-$(jq -r .key "$record")"
+            if [ "$key" != "$RESTORED_KEY" ]; then
+              echo "key=$key" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+      - name: Save the showcase build
+        if: steps.showcase-build.outputs.key != ''
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/showcase-build-cache
+          key: ${{ steps.showcase-build.outputs.key }}

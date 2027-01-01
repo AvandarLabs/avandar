@@ -48,11 +48,13 @@
 | `tests/e2e/` | `docs/rules/e2e-testing.md` |
 | CSS | `docs/rules/css.md` |
 | Text a user can see | `docs/rules/i18n.md` and the Do's and Don'ts in `DESIGN.md` |
+| What a user sees when something fails | `docs/rules/error-messages.md` |
 | `src/components/layouts/`, or a new view or route | `docs/design/app-view-layout.md` and the Named Rules in `DESIGN.md` |
 | Workspace permissions | `docs/architecture/permissions-architecture.md` |
 | Case comments, reactions, the activity log | `docs/architecture/case-activity-architecture.md` |
 | Gadgets | `docs/architecture/gadgets.md` |
 | Finding locations from addresses (location settings, found locations, address keys, monthly allowance) | `docs/architecture/geocoding-architecture.md` |
+| Service worker, app updates, offline copy | `docs/architecture/app-updates-architecture.md` |
 | App shell, slate, z-index | `docs/nomenclature/app-shell-nomenclature.md` |
 | `Ava` and `Ui` type prefixes | `docs/nomenclature/type-prefix-nomenclature.md` |
 | `plugins/` | `docs/plugin-authoring.md` |

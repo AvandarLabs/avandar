@@ -19,6 +19,7 @@ export function AddDatasetsDialog(props: Readonly<Props>): ReactNode {
       draft={flow.state.draft}
       context={catalog.context}
       isCatalogLoading={catalog.isLoading}
+      isAddDisabled={flow.isSaving}
       onAdd={(datasetIds) => {
         flow.dispatch({
           type: "datasets_added",

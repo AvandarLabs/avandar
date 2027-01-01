@@ -53,6 +53,16 @@ function _assertKnownTools({
   }
 }
 
+/** The browser's user, assistant, and tool-result messages. */
+function _getConversationMessages(
+  clientMessages: readonly unknown[],
+): ClientMessage[] {
+  return clientMessages.filter((message) => {
+    const role = (message as ClientMessage).role;
+    return typeof role === "string" && CONVERSATION_ROLES.has(role);
+  }) as ClientMessage[];
+}
+
 /** The inputs that build the proxy context for one agent request. */
 type BuildDataAgentProxyContextOptions = {
   clientMessages: readonly unknown[];
@@ -60,6 +70,7 @@ type BuildDataAgentProxyContextOptions = {
   today: string;
   promptId: DataAgentPromptId;
   pluginTools: readonly PluginAiToolDeclaration[];
+  conversationDatasetIds?: readonly string[];
   /** Server-loaded saved map metadata, formatted only for v7 prompts. */
   dashboardMaps?: DashboardMapContext;
 };
@@ -74,6 +85,11 @@ type BuildDataAgentProxyContextOptions = {
  * serves (`DATA_AGENT_TOOLS_BY_PROMPT_ID`) followed by `pluginTools`, the
  * plugin tools active in the workspace, which only a prompt version in
  * `PLUGIN_TOOL_PROMPT_IDS` is offered.
+ *
+ * `conversationDatasetIds` are the datasets the browser's conversation
+ * started with, which fix the prompt's table aliases. They only pick from
+ * `datasets`, so an id the caller cannot read adds nothing to the prompt.
+ * Without them, aliases follow all of `datasets`.
  */
 export function buildDataAgentProxyContext(
   options: Readonly<BuildDataAgentProxyContextOptions>,
@@ -98,10 +114,7 @@ export function buildDataAgentProxyContext(
       return tool.name;
     }),
   );
-  const messages = options.clientMessages.filter((message) => {
-    const role = (message as ClientMessage).role;
-    return typeof role === "string" && CONVERSATION_ROLES.has(role);
-  }) as ClientMessage[];
+  const messages = _getConversationMessages(options.clientMessages);
   messages.forEach((message) => {
     _assertKnownTools({ message, toolNames });
   });
@@ -110,6 +123,7 @@ export function buildDataAgentProxyContext(
       datasets: options.datasets,
       today: options.today,
       promptId: options.promptId,
+      conversationDatasetIds: options.conversationDatasetIds,
       dashboardMaps: options.dashboardMaps,
     }),
     tools,

@@ -5,6 +5,7 @@ import {
 } from "@supabase/supabase-js";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
 import { GeocodeRequestError } from "$/ServerApiClient/GeocodeRequestError.ts";
+import { JobTransport } from "$/ServerApiClient/jobs/JobTransport/JobTransport.ts";
 import {
   ServerApiSessionRefresher,
   SessionExpiredError,
@@ -193,6 +194,12 @@ async function _invokeWithAuthRecovery<TResult>(
 async function _invokeEdgeFunction<TResult = unknown>(
   request: ServerApiFunctionRequest,
 ): Promise<TResult> {
+  if (request.route === "jobs/wake") {
+    return (await JobTransport.invokeWake({
+      method: request.method,
+      signal: request.signal,
+    })) as TResult;
+  }
   const isGeocode = request.route === "geocode/search";
   try {
     const { data, error, response } =

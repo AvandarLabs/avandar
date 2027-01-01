@@ -11,22 +11,30 @@
  *
  * Columns, layouts, and mappings are upserted by id, and the ones left out
  * are deleted (a layout only after the memberships are written). A null set
- * is refused, never read as empty. Memberships are upserted by dataset, and one left out is
- * deleted only when the caller can view its dataset, so a save never
- * removes a dataset the caller cannot see. For the same reason, a layout
- * that holds such a membership must stay in the set.
+ * is refused, never read as empty. Memberships are upserted by dataset, and
+ * one left out is deleted only when the caller could view its dataset when
+ * the save began, so a save never removes a dataset the caller could not
+ * see then. For the same reason, a layout left out that still
+ * holds such a dataset is kept as stored, with its mappings, and a change
+ * it depends on (the reference, a column it fills, or the entry on a
+ * column it fills from a source column) is refused. A dataset the caller
+ * can view leaves a kept layout like any other.
  *
  * @param p_crosswalk_id The crosswalk whose contents are replaced.
  * @param p_settings `{ name, description, codes_output_as,
  *   adds_source_column }`.
  * @param p_columns The full set, as `[{ id, name, position, data_type,
  *   entry_id }]`.
- * @param p_layouts The full set, as `[{ id, signature, column_names,
- *   is_reference, status }]`.
+ * @param p_layouts Every layout the caller can see, as `[{ id, signature,
+ *   column_names, is_reference, status }]`. A layout holding only datasets
+ *   the caller cannot view is kept as stored.
  * @param p_datasets Every membership the caller can view, as
  *   `[{ dataset_id, layout_id }]`.
- * @param p_mappings The full set, as `[{ id, layout_id, column_id, fill,
- *   status, confidence, reason }]`, where `fill` is a stored fill.
+ * @param p_mappings Every mapping of those layouts, as `[{ id, layout_id,
+ *   column_id, fill, status, confidence, reason }]`, where `fill` is a
+ *   stored fill.
+ * @returns The hidden layout count after saving and the ids of submitted
+ *   layouts the caller can no longer read.
  */
 create or replace function public.rpc_crosswalks__save (
   p_crosswalk_id uuid,
@@ -35,27 +43,36 @@ create or replace function public.rpc_crosswalks__save (
   p_layouts jsonb,
   p_datasets jsonb,
   p_mappings jsonb
-) returns void language plpgsql security definer
+) returns table (
+  hidden_layout_count integer,
+  hidden_layout_ids uuid[]
+) language plpgsql security definer
 set
   search_path = '' as $$
 declare
   v_workspace_id uuid;
+  v_unreadable_dataset_ids uuid[];
+  v_preserved_layout_ids uuid[];
 begin
   v_workspace_id := public.crosswalks__authorize (p_crosswalk_id);
 
   perform public.crosswalks__check_payload (p_settings, p_columns, p_layouts, p_datasets, p_mappings);
+  -- Read once, under the lock, so every later step keeps the same datasets.
+  v_unreadable_dataset_ids := public.crosswalks__get_unreadable_dataset_ids (p_crosswalk_id);
+  v_preserved_layout_ids := public.crosswalks__get_preserved_layout_ids (p_crosswalk_id, p_layouts, v_unreadable_dataset_ids);
+  perform public.crosswalks__check_preserved_layouts (p_crosswalk_id, p_columns, p_layouts, p_mappings, v_preserved_layout_ids);
   perform public.crosswalks__check_columns (p_crosswalk_id, v_workspace_id, p_settings, p_columns);
   perform public.crosswalks__check_layouts (p_crosswalk_id, p_layouts);
-  perform public.crosswalks__check_datasets (p_crosswalk_id, v_workspace_id, p_layouts, p_datasets);
+  perform public.crosswalks__check_reference_layout (p_layouts, v_preserved_layout_ids);
+  perform public.crosswalks__check_datasets (v_workspace_id, p_layouts, p_datasets);
   perform public.crosswalks__check_mappings (p_crosswalk_id, p_columns, p_layouts, p_mappings);
 
-  -- Layouts are deleted only after the memberships are moved, so a dataset
-  -- moved out of a dropped layout keeps its membership.
+  -- Layouts go after the memberships move, so a moved dataset keeps its own.
   perform public.crosswalks__write_columns (p_crosswalk_id, v_workspace_id, p_columns);
-  perform public.crosswalks__write_layouts (p_crosswalk_id, v_workspace_id, p_layouts);
-  perform public.crosswalks__write_datasets (p_crosswalk_id, v_workspace_id, p_datasets);
-  perform public.crosswalks__delete_left_out_layouts (p_crosswalk_id, p_layouts);
-  perform public.crosswalks__write_mappings (p_crosswalk_id, v_workspace_id, p_mappings);
+  perform public.crosswalks__write_layouts (p_crosswalk_id, v_workspace_id, p_layouts, v_preserved_layout_ids);
+  perform public.crosswalks__write_datasets (p_crosswalk_id, v_workspace_id, p_datasets, v_unreadable_dataset_ids);
+  perform public.crosswalks__delete_left_out_layouts (p_crosswalk_id, p_layouts, v_preserved_layout_ids);
+  perform public.crosswalks__write_mappings (p_crosswalk_id, v_workspace_id, p_layouts, p_mappings);
 
   -- Always written, so `updated_at` moves on every save.
   update public.crosswalks
@@ -65,6 +82,14 @@ begin
     codes_output_as = (p_settings ->> 'codes_output_as')::public.crosswalks__codes_output,
     adds_source_column = (p_settings ->> 'adds_source_column')::boolean
   where id = p_crosswalk_id;
+
+  return query
+  select
+    count(*)::integer,
+    coalesce(array_agg(l.id order by l.id) filter (where submitted.id is not null), '{}'::uuid[])
+  from public.crosswalks__layouts l
+  left join jsonb_to_recordset(p_layouts) as submitted (id uuid) on submitted.id = l.id
+  where l.crosswalk_id = p_crosswalk_id and not public.crosswalks__can_view_layout (l.id);
 end;
 $$;
 
@@ -124,6 +149,160 @@ begin
   if btrim(p_settings ->> 'name') = '' then
     raise exception 'A crosswalk needs a name'
       using errcode = '23514', hint = 'crosswalk_name_required';
+  end if;
+end;
+$$;
+
+/**
+ * The datasets of the crosswalk's memberships that the caller cannot view.
+ * Read once by `rpc_crosswalks__save`, after the crosswalk is locked, so a
+ * dataset shared with the caller partway through the save still keeps its
+ * membership and its layout.
+ */
+create or replace function public.crosswalks__get_unreadable_dataset_ids (p_crosswalk_id uuid) returns uuid[] language sql stable
+set
+  search_path = '' as $$
+  select coalesce(array_agg(cd.dataset_id order by cd.dataset_id), '{}'::uuid[])
+  from public.crosswalks__datasets cd
+  where
+    cd.crosswalk_id = p_crosswalk_id and
+    not public.util__auth_user_can_access_resource (
+      'dataset'::public.resource_type,
+      cd.dataset_id,
+      'viewer'::public.role_level
+    );
+$$;
+
+/**
+ * The crosswalk's stored layouts that a save keeps as they are: the ones
+ * `p_layouts` leaves out that still hold one of `p_unreadable_dataset_ids`.
+ * Deleting one would delete that dataset's membership, so
+ * `rpc_crosswalks__save` keeps it with its mappings.
+ */
+create or replace function public.crosswalks__get_preserved_layout_ids (
+  p_crosswalk_id uuid,
+  p_layouts jsonb,
+  p_unreadable_dataset_ids uuid[]
+) returns uuid[] language sql stable
+set
+  search_path = '' as $$
+  select coalesce(array_agg(l.id order by l.id), '{}'::uuid[])
+  from public.crosswalks__layouts l
+  where
+    l.crosswalk_id = p_crosswalk_id and
+    not exists (
+      select 1
+      from jsonb_to_recordset(p_layouts) as pl (id uuid)
+      where pl.id = l.id
+    ) and
+    exists (
+      select 1
+      from public.crosswalks__datasets cd
+      where cd.layout_id = l.id and cd.dataset_id = any (p_unreadable_dataset_ids)
+    );
+$$;
+
+/**
+ * Raises with a stable hint when a save touches a layout the caller cannot
+ * see or one it keeps: `dataset_not_readable` for a layout of this
+ * crosswalk that holds only datasets the caller cannot view, or a mapping
+ * of a kept layout, `layout_used_by_unreadable_dataset` for a layout with
+ * a kept layout's signature, and `crosswalk_has_hidden_layouts` when a
+ * layout is kept and the save changes something it depends on. Called
+ * only by `rpc_crosswalks__save`.
+ */
+create or replace function public.crosswalks__check_preserved_layouts (
+  p_crosswalk_id uuid,
+  p_columns jsonb,
+  p_layouts jsonb,
+  p_mappings jsonb,
+  p_preserved_layout_ids uuid[]
+) returns void language plpgsql
+set
+  search_path = '' as $$
+begin
+  if exists (
+    select 1
+    from jsonb_to_recordset(p_layouts) as l (id uuid)
+    join public.crosswalks__layouts cl on cl.id = l.id and cl.crosswalk_id = p_crosswalk_id
+    where not public.crosswalks__can_view_layout (cl.id)
+  ) or exists (
+    select 1
+    from jsonb_to_recordset(p_mappings) as m (id uuid)
+    join public.crosswalks__mappings cm on cm.id = m.id
+    where cm.layout_id = any (p_preserved_layout_ids)
+  ) then
+    raise exception 'A layout or mapping in this save belongs only to datasets you cannot open'
+      using errcode = '42501', hint = 'dataset_not_readable';
+  end if;
+
+  if exists (
+    select 1
+    from jsonb_to_recordset(p_layouts) as l (signature text)
+    join public.crosswalks__layouts cl on cl.signature = l.signature
+    where cl.id = any (p_preserved_layout_ids)
+  ) then
+    raise exception 'A layout with these columns already holds only datasets you cannot open'
+      using errcode = '23505', hint = 'layout_used_by_unreadable_dataset';
+  end if;
+
+  -- A kept layout's dependencies are checked by
+  -- `crosswalks__check_preserved_layout_edits`.
+  if cardinality(p_preserved_layout_ids) > 0 then
+    perform public.crosswalks__check_preserved_layout_edits (p_crosswalk_id, p_columns, p_layouts, p_preserved_layout_ids);
+  end if;
+end;
+$$;
+
+/**
+ * Raises `crosswalk_has_hidden_layouts` when a save changes something a
+ * kept layout depends on: a reference other than the stored one, a stored
+ * column a kept layout fills left out, or an entry change on a column
+ * filled from a source column. Changing the entry can require a new code
+ * list, which the browser can only choose for the layouts it sees. Called only by
+ * `crosswalks__check_preserved_layouts`, while a layout is kept.
+ */
+create or replace function public.crosswalks__check_preserved_layout_edits (
+  p_crosswalk_id uuid,
+  p_columns jsonb,
+  p_layouts jsonb,
+  p_preserved_layout_ids uuid[]
+) returns void language plpgsql
+set
+  search_path = '' as $$
+begin
+  if exists (
+    select 1
+    from jsonb_to_recordset(p_layouts) as l (id uuid, is_reference boolean)
+    where
+      l.is_reference and
+      not exists (
+        select 1
+        from public.crosswalks__layouts cl
+        where cl.id = l.id and cl.crosswalk_id = p_crosswalk_id and cl.is_reference
+      )
+  ) or exists (
+    select 1
+    from public.crosswalks__mappings cm
+    where
+      cm.layout_id = any (p_preserved_layout_ids) and
+      not exists (
+        select 1
+        from jsonb_to_recordset(p_columns) as c (id uuid)
+        where c.id = cm.column_id
+      )
+  ) or exists (
+    select 1
+    from jsonb_to_recordset(p_columns) as c (id uuid, entry_id uuid)
+    join public.crosswalks__columns cc on cc.id = c.id and cc.crosswalk_id = p_crosswalk_id
+    join public.crosswalks__mappings cm on cm.column_id = cc.id
+    where
+      cm.layout_id = any (p_preserved_layout_ids) and
+      cc.entry_id is distinct from c.entry_id and
+      cm.fill ->> 'kind' = 'column'
+  ) then
+    raise exception 'This change affects layouts that hold only datasets you cannot open'
+      using errcode = '42501', hint = 'crosswalk_has_hidden_layouts';
   end if;
 end;
 $$;
@@ -358,9 +537,8 @@ $$;
 
 /**
  * Raises with a stable hint when a set of layouts cannot be saved into a
- * crosswalk: an id another crosswalk owns, two layouts with one
- * signature, or, when there are layouts, anything but exactly one
- * reference layout that is mapped.
+ * crosswalk: an id another crosswalk owns, or two layouts with one
+ * signature. `crosswalks__check_reference_layout` checks the reference.
  */
 create or replace function public.crosswalks__check_layouts (p_crosswalk_id uuid, p_layouts jsonb) returns void language plpgsql
 set
@@ -385,13 +563,35 @@ begin
     raise exception 'Two layouts of one crosswalk cannot share a signature'
       using errcode = '23505', hint = 'layout_signatures_not_unique';
   end if;
+end;
+$$;
 
+/**
+ * Raises `reference_layout_required` unless a crosswalk with layouts has
+ * exactly one reference, mapped. The reference is in the set or is a kept
+ * layout the set leaves out, which a caller who cannot open its datasets
+ * never sends. Called only by `rpc_crosswalks__save`.
+ */
+create or replace function public.crosswalks__check_reference_layout (
+  p_layouts jsonb,
+  p_preserved_layout_ids uuid[]
+) returns void language plpgsql
+set
+  search_path = '' as $$
+begin
   -- A crosswalk with no datasets yet has no layouts, and no reference.
-  if jsonb_array_length(p_layouts) > 0 and (
+  if (
+    jsonb_array_length(p_layouts) > 0 or
+    cardinality(p_preserved_layout_ids) > 0
+  ) and (
     (
       select count(*)
       from jsonb_to_recordset(p_layouts) as l (is_reference boolean)
       where l.is_reference
+    ) + (
+      select count(*)
+      from public.crosswalks__layouts cl
+      where cl.id = any (p_preserved_layout_ids) and cl.is_reference
     ) <> 1 or
     exists (
       select 1
@@ -409,12 +609,11 @@ $$;
  * Raises with a stable hint when a set of memberships cannot be saved: one
  * names a layout that is not in the set, or a dataset that is missing, in
  * another workspace, or one the caller cannot view, or is any crosswalk's
- * combined dataset. Also refuses a set of
- * layouts that leaves out a layout still holding a membership the caller
- * cannot view, because deleting the layout would delete that membership.
+ * combined dataset. A layout left out that still holds a dataset the
+ * caller cannot view is kept, not refused: see
+ * `crosswalks__get_preserved_layout_ids`.
  */
 create or replace function public.crosswalks__check_datasets (
-  p_crosswalk_id uuid,
   p_workspace_id uuid,
   p_layouts jsonb,
   p_datasets jsonb
@@ -460,26 +659,6 @@ begin
   ) then
     raise exception 'A combined dataset cannot be one of the datasets a crosswalk combines'
       using errcode = '23514', hint = 'output_dataset_in_crosswalk';
-  end if;
-
-  if exists (
-    select 1
-    from public.crosswalks__datasets cd
-    where
-      cd.crosswalk_id = p_crosswalk_id and
-      not exists (
-        select 1
-        from jsonb_to_recordset(p_layouts) as l (id uuid)
-        where l.id = cd.layout_id
-      ) and
-      not public.util__auth_user_can_access_resource (
-        'dataset'::public.resource_type,
-        cd.dataset_id,
-        'viewer'::public.role_level
-      )
-  ) then
-    raise exception 'A layout this save removes still holds a dataset you cannot open'
-      using errcode = '42501', hint = 'dataset_not_readable';
   end if;
 end;
 $$;
@@ -621,21 +800,25 @@ begin
 end;
 $$;
 
-/** Upserts a crosswalk's layouts. */
+/** Upserts a crosswalk's layouts, leaving every kept layout as stored. */
 create or replace function public.crosswalks__write_layouts (
   p_crosswalk_id uuid,
   p_workspace_id uuid,
-  p_layouts jsonb
+  p_layouts jsonb,
+  p_preserved_layout_ids uuid[]
 ) returns void language plpgsql
 set
   search_path = '' as $$
 begin
   -- Park saved signatures and clear the reference first, so a save that
-  -- swaps two signatures or moves the reference never meets a unique
-  -- index partway through.
+  -- swaps two signatures, moves the reference, or reuses a dropped layout's
+  -- signature never meets a unique index partway through. A kept layout is
+  -- never parked: the payload cannot put it back.
   update public.crosswalks__layouts l
   set signature = '~' || l.id::text, is_reference = false
-  where l.crosswalk_id = p_crosswalk_id;
+  where
+    l.crosswalk_id = p_crosswalk_id and
+    not (l.id = any (p_preserved_layout_ids));
 
   insert into public.crosswalks__layouts (id, workspace_id, crosswalk_id, signature, column_names, is_reference, status)
   select
@@ -655,19 +838,24 @@ end;
 $$;
 
 /**
- * Deletes the crosswalk's layouts that the given set leaves out. Their
- * memberships and mappings go with them. The checks already refused
- * dropping a layout that holds a membership the caller cannot view, and the
- * memberships of the given set were moved off these layouts before this
- * runs.
+ * Deletes the crosswalk's layouts that the given set leaves out, except
+ * the kept ones. Their memberships and mappings go with them. A left-out
+ * layout that is not kept holds no dataset the caller could not view when
+ * the save began, and the memberships of the given set were moved off it
+ * before this runs.
  */
-create or replace function public.crosswalks__delete_left_out_layouts (p_crosswalk_id uuid, p_layouts jsonb) returns void language plpgsql
+create or replace function public.crosswalks__delete_left_out_layouts (
+  p_crosswalk_id uuid,
+  p_layouts jsonb,
+  p_preserved_layout_ids uuid[]
+) returns void language plpgsql
 set
   search_path = '' as $$
 begin
   delete from public.crosswalks__layouts l
   where
     l.crosswalk_id = p_crosswalk_id and
+    not (l.id = any (p_preserved_layout_ids)) and
     not exists (
       select 1
       from jsonb_to_recordset(p_layouts) as pl (id uuid)
@@ -679,12 +867,16 @@ $$;
 /**
  * Deletes the memberships left out whose dataset the caller can view, and
  * upserts the given ones by dataset, so a moved dataset keeps its
- * membership id. A membership the caller cannot view is never deleted.
+ * membership id. A membership the caller cannot view is never deleted, and
+ * neither is one of `p_unreadable_dataset_ids`, even if its dataset was
+ * shared with the caller after those were read. A left-out membership the
+ * caller can view is deleted even when its layout is kept.
  */
 create or replace function public.crosswalks__write_datasets (
   p_crosswalk_id uuid,
   p_workspace_id uuid,
-  p_datasets jsonb
+  p_datasets jsonb,
+  p_unreadable_dataset_ids uuid[]
 ) returns void language plpgsql
 set
   search_path = '' as $$
@@ -692,6 +884,7 @@ begin
   delete from public.crosswalks__datasets cd
   where
     cd.crosswalk_id = p_crosswalk_id and
+    not (cd.dataset_id = any (p_unreadable_dataset_ids)) and
     not exists (
       select 1
       from jsonb_to_recordset(p_datasets) as d (dataset_id uuid)
@@ -712,14 +905,17 @@ end;
 $$;
 
 /**
- * Deletes the mappings left out, and any whose layout or column the set
- * changes, then upserts the given ones by id. A mapping's layout and
- * column never change in place, so the unique `(layout_id, column_id)`
- * pair is never met partway through.
+ * Deletes the mappings of the set's layouts that the set leaves out, and
+ * any whose layout or column the set changes, then upserts the given ones
+ * by id. A kept layout's mappings are never touched. A dropped layout's
+ * mappings were deleted with it. A mapping's layout and column never
+ * change in place, so the unique `(layout_id, column_id)` pair is never
+ * met partway through.
  */
 create or replace function public.crosswalks__write_mappings (
   p_crosswalk_id uuid,
   p_workspace_id uuid,
+  p_layouts jsonb,
   p_mappings jsonb
 ) returns void language plpgsql
 set
@@ -728,6 +924,11 @@ begin
   delete from public.crosswalks__mappings cm
   where
     cm.crosswalk_id = p_crosswalk_id and
+    exists (
+      select 1
+      from jsonb_to_recordset(p_layouts) as pl (id uuid)
+      where pl.id = cm.layout_id
+    ) and
     not exists (
       select 1
       from jsonb_to_recordset(p_mappings) as m (id uuid, layout_id uuid, column_id uuid)
@@ -777,6 +978,38 @@ from
   service_role;
 
 revoke
+execute on function public.crosswalks__get_unreadable_dataset_ids (uuid)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+revoke
+execute on function public.crosswalks__get_preserved_layout_ids (uuid, jsonb, uuid[])
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+revoke
+execute on function public.crosswalks__check_preserved_layouts (uuid, jsonb, jsonb, jsonb, uuid[])
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+revoke
+execute on function public.crosswalks__check_preserved_layout_edits (uuid, jsonb, jsonb, uuid[])
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+revoke
 execute on function public.crosswalks__check_column_fields (jsonb)
 from
   public,
@@ -817,7 +1050,15 @@ from
   service_role;
 
 revoke
-execute on function public.crosswalks__check_datasets (uuid, uuid, jsonb, jsonb)
+execute on function public.crosswalks__check_reference_layout (jsonb, uuid[])
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+revoke
+execute on function public.crosswalks__check_datasets (uuid, jsonb, jsonb)
 from
   public,
   anon,
@@ -849,7 +1090,7 @@ from
   service_role;
 
 revoke
-execute on function public.crosswalks__write_layouts (uuid, uuid, jsonb)
+execute on function public.crosswalks__write_layouts (uuid, uuid, jsonb, uuid[])
 from
   public,
   anon,
@@ -857,7 +1098,7 @@ from
   service_role;
 
 revoke
-execute on function public.crosswalks__delete_left_out_layouts (uuid, jsonb)
+execute on function public.crosswalks__delete_left_out_layouts (uuid, jsonb, uuid[])
 from
   public,
   anon,
@@ -865,7 +1106,7 @@ from
   service_role;
 
 revoke
-execute on function public.crosswalks__write_datasets (uuid, uuid, jsonb)
+execute on function public.crosswalks__write_datasets (uuid, uuid, jsonb, uuid[])
 from
   public,
   anon,
@@ -873,7 +1114,7 @@ from
   service_role;
 
 revoke
-execute on function public.crosswalks__write_mappings (uuid, uuid, jsonb)
+execute on function public.crosswalks__write_mappings (uuid, uuid, jsonb, jsonb)
 from
   public,
   anon,

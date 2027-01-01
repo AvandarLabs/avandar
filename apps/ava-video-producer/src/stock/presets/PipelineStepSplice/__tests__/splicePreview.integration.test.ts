@@ -1,7 +1,7 @@
 /** The two authored values stand on one edge, with their blanks marked. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mountInDom } from "../../../../../tests/helpers/mountInDom";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { getSourceWithThemePatch } from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { DEFAULT_INPUT } from "../PipelineStepSplice.fixtures";

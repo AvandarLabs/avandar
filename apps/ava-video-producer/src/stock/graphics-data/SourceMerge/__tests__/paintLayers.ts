@@ -1,5 +1,5 @@
 import { prop } from "@avandar/utils";
-import { JSDOM } from "jsdom";
+import { parseThemedMarkup } from "../../../../../tests/helpers/parseThemedMarkup/parseThemedMarkup";
 import {
   getOutlinesFromElement,
   isInsideOutlines,
@@ -142,8 +142,7 @@ function _makeLayer(element: Element): PaintLayer {
 
 /** Every shape a frame draws, first painted first. Text is left out. */
 export function getPaintLayersFromMarkup(markup: string): PaintLayer[] {
-  const { document } = new JSDOM(markup).window;
-  return Array.from(document.querySelectorAll(SHAPES))
+  return Array.from(parseThemedMarkup(markup).querySelectorAll(SHAPES))
     .filter((element) => {
       return (
         !element.closest("defs") && element.getAttribute("width") !== "100%"

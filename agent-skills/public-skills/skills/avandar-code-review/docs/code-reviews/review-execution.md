@@ -122,6 +122,7 @@ below for a focused review.
 | `typescript` | typescript-checklist | full review; diff has `.ts`/`.tsx` |
 | `types` | types-checklist | full review; diff has `.ts`/`.tsx` |
 | `functional-style` | functional-style-checklist | full review; diff has `.ts`/`.tsx` |
+| `error-messages` | error-messages-checklist | full review; diff changes what a user sees after a failure, or the code that decides it |
 | `react` | react-checklist (plus `react-doctor` if available) | full review; diff has a `.tsx` component |
 | `react-hooks` | react-hooks-checklist | full review; diff uses hooks |
 | `css-modules` | css-modules-checklist | full review; diff touches `*.module.css` |

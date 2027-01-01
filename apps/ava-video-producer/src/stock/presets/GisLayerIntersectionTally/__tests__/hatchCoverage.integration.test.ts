@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { propEq } from "@avandar/utils";
-import { JSDOM } from "jsdom";
+import { parseThemedMarkup } from "../../../../../tests/helpers/parseThemedMarkup/parseThemedMarkup";
 import { PlanarPolygon } from "../../../geography/PlanarPolygon/PlanarPolygon";
 import { getMapPointFromPosition } from "../getMapPointFromPosition";
 import { LAYER_INPUTS, layerStage } from "./layerStage";
@@ -143,8 +143,7 @@ function _getAncestry(element: Element): Element[] {
 function _makeHatchReader(
   markup: string,
 ): (position: Readonly<Position>) => number {
-  const { document } = new JSDOM(markup).window;
-  const hatches = document.querySelectorAll(
+  const hatches = parseThemedMarkup(markup).querySelectorAll(
     '[data-result-geometry] [fill$="-hatch)"]',
   );
   const parts = [...hatches].map((shape) => {

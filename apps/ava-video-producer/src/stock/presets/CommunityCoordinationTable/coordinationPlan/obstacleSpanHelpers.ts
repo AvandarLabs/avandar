@@ -24,29 +24,22 @@ export function getObstacleSpan({
   to: StagePoint;
   obstacle: Obstacle;
 }>): number {
-  // Most steps are far away, all on the outer side of one edge.
-  const isBeyond = obstacle.some((plane) => {
-    return (
-      _getDepth({ point: from, plane }) <= 0 &&
-      _getDepth({ point: to, plane }) <= 0
-    );
-  });
-  if (isBeyond) {
-    return 0;
+  let start = 0;
+  let end = 1;
+  /* oxlint-disable-next-line avandar/collection-loops --
+     Narrows two bounds with early exit, for a million steps per table */
+  for (const plane of obstacle) {
+    const depthFrom = _getDepth({ point: from, plane });
+    const depthTo = _getDepth({ point: to, plane });
+    const crossing = depthFrom / (depthFrom - depthTo || 1);
+    start = depthFrom <= 0 ? Math.max(start, crossing) : start;
+    end = depthTo <= 0 ? Math.min(end, crossing) : end;
+    // Most steps are far away, all on the outer side of one edge.
+    if ((depthFrom <= 0 && depthTo <= 0) || start >= end) {
+      return 0;
+    }
   }
-  const span = obstacle.reduce(
-    ({ start, end }, plane) => {
-      const depthFrom = _getDepth({ point: from, plane });
-      const depthTo = _getDepth({ point: to, plane });
-      const crossing = depthFrom / (depthFrom - depthTo || 1);
-      return {
-        start: depthFrom <= 0 ? Math.max(start, crossing) : start,
-        end: depthTo <= 0 ? Math.min(end, crossing) : end,
-      };
-    },
-    { start: 0, end: 1 },
-  );
-  return Math.max(0, span.end - span.start);
+  return end - start;
 }
 
 /** Checks whether a single point lies inside an obstacle. */

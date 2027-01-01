@@ -191,6 +191,7 @@ export function makeSingleLayoutDraft(options: {
     codesOutputAs: "labels",
     addsSourceColumn: false,
     outputDatasetId: undefined,
+    hiddenLayoutCount: 0,
     columns: options.columns,
     layouts: [
       {
@@ -204,20 +205,25 @@ export function makeSingleLayoutDraft(options: {
       },
     ],
     mappings: {
-      [layoutId]: Object.fromEntries(
-        Object.entries(options.fills).map(([columnId, fill]) => {
-          return [
-            columnId,
-            {
-              id: `mapping-${columnId}` as CrosswalkMapping.Id,
-              fill,
-              status: "confirmed" as const,
-              confidence: undefined,
-              reason: undefined,
-            },
-          ];
-        }),
-      ),
+      [layoutId]: _makeConfirmedMappings(options.fills),
     },
   };
+}
+
+/** Builds the confirmed mappings for the fixture's layout. */
+function _makeConfirmedMappings(fills: Record<string, CrosswalkMapping.Fill>) {
+  return Object.fromEntries(
+    Object.entries(fills).map(([columnId, fill]) => {
+      return [
+        columnId,
+        {
+          id: `mapping-${columnId}` as CrosswalkMapping.Id,
+          fill,
+          status: "confirmed" as const,
+          confidence: undefined,
+          reason: undefined,
+        },
+      ];
+    }),
+  );
 }

@@ -10,7 +10,10 @@ import type {
   PublicSnapshotDuckDbOwner,
 } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
-import type { ConceptSpineRestriction } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type {
+  QueryRelationAssertion,
+  ConceptSpineRestriction,
+} from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type {
   CollectAddressChainsOptions,
   CollectAddressChainsResult,
@@ -42,6 +45,8 @@ export type IQueryMediator = Module<
     getDuckDbLeaseDatasetIds?: (
       queryDependencies: readonly Dataset.Id[],
     ) => Promise<Dataset.Id[]>;
+    /** Concept spines covered while a guarded query loads virtual datasets. */
+    getDuckDbLeaseConceptIds?: QetlRunnerOptions["getDuckDbLeaseConceptIds"];
     /** Selects the ownership policy for final DuckDB reads. */
     duckDbReadMode?: "public" | "workspace";
     /** Identifies the public snapshot expected to own final read tables. */
@@ -76,6 +81,7 @@ export type IQueryMediator = Module<
         signal?: AbortSignal;
         neededColumnsByDatasetId?: NeededColumnsByDatasetId;
         conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+        assertQueryRelations?: QueryRelationAssertion;
         onRelationFetched?: RelationFetchedListener;
       }): Promise<QueryResult.T<RowObject>>;
       (params: {
@@ -84,6 +90,7 @@ export type IQueryMediator = Module<
         signal?: AbortSignal;
         neededColumnsByDatasetId?: NeededColumnsByDatasetId;
         conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+        assertQueryRelations?: QueryRelationAssertion;
         onRelationFetched?: RelationFetchedListener;
       }): Promise<Blob>;
     };
@@ -124,6 +131,7 @@ export const QueryMediatorFactory = createModuleFactory("QueryMediator", {
     workspaceAuthorization: undefined,
     planConceptRelations: undefined,
     getDuckDbLeaseDatasetIds: undefined,
+    getDuckDbLeaseConceptIds: undefined,
     duckDbReadMode: undefined,
     publicSnapshotDuckDbOwner: undefined,
     datasetColumnSource: undefined,

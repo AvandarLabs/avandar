@@ -139,7 +139,7 @@ which, per [Choosing the form](planning.md#choosing-the-form). This section
 describes the full form; [The short form](#the-short-form) describes the other.
 In the full form, use these headings in this order, numbered, omitting any that
 would be empty.
-Purpose, Background technical context, and both appendices are never omitted. The list gives the order, not literal numbers: each
+Purpose, Background technical context, Open questions, and both appendices are never omitted. The list gives the order, not literal numbers: each
 strand takes its own top-level number, and the sections after the strands
 number on from the last one. Once the walkthrough is handed over, numbers are
 stable for the life of the review so the reviewer can annotate a printout and
@@ -280,8 +280,8 @@ carry the specifics.
    [Citations](code-and-citations.md#citations).
 7. **Deliberately not handled.** Scope boundaries and known gaps, so the
    reviewer does not spend attention rediscovering them.
-8. **Open questions,** only when there is a genuine one, per
-   [Open questions](#open-questions).
+8. **Open questions.** The genuine questions for the reviewer, or the
+   statement that there are none, per [Open questions](#open-questions).
 9. **Sources.** The numbered reference list, present whenever the body cites
    anything.
 
@@ -309,14 +309,30 @@ the walkthrough stands alone.
 ## Open questions
 
 Only the [`open-questions` role](../roles/open-questions.md) writes this
-section, and in the short form the `Questions for the reviewer:` list. The
-author, the controller, the reviser, and the review passes never add a
-question, a recommendation, or an alternative.
+section, and in the short form the `Questions for the reviewer:` list,
+including the statement below that there are no questions. The author, the
+controller, the reviser, and the review passes never add a question, a
+recommendation, an alternative, the section itself, or that statement, and
+never pre-fill any of them as a placeholder. The author leaves the section
+out of the draft, and the role adds it after its review.
 
-This section is optional. A walkthrough without it is complete, so never look
-for a question to fill it. With no genuine question, leave out the heading (in
-the short form, the `Questions for the reviewer:` lead-in) and everything
-under it.
+This section is always present in a finished walkthrough, in either form,
+so its presence shows the reader that the open-questions phase ran. A
+walkthrough with no genuine question is complete, so never look for a
+question to fill the section. With no genuine question, the section holds
+only this line, word for word:
+
+There are no open questions for the reviewer.
+
+The section holds either numbered questions or that line, never both. A
+later dispatch that removes the last question leaves the line in its
+place, and one that adds the first question removes the line. In the full
+form the section sits before Sources, so adding it renumbers the sections
+after it, and changing only its contents renumbers nothing. In the short
+form the list sits at the end of Shape of the solution and takes no
+number of its own. `save-artifact.py` refuses to publish a walkthrough
+with no such section, with an empty one, or with both questions and the
+statement.
 
 A question is genuine when both of these hold:
 
@@ -376,6 +392,23 @@ marked "No action required".
        `uploadFile.ts`.
 ```
 
+With no genuine question, the full form holds only the statement:
+
+```markdown
+## 8. Open questions
+
+There are no open questions for the reviewer.
+```
+
+In the short form, the lead-in holds the same statement in place of the
+numbered list:
+
+```markdown
+Questions for the reviewer:
+
+There are no open questions for the reviewer.
+```
+
 ## The short form
 
 A change whose plan has nothing that needs a section of its own still gets a
@@ -393,17 +426,19 @@ numbered 1 to 3. It opens with the same
    section when one is all the reader needs.
 3. **Shape of the solution:** how the change works and why it is shaped that
    way, in as little as one paragraph, with a code excerpt only where the
-   paragraph cannot carry the mechanism. After it, and only where they apply,
-   each under a plain lead-in line:
+   paragraph cannot carry the mechanism. After it, each under a plain
+   lead-in line, the first three only where they apply and the last one
+   always:
    - `Interface change:` the user-visible change, with its capture, or with
      the wireframe that stands in for a blocked one;
    - `Decisions:` a bulleted list, each decision in at most two sentences in
      all: the choice, in bold, then the alternative it rejected and why;
    - `Not handled:` a bulleted list, each scope boundary in one sentence;
    - `Questions for the reviewer:` a numbered list in the shape
-     [Open questions](#open-questions) sets, and only for a question that
-     passes its test. The question, the recommendation, and each alternative
-     take one or two sentences each, besides the action.
+     [Open questions](#open-questions) sets, for each question that passes
+     its test, or the statement that there are none when no question does.
+     The question, the recommendation, and each alternative take one or
+     two sentences each, besides the action.
 
    A decision whose rejected alternative nobody would choose is narration, and
    comes out. A figure belongs here only when it shows what the prose cannot.

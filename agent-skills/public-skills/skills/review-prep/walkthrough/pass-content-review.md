@@ -104,7 +104,8 @@ Beyond the joins, check and fix:
   that is true.
 - **Open questions** are written after this pass, by the
   [`open-questions` role](../roles/open-questions.md), per
-  [Open questions](structure.md#open-questions), so add none.
+  [Open questions](structure.md#open-questions), so add none, and add no
+  section, lead-in, or statement that there are none in their place.
 - **Deliberately not handled**, for whether each gap is still a gap.
 
 Its remit stops at accuracy. A diagram label, caption, or diagram key row that

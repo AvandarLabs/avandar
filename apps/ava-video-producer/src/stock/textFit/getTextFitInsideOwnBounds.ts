@@ -1,3 +1,4 @@
+import { getOrInsertCacheEntry } from "../caching/getOrInsertCacheEntry";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { STOCK_TEXT_CANVAS } from "../primitives/stockTextSlots";
 import type {
@@ -22,6 +23,12 @@ function _getCanvasClippedSlot(slot: TextSlot): TextSlot {
 }
 
 /**
+ * Fits by the slot itself, for slots that come frozen out of a cache, such as
+ * those of `useLabelInRoom`. Nothing about them can change between frames.
+ */
+const FITS = new WeakMap<TextSlot, StockTextLayoutResult>();
+
+/**
  * Resolves stock text fit for preflight and drawing.
  * Classic uses authored layout limits, including width, reference, and line
  * budgets, independently of the clipped rectangle. Curated ink must fit the
@@ -30,7 +37,12 @@ function _getCanvasClippedSlot(slot: TextSlot): TextSlot {
 export function getTextFitInsideOwnBounds(
   slot: TextSlot,
 ): StockTextLayoutResult {
-  return getStockTextLayoutFromSlot(_getCanvasClippedSlot(slot));
+  const getFit = () => {
+    return getStockTextLayoutFromSlot(_getCanvasClippedSlot(slot));
+  };
+  return Object.isFrozen(slot)
+    ? getOrInsertCacheEntry({ cache: FITS, key: slot, create: getFit })
+    : getFit();
 }
 
 /** Adds authored fields and issue details to own-bounds drawing errors. */

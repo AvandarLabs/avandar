@@ -5,6 +5,7 @@ import { AvaHTTPError } from "@sbfn/_shared/AvaHTTPError.ts";
 import { corsHeaders } from "@sbfn/_shared/cors.ts";
 import { BAD_REQUEST } from "@sbfn/_shared/httpCodes.ts";
 import { POST } from "@sbfn/_shared/MiniServer/MiniServer.ts";
+import { AgentStreamRequestBodySchema } from "@sbfn/chat/PostAgentStream/AgentStreamRequestBodySchema.ts";
 import { loadAgentStreamContext } from "@sbfn/chat/PostAgentStream/loadAgentStreamContext/loadAgentStreamContext.ts";
 import { toProxyEvent } from "@sbfn/chat/PostAgentStream/toProxyEvent.ts";
 import { z } from "zod";
@@ -73,26 +74,17 @@ function _toSseResponse(
  * The prompt and tools are the server's (decision D04): the path names the
  * prompt version (every version in `DATA_AGENT_PROMPT_IDS` is served), the
  * system prompt is built from the workspace's datasets, and the browser
- * contributes only the conversation. That keeps the prompt
- * private and stops the proxy from serving as a general-purpose model
- * endpoint. Only the options that change the answer pass through.
+ * contributes only the conversation and the ids of the datasets it started
+ * with, which keep the prompt's table aliases the same on every turn. That
+ * keeps the prompt private and stops the proxy from serving as a
+ * general-purpose model endpoint. Only the options that change the answer
+ * pass through.
  */
 export const PostAgentStream = POST({
   path: "/:workspaceId/agent/:promptId/api/stream",
   schema: { workspaceId: z.uuid(), promptId: z.string() },
 })
-  .bodySchema({
-    model: z.looseObject({ id: z.string() }),
-    context: z.looseObject({ messages: z.array(z.unknown()) }),
-    options: z
-      .looseObject({
-        reasoning: z.enum(["minimal", "low", "medium"]).optional(),
-        sessionId: z.string().max(100).optional(),
-        temperature: z.number().min(0).max(1).optional(),
-        maxTokens: z.number().int().positive().optional(),
-      })
-      .optional(),
-  })
+  .bodySchema(AgentStreamRequestBodySchema)
   .action(async ({ pathParams, body, supabaseClient }) => {
     if (!openRouterApiKey) {
       throw new Error("OPEN_ROUTER_API_KEY environment variable is not set");
@@ -119,6 +111,7 @@ export const PostAgentStream = POST({
       workspaceId: pathParams.workspaceId,
       promptId,
       clientMessages: body.context.messages,
+      conversationDatasetIds: body.context.conversationDatasetIds,
     });
     const stream = models.streamSimple(_resolveModel(body.model.id), context, {
       apiKey: openRouterApiKey,

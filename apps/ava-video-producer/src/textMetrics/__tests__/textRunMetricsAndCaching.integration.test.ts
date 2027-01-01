@@ -255,7 +255,9 @@ test("cached results cannot be poisoned by a caller changing returned geometry",
   const first = _getValue(
     getTextRunFromText({ text: "AA", style: BASE_STYLE }),
   );
-  first.graphemes[0].advance = 900;
+  assert.throws(() => {
+    first.graphemes[0].advance = 900;
+  }, TypeError);
   assert.equal(
     _getValue(getTextRunFromText({ text: "AA", style: BASE_STYLE }))
       .graphemes[0].advance,

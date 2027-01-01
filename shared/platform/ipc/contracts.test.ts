@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { AuthContracts } from "$/platform/ipc/contracts/AuthContracts.ts";
+import { BackgroundJobContracts } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 import { DatasetBlobContracts } from "$/platform/ipc/contracts/DatasetBlobContracts.ts";
 import { defineIpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts";
 import { DuckDbContracts } from "$/platform/ipc/contracts/DuckDbContracts.ts";
@@ -88,6 +89,7 @@ describe("concrete contracts", () => {
       ...Object.values(DatasetBlobContracts),
       ...Object.values(AuthContracts),
       ...Object.values(ServerApiContracts),
+      ...Object.values(BackgroundJobContracts),
     ];
     const names = allContracts.map((c) => {
       return c.name;

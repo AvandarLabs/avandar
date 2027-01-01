@@ -63,12 +63,11 @@ function _getTextLineEnvelopesFromMarkup(
   ).filter(propEq("kind", "text"));
 }
 
-function _getTextElementEnvelopesFromMarkup(
-  markup: string,
-  options?: Readonly<SvgPaintStyleOptions>,
+function _getTextElementEnvelopesFromLines(
+  lines: readonly SvgPaintEnvelope[],
 ): SvgTextElementEnvelope[] {
   const groups = new Map<number, SvgPaintEnvelope[]>();
-  _getTextLineEnvelopesFromMarkup(markup, options).forEach((line, index) => {
+  lines.forEach((line, index) => {
     const key = line.textElementId ?? -index - 1;
     const existing = groups.get(key);
     if (existing) {
@@ -78,6 +77,15 @@ function _getTextElementEnvelopesFromMarkup(
     groups.set(key, [line]);
   });
   return Array.from(groups.values(), _createElementEnvelope);
+}
+
+function _getTextElementEnvelopesFromMarkup(
+  markup: string,
+  options?: Readonly<SvgPaintStyleOptions>,
+): SvgTextElementEnvelope[] {
+  return _getTextElementEnvelopesFromLines(
+    _getTextLineEnvelopesFromMarkup(markup, options),
+  );
 }
 
 function _getTextElementEnvelopesFromFragment(
@@ -98,6 +106,8 @@ function _getTextElementEnvelopesFromFragment(
 export const SvgTextEnvelopes = {
   /** Returns one style-aware envelope per visible `<text>` line. */
   getTextLineEnvelopesFromMarkup: _getTextLineEnvelopesFromMarkup,
+  /** Unions the painted lines of each `<text>` element into one envelope. */
+  getTextElementEnvelopesFromLines: _getTextElementEnvelopesFromLines,
   /** Returns one unioned style-aware envelope per visible `<text>` element. */
   getTextElementEnvelopesFromMarkup: _getTextElementEnvelopesFromMarkup,
   /** Extracts `<text>` elements from an SVG fragment and measures them. */

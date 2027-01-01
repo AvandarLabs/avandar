@@ -65,10 +65,10 @@ describe("publishing located dashboard snapshots", () => {
       expect(prepared.datasetIdsWithColumnReplacements.has(datasetId)).toBe(
         true,
       );
-      expect(prepared.columnsByDataset[datasetId]).toEqual([
-        "street",
-        ...DEFAULT_LOCATED_OUTPUTS,
-      ]);
+      expect(prepared.plansByDataset.get(datasetId)?.columns).toBe("all");
+      expect(prepared.requiredLocationOutputsByDatasetId).toEqual({
+        [datasetId]: [...DEFAULT_LOCATED_OUTPUTS],
+      });
       expect(downloadDatasetMock).not.toHaveBeenCalled();
       expect(runQueryMock).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -90,10 +90,10 @@ describe("publishing located dashboard snapshots", () => {
     const prepared = await publishAllColumnsDataset(datasetId);
 
     expect(prepared.datasetIdsWithColumnReplacements.has(datasetId)).toBe(true);
-    expect(prepared.columnsByDataset[datasetId]).toEqual([
-      "street",
-      ...DEFAULT_LOCATED_OUTPUTS,
-    ]);
+    expect(prepared.plansByDataset.get(datasetId)?.columns).toBe("all");
+    expect(prepared.requiredLocationOutputsByDatasetId).toEqual({
+      [datasetId]: [...DEFAULT_LOCATED_OUTPUTS],
+    });
     expect(openDatasetDownloadMock).not.toHaveBeenCalled();
     expect(localDatasetGetByIdMock).not.toHaveBeenCalled();
     expect(downloadDatasetMock).not.toHaveBeenCalled();
@@ -182,13 +182,11 @@ describe("publishing located dashboard snapshots", () => {
           return `SELECT * FROM "${datasetId}"`;
         }),
       }),
-      incomingPublishConfig: {
-        slices: Object.fromEntries(
-          DATASET_IDS.map((datasetId) => {
-            return [datasetId, { mode: "all_columns" as const }];
-          }),
-        ),
-      },
+      slices: Object.fromEntries(
+        DATASET_IDS.map((datasetId) => {
+          return [datasetId, { mode: "all_columns" as const }];
+        }),
+      ),
     });
 
     expect([...prepared.datasetIdsWithColumnReplacements].sort()).toEqual(
@@ -227,7 +225,8 @@ describe("publishing located dashboard snapshots", () => {
         queries: [`SELECT * FROM "${datasetId}"`],
         workspaceId: OTHER_WORKSPACE_ID,
       }),
-      incomingPublishConfig: undefined,
+      settings: { version: 1, slices: {} },
+      maps: [],
     });
     expect(geocodingBindingGetAllMock).toHaveBeenCalledWith({
       where: {
@@ -242,7 +241,8 @@ describe("publishing located dashboard snapshots", () => {
         queries: [],
         workspaceId: OTHER_WORKSPACE_ID,
       }),
-      incomingPublishConfig: undefined,
+      settings: { version: 1, slices: {} },
+      maps: [],
     });
     expect(emptyPrepared.datasetIds).toEqual([]);
     expect(geocodingBindingGetAllMock).not.toHaveBeenCalled();
@@ -274,13 +274,13 @@ describe("publishing located dashboard snapshots", () => {
       dashboard: makeDashboardForQueries({
         queries: [`SELECT street, latitude FROM "${datasetId}"`],
       }),
-      incomingPublishConfig: { slices: { [datasetId]: { mode: "queried" } } },
+      slices: { [datasetId]: { mode: "queried" } },
     });
     expect(downloadDatasetMock).not.toHaveBeenCalled();
     expect(runQueryMock).toHaveBeenLastCalledWith(
       expect.objectContaining({
         returnType: "parquet",
-        rawSql: `SELECT "street", "latitude" ${sliceFrom}`,
+        rawSql: `SELECT _ava_slice."street", _ava_slice."latitude" ${sliceFrom}`,
       }),
     );
 
@@ -288,13 +288,11 @@ describe("publishing located dashboard snapshots", () => {
       dashboard: makeDashboardForQueries({
         queries: [`SELECT street FROM "${datasetId}"`],
       }),
-      incomingPublishConfig: {
-        slices: {
-          [datasetId]: {
-            mode: "custom",
-            columns: ["street", "latitude", "location_match"],
-            rowFilters: [],
-          },
+      slices: {
+        [datasetId]: {
+          mode: "custom",
+          columns: ["street", "latitude", "location_match"],
+          rowFilters: [],
         },
       },
     });
@@ -302,7 +300,7 @@ describe("publishing located dashboard snapshots", () => {
     expect(runQueryMock).toHaveBeenLastCalledWith(
       expect.objectContaining({
         returnType: "parquet",
-        rawSql: `SELECT "street", "latitude", "location_match" ${sliceFrom}`,
+        rawSql: `SELECT _ava_slice."street", _ava_slice."latitude", _ava_slice."location_match" ${sliceFrom}`,
       }),
     );
   });

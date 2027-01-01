@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import {
@@ -131,6 +131,15 @@ function useCrosswalkState({
     stateRef.current = nextState;
     setState(nextState);
   }, []);
+  const { hiddenLayoutCount } = initialDraft;
+  useEffect(
+    function syncHiddenLayoutCount() {
+      if (isSaved) {
+        dispatch({ type: "hidden_layout_count_changed", hiddenLayoutCount });
+      }
+    },
+    [dispatch, hiddenLayoutCount, isSaved],
+  );
   return { state, stateRef, dispatch };
 }
 

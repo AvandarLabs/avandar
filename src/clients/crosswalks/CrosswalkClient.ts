@@ -1,6 +1,13 @@
+import { where } from "@avandar/utils";
+import { z } from "zod";
 import { CrosswalkParsers } from "$/models/crosswalks/Crosswalk/Crosswalk";
-import { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
+import {
+  CrosswalkMapping,
+  CrosswalkMappingParsers,
+} from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
+import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform";
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient";
+import { CrosswalkMappingClient } from "@/clients/crosswalks/CrosswalkMappingClient";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 import type { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -104,6 +111,30 @@ export const CrosswalkClient = createUsableServiceClient(
     queries: ({ dbClient }) => {
       return {
         /**
+         * Reads the mappings the user can open for one crosswalk. The desktop
+         * shell reads its local copy so the crosswalk can open offline.
+         */
+        listMappings: async (params: {
+          crosswalkId: Crosswalk.Id;
+        }): Promise<CrosswalkMapping.T[]> => {
+          const { crosswalkId } = params;
+          if ((await waitForPlatform()) === "desktop") {
+            return await CrosswalkMappingClient.getAll(
+              where("crosswalk_id", "eq", crosswalkId),
+            );
+          }
+          const { data } = await dbClient
+            .rpc("rpc_crosswalks__list_mappings", {
+              p_crosswalk_id: crosswalkId,
+            })
+            .throwOnError();
+          const rows = z
+            .array(CrosswalkMappingParsers.DBReadSchema)
+            .parse(data);
+          return rows.map(CrosswalkMappingParsers.fromDBReadToModelRead);
+        },
+
+        /**
          * Whether a dataset in a layout that is not skipped is one the caller
          * cannot open. Only a crosswalk editor can ask. Such a crosswalk
          * cannot be combined by this caller, since the combined dataset
@@ -119,24 +150,47 @@ export const CrosswalkClient = createUsableServiceClient(
             .throwOnError();
           return data === true;
         },
+
+        /**
+         * How many of the crosswalk's layouts hold only datasets the caller
+         * cannot open. Only a crosswalk editor can ask. Use it to say such
+         * layouts exist and keep what they depend on locked, for example the
+         * reference layout. Never names the layouts or their columns.
+         */
+        countHiddenLayouts: async (params: {
+          crosswalkId: Crosswalk.Id;
+        }): Promise<number> => {
+          const { data } = await dbClient
+            .rpc("rpc_crosswalks__count_hidden_layouts", {
+              p_crosswalk_id: params.crosswalkId,
+            })
+            .throwOnError();
+          return data ?? 0;
+        },
       };
     },
     mutations: ({ clientLogger, dbClient }) => {
       return {
         /**
          * Replaces one crosswalk's settings, columns, layouts, memberships,
-         * and mappings in one transaction. A refusal rejects with the RPC's
-         * `hint`; read it with `Crosswalk.toSaveErrorHint`.
+         * and mappings in one transaction. Returns which submitted layouts
+         * became hidden and the new count. A refusal rejects with the RPC's
+         * `hint`, which `Crosswalk.toSaveErrorHint` reads.
          */
-        saveContents: async (payload: SavePayload): Promise<void> => {
+        saveContents: async (payload: SavePayload) => {
           clientLogger.appendName("saveContents").log("Saving crosswalk", {
             crosswalkId: payload.crosswalkId,
             layoutCount: payload.layouts.length,
             mappingCount: payload.mappings.length,
           });
-          await dbClient
+          const { data } = await dbClient
             .rpc("rpc_crosswalks__save", _toSaveRpcArgs(payload))
             .throwOnError();
+          const visibility = data?.[0];
+          return {
+            hiddenLayoutCount: visibility?.hidden_layout_count,
+            hiddenLayoutIds: visibility?.hidden_layout_ids ?? [],
+          };
         },
 
         /**
@@ -166,7 +220,7 @@ export const CrosswalkClient = createUsableServiceClient(
     },
   }),
   {
-    queryFns: ["hasUnreadableDatasets"],
+    queryFns: ["listMappings", "hasUnreadableDatasets", "countHiddenLayouts"],
     mutationFns: ["saveContents", "saveCombinedDataset"],
   },
 );

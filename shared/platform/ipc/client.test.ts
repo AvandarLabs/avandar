@@ -1,5 +1,10 @@
+// @vitest-isolate
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { __setIpcBridgeForTests, callIpc } from "$/platform/ipc/client.ts";
+import {
+  __setIpcBridgeForTests,
+  callIpc,
+  isIpcBridgeAvailable,
+} from "$/platform/ipc/client.ts";
 import { defineIpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts";
 import type { IpcBridge } from "$/platform/ipc/client.ts";
 import type {
@@ -86,6 +91,34 @@ function _createChannelBridge(): {
   };
 }
 
+function _createEchoBridge(options: {
+  label: string;
+  sendSpy: ReturnType<typeof vi.fn>;
+}): IpcBridge {
+  const { label, sendSpy } = options;
+  const listeners = new Map<string, (msg: unknown) => void>();
+  return {
+    once: (channel, cb, requestId) => {
+      const key = `${channel}:${requestId ?? ""}`;
+      listeners.set(key, cb);
+      return () => {
+        listeners.delete(key);
+      };
+    },
+    send: (channel, message) => {
+      sendSpy(channel, message);
+      const env = message as RequestEnvelope;
+      queueMicrotask(() => {
+        listeners.get(`${channel}.reply:${env.id}`)?.({
+          id: env.id,
+          ok: true,
+          result: { from: label },
+        } satisfies ReplyEnvelope);
+      });
+    },
+  };
+}
+
 describe("callIpc", () => {
   const sendMock = vi.fn();
   const onceMock = vi.fn();
@@ -101,6 +134,7 @@ describe("callIpc", () => {
     sendMock.mockReset();
     onceMock.mockReset();
     __setIpcBridgeForTests(undefined);
+    delete (globalThis as { electrobun?: unknown }).electrobun;
   });
 
   it("sends a request with a unique id and resolves with the parsed response", async () => {
@@ -219,5 +253,50 @@ describe("callIpc", () => {
     await expect(callIpc(contract, {})).rejects.toThrow(
       /Electrobun IPC bridge not available/,
     );
+  });
+
+  it("revalidates live globalThis.electrobun across removal, malformed objects, and replacement", async () => {
+    __setIpcBridgeForTests(undefined);
+    const contract = defineIpcContract<{ v: number }, { from: string }>(
+      "test.live-bridge",
+    );
+    const bridgeASend = vi.fn();
+    const bridgeBSend = vi.fn();
+
+    const host = globalThis as { electrobun?: unknown };
+    host.electrobun = _createEchoBridge({
+      label: "bridge-a",
+      sendSpy: bridgeASend,
+    });
+    expect(isIpcBridgeAvailable()).toBe(true);
+    await expect(callIpc(contract, { v: 1 })).resolves.toEqual({
+      from: "bridge-a",
+    });
+    expect(bridgeASend).toHaveBeenCalledTimes(1);
+
+    delete host.electrobun;
+    expect(isIpcBridgeAvailable()).toBe(false);
+    await expect(callIpc(contract, { v: 2 })).rejects.toThrow(
+      /Electrobun IPC bridge not available/,
+    );
+    expect(bridgeASend).toHaveBeenCalledTimes(1);
+
+    host.electrobun = { send: "not-a-fn" };
+    expect(isIpcBridgeAvailable()).toBe(false);
+    await expect(callIpc(contract, { v: 3 })).rejects.toThrow(
+      /Electrobun IPC bridge not available/,
+    );
+    expect(bridgeASend).toHaveBeenCalledTimes(1);
+
+    host.electrobun = _createEchoBridge({
+      label: "bridge-b",
+      sendSpy: bridgeBSend,
+    });
+    expect(isIpcBridgeAvailable()).toBe(true);
+    await expect(callIpc(contract, { v: 4 })).resolves.toEqual({
+      from: "bridge-b",
+    });
+    expect(bridgeBSend).toHaveBeenCalledTimes(1);
+    expect(bridgeASend).toHaveBeenCalledTimes(1);
   });
 });

@@ -17,8 +17,10 @@ import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { AvandarQueryClientProvider } from "@/components/providers/AvandarQueryClientProvider/AvandarQueryClientProvider";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaRouter } from "@/config/AvaRouter";
+import { PlatformProvider } from "@/config/platform/PlatformProvider/PlatformProvider";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { useAuth } from "@/hooks/auth/useAuth";
+import { useBackgroundJobLifecycle } from "@/hooks/jobs/useBackgroundJobLifecycle/useBackgroundJobLifecycle";
 import { AvandarI18nProvider } from "@/i18n/AvandarI18nProvider";
 import { registerOfflineServiceWorker } from "@/lib/offline/registerOfflineServiceWorker/registerOfflineServiceWorker";
 import type { AvaRouterRootContext } from "@/config/AvaRouter";
@@ -29,8 +31,9 @@ registerOfflineServiceWorker();
 
 AuthClient.registerSessionExpiredHandler();
 
-// oxlint-disable-next-line react-refresh/only-export-components
+// oxlint-disable-next-line react-refresh/only-export-components -- Root wrapper
 function MainWrapper() {
+  useBackgroundJobLifecycle(AvaQueryClient);
   const { user } = useAuth(AvaRouter);
   const context: AvaRouterRootContext = useMemo(() => {
     return { user, queryClient: AvaQueryClient };
@@ -51,6 +54,8 @@ function MainWrapper() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <MainWrapper />
+    <PlatformProvider>
+      <MainWrapper />
+    </PlatformProvider>
   </StrictMode>,
 );

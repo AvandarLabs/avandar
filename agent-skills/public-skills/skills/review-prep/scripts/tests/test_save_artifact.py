@@ -226,7 +226,7 @@ class SaveArtifactTests(unittest.TestCase):
         missing = self.run_save("--comparison", "develop", "walkthrough.md", self.source("w.md", "\n# Title\n\nBody\n"))
         self.assertEqual(missing[0], 1)
         self.assertIn("prepared-date", missing[2])
-        dated = "\n# Title\n\n<small>Prepared December 11, 2026</small>\n\nBody\n"
+        dated = "\n# Title\n\n<small>Prepared December 11, 2026</small>\n\nBody\n\n## 8. Open questions\n\nThere are no open questions for the reviewer.\n"
         self.assertEqual(self.run_save("--comparison", "develop", "walkthrough.md", self.source("w.md", dated))[0], 0)
         padded = self.run_save("--comparison", "develop", "walkthrough.md", self.source("w.md", "# Title\n\n<small>Prepared December 01, 2026</small>\n"))
         self.assertEqual(padded[0], 1)
@@ -237,8 +237,17 @@ class SaveArtifactTests(unittest.TestCase):
         code, _, stderr = self.run_save("--comparison", "develop", "walkthrough.md", self.source("w.md", text))
         return code, stderr
 
-    def test_walkthrough_needs_no_open_questions(self) -> None:
-        self.assertEqual(self.save_walkthrough("## 3. Decisions\n\n- **Retry three times.** Not forever.\n")[0], 0)
+    def test_walkthrough_needs_an_open_questions_section(self) -> None:
+        code, stderr = self.save_walkthrough("## 3. Decisions\n\n- **Retry three times.** Not forever.\n")
+        self.assertEqual(code, 1)
+        self.assertIn("open questions section", stderr)
+
+    def test_walkthrough_accepts_the_no_open_questions_statement_in_either_form(self) -> None:
+        statement = "There are no open questions for the reviewer.\n"
+        for opening in ("## 8. Open questions\n\n", "## 3. Shape of the solution\n\nQuestions for the reviewer:\n\n"):
+            with self.subTest(opening=opening):
+                code, stderr = self.save_walkthrough(opening + statement + "\n## Appendix A. Manual testing\n\n1. Run the app.\n")
+                self.assertEqual(code, 0, stderr)
 
     def test_walkthrough_questions_need_a_recommendation_and_an_alternative(self) -> None:
         question = "1. **Should an upload stop retrying after three failures?**\n"
@@ -252,6 +261,9 @@ class SaveArtifactTests(unittest.TestCase):
             question + alternative: 1,
             question + "   - **Recommendation:**\n" + alternative: 1,
             question + recommendation + alternative + question.replace("1.", "2."): 1,
+            "There are no open questions for the reviewer.\n": 0,
+            "There are no open questions for the reviewer.\n" + question + recommendation + alternative: 1,
+            question + recommendation + alternative + "There are no open questions for the reviewer.\n": 1,
             "None.\n": 1,
             "": 1,
         }
@@ -298,12 +310,16 @@ class SaveArtifactTests(unittest.TestCase):
         self.assertIn("remove the question", stderr)
 
     def test_a_quoted_open_questions_heading_is_not_a_section(self) -> None:
-        self.assertEqual(self.save_walkthrough("## 4. The format\n\n```markdown\n## 8. Open questions\n\n1. Why three?\n```\n")[0], 0)
+        quoted_only = "## 4. The format\n\n```markdown\n## 8. Open questions\n\n1. Why three?\n```\n"
+        self.assertEqual(self.save_walkthrough(quoted_only)[0], 1)
+        with_real_section = quoted_only + "\n## 8. Open questions\n\nThere are no open questions for the reviewer.\n"
+        self.assertEqual(self.save_walkthrough(with_real_section)[0], 0)
 
     def test_check_validates_a_draft_and_writes_nothing(self) -> None:
         dated = "# Title\n\n<small>Prepared December 11, 2026</small>\n\n"
         cases = {
-            dated + "## 3. Decisions\n\n- **Retry three times.** Not forever.\n": 0,
+            dated + "## 3. Decisions\n\n- **Retry three times.** Not forever.\n\n## 8. Open questions\n\nThere are no open questions for the reviewer.\n": 0,
+            dated + "## 3. Decisions\n\n- **Retry three times.** Not forever.\n": 1,
             dated + "## 8. Open questions\n\n1. Why three?\n": 1,
         }
         for text, expected in cases.items():

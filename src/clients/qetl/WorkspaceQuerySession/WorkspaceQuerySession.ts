@@ -14,7 +14,10 @@ import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { Platform } from "$/platform/types/Platform.types";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
-import type { ConceptSpineRestriction } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type {
+  QueryRelationAssertion,
+  ConceptSpineRestriction,
+} from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator";
 import type {
   CollectAddressChainsOptions,
@@ -40,6 +43,8 @@ export type IWorkspaceQetlClient = Module<
           signal?: AbortSignal;
           neededColumnsByDatasetId?: NeededColumnsByDatasetId;
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+          assertQueryRelations?: QueryRelationAssertion;
+          derivedDatasetId?: Dataset.Id;
           onRelationFetched?: RelationFetchedListener;
         }>,
       ): Promise<QueryResult.T<RowObject>>;
@@ -51,6 +56,8 @@ export type IWorkspaceQetlClient = Module<
           signal?: AbortSignal;
           neededColumnsByDatasetId?: NeededColumnsByDatasetId;
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+          assertQueryRelations?: QueryRelationAssertion;
+          derivedDatasetId?: Dataset.Id;
           onRelationFetched?: RelationFetchedListener;
         }>,
       ): Promise<Blob>;
@@ -74,6 +81,8 @@ type RunQueryOptions = {
   signal?: AbortSignal;
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+  assertQueryRelations?: QueryRelationAssertion;
+  derivedDatasetId?: Dataset.Id;
   onRelationFetched?: RelationFetchedListener;
 };
 

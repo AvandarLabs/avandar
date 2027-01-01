@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
+import { cacheByMarkup } from "../../../../../tests/helpers/cacheByMarkup/cacheByMarkup";
 import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
-import {
-  getSegmentsFromPath,
-  type PathSegment as Segment,
-} from "./getSegmentsFromPath";
+import { getOrInsertCacheEntry } from "../../../caching/getOrInsertCacheEntry";
+import { getNumbersFromAttributes, getShapeSegments } from "./getShapeSegments";
+import type { PathSegment as Segment } from "./getSegmentsFromPath";
 
 /** An axis-aligned box in canvas units. */
 export type Box = { left: number; top: number; right: number; bottom: number };
@@ -146,44 +146,6 @@ function _getSegmentBox({
   };
 }
 
-function _getNumbers({
-  attributes,
-  names,
-}: Readonly<{ attributes: Attributes; names: readonly string[] }>): number[] {
-  return names.map((name) => {
-    return Number(attributes[name] ?? 0);
-  });
-}
-
-function _getShapeSegments({
-  tag,
-  attributes,
-}: Readonly<{ tag: string; attributes: Attributes }>): Segment[] {
-  if (tag === "path") {
-    return getSegmentsFromPath(attributes.d);
-  }
-  if (tag === "line") {
-    const [x1, y1, x2, y2] = _getNumbers({
-      attributes,
-      names: ["x1", "y1", "x2", "y2"],
-    });
-    return getSegmentsFromPath(`M${x1} ${y1} L${x2} ${y2}`);
-  }
-  if (tag === "circle") {
-    const [x, y, r] = _getNumbers({ attributes, names: ["cx", "cy", "r"] });
-    // The corners of the box around it stand for the whole circle.
-    const points = [
-      { x: x - r, y: y - r },
-      { x: x + r, y: y + r },
-    ];
-    return r > 0 ? [{ points, isStraight: false }] : [];
-  }
-  const [x, y, width, height] = _getNumbers({ attributes, names: RECT_FIELDS });
-  return width > 0 && height > 0
-    ? getSegmentsFromPath(`M${x} ${y} h${width} v${height} h${-width} Z`)
-    : [];
-}
-
 function _place({
   box,
   state: { scaleX, scaleY, x, y },
@@ -203,7 +165,7 @@ function _getInk({
   attributes,
 }: Readonly<{ state: State; attributes: Attributes }>): Ink[] {
   const { tag, paint, opacity, data, clip } = state;
-  const segments = _getShapeSegments({ tag, attributes });
+  const segments = getShapeSegments({ tag, attributes });
   const reach = Number(paint["stroke-width"]) / 2;
   const isButt = (paint["stroke-linecap"] ?? "butt") === "butt";
   const isFilled = tag !== "line" && paint.fill !== "none";
@@ -254,7 +216,70 @@ function _getOrigin({
   };
 }
 
+/** The attributes a tag hands down to everything inside it. */
+type OwnState = { paint: Attributes; data: Attributes };
+
+function _readOwnState(attributes: Attributes): OwnState {
+  const entries = Object.entries(attributes);
+  return {
+    paint: Object.fromEntries(
+      entries.filter(([name]) => {
+        return INHERITED.includes(name);
+      }),
+    ),
+    data: Object.fromEntries(
+      entries.filter(([name]) => {
+        return name.startsWith("data-");
+      }),
+    ),
+  };
+}
+
+/** What a tag hands down by its attributes, which equal tags share. */
+const OWN_STATES = new WeakMap<Attributes, OwnState>();
+
 function _enter({
+  parent,
+  tag,
+  attributes,
+  clip,
+}: Readonly<{
+  parent: State;
+  tag: string;
+  attributes: Attributes;
+  clip: Box | undefined;
+}>): State {
+  const own = getOrInsertCacheEntry({
+    cache: OWN_STATES,
+    key: attributes,
+    create: () => {
+      return _readOwnState(attributes);
+    },
+  });
+  return {
+    tag,
+    ..._getOrigin({ parent, transform: attributes.transform ?? "" }),
+    paint: { ...parent.paint, ...own.paint },
+    opacity: parent.opacity * Number(attributes.opacity ?? 1),
+    data: { ...parent.data, ...own.data },
+    clip,
+    isInert: parent.isInert || ["clipPath", "defs"].includes(tag),
+  };
+}
+
+const SHAPES = ["path", "line", "circle", "rect"];
+
+/** One tag's state, and the ink of the tag itself. */
+type Visit = { state: State; ink: readonly Ink[] };
+
+/**
+ * Visits by the state around a tag and the attributes of the tag, which equal
+ * tags share. Most of a drawing stands still, so its tags stay in the same
+ * place from one frame of the film to the next.
+ */
+const VISITS = new WeakMap<State, WeakMap<Attributes, Visit>>();
+
+function _visit({
   parent,
   tag,
   attributes,
@@ -264,75 +289,86 @@ function _enter({
   tag: string;
   attributes: Attributes;
   clips: ReadonlyMap<string, Box>;
-}>): State {
+}>): Visit {
   const clipId = attributes["clip-path"]?.match(/#([^)]*)/)?.[1];
   assert.ok(!clipId || clips.has(clipId), `No clip ${clipId}`);
-  return {
-    tag,
-    ..._getOrigin({ parent, transform: attributes.transform ?? "" }),
-    paint: {
-      ...parent.paint,
-      ...Object.fromEntries(
-        INHERITED.filter((name) => {
-          return attributes[name] !== undefined;
-        }).map((name) => {
-          return [name, attributes[name]];
-        }),
-      ),
+  const clip = clipId ? clips.get(clipId) : parent.clip;
+  const visits = getOrInsertCacheEntry({
+    cache: VISITS,
+    key: parent,
+    create: () => {
+      return new WeakMap<Attributes, Visit>();
     },
-    opacity: parent.opacity * Number(attributes.opacity ?? 1),
-    data: {
-      ...parent.data,
-      ...Object.fromEntries(
-        Object.entries(attributes).filter(([name]) => {
-          return name.startsWith("data-");
-        }),
-      ),
-    },
-    clip: clipId ? clips.get(clipId) : parent.clip,
-    isInert: parent.isInert || ["clipPath", "defs"].includes(tag),
-  };
+  });
+  const known = visits.get(attributes);
+  // Another drawing may give the same clip another box.
+  if (known && known.state.clip === clip) {
+    return known;
+  }
+  const state = _enter({ parent, tag, attributes, clip });
+  const isInk = SHAPES.includes(tag) && !state.isInert;
+  const visit = { state, ink: isInk ? _getInk({ state, attributes }) : [] };
+  visits.set(attributes, visit);
+  return visit;
 }
 
-const SHAPES = ["path", "line", "circle", "rect"];
+/** The box of a clip by the attributes of its tag, which equal tags share. */
+const CLIP_BOXES = new WeakMap<Attributes, Box>();
+
+function _readClipBox(attributes: Attributes): Box {
+  const [x, y, width, height] = getNumbersFromAttributes({
+    attributes,
+    names: RECT_FIELDS,
+  });
+  return { left: x, top: y, right: x + width, bottom: y + height };
+}
 
 /** Rectangular clips by their ID. */
 function _getClips(markup: string): ReadonlyMap<string, Box> {
   return new Map(
     [...markup.matchAll(/<clipPath id="([^"]*)"[^>]*>(<rect[^>]*>)/g)].map(
       ([, id, rect]) => {
-        const [x, y, width, height] = _getNumbers({
-          attributes: SvgFrames.getSvgAttributes(rect),
-          names: RECT_FIELDS,
+        const attributes = SvgFrames.getSvgAttributes(rect);
+        const box = getOrInsertCacheEntry({
+          cache: CLIP_BOXES,
+          key: attributes,
+          create: () => {
+            return _readClipBox(attributes);
+          },
         });
-        return [id, { left: x, top: y, right: x + width, bottom: y + height }];
+        return [id, box];
       },
     ),
   );
+}
+
+function _readPaintedInk(markup: string): Ink[] {
+  const clips = _getClips(markup);
+  const stack = [ROOT];
+  const tags = [...markup.matchAll(/<(\/?)([\w:]+)([^>]*?)(\/?)>/g)];
+  return tags.flatMap(([token, closing, tag, , selfClosing]) => {
+    if (closing) {
+      stack.pop();
+      return [];
+    }
+    const { state, ink } = _visit({
+      parent: stack.at(-1)!,
+      tag,
+      attributes: SvgFrames.getSvgAttributes(token),
+      clips,
+    });
+    if (!selfClosing) {
+      stack.push(state);
+    }
+    return ink;
+  });
 }
 
 /**
  * Every visible line and area one frame paints, in canvas units, with the
  * stroke's real width. Text is left out: `getDrawnStockPaintFromMarkup` reads
  * that. Use it to check that moving things stay clear of each other. A curve
- * takes the box around its control points, which it never leaves.
+ * takes the box around its control points, which it never leaves. The result
+ * is frozen and shared by everything that reads the same markup.
  */
-export function getPaintedInkFromMarkup(markup: string): Ink[] {
-  const clips = _getClips(markup);
-  const tokens = [...markup.matchAll(/<(\/?)([\w:]+)([^>]*?)(\/?)>/g)];
-  return tokens.reduce<{ stack: State[]; ink: Ink[] }>(
-    ({ stack, ink }, [tag, closing, name, , selfClosing]) => {
-      if (closing) {
-        return { stack: stack.slice(0, -1), ink };
-      }
-      const attributes = SvgFrames.getSvgAttributes(tag);
-      const parent = stack[stack.length - 1];
-      const state = _enter({ parent, tag: name, attributes, clips });
-      if (SHAPES.includes(name) && !state.isInert) {
-        ink.push(..._getInk({ state, attributes }));
-      }
-      return { stack: selfClosing ? stack : [...stack, state], ink };
-    },
-    { stack: [ROOT], ink: [] },
-  ).ink;
-}
+export const getPaintedInkFromMarkup = cacheByMarkup(_readPaintedInk);

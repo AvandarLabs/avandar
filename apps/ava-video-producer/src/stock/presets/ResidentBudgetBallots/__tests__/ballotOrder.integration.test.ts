@@ -186,10 +186,11 @@ function _getPapersInSight(scene: Readonly<BallotScene>): Rect[] {
         );
         papers.forEach((first, index) => {
           papers.slice(index + 1).forEach((second) => {
-            assert.ok(
-              _getGap({ first, second }) >= 1,
-              `f${frame}: ${JSON.stringify({ first, second, ballots })}`,
-            );
+            if (!(_getGap({ first, second }) >= 1)) {
+              assert.fail(
+                `f${frame}: ${JSON.stringify({ first, second, ballots })}`,
+              );
+            }
           });
         });
       });

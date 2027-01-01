@@ -1,6 +1,6 @@
 import { JSDOM } from "jsdom";
-import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { commitReact } from "../../../../../../tests/helpers/commitReact/commitReact";
 import type { TestContext } from "node:test";
 import type { ReactNode } from "react";
 
@@ -39,7 +39,7 @@ function _installGlobals({
   context,
   dom,
 }: Readonly<{ context: TestContext; dom: JSDOM }>): void {
-  const globals = { window: dom.window, IS_REACT_ACT_ENVIRONMENT: true };
+  const globals = { window: dom.window };
   const previousGlobals = Object.getOwnPropertyDescriptors(globalThis);
   Object.assign(globalThis, globals);
   context.after(() => {
@@ -67,13 +67,13 @@ export function mountSessionInDom(context: TestContext): MountedSession {
     const root = createRoot(container);
     return {
       draw: async (element: ReactNode) => {
-        await act(() => {
+        await commitReact(() => {
           root.render(element);
         });
         return _getSortedMarkup(container);
       },
       unmount: () => {
-        return act(() => {
+        return commitReact(() => {
           root.unmount();
         });
       },

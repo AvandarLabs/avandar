@@ -196,14 +196,15 @@ class OpenQuestionsDispatchTests(RecordCase):
         self.run_role("open-questions")
         self.assertEqual(self.start("style")["attempt"], 1)
 
-    def test_the_style_check_goes_on_once_every_attempt_has_failed(self) -> None:
+    def test_the_style_check_stays_blocked_once_every_attempt_has_failed(self) -> None:
         self.begin(pass_tier="small")
         self.run_role("author", edit=DRAFT)
         self.run_role("content-review")
         for _ in range(dispatch_rules.MAX_ATTEMPTS):
             self.assertIn("open-questions", self.refuse_start("style"))
             self.run_role("open-questions", outcome="failed")
-        self.assertEqual(self.start("style")["attempt"], 1)
+        self.assertIn("open-questions", self.refuse_start("style"))
+        self.assertIn("3 times", self.refuse_start("open-questions"))
 
 
 class RetryTests(RecordCase):
@@ -347,6 +348,38 @@ class AgentTests(RecordCase):
         code, _, stderr = self.finish(started["id"], agent_id="other")
         self.assertEqual(code, 1)
         self.assertIn("not open", stderr)
+
+
+class OrcaWorkerTests(RecordCase):
+    WORKER_IDS = ("ctx_0a1b2c3d4e5f", "structworker_7f3a", "task_0a1b2c3d4e5f", "term_0a1b2c3d")
+
+    def test_an_orca_worker_cannot_finish_a_role_without_the_native_tools_error(self) -> None:
+        self.begin()
+        started = self.start("author")
+        for agent_id in self.WORKER_IDS:
+            with self.subTest(agent_id=agent_id):
+                code, _, stderr = self.finish(started["id"], "done", agent_id)
+                self.assertEqual(code, 1)
+                self.assertIn("native subagent", stderr)
+                self.assertIn("--orca-reason", stderr)
+        self.assertEqual(self.finish(started["id"], "failed", self.WORKER_IDS[0])[0], 0)
+
+    def test_the_summary_shows_why_an_orca_worker_replaced_a_subagent(self) -> None:
+        self.begin()
+        started = self.start("author")
+        code, _, stderr = self.finish(started["id"], "done", self.WORKER_IDS[0], "--orca-reason", "unknown model gpt-x")
+        self.assertEqual(code, 0, stderr)
+        self.assertIn("Orca worker instead of a native subagent (author): unknown model gpt-x", self.summary())
+
+    def test_an_empty_reason_is_a_usage_error(self) -> None:
+        self.begin()
+        started = self.start("author")
+        self.assertEqual(self.finish(started["id"], "done", self.WORKER_IDS[0], "--orca-reason", " ")[0], 2)
+
+    def test_a_native_agent_id_needs_no_reason(self) -> None:
+        self.begin()
+        started = self.start("author")
+        self.assertEqual(self.finish(started["id"], "done", "/root/author_ctx")[0], 0)
 
 
 class ClarityGuardTests(RecordCase):

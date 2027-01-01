@@ -266,18 +266,3 @@ export function getQuarterFrames(from: number, to: number): number[] {
     return from + index / 4;
   });
 }
-
-/** Runs a drawing and returns what React complained about meanwhile. */
-export function getReactErrors(draw: () => void): string[] {
-  const errors: string[] = [];
-  const original = console.error;
-  console.error = (...messages: unknown[]) => {
-    errors.push(messages.join(" "));
-  };
-  try {
-    draw();
-  } finally {
-    console.error = original;
-  }
-  return errors;
-}

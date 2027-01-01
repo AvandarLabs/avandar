@@ -48,7 +48,11 @@ export type ChatAPI = APITypeDef<
         };
         body: {
           model: { id: string };
-          context: { messages: unknown[] };
+          context: {
+            messages: unknown[];
+            /** Unique IDs of the conversation's initial datasets. */
+            conversationDatasetIds?: string[];
+          };
           options?: {
             reasoning?: "minimal" | "low" | "medium";
             sessionId?: string;

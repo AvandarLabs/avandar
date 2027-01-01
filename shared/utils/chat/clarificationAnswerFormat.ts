@@ -14,6 +14,7 @@ export const CLARIFICATION_NONE_OF_ABOVE_BODY = "(none of the listed options)";
 
 /** Matches a body that wraps a user-typed custom answer. */
 const CUSTOM_BODY_RE = /^\(custom answer: (.+)\)$/s;
+const AUTOMATIC_MATCH_NOTE_RE = /^\(Matched automatically [^()\r\n]+\)$/;
 
 /**
  * Single source of truth for how a clarification answer is rendered into the
@@ -63,7 +64,10 @@ export function parseClarificationAnswerBody(
 ): string | undefined {
   const noteLineStart = content.lastIndexOf("\n");
   const answerLine =
-    noteLineStart > 0 && content.slice(0, noteLineStart).endsWith(ANSWER_SUFFIX)
+    !content.endsWith(ANSWER_SUFFIX) &&
+    noteLineStart > 0 &&
+    AUTOMATIC_MATCH_NOTE_RE.test(content.slice(noteLineStart + 1)) &&
+    content.slice(0, noteLineStart).endsWith(ANSWER_SUFFIX)
       ? content.slice(0, noteLineStart)
       : content;
   if (
@@ -73,10 +77,42 @@ export function parseClarificationAnswerBody(
   ) {
     return undefined;
   }
-  return answerLine.slice(ANSWER_PREFIX.length, -ANSWER_SUFFIX.length).trim();
+  const body = answerLine.slice(ANSWER_PREFIX.length, -ANSWER_SUFFIX.length);
+  return body.trim() || undefined;
 }
 
 /** Extracts the text from a custom answer body, if it is one. */
 export function parseCustomAnswerText(body: string): string | undefined {
   return body.match(CUSTOM_BODY_RE)?.[1];
+}
+
+/**
+ * Gets the answer kind and text from a thread line, for example when showing
+ * a submitted clarification without its wire marker in the chat transcript.
+ */
+export function getClarificationAnswerFromContent(
+  content: string,
+):
+  | { kind: "none_of_above" }
+  | { kind: "custom"; text: string }
+  | { kind: "preset"; text: string }
+  | undefined {
+  const body = parseClarificationAnswerBody(content);
+  if (!body) {
+    return undefined;
+  }
+  if (body === CLARIFICATION_NONE_OF_ABOVE_BODY) {
+    return { kind: "none_of_above" };
+  }
+  const custom = parseCustomAnswerText(body)?.trim();
+  if (body.startsWith("(custom answer:") && !custom) {
+    return undefined;
+  }
+  // A closing bracket before a line break may end a complete answer.
+  if (custom === undefined && /\][ \t]*[\r\n]/.test(body)) {
+    return undefined;
+  }
+  return custom === undefined
+    ? { kind: "preset", text: body }
+    : { kind: "custom", text: custom };
 }

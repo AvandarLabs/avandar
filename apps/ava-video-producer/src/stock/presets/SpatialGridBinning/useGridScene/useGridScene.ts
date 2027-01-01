@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { cacheByOwnerAndContent } from "../../../caching/cacheByOwnerAndContent/cacheByOwnerAndContent";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ONE_LINE, TOKEN_RADIUS } from "../gridPlaces.constants";
@@ -16,6 +16,13 @@ export type DrawnGridScene = GridScene & {
   /** The size of the numbers of points, in tokens and in lists. */
   keySize: FitTextSize;
 };
+
+type Easing = (progress: number) => number;
+
+/** Finding ways that keep apart takes a search, so a clip has one plan. */
+const getPlan = cacheByOwnerAndContent((easing: Easing, input: Input) => {
+  return getTokenPlan({ input, easing });
+});
 
 /** What the graphic shows on a frame under the surrounding theme. */
 export function useGridScene({
@@ -42,10 +49,7 @@ export function useGridScene({
     ],
   });
   const { easing } = motion.travel;
-  // The ways do not depend on the frame, and take a while to find.
-  const plan = useMemo(() => {
-    return getTokenPlan({ input, easing });
-  }, [input, easing]);
+  const plan = getPlan(easing, input);
   const scene = makeGridSceneFromInputAndFrame({ input, frame, plan });
   return { ...scene, paint, keySize };
 }

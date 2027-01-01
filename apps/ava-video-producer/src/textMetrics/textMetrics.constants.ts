@@ -31,7 +31,7 @@ export const TEXT_METRICS_LIMITS = {
   /** Most lines a fit may request. */
   maxLines: 256,
   /** Most measurements the metrics cache keeps. */
-  cacheEntries: 128,
+  cacheEntries: 1024,
   /** Longest cache key, in characters, the metrics cache accepts. */
   cacheKeyLength: 262144,
 };

@@ -6,7 +6,8 @@ description: >-
   post. Use when editing anything under src/compositions/, when the user asks
   for a new demo clip, an intro or an animated title, asks for sound or a
   version for social, says a clip feels dead or looks like a screen recording,
-  or reports tiling, flashing or flickering in a rendered video.
+  requests art direction for an Atlas explainer, or reports tiling, flashing
+  or flickering in a rendered video.
 ---
 
 # Product demo videos
@@ -18,6 +19,10 @@ One pipeline, three layers: the **story** (what the clip shows), the
 `scripts/render.sh`.
 
 New clips copy that pipeline. Do not invent a second one.
+
+For an Atlas art direction review, go straight to
+[visual direction](references/visual-direction.md). Compare stills through the
+existing video theme. Leave the product UI, CSS, camera and timing intact.
 
 ---
 
@@ -271,6 +276,10 @@ user has already shown they care.
 - **Where the delight budget goes.** One hero beat per phase. Name which
   element the phase is about and spend it there.
 
+For each claim, identify the [proof frame](references/visual-direction.md)
+in the shot list. Which visible change lets a viewer verify it? In a mixed
+film, name the object or value that connects the diagram to the real screen.
+
 ### Then show the shot list, and wait
 
 Before you write a line of a composition, put the beat sheet back in the chat.
@@ -313,7 +322,10 @@ a label, not a count, not a colour. If you cannot find where something on
 screen comes from, you have not finished reading — that is not a licence to
 write a convincing version.
 
-**First, adopt the palette. It is one command and it is not optional.**
+**When rebuilding a product screen in the starter kit, adopt its own palette.**
+Skip adoption for Atlas graphics, live captures and component reenactments
+that already use the product's CSS. A reference demo can inform framing and
+sequence. Its palette and UI belong to that product.
 
 ```sh
 npm run adopt                          # finds the stylesheet
@@ -604,7 +616,11 @@ every panel inside the frame and clear of the chrome, no phase drawn empty,
 nothing cut off at a panel edge, and the bottom of the canvas doing work
 (rule 9).
 
-**Then hold a still next to a screenshot of the real screen.** Same list, same
+**Check the proof frame at delivery size and thumbnail size.** Use the
+[still review](references/visual-direction.md#still-review) for diagrams and
+the [action review](references/visual-direction.md#action-review) for demos.
+
+**For a rebuilt UI, hold a still next to the real screen.** Same list, same
 length, same order? Same grouping and column count? Same ground, light or dark,
 and the same accent? This is the check for §1's rebuild step, and it is the
 only one that catches a clip which is beautifully animated and not the

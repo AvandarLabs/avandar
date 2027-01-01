@@ -206,22 +206,21 @@ function _visitToken(options: VisitTokenOptions): void {
   _visitOpeningTag({ options, parent });
 }
 
-function _createRootFrame(): Frame {
-  return {
-    tag: "root",
-    scaleX: 1,
-    scaleY: 1,
-    translateX: 0,
-    translateY: 0,
-    opacity: 1,
-    isInert: false,
-    fontSize: 16,
-    letterSpacing: 0,
-    anchor: "start",
-    fill: "#000000",
-    fillOpacity: 1,
-  };
-}
+/** What surrounds every drawing. One object, so that its frames are kept. */
+const ROOT_FRAME: Frame = Object.freeze({
+  tag: "root",
+  scaleX: 1,
+  scaleY: 1,
+  translateX: 0,
+  translateY: 0,
+  opacity: 1,
+  isInert: false,
+  fontSize: 16,
+  letterSpacing: 0,
+  anchor: "start",
+  fill: "#000000",
+  fillOpacity: 1,
+});
 
 function _assertSvgTextCanvasBounds({
   markup,
@@ -233,7 +232,7 @@ function _assertSvgTextCanvasBounds({
   SvgPaintStyleOptions & { markup: string; width?: number; height?: number }
 >): void {
   assert.ok(width > 0 && height > 0 && Number.isFinite(width + height));
-  const stack: Frame[] = [_createRootFrame()];
+  const stack: Frame[] = [ROOT_FRAME];
   const tokens = markup.match(/<!--[\s\S]*?-->|<[^>]+>|[^<]+/g) ?? [];
   const relevant = getTextRelevantTokenIndicesFromTokens({ tokens });
   tokens.forEach((token, index) => {
@@ -253,7 +252,7 @@ function _getSvgVisiblePaintEnvelopesFromMarkup(
   markup: string,
   options?: Readonly<SvgPaintStyleOptions>,
 ): SvgPaintEnvelope[] {
-  const stack: Frame[] = [_createRootFrame()],
+  const stack: Frame[] = [ROOT_FRAME],
     paint: SvgPaintEnvelope[] = [];
   const tokens = markup.match(/<!--[\s\S]*?-->|<[^>]+>|[^<]+/g) ?? [];
   const relevant = getTextRelevantTokenIndicesFromTokens({

@@ -253,21 +253,49 @@ describe("registerAuthHandlers keychain serialization and rollback", () => {
     });
   });
 
-  it("still deletes both keychain keys when onSignedOut throws during signOut", async () => {
-    const { authState, store, invoke } = makeAuthHarness({
-      keychainEntries: {
+  it("awaits queued keychain deletion before rejecting when onSignedOut throws", async () => {
+    const deleteStarted = makeDeferred();
+    const deleteGate = makeDeferred();
+    const { keychain, store } = makeInMemoryKeychain({
+      initialEntries: {
         [STORED_REFRESH_KEYCHAIN_KEY]: "stored-refresh",
         [CACHED_SESSION_KEYCHAIN_KEY]: "stored-cache",
       },
+      onDelete: async (key) => {
+        if (key === STORED_REFRESH_KEYCHAIN_KEY) {
+          deleteStarted.resolve();
+          await deleteGate.promise;
+        }
+      },
+    });
+    const { authState, invoke } = makeAuthHarness({
+      keychain,
+      store,
       onSignedOut: () => {
         throw new Error("sqlite busy");
       },
     });
     authState.user = { id: "user-1", email: "user-1@example.test" };
 
-    await expect(invoke(AuthContracts.signOut, {})).rejects.toThrow(
-      "sqlite busy",
+    let settled = false;
+    const pending = invoke(AuthContracts.signOut, {});
+    const tracked = pending.then(
+      () => {
+        settled = true;
+      },
+      () => {
+        settled = true;
+      },
     );
+    await deleteStarted.promise;
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    expect(settled).toBe(false);
+
+    deleteGate.resolve();
+    await tracked;
+    await expect(pending).rejects.toThrow("sqlite busy");
     expect(store.size).toBe(0);
     expect(authState.user).toBeNull();
   });

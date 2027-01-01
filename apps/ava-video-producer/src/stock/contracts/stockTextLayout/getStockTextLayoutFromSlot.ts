@@ -1,7 +1,10 @@
 import { ClassicTextMetrics } from "../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
 import { getIssuesFromLayoutConstraints } from "../../../textMetrics/getIssuesFromLayoutConstraints";
 import { getTextLayoutFromText } from "../../../textMetrics/getTextLayoutFromText";
+import { makeContentIds } from "../../../textMetrics/makeContentIds/makeContentIds";
+import { setBoundedCacheEntry } from "../../../textMetrics/setBoundedCacheEntry/setBoundedCacheEntry";
 import { getTextStyleFromTypeStyle } from "../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
+import { getContentKey } from "../../caching/getContentKey/getContentKey";
 import {
   getClassicStockTextFailure,
   getClassicStockTextLayout,
@@ -190,14 +193,7 @@ function _getGenericLayout({
   };
 }
 
-/**
- * Resolves declared wrapping or literal single-line slots for preflight and
- * drawing. Generic line-box baselines translate by slot.y minus the first
- * baseline. Anchors shift each complete line by its measured run advance.
- */
-export function getStockTextLayoutFromSlot(
-  slot: TextSlot,
-): StockTextLayoutResult {
+function _getLayoutFromSlot(slot: TextSlot): StockTextLayoutResult {
   const inputIssues = _getInputIssues(slot);
   if (inputIssues.length) {
     return _getFailure({ slot, issues: inputIssues });
@@ -234,4 +230,49 @@ export function getStockTextLayoutFromSlot(
     return getClassicStockTextLayout(slot, style);
   }
   return _getGenericLayout({ slot, style });
+}
+
+/** Most slots that keep their layout. */
+const MAX_LAYOUTS = 4096;
+/** Stands for a slot's whole type style in its key. */
+const getRoleId = makeContentIds(getContentKey);
+/** Layouts by everything a slot declares. */
+const LAYOUTS = new Map<string, StockTextLayoutResult>();
+
+/** Freezes what callers share. The slot itself stays the caller's own. */
+function _freezeResult(result: StockTextLayoutResult): StockTextLayoutResult {
+  if (!result.ok) {
+    result.issues.forEach(Object.freeze);
+    Object.freeze(result.issues);
+  } else if (result.value.profile === "classic") {
+    Object.freeze(result.value.lines);
+  }
+  return result;
+}
+
+/**
+ * Resolves declared wrapping or literal single-line slots for preflight and
+ * drawing. Generic line-box baselines translate by slot.y minus the first
+ * baseline. Anchors shift each complete line by its measured run advance.
+ *
+ * A graphic declares the same slots on every frame, so equal slots share one
+ * frozen layout. The result always names the slot it was asked for.
+ */
+export function getStockTextLayoutFromSlot(
+  slot: TextSlot,
+): StockTextLayoutResult {
+  const { role, ...rest } = slot;
+  const key = `${getRoleId(role)} ${getContentKey(rest)}`;
+  const known = LAYOUTS.get(key);
+  if (known) {
+    return known.ok ? { ok: true, value: { ...known.value, slot } } : known;
+  }
+  const result = _freezeResult(_getLayoutFromSlot(slot));
+  setBoundedCacheEntry({
+    cache: LAYOUTS,
+    key,
+    value: result,
+    maxEntries: MAX_LAYOUTS,
+  });
+  return result;
 }

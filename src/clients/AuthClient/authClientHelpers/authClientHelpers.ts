@@ -1,45 +1,189 @@
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
-import { isDesktop } from "$/platform/isDesktop";
+import { isDesktopHost } from "$/platform/waitForPlatform/waitForPlatform";
+import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
-import type { Session as PlatformSession } from "$/platform/types/AuthProvider.types";
-import type { Session, User, WeakPassword } from "@supabase/supabase-js";
+import { AuthWebReconcileHelpers } from "./AuthWebReconcileHelpers";
+import {
+  platformSessionToSupabaseSession,
+  platformSessionToSupabaseUser,
+} from "./platformSessionConversions";
+import { readFencedWebSessionForAuth } from "./readFencedWebSessionForAuth";
+import type {
+  AuthClientState,
+  AuthSessionReadResult,
+} from "./authClientHelpers.types";
+import type {
+  AuthChangeEvent,
+  Session,
+  User,
+  WeakPassword,
+} from "@supabase/supabase-js";
 
-/** Shared mutable sign-out tracking state for AuthClient. */
-export type AuthClientState = {
-  isManuallySignedOut: boolean;
-};
+export type {
+  AuthClientState,
+  AuthSessionReadResult,
+  WinningWebTarget,
+} from "./authClientHelpers.types";
 
-/** Synthesises a Supabase-shaped `User` from the leaner platform `Session`. */
-export function platformSessionToSupabaseUser(session: PlatformSession): User {
-  return {
-    id: session.userId,
-    email: session.email,
-    aud: "authenticated",
-    app_metadata: {},
-    user_metadata: {},
-    created_at: "",
-  } as User;
+function _beginAuthTransition(options: {
+  state: AuthClientState;
+  reauthentication?: boolean;
+}): number {
+  const { state, reauthentication } = options;
+  const nextTransitionSequence = (state.transitionSequence ?? 0) + 1;
+  state.webReauthenticationSequence = reauthentication
+    ? state.winningWebTarget?.sequence
+    : undefined;
+  state.transitionSequence = nextTransitionSequence;
+  state.activeTransitionCount = (state.activeTransitionCount ?? 0) + 1;
+  JobSession.beginTransition();
+  return nextTransitionSequence;
 }
 
-/**
- * Synthesises a Supabase-shaped `Session` from the leaner platform `Session`.
- * The refresh token stays in the OS keychain on the bun-main side.
- */
-export function platformSessionToSupabaseSession(
-  session: PlatformSession,
-): Session {
-  const user = platformSessionToSupabaseUser(session);
-  return {
-    access_token: session.accessToken,
-    refresh_token: "",
-    expires_in: Math.max(
-      0,
-      Math.floor((session.accessTokenExpiresAt - Date.now()) / 1000),
-    ),
-    expires_at: Math.floor(session.accessTokenExpiresAt / 1000),
-    token_type: "bearer",
-    user,
-  };
+function _endAuthTransition(state: AuthClientState): void {
+  state.activeTransitionCount = Math.max(
+    0,
+    (state.activeTransitionCount ?? 1) - 1,
+  );
+}
+
+function _emitSessionSync(options: {
+  state: AuthClientState;
+  event: AuthChangeEvent;
+  session: Session | null;
+}): void {
+  const { state, event, session } = options;
+  if (isDesktopHost()) {
+    state.onDesktopSessionSync?.(event, session);
+    return;
+  }
+  state.onWebSessionSync?.(event, session);
+}
+
+function _publishReprobedSession(options: {
+  state: AuthClientState;
+  transitionSequence: number;
+  session: Session | undefined;
+}): void {
+  const { state, transitionSequence, session } = options;
+  if (session === undefined) {
+    if (!isDesktopHost()) {
+      state.winningWebTarget = {
+        sequence: transitionSequence,
+        kind: "signedOut",
+      };
+    }
+    JobSession.observe("SIGNED_OUT", undefined);
+    _emitSessionSync({ state, event: "SIGNED_OUT", session: null });
+    return;
+  }
+  state.isManuallySignedOut = false;
+  if (!isDesktopHost()) {
+    state.winningWebTarget = {
+      sequence: transitionSequence,
+      kind: "session",
+      session,
+    };
+  }
+  JobSession.observe("SIGNED_IN", session.user.id);
+  _emitSessionSync({ state, event: "SIGNED_IN", session });
+}
+
+async function _readRawSessionForAuth(): Promise<AuthSessionReadResult> {
+  if (isDesktopHost()) {
+    try {
+      const platformSession =
+        await PlatformRegistry.getImpls().authProvider.getSession();
+      if (platformSession === undefined) {
+        return { kind: "known", session: undefined };
+      }
+      return {
+        kind: "known",
+        session: platformSessionToSupabaseSession(platformSession),
+      };
+    } catch {
+      return { kind: "unavailable" };
+    }
+  }
+  return AuthWebReconcileHelpers.readLiveWebSession();
+}
+
+async function _reprobeAfterFailedTransition(options: {
+  state: AuthClientState;
+  transitionSequence: number;
+}): Promise<void> {
+  const { state, transitionSequence } = options;
+  const result = await _readRawSessionForAuth();
+  if (state.transitionSequence !== transitionSequence) {
+    return;
+  }
+  if (!isDesktopHost() && state.supersededWebSignInDirty) {
+    const cleared = await AuthWebReconcileHelpers.clearDirtyWebSession({
+      state,
+      transitionSequence,
+    });
+    if (state.transitionSequence !== transitionSequence) {
+      return;
+    }
+    if (!cleared && state.supersededWebSignInDirty) {
+      JobSession.markRootBootstrapPending({ fromFailedTransition: true });
+      return;
+    }
+    await _reprobeAfterFailedTransition({ state, transitionSequence });
+    return;
+  }
+  if (result.kind === "unavailable") {
+    JobSession.markRootBootstrapPending({ fromFailedTransition: true });
+    return;
+  }
+  _publishReprobedSession({
+    state,
+    transitionSequence,
+    session: result.session,
+  });
+}
+
+async function _recoverFailedTransition(options: {
+  state: AuthClientState;
+  transitionSequence: number;
+}): Promise<void> {
+  const { state, transitionSequence } = options;
+  if (state.transitionSequence !== transitionSequence) {
+    return;
+  }
+  if (!isDesktopHost() && state.supersededWebSignInDirty) {
+    await AuthWebReconcileHelpers.clearDirtyWebSession({
+      state,
+      transitionSequence,
+    });
+  }
+  if (state.transitionSequence === transitionSequence) {
+    void _reprobeAfterFailedTransition({ state, transitionSequence });
+  }
+}
+
+async function _signInDesktop(options: {
+  email: string;
+  password: string;
+  state: AuthClientState;
+  transitionSequence: number;
+}): Promise<{ user: User; session: Session }> {
+  const { email, password, state, transitionSequence } = options;
+  const platformSession = await PlatformRegistry.getImpls().authProvider.signIn(
+    {
+      kind: "password",
+      email,
+      password,
+    },
+  );
+  if (state.transitionSequence !== transitionSequence) {
+    throw new Error("Sign-in superseded");
+  }
+  state.isManuallySignedOut = false;
+  const user = platformSessionToSupabaseUser(platformSession);
+  const session = platformSessionToSupabaseSession(platformSession);
+  JobSession.observe("SIGNED_IN", user.id);
+  return { user, session };
 }
 
 /**
@@ -68,12 +212,10 @@ export async function updatePassword(
   if (error) {
     throw error;
   }
-  if (data.user) {
-    return { user: data.user };
+  if (!data.user) {
+    throw new Error("User not found.");
   }
-  // This error should not occur. It implies we somehow updated
-  // the password successfully but then did not return a user.
-  throw new Error("User not found.");
+  return { user: data.user };
 }
 
 /** Updates the current user's email via Supabase Auth. */
@@ -82,40 +224,66 @@ export async function updateEmail(email: string): Promise<{ user: User }> {
   if (error) {
     throw error;
   }
-  if (data.user) {
-    return { user: data.user };
+  if (!data.user) {
+    throw new Error("User not found.");
   }
-  // This error should not occur. It implies we somehow updated
-  // the email successfully but then did not return a user.
-  throw new Error("User not found.");
-}
-
-/** Reads the current session from desktop keychain or Supabase Auth. */
-export async function getCurrentSession(): Promise<Session | undefined> {
-  if (isDesktop()) {
-    try {
-      const platformSession =
-        await PlatformRegistry.getImpls().authProvider.getSession();
-      if (platformSession === undefined) {
-        return undefined;
-      }
-      return platformSessionToSupabaseSession(platformSession);
-    } catch (err) {
-      console.error("Failed to get the current session (desktop)", err);
-      return undefined;
-    }
-  }
-  const { data, error } = await AvaSupabase.db().auth.getSession();
-  if (error) {
-    console.error("Failed to get the current session", error);
-    return undefined;
-  }
-  return data.session ?? undefined;
+  return { user: data.user };
 }
 
 /**
- * Signs in a user via desktop AuthProvider or Supabase Auth. The desktop shell
- * ignores `captchaToken`: its sign-in does not run through the browser check.
+ * Reads the current session for root auth startup without logging rejections.
+ * Distinguishes a confirmed empty session from an unavailable SDK or IPC
+ * lookup so `useAuth` can retry bootstrap without falsely signing out.
+ */
+export async function readSessionForAuth(
+  state?: AuthClientState,
+): Promise<AuthSessionReadResult> {
+  if (!isDesktopHost() && state !== undefined) {
+    return readFencedWebSessionForAuth(state);
+  }
+  return _readRawSessionForAuth();
+}
+
+/**
+ * Reads the current session from desktop keychain or Supabase Auth. During
+ * web reauthentication, guards can still read the same browser user.
+ * Any code that changes who owns the session must make a guard read already
+ * in progress return nothing.
+ */
+export async function getCurrentSession(
+  state?: AuthClientState,
+): Promise<Session | undefined> {
+  const previous = state?.winningWebTarget;
+  const result = await readSessionForAuth(state);
+  if (result.kind === "known") {
+    return result.session;
+  }
+  // Saving a password can invalidate the route while job access is fenced.
+  if (
+    !state ||
+    previous?.kind !== "session" ||
+    state.webReauthenticationSequence !== previous.sequence ||
+    state.supersededWebSignInDirty
+  ) {
+    return undefined;
+  }
+  const queue = state.webMutationQueue;
+  const confirmed = await AuthWebReconcileHelpers.readLiveWebSession();
+  return state.webReauthenticationSequence === previous.sequence &&
+    state.webMutationQueue === queue &&
+    !state.supersededWebSignInDirty &&
+    state.winningWebTarget?.kind === "session" &&
+    state.winningWebTarget.session.user.id === previous.session.user.id &&
+    confirmed.kind === "known" &&
+    confirmed.session?.user.id === previous.session.user.id
+    ? confirmed.session
+    : undefined;
+}
+
+/**
+ * Signs in a user via desktop AuthProvider or Supabase Auth. Signals a
+ * `JobSession` transition before awaiting auth and fences superseded attempts
+ * so late results cannot restore or publish an older scope.
  */
 export async function signInWithPassword(
   signInParams: Readonly<{
@@ -126,28 +294,37 @@ export async function signInWithPassword(
   state: AuthClientState,
 ): Promise<{ user: User; session: Session; weakPassword?: WeakPassword }> {
   const { email, password, captchaToken } = signInParams;
-  if (isDesktop()) {
-    const platformSession =
-      await PlatformRegistry.getImpls().authProvider.signIn({
-        kind: "password",
+  const desktop = isDesktopHost();
+  const previous = state.winningWebTarget;
+  const reauthentication =
+    !desktop &&
+    previous?.kind === "session" &&
+    (previous.sequence === state.transitionSequence ||
+      previous.sequence === state.webReauthenticationSequence) &&
+    previous.session.user.email === email;
+  const transitionSequence = _beginAuthTransition({ state, reauthentication });
+  try {
+    if (desktop) {
+      return await _signInDesktop({
         email,
         password,
+        state,
+        transitionSequence,
       });
-    return {
-      user: platformSessionToSupabaseUser(platformSession),
-      session: platformSessionToSupabaseSession(platformSession),
-    };
-  }
-  const { data, error } = await AvaSupabase.db().auth.signInWithPassword({
-    email,
-    password,
-    options: { captchaToken },
-  });
-  if (error) {
+    }
+    return await AuthWebReconcileHelpers.signInWebSdk({
+      email,
+      password,
+      captchaToken,
+      state,
+      transitionSequence,
+    });
+  } catch (error) {
+    await _recoverFailedTransition({ state, transitionSequence });
     throw error;
+  } finally {
+    _endAuthTransition(state);
   }
-  state.isManuallySignedOut = false;
-  return data;
 }
 
 /**
@@ -174,26 +351,36 @@ export async function registerUser(
   if (data.user) {
     return { user: data.user };
   }
-  // This error should not occur. It implies we somehow registered
-  // successfully but then did not return a user.
   throw new Error("User not found.");
 }
 
-/** Signs out the current user via desktop AuthProvider or Supabase Auth. */
+/**
+ * Signs out the current user via desktop AuthProvider or Supabase Auth.
+ * Signals a `JobSession` transition before awaiting and re-probes actual auth
+ * if sign-out fails so cleared main-process credentials are never restored.
+ */
 export async function signOutUser(state: AuthClientState): Promise<void> {
   state.isManuallySignedOut = true;
-  if (isDesktop()) {
-    try {
+  const transitionSequence = _beginAuthTransition({ state });
+  try {
+    if (isDesktopHost()) {
       await PlatformRegistry.getImpls().authProvider.signOut();
-    } catch (err) {
-      state.isManuallySignedOut = false;
-      throw err;
+    } else {
+      await AuthWebReconcileHelpers.signOutWebSdk({
+        state,
+        transitionSequence,
+      });
     }
-    return;
-  }
-  const { error } = await AvaSupabase.db().auth.signOut();
-  if (error) {
-    state.isManuallySignedOut = false;
+    if (state.transitionSequence === transitionSequence) {
+      JobSession.observe("SIGNED_OUT", undefined);
+      if (!isDesktopHost()) {
+        state.onWebSessionSync?.("SIGNED_OUT", null);
+      }
+    }
+  } catch (error) {
+    await _recoverFailedTransition({ state, transitionSequence });
     throw error;
+  } finally {
+    _endAuthTransition(state);
   }
 }
