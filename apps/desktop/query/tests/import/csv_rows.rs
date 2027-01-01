@@ -1,0 +1,406 @@
+//! Which rows and values of a CSV file arrive, and which ones are listed.
+//! A row is kept as the file has it, or it is in the list. Nothing in between.
+
+use super::{
+    csv::{admit_csv, column, convert_csv, csv_details},
+    samples::{cells, lines},
+    *,
+};
+
+/// The reasons and the texts of the listed rows.
+fn listed(staged: &StagedDataset) -> Vec<[String; 2]> {
+    let pages = csv_details(staged).rejected_rows.clone();
+    let batches: Vec<_> = pages.into_iter().flat_map(batches).collect();
+    let Some(batch) = batches.first() else {
+        return Vec::new();
+    };
+    let places = ["error_type", "csv_line"].map(|name| batch.schema().index_of(name).unwrap());
+    cells(&batches)
+        .into_iter()
+        .map(|row| places.map(|place| row[place].clone().unwrap()))
+        .collect()
+}
+
+/// Imports a text and returns its last rows and what is listed.
+fn last_rows(text: &str, options: CsvOptions, num_rows: usize) -> (Vec<String>, Vec<[String; 2]>) {
+    let importer = importer();
+    let staged = convert_csv(&importer, admit_csv(&importer, text), options).unwrap();
+    let mut rows = lines(&importer, &staged);
+    let last = rows.split_off(rows.len() - num_rows);
+    (last, listed(&staged))
+}
+
+/// The engine would round these numbers, cut these dates and times, and make
+/// nothing of the other texts, all without a word.
+#[test]
+fn a_late_value_that_its_type_would_change_is_listed() {
+    let columns = |data_type: &str| CsvOptions {
+        columns: vec![column("id", "BIGINT"), column("v", data_type)],
+        ..CsvOptions::default()
+    };
+    let detected = CsvOptions::default;
+    for (first, options, changed, kept) in [
+        (
+            "5",
+            detected(),
+            ["1.5", "9007199254740993.5"],
+            ["7.0", "1e3"],
+        ),
+        (
+            "2026-07-05T04:30:00Z",
+            detected(),
+            ["unknown", "2026-13-05T04:30:00Z"],
+            ["2026-07-05T04:30:00Z", ""],
+        ),
+        (
+            "2026-01-01",
+            columns("DATE"),
+            ["2026-01-02 10:30:00", "2026-01-03x"],
+            ["2026-01-04", " 2026-01-05 "],
+        ),
+        (
+            "2026-01-01 10:00:00",
+            columns("TIMESTAMP"),
+            ["2026-01-02 10:30:00+02", "none"],
+            ["2026-01-02 10:30:00", "2026-01-03"],
+        ),
+        (
+            "10:00:00",
+            detected(),
+            ["10:30:00 PM", "2026-01-02 10:30:00"],
+            ["10:30:00", "1:02:03"],
+        ),
+    ] {
+        let rows = format!("1,{first}\n").repeat(20_500);
+        let [a, b] = changed;
+        let [c, d] = kept;
+        let text = format!("id,v\n{rows}2,{a}\n3,{b}\n4,{c}\n5,{d}\n");
+
+        let (last, listed) = last_rows(&text, options, 3);
+
+        let expected = changed.map(str::to_owned);
+        let texts: Vec<_> = listed
+            .iter()
+            .map(|[_, line]| line[2..].to_owned())
+            .collect();
+        assert_eq!(texts, expected, "{first}");
+        assert!(listed.iter().all(|[reason, _]| reason == "CAST"), "{first}");
+        let ids: Vec<_> = last.iter().map(|row| row[2..3].to_owned()).collect();
+        assert_eq!(ids, ["1", "4", "5"], "{first}");
+    }
+}
+
+#[test]
+fn all_rows_that_are_kept_out_are_counted() {
+    let importer = importer();
+    let (rows, late) = ("1,5\n".repeat(20_500), "2,1.5\n3\n".repeat(1_500));
+    let file = admit_csv(&importer, format!("id,v\n{rows}{late}"));
+
+    let staged = convert(&importer, file).unwrap();
+
+    assert_eq!(staged.rows(), 20_500);
+    assert_eq!(csv_details(&staged).num_rejected_rows, 3_000);
+    assert_eq!(listed(&staged).len(), 1_001);
+}
+
+#[test]
+fn every_kind_of_line_end_ends_a_row() {
+    let comment = CsvOptions {
+        comment: Some("#".into()),
+        ..CsvOptions::default()
+    };
+    for (end, other) in [("\r\n", "\n"), ("\n", "\r"), ("\n", "\r\n")] {
+        let rows = format!("1,a{end}").repeat(20_500);
+        let text = format!("id,name{end}{rows}2,\"x\"{other}\"3\",b{end}# note{other}12,c{end}");
+
+        let (last, listed) = last_rows(&text, comment.clone(), 3);
+
+        let expected = [r#"["2","x"]"#, r#"["3","b"]"#, r#"["12","c"]"#];
+        assert_eq!(last, expected, "{end:?}, {other:?}");
+        assert!(listed.is_empty(), "{end:?}, {other:?}");
+    }
+}
+
+#[test]
+fn a_comment_mark_that_nobody_chose_cuts_no_cell() {
+    let rows: Vec<_> = (1..31).map(|n| format!("{n},Apt #{n}\n")).collect();
+    let text = format!("id,address\n{}#31,Main St\n", rows.concat());
+
+    let (last, listed) = last_rows(&text, CsvOptions::default(), 2);
+
+    assert_eq!(last, [r#"["30","Apt #30"]"#, r##"["#31","Main St"]"##]);
+    assert!(listed.is_empty());
+}
+
+/// The engine detects nothing in a file with such lines.
+#[test]
+fn notes_above_the_table_are_left_out_and_others_are_listed() {
+    let rows: Vec<_> = (0..30).map(|n| format!("{n},n{n},5\n")).collect();
+    let rows = rows.concat();
+    let text = format!(
+        "# made by a, b, c, \"d\n# x\nid,name,score\n{rows}# checked\n{rows}# source: survey\n"
+    );
+    let importer = importer();
+    let file = admit_csv(&importer, text);
+
+    let staged = convert(&importer, file).unwrap();
+
+    assert_eq!(
+        (staged.rows(), names(&staged)),
+        (60, vec!["id", "name", "score"])
+    );
+    assert_eq!(csv_details(&staged).dialect.skip_rows, 2);
+    let notes = ["# checked", "# source: survey"];
+    let expected = notes.map(|note| ["MISSING COLUMNS".to_owned(), note.to_owned()]);
+    assert_eq!(listed(&staged), expected);
+}
+
+#[test]
+fn empty_lines_between_notes_above_the_table_are_left_out_too() {
+    let importer = importer();
+    let rows = "1,a,5\n".repeat(30);
+    let text = format!("# a\r\n\r\n# b, c\n\nid,name,score\n{rows}# end\n");
+
+    let staged = convert(&importer, admit_csv(&importer, text)).unwrap();
+
+    assert_eq!(staged.rows(), 30);
+    assert_eq!(names(&staged), ["id", "name", "score"]);
+    assert_eq!(csv_details(&staged).dialect.skip_rows, 4);
+}
+
+#[test]
+fn skipped_lines_can_hold_anything() {
+    for (above, skip_rows) in [
+        ("\"x\"y\n", 1),
+        ("\"Clinic\n", 1),
+        ("a\nreport\r\n", 2),
+        ("\"Clinic\nreport\"\n", 2),
+    ] {
+        let rows = "1,a\n".repeat(20_500);
+        let options = CsvOptions {
+            skip_rows: Some(skip_rows),
+            ..CsvOptions::default()
+        };
+        let importer = importer();
+        let file = admit_csv(&importer, format!("{above}id,name\n{rows}"));
+
+        let staged = convert_csv(&importer, file, options).unwrap();
+
+        assert_eq!(
+            (staged.rows(), names(&staged)),
+            (20_500, vec!["id", "name"]),
+            "{above:?}"
+        );
+    }
+}
+
+/// So the number means the same as the one that a person chooses.
+#[test]
+fn the_detected_rows_above_the_table_are_counted_in_lines() {
+    let importer = importer();
+    let text = "\"Clinic\nreport\"\nid,name\n1,a\n2,b\n";
+    let file = admit_csv(&importer, text);
+    let detected = convert(&importer, file).unwrap();
+    let skip_rows = csv_details(&detected).dialect.skip_rows;
+    let options = CsvOptions {
+        skip_rows: Some(skip_rows),
+        ..CsvOptions::default()
+    };
+
+    let chosen = convert_csv(&importer, file, options).unwrap();
+
+    assert_eq!(skip_rows, 2);
+    assert_eq!(lines(&importer, &chosen), lines(&importer, &detected));
+}
+
+/// The engine takes the first line end for the one of every row, also when it
+/// stands in quotes.
+#[test]
+fn a_column_name_can_have_a_line_break() {
+    let importer = importer();
+    for end in ["\r\n", "\n", "\r"] {
+        for inner in ["\n", "\r\n", "\r"] {
+            let name = format!("Name{inner}(first and last)");
+            let text = format!("Timestamp,\"{name}\"{end}10,x{end}11,y{end}");
+
+            let staged = convert(&importer, admit_csv(&importer, text)).unwrap();
+
+            assert_eq!(staged.rows(), 2, "{name:?}, {end:?}");
+            assert_eq!(names(&staged), ["Timestamp", &name], "{end:?}");
+        }
+    }
+}
+
+/// The engine reads 32,000,000 bytes at a time, and changes or loses a cell
+/// that lies across two of them.
+#[test]
+fn no_cell_changes_where_the_engine_would_cut_the_file() {
+    const CUT: usize = 32_000_000;
+    let bars = CsvOptions {
+        delimiter: Some("||".into()),
+        ..CsvOptions::default()
+    };
+    for (delimiter, options, before, after, value) in [
+        (",", CsvOptions::default(), "\"New York\" ", " ", "New York"),
+        (
+            "||",
+            bars,
+            "\"say \"\"hi",
+            "\"\" now\"",
+            "say \\\"hi\\\" now",
+        ),
+    ] {
+        let row = |length| format!("1{delimiter}{}{delimiter}k\n", "x".repeat(length));
+        let mut text = format!("id{delimiter}city{delimiter}k\n");
+        let start = format!("2{delimiter}{before}");
+        // One more row fills the rest up to the cut inside the cell.
+        let left = CUT - text.len() - start.len() - row(0).len();
+        text += &row(1_000).repeat(left / row(1_000).len());
+        let filler = CUT - text.len() - start.len() - row(0).len();
+        text += &row(filler);
+        text += &start;
+        assert_eq!(text.len(), CUT);
+        let rest = format!("{after}{delimiter}q\n3{delimiter}d{delimiter}q\n");
+
+        let (last, listed) = last_rows(&(text + &rest), options, 2);
+
+        let expected = [
+            format!(r#"["2","{value}","q"]"#),
+            r#"["3","d","q"]"#.to_owned(),
+        ];
+        assert_eq!(last, expected);
+        assert!(listed.is_empty());
+    }
+}
+
+/// Nothing may depend on what is wrong with a row.
+#[test]
+fn the_list_has_the_first_rows_that_are_kept_out() {
+    let (rows, late) = ("1,5\n".repeat(20_500), "2,1.5\n3\n".repeat(1_500));
+    let text = format!("id,v\n{rows}{late}");
+
+    let (_, listed) = last_rows(&text, CsvOptions::default(), 1);
+
+    let of_two = [["CAST", "2,1.5"], ["MISSING COLUMNS", "3"]];
+    let expected = of_two.iter().cycle().take(1_001);
+    assert!(listed.iter().eq(expected));
+}
+
+/// The result has a `DOUBLE` in place of a `HUGEINT`, which Parquet lacks.
+#[test]
+fn what_was_read_is_counted_in_a_preview_too() {
+    let importer = importer();
+    // The last number is not in the table, so it does not count as rounded.
+    let text = "id,v\n1,5\n12345678901234567890,6\n12345678901234567891,x\n";
+    let file = admit_csv(&importer, text);
+    for data_type in ["DOUBLE", "HUGEINT"] {
+        let options = CsvOptions {
+            columns: vec![column("id", data_type), column("v", "BIGINT")],
+            ..CsvOptions::default()
+        };
+
+        let staged = convert_csv(&importer, file, options.clone()).unwrap();
+        let options = ImportOptions::Csv(options);
+        let preview = importer.inspect(scope("a"), file, &options, &ImportJob::default());
+
+        let Details::Csv(shown) = preview.unwrap().details else {
+            panic!("the file is CSV");
+        };
+        for details in [csv_details(&staged), &shown] {
+            let counts = (details.rounded_numbers, details.num_rejected_rows);
+            assert_eq!(counts, (1, 1), "{data_type}");
+        }
+    }
+}
+
+/// The engine has no positive number for it.
+#[test]
+fn the_smallest_number_of_all_is_kept() {
+    let importer = importer();
+    let file = admit_csv(&importer, format!("id\n{}\n", i128::MIN));
+    let options = CsvOptions {
+        columns: vec![column("id", "HUGEINT")],
+        ..CsvOptions::default()
+    };
+
+    let staged = convert_csv(&importer, file, options).unwrap();
+
+    assert_eq!(staged.rows(), 1);
+    assert_eq!(csv_details(&staged).rounded_numbers, 1);
+}
+
+/// The engine detects one format of moments for a file. It never uses that for
+/// a column whose moments have a zone.
+#[test]
+fn the_format_of_one_column_keeps_out_no_row_because_of_another() {
+    let rows = "25/07/2026 10:00:00,2026-07-25T10:00:00Z\n".repeat(3);
+
+    let (last, listed) = last_rows(&format!("a,b\n{rows}"), CsvOptions::default(), 3);
+
+    let expected = r#"["2026-07-25 10:00:00","2026-07-25 10:00:00"]"#;
+    assert_eq!(last, [expected; 3]);
+    assert!(listed.is_empty());
+}
+
+#[test]
+fn a_row_that_is_too_long_is_listed_by_its_start() {
+    for num_before in [3, 20_500] {
+        let rows = "1,a\n".repeat(num_before);
+        let text = format!("id,name\n{rows}2,{}\n3,c\n", "x".repeat(2_000_001));
+
+        let (last, listed) = last_rows(&text, CsvOptions::default(), 2);
+
+        assert_eq!(last, [r#"["1","a"]"#, r#"["3","c"]"#]);
+        let start = format!("2,{}", "x".repeat(9_998));
+        assert_eq!(listed, [["LINE SIZE OVER MAXIMUM".to_owned(), start]]);
+    }
+}
+
+#[test]
+fn a_quote_that_was_chosen_is_doubled_inside_its_cells() {
+    for num_before in [1, 20_500] {
+        let rows = "1,'a'\n".repeat(num_before);
+        let text = format!("id,name\n{rows}2,'it''s'\n3,'say \"hi\" now'\n");
+        let options = CsvOptions {
+            quote: Some("'".into()),
+            ..CsvOptions::default()
+        };
+
+        let (last, listed) = last_rows(&text, options, 2);
+
+        assert_eq!(last, [r#"["2","it's"]"#, r#"["3","say \"hi\" now"]"#]);
+        assert!(listed.is_empty());
+    }
+}
+
+#[test]
+fn a_header_is_found_below_empty_lines_and_with_blanks_around_its_names() {
+    for (text, expected) in [
+        (" id , \"name\" \n1,a\n", ["id", "name"].as_slice()),
+        ("\tid\t,name\n1,a\n", &["\tid\t", "name"]),
+        ("\n\nid\n1\n", &["id"]),
+        ("\n\nid,name\n1,a\n", &["id", "name"]),
+        ("id,,name\n1,a,b\n", &["id", "column1", "name"]),
+    ] {
+        let importer = importer();
+
+        let staged = convert(&importer, admit_csv(&importer, text)).unwrap();
+
+        assert_eq!((staged.rows(), names(&staged)), (1, expected.to_vec()));
+    }
+}
+
+#[test]
+fn an_empty_line_is_a_row_only_in_a_table_with_one_column() {
+    for (text, expected) in [
+        ("a\n1\n\n2\n", [r#"["1"]"#, "[null]", r#"["2"]"#].as_slice()),
+        ("a,b\n1,2\n\n3,4\n", &[r#"["1","2"]"#, r#"["3","4"]"#]),
+    ] {
+        let importer = importer();
+
+        let staged = convert(&importer, admit_csv(&importer, text)).unwrap();
+
+        assert_eq!(lines(&importer, &staged), expected);
+        assert!(listed(&staged).is_empty());
+    }
+}

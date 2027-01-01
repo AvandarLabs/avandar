@@ -1,13 +1,12 @@
-//! Makes sure that the engine gets only UTF-8.
+//! Makes sure that the text of a CSV file is UTF-8.
 //!
-//! The engine looks closely at the start of a file and later drops a row with
-//! an invalid character. Its own way to read UTF-16 refuses some characters and
-//! reads others wrongly. So the whole file is checked, and decoded if needed,
-//! before the engine opens it.
+//! The whole file is checked, and decoded if needed, before anything else reads
+//! it. An invalid character is found wherever it is, and no row gets lost
+//! because of it.
 
 use std::{
     fs::{self, File},
-    io::{self, Read, Seek, SeekFrom, Write},
+    io::{self, Read, Seek, Write},
     path::{Path, PathBuf},
 };
 
@@ -21,9 +20,6 @@ const DECODED_FILE: &str = "decoded.csv";
 
 /// How much of a file is in memory at once.
 const PIECE_BYTES: usize = 64 * 1024;
-
-/// How much of a file each look for a quote reads.
-const PROBE_BYTES: u64 = 64 * 1024;
 
 /// A file that is valid UTF-8 from its first byte to its last. A decoded copy
 /// is deleted with this.
@@ -64,34 +60,9 @@ impl Utf8Text {
         Ok(text)
     }
 
-    pub(super) fn path(&self) -> &Path {
-        &self.path
-    }
-
     /// Opens the text at its first byte.
     pub(super) fn read(&self) -> Result<File, ImportError> {
         File::open(&self.path).map_err(unreadable)
-    }
-
-    /// Looks for a quote at the start and after each quarter of the file, as
-    /// `inferQuoteCharWhenSniffReportsEmpty` does.
-    pub(super) fn has_quote(&self) -> Result<bool, ImportError> {
-        let mut file = self.read()?;
-        let length = file.metadata().map_err(unreadable)?.len();
-        for quarter in 0..4 {
-            let mut probe = Vec::new();
-            file.seek(SeekFrom::Start(length * quarter / 4))
-                .and_then(|_| {
-                    Read::by_ref(&mut file)
-                        .take(PROBE_BYTES)
-                        .read_to_end(&mut probe)
-                })
-                .map_err(unreadable)?;
-            if probe.contains(&b'"') {
-                return Ok(true);
-            }
-        }
-        Ok(false)
     }
 }
 

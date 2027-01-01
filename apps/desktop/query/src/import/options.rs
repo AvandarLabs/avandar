@@ -103,6 +103,13 @@ pub struct CsvDialect {
 pub struct CsvDetails {
     /// In a box, because it is far larger than what other formats have to say.
     pub dialect: Box<CsvDialect>,
+    /// How many whole numbers are too long to be kept exactly in a column with
+    /// decimals, so their last digits can differ from what the file shows. A
+    /// preview counts only the rows that it read.
+    pub rounded_numbers: u64,
+    /// How many rows were kept out, also those that the list has no place for. A
+    /// preview counts only the rows that it read.
+    pub num_rejected_rows: u64,
     /// One entry for each error that kept a row out, up to 1,001 errors, with
     /// the start of the row and its place. `line` and `last_line` are the first
     /// and the last line of the row in the file, counted from one, also where

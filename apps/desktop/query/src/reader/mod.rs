@@ -6,7 +6,8 @@
 
 mod csv;
 mod csv_dialect;
-mod csv_quotes;
+mod csv_rows;
+mod csv_values;
 mod parquet;
 mod utf8_text;
 mod workbook;
@@ -24,7 +25,7 @@ use avandar_query::{
 use duckdb::types::FromSql;
 
 use self::parquet::table_of;
-use crate::engine::{Engine, failure, literal};
+use crate::engine::{Engine, append_failure, failure, literal};
 
 /// How many rows a preview has at most.
 const PREVIEW_ROWS: u32 = 200;
@@ -119,14 +120,8 @@ impl Reader<'_> {
     /// Writes every row of `select` to [`STAGED_FILE`]. Nothing of the chosen
     /// file gets there but its rows, the names and the types of its columns.
     fn stage(&self, select: &str) -> Result<(), Failure> {
-        self.stage_with(select, "")
-    }
-
-    /// Does the same as [`Reader::stage`]. `options` follow the ones that every
-    /// format has, for example `, PRESERVE_ORDER false`.
-    fn stage_with(&self, select: &str, options: &str) -> Result<(), Failure> {
         let num_columns = self.count_columns(select)?;
-        self.write(select, &self.staged_file(), num_columns, options)
+        self.write(select, &self.staged_file(), num_columns)
     }
 
     /// Writes a part of a table with `num_columns` columns to a file of its own
@@ -139,7 +134,7 @@ impl Reader<'_> {
     ) -> Result<(), Failure> {
         let name = format!("part-{}.parquet", parts.len());
         let part = self.engine.scratch().join(name);
-        self.write(select, &part, num_columns, "")?;
+        self.write(select, &part, num_columns)?;
         parts.push(part);
         Ok(())
     }
@@ -156,16 +151,10 @@ impl Reader<'_> {
     }
 
     /// Writes rows of a table with `num_columns` columns to a Parquet file.
-    fn write(
-        &self,
-        select: &str,
-        path: &Path,
-        num_columns: u64,
-        options: &str,
-    ) -> Result<(), Failure> {
+    fn write(&self, select: &str, path: &Path, num_columns: u64) -> Result<(), Failure> {
         self.execute(&format!(
             "COPY ({select}) TO {} \
-             (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE {}{options})",
+             (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE {})",
             literal(&path.to_string_lossy()),
             group_rows(num_columns)
         ))
@@ -249,6 +238,11 @@ fn group_rows(num_columns: u64) -> u64 {
     let rows = GROUP_CELLS / num_columns.max(1);
     // The engine handles this many rows at once.
     (rows - rows % LEAST_GROUP_ROWS).clamp(LEAST_GROUP_ROWS, MOST_GROUP_ROWS)
+}
+
+/// Says why the engine did not keep a row in a temporary table.
+fn not_kept(error: duckdb::Error) -> ImportError {
+    append_failure(error).into()
 }
 
 /// How the engine's messages start when a file cannot be written, when access

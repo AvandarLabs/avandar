@@ -14,10 +14,7 @@ use super::{
     sheet_cells::{Cell, SheetCells, Value},
     sheet_table::{SheetTable, TableColumn},
 };
-use crate::{
-    engine::append_failure,
-    reader::{Failure, Reader, group_rows},
-};
+use crate::reader::{Failure, Reader, group_rows, not_kept};
 
 /// The temporary table that has the rows of one part before they are written.
 const ROWS_TABLE: &str = "import_rows";
@@ -108,10 +105,6 @@ impl<'a> TableRows<'a> {
             None => self.cells.next(),
         }
     }
-}
-
-fn not_kept(error: duckdb::Error) -> ImportError {
-    append_failure(error).into()
 }
 
 fn create_table(reader: &Reader<'_>, columns: &[TableColumn], name: &str) -> Result<(), Failure> {

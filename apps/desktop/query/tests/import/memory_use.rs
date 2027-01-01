@@ -60,7 +60,8 @@ fn a_large_csv_is_imported_in_bounded_memory() {
 
     let (staged, usage) = import_and_report("CSV", &importer, &path, num_rows);
 
-    // More means that the engine keeps the whole file before it writes.
+    // The parts lie beside the result until it is written. More means that the
+    // texts of the file lie there too.
     let most_scratch = staged.length() / MEBIBYTE + 256;
     assert!(usage.peak_scratch_mebibytes < most_scratch);
 }

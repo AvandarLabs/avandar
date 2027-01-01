@@ -21,9 +21,9 @@ fn both_with(
     ]
 }
 
-/// The file is searched for quotes in four places, and these lie elsewhere.
+/// The rows that the engine looks at have no quote.
 #[test]
-fn quotes_that_no_search_finds_still_hold_their_cells_together() {
+fn quotes_far_below_the_first_rows_still_hold_their_cells_together() {
     const ROWS: usize = 120_000;
     const PLACE: usize = 55_000;
     let importer = importer();
@@ -54,7 +54,8 @@ fn a_broken_quotation_mark_refuses_the_file_and_names_its_line() {
     for broken in [
         "\"abc".to_owned(),
         "\"he said \"hi\" there\"".to_owned(),
-        // The engine cuts one of these two inside a character.
+        // These two differ by one byte, so any cut of them falls inside a
+        // character of one.
         format!("\"a \"b\" {long}\""),
         format!("\"ax \"b\" {long}\""),
     ] {
@@ -68,7 +69,7 @@ fn a_broken_quotation_mark_refuses_the_file_and_names_its_line() {
     importer.assert_nothing_left();
 }
 
-/// The engine then finds no row at all, and does not detect the options again.
+/// The engine then gets only the rows before it, or none at all.
 #[test]
 fn a_broken_quotation_mark_at_the_start_of_a_file_names_its_line_too() {
     let importer = importer();
@@ -107,38 +108,23 @@ fn a_cell_with_two_quoted_parts_refuses_the_file() {
     importer.assert_nothing_left();
 }
 
-/// The engine leaves out the rows above the table and the header in its own
-/// way. At a fault there it goes on at its next buffer, after 32,000,000 bytes.
+/// The engine would leave out these rows in its own way, and go on after the
+/// next 32,000,000 bytes.
 #[test]
 fn a_fault_above_the_table_costs_no_row_in_silence() {
     let importer = importer();
     let small = "1,a\n".repeat(500);
     let large = long_row().repeat(330_000);
-    let skip = |skip_rows| CsvOptions {
-        skip_rows,
-        ..CsvOptions::default()
-    };
-    let line_1 = ImportError::BrokenLine { line: 1 };
-    for (above, rows, skip_rows, expected) in [
-        ("\"x\"y\n", &small, Some(1), line_1),
-        ("\"x\"y\n", &large, Some(1), line_1),
-        // The engine finds this title itself.
-        ("\"Clinic \"North\" report\"\n", &small, None, line_1),
-        ("\"Clinic \"North\" report\"\n", &large, None, line_1),
-        ("\"Clinic\n", &large, None, line_1),
-        // Line 2 does not end like the rows.
-        ("a\nreport\r\n", &large, Some(2), ImportError::BrokenFile),
-    ] {
-        let file = admit_csv(&importer, format!("{above}id,name\n{rows}"));
+    for above in ["\"x\"y\n", "\"Clinic \"North\" report\"\n", "\"Clinic\n"] {
+        for rows in [&small, &large] {
+            let file = admit_csv(&importer, format!("{above}id,name\n{rows}"));
 
-        let result = convert_csv(&importer, file, skip(skip_rows));
+            let result = convert(&importer, file);
 
-        assert_eq!(
-            result.err(),
-            Some(expected),
-            "{above:?}, {} bytes",
-            rows.len()
-        );
+            let expected = ImportError::BrokenLine { line: 1 };
+            let num_bytes = rows.len();
+            assert_eq!(result.err(), Some(expected), "{above:?}, {num_bytes} bytes");
+        }
     }
     importer.assert_nothing_left();
 }
@@ -147,71 +133,54 @@ fn a_fault_above_the_table_costs_no_row_in_silence() {
 #[test]
 fn a_fault_above_the_table_is_not_blamed_on_the_options() {
     let importer = importer();
-    let skip = |skip_rows| CsvOptions {
-        skip_rows: Some(skip_rows),
-        ..CsvOptions::default()
-    };
-    let line_1 = ImportError::BrokenLine { line: 1 };
-    for (above, num_rows, skip_rows, expected) in [
-        ("\"Clinic\n", 500, 1, line_1),
-        ("a\nreport\r\n", 500, 2, ImportError::BrokenFile),
-        ("a\nreport\r\n", 30_000, 2, ImportError::BrokenFile),
-    ] {
-        let rows = "1,a\n".repeat(num_rows);
-        let file = admit_csv(&importer, format!("{above}id,name\n{rows}"));
-
-        let results = both_with(&importer, file, skip(skip_rows));
-
-        assert_eq!(results, [Err(expected); 2], "{above:?}, {num_rows} rows");
-    }
-    importer.assert_nothing_left();
-}
-
-#[test]
-fn a_second_kind_of_line_end_in_a_late_row_is_not_blamed_on_the_options() {
-    let importer = importer();
-    let rows = "1,a\n".repeat(30_000);
-    let file = admit_csv(&importer, format!("t\nid,name\n{rows}1,b\r\n"));
+    let rows = "1,a\n".repeat(500);
+    let file = admit_csv(&importer, format!("\"Clinic\nid,name\n{rows}"));
     let options = CsvOptions {
-        skip_rows: Some(1),
-        ..CsvOptions::default()
-    };
-
-    let result = convert_csv(&importer, file, options);
-
-    assert_eq!(result.err(), Some(ImportError::BrokenFile));
-}
-
-/// The engine detects the options from these rows, and at such a line it says
-/// only that nothing fits them.
-#[test]
-fn a_second_kind_of_line_end_in_an_early_row_is_not_blamed_on_the_options() {
-    let importer = importer();
-    let rows = "1,a\n".repeat(100);
-    let file = admit_csv(&importer, format!("t\nid,name\n{rows}1,b\r\n{rows}"));
-    let options = CsvOptions {
-        skip_rows: Some(1),
+        delimiter: Some(",".into()),
         ..CsvOptions::default()
     };
 
     let results = both_with(&importer, file, options);
 
-    assert_eq!(results, [Err(ImportError::BrokenFile); 2]);
+    assert_eq!(results, [Err(ImportError::BrokenLine { line: 1 }); 2]);
     importer.assert_nothing_left();
 }
 
-/// With a wrong mark, the line ends inside the cells look like those of rows,
-/// and they are of another kind.
+/// The engine looks only at the first rows, so it sees one of the two lines.
 #[test]
-fn a_wrong_mark_is_the_reason_also_when_cells_have_line_ends() {
+fn a_second_kind_of_line_end_costs_no_row_wherever_it_is() {
+    let importer = importer();
+    for (num_before, num_after) in [(30_000, 0), (100, 100)] {
+        let rows = |num_rows| "1,a\n".repeat(num_rows);
+        let (before, after) = (rows(num_before), rows(num_after));
+        let file = admit_csv(&importer, format!("t\nid,name\n{before}1,b\r\n{after}"));
+        let options = CsvOptions {
+            skip_rows: Some(1),
+            ..CsvOptions::default()
+        };
+
+        let results = both_with(&importer, file, options.clone());
+        let staged = convert_csv(&importer, file, options).unwrap();
+
+        assert_eq!(results, [Ok(()); 2], "{num_before} rows before it");
+        let lines = lines(&importer, &staged);
+        assert_eq!(lines.len(), num_before + 1 + num_after);
+        assert_eq!(lines[num_before], r#"["1","b"]"#);
+    }
+}
+
+/// With a wrong mark, the line ends inside the cells are those of rows. With a
+/// wrong delimiter each of these rows is one cell, as in any other file.
+#[test]
+fn a_wrong_mark_is_never_called_a_damaged_file() {
     let importer = importer();
     let refused = Err(ImportError::InvalidOptions);
     for (delimiter, chosen_delimiter, chosen_quote, expected) in [
         (";", ";", None, Ok(())),
-        (",", ";", None, refused),
-        (";", ",", None, refused),
-        (",", ";", Some("\""), refused),
-        (";", ",", Some("\""), refused),
+        (",", ";", None, Ok(())),
+        (";", ",", None, Ok(())),
+        (",", ";", Some("\""), Ok(())),
+        (";", ",", Some("\""), Ok(())),
         (",", ",", Some("'"), refused),
         (";", ";", Some("'"), refused),
     ] {
@@ -248,10 +217,9 @@ fn quoted_cells_that_the_chosen_delimiter_does_not_divide_name_their_line() {
     importer.assert_nothing_left();
 }
 
-/// Two of three columns keep no row in a strict attempt, so a relaxed one
-/// follows. It would take all lines between the two quotes for one cell.
+/// Each row has one cell more than the columns that were chosen.
 #[test]
-fn a_relaxed_attempt_refuses_a_broken_quotation_mark_too() {
+fn a_broken_quotation_mark_is_the_reason_also_when_no_row_fits() {
     let importer = importer();
     let rows = "1,a,b\n".repeat(20_500);
     let text = format!("id,name,x\n{rows}1,\"he said \"hi\",b\n{rows}1,\"a, b\",b\n");

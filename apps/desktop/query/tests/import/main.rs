@@ -5,6 +5,7 @@
 mod common;
 mod csv;
 mod csv_quotes;
+mod csv_rows;
 mod helper;
 mod jobs;
 #[cfg(target_os = "macos")]

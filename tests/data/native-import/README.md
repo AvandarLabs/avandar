@@ -47,18 +47,22 @@ that it is right, not because a test reports it.
 
 Broken and oversized workbooks are not here. The Rust tests build them.
 
-Three differences between the apps need files that are too large for the
+Four differences between the apps need files that are too large for the
 repository, so `expected.json` does not have them:
 
 - The engine reads a CSV above 8,000,000 bytes in parts, and guesses where a row
   starts. When a quoted cell with line ends lies across two parts, the web can
-  lose valid rows and invent others without a word. The desktop reads each CSV in
-  one part and keeps every row. A test in
+  lose valid rows and invent others without a word. The desktop divides the file
+  into rows itself and keeps every row. A test in
   `apps/desktop/query/tests/import/csv_quotes.rs` builds such a file.
 - When a CSV above 32,000,000 bytes has a broken quotation mark or a second kind
   of line end above its table, the web loses every row up to the next 32,000,000
-  bytes without a word. The desktop refuses the file. A test in the same file
-  builds one for each.
+  bytes without a word. The desktop keeps every row. It refuses the file for a
+  broken quotation mark in a line that nobody skipped. Tests in
+  `apps/desktop/query/tests/import/csv_quotes.rs` build such files.
+- The web can change or lose a cell that lies across a multiple of 32,000,000
+  bytes. The desktop does not. A test in
+  `apps/desktop/query/tests/import/csv_rows.rs` builds such a file.
 - The web refuses a workbook file above 200 MiB and a table above 20 million
   cells. The desktop has no limit for the file. It reads a workbook that unpacks
   to 4 GiB at most, and a table of up to 100 million cells.

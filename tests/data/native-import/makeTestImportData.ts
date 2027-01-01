@@ -134,6 +134,19 @@ const CSV_FILES: Readonly<Record<string, string | Buffer>> = {
   }),
   "two-quoted-parts": 'id,name\n1,a\n2,"b" "c"\n3,d\n',
   "blank-cell-before-comment": "id,name\n1,a\n2, # note\n3,b\n",
+  "comment-mark-in-cells": [
+    "id,address",
+    ...Array.from({ length: 30 }, (_, index) => {
+      return `${index + 1},Apt #${index + 1}`;
+    }),
+    "#31,Main St",
+    "",
+  ].join("\n"),
+  "notes-below-the-table":
+    "id,name,score\n1,a,5\n2,b,6\n3,c,7\n# source: survey\n",
+  "header-with-line-break":
+    'Timestamp,"Name\n(first and last)"\r\n10,x\r\n11,y\r\n',
+  "mixed-line-ends": "id,name\r\n1,a\n2,b\r\n3,c\n",
   tabs: "name\tcity\nAna\tQuito, Ecuador\nLuz\t\n",
   moments: [
     "at,day,clock",

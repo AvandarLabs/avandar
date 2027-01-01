@@ -46,7 +46,8 @@ pub enum ImportError {
     #[error("the file has no rows")]
     NoRows,
     /// The content of the file is damaged or is not in the format that its
-    /// extension names, or the result of the import is not usable.
+    /// extension names, or the result of the import is not usable. For a CSV
+    /// file it means that no table was found in it.
     #[error("the file is damaged")]
     BrokenFile,
     /// A cell of a CSV file has a quotation mark that is never closed or that is

@@ -181,7 +181,13 @@ fn a_line_that_is_no_row_is_reported_with_its_number_and_its_reason() {
             ["20503", "", "TOO MANY COLUMNS", "4,5,6"],
         ]
     );
-    assert_eq!(shown(&wrong_types), [["20503", "amount", "CAST", "none"]]);
+    assert_eq!(
+        shown(&wrong_types),
+        [
+            ["20502", "amount", "CAST", "2.5"],
+            ["20503", "amount", "CAST", "none"],
+        ]
+    );
     assert!(none.is_empty());
     assert!(
         !names.iter().any(|name| name == "error_message"),
@@ -206,10 +212,10 @@ fn a_line_with_two_wrong_cells_is_reported_twice_with_the_same_number() {
     assert_eq!(lines, ["20502", "20502"]);
 }
 
-/// The engine cannot keep a rejected line that it cuts inside a character. That
-/// is never the fault of what the person chose.
+/// The two cells differ by one byte, so any cut of them falls inside a character
+/// of one.
 #[test]
-fn a_line_that_the_engine_cuts_inside_a_character_is_not_blamed_on_the_options() {
+fn a_long_cell_of_the_wrong_type_is_listed() {
     let importer = importer();
     let rows = "1\n".repeat(20_500);
     let options = CsvOptions {
@@ -220,10 +226,11 @@ fn a_line_that_the_engine_cuts_inside_a_character_is_not_blamed_on_the_options()
     let results = ["", "x"].map(|start| {
         let cell = format!("{start}{}", "é".repeat(6_000));
         let file = admit_csv(&importer, format!("amount\n{rows}{cell}\n"));
-        convert_csv(&importer, file, options.clone()).map(|staged| staged.rows())
+        convert_csv(&importer, file, options.clone())
+            .map(|staged| (staged.rows(), csv_details(&staged).num_rejected_rows))
     });
 
-    assert_eq!(results, [Ok(20_500), Err(ImportError::BrokenFile)]);
+    assert_eq!(results, [Ok((20_500, 1)); 2]);
 }
 
 #[test]
@@ -269,6 +276,11 @@ fn a_file_may_have_as_many_columns_as_the_limit_and_no_more() {
             "a,b,c,d,e,f\n1,2,3,4,5,6\n",
             Err(ImportError::ColumnLimit { columns: 6 }),
         ),
+        // The engine detects nothing before the note is left out.
+        (
+            "a,b,c,d,e,f\n1,2,3,4,5,6\n1,2,3,4,5,6\n# note\n",
+            Err(ImportError::ColumnLimit { columns: 6 }),
+        ),
     ] {
         let file = admit_csv(&importer, contents);
 
@@ -277,7 +289,7 @@ fn a_file_may_have_as_many_columns_as_the_limit_and_no_more() {
 }
 
 #[test]
-fn a_row_that_the_engine_drops_before_a_comment_refuses_the_file() {
+fn a_blank_cell_before_a_comment_keeps_its_row() {
     let importer = importer();
     let rows = "1,a\n".repeat(20_500);
     let options = CsvOptions {
@@ -288,9 +300,11 @@ fn a_row_that_the_engine_drops_before_a_comment_refuses_the_file() {
         let text = format!("id,name\n{rows}2,{spaces}# note\n3,b\n");
         let file = admit_csv(&importer, text);
 
-        let result = convert_csv(&importer, file, options.clone());
+        let staged = convert_csv(&importer, file, options.clone()).unwrap();
 
-        assert_eq!(result.err(), Some(ImportError::BrokenFile), "{spaces:?}");
+        assert_eq!(staged.rows(), 20_502, "{spaces:?}");
+        let row = &lines(&importer, &staged)[20_500];
+        assert_eq!(row, &format!(r#"["2","{spaces}"]"#));
     }
 }
 
@@ -379,6 +393,13 @@ fn options_that_the_engine_refuses_are_named_as_the_reason() {
             },
         ),
         (
+            "a delimiter that is a line end",
+            CsvOptions {
+                delimiter: some("\n"),
+                ..default()
+            },
+        ),
+        (
             "a date format",
             CsvOptions {
                 date_format: some("%Q"),
@@ -396,6 +417,13 @@ fn options_that_the_engine_refuses_are_named_as_the_reason() {
             "a column name with a zero byte",
             CsvOptions {
                 columns: vec![column("i\0d", "BIGINT"), column("name", "VARCHAR")],
+                ..default()
+            },
+        ),
+        (
+            "two columns with one name",
+            CsvOptions {
+                columns: vec![column("id", "BIGINT"), column("ID", "VARCHAR")],
                 ..default()
             },
         ),
