@@ -1,6 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
 import { CanvasDrawer } from "@/components/CanvasDrawer/CanvasDrawer";
@@ -8,14 +7,17 @@ import { ClusterFeatureTable } from "@/views/GisApp/panels/FeatureInspector/Clus
 import { PAINT_PROPERTY_NAMES } from "@/views/GisApp/panels/FeatureInspector/FeatureInspector.constants";
 import { FeatureInspectorHeader } from "@/views/GisApp/panels/FeatureInspector/FeatureInspectorHeader/FeatureInspectorHeader";
 import { FeatureInspectorSingleView } from "@/views/GisApp/panels/FeatureInspector/FeatureInspectorSingleView";
+import {
+  getHiddenColumnNames,
+  getPlaceIdNamesFromLayer,
+  NO_PLACES_DATASETS,
+} from "@/views/GisApp/panels/FeatureInspector/hiddenColumnNames";
+import { PointResultsTables } from "@/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsTables";
 import { useSeenCategoryValueNames } from "@/views/GisApp/panels/FeatureInspector/useSeenCategoryValueNames";
 import { getPlacesLayerDatasetId } from "@/views/GisApp/places/getPlacesLayerDatasetId/getPlacesLayerDatasetId";
-import {
-  getPlaceIdColumnsFromLayer,
-  PLACE_ID_COLUMN_NAME,
-} from "@/views/GisApp/places/withPlaceIdColumn/withPlaceIdColumn";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import { PLACE_ID_COLUMN_NAME } from "@/views/GisApp/places/withPlaceIdColumn/withPlaceIdColumn";
 import type { ClusterSelection } from "@/views/GisApp/MapCanvas/MapInstanceHelpers/MapInstanceHelpers";
+import type { PointResults } from "@/views/GisApp/useFeatureInspector";
 import type {
   PlaceFeatureActionHandlers,
   PlaceFeatureTarget,
@@ -25,7 +27,6 @@ import type { ReactNode, RefObject } from "react";
 
 const FEATURE_DRAWER_REGION_ID = "gis-feature-drawer-region";
 const FEATURE_DRAWER_TITLE_ID = "gis-feature-drawer-title";
-const NO_PLACES_DATASETS: ReadonlySet<Dataset.Id> = new Set();
 
 type Props = {
   opened: boolean;
@@ -38,11 +39,14 @@ type Props = {
   /** Opens the single-feature view for one row of the cluster table. */
   onRowClick: (feature: GeoJSON.Feature) => void;
 
-  /** Returns from a drilled-into feature to its originating cluster table. */
+  /** Returns from a drilled-into feature to its originating table. */
   onBackToTable: () => void;
 
   /** The layer the feature or cluster came from, source of its popup config. */
   layer: MapLayer.T | undefined;
+
+  /** The points sharing a click, kept while one of them is open. */
+  pointResults?: PointResults;
 
   /** Per layer, the property that holds a category its query computed. */
   categoryValueNames: ReadonlyMap<MapLayer.Id, string>;
@@ -129,18 +133,6 @@ function _filterPopupProperties(
   );
 }
 
-/** Every name a places layer gives its internal `place_id`. */
-function _getPlaceIdNames(layer: MapLayer.T): readonly string[] {
-  return [
-    ...new Set([
-      PLACE_ID_COLUMN_NAME,
-      ...getPlaceIdColumnsFromLayer(layer).map(
-        QueryColumn.getDerivedColumnName,
-      ),
-    ]),
-  ];
-}
-
 /**
  * The clicked place and the fields it shows. A place's `place_id` only
  * identifies the row for Edit, Move, and Delete, so it is never shown under
@@ -173,7 +165,7 @@ function _getPlaceView(
     return { placeTarget: undefined, visibleProperties };
   }
   const placeId = properties[PLACE_ID_COLUMN_NAME];
-  const placeIdNames = _getPlaceIdNames(layer);
+  const placeIdNames = getPlaceIdNamesFromLayer(layer);
   return {
     placeTarget:
       typeof placeId === "string" ? { datasetId, placeId } : undefined,
@@ -186,62 +178,89 @@ function _getPlaceView(
 }
 
 /**
- * The names a cluster's table must leave out: a place's `place_id` and any
- * category value a query computed. `undefined` when there are none.
+ * The open feature's fields, the columns a cluster's table leaves out, and
+ * the category names the grouped tables must hide.
  */
-function _getHiddenClusterColumns({
-  layer,
-  placeActions,
-  seenCategoryNames,
-}: Readonly<{
-  layer: MapLayer.T | undefined;
-  placeActions?: PlaceFeatureActionHandlers;
-  seenCategoryNames: ReadonlySet<string>;
-}>): readonly string[] | undefined {
-  const datasetId = getPlacesLayerDatasetId(
-    layer,
-    placeActions?.placesDatasetIds ?? NO_PLACES_DATASETS,
-  );
-  const hiddenNames = [
-    ...(layer && datasetId ? _getPlaceIdNames(layer) : []),
-    ...seenCategoryNames,
-  ];
-  return hiddenNames.length > 0 ? hiddenNames : undefined;
-}
-
-/** The open feature's fields, and the columns a cluster's table leaves out. */
 function useInspectorFields(props: Readonly<Props>): ReturnType<
   typeof _getPlaceView
 > & {
   properties: Record<string, unknown>;
   hiddenColumnNames: readonly string[] | undefined;
+  seenCategoryNames: ReadonlySet<string>;
 } {
   const seenCategoryNames = useSeenCategoryValueNames(props.categoryValueNames);
   const properties: Record<string, unknown> = props.feature?.properties ?? {};
   return {
     ..._getPlaceView({ ...props, properties, seenCategoryNames }),
     properties,
-    hiddenColumnNames: _getHiddenClusterColumns({
-      ...props,
-      seenCategoryNames,
-    }),
+    seenCategoryNames,
+    hiddenColumnNames: getHiddenColumnNames({ ...props, seenCategoryNames }),
   };
 }
 
+/** The drawer's body: a cluster table, grouped tables, or one feature. */
+function InspectorContent(props: Readonly<Props>): ReactNode {
+  const { feature, cluster, pointResults } = props;
+  const fields = useInspectorFields(props);
+  if (feature === undefined && cluster !== undefined) {
+    return (
+      <ClusterFeatureTable
+        cluster={cluster}
+        layer={props.layer}
+        mapRef={props.mapRef}
+        onRowClick={props.onRowClick}
+        hiddenColumnNames={fields.hiddenColumnNames}
+      />
+    );
+  }
+  if (feature === undefined && pointResults !== undefined) {
+    return (
+      <PointResultsTables
+        results={pointResults}
+        placeActions={props.placeActions}
+        seenCategoryNames={fields.seenCategoryNames}
+      />
+    );
+  }
+  const hasTable = cluster !== undefined || pointResults !== undefined;
+  return (
+    <FeatureInspectorSingleView
+      showBackToTable={hasTable && feature !== undefined}
+      onBackToTable={props.onBackToTable}
+      onBackToList={props.onBackToList}
+      visibleProperties={fields.visibleProperties}
+      properties={fields.properties}
+      action={props.layer?.popup?.action}
+      placeTarget={fields.placeTarget}
+      placeActions={props.placeActions}
+    />
+  );
+}
+
+/** The drawer's heading for whatever it currently shows. */
+function useInspectorTitle(props: Readonly<Props>): string {
+  const { feature, cluster, pointResults } = props;
+  const { t } = useLingui();
+  if (feature === undefined && cluster !== undefined) {
+    return t`Features in cluster (${cluster.pointCount})`;
+  }
+  if (feature === undefined && pointResults !== undefined) {
+    const total = pointResults.groups.reduce((sum, group) => {
+      return sum + group.features.length;
+    }, 0);
+    return t`Points here (${total})`;
+  }
+  return t`Feature`;
+}
+
 /**
- * Shows a cluster's member features as a table, or one selected feature's
- * fields. A feature reached by drilling into the table can return to it, and
- * one opened over a feature list can return to the list.
+ * Shows the drawer under the map for what a click found: a cluster's member
+ * features, the points sharing a spot, or one feature's fields. A feature
+ * reached from either table can return to it, and one opened over a feature
+ * list can return to the list.
  */
 export function FeatureInspector(props: Readonly<Props>): ReactNode {
-  const { feature, cluster, layer, placeActions } = props;
-  const { t } = useLingui();
-  const fields = useInspectorFields(props);
-  const showTable = cluster !== undefined && feature === undefined;
-  const title = showTable
-    ? t`Features in cluster (${cluster.pointCount})`
-    : t`Feature`;
-
+  const title = useInspectorTitle(props);
   return (
     <CanvasDrawer opened={props.opened} canvasRef={props.canvasRef}>
       <CanvasDrawer.ResizeHandle />
@@ -252,26 +271,7 @@ export function FeatureInspector(props: Readonly<Props>): ReactNode {
             titleId={FEATURE_DRAWER_TITLE_ID}
             title={title}
           />
-          {showTable && cluster ? (
-            <ClusterFeatureTable
-              cluster={cluster}
-              layer={layer}
-              mapRef={props.mapRef}
-              onRowClick={props.onRowClick}
-              hiddenColumnNames={fields.hiddenColumnNames}
-            />
-          ) : (
-            <FeatureInspectorSingleView
-              showBackToTable={cluster !== undefined && feature !== undefined}
-              onBackToTable={props.onBackToTable}
-              onBackToList={props.onBackToList}
-              visibleProperties={fields.visibleProperties}
-              properties={fields.properties}
-              action={layer?.popup?.action}
-              placeTarget={fields.placeTarget}
-              placeActions={placeActions}
-            />
-          )}
+          <InspectorContent {...props} />
         </div>
       </CanvasDrawer.Body>
     </CanvasDrawer>

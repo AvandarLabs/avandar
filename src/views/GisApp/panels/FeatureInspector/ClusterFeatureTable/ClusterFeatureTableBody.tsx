@@ -17,7 +17,20 @@ type Props = {
   hiddenColumnNames?: readonly string[];
 };
 
-/** A resolved page of cluster leaves, rendered as clickable table rows. */
+/**
+ * A row's React key. The type keeps the number 1 apart from the string "1",
+ * and a feature without an ID is told apart by its place on the page.
+ */
+function _getRowKey({
+  leaf,
+  rowIndex,
+}: Readonly<{ leaf: GeoJSON.Feature; rowIndex: number }>): string {
+  return leaf.id === undefined
+    ? `anonymous:${rowIndex}`
+    : `${typeof leaf.id}:${leaf.id}`;
+}
+
+/** One resolved page of point features, rendered as clickable table rows. */
 export function ClusterFeatureTableBody(props: Readonly<Props>): ReactNode {
   const { leaves, layer, page, totalPages, onPageChange, onRowClick } = props;
   const columns = getClusterTableColumns({
@@ -39,10 +52,10 @@ export function ClusterFeatureTableBody(props: Readonly<Props>): ReactNode {
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {leaves.map((leaf) => {
+            {leaves.map((leaf, rowIndex) => {
               return (
                 <ClusterFeatureTableRow
-                  key={String(leaf.id)}
+                  key={_getRowKey({ leaf, rowIndex })}
                   leaf={leaf}
                   columns={columns}
                   onRowClick={onRowClick}
