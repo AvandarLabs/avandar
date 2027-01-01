@@ -154,7 +154,8 @@ datasource dropdown, and a `FROM "<uuid>"` "table does not exist". Use
 test a cold reload.
 
 A restored snapshot is not merely old, it is treated as **fresh**: the entry
-keeps the `dataUpdatedAt` it was written with, and the default `staleTime` in
+keeps the `dataUpdatedAt` it was written with (only dataset rows lose it, see
+`src/lib/datasetLocations/expireRestoredRows/`), and the default `staleTime` in
 `src/config/AvaQueryClient.ts` keeps it valid for that whole window, so
 `refetchOnMount: true` does not refetch it. Nothing inside a test can recover
 from that state: not a retry loop, not another reload, not a raised timeout.

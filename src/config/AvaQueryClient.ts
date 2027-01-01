@@ -48,8 +48,14 @@ export const AvaQueryClient = new QueryClient({
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
 
-      // Still fetch on mount if the query is stale or absent.
-      refetchOnMount: true,
+      // Still fetch on mount if the query is stale or absent. An answer read
+      // at an unknown time (`updatedAt: 0`) is read again online even by a
+      // query that never goes stale, since its age says nothing about it.
+      refetchOnMount: (query) => {
+        return query.state.dataUpdatedAt === 0 && getIsOnline()
+          ? "always"
+          : true;
+      },
 
       // Online: 6 minutes (the prior baseline). Offline: never stale, so
       // React Query serves the persisted cache and does not try to refetch.

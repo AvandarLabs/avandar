@@ -245,6 +245,10 @@ has.
   page remembers a run started from its menu, per person and for the life of
   the tab, and renders `FindLocationsRunWatcher`, which calls
   `invalidateLocatedDatasetQueries` when the run ends.
+- **After a reload.** The browser saves query results and restores them, and
+  rows saved during a run have blank locations. `expireRestoredRows` marks the
+  restored rows, summaries and map rows as out of date, so the next view that
+  shows them online reads them again. Offline they are shown as saved.
 - **Privacy.** Queries whose results hold addresses set
   `meta: { persist: false }`, and the preview and the start keep them in
   component state. No log line carries an address.

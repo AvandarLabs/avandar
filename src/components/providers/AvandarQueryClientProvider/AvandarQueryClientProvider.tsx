@@ -4,6 +4,7 @@ import {
   queryPersister,
 } from "@/components/providers/AvandarQueryClientProvider/queryPersister/queryPersister";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { expireRestoredRows } from "@/lib/datasetLocations/expireRestoredRows/expireRestoredRows";
 import type { User } from "$/models/User/User";
 import type { ReactNode } from "react";
 
@@ -29,8 +30,9 @@ type Props = {
 
 /**
  * Wires `AvaQueryClient` into `PersistQueryClientProvider` with the
- * Avandar persistence policy: IndexedDB-backed persister, 7-day max
- * age, per-user buster, and dehydration only of successful queries.
+ * Avandar persistence policy: IndexedDB-backed persister, 14-day max
+ * age, per-user buster, dehydration only of successful queries, and restored
+ * rows that are read again online.
  */
 export function AvandarQueryClientProvider({
   userId,
@@ -39,6 +41,10 @@ export function AvandarQueryClientProvider({
   return (
     <PersistQueryClientProvider
       client={AvaQueryClient}
+      onSuccess={() => {
+        // Runs once the saved cache is restored, before any view reads it.
+        expireRestoredRows(AvaQueryClient);
+      }}
       persistOptions={{
         persister: queryPersister,
         maxAge: PERSIST_MAX_AGE_MS,
