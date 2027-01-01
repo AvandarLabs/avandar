@@ -1,5 +1,9 @@
 import { prop } from "@avandar/utils";
 import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
+import {
+  LocationReadScope,
+  LocationReadScopeError,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
@@ -108,7 +112,8 @@ function _getRequiredOutputNamesForBinding(
 /**
  * Reads saved location settings rows for the given datasets in the workspace.
  * Read fresh, not from the query cache: publishing writes what visitors see
- * until the next publish.
+ * until the next publish. Settings the server refuses also end location
+ * access, and settings read while access changed are withheld.
  *
  * Called by `preparePublishSnapshot` to mark located datasets as needing
  * workspace-query snapshots and to resolve their required output column IDs.
@@ -120,12 +125,24 @@ export async function getLocatedDatasetBindings(
   if (uniqueDatasetIds.length === 0) {
     return [];
   }
-  return await DatasetGeocodingBindingClient.getAll({
-    where: {
-      dataset_id: { in: uniqueDatasetIds },
-      workspace_id: { eq: options.workspaceId },
+  const isScopeCurrent =
+    LocationReadScope.captureCurrentCheck(uniqueDatasetIds);
+  const bindings = await LocationReadScope.runRefusableRead({
+    datasetIds: uniqueDatasetIds,
+    isScopeCurrent,
+    read: () => {
+      return DatasetGeocodingBindingClient.getAll({
+        where: {
+          dataset_id: { in: uniqueDatasetIds },
+          workspace_id: { eq: options.workspaceId },
+        },
+      });
     },
   });
+  if (!isScopeCurrent()) {
+    throw new LocationReadScopeError("dataset-epoch-mismatch");
+  }
+  return bindings;
 }
 
 /**

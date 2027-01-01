@@ -75,6 +75,8 @@ async function _loadReconcilableColumns(datasetId: DatasetId): Promise<
       await import("@/clients/datasets/DatasetColumnClient");
     const { DatasetGeocodingBindingClient } =
       await import("@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient");
+    const { LocationReadScope } =
+      await import("@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope");
 
     const existingDataset = await DatasetClient.getOne({
       where: { id: { eq: datasetId } },
@@ -86,7 +88,12 @@ async function _loadReconcilableColumns(datasetId: DatasetId): Promise<
       DatasetColumnClient.getAll({
         where: { dataset_id: { eq: datasetId } },
       }),
-      DatasetGeocodingBindingClient.getByDatasetId({ datasetId }),
+      LocationReadScope.runRefusableRead({
+        datasetIds: [datasetId],
+        read: () => {
+          return DatasetGeocodingBindingClient.getByDatasetId({ datasetId });
+        },
+      }),
     ]);
     if (!existingColumns || existingColumns.length === 0) {
       return undefined;
