@@ -42,13 +42,18 @@ async function _getDraft(
     throw new Error("The editor's account is no longer signed in");
   }
   assertRequestAccount(request);
-  const { data } = await request.db
+  const query = request.db
     .from("data_pages__drafts")
     .select(includePageType ? `${DRAFT_COLUMNS}, data_pages(page_type)` : DRAFT_COLUMNS)
     .eq("data_page_id", dataPageId)
     .maybeSingle()
-    .setHeader("Authorization", `Bearer ${request.accessToken}`)
-    .throwOnError();
+    .setHeader("Authorization", `Bearer ${request.accessToken}`);
+  // Workbox already waits for the network. Let a cache miss reach the editor
+  // promptly, where it can use the earlier account-scoped projection offline.
+  if (includePageType) {
+    query.retry(false);
+  }
+  const { data } = await query.throwOnError();
   assertRequestAccount(request);
   if (data === null) {
     return undefined;

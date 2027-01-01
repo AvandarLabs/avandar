@@ -118,6 +118,7 @@ describe("useDataPageSaving", () => {
       revision: 5,
       updatedAt: "2026-12-30T00:00:00Z",
       updatedBy: accountId,
+      pageType: "blank",
     });
 
     change();

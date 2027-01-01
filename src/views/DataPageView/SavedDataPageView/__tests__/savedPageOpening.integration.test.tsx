@@ -151,7 +151,7 @@ it.each(["enable-data-pages", ""])(
     ).toEqual(
       new Set([
         "data_page_id",
-        "data_page_id,document,revision,updated_at,updated_by",
+        "data_page_id,document,revision,updated_at,updated_by,data_pages(page_type)",
       ]),
     );
     reads.forEach(({ url, account }) => {

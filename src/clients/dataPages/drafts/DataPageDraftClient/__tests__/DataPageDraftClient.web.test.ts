@@ -158,6 +158,7 @@ describe("DataPageDraftClient on the web", () => {
       ["select", "data_page_id, document, revision, updated_at, updated_by, data_pages(page_type)"],
       ["eq", "data_page_id", DATA_PAGE_ID],
       ["maybeSingle"],
+      ["retry", false],
     ]);
   });
 

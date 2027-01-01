@@ -33,6 +33,7 @@ export type DesktopDraftRequest = {
   dependencies: Readonly<DataPageDraftClientDependencies>;
   pageAccounts: Map<DataPage.Id, string>;
   getUserId: (request: Readonly<AccountRequest>) => Promise<string>;
+  confirmSaveAccount: (request: Readonly<AccountRequest>) => Promise<boolean>;
   assertRequestAccount: (request: Readonly<AccountRequest>) => void;
   assertTransactionOwner: (results: ReadonlyArray<{ changes: number }>) => void;
   readOwnedRows: (
@@ -101,6 +102,22 @@ async function _getUserId(
   return session.user.id;
 }
 
+async function _confirmSaveAccount(
+  options: Parameters<typeof _getUserId>[0],
+): Promise<boolean> {
+  const { state, dependencies, request } = options;
+  _assertRequestAccount({ state, request });
+  const session = await dependencies.getCurrentSession().catch(() => undefined);
+  _assertRequestAccount({ state, request });
+  if (!session) {
+    state.pageAccounts.clear();
+    return false;
+  }
+  _rememberAccount({ state, accountId: session.user.id });
+  _assertRequestAccount({ state, request });
+  return true;
+}
+
 function _assertTransactionOwner(
   options: Readonly<{
     state: DesktopDraftState;
@@ -161,6 +178,9 @@ function _createDesktopRequest(
     pageAccounts: state.pageAccounts,
     getUserId: (request) => {
       return _getUserId({ state, dependencies, request });
+    },
+    confirmSaveAccount: (request) => {
+      return _confirmSaveAccount({ state, dependencies, request });
     },
     assertRequestAccount: (request) => {
       _assertRequestAccount({ state, request });

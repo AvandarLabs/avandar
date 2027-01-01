@@ -171,6 +171,7 @@ async function _saveDraft(
     dependencies,
     assertRequestAccount,
     assertTransactionOwner,
+    confirmSaveAccount,
     pageAccounts,
   } = request;
   const userId = await getUserId(scope);
@@ -186,12 +187,18 @@ async function _saveDraft(
   );
   assertRequestAccount(account);
   assertTransactionOwner(results);
+  if (results[1]?.changes === 1) {
+    const revision = options.expectedRevision + 1;
+    const confirmed = await confirmSaveAccount(account);
+    assertRequestAccount(account);
+    if (!confirmed) {
+      return { status: "saved-awaiting-account", revision };
+    }
+    pageAccounts.set(options.dataPageId, userId);
+    return { status: "saved", revision };
+  }
   await getUserId(account);
   assertRequestAccount(account);
-  if (results[1]?.changes === 1) {
-    pageAccounts.set(options.dataPageId, userId);
-    return { status: "saved", revision: options.expectedRevision + 1 };
-  }
   return { status: "stale" };
 }
 

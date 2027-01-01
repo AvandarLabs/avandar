@@ -77,6 +77,7 @@ function _createRestRequests() {
     gt: record("gt"),
     limit: record("limit"),
     maybeSingle: record("maybeSingle"),
+    retry: record("retry"),
     setHeader: (name: string, value: string) => {
       requestHeaders.push([name, value]);
       return builder;

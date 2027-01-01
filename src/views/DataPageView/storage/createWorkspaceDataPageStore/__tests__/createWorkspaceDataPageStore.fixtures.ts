@@ -32,6 +32,7 @@ export const DRAFT: DataPageDraft = {
   revision: 4,
   updatedAt: "2026-12-30T00:00:00Z",
   updatedBy: ACCOUNT_ID,
+  pageType: "blank",
 };
 
 type DraftClientMocks = {

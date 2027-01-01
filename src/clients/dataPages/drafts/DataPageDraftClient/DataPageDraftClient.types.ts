@@ -31,9 +31,11 @@ export type DataPageDraftSummary = {
   updatedAt: string;
 };
 
-/** A successful revision, or a conflict that leaves the stored draft alone. */
+/** The outcome of a draft write and its account check. */
 export type SaveDraftResult =
   | { status: "saved"; revision: number }
+  /** SQLite committed the revision. The editor must confirm its account. */
+  | { status: "saved-awaiting-account"; revision: number }
   | { status: "stale" };
 
 /** A draft save compares the revision loaded by its editor. Zero creates it. */

@@ -30,7 +30,8 @@ async function _readDraft(
   const dataPageId = url.searchParams
     .get("data_page_id")
     ?.replace(/^eq\./u, "");
-  const existenceOnly = url.searchParams.get("select") === "data_page_id";
+  const select = url.searchParams.get("select");
+  const existenceOnly = select === "data_page_id";
   if (dataPageId === copyId && !existenceOnly) {
     await state.copyDraftRead;
   }
@@ -45,6 +46,9 @@ async function _readDraft(
             updated_at: "2026-12-30T00:00:00Z",
             updated_by:
               state.saveResult === "stale" ? "another-account" : authorId,
+            ...(select?.includes("data_pages(page_type)")
+              ? { data_pages: { page_type: "dashboard" } }
+              : {}),
           }
       : null,
   );

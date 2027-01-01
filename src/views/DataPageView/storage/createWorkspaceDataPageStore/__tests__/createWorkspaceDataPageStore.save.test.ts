@@ -14,9 +14,62 @@ import {
 import type { User } from "$/models/User/User";
 
 describe("createWorkspaceDataPageStore", () => {
+  it.each(["article", "blank"] as const)(
+    "keeps a competing same-account type after an unanswered type-omitting save and a %s retry",
+    async (retryType) => {
+      const { store, client } = setUpWorkspaceStore();
+      await store.load();
+      client.saveDraft
+        .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+        .mockResolvedValueOnce({ status: "stale" })
+        .mockResolvedValueOnce({ status: "saved", revision: 6 });
+      await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({ status: "failed" });
+      client.getDraft.mockImplementationOnce(async ({ includePageType }) => {
+        return { ...DRAFT, revision: 5, ...(includePageType ? { pageType: "donor_report" } : {}) };
+      });
+      await expect(store.save(PAGE, 4, retryType)).resolves.toEqual({
+        status: "stale",
+        updatedBy: ACCOUNT_ID,
+      });
+      expect(client.saveDraft).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it("keeps a competing type even when it equals a prior acknowledged but skipped selection", async () => {
+    const { store, client } = setUpWorkspaceStore();
+    await store.load();
+    client.saveDraft
+      .mockResolvedValueOnce({ status: "saved", revision: 5 })
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({ status: "stale" });
+    await store.save(PAGE, 4, "article");
+    await expect(store.save(PAGE, 5, "article")).resolves.toEqual({ status: "failed" });
+    client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 6, pageType: "article" });
+    await expect(store.save(PAGE, 5, "article")).resolves.toEqual({
+      status: "stale",
+      updatedBy: ACCOUNT_ID,
+    });
+  });
+
+  it("keeps a desktop commit as evidence until the opening account returns", async () => {
+    const { store, client, getCurrentAccountId } = setUpWorkspaceStore();
+    client.saveDraft
+      .mockResolvedValueOnce({ status: "saved-awaiting-account", revision: 5 })
+      .mockResolvedValueOnce({ status: "saved", revision: 6 });
+    getCurrentAccountId
+      .mockResolvedValueOnce(ACCOUNT_ID)
+      .mockResolvedValueOnce(undefined);
+    await expect(store.save(PAGE, 4, "article")).resolves.toEqual({ status: "failed" });
+    await expect(store.save(PAGE, 4, "donor_report")).resolves.toEqual({ status: "saved", revision: 6 });
+    expect(client.saveDraft).toHaveBeenLastCalledWith(expect.objectContaining({
+      expectedRevision: 5,
+      pageType: "donor_report",
+    }));
+  });
+
   it("sends the type only when it differs from the loaded or last confirmed type", async () => {
-    const { store, client, getPageType } = setUpWorkspaceStore();
-    getPageType.mockResolvedValue("dashboard");
+    const { store, client } = setUpWorkspaceStore();
+    client.getDraft.mockResolvedValueOnce({ ...DRAFT, pageType: "dashboard" });
     await store.load();
     client.saveDraft
       .mockResolvedValueOnce({ status: "saved", revision: 5 })
@@ -88,7 +141,7 @@ describe("createWorkspaceDataPageStore", () => {
       includePageType: true,
       expectedAccountId: ACCOUNT_ID,
     });
-    expect(getPageType).toHaveBeenCalledOnce();
+    expect(getPageType).not.toHaveBeenCalled();
     await store.save(PAGE, 5, "article");
     expect(client.saveDraft.mock.lastCall?.[0]).not.toHaveProperty("pageType");
   });
