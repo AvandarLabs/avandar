@@ -9,8 +9,11 @@ import { createMapSnapshotFromMapId } from "@/clients/maps/MapSnapshot/createMap
 import {
   getMapMock,
   getSaltMock,
+  getDatasetsMock,
+  getColumnsMock,
   getAttributesMock,
   getMappingsMock,
+  getVirtualDatasetsMock,
   runQueryMock,
   uploadMock,
   claimMock,
@@ -25,10 +28,39 @@ import {
   saveSettings,
   context,
 } from "./dashboardMapPublicationTestHelpers";
-import { createConceptPublicationFixture } from "./mapPublication.fixtures";
+import {
+  createConceptPublicationFixture,
+  createMapPublicationFixture,
+} from "./mapPublication.fixtures";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
+import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
+
+/** A layer with its own ID, based on the saved map's. */
+function _makeLayer(
+  overrides: Readonly<Partial<MapLayer.Standard>>,
+): MapLayer.Standard {
+  return { ...fixture.layer, ...overrides, id: uuid<MapLayer.Id>() };
+}
+
+/** Serves a saved query over another one whose sources cannot be told. */
+function _mockUntraceableSavedQuery() {
+  const savedQuery = createMapPublicationFixture({ name: "Saved query" });
+  const source = { ...savedQuery.dataset, sourceType: "virtual" as const };
+  const nested = { ...source, id: uuid<Dataset.Id>() };
+  getDatasetsMock.mockResolvedValue([dataset, source, nested]);
+  getColumnsMock.mockResolvedValue([
+    ...fixture.datasetColumns,
+    ...savedQuery.datasetColumns,
+  ]);
+  getVirtualDatasetsMock.mockResolvedValue([
+    { datasetId: source.id, rawSql: `SELECT * FROM "${nested.id}"` },
+    { datasetId: nested.id, rawSql: "SELECT * FROM query_table(name)" },
+  ]);
+  return savedQuery;
+}
 
 describe("dashboard map publication failures", () => {
   it.each([
@@ -161,6 +193,84 @@ describe("dashboard map publication failures", () => {
       }
     },
   );
+
+  it.each([
+    { limits: "without limits", slices: {} },
+    { limits: "with limits", slices: settings.slices },
+  ])(
+    "names the map and each layer, hidden ones too, whose data cannot be traced $limits",
+    async ({ slices }) => {
+      const { layer } = _mockUntraceableSavedQuery();
+      const ownQueryLayer = _makeLayer({
+        name: "Own query",
+        source: {
+          ...fixture.layer.source,
+          nestedSubquery: {
+            type: "subquery",
+            id: "inner",
+            alias: "t",
+            sql: "SELECT * FROM districts",
+          },
+        },
+      });
+      getMapMock.mockResolvedValue({
+        ...savedMap,
+        config: {
+          ...savedMap.config,
+          layers: [
+            ...savedMap.config.layers,
+            _makeLayer({ ...layer, name: "Shown" }),
+            _makeLayer({ ...layer, name: "Hidden", isVisible: false }),
+            ownQueryLayer,
+          ],
+        },
+      });
+
+      await expect(
+        publishDashboard({
+          context,
+          params: {
+            dashboardId: dashboard.id,
+            visibility: "public",
+            publishSettings: {
+              settings: { version: 1, slices },
+              expectedUpdatedAt: undefined,
+            },
+          },
+        }),
+      ).rejects.toMatchObject({
+        name: "MapPublishDependenciesError",
+        mapId: savedMap.id,
+        mapName: savedMap.name,
+        layerNames: ["Shown", "Hidden", "Own query"],
+      });
+
+      expect(claimMock).not.toHaveBeenCalled();
+      expect(uploadMock).not.toHaveBeenCalled();
+      expect(commitMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("names a hidden layer when only its saved query cannot be traced", async () => {
+    const { layer } = _mockUntraceableSavedQuery();
+    getMapMock.mockResolvedValue({
+      ...savedMap,
+      config: {
+        ...savedMap.config,
+        layers: [
+          ...savedMap.config.layers,
+          _makeLayer({ ...layer, name: "Hidden", isVisible: false }),
+        ],
+      },
+    });
+
+    await expect(
+      loadPublishMapInputs({ dashboard, visibility: "public" }),
+    ).rejects.toMatchObject({
+      name: "MapPublishDependenciesError",
+      layerNames: ["Hidden"],
+    });
+  });
 
   it.each(["map", "workspace"] as const)(
     "requires captured inputs to match the requested %s",

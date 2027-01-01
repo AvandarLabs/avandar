@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import { MapPublishDependenciesError } from "@/clients/dashboards/DashboardClient/MapPublishDependenciesError";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
 import { fireEvent, render, screen } from "@/test-utils";
 import { PublishingSection } from "@/views/DashboardApp/DashboardShareModal/PublishingSection";
@@ -167,6 +168,17 @@ describe("PublishingSection", () => {
         }),
       } as const,
       'The map "Coverage" has filters that no longer match its data. Open the map and fix them before publishing.',
+    ],
+    [
+      {
+        kind: "map_data",
+        error: new MapPublishDependenciesError({
+          mapId: "00000000-0000-4000-8000-000000000002" as AvaMap.Id,
+          mapName: "Coverage",
+          layerNames: ["County"],
+        }),
+      } as const,
+      'The map "Coverage" can\'t be published because we can\'t check which data it uses. Open the map, then choose different data for these layers or remove them, even if they are hidden: County.',
     ],
   ])(
     "shows actionable preview feedback for %j",

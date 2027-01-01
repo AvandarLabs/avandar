@@ -1,5 +1,6 @@
 /** A dashboard double and each publication failure with the copy it shows. */
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { MapPublishDependenciesError } from "@/clients/dashboards/DashboardClient/MapPublishDependenciesError";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
 import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
@@ -38,6 +39,15 @@ export const PUBLICATION_FAILURE_CASES: ReadonlyArray<[Error, string]> = [
       cause: new Error("Internal map request details"),
     }),
     "A map could not be prepared for publishing. Open it in Maps to check its layers. Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.",
+  ],
+  [
+    new MapPublishDependenciesError({
+      mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
+      mapName: "Coverage",
+      layerNames: ["County", "Clinics"],
+      cause: new Error("Internal query details"),
+    }),
+    'The map "Coverage" can\'t be published because we can\'t check which data it uses. Open the map, then choose different data for these layers or remove them, even if they are hidden: County, Clinics. Please try again. The published dashboard has not changed, so your new choices don\'t apply to it yet.',
   ],
   [
     new PublishBlockedError([

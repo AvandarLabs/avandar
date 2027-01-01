@@ -9,6 +9,7 @@ import {
 } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
+import { runWithMapDependencyErrors } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/runWithMapDependencyErrors";
 import { DashboardMapBlocks } from "@/clients/dashboards/DashboardMapBlocks/DashboardMapBlocks";
 import { getDatasetIdsFromDashboardConfig } from "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig";
 import { getDerivedDatasetReads } from "@/clients/dashboards/getDerivedDatasetReads/getDerivedDatasetReads";
@@ -264,20 +265,25 @@ async function _loadPublishInputs({
     workspaceId: dashboard.workspaceId,
     metadata: suppliedMetadata,
   });
-  const datasetColumnMappings = _needsColumnMappings({
+  const needsColumnMappings = runWithMapDependencyErrors({
     loadedMaps,
-    chartIds,
     metadata,
-  })
+    datasetColumnMappings: [],
+    resolveReads: () => {
+      return _needsColumnMappings({ loadedMaps, chartIds, metadata });
+    },
+  });
+  const datasetColumnMappings = needsColumnMappings
     ? await DatasetColumnMappingClient.getAll(
         where("workspace_id", "eq", dashboard.workspaceId),
       ).catch(onInputError)
     : [];
-  return _buildPublishDatasetInputs({
-    chartIds,
-    loadedMaps,
-    metadata,
-    datasetColumnMappings,
+  const inputs = { loadedMaps, metadata, datasetColumnMappings };
+  return runWithMapDependencyErrors({
+    ...inputs,
+    resolveReads: () => {
+      return _buildPublishDatasetInputs({ ...inputs, chartIds });
+    },
   });
 }
 

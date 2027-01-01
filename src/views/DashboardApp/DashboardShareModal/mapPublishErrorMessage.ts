@@ -1,5 +1,6 @@
 import { matchLiteral } from "@avandar/utils";
 import { msg } from "@lingui/core/macro";
+import { MapPublishDependenciesError } from "@/clients/dashboards/DashboardClient/MapPublishDependenciesError";
 import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
 import type { I18n } from "@lingui/core";
@@ -19,6 +20,13 @@ export function mapPublishErrorMessage(
       : i18n._(
           msg`We couldn't load what the map "${mapName}" needs to publish. Open it in Maps to check its layers.`,
         );
+  }
+  if (error instanceof MapPublishDependenciesError) {
+    const { mapName } = error;
+    const layerNames = error.layerNames.join(", ");
+    return i18n._(
+      msg`The map "${mapName}" can't be published because we can't check which data it uses. Open the map, then choose different data for these layers or remove them, even if they are hidden: ${layerNames}.`,
+    );
   }
   if (!(error instanceof MapSnapshotPublishError)) {
     return undefined;
