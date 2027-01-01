@@ -1,17 +1,20 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTestClient, DATA_PAGE_ID, USER_ID } from "./DataPageDraftClientTestFixtures";
 
+const BASE = "data_page_id,document,revision,updated_at,updated_by";
+const ENRICHED = `${BASE},data_pages(page_type)`;
+
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("local drafts", () => {
   it("reads only the signed-in account's newest cached document", async () => {
     const url = (id: string, account: string, projection: string) => `https://example.test/data_pages__drafts?data_page_id=eq.${id}&__avandar_draft_account=${account}&select=${projection}`;
     const entries = [
-      [url(DATA_PAGE_ID, USER_ID, "old"), { document: { value: "old" }, revision: 1 }],
-      [url(DATA_PAGE_ID, USER_ID, "new"), { document: { value: "new" }, revision: 2 }],
-      [url("other", "another-account", "new"), { document: { value: "secret" }, revision: 3 }],
-      [url("refusal", USER_ID, "new"), { code: "denied" }],
-      [url("empty", USER_ID, "new"), []],
+      [url(DATA_PAGE_ID, USER_ID, BASE), { document: { value: "old" }, revision: 1 }],
+      [url(DATA_PAGE_ID, USER_ID, ENRICHED), { document: { value: "new" }, revision: 2 }],
+      [url("other", "another-account", ENRICHED), { document: { value: "secret" }, revision: 3 }],
+      [url("refusal", USER_ID, ENRICHED), { code: "denied" }],
+      [url("empty", USER_ID, ENRICHED), []],
       [`https://example.test/data_pages__drafts?__avandar_draft_account=${USER_ID}`, [{ title: "summary" }]],
     ] as const;
     const cache = { keys: async () => entries.map(([key]) => new Request(key)), match: async (request: Request) => {
@@ -41,14 +44,14 @@ it("reads desktop documents only for the local mirror owner", async () => {
 });
 
 it.each([false, true])("chooses the newest revision regardless of entry order (%s)", async (reverse) => {
-  const entries = [1, 2].map((revision) => ({ request: new Request(`https://example.test/data_pages__drafts?data_page_id=eq.${DATA_PAGE_ID}&__avandar_draft_account=${USER_ID}&select=${revision}`), revision }));
+  const entries = [1, 2].map((revision) => ({ request: new Request(`https://example.test/data_pages__drafts?data_page_id=eq.${DATA_PAGE_ID}&__avandar_draft_account=${USER_ID}&select=${revision === 1 ? BASE : ENRICHED}`), revision }));
   if (reverse) { entries.reverse(); }
   vi.stubGlobal("caches", { has: async () => true, open: async () => ({ keys: async () => entries.map(({ request }) => request), match: async (request: Request) => new Response(JSON.stringify([{ document: { revision: entries.find((entry) => entry.request.url === request.url)?.revision }, revision: entries.find((entry) => entry.request.url === request.url)?.revision }])) }) });
   expect(await createTestClient().client.getLocalDrafts()).toEqual(new Map([[DATA_PAGE_ID, { revision: 2 }]]));
 });
 
 it("skips malformed JSON, HTTP refusals and an absent session", async () => {
-  const requests = ["broken", "401", "403", "404"].map((id) => new Request(`https://example.test/data_pages__drafts?data_page_id=eq.${id}&__avandar_draft_account=${USER_ID}`));
+  const requests = ["broken", "401", "403", "404"].map((id) => new Request(`https://example.test/data_pages__drafts?data_page_id=eq.${id}&__avandar_draft_account=${USER_ID}&select=${ENRICHED}`));
   vi.stubGlobal("caches", { has: async () => true, open: async () => ({ keys: async () => requests, match: async (request: Request) => {
     const id = new URL(request.url).searchParams.get("data_page_id")?.slice(3);
     return id === "broken" ? new Response("not json") : new Response(JSON.stringify({ document: {}, revision: 99 }), { status: Number(id) });
@@ -57,4 +60,21 @@ it("skips malformed JSON, HTTP refusals and an absent session", async () => {
   const { client, getSession } = createTestClient();
   getSession.mockResolvedValueOnce({ data: { session: null }, error: null } as never);
   expect(await client.getLocalDrafts()).toEqual(new Map());
+});
+
+
+it.each([401, 403, 404, 200])("only counts an available preferred draft response (%s)", async (status) => {
+  for (const reverse of [false, true]) {
+    const base = new Request(`https://example.test/data_pages__drafts?data_page_id=eq.${DATA_PAGE_ID}&__avandar_draft_account=${USER_ID}&select=${BASE}`);
+    const preferred = new Request(`https://example.test/data_pages__drafts?data_page_id=eq.${DATA_PAGE_ID}&__avandar_draft_account=${USER_ID}&select=${ENRICHED}`);
+    const requests = reverse ? [preferred, base] : [base, preferred];
+    vi.stubGlobal("caches", { has: async () => true, open: async () => ({ keys: async () => requests, match: async (request: Request) => request.url === base.url ? new Response(JSON.stringify({ document: { old: true }, revision: 5 })) : new Response(JSON.stringify(status === 200 ? [] : { code: "denied" }), { status }) }) });
+    expect(await createTestClient().client.getLocalDrafts()).toEqual(new Map());
+  }
+});
+
+it("ignores non-document projections for a page", async () => {
+  const request = new Request(`https://example.test/data_pages__drafts?data_page_id=eq.${DATA_PAGE_ID}&__avandar_draft_account=${USER_ID}&select=title,revision`);
+  vi.stubGlobal("caches", { has: async () => true, open: async () => ({ keys: async () => [request], match: async () => new Response(JSON.stringify({ document: {}, revision: 5 })) }) });
+  expect(await createTestClient().client.getLocalDrafts()).toEqual(new Map());
 });

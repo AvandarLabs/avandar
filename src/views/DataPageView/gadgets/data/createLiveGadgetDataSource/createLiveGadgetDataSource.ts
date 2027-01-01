@@ -5,6 +5,7 @@ import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { getDatasetIdsFromMapConfig } from "@/clients/maps/getDatasetIdsFromMapConfig/getDatasetIdsFromMapConfig";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { runColumnDistinctValuesQuery } from "@/clients/queries/ColumnDistinctValues/runColumnDistinctValuesQuery/runColumnDistinctValuesQuery";
 import { runStructuredQueryWithMetadata } from "@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata";
@@ -49,6 +50,16 @@ async function _getUnavailableReason({
         : AvaQueryClient.getQueryData<Awaited<ReturnType<typeof AvaMapClient.getById>>>(AvaMapClient.QueryKeys.getById({ id: id as AvaMap.Id }));
     }),
   );
+  if (!getIsOnline()) {
+    const mapDatasetIds = maps.flatMap((map) => {
+      return map?.config ? getDatasetIdsFromMapConfig(map.config) : [];
+    });
+    if (mapDatasetIds.length > 0) {
+      const cachedDatasets = await _getDatasets(inWorkspace);
+      const cachedIds = new Set(cachedDatasets.map((dataset) => dataset.id));
+      if (mapDatasetIds.some((id) => !cachedIds.has(id))) { return "failed"; }
+    }
+  }
   const missingMaps = mapIds.filter((_, index) => {
     return !maps[index] || maps[index]?.workspaceId !== workspaceId;
   });
@@ -206,6 +217,9 @@ async function _getLiveFields({
       return dataset.id as string;
     }),
   );
+  if (!getIsOnline() && sources.datasetIds.some((id) => !readable.has(id))) {
+    throw new Error("A requested dataset is not available on this computer");
+  }
   const fields: Record<string, string[]> = {};
   sources.datasetIds
     .filter((id) => {
@@ -244,6 +258,9 @@ async function _getValueLists({
       const column = columns.find(({ datasetId, name }) => {
         return datasetId === target.datasetId && name === target.columnName;
       });
+      if (!getIsOnline() && (!dataset || !column)) {
+        throw new Error("A requested field is not available on this computer");
+      }
       return dataset && column
         ? [
             runColumnDistinctValuesQuery({

@@ -5,6 +5,8 @@ import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
+import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
 import { makeGadgetDataRequestFromBlock } from "../makeGadgetDataRequestFromBlock";
 import { createLiveGadgetDataSource } from "./createLiveGadgetDataSource";
@@ -466,4 +468,41 @@ it("continues to read live clients on every online request", async () => {
   expect(mocks.map).toHaveBeenCalledTimes(1);
   expect(mocks.query).toHaveBeenCalledTimes(1);
   expect(mocks.distinct).toHaveBeenCalledTimes(1);
+});
+
+
+it("rejects offline fields and values when requested records are missing from warm metadata", async () => {
+  mocks.online = false;
+  const filter = where("workspace_id", "eq", workspaceId);
+  AvaQueryClient.setQueryData(DatasetClient.QueryKeys.getAll(filter), [{ id: A }]);
+  AvaQueryClient.setQueryData(DatasetColumnClient.QueryKeys.getAll(filter), [COUNTY_COLUMN]);
+  await expect(source.getFields({ datasetIds: [A, B], mapIds: [], caseTypeIds: [] })).rejects.toThrow();
+  await expect(source.getFieldValues({ targets: [{ datasetId: B, columnName: "county" }], limit: 10 })).rejects.toThrow();
+  await expect(source.getFieldValues({ targets: [{ datasetId: A, columnName: "missing" }], limit: 10 })).rejects.toThrow();
+  expect(await _load(_chart(`SELECT * FROM "${B}"`))).toEqual({ status: "unavailable", reason: "failed" });
+  expect(mocks.datasets).not.toHaveBeenCalled();
+  expect(mocks.distinct).not.toHaveBeenCalled();
+});
+
+it("checks a map layer's dataset against offline metadata", async () => {
+  mocks.online = false;
+  const layer = createQueryableLayer();
+  const dataset = layer.source.dataSource!;
+  AvaQueryClient.setQueryData(AvaMapClient.QueryKeys.getById({ id: A }), { id: A, workspaceId, config: { ...AvaMapConfig.makeEmpty(), layers: [layer] } });
+  const key = DatasetClient.QueryKeys.getAll(where("workspace_id", "eq", workspaceId));
+  AvaQueryClient.setQueryData(key, []);
+  expect(await _load(_map())).toEqual({ status: "unavailable", reason: "failed" });
+  AvaQueryClient.setQueryData(key, [dataset]);
+  expect(await _load(_map())).toEqual({ status: "ready", result: { type: "map" } });
+  expect(mocks.datasets).not.toHaveBeenCalled();
+});
+
+it.each([true, false])("keeps unsupported filter targets empty while online is %s", async (online) => {
+  mocks.online = online;
+  if (!online) {
+    const filter = where("workspace_id", "eq", workspaceId);
+    AvaQueryClient.setQueryData(DatasetClient.QueryKeys.getAll(filter), []);
+    AvaQueryClient.setQueryData(DatasetColumnClient.QueryKeys.getAll(filter), []);
+  }
+  await expect(source.getFieldValues({ targets: [{ caseTypeId: "case", fieldId: "field" }], limit: 10 })).resolves.toEqual({ values: [], hasMore: false });
 });

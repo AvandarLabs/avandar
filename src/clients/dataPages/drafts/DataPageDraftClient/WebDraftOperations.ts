@@ -285,16 +285,24 @@ async function _getLocalDrafts({ context }: { context: Readonly<RequestContext> 
       if (params.get("__avandar_draft_account") !== request.accountId) { return undefined; }
       const id = params.get("data_page_id");
       if (!id?.startsWith("eq.")) { return undefined; }
+      const select = params.get("select")?.replace(/\s/g, "");
+      const base = DRAFT_COLUMNS.replace(/\s/g, "");
+      const preferred = select === DRAFT_COLUMNS_WITH_PAGE_TYPE.replace(/\s/g, "");
+      if (select !== base && !preferred) { return undefined; }
       const response = await cache.match(key);
-      if (!response?.ok) { return undefined; }
-      const body: unknown = await response.json().catch(() => undefined);
+      if (!response) { return undefined; }
+      const body: unknown = response.ok ? await response.json().catch(() => undefined) : undefined;
       const row: unknown = Array.isArray(body) ? body[0] : body;
-      if (!row || typeof row !== "object" || !("document" in row) || row.document === undefined || row.document === null || !("revision" in row) || typeof row.revision !== "number") { return undefined; }
-      return { id: id.slice(3) as DataPage.Id, document: row.document, revision: row.revision };
+      const draft = row && typeof row === "object" && "document" in row && row.document != null && "revision" in row && typeof row.revision === "number"
+        ? { document: row.document, revision: row.revision }
+        : undefined;
+      return { id: id.slice(3) as DataPage.Id, preferred, draft };
     }));
     context.assertRequestAccount(request);
-    const valid = entries.filter((entry) => entry !== undefined).sort((a, b) => a.revision - b.revision);
-    return new Map(valid.map(({ id, document }) => [id, document]));
+    const valid = entries.filter((entry) => entry !== undefined);
+    const unavailable = new Set(valid.filter((entry) => entry.preferred && !entry.draft).map((entry) => entry.id));
+    const drafts = valid.filter((entry) => entry.draft && !unavailable.has(entry.id)).sort((a, b) => a.draft!.revision - b.draft!.revision);
+    return new Map(drafts.map(({ id, draft }) => [id, draft!.document]));
   } catch {
     return new Map();
   }
