@@ -11,6 +11,7 @@ import type {
   UnknownRow,
 } from "@/clients/DuckDbClient/DuckDbClient.types";
 import type {
+  DuckDbClientOperations,
   DuckDbLoadParquetOptions,
   DuckDbRunRawQuery,
 } from "@/clients/DuckDbClient/duckDbClientOperations";
@@ -80,10 +81,7 @@ export type DuckDbParquetMethods = {
   previewParquetBlob: (
     options: Readonly<{ parquetBlob: Blob; maxPreviewRows: number }>,
   ) => Promise<{ columns: DuckDbColumnSchema[]; previewRows: UnknownRow[] }>;
-  exportTableAsParquet: (
-    tableOrViewName: string,
-    conn?: duckdb.AsyncDuckDBConnection,
-  ) => Promise<Blob>;
+  exportTableAsParquet: DuckDbClientOperations["exportTableAsParquet"];
 };
 
 /** Raw, paged, and structured query methods on the DuckDB client. */

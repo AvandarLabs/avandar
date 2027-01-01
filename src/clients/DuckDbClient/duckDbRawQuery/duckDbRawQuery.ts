@@ -162,19 +162,6 @@ async function _queryArrowTable(
   return new Table(batches);
 }
 
-async function _executeParquetQuery(
-  options: Readonly<{
-    client: DuckDbClientOperations;
-    conn: duckdb.AsyncDuckDBConnection;
-    queryStringToUse: string;
-  }>,
-): Promise<Blob> {
-  const { client, conn, queryStringToUse } = options;
-  const tempViewName = uuid();
-  await conn.query(`CREATE TEMP VIEW "${tempViewName}" AS ${queryStringToUse}`);
-  return client.exportTableAsParquet(tempViewName, conn);
-}
-
 async function _executeRawQuery<RowObject extends UnknownRow>(
   input: Readonly<{
     client: DuckDbClientOperations;
@@ -205,7 +192,17 @@ async function _executeRawQuery<RowObject extends UnknownRow>(
       });
       return arrowTableToJS<RowObject>(arrowTable, { logger: client.logger });
     }
-    return await _executeParquetQuery({ client, conn, queryStringToUse });
+    const tempViewName = uuid();
+    await conn.query(`CREATE TEMP VIEW "${tempViewName}" AS ${queryStringToUse}`);
+    // COPY is a separate statement on the same connection. Settle the
+    // CREATE listener before the export installs its own cancellation.
+    if (removeAbortListener) {
+      await removeAbortListener();
+      removeAbortListener = undefined;
+    }
+    return options.signal
+      ? await client.exportTableAsParquet(tempViewName, conn, options.signal)
+      : await client.exportTableAsParquet(tempViewName, conn);
   } catch (error) {
     options.signal?.throwIfAborted();
     client.logger.error(error, {
@@ -265,45 +262,55 @@ export async function runDuckDbRawQuery<RowObject extends UnknownRow>(
  * @param options.tableOrViewName The name of the table or view to export as a
  * Parquet blob.
  * @param options.conn An existing connection to reuse, if any.
+ * @param options.signal Cancels evaluation of the view during COPY.
  */
 export async function exportDuckDbTableAsParquet(
   options: Readonly<{
     client: DuckDbClientOperations;
     tableOrViewName: string;
     conn?: duckdb.AsyncDuckDBConnection;
+    signal?: AbortSignal;
   }>,
 ): Promise<Blob> {
-  const { client, conn, tableOrViewName } = options;
+  const { client, conn, tableOrViewName, signal } = options;
   try {
+    signal?.throwIfAborted();
     const db = await client.getDb();
     const tempParquetFileName = `${tableOrViewName}.temp`;
-    await client.runRawQuery(
-      `COPY '$tableName$' TO '$parquetFileName$' (
+    // The view's data is read by COPY, after both CREATE and getDb settle.
+    signal?.throwIfAborted();
+    let copied = false;
+    try {
+      await client.runRawQuery(
+        `COPY '$tableName$' TO '$parquetFileName$' (
           FORMAT 'parquet',
           COMPRESSION 'ZSTD'
         )`,
-      {
-        conn,
-        params: {
-          tableName: tableOrViewName,
-          parquetFileName: tempParquetFileName,
+        {
+          conn,
+          ...(signal ? { signal } : {}),
+          params: {
+            tableName: tableOrViewName,
+            parquetFileName: tempParquetFileName,
+          },
         },
-      },
-    );
-
-    const parquetBuffer = (await db.copyFileToBuffer(
-      tempParquetFileName,
-    )) as Uint8Array<ArrayBuffer>;
-
-    const parquetBlob = new Blob([parquetBuffer], {
-      type: MIMEType.APPLICATION_PARQUET,
-    });
-
-    await db.dropFile(tempParquetFileName);
-    return parquetBlob;
+      );
+      copied = true;
+      signal?.throwIfAborted();
+      const parquetBuffer = (await db.copyFileToBuffer(
+        tempParquetFileName,
+      )) as Uint8Array<ArrayBuffer>;
+      signal?.throwIfAborted();
+      return new Blob([parquetBuffer], { type: MIMEType.APPLICATION_PARQUET });
+    } finally {
+      // Cancellation can leave a partial file even if COPY rejects.
+      if (copied || signal?.aborted) {
+        await db.dropFile(tempParquetFileName);
+      }
+    }
   } catch (error) {
-    // drop the view so it's not left behind
     await conn?.query(`DROP VIEW IF EXISTS "${tableOrViewName}"`);
+    signal?.throwIfAborted();
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error";
     client.logger.error(error, {

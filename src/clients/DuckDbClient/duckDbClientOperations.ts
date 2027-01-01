@@ -91,6 +91,7 @@ export type DuckDbClientOperations = {
   exportTableAsParquet: (
     tableOrViewName: string,
     conn?: duckdb.AsyncDuckDBConnection,
+    signal?: AbortSignal,
   ) => Promise<Blob>;
   getDb: () => Promise<duckdb.AsyncDuckDB>;
   getTableRowCount: (
