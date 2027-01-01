@@ -1,7 +1,17 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "Minimal core capability for the bundled main window.",
-  "windows": ["main"],
-  "permissions": ["core:default"]
+  "description": "Least-privilege capability for the bundled main webview.",
+  "local": true,
+  "webviews": ["main"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize",
+    "host-snapshot",
+    "host-retry",
+    "host-set-menu",
+    "host-close-reply"
+  ]
 }

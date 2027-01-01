@@ -1,0 +1,30 @@
+/* Backdrop and container styles for the desktop close confirmation dialog. */
+
+.closeDialogBackdrop {
+  align-items: center;
+  background-color: rgb(16 42 67 / 45%);
+  display: flex;
+  inset-block: 36px 0;
+  inset-inline: 0;
+  justify-content: center;
+  padding-block: clamp(8px, 4dvh, 16px);
+  padding-inline: clamp(8px, 4vw, 16px);
+  position: fixed;
+  z-index: var(--mantine-z-index-modal, 300);
+}
+
+.closeDialog {
+  background-color: var(--ava-surface-raised, #fff);
+  border: 1px solid var(--ava-border-default, rgb(16 42 67 / 20%));
+  border-radius: var(--mantine-radius-md, 8px);
+  box-shadow:
+    0 4px 12px rgb(0 0 0 / 18%),
+    0 16px 32px rgb(0 0 0 / 22%);
+  max-block-size: 100%;
+  max-width: 440px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block: clamp(12px, 5dvh, 24px);
+  padding-inline: clamp(12px, 4vw, 24px);
+  width: 100%;
+}

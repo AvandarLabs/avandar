@@ -259,6 +259,13 @@ msgstr "Les valeurs composées uniquement de chiffres sont complétées par des 
 msgid "Could not refresh this dataset"
 msgstr "Impossible d’actualiser ce jeu de données"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "The local query engine still could not start on the last attempt. Select "
+"Retry again in a moment, or restart Avandar if this keeps happening."
+msgstr "Le moteur de requêtes local n’a toujours pas pu démarrer lors de la "
+"dernière tentative. Sélectionnez Réessayer dans un instant, ou "
+"redémarrez Avandar si le problème persiste."
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is not on"
 msgstr "n'est pas sur"
@@ -730,6 +737,7 @@ msgid "{0, plural, one {# address found} other {# addresses found}}"
 msgstr "{0, plural, one {# adresse trouvée} other {# adresses trouvées}}"
 
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
+#: src/desktop/windowMenu.ts
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BuiltInBasemapItems.tsx
 msgid "Avandar"
 msgstr "Avandar"
@@ -923,6 +931,7 @@ msgstr "{0, plural, one {L’appliquer à ce jeu de données après "
 msgid "Delete failed"
 msgstr "Échec de la suppression"
 
+#: src/desktop/DesktopAboutNotice/DesktopAboutNotice.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/LowConfidenceMatchCallout.tsx
 msgid "Dismiss"
 msgstr "Ignorer"
@@ -946,6 +955,13 @@ msgstr "Fichier PDF"
 msgid "These statuses changed somewhere else. Close this window and try again."
 msgstr "Ces statuts ont été modifiés ailleurs. Fermez cette fenêtre, puis "
 "réessayez."
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Your account session still could not start on the last attempt. Select "
+"Retry again in a moment, or restart Avandar if this keeps happening."
+msgstr "La session de votre compte n’a toujours pas pu démarrer lors de la "
+"dernière tentative. Sélectionnez Réessayer dans un instant, ou "
+"redémarrez Avandar si le problème persiste."
 
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorActions.tsx
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/PastePairsModal.tsx
@@ -1052,6 +1068,15 @@ msgstr "Enregistré sous \"{0}\"."
 msgid "These values are fractions, so type a percent such as 95."
 msgstr "Ces valeurs sont des fractions ; saisissez donc un pourcentage, par "
 "exemple 95."
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "You cannot open or save local workspace data right now because local "
+"storage hit a temporary startup problem. Select Retry to try opening it "
+"again."
+msgstr "Vous ne pouvez pas ouvrir ni enregistrer les données locales de "
+"l’espace de travail pour le moment, car le stockage local a rencontré "
+"un problème temporaire au démarrage. Sélectionnez Réessayer pour tenter "
+"de l’ouvrir à nouveau."
 
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This server requires SSL. Set SSL mode to \"Require\" and try again."
@@ -1504,6 +1529,10 @@ msgstr "Votre plan actuel ne prend en charge que jusqu'à {0} ensembles de "
 "pouvez ajouter à votre espace de travail, vous pouvez acheter des "
 "sièges supplémentaires. Chaque siège vous permet d'ajouter 10 ensembles "
 "de données de plus !"
+
+#: src/desktop/windowMenu.ts
+msgid "Minimize"
+msgstr "Réduire"
 
 #: shared/copy/vizTypeLabel.ts
 msgid "Pie Chart"
@@ -2262,6 +2291,7 @@ msgid "Metadata"
 msgstr "Métadonnées"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
+#: src/desktop/DesktopAlertCard.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapErrorStatus.tsx
@@ -2412,6 +2442,11 @@ msgstr "Copié"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/useFillSummary.ts
 msgid "Translated with a code list that was deleted"
 msgstr "Traduit avec une liste de codes qui a été supprimée"
+
+#: src/desktop/DesktopAboutNotice/DesktopAboutNotice.tsx
+#: src/desktop/windowMenu.ts
+msgid "About Avandar"
+msgstr "À propos d'Avandar"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Copy link to comment"
@@ -2938,6 +2973,12 @@ msgstr "Seules certaines personnes peuvent ouvrir cette vignette de tableau de "
 msgid "Link address"
 msgstr "Adresse du lien"
 
+#: src/desktop/DesktopCloseDialogContent.tsx
+msgid "You have unsaved changes or an import in progress. Quitting now may "
+"interrupt your work."
+msgstr "Vous avez des modifications non enregistrées ou une importation en "
+"cours. Quitter maintenant peut interrompre votre travail."
+
 #: src/views/GisApp/panels/LayerInspector/StyleSection/SymbologyTypeControl/SymbologyTypeControl.tsx
 msgid "Symbol"
 msgstr "Symbole"
@@ -3023,6 +3064,17 @@ msgid "Value axis {0} to {1}, {scaleLabel}, fits {2} ticks (max error "
 "{residual} pt)"
 msgstr "Axe des valeurs de {0} à {1}, {scaleLabel}, tient sur {2} graduations "
 "(erreur maximale de {residual} pt)"
+
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "This window is not allowed to connect to local desktop services, so "
+"retrying will not fix this. Close this window and reopen Avandar Desktop "
+"from your Applications folder or Start menu. If this keeps happening, "
+"reinstall Avandar Desktop or contact support."
+msgstr "Cette fenêtre n’est pas autorisée à se connecter aux services locaux de "
+"bureau ; réessayer ne résoudra donc pas le problème. Fermez cette "
+"fenêtre et rouvrez Avandar Bureau depuis votre dossier Applications ou "
+"le menu Démarrer. Si le problème persiste, réinstallez Avandar Bureau "
+"ou contactez l’assistance."
 
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairOptions.tsx
 msgid "Remove {valueName}"
@@ -3295,6 +3347,7 @@ msgstr "Positron"
 msgid "Boundary disclaimer (Always included)"
 msgstr "Clause de non-responsabilité concernant les limites (Toujours incluse)"
 
+#: src/desktop/windowMenu.ts
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolbar.tsx
 #: src/views/DataExplorerApp/notifyDerivedColumnsAdded/notifyDerivedColumnsAdded.tsx
 msgid "Undo"
@@ -3469,6 +3522,10 @@ msgstr "Ce crosswalk inclut un jeu de données que vous ne pouvez pas ouvrir et 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PaidPlanPriceRow.tsx
 msgid "You save {discount}% compared to monthly billing"
 msgstr "Vous économisez {discount}% par rapport à la facturation mensuelle"
+
+#: src/desktop/windowMenu.ts
+msgid "Zoom"
+msgstr "Zoom"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CodesOutputControl.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/TranslateHoldsControl.tsx
@@ -3684,6 +3741,10 @@ msgstr "Ajouter un nouveau jeu de données"
 msgid "Switch to Free plan"
 msgstr "Passer au plan gratuit"
 
+#: src/desktop/windowMenu.ts
+msgid "Close Window"
+msgstr "Fermer la fenêtre"
+
 #: src/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation.ts
 msgid "Something went wrong while running this query."
 msgstr "Un problème est survenu lors de l’exécution de cette requête."
@@ -3761,6 +3822,18 @@ msgstr "Écrivez une formule ou choisissez une autre méthode pour remplir cette
 msgid "Read as a date"
 msgstr "Lire comme une date"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "You cannot open or save local workspace data right now, and retrying "
+"will not fix this automatically. Check that Avandar has permission to "
+"use its app data folder and that disk space is available, then restart "
+"Avandar. If this keeps happening, contact support."
+msgstr "Vous ne pouvez pas ouvrir ni enregistrer les données locales de "
+"l’espace de travail pour le moment, et réessayer ne résoudra pas cela "
+"automatiquement. Vérifiez qu’Avandar dispose de l’autorisation "
+"d’utiliser son dossier de données d’application et qu’il reste de "
+"l’espace disque disponible, puis redémarrez Avandar. Si le problème "
+"persiste, contactez l’assistance."
+
 #: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Default value (optional)"
 msgstr "Valeur par défaut (facultatif)"
@@ -3781,6 +3854,12 @@ msgstr "Appliquez-le à un jeu de données pour expliquer ses valeurs et décrir
 msgid "Map settings decide what each map publishes from this dataset."
 msgstr "Les paramètres de la carte déterminent ce que chaque carte publie à "
 "partir de cet ensemble de données."
+
+#: src/desktop/DesktopCloseDialogContent.tsx
+msgid "You have unsaved changes or an import in progress. Restarting now may "
+"interrupt your work."
+msgstr "Vous avez des modifications non enregistrées ou une importation en "
+"cours. Redémarrer maintenant peut interrompre votre travail."
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/useValuePickerOptions.ts
 #: src/views/DataExplorerApp/AggregationSelect.tsx
@@ -3890,6 +3969,10 @@ msgstr "Êtes-vous sûr de vouloir procéder à cette action ? Cela ne peut pas 
 #: src/views/DataManagerApp/CrosswalkView/layoutLabel/useLayoutNamer.ts
 msgid "No datasets left"
 msgstr "Plus aucun jeu de données"
+
+#: src/desktop/DesktopCloseDialogContent.tsx
+msgid "Close window?"
+msgstr "Fermer la fenêtre ?"
 
 #: src/components/forms/CreateWorkspaceForm/CreateWorkspaceForm.tsx
 msgid "This is the unique ID of your organization used in URLs."
@@ -4366,6 +4449,15 @@ msgstr "Corrigez l’URL personnalisée avant de publier."
 msgid "Sign in again to search for an address."
 msgstr "Reconnectez-vous pour rechercher une adresse."
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "You cannot run local queries or analyze local data right now because the "
+"local query engine hit a temporary startup problem. Select Retry to try "
+"starting it again."
+msgstr "Vous ne pouvez pas exécuter de requêtes locales ni analyser de données "
+"locales pour le moment, car le moteur de requêtes local a rencontré un "
+"problème temporaire au démarrage. Sélectionnez Réessayer pour tenter de "
+"le démarrer à nouveau."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyFacts.ts
 msgid "{attachedCount, plural, one {# attached as reference} other {# attached "
 "as reference}}"
@@ -4472,6 +4564,10 @@ msgstr "Développer Postgres"
 msgid "Updated {updatedDate}"
 msgstr "Mis à jour le {updatedDate}"
 
+#: src/desktop/windowMenu.ts
+msgid "Help"
+msgstr "Aide"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogUpdatedWithinSelect.tsx
 msgid "Last updated"
 msgstr "Dernière mise à jour"
@@ -4575,6 +4671,10 @@ msgstr "Avandar n’a pas pu lire les colonnes de ce jeu de données pour les "
 "mettre en correspondance. Veuillez réessayer plus tard ou contacter "
 "l’assistance."
 
+#: src/desktop/windowMenu.ts
+msgid "Cut"
+msgstr "Couper"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntriesSection.tsx
 msgid "Suggested {doneCount} of {totalCount}"
 msgstr "{doneCount} suggestions sur {totalCount}"
@@ -4632,6 +4732,10 @@ msgid "Their contributor counts stay hidden because they are below the layer's "
 "minimum."
 msgstr "Le nombre de contributeurs reste masqué, car il est inférieur au "
 "minimum du calque."
+
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
+msgid "Local desktop status"
+msgstr "État local du bureau"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "Allow new {pluralConceptName} to be created manually"
@@ -4722,6 +4826,10 @@ msgstr "Saisissez des valeurs strictement croissantes, séparées par des "
 #: src/views/GisApp/panels/LayerInspector/StyleSection/HeatmapControls/HeatmapWeightSelect.tsx
 msgid "Unweighted"
 msgstr "Non pondéré"
+
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
+msgid "Ready"
+msgstr "Prêt"
 
 #: src/components/AppDropzone/openFileImportFlow.tsx
 #: src/components/DataManagerEmptyState.tsx
@@ -4818,6 +4926,15 @@ msgstr "Ce fichier ne se trouve plus dans le téléchargement. Choisissez-en un 
 msgid "Map each dataset"
 msgstr "Mettre en correspondance chaque jeu de données"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar retried starting the local query engine, but could not confirm "
+"whether it started. Select Check status to check again without starting "
+"another attempt, or restart Avandar if this keeps happening."
+msgstr "Avandar a relancé le démarrage du moteur de requêtes local, mais n’a "
+"pas pu confirmer son démarrage. Sélectionnez Vérifier l’état pour "
+"vérifier à nouveau sans lancer une autre tentative, ou redémarrez "
+"Avandar si le problème persiste."
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "WHERE clause uses an expression on the left-hand side that is not a "
 "column reference."
@@ -4847,6 +4964,10 @@ msgid "{convertedCount, plural, one {Changed # column of {datasetName}.} other "
 "{Changed # columns of {datasetName}.}}"
 msgstr "{convertedCount, plural, one {# colonne modifiée de {datasetName}.} "
 "other {# colonnes modifiées de {datasetName}.}}"
+
+#: src/desktop/DesktopCloseDialogContent.tsx
+msgid "Restart Avandar?"
+msgstr "Redémarrer Avandar ?"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "The longitude must be between -180 and 180."
@@ -5015,6 +5136,15 @@ msgstr "{0, plural, one {sur # colonne} other {sur # colonnes}}"
 #: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
 msgid "Back to layer settings"
 msgstr "Retour aux paramètres de la couche"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "You cannot sign in right now, and retrying will not fix this "
+"automatically. Check your computer's keychain or credential permissions, "
+"then restart Avandar. If this keeps happening, contact support."
+msgstr "Vous ne pouvez pas vous connecter pour le moment, et réessayer ne "
+"résoudra pas cela automatiquement. Vérifiez le trousseau ou les "
+"autorisations d’identifiants de votre ordinateur, puis redémarrez "
+"Avandar. Si le problème persiste, contactez l’assistance."
 
 #: src/components/VisualizationContainer/VizSettingsForm/NumericSeriesCardShell.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesCardHeaderRow.tsx
@@ -5688,6 +5818,13 @@ msgstr "{listCount, plural, one {{doneCount} sur # terminée(s)} other "
 msgid "The offline models are on this computer."
 msgstr "Les modèles hors ligne se trouvent sur cet ordinateur."
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Local storage still could not open on the last attempt. Select Retry "
+"again in a moment, or restart Avandar if this keeps happening."
+msgstr "Le stockage local n’a toujours pas pu s’ouvrir lors de la dernière "
+"tentative. Sélectionnez Réessayer dans un instant, ou redémarrez "
+"Avandar si le problème persiste."
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 msgid "{pluginName} stops reading them until someone chooses records again."
 msgstr "{pluginName} cesse de les lire jusqu’à ce que quelqu’un choisisse à "
@@ -6050,6 +6187,7 @@ msgid "Columns added"
 msgstr "Colonnes ajoutées"
 
 #: src/components/providers/AvandarAppProvider.tsx
+#: src/desktop/windowMenu.ts
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Edit"
 msgstr "Modifier"
@@ -6086,6 +6224,10 @@ msgstr "Identité"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginStatusBadge.tsx
 msgid "Installed"
 msgstr "Installé"
+
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
+msgid "Local storage"
+msgstr "Stockage local"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
@@ -6296,6 +6438,10 @@ msgstr "Lignes de ces {regionCount} régions"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis maximum"
 msgstr "Maximum de l’axe Y"
+
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
+msgid "Needs attention"
+msgstr "Nécessite votre attention"
 
 #: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardCreateFooter.tsx
 msgid "Create dashboard & save"
@@ -6677,6 +6823,10 @@ msgstr "Cartes privées"
 msgid "About your workspace"
 msgstr "À propos de votre espace de travail"
 
+#: src/desktop/DesktopCloseDialogContent.tsx
+msgid "Restart to update"
+msgstr "Redémarrer pour mettre à jour"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/MatchCell.tsx
 msgid "Same values"
 msgstr "Mêmes valeurs"
@@ -6811,6 +6961,10 @@ msgstr "Drôle"
 msgid "{0} distinct"
 msgstr "{0} valeurs distinctes"
 
+#: src/desktop/DesktopCloseDialogActions/DesktopCloseDialogActions.tsx
+msgid "Stay"
+msgstr "Rester"
+
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
 msgid "QR code"
 msgstr "Code QR"
@@ -6921,6 +7075,10 @@ msgstr "Défini par {dictionaryName}"
 #: src/views/GisApp/panels/MapStatusCard/MapLoadingStatus.tsx
 msgid "Running the layer's query."
 msgstr "Exécution de la requête de la couche."
+
+#: src/desktop/DesktopCloseDialogContent.tsx
+msgid "Restart to update Avandar?"
+msgstr "Redémarrer pour mettre à jour Avandar ?"
 
 #. placeholder {0}: attribute.name
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseDetailsAttributeFact.tsx
@@ -7211,6 +7369,10 @@ msgstr "Ce membre possède {privateTotal} ressources privées. Il ne peut pas "
 "travail : réattribuez la propriété depuis le journal de "
 "confidentialité."
 
+#: src/desktop/windowMenu.ts
+msgid "Redo"
+msgstr "Rétablir"
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Only you can access this {resource}. Everyone else loses access, "
 "including workspace admins."
@@ -7349,6 +7511,10 @@ msgstr "Carte sans titre"
 #: src/hooks/dataDictionaries/useReapplyDictionary/useReapplyDictionary.ts
 msgid "Re-applied {dictionaryName} to {datasetName}."
 msgstr "{dictionaryName} a été réappliqué à {datasetName}."
+
+#: src/desktop/windowMenu.ts
+msgid "Copy"
+msgstr "Copier"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "Approve new permissions for {pluginName}?"
@@ -7752,6 +7918,10 @@ msgid "{offlineOnlyTitle}: it will live only on this computer, and nobody else "
 msgstr "{offlineOnlyTitle} : il sera disponible uniquement sur cet ordinateur, "
 "et personne d’autre de votre équipe ne pourra l’ouvrir."
 
+#: src/desktop/windowMenu.ts
+msgid "Paste"
+msgstr "Coller"
+
 #: src/views/GisApp/places/usePlacesActions.ts
 msgid "This place was already deleted."
 msgstr "Ce lieu a déjà été supprimé."
@@ -8017,6 +8187,10 @@ msgstr "{convertedCount, plural, one {Modifier # colonne} other {Modifier # "
 msgid "Bullet list"
 msgstr "Liste à puces"
 
+#: src/desktop/DesktopCloseDialogContent.tsx
+msgid "Quit Avandar?"
+msgstr "Quitter Avandar ?"
+
 #: src/views/GisApp/shell/MapToolCluster/AnnotateMapTool/AnnotateMapTool.tsx
 #: src/views/GisApp/shell/MapToolCluster/AnnotateMapTool/AnnotateMapToolSubCluster.tsx
 msgid "Annotate the map"
@@ -8069,6 +8243,10 @@ msgstr " m"
 #: src/views/DashboardApp/DashboardViewerView/DashboardAccessDeniedView/DashboardAccessDeniedView.tsx
 msgid "You need access"
 msgstr "Vous devez disposer d’un accès"
+
+#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
+msgid "Continue in your browser"
+msgstr "Continuer dans votre navigateur"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "That file is larger than {limitLabel}, which is the most Avandar can "
@@ -8317,6 +8495,7 @@ msgstr "Valeur source"
 msgid "For example, years"
 msgstr "Par exemple, années"
 
+#: src/desktop/windowMenu.ts
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogSourceGroup.tsx
 msgid "File"
 msgstr "Fichier"
@@ -8494,6 +8673,10 @@ msgstr "Le champ du titre garde une seule valeur."
 msgid "Added a heading: \"{0}\"."
 msgstr "Un titre a été ajouté : « {0} »."
 
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
+msgid "Account session"
+msgstr "Session du compte"
+
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "The person who added this sheet needs to reconnect their Google account. "
 "Ask them to reconnect it, then try again."
@@ -8530,6 +8713,17 @@ msgstr "Écraser SQL ?"
 msgid "WHERE clause compares \"{columnName}\" against a non-literal expression."
 msgstr "La clause WHERE compare « {columnName} » à une expression qui n’est pas "
 "un littéral."
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "You cannot run local queries or analyze local data right now, and "
+"retrying will not fix this automatically. Close other apps using heavy "
+"memory and restart Avandar. If this keeps happening, reinstall Avandar "
+"Desktop or contact support."
+msgstr "Vous ne pouvez pas exécuter de requêtes locales ni analyser de données "
+"locales pour le moment, et réessayer ne résoudra pas cela "
+"automatiquement. Fermez les autres applications utilisant beaucoup de "
+"mémoire et redémarrez Avandar. Si le problème persiste, réinstallez "
+"Avandar Bureau ou contactez l’assistance."
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/GeometryColumnControls/GeometryEncodingSelect.tsx
 msgid "WKB"
@@ -9040,6 +9234,10 @@ msgstr "Zone d’intérêt appliquée"
 msgid "Loading categories..."
 msgstr "Chargement des catégories..."
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Could not start local queries"
+msgstr "Impossible de démarrer les requêtes locales"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Yes / no"
 msgstr "Oui / non"
@@ -9107,6 +9305,10 @@ msgstr "Télécharger le PDF"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/useColumnNameError.ts
 msgid "Enter a name."
 msgstr "Saisissez un nom."
+
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Could not connect to Avandar Desktop"
+msgstr "Impossible de se connecter à Avandar Bureau"
 
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "This usually takes a few minutes. The page will reload by itself when "
@@ -9240,6 +9442,11 @@ msgstr "Nouveau champ"
 msgid "Workspace created successfully!"
 msgstr "Espace de travail créé avec succès !"
 
+#: src/desktop/DesktopStart.tsx
+msgid "Sign in to open your workspaces, or check local desktop readiness below."
+msgstr "Connectez-vous pour ouvrir vos espaces de travail ou vérifiez l'état "
+"local du bureau ci-dessous."
+
 #: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
 msgid "Retry lookup"
 msgstr "Réessayer la recherche"
@@ -9316,6 +9523,10 @@ msgstr "La mise en page de référence contient uniquement des jeux de données 
 msgid " Not published yet."
 msgstr " Pas encore publié."
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Check status"
+msgstr "Vérifier l’état"
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/useCrosswalkFacts.ts
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
@@ -9370,6 +9581,10 @@ msgstr "Liste de codes : {codeListName}"
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedColumnSelect.tsx
 msgid "Clear Disputed status column"
 msgstr "Effacer la colonne d’état « Contestée »"
+
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
+msgid "Starting"
+msgstr "Démarrage"
 
 #: src/components/caseFields/useFieldValueFormatter/useFieldValueFormatter.ts
 #: src/components/providers/AvandarAppProvider.tsx
@@ -9839,6 +10054,10 @@ msgstr "Voici l’explorateur de données. Posez une question avec vos propres "
 "mots, par exemple : « combien de personnes ont bénéficié de nos "
 "programmes ? »"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Could not start your account session"
+msgstr "Impossible de démarrer la session de votre compte"
+
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogTable.tsx
 msgid "Context"
 msgstr "Contexte"
@@ -9893,6 +10112,10 @@ msgstr "Votre forfait actuel vous permet uniquement de partager ou de publier "
 msgid "The source value {conflictCode} is added twice to this list."
 msgstr "La valeur source {conflictCode} est ajoutée deux fois à cette liste."
 
+#: src/desktop/windowMenu.ts
+msgid "Select All"
+msgstr "Tout sélectionner"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogInvalidNotice/DataCatalogInvalidNotice.tsx
 msgid "The file was downloaded, but Avandar couldn't read it as a table."
 msgstr "Le fichier a été téléchargé, mais Avandar n’a pas pu le lire comme une "
@@ -9944,6 +10167,10 @@ msgid "{value} is already in the list, with no target value. Add one on the "
 "dictionary."
 msgstr "{value} figure déjà dans la liste, sans valeur cible. Ajoutez-en une "
 "dans le dictionnaire."
+
+#: src/desktop/DesktopCloseDialogContent.tsx
+msgid "Restart Avandar"
+msgstr "Redémarrer Avandar"
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "More crosswalk actions"
@@ -10157,6 +10384,10 @@ msgstr "Aucun jeu de données enregistré trouvé."
 #: src/views/OntologyDesignerApp/index.tsx
 msgid "Case Manager"
 msgstr "Gestionnaire de dossiers"
+
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
+msgid "Not started"
+msgstr "Non démarré"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 msgid "Couldn't load map details. Check your connection and try again."
@@ -10525,6 +10756,13 @@ msgstr "type"
 msgid "Below {threshold}%"
 msgstr "Inférieur à {threshold}%"
 
+#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
+msgid "Browser sign-in is not available in this desktop build yet. Local "
+"readiness checks remain available below."
+msgstr "La connexion via le navigateur n'est pas encore disponible dans cette "
+"version de bureau. Les vérifications locales restent disponibles "
+"ci-dessous."
+
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "All changes saved"
 msgstr "Toutes les modifications ont été enregistrées"
@@ -10592,6 +10830,15 @@ msgstr "{entryCount, plural, one {# entrée utilise cette liste de codes. La "
 "supprimer la retire également de cette entrée.} other {# entrées "
 "utilisent cette liste de codes. La supprimer la retire également de ces "
 "entrées.}}"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar retried starting your account session, but could not confirm "
+"whether it started. Select Check status to check again without starting "
+"another attempt, or restart Avandar if this keeps happening."
+msgstr "Avandar a relancé le démarrage de la session de votre compte, mais n’a "
+"pas pu confirmer son démarrage. Sélectionnez Vérifier l’état pour "
+"vérifier à nouveau sans lancer une autre tentative, ou redémarrez "
+"Avandar si le problème persiste."
 
 #. placeholder {0}: Math.round(entry.timeToAnswerMs / 100) / 10
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogRow.tsx
@@ -10993,6 +11240,10 @@ msgstr "« {operator} » n’est pas un opérateur compris par ce formulaire."
 msgid "Open sidebar"
 msgstr "Ouvrir la barre latérale"
 
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
+msgid "Local query engine"
+msgstr "Moteur de requêtes local"
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx
 msgid "Red to blue"
 msgstr "Du rouge au bleu"
@@ -11369,6 +11620,13 @@ msgstr "Types de colonnes mis à jour"
 #: src/views/DashboardApp/DashboardListView/DashboardCard/BadgeRow.tsx
 msgid "Partially offline"
 msgstr "Partiellement hors ligne"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "You cannot sign in right now because your account session hit a "
+"temporary startup problem. Select Retry to try starting it again."
+msgstr "Vous ne pouvez pas vous connecter pour le moment, car la session de "
+"votre compte a rencontré un problème temporaire au démarrage. "
+"Sélectionnez Réessayer pour tenter de la démarrer à nouveau."
 
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeBusyButton.tsx
 msgid "Downloading offline models: {percent}%"
@@ -11748,6 +12006,10 @@ msgstr "Ce lien Dropbox correspond à un dossier. Collez un lien vers un seul "
 msgid "{entryName} · {codeListText}"
 msgstr "{entryName} · {codeListText}"
 
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Could not start Avandar Desktop"
+msgstr "Impossible de démarrer Avandar Bureau"
+
 #: src/components/CheckoutSuccessContent.tsx
 msgid "Your checkout was successful!"
 msgstr "Votre commande a été réussie !"
@@ -11756,6 +12018,10 @@ msgstr "Votre commande a été réussie !"
 msgid "Parts of the SQL cannot be represented in the manual form."
 msgstr "Certaines parties du SQL ne peuvent pas être représentées dans le "
 "formulaire manuel."
+
+#: src/desktop/DesktopShellLayout/DesktopShellLayout.tsx
+msgid "Avandar Desktop"
+msgstr "Avandar Bureau"
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BuiltInBasemapItems.tsx
 msgid "Dark"
@@ -11800,6 +12066,11 @@ msgstr "Importez des feuilles de calcul, connectez-vous à Google Sheets ou "
 #: src/views/DashboardApp/DashboardViewerView/DashboardViewerView.tsx
 msgid "Please try again later."
 msgstr "Veuillez réessayer plus tard."
+
+#: src/desktop/DesktopCloseDialogContent.tsx
+#: src/desktop/windowMenu.ts
+msgid "Quit Avandar"
+msgstr "Quitter Avandar"
 
 #. placeholder {0}: totalCount ?? sampleValues?.length ?? 0
 #. placeholder {1}: (totalCount ?? sampleValues?.length ?? 0) === 1 ? "" : "s"
@@ -12147,6 +12418,13 @@ msgstr "Enregistrez d'abord vos modifications : le PDF reflète le tableau de "
 msgid "Remove column"
 msgstr "Supprimer la colonne"
 
+#: src/desktop/DesktopCloseDialogContent.tsx
+msgid "You have unsaved changes or an import in progress. Restarting to install "
+"the update may interrupt your work."
+msgstr "Vous avez des modifications non enregistrées ou une importation en "
+"cours. Redémarrer pour installer la mise à jour peut interrompre votre "
+"travail."
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/SelectedEntryAside.tsx
 msgid "Edit {entryName}"
 msgstr "Modifier {entryName}"
@@ -12319,6 +12597,15 @@ msgstr "{flaggedRowCount} lignes sur {0} nécessitent une vérification. Nous "
 "avons associé ces valeurs à leurs libellés en fonction de leur "
 "position, mais ces correspondances étaient incertaines. Vérifiez-les "
 "par rapport à la page."
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar retried opening local storage, but could not confirm whether it "
+"opened. Select Check status to check again without starting another "
+"attempt, or restart Avandar if this keeps happening."
+msgstr "Avandar a relancé l’ouverture du stockage local, mais n’a pas pu "
+"confirmer son ouverture. Sélectionnez Vérifier l’état pour vérifier à "
+"nouveau sans lancer une autre tentative, ou redémarrez Avandar si le "
+"problème persiste."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingViewHeader.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
@@ -12517,6 +12804,10 @@ msgid "Public queries are not supported for structured queries. Use raw SQL "
 "instead."
 msgstr "Les requêtes publiques ne sont pas prises en charge pour les requêtes "
 "structurées. Utilisez plutôt SQL brut."
+
+#: src/desktop/DesktopCloseDialogContent.tsx
+msgid "Close window"
+msgstr "Fermer la fenêtre"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentCardEditor.tsx
 msgid "Edit comment"
@@ -12737,6 +13028,12 @@ msgstr "Utiliser un lien"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryActionsMenu/DataDictionaryActionsMenu.tsx
 msgid "Dictionary deleted"
 msgstr "Dictionnaire supprimé"
+
+#: src/desktop/DesktopAboutNotice/DesktopAboutNotice.tsx
+msgid "Avandar Desktop is running locally. Full version details open once the "
+"workspace is ready."
+msgstr "Avandar Bureau fonctionne en local. Les détails complets de version "
+"s'ouvriront une fois l'espace de travail prêt."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/PluginContentImportStatusText.tsx
 msgid "Importing"
@@ -13164,6 +13461,15 @@ msgstr "Créer un dictionnaire à partir de ce jeu de données"
 msgid "Keep on this computer only"
 msgstr "Conserver uniquement sur cet ordinateur"
 
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Avandar received an unexpected startup response from the desktop app, so "
+"retrying will not fix this automatically. Restart Avandar. If this keeps "
+"happening, reinstall Avandar Desktop or contact support."
+msgstr "Avandar a reçu une réponse de démarrage inattendue de l’application de "
+"bureau ; réessayer ne résoudra donc pas cela automatiquement. "
+"Redémarrez Avandar. Si le problème persiste, réinstallez Avandar Bureau "
+"ou contactez l’assistance."
+
 #: src/views/GisApp/shell/MapToolCluster/BufferMapTool/BufferFilterTargetPicker.tsx
 msgid "Pick a point layer"
 msgstr "Sélectionner une couche de points"
@@ -13383,6 +13689,13 @@ msgstr "Pour les données qui écrivent les mêmes valeurs d’une autre manièr
 msgid "Suggest and rewrite"
 msgstr "Suggérer et réécrire"
 
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Avandar could not finish starting its local desktop services because of "
+"a temporary startup problem. Select Retry to try connecting again."
+msgstr "Avandar n’a pas pu terminer le démarrage de ses services locaux de "
+"bureau en raison d’un problème temporaire au démarrage. Sélectionnez "
+"Réessayer pour tenter de vous reconnecter."
+
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportFeedback/PdfAwaitingSelectionSection.tsx
 msgid "Choose what to read"
 msgstr "Choisissez les éléments à lire"
@@ -13458,6 +13771,10 @@ msgstr "Service"
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentCardAuthor.tsx
 msgid "Loading author"
 msgstr "Chargement de l’auteur"
+
+#: src/desktop/windowMenu.ts
+msgid "Window"
+msgstr "Fenêtre"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "Disable {pluginName}?"
@@ -14228,6 +14545,15 @@ msgstr "Le nom d’utilisateur ou le mot de passe n’a pas été accepté. Vér
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PlanCardHeader.tsx
 msgid "Current Plan"
 msgstr "Plan actuel"
+
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Avandar could not start its local desktop services, and retrying will "
+"not fix this automatically. Restart Avandar. If this keeps happening, "
+"reinstall Avandar Desktop or contact support."
+msgstr "Avandar n’a pas pu démarrer ses services locaux de bureau, et réessayer "
+"ne résoudra pas cela automatiquement. Redémarrez Avandar. Si le "
+"problème persiste, réinstallez Avandar Bureau ou contactez "
+"l’assistance."
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
 msgid "We couldn’t reach address search. Try again or choose a point on the "
@@ -16151,6 +16477,12 @@ msgstr "Choisi d’après ce que nous avons détecté. Modifiez-le si le résult
 msgid "Delete user group"
 msgstr "Supprimer le groupe d'utilisateurs"
 
+#: src/desktop/DesktopCloseDialogContent.tsx
+msgid "You have unsaved changes or an import in progress. Closing now may "
+"interrupt your work."
+msgstr "Vous avez des modifications non enregistrées ou une importation en "
+"cours. Fermer maintenant peut interrompre votre travail."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/MeaningMatchStatusLine.tsx
 msgid "Could not look for columns that mean the same thing. The matches here "
 "are by name and values."
@@ -16245,6 +16577,12 @@ msgstr "Cliquez sur la carte"
 #: src/views/GisApp/MapListView/EmptyMapList.tsx
 msgid "No maps yet"
 msgstr "Aucune carte pour le moment"
+
+#: src/desktop/DesktopCloseDialogContent.tsx
+msgid "Could not confirm your choice with Avandar Desktop. Select Stay or try "
+"again."
+msgstr "Impossible de confirmer votre choix auprès d’Avandar Bureau. "
+"Sélectionnez Rester ou réessayez."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRowActions.tsx
 msgid "Change the records for {slotTitle}"
@@ -16904,6 +17242,10 @@ msgstr "Partager"
 msgid "Learned from"
 msgstr "Appris à partir de"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Could not open local storage"
+msgstr "Impossible d’ouvrir le stockage local"
+
 #: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Whole dataset"
 msgstr "Ensemble de données complet"
@@ -16969,6 +17311,10 @@ msgstr "Supprimer le lieu"
 msgid "Bottom left"
 msgstr "En bas à gauche"
 
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Could not open Avandar Desktop in this window"
+msgstr "Impossible d’ouvrir Avandar Bureau dans cette fenêtre"
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Page title"
 msgstr "Titre de la page"
@@ -17030,6 +17376,12 @@ msgstr "Citation"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListNav.tsx
 msgid "New code list"
 msgstr "Nouvelle liste de codes"
+
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Avandar could not reach its local desktop services. Select Retry to try "
+"connecting again."
+msgstr "Avandar n’a pas pu joindre ses services locaux de bureau. Sélectionnez "
+"Réessayer pour tenter de vous reconnecter."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal.ts
 msgid "Billing portal cannot be loaded because you do not have a subscription "

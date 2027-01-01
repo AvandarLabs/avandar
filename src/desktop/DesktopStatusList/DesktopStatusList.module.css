@@ -1,0 +1,49 @@
+/* Hairline-divided local subsystem status list styles. */
+
+.statusPanel {
+  background-color: var(--ava-surface-raised, #fff);
+  border: 1px solid var(--ava-border-default, rgb(16 42 67 / 20%));
+  border-radius: var(--mantine-radius-sm, 6px);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.statusRow {
+  align-items: center;
+  display: flex;
+  gap: var(--mantine-spacing-md, 16px);
+  justify-content: space-between;
+  padding-block: var(--mantine-spacing-sm, 12px);
+  padding-inline: var(--mantine-spacing-md, 16px);
+}
+
+.statusRow + .statusRow {
+  border-block-start: 1px solid var(--ava-border-default, rgb(16 42 67 / 20%));
+}
+
+.statusValue {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--mantine-spacing-xs, 8px);
+}
+
+.statusDot {
+  background-color: var(--mantine-color-neutral-4, #829ab1);
+  border-radius: 999px;
+  flex-shrink: 0;
+  height: 8px;
+  width: 8px;
+}
+
+.statusDot--ready {
+  background-color: var(--mantine-color-success-6, #40cf5e);
+}
+
+.statusDot--failed {
+  background-color: var(--mantine-color-danger-6, #e53523);
+}
+
+.statusDot--starting {
+  background-color: var(--mantine-primary-color, #1563fe);
+}

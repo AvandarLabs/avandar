@@ -1,0 +1,360 @@
+import { z } from "zod";
+import { defineIpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts";
+import type { IpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts";
+import type {
+  CloseReason,
+  HostCloseReplyRequest,
+  HostError,
+  HostErrorCode,
+  HostErrorDetailValue,
+  HostEvent,
+  HostPartErrors,
+  HostParts,
+  HostPartsPayload,
+  HostRetryRequest,
+  HostSequenceAction,
+  HostSetMenuRequest,
+  HostSnapshot,
+  HostSnapshotRequest,
+  MenuLabels,
+  PartState,
+} from "$/platform/ipc/contracts/HostContracts.types.ts";
+
+export type {
+  CloseReason,
+  HostClosePayload,
+  HostCloseReplyRequest,
+  HostError,
+  HostErrorCode,
+  HostErrorDetailValue,
+  HostEvent,
+  HostEventKind,
+  HostMenuPayload,
+  HostPartErrors,
+  HostParts,
+  HostPartsPayload,
+  HostRetryRequest,
+  HostSequenceAction,
+  HostSetMenuRequest,
+  HostSnapshot,
+  HostSnapshotRequest,
+  MenuAction,
+  MenuLabels,
+  Part,
+  PartState,
+} from "$/platform/ipc/contracts/HostContracts.types.ts";
+
+const MAX_SAFE_INTEGER = 9_007_199_254_740_991;
+const MAX_PAYLOAD_BYTES = 16_384;
+const MAX_MENU_LABEL_LENGTH = 128;
+const MAX_ERROR_DETAIL_ENTRIES = 8;
+const MAX_ERROR_DETAIL_KEY_LENGTH = 32;
+const ERROR_DETAIL_KEY_PATTERN = /^[a-z][a-z0-9_]{0,31}$/;
+const UTF8_ENCODER = new TextEncoder();
+
+function _assertWithinPayloadBytes(raw: unknown): void {
+  const encoded = JSON.stringify(raw);
+  if (encoded === undefined) {
+    return;
+  }
+  const byteLength = UTF8_ENCODER.encode(encoded).byteLength;
+  if (byteLength > MAX_PAYLOAD_BYTES) {
+    const budget = `${byteLength} > ${MAX_PAYLOAD_BYTES}`;
+    throw new RangeError(
+      `Host payload exceeds maximum byte budget (${budget})`,
+    );
+  }
+}
+
+/** Ordered list of native desktop subsystems reported by the host. */
+export const PARTS = ["session", "database", "query"] as const;
+
+/** Allowed lifecycle states for a native desktop subsystem. */
+export const PART_STATES = ["starting", "ready", "failed", "inactive"] as const;
+
+/** Allowed triggers for a host-initiated close confirmation request. */
+export const CLOSE_REASONS = ["window", "quit", "restart", "update"] as const;
+
+/** Machine-readable error codes returned across the desktop host boundary. */
+export const HOST_ERROR_CODES = [
+  "unauthorized_origin",
+  "unauthorized_webview",
+  "subframe_denied",
+  "unknown_operation",
+  "invalid_payload",
+  "payload_too_large",
+  "part_not_retryable",
+  "close_reply_unknown",
+  "internal_error",
+] as const;
+
+const NonNegativeSafeIntSchema = z.int().min(0).max(MAX_SAFE_INTEGER);
+const PositiveSafeIntSchema = z.int().min(1).max(MAX_SAFE_INTEGER);
+
+const PartStateSchema: z.ZodType<PartState> = z.enum(PART_STATES);
+const HostErrorCodeSchema: z.ZodType<HostErrorCode> = z.enum(HOST_ERROR_CODES);
+
+const HostErrorDetailValueSchema: z.ZodType<HostErrorDetailValue> = z.union([
+  z.number().finite().min(-MAX_SAFE_INTEGER).max(MAX_SAFE_INTEGER),
+  z.boolean(),
+]);
+
+const HostErrorDetailsSchema = z
+  .record(
+    z.string().regex(ERROR_DETAIL_KEY_PATTERN),
+    HostErrorDetailValueSchema,
+  )
+  .refine(
+    (details) => {
+      return Object.keys(details).length <= MAX_ERROR_DETAIL_ENTRIES;
+    },
+    { message: "Host error details exceed entry budget" },
+  );
+
+const HostErrorSchema: z.ZodType<HostError> = z.strictObject({
+  code: HostErrorCodeSchema,
+  retryable: z.boolean(),
+  details: HostErrorDetailsSchema,
+});
+
+const HostPartErrorsSchema: z.ZodType<HostPartErrors> = z.strictObject({
+  session: HostErrorSchema.optional(),
+  database: HostErrorSchema.optional(),
+  query: HostErrorSchema.optional(),
+});
+
+function _arePartErrorsConsistentWithParts(options: {
+  parts: HostParts;
+  partErrors?: HostPartErrors;
+}): boolean {
+  const { parts, partErrors } = options;
+  if (!partErrors) {
+    return true;
+  }
+  return PARTS.every((part) => {
+    return partErrors[part] === undefined || parts[part] === "failed";
+  });
+}
+
+const HostPartsSchema: z.ZodType<HostParts> = z.strictObject({
+  session: PartStateSchema,
+  database: PartStateSchema,
+  query: PartStateSchema,
+});
+
+const HostSnapshotSchema: z.ZodType<HostSnapshot> = z
+  .strictObject({
+    seq: NonNegativeSafeIntSchema,
+    platform: z.literal("desktop"),
+    parts: HostPartsSchema,
+    partErrors: HostPartErrorsSchema.optional(),
+  })
+  .refine(
+    (snapshot) => {
+      return _arePartErrorsConsistentWithParts({
+        parts: snapshot.parts,
+        partErrors: snapshot.partErrors,
+      });
+    },
+    { message: "Host partErrors entries require matching failed parts" },
+  );
+
+const HostPartsPayloadSchema: z.ZodType<HostPartsPayload> = z
+  .strictObject({
+    session: PartStateSchema,
+    database: PartStateSchema,
+    query: PartStateSchema,
+    partErrors: HostPartErrorsSchema.optional(),
+  })
+  .refine(
+    (payload) => {
+      return _arePartErrorsConsistentWithParts({
+        parts: payload,
+        partErrors: payload.partErrors,
+      });
+    },
+    { message: "Host partErrors entries require matching failed parts" },
+  );
+
+const CloseReasonSchema: z.ZodType<CloseReason> = z.enum(CLOSE_REASONS);
+
+const MenuLabelSchema = z.string().refine(
+  (label) => {
+    const hasControlChar = Array.from(label).some((character) => {
+      const codePoint = character.codePointAt(0);
+      return (
+        codePoint !== undefined && (codePoint < 0x20 || codePoint === 0x7f)
+      );
+    });
+    return (
+      label.trim().length > 0 &&
+      Array.from(label).length <= MAX_MENU_LABEL_LENGTH &&
+      !hasControlChar
+    );
+  },
+  { message: "Menu label must be non-empty, bounded, and control-free" },
+);
+
+const MenuLabelsSchema: z.ZodType<MenuLabels> = z.strictObject({
+  app: MenuLabelSchema,
+  file: MenuLabelSchema,
+  edit: MenuLabelSchema,
+  window: MenuLabelSchema,
+  help: MenuLabelSchema,
+  about: MenuLabelSchema,
+  close: MenuLabelSchema,
+  quit: MenuLabelSchema,
+  undo: MenuLabelSchema,
+  redo: MenuLabelSchema,
+  cut: MenuLabelSchema,
+  copy: MenuLabelSchema,
+  paste: MenuLabelSchema,
+  selectAll: MenuLabelSchema,
+  minimize: MenuLabelSchema,
+  zoom: MenuLabelSchema,
+});
+
+const HostEventSchema: z.ZodType<HostEvent> = z.discriminatedUnion("kind", [
+  z.strictObject({
+    seq: PositiveSafeIntSchema,
+    kind: z.literal("parts"),
+    payload: HostPartsPayloadSchema,
+  }),
+  z.strictObject({
+    seq: PositiveSafeIntSchema,
+    kind: z.literal("close"),
+    payload: z.strictObject({
+      id: PositiveSafeIntSchema,
+      reason: CloseReasonSchema,
+    }),
+  }),
+  z.strictObject({
+    seq: PositiveSafeIntSchema,
+    kind: z.literal("menu"),
+    payload: z.strictObject({
+      action: z.enum(["about"]),
+    }),
+  }),
+]);
+
+function _parseWithSchema<T>(options: {
+  schema: z.ZodType<T>;
+  raw: unknown;
+}): T {
+  _assertWithinPayloadBytes(options.raw);
+  const parsed = options.schema.safeParse(options.raw);
+  if (!parsed.success) {
+    throw new TypeError("Invalid host IPC payload");
+  }
+  return parsed.data;
+}
+
+function _parseVoidAck(raw: unknown): undefined {
+  if (raw === null || raw === undefined) {
+    return undefined;
+  }
+  throw new TypeError("Expected empty host acknowledgement response");
+}
+
+function _defineValidatedContract<TRequest, TResponse>(options: {
+  name: string;
+  requestSchema: z.ZodType<TRequest>;
+  parseResponse: (raw: unknown) => TResponse;
+}): IpcContract<TRequest, TResponse> {
+  const base = defineIpcContract<TRequest, TResponse>(options.name);
+  return {
+    ...base,
+    parseRequest: (raw: unknown): TRequest => {
+      return _parseWithSchema({ schema: options.requestSchema, raw });
+    },
+    parseResponse: options.parseResponse,
+  };
+}
+
+/**
+ * Typed IPC contracts for the desktop host boundary. Consumed by desktop boot
+ * and window lifecycle callers to validate requests, responses, ordered
+ * events, and structured host errors against the shared wire schema.
+ */
+export const HostContracts = {
+  /** Event channel name used for ordered host-to-window events. */
+  EVENT_CHANNEL: "host:event",
+
+  /** Wire validation limits shared between TypeScript and Rust. */
+  LIMITS: {
+    MAX_SAFE_INTEGER,
+    MAX_PAYLOAD_BYTES,
+    MAX_MENU_LABEL_LENGTH,
+    MAX_ERROR_DETAIL_ENTRIES,
+    MAX_ERROR_DETAIL_KEY_LENGTH,
+  },
+
+  /** Reads the current ordered host readiness snapshot. */
+  snapshot: _defineValidatedContract<HostSnapshotRequest, HostSnapshot>({
+    name: "host_snapshot",
+    requestSchema: z.strictObject({}),
+    parseResponse: (raw: unknown): HostSnapshot => {
+      return _parseWithSchema({ schema: HostSnapshotSchema, raw });
+    },
+  }),
+
+  /** Requests a retry for one failed native subsystem. */
+  retry: _defineValidatedContract<HostRetryRequest, undefined>({
+    name: "host_retry",
+    requestSchema: z.strictObject({
+      part: z.enum(PARTS),
+    }),
+    parseResponse: _parseVoidAck,
+  }),
+
+  /** Sends localized menu labels to the native desktop host. */
+  setMenu: _defineValidatedContract<HostSetMenuRequest, undefined>({
+    name: "host_set_menu",
+    requestSchema: z.strictObject({
+      labels: MenuLabelsSchema,
+    }),
+    parseResponse: _parseVoidAck,
+  }),
+
+  /** Answers a pending close confirmation request by numeric id. */
+  closeReply: _defineValidatedContract<HostCloseReplyRequest, undefined>({
+    name: "host_close_reply",
+    requestSchema: z.strictObject({
+      id: PositiveSafeIntSchema,
+      allow: z.boolean(),
+    }),
+    parseResponse: _parseVoidAck,
+  }),
+
+  /** Parses and validates a host snapshot received across IPC. */
+  parseSnapshot: (raw: unknown): HostSnapshot => {
+    return _parseWithSchema({ schema: HostSnapshotSchema, raw });
+  },
+
+  /** Parses and validates an ordered host event received across IPC. */
+  parseEvent: (raw: unknown): HostEvent => {
+    return _parseWithSchema({ schema: HostEventSchema, raw });
+  },
+
+  /** Parses and validates a structured host error received across IPC. */
+  parseError: (raw: unknown): HostError => {
+    return _parseWithSchema({ schema: HostErrorSchema, raw });
+  },
+
+  /**
+   * Decides whether an incoming host event applies immediately, is a duplicate
+   * to ignore, or indicates a sequence gap requiring a fresh snapshot first.
+   */
+  getSequenceAction: (
+    options: Readonly<{ lastSeq: number; incomingSeq: number }>,
+  ): HostSequenceAction => {
+    const { lastSeq, incomingSeq } = options;
+    if (incomingSeq <= lastSeq) {
+      return "ignore";
+    }
+    if (incomingSeq === lastSeq + 1) {
+      return "apply";
+    }
+    return "resnapshot";
+  },
+} as const;

@@ -1,0 +1,9 @@
+/* Styles for the dismissible desktop About notice banner. */
+
+.aboutNotice {
+  background-color: var(--ava-surface-raised, #fff);
+  border: 1px solid var(--ava-border-default, rgb(16 42 67 / 20%));
+  border-radius: var(--mantine-radius-sm, 6px);
+  padding-block: var(--mantine-spacing-sm, 12px);
+  padding-inline: var(--mantine-spacing-md, 16px);
+}
