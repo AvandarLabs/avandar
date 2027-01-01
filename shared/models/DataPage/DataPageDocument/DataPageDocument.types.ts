@@ -231,6 +231,12 @@ export type DataPageBlock =
   | DataPageCanvasBlock
   | DataPageContainerBlock;
 
+/** Blocks that follow each other, and the block that holds them, if any. */
+export type DataPageBlockList = {
+  parent: DataPageBlock | undefined;
+  blocks: readonly DataPageBlock[];
+};
+
 /**
  * The top of the page. An absent part is turned off. An empty string or a
  * null picture is turned on and still to be filled.

@@ -1,0 +1,139 @@
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
+import { EmptySpots } from "$/models/DataPage/reader/EmptySpots/EmptySpots.ts";
+
+type Block = DataPageDocument.Block;
+
+/** What was found in one or more lists of blocks. */
+type Findings = { hasContent: boolean; hasLeftOut: boolean };
+
+/** Whether no entry of a list, at any depth, has something to read. */
+function _isBlankList(list: Readonly<DataPageDocument.List>): boolean {
+  return list.items.every(({ content, lists = [] }) => {
+    return EmptySpots.isBlankLine(content) && lists.every(_isBlankList);
+  });
+}
+
+/** Whether a block only makes room, so nothing would be missed without it. */
+function _isSpacing(block: Readonly<Block>): boolean {
+  switch (block.type) {
+    case "divider":
+      return true;
+    case "paragraph":
+    case "heading":
+      return EmptySpots.isBlankLine(block.content);
+    case "quote":
+      return EmptySpots.isBlankLine(block.content) && !block.cite?.trim();
+    case "list":
+      return _isBlankList(block.list);
+    default:
+      return false;
+  }
+}
+
+/**
+ * The blocks under a heading, up to the next one of its level or higher. A
+ * heading without text is a blank line to readers, so it ends nothing.
+ */
+function _getBlocksUnderHeading(
+  options: Readonly<{
+    blocks: readonly Block[];
+    index: number;
+    leftOut: ReadonlySet<Block>;
+  }>,
+): readonly Block[] {
+  const { blocks, index, leftOut } = options;
+  const heading = blocks[index];
+  const following = blocks.slice(index + 1);
+  if (heading?.type !== "heading") {
+    return following;
+  }
+  const end = following.findIndex((block) => {
+    return (
+      block.type === "heading" &&
+      block.level <= heading.level &&
+      !_isSpacing(block) &&
+      !leftOut.has(block)
+    );
+  });
+  return end === -1 ? following : following.slice(0, end);
+}
+
+/**
+ * Finds the page blocks to omit when preparing a document for readers.
+ * This includes empty spots and blocks this version cannot read.
+ *
+ * - A heading goes when something under it was left out and nothing to read
+ *   remains there. A heading that never had anything under it stays, because
+ *   its author put it there on its own.
+ * - A column, canvas item or box goes in the same case, with its blank lines.
+ *   One that only ever held blank lines stays: someone made that room.
+ */
+export function getLeftOutBlocks(
+  document: Readonly<DataPageDocument.T>,
+): ReadonlySet<Block> {
+  const leftOut = new Set<Block>();
+  const insides = new Map<Block, Findings>();
+
+  const isContent = (block: Block): boolean => {
+    const hasOwnTitle = block.type === "container" && Boolean(block.title);
+    const inside = insides.get(block);
+    return (
+      !leftOut.has(block) &&
+      !_isSpacing(block) &&
+      (inside === undefined || inside.hasContent || hasOwnTitle)
+    );
+  };
+  const getFindings = (blocks: readonly Block[]): Findings => {
+    return {
+      hasContent: blocks.some(isContent),
+      hasLeftOut: blocks.some((block) => {
+        return leftOut.has(block);
+      }),
+    };
+  };
+  const isPointless = (findings: Findings | undefined): boolean => {
+    return findings !== undefined && findings.hasLeftOut && !findings.hasContent;
+  };
+
+  // Inner lists come first, so what a block holds is settled before the block.
+  DataPageDocument.getBlockLists(document).forEach(({ parent, blocks }) => {
+    blocks.forEach((block) => {
+      if (
+        block.type === "unknown" ||
+        EmptySpots.isEmptySpot(block) ||
+        isPointless(insides.get(block))
+      ) {
+        leftOut.add(block);
+      }
+    });
+
+    // The last heading first, so a heading whose only subheading goes, goes too.
+    [...blocks].reverse().forEach((block, reverseIndex) => {
+      const index = blocks.length - 1 - reverseIndex;
+      if (
+        block.type === "heading" &&
+        isPointless(
+          getFindings(_getBlocksUnderHeading({ blocks, index, leftOut })),
+        )
+      ) {
+        leftOut.add(block);
+      }
+    });
+
+    if (parent === undefined) {
+      return;
+    }
+    const findings = getFindings(blocks);
+    if (isPointless(findings)) {
+      blocks.forEach((block) => {
+        leftOut.add(block);
+      });
+    }
+    const before = insides.get(parent);
+    insides.set(parent, {
+      hasContent: findings.hasContent || before?.hasContent === true,
+      hasLeftOut: findings.hasLeftOut || before?.hasLeftOut === true,
+    });
+  });
+  return leftOut;
+}

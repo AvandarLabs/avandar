@@ -11,6 +11,7 @@ import { DATA_PAGE_LEAF_BLOCK_TYPES } from "$/models/DataPage/DataPageDocument/D
 import { DataPageJson } from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
 import type {
   DataPageBlock,
+  DataPageBlockList,
   DataPageCellBlock,
   DataPageColumn,
   DataPageDocumentT,
@@ -138,6 +139,37 @@ function _getAllBlocks(blocks: readonly DataPageBlock[]): DataPageBlock[] {
   return blocks.flatMap((block) => {
     return [block, ..._getAllBlocks(_getInnerBlocks(block))];
   });
+}
+
+function _getInnerLists(block: DataPageBlock): Array<readonly DataPageBlock[]> {
+  return match(block)
+    .with({ type: "container" }, ({ blocks }) => {
+      return [blocks];
+    })
+    .with({ type: "row" }, ({ columns }) => {
+      return columns.map(prop("blocks"));
+    })
+    .with({ type: "canvas" }, ({ items }) => {
+      return items.map(prop("blocks"));
+    })
+    .with({ type: LEAF_BLOCK_TYPE }, () => {
+      return [];
+    })
+    .exhaustive();
+}
+
+function _getAllBlockLists(
+  blocks: readonly DataPageBlock[],
+  parent?: DataPageBlock,
+): DataPageBlockList[] {
+  return [
+    ...blocks.flatMap((block) => {
+      return _getInnerLists(block).flatMap((innerList) => {
+        return _getAllBlockLists(innerList, block);
+      });
+    }),
+    { parent, blocks },
+  ];
 }
 
 function _getPlacedPictures(
@@ -366,6 +398,9 @@ export const DataPageTree = {
 
   /** Blocks and everything inside them, each before what it holds. */
   getAllBlocks: _getAllBlocks,
+
+  /** Lists of siblings and their parents, innermost lists first. */
+  getAllBlockLists: _getAllBlockLists,
 
   /** The cover, the logo, and the picture of every filled image block. */
   getPlacedPictures: _getPlacedPictures,
