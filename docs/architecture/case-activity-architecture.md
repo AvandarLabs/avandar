@@ -104,6 +104,24 @@ adds `https://` to a bare domain and `mailto:` to a bare email address, and
 refuses any other scheme, so the editor never makes a link the save would
 reject.
 
+## Posting an update once
+
+An answer can get lost after the comment was stored, and the person then posts
+the same text again. The draft therefore keeps its last attempt beside the
+text: an intention (the operation ID and the comment ID) and the exact values
+that were sent. It is stored before the request leaves.
+
+- The same text is sent again with the same IDs and values, also after a reload
+  or after typing and undoing. Other text is a new comment with new IDs.
+- The server or the computer may answer that the comment ID exists already.
+  `createRdbCrudClient` then reads that comment with the person's own access.
+  If they can read it, the post succeeded. If not, the post fails and the text
+  stays in the box.
+- An operation ID that was used for other content is always an error.
+- Emptying the box or posting successfully ends the attempt.
+- Two browser tabs that both had the draft open before its first post can still
+  make two comments.
+
 ## Gadget references
 
 A comment can reference a dashboard, a dashboard tile, a dataset, a map, a

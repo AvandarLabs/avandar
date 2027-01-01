@@ -8,9 +8,11 @@ import {
   bindCrud,
   register,
   getSyncPendingOutcomesFromStatusPayload,
+  isSyncBindError,
   type SyncHost,
   type SyncPendingOutcome,
 } from "@avandar/sync";
+import { constant } from "@avandar/utils";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
 import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform.ts";
 import { ipcSqliteTransport } from "$/RdbCrudClient/ipcSqliteTransport.ts";
@@ -21,6 +23,7 @@ import type {
   ClientReturningOnlyPromises,
   SupabaseCrudClient,
 } from "@avandar/clients";
+import type { Intention } from "@avandar/utils";
 import type { EmptyObject } from "type-fest";
 
 type RdbCrudFunctions<M extends AnySupabaseCrudModelSpec> = SupabaseCrudClient<
@@ -123,10 +126,66 @@ function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
   };
 }
 
+/**
+ * Whether an insert failed because of a record that exists. Postgres gives
+ * this code for every unique rule, so the record can be another one.
+ */
+function _isRecordConflict(error: unknown): boolean {
+  if (isSyncBindError(error)) {
+    return error.code === "row_already_exists";
+  }
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "23505"
+  );
+}
+
+/**
+ * Inserts a record under the ID of its intention. Returns the stored record
+ * if an earlier attempt created it and the person may read it.
+ */
+async function _insertOnce<M extends AnySupabaseCrudModelSpec>(
+  options: Readonly<{
+    backend: RdbCrudFunctions<M>;
+    dbTablePrimaryKey: M["dbTablePrimaryKey"];
+    params: Parameters<RdbCrudFunctions<M>["insert"]>[0];
+    recordId: Intention["recordId"];
+  }>,
+): Promise<M["DBRead"]> {
+  const { backend, dbTablePrimaryKey, params, recordId } = options;
+  try {
+    return await backend.insert({
+      ...params,
+      data: { ...params.data, [dbTablePrimaryKey]: recordId },
+    });
+  } catch (error) {
+    if (!_isRecordConflict(error)) {
+      throw error;
+    }
+    const existing = await backend
+      .getById({
+        // The key type of a generic model is not known to be a string here.
+        id: recordId as M["modelPrimaryKeyType"],
+        logger: params.logger,
+      })
+      .catch(constant(undefined));
+    if (existing === undefined) {
+      throw error;
+    }
+    return existing;
+  }
+}
+
 /** Builds CRUD functions that ask for their backend on every call. */
 function _createPlatformCrudFunctions<M extends AnySupabaseCrudModelSpec>(
-  getBackend: () => Promise<RdbCrudFunctions<M>>,
+  options: Readonly<{
+    getBackend: () => Promise<RdbCrudFunctions<M>>;
+    dbTablePrimaryKey: M["dbTablePrimaryKey"];
+  }>,
 ): RdbCrudFunctions<M> {
+  const { getBackend, dbTablePrimaryKey } = options;
   return {
     getById: async (params) => {
       return (await getBackend()).getById(params);
@@ -138,7 +197,11 @@ function _createPlatformCrudFunctions<M extends AnySupabaseCrudModelSpec>(
       return (await getBackend()).getPage(params);
     },
     insert: async (params) => {
-      return (await getBackend()).insert(params);
+      const backend = await getBackend();
+      const recordId = params.intention?.recordId;
+      return recordId === undefined
+        ? backend.insert(params)
+        : _insertOnce<M>({ backend, dbTablePrimaryKey, params, recordId });
     },
     bulkInsert: async (params) => {
       return (await getBackend()).bulkInsert(params);
@@ -187,6 +250,9 @@ function _createCollectionClient<
  * page is ready waits, and rejects if the page never becomes ready. It never
  * falls back to REST.
  *
+ * An `insert` with an `intention` can be repeated after a lost answer. It then
+ * returns the record that the earlier attempt created.
+ *
  * Custom `queries` and `mutations` receive the shared Supabase client, so the
  * ones that use it directly reach Supabase REST on both platforms.
  */
@@ -217,14 +283,15 @@ export function createRdbCrudClient<
       return (mutations?.({ ...config, dbClient, parsers }) ??
         {}) as ExtendedMutationsClient;
     },
-    crudFunctions: _createPlatformCrudFunctions<M>(
-      _createBackendGetter<M>({
+    crudFunctions: _createPlatformCrudFunctions<M>({
+      getBackend: _createBackendGetter<M>({
         modelName,
         parsers,
         tableName: modelSpec.tableName,
         dbTablePrimaryKey: modelSpec.dbTablePrimaryKey,
       }),
-    ),
+      dbTablePrimaryKey: modelSpec.dbTablePrimaryKey,
+    }),
   });
 
   /* oxlint-disable-next-line avandar/no-double-assertion --

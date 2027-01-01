@@ -87,6 +87,8 @@ export { makeMap } from "@utils/maps/makeMap/makeMap.ts";
 export { mergeBucketMaps } from "@utils/maps/mergeBucketMaps/mergeBucketMaps.ts";
 
 // misc
+export { beginIntention } from "@utils/misc/beginIntention/beginIntention.ts";
+export type { Intention } from "@utils/misc/beginIntention/beginIntention.ts";
 export { constant } from "@utils/misc/constant/constant.ts";
 export { identity } from "@utils/misc/identity.ts";
 export { noop } from "@utils/misc/noop.ts";

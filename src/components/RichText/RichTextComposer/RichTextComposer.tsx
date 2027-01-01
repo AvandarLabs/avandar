@@ -38,6 +38,15 @@ type Props = {
     plainText: string,
   ) => Promise<boolean>;
   onChange?: (document: RichTextDocument.T) => void;
+  /**
+   * Calls the listener with each document that is saved, also by another
+   * editor of the same draft, for example one that was closed before its save
+   * finished. This editor empties itself if it still holds that document.
+   * Must keep its identity between renders.
+   */
+  subscribeToSaved?: (
+    onSaved: (savedDocument: RichTextDocument.T) => void,
+  ) => () => void;
   onCancel?: () => void;
 };
 

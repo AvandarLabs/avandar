@@ -1,19 +1,20 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { RICH_TEXT_SCHEMA_VERSION } from "$/models/RichTextDocument/RichTextDocument";
 import { CommentClient } from "@/clients/comments/CommentClient";
+import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
 import { buildCaseActivityFeedQueryKey } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
 import type { Individual } from "$/models/ontology/Individual/Individual";
-import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { CaseActivityAttempt } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
 
 type PostCaseComment = {
-  /** Resolves `true` once posted; on failure says so and resolves `false`. */
-  postComment: (
-    document: RichTextDocument.T,
-    plainText: string,
-  ) => Promise<boolean>;
+  /**
+   * Sends exactly what the attempt holds. Resolves `true` once posted, also
+   * by an earlier send of the same attempt. On failure it says so and resolves
+   * `false`.
+   */
+  postComment: (attempt: CaseActivityAttempt) => Promise<boolean>;
   isPosting: boolean;
 };
 
@@ -26,14 +27,10 @@ export function usePostCaseComment(options: {
   const { t } = useLingui();
   const queryClient = useQueryClient();
   const { mutateAsync, isPending } = useMutation({
-    mutationFn: (variables: { body: RichTextDocument.T; bodyText: string }) => {
+    mutationFn: ({ intention, ...comment }: CaseActivityAttempt) => {
       return CommentClient.insert({
-        data: {
-          ...variables,
-          bodySchemaVersion: RICH_TEXT_SCHEMA_VERSION,
-          individualId,
-          workspaceId,
-        },
+        data: { ...comment, individualId, workspaceId },
+        intention,
       });
     },
     onSettled: () => {
@@ -44,11 +41,12 @@ export function usePostCaseComment(options: {
   });
 
   return {
-    postComment: async (document, plainText) => {
+    postComment: async (attempt) => {
       try {
-        await mutateAsync({ body: document, bodyText: plainText });
+        await mutateAsync(attempt);
         return true;
-      } catch {
+      } catch (error) {
+        Logger.error(error, { devMsg: "Posting a case comment failed" });
         notifyError(
           t`Your update was not posted. It is still in the box, so you can try again.`,
         );

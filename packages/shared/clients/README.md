@@ -116,7 +116,7 @@ The returned client exposes the following methods (all return promises):
 | `getPage({ where?, orderBy?, pageSize, pageNum })` | One page of rows plus pagination metadata         |
 | `getAll({ where?, batchSize? })`         | All rows, internally paginated                    |
 | `getOne({ where? })`     | First row matching the filter                                     |
-| `insert({ data, upsert?, onConflict? })` | Insert (or upsert) a single row                   |
+| `insert({ data, upsert?, onConflict?, intention? })` | Insert (or upsert) a single row. Repeating it with the same `intention` (from `beginIntention` in `@avandar/utils`) creates no second row, if the client's `crudFunctions` support it. Those of the Supabase and SQLite clients ignore it |
 | `bulkInsert({ data[], ... })`            | Insert (or upsert) many rows                      |
 | `update({ id, data })`   | Update a single row                                               |
 | `delete({ id })`         | Delete a single row                                               |

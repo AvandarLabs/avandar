@@ -1,5 +1,7 @@
+import { beginIntention } from "@avandar/utils";
 import { useForm as mantineUseForm } from "@mantine/form";
-import type { ObjectPaths, UnknownObject } from "@avandar/utils";
+import { useCallback, useRef } from "react";
+import type { Intention, ObjectPaths, UnknownObject } from "@avandar/utils";
 import type {
   FormErrors,
   UseFormInput as MantineUseFormInput,
@@ -113,12 +115,23 @@ export function useForm<
 >(
   formOptions: UseFormInput<FormValues, TransformValues, FormPath>,
 ): FormType<FormValues, TransformValues, FormPath> {
-  const form = mantineUseForm<FormValues, TransformValues>(
-    formOptions as MantineUseFormInput<FormValues, TransformValues>,
-  );
+  const intentionRef = useRef<Intention | undefined>(undefined);
+  const form = mantineUseForm<FormValues, TransformValues>({
+    ...(formOptions as MantineUseFormInput<FormValues, TransformValues>),
+    // Mantine also calls this for a reset.
+    onValuesChange: (values, previousValues) => {
+      intentionRef.current = undefined;
+      formOptions.onValuesChange?.(values, previousValues);
+    },
+  });
+  const getIntention = useCallback(() => {
+    intentionRef.current ??= beginIntention();
+    return intentionRef.current;
+  }, []);
 
   return {
     ...form,
+    getIntention,
     useFieldWatch: form.watch,
   } as FormType<FormValues, TransformValues, FormPath>;
 }

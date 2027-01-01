@@ -53,9 +53,9 @@ describe("useCaseActivityDraft", () => {
     act(() => {
       vi.advanceTimersByTime(300);
     });
-    expect(loadCaseActivityDraft(_scope("i1"))).toEqual(
-      _document("first words"),
-    );
+    expect(loadCaseActivityDraft(_scope("i1"))).toEqual({
+      document: _document("first words"),
+    });
   });
 
   it("saves a pending draft when the composer goes away", () => {
@@ -64,24 +64,56 @@ describe("useCaseActivityDraft", () => {
       result.current.saveDraft(_document("half a thought"));
     });
     unmount();
-    expect(loadCaseActivityDraft(_scope("i1"))).toEqual(
-      _document("half a thought"),
-    );
+    expect(loadCaseActivityDraft(_scope("i1"))).toEqual({
+      document: _document("half a thought"),
+    });
   });
 
-  it("forgets the draft once the update it holds is posted", () => {
+  it("stores the text that is posted without waiting for a pause", async () => {
     const { result } = _renderDraft();
     act(() => {
       result.current.saveDraft(_document("posted"));
-      result.current.clearPostedDraft(_document("posted"));
     });
+    const attempt = await result.current.beginAttempt(
+      _document("posted"),
+      "posted",
+    );
+    expect(loadCaseActivityDraft(_scope("i1"))).toEqual({
+      document: _document("posted"),
+      attempt,
+    });
+  });
+
+  it("finds the attempt of a box that was closed before its answer", async () => {
+    const { result, unmount } = _renderDraft();
+    const attempt = await result.current.beginAttempt(
+      _document("posted"),
+      "posted",
+    );
+    unmount();
+    const { result: reopened } = _renderDraft();
+    expect(
+      await reopened.current.beginAttempt(_document("posted"), "renamed"),
+    ).toEqual(attempt);
+  });
+
+  it("forgets the draft once the update it holds is posted", async () => {
+    const { result } = _renderDraft();
     act(() => {
-      vi.advanceTimersByTime(300);
+      result.current.saveDraft(_document("posted"));
+    });
+    const attempt = await result.current.beginAttempt(
+      _document("posted"),
+      "posted",
+    );
+    await act(async () => {
+      result.current.clearPostedDraft(attempt);
+      await vi.advanceTimersByTimeAsync(300);
     });
     expect(loadCaseActivityDraft(_scope("i1"))).toBeUndefined();
   });
 
-  it("never writes one case's text into another after a switch", () => {
+  it("never writes one case's text into another after a switch", async () => {
     const { result, rerender } = renderHook(
       ({ individualId }) => {
         return useCaseActivityDraft("w1" as Workspace.Id, individualId);
@@ -89,6 +121,10 @@ describe("useCaseActivityDraft", () => {
       { initialProps: { individualId: "i1" as Individual.Id } },
     );
     const firstCaseDraft = result.current;
+    const earlierAttempt = await firstCaseDraft.beginAttempt(
+      _document("posted earlier"),
+      "posted earlier",
+    );
     act(() => {
       firstCaseDraft.saveDraft(_document("first case"));
     });
@@ -96,16 +132,16 @@ describe("useCaseActivityDraft", () => {
     act(() => {
       result.current.saveDraft(_document("second case"));
       // A post on the first case finishes after the switch.
-      firstCaseDraft.clearPostedDraft(_document("posted earlier"));
+      firstCaseDraft.clearPostedDraft(earlierAttempt);
     });
     act(() => {
       vi.advanceTimersByTime(300);
     });
-    expect(loadCaseActivityDraft(_scope("i1"))).toEqual(
-      _document("first case"),
-    );
-    expect(loadCaseActivityDraft(_scope("i2"))).toEqual(
-      _document("second case"),
-    );
+    expect(loadCaseActivityDraft(_scope("i1"))).toEqual({
+      document: _document("first case"),
+    });
+    expect(loadCaseActivityDraft(_scope("i2"))).toEqual({
+      document: _document("second case"),
+    });
   });
 });

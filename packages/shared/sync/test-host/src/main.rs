@@ -999,6 +999,7 @@ const fn safe_sync_error_detail(err: &SyncError) -> &'static str {
 const fn shared_error_code(err: &SyncError) -> Option<(u16, &'static str)> {
     match err {
         SyncError::NotDownloaded => Some((409, "not_downloaded")),
+        SyncError::RowAlreadyExists { .. } => Some((409, "row_already_exists")),
         SyncError::StoreRemoved => Some((410, "store_removed")),
         SyncError::UnsentEdits { .. } => Some((409, "unsent_edits")),
         SyncError::UpdateRequired => Some((426, "update_required")),

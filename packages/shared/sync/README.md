@@ -10,7 +10,7 @@ Discovers registered CRUD clients and uses their catalog to generate local SQLit
 | `collect` | Join the registered clients with checked-in schema facts. |
 | `generateTables` | Generate deterministic SQLite DDL from a catalog. |
 | `standardCases` | Generate runnable and pending contract cases for standard clients. |
-| `bindCrud` | Bind model CRUD methods to a sync host. |
+| `bindCrud` | Bind model CRUD methods to a sync host. An `insert` with an `intention` sends the same operation each time it is repeated. |
 | `createLocalCrudClient` | Create a model client whose records stay on this computer. |
 | `LocalStoreError` | Identify a call that a local store refused, by its `code`. |
 | `SyncBindError`, `isSyncBindError` | Construct or identify a binding failure. |
@@ -29,7 +29,7 @@ Discovers registered CRUD clients and uses their catalog to generate local SQLit
 | `SyncOperationOutcome`, `SyncOperationState`, `SyncPendingOutcome`, `SyncPendingOutcomeReader` | Describe queued operations and their outcomes. |
 | `LocalSpec`, `LocalRecords`, `LocalCrud` | Describe a model to `createLocalCrudClient`, the rows its own queries and mutations work on, and the resulting client. |
 | `LocalStore`, `LocalOwner`, `LocalScope`, `LocalRecord`, `LocalFileStore`, `LocalStoreErrorCode` | Implement storage for local records. |
-| `SyncBindErrorCode`, `SyncBindErrorOptions` | Describe binding failure codes and diagnostic fields. |
+| `SyncBindErrorCode`, `SyncBindErrorOptions` | Describe binding failure codes and diagnostic fields. `row_already_exists` means that an insert found its record on this computer, for example because an earlier attempt stored it. |
 
 ## Records for this computer only
 

@@ -23,6 +23,9 @@ type Props = {
  * on this device, and while offline keeps the text editable but blocks
  * posting. It offers no box until the stored draft is read, so nothing can
  * replace it.
+ *
+ * The draft remembers what was sent, so an update whose answer was lost is
+ * posted once, also when it is posted again after a reload.
  */
 export function CaseActivityComposer({
   workspaceId,
@@ -58,10 +61,12 @@ export function CaseActivityComposer({
       isSubmitBlocked={!isOnline}
       notice={<OfflineNotice isOnline={isOnline} />}
       onChange={draft.saveDraft}
+      subscribeToSaved={draft.subscribeToPosted}
       onSubmit={async (document, plainText) => {
-        const didPost = await postComment(document, plainText);
+        const attempt = await draft.beginAttempt(document, plainText);
+        const didPost = await postComment(attempt);
         if (didPost) {
-          draft.clearPostedDraft(document);
+          draft.clearPostedDraft(attempt);
         }
         return didPost;
       }}

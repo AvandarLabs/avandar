@@ -247,6 +247,7 @@ and `pipe`.
 
 | Export     | Description                                                                  |
 | ---------- | ---------------------------------------------------------------------------- |
+| `beginIntention` | Begins one thing to save: returns an `Intention`, the `operationId` and `recordId` that every attempt to save it sends again |
 | `constant` | `(value) => () => value` — returns a function that always returns `value`    |
 | `identity` | `(value) => value`                                                           |
 | `noop`     | A no-op function                                                             |

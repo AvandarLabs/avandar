@@ -1,11 +1,12 @@
 import { Extension } from "@tiptap/core";
 import { useEditor, useEditorState } from "@tiptap/react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   isRichTextDocument,
   RICH_TEXT_MAX_TEXT_LENGTH,
   richTextToPlainText,
 } from "$/models/RichTextDocument/RichTextDocument";
+import { isSameStoredValue } from "@/components/ChatPanel/isSameStoredValue";
 import { createRichTextExtensions } from "@/components/RichText/createRichTextExtensions";
 import { createMentionMenuSuggestion } from "@/components/RichText/MentionMenu/createMentionMenuSuggestion";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
@@ -32,6 +33,9 @@ type UseRichTextComposerOptions = {
     plainText: string,
   ) => Promise<boolean>;
   onChange?: (document: RichTextDocument.T) => void;
+  subscribeToSaved?: (
+    onSaved: (savedDocument: RichTextDocument.T) => void,
+  ) => () => void;
 };
 
 /** Editor instance, mention lookup, and submit state for `RichTextComposer`. */
@@ -207,6 +211,28 @@ function useComposerEditorInstance(
   });
 }
 
+/** Empties the editor when its text is saved by another editor. */
+function useClearWhenSavedElsewhere({
+  editor,
+  subscribeToSaved,
+}: {
+  editor: Editor;
+  subscribeToSaved: UseRichTextComposerOptions["subscribeToSaved"];
+}): void {
+  useEffect(
+    function clearSavedDocument() {
+      return subscribeToSaved?.((savedDocument) => {
+        if (
+          isSameStoredValue({ left: editor.getJSON(), right: savedDocument })
+        ) {
+          editor.commands.clearContent(true);
+        }
+      });
+    },
+    [editor, subscribeToSaved],
+  );
+}
+
 function useComposerEditorSummary({
   editor,
   membersLookup,
@@ -267,6 +293,10 @@ export function useRichTextComposer(
     onResetDisallowedLink: () => {
       setHasDisallowedLink(false);
     },
+  });
+  useClearWhenSavedElsewhere({
+    editor,
+    subscribeToSaved: options.subscribeToSaved,
   });
   const summary = useComposerEditorSummary({ editor, membersLookup });
   const { isOverLimit, isSubmitDisabled } = _getComposerSubmitFlags({

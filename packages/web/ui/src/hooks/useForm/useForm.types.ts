@@ -1,4 +1,9 @@
-import type { ObjectPaths, PathValue, UnknownObject } from "@avandar/utils";
+import type {
+  Intention,
+  ObjectPaths,
+  PathValue,
+  UnknownObject,
+} from "@avandar/utils";
 import type {
   FormFieldValidationResult,
   UseFormReturnType as MantineUseFormReturnType,
@@ -105,6 +110,14 @@ export interface FormType<
   | "replaceListItem"
   | "reorderListItem"
 > {
+  /**
+   * The IDs to save the current values with, for a form that creates a
+   * record. Pass them to each attempt: they stay the same until a value
+   * changes or the form is reset, so a repeat after a lost answer creates one
+   * record.
+   */
+  getIntention: () => Intention;
+
   /**
    * Writes a field's value. `forceUpdate: false` re-renders only the inputs
    * and components subscribed to the field, not the whole form.

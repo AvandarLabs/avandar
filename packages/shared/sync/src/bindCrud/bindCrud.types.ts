@@ -1,3 +1,5 @@
+import type { Intention } from "@avandar/utils";
+
 /** Plain record representing one database row across the sync boundary. */
 export type SyncRow = Record<string, unknown>;
 
@@ -59,6 +61,7 @@ export type SyncOperationOutcome =
 /** Stable error codes thrown by `bindCrud` so callers never parse messages. */
 export type SyncBindErrorCode =
   | "local_commit_failed"
+  | "row_already_exists"
   | "invalid_input"
   | "unsupported_operation"
   | "not_downloaded"
@@ -163,6 +166,8 @@ export type SyncCrudFunctions<M extends SyncCrudSpecTypes> = {
     data: M["DBInsert"];
     upsert?: boolean;
     onConflict?: { columnNames: string[]; ignoreDuplicates: boolean };
+    /** The IDs of the operation and the record. Random when absent. */
+    intention?: Intention;
     logger?: unknown;
   }) => Promise<M["DBRead"]>;
   bulkInsert: (params: {

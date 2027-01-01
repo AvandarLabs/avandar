@@ -2011,6 +2011,42 @@ fn a_page_learns_that_the_stored_data_is_damaged() {
     assert_eq!(body["error"], "stored data is damaged");
 }
 
+#[test]
+fn a_repeated_insert_is_told_apart_from_a_reused_operation_id() {
+    let workspace = held_pull::Workspace::downloaded();
+    let fixture = &workspace.fixture;
+    let host = workspace.spawn(0, |_| {});
+    let (operation_id, comment_id) = (Uuid::new_v4(), Uuid::new_v4());
+    let insert = |text: &str| {
+        comment_insert_operation(
+            fixture.workspace_id,
+            fixture.individual_id,
+            operation_id,
+            comment_id,
+            text,
+        )
+    };
+    let (status, first) = host.page_request(&insert("posted"));
+    assert_eq!(status, 200, "first attempt: {first}");
+
+    let (status, body) = host.page_request(&insert("other text"));
+    assert_eq!(
+        (status, &body["code"]),
+        (422, &json!("local_commit_failed"))
+    );
+    let (status, repeated) = host.page_request(&insert("posted"));
+    assert_eq!((status, &repeated["seq"]), (200, &first["seq"]));
+
+    let (status, body) = host.control_post("/control/sync");
+    assert_eq!(status, 200, "send and pull: {body}");
+    assert!(list_operations(&host).is_empty());
+    let (status, body) = host.page_request(&insert("posted"));
+    assert_eq!((status, &body["code"]), (409, &json!("row_already_exists")));
+    assert!(list_operations(&host).is_empty());
+    assert_eq!(fixture.comment_count(comment_id), 1);
+    host.shutdown();
+}
+
 fn assert_rejected_local_commit(host: &SpawnedHost, op: &Value, label: &str) {
     let (status, err) = host.page_request(op);
     assert_eq!(status, 422, "{label} must fail locally: {err}");

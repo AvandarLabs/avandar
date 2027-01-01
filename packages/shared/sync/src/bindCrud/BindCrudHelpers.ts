@@ -82,6 +82,9 @@ function _classifyHostRequestError(error: unknown): {
   if (hostCode === "local_commit_failed") {
     return { code: "local_commit_failed", detail: "Local commit failed" };
   }
+  if (hostCode === "row_already_exists") {
+    return { code: "row_already_exists", detail: "Record already exists" };
+  }
   if (hostCode === "invalid_input" || hostCode === "invalid_request") {
     return { code: "invalid_input", detail: "Sync host rejected input" };
   }
@@ -262,15 +265,16 @@ function _validateSyncRows<DBRead extends SyncRow>(options: {
 function _makeInsertChangeFromRow(options: {
   ctx: Readonly<SyncBindingContext>;
   row: unknown;
+  recordId?: string;
 }): { change: SyncChange; workspaceId: string | undefined } {
-  const { ctx, row } = options;
+  const { ctx, row, recordId } = options;
   const clean = _makeCleanSyncRowFromInput({ row, table: ctx.tableName });
-  const existingKey = clean[ctx.primaryKey];
+  const suppliedKey = recordId ?? clean[ctx.primaryKey];
   const key =
-    existingKey === undefined
+    suppliedKey === undefined
       ? crypto.randomUUID()
       : _assertSyncUuid({
-          value: existingKey,
+          value: suppliedKey,
           label: ctx.primaryKey,
           table: ctx.tableName,
         });
@@ -355,7 +359,10 @@ export const BindCrudHelpers = {
   /** Strips `undefined` entries from an input row for `bindCrud` writes. */
   makeCleanSyncRowFromInput: _makeCleanSyncRowFromInput,
 
-  /** Builds an insert `SyncChange` and optional workspace id from a row. */
+  /**
+   * Builds an insert `SyncChange` and optional workspace id from a row. The
+   * record gets `recordId`, else the row's own ID, else a random one.
+   */
   makeInsertChangeFromRow: _makeInsertChangeFromRow,
 
   /** Converts CRUD `where` filter clauses into `SyncHost` read filters. */

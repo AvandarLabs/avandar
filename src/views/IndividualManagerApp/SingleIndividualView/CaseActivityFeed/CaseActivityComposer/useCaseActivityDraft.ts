@@ -1,16 +1,22 @@
-import { useEffect, useMemo, useRef } from "react";
+import { noop } from "@avandar/utils";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useLocalRecords } from "@/clients/localRecords/useLocalRecords";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import {
-  clearCaseActivityDraftIfUnchanged,
+  beginCaseActivityAttempt,
+  clearPostedCaseActivityDraft,
   loadCaseActivityDraft,
   saveCaseActivityDraft,
+  subscribeToPostedCaseActivity,
 } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { LocalRecordCacheStatus } from "@/clients/localRecords/createLocalRecordCache";
-import type { CaseActivityDraftScope } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
+import type {
+  CaseActivityAttempt,
+  CaseActivityDraftScope,
+} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
 
 /** How long typing must pause before the draft is written. */
 const SAVE_DELAY_MS = 300;
@@ -34,8 +40,26 @@ type CaseActivityDraft = {
    * nothing until the status is `ready`, so it never replaces an unread draft.
    */
   saveDraft: (document: RichTextDocument.T) => void;
-  /** Forgets the draft if it still holds the update that was just posted. */
-  clearPostedDraft: (postedDocument: RichTextDocument.T) => void;
+  /**
+   * Returns what to send for an update, after it is stored with the draft.
+   * The same text gets the same attempt until a post of it succeeds.
+   */
+  beginAttempt: (
+    document: RichTextDocument.T,
+    plainText: string,
+  ) => Promise<CaseActivityAttempt>;
+  /**
+   * Ends the attempt that was just posted, and forgets the draft if it still
+   * holds the posted text.
+   */
+  clearPostedDraft: (posted: CaseActivityAttempt) => void;
+  /**
+   * Calls the listener with each text that is posted for this member and
+   * case, also from an earlier box. Keeps its identity until either changes.
+   */
+  subscribeToPosted: (
+    onPosted: (postedDocument: RichTextDocument.T) => void,
+  ) => () => void;
 };
 
 function _flushPendingDraft({
@@ -84,7 +108,7 @@ export function useCaseActivityDraft(
   const initialDraft = useMemo(() => {
     return scope === undefined || status !== "ready"
       ? undefined
-      : loadCaseActivityDraft(scope);
+      : loadCaseActivityDraft(scope)?.document;
   }, [scope, status]);
   // The pending draft carries its own scope, so a flush that runs after a
   // case switch still writes it to the case it was typed in.
@@ -101,6 +125,15 @@ export function useCaseActivityDraft(
     return flushDraft;
   }, [flushDraft, scope]);
 
+  const subscribeToPosted = useCallback<CaseActivityDraft["subscribeToPosted"]>(
+    (onPosted) => {
+      return scope === undefined
+        ? noop
+        : subscribeToPostedCaseActivity(scope, onPosted);
+    },
+    [scope],
+  );
+
   return {
     status,
     retry: records.retry,
@@ -113,11 +146,16 @@ export function useCaseActivityDraft(
       window.clearTimeout(timerRef.current);
       timerRef.current = window.setTimeout(flushDraft, SAVE_DELAY_MS);
     },
-    clearPostedDraft: (postedDocument) => {
+    beginAttempt: (document, plainText) => {
+      flushDraft();
+      return beginCaseActivityAttempt(scope, { document, bodyText: plainText });
+    },
+    clearPostedDraft: (posted) => {
       flushDraft();
       if (scope !== undefined) {
-        clearCaseActivityDraftIfUnchanged(scope, postedDocument);
+        void clearPostedCaseActivityDraft(scope, posted);
       }
     },
+    subscribeToPosted,
   };
 }
