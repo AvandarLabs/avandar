@@ -18,6 +18,11 @@ type IdColumns = Extract<
   { keyedBy: "columnId" }
 >;
 type Registry = IdColumns["registry"];
+type ChartProjectionOptions = {
+  registry: Registry;
+  sql: string;
+  fields: SourceFields | undefined;
+};
 
 /**
  * Gives `convertGadgetBlock` and `getFixedQuery` the key the chart reader and
@@ -31,65 +36,91 @@ function _asCandidate(name: string): QueryResult.Column {
   return { name, dataType: "varchar" };
 }
 
-function _getProjectionCandidates({
+function _getWildcardCandidates({
   sql,
   fields,
-  registry,
 }: Readonly<{
   sql: string;
   fields: SourceFields | undefined;
-  registry: Registry;
 }>): QueryResult.Column[] {
   const ast = readChartSelect(sql);
-  if (!ast || !Array.isArray(ast.columns)) {
+  if (!ast || !fields || !Array.isArray(ast.columns)) {
     return [];
   }
 
   const selectsWildcard = ast.columns.some((item: unknown) => {
     return isPlainObject(item) && getPlainChartColumnName(item.expr) === "*";
   });
-  // Saved names can resolve an unaliased aggregate, but only exported fields
-  // provide evidence that an edited wildcard still returns a column.
+  // Only exported fields provide evidence that an edited wildcard still
+  // returns a column.
   const names = selectsWildcard
-    ? fields && getChartProjections({ ast, fields })?.columns.filter(isDefined)
-    : registry.columns;
+    ? getChartProjections({ ast, fields })?.columns.filter(isDefined)
+    : undefined;
   return [...new Set(names?.map(prop("name")))].map(_asCandidate);
 }
 
 /**
- * Lets `convertGadgetBlock` retain only saved IDs that the current projection
- * proves. Each returned column is written from current expression evidence
- * and the matching saved column's type.
+ * Gives `convertGadgetBlock` and `getChartFilterEffects` the saved bindings
+ * verified against the current query and whether they can rule out other
+ * matches.
  */
 export function readMatchedChartColumns({
   registry,
   sql,
   fields,
-}: Readonly<{
-  registry: Registry;
-  sql: string;
-  fields: SourceFields | undefined;
-}>): Registry["columns"] {
+}: Readonly<ChartProjectionOptions>): {
+  columns: Registry["columns"];
+  complete: boolean;
+} {
   const normalized = normalizeSqlForSubquery(sql);
-  const candidates = _getProjectionCandidates({
-    sql: normalized,
-    registry,
-    fields,
-  });
+  const savedNames = new Set(registry.columns.map(prop("name")));
+  const guessedNames = new Set<string>();
   const projections = makeProjectionDescriptorsFromSql({
     sql: normalized,
-    columns: candidates,
+    columns: _getWildcardCandidates({ sql: normalized, fields }),
+    resolveAggregateName: (spellings) => {
+      const [first] = spellings;
+      if (spellings.length === 1) {
+        return first;
+      }
+      const saved = spellings.filter((name) => {
+        return savedNames.has(name);
+      });
+      if (saved.length === 1) {
+        return saved[0];
+      }
+      // Match against the whole projection, including repeated expressions.
+      // None of these spellings can supply a registry name or a filter.
+      spellings.forEach((name) => {
+        guessedNames.add(name.toLowerCase());
+      });
+      return first;
+    },
   });
-  const { columns } = reconcileQueryResultColumnBindings({
+  const columns = projections.map(({ queryResultColumnName }) => {
+    return _asCandidate(queryResultColumnName);
+  });
+  const matched = reconcileQueryResultColumnBindings({
     scopeKey: registry.scopeKey,
     sqlKey: sql,
     previous: registry,
     projections,
-    columns: projections.map(({ queryResultColumnName }) => {
-      return _asCandidate(queryResultColumnName);
-    }),
+    columns,
+  }).columns.filter(({ name }) => {
+    return !guessedNames.has(name.toLowerCase());
   });
-  return _getRetainedColumns({ columns, registry, projections });
+  const names = new Set(
+    columns.map(({ name }) => {
+      return name.toLowerCase();
+    }),
+  );
+  return {
+    columns: _getRetainedColumns({ columns: matched, registry, projections }),
+    complete:
+      columns.length > 0 &&
+      guessedNames.size === 0 &&
+      names.size === columns.length,
+  };
 }
 
 function _getRetainedColumns({

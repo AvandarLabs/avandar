@@ -150,7 +150,8 @@ function _getCurrentChartRegistry({
       before.registry.sqlKey === sqlKey);
   const matched = current
     ? before.registry.columns
-    : readMatchedChartColumns({ registry: before.registry, sql, fields });
+    : readMatchedChartColumns({ registry: before.registry, sql, fields })
+        .columns;
   const registry = current
     ? { ...before.registry, sqlKey }
     : {

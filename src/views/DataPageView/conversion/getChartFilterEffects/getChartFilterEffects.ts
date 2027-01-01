@@ -2,8 +2,7 @@ import { prop, isDefined } from "@avandar/utils";
 import { normalizeSqlForSubquery } from "@avandar/utils/sql";
 import { GadgetSql } from "$/models/DataPage/gadgets/GadgetSql/GadgetSql";
 import { QueryResult } from "$/models/queries/QueryResult/QueryResult";
-import { makeProjectionDescriptorsFromSql } from "$/models/queries/QueryResultColumnBindings/makeProjectionDescriptorsFromSql/makeProjectionDescriptorsFromSql";
-import { reconcileQueryResultColumnBindings } from "$/models/queries/QueryResultColumnBindings/reconcileQueryResultColumnBindings/reconcileQueryResultColumnBindings";
+import { readMatchedChartColumns } from "../chartBindingConversion";
 import { isSameAsFilteringResult } from "../isSameAsFilteringResult/isSameAsFilteringResult";
 import { findChartColumnByName, readChartSelect } from "./chartFilterSql";
 import { getChartProjections, getDatasetColumns } from "./readChartProjections";
@@ -43,73 +42,22 @@ function _getSavedColumns(props: DataVizPBlockProps) {
   });
 }
 
-function _getReconciledColumns(
-  options: Readonly<{
-    sql: string;
-    sqlKey: string;
-    names: ReadonlyArray<{ name: string }>;
-    previous: QueryResultColumnBindings.Registry;
-  }>,
-): QueryResultColumnBindings.T["columns"] | undefined {
-  const { sql, sqlKey, names, previous } = options;
-  if (
-    new Set(
-      names.map(({ name }) => {
-        return name.toLowerCase();
-      }),
-    ).size !== names.length
-  ) {
-    return undefined;
-  }
-  const columns = names.map(({ name }) => {
-    return {
-      name,
-      dataType: "varchar" as const,
-    };
-  });
-  const projections = makeProjectionDescriptorsFromSql({ sql, columns });
-  if (!projections.length || projections.length !== columns.length) {
-    return undefined;
-  }
-  const reconciled = reconcileQueryResultColumnBindings({
-    columns,
-    previous,
-    projections,
-    sqlKey,
-    scopeKey: previous.scopeKey,
-  }).registry.columns;
-  return _restoreVerifiedListColumns({ previous, projections, reconciled });
-}
-
 function _restoreVerifiedListColumns({
-  previous,
-  projections,
-  reconciled,
+  saved,
+  matched,
 }: Readonly<{
-  previous: QueryResultColumnBindings.Registry;
-  projections: ReturnType<typeof makeProjectionDescriptorsFromSql>;
-  reconciled: ReturnType<
-    typeof reconcileQueryResultColumnBindings
-  >["registry"]["columns"];
+  saved: QueryResultColumnBindings.T["columns"];
+  matched: QueryResultColumnBindings.T["columns"];
 }>): QueryResultColumnBindings.T["columns"] {
-  const generatedIds = new Set(
-    projections.map(({ id }) => {
-      return id;
-    }),
-  );
-  // Reconciliation can reuse a saved column object. Verify list metadata even
-  // when the object still carries it.
-  return reconciled.map(({ isArray: _isArray, ...column }) => {
-    const prior = previous.columns.filter(({ id }) => {
+  // A reused ID verifies list metadata only if the SQL expression agrees.
+  return matched.map(({ isArray: _isArray, ...column }) => {
+    const prior = saved.find(({ id }) => {
       return id === column.id;
     });
-    const [saved] = prior;
     if (
-      !generatedIds.has(column.id) &&
-      prior.length === 1 &&
-      saved?.sqlExpressionKey &&
-      column.sqlExpressionKey === saved.sqlExpressionKey &&
-      QueryResult.isListColumn(saved)
+      prior?.sqlExpressionKey &&
+      column.sqlExpressionKey === prior.sqlExpressionKey &&
+      QueryResult.isListColumn(prior)
     ) {
       return { ...column, isArray: true };
     }
@@ -162,17 +110,19 @@ function _readResultEvidence({ props, fields }: Readonly<FilterEffectOptions>) {
     projections?.knownWidth &&
     projectedColumns.length === projections.columns.length;
   const complete = Boolean(verified?.length || completeProjection);
-  // Reconcile edited expressions the same way as the legacy reader. The
-  // predicted result names are only usable when the complete projection is
-  // known and supported, since an alias can outlive its original expression.
-  const reconciled =
-    !hasCurrentRegistry && registry && saved?.length && complete
-      ? _getReconciledColumns({
+  // Reconcile edited expressions using the same result evidence as the chart
+  // registry. A missing match is conclusive only if every name is known.
+  const matched =
+    !hasCurrentRegistry && registry && saved?.length
+      ? readMatchedChartColumns({
           sql,
-          sqlKey,
-          names: projectedColumns,
-          previous: { ...registry, columns: saved },
+          fields,
+          registry: { ...registry, columns: saved },
         })
+      : undefined;
+  const reconciled =
+    saved && matched
+      ? _restoreVerifiedListColumns({ saved, matched: matched.columns })
       : undefined;
   return {
     sql,
@@ -184,6 +134,7 @@ function _readResultEvidence({ props, fields }: Readonly<FilterEffectOptions>) {
     projectedColumns,
     resultColumns: verified?.length ? verified : projectedColumns,
     complete,
+    hasCompleteMatch: matched?.complete === true,
     reconciled,
     filterableResultColumns: _getFilterableResultColumns({
       verified,
@@ -246,7 +197,8 @@ function _isResultNameUncertain({
   evidence,
   getResultName,
 }: Readonly<EffectReaderOptions>): boolean {
-  const { sql, hasCurrentRegistry, saved, reconciled, complete } = evidence;
+  const { sql, hasCurrentRegistry, saved, hasCompleteMatch, complete } =
+    evidence;
   if (!sql.trim() || getResultName(reference)) {
     return false;
   }
@@ -254,7 +206,9 @@ function _isResultNameUncertain({
     const prior = saved?.filter(({ id }) => {
       return id === reference.columnId;
     });
-    return !reconciled || prior?.length !== 1 || !prior[0]?.sqlExpressionKey;
+    return (
+      !hasCompleteMatch || prior?.length !== 1 || !prior[0]?.sqlExpressionKey
+    );
   }
   return !complete;
 }

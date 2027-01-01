@@ -20,6 +20,8 @@ type Source = {
   alias?: string;
 };
 
+type ResolveAggregateName = (spellings: readonly string[]) => string | undefined;
+
 function _getQualifier(value: unknown): string | undefined {
   return typeof value === "string"
     ? value
@@ -77,15 +79,13 @@ function _createDescriptor({
   };
 }
 
-function _getAggregateQueryResultColumnName({
+function _getAggregateQueryResultColumnNames({
   argument,
   aggregation,
-  columns,
 }: {
   argument: Readonly<Record<string, unknown>>;
   aggregation: QueryAggregationType.T;
-  columns: readonly QueryResult.Column[];
-}): string | undefined {
+}): string[] {
   const parts = [
     _getQualifier(argument.schema),
     _getQualifier(argument.table),
@@ -106,25 +106,17 @@ function _getAggregateQueryResultColumnName({
     },
     [""],
   );
-  const names = new Set(
-    spellings.map((spelling) => {
-      return `${aggregation}(${spelling})`;
-    }),
-  );
-  const matches = columns.filter((column) => {
-    return names.has(column.name);
+  return spellings.map((spelling) => {
+    return `${aggregation}(${spelling})`;
   });
-  return matches.length === 1 ? matches[0]!.name : undefined;
 }
 
-/** What DuckDB names a `count(*)` result column that has no alias. */
-const ROW_COUNT_QUERY_RESULT_COLUMN_NAME = "count_star()";
-
-function _getRowCountQueryResultColumnName(
+function _getUniqueResultName(
+  spellings: readonly string[],
   columns: readonly QueryResult.Column[],
 ): string | undefined {
-  const matches = columns.filter((column) => {
-    return column.name === ROW_COUNT_QUERY_RESULT_COLUMN_NAME;
+  const matches = columns.filter(({ name }) => {
+    return spellings.includes(name);
   });
   return matches.length === 1 ? matches[0]!.name : undefined;
 }
@@ -177,25 +169,30 @@ function _getAggregateProjection({
   alias,
   source,
   columns,
+  resolveAggregateName,
 }: {
   expression: Readonly<Record<string, unknown>>;
   alias: string | undefined;
   source: Readonly<Source>;
   columns: readonly QueryResult.Column[];
+  resolveAggregateName?: ResolveAggregateName;
 }): ProjectionDescriptor | undefined {
   const parsed = _parseAggregateCall({ expression, source });
   if (!parsed) {
     return undefined;
   }
-  const queryResultColumnName =
-    alias ??
-    (parsed.argument === "*"
-      ? _getRowCountQueryResultColumnName(columns)
-      : _getAggregateQueryResultColumnName({
+  const spellings =
+    parsed.argument === "*"
+      ? ["count_star()"]
+      : _getAggregateQueryResultColumnNames({
           argument: parsed.argumentNode,
           aggregation: parsed.aggregation,
-          columns,
-        }));
+        });
+  const queryResultColumnName =
+    alias ??
+    (resolveAggregateName
+      ? resolveAggregateName(spellings)
+      : _getUniqueResultName(spellings, columns));
   return queryResultColumnName === undefined
     ? undefined
     : _createDescriptor({
@@ -210,10 +207,12 @@ function _getProjection({
   item,
   source,
   columns,
+  resolveAggregateName,
 }: {
   item: unknown;
   source: Readonly<Source>;
   columns: readonly QueryResult.Column[];
+  resolveAggregateName?: ResolveAggregateName;
 }): ProjectionDescriptor | undefined {
   if (!isPlainObject(item) || !isPlainObject(item.expr)) {
     return undefined;
@@ -233,6 +232,7 @@ function _getProjection({
     alias: alias,
     source: source,
     columns: columns,
+    resolveAggregateName,
   });
 }
 
@@ -340,9 +340,15 @@ function _hasSupportedGrouping({
  *
  * Use it when a query has no query builder model, for example SQL typed in
  * the editor or the saved SQL of a data page chart.
+ * `resolveAggregateName` can supply an unaliased aggregate's name when
+ * working without result metadata. It receives the possible SQL spellings.
  */
 export function makeProjectionDescriptorsFromSql(
-  options: Readonly<{ sql: string; columns: readonly QueryResult.Column[] }>,
+  options: Readonly<{
+    sql: string;
+    columns: readonly QueryResult.Column[];
+    resolveAggregateName?: ResolveAggregateName;
+  }>,
 ): ProjectionDescriptor[] {
   const ast = _getSelect(options.sql);
   const source = ast ? _getSource(ast) : undefined;
@@ -378,6 +384,7 @@ export function makeProjectionDescriptorsFromSql(
       item: item,
       source: source,
       columns: options.columns,
+      resolveAggregateName: options.resolveAggregateName,
     });
   });
   return projections.every(isDefined) ? projections : [];
