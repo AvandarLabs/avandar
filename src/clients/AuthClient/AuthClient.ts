@@ -3,7 +3,6 @@ import { isDesktopHost } from "$/platform/waitForPlatform/waitForPlatform";
 import { ServerApiSessionRefresher } from "$/ServerApiClient";
 import {
   getCurrentSession,
-  platformSessionToSupabaseSession,
   readSessionForAuth,
   registerUser,
   requestPasswordResetEmail,
@@ -12,6 +11,7 @@ import {
   updateEmail,
   updatePassword,
 } from "@/clients/AuthClient/authClientHelpers/authClientHelpers";
+import { platformSessionToSupabaseSession } from "@/clients/AuthClient/authClientHelpers/platformSessionConversions";
 import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
 import { notifyExpiredSession } from "@/utils/notifications/notifyExpiredSession";
 import type { AuthProvider } from "$/platform/types/AuthProvider.types";

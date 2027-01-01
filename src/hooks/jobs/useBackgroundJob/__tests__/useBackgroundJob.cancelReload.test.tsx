@@ -200,9 +200,9 @@ describe("automatic reloads during web job cancellation", () => {
         expect.soft(UploadsInProgress.hasAny()).toBe(true);
         await advanceTimers(1);
       }
-      expect.soft(settled).toHaveBeenCalledWith(
-        expect.objectContaining({ kind: "transient" }),
-      );
+      expect
+        .soft(settled)
+        .toHaveBeenCalledWith(expect.objectContaining({ kind: "transient" }));
       expect(UploadsInProgress.hasAny()).toBe(false);
 
       job.release();

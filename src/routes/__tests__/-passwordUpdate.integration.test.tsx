@@ -61,20 +61,23 @@ function _sessionResponse(): Response {
   });
 }
 
-function _mountRoutes() {
-  const root = createRootRouteWithContext<AvaRouterRootContext>()({
-    component: Outlet,
-  });
-  const getParentRoute = () => {
-    return root;
-  };
-  // Wire the file routes into a memory router without the rest of the app.
+// Wires the file routes into a memory router without the rest of the app.
+function _wireFileRoutes(getParentRoute: () => unknown): void {
   Object.assign(SignInRoute.options, { path: "/signin", getParentRoute });
   Object.assign(UpdatePasswordRoute.options, {
     path: "/update-password",
     getParentRoute,
   });
   Object.assign(AuthRoute.options, { id: "_auth", getParentRoute });
+}
+
+function _mountRoutes() {
+  const root = createRootRouteWithContext<AvaRouterRootContext>()({
+    component: Outlet,
+  });
+  _wireFileRoutes(() => {
+    return root;
+  });
   const home = createRoute({
     getParentRoute: () => {
       return AuthRoute;
@@ -197,6 +200,8 @@ describe("password update navigation", () => {
     await act(async () => {
       await AuthClient.signOut();
     });
-    expect(await screen.findByRole("button", { name: "Sign in" })).toBeVisible();
+    expect(
+      await screen.findByRole("button", { name: "Sign in" }),
+    ).toBeVisible();
   });
 });

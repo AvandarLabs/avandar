@@ -323,9 +323,9 @@ describe("AuthClient web session read fencing", () => {
     await vi.waitFor(() => {
       expect(mock.auth.getSession).toHaveBeenCalledTimes(1);
     });
-    const next = mock.queueDeferredSignIn();
+    const deferredSignIn = mock.queueDeferredSignIn();
     const attempt = AuthClient.signIn(credentials);
-    next.finishWith({
+    deferredSignIn.finishWith({
       user: data.user,
       session: { ...data.session, access_token: "renewed" },
     });
@@ -338,11 +338,11 @@ describe("AuthClient web session read fencing", () => {
     const mock = _getGoTrue();
     const { credentials } = await _signInCurrentUser(mock);
 
-    const next = mock.queueDeferredSignIn();
+    const deferredSignIn = mock.queueDeferredSignIn();
     const attempt = AuthClient.signIn(credentials);
     const duringSignIn = AuthClient.getCurrentSession();
     const reprobe = mock.pauseNextGetSession();
-    next.failWith(new Error("sign-in failed"));
+    deferredSignIn.failWith(new Error("sign-in failed"));
     await expect(attempt).rejects.toThrow("sign-in failed");
     const duringRecovery = AuthClient.getCurrentSession();
     expect(await AuthClient.readSessionForAuth()).toEqual({
@@ -357,12 +357,12 @@ describe("AuthClient web session read fencing", () => {
     const mock = _getGoTrue();
     const { credentials, data } = await _signInCurrentUser(mock);
 
-    const next = mock.queueDeferredSignIn();
+    const deferredSignIn = mock.queueDeferredSignIn();
     const attempt = AuthClient.signIn(credentials);
     const pending = AuthClient.getCurrentSession();
     await AuthClient.signOut();
     expect(await pending).toBeUndefined();
-    next.finishWith(data);
+    deferredSignIn.finishWith(data);
     await expect(attempt).rejects.toThrow(/superseded/i);
     expect(await AuthClient.getCurrentSession()).toBeUndefined();
     expect(published.at(-1)?.event).toBe("SIGNED_OUT");

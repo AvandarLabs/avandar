@@ -3,8 +3,11 @@ import { isDesktopHost } from "$/platform/waitForPlatform/waitForPlatform";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
 import { AuthWebReconcileHelpers } from "./AuthWebReconcileHelpers";
+import {
+  platformSessionToSupabaseSession,
+  platformSessionToSupabaseUser,
+} from "./platformSessionConversions";
 import { readFencedWebSessionForAuth } from "./readFencedWebSessionForAuth";
-import type { Session as PlatformSession } from "$/platform/types/AuthProvider.types";
 import type {
   AuthClientState,
   AuthSessionReadResult,
@@ -22,10 +25,11 @@ export type {
   WinningWebTarget,
 } from "./authClientHelpers.types";
 
-function _beginAuthTransition(
-  state: AuthClientState,
-  reauthentication?: PromiseWithResolvers<void>,
-): number {
+function _beginAuthTransition(options: {
+  state: AuthClientState;
+  reauthentication?: PromiseWithResolvers<void>;
+}): number {
+  const { state, reauthentication } = options;
   state.webReauthentication?.resolve();
   state.webReauthentication = reauthentication;
   const nextTransitionSequence = (state.transitionSequence ?? 0) + 1;
@@ -187,39 +191,6 @@ async function _signInDesktop(options: {
   return { user, session };
 }
 
-/** Synthesises a Supabase-shaped `User` from the leaner platform `Session`. */
-export function platformSessionToSupabaseUser(session: PlatformSession): User {
-  return {
-    id: session.userId,
-    email: session.email,
-    aud: "authenticated",
-    app_metadata: {},
-    user_metadata: {},
-    created_at: "",
-  } as User;
-}
-
-/**
- * Synthesises a Supabase-shaped `Session` from the leaner platform `Session`.
- * The refresh token stays in the OS keychain on the bun-main side.
- */
-export function platformSessionToSupabaseSession(
-  session: PlatformSession,
-): Session {
-  const user = platformSessionToSupabaseUser(session);
-  return {
-    access_token: session.accessToken,
-    refresh_token: "",
-    expires_in: Math.max(
-      0,
-      Math.floor((session.accessTokenExpiresAt - Date.now()) / 1000),
-    ),
-    expires_at: Math.floor(session.accessTokenExpiresAt / 1000),
-    token_type: "bearer",
-    user,
-  };
-}
-
 /**
  * Sends a password reset email via Supabase Auth. Pass the captcha token from
  * the browser check. Once captcha is enabled on the project, the server
@@ -335,7 +306,7 @@ export async function signInWithPassword(
     previous.session.user.email === email
       ? Promise.withResolvers<void>()
       : undefined;
-  const transitionSequence = _beginAuthTransition(state, reauthentication);
+  const transitionSequence = _beginAuthTransition({ state, reauthentication });
   try {
     if (desktop) {
       return await _signInDesktop({
@@ -396,7 +367,7 @@ export async function registerUser(
  */
 export async function signOutUser(state: AuthClientState): Promise<void> {
   state.isManuallySignedOut = true;
-  const transitionSequence = _beginAuthTransition(state);
+  const transitionSequence = _beginAuthTransition({ state });
   try {
     if (isDesktopHost()) {
       await PlatformRegistry.getImpls().authProvider.signOut();
