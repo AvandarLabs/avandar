@@ -126,7 +126,6 @@ impl Conversion {
         let cast = |data_type: &str| format!("TRY_CAST({text} AS {data_type})");
         let value = cast(&data_type);
         let (date_format, moment_format) = (&dialect.date_format, &dialect.timestamp_format);
-        let moment = |format: &str| format!("TRY_STRPTIME({text}, {})", literal(format));
         let (value, says_the_same) = match (data_type.as_str(), date_format, moment_format) {
             ("VARCHAR", ..) => {
                 return Self {
@@ -144,28 +143,43 @@ impl Conversion {
                 (value, is_same)
             }
             ("DATE", Some(format), _) | ("TIMESTAMP", _, Some(format)) => {
-                let moment = moment(format);
+                let moment = moment(text, format);
                 let value = format!("TRY_CAST({moment} AS {data_type})");
-                let is_same = format!("{value} = {moment}");
+                let has_year = has_whole_year(&value, &year_with_format(text, format));
+                let is_same = format!("{value} = {moment} AND {has_year}");
                 (value, is_same)
             }
             ("DATE", None, _) => {
                 // The cast also takes a day with any text after it.
-                let is_same = format!("{value} = TRY_CAST(trim({text}) AS TIMESTAMP)");
+                let has_year = has_whole_year(&value, &year_of_cast(text));
+                let is_same =
+                    format!("{value} = TRY_CAST(trim({text}) AS TIMESTAMP) AND {has_year}");
                 (value, is_same)
             }
             ("TIMESTAMP", _, None) => {
                 // The session is in UTC, so a text with another offset names
                 // another moment.
-                let is_same = format!("{value} = {}", cast("TIMESTAMP WITH TIME ZONE"));
+                let has_year = has_whole_year(&value, &year_of_cast(text));
+                let zoned = cast("TIMESTAMP WITH TIME ZONE");
+                let is_same = format!("{value} = {zoned} AND {has_year}");
                 (value, is_same)
+            }
+            ("TIMESTAMP_TZ" | "TIMESTAMP WITH TIME ZONE", _, None) => {
+                let has_year = has_whole_year(&value, &year_of_cast(text));
+                (value, has_year)
             }
             ("TIMESTAMP_TZ" | "TIMESTAMP WITH TIME ZONE", _, Some(format)) => {
                 // The engine detects a format only for moments without a zone,
                 // so it can be the one of another column.
-                let moment = moment(format);
+                let moment = moment(text, format);
                 let value = format!("coalesce(TRY_CAST({moment} AS {data_type}), {value})");
-                (value, "true".into())
+                let year = format!(
+                    "CASE WHEN {moment} IS NULL THEN {} ELSE {} END",
+                    year_of_cast(text),
+                    year_with_format(text, format)
+                );
+                let has_year = has_whole_year(&value, &year);
+                (value, has_year)
             }
             ("TIME", ..) => {
                 // The cast leaves out anything else, such as a day, `PM` or `+02`.
@@ -184,15 +198,6 @@ impl Conversion {
                 (value, is_same)
             }
             _ => (value, "true".into()),
-        };
-        let has_year = matches!(
-            data_type.as_str(),
-            "DATE" | "TIMESTAMP" | "TIMESTAMP_TZ" | "TIMESTAMP WITH TIME ZONE"
-        );
-        let says_the_same = if has_year {
-            format!("({says_the_same} AND {})", has_whole_year(text, &value))
-        } else {
-            says_the_same
         };
         // Parquet has no `HUGEINT`, so the result has a `DOUBLE` in its place.
         let has_decimals = matches!(data_type.as_str(), "DOUBLE" | "HUGEINT");
@@ -213,14 +218,98 @@ impl Conversion {
 }
 
 /// Checks a date of the years 0 to 999. Its text must have four digits for the
-/// year, because `26` can also mean another century. What follows a colon does
-/// not count: the offset `+0200` looks like a year.
-fn has_whole_year(text: &str, value: &str) -> String {
+/// year, because `26` can also mean another century. `year` has these digits.
+fn has_whole_year(value: &str, year: &str) -> String {
     format!(
         "CASE WHEN {value} < '1000-01-01' AND {value} >= '0000-01-01' \
-         THEN regexp_matches({text}, \
-         '^([^:]*[^0-9:])?0[0-9]{{3}}([^0-9]|$)|^ *[0-9]{{8}}') ELSE true END"
+         THEN length({year}) = 4 ELSE true END"
     )
+}
+
+/// Selects the digits of the year in a text that a cast reads. They come first.
+fn year_of_cast(text: &str) -> String {
+    format!(r"regexp_extract({text}, '^\s*([0-9]+)', 1)")
+}
+
+/// Selects the digits of the year in a text that has a format.
+fn year_with_format(text: &str, format: &str) -> String {
+    let Some((_, before)) = texts_before(format, "YGxc") else {
+        // Every moment is then in the year 1900 or later.
+        return "''".into();
+    };
+    let pattern = literal(&format!("^{before}([0-9]{{1,4}})"));
+    format!("regexp_extract({text}, {pattern}, 1)")
+}
+
+/// Reads the moment of a text that has a format. Digits after the sixth of a
+/// second are cut from the text, because the engine's type for nanoseconds has
+/// only the years 1677 to 2262, and a cast rounds its moments before 1970 up.
+fn moment(text: &str, format: &str) -> String {
+    let Some((start, before)) = texts_before(format, "n") else {
+        return format!("TRY_STRPTIME({text}, {})", literal(format));
+    };
+    let (ahead, behind) = (&format[..start], &format[start + "%n".len()..]);
+    format!(
+        r"TRY_STRPTIME(regexp_replace({text}, {}, '\1'), {})",
+        literal(&format!("^({before}[0-9]{{1,6}})[0-9]{{0,3}}")),
+        literal(&format!("{ahead}%f{behind}"))
+    )
+}
+
+/// Finds the first of some specifiers in a date format, such as the `Y` of `%Y`.
+/// Returns where it starts, and a regular expression for the texts before it.
+/// The engine takes as many digits for a number as it can, and the first match
+/// of the expression does the same.
+fn texts_before(format: &str, specifiers: &str) -> Option<(usize, String)> {
+    let mut pattern = String::from(r"\s*");
+    let mut characters = format.char_indices();
+    while let Some((start, character)) = characters.next() {
+        if character != '%' {
+            push_literal(&mut pattern, character);
+            continue;
+        }
+        let (_, mut specifier) = characters.next()?;
+        if specifier == '-' {
+            // It changes only how a moment is written.
+            (_, specifier) = characters.next()?;
+        }
+        if specifiers.contains(specifier) {
+            return Some((start, pattern));
+        }
+        pattern.push_str(match specifier {
+            '%' => "%",
+            'w' | 'u' => "[0-9]",
+            'd' | 'm' | 'y' | 'H' | 'I' | 'M' | 'S' | 'U' | 'W' | 'V' => "[0-9]{1,2}",
+            'g' | 'j' => "[0-9]{1,3}",
+            'Y' | 'G' => "[0-9]{1,4}",
+            'f' => "[0-9]{1,6}",
+            'n' => "[0-9]{1,9}",
+            'x' => "[0-9]{1,4}-[0-9]{1,2}-[0-9]{1,2}",
+            'X' | 'T' => "[0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}",
+            'c' => r"[0-9]{1,4}-[0-9]{1,2}-[0-9]{1,2}\s+[0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}",
+            'a' | 'A' | 'b' | 'h' | 'B' | 'p' => "[A-Za-z]+",
+            'z' => "[+-][0-9:]+",
+            'Z' => r"\s*[A-Za-z0-9_/+:-]+",
+            _ => return None,
+        });
+    }
+    None
+}
+
+/// Adds a character that a text has in common with its format. Any number of
+/// spaces stands for any other.
+fn push_literal(pattern: &mut String, character: char) {
+    const SPACES: &str = r"\s+";
+    if character.is_ascii_whitespace() {
+        if !pattern.ends_with(SPACES) {
+            pattern.push_str(SPACES);
+        }
+        return;
+    }
+    if character.is_ascii_punctuation() && character != '_' {
+        pattern.push('\\');
+    }
+    pattern.push(character);
 }
 
 /// Compares a whole number or a `DECIMAL` with a wider type. A `DOUBLE` has all

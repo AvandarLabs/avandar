@@ -156,6 +156,151 @@ fn digits_after_the_sixth_of_a_second_are_cut() {
     assert!(listed.is_empty());
 }
 
+/// Nothing is rounded, also before 1970, where the engine would count towards
+/// the next microsecond. Its type for nanoseconds has only the years around now.
+#[test]
+fn digits_after_the_sixth_of_a_second_are_cut_with_a_format_too() {
+    let day = "%d/%m/%Y %H:%M:%S.%n";
+    for (data_type, format, kept, changed) in [
+        (
+            "TIMESTAMP",
+            day,
+            [
+                (
+                    "25/07/2026 10:00:00.999999999",
+                    "2026-07-25 10:00:00.999999",
+                ),
+                ("25/07/2026 10:00:00.5", "2026-07-25 10:00:00.5"),
+                (
+                    "31/12/1969 23:59:59.999999999",
+                    "1969-12-31 23:59:59.999999",
+                ),
+                ("25/07/0026 10:00:00.1234567", "0026-07-25 10:00:00.123456"),
+                ("31/12/9999 00:00:00.000000000", "9999-12-31 00:00:00"),
+            ]
+            .as_slice(),
+            [
+                "25/07/26 10:00:00.999999999",
+                "25/07/2026 10:00:00.1234567891",
+            ]
+            .as_slice(),
+        ),
+        (
+            "TIMESTAMP",
+            "%%n %H%M%S%n %x",
+            &[("%n 1000001234567 2026-07-25", "2026-07-25 10:00:00.123456")],
+            &["%n 1000001234567 26-07-25"],
+        ),
+        (
+            "TIMESTAMP WITH TIME ZONE",
+            "%d/%m/%Y %H:%M:%S.%n %z",
+            &[(
+                "31/12/1969 23:59:59.999999999 +0200",
+                "1969-12-31 21:59:59.999999",
+            )],
+            &["31/12/69 23:59:59.999999999 +0200"],
+        ),
+        (
+            "DATE",
+            day,
+            &[("25/07/1950 00:00:00.000000000", "1950-07-25")],
+            &["25/07/1950 23:59:59.999999999"],
+        ),
+    ] {
+        assert_changes(data_type, format, kept, changed);
+    }
+}
+
+/// Other digits of the text can look like a year.
+#[test]
+fn a_year_has_four_digits_where_its_format_has_the_year() {
+    let unix = "%a %b %d %H:%M:%S %z %Y";
+    for (data_type, format, kept, changed) in [
+        (
+            "TIMESTAMP",
+            "%d/%m/%Y %H%M",
+            [
+                ("25/07/2026 0930", "2026-07-25 09:30:00"),
+                (" 1/7/0026  0930 ", "0026-07-01 09:30:00"),
+                ("29/2/0096 0930", "0096-02-29 09:30:00"),
+                ("01/01/0000 0930", "0001-01-01 (BC) 09:30:00"),
+                ("31/12/0999 0930", "0999-12-31 09:30:00"),
+            ]
+            .as_slice(),
+            ["25/07/26 0930", "25/07/026 0930", "25/07/6 0930"].as_slice(),
+        ),
+        (
+            "TIMESTAMP",
+            "%H:%M on %-d. %B (%Y)",
+            &[("09:30 on 5. july (0026)", "0026-07-05 09:30:00")],
+            &["09:30 on 5. July (26)"],
+        ),
+        (
+            "DATE",
+            "%d/%m/%Y %H%M",
+            &[("25/07/0026 0000", "0026-07-25")],
+            &["25/07/26 0000"],
+        ),
+        (
+            "DATE",
+            "%m%Y",
+            &[("070026", "0026-07-01")],
+            // The engine reads the month 10 and the year 026.
+            &["10026", "0726"],
+        ),
+        ("DATE", "%Y%m%d", &[("00260725", "0026-07-25")], &["260725"]),
+        (
+            "DATE",
+            "%G-W%V-%u",
+            // The first week of a year can start in the year before.
+            &[("0026-W01-1", "0025-12-29")],
+            &["26-W01-1"],
+        ),
+        (
+            "TIMESTAMP WITH TIME ZONE",
+            unix,
+            &[("Sat Jul 25 10:00:00 +0200 0026", "0026-07-25 08:00:00")],
+            &["Sat Jul 25 10:00:00 +0200 26"],
+        ),
+        (
+            "TIMESTAMP WITH TIME ZONE",
+            "%H%M %d/%m/%Y",
+            &[
+                ("0930 25/07/0026", "0026-07-25 09:30:00"),
+                // This one does not have the format.
+                ("0026-07-25T10:00:00+02", "0026-07-25 08:00:00"),
+            ],
+            &["0930 25/07/26", "26-07-25T10:00:00+0200"],
+        ),
+    ] {
+        assert_changes(data_type, format, kept, changed);
+    }
+}
+
+/// Imports texts with a format. Checks the values of those in `kept`, and that
+/// those in `changed` are listed.
+fn assert_changes(data_type: &str, format: &str, kept: &[(&str, &str)], changed: &[&str]) {
+    let options = CsvOptions {
+        columns: vec![column("id", "BIGINT"), column("v", data_type)],
+        date_format: Some(format.into()),
+        timestamp_format: Some(format.into()),
+        ..CsvOptions::default()
+    };
+    let texts = kept.iter().map(|(text, _)| text).chain(changed);
+    let rows: Vec<_> = texts.map(|text| format!("1,{text}\n")).collect();
+
+    let (_, rows, listed) = read(&format!("id,v\n{}", rows.concat()), options).unwrap();
+
+    let expected = kept.iter();
+    let expected: Vec<_> = expected
+        .map(|(_, value)| format!(r#"["1","{value}"]"#))
+        .collect();
+    assert_eq!(rows, expected, "{data_type}, {format}");
+    let changed: Vec<_> = changed.iter().map(|text| format!("1,{text}")).collect();
+    let changed: Vec<_> = changed.iter().map(String::as_str).collect();
+    assert_eq!(listed, listed_as("CAST", &changed), "{data_type}, {format}");
+}
+
 /// A `FLOAT` would have about seven digits of them.
 #[test]
 fn a_float_column_keeps_every_digit() {
