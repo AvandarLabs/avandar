@@ -45,7 +45,13 @@ test.describe("Data page templates and setup", () => {
       await page.getByRole("button", { name: /Donor report/ }).click();
       await expect(page.getByLabel("Page title")).toHaveValue("A gift report");
       await expect(page.getByLabel("Page content")).toBeFocused();
-      await expect(page.getByLabel("Page content").locator("> p").first()).toHaveAttribute("data-placeholder", /Thank them/);
+      const firstSpot = page.getByLabel("Page content").locator("> p").first();
+      await expect(firstSpot).toHaveAttribute("data-placeholder", /Thank them/);
+      await expect.poll(() => firstSpot.evaluate((paragraph) => {
+        const selection = document.getSelection();
+        return selection?.isCollapsed === true && selection.anchorOffset === 0 &&
+          (selection.anchorNode === paragraph || paragraph.contains(selection.anchorNode));
+      })).toBe(true);
       const type = async () => (await admin.from("data_pages").select("page_type").eq("id", id).single().throwOnError()).data.page_type;
       await saved(page);
       await expect.poll(type, { timeout: LONG_WAIT }).toBe("donor_report");
@@ -81,41 +87,55 @@ test.describe("Data page templates and setup", () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.addInitScript(() => localStorage.setItem("ava.chat.aside.isOpen", "false"));
       await signInToDataPageWorkspace({ page, options: { ...e2eWorkerDb.primaryUser, workspaceSlug: e2eWorkerDb.workspaceSlug } });
-      await createPage(page, ids);
+      const id = await createPage(page, ids);
       await page.getByLabel("Page title").fill("Article");
-      await page.getByRole("button", { name: /Article or blog post/ }).click();
+      await page.getByRole("button", { name: "Page setup" }).click();
+      await page.getByRole("radio", { name: /Narrow/ }).click();
+      await page.getByRole("radio", { name: "Ocean" }).click();
+      await page.keyboard.press("Escape");
+      await page.getByLabel("Page title").press("Enter");
+      await page.keyboard.type("/");
+      await page.getByRole("option", { name: "Chart", exact: true }).click();
       const frame = page.locator("[data-page-width]");
       const content = page.getByLabel("Page content");
       const chart = content.locator("[data-page-gadget]").first();
+      await expect(frame).toHaveCSS("background-color", "rgb(244, 248, 251)");
       await expectWidth(content, 680);
-      await expectWidth(chart, 880);
-      const [columnBox, chartBox, groundBox, slateBox] = await Promise.all([content.boundingBox(), chart.boundingBox(), frame.boundingBox(), frame.locator("..").boundingBox()]);
-      expect(Math.abs(columnBox!.x + columnBox!.width / 2 - chartBox!.x - chartBox!.width / 2)).toBeLessThanOrEqual(1);
+      await expectWidth(chart, 680);
+      const [groundBox, slateBox] = await Promise.all([frame.boundingBox(), frame.locator("..").boundingBox()]);
       expect(groundBox!.x).toBeCloseTo(slateBox!.x, 0);
-      expect(groundBox!.width).toBeCloseTo(slateBox!.width, 0);
+      expect(groundBox!.x + groundBox!.width).toBeCloseTo(slateBox!.x + slateBox!.width, 0);
       await chart.getByRole("button").first().focus();
       await page.keyboard.press("Escape");
       await page.keyboard.press("Shift+F10");
       const menu = page.getByRole("menu", { name: "Block options" });
       const wide = menu.getByRole("menuitemcheckbox", { name: "Wider than the text" });
-      await expect(wide).toHaveAttribute("aria-checked", "true");
+      await expect(wide).toHaveAttribute("aria-checked", "false");
       await wide.click();
       await expect(menu).toBeVisible();
+      await expect(wide).toHaveAttribute("aria-checked", "true");
+      await expectWidth(chart, 880);
+      const [columnBox, chartBox] = await Promise.all([content.boundingBox(), chart.boundingBox()]);
+      expect(Math.abs(columnBox!.x + columnBox!.width / 2 - chartBox!.x - chartBox!.width / 2)).toBeLessThanOrEqual(1);
+      await wide.click();
       await expect(wide).toHaveAttribute("aria-checked", "false");
       await expectWidth(chart, 680);
       await wide.click();
+      await expect(wide).toHaveAttribute("aria-checked", "true");
       await expectWidth(chart, 880);
       await page.keyboard.press("Escape");
       await page.getByRole("button", { name: "Page setup" }).click();
       await page.getByRole("radio", { name: /Standard/ }).click();
       await expectWidth(chart, 880);
       await expectWidth(content, 880);
-      await page.getByRole("switch", { name: "Author and date" }).uncheck();
+      const [standardColumn, standardChart] = await Promise.all([content.boundingBox(), chart.boundingBox()]);
+      expect(Math.abs(standardColumn!.x - standardChart!.x)).toBeLessThanOrEqual(1);
       await page.getByRole("switch", { name: "Author and date" }).check();
       await page.keyboard.press("Escape");
       await page.getByRole("button", { name: "Use today" }).click();
       const date = await page.getByLabel("Date").inputValue();
       expect(date).not.toBe("");
+      await expect.poll(async () => (await readDraft({ admin, dataPageId: id })).header.date, { timeout: LONG_WAIT }).toBe(date);
       await saved(page);
       await page.reload();
       await expect(page.getByLabel("Date")).toHaveValue(date);
@@ -170,10 +190,12 @@ test.describe("Data page templates and setup", () => {
       await settings.getByRole("radio", { name: /Arabic/ }).check();
       await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
       await page.locator("[data-page-title]").fill("تقرير");
-      await page.locator('[role="group"]').filter({ has: page.locator("button") }).last().getByRole("button").nth(4).click();
+      await page.getByRole("button", { name: /تقرير المانحين/ }).click();
       await settings.close();
       const content = page.locator('[contenteditable="true"]');
-      await expect(content.getByRole("heading").first()).toContainText(/[\u0600-\u06ff]/);
+      await expect(content.getByRole("heading")).toHaveText([
+        "ما الذي حققه تبرعك", "قصة واحدة", "كيف أُنفقت الأموال", "ما التالي",
+      ]);
       const columns = content.locator("[data-page-row]").first().locator(":scope > [data-page-column]");
       expect((await columns.nth(0).boundingBox())!.x).toBeGreaterThan((await columns.nth(1).boundingBox())!.x);
     } finally { await deleteDataPagesByIds({ admin, dataPageIds: ids }); }
@@ -187,14 +209,22 @@ test.describe("Data page templates and setup", () => {
       const id = await seedDataPageWithDraft({ admin, workspaceId, ownerEmail: e2eWorkerDb.primaryUser.email, document }); ids.push(id);
       await signInToDataPageWorkspace({ page, options: { ...e2eWorkerDb.primaryUser, workspaceSlug: e2eWorkerDb.workspaceSlug } });
       await page.goto(`/${e2eWorkerDb.workspaceSlug}/dashboards/edit/${id}`);
-      await page.getByLabel("Page content").click(); await page.keyboard.type("Saved today"); await saved(page);
+      await page.getByLabel("Page content").click(); await page.keyboard.type("Saved today");
+      await expect.poll(async () => JSON.stringify(await readDraft({ admin, dataPageId: id })), { timeout: LONG_WAIT }).toContain("Saved today");
+      await saved(page);
       const row = await admin.from("data_pages").select("page_type").eq("id", id).single().throwOnError();
       expect(row.data.page_type).toBe("dashboard");
       const draft = await admin.from("data_pages__drafts").select("document,revision").eq("data_page_id", id).single().throwOnError();
       const client = await createE2ESupabaseViewerClient(e2eWorkerDb.primaryUser);
-      const result = await client.rpc("rpc_data_pages__save_draft", { p_data_page_id: id, p_expected_revision: draft.data.revision, p_document: draft.data.document });
+      const legacyDocument = { ...draft.data.document, header: { ...draft.data.document.header, title: "Saved by the earlier app" } };
+      const result = await client.rpc("rpc_data_pages__save_draft", { p_data_page_id: id, p_expected_revision: draft.data.revision, p_document: legacyDocument });
       expect(result.error).toBeNull();
       expect(result.data).toBe(draft.data.revision + 1);
+      const after = await admin.from("data_pages__drafts").select("document,revision").eq("data_page_id", id).single().throwOnError();
+      expect(after.data.document.header.title).toBe("Saved by the earlier app");
+      expect(after.data.revision).toBe(draft.data.revision + 1);
+      const afterPage = await admin.from("data_pages").select("page_type").eq("id", id).single().throwOnError();
+      expect(afterPage.data.page_type).toBe("dashboard");
     } finally { await deleteDataPagesByIds({ admin, dataPageIds: ids }); }
   });
 
@@ -208,6 +238,8 @@ test.describe("Data page templates and setup", () => {
         await page.getByRole("button", { name: /^Dashboard/ }).click();
         const content = page.getByLabel("Page content");
         await expect(content.locator(":scope > [data-page-row]")).toHaveCount(3);
+        await expect(content.locator(":scope > :last-child")).toHaveAttribute("data-page-row", "");
+        await expect(content.locator(":scope > p")).toHaveCount(0);
         if (method === "mouse") {
           const end = page.locator('[class*="pageBodyEnd"]');
           await end.click({ position: { x: 20, y: 28 } });
