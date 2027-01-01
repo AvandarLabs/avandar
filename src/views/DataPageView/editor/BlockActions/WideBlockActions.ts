@@ -12,8 +12,12 @@ export const WideBlockActions: readonly BlockAction[] = [
     label: msg`Wider than the text`,
     icon: IconArrowsHorizontal,
     getState: ({ state, position, node }) => {
-      return getDataPageAttribute(state, "style").width === "narrow" &&
-        state.doc.resolve(position).depth === 0 && "wide" in node.attrs
+      // Tables are a chart drawing.
+      const supportsWide = "wide" in node.attrs && (
+        node.type.name !== "gadget" || node.attrs.kind === "chart" || node.attrs.kind === "map"
+      );
+      return supportsWide && getDataPageAttribute(state, "style").width === "narrow" &&
+        state.doc.resolve(position).depth === 0
         ? "enabled" : undefined;
     },
     isOn: ({ node }) => { return node.attrs.wide === true; },
