@@ -43,11 +43,17 @@ function _saveBeforeUnload(
 }
 
 function _attachPageLifecycle(
-  saver: ReturnType<typeof createDataPageSaver>,
+  options: Readonly<{
+    saver: ReturnType<typeof createDataPageSaver>;
+    refreshOfflineCopy: DataPageStore["refreshOfflineCopy"];
+  }>,
 ): () => void {
+  const { saver, refreshOfflineCopy } = options;
   const onPageHide = () => {
-    if (!saver.saveWhileClosing()) {
-      void saver.saveNow();
+    if (saver.saveWhileClosing()) {
+      void refreshOfflineCopy?.();
+    } else {
+      void saver.saveNow().then(refreshOfflineCopy);
     }
   };
   const onPageShow = (event: PageTransitionEvent) => {
@@ -67,8 +73,10 @@ function _attachSaveListeners(options: {
   editor: Editor;
   saver: ReturnType<typeof createDataPageSaver>;
   requiresClosingSaveConfirmation: boolean;
+  refreshOfflineCopy: DataPageStore["refreshOfflineCopy"];
 }): () => void {
-  const { editor, saver, requiresClosingSaveConfirmation } = options;
+  const { editor, saver, requiresClosingSaveConfirmation, refreshOfflineCopy } =
+    options;
   saver.resume();
   const saveBeforeLeaving = () => {
     if (document.visibilityState === "hidden") {
@@ -89,7 +97,7 @@ function _attachSaveListeners(options: {
   editor.on("update", onUpdate);
   document.addEventListener("visibilitychange", saveBeforeLeaving);
   window.addEventListener("online", onOnline);
-  const removePageLifecycle = _attachPageLifecycle(saver);
+  const removePageLifecycle = _attachPageLifecycle({ saver, refreshOfflineCopy });
   window.addEventListener("beforeunload", onBeforeUnload);
   return () => {
     editor.off("update", onUpdate);
@@ -99,7 +107,7 @@ function _attachSaveListeners(options: {
     window.removeEventListener("beforeunload", onBeforeUnload);
     // Going to another view of the app neither hides nor closes the tab.
     saver.dispose();
-    void saver.saveNow();
+    void saver.saveNow().then(refreshOfflineCopy);
   };
 }
 
@@ -146,6 +154,7 @@ export function useDataPageSaving(
   const { editor, isReadOnly } = options;
   const requiresClosingSaveConfirmation =
     options.store.requiresClosingSaveConfirmation === true;
+  const { refreshOfflineCopy } = options.store;
   const [saver] = useState(() => {
     return createDataPageSaver({
       store: options.store,
@@ -164,9 +173,10 @@ export function useDataPageSaving(
         editor,
         saver,
         requiresClosingSaveConfirmation,
+        refreshOfflineCopy,
       });
     },
-    [editor, saver, isReadOnly, requiresClosingSaveConfirmation],
+    [editor, saver, isReadOnly, requiresClosingSaveConfirmation, refreshOfflineCopy],
   );
   const state = useSyncExternalStore(saver.subscribe, saver.getSnapshot);
   useReadOnlyWhenSaveStops({ editor, status: state.status });

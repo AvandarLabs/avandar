@@ -18,7 +18,7 @@ async function _readDraft(
 ): Promise<Response> {
   const { url, account, state, copyId, authorId, getRevision } = options;
   const key = `${account}:${url.href}`;
-  if (state.offline) {
+  const readCachedDraft = () => {
     const stored = state.cache.get(key);
     if (stored === undefined) {
       throw new TypeError("Offline without a cached draft");
@@ -26,12 +26,16 @@ async function _readDraft(
     return new Response(stored, {
       headers: { "content-type": "application/json" },
     });
+  };
+  if (state.offline) {
+    return readCachedDraft();
   }
   const dataPageId = url.searchParams
     .get("data_page_id")
     ?.replace(/^eq\./u, "");
   const select = url.searchParams.get("select");
   const existenceOnly = select === "data_page_id";
+  const includesPageType = select?.includes("data_pages(page_type)");
   if (dataPageId === copyId && !existenceOnly) {
     await state.copyDraftRead;
   }
@@ -46,12 +50,19 @@ async function _readDraft(
             updated_at: "2026-12-30T00:00:00Z",
             updated_by:
               state.saveResult === "stale" ? "another-account" : authorId,
-            ...(select?.includes("data_pages(page_type)")
+            ...(includesPageType
               ? { data_pages: { page_type: "dashboard" } }
               : {}),
           }
       : null,
   );
+  if (includesPageType) {
+    try {
+      await state.beforePreferredRead?.();
+    } catch {
+      return readCachedDraft();
+    }
+  }
   state.cache.set(key, body);
   return new Response(body, {
     headers: { "content-type": "application/json" },
@@ -106,6 +117,12 @@ export function createSavedDraftFetch(
       if (method !== "GET") {
         if (!url.pathname.endsWith("rpc_data_pages__create_copy")) {
           revision += 1;
+          if (state.saveResult === "saved" && typeof init?.body === "string") {
+            const save: unknown = JSON.parse(init.body);
+            if (save && typeof save === "object" && "p_document" in save) {
+              state.documentJson = save.p_document;
+            }
+          }
         }
         return _writeDraft({ url, state, copyId, revision });
       }

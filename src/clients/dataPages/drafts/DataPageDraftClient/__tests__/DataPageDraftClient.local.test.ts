@@ -1,5 +1,9 @@
+import "fake-indexeddb/auto";
+import { get } from "idb-keyval";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { OfflineDraftRevisions } from "../../OfflineDraftRevisions/OfflineDraftRevisions";
 import { createTestClient, DATA_PAGE_ID, USER_ID } from "./DataPageDraftClientTestFixtures";
+import type { DataPage } from "$/models/DataPage/DataPage";
 
 const BASE = "data_page_id,document,revision,updated_at,updated_by";
 const ENRICHED = `${BASE},data_pages(page_type)`;
@@ -31,6 +35,37 @@ describe("local drafts", () => {
     expect(await client.getLocalDrafts()).toEqual(new Map());
     vi.stubGlobal("caches", { has: async () => { throw new Error("blocked"); } });
     expect(await client.getLocalDrafts()).toEqual(new Map());
+  });
+
+  it("lists only cached copies at or above the latest confirmed save", async () => {
+    const dataPageId = "34000000-0000-4000-8000-000000000012" as DataPage.Id;
+    const saved = { dataPageId, accountId: USER_ID };
+    await Promise.all([
+      OfflineDraftRevisions.record({ ...saved, revision: 3 }),
+      OfflineDraftRevisions.record({ ...saved, revision: 2 }),
+    ]);
+    expect(await get(`avandar:data-page-saved-revision:${USER_ID}:${dataPageId}`)).toBe(3);
+    const key = new URL("https://example.test/rest/v1/data_pages__drafts");
+    key.searchParams.set("data_page_id", `eq.${dataPageId}`);
+    key.searchParams.set("__avandar_draft_account", USER_ID);
+    key.searchParams.set("select", ENRICHED);
+    const cache = {
+      keys: async () => [new Request(key)],
+      match: vi.fn().mockImplementation((request: Request) => {
+        return request.url === key.href
+          ? new Response(JSON.stringify({ document: { revision: 2 }, revision: 2 }))
+          : undefined;
+      }),
+    };
+    vi.stubGlobal("caches", { has: async () => true, open: async () => cache });
+    const { client } = createTestClient();
+    expect(await client.getLocalDrafts()).toEqual(new Map());
+    cache.match.mockResolvedValueOnce(
+      new Response(JSON.stringify({ document: { revision: 3 }, revision: 3 })),
+    );
+    expect(await client.getLocalDrafts()).toEqual(
+      new Map([[dataPageId, { revision: 3 }]]),
+    );
   });
 });
 

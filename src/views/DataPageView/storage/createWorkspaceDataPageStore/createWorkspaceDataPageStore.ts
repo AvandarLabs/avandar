@@ -5,9 +5,11 @@ import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
+import { OfflineDraftRevisions } from "@/clients/dataPages/drafts/OfflineDraftRevisions/OfflineDraftRevisions";
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { Logger } from "@/utils/Logger";
 import { isGadgetReadable } from "@/views/DataPageView/gadgets/isGadgetReadable";
+import { OfflineDraftUnavailableError } from "@/views/DataPageView/storage/OfflineDraftUnavailableError";
 import { createSaveDraft, recordUnconfirmedSave } from "./createSaveDraft";
 import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { User } from "$/models/User/User";
@@ -118,9 +120,24 @@ function _cleanUnusedPictures(options: {
   });
 }
 
+function _getPreferredDraft(
+  resources: Readonly<Pick<DraftStoreResources, "accountId" | "client" | "dataPageId">>,
+): Promise<DataPageDraft | undefined> {
+  const { accountId, client, dataPageId } = resources;
+  return client.getDraft({
+    dataPageId,
+    expectedAccountId: accountId,
+    includePageType: true,
+  });
+}
+
 async function _loadDraft(
-  resources: Readonly<DraftStoreResources>,
+  options: Readonly<{
+    resources: Readonly<DraftStoreResources>;
+    desktop: boolean;
+  }>,
 ): ReturnType<DataPageStore["load"]> {
+  const { resources, desktop } = options;
   const { client, dataPageId, account, accountId, getPageType } = resources;
   const { getAccountFailure } = account;
   if (await getAccountFailure()) {
@@ -129,11 +146,7 @@ async function _loadDraft(
   let draft: DataPageDraft | undefined;
   let cachedPageType: DataPageType | undefined;
   try {
-    draft = await client.getDraft({
-      dataPageId,
-      expectedAccountId: accountId,
-      includePageType: true,
-    });
+    draft = await _getPreferredDraft(resources);
   } catch (error) {
     if (await getAccountFailure()) {
       throw new Error("The page's account is no longer signed in");
@@ -142,13 +155,30 @@ async function _loadDraft(
       throw error;
     }
     // Workbox can still have a cached draft under the earlier projection.
-    [draft, cachedPageType] = await Promise.all([
-      client.getDraft({ dataPageId, expectedAccountId: accountId }),
-      getPageType(),
-    ]);
+    try {
+      [draft, cachedPageType] = await Promise.all([
+        client.getDraft({ dataPageId, expectedAccountId: accountId }),
+        getPageType(),
+      ]);
+    } catch (fallbackError) {
+      if (
+        !desktop &&
+        fallbackError instanceof TypeError &&
+        (await OfflineDraftRevisions.get({ accountId, dataPageId })) > 0
+      ) {
+        throw new OfflineDraftUnavailableError();
+      }
+      throw fallbackError;
+    }
   }
+  const minimumRevision = desktop
+    ? 0
+    : await OfflineDraftRevisions.get({ accountId, dataPageId });
   if (await getAccountFailure()) {
     throw new Error("The page's account is no longer signed in");
+  }
+  if (draft !== undefined && draft.revision < minimumRevision) {
+    throw new OfflineDraftUnavailableError();
   }
   return _interpretDraft({ draft, resources, cachedPageType });
 }
@@ -244,6 +274,54 @@ function _handoffDraft(
   return handedOver;
 }
 
+function _trackOfflineCopy(
+  resources: Readonly<DraftStoreResources>,
+): Pick<DataPageStore, "save" | "refreshOfflineCopy"> {
+  const { account, accountId, dataPageId } = resources;
+  const save = createSaveDraft(resources);
+  let savedRevision = 0;
+  let requestedRevision = 0;
+  return {
+    save: async (document, revision, pageType) => {
+      const result = await save(document, revision, pageType);
+      if (result.status === "saved") {
+        savedRevision = Math.max(savedRevision, result.revision);
+        void OfflineDraftRevisions.record({
+          accountId,
+          dataPageId,
+          revision: result.revision,
+        });
+      }
+      return result;
+    },
+    refreshOfflineCopy: async () => {
+      const revision = savedRevision;
+      if (revision <= requestedRevision) {
+        return;
+      }
+      requestedRevision = revision;
+      if (await account.getAccountFailure()) {
+        return;
+      }
+      try {
+        const draft = await _getPreferredDraft(resources);
+        if (draft === undefined || draft.revision < revision) {
+          // A successful GET can still have returned the old offline copy.
+          Logger.warn("The offline data page copy is older than the confirmed save", {
+            dataPageId,
+            revision,
+          });
+        }
+      } catch (error) {
+        Logger.warn("The offline data page copy could not be refreshed", {
+          dataPageId,
+          error,
+        });
+      }
+    },
+  };
+}
+
 /**
  * Keeps one workspace editor's draft under the account that opened it.
  * Unanswered saves are reconciled before a newer revision stops the editor.
@@ -278,12 +356,15 @@ export function createWorkspaceDataPageStore(
       _refreshPageLists({ queryClient, workspaceId });
     },
   };
+  const desktop = isDesktop();
   return {
-    requiresClosingSaveConfirmation: !isDesktop(),
+    requiresClosingSaveConfirmation: !desktop,
     load: () => {
-      return _loadDraft(resources);
+      return _loadDraft({ resources, desktop });
     },
-    save: createSaveDraft(resources),
+    ...(desktop
+      ? { save: createSaveDraft(resources) }
+      : _trackOfflineCopy(resources)),
     saveWhileClosing: (document, revision, pageType) => {
       return _handoffDraft({ resources, document, revision, pageType });
     },

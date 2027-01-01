@@ -1,6 +1,7 @@
 import { DRAFT_CACHE_MAX_AGE_SECONDS } from "$/dataPages/draftCache";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { isDataPageType } from "$/models/DataPage/DataPageType/DataPageType";
+import { OfflineDraftRevisions } from "../OfflineDraftRevisions/OfflineDraftRevisions";
 import { DraftAppearedError } from "./DraftAppearedError";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
@@ -310,6 +311,7 @@ async function _getLocalDrafts({ context }: { context: Readonly<RequestContext> 
       if (params.get("__avandar_draft_account") !== request.accountId) { return undefined; }
       const id = params.get("data_page_id");
       if (!id?.startsWith("eq.")) { return undefined; }
+      const dataPageId = id.slice(3) as DataPage.Id;
       const select = params.get("select")?.replace(/\s/g, "");
       const base = DRAFT_COLUMNS.replace(/\s/g, "");
       const preferred = select === DRAFT_COLUMNS_WITH_PAGE_TYPE.replace(/\s/g, "");
@@ -320,10 +322,21 @@ async function _getLocalDrafts({ context }: { context: Readonly<RequestContext> 
       if (date && Date.parse(date) < Date.now() - DRAFT_CACHE_MAX_AGE_SECONDS * 1000) { return undefined; }
       const body: unknown = response.ok ? await response.json().catch(() => undefined) : undefined;
       const row: unknown = Array.isArray(body) ? body[0] : body;
-      const draft = row && typeof row === "object" && "document" in row && row.document != null && "revision" in row && typeof row.revision === "number"
-        ? { document: row.document, revision: row.revision }
-        : undefined;
-      return { id: id.slice(3) as DataPage.Id, preferred, draft };
+      const minimumRevision = await OfflineDraftRevisions.get({
+        accountId: request.accountId,
+        dataPageId,
+      });
+      const draft =
+        row &&
+        typeof row === "object" &&
+        "document" in row &&
+        row.document != null &&
+        "revision" in row &&
+        typeof row.revision === "number" &&
+        row.revision >= minimumRevision
+          ? { document: row.document, revision: row.revision }
+          : undefined;
+      return { id: dataPageId, preferred, draft };
     }));
     context.assertRequestAccount(request);
     const valid = entries.filter((entry) => entry !== undefined);

@@ -21,6 +21,20 @@ function _setUpClosingSave(): ReturnType<typeof setUpWorkspaceStore> & {
 }
 
 describe("createWorkspaceDataPageStore", () => {
+  it("only rereads the preferred draft on close after a confirmed save", async () => {
+    const { store, client } = setUpWorkspaceStore();
+    await store.load();
+    await store.refreshOfflineCopy?.();
+    expect(client.getDraft).toHaveBeenCalledOnce();
+
+    await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({ status: "saved", revision: 5 });
+    expect(client.getDraft).toHaveBeenCalledOnce();
+    client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5 });
+    await store.refreshOfflineCopy?.();
+    expect(client.getDraft).toHaveBeenCalledTimes(2);
+    expect(client.getDraft.mock.calls[1]).toEqual(client.getDraft.mock.calls[0]);
+  });
+
   it("recognizes a closing handoff when the restored tab checks its revision", async () => {
     const { store, client } = setUpWorkspaceStore();
     await store.load();

@@ -23,6 +23,9 @@ export type DataPageStore = {
     pageType: DataPageType,
   ) => Promise<SaveDataPageResult>;
 
+  /** Refreshes the last confirmed offline copy when this editor closes. */
+  refreshOfflineCopy?: () => Promise<void>;
+
   /**
    * Hands a change over while the tab closes. False or absent: it could not be.
    */

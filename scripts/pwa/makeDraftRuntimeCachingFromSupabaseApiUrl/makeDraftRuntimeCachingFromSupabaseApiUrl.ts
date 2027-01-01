@@ -43,11 +43,12 @@ const draftCachePlugin = {
     } catch {
       // Unidentifiable sessions never read or write a cached draft.
     }
-    if (state !== undefined) {
-      state.draftAccountId = accountId;
-    }
     const key = new URL(request.url);
     key.searchParams.set("__avandar_draft_account", accountId ?? "");
+    if (state !== undefined) {
+      state.draftAccountId = accountId;
+      state.draftCacheKey = key.href;
+    }
     return key.href;
   },
   cacheWillUpdate: async ({
@@ -57,12 +58,84 @@ const draftCachePlugin = {
     response: Response;
     state?: Record<string, unknown>;
   }): Promise<Response | null> => {
-    // A live denial replaces an old readable response so going offline
-    // afterwards does not resurrect access that was refused online.
-    return typeof state?.draftAccountId === "string" &&
-      [200, 401, 403, 404].includes(response.status)
-      ? response
-      : null;
+    if (
+      typeof state?.draftAccountId !== "string" ||
+      ![200, 401, 403, 404].includes(response.status)
+    ) {
+      return null;
+    }
+    const key = state.draftCacheKey;
+    if (typeof key !== "string") {
+      return response;
+    }
+    const params = new URL(key).searchParams;
+    const columns = params.get("select")?.split(",").map((column) => {
+      return column.trim();
+    });
+    if (
+      !params.get("data_page_id")?.startsWith("eq.") ||
+      !columns?.includes("document") ||
+      !columns.includes("revision")
+    ) {
+      return response;
+    }
+
+    // Workbox awaits this test before putting the response. Each full draft
+    // waits for the preceding write to finish, including writes from other tabs.
+    const worker = globalThis as typeof globalThis & {
+      avandarDraftCacheWrites?: Map<string, Promise<void>>;
+      caches: {
+        match: (key: string, options: { cacheName: string }) => Promise<Response | undefined>;
+      };
+    };
+    const writes = (worker.avandarDraftCacheWrites ??= new Map());
+    const previous = writes.get(key);
+    let release: (() => void) | undefined;
+    const current = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    writes.set(key, current);
+    state.releaseDraftCacheWrite = () => {
+      if (writes.get(key) === current) {
+        writes.delete(key);
+      }
+      release?.();
+    };
+    await previous;
+
+    const getRevision = async (candidate: Response | undefined) => {
+      if (!candidate?.ok) {
+        return undefined;
+      }
+      const body: unknown = await candidate.json().catch(() => {
+        return undefined;
+      });
+      const row: unknown = Array.isArray(body) ? body[0] : body;
+      return row !== null &&
+        typeof row === "object" &&
+        "revision" in row &&
+        typeof row.revision === "number"
+        ? row.revision
+        : undefined;
+    };
+    const nextRevision = await getRevision(response.clone());
+    if (nextRevision === undefined) {
+      // Empty results and denials still replace older readable responses.
+      return response;
+    }
+    const stored = await worker.caches.match(key, {
+      cacheName: "supabase-drafts",
+    });
+    const storedRevision = await getRevision(stored);
+    return storedRevision !== undefined && nextRevision < storedRevision
+      ? null
+      : response;
+  },
+  handlerDidComplete: ({ state }: { state?: Record<string, unknown> }) => {
+    const release = state?.releaseDraftCacheWrite;
+    if (typeof release === "function") {
+      release();
+    }
   },
   cachedResponseWillBeUsed: async ({
     cachedResponse,

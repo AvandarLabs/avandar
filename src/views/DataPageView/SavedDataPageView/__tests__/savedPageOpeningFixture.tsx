@@ -218,6 +218,8 @@ export type DraftFixtureState = {
   saveResult: "saved" | "stale";
   /** An optional barrier for opening the stored copy. */
   copyDraftRead: Promise<void> | undefined;
+  /** Lets a test delay or fail a network response for the preferred editor GET. */
+  beforePreferredRead: (() => Promise<void>) | undefined;
 };
 
 /** Controls the draft HTTP responses and keeps the current test's requests. */
@@ -230,6 +232,7 @@ export const draftFixtureState: DraftFixtureState = {
   announceAccount: () => {},
   saveResult: "saved",
   copyDraftRead: undefined,
+  beforePreferredRead: undefined,
 };
 
 // Compile the lazy editor before timing the route's user interactions.
@@ -301,6 +304,7 @@ beforeEach(() => {
   notifications.clean();
   vi.stubEnv("VITE_FEATURE_FLAGS", "enable-data-pages");
   draftFixtureState.copyDraftRead = undefined;
+  draftFixtureState.beforePreferredRead = undefined;
   const fetchDraft = createSavedDraftFetch({
     state: draftFixtureState,
     copyId: COPY_ID,

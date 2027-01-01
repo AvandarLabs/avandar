@@ -11,7 +11,7 @@ import { makeDraftRuntimeCachingFromSupabaseApiUrl } from "./makeDraftRuntimeCac
 import type { VitePWAOptions } from "vite-plugin-pwa";
 
 const DRAFT_URL =
-  "https://example.test/rest/v1/data_pages__drafts?data_page_id=eq.page";
+  "https://example.test/rest/v1/data_pages__drafts?select=data_page_id%2Cdocument%2Crevision%2Cdata_pages%28page_type%29&data_page_id=eq.page";
 
 function _request({
   account,
@@ -114,8 +114,8 @@ describe("makeDraftRuntimeCachingFromSupabaseApiUrl", () => {
       const listeners = new Map<string, (event: unknown) => void>();
       const entries = new Map<string, Response>();
       const cache = {
-        match: async (request: Request) => {
-          return entries.get(request.url)?.clone();
+        match: async (request: Request | string) => {
+          return entries.get(typeof request === "string" ? request : request.url)?.clone();
         },
         put: async (request: Request, response: Response) => {
           entries.set(request.url, response.clone());
@@ -133,7 +133,7 @@ describe("makeDraftRuntimeCachingFromSupabaseApiUrl", () => {
       let answer = new Response(
         JSON.stringify({ document: "account-a draft" }),
       );
-      const waits: Array<Promise<unknown>> = [];
+      let nextFetch: (() => Promise<Response>) | undefined;
       const self = {
         location: new URL("https://app.example.test/sw.js"),
         addEventListener: (
@@ -169,12 +169,17 @@ describe("makeDraftRuntimeCachingFromSupabaseApiUrl", () => {
           if (!online) {
             throw new TypeError("Offline");
           }
+          const delayed = nextFetch;
+          nextFetch = undefined;
+          if (delayed) {
+            return delayed();
+          }
           return answer.clone();
         },
       });
       const read = async (request: Request): Promise<Response | undefined> => {
         const fetchEvent: { response?: Promise<Response> } = {};
-        waits.length = 0;
+        const waits: Array<Promise<unknown>> = [];
         listeners.get("fetch")?.({
           request,
           respondWith: (result: Promise<Response>) => {
@@ -205,6 +210,24 @@ describe("makeDraftRuntimeCachingFromSupabaseApiUrl", () => {
       });
       await expect(read(_request({ account: "account-b" }))).rejects.toThrow();
       await expect(read(_request({ account: undefined }))).rejects.toThrow();
+
+      online = true;
+      const olderRequestStarted = Promise.withResolvers<void>();
+      const olderReply = Promise.withResolvers<Response>();
+      nextFetch = () => {
+        olderRequestStarted.resolve();
+        return olderReply.promise;
+      };
+      const olderRead = read(_request({ account: "account-a" }));
+      await olderRequestStarted.promise;
+      answer = new Response(JSON.stringify([{ document: "newer draft", revision: 3 }]));
+      await read(_request({ account: "account-a" }));
+      olderReply.resolve(new Response(JSON.stringify([{ document: "older draft", revision: 2 }])));
+      await olderRead;
+      online = false;
+      expect(await (await read(_request({ account: "account-a" })))?.json()).toEqual([
+        { document: "newer draft", revision: 3 },
+      ]);
 
       online = true;
       answer = new Response("Forbidden", { status: 403 });

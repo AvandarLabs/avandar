@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { Logger } from "@/utils/Logger";
+import { OfflineDraftUnavailableError } from "@/views/DataPageView/storage/OfflineDraftUnavailableError";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageStore } from "@/views/DataPageView/storage/DataPageStore.types";
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -13,6 +14,7 @@ type LoadedDataPage = Awaited<ReturnType<DataPageStore["load"]>>;
 export type DataPageLoading =
   | { status: "loading" }
   | { status: "failed" }
+  | { status: "unavailable-offline" }
   | { status: "loaded"; result: LoadedDataPage };
 
 function _getEditorQueryKey(
@@ -45,7 +47,12 @@ function _getLoadingState(
   return !enabled || query.isPending
     ? { status: "loading" }
     : query.isError
-      ? { status: "failed" }
+      ? {
+          status:
+            query.error instanceof OfflineDraftUnavailableError
+              ? "unavailable-offline"
+              : "failed",
+        }
       : { status: "loaded", result: query.data };
 }
 
