@@ -136,7 +136,7 @@ export async function expectDatasetMetaPageAccessible(
     `/${options.workspaceSlug}/data-manager/${options.datasetId}`,
   );
   await expect(
-    page.getByRole("paragraph").filter({ hasText: options.datasetName }),
+    page.getByRole("heading", { name: options.datasetName }),
   ).toBeVisible({
     timeout: LONG_WAIT,
   });
