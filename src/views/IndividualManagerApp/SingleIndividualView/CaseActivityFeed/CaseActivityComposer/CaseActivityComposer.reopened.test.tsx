@@ -270,6 +270,28 @@ describe("CaseActivityComposer when its box is opened again during a post", () =
     expect(fourth![0]).toEqual(third![0]);
   });
 
+  it("posts nothing more when the other box posted the update again during the feed refresh", async () => {
+    await _postLeaveAndReturn();
+    const refresh = Promise.withResolvers<void>();
+    refreshFeed.mockReturnValueOnce(refresh.promise);
+    await _answer(DELETED_COMMENT);
+    insert
+      .mockResolvedValueOnce(DELETED_COMMENT)
+      .mockResolvedValue({} as Comment.T);
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() => {
+      expect(insert).toHaveBeenCalledTimes(3);
+      expect(readDraftText("u1")).toBeUndefined();
+    });
+    const refreshCount = refreshFeed.mock.calls.length;
+    await act(async () => {
+      refresh.resolve();
+    });
+    expect(insert).toHaveBeenCalledTimes(3);
+    expect(refreshFeed).toHaveBeenCalledTimes(refreshCount);
+    expect(readDraftText("u1")).toBeUndefined();
+  });
+
   it("keeps the same words written again when the first send is answered late", async () => {
     await _postLeaveAndReturn();
     insert.mockResolvedValue({} as Comment.T);

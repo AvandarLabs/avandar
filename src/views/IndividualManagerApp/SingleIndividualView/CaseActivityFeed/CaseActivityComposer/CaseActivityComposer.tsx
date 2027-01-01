@@ -5,6 +5,7 @@ import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
 import { CaseActivityDraftLoadError } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError";
 import { OfflineNotice } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/OfflineNotice";
+import { PostedCaseActivity } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/PostedCaseActivity/PostedCaseActivity";
 import { useCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/useCaseActivityDraft";
 import { usePostCaseComment } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/usePostCaseComment";
 import type { Individual } from "$/models/ontology/Individual/Individual";
@@ -38,6 +39,10 @@ async function _postUpdate({
   const outcome = await postComment(attempt);
   if (outcome !== "needs_new_attempt") {
     return outcome === "posted";
+  }
+  // Another box can have posted the update again while the feed was refreshed.
+  if (PostedCaseActivity.has(attempt)) {
+    return true;
   }
   const newAttempt = await draft.replaceAttempt(attempt, plainText);
   return (await postComment(newAttempt)) === "posted";
