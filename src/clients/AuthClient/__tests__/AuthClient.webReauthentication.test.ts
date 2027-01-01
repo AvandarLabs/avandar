@@ -64,6 +64,13 @@ async function _holdGuardRead(mock: StatefulGoTrueMock) {
   return { gate, pending };
 }
 
+async function _expectGuardAccessOnly(): Promise<void> {
+  expect.soft((await AuthClient.getCurrentSession())?.user.id).toBe("user-a");
+  expect(JobSession.isTransitioning()).toBe(true);
+  expect(JobSession.getSnapshot().scope).toBeUndefined();
+  expect(await AuthClient.readSessionForAuth()).toEqual({ kind: "unavailable" });
+}
+
 async function _signInCurrentUser(mock: StatefulGoTrueMock) {
   const data = makeWebSession("user-a");
   const credentials = { email: "user-a@example.com", password: "initial" };
@@ -107,11 +114,7 @@ describe("AuthClient web reads during reauthentication", () => {
     const mock = _getGoTrue();
     const { credentials, data } = await _signInCurrentUser(mock);
 
-    const gate = mock.pauseNextGetSession();
-    const pending = AuthClient.getCurrentSession();
-    await vi.waitFor(() => {
-      expect(mock.auth.getSession).toHaveBeenCalledTimes(1);
-    });
+    const { gate, pending } = await _holdGuardRead(mock);
     const deferredSignIn = mock.queueDeferredSignIn();
     const attempt = AuthClient.signIn(credentials);
     deferredSignIn.finishWith({
@@ -175,6 +178,101 @@ describe("AuthClient web reads during reauthentication", () => {
       expect(published.at(-1)?.event).toBe("SIGNED_OUT");
     },
   );
+
+  it.each([2, 3])(
+    "keeps the browser user through %i overlapping reauthentications when the newest fails",
+    async (count) => {
+      const mock = _getGoTrue();
+      const { data } = await _signInCurrentUser(mock);
+      const first = _startSignIn("user-a");
+      const { gate, pending } = await _holdGuardRead(mock);
+      const middle = count === 3 ? _startSignIn("user-a") : undefined;
+      const latest = _startSignIn("user-a");
+      gate.resolve();
+      expect.soft((await pending)?.user.id).toBe("user-a");
+      await _expectGuardAccessOnly();
+      if (middle) {
+        middle.failWith(new Error("middle failed"));
+        await expect(middle.attempt).rejects.toThrow("middle failed");
+        await _expectGuardAccessOnly();
+      }
+      first.finishWith({
+        user: data.user,
+        session: { ...data.session, access_token: "renewed" },
+      });
+      await expect(first.attempt).rejects.toThrow(/superseded/i);
+      await _expectGuardAccessOnly();
+
+      latest.failWith(new Error("latest failed"));
+      await expect(latest.attempt).rejects.toThrow("latest failed");
+      await vi.waitFor(() => {
+        expect(JobSession.isTransitioning()).toBe(false);
+      });
+      expect((await AuthClient.getCurrentSession())?.user.id).toBe("user-a");
+      expect(published).not.toContainEqual(
+        expect.objectContaining({ event: "SIGNED_OUT" }),
+      );
+    },
+  );
+
+  it.each(["app", "external"])(
+    "keeps the user signed out after an %s sign-out overtakes two reauthentications",
+    async (source) => {
+      const mock = _getGoTrue();
+      const { data } = await _signInCurrentUser(mock);
+      const first = _startSignIn("user-a");
+      const second = _startSignIn("user-a");
+      if (source === "app") {
+        await AuthClient.signOut();
+      } else {
+        mock.emitExternalSignedOut();
+      }
+      first.finishWith(data);
+      await expect(first.attempt).rejects.toThrow(/superseded/i);
+      expect(await AuthClient.getCurrentSession()).toBeUndefined();
+      second.finishWith(data);
+      await expect(second.attempt).rejects.toThrow(/superseded/i);
+      expect(await AuthClient.getCurrentSession()).toBeUndefined();
+      expect(mock.getCurrent()).toBeNull();
+      expect(published.at(-1)?.event).toBe("SIGNED_OUT");
+    },
+  );
+
+  it("clears a reauthentication that lands while sign-out is pending", async () => {
+    const mock = _getGoTrue();
+    const { data } = await _signInCurrentUser(mock);
+    const first = _startSignIn("user-a");
+    const second = _startSignIn("user-a");
+    const out = mock.queueDeferredSignOut();
+    const signingOut = AuthClient.signOut();
+    await vi.waitFor(() => {
+      expect(mock.auth.signOut).toHaveBeenCalledTimes(1);
+    });
+    first.finishWith(data);
+    await expect(first.attempt).rejects.toThrow(/superseded/i);
+    expect(await AuthClient.getCurrentSession()).toBeUndefined();
+    out.succeedWithoutClearing();
+    await signingOut;
+    second.failWith(new Error("sign-in failed"));
+    await expect(second.attempt).rejects.toThrow("sign-in failed");
+    expect(await AuthClient.getCurrentSession()).toBeUndefined();
+    expect(mock.getCurrent()).toBeNull();
+  });
+
+  it("clears a late reauthentication under a failed sign-in as another user", async () => {
+    const mock = _getGoTrue();
+    const { data } = await _signInCurrentUser(mock);
+    const own = _startSignIn("user-a");
+    const other = _startSignIn("user-b");
+    own.finishWith(data);
+    await expect(own.attempt).rejects.toThrow(/superseded/i);
+    other.failWith(new Error("sign-in failed"));
+    await expect(other.attempt).rejects.toThrow("sign-in failed");
+    await vi.waitFor(() => {
+      expect(JobSession.getSnapshot().state).toBe("signedOut");
+    });
+    expect(mock.getCurrent()).toBeNull();
+  });
 
   it("discards a held guard read when a different account starts signing in", async () => {
     const mock = _getGoTrue();

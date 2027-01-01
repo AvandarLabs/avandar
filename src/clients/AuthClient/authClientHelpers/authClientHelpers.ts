@@ -32,7 +32,7 @@ function _beginAuthTransition(options: {
   const { state, reauthentication } = options;
   const nextTransitionSequence = (state.transitionSequence ?? 0) + 1;
   state.webReauthenticationSequence = reauthentication
-    ? nextTransitionSequence
+    ? state.winningWebTarget?.sequence
     : undefined;
   state.transitionSequence = nextTransitionSequence;
   state.activeTransitionCount = (state.activeTransitionCount ?? 0) + 1;
@@ -259,19 +259,17 @@ export async function getCurrentSession(
     return result.session;
   }
   // Saving a password can invalidate the route while job access is fenced.
-  const sequence = state?.transitionSequence;
   if (
     !state ||
     previous?.kind !== "session" ||
-    sequence !== previous.sequence + 1 ||
-    state.webReauthenticationSequence !== sequence ||
+    state.webReauthenticationSequence !== previous.sequence ||
     state.supersededWebSignInDirty
   ) {
     return undefined;
   }
   const queue = state.webMutationQueue;
   const confirmed = await AuthWebReconcileHelpers.readLiveWebSession();
-  return state.transitionSequence === sequence &&
+  return state.webReauthenticationSequence === previous.sequence &&
     state.webMutationQueue === queue &&
     !state.supersededWebSignInDirty &&
     state.winningWebTarget?.kind === "session" &&
@@ -301,7 +299,8 @@ export async function signInWithPassword(
   const reauthentication =
     !desktop &&
     previous?.kind === "session" &&
-    previous.sequence === state.transitionSequence &&
+    (previous.sequence === state.transitionSequence ||
+      previous.sequence === state.webReauthenticationSequence) &&
     previous.session.user.email === email;
   const transitionSequence = _beginAuthTransition({ state, reauthentication });
   try {

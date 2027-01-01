@@ -242,6 +242,7 @@ function _onRawWebAuthEvent(options: {
     }
     const sequence = (state.transitionSequence ?? 0) + 1;
     state.transitionSequence = sequence;
+    state.webReauthenticationSequence = undefined;
     state.winningWebTarget = { sequence, kind: "signedOut" };
     state.supersededWebSignInDirty = false;
     _emitAuthEvent({ entries, event: "SIGNED_OUT", session: null });

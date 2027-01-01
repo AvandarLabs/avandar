@@ -237,8 +237,15 @@ async function _signInWebSdk(
     throw error;
   }
   if (state.transitionSequence !== transitionSequence) {
-    state.supersededWebSignInDirty = true;
-    if (state.winningWebTarget?.sequence === state.transitionSequence) {
+    const target = state.winningWebTarget;
+    if (
+      target?.kind !== "session" ||
+      target.sequence !== state.webReauthenticationSequence ||
+      target.session.user.id !== data.session.user.id
+    ) {
+      state.supersededWebSignInDirty = true;
+    }
+    if (target?.sequence === state.transitionSequence) {
       await _enqueueReconcile(state);
     }
     throw new Error("Sign-in superseded");

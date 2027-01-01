@@ -23,7 +23,7 @@ export type AuthClientState = {
   /** Tail of the serialized web SDK mutation queue. */
   webMutationQueue?: Promise<void>;
   winningWebTarget?: WinningWebTarget;
-  /** Identifies a sign-in by the current browser user for route guards. */
+  /** The recorded owner's sequence while only that user signs in again. */
   webReauthenticationSequence?: number;
   /**
    * Whether a superseded web sign-in may have left its session in the SDK, so

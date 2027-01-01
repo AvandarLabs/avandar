@@ -157,7 +157,7 @@ function _mountRoutes(initialPath = "/update-password") {
   return visited;
 }
 
-async function _submitPasswordUpdate() {
+async function _submitPasswordUpdate(password = "updated") {
   const submit = await screen.findByRole("button", {
     name: "Update password",
   });
@@ -170,10 +170,10 @@ async function _submitPasswordUpdate() {
       return response.promise;
     });
   fireEvent.change(screen.getByLabelText(/^Password/), {
-    target: { value: "updated" },
+    target: { value: password },
   });
   fireEvent.change(screen.getByLabelText(/^Confirm Password/), {
-    target: { value: "updated" },
+    target: { value: password },
   });
 
   await act(async () => {
@@ -254,6 +254,46 @@ describe("password update navigation", () => {
       window.history.replaceState(null, "", originalPath);
     }
   });
+
+  it.each([200, 400])(
+    "stays signed in on Profile when the first follow-up returns %i and the second fails",
+    async (status) => {
+      vi.spyOn(Logger, "warn").mockImplementation(() => {});
+      await AuthClient.signIn({ email: USER.email, password: "initial" });
+      const originalPath = window.location.href;
+      const profilePath = "/example/profile";
+      window.history.replaceState(null, "", profilePath);
+      try {
+        const visited = _mountRoutes(profilePath);
+        const changePassword = { name: "Change password" };
+        fireEvent.click(await screen.findByRole("button", changePassword));
+        const first = await _submitPasswordUpdate();
+        fireEvent.click(await screen.findByRole("button", changePassword));
+        const second = await _submitPasswordUpdate("updated-again");
+        const failure = () => {
+          return Response.json({ msg: "Sign-in failed" }, { status: 400 });
+        };
+        await act(async () => {
+          first.response.resolve(status === 200 ? _sessionResponse() : failure());
+        });
+        try {
+          expect.soft(visited).not.toContain("/signin");
+          expect(JobSession.isTransitioning()).toBe(true);
+          expect(JobSession.getSnapshot().scope).toBeUndefined();
+          expect(await screen.findByRole("button", changePassword)).toBeVisible();
+        } finally {
+          await act(async () => {
+            second.response.resolve(failure());
+          });
+        }
+        expect((await AuthClient.getCurrentSession())?.user.id).toBe(USER.id);
+        expect(await screen.findByRole("button", changePassword)).toBeVisible();
+        expect(visited).not.toContain("/signin");
+      } finally {
+        window.history.replaceState(null, "", originalPath);
+      }
+    },
+  );
 
   it.each(["succeeds", "fails"])(
     "keeps the form until home without visiting sign-in when reauthentication %s",
