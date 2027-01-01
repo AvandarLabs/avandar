@@ -27,7 +27,10 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   valuesToRender: readonly T[];
   rootData: RootData;
   itemRenderOptions?: ObjectRowRenderOptions<T, RootData>;
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: (
+    newValue: GetChildObjects<RootData>,
+    previousValue: GetChildObjects<RootData>,
+  ) => void;
   tableRenderOptions: TableModeRenderOptions<T, RootData>;
 };
 

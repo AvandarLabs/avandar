@@ -248,6 +248,14 @@ describe("fullDelete", () => {
     ]);
   });
 
+  it("deletes the row as it was read", async () => {
+    await _fullDelete();
+
+    expect(deleteRowMock).toHaveBeenCalledWith({
+      from: { id: datasetId, workspaceId, sourceType: "csv_file" },
+    });
+  });
+
   it("asks for admin access to the dataset through the user client", async () => {
     // `UserClient.canAccessResource` goes through the platform server API,
     // never the webview's Supabase client: on desktop the webview holds no
@@ -378,14 +386,16 @@ describe("fullDelete", () => {
     expect(deleteRowMock).toHaveBeenCalledTimes(1);
   });
 
-  it("skips the access check and Storage for a row the user cannot read", async () => {
+  it("removes only the local copy of a row the user cannot read", async () => {
     getByIdMock.mockReset();
     getByIdMock.mockResolvedValue(undefined);
+    mocks.getLocalDatasetMock.mockResolvedValue({ datasetId });
 
     await _fullDelete();
 
     expect(mocks.canAccessResourceMock).not.toHaveBeenCalled();
     expect(mocks.deleteParquetMock).not.toHaveBeenCalled();
-    expect(deleteRowMock).toHaveBeenCalledTimes(1);
+    expect(deleteRowMock).not.toHaveBeenCalled();
+    expect(callOrder).toEqual(["deleteLocal", "dropDuckDb"]);
   });
 });

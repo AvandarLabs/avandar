@@ -16,7 +16,10 @@ type Props<T, RootData extends GenericRootData> = {
   rootData: RootData;
 
   /** Called when a value is edited and the changes are submitted */
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: (
+    newValue: GetChildObjects<RootData>,
+    previousValue: GetChildObjects<RootData>,
+  ) => void;
 } & NestedArrayRenderOptions<T, RootData>;
 
 type NestedArrayEntry<T> = {

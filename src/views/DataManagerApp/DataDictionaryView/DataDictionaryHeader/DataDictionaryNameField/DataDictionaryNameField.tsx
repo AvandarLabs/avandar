@@ -39,7 +39,7 @@ export function DataDictionaryNameField({
       onChange={setName}
       onSave={(newName, previousName) => {
         updateDictionary(
-          { id: dictionary.id, data: { name: newName.trim() } },
+          { from: dictionary, data: { name: newName.trim() } },
           {
             onError: () => {
               setName(previousName);

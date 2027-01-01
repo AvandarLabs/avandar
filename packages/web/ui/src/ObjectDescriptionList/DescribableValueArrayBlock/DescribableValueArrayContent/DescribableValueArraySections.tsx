@@ -46,7 +46,10 @@ type Props<T, RootData extends GenericRootData> = {
   renderOptions: ArrayContentRenderOptions<T, RootData>;
   maxItemsCount?: number;
   rootData: RootData;
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: (
+    newValue: GetChildObjects<RootData>,
+    previousValue: GetChildObjects<RootData>,
+  ) => void;
 };
 
 /** Renders the stacked primitive, object, and nested array sections. */

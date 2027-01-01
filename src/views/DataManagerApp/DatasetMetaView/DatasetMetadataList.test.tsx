@@ -1,9 +1,10 @@
 import { Model } from "@avandar/models";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { fireEvent, render, screen } from "@/test-utils";
 import { DatasetMetadataList } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetadataList";
 import type { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
@@ -198,5 +199,67 @@ describe("DatasetMetadataList", () => {
 
     expect(getTypeCell("GENDER")).toHaveTextContent("Set by NYS codes");
     expect(within(getTypeCell("GENDER")).queryByRole("textbox")).toBeNull();
+  });
+});
+
+describe("DatasetMetadataList edits", () => {
+  function _list(columns: DatasetColumn.T[]): JSX.Element {
+    return (
+      <DatasetMetadataList
+        dataset={{ ...DATASET, columns }}
+        columnCodesByName={new Map()}
+      />
+    );
+  }
+
+  /** Opens the row of SEX_AT_BIRTH and types another description. */
+  function _editDescription(description: string): void {
+    const row = screen.getByRole("row", { name: /SEX_AT_BIRTH/ });
+    fireEvent.click(within(row).getByRole("button", { name: /Edit/ }));
+    fireEvent.change(screen.getByDisplayValue("Sex assigned at birth."), {
+      target: { value: description },
+    });
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("saves a row from the values it had when its edit began", () => {
+    const updateColumn = vi.fn();
+    vi.spyOn(DatasetColumnClient, "useUpdate").mockReturnValue(
+      createPartialDoubleForTest<
+        ReturnType<typeof DatasetColumnClient.useUpdate>
+      >([updateColumn, false]),
+    );
+    const { rerender } = render(_list([GENDER, SEX_AT_BIRTH]), {
+      wrapper: QueryWrapper,
+    });
+    _editDescription("Sex on the birth certificate.");
+    rerender(
+      _list([
+        GENDER,
+        { ...SEX_AT_BIRTH, dataType: "varchar", description: "By a colleague" },
+      ]),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Save/ }));
+    expect(updateColumn).toHaveBeenCalledTimes(1);
+    expect(updateColumn).toHaveBeenCalledWith({
+      from: SEX_AT_BIRTH,
+      data: { description: "Sex on the birth certificate." },
+    });
+  });
+
+  it("sends nothing when a row is saved as it was", () => {
+    const updateColumn = vi.fn();
+    vi.spyOn(DatasetColumnClient, "useUpdate").mockReturnValue(
+      createPartialDoubleForTest<
+        ReturnType<typeof DatasetColumnClient.useUpdate>
+      >([updateColumn, false]),
+    );
+    render(_list([GENDER, SEX_AT_BIRTH]), { wrapper: QueryWrapper });
+    _editDescription("Sex assigned at birth.");
+    fireEvent.click(screen.getByRole("button", { name: /Save/ }));
+    expect(updateColumn).not.toHaveBeenCalled();
   });
 });

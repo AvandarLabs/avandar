@@ -26,14 +26,16 @@ export function useCommentEditing(
   cardRef: RefObject<HTMLElement | null>,
 ): CommentEditing {
   const { t } = useLingui();
-  const [isEditing, setIsEditing] = useState(false);
+  // The feed can refresh while the editor is open, so the edit keeps the
+  // comment that the person started from.
+  const [editedComment, setEditedComment] = useState<Comment.T>();
   const { saveEdit, deleteComment, isSaving } = useCommentMutations(comment);
   const focusCard = () => {
     cardRef.current?.focus();
   };
 
   return {
-    isEditing,
+    isEditing: editedComment !== undefined,
     isSaving,
     onEdit: () => {
       if (!isRichTextDocument(comment.body)) {
@@ -42,23 +44,26 @@ export function useCommentEditing(
         );
         return;
       }
-      setIsEditing(true);
+      setEditedComment(comment);
     },
     onDelete: () => {
       focusCard();
       void deleteComment().then(focusCard);
     },
     onSaveEdit: async (body, plainText) => {
-      const didSave = await saveEdit(body, plainText);
+      if (editedComment === undefined) {
+        return false;
+      }
+      const didSave = await saveEdit({ from: editedComment, body, plainText });
       if (didSave) {
         focusCard();
-        setIsEditing(false);
+        setEditedComment(undefined);
       }
       return didSave;
     },
     onCancelEdit: () => {
       focusCard();
-      setIsEditing(false);
+      setEditedComment(undefined);
     },
   };
 }

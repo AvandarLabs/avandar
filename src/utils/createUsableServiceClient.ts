@@ -3,7 +3,7 @@ import {
   DEFAULT_QUERY_FN_NAMES,
   withQueryHooks,
 } from "@avandar/query-hooks";
-import type { ModelCrudClient } from "@avandar/clients";
+import type { LocalModelCrudClient, ModelCrudClient } from "@avandar/clients";
 import type {
   DefaultMutationFnName,
   DefaultQueryFnName,
@@ -13,9 +13,10 @@ import type {
 
 /** Creates usable service client. */
 export function createUsableServiceClient<
-  /* oxlint-disable-next-line typescript/no-explicit-any --
+  /* oxlint-disable typescript/no-explicit-any --
      Accepts a CRUD client of any model spec */
-  Client extends ModelCrudClient<any>,
+  Client extends ModelCrudClient<any> | LocalModelCrudClient<any>,
+  /* oxlint-enable typescript/no-explicit-any */
   UseQueryFnName extends FnNameReturningPromise<Client>,
   UseMutationFnName extends FnNameReturningPromise<Client>,
 >(

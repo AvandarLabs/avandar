@@ -16,7 +16,10 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   rootData: RootData;
 
   /** Called when a value is edited and the changes are submitted */
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: (
+    newValue: GetChildObjects<RootData>,
+    previousValue: GetChildObjects<RootData>,
+  ) => void;
 } & ObjectRenderOptions<NonNullable<T>, RootData>;
 
 export type { Props as ObjectDescriptionListBlockProps };

@@ -263,7 +263,7 @@ function _buildOnSaveToExisting({
     }
     const newBlock = createDataVizBlock(options);
     mutations.updateDashboard({
-      id: targetDashboard.id,
+      from: targetDashboard,
       data: {
         config: _buildAppendedDashboardConfig({ targetDashboard, newBlock }),
       },

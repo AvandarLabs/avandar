@@ -34,7 +34,7 @@ function useEditableDescription({
     onSave: (newDescription, previousDescription) => {
       updateDataset(
         {
-          id: dataset.id,
+          from: dataset,
           data: {
             description:
               newDescription.trim() === "" ? undefined : newDescription,

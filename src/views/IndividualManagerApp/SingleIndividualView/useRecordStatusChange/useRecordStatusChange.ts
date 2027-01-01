@@ -86,7 +86,7 @@ export function useRecordStatusChange(
         return;
       }
       setPendingStatusId(statusId);
-      updateIndividual({ id: individual.id, data: { statusId } });
+      updateIndividual({ from: individual, data: { statusId } });
     },
   };
 }

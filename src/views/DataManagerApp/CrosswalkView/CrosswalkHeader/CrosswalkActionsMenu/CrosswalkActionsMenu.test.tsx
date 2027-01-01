@@ -136,7 +136,7 @@ describe("CrosswalkActionsMenu", () => {
     act(() => {
       options.onConfirm?.();
     });
-    expect(mocks.deleteCrosswalk).toHaveBeenCalledWith({ id: CROSSWALK_ID });
+    expect(mocks.deleteCrosswalk).toHaveBeenCalledWith({ from: CROSSWALK });
   });
 
   it("leaves the combined dataset out when there is none", async () => {

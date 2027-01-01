@@ -10,7 +10,9 @@ Discovers registered CRUD clients and uses their catalog to generate local SQLit
 | `collect` | Join the registered clients with checked-in schema facts. |
 | `generateTables` | Generate deterministic SQLite DDL from a catalog. |
 | `standardCases` | Generate runnable and pending contract cases for standard clients. |
-| `bindCrud` | Bind model CRUD methods to a sync host. An `insert` with an `intention` sends the same operation each time it is repeated. |
+| `bindCrud` | Bind model CRUD methods to a sync host. An `insert` with an `intention` sends the same operation each time it is repeated. An `update` or a delete takes the whole row that the person saw as `from`, and sends the seen values along. An update sends those of the columns that it changes. A delete, and an update with `onlyIfUnchanged`, sends all of them. |
+| `watchTables` | Call a function whenever one of some tables may hold different rows. Returns a function that stops it. |
+| `refreshTables` | Tell the watchers of the changed tables to refresh. Pass it to `SyncHost.observe`. |
 | `createLocalCrudClient` | Create a model client whose records stay on this computer. |
 | `LocalStoreError` | Identify a call that a local store refused, by its `code`. |
 | `SyncBindError`, `isSyncBindError` | Construct or identify a binding failure. |
@@ -33,7 +35,7 @@ Discovers registered CRUD clients and uses their catalog to generate local SQLit
 
 ## Records for this computer only
 
-`createLocalCrudClient(spec, store)` gives a model the same client methods as a synced one. It receives no sync host, so its writes cannot become operations.
+`createLocalCrudClient(spec, store)` gives a model the same client methods as a synced one, except that `update` and `delete` take an `id` and `bulkDelete` takes `ids`. Nobody else can change these records, so there is no need to say what the person saw. The client receives no sync host, so its writes cannot become operations.
 
 The app supplies the `LocalStore`. A store is opened for one owner, a project and a person, and has six calls: `read`, `write`, `update`, `list`, `remove` and `removeAll`. Apart from the two exceptions below, it must:
 

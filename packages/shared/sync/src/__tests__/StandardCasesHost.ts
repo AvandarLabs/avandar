@@ -65,15 +65,6 @@ function _buildStandardHost(): void {
 }
 
 type Command = (input: unknown) => Promise<unknown>;
-/** One change of a saved edit, as the host takes it. */
-type WireChange = {
-  table: string;
-  key: string;
-  kind: "update" | "delete";
-  data?: SyncRow;
-  /** The values that the person saw before the change. */
-  from: SyncRow;
-};
 /** The scripted commands a case drives its host with. */
 export type StandardHostControls = ReturnType<typeof _controls>;
 function _spawn(): HostChild {
@@ -150,16 +141,6 @@ function _controls(options: { catalog: Catalog; command: Command }) {
   return {
     command,
     client,
-    save: async (change: WireChange) => {
-      const operationId = crypto.randomUUID();
-      const changes = [change];
-      await host.request({
-        operationId,
-        workspaceId: TEST_WORKSPACE_ID,
-        changes,
-      });
-      return operationId;
-    },
     operations: async () => {
       return RecordedOperations.parse(await command({ kind: "operations" }));
     },

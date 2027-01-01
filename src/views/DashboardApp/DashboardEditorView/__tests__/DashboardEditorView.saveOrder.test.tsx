@@ -119,13 +119,14 @@ const getById = vi.hoisted(() => {
 });
 
 type UpdateVariables = {
-  id: Dashboard.Id;
+  from: Dashboard.T;
   data: { name: string; config: Dashboard.T["config"] };
 };
 
 const control = vi.hoisted(() => {
   return {
     sent: [] as number[],
+    from: [] as Dashboard.T[],
     preparations: [] as Array<() => void>,
     mutations: [] as Array<{ resolve: () => void; reject: () => void }>,
     deferPreparation: false,
@@ -156,6 +157,7 @@ vi.mock(
 
 beforeEach(() => {
   control.sent = [];
+  control.from = [];
   control.preparations = [];
   control.mutations = [];
   control.deferPreparation = false;
@@ -183,6 +185,7 @@ function useMockDashboardUpdate(config: {
   latestConfig.current = config;
   const save = async (variables: UpdateVariables) => {
     control.sent.push(_getSavedContentLength(variables));
+    control.from.push(variables.from);
     if (control.deferMutation) {
       await new Promise<void>((resolve, reject) => {
         control.mutations.push({
@@ -193,14 +196,13 @@ function useMockDashboardUpdate(config: {
         });
       });
     }
-    latestConfig.current.onSuccess?.(
-      {
-        ...DashboardEditorTestFixtures._makeDashboard(),
-        id: variables.id,
-        ...variables.data,
-      },
-      variables,
-    );
+    const updated = {
+      ...variables.from,
+      ...variables.data,
+      updatedAt: `after save ${control.from.length}`,
+    };
+    latestConfig.current.onSuccess?.(updated, variables);
+    return updated;
   };
   return [Object.assign(save, { async: save }), false];
 }
@@ -281,11 +283,9 @@ describe("dashboard save ordering", () => {
     "serializes saves and retains the last successful snapshot (second fails: %s)",
     async (failSecond) => {
       control.deferMutation = true;
+      const dashboard = _makeDashboard();
       renderWithProviders(
-        <DashboardEditorView
-          dashboard={_makeDashboard()}
-          workspaceSlug="test"
-        />,
+        <DashboardEditorView dashboard={dashboard} workspaceSlug="test" />,
       );
       _add();
       _save();
@@ -298,12 +298,17 @@ describe("dashboard save ordering", () => {
         await Promise.resolve();
       });
       expect(control.sent).toEqual([1]);
+      expect(control.from).toEqual([dashboard]);
       await act(async () => {
         return control.mutations[0]?.resolve();
       });
       await waitFor(() => {
         return expect(control.sent).toEqual([1, 2]);
       });
+      const firstSaved = expect.objectContaining({
+        updatedAt: "after save 1",
+      });
+      expect(control.from[1]).toEqual(firstSaved);
       expect(savedConfig().content).toHaveLength(1);
       expect(_share()).toHaveAttribute("data-has-unsaved-changes", "true");
       await act(async () => {
@@ -318,6 +323,7 @@ describe("dashboard save ordering", () => {
         await waitFor(() => {
           return expect(control.sent).toEqual([1, 2, 2]);
         });
+        expect(control.from[2]).toEqual(firstSaved);
         await act(async () => {
           return control.mutations[2]?.resolve();
         });
@@ -331,4 +337,46 @@ describe("dashboard save ordering", () => {
       expect(savedConfig().content).toHaveLength(2);
     },
   );
+
+  it("saves an edit from the dashboard it began with when the route refreshes", async () => {
+    const opened = _makeDashboard();
+    const view = renderWithProviders(
+      <DashboardEditorView dashboard={opened} workspaceSlug="test" />,
+    );
+    _add();
+    view.rerender(
+      <DashboardEditorView
+        dashboard={{
+          ...opened,
+          name: "Renamed by a colleague",
+          updatedAt: "2026-11-02T10:00:00.000Z",
+        }}
+        workspaceSlug="test"
+      />,
+    );
+    _save();
+    await waitFor(() => {
+      return expect(control.sent).toEqual([1]);
+    });
+    expect(control.from).toEqual([opened]);
+  });
+
+  it("saves another dashboard from the one that was opened last", async () => {
+    const view = renderWithProviders(
+      <DashboardEditorView dashboard={_makeDashboard()} workspaceSlug="test" />,
+    );
+    const other = {
+      ..._makeDashboard(),
+      id: "22222222-2222-4222-8222-222222222222" as Dashboard.Id,
+    };
+    view.rerender(
+      <DashboardEditorView dashboard={other} workspaceSlug="test" />,
+    );
+    _add();
+    _save();
+    await waitFor(() => {
+      return expect(control.sent).toEqual([1]);
+    });
+    expect(control.from).toEqual([other]);
+  });
 });

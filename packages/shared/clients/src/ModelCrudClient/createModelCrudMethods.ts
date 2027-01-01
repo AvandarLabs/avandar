@@ -1,20 +1,32 @@
-import { omit } from "@avandar/utils";
+import { makeObjectFromEntries, omit } from "@avandar/utils";
 import type { ILogger } from "@avandar/logger";
-import type { FiltersByColumn, Intention } from "@avandar/utils";
+import type {
+  FiltersByColumn,
+  Intention,
+  UnknownObject,
+} from "@avandar/utils";
 import type { ModelCrudParserRegistry } from "@clients/makeParserRegistry/makeParserRegistry.ts";
 import type {
+  BaseLocalModelCrudClient,
+  BaseModelCrudClient,
   CrudModelSpec,
+  LocalModelCrudFunctions,
   ModelCrudFunctions,
   ModelCrudPage,
+  SharedModelCrudFunctions,
   UpsertOptions,
 } from "@clients/ModelCrudClient/ModelCrudClient.types.ts";
 
 /** Runtime dependencies shared by all CRUD methods built for a model client. */
-export type ModelCrudMethodContext<M extends CrudModelSpec> = {
+export type ModelCrudMethodContext<
+  M extends CrudModelSpec,
+  CrudFunctions extends SharedModelCrudFunctions<M> =
+    SharedModelCrudFunctions<M>,
+> = {
   modelName: M["modelName"];
   defaultGetAllBatchSize: number;
   parsers: ModelCrudParserRegistry<M>;
-  crudFunctions: ModelCrudFunctions<M>;
+  crudFunctions: CrudFunctions;
   baseLogger: ILogger;
 };
 
@@ -195,26 +207,67 @@ async function _bulkInsert<M extends CrudModelSpec>({
   return insertedModels;
 }
 
-async function _update<M extends CrudModelSpec>({
+/**
+ * Returns the stored row of a record as the person saw it. A record leaves out
+ * the fields that are empty, and so does a JSON copy of it. They are null here,
+ * as they are in the data store.
+ */
+function _makeSeenRow<M extends CrudModelSpec>({
   ctx,
-  params,
+  record,
 }: {
   ctx: Readonly<ModelCrudMethodContext<M>>;
-  params: { id: M["modelPrimaryKeyType"]; data: M["Update"] };
+  record: UnknownObject;
+}): M["DBRead"] {
+  const values: UnknownObject = ctx.parsers.fromModelUpdateToDBUpdate(
+    record as M["Update"],
+  );
+  return makeObjectFromEntries(
+    ctx.parsers.dbKeys.map((column: string) => {
+      return [column, values[column] ?? null] as const;
+    }),
+  ) as M["DBRead"];
+}
+
+/** Sends an update to the data store, and parses the row that it returns. */
+async function _runUpdate<M extends CrudModelSpec>({
+  ctx,
+  params,
+  sendUpdate,
+}: {
+  ctx: Readonly<ModelCrudMethodContext<M>>;
+  params: { data: M["Update"] };
+  sendUpdate: (options: {
+    data: M["DBUpdate"];
+    logger: ILogger;
+  }) => Promise<M["DBRead"]>;
 }): Promise<M["Read"]> {
   const logger = ctx.baseLogger.appendName("update");
   logger.log("Calling `update` with params", params);
   const dbDataToUpdate = ctx.parsers.fromModelUpdateToDBUpdate(params.data);
   logger.log(`Sending ${ctx.modelName} DBUpdate to database`, dbDataToUpdate);
-  const updatedData = await ctx.crudFunctions.update({
-    id: params.id,
-    data: dbDataToUpdate,
-    logger,
-  });
+  const updatedData = await sendUpdate({ data: dbDataToUpdate, logger });
   logger.log(`Received ${ctx.modelName} DBRead`, updatedData);
   const updatedModel = ctx.parsers.fromDBReadToModelRead(updatedData);
   logger.log(`Parsed ${ctx.modelName}Read`, updatedModel);
   return updatedModel;
+}
+
+async function _runDelete<M extends CrudModelSpec>({
+  ctx,
+  name,
+  params,
+  sendDelete,
+}: {
+  ctx: Readonly<ModelCrudMethodContext<M>>;
+  name: "delete" | "bulkDelete";
+  params: object;
+  sendDelete: (logger: ILogger) => Promise<void>;
+}): Promise<void> {
+  const logger = ctx.baseLogger.appendName(name);
+  logger.log(`Calling \`${name}\` with params`, params);
+  await sendDelete(logger);
+  logger.log(`Finished \`${name}\``);
 }
 
 async function _getCount<M extends CrudModelSpec>({
@@ -283,22 +336,24 @@ type ModelCrudReadMethods<M extends CrudModelSpec> = {
   }) => Promise<M["Read"] | undefined>;
 };
 
-type ModelCrudWriteMethods<M extends CrudModelSpec> = {
+type ModelCrudInsertMethods<M extends CrudModelSpec> = {
   insert: (
     params: UpsertOptions & { data: M["Insert"]; intention?: Intention },
   ) => Promise<M["Read"]>;
   bulkInsert: (
     params: UpsertOptions & { data: ReadonlyArray<M["Insert"]> },
   ) => Promise<Array<M["Read"]>>;
-  update: (params: {
-    id: M["modelPrimaryKeyType"];
-    data: M["Update"];
-  }) => Promise<M["Read"]>;
-  delete: (params: { id: M["modelPrimaryKeyType"] }) => Promise<void>;
-  bulkDelete: (params: {
-    ids: ReadonlyArray<M["modelPrimaryKeyType"]>;
-  }) => Promise<void>;
 };
+
+type ModelCrudChangeMethods<M extends CrudModelSpec> = Pick<
+  BaseModelCrudClient<M>,
+  "update" | "delete" | "bulkDelete"
+>;
+
+type LocalModelCrudChangeMethods<M extends CrudModelSpec> = Pick<
+  BaseLocalModelCrudClient<M>,
+  "update" | "delete" | "bulkDelete"
+>;
 
 /**
  * Builds the read CRUD methods (`getById`, `getCount`, `getPage`, `getAll`,
@@ -338,13 +393,10 @@ export function createModelCrudReadMethods<M extends CrudModelSpec>(
   };
 }
 
-/**
- * Builds the write CRUD methods (`insert`, `bulkInsert`, `update`, `delete`,
- * `bulkDelete`) for `createModelCrudClient`.
- */
-export function createModelCrudWriteMethods<M extends CrudModelSpec>(
+/** Builds the methods that add records to the data store of a model client. */
+export function createModelCrudInsertMethods<M extends CrudModelSpec>(
   ctx: Readonly<ModelCrudMethodContext<M>>,
-): ModelCrudWriteMethods<M> {
+): ModelCrudInsertMethods<M> {
   return {
     insert: (params) => {
       return _insert({ ctx, params });
@@ -352,20 +404,98 @@ export function createModelCrudWriteMethods<M extends CrudModelSpec>(
     bulkInsert: (params) => {
       return _bulkInsert({ ctx, params });
     },
+  };
+}
+
+/**
+ * Builds the methods that change and delete records for
+ * `createModelCrudClient`. They pass on the whole row that the person saw.
+ */
+export function createModelCrudChangeMethods<M extends CrudModelSpec>(
+  ctx: Readonly<ModelCrudMethodContext<M, ModelCrudFunctions<M>>>,
+): ModelCrudChangeMethods<M> {
+  return {
+    update: async (params) => {
+      const from = _makeSeenRow<M>({ ctx, record: params.from });
+      return _runUpdate<M>({
+        ctx,
+        params,
+        sendUpdate: (options) => {
+          return ctx.crudFunctions.update({
+            from,
+            onlyIfUnchanged: params.onlyIfUnchanged,
+            ...options,
+          });
+        },
+      });
+    },
+    delete: async (params) => {
+      const from = _makeSeenRow<M>({ ctx, record: params.from });
+      return _runDelete<M>({
+        ctx,
+        name: "delete",
+        params,
+        sendDelete: (logger) => {
+          return ctx.crudFunctions.delete({
+            from,
+            onlyIfUnchanged: params.onlyIfUnchanged,
+            logger,
+          });
+        },
+      });
+    },
+    bulkDelete: async (params) => {
+      const from = params.from.map((record) => {
+        return _makeSeenRow<M>({ ctx, record });
+      });
+      return _runDelete<M>({
+        ctx,
+        name: "bulkDelete",
+        params,
+        sendDelete: (logger) => {
+          return ctx.crudFunctions.bulkDelete({ from, logger });
+        },
+      });
+    },
+  };
+}
+
+/**
+ * Builds the methods that change and delete records for
+ * `createLocalModelCrudClient`, where an ID names the record.
+ */
+export function createLocalModelCrudChangeMethods<M extends CrudModelSpec>(
+  ctx: Readonly<ModelCrudMethodContext<M, LocalModelCrudFunctions<M>>>,
+): LocalModelCrudChangeMethods<M> {
+  return {
     update: (params) => {
-      return _update({ ctx, params });
+      return _runUpdate<M>({
+        ctx,
+        params,
+        sendUpdate: (options) => {
+          return ctx.crudFunctions.update({ id: params.id, ...options });
+        },
+      });
     },
-    delete: async (params): Promise<void> => {
-      const logger = ctx.baseLogger.appendName("delete");
-      logger.log("Calling `delete` with params", params);
-      await ctx.crudFunctions.delete({ id: params.id, logger });
-      logger.log("Finished `delete`");
+    delete: (params) => {
+      return _runDelete<M>({
+        ctx,
+        name: "delete",
+        params,
+        sendDelete: (logger) => {
+          return ctx.crudFunctions.delete({ id: params.id, logger });
+        },
+      });
     },
-    bulkDelete: async (params): Promise<void> => {
-      const logger = ctx.baseLogger.appendName("bulkDelete");
-      logger.log("Calling `bulkDelete` with params", params);
-      await ctx.crudFunctions.bulkDelete({ ids: params.ids, logger });
-      logger.log("Finished `bulkDelete`");
+    bulkDelete: (params) => {
+      return _runDelete<M>({
+        ctx,
+        name: "bulkDelete",
+        params,
+        sendDelete: (logger) => {
+          return ctx.crudFunctions.bulkDelete({ ids: params.ids, logger });
+        },
+      });
     },
   };
 }

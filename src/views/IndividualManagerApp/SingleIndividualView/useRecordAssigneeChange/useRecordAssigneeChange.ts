@@ -109,7 +109,7 @@ export function useRecordAssigneeChange(
         return;
       }
       setPendingAssignee(userId ?? null);
-      updateIndividual({ id: individual.id, data: { assignedTo: userId } });
+      updateIndividual({ from: individual, data: { assignedTo: userId } });
     },
   };
 }

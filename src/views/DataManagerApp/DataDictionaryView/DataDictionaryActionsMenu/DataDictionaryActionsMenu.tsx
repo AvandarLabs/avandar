@@ -59,7 +59,7 @@ function useDeleteDictionary(dictionary: DataDictionary.T): () => void {
       labels: { confirm: t`Delete`, cancel: t`Cancel` },
       confirmProps: { color: "danger" },
       onConfirm: () => {
-        deleteDictionary({ id: dictionary.id });
+        deleteDictionary({ from: dictionary });
       },
     });
   };

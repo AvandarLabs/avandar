@@ -135,7 +135,7 @@ beforeEach(() => {
 
 vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
   type Vars = {
-    id: Dashboard.Id;
+    from: Dashboard.T;
     data: { name: string; config: Dashboard.T["config"] };
   };
   return {

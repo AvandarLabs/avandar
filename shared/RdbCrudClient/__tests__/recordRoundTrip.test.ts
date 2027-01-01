@@ -3,9 +3,10 @@
  * survives its parsers. An edit tells the server what the person saw, so a
  * value that comes back changed would look like an edit by somebody else.
  */
+import { createModelCrudClient } from "@avandar/clients";
+import { bindCrud } from "@avandar/sync";
 import {
   isPlainObject,
-  makeObject,
   makeObjectFromEntries,
   objectValues,
 } from "@avandar/utils";
@@ -14,9 +15,19 @@ import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig.ts";
 import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.ts";
 import catalogJson from "$/sync/catalog.gen.json";
 import type { ModelCrudParserRegistry, CrudModelSpec } from "@avandar/clients";
-import type { Catalog, CatalogTable, SyncRow } from "@avandar/sync";
+import type {
+  Catalog,
+  CatalogTable,
+  Operation,
+  Read,
+  SyncRow,
+} from "@avandar/sync";
 
 type Parsers = ModelCrudParserRegistry<CrudModelSpec> & { modelName: string };
+type SyncedSpec = CrudModelSpec & {
+  tableName: string;
+  dbTablePrimaryKey: string;
+};
 type Column = CatalogTable["columns"][number];
 
 const CATALOG = catalogJson as Catalog;
@@ -168,6 +179,47 @@ function _toComparable(row: SyncRow): SyncRow {
   );
 }
 
+/** Deletes a record through its client, and returns what the server is told. */
+async function _getSeenValues({
+  table,
+  parsers,
+  record,
+}: Readonly<{
+  table: CatalogTable;
+  parsers: Parsers;
+  record: SyncRow;
+}>): Promise<SyncRow> {
+  const requests: Array<Read | Operation> = [];
+  const client = createModelCrudClient<CrudModelSpec>({
+    modelName: table.modelName,
+    parsers,
+    crudFunctions: bindCrud<SyncedSpec>(
+      {
+        modelName: table.modelName,
+        tableName: table.name,
+        dbTablePrimaryKey: table.primaryKey,
+      },
+      {
+        request: async (request) => {
+          requests.push(request);
+          return { state: "waiting", rows: [] };
+        },
+        observe: () => {
+          return () => {};
+        },
+      },
+    ),
+  });
+  await client.delete({ from: record });
+  const [operation] = requests;
+  if (!operation || !("changes" in operation)) {
+    throw new Error(`No delete was sent for ${table.name}`);
+  }
+  expect(operation.changes).toHaveLength(1);
+  expect(operation.changes[0]!.key).toBe(ID);
+  return operation.changes[0]!.from ?? {};
+}
+
 describe("a stored record that is read and turned back", () => {
   const cases = CATALOG.tables.filter(_canBeChanged).flatMap((table) => {
     return [
@@ -176,7 +228,7 @@ describe("a stored record that is read and turned back", () => {
     ];
   });
 
-  it.each(cases)("is the same in $name $kind", ({ table, isSparse }) => {
+  it.each(cases)("is the same in $name $kind", async ({ table, isSparse }) => {
     const parsers = PARSERS_BY_MODEL_NAME.get(table.modelName);
     if (!parsers) {
       throw new Error(`No parsers for ${table.modelName}`);
@@ -185,12 +237,12 @@ describe("a stored record that is read and turned back", () => {
 
     const record = parsers.fromDBReadToModelRead(stored);
 
-    [record, JSON.parse(JSON.stringify(record))].forEach((seen) => {
-      // A model leaves out the columns that are empty.
-      const from: SyncRow = {
-        ...makeObject(parsers.dbKeys, { defaultValue: null }),
-        ...parsers.fromModelUpdateToDBUpdate(seen),
-      };
+    const seenRows = await Promise.all(
+      [record, JSON.parse(JSON.stringify(record))].map((copy) => {
+        return _getSeenValues({ table, parsers, record: copy });
+      }),
+    );
+    seenRows.forEach((from) => {
       expect(Object.keys(from).toSorted()).toEqual(
         Object.keys(stored).toSorted(),
       );

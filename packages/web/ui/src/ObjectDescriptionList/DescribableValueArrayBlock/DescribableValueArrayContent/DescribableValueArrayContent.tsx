@@ -17,7 +17,10 @@ type Props<T, RootData extends GenericRootData> = {
   maxHeight?: string | number;
   customRenderedArray?: ReactNode;
   rootData: RootData;
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: (
+    newValue: GetChildObjects<RootData>,
+    previousValue: GetChildObjects<RootData>,
+  ) => void;
 };
 
 /** Renders partitioned primitive, object, and nested array blocks. */

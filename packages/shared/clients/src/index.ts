@@ -6,9 +6,13 @@ export { createServiceClient } from "@clients/ServiceClient/createServiceClient.
 export type { ServiceClient } from "@clients/ServiceClient/ServiceClient.types.ts";
 
 // Base CRUD client
-export { createModelCrudClient } from "@clients/ModelCrudClient/createModelCrudClient.ts";
+export {
+  createLocalModelCrudClient,
+  createModelCrudClient,
+} from "@clients/ModelCrudClient/createModelCrudClient.ts";
 export type { CrudModelSpec } from "@clients/ModelCrudClient/ModelCrudClient.types.ts";
 export type { ClientReturningOnlyPromises } from "@clients/ModelCrudClient/ModelCrudClient.types.ts";
+export type { LocalModelCrudClient } from "@clients/ModelCrudClient/ModelCrudClient.types.ts";
 export type { ModelCrudClient } from "@clients/ModelCrudClient/ModelCrudClient.types.ts";
 export type { UpsertOptions } from "@clients/ModelCrudClient/ModelCrudClient.types.ts";
 

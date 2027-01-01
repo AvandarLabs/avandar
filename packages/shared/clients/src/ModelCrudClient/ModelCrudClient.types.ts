@@ -120,8 +120,8 @@ type ModelCrudInsertParams<M extends CrudModelSpec> = {
   logger: ILogger;
 };
 
-/** Public type for model crud functions. */
-export type ModelCrudFunctions<M extends CrudModelSpec> = {
+/** The CRUD functions of every data store that do not change a stored row. */
+export type SharedModelCrudFunctions<M extends CrudModelSpec> = {
   // `Get` queries
   getById: (params: {
     id: M["modelPrimaryKeyType"] | null | undefined;
@@ -150,30 +150,58 @@ export type ModelCrudFunctions<M extends CrudModelSpec> = {
       logger: ILogger;
     },
   ) => Promise<Array<M["DBRead"]>>;
-  update: (params: {
-    id: M["modelPrimaryKeyType"];
-    data: M["DBUpdate"];
-    logger: ILogger;
-  }) => Promise<M["DBRead"]>;
-  delete: (params: {
-    id: M["modelPrimaryKeyType"];
-    logger: ILogger;
-  }) => Promise<void>;
-  bulkDelete: (params: {
-    ids: ReadonlyArray<M["modelPrimaryKeyType"]>;
-    logger: ILogger;
-  }) => Promise<void>;
 };
 
 /**
- * A base generic client for a model with CRUD operations.
- * This interface does not make any assumptions of what the backing data store
- * of the model is.
- *
- * All of these functions will have auto-generated `useQuery` and `useMutation`
- * hooks.
+ * The CRUD functions of a data store that other people can change too. An
+ * update and a delete name the row that the person saw, with all its columns,
+ * so that a change by somebody else can be noticed.
  */
-export type BaseModelCrudClient<M extends CrudModelSpec> = {
+export type ModelCrudFunctions<M extends CrudModelSpec> =
+  SharedModelCrudFunctions<M> & {
+    update: (params: {
+      from: M["DBRead"];
+      data: M["DBUpdate"];
+      onlyIfUnchanged?: boolean;
+      logger: ILogger;
+    }) => Promise<M["DBRead"]>;
+    delete: (params: {
+      from: M["DBRead"];
+      onlyIfUnchanged?: boolean;
+      logger: ILogger;
+    }) => Promise<void>;
+    bulkDelete: (params: {
+      from: ReadonlyArray<M["DBRead"]>;
+      logger: ILogger;
+    }) => Promise<void>;
+  };
+
+/**
+ * The CRUD functions of a data store that only this computer changes. The key
+ * is enough to name a row there.
+ */
+export type LocalModelCrudFunctions<M extends CrudModelSpec> =
+  SharedModelCrudFunctions<M> & {
+    update: (params: {
+      id: M["modelPrimaryKeyType"];
+      data: M["DBUpdate"];
+      logger: ILogger;
+    }) => Promise<M["DBRead"]>;
+    delete: (params: {
+      id: M["modelPrimaryKeyType"];
+      logger: ILogger;
+    }) => Promise<void>;
+    bulkDelete: (params: {
+      ids: ReadonlyArray<M["modelPrimaryKeyType"]>;
+      logger: ILogger;
+    }) => Promise<void>;
+  };
+
+/** The members that a model's client has for every kind of data store. */
+type SharedModelCrudClient<
+  M extends CrudModelSpec,
+  CrudFunctions extends SharedModelCrudFunctions<M>,
+> = {
   /** The parsers for the model */
   parsers: ModelCrudParserRegistry<M>;
 
@@ -181,7 +209,7 @@ export type BaseModelCrudClient<M extends CrudModelSpec> = {
    * The CRUD functions for the model, in case we need to work directly
    * with the CRUD-level functions and types.
    */
-  crudFunctions: ModelCrudFunctions<M>;
+  crudFunctions: CrudFunctions;
 
   /**
    * Retrieves a single model instance by its ID.
@@ -315,35 +343,103 @@ export type BaseModelCrudClient<M extends CrudModelSpec> = {
       data: ReadonlyArray<M["Insert"]>;
     },
   ): Promise<Array<M["Read"]>>;
-
-  /**
-   * Updates an existing model instance with the provided data.
-   * @param id - The unique identifier of the model to update
-   * @param data - The data to update on the model instance
-   * @returns A promise resolving to the updated model instance
-   */
-  update(params: {
-    id: M["modelPrimaryKeyType"];
-    data: M["Update"];
-  }): Promise<M["Read"]>;
-
-  /**
-   * Deletes a model instance from the data store.
-   * @param id - The unique identifier of the model to delete
-   * @returns A promise that resolves when deletion is complete
-   */
-  delete(params: { id: M["modelPrimaryKeyType"] }): Promise<void>;
-
-  /**
-   * Deletes multiple model instances from the data store.
-   * @param params
-   * @param params.ids - An array of IDs of the models to delete
-   * @returns A void promise.
-   */
-  bulkDelete(params: {
-    ids: ReadonlyArray<M["modelPrimaryKeyType"]>;
-  }): Promise<void>;
 } & ServiceClient<`${M["modelName"]}Client`>;
+
+/**
+ * A base generic client for a model with CRUD operations.
+ * This interface does not make any assumptions of what the backing data store
+ * of the model is.
+ *
+ * All of these functions will have auto-generated `useQuery` and `useMutation`
+ * hooks.
+ */
+export type BaseModelCrudClient<M extends CrudModelSpec> =
+  SharedModelCrudClient<M, ModelCrudFunctions<M>> & {
+    /**
+     * Updates an existing model instance with the provided data.
+     *
+     * Pass the record as it was when the person began the edit, also if a
+     * newer copy has arrived since. A data store that keeps replaced values
+     * uses it to notice what somebody else changed in the meantime.
+     *
+     * @param params - The parameters for the operation
+     * @param params.from - The record that the person saw. Its key names the
+     * record to update.
+     * @param params.data - The data to update on the model instance
+     * @param params.onlyIfUnchanged - Whether to refuse the update if any
+     * field of the record is different now. Throws in a client whose data
+     * store cannot check that.
+     * @returns A promise resolving to the updated model instance
+     */
+    update(params: {
+      from: M["Read"];
+      data: M["Update"];
+      onlyIfUnchanged?: boolean;
+    }): Promise<M["Read"]>;
+
+    /**
+     * Deletes a model instance from the data store.
+     *
+     * @param params - The parameters for the operation
+     * @param params.from - The record that the person saw when they chose to
+     * delete it. Its key names the record to delete.
+     * @param params.onlyIfUnchanged - Whether to refuse the delete if any
+     * field of the record is different now. Throws in a client whose data
+     * store cannot check that.
+     * @returns A promise that resolves when deletion is complete
+     */
+    delete(params: {
+      from: M["Read"];
+      onlyIfUnchanged?: boolean;
+    }): Promise<void>;
+
+    /**
+     * Deletes multiple model instances from the data store.
+     *
+     * @param params - The parameters for the operation
+     * @param params.from - The records that the person saw when they chose to
+     * delete them
+     * @returns A void promise.
+     */
+    bulkDelete(params: { from: ReadonlyArray<M["Read"]> }): Promise<void>;
+  };
+
+/**
+ * A base generic client for a model whose records exist only on this computer.
+ * Nobody else can change them, so an ID is enough to update or delete one.
+ */
+export type BaseLocalModelCrudClient<M extends CrudModelSpec> =
+  SharedModelCrudClient<M, LocalModelCrudFunctions<M>> & {
+    /**
+     * Updates an existing model instance with the provided data.
+     * @param params - The parameters for the operation
+     * @param params.id - The unique identifier of the model to update
+     * @param params.data - The data to update on the model instance
+     * @returns A promise resolving to the updated model instance
+     */
+    update(params: {
+      id: M["modelPrimaryKeyType"];
+      data: M["Update"];
+    }): Promise<M["Read"]>;
+
+    /**
+     * Deletes a model instance from the data store.
+     * @param params - The parameters for the operation
+     * @param params.id - The unique identifier of the model to delete
+     * @returns A promise that resolves when deletion is complete
+     */
+    delete(params: { id: M["modelPrimaryKeyType"] }): Promise<void>;
+
+    /**
+     * Deletes multiple model instances from the data store.
+     * @param params - The parameters for the operation
+     * @param params.ids - An array of IDs of the models to delete
+     * @returns A void promise.
+     */
+    bulkDelete(params: {
+      ids: ReadonlyArray<M["modelPrimaryKeyType"]>;
+    }): Promise<void>;
+  };
 
 /** Public type for model crud client. */
 export type ModelCrudClient<
@@ -351,3 +447,12 @@ export type ModelCrudClient<
   ExtendedQueriesClient extends ClientReturningOnlyPromises = EmptyObject,
   ExtendedMutationsClient extends ClientReturningOnlyPromises = EmptyObject,
 > = BaseModelCrudClient<M> & ExtendedQueriesClient & ExtendedMutationsClient;
+
+/** The client of a model whose records exist only on this computer. */
+export type LocalModelCrudClient<
+  M extends CrudModelSpec,
+  ExtendedQueriesClient extends ClientReturningOnlyPromises = EmptyObject,
+  ExtendedMutationsClient extends ClientReturningOnlyPromises = EmptyObject,
+> = BaseLocalModelCrudClient<M> &
+  ExtendedQueriesClient &
+  ExtendedMutationsClient;

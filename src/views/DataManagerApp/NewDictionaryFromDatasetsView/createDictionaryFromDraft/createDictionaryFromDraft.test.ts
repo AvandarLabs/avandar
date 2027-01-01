@@ -74,7 +74,9 @@ describe("createDictionaryFromDraft", () => {
     await expect(createDictionaryFromDraft(OPTIONS)).rejects.toThrow(
       "save refused",
     );
-    expect(deleteMock).toHaveBeenCalledWith({ id: DICTIONARY_ID });
+    expect(deleteMock).toHaveBeenCalledWith({
+      from: { id: DICTIONARY_ID, name: "Kings codes" },
+    });
   });
 
   it("names the dictionary it could not remove when the delete is rejected", async () => {

@@ -46,7 +46,9 @@ type DatasetResult =
 
 /**
  * Deletes the install and proves it is gone, or throws an
- * `UninstallPluginError`. The CRUD client's delete does not report how many
+ * `UninstallPluginError`. An install that cannot be found first is already
+ * gone. An error of that first read is thrown as it is, and then nothing was
+ * touched. The CRUD client's delete does not report how many
  * rows it removed, so a delete that RLS refuses would otherwise look like a
  * success, and the install is read back. A read that throws is `not_confirmed`
  * since the install may be gone. An install still there is `still_installed`.
@@ -55,14 +57,20 @@ type DatasetResult =
  * so it shows whether the server removed the row. On desktop it does not
  * prove that. `plugin_installations` is not mirrored to the desktop SQLite
  * database (see `EXCLUDED_TABLES`), so the CRUD client targets a local table
- * that does not exist and its delete throws before any dataset is touched.
+ * that does not exist and its read throws before any dataset is touched.
  * Were the table ever mirrored, the read-back would see only the local copy
  * and not whether the server accepted the delete.
  */
 async function _deleteInstallationOrThrow(
   installationId: PluginInstallation.Id,
 ): Promise<void> {
-  await PluginInstallationClient.delete({ id: installationId });
+  const installation = await PluginInstallationClient.getById({
+    id: installationId,
+  });
+  if (installation === undefined) {
+    return;
+  }
+  await PluginInstallationClient.delete({ from: installation });
   let remaining: PluginInstallation.T | undefined;
   try {
     remaining = await PluginInstallationClient.getById({ id: installationId });

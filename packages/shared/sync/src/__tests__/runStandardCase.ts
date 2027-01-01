@@ -50,6 +50,7 @@ async function _runEdit({
     table: table.name,
     kind: "update",
     data: { [field]: "South" },
+    from: { [field]: "North" },
   });
 }
 async function _runDelete({
@@ -61,8 +62,8 @@ async function _runDelete({
   await controls.accept();
   await controls.accept();
   const from = (await api.getById({ id }))!;
-  const change = { table: table.name, key: id, kind: "delete", from } as const;
-  const refused = await controls.save(change);
+  await api.delete({ from });
+  const refused = (await controls.operations()).at(-1)!.operationId;
   expect(await api.getById({ id })).toBeUndefined();
   await controls.command({ kind: "restart" });
   expect(await api.getById({ id })).toBeUndefined();
@@ -77,14 +78,16 @@ async function _runDelete({
     JSON.parse(Buffer.from(refusal.requests[0]!.bytes).toString()).changes,
   ).toEqual([
     expect.objectContaining({
-      ...change,
+      table: table.name,
+      key: id,
+      kind: "delete",
       // No pull has brought the row, so the server's creation time is unknown.
       from: omit(from, "created_at"),
     }),
   ]);
   expect(await api.getById({ id })).toEqual(from);
 
-  await controls.save(change);
+  await api.delete({ from });
   await controls.accept();
   expect((await controls.operations()).map(prop("state"))).toEqual([
     "accepted",
@@ -106,18 +109,20 @@ async function _runConflict({
 }: CaseContext): Promise<void> {
   await controls.accept();
   await controls.accept();
-  const change = {
-    table: table.name,
-    key: id,
-    kind: "update",
-    data: { [field]: "West" },
-    from: { [field]: "South" },
-  } as const;
-  await controls.save(change);
+  const seen = (await api.getById({ id }))!;
+  await api.update({ from: seen, data: { [field]: "West" } });
   const lost = await controls.send({ unknown: true });
   expect(
     JSON.parse(Buffer.from(lost.requests[0]!.bytes).toString()).changes,
-  ).toEqual([change]);
+  ).toEqual([
+    {
+      table: table.name,
+      key: id,
+      kind: "update",
+      data: { [field]: "West" },
+      from: { [field]: "South" },
+    },
+  ]);
   await controls.command({ kind: "restart" });
   const retry = await controls.accept();
   expect(retry.requests[0]!.bytes).toEqual(lost.requests[0]!.bytes);
@@ -167,7 +172,8 @@ async function _runRefuse({
   field,
 }: CaseContext): Promise<void> {
   await controls.accept();
-  await api.update({ id, data: { [field]: "West" } });
+  const seen = (await api.getById({ id }))!;
+  await api.update({ from: seen, data: { [field]: "West" } });
   const other = await controls.seed(table);
   const edit = (await controls.operations())[1]!;
   const refusal = await controls.send({
@@ -205,8 +211,8 @@ async function _runNamedCase({
   context: CaseContext;
   name: Exclude<ClientCaseName, "create">;
 }): Promise<void> {
-  const { api } = context;
-  await api.update({ id: context.id, data: { [context.field]: "South" } });
+  const { api, row, field } = context;
+  await api.update({ from: row, data: { [field]: "South" } });
   const unavailable = () => {
     throw new Error(`No runnable capability for ${name}`);
   };

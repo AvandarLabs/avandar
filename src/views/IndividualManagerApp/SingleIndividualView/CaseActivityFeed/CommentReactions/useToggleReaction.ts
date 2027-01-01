@@ -119,11 +119,7 @@ async function _saveReaction(
       where: { comment_id: { eq: comment.id }, user_id: { eq: userId } },
     });
     if (savedReactions.length > 0) {
-      await CommentReactionClient.bulkDelete({
-        ids: savedReactions.map((reaction) => {
-          return reaction.id;
-        }),
-      });
+      await CommentReactionClient.bulkDelete({ from: savedReactions });
     }
     return undefined;
   }

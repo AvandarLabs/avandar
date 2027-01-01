@@ -253,7 +253,9 @@ describe("PluginDataSlotsSection", () => {
     expect(mocks.deleteBinding).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
 
-    expect(mocks.deleteBinding).toHaveBeenCalledWith({ id: "binding-cases" });
+    expect(mocks.deleteBinding).toHaveBeenCalledWith({
+      from: expect.objectContaining({ id: "binding-cases", slotId: "cases" }),
+    });
   });
 
   it("says the records were removed, and moves focus to Choose", async () => {

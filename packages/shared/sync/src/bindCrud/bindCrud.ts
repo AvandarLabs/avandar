@@ -8,6 +8,7 @@ import {
   SYNC_OPERATION_OUTCOME_BY_STATE,
 } from "@sync/src/bindCrud/BindCrudHelpers.ts";
 import { SyncBindError } from "@sync/src/bindCrud/SyncBindError.ts";
+import { makeDeleteChange, makeUpdateChange } from "@sync/src/conflicts.ts";
 import type { Intention } from "@avandar/utils";
 import type {
   Operation,
@@ -195,15 +196,11 @@ async function _runGetCount<M extends SyncCrudSpecTypes>(options: {
 
 async function _runUpdate<M extends SyncCrudSpecTypes>(options: {
   ctx: Readonly<SyncBindingContext>;
-  id: M["modelPrimaryKeyType"];
+  from: M["DBRead"];
   data: M["DBUpdate"];
+  onlyIfUnchanged?: boolean;
 }): Promise<M["DBRead"]> {
-  const { ctx, id, data } = options;
-  const key = BindCrudHelpers.assertSyncUuid({
-    value: id,
-    label: ctx.primaryKey,
-    table: ctx.tableName,
-  });
+  const { ctx, from, data, onlyIfUnchanged } = options;
   const patch = BindCrudHelpers.makeCleanSyncRowFromInput({
     row: data,
     table: ctx.tableName,
@@ -220,22 +217,32 @@ async function _runUpdate<M extends SyncCrudSpecTypes>(options: {
     expectedCount: 1,
     operation: {
       operationId: crypto.randomUUID(),
-      changes: [{ table: ctx.tableName, key, kind: "update", data: patch }],
+      changes: [makeUpdateChange({ ctx, from, data: patch, onlyIfUnchanged })],
     },
   });
   return row!;
 }
 
-function _makeHardDeleteRejection(table: string): () => Promise<never> {
-  return () => {
-    return Promise.reject(
-      new SyncBindError({
-        code: "unsupported_operation",
-        message: "Hard delete is not supported by the sync binding.",
-        table,
+async function _runBulkDelete<M extends SyncCrudSpecTypes>(options: {
+  ctx: Readonly<SyncBindingContext>;
+  from: ReadonlyArray<M["DBRead"]>;
+  onlyIfUnchanged?: boolean;
+}): Promise<void> {
+  const { ctx, from, onlyIfUnchanged } = options;
+  if (from.length === 0) {
+    return;
+  }
+  await BindCrudHelpers.submitSyncOperation({
+    ctx,
+    // A deleted row has no row to return.
+    expectedCount: 0,
+    operation: {
+      operationId: crypto.randomUUID(),
+      changes: from.map((row) => {
+        return makeDeleteChange({ ctx, from: row, onlyIfUnchanged });
       }),
-    );
-  };
+    },
+  });
 }
 
 /**
@@ -243,8 +250,9 @@ function _makeHardDeleteRejection(table: string): () => Promise<never> {
  * `ModelCrudFunctions` surface without naming application tables, reading the
  * environment, or importing React.
  *
- * Use it in a client factory to route reads, inserts, and updates through the
- * local sync core. Upserts and hard deletes reject with
+ * Use it in a client factory to route reads and writes through the local sync
+ * core. An update and a delete take the whole row that the person saw, so that
+ * the server can notice what somebody else changed. Upserts reject with
  * `unsupported_operation`.
  */
 export function bindCrud<M extends SyncCrudSpecTypes>(
@@ -257,7 +265,6 @@ export function bindCrud<M extends SyncCrudSpecTypes>(
     workspaceColumn: spec.workspaceColumn ?? DEFAULT_WORKSPACE_COLUMN,
     host,
   };
-  const rejectHardDelete = _makeHardDeleteRejection(ctx.tableName);
   return {
     getById: async ({ id }) => {
       return _runGetById<M>({ ctx, id: id ?? undefined });
@@ -280,10 +287,14 @@ export function bindCrud<M extends SyncCrudSpecTypes>(
     bulkInsert: ({ data, upsert }) => {
       return _runBulkInsert<M>({ ctx, data, upsert });
     },
-    update: async ({ id, data }) => {
-      return _runUpdate<M>({ ctx, id, data });
+    update: async ({ from, data, onlyIfUnchanged }) => {
+      return _runUpdate<M>({ ctx, from, data, onlyIfUnchanged });
     },
-    delete: rejectHardDelete,
-    bulkDelete: rejectHardDelete,
+    delete: async ({ from, onlyIfUnchanged }) => {
+      return _runBulkDelete<M>({ ctx, from: [from], onlyIfUnchanged });
+    },
+    bulkDelete: async ({ from }) => {
+      return _runBulkDelete<M>({ ctx, from });
+    },
   };
 }

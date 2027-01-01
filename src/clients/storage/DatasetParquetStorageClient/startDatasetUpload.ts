@@ -153,7 +153,7 @@ async function _markSourceDatasetUploaded(options: {
   // Upload is complete; persist cloud storage flag on the source row.
   await SourceDatasetClient.update({
     sourceType,
-    id: sourceDataset.id,
+    from: sourceDataset,
     data: { isInCloudStorage: true },
   });
   AvaQueryClient.invalidateQueries({

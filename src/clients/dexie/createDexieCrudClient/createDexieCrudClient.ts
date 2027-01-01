@@ -1,4 +1,4 @@
-import { createModelCrudClient } from "@avandar/clients";
+import { createLocalModelCrudClient } from "@avandar/clients";
 import { assertIsDefined } from "@avandar/utils";
 import { createDexieCrudMutationOperations } from "@/clients/dexie/createDexieCrudClient/createDexieCrudMutationOperations";
 import { createDexieCrudReadOperations } from "@/clients/dexie/createDexieCrudClient/createDexieCrudReadOperations";
@@ -7,7 +7,7 @@ import type { DexieCrudModelSpec } from "@/clients/dexie/DexieCrudClient/DexieCr
 import type { DexieDBType } from "@/clients/dexie/DexieDBVersionManager";
 import type {
   ClientReturningOnlyPromises,
-  ModelCrudClient,
+  LocalModelCrudClient,
   ModelCrudParserRegistry,
 } from "@avandar/clients";
 import type { ILogger } from "@avandar/logger";
@@ -18,7 +18,7 @@ export type DexieCrudClient<
   M extends DexieCrudModelSpec,
   ExtendedQueriesClient extends ClientReturningOnlyPromises,
   ExtendedMutationsClient extends ClientReturningOnlyPromises,
-> = ModelCrudClient<M, ExtendedQueriesClient, ExtendedMutationsClient>;
+> = LocalModelCrudClient<M, ExtendedQueriesClient, ExtendedMutationsClient>;
 
 type CreateDexieCrudClientOptions<
   M extends DexieCrudModelSpec,
@@ -85,8 +85,8 @@ function _createDexieCrudOperations<
 
 /**
  * Adapts the caller's optional `queries` and `mutations` factories to the
- * `createModelCrudClient` shape, which supplies a client logger instead of a
- * database handle.
+ * `createLocalModelCrudClient` shape, which supplies a client logger instead
+ * of a database handle.
  */
 function _getDexieCrudClientExtensions<
   M extends DexieCrudModelSpec,
@@ -151,7 +151,7 @@ function _createConfiguredDexieCrudClient<
 ): DexieCrudClient<M, ExtendedQueriesClient, ExtendedMutationsClient> {
   const { db, modelName, parsers } = options;
   const operations = _createDexieCrudOperations<M, DB>({ db, modelName });
-  return createModelCrudClient({
+  return createLocalModelCrudClient({
     modelName,
     parsers,
     ..._getDexieCrudClientExtensions({

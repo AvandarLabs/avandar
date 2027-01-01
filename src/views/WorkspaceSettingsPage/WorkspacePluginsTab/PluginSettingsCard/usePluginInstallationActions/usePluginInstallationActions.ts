@@ -66,7 +66,7 @@ function _makeInstallActionsFromContext(
     },
     uninstall: () => {
       if (installation !== undefined) {
-        mutations.deleteInstallation({ id: installation.id });
+        mutations.deleteInstallation({ from: installation });
       }
     },
     uninstallWithImportedDatasets: (opener) => {
@@ -93,7 +93,7 @@ function _makeUpdateActionsFromContext(
     setIsEnabled: (isEnabled) => {
       if (installation !== undefined) {
         mutations.updateInstallation({
-          id: installation.id,
+          from: installation,
           data: { isEnabled },
         });
       }
@@ -101,7 +101,7 @@ function _makeUpdateActionsFromContext(
     approvePermissions: () => {
       if (installation !== undefined && manifest !== undefined) {
         mutations.updateInstallation({
-          id: installation.id,
+          from: installation,
           data: {
             grantedPermissions: [...manifest.permissions],
             installedVersion: manifest.version,

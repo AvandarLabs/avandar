@@ -40,6 +40,7 @@ vi.mock("@/utils/Logger", () => {
 });
 
 const INSTALLATION_ID = "installation-1" as PluginInstallation.Id;
+const INSTALLATION = { id: INSTALLATION_ID, pluginId: "avandar.maps" };
 const PROVINCES_DATASET_ID = "dataset-provinces" as Dataset.Id;
 const DISTRICTS_DATASET_ID = "dataset-districts" as Dataset.Id;
 
@@ -66,7 +67,9 @@ describe("uninstallPluginAndDeleteDatasets", () => {
     mocks.deleteInstallation.mockImplementation(async () => {
       mocks.calls.push("uninstall");
     });
-    mocks.getInstallationById.mockResolvedValue(undefined);
+    mocks.getInstallationById.mockImplementation(async () => {
+      return mocks.calls.includes("uninstall") ? undefined : INSTALLATION;
+    });
     mocks.getDatasetById.mockImplementation(async ({ id }: { id: string }) => {
       return { id };
     });
@@ -91,6 +94,31 @@ describe("uninstallPluginAndDeleteDatasets", () => {
     });
   });
 
+  it("deletes the install as it was read", async () => {
+    await _run([]);
+
+    expect(mocks.deleteInstallation).toHaveBeenCalledWith({
+      from: INSTALLATION,
+    });
+  });
+
+  it("goes on to the datasets when the install is already gone", async () => {
+    mocks.getInstallationById.mockResolvedValue(undefined);
+
+    const outcome = await _run([PROVINCES_DATASET_ID]);
+
+    expect(mocks.deleteInstallation).not.toHaveBeenCalled();
+    expect(outcome.deletedDatasetIds).toEqual([PROVINCES_DATASET_ID]);
+  });
+
+  it("touches nothing when the install cannot be read first", async () => {
+    mocks.getInstallationById.mockRejectedValue(new Error("network down"));
+
+    await expect(_run([PROVINCES_DATASET_ID])).rejects.toThrow("network down");
+    expect(mocks.deleteInstallation).not.toHaveBeenCalled();
+    expect(mocks.fullDelete).not.toHaveBeenCalled();
+  });
+
   it("deletes nothing when the uninstall throws", async () => {
     mocks.deleteInstallation.mockRejectedValue(new Error("network down"));
 
@@ -99,7 +127,7 @@ describe("uninstallPluginAndDeleteDatasets", () => {
   });
 
   it("deletes nothing when the install is still there after a delete that did not throw", async () => {
-    mocks.getInstallationById.mockResolvedValue({ id: INSTALLATION_ID });
+    mocks.getInstallationById.mockResolvedValue(INSTALLATION);
 
     const error = await _runAndCatch([PROVINCES_DATASET_ID]);
 
@@ -113,7 +141,9 @@ describe("uninstallPluginAndDeleteDatasets", () => {
 
   it("throws a not_confirmed error and deletes nothing when reading the install back fails", async () => {
     const readError = new Error("network down");
-    mocks.getInstallationById.mockRejectedValue(readError);
+    mocks.getInstallationById
+      .mockResolvedValueOnce(INSTALLATION)
+      .mockRejectedValue(readError);
 
     const error = await _runAndCatch([PROVINCES_DATASET_ID]);
 
@@ -127,7 +157,9 @@ describe("uninstallPluginAndDeleteDatasets", () => {
 
   it("keeps the read error as the cause of a not_confirmed error", async () => {
     const readError = new Error("network down");
-    mocks.getInstallationById.mockRejectedValue(readError);
+    mocks.getInstallationById
+      .mockResolvedValueOnce(INSTALLATION)
+      .mockRejectedValue(readError);
 
     const error = await _runAndCatch([PROVINCES_DATASET_ID]);
 

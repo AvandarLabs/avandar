@@ -253,6 +253,13 @@ function _createCollectionClient<
  * page is ready waits, and rejects if the page never becomes ready. It never
  * falls back to REST.
  *
+ * An `update` or a delete takes the record that the person saw as `from`, not
+ * its ID. Keep that record from the moment the person begins an edit, because
+ * a cached copy can be refreshed while they type. Code that holds only an ID
+ * reads the record first. A sync host compares `from` with the record that the
+ * server holds. REST and SQLite use only its key, and throw if the call has
+ * `onlyIfUnchanged`.
+ *
  * An `insert` with an `intention` can be repeated with the same data after a
  * lost answer. It then returns the record that the earlier attempt created, as
  * it is now. The data is not compared, so begin a new intention when it

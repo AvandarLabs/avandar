@@ -110,7 +110,7 @@ export type PostgresTableDatasetInsertParams = BaseDatasetInsertParams & {
  * the client they are wired into.
  */
 export type DatasetClientCrud = {
-  delete: (params: Readonly<{ id: Dataset.Id }>) => Promise<unknown>;
+  delete: (params: Readonly<{ from: Dataset.T }>) => Promise<unknown>;
   getAll: (
     params?: Readonly<{ where?: FiltersByColumn<Dataset.T<"DBRead">> }>,
   ) => Promise<Dataset.T[]>;

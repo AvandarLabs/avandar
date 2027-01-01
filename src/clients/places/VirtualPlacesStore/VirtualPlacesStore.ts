@@ -121,7 +121,7 @@ const _readPlaces: PlacesStore["readPlaces"] = async (options) => {
 const _writePlaces: PlacesStore["writePlaces"] = async (options) => {
   const virtualDataset = await _getPlacesVirtualDataset(options.datasetId);
   await VirtualDatasetClient.update({
-    id: virtualDataset.id,
+    from: virtualDataset,
     data: { rawSql: buildPlacesValuesSql(options.rows) },
   });
 };

@@ -15,7 +15,10 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   childOptions: AnyDescribableValueRenderOptions;
   data: T;
   rootData: RootData;
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: (
+    newValue: GetChildObjects<RootData>,
+    previousValue: GetChildObjects<RootData>,
+  ) => void;
 };
 
 /** Renders a precomputed key/value row inside `ObjectDescriptionListItems`. */

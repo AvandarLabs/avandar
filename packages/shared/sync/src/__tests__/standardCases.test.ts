@@ -275,7 +275,7 @@ it("rowMissingFromPull: the missing row is hidden while its waiting edit stays s
     );
     await host.accept();
     const api = host.client("chart_labels");
-    await api.update({ id: String(row.id), data: { text: "South" } });
+    await api.update({ from: row, data: { text: "South" } });
     const before = (await host.operations())[1]!;
     expect((await host.snapshot()).error).toBeNull();
     expect(await api.getById({ id: String(row.id) })).toBeUndefined();

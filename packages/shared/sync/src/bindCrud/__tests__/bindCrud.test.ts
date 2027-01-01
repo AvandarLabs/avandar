@@ -129,7 +129,10 @@ describe("bindCrud", () => {
             });
           },
           update: () => {
-            return crud.update({ id, data: { body_text: "ok" } });
+            return crud.update({
+              from: BindCrudWireFixture.makeNoteRow({ id }),
+              data: { body_text: "changed" },
+            });
           },
         });
 
@@ -157,16 +160,9 @@ describe("bindCrud", () => {
   });
 
   it("accepts a genuine null-prototype record from the host and in input", async () => {
-    const nullProtoRow = {
+    const nullProtoRow = BindCrudWireFixture.makeNoteRow({
       id: TEST_INDIVIDUAL_ID,
-      workspace_id: TEST_WORKSPACE_ID,
-      parent_id: TEST_INDIVIDUAL_ID,
-      author_id: TEST_AUTHOR_ID,
-      body: null,
-      body_text: "ok",
-      body_schema_version: 1,
-      deleted_at: null,
-    };
+    });
     Object.setPrototypeOf(nullProtoRow, null);
     const rows = [nullProtoRow];
     expect(
@@ -196,7 +192,9 @@ describe("bindCrud", () => {
     expect(await crud.getById({ id })).toBe(nullProtoRow);
     expect(await crud.getCount({})).toBe(1);
     expect(await crud.insert({ data: nullProtoRow })).toBe(nullProtoRow);
-    expect(await crud.update({ id, data: nullProtoRow })).toBe(nullProtoRow);
+    expect(await crud.update({ from: nullProtoRow, data: nullProtoRow })).toBe(
+      nullProtoRow,
+    );
   });
 
   it("keeps __proto__ as an own enumerable input field", () => {
@@ -234,13 +232,21 @@ describe("bindCrud", () => {
       body_text: "ok",
     };
 
-    await crud.update({ id: TEST_INDIVIDUAL_ID, data });
+    await crud.update({
+      from: BindCrudWireFixture.makeNoteRow({ id: TEST_INDIVIDUAL_ID }),
+      data,
+    });
 
-    const changeData = requests[0]?.changes[0]?.data ?? {};
+    const change = requests[0]?.changes[0];
+    const changeData = change?.data ?? {};
     expect(Object.hasOwn(changeData, "__proto__")).toBe(true);
     expect(
       Object.getOwnPropertyDescriptor(changeData, "__proto__")?.value,
     ).toEqual({ polluted: true });
+    // The record has no such column, so the person saw no value in it.
+    expect(
+      Object.getOwnPropertyDescriptor(change?.from ?? {}, "__proto__")?.value,
+    ).toBeNull();
   });
 
   it("routes CRUD insert, update, getById, getPage, and getCount through SyncHost", async () => {
@@ -264,7 +270,7 @@ describe("bindCrud", () => {
     expect(inserted.bodyText).toBe("initial text");
 
     const updated = await client.update({
-      id: inserted.id,
+      from: inserted,
       data: { bodyText: "edited text" },
     });
     expect(updated.bodyText).toBe("edited text");

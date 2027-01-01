@@ -120,7 +120,7 @@ describe("CommentReactions", () => {
     _renderReactions({ reactions: [MY_LIKE] });
     fireEvent.click(screen.getByRole("button", { name: "Like" }));
     await waitFor(() => {
-      expect(bulkDeleteSpy).toHaveBeenCalledWith({ ids: ["r1"] });
+      expect(bulkDeleteSpy).toHaveBeenCalledWith({ from: [MY_LIKE] });
     });
   });
 
@@ -137,9 +137,11 @@ describe("CommentReactions", () => {
       return serverReactions;
     });
     vi.spyOn(CommentReactionClient, "bulkDelete").mockImplementation(
-      async ({ ids }) => {
+      async ({ from }) => {
         serverReactions = serverReactions.filter((reaction) => {
-          return !ids.includes(reaction.id);
+          return !from.some((deleted) => {
+            return deleted.id === reaction.id;
+          });
         });
       },
     );

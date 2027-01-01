@@ -178,7 +178,9 @@ props (`fz`, `fw`, `w`) go to the root.
 Structured-data renderer. Accepts a plain object or an array as `data` and
 renders a description list with type-aware formatters for dates, numbers,
 booleans, and text. Supports per-key render overrides for inline editing of
-leaf values via `ObjectKeyRenderOptionsMap`.
+leaf values via `ObjectKeyRenderOptionsMap`. `onSubmitChange` receives an edited
+table row and the same row as it was when the edit began, because the data can
+change while the row is open.
 
 ### `Select`
 

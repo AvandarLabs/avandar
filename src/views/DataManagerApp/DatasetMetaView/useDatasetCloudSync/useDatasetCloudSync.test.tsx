@@ -212,7 +212,7 @@ describe("useDatasetCloudSync", () => {
     });
     expect(updateSourceSpy).toHaveBeenCalledWith({
       sourceType: "csv_file",
-      id: source.id,
+      from: source,
       data: { isInCloudStorage: false },
     });
     expect(notifySuccessMock).toHaveBeenCalledWith(

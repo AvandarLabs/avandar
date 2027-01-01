@@ -20,7 +20,10 @@ type Props<RootData extends GenericRootData> = {
   parentObject?: DescribableObject;
   editMode?: boolean;
   onChange?: (value: unknown) => void;
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: (
+    newValue: GetChildObjects<RootData>,
+    previousValue: GetChildObjects<RootData>,
+  ) => void;
 } & AnyDescribableValueRenderOptions;
 
 /** Narrows an untyped describable value at runtime to the matching renderer. */

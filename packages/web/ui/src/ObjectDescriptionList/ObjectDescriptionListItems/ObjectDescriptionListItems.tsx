@@ -48,7 +48,10 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
     PrimitiveValueRenderOptions<unknown, RootData>
   >;
   listOptions: ListRenderOptions<T, RootData>;
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: (
+    newValue: GetChildObjects<RootData>,
+    previousValue: GetChildObjects<RootData>,
+  ) => void;
 };
 
 function _buildListLayout<

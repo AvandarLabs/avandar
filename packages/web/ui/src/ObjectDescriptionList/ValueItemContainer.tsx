@@ -36,7 +36,10 @@ type Props<RootData extends GenericRootData> = {
   onChange?: (value: unknown) => void;
 
   /** Called when a value is edited and the changes are submitted */
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: (
+    newValue: GetChildObjects<RootData>,
+    previousValue: GetChildObjects<RootData>,
+  ) => void;
 } & (
   | ({
       type: "primitive";

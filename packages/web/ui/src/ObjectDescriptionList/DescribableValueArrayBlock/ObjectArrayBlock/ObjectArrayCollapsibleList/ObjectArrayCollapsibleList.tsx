@@ -20,7 +20,10 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   totalCount: number;
   rootData: RootData;
   itemRenderOptions?: ListModeRenderOptions<T, RootData>["itemRenderOptions"];
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: (
+    newValue: GetChildObjects<RootData>,
+    previousValue: GetChildObjects<RootData>,
+  ) => void;
   listRenderOptions: ListModeRenderOptions<T, RootData>;
 };
 

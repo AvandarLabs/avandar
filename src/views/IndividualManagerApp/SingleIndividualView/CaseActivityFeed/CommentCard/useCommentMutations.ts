@@ -7,9 +7,24 @@ import { buildCaseActivityFeedQueryKey } from "@/views/IndividualManagerApp/Sing
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
 
+/** An update of a comment that the person saw as `from`. */
+type CommentChange = {
+  from: Comment.T;
+  data: Comment.T<"Update">;
+};
+
 type CommentMutations = {
-  /** Resolves `true` once the edit is saved. */
-  saveEdit: (body: RichTextDocument.T, plainText: string) => Promise<boolean>;
+  /**
+   * Saves new text for a comment. `from` is the comment as it was when the
+   * person opened the editor. Resolves `true` once the edit is saved.
+   */
+  saveEdit: (
+    edit: Readonly<{
+      from: Comment.T;
+      body: RichTextDocument.T;
+      plainText: string;
+    }>,
+  ) => Promise<boolean>;
   /** Resolves `true` once the comment is deleted. */
   deleteComment: () => Promise<boolean>;
   isSaving: boolean;
@@ -21,15 +36,15 @@ type CommentMutations = {
  */
 async function _runUpdate({
   mutateAsync,
-  data,
+  change,
   errorMessage,
 }: {
-  mutateAsync: (data: Comment.T<"Update">) => Promise<unknown>;
-  data: Comment.T<"Update">;
+  mutateAsync: (change: CommentChange) => Promise<unknown>;
+  change: CommentChange;
   errorMessage: string;
 }): Promise<boolean> {
   try {
-    await mutateAsync(data);
+    await mutateAsync(change);
     return true;
   } catch {
     notifyError(errorMessage);
@@ -42,8 +57,8 @@ export function useCommentMutations(comment: Comment.T): CommentMutations {
   const { t } = useLingui();
   const queryClient = useQueryClient();
   const { mutateAsync, isPending } = useMutation({
-    mutationFn: (data: Comment.T<"Update">) => {
-      return CommentClient.update({ id: comment.id, data });
+    mutationFn: (change: CommentChange) => {
+      return CommentClient.update(change);
     },
     onSettled: () => {
       return queryClient.invalidateQueries({
@@ -53,13 +68,16 @@ export function useCommentMutations(comment: Comment.T): CommentMutations {
   });
 
   return {
-    saveEdit: (body, plainText) => {
+    saveEdit: ({ from, body, plainText }) => {
       return _runUpdate({
         mutateAsync,
-        data: {
-          body,
-          bodyText: plainText,
-          bodySchemaVersion: RICH_TEXT_SCHEMA_VERSION,
+        change: {
+          from,
+          data: {
+            body,
+            bodyText: plainText,
+            bodySchemaVersion: RICH_TEXT_SCHEMA_VERSION,
+          },
         },
         errorMessage: t`Your changes could not be saved. Try again.`,
       });
@@ -67,7 +85,10 @@ export function useCommentMutations(comment: Comment.T): CommentMutations {
     deleteComment: () => {
       return _runUpdate({
         mutateAsync,
-        data: { deletedAt: new Date().toISOString() },
+        change: {
+          from: comment,
+          data: { deletedAt: new Date().toISOString() },
+        },
         errorMessage: t`The comment could not be deleted. Try again.`,
       });
     },

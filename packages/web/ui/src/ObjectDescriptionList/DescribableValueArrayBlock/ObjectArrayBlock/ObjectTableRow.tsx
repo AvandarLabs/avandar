@@ -23,7 +23,10 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   rootData: RootData;
   parentRenderOptions: AnyDescribableValueRenderOptions;
   itemRenderOptions?: ObjectRowRenderOptions<T, RootData>;
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: (
+    newValue: GetChildObjects<RootData>,
+    previousValue: GetChildObjects<RootData>,
+  ) => void;
 };
 
 /** Renders object table row. */

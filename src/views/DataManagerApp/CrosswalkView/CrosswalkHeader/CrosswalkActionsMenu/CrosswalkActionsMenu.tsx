@@ -24,7 +24,7 @@ type Props = {
 /** Deletes a crosswalk, refreshes queries, navigates home, and notifies. */
 function useDeleteCrosswalkMutation(
   crosswalk: Crosswalk.T,
-): (input: { id: Crosswalk.Id }) => void {
+): (input: { from: Crosswalk.T }) => void {
   const { t } = useLingui();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -78,7 +78,7 @@ function useDeleteCrosswalk({
       labels: { confirm: t`Delete`, cancel: t`Cancel` },
       confirmProps: { color: "danger" },
       onConfirm: () => {
-        deleteCrosswalk({ id: crosswalk.id });
+        deleteCrosswalk({ from: crosswalk });
       },
     });
   };

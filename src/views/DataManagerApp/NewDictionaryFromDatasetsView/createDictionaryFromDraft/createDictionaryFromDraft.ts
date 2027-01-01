@@ -26,11 +26,11 @@ export class DictionaryLeftBehindError extends Error {
  * read back. Resolves true when the dictionary is gone.
  */
 async function _deleteAndConfirm(
-  dictionaryId: DataDictionary.Id,
+  dictionary: DataDictionary.T,
 ): Promise<boolean> {
   try {
-    await DataDictionaryClient.delete({ id: dictionaryId });
-    const remaining = await DataDictionaryClient.getById({ id: dictionaryId });
+    await DataDictionaryClient.delete({ from: dictionary });
+    const remaining = await DataDictionaryClient.getById({ id: dictionary.id });
     return remaining === undefined;
   } catch {
     return false;
@@ -75,7 +75,7 @@ export async function createDictionaryFromDraft(
       }),
     );
   } catch (error) {
-    const isRemoved = await _deleteAndConfirm(dictionary.id);
+    const isRemoved = await _deleteAndConfirm(dictionary);
     if (!isRemoved) {
       throw new DictionaryLeftBehindError(dictionary.name, { cause: error });
     }

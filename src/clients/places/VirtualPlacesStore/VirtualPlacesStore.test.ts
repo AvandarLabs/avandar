@@ -103,7 +103,7 @@ describe("VirtualPlacesStore", () => {
   it("rewrites the stored SQL of the dataset's virtual row", async () => {
     await VirtualPlacesStore.writePlaces({ ...TARGET, rows: [] });
     expect(mocks.update).toHaveBeenCalledWith({
-      id: "virtual-row",
+      from: { id: "virtual-row", rawSql: STORED_SQL, isPlaces: true },
       data: { rawSql: buildPlacesValuesSql([]) },
     });
   });

@@ -65,7 +65,7 @@ describe("DataDictionaryNameField", () => {
     render(<DataDictionaryNameField dictionary={DICTIONARY} />);
     fireEvent.keyDown(_type("Not saved"), { key: "Enter" });
     expect(updateDictionary).toHaveBeenCalledWith(
-      { id: "dictionary-1", data: { name: "Not saved" } },
+      { from: DICTIONARY, data: { name: "Not saved" } },
       { onError: expect.any(Function) },
     );
     act(() => {

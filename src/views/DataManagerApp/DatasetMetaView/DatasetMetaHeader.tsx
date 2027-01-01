@@ -80,7 +80,7 @@ function useEditableDatasetName({
         : undefined,
     onSave: (newName: string, previousName: string): void => {
       updateDataset(
-        { id: dataset.id, data: { name: newName.trim() } },
+        { from: dataset, data: { name: newName.trim() } },
         {
           onError: () => {
             setDatasetName(previousName);

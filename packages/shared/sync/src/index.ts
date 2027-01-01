@@ -40,6 +40,10 @@ export type {
 } from "@sync/src/LocalStore.types.ts";
 export { LocalStoreError } from "@sync/src/LocalStoreError.ts";
 export type { LocalStoreErrorCode } from "@sync/src/LocalStoreError.ts";
+export {
+  refreshTables,
+  watchTables,
+} from "@sync/src/pullEvents/pullEvents.ts";
 export { collect, register } from "@sync/src/register/register.ts";
 export type {
   Catalog,

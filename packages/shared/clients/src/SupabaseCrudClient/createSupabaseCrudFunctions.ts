@@ -1,4 +1,5 @@
 import { assertIsDefined, objectEntries } from "@avandar/utils";
+import { getKeyOfSeenRow } from "@clients/ModelCrudClient/getKeyOfSeenRow.ts";
 import { match } from "ts-pattern";
 import type { ILogger } from "@avandar/logger";
 import type {
@@ -247,19 +248,42 @@ async function _supabaseGetCount<M extends AnySupabaseCrudModelSpec>({
   return count ?? null;
 }
 
+/** Returns the key of a row that a person saw, as a filter value. */
+function _getKey<M extends AnySupabaseCrudModelSpec>({
+  ctx,
+  from,
+  onlyIfUnchanged,
+}: {
+  ctx: Readonly<SupabaseCrudContext<M>>;
+  from: M["DBRead"];
+  onlyIfUnchanged?: boolean;
+}): M["modelPrimaryKeyType"] {
+  return getKeyOfSeenRow({
+    from,
+    primaryKey: String(ctx.dbTablePrimaryKey),
+    onlyIfUnchanged,
+  }) as M["modelPrimaryKeyType"];
+}
+
 async function _supabaseUpdate<M extends AnySupabaseCrudModelSpec>({
   ctx,
   params,
 }: {
   ctx: Readonly<SupabaseCrudContext<M>>;
-  params: { id: M["modelPrimaryKeyType"]; data: M["DBUpdate"] };
+  params: {
+    from: M["DBRead"];
+    data: M["DBUpdate"];
+    onlyIfUnchanged?: boolean;
+  };
 }): Promise<M["DBRead"]> {
+  const { from, data, onlyIfUnchanged } = params;
+  const key = _getKey<M>({ ctx, from, onlyIfUnchanged });
   const { data: updatedData } = await ctx.dbClient
     .from(ctx.tableName)
     /* oxlint-disable-next-line typescript/no-explicit-any --
        Postgrest cannot match a generic `DBUpdate` to the update type */
-    .update(params.data as any)
-    .eq(ctx.dbTablePrimaryKey, params.id)
+    .update(data as any)
+    .eq(ctx.dbTablePrimaryKey, key)
     .select()
     .single<M["DBRead"]>()
     .throwOnError();
@@ -292,18 +316,21 @@ export function createSupabaseCrudFunctions<M extends AnySupabaseCrudModelSpec>(
     update: (params) => {
       return _supabaseUpdate({ ctx, params });
     },
-    delete: async (params) => {
+    delete: async ({ from, onlyIfUnchanged }) => {
       await ctx.dbClient
         .from(ctx.tableName)
         .delete()
-        .eq(ctx.dbTablePrimaryKey, params.id)
+        .eq(ctx.dbTablePrimaryKey, _getKey<M>({ ctx, from, onlyIfUnchanged }))
         .throwOnError();
     },
     bulkDelete: async (params) => {
+      const keys = params.from.map((from) => {
+        return _getKey<M>({ ctx, from });
+      });
       await ctx.dbClient
         .from(ctx.tableName)
         .delete()
-        .in(ctx.dbTablePrimaryKey, params.ids)
+        .in(ctx.dbTablePrimaryKey, keys)
         .throwOnError();
     },
   };

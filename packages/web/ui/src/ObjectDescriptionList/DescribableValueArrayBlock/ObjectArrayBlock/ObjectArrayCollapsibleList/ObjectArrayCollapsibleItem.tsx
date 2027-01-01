@@ -13,7 +13,10 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   defaultOpen?: boolean;
   rootData: RootData;
   parentRenderOptions: ObjectRenderOptions<DescribableObject, RootData>;
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: (
+    newValue: GetChildObjects<RootData>,
+    previousValue: GetChildObjects<RootData>,
+  ) => void;
 };
 
 /** Renders one collapsible object entry inside `ObjectArrayCollapsibleList`. */

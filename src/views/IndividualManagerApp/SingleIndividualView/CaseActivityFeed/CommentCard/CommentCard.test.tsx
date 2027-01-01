@@ -48,18 +48,21 @@ function _getMemberName(userId: string): string | undefined {
   return NAMES[userId];
 }
 
-function _renderOwnComment() {
-  return render(
+function _ownCommentCard(comment: Comment.T) {
+  return (
     <CommentCard
-      comment={_comment()}
+      comment={comment}
       reactions={[]}
       currentUserId={"u1" as User.Id}
       getMemberName={_getMemberName}
       mentionCandidates={[]}
       isHighlighted={false}
-    />,
-    { wrapper: _wrapper },
+    />
   );
+}
+
+function _renderOwnComment() {
+  return render(_ownCommentCard(_comment()), { wrapper: _wrapper });
 }
 
 /** Opens the comment's actions menu and picks an item by its label. */
@@ -114,7 +117,7 @@ describe("CommentCard", () => {
     });
     await waitFor(() => {
       expect(updateSpy).toHaveBeenCalledWith({
-        id: "c1",
+        from: _comment(),
         data: { deletedAt: expect.any(String) },
       });
     });
@@ -132,7 +135,7 @@ describe("CommentCard", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Save" }));
     await waitFor(() => {
       expect(updateSpy).toHaveBeenCalledWith({
-        id: "c1",
+        from: _comment(),
         data: expect.objectContaining({ bodyText: "Specimens sent" }),
       });
     });
@@ -142,6 +145,32 @@ describe("CommentCard", () => {
       ).not.toBeInTheDocument();
     });
     expect(screen.getByRole("article")).toHaveFocus();
+  });
+
+  it("saves an edit from the comment it began with when the feed refreshes", async () => {
+    const updateSpy = vi
+      .spyOn(CommentClient, "update")
+      .mockResolvedValue({} as Comment.T);
+    const { rerender } = _renderOwnComment();
+    await _pickAction("Edit");
+    await screen.findByRole("textbox", { name: "Edit comment" });
+    const refreshed = _comment({
+      bodyText: "Changed on my phone",
+      updatedAt: "2026-10-27T14:10:00+00:00",
+    });
+    rerender(_ownCommentCard(refreshed));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledTimes(1);
+    });
+    expect(updateSpy.mock.calls[0]?.[0].from).toEqual(_comment());
+    // The next edit begins with the comment that is shown by then.
+    await _pickAction("Edit");
+    fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledTimes(2);
+    });
+    expect(updateSpy.mock.calls[1]?.[0].from).toEqual(refreshed);
   });
 
   it("hides an unsaved edit when another person signs in", async () => {

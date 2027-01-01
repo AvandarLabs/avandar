@@ -308,18 +308,15 @@ function _makeFullDelete(
   return async (params) => {
     const logger = options.logger.appendName("fullDelete");
     logger.log("Deleting dataset", params);
-    // A row the user cannot read comes back undefined and skips Storage, so
-    // a user who may delete but not read it leaves the parquet behind. That
-    // is the long-standing behavior and loses no data.
+    // A row the user cannot read comes back undefined. The data store would
+    // not delete that row for them either, so only local copies are removed.
     const dataset = await options.client.getById(params);
     if (dataset) {
       // Check access before touching Storage: the files go first, so a row
       // that row level security would refuse to delete must be caught here.
       await _assertCanDeleteDataset(params.id);
       await _deleteDatasetFiles({ dataset, logger });
-    }
-    await options.client.delete(params);
-    if (dataset) {
+      await options.client.delete({ from: dataset });
       // If this read-back throws (for example a network blip after the row
       // was deleted), the local cleanup below is skipped and the stale local
       // copy is left for a later cleanup.

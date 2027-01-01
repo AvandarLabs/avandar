@@ -206,7 +206,7 @@ describe("createRdbCrudClient sync integration", () => {
     expect(restFrom).not.toHaveBeenCalled();
 
     const edited = await commentClient.update({
-      id: inserted.id,
+      from: inserted,
       data: { bodyText: "edited via createRdbCrudClient" },
     });
     expect(edited.bodyText).toBe("edited via createRdbCrudClient");
@@ -224,6 +224,162 @@ describe("createRdbCrudClient sync integration", () => {
     unsubscribe();
     harness.emitChange(4, ["comments"]);
     expect(received).toEqual([{ seq: 3, tables: ["comments"] }]);
+  });
+
+  describe("for a record that the person saw", () => {
+    const seenRow = _buildDbCommentRow();
+    const seen = CommentParsers.fromDBReadToModelRead(seenRow);
+
+    function _createCommentClient() {
+      return createRdbCrudClient({
+        modelName: "Comment",
+        tableName: "comments",
+        dbTablePrimaryKey: "id",
+        parsers: CommentParsers,
+      });
+    }
+
+    /** Opens a client on a host that holds the seen row. */
+    function _openLocalClient() {
+      const harness = BindCrudTestHarness.createInMemorySyncHost();
+      _setGlobalTestHost({
+        host: harness.host,
+        getHostForTable: () => {
+          return harness.host;
+        },
+      });
+      return { harness, client: _createCommentClient() };
+    }
+
+    async function _seedSeenRow(host: SyncHost): Promise<void> {
+      await _bindCommentCrud(host).insert({ data: seenRow });
+    }
+
+    function _getSentChanges(
+      requests: ReturnType<
+        typeof BindCrudTestHarness.createInMemorySyncHost
+      >["requests"],
+    ) {
+      // The first operation is the insert that seeds the row.
+      return requests
+        .filter(BindCrudTestHarness.isSyncOperation)
+        .slice(1)
+        .flatMap((operation) => {
+          return operation.changes;
+        });
+    }
+
+    it("changes one field on the web by the key of the record", async () => {
+      const update = vi.fn();
+      const eq = vi.fn();
+      restFrom.mockReturnValue({
+        update: update.mockReturnValue({
+          eq: eq.mockReturnValue({
+            select: () => {
+              return {
+                single: () => {
+                  return {
+                    throwOnError: async () => {
+                      return { data: { ...seenRow, body_text: "new" } };
+                    },
+                  };
+                },
+              };
+            },
+          }),
+        }),
+      });
+
+      const saved = await _createCommentClient().update({
+        from: seen,
+        data: { bodyText: "new" },
+      });
+
+      expect(saved.bodyText).toBe("new");
+      expect(update).toHaveBeenCalledExactlyOnceWith({ body_text: "new" });
+      expect(eq).toHaveBeenCalledExactlyOnceWith("id", COMMENT_ID);
+    });
+
+    it("refuses an edit on the web that needs an unchanged record", async () => {
+      await expect(
+        _createCommentClient().update({
+          from: seen,
+          data: { bodyText: "new" },
+          onlyIfUnchanged: true,
+        }),
+      ).rejects.toThrow(
+        "This data store cannot check whether a record is unchanged.",
+      );
+      expect(restFrom).not.toHaveBeenCalled();
+    });
+
+    it("sends the seen value of the one changed field to a sync host", async () => {
+      const { harness, client } = _openLocalClient();
+      await _seedSeenRow(harness.host);
+
+      await client.update({ from: seen, data: { bodyText: "new" } });
+
+      expect(_getSentChanges(harness.requests)).toEqual([
+        {
+          table: "comments",
+          key: COMMENT_ID,
+          kind: "update",
+          data: { body_text: "new" },
+          from: { body_text: "ok" },
+        },
+      ]);
+    });
+
+    it("sends the whole record to a sync host when it must be unchanged", async () => {
+      const { harness, client } = _openLocalClient();
+      await _seedSeenRow(harness.host);
+
+      await client.update({
+        from: seen,
+        data: { bodyText: "new" },
+        onlyIfUnchanged: true,
+      });
+
+      expect(_getSentChanges(harness.requests)).toEqual([
+        {
+          table: "comments",
+          key: COMMENT_ID,
+          kind: "update",
+          data: { body_text: "new" },
+          from: seenRow,
+          onlyIfUnchanged: true,
+        },
+      ]);
+    });
+
+    it("still hides a comment with an update, and deletes it with the whole record", async () => {
+      const { harness, client } = _openLocalClient();
+      await _seedSeenRow(harness.host);
+
+      const hidden = await client.update({
+        from: seen,
+        data: { deletedAt: TEST_BASE_TIMESTAMP },
+      });
+      expect(await client.getById({ id: seen.id })).toEqual(hidden);
+      await client.delete({ from: hidden });
+
+      expect(_getSentChanges(harness.requests)).toEqual([
+        {
+          table: "comments",
+          key: COMMENT_ID,
+          kind: "update",
+          data: { deleted_at: TEST_BASE_TIMESTAMP },
+          from: { deleted_at: null },
+        },
+        {
+          table: "comments",
+          key: COMMENT_ID,
+          kind: "delete",
+          from: { ...seenRow, deleted_at: TEST_BASE_TIMESTAMP },
+        },
+      ]);
+      expect(await client.getById({ id: seen.id })).toBeUndefined();
+    });
   });
 
   it("ignores the global SyncHost hook when PROD is true or in ordinary dev mode", async () => {
@@ -311,7 +467,7 @@ describe("createRdbCrudClient sync integration", () => {
     const insertOp = harness.requests[0];
     expect(
       insertOp && BindCrudTestHarness.isSyncOperation(insertOp)
-        ? insertOp.changes[0]?.data.deleted_at
+        ? insertOp.changes[0]?.data?.deleted_at
         : "wrong",
     ).toBeNull();
 
@@ -326,7 +482,7 @@ describe("createRdbCrudClient sync integration", () => {
 
     const crudFns = _bindCommentCrud(harness.host);
     const softDeletedRow = await crudFns.update({
-      id: created.id,
+      from: (await crudFns.getById({ id: created.id }))!,
       data: fixture.nullVsMissing.updateSettingExplicitNull,
     });
     const parsedSoftDeleted =

@@ -1,16 +1,22 @@
 import { withLogger } from "@avandar/logger";
 import {
+  createLocalModelCrudChangeMethods,
+  createModelCrudChangeMethods,
+  createModelCrudInsertMethods,
   createModelCrudReadMethods,
-  createModelCrudWriteMethods,
 } from "@clients/ModelCrudClient/createModelCrudMethods.ts";
 import { createServiceClient } from "@clients/ServiceClient/createServiceClient.ts";
 import type { ILogger } from "@avandar/logger";
 import type { ModelCrudParserRegistry } from "@clients/makeParserRegistry/makeParserRegistry.ts";
+import type { ModelCrudMethodContext } from "@clients/ModelCrudClient/createModelCrudMethods.ts";
 import type {
   ClientReturningOnlyPromises,
   CrudModelSpec,
+  LocalModelCrudClient,
+  LocalModelCrudFunctions,
   ModelCrudClient,
   ModelCrudFunctions,
+  SharedModelCrudFunctions,
 } from "@clients/ModelCrudClient/ModelCrudClient.types.ts";
 import type { EmptyObject } from "type-fest";
 
@@ -18,6 +24,7 @@ type CreateModelCrudClientOptions<
   M extends CrudModelSpec,
   ExtendedQueriesClient extends ClientReturningOnlyPromises,
   ExtendedMutationsClient extends ClientReturningOnlyPromises,
+  CrudFunctions extends SharedModelCrudFunctions<M>,
 > = {
   modelName: M["modelName"];
 
@@ -41,36 +48,39 @@ type CreateModelCrudClientOptions<
     clientLogger: ILogger;
   }) => ExtendedMutationsClient;
 
-  crudFunctions: ModelCrudFunctions<M>;
+  crudFunctions: CrudFunctions;
 };
 
-/** Creates model crud client. */
-export function createModelCrudClient<
+/** Assembles a client from its data store and the methods that change it. */
+function _buildClient<
   M extends CrudModelSpec,
-  ExtendedQueriesClient extends ClientReturningOnlyPromises = EmptyObject,
-  ExtendedMutationsClient extends ClientReturningOnlyPromises = EmptyObject,
+  CrudFunctions extends SharedModelCrudFunctions<M>,
+  Client,
 >({
-  modelName,
-  defaultGetAllBatchSize = 500,
-  parsers,
-  additionalQueries,
-  additionalMutations,
-  crudFunctions,
-}: CreateModelCrudClientOptions<
-  M,
-  ExtendedQueriesClient,
-  ExtendedMutationsClient
->): ModelCrudClient<M, ExtendedQueriesClient, ExtendedMutationsClient> {
+  options,
+  createChangeMethods,
+}: {
+  options: CreateModelCrudClientOptions<
+    M,
+    ClientReturningOnlyPromises,
+    ClientReturningOnlyPromises,
+    CrudFunctions
+  >;
+  createChangeMethods: (
+    ctx: Readonly<ModelCrudMethodContext<M, CrudFunctions>>,
+  ) => object;
+}): Client {
+  const { modelName, parsers, crudFunctions } = options;
   const baseServiceClient = createServiceClient(`${modelName}Client`);
 
   return withLogger(baseServiceClient, (baseLogger: ILogger) => {
     const additionalQueriesRecord =
-      additionalQueries?.({ clientLogger: baseLogger }) ?? {};
+      options.additionalQueries?.({ clientLogger: baseLogger }) ?? {};
     const additionalMutationsRecord =
-      additionalMutations?.({ clientLogger: baseLogger }) ?? {};
+      options.additionalMutations?.({ clientLogger: baseLogger }) ?? {};
     const methodContext = {
       modelName,
-      defaultGetAllBatchSize,
+      defaultGetAllBatchSize: options.defaultGetAllBatchSize ?? 500,
       parsers,
       crudFunctions,
       baseLogger,
@@ -80,7 +90,8 @@ export function createModelCrudClient<
       ...baseServiceClient,
       crudFunctions,
       ...createModelCrudReadMethods(methodContext),
-      ...createModelCrudWriteMethods(methodContext),
+      ...createModelCrudInsertMethods(methodContext),
+      ...createChangeMethods(methodContext),
       ...additionalQueriesRecord,
       ...additionalMutationsRecord,
       parsers,
@@ -90,4 +101,51 @@ export function createModelCrudClient<
          Spread generic records do not type-check as the client type */
     } as any;
   });
+}
+
+/**
+ * Creates the client of a model whose records other people can change too. Its
+ * `update`, `delete` and `bulkDelete` name the records that the person saw.
+ */
+export function createModelCrudClient<
+  M extends CrudModelSpec,
+  ExtendedQueriesClient extends ClientReturningOnlyPromises = EmptyObject,
+  ExtendedMutationsClient extends ClientReturningOnlyPromises = EmptyObject,
+>(
+  options: CreateModelCrudClientOptions<
+    M,
+    ExtendedQueriesClient,
+    ExtendedMutationsClient,
+    ModelCrudFunctions<M>
+  >,
+): ModelCrudClient<M, ExtendedQueriesClient, ExtendedMutationsClient> {
+  return _buildClient<
+    M,
+    ModelCrudFunctions<M>,
+    ModelCrudClient<M, ExtendedQueriesClient, ExtendedMutationsClient>
+  >({ options, createChangeMethods: createModelCrudChangeMethods });
+}
+
+/**
+ * Creates the client of a model whose records exist only on this computer. Its
+ * `update`, `delete` and `bulkDelete` take IDs, because nobody else can change
+ * a record between the time it was read and the time it is written.
+ */
+export function createLocalModelCrudClient<
+  M extends CrudModelSpec,
+  ExtendedQueriesClient extends ClientReturningOnlyPromises = EmptyObject,
+  ExtendedMutationsClient extends ClientReturningOnlyPromises = EmptyObject,
+>(
+  options: CreateModelCrudClientOptions<
+    M,
+    ExtendedQueriesClient,
+    ExtendedMutationsClient,
+    LocalModelCrudFunctions<M>
+  >,
+): LocalModelCrudClient<M, ExtendedQueriesClient, ExtendedMutationsClient> {
+  return _buildClient<
+    M,
+    LocalModelCrudFunctions<M>,
+    LocalModelCrudClient<M, ExtendedQueriesClient, ExtendedMutationsClient>
+  >({ options, createChangeMethods: createLocalModelCrudChangeMethods });
 }

@@ -40,6 +40,7 @@ vi.mock("@/utils/Logger", () => {
 });
 
 const INSTALLATION_ID = "installation-1" as PluginInstallation.Id;
+const INSTALLATION = { id: INSTALLATION_ID, pluginId: "avandar.maps" };
 const PROVINCES_DATASET_ID = "dataset-provinces" as Dataset.Id;
 const DISTRICTS_DATASET_ID = "dataset-districts" as Dataset.Id;
 
@@ -61,7 +62,9 @@ describe("uninstallPluginAndDeleteDatasets delete error handling", () => {
     mocks.deleteInstallation.mockImplementation(async () => {
       mocks.calls.push("uninstall");
     });
-    mocks.getInstallationById.mockResolvedValue(undefined);
+    mocks.getInstallationById.mockImplementation(async () => {
+      return mocks.calls.includes("uninstall") ? undefined : INSTALLATION;
+    });
     mocks.getDatasetById.mockImplementation(async ({ id }: { id: string }) => {
       return { id };
     });

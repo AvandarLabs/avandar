@@ -13,7 +13,10 @@ type Props<RootData extends GenericRootData> = {
   parentObject?: DescribableObject;
   editMode?: boolean;
   onChange?: (value: unknown) => void;
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: (
+    newValue: GetChildObjects<RootData>,
+    previousValue: GetChildObjects<RootData>,
+  ) => void;
 } & (
   | ({
       type: "object";

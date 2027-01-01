@@ -24,10 +24,18 @@ export type DashboardSaveOrderState = {
   saveTailByDashboard: Map<Dashboard.Id, Promise<void>>;
 };
 
+/**
+ * The dashboard that the content of an open editor is based on: the one that
+ * was opened, and after a save the one that the save returned. A route refresh
+ * does not replace the content, so it does not change this either.
+ */
+export type SeenDashboard = { dashboard: Dashboard.T };
+
 /** Options for preparing and saving a dashboard document in sequence. */
 export type SavePreparedDashboardOptions = {
   savedData: AvaPageData;
   dashboardId: Dashboard.Id;
+  seenDashboard: SeenDashboard;
   dashboardTitle: string;
   workspaceId: Dashboard.T["workspaceId"];
   queryClient: QueryClient;
@@ -44,18 +52,24 @@ async function _runSaveMutation(
     dashboardId: Dashboard.Id;
     saveDashboard: DashboardUpdateMutationResult[0];
     saveTailByDashboard: Map<Dashboard.Id, Promise<void>>;
+    seenDashboard: SeenDashboard;
     variables: {
-      id: Dashboard.Id;
+      from: Dashboard.T;
       data: { name: string; config: Dashboard.T["config"] };
     };
   }>,
 ): Promise<void> {
-  const { dashboardId, saveDashboard, saveTailByDashboard, variables } =
-    options;
+  const {
+    dashboardId,
+    saveDashboard,
+    saveTailByDashboard,
+    seenDashboard,
+    variables,
+  } = options;
   const mutation = (async () => {
     try {
       if (saveDashboard.async) {
-        await saveDashboard.async(variables);
+        seenDashboard.dashboard = await saveDashboard.async(variables);
       } else {
         await saveDashboard(variables);
       }
@@ -119,7 +133,7 @@ async function _prepareAndSaveDashboard(
     return;
   }
   const variables = {
-    id: dashboardId,
+    from: options.seenDashboard.dashboard,
     data: {
       name:
         getDashboardTitleFromPuckData(options.savedData) ??
@@ -135,6 +149,7 @@ async function _prepareAndSaveDashboard(
     dashboardId,
     saveDashboard: options.saveDashboard,
     saveTailByDashboard,
+    seenDashboard: options.seenDashboard,
     variables,
   });
 }
