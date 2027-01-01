@@ -1,8 +1,10 @@
 /** Keeps editor runtime dependencies out of the reader's static imports. */
+import { resolve, sep } from "node:path";
 import { expect, it } from "vitest";
 import { getStaticImports } from "../../../../tests/getStaticImports";
 
-const EDITOR_PACKAGES = /^(@tiptap\/|prosemirror-|@puckeditor\/)/;
+const EDITOR_PACKAGES =
+  /^(?:@tiptap\/|prosemirror-|@puckeditor\/|@mantine\/tiptap(?:\/|$))/;
 const EDITOR_FILES =
   /src\/views\/DataPageView\/(editor|document|widgets)\/|\/DataPageEditorSession\.ts$/;
 
@@ -25,7 +27,7 @@ it("has no static imports of editor packages or modules", () => {
     .filter(([name]) => EDITOR_PACKAGES.test(name))
     .map(([name, file]) => [name, ..._getImportPath({ files, file })]);
   const editorFiles = [...files.keys()]
-    .filter((file) => EDITOR_FILES.test(file))
+    .filter((file) => EDITOR_FILES.test(file.split(sep).join("/")))
     .map((file) => _getImportPath({ files, file }));
 
   expect([...editorPackages, ...editorFiles]).toEqual([]);
@@ -36,4 +38,18 @@ it("includes Tiptap core in the static imports of the rich text renderer", () =>
     "src/components/RichText/RichTextView/RichTextView.tsx",
   );
   expect([...packages.keys()]).toContain("@tiptap/core");
+});
+
+it("follows the data page schema's workspace package import into its source", () => {
+  const root = resolve(import.meta.dirname, "../../../..");
+  const schema = "shared/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
+  const { files } = getStaticImports(schema);
+  const utils = resolve(root, "packages/shared/utils/src/index.ts");
+  const prop = resolve(
+    root,
+    "packages/shared/utils/src/objects/hofs/prop/prop.ts",
+  );
+
+  expect(files.get(utils)).toBe(resolve(root, schema));
+  expect(files.get(prop)).toBe(utils);
 });

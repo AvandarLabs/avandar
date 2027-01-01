@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, realpathSync } from "node:fs";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import ts from "typescript";
 
-const ROOT = resolve(import.meta.dirname, "..");
+const ROOT = realpathSync(resolve(import.meta.dirname, ".."));
 const ASSET_IMPORT = /\.(css|svg|png|json|sql)$/;
 
 function _getCompilerOptions(): ts.CompilerOptions {
@@ -55,17 +55,34 @@ function _getStaticImportNames(file: string): string[] {
   });
 }
 
+function _getOwnedRuntimePath(file: string | undefined): string | undefined {
+  if (file === undefined || /\.d\.[cm]?ts$/.test(file)) {
+    return undefined;
+  }
+
+  // Workspace packages can resolve through links in node_modules.
+  const canonicalFile = realpathSync(file);
+  const repoPath = relative(ROOT, canonicalFile);
+  const segments = repoPath.split(sep);
+  return isAbsolute(repoPath) ||
+    segments[0] === ".." ||
+    segments.includes("node_modules")
+    ? undefined
+    : canonicalFile;
+}
+
 /**
  * Traces static runtime imports from a repo-relative entry point for tests that
  * guard initial loading, such as keeping editor code out of a read-only view.
- * Each file or package maps to its first importer. The entry has no importer.
+ * Follows repository files through aliases and workspace links. Each file or
+ * package maps to its first importer. The entry has no importer.
  */
 export function getStaticImports(entry: string): {
   files: ReadonlyMap<string, string | undefined>;
   packages: ReadonlyMap<string, string>;
 } {
   const files = new Map<string, string | undefined>([
-    [resolve(ROOT, entry), undefined],
+    [realpathSync(resolve(ROOT, entry)), undefined],
   ]);
   const packages = new Map<string, string>();
 
@@ -81,13 +98,10 @@ export function getStaticImports(entry: string): {
         COMPILER_OPTIONS,
         ts.sys,
       );
-      const isOwnFile =
-        resolvedModule !== undefined &&
-        !resolvedModule.isExternalLibraryImport &&
-        !resolvedModule.resolvedFileName.includes("/node_modules/");
-      if (isOwnFile) {
-        if (!files.has(resolvedModule.resolvedFileName)) {
-          files.set(resolvedModule.resolvedFileName, file);
+      const importedFile = _getOwnedRuntimePath(resolvedModule?.resolvedFileName);
+      if (importedFile !== undefined) {
+        if (!files.has(importedFile)) {
+          files.set(importedFile, file);
         }
       } else if (!packages.has(name)) {
         packages.set(name, file);
