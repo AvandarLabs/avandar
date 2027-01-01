@@ -821,19 +821,38 @@ rollback to savepoint scenario;
 -- it was kept of, whoever makes a new record with that key.
 create function pg_temp.made_again (p_name text, p_key uuid) returns jsonb language sql as $$
   select jsonb_build_object('table', 'maps', 'key', p_key, 'kind', 'insert', 'data', jsonb_build_object('owner_id', id,
-    'owner_profile_id', overlay(id::text placing 'd83' from 1 for 3), 'name', p_name || ' again', 'is_restricted', true, 'config', '{}'::jsonb))
+    'owner_profile_id', overlay(id::text placing 'd83' from 1 for 3), 'name', p_name || ' again', 'is_restricted', true, 'config', '{}'::jsonb,
+    'workspace_id', 'd8100001-0000-4000-8000-000000000001'))
   from people where name = p_name;
 $$;
-/** Makes that map with an ordinary insert, as a page or a script can. */
-create function pg_temp.insert_directly (p_name text, p_key uuid) returns void language plpgsql as $$
-declare v_row jsonb := pg_temp.made_again(p_name, p_key) -> 'data' || jsonb_build_object('id', p_key, 'workspace_id', 'd8100001-0000-4000-8000-000000000001');
+/** Makes the record of an insert without a save, as a page or a script can. */
+create function pg_temp.insert_directly (p_name text, p_change jsonb) returns void language plpgsql as $$
+declare
+  v_table constant text := p_change ->> 'table';
+  v_row jsonb := p_change -> 'data' || jsonb_build_object(private.sync_access__key_column(v_table), p_change -> 'key');
 begin
   perform pg_temp.sign_in(p_name);
   set local role authenticated;
-  insert into public.maps (id, workspace_id, owner_id, owner_profile_id, name, is_restricted, config)
-  select id, workspace_id, owner_id, owner_profile_id, name, is_restricted, config from jsonb_populate_record(null::public.maps, v_row);
+  execute format('insert into public.%1$I (%2$s) select %2$s from jsonb_populate_record(null::public.%1$I, $1)',
+    v_table, (select string_agg(format('%I', k), ',') from jsonb_object_keys(v_row) k)) using v_row;
   reset role;
 end;
+$$;
+/** Deletes a record without a save, which leaves no proof. */
+create function pg_temp.delete_directly (p_name text, p_table text, p_key uuid) returns void language plpgsql as $$
+declare v_count bigint;
+begin
+  perform pg_temp.sign_in(p_name);
+  set local role authenticated;
+  execute format('delete from public.%I where id = $1', p_table) using p_key;
+  get diagnostics v_count = row_count;
+  reset role;
+  if v_count <> 1 then raise exception '% could not delete the record', p_name; end if;
+end;
+$$;
+/** How many kept versions name no deletion. */
+create function pg_temp.unproven () returns bigint language sql as $$
+  select count(*) from public.sync_replaced_versions where deletion_id is null;
 $$;
 savepoint scenario;
 create temporary table stale as select pg_temp.seen('ana', 'web', 'maps', pg_temp.id_of('map')) as seen;
@@ -845,7 +864,7 @@ select is(pg_temp.outcome('ana', jsonb_build_array(pg_temp.removal(seen))), 'acc
 select is(pg_temp.kept('ana'), '["$row Eve by ana", "$row Eve by eve"]', 'the person who deleted it reads what was kept');
 select is(pg_temp.kept('eve'), '[]', 'the author does not');
 savepoint deleted;
-select pg_temp.insert_directly('eve', pg_temp.id_of('map'));
+select pg_temp.insert_directly('eve', pg_temp.made_again('eve', pg_temp.id_of('map')));
 select is(pg_temp.kept('eve'), '[]', 'an ordinary insert with the same key opens nothing');
 rollback to savepoint deleted;
 select is(pg_temp.outcome('eve', jsonb_build_array(pg_temp.made_again('eve', pg_temp.id_of('map')))), 'accepted', 'that author makes a map with the same key');
@@ -870,10 +889,12 @@ select pg_temp.save('eve', jsonb_build_array(pg_temp.edit(seen, '{"config": {"ti
 select is(pg_temp.kept('eve'), '["config {\"title\": \"Ana\"} by ana"]', 'a person reads what they replaced in a shared map');
 delete from public.resource_shares where resource_id = pg_temp.id_of('map');
 select is(pg_temp.kept('eve'), '[]', 'and loses it with the map');
-select pg_temp.sign_in('ana');
-set local role authenticated;
-delete from public.maps where id = (select row_id from public.sync_replaced_versions);
-reset role;
+select pg_temp.delete_directly('ana', 'maps', pg_temp.id_of('map'));
+select is(pg_temp.unproven(), 0::bigint, 'an ordinary delete of a map leaves no version without a deletion');
+savepoint deleted;
+select pg_temp.insert_directly('eve', pg_temp.made_again('eve', pg_temp.id_of('map')));
+select is(pg_temp.kept('eve') || pg_temp.kept('ana'), '[]', 'an ordinary insert with the key of that map opens nothing');
+rollback to savepoint deleted;
 select is(pg_temp.outcome('eve', jsonb_build_array(pg_temp.made_again('eve', pg_temp.id_of('map')))), 'accepted', 'the key is used again after an ordinary delete');
 select is(pg_temp.kept('eve') || pg_temp.kept('ana'), '[]', 'nobody reads the replaced value through the new map');
 select is(pg_temp.outcome('ana', jsonb_build_array(pg_temp.edit(seen, '{"name": "late"}'))), 'unavailable', 'and nobody is told of a deletion') from stale;
@@ -881,6 +902,81 @@ select pg_temp.save('eve', jsonb_build_array(pg_temp.edit(seen, '{"name": "secon
 select is(pg_temp.kept('eve'), '["name eve again by eve"]', 'a replaced value of the new map is read as usual');
 select is(pg_temp.outcome('eve', jsonb_build_array(pg_temp.removal(seen))), 'accepted', 'the new map is deleted with proof') from stale;
 select is(pg_temp.kept('eve'), '["$row second by eve", "name eve again by eve"]', 'which opens only its own versions');
+rollback to savepoint scenario;
+
+-- The same for a dataset column that is added to another dataset.
+savepoint scenario;
+insert into seeded select 'inner', pg_temp.seed('dataset_columns', jsonb_build_object('dataset_id', pg_temp.id_of('shared dataset'), 'name', 'inner'));
+create temporary table stale as select pg_temp.seen('ana', 'web', 'dataset_columns', pg_temp.id_of('inner')) as seen;
+select pg_temp.save('eve', jsonb_build_array(pg_temp.edit(seen, '{"name": "Eve"}'))) from stale;
+select pg_temp.save('ana', jsonb_build_array(pg_temp.edit(seen, '{"name": "Ana"}'))) from stale;
+select is(pg_temp.kept('eve'), '["name Eve by eve"]', 'an author reads their name of a shared column');
+create temporary table again as select jsonb_build_object('table', 'dataset_columns', 'key', id,
+  'data', to_jsonb(c) || jsonb_build_object('dataset_id', pg_temp.id_of('open dataset'))) as made
+from public.dataset_columns c where id = pg_temp.id_of('inner');
+delete from public.resource_shares where resource_id = pg_temp.id_of('shared dataset');
+select pg_temp.delete_directly('ana', 'dataset_columns', pg_temp.id_of('inner'));
+select is(pg_temp.unproven(), 0::bigint, 'an ordinary delete of a column leaves no version without a deletion');
+select pg_temp.insert_directly('eve', made) from again;
+select is(pg_temp.kept('eve') || pg_temp.kept('ana'), '[]', 'a column of another dataset with its key opens nothing');
+rollback to savepoint scenario;
+
+-- For a workspace invite.
+savepoint scenario;
+insert into seeded select 'invite', pg_temp.seed('workspace_invites', jsonb_build_object('invited_by', id, 'email', 'start@test.dev')) from people where name = 'ana';
+create temporary table stale as select pg_temp.seen('ana', 'web', 'workspace_invites', pg_temp.id_of('invite')) as seen;
+select pg_temp.save('ben', jsonb_build_array(pg_temp.edit(seen, '{"email": "ben@test.dev"}'))) from stale;
+select pg_temp.save('ana', jsonb_build_array(pg_temp.edit(seen, '{"email": "ana@test.dev"}'))) from stale;
+select is(pg_temp.kept('ben'), '["email ben@test.dev by ben"]', 'an author reads their address of an invite');
+create temporary table again as select jsonb_build_object('table', 'workspace_invites', 'key', i.id,
+  'data', to_jsonb(i) || jsonb_build_object('invited_by', p.id)) as made
+from public.workspace_invites i, people p where i.id = pg_temp.id_of('invite') and p.name = 'ben';
+update public.workspace_memberships set role_group_id = null where user_id = (select id from people where name = 'ben');
+select pg_temp.delete_directly('ana', 'workspace_invites', pg_temp.id_of('invite'));
+select is(pg_temp.unproven(), 0::bigint, 'an ordinary delete of an invite leaves no version without a deletion');
+select pg_temp.insert_directly('ben', made) from again;
+select is(pg_temp.kept('ben') || pg_temp.kept('ana'), '[]', 'an invite with its key opens nothing');
+rollback to savepoint scenario;
+
+-- And for publish settings. They have no read rule, so they leave no proof
+-- either when a save deletes their page.
+savepoint scenario;
+insert into seeded select 'page', pg_temp.seed('dashboards', jsonb_build_object('owner_id', id,
+  'owner_profile_id', 'd8300001-0000-4000-8000-000000000001', 'name', 'start', 'is_restricted', true)) from people where name = 'ana';
+insert into public.resource_shares (workspace_id, resource_type, resource_id, principal_type, principal_id, role)
+select 'd8100001-0000-4000-8000-000000000001', 'dashboard', pg_temp.id_of('page'), 'user', id, 'editor' from people where name = 'eve';
+create function pg_temp.settings (p_author text) returns jsonb language sql as $$
+  select jsonb_build_object('settings', jsonb_build_object('version', 1, 'slices', jsonb_build_object(p_author, '{}'::jsonb)));
+$$;
+create function pg_temp.settings_change (p_name text, p_kind text) returns jsonb language sql as $$
+  select jsonb_build_object('table', 'data_pages__publish_settings', 'key', pg_temp.id_of('page'), 'kind', p_kind, 'data', pg_temp.settings(p_name));
+$$;
+select pg_temp.insert_directly('ana', pg_temp.settings_change('start', 'insert'));
+select is(pg_temp.outcome(name, jsonb_build_array(pg_temp.settings_change(name, 'update') || jsonb_build_object('from', pg_temp.settings('start')))),
+  'accepted', format('%s chooses what a page publishes', name)) from (values (1, 'eve'), (2, 'ana')) v (position, name) order by position;
+select is(pg_temp.kept('eve'), jsonb_build_array(format('settings %s by eve', pg_temp.settings('eve') -> 'settings')), 'an author reads their settings of a shared page');
+delete from public.resource_shares where resource_id = pg_temp.id_of('page');
+-- A page has to claim its deletion first.
+update public.dashboards set snapshot_transition_kind = 'delete', snapshot_transition_revision = gen_random_uuid(),
+  snapshot_transition_prior_visibility = visibility where id = pg_temp.id_of('page');
+select is(pg_temp.outcome('ana', jsonb_build_array(pg_temp.removal(pg_temp.seen('ana', 'web', 'dashboards', pg_temp.id_of('page'))))), 'accepted', 'a save deletes the page');
+select is(pg_temp.unproven(), 0::bigint, 'the delete leaves no version without a deletion');
+select is(pg_temp.outcome('eve', jsonb_build_array(pg_temp.made_again('eve', pg_temp.id_of('page')) || '{"table": "dashboards"}')), 'accepted', 'a page is made with the same key');
+select pg_temp.insert_directly('eve', pg_temp.settings_change('eve', 'insert'));
+select is(pg_temp.kept('eve') || pg_temp.kept('ana'), '[]', 'its settings open nothing');
+rollback to savepoint scenario;
+
+-- A save that uses a key again removes what was kept of a record that went
+-- without proof.
+savepoint scenario;
+create temporary table stale as select pg_temp.seen('ana', 'web', 'individuals', pg_temp.id_of('case')) as seen;
+select pg_temp.save('eve', jsonb_build_array(pg_temp.edit(seen, '{"name": "Eve"}'))) from stale;
+select pg_temp.save('ana', jsonb_build_array(pg_temp.edit(seen, '{"name": "Ana"}'))) from stale;
+select is(pg_temp.kept(), '["name Eve by eve"]', 'a replaced name of a case is kept');
+select pg_temp.delete_directly('ana', 'individuals', pg_temp.id_of('case'));
+select is(pg_temp.outcome('ana', jsonb_build_array(jsonb_build_object('table', 'individuals', 'key', pg_temp.id_of('case'), 'kind', 'insert',
+  'data', jsonb_build_object('concept_id', pg_temp.id_of('concept'), 'name', 'case again', 'external_id', 'again')))), 'accepted', 'a save makes a case with the same key');
+select is(pg_temp.kept(), '[]', 'nothing is left of the first case');
 rollback to savepoint scenario;
 
 -- A new record with that key has only its own writers.

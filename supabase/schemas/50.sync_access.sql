@@ -1168,6 +1168,65 @@ after update on public.comments for each row when (
 )
 execute function private.sync_replaced_versions__erase_comment ();
 
+-- In these tables the record itself decides who reads it, so what was kept of
+-- one that goes without proof goes with it. Add a trigger for each new table of
+-- this kind. `deletion.test.sql` fails for a table without one.
+create trigger tr__dashboards__remove_unproven_versions
+after delete on public.dashboards referencing old table as removed for each statement
+execute function private.sync_replaced_versions__remove_unproven ();
+
+create trigger tr__data_pages__publish_settings__remove_unproven_versions
+after delete on public.data_pages__publish_settings referencing old table as removed for each statement
+execute function private.sync_replaced_versions__remove_unproven ();
+
+create trigger tr__dataset_columns__remove_unproven_versions
+after delete on public.dataset_columns referencing old table as removed for each statement
+execute function private.sync_replaced_versions__remove_unproven ();
+
+create trigger tr__datasets__remove_unproven_versions
+after delete on public.datasets referencing old table as removed for each statement
+execute function private.sync_replaced_versions__remove_unproven ();
+
+create trigger tr__datasets__csv_file__remove_unproven_versions
+after delete on public.datasets__csv_file referencing old table as removed for each statement
+execute function private.sync_replaced_versions__remove_unproven ();
+
+create trigger tr__datasets__google_sheets__remove_unproven_versions
+after delete on public.datasets__google_sheets referencing old table as removed for each statement
+execute function private.sync_replaced_versions__remove_unproven ();
+
+create trigger tr__datasets__open_data__remove_unproven_versions
+after delete on public.datasets__open_data referencing old table as removed for each statement
+execute function private.sync_replaced_versions__remove_unproven ();
+
+create trigger tr__datasets__pdf_file__remove_unproven_versions
+after delete on public.datasets__pdf_file referencing old table as removed for each statement
+execute function private.sync_replaced_versions__remove_unproven ();
+
+create trigger tr__datasets__virtual__remove_unproven_versions
+after delete on public.datasets__virtual referencing old table as removed for each statement
+execute function private.sync_replaced_versions__remove_unproven ();
+
+create trigger tr__datasets__xlsx_file__remove_unproven_versions
+after delete on public.datasets__xlsx_file referencing old table as removed for each statement
+execute function private.sync_replaced_versions__remove_unproven ();
+
+create trigger tr__dexie_dbs__remove_unproven_versions
+after delete on public.dexie_dbs referencing old table as removed for each statement
+execute function private.sync_replaced_versions__remove_unproven ();
+
+create trigger tr__maps__remove_unproven_versions
+after delete on public.maps referencing old table as removed for each statement
+execute function private.sync_replaced_versions__remove_unproven ();
+
+create trigger tr__tokens__google__remove_unproven_versions
+after delete on public.tokens__google referencing old table as removed for each statement
+execute function private.sync_replaced_versions__remove_unproven ();
+
+create trigger tr__workspace_invites__remove_unproven_versions
+after delete on public.workspace_invites referencing old table as removed for each statement
+execute function private.sync_replaced_versions__remove_unproven ();
+
 -- Kept versions go with their workspace.
 alter table public.sync_replaced_versions
 add constraint sync_replaced_versions__workspace_id_fkey foreign key (workspace_id) references public.workspaces (id) on update cascade on delete cascade;

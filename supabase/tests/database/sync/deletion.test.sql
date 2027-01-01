@@ -332,6 +332,18 @@ select set_eq(
       and private.sync_access__rule(parent.relname) is not null and private.sync_access__rule(child.relname) is null$q$,
   $q$values ('dashboards > data_pages__publish_settings'), ('maps > map_jitter_salts')$q$,
   'only these child records go with their parent and are not kept');
+-- With the rules named here the workspace or the person alone decides who reads
+-- a record. In any other table the record itself does.
+select is_empty(
+  $q$select c.relname from pg_class c
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and c.relname <> 'sync_replaced_versions'
+      and has_any_column_privilege('authenticated', c.oid, 'UPDATE')
+      and coalesce(private.sync_access__rule(c.relname), 'none') not in (
+        'anyone', 'member', 'member_or_owner', 'own', 'own_or_member', 'data_editor', 'data_viewer')
+      and not exists (select 1 from pg_trigger t join pg_proc p on p.oid = t.tgfoid
+        where t.tgrelid = c.oid and t.tgoldtable = 'removed' and t.tgtype = 8 /* after delete, for each statement */
+          and p.proname = 'sync_replaced_versions__remove_unproven')$q$,
+  'every table whose records decide who reads them removes the kept versions that go without proof');
 
 /** Rows of one table, as an ordinary read or as the person-aware rule. */
 create function pg_temp.readable (p_name text, p_table text, p_ordinary boolean) returns text[] language plpgsql as $$
@@ -1084,7 +1096,7 @@ select is_empty(
   $q$select p.oid::regprocedure from pg_proc p
     where p.pronamespace = 'private'::regnamespace
       and (p.proname like 'sync\_access\_\_%' or p.proname like 'sync\_deletion\_%' or p.proname like 'util\_\_person\_%'
-        or p.proname in ('util__resource_access_facts', 'sync_replaced_versions__set_workspace'))
+        or p.proname in ('util__resource_access_facts', 'sync_replaced_versions__set_workspace', 'sync_replaced_versions__remove_unproven'))
       and (has_function_privilege('authenticated', p.oid, 'EXECUTE') or has_function_privilege('anon', p.oid, 'EXECUTE')
         or has_function_privilege('service_role', p.oid, 'EXECUTE'))$q$,
   'no client role can ask what another person may read');

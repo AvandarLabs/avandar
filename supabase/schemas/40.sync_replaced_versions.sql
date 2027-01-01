@@ -421,11 +421,10 @@ grant
 execute on function private.sync_replaced_versions__discard (text, uuid, uuid) to authenticated;
 
 /**
- * Closes the versions of an earlier record once a save made a new one with its
- * key, only for the active apply caller. A version that no deletion claimed by
- * then belongs to a record that went without proof. It gets the name of a
- * deletion that has none. The last writers of the earlier record go too, so
- * call this before the writers of the new one are stored.
+ * Removes the versions of an earlier record that went without proof, once a
+ * save made a new one with its key. Only for the active apply caller. No
+ * deletion claimed these versions by then. The last writers of the earlier
+ * record go too, so call this before the writers of the new one are stored.
  */
 create or replace function private.sync_replaced_versions__close (p_table_id text, p_row_id uuid) returns boolean language plpgsql security definer
 set
@@ -438,7 +437,7 @@ begin
   then
     raise exception 'Direct sync metadata access is not permitted' using errcode='42501';
   end if;
-  update public.sync_replaced_versions set deletion_id=gen_random_uuid()
+  delete from public.sync_replaced_versions
   where table_id=p_table_id and row_id=p_row_id and deletion_id is null;
   delete from private.sync_last_writers
   where table_id=p_table_id and row_id=p_row_id;
@@ -455,6 +454,32 @@ from
 
 grant
 execute on function private.sync_replaced_versions__close (text, uuid) to authenticated;
+
+/**
+ * Removes the kept versions of records that go without proof of their
+ * deletion, because nobody may read those afterwards. Proof is stored before
+ * the delete and ties the versions to it, so they stay.
+ *
+ * A host puts this on every table whose records decide who reads them. It is
+ * an AFTER DELETE statement trigger that names its old table `removed`.
+ */
+create or replace function private.sync_replaced_versions__remove_unproven () returns trigger language plpgsql security definer
+set
+  search_path = '' as $$
+begin
+  execute format('delete from public.sync_replaced_versions v using removed r
+    where v.table_id=$1 and v.row_id=r.%I and v.deletion_id is null',
+    private.sync_record__key(tg_table_name)) using tg_table_name;
+  return null;
+end;
+$$;
+
+revoke all on function private.sync_replaced_versions__remove_unproven ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
 
 /**
  * Removes versions reviewed at least thirty days ago by the server clock.

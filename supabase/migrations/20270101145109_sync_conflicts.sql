@@ -376,7 +376,7 @@ begin
   then
     raise exception 'Direct sync metadata access is not permitted' using errcode='42501';
   end if;
-  update public.sync_replaced_versions set deletion_id=gen_random_uuid()
+  delete from public.sync_replaced_versions
   where table_id=p_table_id and row_id=p_row_id and deletion_id is null;
   delete from private.sync_last_writers
   where table_id=p_table_id and row_id=p_row_id;
@@ -513,6 +513,21 @@ begin
   $insert$,v_scope) using p_workspace_id,p_table_id,p_row_id,p_child_table_id,p_rows,p_operation_id,
     private.sync_record__key(p_child_table_id);
   return true;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.sync_replaced_versions__remove_unproven()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  execute format('delete from public.sync_replaced_versions v using removed r
+    where v.table_id=$1 and v.row_id=r.%I and v.deletion_id is null',
+    private.sync_record__key(tg_table_name)) using tg_table_name;
+  return null;
 end;
 $function$
 ;
@@ -1415,6 +1430,34 @@ CREATE TRIGGER tr__sync_deletion_evidence__erase_versions AFTER DELETE ON privat
 
 CREATE TRIGGER tr__comments__erase_replaced_versions AFTER UPDATE ON public.comments FOR EACH ROW WHEN (((old.deleted_at IS NULL) AND (new.deleted_at IS NOT NULL))) EXECUTE FUNCTION private.sync_replaced_versions__erase_comment();
 
+CREATE TRIGGER tr__dashboards__remove_unproven_versions AFTER DELETE ON public.dashboards REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION private.sync_replaced_versions__remove_unproven();
+
+CREATE TRIGGER tr__data_pages__publish_settings__remove_unproven_versions AFTER DELETE ON public.data_pages__publish_settings REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION private.sync_replaced_versions__remove_unproven();
+
+CREATE TRIGGER tr__dataset_columns__remove_unproven_versions AFTER DELETE ON public.dataset_columns REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION private.sync_replaced_versions__remove_unproven();
+
+CREATE TRIGGER tr__datasets__remove_unproven_versions AFTER DELETE ON public.datasets REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION private.sync_replaced_versions__remove_unproven();
+
+CREATE TRIGGER tr__datasets__csv_file__remove_unproven_versions AFTER DELETE ON public.datasets__csv_file REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION private.sync_replaced_versions__remove_unproven();
+
+CREATE TRIGGER tr__datasets__google_sheets__remove_unproven_versions AFTER DELETE ON public.datasets__google_sheets REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION private.sync_replaced_versions__remove_unproven();
+
+CREATE TRIGGER tr__datasets__open_data__remove_unproven_versions AFTER DELETE ON public.datasets__open_data REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION private.sync_replaced_versions__remove_unproven();
+
+CREATE TRIGGER tr__datasets__pdf_file__remove_unproven_versions AFTER DELETE ON public.datasets__pdf_file REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION private.sync_replaced_versions__remove_unproven();
+
+CREATE TRIGGER tr__datasets__virtual__remove_unproven_versions AFTER DELETE ON public.datasets__virtual REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION private.sync_replaced_versions__remove_unproven();
+
+CREATE TRIGGER tr__datasets__xlsx_file__remove_unproven_versions AFTER DELETE ON public.datasets__xlsx_file REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION private.sync_replaced_versions__remove_unproven();
+
+CREATE TRIGGER tr__dexie_dbs__remove_unproven_versions AFTER DELETE ON public.dexie_dbs REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION private.sync_replaced_versions__remove_unproven();
+
+CREATE TRIGGER tr__maps__remove_unproven_versions AFTER DELETE ON public.maps REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION private.sync_replaced_versions__remove_unproven();
+
+CREATE TRIGGER tr__tokens__google__remove_unproven_versions AFTER DELETE ON public.tokens__google REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION private.sync_replaced_versions__remove_unproven();
+
+CREATE TRIGGER tr__workspace_invites__remove_unproven_versions AFTER DELETE ON public.workspace_invites REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION private.sync_replaced_versions__remove_unproven();
+
 CREATE TRIGGER tr__sync_replaced_versions__review BEFORE UPDATE OF reviewed_at ON public.sync_replaced_versions FOR EACH ROW EXECUTE FUNCTION private.sync_replaced_versions__review();
 
 
@@ -1442,5 +1485,6 @@ revoke all privileges on function private.sync_replaced_versions__readable(p_wor
 grant EXECUTE on function private.sync_replaced_versions__readable(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb, p_deletion_id uuid) to "authenticated";
 revoke all privileges on function private.sync_replaced_versions__record_children(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_child_table_id text, p_rows jsonb, p_operation_id uuid) from public, anon, authenticated, service_role;
 grant EXECUTE on function private.sync_replaced_versions__record_children(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_child_table_id text, p_rows jsonb, p_operation_id uuid) to "authenticated";
+revoke all privileges on function private.sync_replaced_versions__remove_unproven() from public, anon, authenticated, service_role;
 revoke all privileges on function private.sync_version_access(workspace_id uuid, table_id text, row_id uuid, deletion_id uuid) from public, anon, authenticated, service_role;
 grant EXECUTE on function private.sync_version_access(workspace_id uuid, table_id text, row_id uuid, deletion_id uuid) to "authenticated";
