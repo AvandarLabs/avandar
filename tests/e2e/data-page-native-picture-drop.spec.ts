@@ -165,9 +165,9 @@ test("native PNG drops on the header and stopped page are canceled", async ({
 
   await _expectCanceledFileDrop({ target: title, filePath });
   await cover.hover();
-  await _expectCanceledFileDrop({ target: cover, filePath });
+  await _dropLocalFile({ target: cover, filePath });
   await expectPictureWidths({ page, widths: [] });
-  await expect(cover).toBeEnabled();
+  await expect(page.locator("[data-page-wide] img")).toBeVisible();
 
   const other = await browser.newContext({
     storageState: await context.storageState(),

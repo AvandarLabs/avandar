@@ -27,6 +27,7 @@ type HeaderPictureFile = {
   upload: PictureUpload | undefined;
   unavailable: "desktop" | "workspace" | undefined;
   onFile: (file: File) => void;
+  canAdd: () => boolean;
   onRetry: () => void;
 };
 
@@ -220,6 +221,7 @@ function useHeaderPictureFile(options: {
   return {
     upload,
     unavailable,
+    canAdd: () => !unavailable && uploads?.get(HEADER_UPLOAD_KEYS[part])?.status !== "working" && _canApplyHeaderUpload({ editor, session: sessionRef.current }),
     onFile: (file) => {
       if (!unavailable) {
         _startHeaderUpload({

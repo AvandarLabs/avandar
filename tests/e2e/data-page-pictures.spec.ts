@@ -496,3 +496,25 @@ test("page setup width works from the keyboard", async ({ page, pictureDraft }) 
   await page.keyboard.press("Escape");
   await expect(setup).toBeFocused();
 });
+
+
+test("a picture pasted onto the focused logo survives reload", async ({ page, pictureDraft, browserName }) => {
+  const dataPageId = await pictureDraft.seed();
+  await pictureDraft.open(dataPageId);
+  const logo = await makeSmallPicture({ page, width: 29, color: "blue" });
+  await page.getByRole("button", { name: "Page setup" }).click();
+  await page.getByRole("switch", { name: "Logo", exact: true }).check();
+  await page.keyboard.press("Escape");
+  const spot = page.getByRole("button", { name: /Choose a picture/ });
+  const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+  for (let index = 0; index < 30 && !(await spot.evaluate((element) => element === document.activeElement)); index += 1) {
+    await page.keyboard.press(tab);
+  }
+  await expect(spot).toBeFocused();
+  await sendPictureFiles({ target: spot, files: [logo], gesture: "paste" });
+  await expect(page.locator('img[data-page-picture]')).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Picture without a description" })).toBeVisible({ timeout: MEDIUM_WAIT });
+  await expect.poll(async () => (await readDraft({ admin: pictureDraft.admin, dataPageId })).header?.logo?.picture, { timeout: MEDIUM_WAIT }).toMatchObject({ fileId: expect.any(String) });
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Picture without a description" })).toBeVisible({ timeout: MEDIUM_WAIT });
+});

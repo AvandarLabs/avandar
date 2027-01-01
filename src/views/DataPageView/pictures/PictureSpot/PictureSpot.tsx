@@ -12,7 +12,6 @@ type Props = {
   upload?: PictureUpload;
   unavailable?: "workspace" | "desktop";
   isLeftBehind?: boolean;
-  canDrop?: boolean;
   isDropTarget?: boolean;
 };
 

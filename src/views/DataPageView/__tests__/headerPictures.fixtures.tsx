@@ -40,9 +40,11 @@ export function cleanupHeaderPicturesFixtures(): void {
 export function createHeaderPicturesFixture({
   header = { title: "" },
   isReadOnly = false,
+  withoutWorkspace = false,
 }: {
   header?: Record<string, unknown>;
   isReadOnly?: boolean;
+  withoutWorkspace?: boolean;
 } = {}): HeaderPicturesFixture {
   const editor = new Editor({
     element: document.createElement("div"),
@@ -55,7 +57,7 @@ export function createHeaderPicturesFixture({
   });
   editors.push(editor);
   const storage = editor.storage.pictureFiles;
-  storage.dataPageId = "page" as DataPage.Id;
+  storage.dataPageId = withoutWorkspace ? undefined : "page" as DataPage.Id;
   storage.expectedAccountId = "account" as User.Id;
   const start = vi.spyOn(storage.uploads, "start").mockImplementation(() => {});
   const session = {

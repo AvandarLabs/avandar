@@ -6,7 +6,6 @@ type Props = {
   upload?: PictureUpload;
   unavailable?: "workspace" | "desktop";
   isLeftBehind?: boolean;
-  canDrop?: boolean;
   isDropTarget?: boolean;
 };
 
@@ -15,7 +14,6 @@ export function PictureSpotHint({
   upload,
   unavailable,
   isLeftBehind,
-  canDrop = true,
   isDropTarget = false,
 }: Props): ReactNode {
   if (unavailable === "workspace") {
@@ -50,5 +48,5 @@ export function PictureSpotHint({
   if (isLeftBehind) {
     return <Trans>The picture itself was not copied. Choose it again.</Trans>;
   }
-  return canDrop ? <Trans>or drop one here</Trans> : null;
+  return <Trans>or drop one here</Trans>;
 }

@@ -1,6 +1,7 @@
 /** Behavioral checks for cover and logo editing in the page header. */
-import { act, fireEvent } from "@testing-library/react";
+import { act, createEvent, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import {
   getDataPageAttribute,
   setDataPageAttribute,
@@ -273,11 +274,149 @@ it.each(["cover", "logo"] as const)(
 );
 
 it.each(["cover", "logo"] as const)(
-  "does not suggest dropping onto a %s spot",
+  "accepts dropped and pasted files on an empty %s with one undo",
   (part) => {
-    const { view } = createHeaderPicturesFixture({
+    const { editor, start, view } = createHeaderPicturesFixture({
       header: { title: "Title", [part]: { picture: null, alt: "" } },
     });
-    expect(view.queryByText("or drop one here")).toBeNull();
+    const spot = view.getByRole("button", { name: /Choose a picture/ });
+    const file = new File(["picture"], "picture.png", { type: "image/png" });
+    const transfer = { types: ["Files"], files: [file], dropEffect: "" };
+    fireEvent.dragOver(spot, { dataTransfer: transfer });
+    expect(view.getByText("Drop to add")).toBeTruthy();
+    fireEvent.dragLeave(spot, { dataTransfer: transfer });
+    expect(view.getByText("or drop one here")).toBeTruthy();
+    fireEvent.drop(spot, { dataTransfer: transfer });
+    expect(start).toHaveBeenCalledOnce();
+    act(() => start.mock.calls[0]![0].onStored({ fileId: "one", width: 1, height: 1 }));
+    expect(getDataPageAttribute(editor.state, "header")[part]).toEqual({ picture: { fileId: "one" }, alt: "" });
+    act(() => { editor.commands.undo(); });
+    expect(getDataPageAttribute(editor.state, "header")[part]).toEqual({ picture: null, alt: "" });
+    const restored = view.getByRole("button", { name: /Choose a picture/ });
+    restored.focus();
+    fireEvent.paste(restored, { clipboardData: { files: [file], getData: () => "" } });
+    expect(start).toHaveBeenCalledTimes(2);
   },
 );
+
+it.each(["cover", "logo"] as const)("leaves text paste alone on %s", (part) => {
+  const { start, view } = createHeaderPicturesFixture({ header: { title: "Title", [part]: { picture: null, alt: "" } } });
+  const spot = view.getByRole("button", { name: /Choose a picture/ });
+  const file = new File(["x"], "x.png", { type: "image/png" });
+  spot.focus();
+  for (const files of [[], [file]]) {
+    const event = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clipboardData", { value: { files, getData: (type: string) => type === "text/html" ? "<p>Text</p>" : "Text" } });
+    fireEvent(spot, event);
+    expect(event.defaultPrevented).toBe(false);
+  }
+  expect(start).not.toHaveBeenCalled();
+});
+
+it.each(["cover", "logo"] as const)("uses only the first dropped file on %s", (part) => {
+  const { start, view } = createHeaderPicturesFixture({ header: { title: "Title", [part]: { picture: null, alt: "" } } });
+  const files = [new File(["1"], "1.png"), new File(["2"], "2.png")];
+  fireEvent.drop(view.getByRole("button", { name: /Choose a picture/ }), { dataTransfer: { types: ["Files"], files } });
+  expect(start).toHaveBeenCalledOnce();
+  expect(start.mock.calls[0]![0].file).toBe(files[0]);
+});
+
+it.each(["cover", "logo"] as const)("refuses a drop on a stale %s", (part) => {
+  const { session, start, view } = createHeaderPicturesFixture({ header: { title: "Title", [part]: { picture: null, alt: "" } } });
+  session.saving = { ...session.saving, getSnapshot: () => ({ status: "stale" }) } as typeof session.saving;
+  const transfer = { types: ["Files"], files: [new File(["x"], "x.png")], dropEffect: "" };
+  const spot = view.getByRole("button", { name: /Choose a picture/ });
+  const event = createEvent.dragOver(spot, { dataTransfer: transfer });
+  fireEvent(spot, event);
+  expect(event.dataTransfer?.dropEffect).toBe("none");
+  fireEvent.drop(spot, { dataTransfer: transfer });
+  expect(start).not.toHaveBeenCalled();
+});
+
+
+it.each(["cover", "logo"] as const)("keeps the %s description through paste and undo", (part) => {
+  const { editor, start, view } = createHeaderPicturesFixture({ header: { title: "Title", [part]: { picture: null, alt: "" } } });
+  const description = view.getByRole("textbox", { name: "Describe this picture" });
+  fireEvent.change(description, { target: { value: "A view" } });
+  fireEvent.blur(description);
+  const spot = view.getByRole("button", { name: /Choose a picture/ });
+  spot.focus();
+  fireEvent.paste(spot, { clipboardData: { files: [new File(["x"], "x.png")], getData: () => "" } });
+  expect(start).toHaveBeenCalledOnce();
+  act(() => start.mock.calls[0]![0].onStored({ fileId: "one", width: 1, height: 1 }));
+  expect(getDataPageAttribute(editor.state, "header")[part]).toEqual({ picture: { fileId: "one" }, alt: "A view" });
+  act(() => { editor.commands.undo(); });
+  expect(getDataPageAttribute(editor.state, "header")[part]).toEqual({ picture: null, alt: "A view" });
+});
+
+it.each(["cover", "logo"] as const)("blocks %s drops after a refused save", (part) => {
+  const { session, start, view } = createHeaderPicturesFixture({ header: { title: "Title", [part]: { picture: null, alt: "" } } });
+  session.saving = { ...session.saving, getSnapshot: () => ({ status: "refused" }) } as typeof session.saving;
+  const spot = view.getByRole("button", { name: /Choose a picture/ });
+  const transfer = { types: ["Files"], files: [new File(["x"], "x.png")] };
+  const event = createEvent.dragOver(spot, { dataTransfer: transfer });
+  fireEvent(spot, event);
+  expect(event.dataTransfer?.dropEffect).toBe("none");
+  fireEvent.drop(spot, { dataTransfer: transfer });
+  expect(start).not.toHaveBeenCalled();
+});
+
+it.each(["cover", "logo"] as const)("blocks a second file while %s is uploading", (part) => {
+  const { storage, start, view } = createHeaderPicturesFixture({ header: { title: "Title", [part]: { picture: null, alt: "" } } });
+  vi.spyOn(storage.uploads, "get").mockReturnValue({ status: "working", previewAddress: "blob:preview" });
+  const spot = view.getByRole("button", { name: /Choose a picture/ });
+  const transfer = { types: ["Files"], files: [new File(["x"], "x.png")] };
+  const event = createEvent.dragOver(spot, { dataTransfer: transfer });
+  fireEvent(spot, event);
+  expect(event.dataTransfer?.dropEffect).toBe("none");
+  fireEvent.drop(spot, { dataTransfer: transfer });
+  expect(start).not.toHaveBeenCalled();
+});
+
+it.each(["cover", "logo"] as const)("does not make a stored %s a drop target", (part) => {
+  const { start, view } = createHeaderPicturesFixture({ header: { title: "Title", [part]: { picture: { fileId: "old" }, alt: "A view" } } });
+  const target = view.container.querySelector("[data-header-stored-picture]")!;
+  fireEvent.drop(target, { dataTransfer: { types: ["Files"], files: [new File(["x"], "x.png")] } });
+  expect(start).not.toHaveBeenCalled();
+  expect(view.queryByText("or drop one here")).toBeNull();
+});
+
+it.each(["cover", "logo"] as const)("blocks %s drops outside a workspace", (part) => {
+  const { start, view } = createHeaderPicturesFixture({ header: { title: "Title", [part]: { picture: null, alt: "" } }, withoutWorkspace: true });
+  const spot = view.getByRole("button", { name: /Choose a picture/ });
+  expect(view.getByText("Pictures can be added once the page is saved in a workspace.")).toBeTruthy();
+  const transfer = { types: ["Files"], files: [new File(["x"], "x.png")] };
+  const event = createEvent.dragOver(spot, { dataTransfer: transfer });
+  fireEvent(spot, event);
+  expect(event.dataTransfer?.dropEffect).toBe("none");
+  fireEvent.drop(spot, { dataTransfer: transfer });
+  expect(start).not.toHaveBeenCalled();
+});
+
+it.each(["cover", "logo"] as const)("blocks %s drops in the desktop app", (part) => {
+  document.documentElement.dataset.avaPlatform = "desktop";
+  try {
+    const { start, view } = createHeaderPicturesFixture({ header: { title: "Title", [part]: { picture: null, alt: "" } } });
+    const spot = view.getByRole("button", { name: /Choose a picture/ });
+    expect(view.getByText("Add pictures in your browser. They show up here as descriptions.")).toBeTruthy();
+    const transfer = { types: ["Files"], files: [new File(["x"], "x.png")] };
+    const event = createEvent.dragOver(spot, { dataTransfer: transfer });
+    fireEvent(spot, event);
+    expect(event.dataTransfer?.dropEffect).toBe("none");
+    fireEvent.drop(spot, { dataTransfer: transfer });
+    expect(start).not.toHaveBeenCalled();
+  } finally { delete document.documentElement.dataset.avaPlatform; }
+});
+
+
+it.each(["cover", "logo"] as const)("shows a validation error for a PDF dropped on %s", async (part) => {
+  const { editor, start, storage, view } = createHeaderPicturesFixture({ header: { title: "Title", [part]: { picture: null, alt: "" } } });
+  start.mockRestore();
+  const session = vi.spyOn(AuthClient, "getCurrentSession").mockResolvedValue({ user: { id: "account" } } as Awaited<ReturnType<typeof AuthClient.getCurrentSession>>);
+  try {
+    fireEvent.drop(view.getByRole("button", { name: /Choose a picture/ }), { dataTransfer: { types: ["Files"], files: [new File(["%PDF"], "document.pdf", { type: "application/pdf" })] } });
+    await waitFor(() => expect(view.getByText("Use a PNG, JPEG or WebP picture")).toBeTruthy());
+    await storage.uploads.waitUntilIdle();
+    expect(getDataPageAttribute(editor.state, "header")[part]).toEqual({ picture: null, alt: "" });
+  } finally { session.mockRestore(); }
+});
