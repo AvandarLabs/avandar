@@ -248,9 +248,11 @@ has.
 - **Wake failure.** When `jobs/wake` answers 503, the browser cancels the run
   and reads the job to confirm it. A run whose cancellation is not confirmed,
   and one whose wake failed any other way, counts as started.
-- **Consent.** The settings save records who first agreed. Each run the server
-  accepts from this flow also writes one `find_locations` entry to the browser
-  consent log, which the workspace privacy log shows as "Finding locations".
+- **Consent.** The settings save records who first agreed. A run whose
+  acceptance the browser confirmed also writes one `find_locations` entry to
+  the browser consent log, which the workspace privacy log shows as "Finding
+  locations". A run the server accepted but whose reply was lost has no entry,
+  and neither does one whose entry could not be written.
 - **Refresh.** Saving the settings refreshes the dataset's views. The dataset
   page remembers a run started from its menu, per person and for the life of
   the tab, and renders `FindLocationsRunWatcher`, which calls
