@@ -15,6 +15,7 @@ import { followUnfinishedJobs } from "@/lib/jobs/followUnfinishedJobs";
 import { isJobTicketCurrent } from "@/lib/jobs/isJobTicketCurrent";
 import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
+import { WatchedBackgroundJobsStoreScopeHelpers } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStoreScopeHelpers";
 import { invalidateLocatedDatasetQueries } from "@/views/DataManagerApp/FindLocationsModal/invalidateLocatedDatasetQueries/invalidateLocatedDatasetQueries";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
@@ -74,6 +75,7 @@ type JobServiceName =
   | "wake"
   | "cancelRun"
   | "isRunCancelled"
+  | "isOwnerCurrent"
   | "refreshRunningJobs";
 
 function _createAccessEndedError(): Error {
@@ -328,6 +330,13 @@ function _createJobCalls(
     isRunCancelled: async ({ jobId, signal }) => {
       const job = await forJobSession(ticket, signal).getById({ jobId });
       return job?.status === "cancelled";
+    },
+    isOwnerCurrent: () => {
+      // Not the ticket itself: it also ends when the same person's
+      // connection is only suspended.
+      return WatchedBackgroundJobsStoreScopeHelpers.isScopeAllowedByLiveSession(
+        ticket.scope,
+      );
     },
     refreshRunningJobs: ({ signal }) => {
       return _refreshRunningJobs({ ticket, signal });

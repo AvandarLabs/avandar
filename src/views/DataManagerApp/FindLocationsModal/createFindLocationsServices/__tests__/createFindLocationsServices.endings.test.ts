@@ -335,3 +335,53 @@ describe("access that ends while the session's ticket stays current", () => {
     },
   );
 });
+
+describe("isOwnerCurrent", () => {
+  it.each([
+    {
+      label: "the window closed",
+      change: ({ closeWindow }: TestWindow) => {
+        closeWindow();
+      },
+    },
+    {
+      label: "the connection to the server is suspended",
+      change: ({ ticket }: TestWindow) => {
+        JobSession.suspend(ticket);
+      },
+    },
+  ])("is true after $label", async ({ change }) => {
+    const testWindow = await openTestWindow();
+
+    change(testWindow);
+
+    expect(testWindow.services.isOwnerCurrent()).toBe(true);
+  });
+
+  it.each([
+    {
+      label: "another person signed in",
+      change: () => {
+        JobSession.observe("SIGNED_IN", OTHER_USER_ID);
+      },
+    },
+    {
+      label: "the person signed out",
+      change: () => {
+        JobSession.observe("SIGNED_OUT", undefined);
+      },
+    },
+    {
+      label: "a new sign-in began",
+      change: () => {
+        JobSession.beginTransition();
+      },
+    },
+  ])("is false after $label", async ({ change }) => {
+    const { services } = await openTestWindow();
+
+    change();
+
+    expect(services.isOwnerCurrent()).toBe(false);
+  });
+});

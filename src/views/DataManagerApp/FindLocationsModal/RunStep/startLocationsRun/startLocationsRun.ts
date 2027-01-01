@@ -1,8 +1,9 @@
 import { JobWakeError } from "$/ServerApiClient";
 import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
-import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import { Logger } from "@/utils/Logger";
 import { getRunFailureFromError } from "@/views/DataManagerApp/FindLocationsModal/RunStep/getRunFailureFromError/getRunFailureFromError";
+import { refreshRunningJobs } from "@/views/DataManagerApp/FindLocationsModal/RunStep/refreshRunningJobs";
+import { runWithLimit } from "@/views/DataManagerApp/FindLocationsModal/RunStep/runWithLimit";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { StartGeocodeDatasetOptions } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
@@ -27,10 +28,6 @@ type AcceptedRun = {
 
 const SERVER_NOT_SET_UP_STATUS = 503;
 
-// As long as the client allows a web start or cancel, including its session
-// checks.
-const WAIT_LIMIT_MS = 45_000;
-
 /** The pending or started run of each agreement made in this tab. */
 const runOutcomesByAgreement = new Map<string, Promise<RunStartOutcome>>();
 
@@ -42,29 +39,6 @@ function _makeAgreementKey(options: Readonly<RunStartOptions>): string {
   const { userId, datasetId, expectedBinding } = options;
   const { id, updatedAt } = expectedBinding;
   return JSON.stringify([userId, datasetId, id, updatedAt]);
-}
-
-/**
- * Waits up to 45 seconds for `operation`, then rejects and aborts its signal
- * so a request that was not sent yet is never sent late.
- */
-async function _runWithLimit<Result>(
-  operation: (signal: AbortSignal) => Promise<Result>,
-): Promise<Result> {
-  const limit = new AbortController();
-  const timer = setTimeout(() => {
-    limit.abort();
-  }, WAIT_LIMIT_MS);
-  try {
-    return await runUntilAborted({
-      signal: limit.signal,
-      operation: () => {
-        return operation(limit.signal);
-      },
-    });
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 /** Sends the agreed run, then logs the consent for the run it started. */
@@ -97,7 +71,7 @@ async function _cancelAndConfirm(
     // A lost reply can follow a cancel that worked, so read the run anyway.
   }
   try {
-    return await _runWithLimit((signal) => {
+    return await runWithLimit((signal) => {
       return services.isRunCancelled({ jobId, signal });
     });
   } catch {
@@ -110,7 +84,7 @@ async function _wakeServer(
 ): Promise<RunStartOutcome> {
   const { services, jobId } = options;
   try {
-    await _runWithLimit((signal) => {
+    await runWithLimit((signal) => {
       return services.wake({ signal });
     });
   } catch (error) {
@@ -126,20 +100,6 @@ async function _wakeServer(
   return { kind: "started", jobId };
 }
 
-/** Refreshes the running jobs and reports whether that worked. */
-async function _refreshRunningJobs(
-  services: FindLocationsServices,
-): Promise<boolean> {
-  try {
-    await _runWithLimit((signal) => {
-      return services.refreshRunningJobs({ signal });
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 async function _runOnce(
   options: Readonly<RunStartOptions>,
 ): Promise<RunStartOutcome> {
@@ -153,7 +113,7 @@ async function _runOnce(
     );
     const outcome = await _wakeServer({ services, jobId });
     if (outcome.kind === "started") {
-      void _refreshRunningJobs(services);
+      void refreshRunningJobs(services);
     }
     return outcome;
   } catch (error) {
@@ -164,7 +124,7 @@ async function _runOnce(
     Logger.warn("Could not confirm whether finding locations started");
     // The server may have accepted the run. Show it before the person can
     // press again.
-    const didRefreshRunningJobs = await _refreshRunningJobs(services);
+    const didRefreshRunningJobs = await refreshRunningJobs(services);
     return {
       kind: "failed",
       failure: { kind: "unknown", didRefreshRunningJobs },

@@ -137,6 +137,13 @@ export type FindLocationsServices = {
     jobId: BackgroundJob.Id;
     signal: AbortSignal;
   }) => Promise<boolean>;
+
+  /**
+   * Whether the person who opened the window is still the one signed in,
+   * even after the window closed. Check it before reporting a run that took
+   * a while to start, so nobody is shown another person's run.
+   */
+  isOwnerCurrent: () => boolean;
   recordConsent: (options: {
     workspaceId: Workspace.Id;
     userId: string;

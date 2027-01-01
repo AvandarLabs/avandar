@@ -4,6 +4,7 @@ import { createExpectedGeocodeBinding } from "@/clients/jobs/BackgroundJobClient
 import { Logger } from "@/utils/Logger";
 import { getSaveErrorHintFromError } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/getSaveErrorHintFromError";
 import { useFindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
+import { hasAgreedColumns } from "@/views/DataManagerApp/FindLocationsModal/hasAgreedColumns";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type {
@@ -73,24 +74,11 @@ type AgreementOptions = {
  * can still read it and that it still has every address column.
  */
 async function _reloadDataset(
-  options: Readonly<{ datasetId: Dataset.Id; agreed: AgreedRunSummary }>,
+  agreed: Readonly<AgreedRunSummary>,
 ): Promise<Outcome> {
-  const { agreed, datasetId } = options;
-  const { services } = agreed;
   try {
-    await services.refreshLocatedDataset();
-    const columns = await services.getDatasetColumns({ datasetId });
-    const columnIds = new Set(
-      columns.map((column) => {
-        return column.id;
-      }),
-    );
-    const hasEveryColumn = agreed.expectedBinding.addressColumnIds.every(
-      (columnId) => {
-        return columnIds.has(columnId);
-      },
-    );
-    return hasEveryColumn
+    await agreed.services.refreshLocatedDataset();
+    return (await hasAgreedColumns(agreed))
       ? { kind: "agreed", summary: agreed }
       : { kind: "failed", failure: { kind: "columnRemoved" } };
   } catch {
@@ -138,10 +126,7 @@ async function _saveAndReload(
 ): Promise<Outcome> {
   const outcome = await _saveSettings(options);
   return outcome.kind === "agreed"
-    ? _reloadDataset({
-        datasetId: options.datasetId,
-        agreed: outcome.summary,
-      })
+    ? _reloadDataset(outcome.summary)
     : outcome;
 }
 
@@ -284,7 +269,7 @@ export function useAgreeAndPreview(
           services,
           agreedSummary: agreed,
           work: () => {
-            return _reloadDataset({ datasetId, agreed });
+            return _reloadDataset(agreed);
           },
         });
       }

@@ -419,6 +419,9 @@ function _createFakeWriteServices(): Omit<FindLocationsServices, FakeReadService
       return undefined;
     }),
     isRunCancelled: vi.fn(async () => true),
+    isOwnerCurrent: vi.fn(() => {
+      return true;
+    }),
     recordConsent: vi.fn(async () => {
       return undefined;
     }),
