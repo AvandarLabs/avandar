@@ -322,7 +322,9 @@ it("keeps a badge through focus rescans until its account's scan is invalidated"
     [page.id, DataPageDocument.toJson(DataPageDocument.makeEmpty())],
   ]);
   mock.local.mockClear().mockResolvedValue(cached);
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   const queryKey = LocalDraftCache.queryKey(workspaceId, userId);
   const wrapper = ({ children }: { children: ReactNode }) => {
     return (

@@ -241,49 +241,47 @@ it.each([
     exists: [{ data_page_id: DATA_PAGE_ID }],
     status: 403,
   },
-])("does not list a draft as available offline with $label", async ({
-  exists,
-  account,
-  date,
-  status,
-}) => {
-  const documentKey = new URL(EXISTS_URL);
-  documentKey.searchParams.set("select", ENRICHED);
-  const existenceKey = new URL(EXISTS_URL);
-  if (account) {
-    existenceKey.searchParams.set("__avandar_draft_account", account);
-  }
-  const entries = new Map([
-    [
-      documentKey.href,
-      new Response(JSON.stringify({ document: {}, revision: 1 })),
-    ],
-  ]);
-  if (exists !== undefined) {
-    entries.set(
-      existenceKey.href,
-      new Response(JSON.stringify(exists), {
-        status,
-        headers: date ? { Date: date } : {},
-      }),
-    );
-  }
-  vi.stubGlobal("caches", {
-    has: async () => {
-      return true;
-    },
-    open: async () => ({
-      keys: async () => {
-        return Array.from(entries.keys(), (key) => {
-          return new Request(key);
-        });
+])(
+  "does not list a draft as available offline with $label",
+  async ({ exists, account, date, status }) => {
+    const documentKey = new URL(EXISTS_URL);
+    documentKey.searchParams.set("select", ENRICHED);
+    const existenceKey = new URL(EXISTS_URL);
+    if (account) {
+      existenceKey.searchParams.set("__avandar_draft_account", account);
+    }
+    const entries = new Map([
+      [
+        documentKey.href,
+        new Response(JSON.stringify({ document: {}, revision: 1 })),
+      ],
+    ]);
+    if (exists !== undefined) {
+      entries.set(
+        existenceKey.href,
+        new Response(JSON.stringify(exists), {
+          status,
+          headers: date ? { Date: date } : {},
+        }),
+      );
+    }
+    vi.stubGlobal("caches", {
+      has: async () => {
+        return true;
       },
-      match: async (entry: Request) => {
-        return entries.get(entry.url);
+      open: async () => {
+        return {
+          keys: async () => {
+            return Array.from(entries.keys(), (key) => {
+              return new Request(key);
+            });
+          },
+          match: async (entry: Request) => {
+            return entries.get(entry.url);
+          },
+        };
       },
-    }),
-  });
-  expect(await createTestClient().client.getLocalDrafts()).toEqual(
-    new Map(),
-  );
-});
+    });
+    expect(await createTestClient().client.getLocalDrafts()).toEqual(new Map());
+  },
+);

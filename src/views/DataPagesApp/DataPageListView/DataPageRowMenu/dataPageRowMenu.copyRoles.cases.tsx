@@ -76,7 +76,9 @@ it("hides Copy through a workspace role downgrade on reopening", async () => {
     userId: ACCOUNT,
   });
   await waitFor(() => {
-    return expect(client.getQueryData(roleKey)).toEqual(makeDataPageRoles(false));
+    return expect(client.getQueryData(roleKey)).toEqual(
+      makeDataPageRoles(false),
+    );
   });
   refreshRows([OWN_ROW]);
   expect(

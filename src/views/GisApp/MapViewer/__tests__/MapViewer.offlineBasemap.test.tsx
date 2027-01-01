@@ -208,36 +208,39 @@ describe("MapViewer offline basemaps", () => {
       url: "https://tiles.example/{z}/{x}/{y}.png",
       attribution: "Clinic Tile Service",
     },
-  ])("keeps the authored $type basemap for a legacy block offline", (basemap) => {
-    const map = createTestViewerMap([]);
-    useGetMapByIdMock.mockReturnValue([
-      { ...map, config: { ...map.config, basemap } },
-      false,
-    ]);
-    const connection = vi
-      .spyOn(window.navigator, "onLine", "get")
-      .mockReturnValue(true);
-    try {
-      const { unmount } = _renderLegacyMapBlock();
-      expect(useMapCanvasSpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({ basemap }),
-      );
-      act(() => {
-        connection.mockReturnValue(false);
-        window.dispatchEvent(new Event("offline"));
-      });
-      expect(useMapCanvasSpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({ basemap }),
-      );
-      unmount();
-      _renderLegacyMapBlock();
-      expect(useMapCanvasSpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({ basemap }),
-      );
-    } finally {
-      connection.mockRestore();
-    }
-  });
+  ])(
+    "keeps the authored $type basemap for a legacy block offline",
+    (basemap) => {
+      const map = createTestViewerMap([]);
+      useGetMapByIdMock.mockReturnValue([
+        { ...map, config: { ...map.config, basemap } },
+        false,
+      ]);
+      const connection = vi
+        .spyOn(window.navigator, "onLine", "get")
+        .mockReturnValue(true);
+      try {
+        const { unmount } = _renderLegacyMapBlock();
+        expect(useMapCanvasSpy).toHaveBeenLastCalledWith(
+          expect.objectContaining({ basemap }),
+        );
+        act(() => {
+          connection.mockReturnValue(false);
+          window.dispatchEvent(new Event("offline"));
+        });
+        expect(useMapCanvasSpy).toHaveBeenLastCalledWith(
+          expect.objectContaining({ basemap }),
+        );
+        unmount();
+        _renderLegacyMapBlock();
+        expect(useMapCanvasSpy).toHaveBeenLastCalledWith(
+          expect.objectContaining({ basemap }),
+        );
+      } finally {
+        connection.mockRestore();
+      }
+    },
+  );
 
   it("keeps an author's background color in a map with no basemap", () => {
     const map = createTestViewerMap([]);

@@ -33,6 +33,21 @@ type DraftEntry = {
 
 type DraftCacheEntry = DraftEntry | { id: DataPage.Id; hasDraft: true };
 
+function _readDraftDocument({
+  row,
+  minimumRevision,
+}: Readonly<{ row: unknown; minimumRevision: number }>): DraftEntry["draft"] {
+  return row &&
+    typeof row === "object" &&
+    "document" in row &&
+    row.document != null &&
+    "revision" in row &&
+    typeof row.revision === "number" &&
+    row.revision >= minimumRevision
+    ? { document: row.document, revision: row.revision }
+    : undefined;
+}
+
 async function _readCachedDraft({
   cache,
   key,
@@ -72,16 +87,7 @@ async function _readCachedDraft({
     accountId,
     dataPageId,
   });
-  const draft =
-    row &&
-    typeof row === "object" &&
-    "document" in row &&
-    row.document != null &&
-    "revision" in row &&
-    typeof row.revision === "number" &&
-    row.revision >= minimumRevision
-      ? { document: row.document, revision: row.revision }
-      : undefined;
+  const draft = _readDraftDocument({ row, minimumRevision });
   return { id: dataPageId, preferred, draft };
 }
 
@@ -109,7 +115,9 @@ function _selectLocalDrafts(
   const drafts = valid
     .filter((entry) => {
       return (
-        entry.draft && existingDraftIds.has(entry.id) && !unavailable.has(entry.id)
+        entry.draft &&
+        existingDraftIds.has(entry.id) &&
+        !unavailable.has(entry.id)
       );
     })
     .sort((a, b) => {

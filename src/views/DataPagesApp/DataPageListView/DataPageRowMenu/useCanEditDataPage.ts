@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { createServerApiClient } from "$/ServerApiClient/createServerApiClient";
 import { Permissions } from "$/models/Permissions/Permissions";
+import { createServerApiClient } from "$/ServerApiClient/createServerApiClient";
 import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
 import { UserClient } from "@/clients/UserClient";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
@@ -39,6 +39,30 @@ function useCanCreate(active: boolean): boolean {
   });
 }
 
+async function _readPermissions(
+  dataPageId: DataPageRow["dataPage"]["id"],
+): Promise<Permissions> {
+  try {
+    const [canEdit, hasDraftGrant] = await Promise.all([
+      UserClient.canAccessResource({
+        resourceId: dataPageId,
+        resourceType: "data_page",
+        minRole: "editor",
+      }),
+      createServerApiClient().rpc<boolean>(
+        "data_pages__auth_user_has_draft_grant",
+        { p_data_page_id: dataPageId },
+      ),
+    ]);
+    return { canEdit, canCopy: canEdit && hasDraftGrant === true };
+  } catch (error) {
+    Logger.error(error, {
+      devMsg: "Could not check the page's permissions",
+    });
+    throw error;
+  }
+}
+
 /** Gives DataPageRowMenu the edit and copy permissions for an open row menu. */
 export function useCanEditDataPage(
   options: Readonly<{ row: DataPageRow; isOpen: boolean }>,
@@ -47,7 +71,10 @@ export function useCanEditDataPage(
   const accountId = useCurrentUser()?.id;
   const isOnline = useIsOnline();
   const canCreate = useCanCreate(isOpen && isOnline);
-  const { dataPage: { id: dataPageId }, isKnownToBeEditable: known } = row;
+  const {
+    dataPage: { id: dataPageId },
+    isKnownToBeEditable: known,
+  } = row;
   const permission = useQuery({
     queryKey: ["data-page-row-permissions", dataPageId, accountId],
     enabled: isOpen && isOnline && !known && accountId !== undefined,
@@ -56,26 +83,8 @@ export function useCanEditDataPage(
     retry: false,
     networkMode: "always",
     meta: { persist: false },
-    queryFn: async (): Promise<Permissions> => {
-      try {
-        const [canEdit, hasDraftGrant] = await Promise.all([
-          UserClient.canAccessResource({
-            resourceId: dataPageId,
-            resourceType: "data_page",
-            minRole: "editor",
-          }),
-          createServerApiClient().rpc<boolean>(
-            "data_pages__auth_user_has_draft_grant",
-            { p_data_page_id: dataPageId },
-          ),
-        ]);
-        return { canEdit, canCopy: canEdit && hasDraftGrant === true };
-      } catch (error) {
-        Logger.error(error, {
-          devMsg: "Could not check the page's permissions",
-        });
-        throw error;
-      }
+    queryFn: (): Promise<Permissions> => {
+      return _readPermissions(dataPageId);
     },
   });
 

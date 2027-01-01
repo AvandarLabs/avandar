@@ -2,8 +2,8 @@ import { DirectionProvider } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, vi } from "vitest";
-import * as serverApi from "$/ServerApiClient/createServerApiClient";
 import { Permissions } from "$/models/Permissions/Permissions";
+import * as serverApi from "$/ServerApiClient/createServerApiClient";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import * as pageTypeClient from "@/clients/dataPages/changeDataPageType/changeDataPageType";
@@ -143,9 +143,10 @@ vi.mock("@/hooks/users/useCurrentUser", () => {
 vi.mock(
   "@/clients/permissions/PermissionsClientOperations",
   async (original) => {
-    const operations = await original<
-      typeof import("@/clients/permissions/PermissionsClientOperations")
-    >();
+    const operations =
+      await original<
+        typeof import("@/clients/permissions/PermissionsClientOperations")
+      >();
     return { ...operations, getMemberAppRoles: mocks.getMemberRoles };
   },
 );
@@ -236,6 +237,20 @@ function _makeTable({
   );
 }
 
+function _makeListQueryClient(): QueryClient {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 6 * 60_000 } },
+  });
+  client.setQueryData(
+    PermissionsClient.QueryKeys.getMemberAppRoles({
+      workspaceId: WORKSPACE,
+      userId: mocks.accountId as User.Id,
+    }),
+    makeDataPageRoles(mocks.canCreateDataPage),
+  );
+  return client;
+}
+
 /** Renders the table and exposes its primary row menu. */
 export function renderList({
   rows = [OWN_ROW],
@@ -250,16 +265,7 @@ export function renderList({
   trigger: HTMLElement;
   refreshRows: (pages: DataPageRow[]) => void;
 } {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: 6 * 60_000 } },
-  });
-  client.setQueryData(
-    PermissionsClient.QueryKeys.getMemberAppRoles({
-      workspaceId: WORKSPACE,
-      userId: mocks.accountId as User.Id,
-    }),
-    makeDataPageRoles(mocks.canCreateDataPage),
-  );
+  const client = _makeListQueryClient();
   const makeTable = (pages: DataPageRow[]): ReactElement => {
     return _makeTable({ pages, search });
   };

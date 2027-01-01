@@ -38,7 +38,8 @@ export function DataPageRowMenuDropdown(props: Readonly<Props>): ReactNode {
         workspaceSlug={workspaceSlug}
         dataPageId={row.dataPage.id}
       />
-      {platform === "web" && (canCopy || (props.canCreate && actionsDisabled)) ? (
+      {platform === "web" &&
+      (canCopy || (props.canCreate && actionsDisabled)) ? (
         <Menu.Item
           disabled={actionsDisabled}
           leftSection={loader}
