@@ -68,6 +68,11 @@ pub(super) struct Sniffed {
 }
 
 impl Sniffed {
+    pub(super) fn names(&self) -> Vec<String> {
+        let names = self.columns.iter().map(|column| column.name.clone());
+        names.collect()
+    }
+
     pub(super) const fn num_columns(&self) -> u64 {
         self.columns.len() as u64
     }

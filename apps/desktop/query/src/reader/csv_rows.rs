@@ -16,7 +16,7 @@ use super::csv_dialect::QUOTE;
 const PIECE_BYTES: u64 = if cfg!(test) { 7 } else { 64 * 1024 };
 
 /// How much text a row can have, as in the engine, and how many cells.
-const MOST_ROW_BYTES: usize = 2_000_000;
+pub(super) const MOST_ROW_BYTES: usize = 2_000_000;
 
 const BYTE_ORDER_MARK: &[u8] = "\u{feff}".as_bytes();
 
@@ -86,7 +86,7 @@ enum Place {
     OneSpace,
     /// In a cell without quotes around it.
     Plain,
-    /// After the first bytes of a delimiter that has more.
+    /// After the first bytes of a delimiter that has more. They are not text yet.
     Delimiter {
         num_bytes: usize,
         is_after_quote: bool,
@@ -118,6 +118,8 @@ pub(super) struct Row {
     /// Whether the row has more text than a row can have. Its cells are not
     /// complete then.
     pub(super) is_too_long: bool,
+    /// Whether the row starts with [`NOTE`].
+    pub(super) is_note: bool,
 }
 
 /// Asks whether the import goes on, before each piece of the file.
@@ -146,6 +148,8 @@ pub(super) struct Rows<'a> {
     /// Whether the row has nothing but spaces so far.
     is_blank: bool,
     is_too_long: bool,
+    /// The first byte of the row, unless that is a line end.
+    first_byte: Option<u8>,
     /// The text of all cells of the row, and where each one ends.
     text: Vec<u8>,
     ends: Vec<usize>,
@@ -172,6 +176,7 @@ impl<'a> Rows<'a> {
             is_after_return: false,
             is_blank: true,
             is_too_long: false,
+            first_byte: None,
             text: Vec::new(),
             ends: Vec::new(),
         }
@@ -205,6 +210,7 @@ impl<'a> Rows<'a> {
             let end = self.offset;
             self.step();
             if !matches!(byte, b'\n' | b'\r') {
+                self.first_byte.get_or_insert(byte);
                 self.take(byte)?;
                 self.is_blank &= byte == b' ';
             } else if let Some(row) = self.take_line_end(byte, end)? {
@@ -301,6 +307,7 @@ impl<'a> Rows<'a> {
         self.row_line = self.line;
         self.is_blank = true;
         self.is_too_long = false;
+        self.first_byte = None;
         self.text.clear();
         self.ends.clear();
     }
@@ -391,6 +398,7 @@ impl<'a> Rows<'a> {
             },
             bytes: self.row_offset..end,
             is_too_long: self.is_too_long,
+            is_note: self.first_byte == Some(NOTE),
         }))
     }
 
@@ -423,26 +431,16 @@ impl<'a> Rows<'a> {
             self.place = self.place_after(byte)?;
             return Ok(());
         }
-        if is_after_quote {
-            self.check_dropped(before + 1 - num_bytes)?;
-        }
-        if num_bytes < self.marks.delimiter.len() {
-            if !is_after_quote {
-                self.push(byte);
-            }
-            self.place = Place::Delimiter {
+        self.give_back(before + 1 - num_bytes, is_after_quote)?;
+        self.place = if num_bytes < self.marks.delimiter.len() {
+            Place::Delimiter {
                 num_bytes,
                 is_after_quote,
-            };
-            return Ok(());
-        }
-        if !is_after_quote {
-            // Its first bytes were kept as text of the cell.
-            let length = self.text.len().saturating_sub(before);
-            self.text.truncate(length.max(self.cell_start()));
-        }
-        self.end_cell();
-        self.place = Place::CellStart;
+            }
+        } else {
+            self.end_cell();
+            Place::CellStart
+        };
         Ok(())
     }
 
@@ -489,8 +487,8 @@ impl<'a> Rows<'a> {
             is_after_quote,
         } = self.place
         {
+            self.give_back(num_bytes, is_after_quote)?;
             self.place = if is_after_quote {
-                self.check_dropped(num_bytes)?;
                 Place::ClosedSpaces
             } else if self.text[self.cell_start()..] == *b" " {
                 Place::OneSpace
@@ -501,15 +499,18 @@ impl<'a> Rows<'a> {
         Ok(())
     }
 
-    /// Checks the first bytes of a delimiter that did not go on after a closing
-    /// quote. Nothing but spaces can stand there.
-    fn check_dropped(&self, num_bytes: usize) -> Result<(), ImportError> {
-        let mut dropped = self.marks.delimiter[..num_bytes].iter();
-        if dropped.all(|byte| *byte == b' ') {
-            Ok(())
-        } else {
-            Err(self.broken_line())
+    /// Keeps the first bytes of a delimiter that did not go on as text of the
+    /// cell. After a closing quote they can only be spaces, which are dropped.
+    fn give_back(&mut self, num_bytes: usize, is_after_quote: bool) -> Result<(), ImportError> {
+        for index in 0..num_bytes {
+            let byte = self.marks.delimiter[index];
+            if !is_after_quote {
+                self.push(byte);
+            } else if byte != b' ' {
+                return Err(self.broken_line());
+            }
         }
+        Ok(())
     }
 
     const fn broken_line(&self) -> ImportError {
@@ -692,6 +693,10 @@ mod tests {
         for (row, is_too_long) in [
             (long.clone(), false),
             (format!("{long}x"), true),
+            // A delimiter is no text, but its first byte alone is.
+            (format!("{long}||"), false),
+            (format!("{long}||||"), false),
+            (format!("{long}|"), true),
             (format!("{long}||a|b||c"), true),
             (format!("\"{long}\n\"\"\"||\"a\""), true),
         ] {
@@ -813,6 +818,7 @@ mod tests {
                     lines: RowLines { first, last: line },
                     bytes: start as u64..text.len() as u64,
                     is_too_long: false,
+                    is_note: false,
                 });
                 last_end = if is_mixed {
                     random.one(&LINE_ENDS)

@@ -14,6 +14,7 @@ mod workbook;
 
 use std::{
     fs::{self, File},
+    io,
     path::{Path, PathBuf},
 };
 
@@ -238,6 +239,16 @@ fn group_rows(num_columns: u64) -> u64 {
     let rows = GROUP_CELLS / num_columns.max(1);
     // The engine handles this many rows at once.
     (rows - rows % LEAST_GROUP_ROWS).clamp(LEAST_GROUP_ROWS, MOST_GROUP_ROWS)
+}
+
+/// Says that the chosen file, or the copy of its text, was not read.
+fn unreadable(_: io::Error) -> ImportError {
+    ImportError::SourceUnreadable
+}
+
+/// Says that a file in the scratch folder was not written.
+fn unwritable(_: io::Error) -> ImportError {
+    QueryError::ScratchUnavailable.into()
 }
 
 /// Says why the engine did not keep a row in a temporary table.

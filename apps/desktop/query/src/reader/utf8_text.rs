@@ -10,10 +10,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use avandar_query::{ImportError, QueryError};
+use avandar_query::ImportError;
 use encoding_rs::{DecoderResult, Encoding, UTF_8, UTF_16BE, UTF_16LE};
 
-use super::Reader;
+use super::{Reader, unreadable, unwritable};
 
 /// The name of the UTF-8 copy in the scratch folder.
 const DECODED_FILE: &str = "decoded.csv";
@@ -128,12 +128,4 @@ fn decode(
             return Ok(length);
         }
     }
-}
-
-fn unreadable(_: io::Error) -> ImportError {
-    ImportError::SourceUnreadable
-}
-
-fn unwritable(_: io::Error) -> ImportError {
-    QueryError::ScratchUnavailable.into()
 }

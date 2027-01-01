@@ -8,13 +8,13 @@
 use std::{
     collections::HashSet,
     fs::{self, File},
-    io::{self, BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write},
+    io::{self, BufWriter, Read, Seek, SeekFrom, Write},
     ops::Range,
     path::Path,
 };
 
 use avandar_query::{
-    Column, CsvDetails, CsvDialect, CsvOptions, Details, ImportError, QueryError,
+    Column, CsvDetails, CsvDialect, CsvOptions, Details, ImportError,
     wire::{ImportAction, ImportTask, Imported, REJECTS_TABLE},
 };
 use duckdb::{ToSql, appender_params_from_iter, params};
@@ -25,10 +25,11 @@ use super::{
         SAMPLE_ROWS, Sniffed, dialect_from_options, has_zero_byte, is_known_type, merged,
         sniff_arguments,
     },
-    csv_rows::{Marks, NOTE, Row, RowLines, Rows},
+    csv_rows::{MOST_ROW_BYTES, Marks, Row, RowLines, Rows},
     csv_values::{Statements, TEXTS_TABLE},
     group_rows, not_kept,
     parquet::table_of,
+    unreadable, unwritable,
     utf8_text::Utf8Text,
 };
 use crate::engine::literal;
@@ -80,8 +81,13 @@ fn are_valid_columns(columns: &[Column]) -> bool {
 struct Detected {
     /// Counts the rows above the table, and not yet their lines.
     dialect: CsvDialect,
+    /// The names of the columns in the file, whatever the person chose.
+    names: Vec<String>,
     /// How many lines stand above these rows, when there are notes.
     num_note_lines: u32,
+    /// Whether the notes between these rows and the header do not count. The
+    /// engine did not get them.
+    skips_notes: bool,
 }
 
 struct CsvFile<'a> {
@@ -155,16 +161,19 @@ impl CsvFile<'_> {
             serde_json::from_str(&sniffed?).map_err(|_| ImportError::BrokenFile)?;
         self.reader.check_columns(sniffed.num_columns())?;
         Ok(Detected {
+            names: sniffed.names(),
             dialect: CsvDialect {
                 newline_delimiter: self.line_end_at(sample.first_row_end)?,
                 ..merged(self.options, sniffed)
             },
             num_note_lines: sample.num_note_lines,
+            skips_notes: leaves_out_notes && self.options.skip_rows.is_none(),
         })
     }
 
     /// Writes the first rows as they stand in the file, each with `\n` after it,
-    /// and without the lines that the person skips.
+    /// and without the lines that the person skips. Rows that are too long for
+    /// the engine are left out. It counts their quotes and delimiters too.
     fn write_sample(
         &self,
         chosen: &CsvDialect,
@@ -190,17 +199,14 @@ impl CsvFile<'_> {
             if number == 0 {
                 sample.first_row_end = row.bytes.end;
             }
-            if row.is_too_long {
+            let length = row.bytes.end - row.bytes.start;
+            let is_too_long = row.is_too_long || length >= MOST_ROW_BYTES as u64;
+            if is_too_long || (leaves_out_notes && row.is_note) {
                 continue;
             }
             text.seek(SeekFrom::Start(row.bytes.start))
                 .map_err(unreadable)?;
-            let length = row.bytes.end - row.bytes.start;
-            let mut row = BufReader::new(Read::by_ref(&mut text).take(length));
-            let start = row.fill_buf().map_err(unreadable)?;
-            if leaves_out_notes && start.first() == Some(&NOTE) {
-                continue;
-            }
+            let mut row = Read::by_ref(&mut text).take(length);
             // These bytes were read a moment ago, so a failure is about writing.
             io::copy(&mut row, &mut file).map_err(unwritable)?;
             file.write_all(b"\n").map_err(unwritable)?;
@@ -298,8 +304,13 @@ impl<'a> Table<'a> {
             rows.skip_lines(dialect.skip_rows)?;
         } else {
             rows.skip_lines(detected.num_note_lines)?;
-            for _ in 0..dialect.skip_rows {
-                rows.next()?;
+            let mut num_left = dialect.skip_rows;
+            while num_left > 0
+                && let Some(row) = rows.next()?
+            {
+                if !(detected.skips_notes && row.is_note) {
+                    num_left -= 1;
+                }
             }
         }
         let mut table = Self {
@@ -314,37 +325,37 @@ impl<'a> Table<'a> {
             rejects: Vec::new(),
         };
         if dialect.has_header {
-            table.read_header()?;
+            table.read_header(detected)?;
         }
         Ok(table)
     }
 
     /// Leaves out the header. Refuses the file when the engine found the names
     /// in another row, because it then looked at other rows than these.
-    fn read_header(&mut self) -> Result<(), ImportError> {
+    fn read_header(&mut self, detected: &Detected) -> Result<(), ImportError> {
+        let names = &detected.names;
         // What the engine makes of a file with nothing but empty lines.
-        let is_unnamed = matches!(self.columns, [column] if column.name == "column0");
+        let is_unnamed = names[..] == ["column0"];
         let header = loop {
             match self.rows.next()? {
                 Some(row) if row.bytes.is_empty() && !is_unnamed => {}
+                Some(row) if row.is_note && detected.skips_notes => {
+                    self.num_lines_above = self.rows.num_lines();
+                }
                 row => break row,
             }
         };
-        if !self.file.options.columns.is_empty() {
-            return Ok(());
-        }
-        let has_name = |(cell, column): (&[u8], &Column)| {
+        let has_name = |(cell, name): (&[u8], &String)| {
             let cell = String::from_utf8_lossy(cell);
             // The engine adds a number to a name that it has already.
-            let name = column.name.trim();
-            name.starts_with(match cell.trim() {
+            name.trim().starts_with(match cell.trim() {
                 "" => "column",
                 cell => cell,
             })
         };
         let is_header = header.is_some_and(|row| !row.is_too_long)
-            && self.rows.num_cells() == self.columns.len()
-            && self.rows.cells().zip(self.columns).all(has_name);
+            && self.rows.num_cells() == names.len()
+            && self.rows.cells().zip(names).all(has_name);
         if is_header {
             Ok(())
         } else if self.file.options.skip_rows.is_some() {
@@ -563,14 +574,6 @@ fn check_statements(
 /// Removing only the rows would not give the memory back.
 fn drop_texts(reader: &Reader<'_>) -> Result<(), Failure> {
     reader.execute(&format!("DROP TABLE temp.main.{TEXTS_TABLE}"))
-}
-
-fn unreadable(_: io::Error) -> ImportError {
-    ImportError::SourceUnreadable
-}
-
-fn unwritable(_: io::Error) -> ImportError {
-    QueryError::ScratchUnavailable.into()
 }
 
 fn message_of(error: &duckdb::Error) -> &str {

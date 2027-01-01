@@ -1,6 +1,8 @@
 //! Which rows and values of a CSV file arrive, and which ones are listed.
 //! A row is kept as the file has it, or it is in the list. Nothing in between.
 
+use avandar_query::Column;
+
 use super::{
     csv::{admit_csv, column, convert_csv, csv_details},
     samples::{cells, lines},
@@ -168,6 +170,42 @@ fn empty_lines_between_notes_above_the_table_are_left_out_too() {
     assert_eq!(csv_details(&staged).dialect.skip_rows, 4);
 }
 
+/// The engine does not get these notes, so it does not count them.
+#[test]
+fn notes_between_a_title_and_the_header_are_left_out_too() {
+    let importer = importer();
+    let rows = "1,a,5\n".repeat(30);
+    let columns = ["id", "name", "score"].map(|name| column(name, "VARCHAR"));
+    let options = |columns: &[Column], skip_rows| CsvOptions {
+        columns: columns.to_vec(),
+        skip_rows,
+        ..CsvOptions::default()
+    };
+    for (above, num_lines) in [
+        ("Survey of clinics\n# source: x\n", 2),
+        (
+            "# a, \"b\nSurvey of clinics\n# c, d\n\n# e\nReport\n# f\n\n",
+            8,
+        ),
+    ] {
+        let text = format!("{above}id,name,score\n{rows}# end\n");
+        let file = admit_csv(&importer, text);
+        for columns in [&[], columns.as_slice()] {
+            let staged = convert_csv(&importer, file, options(columns, None)).unwrap();
+
+            assert_eq!(staged.rows(), 30, "{above:?}");
+            assert_eq!(names(&staged), ["id", "name", "score"]);
+            assert_eq!(csv_details(&staged).dialect.skip_rows, num_lines);
+            let note = ["MISSING COLUMNS".to_owned(), "# end".to_owned()];
+            assert_eq!(listed(&staged), [note]);
+
+            // The first line that is left is then not the header.
+            let result = convert_csv(&importer, file, options(columns, Some(1)));
+            assert_eq!(result.err(), Some(ImportError::InvalidOptions), "{above:?}");
+        }
+    }
+}
+
 #[test]
 fn skipped_lines_can_hold_anything() {
     for (above, skip_rows) in [
@@ -313,6 +351,32 @@ fn what_was_read_is_counted_in_a_preview_too() {
     }
 }
 
+/// The engine refuses an expression with more than 1,000 levels.
+#[test]
+fn rounded_numbers_are_counted_in_a_table_with_many_columns() {
+    let importer = importer();
+    let names: Vec<_> = (0..1_000).map(|number| format!("n{number}")).collect();
+    let row = |cell| [cell; 1_000].join(",");
+    let text = format!(
+        "{}\n{}\n{}\n{}\n",
+        names.join(","),
+        row("1.5"),
+        row("12345678901234567"),
+        row("x")
+    );
+    let options = CsvOptions {
+        columns: names.iter().map(|name| column(name, "DOUBLE")).collect(),
+        ..CsvOptions::default()
+    };
+
+    let staged = convert_csv(&importer, admit_csv(&importer, text), options).unwrap();
+
+    let details = csv_details(&staged);
+    assert_eq!(staged.rows(), 2);
+    assert_eq!(details.rounded_numbers, 1_000);
+    assert_eq!(details.num_rejected_rows, 1);
+}
+
 /// The engine has no positive number for it.
 #[test]
 fn the_smallest_number_of_all_is_kept() {
@@ -353,6 +417,31 @@ fn a_row_that_is_too_long_is_listed_by_its_start() {
         assert_eq!(last, [r#"["1","a"]"#, r#"["3","c"]"#]);
         let start = format!("2,{}", "x".repeat(9_998));
         assert_eq!(listed, [["LINE SIZE OVER MAXIMUM".to_owned(), start]]);
+    }
+}
+
+/// The engine counts the quotes around and inside the cells of a row too, and
+/// detects nothing in a file with such a row.
+#[test]
+fn a_row_is_kept_when_only_its_quotes_make_it_too_long() {
+    for num_bytes in [1_999_999, 2_000_000, 2_000_001, 2_400_000] {
+        for num_before in [3, 20_500] {
+            let rows = "1,a\n".repeat(num_before);
+            let filler = "x".repeat(num_bytes - 1_500_004);
+            let quotes = "\"\"".repeat(750_000);
+            let row = format!("2,\"{filler}{quotes}\"");
+            assert_eq!(row.len(), num_bytes);
+
+            let text = format!("id,name\n{rows}{row}\n3,c\n");
+            let (last, listed) = last_rows(&text, CsvOptions::default(), 2);
+
+            let quotes = "\\\"".repeat(750_000);
+            let expected = format!(r#"["2","{filler}{quotes}"]"#);
+            // The texts are too long to print.
+            let is_kept = last == [expected, r#"["3","c"]"#.to_owned()];
+            assert!(is_kept, "{num_bytes} bytes after {num_before} rows");
+            assert!(listed.is_empty());
+        }
     }
 }
 

@@ -63,8 +63,9 @@ impl Statements {
                 misfits.join(", ")
             ),
             num_misfits: format!("SELECT count(*)::UBIGINT {from} WHERE NOT ({fits})"),
+            // A list, because the engine allows only so many `+` in a row.
             num_rounded: (!rounded.is_empty())
-                .then(|| format!("SELECT ({})::UBIGINT {from}", rounded.join(" + "))),
+                .then(|| format!("SELECT list_sum([{}])::UBIGINT {from}", rounded.join(", "))),
             fits,
         }
     }
