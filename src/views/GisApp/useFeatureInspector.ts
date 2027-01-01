@@ -1,4 +1,6 @@
+import { makeIdLookupMap } from "@avandar/utils";
 import { useCallback, useMemo, useState } from "react";
+import { match } from "ts-pattern";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { ClusterSelection } from "@/views/GisApp/MapCanvas/MapInstanceHelpers/MapInstanceHelpers";
 import type { Dispatch, SetStateAction } from "react";
@@ -60,16 +62,20 @@ const CLOSED_SELECTION: InspectorSelection = { type: "closed" };
 function _getSelectedFeature(
   selection: InspectorSelection,
 ): GeoJSON.Feature | undefined {
-  switch (selection.type) {
-    case "closed":
+  return match(selection)
+    .with({ type: "closed" }, () => {
       return undefined;
-    case "direct":
-      return selection.feature;
-    case "cluster":
-      return selection.detail;
-    case "points":
-      return selection.detail?.feature;
-  }
+    })
+    .with({ type: "direct" }, ({ feature }) => {
+      return feature;
+    })
+    .with({ type: "cluster" }, ({ detail }) => {
+      return detail;
+    })
+    .with({ type: "points" }, ({ detail }) => {
+      return detail?.feature;
+    })
+    .exhaustive();
 }
 
 /**
@@ -133,11 +139,7 @@ function usePointResults(
   const { layers, selection, setSelection } = options;
   const actions = usePointActions(setSelection);
   const layersById = useMemo(() => {
-    return new Map(
-      layers.map((layer) => {
-        return [layer.id, layer];
-      }),
-    );
+    return makeIdLookupMap(layers);
   }, [layers]);
   const closed = { pointResults: undefined, pointDetailLayer: undefined };
 

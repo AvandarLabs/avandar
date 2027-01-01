@@ -227,7 +227,7 @@ function _getPointsBeneath({
     })
     .map((feature) => {
       return {
-        feature: feature as GeoJSON.Feature,
+        feature,
         renderedLayerId: feature.layer.id,
       };
     });

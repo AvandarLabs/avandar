@@ -15,12 +15,22 @@ type Props = {
  * per layer, each with its own columns and pages. The rows are already in
  * memory, so nothing is fetched.
  */
-export function PointResultsTables(props: Readonly<Props>): ReactNode {
+export function PointResultsTables({
+  results,
+  placeActions,
+  seenCategoryNames,
+}: Readonly<Props>): ReactNode {
   return (
     <Stack gap="md">
-      {props.results.groups.map((group) => {
+      {results.groups.map((group) => {
         return (
-          <PointResultsGroup key={group.layer.id} {...props} group={group} />
+          <PointResultsGroup
+            key={group.layer.id}
+            results={results}
+            placeActions={placeActions}
+            seenCategoryNames={seenCategoryNames}
+            group={group}
+          />
         );
       })}
     </Stack>

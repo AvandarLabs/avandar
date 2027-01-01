@@ -232,11 +232,14 @@ SCENARIOS.forEach((scenario) => {
         password: primaryUser.password,
         workspaceSlug,
       });
-      datasetId = await importDatasetViaUi({
+      await importDatasetViaUi({
         page,
         workspaceSlug,
         filePath: CSV_PATH,
         expectedRowCount: 3,
+        onDatasetCreated: (createdDatasetId) => {
+          datasetId = createdDatasetId;
+        },
       });
       await _addStackedLayer({ page, scenario });
       await _clickStack({ page, scenario });

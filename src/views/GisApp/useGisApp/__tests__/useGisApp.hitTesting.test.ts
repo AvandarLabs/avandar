@@ -10,7 +10,7 @@ import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { createAvaMap, gisAppMocks, useGisApp } from "./useGisApp.fixtures";
 
 describe("useGisApp canvas hit testing", () => {
-  it("hit-tests the lone points of an auto-clustered Circle layer", () => {
+  it("includes the unclustered layer ID for an auto-clustered Circle layer in canvas hit testing", () => {
     const layer: MapLayer.T = {
       ...MapLayer.makeEmpty("Cases"),
       geoBinding: {

@@ -3,11 +3,10 @@ import { createRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { fireEvent, render, screen, within } from "@/test-utils";
 import { PAINT_PROPERTY_NAMES } from "@/views/GisApp/panels/FeatureInspector/FeatureInspector.constants";
+import { PointResultsFixtures } from "./FeatureInspector.pointResults.fixtures";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -24,59 +23,6 @@ const { FeatureInspector } =
   await import("@/views/GisApp/panels/FeatureInspector/FeatureInspector");
 
 type Props = ComponentProps<typeof FeatureInspector>;
-
-function _makeColumn(name: string): QueryColumn.T {
-  return QueryColumn.makeFromDatasetColumn(
-    Model.make("DatasetColumn", {
-      id: uuid<DatasetColumn.Id>(),
-      datasetId: uuid<Dataset.Id>(),
-      workspaceId: uuid<Workspace.Id>(),
-      createdAt: "2026-11-09T00:00:00.000Z",
-      updatedAt: "2026-11-09T00:00:00.000Z",
-      name,
-      originalName: name,
-      originalDataType: "VARCHAR",
-      dataType: "varchar",
-      detectedDataType: "VARCHAR",
-      description: undefined,
-      columnIdx: 0,
-    }),
-  );
-}
-
-/** A layer whose popup lists one column and links to `path`. */
-function _makeLayer(
-  options: Readonly<{ name: string; column: string; path: string }>,
-): MapLayer.T {
-  const column = _makeColumn(options.column);
-  const base = MapLayer.makeEmpty(options.name);
-  return {
-    ...base,
-    source: { ...base.source, queryColumns: [column] },
-    popup: {
-      columnIds: [column.id],
-      action: {
-        label: `Open ${options.column}`,
-        urlTemplate: `https://example.test/${options.path}`,
-      },
-    },
-  };
-}
-
-/** Rows numbered from zero, each carrying both layers' columns. */
-function _makeRows(
-  options: Readonly<{ prefix: string; count: number }>,
-): GeoJSON.Feature[] {
-  return Array.from({ length: options.count }, (_, id) => {
-    const value = `${options.prefix}${id}`;
-    return {
-      type: "Feature",
-      id,
-      properties: { request: value, school: value },
-      geometry: { type: "Point", coordinates: [10, 10] },
-    };
-  });
-}
 
 const getSource = vi.fn();
 const onBackToTable = vi.fn();
@@ -111,18 +57,21 @@ function _getGroups(): HTMLElement[] {
   ).getAllByRole("group", { name: /^(Requests|Schools) / });
 }
 
-const REQUESTS = _makeLayer({
+const REQUESTS = PointResultsFixtures.makeLayer({
   name: "Requests",
   column: "request",
   path: "requests/{request}",
 });
-const SCHOOLS = _makeLayer({
+const SCHOOLS = PointResultsFixtures.makeLayer({
   name: "Schools",
   column: "school",
   path: "schools/{school}",
 });
-const REQUEST_ROWS = _makeRows({ prefix: "R", count: 51 });
-const SCHOOL_ROWS = _makeRows({ prefix: "S", count: 51 });
+const REQUEST_ROWS = PointResultsFixtures.makeRows({
+  prefix: "R",
+  numRows: 51,
+});
+const SCHOOL_ROWS = PointResultsFixtures.makeRows({ prefix: "S", numRows: 51 });
 
 /** Both 51-row groups, with Schools on `schoolPage`. */
 function _makeStack(schoolPage: number): PointResults {
@@ -279,11 +228,14 @@ function _makePlacesLayer(datasetId: Dataset.Id): MapLayer.T {
       ...base.source,
       dataSource: dataset,
       queryColumns: [
-        _makeColumn("school"),
-        { ..._makeColumn("place_id"), outputAlias: "identifier" },
+        PointResultsFixtures.makeColumn("school"),
+        {
+          ...PointResultsFixtures.makeColumn("place_id"),
+          outputAlias: "identifier",
+        },
         // Queried, so only the drawer's hiding rules keep them out of view.
-        _makeColumn("category_key"),
-        _makeColumn(PAINT_NAME),
+        PointResultsFixtures.makeColumn("category_key"),
+        PointResultsFixtures.makeColumn(PAINT_NAME),
       ],
     },
   };
@@ -385,7 +337,7 @@ function _makeAllFieldsLayer(
     binding: "geometryColumn" | "latLngColumns";
   }>,
 ): MapLayer.T {
-  const coordinates = options.coordinates.map(_makeColumn);
+  const coordinates = options.coordinates.map(PointResultsFixtures.makeColumn);
   const [first, second] = coordinates;
   const base = MapLayer.makeEmpty(options.name);
   return {
@@ -393,7 +345,10 @@ function _makeAllFieldsLayer(
     source: {
       ...base.source,
       queryColumns: coordinates,
-      sourceColumns: [...coordinates, _makeColumn("loc_name")],
+      sourceColumns: [
+        ...coordinates,
+        PointResultsFixtures.makeColumn("loc_name"),
+      ],
     },
     geoBinding:
       options.binding === "geometryColumn"

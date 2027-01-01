@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { MapSpec } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/MapSpec.types";
@@ -16,11 +17,7 @@ export function getEditorInteractiveLayerIds(
     spec: MapSpec;
   }>,
 ): string[] {
-  const renderedLayerIds = new Set(
-    options.spec.layers.map((layer) => {
-      return layer.id;
-    }),
-  );
+  const renderedLayerIds = new Set(options.spec.layers.map(prop("id")));
   const interactiveLayerIds = new Set(options.interactiveLayerIds);
   const loneLayerIds = options.layers
     .filter((layer) => {

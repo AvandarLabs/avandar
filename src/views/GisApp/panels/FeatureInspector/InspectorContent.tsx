@@ -4,11 +4,7 @@ import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/Po
 import { ClusterFeatureTable } from "@/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTable";
 import { PAINT_PROPERTY_NAMES } from "@/views/GisApp/panels/FeatureInspector/FeatureInspector.constants";
 import { FeatureInspectorSingleView } from "@/views/GisApp/panels/FeatureInspector/FeatureInspectorSingleView";
-import {
-  getHiddenColumnNamesFromLayer,
-  getPlaceIdNamesFromLayer,
-  NO_PLACES_DATASETS,
-} from "@/views/GisApp/panels/FeatureInspector/hiddenColumnHelpers";
+import { HiddenColumnHelpers } from "@/views/GisApp/panels/FeatureInspector/HiddenColumnHelpers";
 import { PointResultsTables } from "@/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsTables";
 import { useSeenCategoryValueNames } from "@/views/GisApp/panels/FeatureInspector/useSeenCategoryValueNames";
 import { getPlacesLayerDatasetId } from "@/views/GisApp/places/getPlacesLayerDatasetId/getPlacesLayerDatasetId";
@@ -150,13 +146,14 @@ function _getPlaceView(
   });
   const datasetId = getPlacesLayerDatasetId(
     layer,
-    options.placeActions?.placesDatasetIds ?? NO_PLACES_DATASETS,
+    options.placeActions?.placesDatasetIds ??
+      HiddenColumnHelpers.NO_PLACES_DATASETS,
   );
   if (!layer || !datasetId) {
     return { placeTarget: undefined, visibleProperties };
   }
   const placeId = properties[PLACE_ID_COLUMN_NAME];
-  const placeIdNames = getPlaceIdNamesFromLayer(layer);
+  const placeIdNames = HiddenColumnHelpers.getPlaceIdNamesFromLayer(layer);
   return {
     placeTarget:
       typeof placeId === "string" ? { datasetId, placeId } : undefined,
@@ -172,21 +169,27 @@ function _getPlaceView(
  * The open feature's fields, the columns a cluster's table leaves out, and
  * the category names the grouped tables must hide.
  */
-function useInspectorFields(props: Readonly<Props>): ReturnType<
-  typeof _getPlaceView
-> & {
+function useInspectorFields({
+  feature,
+  layer,
+  placeActions,
+  categoryValueNames,
+}: Readonly<
+  Pick<Props, "feature" | "layer" | "placeActions" | "categoryValueNames">
+>): ReturnType<typeof _getPlaceView> & {
   properties: Record<string, unknown>;
-  hiddenColumnNames: readonly string[] | undefined;
+  hiddenColumnNames: string[] | undefined;
   seenCategoryNames: ReadonlySet<string>;
 } {
-  const seenCategoryNames = useSeenCategoryValueNames(props.categoryValueNames);
-  const properties: Record<string, unknown> = props.feature?.properties ?? {};
+  const seenCategoryNames = useSeenCategoryValueNames(categoryValueNames);
+  const properties: Record<string, unknown> = feature?.properties ?? {};
   return {
-    ..._getPlaceView({ ...props, properties, seenCategoryNames }),
+    ..._getPlaceView({ layer, placeActions, properties, seenCategoryNames }),
     properties,
     seenCategoryNames,
-    hiddenColumnNames: getHiddenColumnNamesFromLayer({
-      ...props,
+    hiddenColumnNames: HiddenColumnHelpers.getHiddenColumnNamesFromLayer({
+      layer,
+      placeActions,
       seenCategoryNames,
     }),
   };
@@ -196,17 +199,27 @@ function useInspectorFields(props: Readonly<Props>): ReturnType<
  * The body `FeatureInspector` shows under its heading: a cluster's table, the
  * tables of points sharing a click, or one feature's fields.
  */
-export function InspectorContent(props: Readonly<Props>): ReactNode {
-  const { feature, cluster, pointResults } = props;
-  const fields = useInspectorFields(props);
+export function InspectorContent({
+  feature,
+  cluster,
+  pointResults,
+  layer,
+  mapRef,
+  onRowClick,
+  placeActions,
+  categoryValueNames,
+  ...navigation
+}: Readonly<Props>): ReactNode {
+  const { hiddenColumnNames, seenCategoryNames, ...detailFields } =
+    useInspectorFields({ feature, layer, placeActions, categoryValueNames });
   if (feature === undefined && cluster !== undefined) {
     return (
       <ClusterFeatureTable
         cluster={cluster}
-        layer={props.layer}
-        mapRef={props.mapRef}
-        onRowClick={props.onRowClick}
-        hiddenColumnNames={fields.hiddenColumnNames}
+        layer={layer}
+        mapRef={mapRef}
+        onRowClick={onRowClick}
+        hiddenColumnNames={hiddenColumnNames}
       />
     );
   }
@@ -214,22 +227,20 @@ export function InspectorContent(props: Readonly<Props>): ReactNode {
     return (
       <PointResultsTables
         results={pointResults}
-        placeActions={props.placeActions}
-        seenCategoryNames={fields.seenCategoryNames}
+        placeActions={placeActions}
+        seenCategoryNames={seenCategoryNames}
       />
     );
   }
   const hasTable = cluster !== undefined || pointResults !== undefined;
   return (
     <FeatureInspectorSingleView
+      {...navigation}
+      onBackToList={navigation.onBackToList}
+      {...detailFields}
       showBackToTable={hasTable && feature !== undefined}
-      onBackToTable={props.onBackToTable}
-      onBackToList={props.onBackToList}
-      visibleProperties={fields.visibleProperties}
-      properties={fields.properties}
-      action={props.layer?.popup?.action}
-      placeTarget={fields.placeTarget}
-      placeActions={props.placeActions}
+      action={layer?.popup?.action}
+      placeActions={placeActions}
     />
   );
 }

@@ -5,7 +5,7 @@ import { getQueryLayersFromMapLayers } from "@/views/GisApp/layers/getQueryLayer
 import { ClusterFeatureTableBody } from "@/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTableBody";
 import { CLUSTER_LEAVES_PAGE_SIZE } from "@/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/useClusterLeavesPage/useClusterLeavesPage";
 import { PAINT_PROPERTY_NAMES } from "@/views/GisApp/panels/FeatureInspector/FeatureInspector.constants";
-import { getHiddenColumnNamesFromLayer } from "@/views/GisApp/panels/FeatureInspector/hiddenColumnHelpers";
+import { HiddenColumnHelpers } from "@/views/GisApp/panels/FeatureInspector/HiddenColumnHelpers";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { PlaceFeatureActionHandlers } from "@/views/GisApp/places/PlaceTool.types";
 import type { PointResults } from "@/views/GisApp/useFeatureInspector";
@@ -44,8 +44,12 @@ function _getCoordinateColumnNames(layer: MapLayer.T): string[] {
  * One layer's heading and current page of rows, as `PointResultsTables`
  * stacks them.
  */
-export function PointResultsGroup(props: Readonly<Props>): ReactNode {
-  const { group, results, placeActions, seenCategoryNames } = props;
+export function PointResultsGroup({
+  group,
+  results,
+  placeActions,
+  seenCategoryNames,
+}: Readonly<Props>): ReactNode {
   const { layer, features, page } = group;
   const { t } = useLingui();
   const layerName = layer.name;
@@ -74,7 +78,7 @@ export function PointResultsGroup(props: Readonly<Props>): ReactNode {
         hiddenColumnNames={[
           ...PAINT_PROPERTY_NAMES,
           ..._getCoordinateColumnNames(queryLayer),
-          ...(getHiddenColumnNamesFromLayer({
+          ...(HiddenColumnHelpers.getHiddenColumnNamesFromLayer({
             layer: queryLayer,
             placeActions,
             seenCategoryNames,

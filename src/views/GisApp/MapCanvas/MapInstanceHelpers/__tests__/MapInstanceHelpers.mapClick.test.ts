@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { makeLayerSpecFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer";
 import { CLUSTER_AUTO_THRESHOLD } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer.constants";
+import { StackedMapClickFixtures } from "./MapInstanceHelpers.mapClick.fixtures";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapInstanceRefs } from "@/views/GisApp/MapCanvas/MapInstanceHelpers/MapInstanceHelpers";
 import type { LatestMapValues } from "@/views/GisApp/MapCanvas/useLatestMapValues";
@@ -224,81 +225,17 @@ describe("MapInstanceHelpers map click", () => {
 });
 
 describe("MapInstanceHelpers map click on stacked features", () => {
-  const makeHit = (
-    options: Readonly<{
-      layerId: string;
-      geometry?: GeoJSON.Geometry;
-      properties?: GeoJSON.GeoJsonProperties;
-    }>,
-  ) => {
-    const { layerId } = options;
-    return {
-      type: "Feature" as const,
-      geometry: options.geometry ?? {
-        type: "Point" as const,
-        coordinates: [-73.9, 40.7],
-      },
-      properties: options.properties ?? {},
-      layer: { id: layerId },
-      source: `source-${layerId}`,
-    };
-  };
-  const makePoint = ({
-    layerId,
-    longitude,
-  }: Readonly<{ layerId: string; longitude: number }>) => {
-    return makeHit({
-      layerId,
-      geometry: { type: "Point", coordinates: [longitude, 40.7] },
-    });
-  };
-  const top = makePoint({ layerId: "top", longitude: -73.9 });
-  const second = makePoint({ layerId: "second", longitude: -73.901 });
-  const third = makePoint({ layerId: "third", longitude: -73.902 });
-  const makeMultiPoint = (layerId: string) => {
-    return makeHit({
-      layerId,
-      geometry: {
-        type: "MultiPoint",
-        coordinates: [
-          [-73.9, 40.7],
-          [-73.91, 40.7],
-        ],
-      },
-    });
-  };
-  const multi = makeMultiPoint("multi");
-  const bubble = makeHit({
-    layerId: "bubble",
-    properties: {
-      cluster: true,
-      cluster_id: 42,
-      point_count: 100,
-      point_count_abbreviated: 100,
-    },
-  });
-  const cell = makeHit({
-    layerId: "cell",
-    properties: { point_count: 5, point_count_abbreviated: "5" },
-  });
-  const singleRowCell = makeHit({
-    layerId: "single-cell",
-    properties: { point_count: 1, point_count_abbreviated: "1" },
-  });
-  const polygon = makeHit({
-    layerId: "polygon",
-    geometry: {
-      type: "Polygon",
-      coordinates: [
-        [
-          [0, 0],
-          [1, 0],
-          [1, 1],
-          [0, 0],
-        ],
-      ],
-    },
-  });
+  const {
+    makeHit,
+    top,
+    second,
+    third,
+    multi,
+    bubble,
+    cell,
+    singleRowCell,
+    polygon,
+  } = StackedMapClickFixtures;
 
   const clickOn = (
     hits: ReadonlyArray<ReturnType<typeof makeHit>>,

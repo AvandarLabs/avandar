@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useCallback } from "react";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
@@ -58,7 +59,7 @@ function _selectAnnotationFromClick(
 /** Maps each paint id a layer's points can be drawn with to that layer. */
 function _getPointOwners(
   layers: readonly MapLayer.T[],
-): ReadonlyMap<string, MapLayer.Id> {
+): Map<string, MapLayer.Id> {
   return new Map(
     layers.flatMap((layer) => {
       return [
@@ -100,9 +101,7 @@ function _getPointGroups(
     group.features.push(feature);
   });
   return Array.from(groups, ([layerId, { features }]) => {
-    const owner = options.layers.find((layer) => {
-      return layer.id === layerId;
-    });
+    const owner = options.layers.find(propEq("id", layerId));
     return { layerId, dataSource: owner?.source.dataSource, features };
   });
 }

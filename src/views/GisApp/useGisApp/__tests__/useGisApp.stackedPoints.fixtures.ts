@@ -1,4 +1,5 @@
 /** Two stacked point layers and the clicks that hit them. */
+import { prop } from "@avandar/utils";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { act, renderHook, TestProviders } from "@/test-utils";
@@ -96,20 +97,13 @@ export function getGroupedIds(
   stack: Readonly<Stack>,
 ): Array<Array<MapLayer.Id | Array<string | number | undefined>>> | undefined {
   return stack.result.current.pointResults?.groups.map((group) => {
-    return [
-      group.layer.id,
-      group.features.map((feature) => {
-        return feature.id;
-      }),
-    ];
+    return [group.layer.id, group.features.map(prop("id"))];
   });
 }
 
 /** Each group's current page, in display order. */
 export function getPages(stack: Readonly<Stack>): number[] | undefined {
-  return stack.result.current.pointResults?.groups.map((group) => {
-    return group.page;
-  });
+  return stack.result.current.pointResults?.groups.map(prop("page"));
 }
 
 /** Turns one group's table to the given page. */
