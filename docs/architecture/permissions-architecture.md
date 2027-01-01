@@ -438,6 +438,10 @@ layout is judged by the one it had. An edit does not say which of two records
 with one id it meant, so then only the person who deleted the first one is told
 that it was deleted.
 
+A delete that leaves no proof removes what was kept of the record in every table
+whose records decide who reads them. Give a new table of this kind the
+`sync_replaced_versions__remove_unproven` trigger.
+
 The SELECT policies on `datasets` and on the tables under it that follow
 dataset access have two forms, which must accept the same rows. Normally they
 ask the access rule about each row. While `sync.reads_in_bulk` is `on`, which

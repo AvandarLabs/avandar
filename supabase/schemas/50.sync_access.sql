@@ -732,9 +732,10 @@ begin
   -- A record already captured in this transaction is not returned, which ends
   -- the walk where foreign keys form a cycle.
   -- The lock gives each deletion one proof: a record that another save changed
-  -- or deleted since this transaction's snapshot raises 40001. Records of one
-  -- table are locked in key order, as `sync_apply` locks the ones it names, so
-  -- two saves never each wait for a record that the other one holds there.
+  -- or deleted since this transaction's snapshot raises 40001. Records are
+  -- locked in key order, as `sync_apply` locks the ones it names, so two saves
+  -- rarely wait for each other. When they do, one of them gets 40P01 and may be
+  -- sent again.
   execute format(
     $query$
       with removed as materialized (
