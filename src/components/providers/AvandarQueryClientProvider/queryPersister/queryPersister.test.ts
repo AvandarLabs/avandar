@@ -95,6 +95,16 @@ describe("makeCacheBuster", () => {
     expect(restoredData).toBeUndefined();
   });
 
+  it("discards a privacy log saved when the cache still kept local records", async () => {
+    // Caches before v13 could hold local records, so they are discarded.
+    const restoredData = await _restorePersistedQueryData({
+      cacheSchemaVersion: "v12",
+      queryKey: ["ConsentAuditEntryClient", "listConsentLog", {}],
+      data: [{ id: "entry-1", userId: "person-1" }],
+    });
+    expect(restoredData).toBeUndefined();
+  });
+
   it("discards cached catalog facets from before keywords were counted", async () => {
     const queryKey = [
       "DataCatalogListingClient",

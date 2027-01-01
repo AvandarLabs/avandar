@@ -3,7 +3,6 @@ import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
-import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 import {
   notifyError,
@@ -14,6 +13,7 @@ import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { UserId } from "$/models/User/User.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { LocalDatasetRecords } from "@/clients/datasets/LocalDatasetClient/localDatasetSourceCache";
 import type {
   DuckDbColumnSchema,
   DuckDbLoadCsvResult,
@@ -118,7 +118,7 @@ async function _reconcileColumns(params: {
 }
 
 /**
- * Builds the Dexie update applied once the parquet transcode succeeds.
+ * Builds the row update applied once the parquet transcode succeeds.
  *
  * For a pinned row (a retained original, e.g. a PDF) `sourceBytes` must be
  * left untouched. For an unpinned row `sourceBytes` was only a resume cache,
@@ -197,18 +197,20 @@ function _notifyTranscodeSuccess({
 }
 
 async function _onTranscodeFailure({
+  records,
   datasetId,
   displayName,
   err,
 }: {
+  records: LocalDatasetRecords;
   datasetId: DatasetId;
   displayName: string;
   err: unknown;
 }): Promise<void> {
   const message = err instanceof Error ? err.message : String(err);
-  await AvaDexie.DB.LocalDataset.update(datasetId, {
-    parseStatus: "failed",
-    parseFailedReason: message,
+  await records.update({
+    id: datasetId,
+    data: { parseStatus: "failed", parseFailedReason: message },
   });
   ImportJobsManager.markFailed(datasetId, message);
   notifyError({
@@ -223,12 +225,34 @@ async function _onTranscodeFailure({
 
 /** Inputs for `runBackgroundParquetTranscoding`. */
 type RunBackgroundParquetTranscodingParams = {
+  records: LocalDatasetRecords;
   datasetId: DatasetId;
   workspaceId: Workspace.Id;
   userId: UserId;
   displayName?: string;
   source: BackgroundTranscodeSource;
 };
+
+/** Records on the row and in the job list that parsing has started. */
+async function _markParsing(
+  options: Readonly<{
+    records: LocalDatasetRecords;
+    datasetId: DatasetId;
+    startedAt: number;
+    sourceFileSize: number;
+  }>,
+): Promise<void> {
+  const { records, datasetId, startedAt, sourceFileSize } = options;
+  await records.update({
+    id: datasetId,
+    data: {
+      parseStatus: "parsing",
+      parseStartedAt: startedAt,
+      parseFailedReason: undefined,
+    },
+  });
+  ImportJobsManager.startJob({ datasetId, sourceFileSize, startedAt });
+}
 
 /**
  * The background parquet transcoding engine. Updates the LocalDataset row
@@ -238,19 +262,15 @@ type RunBackgroundParquetTranscodingParams = {
 async function _runBackgroundParquetTranscoding(
   params: RunBackgroundParquetTranscodingParams,
 ): Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult> {
-  const { datasetId } = params;
+  const { records, datasetId } = params;
   const startedAt = Date.now();
   const displayName = params.displayName ?? params.source.file.name;
 
-  await AvaDexie.DB.LocalDataset.update(datasetId, {
-    parseStatus: "parsing",
-    parseStartedAt: startedAt,
-    parseFailedReason: undefined,
-  });
-  ImportJobsManager.startJob({
+  await _markParsing({
+    records,
     datasetId,
-    sourceFileSize: params.source.file.size,
     startedAt,
+    sourceFileSize: params.source.file.size,
   });
 
   try {
@@ -258,14 +278,14 @@ async function _runBackgroundParquetTranscoding(
       datasetId,
       source: params.source,
     });
-    const currentRow = await AvaDexie.DB.LocalDataset.get(datasetId);
-    await AvaDexie.DB.LocalDataset.update(
-      datasetId,
-      makeTranscodeCompletionUpdateFromParquet({
+    const currentRow = await records.read(datasetId);
+    await records.update({
+      id: datasetId,
+      data: makeTranscodeCompletionUpdateFromParquet({
         parquetData: result.parquetData,
         isSourcePinned: currentRow?.isSourcePinned,
       }),
-    );
+    });
     const { changedCount } = await _reconcileColumns({
       datasetId,
       transcodeColumns: result.columns,
@@ -279,7 +299,7 @@ async function _runBackgroundParquetTranscoding(
     }, 2000);
     return result;
   } catch (err) {
-    await _onTranscodeFailure({ datasetId, displayName, err });
+    await _onTranscodeFailure({ records, datasetId, displayName, err });
     throw err;
   }
 }

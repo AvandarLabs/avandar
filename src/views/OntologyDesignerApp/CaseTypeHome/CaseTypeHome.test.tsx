@@ -87,6 +87,23 @@ describe("CaseTypeHome", () => {
     expect(onCreate).toHaveBeenCalledTimes(1);
   });
 
+  it("shows the new-case-type card without letting it start while creation is disabled", () => {
+    const onCreate = vi.fn();
+    render(
+      <CaseTypeHome
+        caseTypes={[]}
+        onCreate={onCreate}
+        isCreateDisabled
+        onOpenCaseType={vi.fn()}
+      />,
+    );
+    const card = screen.getByRole("button", { name: /new case type/i });
+    fireEvent.click(card);
+
+    expect(card).toBeDisabled();
+    expect(onCreate).not.toHaveBeenCalled();
+  });
+
   it("teaches the next action when no case types exist yet", () => {
     render(
       <CaseTypeHome

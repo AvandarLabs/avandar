@@ -1,10 +1,11 @@
+import { createLocalCrudClient } from "@avandar/sync";
 import { uuid } from "$/lib/uuid";
-import { createDexieCrudClient } from "@/clients/dexie/createDexieCrudClient/createDexieCrudClient";
-import { AvaDexie } from "@/db/dexie/AvaDexie";
+import { getLocalStore } from "@/clients/localRecords/getLocalStore";
 import { ClarificationAuditEntryParsers } from "@/models/privacy/ClarificationAuditEntry/ClarificationAuditEntryParsers";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 import type { ChatClarifyRequest } from "$/types/chat.types";
 import type { ClarificationAuditEntry } from "@/models/privacy/ClarificationAuditEntry/ClarificationAuditEntry";
+import type { LocalCrud, LocalRecords, LocalStore } from "@avandar/sync";
 
 type PendingClarification = {
   id: ClarificationAuditEntry.Id;
@@ -27,10 +28,10 @@ function _responseShape(
     : "fixed_options_single";
 }
 
-type ClarificationDbTable = typeof AvaDexie.DB.ClarificationAuditEntry;
+type ClarificationRecords = LocalRecords<ClarificationAuditEntry.Model>;
 
 async function _recordClarificationShown(options: {
-  dbTable: ClarificationDbTable;
+  records: ClarificationRecords;
   workspaceId: string;
   threadId?: string;
   request: ChatClarifyRequest;
@@ -46,6 +47,7 @@ async function _recordClarificationShown(options: {
     const entry: ClarificationAuditEntry.T = {
       id,
       workspaceId: options.workspaceId,
+      userId: options.records.getPerson(),
       threadId: options.threadId ?? null,
       timestamp: askedAtMs,
       turnNumber: options.request.turnNumber,
@@ -59,7 +61,7 @@ async function _recordClarificationShown(options: {
       ledToSuccessfulSql: null,
       patternLocale: "en",
     };
-    await options.dbTable.add(
+    await options.records.write(
       ClarificationAuditEntryParsers.fromModelInsertToDBInsert(entry),
     );
   } catch (error) {
@@ -69,7 +71,7 @@ async function _recordClarificationShown(options: {
 }
 
 async function _recordClarificationOutcome(options: {
-  dbTable: ClarificationDbTable;
+  records: ClarificationRecords;
   id: ClarificationAuditEntry.Id;
   outcome: ClarificationAuditEntry.T["outcome"];
 }): Promise<void> {
@@ -80,61 +82,94 @@ async function _recordClarificationOutcome(options: {
       outcome: options.outcome,
       timeToAnswerMs: pending ? Date.now() - pending.askedAtMs : null,
     };
-    await options.dbTable.update(
-      options.id,
-      ClarificationAuditEntryParsers.fromModelUpdateToDBUpdate(update),
-    );
+    await options.records.update({
+      id: options.id,
+      data: ClarificationAuditEntryParsers.fromModelUpdateToDBUpdate(update),
+    });
   } catch (error) {
     console.warn("[privacy] clarification audit outcome write failed:", error);
   }
 }
 
-const clarificationAuditEntryClient = createDexieCrudClient({
-  db: AvaDexie.DB,
-  modelName: "ClarificationAuditEntry",
-  parsers: ClarificationAuditEntryParsers,
-  queries: ({ dbTable }) => {
-    return {
-      /** Lists clarification audit entries for one workspace, newest first. */
-      listClarificationLog: async (
-        workspaceId: string,
-      ): Promise<ClarificationAuditEntry.T[]> => {
-        const rows = await dbTable
-          .where("workspaceId")
-          .equals(workspaceId)
-          .toArray();
-        return rows
-          .map((row) => {
-            return ClarificationAuditEntryParsers.fromDBReadToModelRead(row);
-          })
-          .sort((firstEntry, secondEntry) => {
-            return secondEntry.timestamp - firstEntry.timestamp;
-          });
-      },
-    };
-  },
-  mutations: ({ dbTable }) => {
-    return {
-      recordShown: (options: {
-        workspaceId: string;
-        threadId?: string;
-        request: ChatClarifyRequest;
-      }) => {
-        return _recordClarificationShown({ dbTable, ...options });
-      },
-      recordOutcome: (options: {
-        id: ClarificationAuditEntry.Id;
-        outcome: ClarificationAuditEntry.T["outcome"];
-      }) => {
-        return _recordClarificationOutcome({ dbTable, ...options });
-      },
-    };
-  },
-});
+type ClarificationLogQueries = {
+  listClarificationLog: (
+    workspaceId: string,
+  ) => Promise<ClarificationAuditEntry.T[]>;
+};
 
-/** Hook-enabled client for browser-local clarification audit records. */
+type ClarificationLogMutations = {
+  recordShown: (options: {
+    workspaceId: string;
+    threadId?: string;
+    request: ChatClarifyRequest;
+  }) => Promise<ClarificationAuditEntry.Id>;
+  recordOutcome: (options: {
+    id: ClarificationAuditEntry.Id;
+    outcome: ClarificationAuditEntry.T["outcome"];
+  }) => Promise<void>;
+};
+
+/**
+ * Creates the client of clarification audit records over any local store, for
+ * example one that a test opened for a chosen person.
+ */
+export function createClarificationAuditEntryClient(
+  store: LocalStore,
+): LocalCrud<
+  ClarificationAuditEntry.Model,
+  ClarificationLogQueries,
+  ClarificationLogMutations
+> {
+  return createLocalCrudClient(
+    {
+      modelName: "ClarificationAuditEntry",
+      parsers: ClarificationAuditEntryParsers,
+      key: "id",
+      personColumn: "userId",
+      workspaceColumn: "workspaceId",
+      queries: ({ records }): ClarificationLogQueries => {
+        return {
+          /** Lists the entries of one workspace, newest first. */
+          listClarificationLog: async (workspaceId) => {
+            const rows = await records.list({ workspace: workspaceId });
+            return rows
+              .map((row) => {
+                return ClarificationAuditEntryParsers.fromDBReadToModelRead(
+                  row,
+                );
+              })
+              .sort((firstEntry, secondEntry) => {
+                return secondEntry.timestamp - firstEntry.timestamp;
+              });
+          },
+        };
+      },
+      mutations: ({ records }): ClarificationLogMutations => {
+        return {
+          /** Records a question for the signed-in person. */
+          recordShown: (options) => {
+            return _recordClarificationShown({ records, ...options });
+          },
+          /**
+           * Records how a question ended. Changes nothing when the entry is
+           * not the signed-in person's.
+           */
+          recordOutcome: (options) => {
+            return _recordClarificationOutcome({ records, ...options });
+          },
+        };
+      },
+    },
+    store,
+  );
+}
+
+/**
+ * Hook-enabled client for the signed-in person's clarification audit records,
+ * which stay on this computer.
+ */
 export const ClarificationAuditEntryClient = createUsableServiceClient(
-  clarificationAuditEntryClient,
+  createClarificationAuditEntryClient(getLocalStore()),
   {
     queryFns: ["listClarificationLog"],
     mutationFns: ["recordShown", "recordOutcome"],

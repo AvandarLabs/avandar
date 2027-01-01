@@ -6,7 +6,10 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatContextTrayStore } from "@/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
-import type { StoredChatThread } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
+import type {
+  StoredChatCards,
+  StoredChatThread,
+} from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { PendingHostedConsentEntry } from "@/components/ChatPanel/useAvandarChatRuntime/PendingHostedConsent";
 import type { TitleRequestCopy } from "@/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy";
@@ -29,6 +32,8 @@ export type ActiveSessionSnapshot = {
   workspaceId: string | undefined;
   userId: string | undefined;
   sessionId: string | undefined;
+  /** Which composer the session uses. Its stored chat names it as well. */
+  sessionKind: ChatSessionKind;
   contextTray: ContextTrayRefs;
   pendingClarification: StoredChatThread["pendingClarification"];
   pendingCaseTypeDraft: StoredChatThread["pendingCaseTypeDraft"];
@@ -74,6 +79,11 @@ export type ChatRuntimeRefs = {
   pendingCaseTypeDraftRef: MutableRefObject<
     StoredChatThread["pendingCaseTypeDraft"]
   >;
+  /**
+   * The open chat's cards as they were loaded, or as they were when they last
+   * changed in the panel. A later change is stored only over these.
+   */
+  storedCardsRef: MutableRefObject<StoredChatCards>;
   sessionsRef: MutableRefObject<ChatSessionActions | undefined>;
   sessionKindRef: MutableRefObject<ChatSessionKind>;
   titleMaskRef: MutableRefObject<((text: string) => string) | undefined>;
@@ -106,6 +116,7 @@ function _createInitialRefs(
     contextTrayRef: { current: deps.contextTray },
     pendingClarificationRef: { current: deps.pendingClarification },
     pendingCaseTypeDraftRef: { current: deps.pendingCaseTypeDraft },
+    storedCardsRef: { current: {} },
     sessionsRef: { current: deps.sessions },
     sessionKindRef: { current: "data" },
     titleMaskRef: { current: undefined },
@@ -116,6 +127,7 @@ function _createInitialRefs(
         workspaceId: undefined,
         userId: undefined,
         sessionId: undefined,
+        sessionKind: "data",
         contextTray: deps.contextTray,
         pendingClarification: deps.pendingClarification,
         pendingCaseTypeDraft: deps.pendingCaseTypeDraft,
@@ -161,6 +173,7 @@ function _syncRefs({
       workspaceId: activeSnapshot.workspaceId,
       userId: activeSnapshot.userId,
       sessionId: activeSnapshot.sessionId,
+      sessionKind: activeSnapshot.sessionKind,
       contextTray: deps.contextTray,
       pendingClarification: deps.pendingClarification,
       pendingCaseTypeDraft: deps.pendingCaseTypeDraft,

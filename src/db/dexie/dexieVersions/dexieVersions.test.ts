@@ -2,6 +2,11 @@
 import "fake-indexeddb/auto";
 import { Dexie } from "dexie";
 import { afterAll, describe, expect, it, vi } from "vitest";
+import { createDexieLocalStore } from "@/clients/localRecords/createDexieLocalStore";
+import {
+  readStoredKeyPath,
+  readStoredTableNames,
+} from "./dexieStoredSchemaHelpers";
 import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,
@@ -32,12 +37,10 @@ const v5Schemas = {
   },
 } as const;
 
-const v7Schemas = v5Schemas;
-
 // v8 drops `LocalPublicDataset` entirely and v9 recreates it with a compound
 // primary key, because IndexedDB cannot re-key a store in place.
 const v9Schemas = {
-  ...v7Schemas,
+  ...v5Schemas,
   LocalPublicDataset: {
     primaryKey: "[dashboardId+datasetId]",
     indexes: ["dashboardId"],
@@ -57,24 +60,14 @@ const v10Schemas = {
   },
 } as const;
 
-/** The store names IndexedDB physically holds, as opposed to Dexie's schema. */
-function _readStoredTableNames(): readonly string[] {
-  return Array.from(db.backendDB().objectStoreNames);
-}
-
-/**
- * The key path IndexedDB physically stored for a table.
- *
- * `table.schema.primKey.keyPath` only reports the schema Dexie *declared*, so
- * it shows the intended key even when the upgrade never reached the backing
- * store. Reading the object store from the same open connection is the only
- * way to prove the store was really rebuilt.
- */
-function _readStoredKeyPath(
-  tableName: string,
-): string | readonly string[] | null {
-  return db.backendDB().transaction(tableName).objectStore(tableName).keyPath;
-}
+// v12 lets a clarification entry be listed by the person it belongs to.
+const v12Schemas = {
+  ...v10Schemas,
+  ClarificationAuditEntry: {
+    primaryKey: "id",
+    indexes: ["workspaceId", "userId", "timestamp", "outcome", "turnNumber"],
+  },
+} as const;
 
 /**
  * Replaces the database with one written by an older release, then reopens the
@@ -211,6 +204,33 @@ async function _seedV10DatabaseWithRelationCache(
 }
 
 /**
+ * A v11 database with one consent entry that names its person, and one
+ * clarification entry written before those entries named anybody.
+ */
+async function _seedV11Database(legacyDatabase: Dexie): Promise<void> {
+  legacyDatabase.version(11).stores({
+    meta: "&key",
+    LocalDataset: "&datasetId,userId,workspaceId",
+    LocalPublicDataset: "&[dashboardId+datasetId],dashboardId",
+    ConsentAuditEntry: "&id,workspaceId,userId,timestamp,context,decision",
+    ClarificationAuditEntry: "&id,workspaceId,timestamp,outcome,turnNumber",
+    RelationCacheEntry: "&identityKey,tableName,principalKey,lastQueriedAt",
+    RelationCachePayload: "&identityKey",
+  });
+  await legacyDatabase.open();
+  await legacyDatabase.table("ConsentAuditEntry").put({
+    id: "kept-consent",
+    workspaceId: "workspace-1",
+    userId: "user-1",
+  });
+  await legacyDatabase.table("ClarificationAuditEntry").put({
+    id: "unowned-clarification",
+    workspaceId: "workspace-1",
+    timestamp: Date.now(),
+  });
+}
+
+/**
  * A store that was rebuilt has to be usable, not merely present. Writing and
  * reading back by compound key is the positive control for the emptiness
  * assertions, which would also pass against a store that does not exist.
@@ -230,6 +250,29 @@ async function _assertCompoundKeyRoundTrips(): Promise<void> {
 
 afterAll(async () => {
   await db.delete();
+});
+
+describe("AvaDexie v12 schema", () => {
+  it("keeps a clarification entry that names nobody, and lists it for nobody", async () => {
+    await _upgradeFromLegacyDatabase(_seedV11Database);
+
+    await expect(
+      db.table("ClarificationAuditEntry").get("unowned-clarification"),
+    ).resolves.toBeDefined();
+    const store = createDexieLocalStore({
+      db,
+      owner: { project: "project-1", person: "user-1" },
+    });
+    await expect(
+      store.list(store.owner, "ClarificationAuditEntry/"),
+    ).resolves.toEqual([]);
+    await expect(
+      store.read(store.owner, "ClarificationAuditEntry/unowned-clarification"),
+    ).resolves.toBeUndefined();
+    await expect(
+      store.list(store.owner, "ConsentAuditEntry/"),
+    ).resolves.toHaveLength(1);
+  });
 });
 
 describe("AvaDexie v11 schema", () => {
@@ -254,7 +297,7 @@ describe("AvaDexie v11 schema", () => {
 });
 
 describe("AvaDexie v10 schema", () => {
-  it("is still the current table layout under v11, and keeps every earlier table", async () => {
+  it("keeps every earlier table in the current layout", async () => {
     await db.open();
 
     expect(
@@ -263,9 +306,9 @@ describe("AvaDexie v10 schema", () => {
           return name;
         })
         .sort(),
-    ).toEqual([...Object.keys(v10Schemas), "meta"].sort());
+    ).toEqual([...Object.keys(v12Schemas), "meta"].sort());
 
-    Object.entries(v10Schemas).forEach(
+    Object.entries(v12Schemas).forEach(
       ([tableName, { primaryKey, indexes }]) => {
         const table = db.table(tableName);
 
@@ -282,7 +325,7 @@ describe("AvaDexie v10 schema", () => {
   it("adds the relation cache tables without deleting anything", async () => {
     await _upgradeFromLegacyDatabase(_seedV9DatabaseWithParquetData);
 
-    const storedTableNames = _readStoredTableNames();
+    const storedTableNames = readStoredTableNames(db);
     expect(storedTableNames).toContain("RelationCacheEntry");
     expect(storedTableNames).toContain("RelationCachePayload");
 
@@ -309,7 +352,7 @@ describe("AvaDexie v10 schema", () => {
       "dashboardId",
       "datasetId",
     ]);
-    expect(_readStoredKeyPath("LocalPublicDataset")).toEqual([
+    expect(readStoredKeyPath({ db, tableName: "LocalPublicDataset" })).toEqual([
       "dashboardId",
       "datasetId",
     ]);
@@ -320,7 +363,7 @@ describe("AvaDexie v10 schema", () => {
 
     // The store must be physically recreated. Dexie reports the declared
     // compound key either way, so only the backing store proves the rebuild.
-    expect(_readStoredKeyPath("LocalPublicDataset")).toEqual([
+    expect(readStoredKeyPath({ db, tableName: "LocalPublicDataset" })).toEqual([
       "dashboardId",
       "datasetId",
     ]);
@@ -332,7 +375,7 @@ describe("AvaDexie v10 schema", () => {
       db.table("ConsentAuditEntry").get("preserved-entry"),
     ).resolves.toMatchObject({ id: "preserved-entry" });
 
-    const storedTableNames = _readStoredTableNames();
+    const storedTableNames = readStoredTableNames(db);
     expect(storedTableNames).not.toContain("PlanAnnotation");
     expect(storedTableNames).not.toContain("PlanStepBlob");
   });
@@ -343,7 +386,7 @@ describe("AvaDexie v10 schema", () => {
     // changing primary key", so the database never opened at all.
     await _upgradeFromLegacyDatabase(_seedV7Database);
 
-    expect(_readStoredKeyPath("LocalPublicDataset")).toEqual([
+    expect(readStoredKeyPath({ db, tableName: "LocalPublicDataset" })).toEqual([
       "dashboardId",
       "datasetId",
     ]);

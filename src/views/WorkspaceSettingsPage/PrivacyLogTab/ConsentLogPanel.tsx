@@ -72,11 +72,10 @@ function useConsentLogActions(
   entries: readonly ConsentAuditEntry.T[],
 ): ConsentLogActions {
   const { t } = useLingui();
-  const workspace = useCurrentWorkspace();
   const [clearConsentLog] = ConsentAuditEntryClient.useClearConsentLog({
-    queryToInvalidate: ConsentAuditEntryClient.QueryKeys.listConsentLog({
-      workspaceId: workspace.id,
-    }),
+    // Clearing empties the person's log in every workspace, so the key names
+    // none and matches the lists of all of them.
+    queryToInvalidate: ConsentAuditEntryClient.QueryKeys.listConsentLog(),
   });
   return {
     onDownloadCsv: () => {
@@ -88,7 +87,7 @@ function useConsentLogActions(
         children: (
           <Text size="sm">
             <Trans>
-              Permanently delete all consent decisions on this device? This
+              Permanently delete your consent decisions on this device? This
               action cannot be undone, and the log on other devices is not
               affected.
             </Trans>

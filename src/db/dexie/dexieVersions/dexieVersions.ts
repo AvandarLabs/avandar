@@ -43,6 +43,7 @@ import { Dexie } from "dexie";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { DexieDBVersionManager } from "@/clients/dexie/DexieDBVersionManager";
 import { deleteObsoleteIndexedDBs } from "@/db/dexie/deleteObsoleteIndexedDBs";
+import { V11_MODELS } from "@/db/dexie/dexieVersions/dexieV11Models.constants";
 import { Logger } from "@/utils/Logger";
 import type { AvaDexieSchemas } from "./dexieVersions.types";
 
@@ -326,44 +327,31 @@ const DBDefinitions = [
   AvaDexieVersionManager.defineVersion<11>({
     db,
     version: 11,
+    models: V11_MODELS,
+    upgrader: async (tx) => {
+      await tx.table("RelationCacheEntry").clear();
+      await tx.table("RelationCachePayload").clear();
+    },
+  }),
+
+  // Indexes the person a clarification entry belongs to, so that a log lists
+  // one person's entries. Entries written under v11 name nobody. They are
+  // kept, and no list returns them, because they are not in the index.
+  AvaDexieVersionManager.defineVersion<12>({
+    db,
+    version: 12,
     models: {
-      LocalDataset: {
-        primaryKey: "datasetId",
-        columnsToIndex: ["userId", "workspaceId"],
-      },
-      LocalPublicDataset: {
-        primaryKey: ["dashboardId", "datasetId"],
-        columnsToIndex: ["dashboardId"],
-      },
-      ConsentAuditEntry: {
+      ...V11_MODELS,
+      ClarificationAuditEntry: {
         primaryKey: "id",
         columnsToIndex: [
           "workspaceId",
           "userId",
           "timestamp",
-          "context",
-          "decision",
+          "outcome",
+          "turnNumber",
         ],
       },
-      ClarificationAuditEntry: {
-        primaryKey: "id",
-        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
-      },
-      RelationCacheEntry: {
-        primaryKey: "identityKey",
-        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
-        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
-        // the handful of `tableName` candidates in JS instead of indexing a
-        // compound (principalKey, tableName) key.
-        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
-      },
-      RelationCachePayload: {
-        primaryKey: "identityKey",
-      },
-    },
-    upgrader: async (tx) => {
-      await tx.table("RelationCacheEntry").clear();
-      await tx.table("RelationCachePayload").clear();
     },
   }),
 ] as const;
@@ -372,4 +360,4 @@ AvaDexieVersionManager.registerVersions(DBDefinitions);
 
 /** Registry key for the current AvaDexie schema version. */
 export const CURRENT_AVA_DEXIE_VERSION =
-  "v11" as const satisfies keyof AvaDexieSchemas;
+  "v12" as const satisfies keyof AvaDexieSchemas;

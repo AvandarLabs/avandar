@@ -72,4 +72,15 @@ export type AvaDexieSchemas = {
       RelationCachePayloadModel,
     ];
   };
+  v12: {
+    version: 12;
+    models: [
+      LocalDatasetModel,
+      LocalPublicDatasetModel,
+      ConsentAuditEntry.Model,
+      ClarificationAuditEntry.Model,
+      RelationCacheEntryModel,
+      RelationCachePayloadModel,
+    ];
+  };
 };

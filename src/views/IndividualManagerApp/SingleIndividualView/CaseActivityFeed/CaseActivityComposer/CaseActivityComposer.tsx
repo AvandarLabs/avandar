@@ -1,6 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
+import { Skeleton } from "@mantine/core";
 import { RichTextComposer } from "@/components/RichText/RichTextComposer/RichTextComposer";
+import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
+import { CaseActivityDraftLoadError } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError";
 import { OfflineNotice } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/OfflineNotice";
 import { useCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/useCaseActivityDraft";
 import { usePostCaseComment } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/usePostCaseComment";
@@ -16,8 +19,10 @@ type Props = {
 };
 
 /**
- * The composer docked under a case's feed. Keeps a per-case draft on this
- * device, and while offline keeps the text editable but blocks posting.
+ * The composer docked under a case's feed. Keeps a draft per person and case
+ * on this device, and while offline keeps the text editable but blocks
+ * posting. It offers no box until the stored draft is read, so nothing can
+ * replace it.
  */
 export function CaseActivityComposer({
   workspaceId,
@@ -25,6 +30,7 @@ export function CaseActivityComposer({
   mentionCandidates,
 }: Props): ReactNode {
   const { t } = useLingui();
+  const userId = useCurrentUser()?.id;
   const isOnline = useIsOnline();
   const draft = useCaseActivityDraft(workspaceId, individualId);
   const { postComment, isPosting } = usePostCaseComment({
@@ -32,9 +38,16 @@ export function CaseActivityComposer({
     individualId,
   });
 
+  if (draft.status === "loading") {
+    return <Skeleton h={96} aria-hidden />;
+  }
+  if (draft.status === "failed") {
+    return <CaseActivityDraftLoadError onRetry={draft.retry} />;
+  }
   return (
     <RichTextComposer
-      key={`${workspaceId}:${individualId}`}
+      // The box keeps its own text, so each person gets a box of their own.
+      key={JSON.stringify([workspaceId, individualId, userId])}
       label={t`Write an update`}
       placeholder={t`Write an update. Type @ to mention a teammate or link a dashboard, dataset, or case.`}
       initialContent={draft.initialDraft}

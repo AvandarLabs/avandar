@@ -1,8 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { Loader, Text, Title } from "@mantine/core";
-import { CaseTypeCard } from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeCard";
+import { CaseTypeGrid } from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeGrid/CaseTypeGrid";
 import css from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.module.css";
-import { NewCaseTypeCard } from "@/views/OntologyDesignerApp/CaseTypeHome/NewCaseTypeCard";
 import type { ReactNode } from "react";
 
 /** Public type for case type home item. */
@@ -16,6 +15,8 @@ type Props = {
   caseTypes: readonly CaseTypeHomeItem[];
   /** Omitted when the user cannot create case types. */
   onCreate?: () => void;
+  /** Set while a case type cannot be created yet, to disable the card. */
+  isCreateDisabled?: boolean;
   onOpenCaseType: (caseType: CaseTypeHomeItem) => void;
   /** Omitted when the caller does not support deleting case types. */
   onDeleteCaseType?: (caseType: CaseTypeHomeItem) => void;
@@ -29,6 +30,7 @@ type Props = {
 export function CaseTypeHome({
   caseTypes,
   onCreate,
+  isCreateDisabled = false,
   onOpenCaseType,
   onDeleteCaseType,
   isLoading = false,
@@ -46,27 +48,13 @@ export function CaseTypeHome({
       {isLoading ? (
         <Loader m="md" size="sm" />
       ) : (
-        <div className={css.grid}>
-          {caseTypes.map((caseType) => {
-            return (
-              <CaseTypeCard
-                key={caseType.id}
-                caseType={caseType}
-                onOpen={() => {
-                  onOpenCaseType(caseType);
-                }}
-                onDelete={
-                  onDeleteCaseType
-                    ? () => {
-                        onDeleteCaseType(caseType);
-                      }
-                    : undefined
-                }
-              />
-            );
-          })}
-          {onCreate ? <NewCaseTypeCard onCreate={onCreate} /> : null}
-        </div>
+        <CaseTypeGrid
+          caseTypes={caseTypes}
+          onCreate={onCreate}
+          isCreateDisabled={isCreateDisabled}
+          onOpenCaseType={onOpenCaseType}
+          onDeleteCaseType={onDeleteCaseType}
+        />
       )}
     </div>
   );

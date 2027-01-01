@@ -150,7 +150,7 @@ the main touch points today; re-run the ripgrep commands in §1 to catch strays.
 | `src/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm.tsx`          | Offline-only toggle visibility.                                       |
 | `src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx`                     | Uses `DatasetSource` helpers.                                         |
 | `src/views/DataManagerApp/DatasetMetaView/DatasetMetaView.tsx`                             | Conditions for local / upload-related UI.                             |
-| `src/components/common/layouts/RootLayout/useRootWorkspaceChecks/useSyncLocalDatasets.tsx` | `source_type in (...)` for datasets that **must** exist in IndexedDB. |
+| `src/components/layouts/RootLayout/useRootWorkspaceChecks/useSyncLocalDatasets/useSyncLocalDatasets.tsx` | `source_type in (...)` for datasets that **must** exist in IndexedDB. |
 | `src/clients/datasets/LocalDatasetClient.ts`                                               | Persist Parquet + DuckDB load for local-first types.                  |
 
 ### Parquet → Supabase Storage (sync online)

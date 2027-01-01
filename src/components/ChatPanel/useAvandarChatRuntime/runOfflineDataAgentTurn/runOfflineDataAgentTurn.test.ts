@@ -2,10 +2,12 @@ import "fake-indexeddb/auto";
 import { Model } from "@avandar/models";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LocalChatModel } from "$/models/chat/LocalChatModel/LocalChatModel";
+import { SignedInPerson } from "@/clients/localRecords/SignedInPerson";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { OfflineChatEngineStore } from "@/stores/OfflineChatEngineStore/OfflineChatEngineStore";
 import { runOfflineDataAgentTurn } from "./runOfflineDataAgentTurn";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
+import type { User } from "$/models/User/User";
 import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type { CreateOfflineDataAgentOptions } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
@@ -314,6 +316,7 @@ describe("runOfflineDataAgentTurn", () => {
   });
 
   it("gives an offline card the audit id of the row it wrote", async () => {
+    SignedInPerson.setId("user-1" as User.Id);
     await AvaDexie.DB.ClarificationAuditEntry.clear();
     const turn = _createTurnOptions({ chatGeneration: 11 });
     await runOfflineDataAgentTurn(turn);

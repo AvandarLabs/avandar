@@ -107,3 +107,154 @@ describe("factory discovery", () => {
     },
   );
 });
+
+describe("clients and stores of records on this computer", () => {
+  afterEach(CoverageFixtures.removeAll);
+
+  const DEXIE = 'import { AvaDexie } from "@/db/dexie/AvaDexie";';
+  const STORE_TYPE = 'import type { LocalStore } from "@avandar/sync";';
+
+  it.each([
+    `import { createLocalCrudClient } from "@avandar/sync";
+      createLocalCrudClient({ modelName: "Note", parsers }, store);`,
+    `import { createLocalCrudClient as create } from "@avandar/sync";
+      export function createNoteClient(store) {
+        return create({ ...SPEC, modelName: "Note" }, store);
+      }`,
+  ])("registers a client by its factory in %s", (source) => {
+    const root = _fixture({ "src/Client.ts": source });
+
+    expect(inventory(root)).toEqual([
+      expect.objectContaining({
+        method: "crud",
+        target: "Note",
+        kind: "registered",
+        transport: "local",
+      }),
+    ]);
+  });
+
+  it("does not register a function that only shares the factory's name", () => {
+    const root = _fixture({
+      "src/Client.ts": `import { createLocalCrudClient } from "./other";
+        createLocalCrudClient({ modelName: "Note" }, store);`,
+    });
+
+    expect(inventory(root)).toEqual([]);
+  });
+
+  it.each([
+    `export function getStore(): LocalStore {
+      return { read: (scope, key) => AvaDexie.DB.Note.get(key) };
+    }`,
+    `const store: LocalStore = {
+      read: (scope, key) => AvaDexie.DB.Note.get(key),
+    };`,
+  ])("registers storage calls inside a declared store in %s", (source) => {
+    const root = _fixture({
+      "src/store.ts": `${DEXIE}\n${STORE_TYPE}\n${source}`,
+    });
+
+    const kinds = inventory(root).map(({ method, kind }) => {
+      return [method, kind];
+    });
+    expect(kinds).toEqual(
+      expect.arrayContaining([
+        ["import", "registered"],
+        ["get", "registered"],
+      ]),
+    );
+    expect(kinds).toHaveLength(2);
+  });
+
+  it("registers browser storage inside a declared store and nowhere else", () => {
+    const root = _fixture({
+      "src/store.ts": `${STORE_TYPE}
+        export function getStore(): LocalStore {
+          return { read: async (scope, key) => localStorage.getItem(key) };
+        }
+        export function peek(key) { return localStorage.getItem(key); }`,
+    });
+
+    expect(
+      inventory(root).map(({ symbol, kind }) => {
+        return [symbol, kind];
+      }),
+    ).toEqual(
+      expect.arrayContaining([
+        ["read", "registered"],
+        ["peek", "local"],
+      ]),
+    );
+  });
+
+  it.each([
+    `${DEXIE} ${STORE_TYPE}
+      export function getStore(): LocalStore { return open(AvaDexie.DB); }
+      export const count = () => AvaDexie.DB.Note.count();`,
+    `${DEXIE} import type { LocalStore } from "./other";
+      export function getStore(): LocalStore {
+        return { read: (scope, key) => AvaDexie.DB.Note.count() };
+      }`,
+  ])(
+    "still reports database access outside a declared store in %s",
+    (source) => {
+      const root = _fixture({ "src/store.ts": source });
+
+      expect(inventory(root)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ method: "import", kind: "import" }),
+          expect.objectContaining({ method: "count", kind: "local" }),
+        ]),
+      );
+    },
+  );
+
+  it.each([
+    [
+      "@/db/supabase/AvaSupabase",
+      `import { AvaSupabase } from "@/db/supabase/AvaSupabase";`,
+      "AvaSupabase.DB",
+    ],
+    [
+      "@/clients/APIClient",
+      `import { APIClient } from "@/clients/APIClient";`,
+      "APIClient.baseUrl",
+    ],
+  ])(
+    "still reports an import of %s that only a declared store uses",
+    (module, statement, use) => {
+      const root = _fixture({
+        "src/store.ts": `${statement} ${STORE_TYPE}
+        export function getStore(): LocalStore {
+          return { read: async (scope, key) => ${use} };
+        }`,
+      });
+
+      expect(inventory(root)).toEqual([
+        expect.objectContaining({
+          method: "import",
+          target: module,
+          kind: "import",
+        }),
+      ]);
+    },
+  );
+
+  it("registers the declaration of a database version", () => {
+    const root = _fixture({
+      "src/versions.ts": `import { DexieDBVersionManager } from "@avandar/clients";
+        export const Versions = DexieDBVersionManager.make()
+          .defineVersion({ version: 1, models: {} });`,
+    });
+
+    expect(inventory(root)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          method: "defineVersion",
+          kind: "registered",
+        }),
+      ]),
+    );
+  });
+});

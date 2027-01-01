@@ -30,12 +30,14 @@ import type { PermissionKey } from "$/models/Permissions/Permissions";
 const {
   applyCreatedCaseTypesMock,
   hasPermissionMock,
+  removeCreatedCaseTypeDraftMock,
   setPendingCaseTypeDraftMock,
   useChatPanelStateMock,
 } = vi.hoisted(() => {
   return {
     applyCreatedCaseTypesMock: vi.fn().mockResolvedValue(undefined),
     hasPermissionMock: vi.fn<(permissionKey: PermissionKey) => boolean>(),
+    removeCreatedCaseTypeDraftMock: vi.fn(),
     setPendingCaseTypeDraftMock: vi.fn(),
     useChatPanelStateMock: vi.fn(),
   };
@@ -54,7 +56,10 @@ vi.mock(
       ChatPanelStateManager: {
         useState: useChatPanelStateMock,
         useDispatch: () => {
-          return { setPendingCaseTypeDraft: setPendingCaseTypeDraftMock };
+          return {
+            setPendingCaseTypeDraft: setPendingCaseTypeDraftMock,
+            removeCreatedCaseTypeDraft: removeCreatedCaseTypeDraftMock,
+          };
         },
       },
     };
@@ -275,7 +280,10 @@ describe("CaseTypeDraftBlock", () => {
         return attribute.name;
       }),
     ).toEqual(["County code", "State", "Census county code", "Population"]);
-    expect(setPendingCaseTypeDraftMock).toHaveBeenCalledWith(undefined);
+    expect(removeCreatedCaseTypeDraftMock).toHaveBeenCalledWith({
+      chat: undefined,
+      draft: makeDraft(),
+    });
   });
 
   it("persists a column the user checked on before confirming", async () => {

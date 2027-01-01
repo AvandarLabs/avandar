@@ -1405,6 +1405,10 @@ msgstr "Avandar couldn't confirm that this query only reads your datasets, so "
 msgid "Removing offline models"
 msgstr "Removing offline models"
 
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
+msgid "Could not check for an unsent update"
+msgstr "Could not check for an unsent update"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionAddInput.tsx
 msgid "Source value for {value}"
 msgstr "Source value for {value}"
@@ -3802,6 +3806,7 @@ msgid "The boundaries and names shown do not imply official endorsement or "
 msgstr "The boundaries and names shown do not imply official endorsement or "
 "acceptance."
 
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
 #: src/views/DataManagerApp/DatasetMetaView/useRefreshPostgresTableDataset/useRefreshPostgresTableDataset.ts
 msgid "Try again. If it keeps failing, reload the page."
 msgstr "Try again. If it keeps failing, reload the page."
@@ -8757,12 +8762,14 @@ msgstr "Create Workspace"
 
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/EarlierActivityControl.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
@@ -8965,12 +8972,6 @@ msgstr "Map name"
 #: src/views/DataExplorerApp/QueryResultsError/QueryResultsErrorToggles.tsx
 msgid "Hide SQL"
 msgstr "Hide SQL"
-
-#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
-msgid "Permanently delete all consent decisions on this device? This action "
-"cannot be undone, and the log on other devices is not affected."
-msgstr "Permanently delete all consent decisions on this device? This action "
-"cannot be undone, and the log on other devices is not affected."
 
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuFooter.tsx
 msgid "<0>Enter</0> link"
@@ -10361,6 +10362,10 @@ msgstr "Show total {measureColumn} by month in {datasetName}"
 msgid "Keep apart"
 msgstr "Keep apart"
 
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
+msgid "Could not open the chats on this device"
+msgstr "Could not open the chats on this device"
+
 #. placeholder {0}: operationalState.featureCount
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/ReadyOperationalStatus.tsx
 msgid "{0} no data"
@@ -10966,6 +10971,12 @@ msgstr "The source has no rows."
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Target values become source values"
 msgstr "Target values become source values"
+
+#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
+msgid "Permanently delete your consent decisions on this device? This action "
+"cannot be undone, and the log on other devices is not affected."
+msgstr "Permanently delete your consent decisions on this device? This action "
+"cannot be undone, and the log on other devices is not affected."
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReport.tsx
 msgid "Unmapped rows are still counted in this layer's totals. They are "
@@ -12900,6 +12911,10 @@ msgstr "Place saved."
 msgid "Dataset failed to load"
 msgstr "Dataset failed to load"
 
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
+msgid "Loading your chats"
+msgstr "Loading your chats"
+
 #: shared/copy/avaDataTypeLabel.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
 msgid "Decimal"
@@ -13602,6 +13617,13 @@ msgstr "Freehand"
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsPage.tsx
 msgid "Settings"
 msgstr "Settings"
+
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
+msgid "This device may still have an update that you started for this case. Try "
+"again before you write a new one. If it keeps failing, reload the page."
+msgstr "This device may still have an update that you started for this case. "
+"Try again before you write a new one. If it keeps failing, reload the "
+"page."
 
 #: src/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation.ts
 msgid "This query uses a column named \"{columnName}\" that isn't in the data."

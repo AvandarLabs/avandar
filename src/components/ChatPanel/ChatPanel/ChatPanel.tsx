@@ -1,5 +1,7 @@
 import { Box, Stack } from "@mantine/core";
 import { clsx } from "clsx";
+import { useEffect } from "react";
+import { ChatSessionsPlaceholder } from "@/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder";
 import { ChatPanelHeader } from "@/components/ChatPanel/ChatPanelHeader/ChatPanelHeader";
 import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import { useChatSessions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
@@ -9,6 +11,20 @@ import { ChatSessionRuntimeProvider } from "@/components/ChatPanel/useAvandarCha
 import { ChatViewTranscriptSync } from "@/components/ChatPanel/useChatViewTranscript/ChatViewTranscriptSync";
 import { NuxOpenChatPanelEffect } from "@/components/Nux/NuxTour/useNuxOpenChatPanel/NuxOpenChatPanelEffect";
 import css from "./ChatPanel.module.css";
+
+// Somebody else's chats can load next. Their first render must not have the
+// attachments and open cards of the chat before.
+function useForgetChatWhileNoneIsLoaded(hasSessions: boolean): void {
+  const dispatch = ChatPanelStateManager.useDispatch();
+  useEffect(
+    function forgetChatWhileNoneIsLoaded() {
+      if (!hasSessions) {
+        dispatch.clearChat();
+      }
+    },
+    [dispatch, hasSessions],
+  );
+}
 
 /**
  * The right-side chat panel ("Ask Avandar") rendered inside the AppShell's
@@ -22,9 +38,7 @@ export function ChatPanel(): React.ReactNode {
   const dispatch = ChatPanelStateManager.useDispatch();
   const { layout } = ChatPanelStateManager.useState();
   const sessions = useChatSessions();
-  const onNewChatClick = () => {
-    sessions?.startDataSession();
-  };
+  useForgetChatWhileNoneIsLoaded(sessions !== undefined);
 
   return (
     <>
@@ -41,15 +55,19 @@ export function ChatPanel(): React.ReactNode {
           gap={0}
         >
           <ChatPanelHeader
-            onNewChatClick={onNewChatClick}
+            onNewChatClick={sessions?.startDataSession}
             onClose={dispatch.close}
           >
             <ChatSessionStrip />
           </ChatPanelHeader>
-          <ChatSessionRuntimeProvider>
-            <ChatViewTranscriptSync />
-            <ChatThread />
-          </ChatSessionRuntimeProvider>
+          {sessions ? (
+            <ChatSessionRuntimeProvider>
+              <ChatViewTranscriptSync />
+              <ChatThread />
+            </ChatSessionRuntimeProvider>
+          ) : (
+            <ChatSessionsPlaceholder />
+          )}
         </Stack>
       </Box>
     </>

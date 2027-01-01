@@ -1,3 +1,4 @@
+import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { ChatContextTrayStore } from "@/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore";
 import {
@@ -8,37 +9,52 @@ import {
   parseChatSessionIndex,
 } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
-import type { ChatSessionIndex } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
+import { isSameStoredValue } from "@/components/ChatPanel/isSameStoredValue";
+import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
+import type {
+  ChatSessionIndex,
+  ChatSessionKind,
+} from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 
 type ChatSessionIdentity = {
   workspaceId: string;
   userId: string;
+  project?: string;
 };
+
+/**
+ * The lists that are being created from the chat of a person who had no list
+ * yet, by owner. A list is stored after its thread, so it cannot be read
+ * back until then.
+ */
+const MIGRATING_INDEXES = new Map<string, ChatSessionIndex>();
 
 function _hasIdentity(identity: Readonly<ChatSessionIdentity>): boolean {
   return identity.workspaceId.length > 0 && identity.userId.length > 0;
 }
 
-function _storageKey(identity: Readonly<ChatSessionIdentity>): string {
-  return `ava.chat.sessions.${identity.workspaceId}.${identity.userId}`;
+function _getAddress(
+  identity: Readonly<ChatSessionIdentity>,
+): LocalRecordAddress {
+  const { workspaceId, userId, project } = identity;
+  return {
+    owner: { workspaceId, userId, project },
+    kind: "ChatSessionIndex",
+    rowId: "index",
+  };
 }
 
-function _writeIndex({
+async function _writeIndex({
   identity,
   index,
 }: {
   identity: Readonly<ChatSessionIdentity>;
   index: Readonly<ChatSessionIndex>;
-}): boolean {
-  if (!_hasIdentity(identity)) {
-    return false;
-  }
-  try {
-    window.localStorage.setItem(_storageKey(identity), JSON.stringify(index));
-    return true;
-  } catch {
-    return false;
-  }
+}): Promise<boolean> {
+  return (
+    _hasIdentity(identity) &&
+    LocalRecordCaches.write(_getAddress(identity), index)
+  );
 }
 
 function _createDataIndex(): ChatSessionIndex {
@@ -46,14 +62,6 @@ function _createDataIndex(): ChatSessionIndex {
     id: crypto.randomUUID(),
     kind: "data",
   });
-}
-
-function _parseStoredIndex(raw: string): ChatSessionIndex | undefined {
-  try {
-    return parseChatSessionIndex(JSON.parse(raw));
-  } catch {
-    return undefined;
-  }
 }
 
 function _clearSession({
@@ -68,40 +76,66 @@ function _clearSession({
   AgentDashboardCardStore.clear({ ...identity, sessionId });
 }
 
+/**
+ * Stores the pre-session chat as the only session of `index`. The old chat
+ * is deleted last. If any step fails it stays, and the next load tries again.
+ */
+async function _storeMigratedChat(
+  options: Readonly<{
+    identity: Readonly<ChatSessionIdentity>;
+    index: ChatSessionIndex;
+  }>,
+): Promise<void> {
+  const { identity, index } = options;
+  const session = { ...identity, sessionId: index.selectedId };
+  const refs = ChatContextTrayStore.readLegacy(identity);
+  const didWriteSession = await Promise.all([
+    ChatThreadStore.writeRecord({
+      ...session,
+      ...ChatThreadStore.readLegacy(identity),
+    }),
+    refs.length === 0 || ChatContextTrayStore.write({ ...session, refs }),
+  ]);
+  // The person may already have changed the list. The newer one then stays.
+  const didMigrate =
+    didWriteSession.every(Boolean) &&
+    (await LocalRecordCaches.update(_getAddress(identity), (current) => {
+      return current === undefined ? index : undefined;
+    }));
+  if (didMigrate) {
+    ChatThreadStore.clearLegacy(identity);
+    ChatContextTrayStore.clearLegacy(identity);
+    return;
+  }
+  await LocalRecordCaches.remove(_getAddress(identity), (current) => {
+    return isSameStoredValue({ left: current, right: index });
+  });
+  _clearSession({ identity, sessionId: index.selectedId });
+}
+
 function _migrateLegacyChat(
   identity: Readonly<ChatSessionIdentity>,
 ): ChatSessionIndex {
+  const migrationKey = JSON.stringify(_getAddress(identity).owner);
+  const migrating = MIGRATING_INDEXES.get(migrationKey);
+  if (migrating) {
+    return migrating;
+  }
   const index = _createDataIndex();
-  const legacyThread = ChatThreadStore.readLegacy(identity);
-  const legacyRefs = ChatContextTrayStore.readLegacy(identity);
-  const threadDidWrite = ChatThreadStore.writeRecord({
-    ...identity,
-    sessionId: index.selectedId,
-    ...legacyThread,
+  MIGRATING_INDEXES.set(migrationKey, index);
+  void _storeMigratedChat({ identity, index }).finally(() => {
+    MIGRATING_INDEXES.delete(migrationKey);
   });
-  const trayDidWrite =
-    legacyRefs.length === 0 ||
-    ChatContextTrayStore.write({
-      ...identity,
-      sessionId: index.selectedId,
-      refs: legacyRefs,
-    });
-  if (!threadDidWrite || !trayDidWrite) {
-    _clearSession({ identity, sessionId: index.selectedId });
-    return index;
-  }
-  if (_writeIndex({ identity, index })) {
-    ChatThreadStore.clearLegacy(identity);
-    ChatContextTrayStore.clearLegacy(identity);
-  } else {
-    _clearSession({ identity, sessionId: index.selectedId });
-  }
   return index;
 }
 
 /**
  * Loads a workspace-user session index, migrating the pre-session chat when
  * no index exists and creating an open data session when needed.
+ *
+ * Call it only once the owner's records are `ready` in `LocalRecordCaches`.
+ * Before that a missing index is not known to be missing, and creating one
+ * would replace it.
  */
 export function loadChatSessions(
   identity: Readonly<ChatSessionIdentity>,
@@ -109,14 +143,14 @@ export function loadChatSessions(
   if (!_hasIdentity(identity)) {
     return createChatSessionIndex({ id: "local", kind: "data" });
   }
-  const raw = window.localStorage.getItem(_storageKey(identity));
-  if (raw === null) {
+  const stored = LocalRecordCaches.read(_getAddress(identity));
+  if (stored === undefined) {
     return _migrateLegacyChat(identity);
   }
-  const parsed = _parseStoredIndex(raw);
+  const parsed = parseChatSessionIndex(stored);
   if (!parsed) {
     const index = _createDataIndex();
-    _writeIndex({ identity, index });
+    void _writeIndex({ identity, index });
     return index;
   }
   if (parsed.openIds.length > 0) {
@@ -126,8 +160,41 @@ export function loadChatSessions(
     id: crypto.randomUUID(),
     kind: "data",
   });
-  _writeIndex({ identity, index });
+  void _writeIndex({ identity, index });
   return index;
+}
+
+/**
+ * Returns which composer a stored session uses, or undefined when the list
+ * does not name the session.
+ */
+export function readChatSessionKind(
+  identity: Readonly<ChatSessionIdentity>,
+  sessionId: string,
+): ChatSessionKind | undefined {
+  const index = parseChatSessionIndex(
+    LocalRecordCaches.read(_getAddress(identity)),
+  );
+  return index?.sessions[sessionId]?.kind;
+}
+
+/**
+ * Writes an index, then deletes the records of a session that it no longer
+ * names. They stay when the index was not stored, because the old list still
+ * names them.
+ */
+async function _writeIndexAndClear(
+  options: Readonly<{
+    identity: Readonly<ChatSessionIdentity>;
+    index: ChatSessionIndex;
+    removedSessionId: string | undefined;
+  }>,
+): Promise<void> {
+  const { identity, index, removedSessionId } = options;
+  const didWriteIndex = await _writeIndex({ identity, index });
+  if (didWriteIndex && removedSessionId) {
+    _clearSession({ identity, sessionId: removedSessionId });
+  }
 }
 
 /**
@@ -144,10 +211,11 @@ export function archiveStoredChatSession(
     sessionId,
     replacementId: crypto.randomUUID(),
   });
-  const indexDidWrite = _writeIndex({ identity, index: result.index });
-  if (indexDidWrite && result.evictedSessionId) {
-    _clearSession({ identity, sessionId: result.evictedSessionId });
-  }
+  void _writeIndexAndClear({
+    identity,
+    index: result.index,
+    removedSessionId: result.evictedSessionId,
+  });
   return result.index;
 }
 
@@ -156,7 +224,7 @@ export function commitChatSessionIndex(
   identity: Readonly<ChatSessionIdentity>,
   index: Readonly<ChatSessionIndex>,
 ): ChatSessionIndex {
-  _writeIndex({ identity, index });
+  void _writeIndex({ identity, index });
   return index;
 }
 
@@ -171,9 +239,12 @@ export function deleteStoredChatSession(
   sessionId: string,
 ): ChatSessionIndex {
   const nextIndex = deleteArchivedChatSession(index, sessionId);
-  const indexDidWrite = _writeIndex({ identity, index: nextIndex });
-  if (indexDidWrite && index.archivedIds.includes(sessionId)) {
-    _clearSession({ identity, sessionId });
-  }
+  void _writeIndexAndClear({
+    identity,
+    index: nextIndex,
+    removedSessionId: index.archivedIds.includes(sessionId)
+      ? sessionId
+      : undefined,
+  });
   return nextIndex;
 }

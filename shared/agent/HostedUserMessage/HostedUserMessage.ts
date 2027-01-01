@@ -1,3 +1,5 @@
+import { omit } from "@avandar/utils";
+
 /** Where an assistant message records its preceding user turn's consent. */
 const DECISION_KEY = "hostedUserMessage";
 
@@ -82,6 +84,18 @@ function _markDecision<
   };
 }
 
+function _removeDecision<
+  Message extends { metadata?: { custom?: Record<string, unknown> } },
+>(message: Message): Message {
+  const custom = message.metadata?.custom;
+  return custom && DECISION_KEY in custom
+    ? {
+        ...message,
+        metadata: { ...message.metadata, custom: omit(custom, DECISION_KEY) },
+      }
+    : message;
+}
+
 function _filterUserEntry<Message extends ThreadMessageLikeShape>(
   options: Readonly<{
     config: Readonly<FilterMessagesOptions<Message>>;
@@ -135,6 +149,9 @@ export const HostedUserMessage = {
 
   /** Returns `result` with a hosted-user-message decision merged in. */
   markDecision: _markDecision,
+
+  /** Returns `message` without its decision, whether that is valid or not. */
+  removeDecision: _removeDecision,
 
   /** Reads the validated hosted-user-message decision from message metadata. */
   getDecision: _getDecision,

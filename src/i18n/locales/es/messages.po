@@ -1433,6 +1433,10 @@ msgstr "Avandar no pudo confirmar que esta consulta solo lee sus conjuntos de "
 msgid "Removing offline models"
 msgstr "Eliminando modelos sin conexión"
 
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
+msgid "Could not check for an unsent update"
+msgstr "No se pudo comprobar si hay una actualización sin enviar"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionAddInput.tsx
 msgid "Source value for {value}"
 msgstr "Valor de origen para {value}"
@@ -3875,6 +3879,7 @@ msgid "The boundaries and names shown do not imply official endorsement or "
 msgstr "Los límites y nombres mostrados no implican respaldo ni aceptación "
 "oficial."
 
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
 #: src/views/DataManagerApp/DatasetMetaView/useRefreshPostgresTableDataset/useRefreshPostgresTableDataset.ts
 msgid "Try again. If it keeps failing, reload the page."
 msgstr "Inténtelo de nuevo. Si el problema persiste, vuelva a cargar la página."
@@ -8915,12 +8920,14 @@ msgstr "Crear espacio de trabajo"
 
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/EarlierActivityControl.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
@@ -9127,13 +9134,6 @@ msgstr "Nombre del mapa"
 #: src/views/DataExplorerApp/QueryResultsError/QueryResultsErrorToggles.tsx
 msgid "Hide SQL"
 msgstr "Ocultar SQL"
-
-#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
-msgid "Permanently delete all consent decisions on this device? This action "
-"cannot be undone, and the log on other devices is not affected."
-msgstr "¿Eliminar permanentemente todas las decisiones de consentimiento en "
-"este dispositivo? Esta acción no se puede deshacer, y el registro en "
-"otros dispositivos no se ve afectado."
 
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuFooter.tsx
 msgid "<0>Enter</0> link"
@@ -10542,6 +10542,10 @@ msgstr "Mostrar el total de {measureColumn} por mes en {datasetName}"
 msgid "Keep apart"
 msgstr "Mantener separados"
 
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
+msgid "Could not open the chats on this device"
+msgstr "No se pudieron abrir los chats en este dispositivo"
+
 #. placeholder {0}: operationalState.featureCount
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/ReadyOperationalStatus.tsx
 msgid "{0} no data"
@@ -11151,6 +11155,13 @@ msgstr "La fuente no tiene filas."
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Target values become source values"
 msgstr "Los valores de destino se convierten en valores de origen"
+
+#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
+msgid "Permanently delete your consent decisions on this device? This action "
+"cannot be undone, and the log on other devices is not affected."
+msgstr "¿Eliminar permanentemente sus decisiones de consentimiento en este "
+"dispositivo? Esta acción no se puede deshacer, y el registro en otros "
+"dispositivos no se ve afectado."
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReport.tsx
 msgid "Unmapped rows are still counted in this layer's totals. They are "
@@ -13124,6 +13135,10 @@ msgstr "Lugar guardado."
 msgid "Dataset failed to load"
 msgstr "El conjunto de datos no se pudo cargar"
 
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
+msgid "Loading your chats"
+msgstr "Cargando sus chats"
+
 #: shared/copy/avaDataTypeLabel.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
 msgid "Decimal"
@@ -13840,6 +13855,13 @@ msgstr "A mano alzada"
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsPage.tsx
 msgid "Settings"
 msgstr "Configuraciones"
+
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
+msgid "This device may still have an update that you started for this case. Try "
+"again before you write a new one. If it keeps failing, reload the page."
+msgstr "Es posible que este dispositivo aún tenga una actualización que empezó "
+"a escribir para este caso. Inténtelo de nuevo antes de escribir otra. "
+"Si el problema persiste, vuelva a cargar la página."
 
 #: src/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation.ts
 msgid "This query uses a column named \"{columnName}\" that isn't in the data."

@@ -1,4 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
+import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
+import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 
 /** The workspace, user, and session a dashboard card belongs to. */
 export type AgentDashboardCardIdentity = Readonly<{
@@ -39,9 +41,13 @@ type StoredCards = Record<string, AgentDashboardCardStatus>;
 
 const listeners = new Set<() => void>();
 
-function _storageKey(identity: AgentDashboardCardIdentity): string {
+function _getAddress(identity: AgentDashboardCardIdentity): LocalRecordAddress {
   const { workspaceId, userId, sessionId } = identity;
-  return `ava.chat.dashboardCards.${workspaceId}.${userId}.${sessionId}`;
+  return {
+    owner: { workspaceId, userId },
+    kind: "AgentDashboardCards",
+    rowId: sessionId,
+  };
 }
 
 function _hasIdentity(identity: AgentDashboardCardIdentity): boolean {
@@ -76,32 +82,22 @@ function _isStatus(value: unknown): value is AgentDashboardCardStatus {
   }
 }
 
-function _parseCards(raw: string | null): StoredCards {
-  try {
-    const parsed: unknown = raw ? JSON.parse(raw) : {};
-    if (typeof parsed !== "object" || parsed === null) {
-      return {};
-    }
-    return Object.fromEntries(
-      Object.entries(parsed).filter(([, status]) => {
-        return _isStatus(status);
-      }),
-    ) as StoredCards;
-  } catch {
+function _parseCards(stored: unknown): StoredCards {
+  if (typeof stored !== "object" || stored === null) {
     return {};
   }
+  return Object.fromEntries(
+    Object.entries(stored).filter(([, status]) => {
+      return _isStatus(status);
+    }),
+  ) as StoredCards;
 }
 
-function _readRaw(identity: AgentDashboardCardIdentity): string | null {
-  try {
-    return window.localStorage.getItem(_storageKey(identity));
-  } catch {
-    return null;
-  }
-}
-
-function _read(identity: AgentDashboardCardIdentity): StoredCards {
-  return _hasIdentity(identity) ? _parseCards(_readRaw(identity)) : {};
+/** Returns the stored statuses, the same object until one changes. */
+function _readStored(identity: AgentDashboardCardIdentity): unknown {
+  return _hasIdentity(identity)
+    ? LocalRecordCaches.read(_getAddress(identity))
+    : undefined;
 }
 
 function _notify(): void {
@@ -110,23 +106,28 @@ function _notify(): void {
   });
 }
 
-function _write({
-  identity,
-  cards,
-}: {
-  identity: AgentDashboardCardIdentity;
-  cards: StoredCards;
-}): boolean {
+/**
+ * Changes a session's statuses. It also works after the person left the
+ * workspace, for example when a dashboard is saved late.
+ */
+async function _update(
+  options: Readonly<{
+    identity: AgentDashboardCardIdentity;
+    change: (cards: StoredCards) => StoredCards;
+  }>,
+): Promise<boolean> {
+  const { identity, change } = options;
   if (!_hasIdentity(identity)) {
     return false;
   }
-  try {
-    window.localStorage.setItem(_storageKey(identity), JSON.stringify(cards));
-  } catch {
-    return false;
-  }
+  const update = LocalRecordCaches.update(_getAddress(identity), (current) => {
+    return change(_parseCards(current));
+  });
   _notify();
-  return true;
+  const isStored = await update;
+  // A change to records that are not loaded is readable only now.
+  _notify();
+  return isStored;
 }
 
 function _isUnreported(
@@ -138,73 +139,83 @@ function _isUnreported(
 
 /**
  * Remembers what the user did with each dashboard confirm card the agent
- * showed, one localStorage record per chat session beside its thread and
- * tray. A card is pending until it has a status, so a card never shown
- * leaves nothing behind.
+ * showed, one record per chat session beside its thread and tray. A card is
+ * pending until it has a status, so a card never shown leaves nothing behind.
  *
  * Written by the card as the user confirms, cancels, or retries. Read when
  * a turn starts, to tell the agent about resolved cards it has not heard
- * about. A write returns false when storage refuses it, leaving the old
- * record in place.
+ * about. A change resolves to false when storage refuses it. The card still
+ * shows it until the owner is closed, so its block is not added twice.
  */
 export const AgentDashboardCardStore = {
-  /** Sets status. */
+  /** Records what happened to one card. */
   setStatus: (
     identity: AgentDashboardCardIdentity,
     cardId: string,
     status: AgentDashboardCardStatus,
-  ): boolean => {
-    return _write({
+  ): Promise<boolean> => {
+    return _update({
       identity,
-      cards: { ..._read(identity), [cardId]: status },
+      change: (cards) => {
+        return { ...cards, [cardId]: status };
+      },
     });
   },
   /** Confirmed and cancelled cards the agent has not heard about, in order. */
   listUnreported: (
     identity: AgentDashboardCardIdentity,
   ): UnreportedDashboardCard[] => {
-    return Object.entries(_read(identity))
+    return Object.entries(_parseCards(_readStored(identity)))
       .filter(_isUnreported)
       .map(([cardId, status]) => {
         return { cardId, status };
       });
   },
-  /** Mark reported exposed by `AgentDashboardCardStore`. */
+  /** Remembers that the agent has heard what happened to the given cards. */
   markReported: (
     identity: AgentDashboardCardIdentity,
     cardIds: readonly string[],
-  ): boolean => {
+  ): Promise<boolean> => {
     const reportedIds = new Set(cardIds);
-    const marked = Object.fromEntries(
-      Object.entries(_read(identity)).map(([cardId, status]) => {
-        return reportedIds.has(cardId) && status.status !== "failed"
-          ? [cardId, { ...status, isReported: true }]
-          : [cardId, status];
-      }),
-    ) as StoredCards;
-    return _write({ identity, cards: marked });
+    return _update({
+      identity,
+      change: (cards) => {
+        return Object.fromEntries(
+          Object.entries(cards).map(([cardId, status]) => {
+            return reportedIds.has(cardId) && status.status !== "failed"
+              ? [cardId, { ...status, isReported: true }]
+              : [cardId, status];
+          }),
+        ) as StoredCards;
+      },
+    });
   },
   /** Makes a card pending again, as Retry does after a failed save. */
   clearStatus: (
     identity: AgentDashboardCardIdentity,
     cardId: string,
-  ): boolean => {
-    const remaining = Object.fromEntries(
-      Object.entries(_read(identity)).filter(([storedId]) => {
-        return storedId !== cardId;
-      }),
-    );
-    return _write({ identity, cards: remaining });
+  ): Promise<boolean> => {
+    return _update({
+      identity,
+      change: (cards) => {
+        return Object.fromEntries(
+          Object.entries(cards).filter(([storedId]) => {
+            return storedId !== cardId;
+          }),
+        );
+      },
+    });
   },
   /** Deletes the whole session's record, as closing the session does. */
   clear: (identity: AgentDashboardCardIdentity): void => {
-    try {
-      window.localStorage.removeItem(_storageKey(identity));
-    } catch {
-      // A failed delete leaves a record no index names. It is harmless.
+    if (_hasIdentity(identity)) {
+      void LocalRecordCaches.remove(_getAddress(identity));
     }
   },
-  /** Calls the listener after any write. Returns the unsubscribe function. */
+  /**
+   * Calls the listener when a status changes, and again once storage has
+   * taken or refused the change. Returns the unsubscribe function.
+   */
   subscribe: (listener: () => void): (() => void) => {
     listeners.add(listener);
     return () => {
@@ -222,10 +233,10 @@ export function useAgentDashboardCardStatus(
   identity: AgentDashboardCardIdentity | undefined,
   cardId: string,
 ): AgentDashboardCardStatus | undefined {
-  const raw = useSyncExternalStore(AgentDashboardCardStore.subscribe, () => {
-    return identity ? _readRaw(identity) : null;
+  const stored = useSyncExternalStore(AgentDashboardCardStore.subscribe, () => {
+    return identity ? _readStored(identity) : undefined;
   });
   return useMemo(() => {
-    return _parseCards(raw)[cardId];
-  }, [raw, cardId]);
+    return _parseCards(stored)[cardId];
+  }, [stored, cardId]);
 }

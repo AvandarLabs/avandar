@@ -7,6 +7,9 @@ import {
   getChatSessionOwner,
   isSameChatSessionOwner,
   loadChatSessionState,
+  logUnsavedThread,
+  makeThreadOwnerFromSession,
+  saveThread,
   serializeOwnedSessionMessages,
   writeSessionContextTray,
   type ChatSessionOwner,
@@ -19,6 +22,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
+import type { StoredChatCards } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
 import type {
   ActiveSessionSnapshot,
   ChatRuntimeRefs,
@@ -36,6 +40,8 @@ type SessionLifecycleOptions = {
   user: User.T | undefined;
   sessions: ChatSessionActions | undefined;
   contextTray: ContextTrayRefs;
+  /** The cards that the panel shows. */
+  cards: StoredChatCards;
   chatPanelDispatch: ChatPanelDispatch;
 };
 
@@ -57,10 +63,15 @@ function _syncSessionPanel(options: Readonly<SyncSessionPanelOptions>): void {
   refs.contextTrayRef.current = snapshot.contextTray;
   refs.pendingClarificationRef.current = snapshot.pendingClarification;
   refs.pendingCaseTypeDraftRef.current = snapshot.pendingCaseTypeDraft;
+  refs.storedCardsRef.current = {
+    pendingClarification: snapshot.pendingClarification,
+    pendingCaseTypeDraft: snapshot.pendingCaseTypeDraft,
+  };
   if (options.sessionKind !== undefined) {
     refs.sessionKindRef.current = options.sessionKind;
   }
   refs.skipNextTrayPersistRef.current = true;
+  chatPanelDispatch.setOpenChat(getChatSessionOwner(snapshot));
   chatPanelDispatch.setContextTray(snapshot.contextTray);
   chatPanelDispatch.setPendingClarification(snapshot.pendingClarification);
   chatPanelDispatch.setPendingCaseTypeDraft(snapshot.pendingCaseTypeDraft);
@@ -107,6 +118,7 @@ function _loadAndApplySession(
     runtime,
     snapshot: {
       ...owner,
+      sessionKind: loaded.sessionKind,
       contextTray: loaded.contextTray,
       pendingClarification: loaded.pendingClarification,
       pendingCaseTypeDraft: loaded.pendingCaseTypeDraft,
@@ -117,6 +129,26 @@ function _loadAndApplySession(
   });
 }
 
+/** Returns the open chat's owner if the run that ended started in it. */
+function _getFinishedRunOwner(
+  options: Readonly<{
+    refs: ChatRuntimeRefs;
+    runStartOwner: ChatSessionOwner | undefined;
+  }>,
+): ChatSessionOwner | undefined {
+  const { refs, runStartOwner } = options;
+  const owner = getChatSessionOwner(refs.activeSessionSnapshotRef.current);
+  const matchesCurrentRefs =
+    owner !== undefined &&
+    owner.workspaceId === refs.workspaceIdRef.current &&
+    owner.userId === refs.userRef.current?.id &&
+    owner.sessionId === refs.activeSessionIdRef.current;
+  return matchesCurrentRefs &&
+    isSameChatSessionOwner({ left: owner, right: runStartOwner })
+    ? owner
+    : undefined;
+}
+
 function _persistCompletedRunThread(
   options: Readonly<{
     refs: ChatRuntimeRefs;
@@ -125,45 +157,42 @@ function _persistCompletedRunThread(
   }>,
 ): void {
   const { refs, runtime, runStartOwner } = options;
-  const owner = getChatSessionOwner(refs.activeSessionSnapshotRef.current);
-  const matchesCurrentRefs =
-    owner !== undefined &&
-    owner.workspaceId === refs.workspaceIdRef.current &&
-    owner.userId === refs.userRef.current?.id &&
-    owner.sessionId === refs.activeSessionIdRef.current;
-  if (
-    !owner ||
-    !matchesCurrentRefs ||
-    !isSameChatSessionOwner({ left: owner, right: runStartOwner })
-  ) {
+  const owner = _getFinishedRunOwner({ refs, runStartOwner });
+  if (!owner) {
     return;
   }
   const messages = serializeOwnedSessionMessages({ refs, runtime, owner });
-  const didWrite = ChatThreadStore.writeRecord({
-    ...owner,
+  const titleRequest = {
     messages,
-    pendingClarification: refs.pendingClarificationRef.current,
-    pendingCaseTypeDraft: refs.pendingCaseTypeDraftRef.current,
-  });
+    mask: refs.titleMaskRef.current,
+    sessionId: owner.sessionId,
+    workspaceId: owner.workspaceId,
+    sessions: refs.sessionsRef.current,
+    ...refs.titleRequestCopyRef.current,
+  };
+  // A chat that was not stored gets no title.
+  saveThread(
+    makeThreadOwnerFromSession({
+      ...owner,
+      sessionKind: refs.activeSessionSnapshotRef.current.sessionKind,
+    }),
+    {
+      messages,
+      pendingClarification: refs.pendingClarificationRef.current,
+      pendingCaseTypeDraft: refs.pendingCaseTypeDraftRef.current,
+    },
+  ).then(() => {
+    requestStoredSessionTitle(titleRequest);
+  }, logUnsavedThread);
   PendingHostedConsent.prune({
     pending: refs.pendingHostedConsentRef.current,
     messages: runtime.thread.getState().messages,
     scope: { ...owner, generation: refs.chatGenerationRef.current },
   });
-  if (didWrite) {
-    requestStoredSessionTitle({
-      messages,
-      mask: refs.titleMaskRef.current,
-      sessionId: owner.sessionId,
-      workspaceId: owner.workspaceId,
-      sessions: refs.sessionsRef.current,
-      ...refs.titleRequestCopyRef.current,
-    });
-  }
 }
 
 function _switchSelectedSession(
-  options: Readonly<Omit<SessionLifecycleOptions, "contextTray">>,
+  options: Readonly<Omit<SessionLifecycleOptions, "contextTray" | "cards">>,
 ): void {
   const { runtime, refs, workspaceId, user, sessions, chatPanelDispatch } =
     options;
@@ -228,9 +257,42 @@ function usePersistContextTrayEffect(options: {
         refs.skipNextTrayPersistRef.current = false;
         return;
       }
-      writeSessionContextTray({ ...owner, contextTray });
+      void writeSessionContextTray({ ...owner, contextTray });
     },
     [contextTray, refs, user, workspaceId],
+  );
+}
+
+/**
+ * Stores a card as soon as it changes in the panel. The thread is otherwise
+ * saved when a run ends, before React has rendered the cards of its reply,
+ * and when the chat is left.
+ */
+function usePersistCardsEffect(options: {
+  refs: ChatRuntimeRefs;
+  cards: StoredChatCards;
+}): void {
+  const { refs, cards } = options;
+  const { pendingClarification, pendingCaseTypeDraft } = cards;
+  useEffect(
+    function persistChangedCards() {
+      const snapshot = refs.activeSessionSnapshotRef.current;
+      const owner = getChatSessionOwner(snapshot);
+      // While a chat opens, the panel still holds the cards of the chat that
+      // was open before.
+      if (
+        !owner ||
+        snapshot.pendingClarification !== pendingClarification ||
+        snapshot.pendingCaseTypeDraft !== pendingCaseTypeDraft
+      ) {
+        return;
+      }
+      const from = refs.storedCardsRef.current;
+      const to = { pendingClarification, pendingCaseTypeDraft };
+      refs.storedCardsRef.current = to;
+      void ChatThreadStore.replaceCards({ ...owner, from, to });
+    },
+    [pendingCaseTypeDraft, pendingClarification, refs],
   );
 }
 
@@ -272,8 +334,9 @@ function usePersistOnRunEndEffect(options: {
 }
 
 /**
- * Manages switching sessions, persisting the context tray, and saving threads
- * plus requesting titles whenever a chat run completes.
+ * Manages switching sessions, persisting the context tray and the pending
+ * cards, and saving threads plus requesting titles whenever a chat run
+ * completes.
  */
 export function useChatSessionLifecycle(
   options: Readonly<SessionLifecycleOptions>,
@@ -307,5 +370,6 @@ export function useChatSessionLifecycle(
     user,
     workspaceId,
   });
+  usePersistCardsEffect({ refs, cards: options.cards });
   usePersistOnRunEndEffect({ runtime, refs });
 }

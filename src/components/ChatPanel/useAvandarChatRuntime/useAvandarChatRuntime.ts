@@ -114,6 +114,10 @@ export function useAvandarChatRuntime(): ReturnType<typeof useLocalRuntime> {
     user: deps.user,
     sessions: deps.sessions,
     contextTray: deps.contextTray,
+    cards: {
+      pendingClarification: deps.pendingClarification,
+      pendingCaseTypeDraft: deps.pendingCaseTypeDraft,
+    },
     chatPanelDispatch,
   });
 
