@@ -186,6 +186,20 @@ function _getAggregatedCellCoordinates(
 }
 
 /**
+ * Returns whether a lower hit is a bubble or counted cell of several rows.
+ * Both carry `point_count_abbreviated`, which tells them apart from a row
+ * whose source has its own `cluster_id` or `point_count` column.
+ */
+function _isGroupBeneath(feature: GeoJSON.Feature): boolean {
+  const pointCount = feature.properties?.point_count;
+  return (
+    typeof pointCount === "number" &&
+    pointCount > 1 &&
+    "point_count_abbreviated" in (feature.properties ?? {})
+  );
+}
+
+/**
  * The individual Point features drawn beneath a clicked point, top first.
  * Empty when the clicked feature is not a point, since only points stack into
  * one list. Hits can include text annotations, so a caller must match each
@@ -203,7 +217,7 @@ function _getPointsBeneath({
   }
   return beneath
     .filter((feature) => {
-      return feature.geometry.type === "Point" && !_isClusterFeature(feature);
+      return feature.geometry.type === "Point" && !_isGroupBeneath(feature);
     })
     .map((feature) => {
       return {

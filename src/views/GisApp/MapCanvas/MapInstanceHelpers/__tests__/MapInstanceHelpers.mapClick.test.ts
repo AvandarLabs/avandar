@@ -257,15 +257,20 @@ describe("MapInstanceHelpers map click on stacked features", () => {
   const third = makePoint({ layerId: "third", longitude: -73.902 });
   const bubble = makeHit({
     layerId: "bubble",
-    properties: { cluster_id: 42, point_count: 100 },
+    properties: {
+      cluster: true,
+      cluster_id: 42,
+      point_count: 100,
+      point_count_abbreviated: 100,
+    },
   });
   const cell = makeHit({
     layerId: "cell",
-    properties: { point_count: 5 },
+    properties: { point_count: 5, point_count_abbreviated: "5" },
   });
   const singleRowCell = makeHit({
     layerId: "single-cell",
-    properties: { point_count: 1 },
+    properties: { point_count: 1, point_count_abbreviated: "1" },
   });
   const polygon = makeHit({
     layerId: "polygon",
@@ -326,6 +331,53 @@ describe("MapInstanceHelpers map click on stacked features", () => {
     expect(onClusterClick).not.toHaveBeenCalled();
     expect(mapLibreMapMock.easeTo).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { properties: {}, isListed: true },
+    { properties: { cluster_id: "DistrictA" }, isListed: true },
+    { properties: { cluster_id: 7 }, isListed: true },
+    { properties: { cluster_id: null }, isListed: true },
+    { properties: { point_count: 5 }, isListed: true },
+    { properties: { point_count: 1 }, isListed: true },
+    { properties: { cluster_id: 7, point_count: 5 }, isListed: true },
+    {
+      properties: { point_count: 1, point_count_abbreviated: "1" },
+      isListed: true,
+    },
+    {
+      properties: {
+        cluster: true,
+        cluster_id: 20,
+        point_count: 2,
+        point_count_abbreviated: 2,
+      },
+      isListed: false,
+    },
+    {
+      properties: {
+        cluster: true,
+        cluster_id: 20,
+        point_count: 15_000,
+        point_count_abbreviated: "15k",
+      },
+      isListed: false,
+    },
+    {
+      properties: { point_count: 5, point_count_abbreviated: "5" },
+      isListed: false,
+    },
+  ])(
+    "lists a lower point with $properties: $isListed",
+    ({ properties, isListed }) => {
+      const lower = makeHit({ layerId: "lower", properties });
+
+      const { onFeatureClick } = clickOn([top, lower]);
+
+      expect(onFeatureClick.mock.calls[0]?.[2] ?? []).toEqual(
+        isListed ? [{ feature: lower, renderedLayerId: "lower" }] : [],
+      );
+    },
+  );
 
   it("leaves clusters above plain points on the cluster path", () => {
     const { onFeatureClick, onClusterClick } = clickOn([bubble, top, second]);
