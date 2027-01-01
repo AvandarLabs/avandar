@@ -4,6 +4,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { makeWdioConfig } from "../../../wdio.conf";
 import { makeRunnerEnvFromOptions } from "../driverLifecycleHelpers";
 import {
   DRIVER_FRONTEND_STANDIN_ENV,
@@ -14,6 +15,8 @@ const RUN_INPUTS = {
   AVANDAR_DRIVER_SEED_EMAIL: "person@example.test",
   AVANDAR_DRIVER_SEED_PASSWORD: "dummy-password",
   AVANDAR_DRIVER_UPSTREAM_URL: "http://127.0.0.1:54321",
+  AVANDAR_DRIVER_MAILBOX_URL: "http://127.0.0.1:54324",
+  AVANDAR_DRIVER_EXPECT_CAPTCHA: "captcha-expected",
 };
 
 const AMBIENT_ENV = {
@@ -47,5 +50,19 @@ describe("run-only driver inputs", () => {
     });
     expect(buildEnv.AVANDAR_DRIVER_SCENARIO).toBe("slow-start");
     expect(runEnv).toMatchObject(AMBIENT_ENV);
+  });
+
+  it("stay out of the app that the run starts", () => {
+    const runEnv = makeRunnerEnvFromOptions(RUNNER_OPTIONS);
+    // The service starts the app with its own variables below these.
+    const appEnv = {
+      ...runEnv,
+      ...makeWdioConfig(runEnv).services[0]?.[1].env,
+    };
+
+    const visibleInputs = Object.entries(RUN_INPUTS).filter(([, value]) => {
+      return Object.values(appEnv).includes(value);
+    });
+    expect(visibleInputs).toEqual([]);
   });
 });

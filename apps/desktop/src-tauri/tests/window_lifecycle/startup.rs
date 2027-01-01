@@ -141,7 +141,9 @@ fn forced_part_launch_failure_via_injected_doubles_recovers_independently() {
             .expect("resnapshot must succeed")
         {
             HostResponse::Snapshot(snapshot) => snapshot,
-            HostResponse::Session(_) | HostResponse::Ack => panic!("expected Snapshot response"),
+            HostResponse::Session(_) | HostResponse::CancelLogin(_) | HostResponse::Ack => {
+                panic!("expected Snapshot response")
+            }
         };
         assert_eq!(
             resnap.part_errors.get(&failing_part),
@@ -261,7 +263,9 @@ fn action_required_launch_failure_refuses_retry_and_keeps_other_parts_ready() {
             .expect("resnapshot must succeed")
         {
             HostResponse::Snapshot(snapshot) => snapshot,
-            HostResponse::Session(_) | HostResponse::Ack => panic!("expected Snapshot response"),
+            HostResponse::Session(_) | HostResponse::CancelLogin(_) | HostResponse::Ack => {
+                panic!("expected Snapshot response")
+            }
         };
         assert_eq!(
             resnapshot.part_errors.get(&failing_part),

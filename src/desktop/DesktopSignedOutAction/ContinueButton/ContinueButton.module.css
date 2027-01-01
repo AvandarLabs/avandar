@@ -1,0 +1,5 @@
+/* The button that opens the sign-in page. */
+
+.browserContinueButton {
+  align-self: flex-start;
+}

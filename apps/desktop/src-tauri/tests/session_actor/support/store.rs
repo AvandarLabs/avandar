@@ -3,26 +3,43 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
-use avandar_desktop::session::{SessionError, SessionStore, StoredSession};
+use avandar_desktop::session::{LoginAttempt, SessionError, SessionStore, StoredSession};
 
-use super::gate::{Gate, Paused, gate, pass};
-use super::lock;
+use super::{Gate, Paused, lock, pass, pause};
 
 /// A credential store in memory. It can fail, or stop in the middle of a call.
 #[derive(Default)]
 pub struct FakeStore {
     failure: Mutex<Option<SessionError>>,
     gate: Mutex<Option<Gate>>,
+    /// How many calls pass before `gate` stops one.
+    calls_before_gate: AtomicUsize,
     pub(super) entry: Mutex<Option<StoredSession>>,
+    attempt: Mutex<Option<LoginAttempt>>,
     calls: AtomicUsize,
 }
 
 impl FakeStore {
     fn access(&self) -> Result<MutexGuard<'_, Option<StoredSession>>, SessionError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
-        pass(&self.gate);
+        let is_gated = self
+            .calls_before_gate
+            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |left| {
+                left.checked_sub(1)
+            })
+            .is_err();
+        if is_gated {
+            pass(&self.gate);
+        }
         let failure = *lock(&self.failure);
         failure.map_or_else(|| Ok(lock(&self.entry)), Err)
+    }
+
+    /// The entry of a browser sign-in. Calls for it are neither counted nor
+    /// stopped.
+    fn attempt(&self) -> Result<MutexGuard<'_, Option<LoginAttempt>>, SessionError> {
+        let failure = *lock(&self.failure);
+        failure.map_or_else(|| Ok(lock(&self.attempt)), Err)
     }
 
     pub fn fail_with(&self, failure: Option<SessionError>) {
@@ -30,9 +47,13 @@ impl FakeStore {
     }
 
     pub fn pause_next_call(&self) -> Paused {
-        let (gate, paused) = gate();
-        *lock(&self.gate) = Some(gate);
-        paused
+        self.pause_call_after(0)
+    }
+
+    /// Lets `skipped` more calls pass, and stops the one after them.
+    pub fn pause_call_after(&self, skipped: usize) -> Paused {
+        self.calls_before_gate.store(skipped, Ordering::SeqCst);
+        pause(&self.gate)
     }
 
     /// How often the app has reached the store, and could have shown a prompt.
@@ -57,6 +78,20 @@ impl SessionStore for FakeStore {
 
     fn clear(&self) -> Result<(), SessionError> {
         *self.access()? = None;
+        Ok(())
+    }
+
+    fn load_attempt(&self) -> Result<Option<LoginAttempt>, SessionError> {
+        Ok(self.attempt()?.clone())
+    }
+
+    fn save_attempt(&self, attempt: &LoginAttempt) -> Result<(), SessionError> {
+        *self.attempt()? = Some(attempt.clone());
+        Ok(())
+    }
+
+    fn clear_attempt(&self) -> Result<(), SessionError> {
+        *self.attempt()? = None;
         Ok(())
     }
 }

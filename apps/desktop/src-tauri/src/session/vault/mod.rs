@@ -1,5 +1,5 @@
-//! One order for all calls to the credential store, and for the record of a
-//! sign-out.
+//! One order for all calls to the credential store, and for the records of what
+//! has ended.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -7,70 +7,18 @@ use std::time::Duration;
 
 use tokio::task::spawn_blocking;
 
-use super::record::SignOutRecord;
+use self::change::{finish_in_store, settle_records};
+use self::unconfirmed::{Change, Unconfirmed};
+use super::record::Records;
 use super::{SessionError, SessionStore, StoredSession, with_store};
 use crate::host::HostError;
 
-/// Longest wait for the disk while the record is read or written.
+mod attempt;
+mod change;
+mod unconfirmed;
+
+/// Longest wait for the disk while a record is read or written.
 const RECORD_LIMIT: Duration = Duration::from_secs(5);
-
-/// What the store should hold.
-#[derive(Clone)]
-enum Change {
-    Save(StoredSession),
-    Clear,
-}
-
-/// The newest change that the store has not confirmed.
-#[derive(Default)]
-struct Unconfirmed {
-    /// Tells a change that arrived during a store call from the one in it.
-    number: u64,
-    change: Option<Change>,
-    /// Why the store denied the removal in `change`.
-    denied: Option<SessionError>,
-    /// Number of the newest announced sign-out.
-    announced: u64,
-    /// Number of the newest announced sign-out that asked for its removal.
-    begun: u64,
-}
-
-impl Unconfirmed {
-    fn replace_change(&mut self, change: Change) {
-        self.number += 1;
-        self.change = Some(change);
-        self.denied = None;
-    }
-
-    const fn deny_change(&mut self, number: u64, error: SessionError) {
-        if self.number == number {
-            self.denied = Some(error);
-        }
-    }
-
-    fn drop_change(&mut self, number: u64) {
-        if self.number == number {
-            self.change = None;
-        }
-    }
-
-    /// Whether a sign-out has yet to ask for its removal. It then replaces
-    /// every change before it.
-    const fn awaits_sign_out(&self) -> bool {
-        self.announced > self.begun
-    }
-
-    /// Whether the entry still has to go.
-    const fn needs_removal(&self) -> bool {
-        self.awaits_sign_out() || matches!(self.change, Some(Change::Clear))
-    }
-
-    /// Whether somebody signed in after the last sign-out, and the store has
-    /// not confirmed it.
-    const fn has_later_sign_in(&self) -> bool {
-        !self.awaits_sign_out() && matches!(self.change, Some(Change::Save(_)))
-    }
-}
 
 /// A sign-out that the vault knows of, on the way to its removal.
 #[derive(Clone, Copy)]
@@ -83,16 +31,19 @@ pub(super) struct AnnouncedSignOut {
 /// Runs one store call at a time, and remembers a change that the store did
 /// not accept. Every later call finishes that change first.
 ///
-/// All attempts of the session part share one vault. A call that an earlier
-/// attempt left behind an open password prompt therefore cannot land after a
+/// All runs of the session part share one vault. A call that an earlier
+/// one left behind an open password prompt therefore cannot land after a
 /// newer change, and a session that could not be saved survives the retry.
 ///
-/// A denied removal is the exception. Each attempt can show the system's prompt,
+/// A denied removal is the exception. Each try can show the system's prompt,
 /// so only [`Self::load_for_removal`] at a start and a new change reach the
 /// store again.
 ///
 /// A removal is also recorded on disk, where it outlives the app. The record
 /// goes only when the store has confirmed the newest change.
+///
+/// The store has a second entry for a browser sign-in that waits for its link.
+/// Its calls take the same turns.
 pub(super) struct Vault {
     store: Arc<dyn SessionStore>,
     /// Held by a store call until it really ended, also when nobody waits for
@@ -100,25 +51,21 @@ pub(super) struct Vault {
     turn: Arc<tokio::sync::Mutex<()>>,
     unconfirmed: Arc<Mutex<Unconfirmed>>,
     /// Locked only off the async threads, and always before `unconfirmed`.
-    record: Arc<Mutex<SignOutRecord>>,
-    /// Whether the call whose turn it is has its answer from the store, and
-    /// now waits for the disk.
+    records: Arc<Mutex<Records>>,
+    /// Whether the call whose turn it is waits for the disk and not for the
+    /// store.
     is_at_disk: Arc<AtomicBool>,
     limit: Duration,
 }
 
 impl Vault {
     /// Waits at most `limit` for one call, including the calls before it.
-    pub(super) fn new(
-        store: Arc<dyn SessionStore>,
-        record: SignOutRecord,
-        limit: Duration,
-    ) -> Self {
+    pub(super) fn new(store: Arc<dyn SessionStore>, records: Records, limit: Duration) -> Self {
         Self {
             store,
             turn: Arc::default(),
             unconfirmed: Arc::default(),
-            record: Arc::new(Mutex::new(record)),
+            records: Arc::new(Mutex::new(records)),
             is_at_disk: Arc::default(),
             limit,
         }
@@ -130,11 +77,11 @@ impl Vault {
     /// # Errors
     /// Returns a storage failure when nobody can tell.
     pub(super) async fn has_unfinished_removal(&self) -> Result<bool, SessionError> {
-        self.with_record(|record, unconfirmed| {
+        self.with_records(|records, unconfirmed| {
             if lock(unconfirmed).needs_removal() {
                 return Ok(true);
             }
-            Ok(record.exists()? && !lock(unconfirmed).has_later_sign_in())
+            Ok(records.sign_out.exists()? && !lock(unconfirmed).has_later_sign_in())
         })
         .await
     }
@@ -150,6 +97,32 @@ impl Vault {
         self.call_unprepared(|store| store.load()).await
     }
 
+    /// Lets every later call save a new session first. [`Self::finish_change`]
+    /// saves it now.
+    pub(super) fn request_first_save(&self, session: StoredSession) {
+        lock(&self.unconfirmed).replace_change(Change::FirstSave(session));
+    }
+
+    /// Requests a removal instead of a first save that the store has not
+    /// confirmed, and records it. Returns whether there was one. This does not
+    /// call the store, and does not wait for a save that runs.
+    ///
+    /// # Errors
+    /// Returns a storage failure when the removal could not be recorded.
+    pub(super) async fn cancel_first_save(&self) -> Result<bool, SessionError> {
+        self.with_records(|records, unconfirmed| {
+            if !lock(unconfirmed).has_first_save() {
+                return Ok(false);
+            }
+            records.sign_out.write()?;
+            // Confirming the save takes the record as well, so only a newer
+            // change can have replaced it meanwhile.
+            Ok(lock(unconfirmed).cancel_first_save())
+        })
+        .await
+    }
+
+    /// Saves a later state of a session that the store has.
     pub(super) async fn save(&self, session: StoredSession) -> Result<(), SessionError> {
         lock(&self.unconfirmed).replace_change(Change::Save(session));
         self.finish_change().await
@@ -157,9 +130,11 @@ impl Vault {
 
     /// Records a sign-out before anything else of it happens. Until
     /// [`Self::request_sign_out`] the record stays, whatever the store confirms.
+    /// A sign-out also ends a browser sign-in that began before it.
     pub(super) async fn announce_sign_out(&self) -> AnnouncedSignOut {
         let number = {
             let mut unconfirmed = lock(&self.unconfirmed);
+            unconfirmed.end_attempt();
             unconfirmed.announced += 1;
             unconfirmed.announced
         };
@@ -169,9 +144,11 @@ impl Vault {
         }
     }
 
-    /// Requests the removal that belongs to an announced sign-out.
+    /// Requests the removal that belongs to an announced sign-out. It also ends
+    /// a browser sign-in that began after the announcement.
     pub(super) fn request_sign_out(&self, announced: AnnouncedSignOut) {
         let mut unconfirmed = lock(&self.unconfirmed);
+        unconfirmed.end_attempt();
         unconfirmed.replace_change(Change::Clear);
         unconfirmed.begun = unconfirmed.begun.max(announced.number);
     }
@@ -182,16 +159,23 @@ impl Vault {
         lock(&self.unconfirmed).replace_change(Change::Clear);
     }
 
+    /// Whether the store has yet to confirm a requested removal. A sign-out that
+    /// is only announced has not requested one.
+    pub(super) fn has_requested_removal(&self) -> bool {
+        lock(&self.unconfirmed).has_requested_removal()
+    }
+
     /// Records a requested removal. Returns whether the next start will find
     /// the record.
     pub(super) async fn record_removal(&self) -> bool {
-        self.with_record(|record, unconfirmed| {
+        self.with_records(|records, unconfirmed| {
+            let recorded_end = attempt::record_end(records, unconfirmed);
             // The disk can be so slow that the removal has ended meanwhile.
             let is_needed = lock(unconfirmed).needs_removal();
             if is_needed {
-                record.write()?;
+                records.sign_out.write()?;
             }
-            Ok(is_needed)
+            recorded_end.map(|()| is_needed)
         })
         .await
         .unwrap_or(false)
@@ -207,14 +191,13 @@ impl Vault {
         call: impl FnOnce(&dyn SessionStore) -> Result<T, SessionError> + Send + 'static,
     ) -> Result<T, SessionError> {
         let unconfirmed = Arc::clone(&self.unconfirmed);
-        let record = Arc::clone(&self.record);
+        let records = Arc::clone(&self.records);
         let is_at_disk = Arc::clone(&self.is_at_disk);
         self.call_unprepared(move |store| {
             if let Some(accepted) = finish_in_store(store, &unconfirmed)? {
-                is_at_disk.store(true, Ordering::Relaxed);
-                let settled = settle_record(&accepted, &unconfirmed, &record);
-                is_at_disk.store(false, Ordering::Relaxed);
-                settled?;
+                at_disk(&is_at_disk, || {
+                    settle_records(&accepted, &unconfirmed, &records)
+                })?;
             }
             call(store)
         })
@@ -246,17 +229,15 @@ impl Vault {
             })
     }
 
-    /// Works on the record off the async threads. A disk that does not answer
+    /// Works on the records off the async threads. A disk that does not answer
     /// in time counts as failing.
-    async fn with_record<T: Send + 'static>(
+    async fn with_records<T: Send + 'static>(
         &self,
-        work: impl FnOnce(&mut SignOutRecord, &Mutex<Unconfirmed>) -> Result<T, HostError>
-        + Send
-        + 'static,
+        work: impl FnOnce(&mut Records, &Mutex<Unconfirmed>) -> Result<T, HostError> + Send + 'static,
     ) -> Result<T, SessionError> {
-        let record = Arc::clone(&self.record);
+        let records = Arc::clone(&self.records);
         let unconfirmed = Arc::clone(&self.unconfirmed);
-        let working = spawn_blocking(move || work(&mut lock(&record), &unconfirmed));
+        let working = spawn_blocking(move || work(&mut lock(&records), &unconfirmed));
         match tokio::time::timeout(RECORD_LIMIT, working).await {
             Ok(Ok(Ok(answer))) => Ok(answer),
             Ok(Ok(Err(_)) | Err(_)) | Err(_) => Err(SessionError::StoreUnavailable),
@@ -270,9 +251,9 @@ impl Vault {
     pub(super) fn pause_record(&self) -> std::sync::mpsc::Sender<()> {
         let (resume, resumed) = std::sync::mpsc::channel();
         let (pausing, paused) = std::sync::mpsc::channel();
-        let record = Arc::clone(&self.record);
+        let records = Arc::clone(&self.records);
         std::thread::spawn(move || {
-            let _record = lock(&record);
+            let _records = lock(&records);
             let _ = pausing.send(());
             let _ = resumed.recv();
         });
@@ -281,67 +262,12 @@ impl Vault {
     }
 }
 
-/// A change that the store has accepted.
-struct Accepted {
-    number: u64,
-    is_save: bool,
-}
-
-/// Passes the unconfirmed change to the store. Returns nothing without one.
-fn finish_in_store(
-    store: &dyn SessionStore,
-    unconfirmed: &Mutex<Unconfirmed>,
-) -> Result<Option<Accepted>, SessionError> {
-    let (number, change) = {
-        let unconfirmed = lock(unconfirmed);
-        if let Some(error) = unconfirmed.denied {
-            return Err(error);
-        }
-        (unconfirmed.number, unconfirmed.change.clone())
-    };
-    let is_save = match change {
-        None => return Ok(None),
-        Some(Change::Save(session)) => {
-            store.save(&session)?;
-            true
-        }
-        Some(Change::Clear) => {
-            store.clear().inspect_err(|error| {
-                // Noted here, because nobody may wait for this call any more.
-                if matches!(error, SessionError::StoreDenied { .. }) {
-                    lock(unconfirmed).deny_change(number, *error);
-                }
-            })?;
-            false
-        }
-    };
-    Ok(Some(Accepted { number, is_save }))
-}
-
-/// Removes the record if the accepted change is the newest one, and forgets the
-/// change.
-fn settle_record(
-    accepted: &Accepted,
-    unconfirmed: &Mutex<Unconfirmed>,
-    record: &Mutex<SignOutRecord>,
-) -> Result<(), SessionError> {
-    let Accepted { number, is_save } = *accepted;
-    // A newer sign-out writes its record after it is known here. So it either
-    // stops this removal, or waits for the lock and writes the record again.
-    let mut record = lock(record);
-    let is_newest = {
-        let unconfirmed = lock(unconfirmed);
-        unconfirmed.number == number && !unconfirmed.awaits_sign_out()
-    };
-    // With the record, the next start would end the session that was just
-    // saved. After a removal it finds nothing to end.
-    if is_newest && record.remove().is_err() && is_save {
-        return Err(SessionError::StoreUnavailable);
-    }
-    // A newer change stays, because its own call has not reached the store.
-    lock(unconfirmed).drop_change(number);
-    drop(record);
-    Ok(())
+/// Says during `work` that the call whose turn it is waits for the disk.
+fn at_disk<T>(is_at_disk: &AtomicBool, work: impl FnOnce() -> T) -> T {
+    is_at_disk.store(true, Ordering::Relaxed);
+    let done = work();
+    is_at_disk.store(false, Ordering::Relaxed);
+    done
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

@@ -66,7 +66,7 @@ async fn a_store_that_cannot_be_opened_never_looks_signed_out() {
         Err(SessionError::StoreUnavailable),
         Arc::new(SignalBus::default()),
     );
-    app.part_settled().await;
+    app.wait_until_part_settled().await;
     assert_eq!(app.part_error().code, HostErrorCode::StorageUnavailable);
     assert_eq!(app.shown().state, State::StoreLocked);
     assert_eq!(
@@ -110,6 +110,88 @@ async fn an_unanswered_password_prompt_fails_the_part_and_can_be_retried() {
     prompt.resume();
     app.retry().await;
     assert_eq!(app.state(), State::Online);
+}
+
+#[tokio::test]
+async fn an_unsaved_renewal_is_saved_after_the_pause_without_another_renewal() {
+    let server = SignInServer::start().await;
+    let mut computer = Computer::with_session(&server);
+    computer.limits.first_retry = Duration::from_millis(1);
+    let app = computer.start_settled(&server).await;
+    computer.store.fail_with(Some(SessionError::StoreLocked));
+    let second_save = computer.store.pause_call_after(1);
+    assert_eq!(
+        app.session.refresh(RefreshReason::Work).await,
+        Ok(State::Online)
+    );
+    second_save.entered().await;
+    let is_saved = || {
+        let stored = computer.store.entry().expect("stored session");
+        stored.refresh_token.expose() == server.newest_refresh_token()
+    };
+    assert!(!is_saved(), "the store has refused it");
+    computer.store.fail_with(None);
+    second_save.resume();
+    until("the renewed session is saved", is_saved).await;
+    assert_eq!(server.renewals().len(), 2, "the session was renewed again");
+    assert_eq!(
+        app.shown_states(),
+        [
+            State::Refreshing,
+            State::Online,
+            State::Refreshing,
+            State::Online,
+        ]
+    );
+    assert_eq!(app.part(), PartState::Ready);
+}
+
+#[tokio::test]
+async fn an_unsaved_renewal_that_the_store_refuses_again_fails_the_part() {
+    let server = SignInServer::start().await;
+    let mut computer = Computer::with_session(&server);
+    computer.limits.first_retry = Duration::from_millis(1);
+    let app = computer.start_settled(&server).await;
+    computer.store.fail_with(Some(SessionError::StoreLocked));
+    assert_eq!(
+        app.session.refresh(RefreshReason::Work).await,
+        Ok(State::Online)
+    );
+    let error = app.failed().await;
+    assert_eq!(error.code, HostErrorCode::CredentialStoreLocked);
+    assert!(error.retryable);
+    let status = app.session.state();
+    assert_eq!(status.state, State::StoreLocked);
+    assert_eq!(status.identity.expect("known person").person, PERSON);
+    app.assert_failure_was_shown_with(State::StoreLocked);
+    assert_eq!(server.renewals().len(), 2, "the session was renewed again");
+
+    computer.store.fail_with(None);
+    app.retry().await;
+    assert_eq!(app.state(), State::Online);
+}
+
+#[tokio::test]
+async fn a_wish_for_renewal_does_not_wait_until_an_earlier_renewal_is_saved() {
+    let server = SignInServer::start().await;
+    let mut computer = Computer::with_session(&server);
+    computer.limits.first_retry = Duration::from_millis(1);
+    let app = computer.start_settled(&server).await;
+    computer.store.fail_with(Some(SessionError::StoreLocked));
+    let second_save = computer.store.pause_call_after(1);
+    assert_eq!(
+        app.session.refresh(RefreshReason::Work).await,
+        Ok(State::Online)
+    );
+    second_save.entered().await;
+    computer.store.fail_with(None);
+    assert_eq!(app.state(), State::Online);
+    let (renewed, ()) = tokio::join!(app.session.refresh(RefreshReason::Work), async {
+        until("the renewal begins", || app.state() == State::Refreshing).await;
+        second_save.resume();
+    });
+    assert_eq!(renewed, Ok(State::Online));
+    assert_eq!(server.renewals().len(), 3);
 }
 
 /// Tries to open the person's profile in a second process.
@@ -173,7 +255,7 @@ async fn a_build_without_settings_offers_no_retry() {
         Err(SessionError::SessionNotConfigured),
         Arc::new(SignalBus::default()),
     );
-    app.settled().await;
+    app.wait_until_settled().await;
     assert_eq!(app.part_error().code, HostErrorCode::SessionNotConfigured);
     assert!(!app.part_error().retryable);
     assert_eq!(app.session.state(), SessionStatus::default());

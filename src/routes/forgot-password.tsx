@@ -4,9 +4,12 @@ import { useLingui } from "@lingui/react/macro";
 import { isEmail } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { z } from "zod";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { ResetPasswordForm } from "@/components/forms/ResetPasswordForm";
 import { AuthLayout } from "@/components/layouts/AuthLayout";
+import { getDesktopAuthorizePath } from "@/lib/auth/getDesktopAuthorizePath/getDesktopAuthorizePath";
+import { useDesktopAuthorizePath } from "@/lib/auth/useDesktopAuthorizePath";
 import { useCaptchaAuthRequest } from "@/lib/captcha/useCaptchaAuthRequest/useCaptchaAuthRequest";
 import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
 import type { ResetPasswordFormValues } from "@/components/forms/ResetPasswordForm";
@@ -31,6 +34,7 @@ type ResetPasswordRequestController = {
  */
 function useResetPasswordRequest(): ResetPasswordRequestController {
   const { t } = useLingui();
+  const desktopAuthorizePath = useDesktopAuthorizePath();
   const {
     captchaWidget,
     runWithCaptchaToken,
@@ -50,6 +54,7 @@ function useResetPasswordRequest(): ResetPasswordRequestController {
         return AuthClient.requestPasswordResetEmail({
           email: values.email,
           captchaToken,
+          desktopAuthorizePath,
         });
       });
     },
@@ -143,10 +148,13 @@ function ForgotPasswordPage() {
 /** Handles requests for a password reset link. */
 export const Route = createFileRoute("/forgot-password")({
   component: ForgotPasswordPage,
-  beforeLoad: async () => {
+  validateSearch: z.object({
+    redirect: z.string().optional().catch(undefined),
+  }),
+  beforeLoad: async ({ search }) => {
     const session = await AuthClient.getCurrentSession();
     if (session?.user) {
-      throw redirect({ to: "/" });
+      throw redirect({ to: getDesktopAuthorizePath(search.redirect) ?? "/" });
     }
   },
 });

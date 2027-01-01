@@ -49,7 +49,8 @@ export type CollectCacheInputsOptions = {
   flavor: DriverBuildFlavor;
   frontendDistDir: string;
   stageSrcTauriDir?: string;
-  buildDriverFilePath?: string;
+  /** Folder of the scripts that build a driver. Tests use their own. */
+  buildScriptsDir?: string;
   toolchainVersion?: string;
   serviceEnv?: Readonly<Record<string, string>>;
 };
@@ -62,6 +63,17 @@ const TARGET_MAC_ARCH: Readonly<
 };
 
 const DRIVER_CACHE_SCHEMA_VERSION = "driver-cache-v1";
+
+/**
+ * Scripts that decide what a driver build is, and which one is refused. A build
+ * from before a change of the password check must not pass as checked.
+ */
+const BUILD_SCRIPT_NAMES = [
+  "buildDriver.ts",
+  "assertNoPasswordSignIn.ts",
+  "passwordSignInHelpers.ts",
+] as const;
+
 const execFileAsync = promisify(execFile);
 
 async function _readRustToolchainVersion(): Promise<string> {
@@ -146,24 +158,27 @@ async function _readPatchedCapabilities(
   );
 }
 
-/** Hashes effective staged driver patches plus `buildDriver.ts` bytes. */
+/** Hashes the effective staged driver patches and the build scripts. */
 export async function makeStagingOverlayHash(
   options: Readonly<{
     hostSrcTauriDir: string;
     stageSrcTauriDir: string;
     flavor: DriverBuildFlavor;
-    buildDriverFilePath?: string;
+    buildScriptsDir?: string;
   }>,
 ): Promise<string> {
-  const buildDriverPath =
-    options.buildDriverFilePath ??
-    fileURLToPath(new URL("./buildDriver.ts", import.meta.url));
-  const [manifestToml, libRsSource, hostConfigJson, buildDriverHash] =
+  const buildScriptsDir =
+    options.buildScriptsDir ?? fileURLToPath(new URL(".", import.meta.url));
+  const [manifestToml, libRsSource, hostConfigJson, buildScriptHashes] =
     await Promise.all([
       readFile(join(options.hostSrcTauriDir, "Cargo.toml"), "utf8"),
       readFile(join(options.hostSrcTauriDir, "src/lib.rs"), "utf8"),
       readFile(join(options.hostSrcTauriDir, "tauri.conf.json"), "utf8"),
-      hashFileContents(buildDriverPath),
+      Promise.all(
+        BUILD_SCRIPT_NAMES.map((name) => {
+          return hashFileContents(join(buildScriptsDir, name));
+        }),
+      ),
     ]);
   const stagedConfig = patchTauriConfigForDriver({
     hostConfigJson,
@@ -180,7 +195,7 @@ export async function makeStagingOverlayHash(
     patchedLibRs: patchLibRsForDriver({ libRsSource, flavor: options.flavor }),
     patchedConfigJson: stagedConfig.configJson,
     patchedCapabilities,
-    buildDriverHash,
+    buildScriptHashes,
   });
   return createHash("sha256").update(payload).digest("hex");
 }
@@ -287,7 +302,7 @@ export async function collectDriverCacheInputs(
         hostSrcTauriDir,
         stageSrcTauriDir,
         flavor: options.flavor,
-        buildDriverFilePath: options.buildDriverFilePath,
+        buildScriptsDir: options.buildScriptsDir,
       }),
       _hashSourceAndFrontendTrees({
         hostSrcTauriDir,

@@ -7,33 +7,11 @@ use avandar_desktop::host::{HostErrorCode, PartState};
 use avandar_desktop::session::{RefreshReason, SessionError, SessionState, SessionStatus};
 
 use super::support::{
-    App, CODE, Computer, PERSON, PERSON_NAME, SignInServer, VERIFIER, refused, until,
+    App, CODE, Computer, PERSON, PERSON_NAME, SignInServer, VERIFIER,
+    assert_restart_ends_signed_out, refused, until,
 };
 
 type State = SessionState;
-
-/// Starts the app again. It must finish the sign-out before anything else.
-///
-/// Another process holds the person's profile meanwhile, so the session part
-/// would fail if it opened that profile.
-async fn assert_restart_ends_signed_out(computer: &Computer, server: &SignInServer) {
-    let record = computer.sign_out_record();
-    let recorded_bytes = fs::metadata(&record).map(|file| file.len()).ok();
-    let other = computer.open_profile(server).expect("closed profile");
-    let restarted = computer.start_settled(server).await;
-    assert_eq!(restarted.session.state(), SessionStatus::default());
-    assert_eq!(restarted.part(), PartState::Ready);
-    let shown = restarted.shown_states();
-    assert!(
-        shown.iter().all(|state| *state == State::SignedOut),
-        "the person was reported: {shown:?}"
-    );
-    assert_eq!(computer.store.entry(), None);
-    assert_eq!(recorded_bytes, Some(0), "the record is an empty file");
-    assert!(!record.exists(), "the record outlived the entry");
-    restarted.quit();
-    other.close();
-}
 
 #[tokio::test]
 async fn a_sign_out_that_the_store_refuses_ends_after_a_restart() {

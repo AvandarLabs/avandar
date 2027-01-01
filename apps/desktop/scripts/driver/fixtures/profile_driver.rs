@@ -6,8 +6,7 @@ mod profile_driver {
         CloseReason, HostError, HostErrorCode, ManagedHost, Part, PartState, PartTransition,
     };
     use crate::profile::{Lease, Profile, ProfileRoot};
-    use crate::session::{self, NativeSettings, SessionPartLauncher};
-    use crate::session_sign_in::{self, Credentials};
+    use crate::session::{self, OpenBrowser, SessionPartLauncher};
     use crate::signals::{self, Signal, SignalKind};
     use crate::window::{self, ManagedWindowState, PartLauncher, startup::LaunchedPart};
     use crossbeam_channel::Receiver;
@@ -35,7 +34,7 @@ mod profile_driver {
           const observe = () => {
             const body = document.body;
             if (body && body.innerText.trim() && document.visibilityState === 'visible') {
-              const action = body.querySelector('button[aria-expanded]');
+              const action = body.querySelector('[data-testid="browser-login-continue"]');
               const failed = body.querySelector('[role="alert"]');
               const state = action?.innerText.trim() === 'Continue in your browser'
                 ? (failed ? 'failedPart' : 'signedOut')
@@ -72,17 +71,25 @@ mod profile_driver {
         true
     }
 
+    /// Waits for a file that the spec writes to ask for something. The spec may
+    /// ask at any time while the app runs, so the wait has no limit.
+    fn wait_for_request(home: &Path, name: &str) {
+        while !home.join(name).exists() {
+            thread::sleep(Duration::from_millis(20));
+        }
+    }
+
     fn save(home: &Path, name: &str, bytes: impl AsRef<[u8]>) {
         let pending = home.join(format!(".{name}.pending"));
         fs::write(&pending, bytes).expect(OBSERVATION);
         fs::rename(pending, home.join(name)).expect(OBSERVATION);
     }
 
+    /// Minimizes the window when the spec asks for it, and says when it has the
+    /// focus again. The spec then removes the files.
     fn observe_focus(app: AppHandle, home: PathBuf) {
         let main = app.get_webview_window("main").expect("main window");
-        if !wait_for(|| home.join("request-minimize").exists()) {
-            return;
-        }
+        wait_for_request(&home, "request-minimize");
         main.minimize().expect("minimize original");
         if wait_for(|| {
             matches!(main.is_minimized(), Ok(true)) && matches!(main.is_focused(), Ok(false))
@@ -181,42 +188,18 @@ mod profile_driver {
         }
     }
 
-    /// Signs the seed user in when the spec asks for it, if the run has its
-    /// credentials. The spec reads the outcome from the run folder.
-    fn sign_in_on_request(app: AppHandle, home: PathBuf, launcher: &SessionPartLauncher) {
-        let (Ok(email), Ok(password)) = (
-            std::env::var("AVANDAR_DRIVER_SEED_EMAIL"),
-            std::env::var("AVANDAR_DRIVER_SEED_PASSWORD"),
-        ) else {
-            return;
-        };
-        let session = launcher.session();
-        thread::spawn(move || {
-            if !wait_for(|| home.join("request-sign-in").exists()) {
-                return;
-            }
-            let settings = NativeSettings::from_build().expect("driver build settings");
-            let address = session::return_address(app.config()).expect("driver link scheme");
-            let outcome = tauri::async_runtime::block_on(session_sign_in::sign_in(
-                &session,
-                &settings,
-                &address,
-                &Credentials { email, password },
-            ));
-            save(
-                &home,
-                "signed-in",
-                outcome.map_or_else(|error| error, |state| format!("{state:?}")),
-            );
-        });
+    /// Leaves the address of the sign-in page to the spec, and opens nothing.
+    fn open_browser(home: PathBuf) -> OpenBrowser {
+        Arc::new(move |address| {
+            save(&home, "opened-address", address.as_str());
+            Ok(())
+        })
     }
 
     /// Quits through the menu when the spec asks for it, so the app ends as it
-    /// does for a person. The spec may ask at any time while the app runs.
+    /// does for a person.
     fn quit_on_request(app: &AppHandle, home: &Path) {
-        while !home.join("request-quit").exists() {
-            thread::sleep(Duration::from_millis(20));
-        }
+        wait_for_request(home, "request-quit");
         window::handle_menu_event(app, "menu.quit");
     }
 
@@ -244,14 +227,15 @@ mod profile_driver {
         let session = session::launcher_with_store(
             &handle,
             Arc::new(FileSessionStore::in_run_folder(&home)),
+            open_browser(home.clone()),
         );
-        sign_in_on_request(handle.clone(), home.clone(), &session);
-        if spec.ends_with("launch.spec.ts") {
+        let has_sign_in = spec.ends_with("browser-login.spec.ts");
+        if spec.ends_with("launch.spec.ts") || has_sign_in {
             let folder = home.clone();
             let original = handle.clone();
             thread::spawn(move || observe_focus(original, folder));
         }
-        if spec.ends_with("session.spec.ts") {
+        if spec.ends_with("session.spec.ts") || has_sign_in {
             let folder = home.clone();
             let original = handle.clone();
             thread::spawn(move || quit_on_request(&original, &folder));

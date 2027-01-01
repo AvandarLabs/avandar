@@ -61,7 +61,8 @@ impl HostState {
 
     /// Shows a changed session, and starts its part again when a sign-out has
     /// ended without it. Both happen under one host lock, so no reader sees the
-    /// signed-out state with the reason why the part had stopped.
+    /// signed-out state with the reason why the part had stopped. Why a browser
+    /// sign-in failed goes to the diagnostics only.
     ///
     /// The new start replaces one that has already failed and only waits to
     /// report it.
@@ -71,6 +72,10 @@ impl HostState {
             SessionChange::Status => Ok(()),
             SessionChange::SignedOutAlone => {
                 self.begin_part_launch(Part::Session, true).map(|_| ())
+            }
+            SessionChange::LoginFailed(failure) => {
+                self.record_login_failure(failure);
+                Ok(())
             }
         }
     }

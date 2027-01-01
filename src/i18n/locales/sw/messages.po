@@ -1007,6 +1007,14 @@ msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 msgstr "Ramani zilizohifadhiwa haziwezi kuongezwa ukiwa nje ya mtandao. "
 "Unganisha tena ili ugundue au uongeze ramani zilizohifadhiwa."
 
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+msgid "Avandar could not complete the sign-in with its server. Check your "
+"internet connection, then select Try again. If you are online, wait a "
+"few minutes first."
+msgstr "Avandar haikuweza kukamilisha kuingia kwako na seva yake. Angalia "
+"muunganisho wako wa intaneti, kisha uchague Jaribu tena. Ikiwa uko "
+"mtandaoni, subiri dakika chache kwanza."
+
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotPanel/DataSlotSourceSelect.tsx
@@ -2040,6 +2048,7 @@ msgstr "Inakagua kile ambacho kila ramani huchapisha"
 
 #: src/components/forms/SignInForm.tsx
 #: src/config/AppLinks/AppLinks.tsx
+#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
 msgid "Sign in"
 msgstr "Ingia"
 
@@ -2300,6 +2309,13 @@ msgstr "Hoja ndogo ya JOIN katika nafasi ya {index} haikuweza kusawazishwa "
 msgid "Give the crosswalk a name."
 msgstr "Ipe crosswalk jina."
 
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
+msgid "If the browser does not bring you back, select Open Avandar on that "
+"page. If you closed the page, select Try again to open a new one."
+msgstr "Ikiwa kivinjari hakikurudishi hapa, chagua Fungua Avandar kwenye "
+"ukurasa huo. Ikiwa ulifunga ukurasa, chagua Jaribu tena ili kufungua "
+"mpya."
+
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionarySaveBar/DataDictionarySaveBar.tsx
 msgid "{issueCount, plural, one {# thing to fix before saving} other {# things "
 "to fix before saving}}"
@@ -2313,6 +2329,10 @@ msgstr "Andika swali, nami nitaunda SQL na kuiendesha kwa ajili yako."
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginImportLookupFeedback.tsx
 msgid "We checked for datasets this plugin imported."
 msgstr "Tumeangalia seti za data ambazo plugin hii iliziingiza."
+
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+msgid "The sign-in was refused"
+msgstr "Kuingia kumekataliwa"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeSuggestionsNote.tsx
 msgid "Suggestions need a connection or the offline model. You can still write "
@@ -2341,6 +2361,12 @@ msgstr "{totalCount, plural, one {Imesomwa {readLabel} kati ya seti # ya data} "
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldPeriodTable/usePeriodTableCaption.ts
 msgid "{fieldName} per week"
 msgstr "{fieldName} kwa wiki"
+
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+msgid "Avandar could not be reached. Check your internet connection, then "
+"select Continue again."
+msgstr "Haikuweza kufikia Avandar. Angalia muunganisho wako wa intaneti, kisha "
+"uchague Endelea tena."
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis minimum"
@@ -3577,6 +3603,10 @@ msgstr "Ongeza safu"
 msgid "Colors for {statusName}"
 msgstr "Rangi za {statusName}"
 
+#: src/views/DesktopAuthorizeView/EndedDesktopRequest.tsx
+msgid "A request works once and stays open for 10 minutes."
+msgstr "Ombi hufanya kazi mara moja tu na hubaki wazi kwa dakika 10."
+
 #: src/components/permissions/ShareResourceModal/copy/makePrivateConfirmCopy/makePrivateConfirmCopy.ts
 msgid "Everyone in {app} will lose access."
 msgstr "Kila mtu katika {app} hatapata tena idhini ya kufikia."
@@ -4179,6 +4209,10 @@ msgstr "Umeshiriki dashibodi yako ya kwanza na nafasi yako ya kazi. Mtu yeyote "
 msgid "You can no longer read {dictionaryName}, so it was not re-applied."
 msgstr "Huwezi tena kusoma {dictionaryName}, kwa hivyo haikutumiwa tena."
 
+#: src/views/DesktopAuthorizeView/EndedDesktopRequest.tsx
+msgid "This sign-in request has ended"
+msgstr "Ombi hili la kuingia limeisha"
+
 #: src/views/DataManagerApp/DatasetMetaView/useRefreshPostgresTableDataset/useRefreshPostgresTableDataset.ts
 msgid "This dataset now reflects the current contents of the table."
 msgstr "Mkusanyiko huu wa data sasa unaonyesha maudhui ya sasa ya jedwali."
@@ -4692,6 +4726,10 @@ msgstr "Haiwezi kusawazisha aina hii ya kesi"
 msgid "Recent"
 msgstr "Vya hivi karibuni"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Could not cancel the sign-in"
+msgstr "Haikuweza kughairi kuingia"
+
 #: src/components/buttons/FeedbackButton/FeedbackButton.tsx
 msgid "Report a bug"
 msgstr "Ripoti hitilafu"
@@ -4941,6 +4979,10 @@ msgid "Your update was not posted. It is still in the box, so you can try "
 "again."
 msgstr "Sasisho lako halikuchapishwa. Bado liko kwenye kisanduku, kwa hivyo "
 "unaweza kujaribu tena."
+
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "Open Avandar"
+msgstr "Fungua Avandar"
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "PDF downloaded."
@@ -5343,6 +5385,7 @@ msgstr "Usaidizi wa jiometri bado unapakuliwa. Hii inaweza kuchukua muda kwa "
 #: src/components/privacy/ConsentModal/ConsentActions.tsx
 #: src/components/providers/AvandarAppProvider.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposerFooter.tsx
+#: src/desktop/BrowserLogin/OpenLoginActions.tsx
 #: src/routes/_auth/$workspaceSlug/ontology-designer/index.tsx
 #: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabContent.tsx
 #: src/views/DashboardApp/DashboardEditorView/DeleteDashboardButton.tsx
@@ -5670,6 +5713,12 @@ msgstr "Unatumia URL yako maalum."
 msgid "Address"
 msgstr "Anwani"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "The sign-in is still open. Select Cancel again, or restart Avandar if "
+"this keeps happening."
+msgstr "Kuingia bado kunaendelea. Chagua Ghairi tena, au anzisha Avandar upya "
+"tatizo likiendelea."
+
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "You can't save to a dashboard until you've run a query."
 msgstr "Huwezi kuhifadhi kwenye dashibodi hadi utekeleze swali."
@@ -5789,6 +5838,10 @@ msgstr "Hakuna safu katika {0} iliyotambuliwa kwa jina kuwa koordinati. Chagua "
 msgid "Assignee unavailable"
 msgstr "Anayekabidhiwa hayupo"
 
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+msgid "Could not finish signing you in"
+msgstr "Haikuweza kukamilisha kukuingiza"
+
 #: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
 msgid "We couldn't check which columns \"{chartName}\" uses from "
 "\"{datasetName}\". Look at the published dashboard to make sure it "
@@ -5816,6 +5869,12 @@ msgid "{listCount, plural, one {{doneCount} of # done} other {{doneCount} of # "
 "done}}"
 msgstr "{listCount, plural, one {{doneCount} kati ya # imekamilika} other "
 "{{doneCount} kati ya # zimekamilika}}"
+
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+msgid "You are still signed in to this browser. Check your internet connection, "
+"then select Use another account again."
+msgstr "Bado umeingia kwenye kivinjari hiki. Angalia muunganisho wako wa "
+"intaneti, kisha uchague Tumia akaunti nyingine tena."
 
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeDialog.tsx
 msgid "The offline models are on this computer."
@@ -6543,6 +6602,10 @@ msgstr "Mbinu"
 msgid "Converted with version {appliedVersion} of the dictionary."
 msgstr "Imebadilishwa kwa kutumia toleo la {appliedVersion} la kamusi."
 
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
+msgid "Finishing your sign-in"
+msgstr "Inakamilisha kuingia kwako"
+
 #: src/views/GisApp/panels/LayerInspector/DataSection/CoordinateColumnSelects.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/PointAggregationControls/PointCoordinateSelect.tsx
 msgid "Longitude"
@@ -6671,6 +6734,16 @@ msgid "Pick columns and add row constraints (enum, number range, date range)."
 msgstr "Chagua safu na ongeza vikwazo vya mistari (enum, anuwai ya nambari, "
 "anuwai ya tarehe)."
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not use your computer's password storage, and it needs "
+"that storage to sign you in. Check that it is available and that you "
+"have permission to use it, then start the sign-in again. On a Mac, it is "
+"the login keychain in Keychain Access."
+msgstr "Avandar haikuweza kutumia hifadhi ya manenosiri ya kompyuta yako, na "
+"inaihitaji ili kukuingiza. Hakikisha inapatikana na una ruhusa ya "
+"kuitumia, kisha uanze kuingia tena. Kwenye Mac, ni keychain ya kuingia "
+"iliyo katika Keychain Access."
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/UploadedFileBar/UploadedFileReplaceButton.tsx
 msgid "Replace"
 msgstr "Badilisha"
@@ -6734,6 +6807,13 @@ msgstr "Huna ruhusa ya kufuta seti hii ya data, au tayari imefutwa."
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftAddColumnSelect.tsx
 msgid "Add a field"
 msgstr "Ongeza sehemu"
+
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+msgid "Your computer did not open the sign-in page. Check that a default "
+"browser is set in your computer's settings, then select Try again."
+msgstr "Kompyuta yako haikufungua ukurasa wa kuingia. Hakikisha kivinjari "
+"chaguomsingi kimewekwa katika mipangilio ya kompyuta yako, kisha "
+"uchague Jaribu tena."
 
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "A secure connection is required"
@@ -7713,6 +7793,10 @@ msgstr "{0, plural, one {# zana ambayo Ask Avandar inaweza kutumia} other {# "
 msgid "Sized"
 msgstr "Yenye ukubwa"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/ConfirmationActions.tsx
+msgid "Use another account"
+msgstr "Tumia akaunti nyingine"
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveAsMenuItems.tsx
 #: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardListFooter.tsx
 #: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardModal.tsx
@@ -7787,6 +7871,13 @@ msgstr "Toleo jipya liko tayari. Sasisha sasa, au funga ujumbe huu na usasishe "
 msgid "Tab to import"
 msgstr "Kichupo cha kuleta"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+msgid "Avandar could not continue to the app. Select Continue again in a "
+"moment. If that does not help, start again from the app."
+msgstr "Avandar haikuweza kuendelea hadi kwenye programu. Chagua Endelea tena "
+"baada ya muda mfupi. Ikiwa hiyo haitasaidia, anza tena kutoka kwenye "
+"programu."
+
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuSearchStatus.tsx
 msgid "Couldn't search. Keep typing to retry."
 msgstr "Imeshindwa kutafuta. Endelea kuandika ili ujaribu tena."
@@ -7812,6 +7903,15 @@ msgstr "Uthibitishaji umeshindwa"
 #: src/views/GisApp/panels/LayerInspector/DataSection/GridBinControls/GridShapeControl.tsx
 msgid "Hex"
 msgstr "Hex"
+
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not confirm that the sign-in is gone from this computer. "
+"If Avandar waits for the browser again after a restart, select Cancel "
+"there. If it opens signed in, select Sign out."
+msgstr "Avandar haikuweza kuthibitisha kuwa kuingia huku kumeondolewa kwenye "
+"kompyuta hii. Ikiwa Avandar itasubiri kivinjari tena baada ya "
+"kuanzishwa upya, chagua Ghairi hapo. Ikiwa itafunguka ukiwa umeingia, "
+"chagua Toka."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/GoogleSheetsParseControls.tsx
@@ -8244,7 +8344,7 @@ msgstr " m"
 msgid "You need access"
 msgstr "Unahitaji ufikiaji"
 
-#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
+#: src/desktop/DesktopSignedOutAction/ContinueButton/ContinueButton.tsx
 msgid "Continue in your browser"
 msgstr "Endelea kwenye kivinjari chako"
 
@@ -8600,6 +8700,16 @@ msgstr "Vitendo zaidi"
 msgid "Horizontal gridlines"
 msgstr "Mistari mlalo ya gridi"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not remove it from this computer. Check that your "
+"computer's password storage is unlocked and that Avandar may use it. If "
+"Avandar waits for the browser again after a restart, select Cancel "
+"there. If it opens signed in, select Sign out."
+msgstr "Avandar haikuweza kuondoa kuingia huku kwenye kompyuta hii. Hakikisha "
+"hifadhi ya manenosiri ya kompyuta yako imefunguliwa na Avandar inaweza "
+"kuitumia. Ikiwa Avandar itasubiri kivinjari tena baada ya kuanzishwa "
+"upya, chagua Ghairi hapo. Ikiwa itafunguka ukiwa umeingia, chagua Toka."
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but it could not be opened. Open it from the "
 "dataset list."
@@ -8690,6 +8800,10 @@ msgstr "{columnName} ya {layoutName} hutumia orodha ya misimbo iliyofutwa, kwa "
 msgid "Your profile is still loading. Try again."
 msgstr "Wasifu wako bado unapakia. Jaribu tena."
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Could not finish cancelling the sign-in"
+msgstr "Haikuweza kukamilisha kughairi kuingia"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard.tsx
 msgid "Create a new linked dataset"
 msgstr "Unda seti mpya ya data iliyounganishwa"
@@ -8764,6 +8878,10 @@ msgstr "Tuma"
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
 msgid "Generated SQL assumptions"
 msgstr "Kukadiria dhana za SQL"
+
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "Finish in the Avandar app"
+msgstr "Maliza kwenye programu ya Avandar"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
@@ -9195,6 +9313,8 @@ msgstr "Unda Mahali pa Kazi"
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginActions.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
@@ -9240,6 +9360,10 @@ msgstr "Eneo linalohusika limetumika"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
 msgid "Loading categories..."
 msgstr "Inapakia kategoria..."
+
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
+msgid "You are done in the browser. Avandar is signing you in on this computer."
+msgstr "Umemaliza kwenye kivinjari. Avandar inakuingiza kwenye kompyuta hii."
 
 #: src/desktop/DesktopPartAlert.tsx
 msgid "Could not start local queries"
@@ -9422,6 +9546,12 @@ msgid "Permanently delete all consent decisions on this device? This action "
 msgstr "Futa maamuzi yote ya idhini kwenye kifaa hiki kwa kudumu? Kitendo hiki "
 "hakiwezi kubadilishwa, na kumbukumbu kwenye vifaa vingine "
 "hakitaathiriwa."
+
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+msgid "A sign-in page works only for a short time, and this one has ended. "
+"Select Try again to open a new one."
+msgstr "Ukurasa wa kuingia hufanya kazi kwa muda mfupi tu, na muda wa huu "
+"umekwisha. Chagua Jaribu tena ili kufungua mpya."
 
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuFooter.tsx
 msgid "<0>Enter</0> link"
@@ -9979,6 +10109,10 @@ msgstr "Chombo"
 msgid "Not supported yet"
 msgstr "Bado haitumiki"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+msgid "You are signed in to this browser as <0>{accountEmail}</0>"
+msgstr "Umeingia kwenye kivinjari hiki kama <0>{accountEmail}</0>"
+
 #: src/components/WorkspaceAppAccessDenied/WorkspaceAppAccessDenied.tsx
 msgid "Ask a workspace settings administrator to update your roles."
 msgstr "Muulize msimamizi wa mipangilio ya ofisi yako kuboresha majukumu yako."
@@ -10098,6 +10232,10 @@ msgstr "{periodCount, plural, one {Onyesha robo mwaka #} other {Onyesha robo "
 #: src/views/GisApp/shell/MapToolCluster/EraseMapTool.tsx
 msgid "Erase annotations"
 msgstr "Futa madondoo"
+
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+msgid "Sign in to the Avandar app"
+msgstr "Ingia kwenye programu ya Avandar"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlChoice/FileUrlChoice.tsx
 msgid "Use a different link"
@@ -10760,15 +10898,13 @@ msgstr "Nukta"
 msgid "kind"
 msgstr "aina"
 
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
+msgid "Waiting for the browser"
+msgstr "Inasubiri kivinjari"
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/HighlightValuesBelowInput.tsx
 msgid "Below {threshold}%"
 msgstr "Chini ya {threshold}%"
-
-#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
-msgid "Browser sign-in is not available in this desktop build yet. Local "
-"readiness checks remain available below."
-msgstr "Kuingia kupitia kivinjari bado hakupatikani katika toleo hili la "
-"kompyuta. Ukaguzi wa utayari wa ndani unabaki kupatikana hapa chini."
 
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "All changes saved"
@@ -11207,6 +11343,12 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 "hidden from you}}"
 msgstr "{numUnavailableMaps, plural, one {ramani iliyofichwa usiweze kuiona} "
 "other {ramani # zilizofichwa usiweze kuziona}}"
+
+#: src/views/DesktopAuthorizeView/EndedDesktopRequest.tsx
+msgid "Go back to the Avandar app. If you are not signed in there, start again "
+"from the app."
+msgstr "Rudi kwenye programu ya Avandar. Ikiwa hujaingia huko, anza tena kutoka "
+"kwenye programu."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a table."
@@ -11667,6 +11809,12 @@ msgstr "Mchambuzi wa Data"
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BasemapMenuDropdown.tsx
 msgid "No basemap"
 msgstr "Hakuna ramani msingi"
+
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
+msgid "Sign in on the page that opened in your browser. Avandar then signs you "
+"in here."
+msgstr "Ingia kwenye ukurasa uliofunguka katika kivinjari chako. Kisha Avandar "
+"itakuingiza hapa."
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "Suggestions need a connection or the offline model. Mapping still works."
@@ -12366,6 +12514,12 @@ msgstr "Inamaanisha"
 #: src/views/GisApp/shell/MapFurnitureBar/MapFurnitureBar.tsx
 msgid "W"
 msgstr "W"
+
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "No sign-in page opened. Start the sign-in again, or restart Avandar if "
+"this keeps happening."
+msgstr "Hakuna ukurasa wa kuingia uliofunguka. Anza kuingia tena, au anzisha "
+"Avandar upya tatizo likiendelea."
 
 #: src/components/VisualizationContainer/VizSettingsForm/BubbleSeriesFieldset/BubbleSeriesFieldset.tsx
 msgid "Each series is one cloud of bubbles. The size column determines bubble "
@@ -13470,6 +13624,14 @@ msgstr "Msingi wa X"
 msgid "Normalized name"
 msgstr "Jina lililosawazishwa"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Your computer's password storage is locked, and Avandar needs it to sign "
+"you in. Unlock it, then start the sign-in again. On a Mac, open Keychain "
+"Access and unlock the login keychain."
+msgstr "Hifadhi ya manenosiri ya kompyuta yako imefungwa, na Avandar inaihitaji "
+"ili kukuingiza. Ifungue, kisha uanze kuingia tena. Kwenye Mac, fungua "
+"Keychain Access na ufungue keychain ya kuingia."
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "Aggregate references column \"{columnName}\" not present in the dataset."
 msgstr "Jumlisho linarejelea safu \"{columnName}\" ambayo haipo kwenye "
@@ -13901,6 +14063,10 @@ msgstr "Wametaja safu ambazo chanzo hiki cha data hakina."
 msgid "{conceptName} fields"
 msgstr "Sehemu za {conceptName}"
 
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+msgid "The sign-in took too long"
+msgstr "Kuingia kumechukua muda mrefu mno"
+
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegend.tsx
 msgid "Collapse the legend"
 msgstr "Kunja maelezo ya ramani"
@@ -14118,6 +14284,10 @@ msgstr "Zana hii inawaka usaidizi wa jiometri unapomaliza kupakuliwa."
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid "Only you have access to this {resource}."
 msgstr "Ni wewe pekee unayeweza kufikia {resource} hii."
+
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+msgid "Continue only if you just started signing in from the app."
+msgstr "Endelea tu ikiwa umeanza kuingia sasa hivi kutoka kwenye programu."
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is at least"
@@ -14540,6 +14710,17 @@ msgid "We couldn’t reach address search. Try again or choose a point on the "
 msgstr "Hatukuweza kufikia huduma ya kutafuta anwani. Jaribu tena au uchague "
 "sehemu kwenye ramani."
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar is not allowed to use your computer's password storage, and it "
+"needs that storage to sign you in. On a Mac, open Keychain Access and "
+"allow Avandar to use its saved item. On Windows, ask the person who "
+"manages this computer for access. Then restart Avandar."
+msgstr "Avandar hairuhusiwi kutumia hifadhi ya manenosiri ya kompyuta yako, na "
+"inaihitaji ili kukuingiza. Kwenye Mac, fungua Keychain Access na "
+"uruhusu Avandar kutumia kipengee chake kilichohifadhiwa. Kwenye "
+"Windows, omba ufikiaji kutoka kwa mtu anayesimamia kompyuta hii. Kisha "
+"uanzishe Avandar upya."
+
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
 msgstr "ramani"
@@ -14621,6 +14802,10 @@ msgstr "Baadhi ya safu zina latitudo au longitudo tupu."
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MapLayoutsFooter.tsx
 msgid "Map this dataset"
 msgstr "Ramani ya seti hii ya data"
+
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+msgid "Could not open your browser"
+msgstr "Haikuweza kufungua kivinjari chako"
 
 #. placeholder {0}: capitalize(role)
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
@@ -14744,6 +14929,14 @@ msgstr "Inatumiwa na {usedByText}."
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/PluginContentImportStatusText.tsx
 msgid "Waiting"
 msgstr "Inasubiri"
+
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar was not allowed to use your computer's password storage, and it "
+"needs that storage to sign you in. Start the sign-in again, then allow "
+"access when your computer asks."
+msgstr "Avandar haikuruhusiwa kutumia hifadhi ya manenosiri ya kompyuta yako, "
+"na inaihitaji ili kukuingiza. Anza kuingia tena, kisha uruhusu ufikiaji "
+"kompyuta yako inapoomba."
 
 #: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
 msgid "This custom URL is already taken"
@@ -15132,6 +15325,12 @@ msgstr "Kivinjari hiki hakiwezi kuendesha modeli za nje ya mtandao. Tumia toleo 
 msgid "Datasets it includes"
 msgstr "Seti za data ilizo nazo"
 
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "Your browser may ask whether to open Avandar. Allow it to finish signing "
+"in."
+msgstr "Kivinjari chako kinaweza kuuliza kama kifungue Avandar. Kiruhusu ili "
+"umalize kuingia."
+
 #: src/routes/_auth/$workspaceSlug/individual-manager/index.tsx
 msgid "Choose a case type from the sidebar to see its records."
 msgstr "Chagua aina ya kesi kutoka kwenye upau wa pembeni ili kuona rekodi "
@@ -15510,6 +15709,12 @@ msgstr "Imehifadhiwa kwenye Kamusi, hivyo seti nyingine za data zinaweza "
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetSection.tsx
 msgid "Update {datasetName}"
 msgstr "Sasisha {datasetName}"
+
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "If the app did not open, select Open Avandar. You can close this page "
+"once you are signed in to the app."
+msgstr "Ikiwa programu haikufunguka, chagua Fungua Avandar. Unaweza kufunga "
+"ukurasa huu ukishaingia kwenye programu."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Like"
@@ -16048,6 +16253,12 @@ msgstr "Safu {rowNum} / Safu wima {colNum}"
 msgid "We could not check for datasets this plugin imported."
 msgstr "Hatukuweza kuangalia seti za data ambazo plugin hii iliziingiza."
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+msgid "You are no longer signed in to this browser. Select Use another account, "
+"then sign in again."
+msgstr "Hujaingia tena kwenye kivinjari hiki. Chagua Tumia akaunti nyingine, "
+"kisha uingie tena."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/DictionaryChip.tsx
 msgid "Stop using {name}"
 msgstr "Acha kutumia {name}"
@@ -16172,6 +16383,10 @@ msgstr "Ushughulikiaji"
 msgid "Message"
 msgstr "Ujumbe"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Could not start the sign-in"
+msgstr "Haikuweza kuanza kuingia"
+
 #. placeholder {0}: sensitivity.minCellCount
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/AggregateSensitivityControls.tsx
 msgid "Aggregate only draws areas after at least {0} contributing records. "
@@ -16263,6 +16478,7 @@ msgstr "Rangi ya alama za mhimili wa X"
 
 #: src/components/Nux/NuxCompletionModal/NuxCompletionModal.tsx
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetModal.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/ConfirmationActions.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Continue"
 msgstr "Endelea"
@@ -17455,6 +17671,12 @@ msgstr "Pamoja na seti za data ambazo haziwezi kupakiwa"
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationMeasureSelect.tsx
 msgid "Select a numeric column"
 msgstr "Chagua safu wima ya nambari"
+
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+msgid "The sign-in service did not accept it, so you are not signed in. Select "
+"Try again to start over. If this keeps happening, contact support."
+msgstr "Huduma ya kuingia haikukubali, kwa hivyo hujaingia. Chagua Jaribu tena "
+"ili kuanza upya. Tatizo likiendelea, wasiliana na usaidizi."
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/UnseededHiddenReference.tsx
 msgid "The reference layout holds only datasets you can't open, and its columns "

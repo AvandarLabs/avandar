@@ -39,7 +39,11 @@ function _renderRegistrationRequest(): HarnessResult {
       });
       return {
         registrationForm,
-        request: useRegistrationRequest(registrationForm),
+        request: useRegistrationRequest({
+          registrationForm,
+          desktopAuthorizePath: undefined,
+          onContinueToDesktop: () => {},
+        }),
       };
     },
     {

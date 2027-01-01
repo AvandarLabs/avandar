@@ -131,7 +131,7 @@ describe("desktop lifecycle menus, close confirmation, and About events", () => 
     },
   );
 
-  it("restores focus and preserves alerts and notes on Stay click and Escape", async () => {
+  it("restores focus and preserves the alert and the open sign-in on Stay click and Escape", async () => {
     await expectDismissedCloseRestoresFocus(hostController);
   });
 

@@ -337,6 +337,7 @@ const fn failure(event: &'static str, count: Option<u64>) -> HostDiagnosticEntry
         code: Some(HostErrorCode::InternalError),
         seq: None,
         count,
+        login_failure: None,
     }
 }
 
@@ -414,4 +415,26 @@ fn a_panicking_guard_without_a_worker_is_contained_and_both_failures_are_recorde
             failure("guard_release_spawn_failed", None),
         ]
     );
+}
+
+fn missed_deadlines(host: &ManagedHost) -> Vec<&'static str> {
+    host.wait_for_guard_releases(Instant::now());
+    host.with_state(|state| Ok(state.diagnostics()))
+        .expect("diagnostics")
+        .into_iter()
+        .map(|entry| entry.event)
+        .filter(|event| event.ends_with("_timed_out"))
+        .collect()
+}
+
+#[test]
+fn a_missed_deadline_names_a_guard_only_when_one_is_left() {
+    let host = ManagedHost::new(HostState::default());
+    assert!(missed_deadlines(&host).is_empty());
+    let _delay = host.guard_releases.begin_quit_delay(Part::Session);
+    assert_eq!(missed_deadlines(&host), ["quit_delay_timed_out"]);
+
+    let blocked = replace_part_with_blocked_guard();
+    let _delay = blocked.host.guard_releases.begin_quit_delay(Part::Session);
+    assert_eq!(missed_deadlines(&blocked.host), ["guard_release_timed_out"]);
 }

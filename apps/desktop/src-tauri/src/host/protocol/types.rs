@@ -40,27 +40,31 @@ pub const MAX_ERROR_DETAIL_KEY_LENGTH: usize = 32;
 pub const HOST_EVENT_QUEUE_CAPACITY: usize = 64;
 
 /// Exact reviewed list of Tauri commands exposed by the desktop host.
-pub const REVIEWED_HOST_COMMANDS: [&str; 6] = [
+pub const REVIEWED_HOST_COMMANDS: [&str; 8] = [
     "host_snapshot",
     "host_retry",
     "host_set_menu",
     "host_close_reply",
     "session_snapshot",
     "session_sign_out",
+    "session_start_login",
+    "session_cancel_login",
 ];
 
 /// Exact reviewed list of custom permission identifiers in `permissions/host.toml`.
-pub const REVIEWED_HOST_PERMISSION_IDENTIFIERS: [&str; 6] = [
+pub const REVIEWED_HOST_PERMISSION_IDENTIFIERS: [&str; 8] = [
     "host-snapshot",
     "host-retry",
     "host-set-menu",
     "host-close-reply",
     "session-snapshot",
     "session-sign-out",
+    "session-start-login",
+    "session-cancel-login",
 ];
 
 /// Exact reviewed list of permissions granted in `capabilities/main.json`.
-pub const REVIEWED_MAIN_CAPABILITY_PERMISSIONS: [&str; 10] = [
+pub const REVIEWED_MAIN_CAPABILITY_PERMISSIONS: [&str; 12] = [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:window:allow-start-dragging",
@@ -71,6 +75,8 @@ pub const REVIEWED_MAIN_CAPABILITY_PERMISSIONS: [&str; 10] = [
     "host-close-reply",
     "session-snapshot",
     "session-sign-out",
+    "session-start-login",
+    "session-cancel-login",
 ];
 
 /// Platform identifier embedded in [`HostSnapshot`].
@@ -459,8 +465,8 @@ impl<'de> Deserialize<'de> for HostEvent {
     }
 }
 
-/// Empty request envelope accepted by `host_snapshot`, `session_snapshot` and
-/// `session_sign_out`.
+/// Empty request envelope accepted by `host_snapshot`, `session_snapshot`,
+/// `session_sign_out` and `session_start_login`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HostSnapshotRequest {}

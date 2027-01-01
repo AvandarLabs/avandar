@@ -27,3 +27,13 @@ commands.allow = ["session_snapshot"]
 identifier = "session-sign-out"
 description = "Allows signing the person out on this computer."
 commands.allow = ["session_sign_out"]
+
+[[permission]]
+identifier = "session-start-login"
+description = "Allows starting a sign-in in the person's browser, without its address."
+commands.allow = ["session_start_login"]
+
+[[permission]]
+identifier = "session-cancel-login"
+description = "Allows ending a sign-in that waits for the browser."
+commands.allow = ["session_cancel_login"]

@@ -5,6 +5,7 @@
 
 import assert from "node:assert/strict";
 import { $, browser } from "@wdio/globals";
+import { BROWSER_LOGIN_SELECTORS } from "../../scripts/driver/browserLoginSelectors.constants";
 import {
   DEFAULT_SCREENSHOT_FILENAME,
   DRIVER_RUN_ENV,
@@ -24,10 +25,9 @@ export const DISPOSABLE_CHECK_EMAIL = "driver-check@example.invalid";
 /** Disposable non-credential email used by default during inspect runs. */
 export const DISPOSABLE_INSPECT_EMAIL = "driver-inspect@example.invalid";
 
-/** The signed-out action shared by launch and interactive inspection. */
-export const CONTINUE_SELECTOR = 'button[aria-expanded="false"]';
-
 const CONTINUE_LABEL = "Continue in your browser";
+const WAITING_TITLE = "Waiting for the browser";
+const ALERT_SELECTOR = '[role="alert"]';
 
 /**
  * Resolved interactive parameters read from env by the interactive desktop
@@ -179,6 +179,17 @@ export function assertAppLogIsPrivate(
   });
 }
 
+/**
+ * Fails when the window shows an alert, such as the one of a failed part or of
+ * a sign-in that ended. The failure repeats the text of the alert.
+ */
+export async function assertNoAlert(): Promise<void> {
+  const shown = (await $(ALERT_SELECTOR).isExisting())
+    ? await readVisibleText(ALERT_SELECTOR)
+    : undefined;
+  assert.equal(shown, undefined, `Unexpected alert: ${shown}`);
+}
+
 /** Returns true when the given selector matches `document.activeElement`. */
 export async function isSelectorFocused(selector: string): Promise<boolean> {
   return browser.execute((cssSelector: string) => {
@@ -249,8 +260,9 @@ async function _waitForDesktopStart(): Promise<string> {
       observedTextBefore: JSON.stringify((await _readStartupSample()).frames),
     },
   });
-  await $(CONTINUE_SELECTOR).waitForDisplayed({ timeout });
-  assert.equal(await readVisibleText(CONTINUE_SELECTOR), CONTINUE_LABEL);
+  const { continueInBrowser } = BROWSER_LOGIN_SELECTORS;
+  await $(continueInBrowser).waitForDisplayed({ timeout });
+  assert.equal(await readVisibleText(continueInBrowser), CONTINUE_LABEL);
   const { frames: trace, visibility } = await _readStartupSample();
   const visibilityDetail = `last document visibility: ${visibility}`;
   assert.ok(trace?.length, `${MISSING_FIRST_FRAME} (${visibilityDetail})`);
@@ -269,39 +281,34 @@ async function _waitForDesktopStart(): Promise<string> {
 }
 
 /**
- * Opens the signed-out action, checks that no failure alert is present,
- * and verifies and returns the visible browser sign-in explanation.
+ * Starts a browser sign-in, checks that the window waits for the browser, and
+ * cancels it again. Returns the text that the window showed while it waited.
  */
 async function _verifySignedOutAction(): Promise<string> {
-  const button = await $(CONTINUE_SELECTOR);
-  await button.waitForClickable({ timeout: getSessionWaitforTimeoutMs() });
-  assert.equal(await readVisibleText(CONTINUE_SELECTOR), CONTINUE_LABEL);
+  const timeout = getSessionWaitforTimeoutMs();
+  const { continueInBrowser, cancel } = BROWSER_LOGIN_SELECTORS;
+  await $(continueInBrowser).waitForClickable({ timeout });
+  assert.equal(await readVisibleText(continueInBrowser), CONTINUE_LABEL);
+  await assertNoAlert();
+
+  await $(continueInBrowser).click();
+  await $(cancel).waitForClickable({ timeout });
+  const waitingText = await readVisibleText('[role="group"] [role="status"]');
+  assert.ok(
+    waitingText.startsWith(WAITING_TITLE),
+    `Expected the window to wait for the browser: ${waitingText}`,
+  );
+  await assertNoAlert();
+
+  await $(cancel).click();
+  await $(continueInBrowser).waitForClickable({ timeout });
   assert.equal(
-    await $('[role="alert"]').isExisting(),
+    await $(cancel).isExisting(),
     false,
-    "Unexpected failed-part alert",
+    "Nothing is left to cancel after a cancel",
   );
-  assert.equal(await button.getAttribute("aria-expanded"), "false");
-  await button.click();
-  await browser.waitUntil(
-    async () => {
-      return (await button.getAttribute("aria-expanded")) === "true";
-    },
-    { timeout: getSessionWaitforTimeoutMs() },
-  );
-  const note = '[role="status"]';
-  await $(note).waitForDisplayed({ timeout: getSessionWaitforTimeoutMs() });
-  const explanation = await readVisibleText(note);
-  assert.equal(
-    explanation,
-    "Browser sign-in is not available in this desktop build yet. Local readiness checks remain available below.",
-  );
-  assert.equal(
-    await $('[role="alert"]').isExisting(),
-    false,
-    "Unexpected failed-part alert",
-  );
-  return explanation;
+  await assertNoAlert();
+  return waitingText;
 }
 
 /**
@@ -315,8 +322,8 @@ export const DesktopStartupChecks = {
    */
   waitForDesktopStart: _waitForDesktopStart,
   /**
-   * Opens the signed-out action, checks that no failure alert is present,
-   * and verifies and returns the visible browser sign-in explanation.
+   * Starts a browser sign-in, checks that the window waits for the browser, and
+   * cancels it again. Returns the text that the window showed while it waited.
    */
   verifySignedOutAction: _verifySignedOutAction,
 };

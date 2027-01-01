@@ -4,10 +4,11 @@ use avandar_desktop::host::{
     Action, HOST_EVENT_CHANNEL, HOST_EVENT_QUEUE_CAPACITY, HostEventKind, HostEventPayload,
     HostEventQueue, HostMenuPayload, HostPlatform, MAX_ERROR_DETAIL_ENTRIES, MAX_MENU_LABEL_LENGTH,
     MAX_PAYLOAD_BYTES, MAX_SAFE_WIRE_INT, MenuAction, REVIEWED_HOST_COMMANDS, next_action,
-    parse_close_reply_request_json, parse_error_json, parse_event_json, parse_retry_request_json,
-    parse_session_snapshot_json, parse_set_menu_request_json, parse_snapshot_json,
+    parse_cancel_login_request_json, parse_close_reply_request_json, parse_error_json,
+    parse_event_json, parse_retry_request_json, parse_session_snapshot_json,
+    parse_set_menu_request_json, parse_snapshot_json,
 };
-use avandar_desktop::session::SessionState;
+use avandar_desktop::session::{LoginStatus, SessionState};
 
 use super::support::{assert_all_rejected, load_samples};
 
@@ -94,6 +95,20 @@ fn shared_session_samples_match_rust_wire_contract() {
             .to_vec(),
         samples.wire.session_states
     );
+    let login_statuses = [
+        LoginStatus::Waiting,
+        LoginStatus::Finishing,
+        LoginStatus::Expired,
+        LoginStatus::Refused,
+        LoginStatus::BrowserNotOpened,
+        LoginStatus::ConnectionFailed,
+    ];
+    assert_eq!(
+        login_statuses
+            .map(|status| serde_json::json!(status))
+            .to_vec(),
+        samples.wire.login_statuses
+    );
 
     for sample in &samples.valid.session_snapshots {
         let json = serde_json::to_string(sample).expect("sample must serialize");
@@ -102,6 +117,10 @@ fn shared_session_samples_match_rust_wire_contract() {
             serde_json::to_value(parsed).expect("session round trip"),
             *sample
         );
+    }
+    for sample in &samples.valid.cancel_login_requests {
+        let json = serde_json::to_string(sample).expect("sample must serialize");
+        parse_cancel_login_request_json(&json).expect("valid cancelLogin sample must parse");
     }
 }
 
@@ -135,6 +154,11 @@ fn shared_malformed_samples_are_rejected_by_rust_wire_parsers() {
         "session snapshot",
         &samples.malformed.session_snapshots,
         parse_session_snapshot_json,
+    );
+    assert_all_rejected(
+        "cancelLogin request",
+        &samples.malformed.cancel_login_requests,
+        parse_cancel_login_request_json,
     );
 }
 

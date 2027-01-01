@@ -310,6 +310,7 @@ as done for the work that depends on it.
 | T34 | Build the Windows kit and run its offline check. Repeat the Intel check on hardware | Requires the native runners | T33 |
 | T35 | On Windows x64 as a standard user, check owner-only access, exclusion from indexing, refusal of a second process and of reparse points, recovery after deleting a profile with a file open, faults at each file publication step, network change signals, and that the app can start listening for wake. Repeat the folder checks with the app started from PowerShell 7. Check that the window still opens when only this user can read the app folder. Repeat the Mac checks on real Intel hardware and macOS 15 | Requires the native runners | T33 |
 | T35 | Put a Mac and a Windows PC to sleep, then wake them. On each, an open profile must receive exactly one wake signal. On the Mac, Spotlight must find an ordinary file and must not find one in the private profile folder | Nobody can put a GitHub computer to sleep and wake it. The Spotlight check needs an active index | U2, with a build that has the test driver, apart from the clean installs |
+| T14 | On Windows x64, finish a browser sign-in with the app closed and with it open, after a normal install, after an upgrade and with the Store form. Uninstalling removes the link type. Repeat the closed and the open case on macOS 15 | The Windows installer is first built on the native runners | T33 |
 
 ### Checks every milestone passes
 

@@ -193,9 +193,8 @@ impl<R: Runtime> FocusableWindow for MainWebviewWindow<'_, R> {
     }
 }
 
-/// Unminimizes, shows, and focuses the `main` Tauri window on a second instance launch.
-///
-/// Deliberately accepts no command-line arguments so second-launch arguments are never parsed.
+/// Unminimizes, shows, and focuses the `main` Tauri window on a second instance launch, and
+/// when a link brings the person back to the app.
 pub fn focus_main_window<R: Runtime>(app: &AppHandle<R>) {
     if let Some(window) = app.get_webview_window(MAIN_WINDOW_LABEL) {
         let mut target = MainWebviewWindow(&window);

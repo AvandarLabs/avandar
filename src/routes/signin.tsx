@@ -13,6 +13,7 @@ import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { SignInForm } from "@/components/forms/SignInForm";
 import { AuthLayout } from "@/components/layouts/AuthLayout";
 import { AuthFooter } from "@/components/layouts/AuthLayout/AuthFooter";
+import { useDesktopAuthorizePath } from "@/lib/auth/useDesktopAuthorizePath";
 import { useCaptchaAuthRequest } from "@/lib/captcha/useCaptchaAuthRequest/useCaptchaAuthRequest";
 import { isValidRedirectPath } from "@/utils/isValidRedirectPath/isValidRedirectPath";
 import type { SignInFormValues } from "@/components/forms/SignInForm";
@@ -96,7 +97,7 @@ function useSignInForm(redirectTarget: string | undefined) {
   } = useSignInRequest({
     form,
     onSignedIn: () => {
-      if (redirectTarget) {
+      if (redirectTarget && isValidRedirectPath(redirectTarget)) {
         navigate({ to: redirectTarget });
       } else {
         router.invalidate();
@@ -142,6 +143,7 @@ export const Route = createFileRoute("/signin")({
 
 function SignInPage() {
   const searchParams = Route.useSearch();
+  const desktopAuthorizePath = useDesktopAuthorizePath();
   const { t } = useLingui();
   const {
     form,
@@ -159,7 +161,7 @@ function SignInPage() {
           <span>
             <Trans>Don&apos;t have an account yet?</Trans>
           </span>
-          <Link to="/register">
+          <Link to="/register" search={{ redirect: desktopAuthorizePath }}>
             <Trans>Create account</Trans>
           </Link>
         </>

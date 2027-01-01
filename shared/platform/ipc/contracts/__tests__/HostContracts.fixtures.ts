@@ -16,6 +16,7 @@ type WireSamples = {
   partStates: string[];
   eventKinds: string[];
   sessionStates: string[];
+  loginStatuses: string[];
   closeReasons: string[];
   menuActions: string[];
   maxSafeInteger: number;
@@ -32,6 +33,7 @@ type ValidSamples = {
   setMenuRequests: unknown[];
   closeReplyRequests: unknown[];
   sessionSnapshots: unknown[];
+  cancelLoginRequests: unknown[];
 };
 
 type MalformedSamples = {
@@ -42,6 +44,7 @@ type MalformedSamples = {
   setMenuRequests: MalformedCase[];
   closeReplyRequests: MalformedCase[];
   sessionSnapshots: MalformedCase[];
+  cancelLoginRequests: MalformedCase[];
 };
 
 type HostSamples = {

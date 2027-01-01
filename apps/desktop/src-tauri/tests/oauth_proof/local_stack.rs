@@ -295,20 +295,11 @@ impl LocalStack {
         verifier: &str,
         state: &str,
     ) -> Reply {
-        let mut address = self.api.join("/auth/v1/oauth/authorize").expect("path");
-        address
-            .query_pairs_mut()
-            .append_pair("response_type", "code")
-            .append_pair("client_id", client_id)
-            .append_pair("redirect_uri", return_address)
-            .append_pair("code_challenge_method", "S256")
-            .append_pair(
-                "code_challenge",
-                &URL_SAFE_NO_PAD.encode(Sha256::digest(verifier)),
-            )
-            .append_pair("scope", "email profile")
-            .append_pair("state", state);
-        Self::send(self.http.get(address).header("apikey", &self.anon_key)).await
+        let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier));
+        let address =
+            auth_server(self, client_id, return_address).authorize_address(&challenge, state);
+        // A browser sends no key.
+        Self::send(self.http.get(address)).await
     }
 
     /// Approves one request as the signed-in browser and returns its code.

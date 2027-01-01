@@ -2,6 +2,7 @@ import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { isDesktop } from "$/platform/isDesktop";
 import { ServerApiSessionRefresher } from "$/ServerApiClient";
 import {
+  approveDesktopAuthorization,
   getCurrentSession,
   platformSessionToSupabaseSession,
   registerUser,
@@ -30,7 +31,12 @@ import type {
 type AuthClient = {
   /** Sends a password reset email to the user. */
   requestPasswordResetEmail: (
-    params: Readonly<{ email: string; captchaToken?: string }>,
+    params: Readonly<{
+      email: string;
+      captchaToken?: string;
+      /** Where the person continues to the app, if they came from it. */
+      desktopAuthorizePath?: string;
+    }>,
   ) => Promise<void>;
   /** Updates the current user's password. */
   updatePassword: (password: string) => Promise<{ user: User }>;
@@ -52,10 +58,20 @@ type AuthClient = {
       email: string;
       password: string;
       captchaToken?: string;
+      /** Where the person continues to the app, if they came from it. */
+      desktopAuthorizePath?: string;
     }>,
-  ) => Promise<{ user: User }>;
-  /** Signs out the current user. */
+  ) => Promise<{ user: User; session: Session | undefined }>;
+  /** Signs out the current user. On the web, in this browser only. */
   signOut: () => Promise<void>;
+  /**
+   * Approves a sign-in to the desktop app for the user the person agreed to,
+   * and returns the link that opens the app. Returns undefined, and approves
+   * nothing, when another user or nobody is signed in to this browser by now.
+   */
+  approveDesktopAuthorization: (
+    params: Readonly<{ authorizationId: string; userId: string }>,
+  ) => Promise<string | undefined>;
   /** Subscribes to auth state changes. */
   onAuthStateChange: (
     callback: (event: AuthChangeEvent, session: Session | null) => void,
@@ -136,6 +152,7 @@ function _createAuthClient(): AuthClient {
     signOut: () => {
       return signOutUser(state);
     },
+    approveDesktopAuthorization,
     onAuthStateChange: (callback): Subscription => {
       if (isDesktop()) {
         return subscribeDesktopAuth(callback);

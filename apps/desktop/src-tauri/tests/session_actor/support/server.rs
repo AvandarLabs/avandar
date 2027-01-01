@@ -8,14 +8,12 @@ use avandar_desktop::session::{Identity, NativeSettings, StoredSession, Token};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde_json::json;
-use sha2::{Digest, Sha256};
 use url::form_urlencoded;
 use uuid::Uuid;
 use wiremock::matchers::any;
 use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
 
-use super::gate::{Gate, Paused, gate, pass};
-use super::{CODE, EMAIL, PASSWORD, PERSON, PERSON_NAME, lock, until};
+use super::{CODE, Gate, PERSON, PERSON_NAME, Paused, lock, pass, pause, until};
 
 /// Number of the newest refresh token, who it belongs to, and what was asked.
 struct Issued {
@@ -32,13 +30,8 @@ struct Issued {
     first: u32,
     /// A sign-out ends the newest session with all its refresh tokens.
     has_ended: bool,
-    /// PKCE challenge of the newest approved request.
-    challenge: Option<String>,
-    remembers_consent: bool,
     /// Seconds for which a new access token works.
     token_lifetime: u64,
-    /// Whether the person approved a request on the page.
-    was_approved: bool,
 }
 
 struct Rules {
@@ -105,41 +98,6 @@ impl Rules {
             refused()
         }
     }
-
-    /// The pages of the browser, where the person approves the app's request.
-    fn browse(
-        issued: &mut Issued,
-        request: &Request,
-        path: &str,
-        bearer: Option<&str>,
-    ) -> ResponseTemplate {
-        let reply = ResponseTemplate::new(200);
-        let returned = json!({ "redirect_url": format!("avandar-test://auth?code={CODE}") });
-        match (path, bearer) {
-            ("/auth/v1/token", _) => {
-                let sent: serde_json::Value = request.body_json().expect("credentials");
-                assert_eq!(sent, json!({ "email": EMAIL, "password": PASSWORD }));
-                reply.set_body_json(json!({ "access_token": "browser" }))
-            }
-            ("/auth/v1/oauth/authorize", _) => {
-                let query: HashMap<_, _> = request.url.query_pairs().into_owned().collect();
-                issued.challenge = Some(query["code_challenge"].clone());
-                let page = "http://127.0.0.1:1/desktop-authorize?authorization_id=request-1";
-                ResponseTemplate::new(302).insert_header("location", page)
-            }
-            ("/auth/v1/oauth/authorizations/request-1", Some("Bearer browser")) => reply
-                .set_body_json(if issued.remembers_consent {
-                    returned
-                } else {
-                    json!({ "authorization_id": "request-1" })
-                }),
-            ("/auth/v1/oauth/authorizations/request-1/consent", Some("Bearer browser")) => {
-                issued.was_approved = true;
-                reply.set_body_json(returned)
-            }
-            _ => ResponseTemplate::new(404),
-        }
-    }
 }
 
 /// The server's answer to a session that it ended.
@@ -163,19 +121,12 @@ impl Respond for Endpoint {
                 return Rules::end_session(&mut issued, query, bearer.expect("bearer"));
             }
             "/auth/v1/oauth/token" => {}
-            path => return Rules::browse(&mut issued, request, path, bearer.as_deref()),
+            _ => return ResponseTemplate::new(404),
         }
         let form: HashMap<_, _> = form_urlencoded::parse(&request.body).into_owned().collect();
         match form.get("grant_type").map(String::as_str) {
             Some("refresh_token") => Rules::renew(&mut issued, &form["refresh_token"]),
-            Some("authorization_code")
-                if form["code"] == CODE
-                    && issued.challenge.as_ref().is_none_or(|challenge| {
-                        *challenge == URL_SAFE_NO_PAD.encode(Sha256::digest(&form["code_verifier"]))
-                    }) =>
-            {
-                Rules::start_session(&mut issued)
-            }
+            Some("authorization_code") if form["code"] == CODE => Rules::start_session(&mut issued),
             _ => refused(),
         }
     }
@@ -199,10 +150,7 @@ impl SignInServer {
                 logout_reply: None,
                 first: 1,
                 has_ended: false,
-                challenge: None,
-                remembers_consent: false,
                 token_lifetime: 3600,
-                was_approved: false,
             }),
             gate: Mutex::new(None),
         });
@@ -244,9 +192,7 @@ impl SignInServer {
     }
 
     pub fn pause_next_request(&self) -> Paused {
-        let (gate, paused) = gate();
-        *lock(&self.rules.gate) = Some(gate);
-        paused
+        pause(&self.rules.gate)
     }
 
     pub fn renewals(&self) -> Vec<String> {
@@ -268,15 +214,6 @@ impl SignInServer {
 
     pub fn set_token_lifetime(&self, seconds: u64) {
         lock(&self.rules.issued).token_lifetime = seconds;
-    }
-
-    /// Lets the server send a code without asking the person again.
-    pub fn remember_consent(&self) {
-        lock(&self.rules.issued).remembers_consent = true;
-    }
-
-    pub fn was_approved(&self) -> bool {
-        lock(&self.rules.issued).was_approved
     }
 
     pub fn settings(&self) -> NativeSettings {

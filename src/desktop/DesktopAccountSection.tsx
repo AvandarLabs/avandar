@@ -1,10 +1,10 @@
 import { match } from "ts-pattern";
+import { DesktopLockedStoreNotice } from "./DesktopLockedStoreNotice";
 import { DesktopSessionEndedNotice } from "./DesktopSessionEndedNotice";
 import { DesktopSessionReadAlert } from "./DesktopSessionReadAlert";
 import { DesktopSignedInPerson } from "./DesktopSignedInPerson";
 import { DesktopSignedOutContent } from "./DesktopSignedOutContent";
 import { DesktopSignInCheckNotice } from "./DesktopSignInCheckNotice";
-import { DesktopUnfinishedSignOutAlert } from "./DesktopUnfinishedSignOutAlert";
 import type { HostSnapshot } from "$/platform/ipc/contracts/HostContracts";
 import type { PartRetryUiState } from "./DesktopErrorClassification";
 import type { DesktopAccountState } from "./desktopSession.types";
@@ -15,6 +15,8 @@ type Props = Readonly<{
   snapshot: HostSnapshot;
   sessionRetryState?: PartRetryUiState;
   onSignOut?: () => Promise<void>;
+  onStartLogin?: () => Promise<void>;
+  onCancelLogin?: (loginId: string) => Promise<void>;
   onRefreshAccount?: () => Promise<void>;
 }>;
 
@@ -61,6 +63,23 @@ function _getKnownPersonContent({
   );
 }
 
+function _getLockedStoreContent({
+  account,
+  snapshot,
+  sessionRetryState,
+}: Readonly<
+  Pick<Props, "snapshot" | "sessionRetryState"> & {
+    account: DesktopAccountState;
+  }
+>): ReactNode {
+  return (
+    <DesktopLockedStoreNotice
+      hasSignOutError={account.hasSignOutError}
+      isRetryRefused={_isSessionRetryRefused({ snapshot, sessionRetryState })}
+    />
+  );
+}
+
 /**
  * Shows who is signed in on this computer, with a way to sign out, or offers to
  * sign in. While the credential store cannot be used it only says whether a
@@ -74,6 +93,8 @@ export function DesktopAccountSection({
   snapshot,
   sessionRetryState,
   onSignOut,
+  onStartLogin,
+  onCancelLogin,
   onRefreshAccount,
 }: Props): ReactNode {
   const session = account?.session;
@@ -85,23 +106,29 @@ export function DesktopAccountSection({
   }
   return match(session.state)
     .with("signedOut", () => {
-      return <DesktopSignedOutContent account={account} snapshot={snapshot} />;
+      return (
+        <DesktopSignedOutContent
+          account={account}
+          snapshot={snapshot}
+          onStartLogin={onStartLogin}
+          onCancelLogin={onCancelLogin}
+        />
+      );
     })
     .with("rejected", () => {
-      return <DesktopSessionEndedNotice />;
+      return (
+        <DesktopSessionEndedNotice
+          account={account}
+          onStartLogin={onStartLogin}
+          onCancelLogin={onCancelLogin}
+        />
+      );
     })
     .with("refreshing", "online", "offlineKnown", () => {
       return _getKnownPersonContent({ account, session, snapshot, onSignOut });
     })
     .with("storeLocked", () => {
-      return account.hasSignOutError ? (
-        <DesktopUnfinishedSignOutAlert
-          isRetryRefused={_isSessionRetryRefused({
-            snapshot,
-            sessionRetryState,
-          })}
-        />
-      ) : null;
+      return _getLockedStoreContent({ account, snapshot, sessionRetryState });
     })
     .exhaustive();
 }

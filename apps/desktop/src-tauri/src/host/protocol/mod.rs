@@ -5,7 +5,8 @@ mod types;
 mod validation;
 
 pub use session::{
-    HostSessionPayload, SessionPerson, SessionSnapshot, parse_session_snapshot_json,
+    HostSessionPayload, SessionCancelLoginRequest, SessionLogin, SessionPerson, SessionSnapshot,
+    parse_cancel_login_request_json, parse_session_snapshot_json,
 };
 pub use types::{
     CloseReason, HOST_EVENT_CHANNEL, HOST_EVENT_QUEUE_CAPACITY, HostClosePayload,

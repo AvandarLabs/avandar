@@ -218,7 +218,9 @@ pub fn host_snapshot(input: HostCommandInput) -> Result<HostSnapshot, HostError>
             .with_state(|state| state.dispatch_invoke_body(&caller, "host_snapshot", &body))?
         {
             HostResponse::Snapshot(snapshot) => snapshot,
-            HostResponse::Session(_) | HostResponse::Ack => return Err(HostError::internal()),
+            HostResponse::Session(_) | HostResponse::CancelLogin(_) | HostResponse::Ack => {
+                return Err(HostError::internal());
+            }
         }
     };
     crate::window::finish_renderer_snapshot(&app_handle, snapshot.seq);

@@ -167,10 +167,12 @@ async function _inspectReleaseBundleDirectory(
 /**
  * Fails closed when a macOS release `.app` bundle or its resolved Cargo graph
  * contains any test driver crate, instrumentation marker, test ACL permission,
- * test identifier, development address, or missing evidence.
+ * test identifier, development address, password form or operation, or missing
+ * evidence.
  *
  * Used by local release-guard checks and desktop verification gates to ensure
  * no driver-bearing build can ever be mislabeled or shipped as a release.
+ * `assertNoPasswordSignIn` refuses a password sign-in in driver builds.
  */
 export async function verifyRelease(
   bundle: string,

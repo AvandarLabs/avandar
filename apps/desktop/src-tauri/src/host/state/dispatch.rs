@@ -6,8 +6,8 @@ use super::super::policy::{CallerContext, authorize_caller};
 use super::super::protocol::{
     HostCloseReplyRequest, HostEvent, HostEventPayload, HostPartsPayload, HostRetryRequest,
     HostSetMenuRequest, HostSnapshotRequest, MAX_SAFE_WIRE_INT, PartState, ensure_payload_size,
-    parse_close_reply_request_json, parse_retry_request_json, parse_set_menu_request_json,
-    parse_strict_json,
+    parse_cancel_login_request_json, parse_close_reply_request_json, parse_retry_request_json,
+    parse_set_menu_request_json, parse_strict_json,
 };
 use super::types::{HostRequest, HostResponse, PartTransition};
 use super::{HostState, with_updated_part};
@@ -125,17 +125,42 @@ impl HostState {
                     })?;
                 self.handle_close_reply(request).map(|()| HostResponse::Ack)
             }
+            _ => self.dispatch_session(operation, payload_json),
+        }
+    }
+
+    /// The operations of the account session, and the answer to an unknown one.
+    fn dispatch_session(
+        &mut self,
+        operation: &str,
+        payload_json: &str,
+    ) -> Result<HostResponse, HostError> {
+        match operation {
             "session_snapshot" => {
                 self.parse_empty_request(payload_json)?;
                 let snapshot = self.session_snapshot();
                 self.record_diagnostic("session_snapshot", None, Some(snapshot.seq), None);
                 Ok(HostResponse::Session(snapshot))
             }
-            // The session itself signs out after the host lock is free.
+            // The session itself does the work of these after the host lock is
+            // free.
             "session_sign_out" => {
                 self.parse_empty_request(payload_json)?;
                 self.record_diagnostic("session_sign_out", None, None, None);
                 Ok(HostResponse::Ack)
+            }
+            "session_start_login" => {
+                self.parse_empty_request(payload_json)?;
+                self.record_diagnostic("session_start_login", None, None, None);
+                Ok(HostResponse::Ack)
+            }
+            "session_cancel_login" => {
+                let request =
+                    parse_cancel_login_request_json(payload_json).inspect_err(|error| {
+                        self.record_diagnostic("payload_rejected", Some(error.code), None, None);
+                    })?;
+                self.record_diagnostic("session_cancel_login", None, None, None);
+                Ok(HostResponse::CancelLogin(request.id))
             }
             _ => {
                 let error = HostError::unknown_operation();

@@ -7,6 +7,7 @@ import {
 } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertNoPasswordSignIn } from "./assertNoPasswordSignIn";
 import {
   assertLipoArchsMatchTarget,
   cacheKey,
@@ -205,6 +206,12 @@ async function _compileStagedDriverBundle(
     target: options.target,
   });
   await verifyExecutableLipoArch({ target: options.target, executablePath });
+  await assertNoPasswordSignIn({
+    executablePath,
+    // The native build writes here what it made of all permission files, also
+    // of those that belong to a plugin.
+    permissionsDir: join(options.paths.stageSrcTauriDir, "gen/schemas"),
+  });
   return executablePath;
 }
 
@@ -240,6 +247,10 @@ async function _prepareFrontendAndCacheKey(
       forceRebuild: options.forceRebuild,
     });
   }
+  await assertNoPasswordSignIn({
+    frontendDistDir: stagedConfig.resolvedFrontendDist,
+    permissionsDir: join(options.paths.hostSrcTauriDir, "capabilities"),
+  });
   const cacheInputs = await collectDriverCacheInputs({
     repoRoot: options.repoRoot,
     target: options.target,
@@ -325,7 +336,8 @@ async function _compileAndCacheDriver(
  * debug `.app` with packaged frontend assets and no dev server, verifies the
  * binary architecture with `lipo -archs`, and returns the executable path.
  * The web bundle and the native build receive the same service values: loopback
- * `services` where given, unreachable stand-ins otherwise.
+ * `services` where given, unreachable stand-ins otherwise. A build with a
+ * password form or a password operation fails.
  *
  * Used by the `driver:build` CLI and desktop WebdriverIO launch runners so the
  * checked-in `apps/desktop/src-tauri` release tree stays unmodified.

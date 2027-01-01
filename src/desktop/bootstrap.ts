@@ -184,6 +184,12 @@ function _renderDesktopStart(options: {
       onSignOut: () => {
         return DesktopAccount.signOut(session);
       },
+      onStartLogin: () => {
+        return DesktopAccount.startLogin(session);
+      },
+      onCancelLogin: (loginId: string) => {
+        return DesktopAccount.cancelLogin({ session, loginId });
+      },
       onRefreshAccount: () => {
         return DesktopAccount.refresh(session);
       },

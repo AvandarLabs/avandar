@@ -70,9 +70,8 @@ import {
 } from "./bootstrap.scenarios.fixtures";
 import { expectLostSessionEventRecovered } from "./bootstrap.session.fixtures";
 import {
-  expectSignedOutNoteAndKeyboardFocus,
-  expectSignedOutNoteKeptAfterSessionRecovers,
-  expectSignedOutNoteKeptWithReadySession,
+  expectOpenSignInKeptAfterPartRecovers,
+  expectSignInBesideFailedPart,
 } from "./bootstrap.signedOut.fixtures";
 import {
   expectOrderedDesktopStartup,
@@ -316,23 +315,18 @@ describe("desktop bootstrap", () => {
     }
   });
 
-  it("reveals signed-out note on click and focuses signed-out and Retry buttons without web auth", async () => {
-    await expectSignedOutNoteAndKeyboardFocus(hostController);
+  it("waits for the browser beside a failed part without web auth", async () => {
+    await expectSignInBesideFailedPart(hostController);
     _expectNoWebServicesInitialized();
   });
 
-  it("keeps Continue in your browser mounted and preserves its note when session is ready", async () => {
-    await expectSignedOutNoteKeptWithReadySession(hostController);
-    _expectNoWebServicesInitialized();
-
-    await act(async () => {
-      stopDesktop();
-    });
-    resetBootstrapHarness({ hostController, mockHost, webCounts });
-
-    await expectSignedOutNoteKeptAfterSessionRecovers(hostController);
-    _expectNoWebServicesInitialized();
-  });
+  it.each(["database", "session"] as const)(
+    "keeps the open sign-in and its focus when the failed %s part recovers",
+    async (part) => {
+      await expectOpenSignInKeptAfterPartRecovers({ hostController, part });
+      _expectNoWebServicesInitialized();
+    },
+  );
 
   it("shows the person as offline after the event that said so was lost", async () => {
     await expectLostSessionEventRecovered(hostController);

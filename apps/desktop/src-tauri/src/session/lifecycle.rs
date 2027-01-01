@@ -9,7 +9,8 @@ use futures_util::FutureExt as _;
 use tokio::sync::{mpsc, oneshot};
 
 use super::Session;
-use super::actor::{Actor, Service};
+use super::actor::Actor;
+use super::service::Service;
 use crate::host::{HostError, PartReporter};
 
 const QUEUED_REQUESTS: usize = 64;
@@ -18,7 +19,7 @@ const QUEUED_REQUESTS: usize = 64;
 const STOP_LIMIT: Duration = Duration::from_secs(5);
 
 /// A started actor, for the host to keep. Dropping it stops the actor and
-/// waits, within a limit, until the profile is free for the next attempt.
+/// waits, within a limit, until the profile is free for the next run.
 pub(super) struct ActorHandle {
     stop: Option<oneshot::Sender<Infallible>>,
     /// Disconnects when nothing of the actor can hold the profile any more, and

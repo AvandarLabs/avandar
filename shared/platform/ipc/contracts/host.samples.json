@@ -7,7 +7,9 @@
       "host_set_menu",
       "host_close_reply",
       "session_snapshot",
-      "session_sign_out"
+      "session_sign_out",
+      "session_start_login",
+      "session_cancel_login"
     ],
     "parts": ["session", "database", "query"],
     "partStates": ["starting", "ready", "failed", "inactive"],
@@ -19,6 +21,14 @@
       "offlineKnown",
       "rejected",
       "storeLocked"
+    ],
+    "loginStatuses": [
+      "waiting",
+      "finishing",
+      "expired",
+      "refused",
+      "browserNotOpened",
+      "connectionFailed"
     ],
     "closeReasons": ["window", "quit", "restart", "update"],
     "menuActions": ["about"],
@@ -624,8 +634,77 @@
           "name": "Zoë Example",
           "lastCheck": 1800000000000
         }
+      },
+      {
+        "seq": 9,
+        "state": "signedOut",
+        "login": {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "expiresAt": 1800000600000,
+          "status": "waiting"
+        }
+      },
+      {
+        "seq": 10,
+        "state": "signedOut",
+        "login": {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "expiresAt": 1800000600000,
+          "status": "finishing"
+        }
+      },
+      {
+        "seq": 11,
+        "state": "signedOut",
+        "login": {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "expiresAt": 1800000600000,
+          "status": "expired"
+        }
+      },
+      {
+        "seq": 12,
+        "state": "signedOut",
+        "login": {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "expiresAt": 1800000600000,
+          "status": "refused"
+        }
+      },
+      {
+        "seq": 13,
+        "state": "signedOut",
+        "login": {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "expiresAt": 1800000600000,
+          "status": "browserNotOpened"
+        }
+      },
+      {
+        "seq": 14,
+        "state": "signedOut",
+        "login": {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "expiresAt": 1800000600000,
+          "status": "connectionFailed"
+        }
+      },
+      {
+        "seq": 15,
+        "state": "rejected",
+        "identity": {
+          "person": "11111111-1111-4111-8111-111111111111",
+          "name": "Zoë Example",
+          "lastCheck": 1800000000000
+        },
+        "login": {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "expiresAt": 1800000600000,
+          "status": "waiting"
+        }
       }
     ],
+    "cancelLoginRequests": [{ "id": "22222222-2222-4222-8222-222222222222" }],
     "retryRequests": [
       { "part": "session" },
       { "part": "database" },
@@ -1387,8 +1466,180 @@
         }
       },
       {
+        "name": "login_while_refreshing",
+        "value": {
+          "seq": 4,
+          "state": "refreshing",
+          "login": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "expiresAt": 1800000600000,
+            "status": "waiting"
+          }
+        }
+      },
+      {
+        "name": "login_while_online",
+        "value": {
+          "seq": 4,
+          "state": "online",
+          "login": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "expiresAt": 1800000600000,
+            "status": "waiting"
+          }
+        }
+      },
+      {
+        "name": "login_while_offline",
+        "value": {
+          "seq": 4,
+          "state": "offlineKnown",
+          "login": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "expiresAt": 1800000600000,
+            "status": "waiting"
+          }
+        }
+      },
+      {
+        "name": "login_while_store_locked",
+        "value": {
+          "seq": 4,
+          "state": "storeLocked",
+          "login": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "expiresAt": 1800000600000,
+            "status": "waiting"
+          }
+        }
+      },
+      {
+        "name": "login_with_address",
+        "value": {
+          "seq": 4,
+          "state": "signedOut",
+          "login": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "expiresAt": 1800000600000,
+            "status": "waiting",
+            "address": "MARKER_SECRET_TOKEN_001"
+          }
+        }
+      },
+      {
+        "name": "login_with_code",
+        "value": {
+          "seq": 4,
+          "state": "signedOut",
+          "login": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "expiresAt": 1800000600000,
+            "status": "waiting",
+            "code": "MARKER_SECRET_TOKEN_001"
+          }
+        }
+      },
+      {
+        "name": "login_with_state",
+        "value": {
+          "seq": 4,
+          "state": "signedOut",
+          "login": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "expiresAt": 1800000600000,
+            "status": "waiting",
+            "state": "MARKER_SECRET_TOKEN_001"
+          }
+        }
+      },
+      {
+        "name": "login_with_verifier",
+        "value": {
+          "seq": 4,
+          "state": "signedOut",
+          "login": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "expiresAt": 1800000600000,
+            "status": "waiting",
+            "verifier": "MARKER_SECRET_TOKEN_001"
+          }
+        }
+      },
+      {
+        "name": "login_unknown_status",
+        "value": {
+          "seq": 4,
+          "state": "signedOut",
+          "login": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "expiresAt": 1800000600000,
+            "status": "signed_in"
+          }
+        }
+      },
+      {
+        "name": "login_id_not_an_id",
+        "value": {
+          "seq": 4,
+          "state": "signedOut",
+          "login": {
+            "id": "somebody",
+            "expiresAt": 1800000600000,
+            "status": "waiting"
+          }
+        }
+      },
+      {
+        "name": "login_negative_end",
+        "value": {
+          "seq": 4,
+          "state": "signedOut",
+          "login": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "expiresAt": -1,
+            "status": "waiting"
+          }
+        }
+      },
+      {
+        "name": "login_missing_end",
+        "value": {
+          "seq": 4,
+          "state": "signedOut",
+          "login": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "status": "waiting"
+          }
+        }
+      },
+      {
         "name": "positional_array",
         "value": [4, "online"]
+      }
+    ],
+    "cancelLoginRequests": [
+      {
+        "name": "missing_id",
+        "value": {}
+      },
+      {
+        "name": "id_not_an_id",
+        "value": { "id": "somebody" }
+      },
+      {
+        "name": "id_as_number",
+        "value": { "id": 7 }
+      },
+      {
+        "name": "unknown_field",
+        "value": {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "code": "MARKER_SECRET_TOKEN_001"
+        }
+      },
+      {
+        "name": "positional_array",
+        "value": ["22222222-2222-4222-8222-222222222222"]
       }
     ],
     "retryRequests": [

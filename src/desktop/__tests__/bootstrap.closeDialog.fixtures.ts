@@ -12,6 +12,10 @@ import {
 } from "@testing-library/react";
 import { expect } from "vitest";
 import {
+  expectWaitingScreen,
+  serveLogin,
+} from "./bootstrap.browserLogin.fixtures";
+import {
   makeDeferred,
   makeHostSnapshot,
   makeRetryablePartError,
@@ -103,11 +107,11 @@ export async function expectAccessibleCloseDialog(options: {
 
 async function _expectEscapeRestoresFocus(options: {
   hostController: MockDesktopHost;
-  browserButton: HTMLElement;
+  cancelButton: HTMLElement;
 }): Promise<void> {
-  const { hostController, browserButton } = options;
+  const { hostController, cancelButton } = options;
   // Escape closes dialog and restores focus to previously focused control.
-  browserButton.focus();
+  cancelButton.focus();
   await emitCloseEventInAct({
     hostController,
     seq: 2,
@@ -120,16 +124,18 @@ async function _expectEscapeRestoresFocus(options: {
     expect(hostController.closeReplies).toEqual([{ id: 5, allow: false }]);
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
-  expect(browserButton).toHaveFocus();
+  expect(cancelButton).toHaveFocus();
+  expect(hostController.session.cancelledLoginIds).toEqual([]);
 }
 
 /**
  * Verifies dismissing the close dialog with Escape or Stay restores focus
- * and keeps the alert behind it.
+ * and keeps the open sign-in and the alert behind it.
  */
 export async function expectDismissedCloseRestoresFocus(
   hostController: MockDesktopHost,
 ): Promise<void> {
+  serveLogin({ hostController, seq: 1, status: "waiting" });
   const failedParts = makeSinglePartState({
     part: "database",
     state: "failed",
@@ -143,15 +149,8 @@ export async function expectDismissedCloseRestoresFocus(
     }),
   });
 
-  const browserButton = screen.getByRole("button", {
-    name: "Continue in your browser",
-  });
-  fireEvent.click(browserButton);
-  await waitFor(() => {
-    expect(screen.getByRole("status")).toBeInTheDocument();
-  });
-
-  await _expectEscapeRestoresFocus({ hostController, browserButton });
+  const cancelButton = screen.getByRole("button", { name: "Cancel" });
+  await _expectEscapeRestoresFocus({ hostController, cancelButton });
 
   // Stay click also preserves state and restores focus.
   const retryButton = screen.getByRole("button", { name: "Retry" });
@@ -172,6 +171,7 @@ export async function expectDismissedCloseRestoresFocus(
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
   expect(retryButton).toHaveFocus();
+  expectWaitingScreen();
   expect(screen.getByRole("alert")).toHaveTextContent(
     "Could not open local storage",
   );

@@ -5,10 +5,11 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use serde::{Deserialize, Serialize};
 use tokio::sync::{mpsc, oneshot};
 
-use super::actor::Service;
+use super::request::{RefreshReason, Reply, Request};
+use super::service::Service;
 use super::sign_out::sign_out;
 use super::vault::AnnouncedSignOut;
-use super::{Identity, SessionError};
+use super::{Identity, Login, LoginFailure, LoginId, SessionError};
 
 /// How the app stands with the sign-in server.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
@@ -30,6 +31,17 @@ pub enum SessionState {
     StoreLocked,
 }
 
+impl SessionState {
+    /// Whether a browser sign-in can be shown beside this state. That is so
+    /// while nobody is signed in, and the app knows that.
+    pub(crate) const fn can_have_login(self) -> bool {
+        match self {
+            Self::SignedOut | Self::Rejected => true,
+            Self::Refreshing | Self::Online | Self::OfflineKnown | Self::StoreLocked => false,
+        }
+    }
+}
+
 /// The session as the app may show it. It never holds a token.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct SessionStatus {
@@ -43,6 +55,8 @@ pub struct SessionStatus {
     /// Set for the status with which an actor gave up. The host shows it only
     /// together with the failure of the session part.
     pub comes_with_failure: bool,
+    /// The newest browser sign-in, while nobody is signed in.
+    pub login: Option<Login>,
 }
 
 impl SessionStatus {
@@ -54,6 +68,7 @@ impl SessionStatus {
             identity,
             sign_out_error: None,
             comes_with_failure: false,
+            login: None,
         }
     }
 }
@@ -67,67 +82,21 @@ pub enum SessionChange {
     /// sign-out has ended while no actor ran, so the reason why the part stopped
     /// is gone with the person.
     SignedOutAlone,
-}
-
-/// Why a renewal is wanted.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum RefreshReason {
-    /// The session part started with a known person.
-    Start,
-    /// The computer woke up.
-    Wake,
-    /// The local network changed.
-    Reconnect,
-    /// The pause after a renewal that could not finish is over.
-    Retry,
-    /// Native work needs a session that the server confirmed just now.
-    Work,
-}
-
-impl RefreshReason {
-    /// Whether an earlier connection failure says nothing about this attempt.
-    pub(super) const fn has_new_connection(self) -> bool {
-        match self {
-            Self::Wake | Self::Reconnect => true,
-            Self::Start | Self::Retry | Self::Work => false,
-        }
-    }
-}
-
-pub(super) type Reply<T> = oneshot::Sender<Result<T, SessionError>>;
-
-/// One request to the actor. It can hold secrets, so it cannot be printed.
-pub(super) enum Request {
-    Refresh {
-        reason: RefreshReason,
-        reply: Option<Reply<SessionState>>,
-    },
-    SignIn {
-        code: String,
-        verifier: String,
-        reply: Reply<SessionState>,
-    },
-    SignOut {
-        announced: AnnouncedSignOut,
-        reply: Reply<()>,
-    },
+    /// Record why a browser sign-in failed. The status only says how it stands.
+    LoginFailed(LoginFailure),
 }
 
 type ChangeHandler = Arc<dyn Fn(SessionChange) + Send + Sync>;
 
-/// Returns a value for which quitting waits until it is dropped.
-type QuitDelay = Arc<dyn Fn() -> Box<dyn Send> + Send + Sync>;
-
 struct Shared {
     status: SessionStatus,
-    /// Identifies the newest actor. Only that one may change the status.
-    attempt: u64,
+    /// Number of the newest actor's run. Only that actor may change the status.
+    run: u64,
     requests: Option<mpsc::Sender<Request>>,
     /// Lets a sign-out work without an actor. Otherwise it says why nobody can
     /// sign in or out.
     service: Result<Arc<Service>, SessionError>,
     on_change: Option<ChangeHandler>,
-    quit_delay: Option<QuitDelay>,
 }
 
 impl Shared {
@@ -154,11 +123,10 @@ impl Session {
     pub(super) fn new(service: Result<Arc<Service>, SessionError>, state: SessionState) -> Self {
         let shared = Shared {
             status: SessionStatus::new(state, None),
-            attempt: 0,
+            run: 0,
             requests: None,
             service,
             on_change: None,
-            quit_delay: None,
         };
         Self {
             shared: Arc::new(Mutex::new(shared)),
@@ -171,8 +139,9 @@ impl Session {
         self.shared().status.clone()
     }
 
-    /// Calls `handler` after every published change of [`Self::state`]. The
-    /// handler must not wait for the session.
+    /// Calls `handler` after every published change of [`Self::state`], and with
+    /// the cause of every failed browser sign-in. The handler must not wait for
+    /// the session.
     pub fn set_change_handler(&self, handler: impl Fn(SessionChange) + Send + Sync + 'static) {
         self.shared().on_change = Some(Arc::new(handler));
     }
@@ -180,7 +149,14 @@ impl Session {
     /// Lets quitting wait, within its limit, for every value that `delay`
     /// returned until it is dropped.
     pub(crate) fn set_quit_delay(&self, delay: impl Fn() -> Box<dyn Send> + Send + Sync + 'static) {
-        self.shared().quit_delay = Some(Arc::new(delay));
+        let service = self.shared().service.clone();
+        // Without a service there is nothing to wait for.
+        if let Ok(service) = service {
+            *service
+                .quit_delay
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(delay));
+        }
     }
 
     /// Renews the session. Everyone who asks while a renewal runs shares it.
@@ -202,7 +178,8 @@ impl Session {
     /// Trades a one-time code for the app's own session, stores it, and opens
     /// the person's profile.
     ///
-    /// Returns [`SessionState::SignedOut`] when a later sign-out cancelled it.
+    /// Returns [`SessionState::SignedOut`] when a later sign-out or a quit
+    /// cancelled it.
     ///
     /// # Errors
     /// Returns [`SessionError::Rejected`] for a refused code, and a connection
@@ -216,6 +193,32 @@ impl Session {
             reply,
         })
         .await
+    }
+
+    /// Starts a sign-in in the person's browser, in the place of an earlier one,
+    /// and opens the page. The person has ten minutes. [`Self::state`] says how
+    /// the sign-in stands, also when no browser opened.
+    ///
+    /// # Errors
+    /// Returns [`SessionError::AlreadySignedIn`] while a person is signed in, and
+    /// a store failure when the sign-in cannot be saved. Nothing opens then. An
+    /// app without a session service returns the reason why it has none.
+    pub async fn start_login(&self) -> Result<LoginId, SessionError> {
+        if let Err(error) = &self.shared().service {
+            return Err(*error);
+        }
+        self.ask(|reply| Request::StartLogin { reply }).await
+    }
+
+    /// Ends the browser sign-in with this ID, so that no link can finish it any
+    /// more. A session that it has brought by now ends too. Nothing happens if a
+    /// newer sign-in has replaced it or if the app shows the person as signed in.
+    ///
+    /// # Errors
+    /// Returns a store failure when the next start of the app could take the
+    /// sign-in up again.
+    pub async fn cancel_login(&self, id: LoginId) -> Result<(), SessionError> {
+        self.ask(|reply| Request::CancelLogin { id, reply }).await
     }
 
     /// Records the sign-out on this computer, closes the profile, and removes
@@ -232,11 +235,8 @@ impl Session {
     /// opens anything. An app without a session service signs nobody out, and
     /// returns the reason why it has none.
     pub async fn sign_out(&self) -> Result<(), SessionError> {
-        let (service, quit_delay) = {
-            let shared = self.shared();
-            (shared.service.clone()?, shared.quit_delay.clone())
-        };
-        let delayed_quit = quit_delay.map(|delay| delay());
+        let service = self.shared().service.clone()?;
+        let delayed_quit = service.delay_quit();
         let session = self.clone();
         let signing_out = tauri::async_runtime::spawn(async move {
             // Before anything that can wait or fail, so that the next start
@@ -267,8 +267,8 @@ impl Session {
                 answered => return answered,
             }
             // The actor failed before it came to this request, or none runs.
-            if let Some(attempt) = self.sign_out_without_actor(service, announced) {
-                return attempt.finish(self).await;
+            if let Some(signing_out) = self.sign_out_without_actor(service, announced) {
+                return signing_out.finish(self).await;
             }
         }
     }
@@ -288,7 +288,7 @@ impl Session {
         // An actor that starts after this lock finds the removal in the vault.
         drop(sign_out(service, announced, None, reply));
         Some(LoneSignOut {
-            attempt: shared.attempt,
+            run: shared.run,
             identity: shared.status.identity.clone(),
             removed,
         })
@@ -305,32 +305,32 @@ impl Session {
         answer.await.unwrap_or(Err(SessionError::NotRunning))
     }
 
-    /// Sends later requests to a new actor. Returns its number.
+    /// Sends later requests to a new actor. Returns the number of its run.
     pub(super) fn attach(&self, requests: mpsc::Sender<Request>) -> u64 {
         let mut shared = self.shared();
-        shared.attempt += 1;
+        shared.run += 1;
         shared.requests = Some(requests);
-        shared.attempt
+        shared.run
     }
 
     /// Ends the service of one actor, unless a newer one replaced it.
-    pub(super) fn detach(&self, attempt: u64) {
+    pub(super) fn detach(&self, run: u64) {
         let mut shared = self.shared();
-        if shared.attempt == attempt {
+        if shared.run == run {
             shared.requests = None;
         }
     }
 
     /// Shows a status, unless a newer actor replaced the caller.
-    pub(super) fn publish(&self, attempt: u64, status: SessionStatus) {
-        self.record(attempt, status);
+    pub(super) fn publish(&self, run: u64, status: SessionStatus) {
+        self.record(run, status);
         self.report(SessionChange::Status);
     }
 
     /// Shows the end of a sign-out that no actor carried out. An actor that
     /// runs by now has found the removal in the vault, and goes on.
-    fn publish_signed_out(&self, attempt: u64) {
-        self.record(attempt, SessionStatus::default());
+    fn publish_signed_out(&self, run: u64) {
+        self.record(run, SessionStatus::default());
         let change = if self.shared().has_actor() {
             SessionChange::Status
         } else {
@@ -339,7 +339,8 @@ impl Session {
         self.report(change);
     }
 
-    fn report(&self, change: SessionChange) {
+    /// Tells the host of a change.
+    pub(super) fn report(&self, change: SessionChange) {
         // The host reads the status in the handler, so the lock must be free.
         let on_change = self.shared().on_change.clone();
         if let Some(on_change) = on_change {
@@ -349,9 +350,9 @@ impl Session {
 
     /// Keeps a status that comes with a failure of the session part. The host
     /// shows both at once when it hears of the failure.
-    pub(super) fn record(&self, attempt: u64, status: SessionStatus) {
+    pub(super) fn record(&self, run: u64, status: SessionStatus) {
         let mut shared = self.shared();
-        if shared.attempt == attempt {
+        if shared.run == run {
             shared.status = status;
         }
     }
@@ -363,8 +364,8 @@ impl Session {
 
 /// A sign-out that no actor carries out.
 struct LoneSignOut {
-    /// The newest attempt when it began.
-    attempt: u64,
+    /// The newest run of an actor when it began.
+    run: u64,
     identity: Option<Identity>,
     removed: oneshot::Receiver<Result<(), SessionError>>,
 }
@@ -377,14 +378,14 @@ impl LoneSignOut {
             .await
             .unwrap_or(Err(SessionError::StoreUnavailable));
         match removed {
-            Ok(()) => session.publish_signed_out(self.attempt),
+            Ok(()) => session.publish_signed_out(self.run),
             Err(error) => session.publish(
-                self.attempt,
+                self.run,
                 SessionStatus {
                     state: SessionState::StoreLocked,
                     identity: self.identity,
                     sign_out_error: Some(error),
-                    comes_with_failure: false,
+                    ..SessionStatus::default()
                 },
             ),
         }

@@ -256,7 +256,6 @@ function _makeInitialSession(
     disposed: false,
     ...RESET_RESNAPSHOT_SCALARS,
     account: DesktopAccount.makeInitialState(),
-    isReadingAccount: false,
     isAccountReadWanted: false,
     settledCloseIds: new Set(),
     attemptedRetryParts: new Set(),

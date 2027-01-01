@@ -15,8 +15,9 @@ enum Owner {
     Attempt,
     /// A retired guard whose release has not finished.
     RetiredGuard,
-    /// Work that would be lost if the app quit before its end.
-    UrgentWork,
+    /// Work that would be lost if the app quit before its end. Nothing that an
+    /// attempt needs depends on it.
+    QuitDelay,
 }
 
 impl Owner {
@@ -24,16 +25,35 @@ impl Owner {
     const fn delays_quit(self) -> bool {
         match self {
             Self::Attempt => false,
-            Self::RetiredGuard | Self::UrgentWork => true,
+            Self::RetiredGuard | Self::QuitDelay => true,
+        }
+    }
+
+    /// Whether the part's next attempt needs what this owner holds. A quit delay
+    /// can last as long as a server takes to answer, and must not hold up a
+    /// retry.
+    const fn delays_attempt(self) -> bool {
+        match self {
+            Self::Attempt | Self::RetiredGuard => true,
+            Self::QuitDelay => false,
         }
     }
 }
 
 type Unfinished = BTreeMap<(Part, Owner), usize>;
 
-/// Counts the running attempts, unreleased retired guards and urgent work of
-/// each part. The part's next attempt waits for all of them, because it needs
-/// what they own or write.
+/// What a quit no longer waits for, because its deadline has passed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(in crate::host) enum Overdue {
+    /// A retired guard, and maybe quit delays too.
+    Guard,
+    /// Quit delays only, such as a server that answers slowly.
+    QuitDelay,
+}
+
+/// Counts the running attempts, unreleased retired guards and quit delays of
+/// each part. The part's next attempt waits for the first two, because it needs
+/// what they own. A quit waits for the last two.
 ///
 /// The host lock may be held while taking this lock, never the reverse.
 #[derive(Default)]
@@ -56,9 +76,9 @@ impl GuardReleases {
         self.register(part, Owner::Attempt)
     }
 
-    /// Registers work that a quit waits for, until the ticket is dropped.
-    pub(in crate::host) fn begin_urgent_work(self: &Arc<Self>, part: Part) -> OwnerTicket {
-        self.register(part, Owner::UrgentWork)
+    /// Registers work that only a quit waits for, until the ticket is dropped.
+    pub(in crate::host) fn begin_quit_delay(self: &Arc<Self>, part: Part) -> OwnerTicket {
+        self.register(part, Owner::QuitDelay)
     }
 
     fn register(self: &Arc<Self>, part: Part, owner: Owner) -> OwnerTicket {
@@ -70,31 +90,41 @@ impl GuardReleases {
         }
     }
 
-    /// Blocks until the running attempt and all urgent work of `part` have
-    /// finished, and every retired guard of `part` is released.
+    /// Blocks until the running attempt of `part` has finished, and every
+    /// retired guard of `part` is released. Quit delays do not count.
     pub(in crate::host) fn wait_for_part(&self, part: Part) {
         drop(
             self.finished
                 .wait_while(self.unfinished(), |unfinished| {
-                    unfinished.keys().any(|(owned, _)| *owned == part)
+                    unfinished
+                        .keys()
+                        .any(|(owned, owner)| *owned == part && owner.delays_attempt())
                 })
                 .unwrap_or_else(PoisonError::into_inner),
         );
     }
 
-    /// Blocks until every retired guard is released and all urgent work has
-    /// finished, or `deadline` passes. Returns whether nothing is left. Running
-    /// attempts do not count.
-    #[must_use]
-    pub(in crate::host) fn wait_until(&self, deadline: Instant) -> bool {
+    /// Blocks until every retired guard is released and every quit delay has
+    /// ended, or `deadline` passes. Running attempts do not count.
+    ///
+    /// # Errors
+    /// Returns what is left at the deadline.
+    pub(in crate::host) fn wait_until(&self, deadline: Instant) -> Result<(), Overdue> {
         let remaining = deadline.saturating_duration_since(Instant::now());
-        let delays_quit =
-            |unfinished: &mut Unfinished| unfinished.keys().any(|(_, owner)| owner.delays_quit());
-        let (mut unfinished, _) = self
+        let (unfinished, _) = self
             .finished
-            .wait_timeout_while(self.unfinished(), remaining, delays_quit)
+            .wait_timeout_while(self.unfinished(), remaining, |unfinished| {
+                unfinished.keys().any(|(_, owner)| owner.delays_quit())
+            })
             .unwrap_or_else(PoisonError::into_inner);
-        !delays_quit(&mut unfinished)
+        let is_left = |owner| unfinished.keys().any(|(_, left)| *left == owner);
+        if is_left(Owner::RetiredGuard) {
+            Err(Overdue::Guard)
+        } else if is_left(Owner::QuitDelay) {
+            Err(Overdue::QuitDelay)
+        } else {
+            Ok(())
+        }
     }
 
     fn unfinished(&self) -> MutexGuard<'_, Unfinished> {

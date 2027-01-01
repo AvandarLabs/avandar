@@ -6,6 +6,7 @@
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { assertNoPasswordSignIn } from "../assertNoPasswordSignIn";
 import {
   getHostFrontendDistDir,
   probeNoDriverListener,
@@ -13,6 +14,10 @@ import {
   verifyRelease,
 } from "../releaseGuard";
 import { readConfinedBundleExecutable } from "../releasePlistHelpers";
+import {
+  FILES_WITHOUT_PASSWORD_SIGN_IN,
+  PASSWORD_SIGN_IN_CASES,
+} from "./passwordSignIn.fixtures";
 import {
   createMissingEvidenceCases,
   createPoisonedBundleCases,
@@ -38,6 +43,16 @@ async function _makeWorkspace(): Promise<string> {
   const dir = await makeTempWorkspace("avandar-release-guard-test-");
   tempDirs.push(dir);
   return dir;
+}
+
+function _getDriverBuildFromBundle(
+  bundle: string,
+): Parameters<typeof assertNoPasswordSignIn>[0] {
+  return {
+    executablePath: join(bundle, "Contents/MacOS/avandar-desktop"),
+    frontendDistDir: join(bundle, "Contents/Resources/assets"),
+    permissionsDir: join(bundle, "Contents/Resources/capabilities"),
+  };
 }
 
 afterEach(async () => {
@@ -90,7 +105,7 @@ describe("verifyRelease (release isolation guard)", () => {
     await expect(verifyRelease(cleanApp, realLike)).resolves.toBeUndefined();
   });
 
-  it.each(["file_session_store.rs", "profile_driver.rs", "session_sign_in.rs"])(
+  it.each(["file_session_store.rs", "profile_driver.rs"])(
     "rejects a release that carries the driver fixture %s",
     async (file) => {
       const dir = await _makeWorkspace();
@@ -110,6 +125,33 @@ describe("verifyRelease (release isolation guard)", () => {
       ).rejects.toThrow(/driver/i);
     },
   );
+
+  it.each(PASSWORD_SIGN_IN_CASES)(
+    "rejects a release and a driver build with $problem",
+    async ({ files }) => {
+      const dir = await _makeWorkspace();
+      const bundle = await createSyntheticBundle(dir, { extraFiles: files });
+      await expect(
+        verifyRelease(bundle, makeCargoMetadataJson([])),
+      ).rejects.toThrow(/password/i);
+      await expect(
+        assertNoPasswordSignIn(_getDriverBuildFromBundle(bundle)),
+      ).rejects.toThrow(/password/i);
+    },
+  );
+
+  it("accepts text about passwords in a build without a password form", async () => {
+    const dir = await _makeWorkspace();
+    const bundle = await createSyntheticBundle(dir, {
+      extraFiles: FILES_WITHOUT_PASSWORD_SIGN_IN,
+    });
+    await expect(
+      verifyRelease(bundle, makeCargoMetadataJson([])),
+    ).resolves.toBeUndefined();
+    await expect(
+      assertNoPasswordSignIn(_getDriverBuildFromBundle(bundle)),
+    ).resolves.toBeUndefined();
+  });
 
   it("builds the release check with stand-ins that reach no real service", () => {
     expect(RELEASE_FRONTEND_STANDIN_ENV).toMatchObject({

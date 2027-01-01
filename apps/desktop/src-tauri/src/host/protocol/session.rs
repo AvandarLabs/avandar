@@ -9,7 +9,7 @@ use super::super::error::HostError;
 use super::validation::{
     deserialize_non_negative_safe_int, ensure_payload_size, parse_strict_json,
 };
-use crate::session::{Identity, SessionState, SessionStatus};
+use crate::session::{Identity, Login, LoginId, LoginStatus, SessionState, SessionStatus};
 
 /// Longest name that the window receives, in Unicode scalar values.
 const MAX_PERSON_NAME_LENGTH: usize = 256;
@@ -55,6 +55,49 @@ impl From<&Identity> for SessionPerson {
     }
 }
 
+/// The newest sign-in through the browser, for the window only. Its address, its
+/// link and every secret in them stay on the native side.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SessionLogin {
+    /// Names the sign-in in `session_cancel_login`.
+    pub id: LoginId,
+    /// When it ends, in Unix milliseconds.
+    #[serde(deserialize_with = "deserialize_non_negative_safe_int")]
+    pub expires_at: u64,
+    /// How it stands.
+    pub status: LoginStatus,
+}
+
+impl From<Login> for SessionLogin {
+    fn from(login: Login) -> Self {
+        Self {
+            id: login.id,
+            expires_at: login.expires_at,
+            status: login.status,
+        }
+    }
+}
+
+/// Request envelope accepted by `session_cancel_login`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SessionCancelLoginRequest {
+    /// The sign-in that the person no longer wants.
+    pub id: LoginId,
+}
+
+/// Parses and validates a wire JSON [`SessionCancelLoginRequest`].
+///
+/// # Errors
+///
+/// Returns [`crate::host::HostErrorCode::PayloadTooLarge`] or
+/// [`crate::host::HostErrorCode::InvalidPayload`].
+pub fn parse_cancel_login_request_json(raw: &str) -> Result<SessionCancelLoginRequest, HostError> {
+    ensure_payload_size(raw.len())?;
+    parse_strict_json(raw)
+}
+
 /// The session as `session_snapshot` returns it.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -67,6 +110,9 @@ pub struct SessionSnapshot {
     /// The person, if this computer knows one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub identity: Option<SessionPerson>,
+    /// The newest sign-in through the browser, while nobody is signed in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub login: Option<SessionLogin>,
 }
 
 impl SessionSnapshot {
@@ -81,6 +127,10 @@ impl SessionSnapshot {
                 .as_ref()
                 .filter(|_| status.state != SessionState::SignedOut)
                 .map(Into::into),
+            login: status
+                .login
+                .filter(|_| status.state.can_have_login())
+                .map(Into::into),
         }
     }
 }
@@ -94,7 +144,9 @@ impl SessionSnapshot {
 pub fn parse_session_snapshot_json(raw: &str) -> Result<SessionSnapshot, HostError> {
     ensure_payload_size(raw.len())?;
     let snapshot: SessionSnapshot = parse_strict_json(raw)?;
-    if snapshot.state == SessionState::SignedOut && snapshot.identity.is_some() {
+    let has_wrong_person = snapshot.state == SessionState::SignedOut && snapshot.identity.is_some();
+    let has_wrong_login = snapshot.login.is_some() && !snapshot.state.can_have_login();
+    if has_wrong_person || has_wrong_login {
         return Err(HostError::invalid_payload());
     }
     Ok(snapshot)

@@ -67,6 +67,13 @@ bundles:
    pnpm install --frozen-lockfile
    ```
 
+8. **Playwright's headless browser (for the specs that sign in and for the
+   unit tests of that sign-in):**
+
+   ```sh
+   pnpm exec playwright install chromium
+   ```
+
 ## Core commands
 
 Run commands serially from the repository root. Close every running copy of
@@ -140,6 +147,75 @@ exactly one OS wake notification. This mode injects no wake events.
 AVANDAR_DRIVER_SCENARIO=wake pnpm --filter @avandar/desktop driver:run --target aarch64-apple-darwin --spec tests/profile.spec.ts --timeout-ms 180000
 ```
 
+### Sign in through the browser
+
+Two specs sign in to the packaged app over the real web pages, in a headless
+browser, with the local Supabase stack. A driver build opens no browser itself:
+it writes the address to `opened-address` in its run folder.
+
+- `tests/session.spec.ts` signs in, quits, reopens without a network,
+  reconnects and signs out.
+- `tests/browser-login.spec.ts` takes the link of **Open Avandar** with the app
+  open and closed. It covers a minimized window, a second use of a link, a
+  restart during a sign-in, **Cancel**, a sign-out in the app and in the
+  browser, a password reset and an offline restart.
+
+Both take the network away from the app alone. The API address of the build is
+a relay on a free local port, which the spec opens and closes.
+
+Prepare the run:
+
+1. On your branch's own stack (`ava supabase switch`), start Supabase with
+   `SUPABASE_AUTH_SITE_URL` set to the origin of the web app, for example
+   `http://localhost:6273`. The sign-in server sends the browser there.
+2. Start the web app on that origin and a free port with
+   `pnpm exec vite --port 6273 --strictPort`. Do not use `pnpm dev` for this:
+   it ends whatever holds its port.
+3. Register a public OAuth client in the local stack with the return address
+   `avandar-test://auth` and the grants `authorization_code` and
+   `refresh_token`. Pass its ID as `--oauth-client-id`.
+4. Set these variables. They stay with the spec, and the app never gets them.
+
+   | Variable | Value |
+   | --- | --- |
+   | `AVANDAR_DRIVER_UPSTREAM_URL` | The API address of the local stack, with its port |
+   | `AVANDAR_DRIVER_SEED_EMAIL` | The email address of the local seed user |
+   | `AVANDAR_DRIVER_SEED_PASSWORD` | The password of the local seed user |
+   | `AVANDAR_DRIVER_MAILBOX_URL` | The address of the local mailbox, with its port. Only `browser-login.spec.ts` needs it |
+   | `AVANDAR_DRIVER_EXPECT_CAPTCHA` | Optional. Any value makes `browser-login.spec.ts` fail when the local stack requires no captcha |
+
+   `browser-login.spec.ts` records in `isCaptchaRequired` of `evidence.json`
+   whether the stack required one. To turn it on, see "Verifying captcha
+   locally" in [`signup-protection.md`](../signup-protection.md).
+
+   The specs fail when an app log contains the password. The app prints its own
+   paths, so give the local seed user a password that is part of no path. A
+   failed step on a web page names only the step, because the error of the
+   browser repeats typed texts and whole addresses.
+
+Then run one spec at a time:
+
+```sh
+pnpm --filter @avandar/desktop driver:run --target aarch64-apple-darwin \
+  --spec tests/browser-login.spec.ts --timeout-ms 240000 \
+  --supabase-api-url http://127.0.0.1:55499 \
+  --supabase-anon-key "<anon key of the local stack>" \
+  --app-url http://localhost:6273 \
+  --oauth-client-id "<ID of the public client>"
+```
+
+| Flag | Value |
+| --- | --- |
+| `--supabase-api-url` | The address of the relay: a free port on this computer, not the port of the stack |
+| `--supabase-anon-key` | The anon key of the local stack |
+| `--app-url` | The origin of the running web app |
+| `--oauth-client-id` | The public client from step 3 |
+| `--timeout-ms` | `240000`, because the specs start the app several times |
+
+Keep the app window visible and uncovered during the run, also after each
+restart. `browser-login.spec.ts` changes the password of the seed user and
+restores it at the end. If a run is cut short, restore it by hand.
+
 ### Run the local desktop gate (`desktop:check`)
 
 `desktop:check` executes every stage serially and stops on the first failure,
@@ -179,22 +255,23 @@ Run `driver:inspect` from the repository root. Pass `$(pwd)` in
 `--evidence-dir` so evidence writes under the repository root even though
 `pnpm --filter @avandar/desktop` executes inside `apps/desktop/`. By default
 `driver:inspect` targets the host Mac architecture, opens the packaged `.app`,
-waits for **Continue in your browser**, clicks it, verifies its expanded
-state and reads the explanation without submitting credentials. Use the
-following command to inspect the same action explicitly.
+waits for **Continue in your browser**, clicks it, reads what the window shows
+while it waits for the browser, and selects **Cancel**. No browser opens. Use
+the following command to inspect the same action explicitly.
 
 ```sh
 pnpm --filter @avandar/desktop driver:inspect -- \
   --read-selector "body" \
-  --click 'button[aria-expanded="false"]' \
+  --click '[data-testid="browser-login-continue"]' \
   --screenshot-name "inspect.png" \
   --evidence-dir "$(pwd)/.temp/desktop-driver/manual-check"
 ```
 
-The English fixture must show “Browser sign-in is not available in this
-desktop build yet. Local readiness checks remain available below.” A failed
-part alert fails the check. The launch check also minimizes the window, opens
-a second copy, verifies native focus and uses the original WebDriver session.
+The window must show “Waiting for the browser” until the check cancels the
+sign-in. Then **Continue in your browser** must be back and **Cancel** gone. A
+failed part alert fails the check. The launch check also minimizes the window,
+opens a second copy, verifies native focus and uses the original WebDriver
+session.
 The trace in the launch report records the first visible frame and any
 handshake recovery before the signed-out action appears.
 
@@ -216,6 +293,7 @@ repository root:
   the active WebView window.
 
 Never submit real credentials during automated or interactive driver checks.
+The specs that sign in use only the seed user of a local stack.
 
 ### 2. Exercise a native macOS menu by direct interaction
 
@@ -268,7 +346,8 @@ Each driver cache entry is keyed by a SHA-256 digest over:
 - the external JSON version file referenced by `tauri.conf.json`
   (`apps/desktop/package.json`),
 - the effective driver staging overlay (patched `Cargo.toml`, `src/lib.rs`,
-  `capabilities/*.json`, `tauri.conf.json`, and `buildDriver.ts`),
+  `capabilities/*.json`, `tauri.conf.json`, and `buildDriver.ts` with its
+  password check, `assertNoPasswordSignIn.ts` and `passwordSignInHelpers.ts`),
 - host `apps/desktop/src-tauri/` source files (excluding `target/` and `gen/`),
 - resolved `frontendDist` built assets.
 
@@ -313,11 +392,19 @@ boundary fail-closed:
    (`cargo metadata --locked`): rejects any test driver crate, test ACL
    permission, test bundle identifier, development/localhost address, missing
    evidence, or driver strings embedded in the binary (even if renamed or
-   stripped).
+   stripped). It also rejects a password field or a password sign-in request in
+   the web bundle or the binary, and a permission that names a password or
+   credentials.
 3. Launches the release binary in an isolated temporary user home (`HOME` and
    `CFFIXED_USER_HOME`) with `TAURI_WEBDRIVER_PORT` and
    `WDIO_EMBEDDED_SERVER=true` set and asserts that no TCP listener binds the
    requested loopback port before terminating only that spawned process.
+
+A person signs in to the desktop app only in the browser. `buildDriver` applies
+the same password check to every driver build: to the web bundle and the
+capabilities before the native build, and to the binary and the compiled
+permissions after it. A test build therefore cannot have a way to sign in that a
+release does not have.
 
 ## Windows cross-compilation check (compile only)
 
@@ -354,9 +441,9 @@ attempt to run a compiled `.exe` locally on macOS.
   `DOM` lib.
 
 `apps/desktop/vitest.config.ts` includes only `main/**/*.test.ts`,
-`preload/**/*.test.ts`, `sync/**/*.test.ts`, and `scripts/**/*.test.ts`
-(excluding `*.integration.test.ts`), keeping WebdriverIO `tests/*.spec.ts`
-files out of Vitest.
+`preload/**/*.test.ts`, `sync/**/*.test.ts`, `scripts/**/*.test.ts`, and
+`tests/driverSessionHelpers/**/*.test.ts` (excluding `*.integration.test.ts`),
+keeping WebdriverIO `tests/*.spec.ts` files out of Vitest.
 
 ## Headless web layer check
 

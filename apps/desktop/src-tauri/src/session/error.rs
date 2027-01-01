@@ -43,6 +43,13 @@ pub enum SessionError {
     /// The sign-in server answered but could not complete the request now.
     #[error("the sign-in server could not complete the request")]
     Server,
+    /// A person is signed in, so nobody can start a browser sign-in.
+    #[error("a person is signed in already")]
+    AlreadySignedIn,
+    /// The system handed over something that is no return from the browser to
+    /// this app.
+    #[error("the link does not return to a sign-in of this app")]
+    LinkRefused,
 }
 
 impl SessionError {
@@ -55,8 +62,9 @@ impl SessionError {
         )
     }
 
-    /// What the window hears when this failure ends the session service or a
-    /// sign-out. A retry is offered only when it can work.
+    /// What the window hears when this failure ends the session service, or when
+    /// a sign-out or the start or cancel of a browser sign-in fails with it. A
+    /// retry is offered only when it can work.
     pub(crate) const fn as_part_error(self) -> HostError {
         match self {
             Self::StoreLocked => HostError::simple(HostErrorCode::CredentialStoreLocked, true),
@@ -72,7 +80,9 @@ impl SessionError {
             | Self::Network
             | Self::Timeout
             | Self::Proxy
-            | Self::Server => HostError::internal(),
+            | Self::Server
+            | Self::AlreadySignedIn
+            | Self::LinkRefused => HostError::internal(),
         }
     }
 }

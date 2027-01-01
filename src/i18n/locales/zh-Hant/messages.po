@@ -956,6 +956,12 @@ msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 "saved maps."
 msgstr "離線時無法新增已儲存的地圖。請重新連線以探索或新增已儲存的地圖。"
 
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+msgid "Avandar could not complete the sign-in with its server. Check your "
+"internet connection, then select Try again. If you are online, wait a "
+"few minutes first."
+msgstr "Avandar 無法與其伺服器完成登入。請檢查你的網路連線，然後選擇「再試一次」。如果網路正常，請先等待幾分鐘。"
+
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotPanel/DataSlotSourceSelect.tsx
@@ -1936,6 +1942,7 @@ msgstr "正在檢查每張地圖發布的內容"
 
 #: src/components/forms/SignInForm.tsx
 #: src/config/AppLinks/AppLinks.tsx
+#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
 msgid "Sign in"
 msgstr "登入"
 
@@ -2183,6 +2190,11 @@ msgstr "無法重新序列化位置 {index} 的 JOIN 子查詢。"
 msgid "Give the crosswalk a name."
 msgstr "為交叉對照表命名。"
 
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
+msgid "If the browser does not bring you back, select Open Avandar on that "
+"page. If you closed the page, select Try again to open a new one."
+msgstr "如果瀏覽器沒有帶你回到這裡，請在該頁面上選擇「開啟 Avandar」。如果你關閉了頁面，請選擇「再試一次」開啟新頁面。"
+
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionarySaveBar/DataDictionarySaveBar.tsx
 msgid "{issueCount, plural, one {# thing to fix before saving} other {# things "
 "to fix before saving}}"
@@ -2195,6 +2207,10 @@ msgstr "輸入問題，我會為您產生 SQL 並執行。"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginImportLookupFeedback.tsx
 msgid "We checked for datasets this plugin imported."
 msgstr "我們已檢查此外掛匯入的資料集。"
+
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+msgid "The sign-in was refused"
+msgstr "登入遭到拒絕"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeSuggestionsNote.tsx
 msgid "Suggestions need a connection or the offline model. You can still write "
@@ -2222,6 +2238,11 @@ msgstr "{totalCount, plural, one {已讀取 # 個資料集中的 {readLabel}} ot
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldPeriodTable/usePeriodTableCaption.ts
 msgid "{fieldName} per week"
 msgstr "{fieldName}（每週）"
+
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+msgid "Avandar could not be reached. Check your internet connection, then "
+"select Continue again."
+msgstr "無法連線到 Avandar。請檢查網際網路連線，然後再次選擇「繼續」。"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis minimum"
@@ -3404,6 +3425,10 @@ msgstr "新增欄"
 msgid "Colors for {statusName}"
 msgstr "{statusName} 的顏色"
 
+#: src/views/DesktopAuthorizeView/EndedDesktopRequest.tsx
+msgid "A request works once and stays open for 10 minutes."
+msgstr "每個要求只能使用一次，有效時間為 10 分鐘。"
+
 #: src/components/permissions/ShareResourceModal/copy/makePrivateConfirmCopy/makePrivateConfirmCopy.ts
 msgid "Everyone in {app} will lose access."
 msgstr "{app} 中的所有人都將失去存取權限。"
@@ -3976,6 +4001,10 @@ msgstr "您已與工作區分享第一個儀表板。工作區中的任何人都
 msgid "You can no longer read {dictionaryName}, so it was not re-applied."
 msgstr "您已無法再讀取 {dictionaryName}，因此未重新套用。"
 
+#: src/views/DesktopAuthorizeView/EndedDesktopRequest.tsx
+msgid "This sign-in request has ended"
+msgstr "此登入要求已結束"
+
 #: src/views/DataManagerApp/DatasetMetaView/useRefreshPostgresTableDataset/useRefreshPostgresTableDataset.ts
 msgid "This dataset now reflects the current contents of the table."
 msgstr "此資料集現在反映資料表的目前內容。"
@@ -4460,6 +4489,10 @@ msgstr "無法同步此個案類型"
 msgid "Recent"
 msgstr "最近"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Could not cancel the sign-in"
+msgstr "無法取消登入"
+
 #: src/components/buttons/FeedbackButton/FeedbackButton.tsx
 msgid "Report a bug"
 msgstr "回報錯誤"
@@ -4695,6 +4728,10 @@ msgstr "WHERE 子句左側使用了非欄位參照的運算式。"
 msgid "Your update was not posted. It is still in the box, so you can try "
 "again."
 msgstr "您的更新尚未發布。內容仍保留在輸入框中，您可以再試一次。"
+
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "Open Avandar"
+msgstr "開啟 Avandar"
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "PDF downloaded."
@@ -5082,6 +5119,7 @@ msgstr "幾何功能正在下載。在網路較慢時可能需要稍等。"
 #: src/components/privacy/ConsentModal/ConsentActions.tsx
 #: src/components/providers/AvandarAppProvider.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposerFooter.tsx
+#: src/desktop/BrowserLogin/OpenLoginActions.tsx
 #: src/routes/_auth/$workspaceSlug/ontology-designer/index.tsx
 #: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabContent.tsx
 #: src/views/DashboardApp/DashboardEditorView/DeleteDashboardButton.tsx
@@ -5393,6 +5431,11 @@ msgstr "使用您的自訂網址。"
 msgid "Address"
 msgstr "地址"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "The sign-in is still open. Select Cancel again, or restart Avandar if "
+"this keeps happening."
+msgstr "這次登入仍在進行。請再次選擇「取消」；如果問題持續發生，請重新啟動 Avandar。"
+
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "You can't save to a dashboard until you've run a query."
 msgstr "執行查詢後才能儲存至儀表板。"
@@ -5506,6 +5549,10 @@ msgstr "{0} 中沒有任何欄位的名稱被辨識為座標。請在上方選�
 msgid "Assignee unavailable"
 msgstr "受指派人無法使用"
 
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+msgid "Could not finish signing you in"
+msgstr "無法完成你的登入"
+
 #: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
 msgid "We couldn't check which columns \"{chartName}\" uses from "
 "\"{datasetName}\". Look at the published dashboard to make sure it "
@@ -5530,6 +5577,11 @@ msgid "{listCount, plural, one {{doneCount} of # done} other {{doneCount} of # "
 "done}}"
 msgstr "{listCount, plural, one {{doneCount} 個中的 # 個已完成} other {{doneCount} 個中的 "
 "# 個已完成}}"
+
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+msgid "You are still signed in to this browser. Check your internet connection, "
+"then select Use another account again."
+msgstr "你在此瀏覽器中仍處於登入狀態。請檢查網際網路連線，然後再次選擇「使用其他帳戶」。"
 
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeDialog.tsx
 msgid "The offline models are on this computer."
@@ -6222,6 +6274,10 @@ msgstr "方法"
 msgid "Converted with version {appliedVersion} of the dictionary."
 msgstr "已使用字典的 {appliedVersion} 版本轉換。"
 
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
+msgid "Finishing your sign-in"
+msgstr "正在完成登入"
+
 #: src/views/GisApp/panels/LayerInspector/DataSection/CoordinateColumnSelects.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/PointAggregationControls/PointCoordinateSelect.tsx
 msgid "Longitude"
@@ -6343,6 +6399,14 @@ msgstr "也一併新增"
 msgid "Pick columns and add row constraints (enum, number range, date range)."
 msgstr "選擇列並添加行約束（枚舉、數字範圍、日期範圍）。"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not use your computer's password storage, and it needs "
+"that storage to sign you in. Check that it is available and that you "
+"have permission to use it, then start the sign-in again. On a Mac, it is "
+"the login keychain in Keychain Access."
+msgstr "Avandar 無法使用你電腦的密碼儲存空間，而它需要用該空間來為你登入。請確認該空間可用且你有權使用它，然後重新開始登入。在 Mac "
+"上，它是「鑰匙圈存取」中的登入鑰匙圈。"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/UploadedFileBar/UploadedFileReplaceButton.tsx
 msgid "Replace"
 msgstr "取代"
@@ -6404,6 +6468,11 @@ msgstr "您沒有刪除此資料集的權限，或它已被刪除。"
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftAddColumnSelect.tsx
 msgid "Add a field"
 msgstr "新增欄位"
+
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+msgid "Your computer did not open the sign-in page. Check that a default "
+"browser is set in your computer's settings, then select Try again."
+msgstr "你的電腦沒有開啟登入頁面。請在電腦設定中確認已設定預設瀏覽器，然後選擇「再試一次」。"
 
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "A secure connection is required"
@@ -7347,6 +7416,10 @@ msgstr "{0, plural, one {# 個 Ask Avandar 可使用的工具} other {# 個 Ask 
 msgid "Sized"
 msgstr "已設定大小"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/ConfirmationActions.tsx
+msgid "Use another account"
+msgstr "使用其他帳戶"
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveAsMenuItems.tsx
 #: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardListFooter.tsx
 #: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardModal.tsx
@@ -7418,6 +7491,11 @@ msgstr "新版本已準備就緒。立即更新，或關閉此訊息稍後更新
 msgid "Tab to import"
 msgstr "要匯入的分頁"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+msgid "Avandar could not continue to the app. Select Continue again in a "
+"moment. If that does not help, start again from the app."
+msgstr "Avandar 無法繼續前往應用程式。請稍後再次選擇「繼續」。如果仍然不行，請從應用程式重新開始。"
+
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuSearchStatus.tsx
 msgid "Couldn't search. Keep typing to retry."
 msgstr "無法搜尋。繼續輸入以重試。"
@@ -7442,6 +7520,13 @@ msgstr "驗證失敗"
 #: src/views/GisApp/panels/LayerInspector/DataSection/GridBinControls/GridShapeControl.tsx
 msgid "Hex"
 msgstr "六邊形"
+
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not confirm that the sign-in is gone from this computer. "
+"If Avandar waits for the browser again after a restart, select Cancel "
+"there. If it opens signed in, select Sign out."
+msgstr "Avandar 無法確認這次登入已從這部電腦上移除。如果 Avandar "
+"重新啟動後再次等待瀏覽器，請在那裡選擇「取消」。如果它開啟時處於登入狀態，請選擇「登出」。"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/GoogleSheetsParseControls.tsx
@@ -7863,7 +7948,7 @@ msgstr " m"
 msgid "You need access"
 msgstr "您需要存取權限"
 
-#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
+#: src/desktop/DesktopSignedOutAction/ContinueButton/ContinueButton.tsx
 msgid "Continue in your browser"
 msgstr "在瀏覽器中繼續"
 
@@ -8196,6 +8281,14 @@ msgstr "更多動作"
 msgid "Horizontal gridlines"
 msgstr "水平網格線"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar could not remove it from this computer. Check that your "
+"computer's password storage is unlocked and that Avandar may use it. If "
+"Avandar waits for the browser again after a restart, select Cancel "
+"there. If it opens signed in, select Sign out."
+msgstr "Avandar 無法從這部電腦上移除這次登入。請確認你電腦的密碼儲存空間已解鎖，並且 Avandar 可以使用它。如果 Avandar "
+"重新啟動後再次等待瀏覽器，請在那裡選擇「取消」。如果它開啟時處於登入狀態，請選擇「登出」。"
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but it could not be opened. Open it from the "
 "dataset list."
@@ -8281,6 +8374,10 @@ msgstr "{layoutName} 的 {columnName} 使用的代碼清單已刪除，因此其
 msgid "Your profile is still loading. Try again."
 msgstr "您的個人資料仍在載入中。請再試一次。"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Could not finish cancelling the sign-in"
+msgstr "無法完成取消登入"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard.tsx
 msgid "Create a new linked dataset"
 msgstr "建立新的連結資料集"
@@ -8349,6 +8446,10 @@ msgstr "發送"
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
 msgid "Generated SQL assumptions"
 msgstr "生成的 SQL 假設"
+
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "Finish in the Avandar app"
+msgstr "在 Avandar 應用程式中完成"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
@@ -8759,6 +8860,8 @@ msgstr "創建工作區"
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+#: src/desktop/BrowserLogin/OpenLoginActions.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
@@ -8804,6 +8907,10 @@ msgstr "已套用感興趣區域"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
 msgid "Loading categories..."
 msgstr "正在載入類別…"
+
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
+msgid "You are done in the browser. Avandar is signing you in on this computer."
+msgstr "你已完成瀏覽器中的步驟。Avandar 正在這部電腦上為你登入。"
 
 #: src/desktop/DesktopPartAlert.tsx
 msgid "Could not start local queries"
@@ -8978,6 +9085,11 @@ msgstr "隱藏 SQL"
 msgid "Permanently delete all consent decisions on this device? This action "
 "cannot be undone, and the log on other devices is not affected."
 msgstr "是否永久刪除此設備上的所有同意決策？此操作無法撤銷，其他設備上的日誌不受影響。"
+
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+msgid "A sign-in page works only for a short time, and this one has ended. "
+"Select Try again to open a new one."
+msgstr "登入頁面只在短時間內有效，而這個頁面已失效。請選擇「再試一次」開啟新頁面。"
 
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuFooter.tsx
 msgid "<0>Enter</0> link"
@@ -9511,6 +9623,10 @@ msgstr "工具"
 msgid "Not supported yet"
 msgstr "尚未支援"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+msgid "You are signed in to this browser as <0>{accountEmail}</0>"
+msgstr "你在此瀏覽器中登入的帳戶是 <0>{accountEmail}</0>"
+
 #: src/components/WorkspaceAppAccessDenied/WorkspaceAppAccessDenied.tsx
 msgid "Ask a workspace settings administrator to update your roles."
 msgstr "請向工作區設置管理員請求更新您的角色。"
@@ -9624,6 +9740,10 @@ msgstr "{periodCount, plural, one {顯示全部 # 個季度} other {顯示全部
 #: src/views/GisApp/shell/MapToolCluster/EraseMapTool.tsx
 msgid "Erase annotations"
 msgstr "清除註解"
+
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+msgid "Sign in to the Avandar app"
+msgstr "登入 Avandar 應用程式"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlChoice/FileUrlChoice.tsx
 msgid "Use a different link"
@@ -10257,14 +10377,13 @@ msgstr "點"
 msgid "kind"
 msgstr "類型"
 
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
+msgid "Waiting for the browser"
+msgstr "正在等待瀏覽器"
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/HighlightValuesBelowInput.tsx
 msgid "Below {threshold}%"
 msgstr "低於 {threshold}%"
-
-#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
-msgid "Browser sign-in is not available in this desktop build yet. Local "
-"readiness checks remain available below."
-msgstr "此桌面版本尚未提供瀏覽器登入功能。你仍可在下方查看本機就緒檢查狀態。"
 
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "All changes saved"
@@ -10686,6 +10805,11 @@ msgstr "尚未選擇"
 msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 "hidden from you}}"
 msgstr "{numUnavailableMaps, plural, one {您無法查看的 1 張地圖} other {您無法查看的 # 張地圖}}"
+
+#: src/views/DesktopAuthorizeView/EndedDesktopRequest.tsx
+msgid "Go back to the Avandar app. If you are not signed in there, start again "
+"from the app."
+msgstr "請返回 Avandar 應用程式。如果你在那裡尚未登入，請從應用程式重新開始。"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a table."
@@ -11131,6 +11255,11 @@ msgstr "數據探索器"
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BasemapMenuDropdown.tsx
 msgid "No basemap"
 msgstr "無底圖"
+
+#: src/desktop/BrowserLogin/OpenLoginStatus.tsx
+msgid "Sign in on the page that opened in your browser. Avandar then signs you "
+"in here."
+msgstr "請在瀏覽器中開啟的頁面上登入。接著 Avandar 會讓你在這裡登入。"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "Suggestions need a connection or the offline model. Mapping still works."
@@ -11797,6 +11926,11 @@ msgstr "表示"
 #: src/views/GisApp/shell/MapFurnitureBar/MapFurnitureBar.tsx
 msgid "W"
 msgstr "W"
+
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "No sign-in page opened. Start the sign-in again, or restart Avandar if "
+"this keeps happening."
+msgstr "沒有開啟登入頁面。請重新開始登入；如果問題持續發生，請重新啟動 Avandar。"
 
 #: src/components/VisualizationContainer/VizSettingsForm/BubbleSeriesFieldset/BubbleSeriesFieldset.tsx
 msgid "Each series is one cloud of bubbles. The size column determines bubble "
@@ -12838,6 +12972,13 @@ msgstr "X 軸"
 msgid "Normalized name"
 msgstr "正規化名稱"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Your computer's password storage is locked, and Avandar needs it to sign "
+"you in. Unlock it, then start the sign-in again. On a Mac, open Keychain "
+"Access and unlock the login keychain."
+msgstr "你電腦的密碼儲存空間已鎖定，而 Avandar 需要用它來為你登入。請將其解鎖，然後重新開始登入。在 Mac "
+"上，請開啟「鑰匙圈存取」並解鎖登入鑰匙圈。"
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "Aggregate references column \"{columnName}\" not present in the dataset."
 msgstr "彙總參照的欄位「{columnName}」不在資料集中。"
@@ -13255,6 +13396,10 @@ msgstr "他們引用了此資料來源沒有的欄。"
 msgid "{conceptName} fields"
 msgstr "{conceptName} 欄位"
 
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+msgid "The sign-in took too long"
+msgstr "登入花費的時間過長"
+
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegend.tsx
 msgid "Collapse the legend"
 msgstr "收合圖例"
@@ -13460,6 +13605,10 @@ msgstr "幾何功能下載完成後即可使用此工具。"
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid "Only you have access to this {resource}."
 msgstr "只有您可以存取此 {resource}。"
+
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+msgid "Continue only if you just started signing in from the app."
+msgstr "只有在你剛從應用程式開始登入時才繼續。"
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is at least"
@@ -13869,6 +14018,14 @@ msgid "We couldn’t reach address search. Try again or choose a point on the "
 "map."
 msgstr "無法連線至地址搜尋服務。請重試或在地圖上選擇一個點。"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar is not allowed to use your computer's password storage, and it "
+"needs that storage to sign you in. On a Mac, open Keychain Access and "
+"allow Avandar to use its saved item. On Windows, ask the person who "
+"manages this computer for access. Then restart Avandar."
+msgstr "Avandar 無權使用你電腦的密碼儲存空間，而它需要用該空間來為你登入。在 Mac 上，請開啟「鑰匙圈存取」並允許 Avandar "
+"使用其儲存的項目。在 Windows 上，請向管理這部電腦的人員要求存取權限。然後重新啟動 Avandar。"
+
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
 msgstr "地圖"
@@ -13944,6 +14101,10 @@ msgstr "部分資料列的緯度或經度為空。"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MapLayoutsFooter.tsx
 msgid "Map this dataset"
 msgstr "對應此資料集"
+
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+msgid "Could not open your browser"
+msgstr "無法開啟你的瀏覽器"
 
 #. placeholder {0}: capitalize(role)
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
@@ -14063,6 +14224,12 @@ msgstr "由 {usedByText} 使用。"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/PluginContentImportStatusText.tsx
 msgid "Waiting"
 msgstr "等待中"
+
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Avandar was not allowed to use your computer's password storage, and it "
+"needs that storage to sign you in. Start the sign-in again, then allow "
+"access when your computer asks."
+msgstr "Avandar 未獲准使用你電腦的密碼儲存空間，而它需要用該空間來為你登入。請重新開始登入，然後在電腦詢問時允許存取。"
 
 #: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
 msgid "This custom URL is already taken"
@@ -14436,6 +14603,11 @@ msgstr "這個瀏覽器無法執行離線模型。請使用最新版的 Chrome �
 msgid "Datasets it includes"
 msgstr "其包含的資料集"
 
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "Your browser may ask whether to open Avandar. Allow it to finish signing "
+"in."
+msgstr "瀏覽器可能會詢問是否開啟 Avandar。請允許，以完成登入。"
+
 #: src/routes/_auth/$workspaceSlug/individual-manager/index.tsx
 msgid "Choose a case type from the sidebar to see its records."
 msgstr "從側邊欄選擇案件類型以查看其紀錄。"
@@ -14797,6 +14969,11 @@ msgstr "已儲存至「字典」，其他資料集也能使用"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetSection.tsx
 msgid "Update {datasetName}"
 msgstr "更新 {datasetName}"
+
+#: src/views/DesktopAuthorizeView/ApprovedDesktopRequest.tsx
+msgid "If the app did not open, select Open Avandar. You can close this page "
+"once you are signed in to the app."
+msgstr "如果應用程式沒有開啟，請選擇「開啟 Avandar」。登入應用程式後，你可以關閉此頁面。"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Like"
@@ -15312,6 +15489,11 @@ msgstr "第 {rowNum} 列 / 第 {colNum} 欄"
 msgid "We could not check for datasets this plugin imported."
 msgstr "我們無法檢查此外掛匯入的資料集。"
 
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/DesktopRequestConfirmation.tsx
+msgid "You are no longer signed in to this browser. Select Use another account, "
+"then sign in again."
+msgstr "你在此瀏覽器中已不再處於登入狀態。請選擇「使用其他帳戶」，然後重新登入。"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/DictionaryChip.tsx
 msgid "Stop using {name}"
 msgstr "停止使用 {name}"
@@ -15425,6 +15607,10 @@ msgstr "處理方式"
 msgid "Message"
 msgstr "訊息"
 
+#: src/desktop/DesktopLoginRequestAlert.tsx
+msgid "Could not start the sign-in"
+msgstr "無法開始登入"
+
 #. placeholder {0}: sensitivity.minCellCount
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/AggregateSensitivityControls.tsx
 msgid "Aggregate only draws areas after at least {0} contributing records. "
@@ -15510,6 +15696,7 @@ msgstr "X 軸刻度顏色"
 
 #: src/components/Nux/NuxCompletionModal/NuxCompletionModal.tsx
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetModal.tsx
+#: src/views/DesktopAuthorizeView/DesktopRequestConfirmation/ConfirmationActions.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Continue"
 msgstr "繼續"
@@ -16652,6 +16839,11 @@ msgstr "包含無法載入的資料集"
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationMeasureSelect.tsx
 msgid "Select a numeric column"
 msgstr "選取數值欄"
+
+#: src/desktop/BrowserLogin/BrowserLogin.tsx
+msgid "The sign-in service did not accept it, so you are not signed in. Select "
+"Try again to start over. If this keeps happening, contact support."
+msgstr "登入服務沒有接受這次登入，因此你尚未登入。請選擇「再試一次」重新開始。如果問題持續發生，請聯絡支援團隊。"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/UnseededHiddenReference.tsx
 msgid "The reference layout holds only datasets you can't open, and its columns "
