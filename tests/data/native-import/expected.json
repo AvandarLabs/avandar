@@ -51,78 +51,15 @@
           ],
           "rowCount": 9,
           "rows": [
-            [
-              "Afghanistan",
-              null,
-              "33.93911",
-              "67.709953",
-              "2020-01-22",
-              "0"
-            ],
-            [
-              "Afghanistan",
-              null,
-              "33.93911",
-              "67.709953",
-              "2020-01-23",
-              "0"
-            ],
-            [
-              "Afghanistan",
-              null,
-              "33.93911",
-              "67.709953",
-              "2020-01-24",
-              "0"
-            ],
-            [
-              "Afghanistan",
-              null,
-              "33.93911",
-              "67.709953",
-              "2020-01-25",
-              "0"
-            ],
-            [
-              "Korea, North",
-              null,
-              "40.3399",
-              "127.5101",
-              "2020-01-22",
-              "0"
-            ],
-            [
-              "Korea, North",
-              null,
-              "40.3399",
-              "127.5101",
-              "2020-01-23",
-              "0"
-            ],
-            [
-              "Korea, North",
-              null,
-              "40.3399",
-              "127.5101",
-              "2020-01-24",
-              "0"
-            ],
-            [
-              "Korea, North",
-              null,
-              "40.3399",
-              "127.5101",
-              "2020-01-25",
-              "0"
-            ],
-            [
-              "Korea, North",
-              null,
-              "40.3399",
-              "127.5101",
-              "2020-01-26",
-              "0"
-            ]
+            ["Afghanistan", null, "33.93911", "67.709953", "2020-01-22", "0"],
+            ["Afghanistan", null, "33.93911", "67.709953", "2020-01-23", "0"],
+            ["Afghanistan", null, "33.93911", "67.709953", "2020-01-24", "0"],
+            ["Afghanistan", null, "33.93911", "67.709953", "2020-01-25", "0"],
+            ["Korea, North", null, "40.3399", "127.5101", "2020-01-22", "0"],
+            ["Korea, North", null, "40.3399", "127.5101", "2020-01-23", "0"],
+            ["Korea, North", null, "40.3399", "127.5101", "2020-01-24", "0"],
+            ["Korea, North", null, "40.3399", "127.5101", "2020-01-25", "0"],
+            ["Korea, North", null, "40.3399", "127.5101", "2020-01-26", "0"]
           ]
         }
       }
@@ -359,11 +296,14 @@
     {
       "name": "binary",
       "file": "tests/data/native-import/binary.csv",
-      "web": {"table": {"error": "Refused"}, "preview": {"error": "Refused"}},
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
       "desktop": {
         "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
-        "table": {"error": "UnsupportedEncoding"},
-        "preview": {"error": "UnsupportedEncoding"}
+        "table": { "error": "UnsupportedEncoding" },
+        "preview": { "error": "UnsupportedEncoding" }
       }
     },
     {
@@ -371,7 +311,11 @@
       "file": "tests/data/native-import/empty-cells.csv",
       "web": {
         "table": {
-          "columns": [["id", "BIGINT"], ["name", "VARCHAR"], ["note", "VARCHAR"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"],
+            ["note", "VARCHAR"]
+          ],
           "rowCount": 4,
           "rows": [
             ["1", null, "x"],
@@ -385,11 +329,14 @@
     {
       "name": "empty",
       "file": "tests/data/native-import/empty.csv",
-      "web": {"table": {"error": "Refused"}, "preview": {"error": "Refused"}},
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
       "desktop": {
         "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
-        "table": {"error": "NoRows"},
-        "preview": {"error": "NoRows"}
+        "table": { "error": "NoRows" },
+        "preview": { "error": "NoRows" }
       }
     },
     {
@@ -404,18 +351,21 @@
       },
       "desktop": {
         "reason": "The web drops the row with the invalid character without a word. The desktop refuses the whole file.",
-        "table": {"error": "UnsupportedEncoding"},
-        "preview": {"error": "UnsupportedEncoding"}
+        "table": { "error": "UnsupportedEncoding" },
+        "preview": { "error": "UnsupportedEncoding" }
       }
     },
     {
       "name": "latin1",
       "file": "tests/data/native-import/latin1.csv",
-      "web": {"table": {"error": "Refused"}, "preview": {"error": "Refused"}},
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
       "desktop": {
         "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
-        "table": {"error": "UnsupportedEncoding"},
-        "preview": {"error": "UnsupportedEncoding"}
+        "table": { "error": "UnsupportedEncoding" },
+        "preview": { "error": "UnsupportedEncoding" }
       }
     },
     {
@@ -457,9 +407,12 @@
       "name": "only-header",
       "file": "tests/data/native-import/only-header.csv",
       "web": {
-        "table": {"error": "NoRows"},
+        "table": { "error": "NoRows" },
         "preview": {
-          "columns": [["id", "VARCHAR"], ["name", "VARCHAR"]],
+          "columns": [
+            ["id", "VARCHAR"],
+            ["name", "VARCHAR"]
+          ],
           "rowCount": 0
         }
       }
@@ -485,16 +438,23 @@
         "comment": "#",
         "date_format": "%d/%m/%Y",
         "columns": [
-          {"name": "name", "data_type": "VARCHAR"},
-          {"name": "visit", "data_type": "DATE"},
-          {"name": "notes", "data_type": "VARCHAR"}
+          { "name": "name", "data_type": "VARCHAR" },
+          { "name": "visit", "data_type": "DATE" },
+          { "name": "notes", "data_type": "VARCHAR" }
         ]
       },
       "web": {
         "table": {
-          "columns": [["name", "VARCHAR"], ["visit", "DATE"], ["notes", "VARCHAR"]],
+          "columns": [
+            ["name", "VARCHAR"],
+            ["visit", "DATE"],
+            ["notes", "VARCHAR"]
+          ],
           "rowCount": 2,
-          "rows": [["Ana", "2026-07-05", "a;b"], ["Luz", "2025-12-31", "plain"]]
+          "rows": [
+            ["Ana", "2026-07-05", "a;b"],
+            ["Luz", "2025-12-31", "plain"]
+          ]
         }
       }
     },
@@ -503,7 +463,10 @@
       "file": "tests/data/native-import/quotes-late.csv",
       "web": {
         "table": {
-          "columns": [["a", "BIGINT"], ["b", "VARCHAR"]],
+          "columns": [
+            ["a", "BIGINT"],
+            ["b", "VARCHAR"]
+          ],
           "rowCount": 20502,
           "rowsSha256": "659e2dda7b56a4010cc47384ff2e3444b8059d6a112617113b0574d70ede6314"
         }
@@ -514,7 +477,10 @@
       "file": "tests/data/native-import/several-lines.csv",
       "web": {
         "table": {
-          "columns": [["id", "BIGINT"], ["note", "VARCHAR"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["note", "VARCHAR"]
+          ],
           "rowCount": 2,
           "rows": [
             ["1", "first line\nsecond line\n\nfourth \"quoted\" line"],
@@ -547,7 +513,10 @@
       "file": "tests/data/native-import/uneven-rows-late.csv",
       "web": {
         "table": {
-          "columns": [["a", "BIGINT"], ["b", "BIGINT"]],
+          "columns": [
+            ["a", "BIGINT"],
+            ["b", "BIGINT"]
+          ],
           "rowCount": 20501,
           "rowsSha256": "5db1b88bdd870e84a09c86f4d323ef1d34ac624a67539e5bdb5d188d35abf3ec"
         }
@@ -556,17 +525,23 @@
     {
       "name": "uneven-rows",
       "file": "tests/data/native-import/uneven-rows.csv",
-      "web": {"table": {"error": "Refused"}, "preview": {"error": "Refused"}},
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
       "desktop": {
         "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
-        "table": {"error": "BrokenFile"},
-        "preview": {"error": "BrokenFile"}
+        "table": { "error": "BrokenFile" },
+        "preview": { "error": "BrokenFile" }
       }
     },
     {
       "name": "utf16-big-endian",
       "file": "tests/data/native-import/utf16-big-endian.csv",
-      "web": {"table": {"error": "Refused"}, "preview": {"error": "Refused"}},
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
       "desktop": {
         "reason": "The web refuses UTF-16. The desktop reads it when a byte-order mark says so.",
         "table": {
@@ -587,17 +562,23 @@
     {
       "name": "utf16-broken",
       "file": "tests/data/native-import/utf16-broken.csv",
-      "web": {"table": {"error": "Refused"}, "preview": {"error": "Refused"}},
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
       "desktop": {
         "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
-        "table": {"error": "UnsupportedEncoding"},
-        "preview": {"error": "UnsupportedEncoding"}
+        "table": { "error": "UnsupportedEncoding" },
+        "preview": { "error": "UnsupportedEncoding" }
       }
     },
     {
       "name": "utf16-little-endian",
       "file": "tests/data/native-import/utf16-little-endian.csv",
-      "web": {"table": {"error": "Refused"}, "preview": {"error": "Refused"}},
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
       "desktop": {
         "reason": "The web refuses UTF-16. The desktop reads it when a byte-order mark says so.",
         "table": {
@@ -618,41 +599,53 @@
     {
       "name": "utf16-no-bom",
       "file": "tests/data/native-import/utf16-no-bom.csv",
-      "web": {"table": {"error": "Refused"}, "preview": {"error": "Refused"}},
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
       "desktop": {
         "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
-        "table": {"error": "UnsupportedEncoding"},
-        "preview": {"error": "UnsupportedEncoding"}
+        "table": { "error": "UnsupportedEncoding" },
+        "preview": { "error": "UnsupportedEncoding" }
       }
     },
     {
       "name": "utf16-no-bom-ascii-little-endian",
       "file": "tests/data/native-import/utf16-no-bom-ascii-little-endian.csv",
-      "web": {"table": {"error": "Refused"}, "preview": {"error": "Refused"}},
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
       "desktop": {
         "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
-        "table": {"error": "UnsupportedEncoding"},
-        "preview": {"error": "UnsupportedEncoding"}
+        "table": { "error": "UnsupportedEncoding" },
+        "preview": { "error": "UnsupportedEncoding" }
       }
     },
     {
       "name": "utf16-no-bom-ascii-big-endian",
       "file": "tests/data/native-import/utf16-no-bom-ascii-big-endian.csv",
-      "web": {"table": {"error": "Refused"}, "preview": {"error": "Refused"}},
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
       "desktop": {
         "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
-        "table": {"error": "UnsupportedEncoding"},
-        "preview": {"error": "UnsupportedEncoding"}
+        "table": { "error": "UnsupportedEncoding" },
+        "preview": { "error": "UnsupportedEncoding" }
       }
     },
     {
       "name": "utf32",
       "file": "tests/data/native-import/utf32.csv",
-      "web": {"table": {"error": "Refused"}, "preview": {"error": "Refused"}},
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
       "desktop": {
         "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
-        "table": {"error": "UnsupportedEncoding"},
-        "preview": {"error": "UnsupportedEncoding"}
+        "table": { "error": "UnsupportedEncoding" },
+        "preview": { "error": "UnsupportedEncoding" }
       }
     },
     {
@@ -660,21 +653,33 @@
       "file": "tests/data/native-import/windows-line-ends.csv",
       "web": {
         "table": {
-          "columns": [["id", "BIGINT"], ["note", "VARCHAR"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["note", "VARCHAR"]
+          ],
           "rowCount": 2,
-          "rows": [["1", "a\r\nb"], ["2", "c"]]
+          "rows": [
+            ["1", "a\r\nb"],
+            ["2", "c"]
+          ]
         }
       }
     },
     {
       "name": "no-header",
       "file": "tests/data/native-import/windows-line-ends.csv",
-      "options": {"has_header": false},
+      "options": { "has_header": false },
       "web": {
         "table": {
-          "columns": [["id", "BIGINT"], ["note", "VARCHAR"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["note", "VARCHAR"]
+          ],
           "rowCount": 2,
-          "rows": [["1", "a\r\nb"], ["2", "c"]]
+          "rows": [
+            ["1", "a\r\nb"],
+            ["2", "c"]
+          ]
         }
       }
     },
@@ -682,16 +687,19 @@
       "name": "unescaped-quotes",
       "file": "tests/data/native-import/unescaped-quotes.csv",
       "web": {
-        "table": {"error": "Refused"},
+        "table": { "error": "Refused" },
         "preview": {
-          "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
           "rowCount": 2
         }
       },
       "desktop": {
         "reason": "Both refuse the file. The desktop names the line with the broken quotation mark, also in the preview.",
-        "table": {"error": "BrokenLine { line: 2 }"},
-        "preview": {"error": "BrokenLine { line: 2 }"}
+        "table": { "error": "BrokenLine { line: 2 }" },
+        "preview": { "error": "BrokenLine { line: 2 }" }
       }
     },
     {
@@ -699,16 +707,22 @@
       "file": "tests/data/native-import/unescaped-quote-late.csv",
       "web": {
         "table": {
-          "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
           "rowCount": 21000,
           "rowsSha256": "090b9cc4ba92e5ca55afeb12e233849685d2b5735a26dfb6e20f74ba43a240cc"
         }
       },
       "desktop": {
         "reason": "The web drops the row with the broken quotation mark without a word. The desktop refuses the whole file and names the line.",
-        "table": {"error": "BrokenLine { line: 20502 }"},
+        "table": { "error": "BrokenLine { line: 20502 }" },
         "preview": {
-          "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
           "rowCount": 200
         }
       }
@@ -718,16 +732,22 @@
       "file": "tests/data/native-import/unclosed-quote-late.csv",
       "web": {
         "table": {
-          "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
           "rowCount": 20500,
           "rowsSha256": "47ea0b18d1a086911e2937c30a4aa9f0c2cbbed60bcde35473f48339d1020281"
         }
       },
       "desktop": {
         "reason": "The web drops the row with the open quote and every row after it without a word. The desktop refuses the whole file and names the line.",
-        "table": {"error": "BrokenLine { line: 20502 }"},
+        "table": { "error": "BrokenLine { line: 20502 }" },
         "preview": {
-          "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
           "rowCount": 200
         }
       }
@@ -738,55 +758,53 @@
       "web": {
         "table": {
           "columns": [
-            [
-              "id",
-              "BIGINT"
-            ],
-            [
-              "name",
-              "VARCHAR"
-            ]
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
           ],
           "rowCount": 3,
           "rows": [
-            [
-              "1",
-              "a"
-            ],
-            [
-              "2",
-              "b c"
-            ],
-            [
-              "3",
-              "d"
-            ]
+            ["1", "a"],
+            ["2", "b c"],
+            ["3", "d"]
           ]
         }
       },
       "desktop": {
         "reason": "The engine makes one cell of two quoted parts with a space between them, and leaves out the quotation marks inside it without a word. The desktop refuses the whole file and names the line.",
-        "table": {"error": "BrokenLine { line: 3 }"},
-        "preview": {"error": "BrokenLine { line: 3 }"}
+        "table": { "error": "BrokenLine { line: 3 }" },
+        "preview": { "error": "BrokenLine { line: 3 }" }
       }
     },
     {
       "name": "blank-cell-before-comment",
       "file": "tests/data/native-import/blank-cell-before-comment.csv",
-      "options": {"comment": "#"},
+      "options": { "comment": "#" },
       "web": {
         "table": {
-          "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
           "rowCount": 2,
-          "rows": [["1", "a"], ["3", "b"]]
+          "rows": [
+            ["1", "a"],
+            ["3", "b"]
+          ]
         }
       },
       "desktop": {
         "reason": "The engine drops a row whose last cell has only spaces before a comment, and the web does not notice. The desktop keeps the row.",
         "table": {
-          "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
           "rowCount": 3,
-          "rows": [["1", "a"], ["2", " "], ["3", "b"]]
+          "rows": [
+            ["1", "a"],
+            ["2", " "],
+            ["3", "b"]
+          ]
         }
       }
     },
@@ -795,7 +813,10 @@
       "file": "tests/data/native-import/comment-mark-in-cells.csv",
       "web": {
         "table": {
-          "columns": [["id", "BIGINT"], ["address", "VARCHAR"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["address", "VARCHAR"]
+          ],
           "rowCount": 30,
           "rows": [
             ["1", "Apt "],
@@ -834,7 +855,10 @@
       "desktop": {
         "reason": "The engine takes the # in the cells for a comment mark, so the web loses the ends of cells and the last row without a word. The desktop uses only a comment mark that the person chose.",
         "table": {
-          "columns": [["id", "VARCHAR"], ["address", "VARCHAR"]],
+          "columns": [
+            ["id", "VARCHAR"],
+            ["address", "VARCHAR"]
+          ],
           "rowCount": 31,
           "rows": [
             ["1", "Apt #1"],
@@ -877,9 +901,17 @@
       "file": "tests/data/native-import/notes-below-the-table.csv",
       "web": {
         "table": {
-          "columns": [["id", "BIGINT"], ["name", "VARCHAR"], ["score", "BIGINT"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"],
+            ["score", "BIGINT"]
+          ],
           "rowCount": 3,
-          "rows": [["1", "a", "5"], ["2", "b", "6"], ["3", "c", "7"]]
+          "rows": [
+            ["1", "a", "5"],
+            ["2", "b", "6"],
+            ["3", "c", "7"]
+          ]
         }
       }
     },
@@ -888,37 +920,68 @@
       "file": "tests/data/native-import/header-like-a-note.csv",
       "web": {
         "table": {
-          "columns": [["1", "BIGINT"], ["a", "VARCHAR"], ["5", "BIGINT"]],
+          "columns": [
+            ["1", "BIGINT"],
+            ["a", "VARCHAR"],
+            ["5", "BIGINT"]
+          ],
           "rowCount": 3,
-          "rows": [["2", "b", "6"], ["3", "c", "7"], ["4", "d", "8"]]
+          "rows": [
+            ["2", "b", "6"],
+            ["3", "c", "7"],
+            ["4", "d", "8"]
+          ]
         }
       },
       "desktop": {
         "reason": "The engine takes the header for a comment, because another line starts with # too, and the web does not notice. The desktop keeps the header.",
         "table": {
-          "columns": [["#id", "BIGINT"], ["name", "VARCHAR"], ["score", "BIGINT"]],
+          "columns": [
+            ["#id", "BIGINT"],
+            ["name", "VARCHAR"],
+            ["score", "BIGINT"]
+          ],
           "rowCount": 4,
-          "rows": [["1", "a", "5"], ["2", "b", "6"], ["3", "c", "7"], ["4", "d", "8"]]
+          "rows": [
+            ["1", "a", "5"],
+            ["2", "b", "6"],
+            ["3", "c", "7"],
+            ["4", "d", "8"]
+          ]
         }
       }
     },
     {
       "name": "lone-backslash",
       "file": "tests/data/native-import/lone-backslash.csv",
-      "options": {"escape": "\\"},
+      "options": { "escape": "\\" },
       "web": {
         "table": {
-          "columns": [["id", "BIGINT"], ["path", "VARCHAR"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["path", "VARCHAR"]
+          ],
           "rowCount": 3,
-          "rows": [["1", "C:temp"], ["2", "say \"hi\""], ["3", "a\\b"]]
+          "rows": [
+            ["1", "C:temp"],
+            ["2", "say \"hi\""],
+            ["3", "a\\b"]
+          ]
         }
       },
       "desktop": {
         "reason": "The engine drops an escape character before any other character without a word. On the desktop it goes away only before a quotation mark or another escape character.",
         "table": {
-          "columns": [["id", "BIGINT"], ["path", "VARCHAR"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["path", "VARCHAR"]
+          ],
           "rowCount": 3,
-          "rows": [["1", "C:\\temp"], ["2", "say \"hi\""], ["3", "a\\b"]]
+          "rows": [
+            ["1", "C:\\temp"],
+            ["2", "say \"hi\""],
+            ["3", "a\\b"]
+          ]
         }
       }
     },
@@ -927,7 +990,10 @@
       "file": "tests/data/native-import/short-year.csv",
       "web": {
         "table": {
-          "columns": [["id", "BIGINT"], ["day", "DATE"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["day", "DATE"]
+          ],
           "rowCount": 31,
           "rows": [
             ["1", "2026-07-25"],
@@ -967,7 +1033,10 @@
       "desktop": {
         "reason": "The web saves a date whose year has two digits in the first century without a word. The desktop leaves the row out and lists it.",
         "table": {
-          "columns": [["id", "BIGINT"], ["day", "DATE"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["day", "DATE"]
+          ],
           "rowCount": 30,
           "rows": [
             ["1", "2026-07-25"],
@@ -1007,38 +1076,63 @@
     {
       "name": "header-with-line-break",
       "file": "tests/data/native-import/header-with-line-break.csv",
-      "web": {"table": {"error": "Refused"}, "preview": {"error": "Refused"}},
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
       "desktop": {
         "reason": "The engine takes the first line end for the one of every row, also when it stands inside quotes, so the web refuses the file. The desktop reads it.",
         "table": {
-          "columns": [["Timestamp", "BIGINT"], ["Name\n(first and last)", "VARCHAR"]],
+          "columns": [
+            ["Timestamp", "BIGINT"],
+            ["Name\n(first and last)", "VARCHAR"]
+          ],
           "rowCount": 2,
-          "rows": [["10", "x"], ["11", "y"]]
+          "rows": [
+            ["10", "x"],
+            ["11", "y"]
+          ]
         }
       }
     },
     {
       "name": "mixed-line-ends",
       "file": "tests/data/native-import/mixed-line-ends.csv",
-      "web": {"table": {"error": "Refused"}, "preview": {"error": "Refused"}},
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
       "desktop": {
         "reason": "The web refuses a file whose lines end in two ways. The desktop keeps every row.",
         "table": {
-          "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
           "rowCount": 3,
-          "rows": [["1", "a"], ["2", "b"], ["3", "c"]]
+          "rows": [
+            ["1", "a"],
+            ["2", "b"],
+            ["3", "c"]
+          ]
         }
       }
     },
     {
       "name": "tabs",
       "file": "tests/data/native-import/tabs.csv",
-      "options": {"delimiter": "\t"},
+      "options": { "delimiter": "\t" },
       "web": {
         "table": {
-          "columns": [["name", "VARCHAR"], ["city", "VARCHAR"]],
+          "columns": [
+            ["name", "VARCHAR"],
+            ["city", "VARCHAR"]
+          ],
           "rowCount": 2,
-          "rows": [["Ana", "Quito, Ecuador"], ["Luz", null]]
+          "rows": [
+            ["Ana", "Quito, Ecuador"],
+            ["Luz", null]
+          ]
         }
       }
     },
@@ -1047,13 +1141,19 @@
       "file": "tests/data/native-import/windows-line-ends.csv",
       "options": {
         "columns": [
-          {"name": "id", "data_type": "DATE"},
-          {"name": "note", "data_type": "BIGINT"}
+          { "name": "id", "data_type": "DATE" },
+          { "name": "note", "data_type": "BIGINT" }
         ]
       },
       "web": {
-        "table": {"error": "NoRows"},
-        "preview": {"columns": [["id", "DATE"], ["note", "BIGINT"]], "rowCount": 0}
+        "table": { "error": "NoRows" },
+        "preview": {
+          "columns": [
+            ["id", "DATE"],
+            ["note", "BIGINT"]
+          ],
+          "rowCount": 0
+        }
       }
     }
   ],
@@ -1885,7 +1985,10 @@
       "sheet": "North",
       "web": {
         "table": {
-          "columns": [["city", "VARCHAR"], ["cases", "BIGINT"]],
+          "columns": [
+            ["city", "VARCHAR"],
+            ["cases", "BIGINT"]
+          ],
           "rowCount": 1,
           "rows": [["Northport", "101"]]
         }
@@ -1894,14 +1997,20 @@
     {
       "name": "multi-sheet-regions-south",
       "file": "tests/data/multi-sheet-regions/multi-sheet-regions.xlsx",
-      "options": {"sheet": "South"},
+      "options": { "sheet": "South" },
       "sheets": ["North", "South", "West"],
       "sheet": "South",
       "web": {
         "table": {
-          "columns": [["city", "VARCHAR"], ["cases", "BIGINT"]],
+          "columns": [
+            ["city", "VARCHAR"],
+            ["cases", "BIGINT"]
+          ],
           "rowCount": 2,
-          "rows": [["Southbank", "202"], ["Southfield", "203"]]
+          "rows": [
+            ["Southbank", "202"],
+            ["Southfield", "203"]
+          ]
         }
       }
     },
@@ -2875,7 +2984,7 @@
     {
       "name": "headers-skipped",
       "file": "tests/data/native-import/headers.xlsx",
-      "options": {"has_header": false, "skip_rows": 1},
+      "options": { "has_header": false, "skip_rows": 1 },
       "sheets": ["Headers"],
       "sheet": "Headers",
       "web": {
@@ -2931,16 +3040,22 @@
       "sheet": "Two tables",
       "web": {
         "table": {
-          "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
           "rowCount": 2,
-          "rows": [["1", "Ana"], [null, "Luz"]]
+          "rows": [
+            ["1", "Ana"],
+            [null, "Luz"]
+          ]
         }
       }
     },
     {
       "name": "missing-row",
       "file": "tests/data/native-import/blank-row.xlsx",
-      "options": {"sheet": "Missing row"},
+      "options": { "sheet": "Missing row" },
       "sheets": ["Two tables", "Missing row"],
       "sheet": "Missing row",
       "web": {
@@ -3161,14 +3276,20 @@
     {
       "name": "starts-at-c4",
       "file": "tests/data/native-import/starts-at-c4.xlsx",
-      "options": {"skip_rows": 2},
+      "options": { "skip_rows": 2 },
       "sheets": ["Report"],
       "sheet": "Report",
       "web": {
         "table": {
-          "columns": [["cases", "BIGINT"], ["rate", "DOUBLE"]],
+          "columns": [
+            ["cases", "BIGINT"],
+            ["rate", "DOUBLE"]
+          ],
           "rowCount": 2,
-          "rows": [["1", "2.5"], ["2", null]]
+          "rows": [
+            ["1", "2.5"],
+            ["2", null]
+          ]
         }
       }
     },
@@ -3190,14 +3311,21 @@
     {
       "name": "no-header",
       "file": "tests/data/native-import/no-header.xlsx",
-      "options": {"has_header": false},
+      "options": { "has_header": false },
       "sheets": ["Rows"],
       "sheet": "Rows",
       "web": {
         "table": {
-          "columns": [["Z", "BIGINT"], ["AA", "VARCHAR"], ["AB", "VARCHAR"]],
+          "columns": [
+            ["Z", "BIGINT"],
+            ["AA", "VARCHAR"],
+            ["AB", "VARCHAR"]
+          ],
           "rowCount": 2,
-          "rows": [["1", null, "a"], ["2", null, "b"]]
+          "rows": [
+            ["1", null, "a"],
+            ["2", null, "b"]
+          ]
         }
       }
     },
@@ -3219,7 +3347,7 @@
     {
       "name": "empty-sheet",
       "file": "tests/data/native-import/only-header.xlsx",
-      "options": {"sheet": "Nothing"},
+      "options": { "sheet": "Nothing" },
       "sheets": ["Header", "Nothing"],
       "sheet": "Nothing",
       "web": {
@@ -3248,7 +3376,7 @@
     {
       "name": "sheet-with-accents",
       "file": "tests/data/native-import/sheet-names.xlsx",
-      "options": {"sheet": "Año 2026"},
+      "options": { "sheet": "Año 2026" },
       "sheets": ["Oculta", "Año 2026", "R&D <1>"],
       "sheet": "Año 2026",
       "web": {
@@ -3262,7 +3390,7 @@
     {
       "name": "sheet-with-signs",
       "file": "tests/data/native-import/sheet-names.xlsx",
-      "options": {"sheet": "R&D <1>"},
+      "options": { "sheet": "R&D <1>" },
       "sheets": ["Oculta", "Año 2026", "R&D <1>"],
       "sheet": "R&D <1>",
       "web": {
@@ -3276,7 +3404,7 @@
     {
       "name": "unknown-sheet",
       "file": "tests/data/native-import/sheet-names.xlsx",
-      "options": {"sheet": "Año 2025"},
+      "options": { "sheet": "Año 2025" },
       "web": {
         "table": {
           "error": "SheetMissing"
@@ -3354,7 +3482,10 @@
             ["empty_inline", "BIGINT"]
           ],
           "rowCount": 2,
-          "rows": [["A and _x0041_", "padded", "1"], ["plain", "plain", null]]
+          "rows": [
+            ["A and _x0041_", "padded", "1"],
+            ["plain", "plain", null]
+          ]
         }
       }
     },
@@ -3402,15 +3533,25 @@
       "sheet": "Texts",
       "web": {
         "table": {
-          "columns": [["id", "VARCHAR"], ["name", "VARCHAR"]],
+          "columns": [
+            ["id", "VARCHAR"],
+            ["name", "VARCHAR"]
+          ],
           "rowCount": 3,
-          "rows": [["1", "Ana"], ["", ""], ["3", "Luz"]]
+          "rows": [
+            ["1", "Ana"],
+            ["", ""],
+            ["3", "Luz"]
+          ]
         }
       },
       "desktop": {
         "reason": "A row of texts without characters looks empty and ends the table on the desktop. The preview says how many rows are below it.",
         "table": {
-          "columns": [["id", "BIGINT"], ["name", "VARCHAR"]],
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
           "rowCount": 1,
           "rows": [["1", "Ana"]]
         }

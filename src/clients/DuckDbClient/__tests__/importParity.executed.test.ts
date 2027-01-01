@@ -21,8 +21,8 @@ import type {
   DuckDbClientOperations,
   DuckDbRunRawQuery,
 } from "@/clients/DuckDbClient/duckDbClientOperations";
-import type { DuckDBConnection } from "@duckdb/node-api";
 import type { AsyncDuckDB, AsyncDuckDBConnection } from "@duckdb/duckdb-wasm";
+import type { DuckDBConnection } from "@duckdb/node-api";
 
 /** The options of a sample, with the names that the desktop gives them. */
 type SampleOptions = {
@@ -122,10 +122,7 @@ function _getUserHints(
 /** Runs the web's SQL on files of the disk instead of registered ones. */
 function _makeRunRawQuery(connection: DuckDBConnection): DuckDbRunRawQuery {
   return createPartialDoubleForTest<DuckDbRunRawQuery>(
-    async (
-      queryString: string,
-      options?: Parameters<DuckDbRunRawQuery>[1],
-    ) => {
+    async (queryString: string, options?: Parameters<DuckDbRunRawQuery>[1]) => {
       const reader = await connection.runAndReadAll(
         getQueryStringFromParams({
           queryString,
