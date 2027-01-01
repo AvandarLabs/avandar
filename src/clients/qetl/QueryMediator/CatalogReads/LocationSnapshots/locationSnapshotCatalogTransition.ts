@@ -59,9 +59,9 @@ export function invalidateProjectionForCacheEvent(datasetId: Dataset.Id): void {
 /**
  * Reports whether `datasetId` is an ordinary unjoined dataset, confirmed
  * unbound (whatever its epochs) or with settings never yet published, whose
- * snapshot epochs should remain unchanged across the active catalog-only cache transition (including
- * paired `setState` + `removed` notifications and cached unbound empty found
- * queries).
+ * snapshot epochs should remain unchanged across the active catalog-only cache
+ * transition (including paired `setState` + `removed` notifications and cached
+ * unbound empty found queries).
  */
 export function isOrdinaryUnboundCatalogTransition(
   options: Readonly<{

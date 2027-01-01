@@ -142,6 +142,41 @@ function _getColumnRefAtIndex(
   };
 }
 
+type GetContributedColumnSetOptions = {
+  aliasNames: ReturnType<typeof getAliasNamesFromTokens>;
+  aliasScopeIndex: ReturnType<typeof getAliasScopeIndexFromTokens>;
+  columnName: string;
+  index: number;
+  orderByIndex: ReturnType<typeof getTopLevelKeywordIndexFromTokens>;
+  tokens: readonly SqlToken[];
+};
+
+/** The columns that the name at `index` adds to its dataset's column set. */
+function _getContributedColumnSet(
+  options: Readonly<GetContributedColumnSetOptions>,
+): ReturnType<typeof getColumnSetFromAliasReference> | string[] {
+  const {
+    aliasNames,
+    aliasScopeIndex,
+    columnName,
+    index,
+    orderByIndex,
+    tokens,
+  } = options;
+  // An alias is only ever named bare. A qualified name is a source column.
+  const isBareName =
+    tokens[index - 1]?.value !== "." && tokens[index + 1]?.value !== ".";
+  const isAliasName = isBareName && aliasNames.has(_foldAsciiLower(columnName));
+  return isAliasName
+    ? getColumnSetFromAliasReference({
+        aliasScopeIndex,
+        columnName,
+        index,
+        orderByIndex,
+      })
+    : [columnName];
+}
+
 function _collectSingleDatasetColumns(
   options: Readonly<{
     tokens: readonly SqlToken[];
@@ -168,19 +203,14 @@ function _collectSingleDatasetColumns(
       if (columnRef === undefined) {
         return columnsByDatasetId;
       }
-      // An alias is only ever named bare. A qualified name is a source column.
-      const isBareName =
-        tokens[index - 1]?.value !== "." && tokens[index + 1]?.value !== ".";
-      const isAliasName =
-        isBareName && aliasNames.has(_foldAsciiLower(columnRef.columnName));
-      const contributed = isAliasName
-        ? getColumnSetFromAliasReference({
-            aliasScopeIndex,
-            columnName: columnRef.columnName,
-            index,
-            orderByIndex,
-          })
-        : [columnRef.columnName];
+      const contributed = _getContributedColumnSet({
+        aliasNames,
+        aliasScopeIndex,
+        columnName: columnRef.columnName,
+        index,
+        orderByIndex,
+        tokens,
+      });
       const prior = columnsByDatasetId[columnRef.datasetId] ?? [];
       columnsByDatasetId[columnRef.datasetId] = unionColumnSets(
         prior,
