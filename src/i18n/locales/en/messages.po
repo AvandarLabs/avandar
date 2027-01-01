@@ -3538,6 +3538,16 @@ msgstr "Dataset deleted successfully"
 msgid "decimal"
 msgstr "decimal"
 
+#: src/clients/dashboards/DashboardClient/incompleteLocationSourcesMessage.ts
+msgid "Nothing new was published because locations for some of the data this "
+"dashboard uses could not be read. Check your internet connection, then "
+"publish again. If it still fails, check the location settings for that "
+"data."
+msgstr "Nothing new was published because locations for some of the data this "
+"dashboard uses could not be read. Check your internet connection, then "
+"publish again. If it still fails, check the location settings for that "
+"data."
+
 #: src/views/DataExplorerApp/AggregationSelect.tsx
 msgid "Group by"
 msgstr "Group by"

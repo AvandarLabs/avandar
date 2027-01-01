@@ -4,6 +4,7 @@ import { z } from "zod";
 import { SessionExpiredError } from "$/ServerApiClient";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
+import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScopeError";
 import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
 import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 import { isAppUpdatingError } from "@/lib/offline/isAppUpdatingError/isAppUpdatingError";
@@ -75,7 +76,8 @@ export const AvaQueryClient = new QueryClient({
         if (
           error instanceof WorkspaceMembershipDeniedError ||
           error instanceof WorkspaceRelationsDeniedError ||
-          error instanceof ConceptRelationDeniedError
+          error instanceof ConceptRelationDeniedError ||
+          error instanceof LocationReadScopeError
         ) {
           return false;
         }

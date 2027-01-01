@@ -9,7 +9,8 @@ import { buildAddressTextSql } from "@/clients/qetl/QueryMediator/datasetLocatio
  *
  * @param columnSqls The address columns, already quoted for DuckDB, most
  *   specific first. One to MAX_ADDRESS_COLUMNS of them.
- * @returns A DuckDB VARCHAR expression, null when every part is blank.
+ * @returns A DuckDB VARCHAR expression, null when the joined address text is
+ *   empty or only whitespace.
  */
 export function buildAddressKeySql(columnSqls: readonly string[]): string {
   return `lower(${buildAddressTextSql(columnSqls)})`;

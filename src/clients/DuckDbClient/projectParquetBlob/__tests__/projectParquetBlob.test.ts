@@ -198,4 +198,31 @@ describe("projectParquetBlob", () => {
     expect(_getProjectionSql()).toBeUndefined();
     expect(dropFileMock).toHaveBeenCalledWith("ava_proj_proj-id");
   });
+
+  it("preserves exact physical name first and retains all case-colliding physical columns on ASCII ambiguity", async () => {
+    const { projectParquetBlob } =
+      await import("@/clients/DuckDbClient/projectParquetBlob/projectParquetBlob");
+    _mockFileColumns(["Status", "status", "district"]);
+
+    await projectParquetBlob({
+      client: _client() as DuckDbClientOperations,
+      columns: ["Status"],
+      datasetDuckDbLease: LEASE,
+      parquetBlob: new Blob(["src"]),
+    });
+
+    expect(_getProjectionSql()).toContain('SELECT "Status" FROM read_parquet');
+
+    runRawQueryMock.mockClear();
+    await projectParquetBlob({
+      client: _client() as DuckDbClientOperations,
+      columns: ["STATUS"],
+      datasetDuckDbLease: LEASE,
+      parquetBlob: new Blob(["src"]),
+    });
+
+    expect(_getProjectionSql()).toContain(
+      'SELECT "Status", "status" FROM read_parquet',
+    );
+  });
 });

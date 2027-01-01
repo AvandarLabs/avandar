@@ -1,4 +1,4 @@
-import { MIMEType } from "@avandar/utils";
+import { prop, MIMEType } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { uuid } from "$/lib/uuid";
 import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
@@ -22,6 +22,20 @@ function _getNormalizedColumns(columns: readonly string[]): readonly string[] {
   return normalized;
 }
 
+function _groupFileColumnsByFoldedName(
+  fileColumns: readonly string[],
+): ReadonlyMap<string, readonly string[]> {
+  return fileColumns.reduce<Map<string, string[]>>((grouped, columnName) => {
+    const foldedName = foldSqlIdentifier(columnName);
+    const existing = grouped.get(foldedName);
+    grouped.set(
+      foldedName,
+      existing === undefined ? [columnName] : [...existing, columnName],
+    );
+    return grouped;
+  }, new Map());
+}
+
 /**
  * The requested names that are real columns of the file, spelled as the file
  * spells them.
@@ -29,8 +43,9 @@ function _getNormalizedColumns(columns: readonly string[]): readonly string[] {
  * The requested names come from reading the query's tokens, which also
  * collects CTE names, aliases used outside their scope, and keywords such as
  * `QUALIFY`. Projecting a name the file lacks fails the whole query with a
- * binder error, so only the file's own columns are kept. DuckDB folds ASCII
- * letters in identifiers, so the match here does too.
+ * binder error, so only the file's own columns are kept. An exact physical
+ * name wins; otherwise DuckDB's ASCII-only case folding applies, and every
+ * file column that collides on the folded name is kept.
  */
 async function _getColumnsInFile(
   options: Readonly<{
@@ -49,16 +64,15 @@ async function _getColumnsInFile(
       [TRUSTED_INTERNAL_SQL]: true,
     },
   );
-  const fileColumnByFoldedName = new Map(
-    schema.data.map((row) => {
-      return [foldSqlIdentifier(row.column_name), row.column_name];
-    }),
-  );
+  const fileColumnNames = schema.data.map(prop("column_name"));
+  const exactFileColumns = new Set(fileColumnNames);
+  const fileColumnsByFoldedName =
+    _groupFileColumnsByFoldedName(fileColumnNames);
   const columnsInFile = options.columns.flatMap((columnName) => {
-    const fileColumn = fileColumnByFoldedName.get(
-      foldSqlIdentifier(columnName),
-    );
-    return fileColumn === undefined ? [] : [fileColumn];
+    if (exactFileColumns.has(columnName)) {
+      return [columnName];
+    }
+    return fileColumnsByFoldedName.get(foldSqlIdentifier(columnName)) ?? [];
   });
   return [...new Set(columnsInFile)].sort();
 }

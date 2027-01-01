@@ -151,6 +151,24 @@ vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", async () => {
 });
 
 vi.mock(
+  "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient",
+  async () => {
+    return (
+      await import("@/clients/qetl/QueryMediator/__tests__/noLocationSettingsClient")
+    ).NO_LOCATION_SETTINGS_CLIENT_MODULE;
+  },
+);
+
+vi.mock(
+  "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient",
+  async () => {
+    return (
+      await import("@/clients/qetl/QueryMediator/__tests__/noLocationSettingsClient")
+    ).NO_FOUND_LOCATIONS_CLIENT_MODULE;
+  },
+);
+
+vi.mock(
   "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions",
   async (importOriginal) => {
     const original =

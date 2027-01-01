@@ -9,8 +9,36 @@ type KeywordIndexOptions = {
   tokens: readonly SqlToken[];
 };
 
-const SQL_TOKEN_REGEX =
-  /(?<comment>--[^\n\r]*|\/\*[\s\S]*?\*\/)|(?<string>'(?:''|[^'])*')|(?<quoted>"(?:""|[^"])*"|`(?:``|[^`])*`)|(?<uuid>[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})|(?<word>[a-z_][a-z0-9_$]*)|(?<symbol>[(),.;])|(?<other>\S)/gi;
+/**
+ * Matches one unquoted SQL word, such as `café`, at `lastIndex`.
+ * `hasUnsupportedSqlSyntax` checks SQL with it and `getSqlTokens` splits SQL
+ * with the same pattern, so both agree on where a word ends.
+ *
+ * The regex is sticky and keeps state: set `lastIndex` before every match.
+ */
+export const UNICODE_SQL_WORD_STICKY_REGEX =
+  /[\p{ID_Start}_][\p{ID_Continue}$]*/uy;
+
+/**
+ * The non-breaking space, the only non-ASCII character read as whitespace.
+ * `hasUnsupportedSqlSyntax` decides where DuckDB reads it that way too.
+ */
+export const SUPPORTED_NON_ASCII_SPACE = "\u00a0";
+
+// No `i` flag: with `u` it also folds non-ASCII letters such as `ſ` to ASCII.
+const SQL_TOKEN_REGEX = new RegExp(
+  [
+    String.raw`(?<comment>--[^\n\r]*|/\*[\s\S]*?\*/)`,
+    "(?<string>'(?:''|[^'])*')",
+    '(?<quoted>"(?:""|[^"])*"|`(?:``|[^`])*`)',
+    "(?<uuid>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-" +
+      "[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})",
+    `(?<word>${UNICODE_SQL_WORD_STICKY_REGEX.source})`,
+    "(?<symbol>[(),.;])",
+    String.raw`(?<other>[^\t\n\v\f\r ${SUPPORTED_NON_ASCII_SPACE}])`,
+  ].join("|"),
+  "gu",
+);
 
 function _getTokenFromMatch(match: RegExpExecArray): SqlToken | undefined {
   const groups = match.groups;
@@ -63,6 +91,21 @@ export function isSymbolToken(
   );
 }
 
+/** Returns whether the token at `index` immediately follows a `::` cast. */
+export function isPrecededByDoubleColon(
+  options: Readonly<{ tokens: readonly SqlToken[]; index: number }>,
+): boolean {
+  const { index, tokens } = options;
+  const previous = tokens[index - 1];
+  const beforePrevious = tokens[index - 2];
+  return (
+    previous?.kind === "other" &&
+    previous.value === ":" &&
+    beforePrevious?.kind === "other" &&
+    beforePrevious.value === ":"
+  );
+}
+
 /** Returns whether an unquoted identifier token is one of `keywords`. */
 export function isKeywordToken(
   options: Readonly<{
@@ -72,6 +115,10 @@ export function isKeywordToken(
 ): boolean {
   const { keywords, token } = options;
   if (token?.kind !== "identifier" || token.isQuoted === true) {
+    return false;
+  }
+  // `toUpperCase` turns `ſ` into `S` and `ı` into `I`, and DuckDB does not.
+  if (!/^[A-Za-z_]+$/.test(token.value)) {
     return false;
   }
   const keywordSet =

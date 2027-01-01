@@ -79,11 +79,22 @@ vi.mock("@/clients/ontology/ConceptClient", () => {
           withEnsureQueryData: () => {
             return { getAll: getConceptsMock };
           },
+          withFetchQuery: () => {
+            return { getAll: getConceptsMock };
+          },
         };
       },
     },
   };
 });
+vi.mock(
+  "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient",
+  async () => {
+    return (
+      await import("@/clients/qetl/QueryMediator/__tests__/noLocationSettingsClient")
+    ).NO_LOCATION_SETTINGS_CLIENT_MODULE;
+  },
+);
 vi.mock("@/clients/ontology/IndividualClient", () => {
   return { IndividualClient: { getAll: getIndividualsMock } };
 });

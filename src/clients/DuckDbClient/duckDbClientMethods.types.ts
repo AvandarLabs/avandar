@@ -11,13 +11,20 @@ import type {
   UnknownRow,
 } from "@/clients/DuckDbClient/DuckDbClient.types";
 import type {
+  DuckDbDropTableViewAndFileOptions,
   DuckDbLoadParquetOptions,
   DuckDbRunRawQuery,
 } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { DuckDbLoadCsvOptions } from "@/clients/DuckDbClient/duckDbCsvLoad";
 import type { DuckDbSpatialAvailability } from "@/clients/DuckDbClient/DuckDbSpatialAvailability/DuckDbSpatialAvailability";
 import type { DuckDbLoadXlsxOptions } from "@/clients/DuckDbClient/duckDbXlsxLoad";
+import type { DistinctAddresses } from "@/clients/DuckDbClient/readDistinctAddresses/readDistinctAddresses";
 import type * as duckdb from "@duckdb/duckdb-wasm";
+
+export type {
+  DistinctAddresses,
+  DistinctAddressRow,
+} from "@/clients/DuckDbClient/readDistinctAddresses/readDistinctAddresses";
 
 type TableNameLeaseOptions = Readonly<{
   tableName: string;
@@ -37,10 +44,7 @@ export type DuckDbTableMethods = {
     options: TableNameLeaseOptions,
   ) => Promise<DuckDbColumnSchema[]>;
   dropTableViewAndFile: (
-    options: Readonly<{
-      tableOrViewName: string;
-      datasetDuckDbLease?: DatasetDuckDbLease;
-    }>,
+    options: Readonly<DuckDbDropTableViewAndFileOptions>,
   ) => Promise<void>;
 };
 
@@ -62,7 +66,7 @@ export type DuckDbLoadMethods = {
   ) => Promise<DuckDbLoadParquetResult>;
 };
 
-/** Parquet blob transform and export methods on the DuckDB client. */
+/** Parquet blob transform, export, and stored address-read methods. */
 export type DuckDbParquetMethods = {
   projectParquetBlob: (
     options: Readonly<{
@@ -84,6 +88,13 @@ export type DuckDbParquetMethods = {
     tableOrViewName: string,
     conn?: duckdb.AsyncDuckDBConnection,
   ) => Promise<Blob>;
+  readDistinctAddresses: (
+    options: Readonly<{
+      tableName: string;
+      addressColumnOriginalNames: readonly string[];
+      datasetDuckDbLease: DatasetDuckDbLease;
+    }>,
+  ) => Promise<DistinctAddresses>;
 };
 
 /** Raw, paged, and structured query methods on the DuckDB client. */

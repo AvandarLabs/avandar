@@ -1,5 +1,6 @@
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
+import { dropTrackedLocationLookup } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.types";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
@@ -31,6 +32,7 @@ type DropDuckDbTableViewAndFileOptions = {
   datasetDuckDbLease: DatasetDuckDbLease;
   hasTable: (tableName: string) => Promise<boolean>;
   hasView: (viewName: string) => Promise<boolean>;
+  preserveLocationLookupForReload?: boolean;
   tableOrViewName: string;
 };
 
@@ -54,6 +56,7 @@ export async function dropDuckDbTableViewAndFile(
       await client.runRawQuery('DROP VIEW "$tableName$"', {
         params: { tableName: tableOrViewName },
         datasetDuckDbLease,
+        [TRUSTED_INTERNAL_SQL]: true,
       });
     } else {
       const hasTable = await options.hasTable(tableOrViewName);
@@ -61,8 +64,17 @@ export async function dropDuckDbTableViewAndFile(
         await client.runRawQuery('DROP TABLE "$tableName$"', {
           params: { tableName: tableOrViewName },
           datasetDuckDbLease,
+          [TRUSTED_INTERNAL_SQL]: true,
         });
       }
+    }
+
+    if (!options.preserveLocationLookupForReload) {
+      await dropTrackedLocationLookup({
+        client,
+        datasetDuckDbLease,
+        tableName: tableOrViewName,
+      });
     }
 
     await db.dropFile(tableOrViewName);

@@ -1,5 +1,6 @@
 import { sniffCsvFile } from "@/clients/DuckDbClient/csvParse/sniffCsvFile";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import { PRESERVE_LOCATION_LOOKUP_FOR_RELOAD } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { loadCsvIntoDuckDb } from "@/clients/DuckDbClient/duckDbCsvLoad";
 import { loadParquetIntoDuckDb } from "@/clients/DuckDbClient/duckDbParquetLoad";
 import {
@@ -19,6 +20,7 @@ import { loadXlsxIntoDuckDb } from "@/clients/DuckDbClient/duckDbXlsxLoad";
 import { mergeParquetBlobs as mergeParquetBlobsWithClient } from "@/clients/DuckDbClient/mergeParquetBlobs/mergeParquetBlobs";
 import { previewParquetBlob as previewParquetBlobWithClient } from "@/clients/DuckDbClient/previewParquetBlob/previewParquetBlob";
 import { projectParquetBlob as projectParquetBlobWithClient } from "@/clients/DuckDbClient/projectParquetBlob/projectParquetBlob";
+import { readDistinctAddresses as readDistinctAddressesWithClient } from "@/clients/DuckDbClient/readDistinctAddresses/readDistinctAddresses";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
@@ -43,6 +45,8 @@ import type { DuckDbLoadCsvOptions } from "@/clients/DuckDbClient/duckDbCsvLoad"
 import type { DuckDbLoadXlsxOptions } from "@/clients/DuckDbClient/duckDbXlsxLoad";
 
 export type {
+  DistinctAddresses,
+  DistinctAddressRow,
   DuckDbClientInstance,
   DuckDbLifecycleMethods,
   DuckDbLoadMethods,
@@ -175,10 +179,9 @@ export function createDuckDbTableMethods(
       );
       return data;
     },
-    dropTableViewAndFile: async ({
-      datasetDuckDbLease: providedLease,
-      tableOrViewName,
-    }) => {
+    dropTableViewAndFile: async (dropOptions) => {
+      const { datasetDuckDbLease: providedLease, tableOrViewName } =
+        dropOptions;
       return await _runWithDatasetLease({
         datasetId: tableOrViewName,
         lease: providedLease,
@@ -188,6 +191,8 @@ export function createDuckDbTableMethods(
             datasetDuckDbLease,
             hasTable: getClient().hasTable,
             hasView: getClient().hasView,
+            preserveLocationLookupForReload:
+              dropOptions[PRESERVE_LOCATION_LOOKUP_FOR_RELOAD] === true,
             tableOrViewName,
           });
         },
@@ -219,7 +224,7 @@ export function createDuckDbLoadMethods(
   };
 }
 
-/** Builds Parquet projection, merge, preview, and export methods. */
+/** Builds Parquet projection, merge, preview, export, and address methods. */
 export function createDuckDbParquetMethods(
   getOperations: () => DuckDbClientOperations,
 ): DuckDbParquetMethods {
@@ -247,6 +252,12 @@ export function createDuckDbParquetMethods(
         client: getOperations(),
         conn,
         tableOrViewName,
+      });
+    },
+    readDistinctAddresses: async (options) => {
+      return await readDistinctAddressesWithClient({
+        ...options,
+        client: getOperations(),
       });
     },
   };

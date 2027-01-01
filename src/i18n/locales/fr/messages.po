@@ -3637,6 +3637,17 @@ msgstr "Jeu de données supprimé avec succès"
 msgid "decimal"
 msgstr "décimal"
 
+#: src/clients/dashboards/DashboardClient/incompleteLocationSourcesMessage.ts
+msgid "Nothing new was published because locations for some of the data this "
+"dashboard uses could not be read. Check your internet connection, then "
+"publish again. If it still fails, check the location settings for that "
+"data."
+msgstr "Rien de nouveau n'a été publié, car les emplacements d'une partie des "
+"données utilisées par ce tableau de bord n'ont pas pu être lus. "
+"Vérifiez votre connexion internet, puis publiez à nouveau. Si le "
+"problème persiste, vérifiez les paramètres de localisation de ces "
+"données."
+
 #: src/views/DataExplorerApp/AggregationSelect.tsx
 msgid "Group by"
 msgstr "Grouper par"

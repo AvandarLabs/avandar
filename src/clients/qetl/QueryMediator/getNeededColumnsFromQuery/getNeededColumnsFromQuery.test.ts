@@ -181,6 +181,56 @@ describe("getNeededColumnsFromQuery", () => {
     ).toEqual({ [DATASET_ID]: ["id", "name", "pid"] });
   });
 
+  it("matches SELECT alias case-insensitively in ORDER BY", () => {
+    expect(
+      getNeededColumnsFromQuery({
+        rawSql:
+          `SELECT "Admin2", SUM("cases") AS Total FROM "${DATASET_ID}" ` +
+          `GROUP BY "Admin2" ORDER BY total DESC`,
+        datasetIds: [DATASET_ID],
+        conceptRelations: [],
+      }),
+    ).toEqual({ [DATASET_ID]: ["Admin2", "cases"] });
+  });
+
+  it("matches uppercase UUID table qualifiers for single and multi-dataset queries", () => {
+    const upperA = `"${DATASET_ID.toUpperCase()}"`;
+    const upperB = `"${B_DATASET_ID.toUpperCase()}"`;
+    expect(
+      getNeededColumnsFromQuery({
+        rawSql: `SELECT ${upperA}."status" FROM ${upperA}`,
+        datasetIds: [DATASET_ID],
+        conceptRelations: [],
+      }),
+    ).toEqual({ [DATASET_ID]: ["status"] });
+    expect(
+      _getTwoDatasetNeededColumns(
+        `SELECT ${upperA}."id", ${upperB}."name" FROM ${upperA} ` +
+          `JOIN ${upperB} ON ${upperA}."id" = ${upperB}."id"`,
+      ),
+    ).toEqual({ [DATASET_ID]: ["id"], [B_DATASET_ID]: ["id", "name"] });
+  });
+
+  it.each([
+    [`ORDER BY ${A_TABLE}.latitude`, ["id", "latitude"]],
+    [`ORDER BY ${A_TABLE}.LATITUDE`, ["LATITUDE", "id"]],
+    ["t ORDER BY t.latitude", ["id", "latitude", "t"]],
+    ["ORDER BY LATITUDE", ["id"]],
+    ["ORDER BY latitude", ["id"]],
+    [`ORDER BY ${A_TABLE}.street`, ["id", "street"]],
+  ])(
+    "reads a qualified name as a source column, not as a same-named alias: %s",
+    (tail, neededColumns) => {
+      expect(
+        getNeededColumnsFromQuery({
+          rawSql: `SELECT id AS LATITUDE FROM ${A_TABLE} ${tail}`,
+          datasetIds: [DATASET_ID],
+          conceptRelations: [],
+        }),
+      ).toEqual({ [DATASET_ID]: neededColumns });
+    },
+  );
+
   describe("NATURAL joins", () => {
     it("widens both datasets joined by NATURAL JOIN", () => {
       expect(

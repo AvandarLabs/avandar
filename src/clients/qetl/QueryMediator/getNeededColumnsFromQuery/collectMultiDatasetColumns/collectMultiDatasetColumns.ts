@@ -113,6 +113,25 @@ function _isRelationPosition(options: Readonly<TokenAtIndex>): boolean {
   );
 }
 
+/** Folds ASCII uppercase letters to lowercase. */
+function _foldAsciiLower(value: string): string {
+  return value.replace(/[A-Z]/g, (ch) => {
+    return ch.toLowerCase();
+  });
+}
+
+function _findSqlDatasetId(
+  options: Readonly<{
+    name: string;
+    sqlDatasetIds: readonly string[];
+  }>,
+): string | undefined {
+  const foldedName = _foldAsciiLower(options.name);
+  return options.sqlDatasetIds.find((datasetId) => {
+    return _foldAsciiLower(datasetId) === foldedName;
+  });
+}
+
 /** What a chain of two or more parts, such as `"A"."id"`, contributes. */
 function _getQualifiedAttribution(
   options: Readonly<{
@@ -122,15 +141,18 @@ function _getQualifiedAttribution(
 ): ChainAttribution {
   const { parts, sqlDatasetIds } = options;
   const [headName, columnName] = parts;
+  const matchedDatasetId =
+    headName === undefined
+      ? undefined
+      : _findSqlDatasetId({ name: headName, sqlDatasetIds });
   // Only a two-part dataset-qualified name pins a column to one dataset. A
   // third part is a struct field or method call on that column, which makes
   // the last part no column at all. A table alias, a CTE or subquery name,
   // or a struct column could stand for any dataset.
   return parts.length === 2 &&
-    headName !== undefined &&
-    columnName !== undefined &&
-    sqlDatasetIds.includes(headName)
-    ? { columnName, datasetId: headName }
+    matchedDatasetId !== undefined &&
+    columnName !== undefined
+    ? { columnName, datasetId: matchedDatasetId }
     : "ambiguous";
 }
 
@@ -139,14 +161,14 @@ function _getBareNameAttribution(
   options: Readonly<ChainContext & { headName: string }>,
 ): ChainAttribution {
   const { aliasScope, headName, index, sqlDatasetIds, tokens } = options;
-  if (sqlDatasetIds.includes(headName)) {
+  if (_findSqlDatasetId({ name: headName, sqlDatasetIds }) !== undefined) {
     // A bare dataset id outside a relation position is the whole row, which
     // reads every column.
     return _isRelationPosition({ tokens, index }) ? "none" : "ambiguous";
   }
   // A bare name could be a column of any dataset. The one exception is a
   // select-list alias read from `ORDER BY` on, which names no column at all.
-  const aliasColumns = aliasScope.aliasNames.has(headName)
+  const aliasColumns = aliasScope.aliasNames.has(_foldAsciiLower(headName))
     ? getColumnSetFromAliasReference({
         ...aliasScope,
         columnName: headName,

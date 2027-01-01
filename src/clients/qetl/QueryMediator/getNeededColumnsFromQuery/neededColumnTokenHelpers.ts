@@ -95,6 +95,13 @@ function _isCastTypeName(options: Readonly<TokenAtIndex>): boolean {
   return _isCastOperatorEnd({ tokens, index: operatorEndIndex });
 }
 
+/** Folds ASCII uppercase letters to lowercase. */
+function _foldAsciiLower(value: string): string {
+  return value.replace(/[A-Z]/g, (ch) => {
+    return ch.toLowerCase();
+  });
+}
+
 /** Names introduced by `AS` in this statement, which no relation carries. */
 export function getAliasNamesFromTokens(
   tokens: readonly SqlToken[],
@@ -103,7 +110,7 @@ export function getAliasNamesFromTokens(
     tokens.flatMap((token, index) => {
       return token.kind === "identifier" &&
         isKeywordToken({ token: tokens[index - 1], keywords: "AS" })
-        ? [token.value]
+        ? [_foldAsciiLower(token.value)]
         : [];
     }),
   );

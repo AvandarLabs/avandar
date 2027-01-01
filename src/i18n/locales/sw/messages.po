@@ -3591,6 +3591,16 @@ msgstr "Dataset imetolewa kwa mafanikio"
 msgid "decimal"
 msgstr "decimal"
 
+#: src/clients/dashboards/DashboardClient/incompleteLocationSourcesMessage.ts
+msgid "Nothing new was published because locations for some of the data this "
+"dashboard uses could not be read. Check your internet connection, then "
+"publish again. If it still fails, check the location settings for that "
+"data."
+msgstr "Hakuna kipya kilichochapishwa kwa sababu maeneo ya baadhi ya data "
+"inayotumiwa na dashibodi hii hayakuweza kusomwa. Angalia muunganisho "
+"wako wa intaneti, kisha uchapishe tena. Ikiendelea kushindikana, "
+"angalia mipangilio ya maeneo ya data hiyo."
+
 #: src/views/DataExplorerApp/AggregationSelect.tsx
 msgid "Group by"
 msgstr "Panga kwa"

@@ -1,4 +1,5 @@
 import { RelationRef } from "$/models/relations/RelationRef/RelationRef";
+import { isStagingIndividualsTableName } from "@/clients/DuckDbClient/duckDbSqlText";
 import { isSymbolToken } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlTokens";
 import type {
   IdentifierParts,
@@ -8,6 +9,29 @@ import type {
 /** Matches the dataset IDs that name bare DuckDB tables. */
 export const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const REJECT_INTERNAL_TABLES = new Set(["reject_errors", "reject_scans"]);
+
+/**
+ * Reports whether a bare single-part table name is one of DuckDB's CSV reject
+ * tables (`reject_errors` or `reject_scans`).
+ */
+export function isRejectInternalTableName(tableName: string): boolean {
+  return REJECT_INTERNAL_TABLES.has(tableName);
+}
+
+/**
+ * Reports whether a bare single-part table name is an inspectable internal
+ * DuckDB table (`reject_errors`, `reject_scans`, or an individual-generation
+ * staging table). Used by read analysis so any other internal table fails
+ * closed without trusted internal SQL.
+ */
+export function isInspectableInternalTableName(tableName: string): boolean {
+  return (
+    isRejectInternalTableName(tableName) ||
+    isStagingIndividualsTableName(tableName)
+  );
+}
 
 /**
  * Returns the relation a DuckDB table name refers to, or undefined when the

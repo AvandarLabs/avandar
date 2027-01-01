@@ -14,7 +14,11 @@ import {
 import { platformSessionToSupabaseSession } from "@/clients/AuthClient/authClientHelpers/platformSessionConversions";
 import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
 import { notifyExpiredSession } from "@/utils/notifications/notifyExpiredSession";
-import type { AuthProvider } from "$/platform/types/AuthProvider.types";
+import type {
+  AuthChangeReason,
+  AuthProvider,
+  Session as PlatformSession,
+} from "$/platform/types/AuthProvider.types";
 import type {
   AuthClientState,
   AuthSessionReadResult,
@@ -111,8 +115,31 @@ function _emitAuthEvent(
 ): void {
   const { entries, event, session } = options;
   Array.from(entries).forEach((entry) => {
-    entry.callback(event, session);
+    if (entries.has(entry)) {
+      entry.callback(event, session);
+    }
   });
+}
+
+function _emitDesktopSessionChange(
+  options: Readonly<{
+    entries: AuthEntries;
+    platformSession: PlatformSession | undefined;
+    reason: AuthChangeReason | undefined;
+  }>,
+): void {
+  const { entries, platformSession, reason } = options;
+  const supabaseSession =
+    platformSession === undefined
+      ? null
+      : platformSessionToSupabaseSession(platformSession);
+  const event: AuthChangeEvent =
+    platformSession === undefined
+      ? "SIGNED_OUT"
+      : reason === "token-refreshed"
+        ? "TOKEN_REFRESHED"
+        : "SIGNED_IN";
+  _emitAuthEvent({ entries, event, session: supabaseSession });
 }
 
 function _addEntrySubscription(
@@ -160,17 +187,11 @@ function _ensureDesktopProviderAttached(options: {
   }
   _unlinkDesktopProvider(subState);
   subState.attachedProvider = provider;
-  subState.unsub = provider.onAuthChange((platformSession) => {
-    const supabaseSession =
-      platformSession === undefined
-        ? null
-        : platformSessionToSupabaseSession(platformSession);
-    const event: AuthChangeEvent =
-      platformSession === undefined ? "SIGNED_OUT" : "SIGNED_IN";
-    _emitAuthEvent({
+  subState.unsub = provider.onAuthChange((platformSession, reason) => {
+    _emitDesktopSessionChange({
       entries: subState.entries,
-      event,
-      session: supabaseSession,
+      platformSession,
+      reason,
     });
   });
 }

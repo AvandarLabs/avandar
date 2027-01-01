@@ -3597,6 +3597,16 @@ msgstr "Conjunto de dados excluído com sucesso"
 msgid "decimal"
 msgstr "decimal"
 
+#: src/clients/dashboards/DashboardClient/incompleteLocationSourcesMessage.ts
+msgid "Nothing new was published because locations for some of the data this "
+"dashboard uses could not be read. Check your internet connection, then "
+"publish again. If it still fails, check the location settings for that "
+"data."
+msgstr "Nada novo foi publicado porque não foi possível ler as localizações de "
+"alguns dos dados usados por este painel. Verifique sua conexão com a "
+"internet e publique novamente. Se continuar falhando, confira as "
+"configurações de localização desses dados."
+
 #: src/views/DataExplorerApp/AggregationSelect.tsx
 msgid "Group by"
 msgstr "Agrupar por"

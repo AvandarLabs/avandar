@@ -83,6 +83,28 @@ function _getNextCalendarDate(dateString: string): string | undefined {
   return BARE_ISO_DATE_REGEX.test(nextDate) ? nextDate : undefined;
 }
 
+/**
+ * The projection for a plan that publishes every column. Naming the required
+ * columns in `EXCLUDE` makes the query fail when the base rows lack one of
+ * them, instead of publishing a file without it.
+ */
+function _getAllColumnsProjection(
+  requiredOutputColumns: readonly string[] = [],
+): string {
+  const uniqueRequired = Array.from(
+    new Set(
+      requiredOutputColumns.filter((columnName) => {
+        return columnName.length > 0;
+      }),
+    ),
+  );
+  if (uniqueRequired.length === 0) {
+    return "*";
+  }
+  const quotedColumns = uniqueRequired.map(quoteSqlIdentifier).join(", ");
+  return `* EXCLUDE (${quotedColumns}), ${quotedColumns}`;
+}
+
 function _toPlainDecimal(value: string): string | undefined {
   const parts = /^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/iu.exec(
     value.trim(),
@@ -317,6 +339,11 @@ function _buildSliceSql(
   options: Readonly<{
     baseSelectExpr: string;
     plan: Pick<PublishDatasetPlan, "columns" | "rowFilters">;
+    /**
+     * Columns the base rows must provide when the plan publishes every
+     * column. An explicit column list is projected exactly as planned.
+     */
+    requiredOutputColumns?: readonly string[];
   }>,
 ): string {
   const { columns, rowFilters } = options.plan;
@@ -324,7 +351,9 @@ function _buildSliceSql(
     throw new Error("No columns to publish.");
   }
   const projection =
-    columns === "all" ? "*" : columns.map(_quoteSliceColumn).join(", ");
+    columns === "all"
+      ? _getAllColumnsProjection(options.requiredOutputColumns)
+      : columns.map(_quoteSliceColumn).join(", ");
   const innerSql = options.baseSelectExpr.trim().replace(/;\s*$/u, "");
   const whereClause =
     rowFilters.length > 0

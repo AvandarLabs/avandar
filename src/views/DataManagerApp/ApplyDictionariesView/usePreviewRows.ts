@@ -3,9 +3,11 @@ import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/Col
 import { getRawValuesViewName } from "@/clients/DuckDbClient/duckDbSqlText";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { useLocationScopedReadKey } from "@/views/DataManagerApp/ApplyDictionariesView/useLocationScopedReadKey";
 import { useTaggedRead } from "@/views/DataManagerApp/ApplyDictionariesView/useTaggedRead";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { TaggedRead } from "@/views/DataManagerApp/ApplyDictionariesView/useTaggedRead";
 
 /** How many rows the preview shows. */
@@ -71,6 +73,47 @@ function _toPreviewRows({
   });
 }
 
+function _buildPreviewInputSignature(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    datasetId: Dataset.Id;
+    columns: readonly PreviewColumn[];
+  }>,
+): string | undefined {
+  if (options.columns.length === 0) {
+    return undefined;
+  }
+  return JSON.stringify([
+    options.workspaceId,
+    options.datasetId,
+    ...options.columns.map((item) => {
+      return [item.column.id, item.column.name, item.conversion ?? null];
+    }),
+  ]);
+}
+
+async function _readPreviewRows(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    datasetId: Dataset.Id;
+    columns: readonly PreviewColumn[];
+    signal: AbortSignal;
+  }>,
+): Promise<PreviewRow[]> {
+  const { workspaceId, datasetId, columns, signal } = options;
+  const result = await WorkspaceQuerySession.runQuery<Record<string, unknown>>({
+    workspaceId,
+    neededColumnsByDatasetId: {
+      [datasetId]: columns.map((item) => {
+        return item.column.name;
+      }),
+    },
+    rawSql: buildPreviewSql({ datasetId, columns }),
+    signal,
+  });
+  return _toPreviewRows({ data: result.data, columns });
+}
+
 /**
  * Reads the preview drawer's rows on this device, only while it is open:
  * the first rows as stored, beside what each converted column turns them
@@ -85,30 +128,27 @@ export function usePreviewRows(
 ): TaggedRead<PreviewRow[]> {
   const workspace = useCurrentWorkspace();
   const { dataset, columns } = options;
-  const key = options.isEnabled
-    ? JSON.stringify([
-        dataset.id,
-        ...columns.map((item) => {
-          return [item.column.id, item.column.name, item.conversion ?? null];
-        }),
-      ])
-    : undefined;
+  const inputSignature = _buildPreviewInputSignature({
+    workspaceId: workspace.id,
+    datasetId: dataset.id,
+    columns,
+  });
+  const { key: scopedKey, isScopeCurrent } = useLocationScopedReadKey({
+    workspaceId: workspace.id,
+    datasetId: dataset.id,
+    inputSignature,
+  });
   return useTaggedRead({
-    key,
+    key: options.isEnabled ? scopedKey : undefined,
+    isScopeCurrent,
     devMsg: "Reading the apply preview failed",
-    read: async () => {
-      const result = await WorkspaceQuerySession.runQuery<
-        Record<string, unknown>
-      >({
+    read: ({ signal }) => {
+      return _readPreviewRows({
         workspaceId: workspace.id,
-        neededColumnsByDatasetId: {
-          [dataset.id]: columns.map((item) => {
-            return item.column.name;
-          }),
-        },
-        rawSql: buildPreviewSql({ datasetId: dataset.id, columns }),
+        datasetId: dataset.id,
+        columns,
+        signal,
       });
-      return _toPreviewRows({ data: result.data, columns });
     },
   });
 }

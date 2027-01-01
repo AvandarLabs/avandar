@@ -15,7 +15,9 @@ import { PdfFileDatasetClient } from "@/clients/datasets/source-datasets/PdfFile
 import { PostgresTableDatasetClient } from "@/clients/datasets/source-datasets/PostgresTableDatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { XlsxFileDatasetClient } from "@/clients/datasets/source-datasets/XlsxFileDatasetClient";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { getRelationFreshnessNow } from "@/clients/qetl/RelationCache/getRelationFreshnessNow/getRelationFreshnessNow";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -42,11 +44,21 @@ function _isProjectionCurrent({
   datasetId: Dataset.Id;
   projectionKeyByDatasetId: Readonly<Record<string, string>> | undefined;
 }): boolean {
+  const locationTicket = QueryableRelationColumns.getLocationTicket(datasetId);
+  if (
+    locationTicket !== undefined &&
+    !LocationReadScope.isCurrent(locationTicket)
+  ) {
+    return false;
+  }
   const projectionKey = projectionKeyByDatasetId?.[datasetId];
-  return (
-    projectionKey === undefined ||
-    QueryableRelationColumns.isProjectionCurrent({ datasetId, projectionKey })
-  );
+  if (projectionKey === undefined) {
+    return !QueryableRelationColumns.isLocationScoped(datasetId);
+  }
+  return QueryableRelationColumns.isProjectionCurrent({
+    datasetId,
+    projectionKey,
+  });
 }
 
 /**
@@ -59,8 +71,9 @@ function _isProjectionCurrent({
  * A present table with no sidecar entry, such as one an upload's transcode
  * loaded outside this recorder, is treated as `"all"` built with no
  * projection: it is served only while its dataset needs no renames, casts,
- * or conversions. A caller that passes no projection keys, such as a
- * `stored` session, never compares them.
+ * or conversions. Omitting a dataset's projection key skips comparison for
+ * non-location views, but still forces a miss against location-scoped views
+ * unless an active valid public snapshot owns the table.
  */
 export async function probeRelationCache(
   queryDependencies: readonly Dataset.Id[],
@@ -74,10 +87,17 @@ export async function probeRelationCache(
   const inMemoryRelationIdSet = new Set(inMemoryRelationIds);
   const freshnessNow = getRelationFreshnessNow();
   return queryDependencies.filter((datasetId) => {
+    const isActiveValidPublicSnapshot =
+      DatasetDuckDbCoordinator.hasActivePublicSnapshotOwner(datasetId) &&
+      !DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(datasetId);
     if (
       !inMemoryRelationIdSet.has(datasetId) ||
+      DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(datasetId) ||
+      (!isActiveValidPublicSnapshot &&
+        QueryableRelationColumns.isReloadRequired(datasetId)) ||
       QueryableRelationColumns.isStale({ datasetId, now: freshnessNow }) ||
-      !_isProjectionCurrent({ datasetId, projectionKeyByDatasetId })
+      (!isActiveValidPublicSnapshot &&
+        !_isProjectionCurrent({ datasetId, projectionKeyByDatasetId }))
     ) {
       return true;
     }

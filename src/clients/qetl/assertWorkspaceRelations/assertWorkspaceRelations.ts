@@ -1,9 +1,84 @@
 import { prop, where } from "@avandar/utils";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
+import {
+  LocationReadScope,
+  LocationReadScopeError,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { revokeDatasetScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
+
+type RelationsEpochCheckOptions = Readonly<{
+  workspaceId: Workspace.Id;
+  referencedIds: readonly Dataset.Id[];
+  generationBefore: number;
+  workspaceEpochBefore: number;
+  workspaceAuthRevocationEpochBefore: number;
+  epochsBefore: readonly number[];
+}>;
+
+function _assertRelationsEpochUnchanged(
+  options: RelationsEpochCheckOptions,
+): void {
+  if (LocationReadScope.isSignedOut()) {
+    throw new LocationReadScopeError("not-authenticated");
+  }
+  if (LocationReadScope.getSessionGeneration() !== options.generationBefore) {
+    throw new LocationReadScopeError("session-generation-mismatch");
+  }
+  if (
+    LocationReadScope.getWorkspaceEpoch(options.workspaceId) !==
+      options.workspaceEpochBefore ||
+    LocationReadScope.getWorkspaceAuthRevocationEpoch() !==
+      options.workspaceAuthRevocationEpochBefore
+  ) {
+    throw new LocationReadScopeError("workspace-epoch-mismatch");
+  }
+  const hasRevokedDataset = options.referencedIds.some((datasetId, index) => {
+    return (
+      LocationReadScope.getDatasetEpoch(datasetId) !==
+      options.epochsBefore[index]
+    );
+  });
+  if (hasRevokedDataset) {
+    throw new LocationReadScopeError("dataset-epoch-mismatch");
+  }
+}
+
+async function _readWorkspaceDatasetIdSet(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    referencedIds: readonly Dataset.Id[];
+  }>,
+): Promise<Set<Dataset.Id>> {
+  const generationBefore = LocationReadScope.getSessionGeneration();
+  const workspaceEpochBefore = LocationReadScope.getWorkspaceEpoch(
+    options.workspaceId,
+  );
+  const workspaceAuthRevocationEpochBefore =
+    LocationReadScope.getWorkspaceAuthRevocationEpoch();
+  const epochsBefore = options.referencedIds.map(
+    LocationReadScope.getDatasetEpoch,
+  );
+  const workspaceDatasetIds = new Set(
+    (
+      await DatasetClient.withCache(AvaQueryClient)
+        .withFetchQuery()
+        .getAll(where("workspace_id", "eq", options.workspaceId))
+    ).map(prop("id")),
+  );
+  _assertRelationsEpochUnchanged({
+    workspaceId: options.workspaceId,
+    referencedIds: options.referencedIds,
+    generationBefore,
+    workspaceEpochBefore,
+    workspaceAuthRevocationEpochBefore,
+    epochsBefore,
+  });
+  return workspaceDatasetIds;
+}
 
 /**
  * Rejects a query that names a relation outside `workspaceId`, and returns the
@@ -62,15 +137,14 @@ export async function assertWorkspaceRelations(
   if (referencedIds.length === 0) {
     return [];
   }
+  if (LocationReadScope.isSignedOut()) {
+    throw new LocationReadScopeError("not-authenticated");
+  }
 
-  const workspaceDatasetIds = new Set(
-    (
-      await DatasetClient.withCache(AvaQueryClient)
-        .withFetchQuery()
-        .getAll(where("workspace_id", "eq", options.workspaceId))
-    ).map(prop("id")),
-  );
-
+  const workspaceDatasetIds = await _readWorkspaceDatasetIdSet({
+    workspaceId: options.workspaceId,
+    referencedIds,
+  });
   const deniedDatasetIds = referencedIds.filter((datasetId) => {
     return !workspaceDatasetIds.has(datasetId);
   });
@@ -78,6 +152,9 @@ export async function assertWorkspaceRelations(
   // An empty workspace list is an answer (deny every reference), never a cache
   // miss worth retrying, exactly as it is for membership.
   if (deniedDatasetIds.length > 0) {
+    deniedDatasetIds.forEach((datasetId) => {
+      revokeDatasetScope({ datasetId, reason: "relation-denied" });
+    });
     throw new WorkspaceRelationsDeniedError({
       workspaceId: options.workspaceId,
       deniedDatasetIds,

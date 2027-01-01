@@ -3,6 +3,7 @@ import { Concept } from "$/models/ontology/Concept/Concept";
 import { ConceptStatusColumn } from "$/models/queries/ConceptStatusColumn/ConceptStatusColumn";
 import { RelationRef } from "$/models/relations/RelationRef/RelationRef";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
+import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { toCsvRows } from "@/clients/qetl/QueryMediator/conceptRelation/toCsvRows/toCsvRows";
 import type { ConceptRelationRef } from "$/models/relations/RelationRef/RelationRef.types";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -93,7 +94,10 @@ async function _createEmptyConceptSpine(
     `CREATE TABLE ${quoteSqlIdentifier(options.spineTableName)} ` +
       `(${quoteSqlIdentifier(SPINE_KEY_COLUMN)} VARCHAR, ` +
       `${quoteSqlIdentifier(SPINE_STATUS_COLUMN)} VARCHAR)`,
-    { datasetDuckDbLease: options.datasetDuckDbLease },
+    {
+      datasetDuckDbLease: options.datasetDuckDbLease,
+      [TRUSTED_INTERNAL_SQL]: true,
+    },
   );
 }
 

@@ -79,11 +79,18 @@ export type PublishDatasets = {
 export type PreparedPublishSnapshot = PublishDatasets & {
   plan: PublishDatasetsPlan;
   /**
-   * Datasets whose column catalog renames or casts a stored column. Their
-   * stored Parquet does not have the names and types queries use, so a
-   * whole-dataset slice of one cannot be copied as is.
+   * Datasets whose stored Parquet differs from what a workspace query reads:
+   * renamed, cast, or dictionary-converted columns, or filled location
+   * columns. A whole-dataset slice of one cannot be copied as is.
    */
   datasetIdsWithColumnReplacements: ReadonlySet<Dataset.Id>;
+  /**
+   * Required location output column names per bound dataset, resolved strictly
+   * by column ID so star-projected slices fail closed when outputs are absent.
+   */
+  requiredLocationOutputsByDatasetId: Readonly<
+    Record<string, readonly string[]>
+  >;
   slices: PublishSettings.T["slices"];
   plansByDataset: ReadonlyMap<Dataset.Id, PublishDatasetPlan>;
   derivedSnapshotAssertionContext?: Readonly<{

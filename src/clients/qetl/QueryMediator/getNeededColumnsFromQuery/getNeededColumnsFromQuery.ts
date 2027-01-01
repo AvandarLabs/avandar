@@ -90,6 +90,24 @@ function _selectListHasStar(tokens: readonly SqlToken[]): boolean {
   });
 }
 
+function _foldAsciiLower(value: string): string {
+  return value.replace(/[A-Z]/g, (ch) => {
+    return ch.toLowerCase();
+  });
+}
+
+function _findSqlDatasetId(
+  options: Readonly<{
+    name: string;
+    sqlDatasetIds: readonly string[];
+  }>,
+): string | undefined {
+  const foldedName = _foldAsciiLower(options.name);
+  return options.sqlDatasetIds.find((datasetId) => {
+    return _foldAsciiLower(datasetId) === foldedName;
+  });
+}
+
 function _getColumnRefAtIndex(
   options: Readonly<{
     index: number;
@@ -97,35 +115,66 @@ function _getColumnRefAtIndex(
     tokens: readonly SqlToken[];
   }>,
 ): { columnName: string; datasetId: string; endIndex: number } | undefined {
-  const identifier = getIdentifierParts({
-    startIndex: options.index,
-    tokens: options.tokens,
-  });
-  if (identifier === undefined) {
-    return undefined;
-  }
-  const columnName = identifier.parts.at(-1);
-  if (columnName === undefined) {
+  const { index, sqlDatasetIds, tokens } = options;
+  const identifier = getIdentifierParts({ startIndex: index, tokens });
+  const columnName = identifier?.parts.at(-1);
+  if (identifier === undefined || columnName === undefined) {
     return undefined;
   }
   const tableName =
     identifier.parts.length >= 2 ? identifier.parts[0] : undefined;
   if (tableName !== undefined) {
-    return options.sqlDatasetIds.includes(tableName)
-      ? { columnName, datasetId: tableName, endIndex: identifier.endIndex }
+    const datasetId = _findSqlDatasetId({ name: tableName, sqlDatasetIds });
+    return datasetId !== undefined
+      ? { columnName, datasetId, endIndex: identifier.endIndex }
       : undefined;
   }
   if (
-    options.sqlDatasetIds.includes(columnName) ||
-    options.sqlDatasetIds.length !== 1
+    _findSqlDatasetId({ name: columnName, sqlDatasetIds }) !== undefined ||
+    sqlDatasetIds.length !== 1
   ) {
     return undefined;
   }
   return {
     columnName,
-    datasetId: options.sqlDatasetIds[0]!,
+    datasetId: sqlDatasetIds[0]!,
     endIndex: identifier.endIndex,
   };
+}
+
+type GetContributedColumnSetOptions = {
+  aliasNames: ReturnType<typeof getAliasNamesFromTokens>;
+  aliasScopeIndex: ReturnType<typeof getAliasScopeIndexFromTokens>;
+  columnName: string;
+  index: number;
+  orderByIndex: ReturnType<typeof getTopLevelKeywordIndexFromTokens>;
+  tokens: readonly SqlToken[];
+};
+
+/** The columns that the name at `index` adds to its dataset's column set. */
+function _getContributedColumnSet(
+  options: Readonly<GetContributedColumnSetOptions>,
+): ReturnType<typeof getColumnSetFromAliasReference> | string[] {
+  const {
+    aliasNames,
+    aliasScopeIndex,
+    columnName,
+    index,
+    orderByIndex,
+    tokens,
+  } = options;
+  // An alias is only ever named bare. A qualified name is a source column.
+  const isBareName =
+    tokens[index - 1]?.value !== "." && tokens[index + 1]?.value !== ".";
+  const isAliasName = isBareName && aliasNames.has(_foldAsciiLower(columnName));
+  return isAliasName
+    ? getColumnSetFromAliasReference({
+        aliasScopeIndex,
+        columnName,
+        index,
+        orderByIndex,
+      })
+    : [columnName];
 }
 
 function _collectSingleDatasetColumns(
@@ -154,14 +203,14 @@ function _collectSingleDatasetColumns(
       if (columnRef === undefined) {
         return columnsByDatasetId;
       }
-      const contributed = aliasNames.has(columnRef.columnName)
-        ? getColumnSetFromAliasReference({
-            aliasScopeIndex,
-            columnName: columnRef.columnName,
-            index,
-            orderByIndex,
-          })
-        : [columnRef.columnName];
+      const contributed = _getContributedColumnSet({
+        aliasNames,
+        aliasScopeIndex,
+        columnName: columnRef.columnName,
+        index,
+        orderByIndex,
+        tokens,
+      });
       const prior = columnsByDatasetId[columnRef.datasetId] ?? [];
       columnsByDatasetId[columnRef.datasetId] = unionColumnSets(
         prior,

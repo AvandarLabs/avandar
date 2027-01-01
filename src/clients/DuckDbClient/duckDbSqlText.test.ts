@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getKeptEnumValuesQueries,
+  getLocationLookupTableName,
   getParquetProjectionClauses,
   getQueryStringFromParams,
   getRawValuesViewName,
@@ -165,6 +166,16 @@ describe("raw-values view names", () => {
     expect(
       getTableNameFromRawValuesViewName(`ava_rows_${DATASET_ID}`),
     ).toBeUndefined();
+  });
+});
+
+describe("getLocationLookupTableName", () => {
+  const DATASET_ID = "22222222-2222-4222-8222-222222222222";
+
+  it("prefixes a canonical dataset UUID with ava_geo_", () => {
+    expect(getLocationLookupTableName(DATASET_ID)).toBe(
+      `ava_geo_${DATASET_ID}`,
+    );
   });
 });
 

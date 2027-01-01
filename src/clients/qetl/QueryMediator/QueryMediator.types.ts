@@ -15,11 +15,15 @@ import type {
   PrincipalKey,
 } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 import type { RelationCachePort } from "$/models/relations/RelationCachePort/RelationCachePort.types";
+import type { User } from "$/models/User/User";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
 import type {
   DatasetDuckDbLease,
   PublicSnapshotDuckDbOwner,
 } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
+import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type {
   QueryRelationAssertion,
   ConceptRelationPlan,
@@ -121,9 +125,30 @@ export type NeededColumnsByDatasetId = Readonly<
   Record<string, readonly string[] | "all">
 >;
 
+/** Verified workspace session identity passed explicitly into runner policy. */
+export type WorkspaceRunnerAuthorization = Readonly<{
+  userId: User.Id;
+  workspaceId: Workspace.Id;
+  sessionGeneration: number;
+  workspaceEpoch: number;
+}>;
+
 /** The per-workspace or per-snapshot policy a query runner is built from. */
 export type QetlRunnerOptions = {
   getQueryDependencies: (rawSql: string) => Promise<Dataset.Id[]>;
+  /**
+   * Verifies that expanded dataset dependencies (such as concept contributors)
+   * belong to the active workspace before loading or querying them.
+   */
+  assertQueryDependencies?: (
+    datasetIds: readonly Dataset.Id[],
+  ) => Promise<Dataset.Id[]>;
+  /**
+   * Explicit verified workspace and user pair from the workspace session
+   * entry, bound to the session generation at creation. Omitted on public
+   * snapshot sessions.
+   */
+  workspaceAuthorization?: WorkspaceRunnerAuthorization;
   /**
    * Plans the concept relations one statement names, and refuses the statement
    * when it names one the caller may not read.
@@ -207,6 +232,14 @@ export type DatasetsById = Record<Dataset.Id, Dataset.T | undefined>;
  */
 export type RelationFetchedListener = (datasetId: Dataset.Id) => void;
 
+/**
+ * Receives, from a query and each query nested in it, a check that throws
+ * once the location sources that query read are no longer current.
+ */
+export type LocationSourcesReadListener = (
+  assertSourcesCurrent: () => void,
+) => void;
+
 /** Options for one Qetl query. */
 export type RunQetlQueryOptions = {
   rawSql: string;
@@ -239,6 +272,13 @@ export type RunQetlQueryOptions = {
   assertQueryRelations?: QueryRelationAssertion;
   derivedDatasetId?: Dataset.Id;
   isNestedQuery?: boolean;
+  /**
+   * Fails the query, and each query nested in it, unless every dataset read
+   * has complete location columns or no location settings. Virtual datasets
+   * are materialized again rather than served from cache.
+   */
+  requireCompleteLocationSources?: boolean;
+  onLocationSourcesRead?: LocationSourcesReadListener;
   /** Reports each dataset as its relation is in hand. */
   onRelationFetched?: RelationFetchedListener;
 };
@@ -268,6 +308,36 @@ export type RunLeasedQueryOptions = {
   assertQueryRelations?: QueryRelationAssertion;
   derivedDatasetId?: Dataset.Id;
   isNestedQuery?: boolean;
+  requireCompleteLocationSources?: boolean;
+  onLocationSourcesRead?: LocationSourcesReadListener;
   /** The caller's progress callback, passed down to relation loading. */
   onRelationFetched?: RelationFetchedListener;
+  /** Verified per-dataset location read scope tickets for workspace queries. */
+  locationReadScopeTicketsByDatasetId?: Readonly<
+    Record<string, LocationReadScopeTicket>
+  >;
+};
+
+/**
+ * Options for collecting authorized lookup chains and full address totals for
+ * one dataset's selected stored address columns.
+ */
+export type CollectAddressChainsOptions = {
+  datasetId: Dataset.Id;
+  addressColumnOriginalNames: readonly string[];
+  countryName: string;
+  onlyMissing: boolean;
+  limit?: number;
+};
+
+/**
+ * Authorized lookup chains and full physical, distinct, and missing address
+ * totals collected from one dataset's registered Parquet file.
+ */
+export type CollectAddressChainsResult = {
+  chains: GeocodeChain[];
+  rowCountByAddressKey: Record<string, number>;
+  rowCount: number;
+  distinctAddressCount: number;
+  missingAddressCount: number;
 };

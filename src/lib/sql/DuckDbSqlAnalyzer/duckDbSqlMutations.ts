@@ -1,6 +1,15 @@
 import { prop } from "@avandar/utils";
+import { isStagingIndividualsTableName } from "@/clients/DuckDbClient/duckDbSqlText";
 import { getCopyDirection } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlCopyStatements";
-import { getTopLevelMutationIndexes } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlStatements";
+import {
+  getDatasetIdFromRelationAtIndex,
+  getIdentifierParts,
+  isRejectInternalTableName,
+} from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlIdentifiers";
+import {
+  getTopLevelMutationIndexes,
+  getTopLevelMutationStatementAnalysis,
+} from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlStatements";
 import {
   getKeywordIndex,
   getParenthesisDepths,
@@ -118,6 +127,71 @@ function _getAlterRenameDestinationIndex(
     : undefined;
 }
 
+const DDL_OBJECT_MODIFIERS = new Set([
+  "GLOBAL",
+  "LOCAL",
+  "OR",
+  "PERSISTENT",
+  "REPLACE",
+  "TEMP",
+  "TEMPORARY",
+  "UNLOGGED",
+]);
+
+const DDL_OBJECT_TYPES = new Set(["TABLE", "VIEW"]);
+
+/**
+ * Parses an `ALTER`/`CREATE`/`DROP` header immediately after the verb:
+ * optional object modifiers, then `TABLE` or `VIEW`, then optional
+ * `IF [NOT] EXISTS`, then the target identifier. Returns undefined for any
+ * other object type or malformed header so mutation analysis fails closed.
+ */
+function _getDdlRelationIndex(
+  options: Readonly<{
+    endIndex: number;
+    mutationIndex: number;
+    tokens: readonly SqlToken[];
+  }>,
+): number | undefined {
+  const { endIndex, mutationIndex, tokens } = options;
+  const headerStart = mutationIndex + 1;
+  const objectTypeOffset = tokens
+    .slice(headerStart, endIndex)
+    .findIndex((token) => {
+      return !isKeywordToken({ token, keywords: DDL_OBJECT_MODIFIERS });
+    });
+  if (objectTypeOffset === -1) {
+    return undefined;
+  }
+  const objectTypeIndex = headerStart + objectTypeOffset;
+  if (
+    !isKeywordToken({
+      token: tokens[objectTypeIndex],
+      keywords: DDL_OBJECT_TYPES,
+    })
+  ) {
+    return undefined;
+  }
+  let targetIndex = objectTypeIndex + 1;
+  if (isKeywordToken({ token: tokens[targetIndex], keywords: "IF" })) {
+    if (
+      isKeywordToken({ token: tokens[targetIndex + 1], keywords: "NOT" }) &&
+      isKeywordToken({ token: tokens[targetIndex + 2], keywords: "EXISTS" })
+    ) {
+      targetIndex += 3;
+    } else if (
+      isKeywordToken({ token: tokens[targetIndex + 1], keywords: "EXISTS" })
+    ) {
+      targetIndex += 2;
+    } else {
+      return undefined;
+    }
+  }
+  return targetIndex < endIndex && tokens[targetIndex]?.kind === "identifier"
+    ? targetIndex
+    : undefined;
+}
+
 function _getNonCopyRelationIndex(
   options: Readonly<NonCopyMutationTargetOptions>,
 ): number | undefined {
@@ -142,22 +216,43 @@ function _getNonCopyRelationIndex(
     });
   }
   if (["ALTER", "CREATE", "DROP"].includes(mutationKeyword)) {
-    return (
-      _getRelationIndexAfterKeyword({
-        tokens,
-        startIndex: mutationIndex + 1,
-        endIndex,
-        keyword: "TABLE",
-      }) ??
-      _getRelationIndexAfterKeyword({
-        tokens,
-        startIndex: mutationIndex + 1,
-        endIndex,
-        keyword: "VIEW",
-      })
-    );
+    return _getDdlRelationIndex({ tokens, mutationIndex, endIndex });
   }
   return undefined;
+}
+
+const STAGING_MUTATION_VERBS = new Set(["CREATE", "DROP"]);
+
+/**
+ * Reports whether the mutation target at `relationIndex` is a dataset UUID or
+ * a bare single-part inspectable internal table allowed for `mutationKeyword`.
+ * Any other target fails closed as `uninspectable-source`.
+ */
+function _isInspectableMutationTarget(
+  options: Readonly<{
+    mutationKeyword: string;
+    relationIndex: number;
+    tokens: readonly SqlToken[];
+  }>,
+): boolean {
+  const { mutationKeyword, relationIndex, tokens } = options;
+  if (
+    getDatasetIdFromRelationAtIndex({ tokens, relationIndex }) !== undefined
+  ) {
+    return true;
+  }
+  const identifier = getIdentifierParts({ tokens, startIndex: relationIndex });
+  const tableName = identifier?.parts[0]?.toLowerCase();
+  if (identifier?.parts.length !== 1 || tableName === undefined) {
+    return false;
+  }
+  if (isRejectInternalTableName(tableName)) {
+    return mutationKeyword === "DROP";
+  }
+  return (
+    isStagingIndividualsTableName(tableName) &&
+    STAGING_MUTATION_VERBS.has(mutationKeyword)
+  );
 }
 
 function _buildMutationTargetAnalysis(
@@ -180,12 +275,19 @@ function _buildMutationTargetAnalysis(
     mutationKeyword === "ALTER"
       ? _getAlterRenameDestinationIndex({ tokens, relationIndex, endIndex })
       : undefined;
+  const targetIndexes = [
+    relationIndex,
+    ...(renameDestinationIndex === undefined ? [] : [renameDestinationIndex]),
+  ];
   return {
-    indexes: [
-      relationIndex,
-      ...(renameDestinationIndex === undefined ? [] : [renameDestinationIndex]),
-    ],
-    isComplete: true,
+    indexes: targetIndexes,
+    isComplete: targetIndexes.every((targetIndex) => {
+      return _isInspectableMutationTarget({
+        mutationKeyword,
+        relationIndex: targetIndex,
+        tokens,
+      });
+    }),
   };
 }
 
@@ -239,13 +341,14 @@ function _getMutationTargetsForIndex(
 export function getMutationTargetAnalysis(
   tokens: readonly SqlToken[],
 ): MutationTargetAnalysis {
-  const targetAnalyses = getTopLevelMutationIndexes(tokens).map(
-    (mutationIndex) => {
-      return _getMutationTargetsForIndex({ tokens, mutationIndex });
-    },
-  );
+  const { hasUnresolvedMutation, indexes } =
+    getTopLevelMutationStatementAnalysis(tokens);
+  const targetAnalyses = indexes.map((mutationIndex) => {
+    return _getMutationTargetsForIndex({ tokens, mutationIndex });
+  });
   return {
     indexes: targetAnalyses.flatMap(prop("indexes")),
-    isComplete: targetAnalyses.every(prop("isComplete")),
+    isComplete:
+      !hasUnresolvedMutation && targetAnalyses.every(prop("isComplete")),
   };
 }

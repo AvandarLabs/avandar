@@ -4,11 +4,13 @@ import { withQueryHooks } from "@avandar/query-hooks";
 import { objectKeys } from "@avandar/utils";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { GeocodedAddressParsers } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
-import { isDesktop } from "$/platform/isDesktop";
+import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform";
 import { ipcSqliteTransport } from "$/RdbCrudClient/ipcSqliteTransport";
 import { awaitSanitizedFoundLocationWebCall } from "./awaitSanitizedFoundLocationWebCall";
+import { readAllFoundLocations } from "./readAllFoundLocations";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
+import type { Platform } from "$/platform/types/Platform.types";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { ServiceClient, SqliteTransport } from "@avandar/clients";
 import type { ILogger, WithLogger } from "@avandar/logger";
@@ -16,6 +18,20 @@ import type { WithQueryHooks } from "@avandar/query-hooks";
 
 const DEFAULT_PAGE_SIZE = 500;
 const MAX_PAGE_SIZE = 1_000;
+
+/**
+ * Optional transport and platform overrides accepted by
+ * `createGeocodedAddressClient`. Tests inject doubles here; app code uses
+ * `GeocodedAddressClient` with defaults.
+ */
+export type CreateGeocodedAddressClientOptions = {
+  getDbClient?: () => AvaSupabaseDBClient;
+  isDesktop?: () => boolean;
+  waitForPlatform?: () => Promise<Platform>;
+  isOnline?: () => boolean;
+  sqliteTransport?: SqliteTransport;
+  pageSize?: number;
+};
 
 type SetManualLocationParams = {
   datasetId: Dataset.Id;
@@ -26,27 +42,11 @@ type SetManualLocationParams = {
   matchedLabel: string | undefined;
 };
 
-type ReadFoundLocationPageOptions = {
-  useDesktop: boolean;
-  getDbClient: () => AvaSupabaseDBClient;
-  sqliteTransport: SqliteTransport;
-  datasetId: Dataset.Id;
-  lastId: GeocodedAddress.Id | undefined;
-  pageSize: number;
-};
-
-type ReadAllFoundLocationsOptions = {
-  datasetId: Dataset.Id;
-  getDbClient: () => AvaSupabaseDBClient;
-  isDesktop: () => boolean;
-  sqliteTransport: SqliteTransport;
-  pageSize: number;
-};
-
 type BuildQueriesOptions = {
   clientLogger: ILogger;
   getDbClient: () => AvaSupabaseDBClient;
-  isDesktop: () => boolean;
+  waitForPlatform: () => Promise<Platform>;
+  isOnline?: () => boolean;
   sqliteTransport: SqliteTransport;
   pageSize: number;
 };
@@ -85,143 +85,30 @@ type IGeocodedAddressClient = ServiceClient &
   GeocodedAddressQueries &
   GeocodedAddressMutations;
 
-async function _readWebFoundLocationPage(
+type GeocodedAddressClientInstance = WithLogger<
+  WithQueryHooks<
+    IGeocodedAddressClient,
+    keyof GeocodedAddressQueries,
+    keyof GeocodedAddressMutations
+  >
+>;
+
+function _buildPlatformWaiter(
   options: Readonly<{
-    getDbClient: () => AvaSupabaseDBClient;
-    datasetId: Dataset.Id;
-    lastId: GeocodedAddress.Id | undefined;
-    pageSize: number;
+    waitForPlatform?: () => Promise<Platform>;
+    isDesktop?: () => boolean;
   }>,
-): Promise<Array<Record<string, unknown>>> {
-  const baseQuery = options
-    .getDbClient()
-    .from("datasets__geocoded_addresses")
-    .select("*")
-    .eq("dataset_id", options.datasetId)
-    .order("id", { ascending: true });
-  const pageQuery =
-    options.lastId === undefined
-      ? baseQuery
-      : baseQuery.gt("id", options.lastId);
-  const { data } = await awaitSanitizedFoundLocationWebCall({
-    request: pageQuery.limit(options.pageSize).throwOnError(),
-    fallbackMessage: "Failed to read found locations",
-  });
-  if (!Array.isArray(data)) {
-    throw new Error("Failed to read found locations: expected array response");
+): () => Promise<Platform> {
+  if (options.waitForPlatform !== undefined) {
+    return options.waitForPlatform;
   }
-  return data;
-}
-
-async function _readDesktopFoundLocationPage(
-  options: Readonly<{
-    sqliteTransport: SqliteTransport;
-    datasetId: Dataset.Id;
-    lastId: GeocodedAddress.Id | undefined;
-    pageSize: number;
-  }>,
-): Promise<Array<Record<string, unknown>>> {
-  const request =
-    options.lastId === undefined
-      ? {
-          sql: 'select * from "datasets__geocoded_addresses" where "dataset_id" = ? order by "id" asc limit ?',
-          params: [options.datasetId, options.pageSize],
-        }
-      : {
-          sql: 'select * from "datasets__geocoded_addresses" where "dataset_id" = ? and "id" > ? order by "id" asc limit ?',
-          params: [options.datasetId, options.lastId, options.pageSize],
-        };
-  const { rows } = await options.sqliteTransport.query(request);
-  return rows;
-}
-
-async function _readFoundLocationPage(
-  options: Readonly<ReadFoundLocationPageOptions>,
-): Promise<Array<Record<string, unknown>>> {
-  if (options.useDesktop) {
-    return await _readDesktopFoundLocationPage({
-      sqliteTransport: options.sqliteTransport,
-      datasetId: options.datasetId,
-      lastId: options.lastId,
-      pageSize: options.pageSize,
-    });
+  const isDesktopFn = options.isDesktop;
+  if (isDesktopFn !== undefined) {
+    return async () => {
+      return isDesktopFn() ? "desktop" : "web";
+    };
   }
-  return await _readWebFoundLocationPage({
-    getDbClient: options.getDbClient,
-    datasetId: options.datasetId,
-    lastId: options.lastId,
-    pageSize: options.pageSize,
-  });
-}
-
-function _appendOrderedPage(
-  options: Readonly<{
-    parsedRows: readonly GeocodedAddress.T[];
-    lastId: GeocodedAddress.Id | undefined;
-    byId: Map<GeocodedAddress.Id, GeocodedAddress.T>;
-    idByAddressKey: Map<string, GeocodedAddress.Id>;
-  }>,
-): GeocodedAddress.Id | undefined {
-  const { parsedRows, lastId, byId, idByAddressKey } = options;
-  parsedRows.forEach((row, index) => {
-    const prevRow = index > 0 ? parsedRows[index - 1] : undefined;
-    if (
-      (prevRow !== undefined && row.id <= prevRow.id) ||
-      (lastId !== undefined && row.id < lastId)
-    ) {
-      throw new Error("Found location rows are not ordered by ID");
-    }
-    const existingIdForKey = idByAddressKey.get(row.addressKey);
-    if (existingIdForKey === undefined) {
-      idByAddressKey.set(row.addressKey, row.id);
-    } else if (existingIdForKey !== row.id) {
-      throw new Error("Found location rows contain duplicate address keys");
-    }
-    byId.set(row.id, row);
-  });
-  return parsedRows.at(-1)?.id;
-}
-
-async function _readAllFoundLocations(
-  options: Readonly<ReadAllFoundLocationsOptions>,
-): Promise<GeocodedAddress.T[]> {
-  const useDesktop = options.isDesktop();
-  const byId = new Map<GeocodedAddress.Id, GeocodedAddress.T>();
-  const idByAddressKey = new Map<string, GeocodedAddress.Id>();
-  let lastId: GeocodedAddress.Id | undefined;
-
-  // Keyset cursor loop: stops once a page returns fewer than `pageSize` rows.
-  for (;;) {
-    const rawRows = await _readFoundLocationPage({
-      useDesktop,
-      getDbClient: options.getDbClient,
-      sqliteTransport: options.sqliteTransport,
-      datasetId: options.datasetId,
-      lastId,
-      pageSize: options.pageSize,
-    });
-    const parsedRows = rawRows.map((rawRow) => {
-      return GeocodedAddressParsers.fromDBReadToModelRead(
-        rawRow as GeocodedAddress.T<"DBRead">,
-      );
-    });
-    const pageLastId = _appendOrderedPage({
-      parsedRows,
-      lastId,
-      byId,
-      idByAddressKey,
-    });
-    if (rawRows.length < options.pageSize) {
-      return [...byId.values()];
-    }
-    if (
-      pageLastId === undefined ||
-      (lastId !== undefined && pageLastId <= lastId)
-    ) {
-      throw new Error("Found location pagination cursor did not advance");
-    }
-    lastId = pageLastId;
-  }
+  return waitForPlatform;
 }
 
 function _buildQueries(
@@ -230,7 +117,8 @@ function _buildQueries(
   const {
     clientLogger,
     getDbClient,
-    isDesktop: isDesktopFn,
+    waitForPlatform: waitForPlatformFn,
+    isOnline,
     sqliteTransport,
     pageSize,
   } = options;
@@ -238,10 +126,11 @@ function _buildQueries(
     getAllByDatasetId: async ({ datasetId }) => {
       const logger = clientLogger.appendName("getAllByDatasetId");
       logger.log("Reading found locations", { datasetId });
-      const rows = await _readAllFoundLocations({
+      const rows = await readAllFoundLocations({
         datasetId,
         getDbClient,
-        isDesktop: isDesktopFn,
+        waitForPlatform: waitForPlatformFn,
+        isOnline,
         sqliteTransport,
         pageSize,
       });
@@ -317,34 +206,30 @@ function _validatePageSize(pageSize: number): void {
  * and row counts.
  */
 export function createGeocodedAddressClient(
-  options?: Readonly<{
-    getDbClient?: () => AvaSupabaseDBClient;
-    isDesktop?: () => boolean;
-    sqliteTransport?: SqliteTransport;
-    pageSize?: number;
-  }>,
-): WithLogger<
-  WithQueryHooks<
-    IGeocodedAddressClient,
-    keyof GeocodedAddressQueries,
-    keyof GeocodedAddressMutations
-  >
-> {
+  options?: Readonly<CreateGeocodedAddressClientOptions>,
+): GeocodedAddressClientInstance {
   const {
     getDbClient = () => {
       return AvaSupabase.db();
     },
-    isDesktop: isDesktopFn = isDesktop,
+    isDesktop: isDesktopFn,
+    waitForPlatform: waitForPlatformOption,
+    isOnline,
     sqliteTransport = ipcSqliteTransport,
     pageSize = DEFAULT_PAGE_SIZE,
   } = options ?? {};
   _validatePageSize(pageSize);
+  const waitForPlatformFn = _buildPlatformWaiter({
+    waitForPlatform: waitForPlatformOption,
+    isDesktop: isDesktopFn,
+  });
   const baseClient = createServiceClient("GeocodedAddressClient");
   return withLogger(baseClient, (clientLogger) => {
     const queries = _buildQueries({
       clientLogger,
       getDbClient,
-      isDesktop: isDesktopFn,
+      waitForPlatform: waitForPlatformFn,
+      isOnline,
       sqliteTransport,
       pageSize,
     });

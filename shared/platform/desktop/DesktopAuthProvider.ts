@@ -3,6 +3,7 @@ import { AuthContracts } from "$/platform/ipc/contracts/AuthContracts.ts";
 import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform.ts";
 import type { IpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts";
 import type {
+  AuthChangeReason,
   AuthCredentials,
   AuthProvider,
   Session,
@@ -12,14 +13,37 @@ import type {
 const AUTH_SIGN_OUT_IPC_TIMEOUT_MS = 15_000;
 const AUTH_SESSION_IPC_TIMEOUT_MS = 120_000;
 
-const listeners = new Set<(session: Session | undefined) => void>();
+type DesktopAuthListener = (
+  session: Session | undefined,
+  reason?: AuthChangeReason,
+) => void;
+
+const listeners = new Set<DesktopAuthListener>();
 let authOpSequence = 0;
 let activeTransitionController: AbortController | undefined;
+let inFlightRefresh: Promise<void> | undefined;
 
-function _notify(session: Session | undefined): void {
-  Array.from(listeners).forEach((cb) => {
-    cb(session);
+function _notify(
+  options: Readonly<{
+    session: Session | undefined;
+    reason: AuthChangeReason;
+  }>,
+): void {
+  Array.from(listeners).forEach((listener) => {
+    if (listeners.has(listener)) {
+      listener(options.session, options.reason);
+    }
   });
+}
+
+/**
+ * Advances the auth sequence so that work started earlier, including an
+ * in-flight refresh, can no longer publish its result.
+ */
+function _supersedeEarlierAuthWork(): number {
+  authOpSequence += 1;
+  inFlightRefresh = undefined;
+  return authOpSequence;
 }
 
 function _beginDesktopAuthOp(): {
@@ -27,8 +51,7 @@ function _beginDesktopAuthOp(): {
   signal: AbortSignal;
   cleanup: () => void;
 } {
-  authOpSequence += 1;
-  const opSequence = authOpSequence;
+  const opSequence = _supersedeEarlierAuthWork();
   activeTransitionController?.abort();
   const controller = new AbortController();
   activeTransitionController = controller;
@@ -110,7 +133,9 @@ async function _signIn(credentials: AuthCredentials): Promise<Session> {
       accessTokenExpiresAt: reply.accessTokenExpiresAt,
       mode: "online",
     };
-    _notify(session);
+    // A refresh that started while this sign-in was pending is now stale.
+    _supersedeEarlierAuthWork();
+    _notify({ session, reason: "signed-in" });
     return session;
   } finally {
     op.cleanup();
@@ -128,24 +153,49 @@ async function _signOut(): Promise<void> {
       opSequence: op.opSequence,
     });
     if (op.opSequence === authOpSequence) {
-      _notify(undefined);
+      // A refresh that started while this sign-out was pending is now stale.
+      _supersedeEarlierAuthWork();
+      _notify({ session: undefined, reason: "signed-out" });
     }
   } finally {
     op.cleanup();
   }
 }
 
-async function _refreshIfNeeded(): Promise<void> {
-  await _callDesktopAuthIpc({
+async function _runRefreshIfNeeded(sequenceBefore: number): Promise<void> {
+  const reply = await _callDesktopAuthIpc({
     contract: AuthContracts.refreshIfNeeded,
     request: {},
     timeoutMs: AUTH_SESSION_IPC_TIMEOUT_MS,
   });
+  if (!reply.refreshed || authOpSequence !== sequenceBefore) {
+    return;
+  }
+  const session = await _getSession();
+  if (
+    authOpSequence !== sequenceBefore ||
+    session === undefined ||
+    session.mode !== "online"
+  ) {
+    return;
+  }
+  _notify({ session, reason: "token-refreshed" });
 }
 
-function _onAuthChange(
-  callback: (session: Session | undefined) => void,
-): Unsubscribe {
+function _refreshIfNeeded(): Promise<void> {
+  if (inFlightRefresh !== undefined) {
+    return inFlightRefresh;
+  }
+  const refreshPromise = _runRefreshIfNeeded(authOpSequence).finally(() => {
+    if (inFlightRefresh === refreshPromise) {
+      inFlightRefresh = undefined;
+    }
+  });
+  inFlightRefresh = refreshPromise;
+  return refreshPromise;
+}
+
+function _onAuthChange(callback: DesktopAuthListener): Unsubscribe {
   listeners.add(callback);
   return () => {
     listeners.delete(callback);
@@ -158,6 +208,8 @@ function _onAuthChange(
  * the short-lived access token crosses the IPC boundary. Subscriptions attach
  * immediately while IPC methods await platform readiness with bounded reply
  * timeouts and transition fencing so superseded ops never send IPC.
+ * Auth-change listeners observe sign-in, sign-out, and committed refresh
+ * calls from this webview process.
  */
 export const DesktopAuthProvider: AuthProvider = {
   getSession: _getSession,

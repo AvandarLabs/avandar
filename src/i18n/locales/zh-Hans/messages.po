@@ -3425,6 +3425,13 @@ msgstr "数据集删除成功"
 msgid "decimal"
 msgstr "小数"
 
+#: src/clients/dashboards/DashboardClient/incompleteLocationSourcesMessage.ts
+msgid "Nothing new was published because locations for some of the data this "
+"dashboard uses could not be read. Check your internet connection, then "
+"publish again. If it still fails, check the location settings for that "
+"data."
+msgstr "未发布任何新内容，因为无法读取此仪表板所用部分数据的位置。请检查您的网络连接，然后重新发布。如果仍然失败，请检查这些数据的位置设置。"
+
 #: src/views/DataExplorerApp/AggregationSelect.tsx
 msgid "Group by"
 msgstr "按组"

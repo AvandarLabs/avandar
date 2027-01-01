@@ -1,21 +1,25 @@
 import { I18nProvider } from "@lingui/react";
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
-import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
 import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
+import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { i18n } from "@/i18n/i18n";
 import { notifyError } from "@/utils/notifications/notify";
 import { usePublishDashboardMutation } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation";
+import {
+  makeDashboard,
+  PUBLICATION_FAILURE_CASES,
+} from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.fixtures";
 import { useUnpublishDashboardMutation } from "../useUnpublishDashboardMutation";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ReactNode } from "react";
+
+const INCOMPLETE_LOCATIONS_COPY =
+  "Nothing new was published because locations for some of the data this dashboard uses could not be read. Check your internet connection, then publish again. If it still fails, check the location settings for that data.";
 
 const invalidate = vi.hoisted(() => {
   return vi.fn().mockResolvedValue(undefined);
@@ -66,19 +70,6 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 vi.mock("@/utils/notifications/notify", () => {
   return { notifyError: vi.fn(), notifySuccess: vi.fn() };
 });
-
-function makeDashboard(visibility: Dashboard.Visibility): Dashboard.T {
-  return createPartialDoubleForTest<Dashboard.T>({
-    id: "11111111-2222-4333-8444-555555555555",
-    workspaceId: "ws-1",
-    name: "Q3 Revenue",
-    slug: undefined,
-    visibility,
-    isPublic: visibility === "public",
-    isRestricted: false,
-    config: { content: [], root: {}, zones: {} },
-  });
-}
 
 function TestWrapper({ children }: Readonly<{ children: ReactNode }>) {
   return <I18nProvider i18n={i18n}>{children}</I18nProvider>;
@@ -282,71 +273,43 @@ describe("usePublishDashboardMutation", () => {
     consoleErrorSpy.mockRestore();
   });
 
-  it.each([
-    [
-      new MapPublishInputError({
-        mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
-        mapName: "Coverage",
-        cause: new Error("Internal map request details"),
-      }),
-      "We couldn't load what the map \"Coverage\" needs to publish. Open it in Maps to check its layers. Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.",
-    ],
-    [
-      new MapPublishInputError({
-        mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
-        cause: new Error("Internal map request details"),
-      }),
-      "A map could not be prepared for publishing. Open it in Maps to check its layers. Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.",
-    ],
-    [
-      new PublishBlockedError([
-        {
-          kind: "map_shows_held_back_data",
-          datasetId: "00000000-0000-4000-8000-000000000001" as Dataset.Id,
-          datasetName: "Cases",
-          mapName: "Coverage",
-          reason: "columns",
-          columnNames: ["county"],
-        },
-      ]),
-      'The map "Coverage" shows county from "Cases", which you chose not to publish. Let the map use a dataset that holds only what may be public, take it off this dashboard, or change what you publish from "Cases". Please try again. The published dashboard has not changed, so your new choices don\'t apply to it yet.',
-    ],
-    [
-      new Error("upload unavailable"),
-      "Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.",
-    ],
-    [
-      new PublishSettingsConflictError(makeDashboard("public").id),
-      "Someone else changed what this dashboard publishes, or your access changed. Close this window, open it again, and check the choices.",
-    ],
-    [
-      new PublishPreviewStaleError(makeDashboard("public").id),
-      "This dashboard changed after you opened this window. Close this window, open it again, and review what will be published.",
-    ],
-    [
-      new PublishBlockedError([
-        {
-          kind: "no_columns_selected",
-          datasetId: "00000000-0000-4000-8000-000000000001" as Dataset.Id,
-          datasetName: "Cases",
-        },
-      ]),
-      'Choose at least one column to publish from "Cases".',
-    ],
-  ])("explains a publication failure (%s)", (error, message) => {
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-    _renderPublishMutation(makeDashboard("public"));
+  it.each(PUBLICATION_FAILURE_CASES)(
+    "explains a publication failure (%s)",
+    (error, message) => {
+      const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+      _renderPublishMutation(makeDashboard("public"));
 
-    publishOnError?.(error);
+      publishOnError?.(error);
 
-    expect(notifyError).toHaveBeenCalledWith({
-      title: "Could not publish dashboard",
-      message,
-    });
-    consoleError.mockRestore();
-  });
+      expect(notifyError).toHaveBeenCalledWith({
+        title: "Could not publish dashboard",
+        message,
+      });
+      consoleError.mockRestore();
+    },
+  );
+
+  it.each(["draft", "public"] as const)(
+    "says why incomplete locations stopped a %s publish",
+    (visibility) => {
+      const error = new IncompleteLocationSourcesError();
+      const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+      _renderPublishMutation(makeDashboard(visibility));
+
+      publishOnError?.(error);
+
+      expect(notifyError).toHaveBeenCalledExactlyOnceWith({
+        title: "Could not publish dashboard",
+        message: INCOMPLETE_LOCATIONS_COPY,
+      });
+      expect(consoleError).toHaveBeenCalledWith(error);
+      consoleError.mockRestore();
+    },
+  );
 
   it("reports only the map guidance when publishing a draft", () => {
     const consoleError = vi

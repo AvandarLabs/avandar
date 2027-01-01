@@ -2,6 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -26,23 +27,25 @@ const RESTRICTIONS: readonly ConceptSpineRestriction[] = [
 ];
 
 const {
+  createMediatorMock,
   fetchWorkspacesMock,
   getConceptRelationPlansFromSqlMock,
   getCurrentSessionMock,
+  innerCollectAddressChainsMock,
   innerRunQueryMock,
   mediatorStateRef,
 } = vi.hoisted(() => {
   return {
+    createMediatorMock: vi.fn(),
     fetchWorkspacesMock: vi.fn(),
     getConceptRelationPlansFromSqlMock: vi.fn(),
     getCurrentSessionMock: vi.fn(),
+    innerCollectAddressChainsMock: vi.fn(),
     innerRunQueryMock: vi.fn(),
-    // The state the session builds its mediator with, so a test can call the
-    // planner the session hands the mediator.
+    // The state the session builds its mediator with, so a test can inspect
+    // runner policy and call the planner the session hands the mediator.
     mediatorStateRef: {
-      current: undefined as
-        | Pick<QetlRunnerOptions, "planConceptRelations">
-        | undefined,
+      current: undefined as Record<string, unknown> | undefined,
     },
   };
 });
@@ -102,16 +105,20 @@ vi.mock("@/clients/WorkspaceClient", () => {
 });
 
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
+  const reader = {
+    getAll: vi.fn(async () => {
+      return [{ id: DATASET_ID }];
+    }),
+  };
   return {
     DatasetClient: {
       withCache: () => {
         return {
           withEnsureQueryData: () => {
-            return {
-              getAll: vi.fn(async () => {
-                return [{ id: DATASET_ID }];
-              }),
-            };
+            return reader;
+          },
+          withFetchQuery: () => {
+            return reader;
           },
         };
       },
@@ -130,12 +137,13 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
 vi.mock("@/clients/qetl/QueryMediator/QueryMediator", () => {
   return {
     QueryMediatorFactory: {
-      create: (
-        _name: string,
-        options: { state: Pick<QetlRunnerOptions, "planConceptRelations"> },
-      ) => {
+      create: (_name: string, options: { state: Record<string, unknown> }) => {
+        createMediatorMock(options.state);
         mediatorStateRef.current = options.state;
-        return { runQuery: innerRunQueryMock };
+        return {
+          runQuery: innerRunQueryMock,
+          collectAddressChains: innerCollectAddressChainsMock,
+        };
       },
     },
   };
@@ -165,6 +173,7 @@ async function getDenialCode(promise: Promise<unknown>): Promise<unknown> {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  LocationReadScope.resetForTest();
 
   // Start every test on a cold cache so authorization goes through the fetch
   // path the app takes outside a workspace route loader.
@@ -177,44 +186,31 @@ beforeEach(() => {
 
 describe("WorkspaceQuerySession membership authorization", () => {
   it("rejects a non-member before running a js query", async () => {
-    await expect(
-      getDenialCode(
-        WorkspaceQuerySession.runQuery({
-          rawSql: `SELECT * FROM "${DATASET_ID}"`,
-          workspaceId: FOREIGN_WORKSPACE_ID,
-        }),
-      ),
-    ).resolves.toBe("not-a-member");
-
+    const query = WorkspaceQuerySession.runQuery({
+      rawSql: `SELECT * FROM "${DATASET_ID}"`,
+      workspaceId: FOREIGN_WORKSPACE_ID,
+    });
+    await expect(getDenialCode(query)).resolves.toBe("not-a-member");
     expect(innerRunQueryMock).not.toHaveBeenCalled();
   });
 
   it("rejects a non-member before running a parquet query", async () => {
-    await expect(
-      getDenialCode(
-        WorkspaceQuerySession.runQuery({
-          rawSql: `SELECT * FROM "${DATASET_ID}"`,
-          workspaceId: FOREIGN_WORKSPACE_ID,
-          returnType: "parquet",
-        }),
-      ),
-    ).resolves.toBe("not-a-member");
-
+    const query = WorkspaceQuerySession.runQuery({
+      rawSql: `SELECT * FROM "${DATASET_ID}"`,
+      workspaceId: FOREIGN_WORKSPACE_ID,
+      returnType: "parquet",
+    });
+    await expect(getDenialCode(query)).resolves.toBe("not-a-member");
     expect(innerRunQueryMock).not.toHaveBeenCalled();
   });
 
   it("rejects an unauthenticated caller before running a query", async () => {
     getCurrentSessionMock.mockResolvedValue(undefined);
-
-    await expect(
-      getDenialCode(
-        WorkspaceQuerySession.runQuery({
-          rawSql: `SELECT * FROM "${DATASET_ID}"`,
-          workspaceId: MEMBER_WORKSPACE_ID,
-        }),
-      ),
-    ).resolves.toBe("not-authenticated");
-
+    const query = WorkspaceQuerySession.runQuery({
+      rawSql: `SELECT * FROM "${DATASET_ID}"`,
+      workspaceId: MEMBER_WORKSPACE_ID,
+    });
+    await expect(getDenialCode(query)).resolves.toBe("not-authenticated");
     expect(innerRunQueryMock).not.toHaveBeenCalled();
     expect(fetchWorkspacesMock).not.toHaveBeenCalled();
   });
@@ -295,7 +291,9 @@ describe("WorkspaceQuerySession membership authorization", () => {
       workspaceId: MEMBER_WORKSPACE_ID,
     });
 
-    await mediatorStateRef.current?.planConceptRelations?.({
+    const planConceptRelations = mediatorStateRef.current
+      ?.planConceptRelations as QetlRunnerOptions["planConceptRelations"];
+    await planConceptRelations?.({
       rawSql,
       conceptSpineRestrictions: RESTRICTIONS,
     });
@@ -306,5 +304,86 @@ describe("WorkspaceQuerySession membership authorization", () => {
         conceptSpineRestrictions: RESTRICTIONS,
       }),
     );
+  });
+
+  it("passes the verified user, workspace, and session generation explicitly through runner policy", async () => {
+    LocationReadScope.onAuthChange("SIGNED_IN", USER_ID);
+    const generation = LocationReadScope.getSessionGeneration();
+
+    await WorkspaceQuerySession.runQuery({
+      rawSql: `SELECT * FROM "${DATASET_ID}"`,
+      workspaceId: MEMBER_WORKSPACE_ID,
+    });
+
+    expect(mediatorStateRef.current?.workspaceAuthorization).toEqual({
+      userId: USER_ID,
+      workspaceId: MEMBER_WORKSPACE_ID,
+      sessionGeneration: generation,
+      workspaceEpoch: LocationReadScope.getWorkspaceEpoch(MEMBER_WORKSPACE_ID),
+    });
+    expect(typeof mediatorStateRef.current?.assertQueryDependencies).toBe(
+      "function",
+    );
+  });
+
+  it("evicts the cached mediator after same-user logout and login instead of reusing it", async () => {
+    LocationReadScope.onAuthChange("SIGNED_IN", USER_ID);
+    const run = () => {
+      return WorkspaceQuerySession.runQuery({
+        rawSql: `SELECT * FROM "${DATASET_ID}"`,
+        workspaceId: MEMBER_WORKSPACE_ID,
+      });
+    };
+    await run();
+    const firstCreateCount = createMediatorMock.mock.calls.length;
+    LocationReadScope.onAuthChange("SIGNED_OUT", undefined);
+    LocationReadScope.onAuthChange("SIGNED_IN", USER_ID);
+    await run();
+    expect(createMediatorMock.mock.calls.length).toBeGreaterThan(
+      firstCreateCount,
+    );
+    expect(mediatorStateRef.current?.workspaceAuthorization).toEqual({
+      userId: USER_ID,
+      workspaceId: MEMBER_WORKSPACE_ID,
+      sessionGeneration: LocationReadScope.getSessionGeneration(),
+      workspaceEpoch: LocationReadScope.getWorkspaceEpoch(MEMBER_WORKSPACE_ID),
+    });
+  });
+
+  it("rejects before running a query when sign-out occurs while reading the session", async () => {
+    let resolveSession!: (value: { user: { id: UserId } }) => void;
+    getCurrentSessionMock.mockReturnValueOnce(
+      new Promise<{ user: { id: UserId } }>((resolve) => {
+        resolveSession = resolve;
+      }),
+    );
+    LocationReadScope.onAuthChange("SIGNED_IN", USER_ID);
+    const queryPromise = WorkspaceQuerySession.runQuery({
+      rawSql: `SELECT * FROM "${DATASET_ID}"`,
+      workspaceId: MEMBER_WORKSPACE_ID,
+    });
+    LocationReadScope.onAuthChange("SIGNED_OUT", undefined);
+    resolveSession({ user: { id: USER_ID } });
+    await expect(getDenialCode(queryPromise)).resolves.toBe(
+      "not-authenticated",
+    );
+    expect(fetchWorkspacesMock).not.toHaveBeenCalled();
+    expect(innerRunQueryMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects non-members before creating a mediator for collectAddressChains", async () => {
+    await expect(
+      getDenialCode(
+        WorkspaceQuerySession.collectAddressChains({
+          workspaceId: FOREIGN_WORKSPACE_ID,
+          datasetId: DATASET_ID,
+          addressColumnOriginalNames: ["street"],
+          countryName: "United Kingdom",
+          onlyMissing: true,
+        }),
+      ),
+    ).resolves.toBe("not-a-member");
+    expect(createMediatorMock).not.toHaveBeenCalled();
+    expect(innerCollectAddressChainsMock).not.toHaveBeenCalled();
   });
 });

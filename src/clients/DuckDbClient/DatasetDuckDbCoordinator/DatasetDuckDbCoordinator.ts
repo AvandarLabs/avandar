@@ -25,6 +25,7 @@ const loadedSnapshotOwnerByDatasetId = new Map<
 >();
 const invalidDatasetTableIds = new Set<Dataset.Id>();
 const operationCompletionByDatasetId = new Map<string, Promise<void>>();
+const publicSnapshotOwnerListeners = new Set<(datasetId: Dataset.Id) => void>();
 
 function _isSameOwner(
   options: Readonly<{
@@ -75,6 +76,16 @@ function _isPublicSnapshotDatasetOwner(
   );
 }
 
+/** Returns whether a published snapshot currently owns the dataset table. */
+function _hasActivePublicSnapshotOwner(datasetId: Dataset.Id): boolean {
+  return loadedSnapshotOwnerByDatasetId.has(datasetId);
+}
+
+/** Returns whether the dataset table is currently marked invalid. */
+function _isDatasetDuckDbTableInvalid(datasetId: Dataset.Id): boolean {
+  return invalidDatasetTableIds.has(datasetId);
+}
+
 /** Returns whether any public snapshot currently owns the dataset table. */
 function _hasPublicSnapshotDatasetOwner(datasetId: Dataset.Id): boolean {
   return (
@@ -92,6 +103,19 @@ function _setPublicSnapshotDatasetOwner(
 ): void {
   invalidDatasetTableIds.delete(options.datasetId);
   loadedSnapshotOwnerByDatasetId.set(options.datasetId, options.owner);
+  publicSnapshotOwnerListeners.forEach((listener) => {
+    listener(options.datasetId);
+  });
+}
+
+/** Subscribes to public snapshot dataset ownership assignments. */
+function _onPublicSnapshotDatasetOwnerSet(
+  listener: (datasetId: Dataset.Id) => void,
+): () => void {
+  publicSnapshotOwnerListeners.add(listener);
+  return () => {
+    publicSnapshotOwnerListeners.delete(listener);
+  };
 }
 
 /** Marks a possibly mutated bare table as unsafe for every data source. */
@@ -287,8 +311,12 @@ export const DatasetDuckDbCoordinator = {
   assertWorkspaceDatasetTables: _assertWorkspaceDatasetTables,
   /** Clears public ownership before a table is dropped or replaced. */
   clearPublicSnapshotDatasetOwner: _clearPublicSnapshotDatasetOwner,
+  /** Returns whether a published snapshot currently owns the dataset table. */
+  hasActivePublicSnapshotOwner: _hasActivePublicSnapshotOwner,
   /** Returns whether any public snapshot owns the dataset table. */
   hasPublicSnapshotDatasetOwner: _hasPublicSnapshotDatasetOwner,
+  /** Returns whether the dataset table is currently marked invalid. */
+  isDatasetDuckDbTableInvalid: _isDatasetDuckDbTableInvalid,
   /** Returns whether a dataset table belongs to the given snapshot. */
   isPublicSnapshotDatasetOwner: _isPublicSnapshotDatasetOwner,
   /** Marks a possibly mutated table as unsafe for every data source. */
@@ -296,6 +324,8 @@ export const DatasetDuckDbCoordinator = {
   /** Marks a completely reloaded table as safe workspace data. */
   markDatasetDuckDbTableValidForWorkspace:
     _markDatasetDuckDbTableValidForWorkspace,
+  /** Subscribes to public snapshot dataset ownership assignments. */
+  onPublicSnapshotDatasetOwnerSet: _onPublicSnapshotDatasetOwnerSet,
   /** Runs an operation under the listed dataset coordination leases. */
   runCoordinatedDatasetDuckDbOperation: _runCoordinatedDatasetDuckDbOperation,
   /** Records which published snapshot owns a dataset table. */

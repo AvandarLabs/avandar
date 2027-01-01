@@ -203,15 +203,10 @@ describe.each(["queryable", "storage"] as const)(
   "chart snapshot failures with a warm %s tier",
   (tier) => {
     it.each(["blockedFirst", "uploadErrorFirst"] as const)(
-      "reports the derived blocker without an upload notice in %s order",
+      "reports the derived blocker and uploads nothing in %s order",
       async (order) => {
         _resetMocks(order);
         _restrictConceptDuringClaim();
-        mocks.uploadDataset.mockImplementation(async ({ datasetId }) => {
-          if (datasetId === other.dataset.id) {
-            throw new Error("storage unavailable");
-          }
-        });
         const publication = _withWarmNative(tier);
         await expect(publication).rejects.toBeInstanceOf(PublishBlockedError);
         await expect(publication).rejects.toMatchObject({
@@ -223,10 +218,7 @@ describe.each(["queryable", "storage"] as const)(
             },
           ],
         });
-        expect(mocks.uploadDataset).toHaveBeenCalledOnce();
-        expect(mocks.uploadDataset).toHaveBeenCalledWith(
-          expect.objectContaining({ datasetId: other.dataset.id }),
-        );
+        expect(mocks.uploadDataset).not.toHaveBeenCalled();
         expect(mocks.abort).toHaveBeenCalledOnce();
         expect(mocks.commit).not.toHaveBeenCalled();
         expect(mocks.notify).not.toHaveBeenCalled();

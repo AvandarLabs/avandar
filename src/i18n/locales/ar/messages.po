@@ -3539,6 +3539,15 @@ msgstr "تم حذف مجموعة البيانات بنجاح"
 msgid "decimal"
 msgstr "عشري"
 
+#: src/clients/dashboards/DashboardClient/incompleteLocationSourcesMessage.ts
+msgid "Nothing new was published because locations for some of the data this "
+"dashboard uses could not be read. Check your internet connection, then "
+"publish again. If it still fails, check the location settings for that "
+"data."
+msgstr "لم يُنشر أي شيء جديد لأنه تعذّرت قراءة مواقع بعض البيانات التي تستخدمها "
+"لوحة المعلومات هذه. تحقق من اتصالك بالإنترنت، ثم انشر مرة أخرى. وإذا "
+"استمرت المشكلة، فتحقق من إعدادات الموقع لتلك البيانات."
+
 #: src/views/DataExplorerApp/AggregationSelect.tsx
 msgid "Group by"
 msgstr "تجميع بواسطة"

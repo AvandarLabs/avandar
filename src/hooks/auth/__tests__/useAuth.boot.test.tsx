@@ -200,6 +200,38 @@ describe("useAuth boot readiness", () => {
     expect(JobSession.getSnapshot().state).toBe("ready");
   });
 
+  it("recovers unavailable initial auth when the browser comes online", async () => {
+    vi.useFakeTimers();
+    document.documentElement.dataset.avaPlatform = "desktop";
+    const { bridge } = _createDesktopBridge({
+      getAuthSession: () => {
+        return _makeSession(USER_A);
+      },
+      getJobSession: () => {
+        return _makeDesktopSnap({ userId: USER_A, generation: 1 });
+      },
+    });
+    render(
+      <PlatformProvider>
+        <AuthProbe router={_createRouter()} />
+      </PlatformProvider>,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_100);
+    });
+    expect(JobSession.getSnapshot().state).toBe("checking");
+    expect(screen.getByTestId("auth-user")).toHaveTextContent("none");
+
+    __setIpcBridgeForTests(bridge);
+    await act(async () => {
+      window.dispatchEvent(new Event("online"));
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(screen.getByTestId("auth-user")).toHaveTextContent(USER_A);
+    expect(JobSession.getSnapshot().state).toBe("ready");
+    expect(webAuthCalls).toHaveLength(0);
+  });
+
   it("avoids web auth and readiness when PlatformProvider is missing", async () => {
     vi.stubGlobal("__electrobunWebviewId", 1);
     render(<AuthProbe router={_createRouter()} />);

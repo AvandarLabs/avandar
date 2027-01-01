@@ -75,6 +75,13 @@ describe("RelationRef", () => {
     ).toBeUndefined();
   });
 
+  it("returns undefined for a private location lookup table name", () => {
+    expect(RelationRef.fromTableName(`ava_geo_${DATASET_ID}`)).toBeUndefined();
+    expect(
+      RelationRef.fromTableName(`ava_geo_${DATASET_ID.toUpperCase()}`),
+    ).toBeUndefined();
+  });
+
   it("recognizes a bare UUID as UUID-shaped, in either case", () => {
     expect(RelationRef.isUuid(DATASET_ID)).toBe(true);
     expect(RelationRef.isUuid(DATASET_ID.toUpperCase())).toBe(true);

@@ -1,8 +1,10 @@
 import { hasDefinedProps } from "@avandar/utils";
 import { useEffect, useRef, useState } from "react";
+import { isDesktop } from "$/platform/isDesktop";
 import { isDesktopHost } from "$/platform/waitForPlatform/waitForPlatform";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { usePlatformInfo } from "@/hooks/usePlatformInfo/usePlatformInfo";
@@ -15,6 +17,93 @@ import type {
 } from "@supabase/supabase-js";
 import type { AnyRouter } from "@tanstack/react-router";
 import type { RefObject } from "react";
+
+function _getTrimmedToken(value: unknown): string | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function _decodeJwtSessionId(accessToken: string): string | undefined {
+  const parts = accessToken.split(".");
+  if (parts.length !== 3 || !parts[1]) {
+    return undefined;
+  }
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const binary = globalThis.atob(padded);
+    const bytes = Uint8Array.from(binary, (char) => {
+      return char.charCodeAt(0);
+    });
+    const payload: unknown = JSON.parse(
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+    );
+    if (
+      typeof payload === "object" &&
+      payload !== null &&
+      "session_id" in payload
+    ) {
+      return _getTrimmedToken(payload.session_id);
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function _getSessionIdFromSession(
+  options: Readonly<{
+    session: SupabaseSession | undefined;
+    event: AuthChangeEvent;
+  }>,
+): string | undefined {
+  const { session, event } = options;
+  if (!session) {
+    return undefined;
+  }
+  if (typeof session.access_token === "string") {
+    const jwtSessionId = _decodeJwtSessionId(session.access_token);
+    if (jwtSessionId !== undefined) {
+      return jwtSessionId;
+    }
+  }
+  if (event === "INITIAL_SESSION" || event === "SIGNED_IN") {
+    return (
+      _getTrimmedToken(session.refresh_token) ??
+      _getTrimmedToken(session.access_token)
+    );
+  }
+  return undefined;
+}
+
+function _notifyLocationScopeAuthChange(
+  options: Readonly<{
+    event: AuthChangeEvent;
+    session: SupabaseSession | undefined;
+  }>,
+): void {
+  const userId = options.session?.user?.id as User.Id | undefined;
+  const sessionId = _getSessionIdFromSession(options);
+  if (options.event === "TOKEN_REFRESHED") {
+    const mirrorRefreshed = isDesktop();
+    LocationReadScope.onAuthChange(
+      options.event,
+      userId,
+      sessionId !== undefined
+        ? { sessionId, mirrorRefreshed }
+        : { mirrorRefreshed },
+    );
+    return;
+  }
+  if (sessionId !== undefined) {
+    LocationReadScope.onAuthChange(options.event, userId, { sessionId });
+    return;
+  }
+  LocationReadScope.onAuthChange(options.event, userId);
+}
 
 type AuthSessionOptions = {
   router: AnyRouter;
@@ -30,6 +119,10 @@ type AuthChangeEventOptions = AuthSessionOptions & {
 function _onAuthChangeEvent(options: AuthChangeEventOptions): void {
   const { event, newSession, router, pendingRedirectRef, onUserChange } =
     options;
+  // Notify LocationReadScope before any UI-only offline early return so
+  // revoked scopes and caches clear synchronously on every auth transition.
+  _notifyLocationScopeAuthChange({ event, session: newSession ?? undefined });
+
   if (event === "SIGNED_OUT") {
     JobSession.observe("SIGNED_OUT", undefined);
     if (!AuthClient.isManuallySignedOut() && !navigator.onLine) {
@@ -67,6 +160,7 @@ async function _runFencedInitialLookup(options: {
   onUserChange: (nextUser: SupabaseUser | undefined) => void;
 }): Promise<void> {
   const { lifecycleState } = options;
+  const generationBeforeLookup = LocationReadScope.getSessionGeneration();
   const result = await AuthClient.readSessionForAuth();
   if (
     lifecycleState.cancelled ||
@@ -85,6 +179,13 @@ async function _runFencedInitialLookup(options: {
   const nextUser = result.session?.user ?? undefined;
   if (nextUser !== undefined) {
     AuthClient.resetManualSignOut();
+  }
+  // A read that started before the scope moved on must not restore it.
+  if (LocationReadScope.getSessionGeneration() === generationBeforeLookup) {
+    _notifyLocationScopeAuthChange({
+      event: "INITIAL_SESSION",
+      session: result.session,
+    });
   }
   JobSession.observe("INITIAL_SESSION", nextUser?.id);
   options.onUserChange(nextUser);
@@ -130,26 +231,33 @@ function _createInitialSessionLookup(lookupState: {
   };
 }
 
-function _subscribeToAuthSession(options: AuthSessionOptions): () => void {
-  const { router, pendingRedirectRef, onUserChange } = options;
-  const lifecycleState: AuthSessionLifecycleState = {
-    cancelled: false,
-    eventSequence: 0,
-    hasPendingUnavailableBootstrap: false,
+/** Records the host platform and rechecks location access on reconnect. */
+function _attachLocationScopeHost(): () => void {
+  // A desktop page that is still loading must not be recorded as web.
+  LocationReadScope.recordPlatform(isDesktopHost() ? "desktop" : "web");
+  const onOnline = () => {
+    LocationReadScope.onReconnect();
   };
+  globalThis.window?.addEventListener("online", onOnline);
+  return () => {
+    globalThis.window?.removeEventListener("online", onOnline);
+  };
+}
 
-  const runInitialLookup = _createInitialSessionLookup({
+function _createAuthStateListener(
+  options: AuthSessionOptions & {
+    lifecycleState: AuthSessionLifecycleState;
+    runInitialLookup: () => Promise<void>;
+  },
+): Parameters<typeof AuthClient.onAuthStateChange>[0] {
+  const {
     lifecycleState,
+    runInitialLookup,
+    router,
+    pendingRedirectRef,
     onUserChange,
-  });
-
-  const detachRoot = JobSession.attachRoot({
-    onBootstrapRetry: runInitialLookup,
-  });
-
-  // Subscribe before reading so no auth event can be missed or overwritten by
-  // a slower initial session lookup.
-  const subscription = AuthClient.onAuthStateChange((event, newSession) => {
+  } = options;
+  return (event, newSession) => {
     if (lifecycleState.cancelled) {
       return;
     }
@@ -172,12 +280,45 @@ function _subscribeToAuthSession(options: AuthSessionOptions): () => void {
       pendingRedirectRef,
       onUserChange,
     });
+  };
+}
+
+function _subscribeToAuthSession(options: AuthSessionOptions): () => void {
+  const { router, pendingRedirectRef, onUserChange } = options;
+  const lifecycleState: AuthSessionLifecycleState = {
+    cancelled: false,
+    eventSequence: 0,
+    hasPendingUnavailableBootstrap: false,
+  };
+
+  const runInitialLookup = _createInitialSessionLookup({
+    lifecycleState,
+    onUserChange,
   });
+
+  const detachRoot = JobSession.attachRoot({
+    onBootstrapRetry: runInitialLookup,
+  });
+
+  const detachLocationScopeHost = _attachLocationScopeHost();
+
+  // Subscribe before reading so no auth event can be missed or overwritten by
+  // a slower initial session lookup.
+  const subscription = AuthClient.onAuthStateChange(
+    _createAuthStateListener({
+      lifecycleState,
+      runInitialLookup,
+      router,
+      pendingRedirectRef,
+      onUserChange,
+    }),
+  );
 
   void runInitialLookup();
 
   return () => {
     lifecycleState.cancelled = true;
+    detachLocationScopeHost();
     subscription.unsubscribe();
     detachRoot();
   };

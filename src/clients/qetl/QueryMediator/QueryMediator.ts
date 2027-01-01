@@ -1,4 +1,5 @@
 import { createModuleFactory } from "@avandar/modules";
+import { collectAddressChains } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/collectAddressChains";
 import { createQetlQueryRunner } from "@/clients/qetl/QueryMediator/queryRunner";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
@@ -14,6 +15,9 @@ import type {
   ConceptSpineRestriction,
 } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type {
+  CollectAddressChainsOptions,
+  CollectAddressChainsResult,
+  LocationSourcesReadListener,
   DatasetColumnSource,
   NeededColumnsByDatasetId,
   QetlRunnerOptions,
@@ -27,6 +31,12 @@ export type IQueryMediator = Module<
   {
     /** Get the necessary relation to answer the given SQL query. */
     getQueryDependencies: (rawSql: string) => Promise<Dataset.Id[]>;
+    /** Verify expanded dataset dependencies belong to the active workspace. */
+    assertQueryDependencies?: QetlRunnerOptions["assertQueryDependencies"];
+    /**
+     * Explicit verified workspace/user pair and generation for workspace runs.
+     */
+    workspaceAuthorization?: QetlRunnerOptions["workspaceAuthorization"];
     /**
      * Plan the concept relations the query names, refusing any the caller may
      * not read. Optional: a session with no ontology access supplies none.
@@ -73,6 +83,8 @@ export type IQueryMediator = Module<
         neededColumnsByDatasetId?: NeededColumnsByDatasetId;
         conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
         assertQueryRelations?: QueryRelationAssertion;
+        requireCompleteLocationSources?: boolean;
+        onLocationSourcesRead?: LocationSourcesReadListener;
         onRelationFetched?: RelationFetchedListener;
       }): Promise<QueryResult.T<RowObject>>;
       (params: {
@@ -82,9 +94,18 @@ export type IQueryMediator = Module<
         neededColumnsByDatasetId?: NeededColumnsByDatasetId;
         conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
         assertQueryRelations?: QueryRelationAssertion;
+        requireCompleteLocationSources?: boolean;
+        onLocationSourcesRead?: LocationSourcesReadListener;
         onRelationFetched?: RelationFetchedListener;
       }): Promise<Blob>;
     };
+    /**
+     * Collects authorized lookup chains and full physical, distinct, and
+     * missing address totals from a dataset's registered Parquet file.
+     */
+    collectAddressChains: (
+      options: Readonly<CollectAddressChainsOptions>,
+    ) => Promise<CollectAddressChainsResult>;
   }
 >;
 
@@ -111,6 +132,8 @@ export type IQueryMediator = Module<
  */
 export const QueryMediatorFactory = createModuleFactory("QueryMediator", {
   defaultState: {
+    assertQueryDependencies: undefined,
+    workspaceAuthorization: undefined,
     planConceptRelations: undefined,
     getDuckDbLeaseDatasetIds: undefined,
     getDuckDbLeaseConceptIds: undefined,
@@ -121,7 +144,20 @@ export const QueryMediatorFactory = createModuleFactory("QueryMediator", {
   },
   builder: (
     module: BuilderModule<StateOfModule<IQueryMediator>>,
-  ): Pick<IQueryMediator, "runQuery"> => {
-    return { runQuery: createQetlQueryRunner(module.getState()) };
+  ): Pick<IQueryMediator, "runQuery" | "collectAddressChains"> => {
+    const runnerOptions = module.getState();
+    const runQuery = createQetlQueryRunner(runnerOptions);
+    return {
+      runQuery,
+      collectAddressChains: (
+        collectOptions: Readonly<CollectAddressChainsOptions>,
+      ): Promise<CollectAddressChainsResult> => {
+        return collectAddressChains({
+          runnerOptions,
+          runQuery,
+          collectOptions,
+        });
+      },
+    };
   },
 });

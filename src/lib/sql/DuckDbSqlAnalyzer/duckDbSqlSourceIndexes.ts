@@ -3,12 +3,17 @@ import {
   getCopyRelationSourceIndexes,
 } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlCopyStatements";
 import { getDmlUsingKeywordIndexes } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlMutations";
-import { getStatementStartIndexes } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlStatements";
+import {
+  getExplainTargetIndex,
+  getStatementStartIndexes,
+  getStatementVerbIndex,
+} from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlStatements";
 import {
   getParenthesisDepths,
   isKeywordToken,
   isSymbolToken,
 } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlTokens";
+import { endsSourceList } from "@/lib/sql/DuckDbSqlAnalyzer/endsSourceList";
 import type { SqlToken } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer.types";
 
 /**
@@ -33,11 +38,32 @@ const TABLE_DECLARATION_KEYWORDS = new Set([
   "VIRTUAL",
 ]);
 
+/** Query-start-only keywords that introduce a catalog-introspection target. */
+const QUERY_START_SOURCE_KEYWORDS = new Set(["DESC", "SHOW"]);
+
+/** Keywords that unconditionally introduce a direct relation source. */
+const DIRECT_SOURCE_KEYWORDS = new Set([
+  "DESCRIBE",
+  "FROM",
+  "JOIN",
+  "PIVOT",
+  "PIVOT_LONGER",
+  "PIVOT_WIDER",
+  "SUMMARIZE",
+  "UNPIVOT",
+]);
+
 /**
- * Words that can come right before a query that starts with `SHOW`: the end of
- * the previous statement, an opening parenthesis, or `AS` and `EXPLAIN`.
+ * Catalog-introspection commands whose direct target must never be suppressed
+ * by an in-scope CTE alias (DuckDB treats names like `TABLES` or `"tables"`
+ * as catalog keywords even when a CTE shares that name).
  */
-const QUERY_START_KEYWORDS = new Set(["AS", "ANALYZE", "EXPLAIN"]);
+const CATALOG_INTROSPECTION_KEYWORDS = new Set([
+  "DESC",
+  "DESCRIBE",
+  "SHOW",
+  "SUMMARIZE",
+]);
 
 /**
  * Scalar functions whose SQL-standard syntax puts a `FROM` between their
@@ -49,27 +75,6 @@ const FROM_ARGUMENT_FUNCTIONS = new Set([
   "OVERLAY",
   "SUBSTRING",
   "TRIM",
-]);
-
-/**
- * Words that end a `FROM` list. `ON` is not one, because a comma after a join
- * condition starts the next table: `FROM a JOIN b ON true, c`. The `ON` of a
- * pivot is covered by the `PIVOT` words, and the `ON` of an upsert by
- * `_endsSourceList`.
- */
-const SOURCE_LIST_END_KEYWORDS = new Set([
-  "GROUP",
-  "HAVING",
-  "LIMIT",
-  "ORDER",
-  "PIVOT",
-  "PIVOT_LONGER",
-  "PIVOT_WIDER",
-  "QUALIFY",
-  "UNION",
-  "UNPIVOT",
-  "WHERE",
-  "WINDOW",
 ]);
 
 /**
@@ -103,20 +108,34 @@ function _getFunctionArgumentFromIndexes(
   return fromIndexes;
 }
 
+/** Returns token indexes of statements wrapped by top-level `EXPLAIN`. */
+function _getExplainTargetIndexes(tokens: readonly SqlToken[]): Set<number> {
+  return new Set(
+    getStatementStartIndexes(tokens).flatMap((statementStartIndex) => {
+      const targetIndex = getExplainTargetIndex({
+        tokens,
+        statementStartIndex,
+      });
+      return targetIndex === undefined ? [] : [targetIndex];
+    }),
+  );
+}
+
 /**
  * Returns whether the token at `index` introduces a relation.
  *
- * `TABLE` and `SHOW` are also ordinary words, so they count only where a query
- * can start.
+ * `TABLE`, `SHOW`, and `DESC` are also ordinary words or sort modifiers, so
+ * they count only where a query can start (including right after an `EXPLAIN`
+ * option list, never after an arbitrary `)` such as `ORDER BY (id + 1) DESC`).
  */
 function _isSourceKeywordIndex(
   options: Readonly<{
-    tokens: readonly SqlToken[];
+    explainTargetIndexes: ReadonlySet<number>;
     index: number;
-    sourceKeywords: ReadonlySet<string>;
+    tokens: readonly SqlToken[];
   }>,
 ): boolean {
-  const { index, sourceKeywords, tokens } = options;
+  const { explainTargetIndexes, index, tokens } = options;
   const token = tokens[index];
   const previousToken = tokens[index - 1];
   if (isKeywordToken({ token, keywords: "TABLE" })) {
@@ -125,76 +144,35 @@ function _isSourceKeywordIndex(
       keywords: TABLE_DECLARATION_KEYWORDS,
     });
   }
-  if (isKeywordToken({ token, keywords: "SHOW" })) {
+  if (isKeywordToken({ token, keywords: QUERY_START_SOURCE_KEYWORDS })) {
     return (
       previousToken === undefined ||
       isSymbolToken({ token: previousToken, value: ";" }) ||
       isSymbolToken({ token: previousToken, value: "(" }) ||
-      isKeywordToken({ token: previousToken, keywords: QUERY_START_KEYWORDS })
+      explainTargetIndexes.has(index)
     );
   }
-  return isKeywordToken({ token, keywords: sourceKeywords });
+  return isKeywordToken({ token, keywords: DIRECT_SOURCE_KEYWORDS });
 }
 
 /**
- * Returns whether the token at `index` ends the `FROM` list it sits in.
- *
- * `ON CONFLICT` ends an upsert's source list. `WHEN` ends a `MERGE`'s, and only
- * there: in any other statement it belongs to a `CASE`.
+ * Returns direct source token indexes introduced by clause keywords, together
+ * with the subset directly introduced by catalog-introspection commands.
  */
-function _endsSourceList(
-  options: Readonly<{
-    tokens: readonly SqlToken[];
-    index: number;
-    mergeStatementStartIndexes: ReadonlySet<number>;
-  }>,
-): boolean {
-  const { index, mergeStatementStartIndexes, tokens } = options;
-  const token = tokens[index];
-  if (isKeywordToken({ token, keywords: SOURCE_LIST_END_KEYWORDS })) {
-    return true;
-  }
-  if (isKeywordToken({ token, keywords: "ON" })) {
-    return isKeywordToken({ token: tokens[index + 1], keywords: "CONFLICT" });
-  }
-  if (!isKeywordToken({ token, keywords: "WHEN" })) {
-    return false;
-  }
-  const statementStartIndex = getStatementStartIndexes(tokens).findLast(
-    (startIndex) => {
-      return startIndex <= index;
-    },
-  );
-  return (
-    statementStartIndex !== undefined &&
-    mergeStatementStartIndexes.has(statementStartIndex)
-  );
-}
-
-/** Returns token indexes of sources directly introduced by clause keywords. */
-export function getDirectSourceIndexes(tokens: readonly SqlToken[]): number[] {
-  const sourceKeywords = new Set([
-    "DESCRIBE",
-    "FROM",
-    "JOIN",
-    "PIVOT",
-    "PIVOT_LONGER",
-    "PIVOT_WIDER",
-    "SUMMARIZE",
-    "UNPIVOT",
-  ]);
+export function getDirectSourceIndexes(tokens: readonly SqlToken[]): {
+  introspectionSourceIndexes: Set<number>;
+  sourceIndexes: number[];
+} {
   const copyDirectionKeywordIndexes = getCopyDirectionKeywordIndexes(tokens);
+  const explainTargetIndexes = _getExplainTargetIndexes(tokens);
   const functionArgumentFromIndexes = _getFunctionArgumentFromIndexes(tokens);
-  const directIndexes = tokens.flatMap((_token, index) => {
-    if (
-      !_isSourceKeywordIndex({ tokens, index, sourceKeywords }) ||
-      copyDirectionKeywordIndexes.has(index) ||
-      functionArgumentFromIndexes.has(index)
-    ) {
-      return [];
-    }
+  const introspectionSourceIndexes = new Set<number>();
+  const directIndexes = tokens.flatMap((token, index) => {
     const sourceIndex = index + 1;
     if (
+      !_isSourceKeywordIndex({ explainTargetIndexes, index, tokens }) ||
+      copyDirectionKeywordIndexes.has(index) ||
+      functionArgumentFromIndexes.has(index) ||
       isKeywordToken({
         token: tokens[sourceIndex],
         keywords: new Set(["SELECT", "FROM"]),
@@ -202,28 +180,45 @@ export function getDirectSourceIndexes(tokens: readonly SqlToken[]): number[] {
     ) {
       return [];
     }
+    if (isKeywordToken({ token, keywords: CATALOG_INTROSPECTION_KEYWORDS })) {
+      introspectionSourceIndexes.add(sourceIndex);
+    }
     return [sourceIndex];
   });
-  return [
-    ...directIndexes,
-    ...getDmlUsingKeywordIndexes(tokens).map((index) => {
-      return index + 1;
-    }),
-    ...getCopyRelationSourceIndexes(tokens),
-  ];
+  return {
+    introspectionSourceIndexes,
+    sourceIndexes: [
+      ...directIndexes,
+      ...getDmlUsingKeywordIndexes(tokens).map((index) => {
+        return index + 1;
+      }),
+      ...getCopyRelationSourceIndexes(tokens),
+    ],
+  };
 }
 
-/** Returns token indexes of sources introduced after commas in FROM lists. */
-export function getCommaSourceIndexes(tokens: readonly SqlToken[]): number[] {
-  const activeFromDepths = new Set<number>();
-  const depths = getParenthesisDepths(tokens);
-  const functionArgumentFromIndexes = _getFunctionArgumentFromIndexes(tokens);
-  const mergeStatementStartIndexes = new Set(
-    getStatementStartIndexes(tokens).filter((startIndex) => {
-      return isKeywordToken({ token: tokens[startIndex], keywords: "MERGE" });
+function _getStatementStartIndexesByVerb(
+  options: Readonly<{
+    tokens: readonly SqlToken[];
+    statementStartIndexes: readonly number[];
+    verb: string;
+  }>,
+): Set<number> {
+  const { statementStartIndexes, tokens, verb } = options;
+  return new Set(
+    statementStartIndexes.filter((statementStartIndex) => {
+      const verbIndex = getStatementVerbIndex({ tokens, statementStartIndex });
+      return (
+        verbIndex !== undefined &&
+        isKeywordToken({ token: tokens[verbIndex], keywords: verb })
+      );
     }),
   );
-  const sourceClauseIndexes = new Set([
+}
+
+function _getSourceClauseIndexes(tokens: readonly SqlToken[]): Set<number> {
+  const functionArgumentFromIndexes = _getFunctionArgumentFromIndexes(tokens);
+  return new Set([
     ...tokens.flatMap((token, index) => {
       return isKeywordToken({ token, keywords: "FROM" }) &&
         !functionArgumentFromIndexes.has(index)
@@ -232,13 +227,40 @@ export function getCommaSourceIndexes(tokens: readonly SqlToken[]): number[] {
     }),
     ...getDmlUsingKeywordIndexes(tokens),
   ]);
+}
+
+/** Returns token indexes of sources introduced after commas in FROM lists. */
+export function getCommaSourceIndexes(tokens: readonly SqlToken[]): number[] {
+  const activeFromDepths = new Set<number>();
+  const depths = getParenthesisDepths(tokens);
+  const statementStartIndexes = getStatementStartIndexes(tokens);
+  const insertStatementStartIndexes = _getStatementStartIndexesByVerb({
+    tokens,
+    statementStartIndexes,
+    verb: "INSERT",
+  });
+  const mergeStatementStartIndexes = _getStatementStartIndexesByVerb({
+    tokens,
+    statementStartIndexes,
+    verb: "MERGE",
+  });
+  const sourceClauseIndexes = _getSourceClauseIndexes(tokens);
   return tokens.flatMap((token, index) => {
     const depth = depths[index] ?? 0;
     if (sourceClauseIndexes.has(index)) {
       activeFromDepths.add(depth);
       return [];
     }
-    if (_endsSourceList({ tokens, index, mergeStatementStartIndexes })) {
+    if (
+      endsSourceList({
+        depth,
+        index,
+        insertStatementStartIndexes,
+        mergeStatementStartIndexes,
+        statementStartIndexes,
+        tokens,
+      })
+    ) {
       activeFromDepths.delete(depth);
       return [];
     }

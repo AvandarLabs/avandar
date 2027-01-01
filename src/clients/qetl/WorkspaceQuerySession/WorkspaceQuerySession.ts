@@ -1,22 +1,18 @@
 import { createModule } from "@avandar/modules";
-import { prop, where } from "@avandar/utils";
-import { makePrincipalKeyFromWorkspaceSession } from "$/models/relations/RelationCacheKey/RelationCacheKey";
-import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
-import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
-import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
-import { ConceptClient } from "@/clients/ontology/ConceptClient";
+import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform";
 import { assertWorkspaceMembership } from "@/clients/qetl/assertWorkspaceMembership/assertWorkspaceMembership";
+import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { assertWorkspaceRelations } from "@/clients/qetl/assertWorkspaceRelations/assertWorkspaceRelations";
-import { getConceptRelationPlansFromSql } from "@/clients/qetl/QueryMediator/conceptRelation/getConceptRelationPlansFromSql/getConceptRelationPlansFromSql";
-import { QueryMediatorFactory } from "@/clients/qetl/QueryMediator/QueryMediator";
-import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
-import { AvaQueryClient } from "@/config/AvaQueryClient";
-import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
+import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
+import {
+  LocationReadScope,
+  LocationReadScopeError,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { createWorkspaceQetlClientCache } from "@/clients/qetl/WorkspaceQuerySession/createWorkspaceQetlClientCache";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
-import type { UserId } from "$/models/User/User.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { Platform } from "$/platform/types/Platform.types";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 import type {
   QueryRelationAssertion,
@@ -24,9 +20,13 @@ import type {
 } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator";
 import type {
+  CollectAddressChainsOptions,
+  CollectAddressChainsResult,
+  LocationSourcesReadListener,
   NeededColumnsByDatasetId,
   RelationFetchedListener,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
+import type { WorkspaceQetlClientOptions } from "@/clients/qetl/WorkspaceQuerySession/createWorkspaceQetlClientCache";
 import type { Module } from "@avandar/modules";
 import type { EmptyObject } from "@avandar/utils";
 
@@ -46,6 +46,8 @@ export type IWorkspaceQetlClient = Module<
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
           assertQueryRelations?: QueryRelationAssertion;
           derivedDatasetId?: Dataset.Id;
+          requireCompleteLocationSources?: boolean;
+          onLocationSourcesRead?: LocationSourcesReadListener;
           onRelationFetched?: RelationFetchedListener;
         }>,
       ): Promise<QueryResult.T<RowObject>>;
@@ -59,151 +61,23 @@ export type IWorkspaceQetlClient = Module<
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
           assertQueryRelations?: QueryRelationAssertion;
           derivedDatasetId?: Dataset.Id;
+          requireCompleteLocationSources?: boolean;
+          onLocationSourcesRead?: LocationSourcesReadListener;
           onRelationFetched?: RelationFetchedListener;
         }>,
       ): Promise<Blob>;
     };
+    /**
+     * Authorizes workspace membership and per-dataset access, then collects
+     * lookup chains and full address totals for the dataset.
+     */
+    collectAddressChains: (
+      params: Readonly<
+        CollectAddressChainsOptions & { workspaceId: Workspace.Id }
+      >,
+    ) => Promise<CollectAddressChainsResult>;
   }
 >;
-
-type WorkspaceQetlClientOptions = {
-  userId: UserId;
-  workspaceId: Workspace.Id;
-};
-
-async function _getAllWorkspaceDatasetIds(
-  workspaceId: Workspace.Id,
-): Promise<Dataset.Id[]> {
-  return (
-    await DatasetClient.withCache(AvaQueryClient)
-      .withEnsureQueryData()
-      .getAll(where("workspace_id", "eq", workspaceId))
-  ).map(prop("id"));
-}
-
-/**
- * Concept IDs the workspace authorizes for query planning and guarded leases.
- * `_createWorkspaceQetlClient` uses them to authorize direct concept reads and
- * coordinate spines needed by nested virtual queries.
- */
-async function _getAllWorkspaceConceptIds(
-  workspaceId: Workspace.Id,
-): Promise<Concept.Id[]> {
-  return (
-    await ConceptClient.withCache(AvaQueryClient)
-      .withEnsureQueryData()
-      .getAll(where("workspace_id", "eq", workspaceId))
-  ).map(prop("id"));
-}
-
-async function _prepareWorkspaceDatasets(
-  options: Readonly<{
-    datasetIds: readonly Dataset.Id[];
-    datasetDuckDbLease: Parameters<
-      typeof DuckDbClient.dropTableViewAndFile
-    >[0]["datasetDuckDbLease"];
-  }>,
-): Promise<void> {
-  const publicOwnedDatasetIds = options.datasetIds.filter(
-    DatasetDuckDbCoordinator.hasPublicSnapshotDatasetOwner,
-  );
-  await Promise.all(
-    publicOwnedDatasetIds.map(async (datasetId) => {
-      await DuckDbClient.dropTableViewAndFile({
-        tableOrViewName: datasetId,
-        datasetDuckDbLease: options.datasetDuckDbLease,
-      });
-    }),
-  );
-}
-
-async function _getWorkspaceDuckDbLeaseConceptIds({
-  workspaceId,
-  queryDependencies,
-}: Readonly<{
-  workspaceId: Workspace.Id;
-  queryDependencies: readonly Dataset.Id[];
-}>): Promise<Concept.Id[]> {
-  const datasets = await DatasetClient.withCache(AvaQueryClient)
-    .withEnsureQueryData()
-    .getAll(where("workspace_id", "eq", workspaceId));
-  return datasets.some((dataset) => {
-    return (
-      dataset.sourceType === "virtual" && queryDependencies.includes(dataset.id)
-    );
-  })
-    ? await _getAllWorkspaceConceptIds(workspaceId)
-    : [];
-}
-
-function _createWorkspaceQetlClient(
-  options: Readonly<WorkspaceQetlClientOptions>,
-): IQueryMediator {
-  const getAllDatasetIds = async (): Promise<Dataset.Id[]> => {
-    return await _getAllWorkspaceDatasetIds(options.workspaceId);
-  };
-  return QueryMediatorFactory.create("QueryMediator", {
-    state: {
-      // The per-relation half of authorization. Membership is checked once per
-      // `runQuery` above; this checks what the statement actually named, and
-      // refuses rather than silently dropping a reference the workspace does
-      // not own.
-      getQueryDependencies: async (rawSql) => {
-        return await assertWorkspaceRelations({
-          workspaceId: options.workspaceId,
-          referencedDatasetIds:
-            DuckDbSqlAnalyzer.getReadDatasetIdsFromSql(rawSql),
-        });
-      },
-      planConceptRelations: async ({ rawSql, conceptSpineRestrictions }) => {
-        return await getConceptRelationPlansFromSql({
-          rawSql,
-          conceptSpineRestrictions,
-          allowlist: {
-            getAllowedConceptIds: async () => {
-              return await _getAllWorkspaceConceptIds(options.workspaceId);
-            },
-            getAllowedDatasetIds: getAllDatasetIds,
-          },
-        });
-      },
-      getDuckDbLeaseDatasetIds: getAllDatasetIds,
-      getDuckDbLeaseConceptIds: async (queryDependencies) => {
-        return await _getWorkspaceDuckDbLeaseConceptIds({
-          workspaceId: options.workspaceId,
-          queryDependencies,
-        });
-      },
-      // The workspace tier, scoped to this workspace and this user. A public
-      // session holds `LocalPublicDatasetRelationCache` instead, so neither can
-      // reach the other's entries by construction rather than by a predicate.
-      relationCache: DexieRelationCache,
-      principalKey: makePrincipalKeyFromWorkspaceSession({
-        workspaceId: options.workspaceId,
-        userId: options.userId,
-      }),
-      prepareDuckDbDatasets: _prepareWorkspaceDatasets,
-    },
-  });
-}
-
-function _createGetWorkspaceQetlClient(): (
-  options: Readonly<WorkspaceQetlClientOptions>,
-) => Promise<IQueryMediator> {
-  const clientCache: Record<`${Workspace.Id}_${UserId}`, IQueryMediator> = {};
-  return async (
-    options: Readonly<WorkspaceQetlClientOptions>,
-  ): Promise<IQueryMediator> => {
-    const cacheKey = `${options.workspaceId}_${options.userId}` as const;
-    const cachedClient = clientCache[cacheKey];
-    if (cachedClient) {
-      return cachedClient;
-    }
-    const client = _createWorkspaceQetlClient(options);
-    clientCache[cacheKey] = client;
-    return client;
-  };
-}
 
 type RunQueryOptions = {
   rawSql: string;
@@ -214,60 +88,226 @@ type RunQueryOptions = {
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
   assertQueryRelations?: QueryRelationAssertion;
   derivedDatasetId?: Dataset.Id;
+  requireCompleteLocationSources?: boolean;
+  onLocationSourcesRead?: LocationSourcesReadListener;
   onRelationFetched?: RelationFetchedListener;
 };
+
+type WorkspaceCollectAddressChainsParams = CollectAddressChainsOptions & {
+  workspaceId: Workspace.Id;
+};
+
+type PostRelationScopeCheckOptions = Readonly<{
+  auth: WorkspaceQetlClientOptions;
+  datasetId: Dataset.Id;
+  datasetEpochBefore: number;
+  platform: Platform;
+  workspaceAuthRevocationEpochBefore: number;
+}>;
+
+type ClientCacheGetter = (
+  clientOptions: Readonly<WorkspaceQetlClientOptions>,
+) => Promise<IQueryMediator>;
+
+function _assertPlatformBoundaryUnchanged(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    generationBefore: number;
+    signOutSequenceBefore: number;
+    workspaceEpochBefore: number;
+  }>,
+): void {
+  if (
+    LocationReadScope.getSignOutSequence() !== options.signOutSequenceBefore
+  ) {
+    throw new WorkspaceMembershipDeniedError({
+      code: "not-authenticated",
+      workspaceId: options.workspaceId,
+    });
+  }
+  if (LocationReadScope.getSessionGeneration() !== options.generationBefore) {
+    throw new LocationReadScopeError("session-generation-mismatch");
+  }
+  if (
+    LocationReadScope.getWorkspaceEpoch(options.workspaceId) !==
+    options.workspaceEpochBefore
+  ) {
+    throw new LocationReadScopeError("workspace-epoch-mismatch");
+  }
+}
+
+async function _authorizeWorkspaceSessionEntry(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    generationBefore: number;
+    signOutSequenceBefore: number;
+    workspaceEpochBefore: number;
+  }>,
+): Promise<WorkspaceQetlClientOptions> {
+  const {
+    workspaceId,
+    generationBefore,
+    signOutSequenceBefore,
+    workspaceEpochBefore,
+  } = options;
+  // The assertion owns the session read and hands back the principal it
+  // verified, so a query costs one session read rather than two.
+  const userId = await assertWorkspaceMembership({ workspaceId });
+  try {
+    const { sessionGeneration, workspaceEpoch } =
+      LocationReadScope.verifyWorkspaceSessionEntry({
+        workspaceId,
+        userId,
+        generationBefore,
+        signOutSequenceBefore,
+        workspaceEpochBefore,
+      });
+    return { workspaceId, userId, sessionGeneration, workspaceEpoch };
+  } catch (error) {
+    if (
+      error instanceof LocationReadScopeError &&
+      error.code === "not-authenticated"
+    ) {
+      throw new WorkspaceMembershipDeniedError({
+        code: "not-authenticated",
+        workspaceId,
+      });
+    }
+    throw error;
+  }
+}
+
+function _assertPostRelationScopeCurrent(
+  options: PostRelationScopeCheckOptions,
+): void {
+  const { auth, datasetId, datasetEpochBefore, platform } = options;
+  if (LocationReadScope.isSignedOut()) {
+    throw new LocationReadScopeError("not-authenticated");
+  }
+  const currentUserId = LocationReadScope.getAuthenticatedUserId();
+  if (currentUserId !== undefined && currentUserId !== auth.userId) {
+    throw new LocationReadScopeError("owner-mismatch");
+  }
+  if (LocationReadScope.getSessionGeneration() !== auth.sessionGeneration) {
+    throw new LocationReadScopeError("session-generation-mismatch");
+  }
+  if (
+    LocationReadScope.getWorkspaceEpoch(auth.workspaceId) !==
+      auth.workspaceEpoch ||
+    LocationReadScope.getWorkspaceAuthRevocationEpoch() !==
+      options.workspaceAuthRevocationEpochBefore
+  ) {
+    throw new LocationReadScopeError("workspace-epoch-mismatch");
+  }
+  if (LocationReadScope.getDatasetEpoch(datasetId) !== datasetEpochBefore) {
+    throw new LocationReadScopeError("dataset-epoch-mismatch");
+  }
+  if (LocationReadScope.getCurrentPlatform() !== platform) {
+    throw new LocationReadScopeError("platform-mismatch");
+  }
+}
+
+async function _authorizeCollectAddressChainsEntry(
+  options: Readonly<{ workspaceId: Workspace.Id; datasetId: Dataset.Id }>,
+): Promise<WorkspaceQetlClientOptions> {
+  const { workspaceId, datasetId } = options;
+  const generationBefore = LocationReadScope.getSessionGeneration();
+  const signOutSequenceBefore = LocationReadScope.getSignOutSequence();
+  const workspaceEpochBefore = LocationReadScope.getWorkspaceEpoch(workspaceId);
+  const platform = await waitForPlatform();
+  _assertPlatformBoundaryUnchanged({
+    workspaceId,
+    generationBefore,
+    signOutSequenceBefore,
+    workspaceEpochBefore,
+  });
+  LocationReadScope.recordPlatform(platform);
+
+  const auth = await _authorizeWorkspaceSessionEntry({
+    workspaceId,
+    generationBefore,
+    signOutSequenceBefore,
+    workspaceEpochBefore,
+  });
+  const datasetEpochBefore = LocationReadScope.getDatasetEpoch(datasetId);
+  const workspaceAuthRevocationEpochBefore =
+    LocationReadScope.getWorkspaceAuthRevocationEpoch();
+  const authorizedDatasetIds = await assertWorkspaceRelations({
+    workspaceId,
+    referencedDatasetIds: [datasetId],
+  });
+  if (!authorizedDatasetIds.includes(datasetId)) {
+    LocationReadScope.revoke(datasetId);
+    throw new WorkspaceRelationsDeniedError({
+      workspaceId,
+      deniedDatasetIds: [datasetId],
+    });
+  }
+  _assertPostRelationScopeCurrent({
+    auth,
+    datasetId,
+    datasetEpochBefore,
+    platform,
+    workspaceAuthRevocationEpochBefore,
+  });
+  return auth;
+}
+
+async function _runAuthorizedWorkspaceQuery<
+  RowObject extends UnknownRow = UnknownRow,
+>(
+  options: Readonly<{
+    getClient: ClientCacheGetter;
+    params: Readonly<RunQueryOptions>;
+  }>,
+): Promise<QueryResult.T<RowObject> | Blob> {
+  const { workspaceId, returnType = "js", ...queryParams } = options.params;
+  const auth = await _authorizeWorkspaceSessionEntry({
+    workspaceId,
+    generationBefore: LocationReadScope.getSessionGeneration(),
+    signOutSequenceBefore: LocationReadScope.getSignOutSequence(),
+    workspaceEpochBefore: LocationReadScope.getWorkspaceEpoch(workspaceId),
+  });
+  const client = await options.getClient(auth);
+  return returnType === "parquet"
+    ? await client.runQuery({ ...queryParams, returnType: "parquet" })
+    : await client.runQuery<RowObject>({ ...queryParams, returnType: "js" });
+}
+
+async function _collectAuthorizedWorkspaceAddressChains(
+  options: Readonly<{
+    getClient: ClientCacheGetter;
+    params: Readonly<WorkspaceCollectAddressChainsParams>;
+  }>,
+): Promise<CollectAddressChainsResult> {
+  const { workspaceId, ...collectOptions } = options.params;
+  const auth = await _authorizeCollectAddressChainsEntry({
+    workspaceId,
+    datasetId: collectOptions.datasetId,
+  });
+  const client = await options.getClient(auth);
+  return await client.collectAddressChains(collectOptions);
+}
 
 /** Runs QETL queries against datasets belonging to the active workspace. */
 export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
   builder: () => {
-    const getClient = _createGetWorkspaceQetlClient();
-
+    const getClient = createWorkspaceQetlClientCache();
     return {
-      runQuery: async <RowObject extends UnknownRow = UnknownRow>({
-        rawSql,
-        workspaceId,
-        returnType = "js",
-        signal,
-        neededColumnsByDatasetId,
-        conceptSpineRestrictions,
-        assertQueryRelations,
-        derivedDatasetId,
-        onRelationFetched,
-      }: Readonly<RunQueryOptions>): Promise<
-        QueryResult.T<RowObject> | Blob
-      > => {
-        // The assertion owns the session read and hands back the principal it
-        // verified, so a query costs one session read rather than two. That
-        // read is a keychain IPC round trip on desktop, and column summaries
-        // issue several queries per column.
-        const userId = await assertWorkspaceMembership({ workspaceId });
-
-        const client = await getClient({ workspaceId, userId });
-
-        if (returnType === "parquet") {
-          return await client.runQuery({
-            rawSql,
-            returnType: "parquet",
-            signal,
-            neededColumnsByDatasetId,
-            conceptSpineRestrictions,
-            ...(assertQueryRelations
-              ? { assertQueryRelations, derivedDatasetId }
-              : {}),
-            onRelationFetched,
-          });
-        }
-
-        return await client.runQuery<RowObject>({
-          rawSql,
-          returnType: "js",
-          signal,
-          neededColumnsByDatasetId,
-          conceptSpineRestrictions,
-          ...(assertQueryRelations
-            ? { assertQueryRelations, derivedDatasetId }
-            : {}),
-          onRelationFetched,
+      runQuery: async <RowObject extends UnknownRow = UnknownRow>(
+        params: Readonly<RunQueryOptions>,
+      ): Promise<QueryResult.T<RowObject> | Blob> => {
+        return await _runAuthorizedWorkspaceQuery<RowObject>({
+          getClient,
+          params,
+        });
+      },
+      collectAddressChains: async (
+        params: Readonly<WorkspaceCollectAddressChainsParams>,
+      ): Promise<CollectAddressChainsResult> => {
+        return await _collectAuthorizedWorkspaceAddressChains({
+          getClient,
+          params,
         });
       },
     };
