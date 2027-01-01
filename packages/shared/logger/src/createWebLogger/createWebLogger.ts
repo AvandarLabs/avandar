@@ -76,7 +76,7 @@ function _getCallerFromConfig(callerName: string | undefined): LogCaller {
     return { fnName: callerName, location: "" };
   }
   const stack = _getFunctionsFromLoggerStack(new Error().stack ?? "");
-  return stack[0]!;
+  return stack[0] ?? { fnName: "Unknown caller" };
 }
 
 type EmitStyledConsoleMessageOptions = {
