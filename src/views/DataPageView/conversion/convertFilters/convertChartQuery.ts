@@ -53,11 +53,25 @@ function _hasUniqueSavedColumns(
   saved: IdColumns["registry"]["columns"],
 ): boolean {
   return (
-    saved.every(({ id, name }) => Boolean(id.length && name.length)) &&
+    saved.every(({ id, name }) => {
+      return Boolean(id.length && name.length);
+    }) &&
     new Set(saved.map(prop("id"))).size === saved.length &&
-    new Set(saved.map(({ name }) => name.toLowerCase())).size === saved.length
+    new Set(
+      saved.map(({ name }) => {
+        return name.toLowerCase();
+      }),
+    ).size === saved.length
   );
 }
+
+type UpdateRegistryOptions = {
+  settings: Record<string, unknown>;
+  block: DataPageDocument.GadgetBlock;
+  originalSql: string;
+  sql: string;
+  changes: ConversionChange[];
+};
 
 function _updateRegistry({
   settings,
@@ -65,13 +79,7 @@ function _updateRegistry({
   originalSql,
   sql,
   changes,
-}: Readonly<{
-  settings: Record<string, unknown>;
-  block: DataPageDocument.GadgetBlock;
-  originalSql: string;
-  sql: string;
-  changes: ConversionChange[];
-}>): void {
+}: Readonly<UpdateRegistryOptions>): void {
   const { columns } = settings;
   if (
     !isPlainObject(columns) ||
@@ -133,7 +141,7 @@ export function getFixedQuery({
     block,
     originalSql: query.sql,
     sql,
-      changes,
+    changes,
   });
   const values = fixed.map(describeLegacyFilter).join(", ");
   const name = block.name ? `${block.name} (${values})` : values;

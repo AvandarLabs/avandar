@@ -143,7 +143,11 @@ function _convertLeafGadget({
   changes: ConversionChange[];
   options: Readonly<ConvertBlocksOptions>;
 }>): DataPageDocument.Block[] {
-  const converted = convertGadgetBlock({ block, getId, fields: options.fields });
+  const converted = convertGadgetBlock({
+    block,
+    getId,
+    fields: options.fields,
+  });
   changes.push(...converted.changes);
   // Filters must not reach a chart whose saved query was removed.
   const queryRemoved = converted.changes.some(({ kind }) => {

@@ -1,4 +1,4 @@
-import { isPlainObject, traverse } from "@avandar/utils";
+import { isPlainObject, propEq, traverse } from "@avandar/utils";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { ChartGadgetDescriptor } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import { collectDataVizNodes } from "@/clients/dataPages/findDataPageTile/findDataPageTile";
@@ -147,6 +147,60 @@ function _inLegacyReadingOrder(config: unknown): unknown {
   return { root, content, zones };
 }
 
+function _getEmptiedChartIds({
+  charts,
+  changes,
+}: Readonly<{
+  charts: readonly DataPageDocument.GadgetBlock[];
+  changes: readonly ConversionChange[];
+}>): Set<string> {
+  const reportedEmpty = new Set(
+    changes.flatMap(({ blockId, kind }) => {
+      return kind === "chart_query_removed" && blockId ? [blockId] : [];
+    }),
+  );
+  return new Set(
+    charts.flatMap(({ id, settings }) => {
+      return reportedEmpty.has(id) &&
+        ChartGadgetDescriptor.open(settings)?.isReady === false
+        ? [id]
+        : [];
+    }),
+  );
+}
+
+function _suppressEmptiedCharts({
+  oldNodes,
+  mappings,
+  emptiedChartIds,
+  suppressed,
+}: Readonly<{
+  oldNodes: readonly DataVizNode[];
+  mappings: ReturnType<typeof _mapOldChartIds>;
+  emptiedChartIds: ReadonlySet<string>;
+  suppressed: ReadonlySet<object>;
+}>): Set<object> {
+  const filterSuppressed = new Set(suppressed);
+  oldNodes.forEach(({ props }, index) => {
+    const id = mappings[index]?.id;
+    if (id !== undefined && emptiedChartIds.has(id)) {
+      filterSuppressed.add(props);
+    }
+  });
+  return filterSuppressed;
+}
+
+function _readLegacyNodes(config: unknown) {
+  const orderedConfig = _inLegacyReadingOrder(config);
+  const oldNodes = collectDataVizNodes(orderedConfig);
+  const upgraded = upgradeStoredConfig(config);
+  const upgradedNodes =
+    upgraded.status === "ready"
+      ? collectDataVizNodes(_inLegacyReadingOrder(upgraded.page))
+      : oldNodes;
+  return { orderedConfig, oldNodes, upgradedNodes };
+}
+
 /** Reports unexplained differences from the legacy readers. */
 export function compareWithOldReaders(
   options: Readonly<{
@@ -159,61 +213,28 @@ export function compareWithOldReaders(
   const { config, document, changes } = options;
   const { visible, suppressed } = _getVisibility({ config, changes });
   const gadgets = DataPageDocument.getGadgetBlocks(document);
-  const charts = gadgets.filter((block) => {
-    return block.kind === "chart";
-  });
-  const maps = gadgets.filter((block) => {
-    return block.kind === "map";
-  });
-  const orderedConfig = _inLegacyReadingOrder(config);
-  const oldNodes = collectDataVizNodes(orderedConfig);
-  const upgraded = upgradeStoredConfig(config);
-  const upgradedNodes =
-    upgraded.status === "ready"
-      ? collectDataVizNodes(_inLegacyReadingOrder(upgraded.page))
-      : oldNodes;
+  const charts = gadgets.filter(propEq("kind", "chart"));
+  const maps = gadgets.filter(propEq("kind", "map"));
+  const { orderedConfig, oldNodes, upgradedNodes } = _readLegacyNodes(config);
   const chartIds = _getConvertedIds({ visible, changes, type: "DataViz" });
   const mappings = _mapOldChartIds({ oldNodes, chartIds });
   const mapIds = _getConvertedIds({ visible, changes, type: "Map" });
-  const reportedEmpty = new Set(
-    changes.flatMap(({ blockId, kind }) => {
-      return kind === "chart_query_removed" && blockId ? [blockId] : [];
-    }),
-  );
-  const emptiedChartIds = new Set(
-    charts.flatMap(({ id, settings }) => {
-      return reportedEmpty.has(id) &&
-        ChartGadgetDescriptor.open(settings)?.isReady === false
-        ? [id]
-        : [];
-    }),
-  );
-  const filterSuppressed = new Set(suppressed);
-  oldNodes.forEach(({ props }, index) => {
-    const id = mappings[index]?.id;
-    if (id !== undefined && emptiedChartIds.has(id)) {
-      filterSuppressed.add(props);
-    }
-  });
+  const emptiedChartIds = _getEmptiedChartIds({ charts, changes });
+  const chartComparison = { mappings, oldNodes, upgradedNodes, charts };
   return [
-    ...compareChartReaders({
-      mappings,
-      oldNodes,
-      upgradedNodes,
-      charts,
-      emptiedChartIds,
-      suppressed,
-    }),
+    ...compareChartReaders({ ...chartComparison, emptiedChartIds, suppressed }),
     ...compareMapReaders({ config, visible, suppressed, maps, mapIds }),
     ...compareFilterReaders({
       ...options,
       config: orderedConfig,
-      charts,
+      ...chartComparison,
       gadgets,
-      mappings,
-      oldNodes,
-      upgradedNodes,
-      suppressed: filterSuppressed,
+      suppressed: _suppressEmptiedCharts({
+        oldNodes,
+        mappings,
+        emptiedChartIds,
+        suppressed,
+      }),
     }),
   ];
 }

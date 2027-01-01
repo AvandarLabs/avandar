@@ -187,24 +187,44 @@ describe("convertFilters", () => {
   });
 
   it.for([
-    { mode: "select_single", defaultValue: " Kern", expected: /leading and trailing spaces/ },
+    {
+      mode: "select_single",
+      defaultValue: " Kern",
+      expected: /leading and trailing spaces/,
+    },
     { mode: "select_multi", defaultValue: '[""]', expected: /blank starting/ },
-    { mode: "select_multi", defaultValue: '["","Kern"]', expected: /blank starting/ },
+    {
+      mode: "select_multi",
+      defaultValue: '["","Kern"]',
+      expected: /blank starting/,
+    },
     { mode: "select_single", defaultValue: "   ", expected: undefined },
   ] as const)(
     "reports known changes to select defaults for $defaultValue",
     ({ mode, defaultValue, expected }) => {
-      const page = _convert({ filterBlocks: [_filter({ mode, defaultValue })] });
+      const page = _convert({
+        filterBlocks: [_filter({ mode, defaultValue })],
+      });
       const own = _convert({
         filterBlocks: [],
         charts: [_chart({ localFilters: [_own({ mode, defaultValue })] })],
       });
-      for (const { changes } of [page, own]) {
-        const notices = changes.filter(({kind}) => kind === "filter_text_pattern");
-        expect(notices).toEqual(expected
-          ? [{ blockId: "c", kind: "filter_text_pattern", detail: expect.stringMatching(expected) }]
-          : []);
-      }
+      [page, own].forEach(({ changes }) => {
+        const notices = changes.filter(({ kind }) => {
+          return kind === "filter_text_pattern";
+        });
+        expect(notices).toEqual(
+          expected
+            ? [
+                {
+                  blockId: "c",
+                  kind: "filter_text_pattern",
+                  detail: expect.stringMatching(expected),
+                },
+              ]
+            : [],
+        );
+      });
     },
   );
 

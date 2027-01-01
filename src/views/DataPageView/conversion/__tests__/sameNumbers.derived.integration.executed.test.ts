@@ -4,7 +4,11 @@ import { assert, expect } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { applyDataPageFiltersToSql } from "@/views/DataPagesApp/DataPageFilterStateManager/applyDataPageFiltersToSql/applyDataPageFiltersToSql";
 import { convertAvaPageConfig } from "../convertAvaPageConfig";
-import { makeChart, makeConfig, makeFilter } from "../fixtures/makeAvaPageConfigs";
+import {
+  makeChart,
+  makeConfig,
+  makeFilter,
+} from "../fixtures/makeAvaPageConfigs";
 import {
   A,
   B,
@@ -56,23 +60,25 @@ const SHAPES = [
   },
 ];
 
-async function _readChart({
-  connection,
-  sql,
-  columnName,
-  start,
-  bound,
-}: Readonly<{
+type ReadChartOptions = {
   connection: DuckDBConnection;
   sql: string;
   columnName: string;
   start: string | undefined;
   bound: boolean;
-}>) {
+};
+
+async function _makeFilteredConfig({
+  connection,
+  sql,
+  columnName,
+  start,
+  bound,
+}: Readonly<ReadChartOptions>) {
   const schema = bound
     ? await discoverChartBindings({ connection, sql })
     : undefined;
-  const config = makeConfig({
+  return makeConfig({
     version: 5,
     content: [
       makeChart({
@@ -85,16 +91,36 @@ async function _readChart({
       makeFilter({ columnName, defaultValue: start }),
     ],
   });
+}
+
+async function _readChart({
+  connection,
+  sql,
+  columnName,
+  start,
+  bound,
+}: Readonly<ReadChartOptions>) {
+  const config = await _makeFilteredConfig({
+    connection,
+    sql,
+    columnName,
+    start,
+    bound,
+  });
   const result = convertAvaPageConfig({ config, name: "Page", fields: FIELDS });
   assert(result.status === "converted");
   const { document, changes } = result;
   const [block] = DataPageDocument.getGadgetBlocks(document);
   assert(block);
   const settings = block.settings as ChartGadgetSettings;
-  const resultColumns = (await discoverResultColumns({
-    connection,
-    sql: settings.query.sql,
-  })).map(({ name }) => name);
+  const resultColumns = (
+    await discoverResultColumns({
+      connection,
+      sql: settings.query.sql,
+    })
+  ).map(({ name }) => {
+    return name;
+  });
   const filtered = readFilteredChart({
     block,
     filters: document.filters,
@@ -105,67 +131,104 @@ async function _readChart({
     savedSql: settings.query.sql,
     name: block.name,
     changes,
-    targets: document.filters.flatMap(({ targets }) => targets),
+    targets: document.filters.flatMap(({ targets }) => {
+      return targets;
+    }),
     rows: await rows({ connection, sql: filtered.sql }),
   };
 }
 
-it.for(SHAPES)("converts $name independently of the relation alias", async (shape, { connection }) => {
-  await seed(connection);
-  const unaliased = shape.sql.replaceAll(/ @(?:inner|outer)/g, "");
-  const aliased = shape.sql.replace("@inner", "as inner_chart").replace("@outer", "as outer_chart");
-  const defaultValue = shape.field ? "Kern" : "KERN";
-  for (const bound of [false, true]) {
-    for (const start of [undefined, defaultValue]) {
-      const options = { connection, columnName: shape.columnName, start, bound };
-      const oldSql = applyDataPageFiltersToSql({
-        sql: unaliased,
-        filters: [{
-          filterId: "county",
-          label: "County",
+it.for(SHAPES)(
+  "converts $name independently of the relation alias",
+  async (shape, { connection }) => {
+    await seed(connection);
+    const unaliased = shape.sql.replaceAll(/ @(?:inner|outer)/g, "");
+    const aliased = shape.sql
+      .replace("@inner", "as inner_chart")
+      .replace("@outer", "as outer_chart");
+    const defaultValue = shape.field ? "Kern" : "KERN";
+    for (const bound of [false, true]) {
+      for (const start of [undefined, defaultValue]) {
+        const options = {
+          connection,
           columnName: shape.columnName,
-          operator: "equals",
-          value: start,
-        }],
-      });
-      const oldRows = await rows({ connection, sql: oldSql });
-      const actual = await _readChart({ ...options, sql: unaliased });
-      const control = await _readChart({ ...options, sql: aliased });
-      // The original SQL inside a fixed predicate retains its author's alias.
-      expect(actual).toEqual({
-        ...control,
-        savedSql: control.savedSql.replaceAll(/ as (?:inner|outer)_chart/g, ""),
-        rows: oldRows,
-      });
-      if (shape.field) {
-        expect(actual.targets).toEqual([{ datasetId: A, columnName: "county" }]);
-      } else if (start) {
-        expect(actual.name).toBe("Cases by month (County: KERN)");
-        expect(actual.changes.map(({ kind }) => kind)).toContain("filter_kept_in_query");
-      } else {
-        expect(actual.changes.map(({ kind }) => kind)).toContain("filter_not_followed");
+          start,
+          bound,
+        };
+        const oldSql = applyDataPageFiltersToSql({
+          sql: unaliased,
+          filters: [
+            {
+              filterId: "county",
+              label: "County",
+              columnName: shape.columnName,
+              operator: "equals",
+              value: start,
+            },
+          ],
+        });
+        const oldRows = await rows({ connection, sql: oldSql });
+        const actual = await _readChart({ ...options, sql: unaliased });
+        const control = await _readChart({ ...options, sql: aliased });
+        // The original SQL inside a fixed predicate retains its author's alias.
+        expect(actual).toEqual({
+          ...control,
+          savedSql: control.savedSql.replaceAll(
+            / as (?:inner|outer)_chart/g,
+            "",
+          ),
+          rows: oldRows,
+        });
+        if (shape.field) {
+          expect(actual.targets).toEqual([
+            { datasetId: A, columnName: "county" },
+          ]);
+        } else if (start) {
+          expect(actual.name).toBe("Cases by month (County: KERN)");
+          expect(
+            actual.changes.map(({ kind }) => {
+              return kind;
+            }),
+          ).toContain("filter_kept_in_query");
+        } else {
+          expect(
+            actual.changes.map(({ kind }) => {
+              return kind;
+            }),
+          ).toContain("filter_not_followed");
+        }
       }
     }
-  }
-});
+  },
+);
 
-it("reports an uncertain column from a source the projection reader cannot describe", async ({ connection }) => {
+it("reports an uncertain column from a source the projection reader cannot describe", async ({
+  connection,
+}) => {
   await seed(connection);
   const sql = `SELECT * FROM "${A}" base, generate_series(1,2)`;
   const actual = await _readChart({
-    connection, sql, columnName: "generate_series", start: "1", bound: false,
+    connection,
+    sql,
+    columnName: "generate_series",
+    start: "1",
+    bound: false,
   });
   const oldSql = applyDataPageFiltersToSql({
     sql,
-    filters: [{
-      filterId: "county",
-      label: "County",
-      columnName: "generate_series",
-      operator: "equals",
-      value: "1",
-    }],
+    filters: [
+      {
+        filterId: "county",
+        label: "County",
+        columnName: "generate_series",
+        operator: "equals",
+        value: "1",
+      },
+    ],
   });
   expect(await rows({ connection, sql: oldSql })).toHaveLength(7);
   expect(actual.rows).toHaveLength(14);
-  expect(actual.changes).toContainEqual(expect.objectContaining({ blockId: "chart", kind: "numbers_may_change" }));
+  expect(actual.changes).toContainEqual(
+    expect.objectContaining({ blockId: "chart", kind: "numbers_may_change" }),
+  );
 });

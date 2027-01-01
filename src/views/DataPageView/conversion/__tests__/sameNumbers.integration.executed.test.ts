@@ -129,7 +129,16 @@ describe("filter conversion on seeded rows", () => {
   ] as const)(
     "reports trim-dependent $location select matches when filtering the $path",
     async (
-      { location, path, sql, mode, defaultValue, value, expected, warnAboutStart },
+      {
+        location,
+        path,
+        sql,
+        mode,
+        defaultValue,
+        value,
+        expected,
+        warnAboutStart,
+      },
       { connection },
     ) => {
       await connection.run(`CREATE TABLE "${A}" AS SELECT * FROM (VALUES
@@ -195,14 +204,22 @@ describe("filter conversion on seeded rows", () => {
         '[" Kern "]',
         '["Kern"]',
       ]);
-      const notices = changes.filter(({ kind }) => kind === "filter_text_pattern");
-      expect(notices).toEqual(warnAboutStart
-        ? [{
-            blockId: "chart",
-            kind: "filter_text_pattern",
-            detail: expect.stringMatching(/County.*leading and trailing spaces/i),
-          }]
-        : []);
+      const notices = changes.filter(({ kind }) => {
+        return kind === "filter_text_pattern";
+      });
+      expect(notices).toEqual(
+        warnAboutStart
+          ? [
+              {
+                blockId: "chart",
+                kind: "filter_text_pattern",
+                detail: expect.stringMatching(
+                  /County.*leading and trailing spaces/i,
+                ),
+              },
+            ]
+          : [],
+      );
     },
   );
 });

@@ -328,21 +328,37 @@ it("keeps the place of a chart with no question and gives it no filters", () => 
   expect(GadgetDescriptors.openBlock(after)?.isReady).toBe(true);
   expect(after.settings).toMatchObject({ query: { sql: otherSql } });
   expect(result.document.filters).toEqual([]);
-  expect(result.changes.filter(({ blockId }) => blockId === "unnamed")).toEqual([
-    { blockId: "unnamed", kind: "chart_query_removed", detail: expect.any(String) },
+  expect(
+    result.changes.filter(({ blockId }) => {
+      return blockId === "unnamed";
+    }),
+  ).toEqual([
+    {
+      blockId: "unnamed",
+      kind: "chart_query_removed",
+      detail: expect.any(String),
+    },
   ]);
   expect(result.changes).toContainEqual(
     expect.objectContaining({ blockId: "filter", kind: "filter_removed" }),
   );
   expect(compareWithOldReaders({ config, ...result, fields })).toEqual([]);
 
-  const withoutDataset = DataPageDocument.mapBlocks(result.document, (block) => {
-    return block.type === "gadget" && block.id === "after"
-      ? { ...block, settings: { query: { sql: "SELECT 1" } } }
-      : block;
-  });
-  expect(compareWithOldReaders({ config, ...result, fields, document: withoutDataset })).toEqual([
-    `Missing dataset ${otherDataset} in chart after`,
-  ]);
+  const withoutDataset = DataPageDocument.mapBlocks(
+    result.document,
+    (block) => {
+      return block.type === "gadget" && block.id === "after"
+        ? { ...block, settings: { query: { sql: "SELECT 1" } } }
+        : block;
+    },
+  );
+  expect(
+    compareWithOldReaders({
+      config,
+      ...result,
+      fields,
+      document: withoutDataset,
+    }),
+  ).toEqual([`Missing dataset ${otherDataset} in chart after`]);
   _expectStorageRoundTrip(result.document);
 });

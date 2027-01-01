@@ -51,7 +51,9 @@ export function reportSelectTextMatching({
     const trimmed = value.trim();
     return trimmed !== "" && trimmed !== value;
   });
-  const dropsValue = values.some((value) => value.trim() === "");
+  const dropsValue = values.some((value) => {
+    return value.trim() === "";
+  });
   const differences = [
     ...(trimsValue
       ? ["removes leading and trailing spaces from its starting choices"]

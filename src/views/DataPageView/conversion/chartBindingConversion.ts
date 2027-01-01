@@ -89,6 +89,18 @@ export function readMatchedChartColumns({
       return _asCandidate(queryResultColumnName);
     }),
   });
+  return _getRetainedColumns({ columns, registry, projections });
+}
+
+function _getRetainedColumns({
+  columns,
+  registry,
+  projections,
+}: Readonly<{
+  columns: readonly QueryResult.ColumnWithId[];
+  registry: Registry;
+  projections: ReturnType<typeof makeProjectionDescriptorsFromSql>;
+}>): Registry["columns"] {
   const generatedIds = new Set(projections.map(prop("id")));
 
   return columns.flatMap(({ id, name }) => {

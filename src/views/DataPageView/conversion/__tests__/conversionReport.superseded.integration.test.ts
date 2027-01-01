@@ -17,8 +17,16 @@ it("honors a superseded filter removal while checking the surviving same-ID filt
   const config = makeConfig({
     version: 5,
     content: [
-      makeFilter({ id: "county-block", filterId: "shared", columnName: "county" }),
-      makeFilter({ id: "month-block", filterId: "shared", columnName: "month" }),
+      makeFilter({
+        id: "county-block",
+        filterId: "shared",
+        columnName: "county",
+      }),
+      makeFilter({
+        id: "month-block",
+        filterId: "shared",
+        columnName: "month",
+      }),
       makeChart({
         id: "chart",
         version: 0,

@@ -348,11 +348,7 @@ export function getChartFilterEffects({
   fields,
 }: Readonly<FilterEffectOptions>): GetChartFilterEffectsResult {
   const evidence = _readResultEvidence({ props, fields });
-  const {
-    canFilterSourceRows,
-    filterableResultColumns,
-    complete,
-  } = evidence;
+  const { canFilterSourceRows, filterableResultColumns, complete } = evidence;
   const { getResultColumn, getResultName } = _makeResultReaders(evidence);
   return {
     canFilterSourceRows,

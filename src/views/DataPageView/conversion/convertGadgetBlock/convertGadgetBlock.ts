@@ -41,19 +41,21 @@ type IdColumns = Extract<
   { keyedBy: "columnId" }
 >;
 
+type ReadChartColumnsOptions = {
+  props: BlockProps;
+  sql: string;
+  query: ChartQuery;
+  id: string;
+  fields: SourceFields | undefined;
+};
+
 function _readChartColumns({
   props,
   sql,
   query,
   id,
   fields,
-}: Readonly<{
-  props: BlockProps;
-  sql: string;
-  query: ChartQuery;
-  id: string;
-  fields: SourceFields | undefined;
-}>) {
+}: Readonly<ReadChartColumnsOptions>) {
   const isIdKeyed = props.columnBindingVersion === 1;
   const vizConfig = readSavedChartVizConfig({
     value: props.vizConfig,
@@ -111,22 +113,11 @@ function _readIdKeyedChartColumns({
     ChartGadgetDescriptor.open({ query, columns: idColumns })
   ) {
     const before = idColumns as IdColumns;
-    const legacySqlKey = normalizeSqlForSubquery(sql);
-    const sqlKey = getChartReaderSqlKey(sql);
-    const current =
-      legacySqlKey !== "" &&
-      (savedRegistry.sqlKey === legacySqlKey || savedRegistry.sqlKey === sqlKey);
-    const matched = current
-      ? before.registry.columns
-      : readMatchedChartColumns({ registry: before.registry, sql, fields });
-    const registry = current
-      ? { ...savedRegistry, sqlKey }
-      : {
-          version: before.registry.version,
-          scopeKey: before.registry.scopeKey,
-          sqlKey: matched.length ? sqlKey : "",
-          columns: matched,
-        };
+    const { current, matched, registry } = _getCurrentChartRegistry({
+      before,
+      sql,
+      fields,
+    });
     return {
       columns: { ...idColumns, registry },
       isUnreadable: vizConfig === undefined,
@@ -142,17 +133,44 @@ function _readIdKeyedChartColumns({
   };
 }
 
-type GetChartChangesOptions = {
-  id: string;
-  isUnreadable: boolean;
-  bindingChanges: ConversionChange[];
-};
+function _getCurrentChartRegistry({
+  before,
+  sql,
+  fields,
+}: Readonly<{
+  before: IdColumns;
+  sql: string;
+  fields: SourceFields | undefined;
+}>) {
+  const legacySqlKey = normalizeSqlForSubquery(sql);
+  const sqlKey = getChartReaderSqlKey(sql);
+  const current =
+    legacySqlKey !== "" &&
+    (before.registry.sqlKey === legacySqlKey ||
+      before.registry.sqlKey === sqlKey);
+  const matched = current
+    ? before.registry.columns
+    : readMatchedChartColumns({ registry: before.registry, sql, fields });
+  const registry = current
+    ? { ...before.registry, sqlKey }
+    : {
+        version: before.registry.version,
+        scopeKey: before.registry.scopeKey,
+        sqlKey: matched.length ? sqlKey : "",
+        columns: matched,
+      };
+  return { current, matched, registry };
+}
 
 function _getChartChanges({
   id,
   isUnreadable,
   bindingChanges,
-}: Readonly<GetChartChangesOptions>): ConversionChange[] {
+}: Readonly<{
+  id: string;
+  isUnreadable: boolean;
+  bindingChanges: ConversionChange[];
+}>): ConversionChange[] {
   const changes: ConversionChange[] = isUnreadable
     ? [
         {
@@ -187,19 +205,7 @@ function _convertChart(options: {
     height: 420,
   } as const;
   if (prompt === "" && sql.trim() !== "") {
-    // Store the same empty settings the editor uses, with unset keys omitted.
-    const settings = JSON.parse(JSON.stringify(emptyChartSettings)) as Json;
-    return {
-      block: { ...chart, settings },
-      changes: [
-        {
-          blockId: id,
-          kind: "chart_query_removed",
-          detail:
-            "This chart had no question. Its saved query was removed, leaving an empty chart in its place.",
-        },
-      ],
-    };
+    return _clearChartQuery(chart);
   }
   const question = readNonBlankBlockText(prompt);
   const query = { sql, ...(question === undefined ? {} : { question }) };
@@ -223,6 +229,24 @@ function _convertChart(options: {
       settings: { query, columns },
     },
     changes,
+  };
+}
+
+function _clearChartQuery(
+  chart: Omit<DataPageDocument.GadgetBlock, "settings">,
+): GadgetConversion {
+  // Store the same empty settings the editor uses, with unset keys omitted.
+  const settings = JSON.parse(JSON.stringify(emptyChartSettings)) as Json;
+  return {
+    block: { ...chart, settings },
+    changes: [
+      {
+        blockId: chart.id,
+        kind: "chart_query_removed",
+        detail:
+          "This chart had no question. Its saved query was removed, leaving an empty chart in its place.",
+      },
+    ],
   };
 }
 
