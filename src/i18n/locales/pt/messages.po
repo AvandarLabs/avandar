@@ -8917,6 +8917,7 @@ msgstr "Criar Espaço de Trabalho"
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/EarlierActivityControl.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError.tsx
 msgid "Try again"
 msgstr "Tente novamente"
 
@@ -9660,6 +9661,10 @@ msgstr "Ainda não compatível"
 msgid "Ask a workspace settings administrator to update your roles."
 msgstr "Peça a um administrador de configurações do espaço de trabalho para "
 "atualizar seus papéis."
+
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError.tsx
+msgid "To give them access, invite them again."
+msgstr ""
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 #: src/components/permissions/ShareResourceModal/useShareRoleOptions.ts
@@ -11565,6 +11570,7 @@ msgstr "Origem → Destino"
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError.tsx
 msgid "Try again in a moment, or reach out to support if it keeps happening."
 msgstr "Tente novamente em instantes ou entre em contato com o suporte se o "
 "problema persistir."
@@ -15668,6 +15674,10 @@ msgid "Target values become source values in the linked dataset"
 msgstr "Os valores de destino tornam-se valores de origem no conjunto de dados "
 "vinculado"
 
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError.tsx
+msgid "We could not load access for {displayName}"
+msgstr ""
+
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Only some people can open this case type. Teammates on this case without "
 "access will see \"Unavailable\"."
@@ -16188,6 +16198,10 @@ msgstr "Excluir {name}"
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/SavedConnectionPanel.tsx
 msgid "Loading tables and views..."
 msgstr "Carregando tabelas e visualizações..."
+
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError.tsx
+msgid "{displayName} is no longer a member of this workspace"
+msgstr ""
 
 #: src/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange.ts
 msgid "You need Case Records editor access to assign a record."
