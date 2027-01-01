@@ -9,6 +9,7 @@ import { BackgroundJobProgressMirror } from "@/hooks/jobs/useBackgroundJob/Backg
 import { BackgroundJobReadExecHelpers } from "@/hooks/jobs/useBackgroundJob/BackgroundJobReadExecHelpers";
 import { logSafeBackgroundJobFailure } from "@/hooks/jobs/useBackgroundJob/logSafeBackgroundJobFailure";
 import { BackgroundJobPolling } from "@/lib/jobs/BackgroundJobPolling/BackgroundJobPolling";
+import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import { WatchedBackgroundJobsStoreScopeHelpers } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStoreScopeHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
@@ -18,7 +19,10 @@ import type {
   CancelLease,
   CancelOutcome,
 } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
-import type { UseMutationOptions } from "@avandar/query-hooks";
+import type {
+  UseMutateFunction,
+  UseMutationOptions,
+} from "@avandar/query-hooks";
 import type { RefObject } from "react";
 
 const IDLE_CANCEL_KEY = Object.freeze([
@@ -293,7 +297,7 @@ function _triggerCancel(options: {
   scope: JobScope | undefined;
   jobId: BackgroundJob.Id | undefined;
   lifecycleRef: RefObject<CancelLifecycle | undefined>;
-  mutate: (variables: CancelMutationVariables) => void;
+  mutate: UseMutateFunction<void, CancelMutationVariables, unknown>;
 }): void {
   const { scope, jobId, lifecycleRef, mutate } = options;
   const lifecycle = lifecycleRef.current;
@@ -317,7 +321,14 @@ function _triggerCancel(options: {
     scope: lease.scope,
     jobId: lease.remoteId,
   });
-  mutate({ lease, lifecycle, controller });
+  const variables = { lease, lifecycle, controller };
+  if (scope.platform === "web") {
+    // React Query starts mutationFn asynchronously. Cover the click itself
+    // as well as the bounded request, without waiting for the next poll.
+    void UploadsInProgress.track(mutate.async(variables));
+  } else {
+    mutate(variables);
+  }
 }
 
 /**

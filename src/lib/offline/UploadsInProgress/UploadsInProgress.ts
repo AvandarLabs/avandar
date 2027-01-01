@@ -1,8 +1,8 @@
 const runningUploads = new Set<Promise<unknown>>();
 
 /**
- * Tracks uploads, conversions and map saves so an update does not interrupt
- * background work that can finish in this tab.
+ * Tracks work such as uploads, map saves and job cancellations so an
+ * automatic update can wait for this tab to finish it.
  */
 export const UploadsInProgress = {
   /** Counts `upload` as running until it settles, and returns it unchanged. */

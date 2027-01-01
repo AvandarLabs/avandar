@@ -340,9 +340,13 @@ payloads or active claim tokens. Offboarded members read zero rows.
   suppressed from creating cards, and dismissed terminal cards stay dismissed
   against late replies. `useCancelBackgroundJob` reserves a fenced
   `CancelLease`, invokes `rpc_background_jobs__cancel`, and reconciles against
-  a fresh `getById` read. On retryable (`transient` or `unavailable`) cancel
-  failures it shows `cancelFailed` feedback immediately while withholding retry
-  until a fresh `getById` read confirms the run is still active, whereas
+  a fresh `getById` read. On web, only cancellation holds automatic app
+  reloads. The 45-second deadline covers session checks and the request.
+  Aborting releases the hold even if a session check never returns, and a
+  late check cannot send the request. On retryable cancellation failures
+  (`transient` or `unavailable`), the panel shows `cancelFailed` immediately
+  while withholding retry until a fresh `getById` read confirms the run is
+  still active, whereas
   `cancelled` and `refused` (`cancel_not_allowed`) outcomes wait for the fresh
   `getById` reconciliation so missing or denied rows disappear silently. When
   an observed active job reaches a terminal state with a `datasetId`,

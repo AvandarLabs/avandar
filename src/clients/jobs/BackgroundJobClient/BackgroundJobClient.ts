@@ -11,6 +11,8 @@ import {
 } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { BackgroundJobClientError } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClientError";
+import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
+import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type {
   JobOp,
@@ -20,6 +22,9 @@ import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { ServiceClient } from "@avandar/clients";
 import type { ILogger, WithLogger } from "@avandar/logger";
 import type { WithQueryHooks } from "@avandar/query-hooks";
+
+// Allow two 15-second HTTP attempts and time for session checks and refresh.
+const WEB_CANCEL_TIMEOUT_MS = 45_000;
 
 type JobIdParam = Readonly<{ jobId: BackgroundJob.Id }>;
 type ScopedOp = Readonly<{ ticket: Readonly<JobTicket>; signal?: AbortSignal }>;
@@ -173,12 +178,47 @@ async function _runGetUnfinished(
   });
 }
 
-async function _runCancel(options: ScopedJobOp): Promise<void> {
+async function _executeCancel(options: ScopedJobOp): Promise<void> {
   const op = { kind: "cancel" as const, jobId: options.jobId };
   const reply = await _executeFencedOp({ ...options, op });
   if (reply.kind !== "rpcAccepted") {
     throw new BackgroundJobClientError("transient");
   }
+}
+
+async function _runWebCancel(options: ScopedJobOp): Promise<void> {
+  const deadline = new AbortController();
+  const signal = options.signal
+    ? AbortSignal.any([options.signal, deadline.signal])
+    : deadline.signal;
+  const timer = setTimeout(() => {
+    deadline.abort();
+  }, WEB_CANCEL_TIMEOUT_MS);
+  try {
+    // The SDK's session read cannot be interrupted. Stop waiting immediately
+    // and pass the same signal to transport so a late read cannot send.
+    await runUntilAborted({
+      signal,
+      operation: () => {
+        return _executeCancel({ ...options, signal });
+      },
+    });
+  } catch (error) {
+    if (!signal.aborted) {
+      throw error;
+    }
+    const { scope, revision } = options.ticket;
+    const current = JobSession.isCurrent(scope, revision);
+    throw new BackgroundJobClientError(current ? "transient" : "stale");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function _runCancel(options: ScopedJobOp): Promise<void> {
+  return options.ticket.scope.platform === "web"
+    ? UploadsInProgress.track(_runWebCancel(options))
+    : _executeCancel(options);
 }
 
 async function _runWake(options: ScopedOp): Promise<void> {
