@@ -27,8 +27,7 @@ export type BatchAbortGuard = Readonly<{
   assertCurrent: () => void;
 }>;
 
-/** Creates a shared abort guard for one concurrent location load batch. */
-export function createBatchAbortGuard(
+function _createBatchAbortGuard(
   ticketEntries: readonly LocationLoadTicketEntry[],
 ): BatchAbortGuard {
   let fatalError: unknown;
@@ -49,8 +48,7 @@ export function createBatchAbortGuard(
   };
 }
 
-/** Reports whether `error` is a fatal scope, access, or HTTP 401/403 denial. */
-export function isFatalLocationError(error: unknown): boolean {
+function _isFatalLocationError(error: unknown): boolean {
   if (
     error instanceof LocationReadScopeError ||
     error instanceof WorkspaceMembershipDeniedError ||
@@ -68,11 +66,7 @@ export function isFatalLocationError(error: unknown): boolean {
   );
 }
 
-/**
- * Records fatal errors, revokes session or dataset scope on HTTP 401/403
- * denials, and rethrows before local degradation when the batch is aborted.
- */
-export function rethrowIfLocationLoadAborted(
+function _rethrowIfLocationLoadAborted(
   options: Readonly<{
     error: unknown;
     datasetId: Dataset.Id;
@@ -80,7 +74,7 @@ export function rethrowIfLocationLoadAborted(
   }>,
 ): void {
   const { error, datasetId, batchGuard } = options;
-  if (isFatalLocationError(error)) {
+  if (_isFatalLocationError(error)) {
     batchGuard.recordFatalError(error);
     if (isLocationAuthDeniedError(error)) {
       if (error.status === 401) {
@@ -93,3 +87,19 @@ export function rethrowIfLocationLoadAborted(
   }
   batchGuard.assertCurrent();
 }
+
+/**
+ * Tracks and propagates fatal errors across the concurrent reads in
+ * loadDatasetLocations.
+ */
+export const LocationLoadAbortGuard = {
+  /** Creates a shared abort guard for one concurrent location load batch. */
+  createBatchAbortGuard: _createBatchAbortGuard,
+  /** Reports whether `error` is a fatal scope, access, or 401/403 denial. */
+  isFatalLocationError: _isFatalLocationError,
+  /**
+   * Records fatal errors, revokes session or dataset scope on HTTP 401/403
+   * denials, and rethrows before local degradation when the batch is aborted.
+   */
+  rethrowIfLocationLoadAborted: _rethrowIfLocationLoadAborted,
+};

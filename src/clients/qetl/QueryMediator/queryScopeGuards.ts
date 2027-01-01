@@ -126,7 +126,7 @@ export function captureDependencyTickets(
     datasetColumnSource?: "catalog" | "stored";
     queryDependencies: readonly Dataset.Id[];
   }>,
-): Readonly<Record<string, LocationReadScopeTicket>> | undefined {
+): Record<string, LocationReadScopeTicket> | undefined {
   const { workspaceAuthorization: auth, datasetColumnSource } = options;
   if (auth === undefined || datasetColumnSource === "stored") {
     return undefined;
@@ -218,9 +218,10 @@ function _selectObsoleteDatasetIds(
   return Array.from(obsoleteIds);
 }
 
-function _summarizeDropError(
-  error: unknown,
-): Readonly<{ errorName: string; errorCode?: string }> {
+function _summarizeDropError(error: unknown): {
+  errorName: string;
+  errorCode?: string;
+} {
   if (!(error instanceof Error)) {
     return { errorName: typeof error };
   }
@@ -351,7 +352,7 @@ function _linkCallerAbortSignal(
  */
 export function createScopeLinkedQuerySignal(
   options: ScopeLinkedSignalOptions,
-): Readonly<{ signal: AbortSignal | undefined; cleanup: () => void }> {
+): { signal: AbortSignal | undefined; cleanup: () => void } {
   const {
     signal: callerSignal,
     workspaceAuthorization,

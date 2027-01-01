@@ -1,17 +1,8 @@
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { getDatasetLocationColumns } from "@/clients/qetl/QueryMediator/datasetLocations/getDatasetLocationColumns/getDatasetLocationColumns";
-import {
-  buildDatasetLocationsCatalog,
-  buildReadyLocationEntry,
-  freezeLocationColumns,
-  validateLocationLoadTickets,
-} from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/locationCatalogBuilders";
-import {
-  createBatchAbortGuard,
-  isFatalLocationError,
-  rethrowIfLocationLoadAborted,
-} from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/locationLoadAbortGuard";
+import { LocationCatalogBuilders } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/LocationCatalogBuilders";
+import { LocationLoadAbortGuard } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/LocationLoadAbortGuard";
 import { UNREAD_LOCATIONS_STAMP } from "@/clients/qetl/QueryMediator/datasetLocations/LocationLookup/LocationLookup";
 import { Logger } from "@/utils/Logger";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
@@ -23,14 +14,14 @@ import type {
   DatasetLocationEntry,
   DatasetLocationsCatalog,
   DatasetLocationSnapshotProofs,
-} from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/locationCatalogBuilders";
-import type { BatchAbortGuard } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/locationLoadAbortGuard";
+} from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/LocationCatalogBuilders";
+import type { BatchAbortGuard } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/LocationLoadAbortGuard";
 
 export type {
   DatasetLocationsCatalog,
   DatasetLocationSnapshotProofs,
   DatasetLocationState,
-} from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/locationCatalogBuilders";
+} from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/LocationCatalogBuilders";
 
 type DegradedLocationState = "unread-settings" | "broken" | "unread-rows";
 
@@ -65,7 +56,7 @@ type HandleBoundFoundErrorOptions = Readonly<{
 function _onBoundFoundError(
   options: HandleBoundFoundErrorOptions,
 ): DatasetLocationEntry {
-  rethrowIfLocationLoadAborted({
+  LocationLoadAbortGuard.rethrowIfLocationLoadAborted({
     error: options.error,
     datasetId: options.ticket.datasetId,
     batchGuard: options.batchGuard,
@@ -105,7 +96,7 @@ async function _readFoundAndBuildEntry(
       bindingProof,
       ...(found.proof === undefined ? {} : { foundProof: found.proof }),
     });
-    return buildReadyLocationEntry({
+    return LocationCatalogBuilders.buildReadyLocationEntry({
       datasetId,
       binding,
       locationColumns,
@@ -139,7 +130,8 @@ async function _loadBoundDatasetLocation(
       snapshotProofs: Object.freeze({ bindingProof }),
     };
   }
-  const locationColumns = freezeLocationColumns(matchedColumns);
+  const locationColumns =
+    LocationCatalogBuilders.freezeLocationColumns(matchedColumns);
   batchGuard.assertCurrent();
   return await _readFoundAndBuildEntry({
     datasetId,
@@ -173,7 +165,10 @@ async function _readBindingAcrossCatalogRefreshes(
   try {
     return await CatalogReads.readGeocodingBindingWithProof(ticket);
   } catch (error) {
-    if (!wasCatalogRefreshed || isFatalLocationError(error)) {
+    if (
+      !wasCatalogRefreshed ||
+      LocationLoadAbortGuard.isFatalLocationError(error)
+    ) {
       throw error;
     }
   } finally {
@@ -201,7 +196,7 @@ async function _readBindingOrDegrade(
     const { binding, proof } = await _readBindingAcrossCatalogRefreshes(ticket);
     return { ok: true, binding, bindingProof: proof };
   } catch (error) {
-    rethrowIfLocationLoadAborted({
+    LocationLoadAbortGuard.rethrowIfLocationLoadAborted({
       error,
       datasetId: ticket.datasetId,
       batchGuard,
@@ -279,11 +274,14 @@ export async function loadDatasetLocations(
     columns: ReadonlyArray<Readonly<DatasetColumn.T>> | undefined;
   }>,
 ): Promise<DatasetLocationsCatalog> {
-  const ticketEntries = validateLocationLoadTickets(options.tickets);
+  const ticketEntries = LocationCatalogBuilders.validateLocationLoadTickets(
+    options.tickets,
+  );
   if (ticketEntries.length === 0) {
     return NO_DATASET_LOCATIONS;
   }
-  const batchGuard = createBatchAbortGuard(ticketEntries);
+  const batchGuard =
+    LocationLoadAbortGuard.createBatchAbortGuard(ticketEntries);
   const entries = await Promise.all(
     ticketEntries.map(([datasetId, ticket]) => {
       return _loadSingleDatasetLocation({
@@ -295,5 +293,7 @@ export async function loadDatasetLocations(
     }),
   );
   batchGuard.assertCurrent();
-  return buildDatasetLocationsCatalog(entries);
+  return LocationCatalogBuilders.makeDatasetLocationsCatalogFromEntries(
+    entries,
+  );
 }

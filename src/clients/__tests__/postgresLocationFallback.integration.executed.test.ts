@@ -326,7 +326,7 @@ describe("Postgres CSV location fallback end-to-end, executed", () => {
     });
   });
 
-  it("parses a header-only Postgres CSV and preserves the existing zero-row acquisition policy", async () => {
+  it("rejects a header-only Postgres CSV as a zero-row load and passes its columns to the loader", async () => {
     await runWithExecutedPostgresDuckDb(async ({ relationCache }) => {
       locationSettingsGetByDatasetIdMock.mockResolvedValue(undefined);
       stubAuthenticatedPostgresEdgeCsv("id,zip_code,latitude\r\n");

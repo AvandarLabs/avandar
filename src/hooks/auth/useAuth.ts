@@ -56,7 +56,7 @@ function _decodeJwtSessionId(accessToken: string): string | undefined {
 
 function _getSessionIdFromSession(
   options: Readonly<{
-    session: SupabaseSession | null | undefined;
+    session: SupabaseSession | undefined;
     event: AuthChangeEvent;
   }>,
 ): string | undefined {
@@ -82,7 +82,7 @@ function _getSessionIdFromSession(
 function _notifyLocationScopeAuthChange(
   options: Readonly<{
     event: AuthChangeEvent;
-    session: SupabaseSession | null | undefined;
+    session: SupabaseSession | undefined;
   }>,
 ): void {
   const userId = options.session?.user?.id as User.Id | undefined;
@@ -121,7 +121,7 @@ function _onAuthChangeEvent(options: AuthChangeEventOptions): void {
     options;
   // Notify LocationReadScope before any UI-only offline early return so
   // revoked scopes and caches clear synchronously on every auth transition.
-  _notifyLocationScopeAuthChange({ event, session: newSession });
+  _notifyLocationScopeAuthChange({ event, session: newSession ?? undefined });
 
   if (event === "SIGNED_OUT") {
     JobSession.observe("SIGNED_OUT", undefined);

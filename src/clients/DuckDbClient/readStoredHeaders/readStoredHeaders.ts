@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { quoteSqlLiteral } from "@avandar/utils/sql";
 import {
   SANITIZE_RAW_QUERY_ERRORS,
@@ -20,13 +21,10 @@ export type ReadStoredHeadersOptions = Readonly<{
 }>;
 
 /**
- * Reads the physical column headers of a registered Parquet file on an active
- * load connection using trusted `DESCRIBE SELECT * FROM read_parquet(...)`.
- *
- * Used by `loadParquetIntoDuckDb`, `createJoinedParquetViews`, and
- * `collectAddressChains` after Parquet registration so column replacements,
- * location joins, and address collection validate against the file's actual
- * headers before any ENUM scan, view statement, or address scan runs.
+ * Returns the physical column names of a registered Parquet file.
+ * loadParquetIntoDuckDb, createJoinedParquetViews, and collectAddressChains
+ * use them to validate replacements, location joins, and address collection
+ * against the stored headers before querying.
  */
 export async function readStoredHeaders(
   options: ReadStoredHeadersOptions,
@@ -49,7 +47,5 @@ export async function readStoredHeaders(
     `DESCRIBE SELECT * FROM read_parquet(${quotedTableName})`,
     rawQueryOptions,
   );
-  return data.map((row) => {
-    return row.column_name;
-  });
+  return data.map(prop("column_name"));
 }

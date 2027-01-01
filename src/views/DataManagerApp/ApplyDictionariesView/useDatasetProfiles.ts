@@ -168,23 +168,26 @@ function useProfileRead(options: ProfileReadEffectOptions): DatasetProfiles {
     key: undefined,
     profiles: { status: "reading" },
   });
-  useEffect(() => {
-    if (!dataset || !profileColumns || key === undefined) {
-      return;
-    }
-    // Each read is tagged with its scoped key, so a late reply cannot land.
-    return _startProfileRead({
-      workspaceId,
-      dataset,
-      profileColumns,
-      isScopeCurrent,
-      onRead: (profiles) => {
-        setRead({ key, profiles });
-      },
-    });
+  useEffect(
+    function readDatasetProfiles() {
+      if (!dataset || !profileColumns || key === undefined) {
+        return;
+      }
+      // Each read is tagged with its scoped key, so a late reply cannot land.
+      return _startProfileRead({
+        workspaceId,
+        dataset,
+        profileColumns,
+        isScopeCurrent,
+        onRead: (profiles) => {
+          setRead({ key, profiles });
+        },
+      });
+    },
     // `key` stands for the scoped workspace, dataset, and columns to profile.
     // oxlint-disable-next-line react/exhaustive-deps
-  }, [key]);
+    [key],
+  );
   return key !== undefined && read.key === key
     ? read.profiles
     : { status: "reading" };

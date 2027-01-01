@@ -6,6 +6,7 @@
  * catalog, authorization, and column prefixes cleanly.
  */
 
+import { prop } from "@avandar/utils";
 import {
   clearLocationQueryScope,
   getLocationQueryScope,
@@ -228,9 +229,7 @@ export function cancelResetAndRemoveLocationQueries(
     .filter((query) => {
       return query.isActive();
     })
-    .map((query) => {
-      return query.queryKey;
-    });
+    .map(prop("queryKey"));
   matchingQueries.forEach((query) => {
     _removeLocationQuery({ queryClient, query, preserveAuthorizingDenial });
   });
@@ -250,9 +249,7 @@ export function invalidateCatalogQueriesOnReconnect(
     .filter((query) => {
       return query.isActive();
     })
-    .map((query) => {
-      return query.queryKey;
-    });
+    .map(prop("queryKey"));
   locationQueries.forEach(clearLocationQueryScope);
   [
     ...LOCATION_CLIENT_QUERY_PREFIXES,
@@ -345,9 +342,7 @@ export function findStrandedLocationQueryKeys(
         query.state.data === undefined
       );
     })
-    .map((query) => {
-      return query.queryKey;
-    });
+    .map(prop("queryKey"));
 }
 
 /**

@@ -25,7 +25,7 @@ import type {
 import type { Query, QueryClient } from "@tanstack/react-query";
 
 /** Extracts a frozen consumption proof from a live `LocationSnapshotProof`. */
-export function toConsumptionProof(
+export function makeConsumptionProofFromSnapshotProof(
   proof: LocationSnapshotProof,
 ): LocationSnapshotConsumptionProof {
   return Object.freeze({

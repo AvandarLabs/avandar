@@ -158,11 +158,11 @@ export function clearFoundQueriesForUnboundDataset(
   });
 }
 
-function _captureRequestEpochs(ticket: LocationReadScopeTicket): Readonly<{
+function _captureRequestEpochs(ticket: LocationReadScopeTicket): {
   workspaceEpoch: number;
   snapshotEpoch: number;
   foundEpoch: number;
-}> {
+} {
   return {
     workspaceEpoch: LocationReadScope.getWorkspaceEpoch(ticket.workspaceId),
     snapshotEpoch: getDatasetSnapshotEpoch(ticket.datasetId),
@@ -305,7 +305,7 @@ export function assertLocationSnapshotRequestCurrent(
 
 function _computePublishedSnapshotEpochs<Value extends LocationSnapshotValue>(
   options: StageLocationSnapshotOptions<Value>,
-): Readonly<{ snapshotEpoch: number; foundEpoch: number }> {
+): { snapshotEpoch: number; foundEpoch: number } {
   const {
     queryClient,
     token,

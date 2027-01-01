@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createGeocodeChainFromParts } from "@/clients/qetl/QueryMediator/datasetLocations/createGeocodeChainFromParts/createGeocodeChainFromParts";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type {
@@ -38,11 +39,7 @@ export function buildCollectAddressChainsResult(
 ): CollectAddressChainsResult {
   const { distinctAddresses, foundLocations, countryName, onlyMissing, limit } =
     options;
-  const attemptedKeys = new Set<string>(
-    foundLocations.map((row) => {
-      return row.addressKey;
-    }),
-  );
+  const attemptedKeys = new Set<string>(foundLocations.map(prop("addressKey")));
   const sortedRows = [...distinctAddresses.addresses].sort(
     _compareByAddressKey,
   );

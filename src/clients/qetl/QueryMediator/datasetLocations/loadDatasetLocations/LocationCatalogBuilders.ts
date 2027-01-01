@@ -1,8 +1,3 @@
-/**
- * Ticket validation, frozen column/entry builders, and catalog assembly
- * helpers backing `loadDatasetLocations`.
- */
-
 import { LocationJoinSql } from "@/clients/DuckDbClient/LocationJoinSql/LocationJoinSql";
 import {
   LocationReadScope,
@@ -15,7 +10,7 @@ import type { DuckDbLocationJoin } from "@/clients/DuckDbClient/duckDbClientOper
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { LocationSnapshotConsumptionProof } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import type { DatasetLocationColumns } from "@/clients/qetl/QueryMediator/datasetLocations/getDatasetLocationColumns/getDatasetLocationColumns";
-import type { LocationLoadTicketEntry } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/locationLoadAbortGuard";
+import type { LocationLoadTicketEntry } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/LocationLoadAbortGuard";
 
 /**
  * Per-dataset status of location catalog resolution for one workspace query.
@@ -78,8 +73,7 @@ function _freezeOptionalRecord<Value>(
   );
 }
 
-/** Validates that every ticket is current and shares one workspace scope. */
-export function validateLocationLoadTickets(
+function _validateLocationLoadTickets(
   tickets: Readonly<Record<string, LocationReadScopeTicket>>,
 ): readonly LocationLoadTicketEntry[] {
   const entries = Object.entries(tickets);
@@ -113,8 +107,7 @@ export function validateLocationLoadTickets(
   return entries;
 }
 
-/** Deep-freezes validated input and output column names for a location join. */
-export function freezeLocationColumns(
+function _freezeLocationColumns(
   locationColumns: DatasetLocationColumns,
 ): DatasetLocationColumns {
   return Object.freeze({
@@ -137,8 +130,7 @@ type BuildReadyLocationEntryOptions = Readonly<{
   snapshotProofs: DatasetLocationSnapshotProofs;
 }>;
 
-/** Builds a frozen `"ready"` location entry with join SQL and stamp. */
-export function buildReadyLocationEntry(
+function _buildReadyLocationEntry(
   options: BuildReadyLocationEntryOptions,
 ): DatasetLocationEntry {
   const { datasetId, binding, locationColumns, addresses, snapshotProofs } =
@@ -167,8 +159,7 @@ export function buildReadyLocationEntry(
   };
 }
 
-/** Assembles a frozen `DatasetLocationsCatalog` from per-dataset entries. */
-export function buildDatasetLocationsCatalog(
+function _makeDatasetLocationsCatalogFromEntries(
   entries: readonly DatasetLocationEntry[],
 ): DatasetLocationsCatalog {
   return Object.freeze({
@@ -211,3 +202,19 @@ export function buildDatasetLocationsCatalog(
     }),
   });
 }
+
+/**
+ * Validates tickets and assembles location entries for loadDatasetLocations,
+ * so the query runner can use the catalog to join found locations.
+ */
+export const LocationCatalogBuilders = {
+  /** Validates that every ticket is current and shares one workspace scope. */
+  validateLocationLoadTickets: _validateLocationLoadTickets,
+  /** Deep-freezes validated input and output column names for a join. */
+  freezeLocationColumns: _freezeLocationColumns,
+  /** Builds a frozen `"ready"` location entry with join SQL and stamp. */
+  buildReadyLocationEntry: _buildReadyLocationEntry,
+  /** Assembles a frozen `DatasetLocationsCatalog` from per-dataset entries. */
+  makeDatasetLocationsCatalogFromEntries:
+    _makeDatasetLocationsCatalogFromEntries,
+};

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   coversColumns,
   normalizeColumns,
@@ -39,10 +40,10 @@ function _foldAsciiLower(value: string): string {
 
 function _getOutputNameSets(
   locationColumns: DatasetLocationColumns | undefined,
-): Readonly<{
+): {
   exact: ReadonlySet<string>;
   folded: ReadonlySet<string>;
-}> {
+} {
   if (locationColumns === undefined) {
     return { exact: new Set(), folded: new Set() };
   }
@@ -71,9 +72,7 @@ function _getOrdinaryColumns(
         return { id: column.id ?? "", column };
       }),
       binding: locationBinding,
-    }).map((entry) => {
-      return entry.column;
-    });
+    }).map(prop("column"));
   }
   if (outputNames.size === 0) {
     return datasetColumns;
@@ -137,13 +136,7 @@ function _isBrokenOutputRequested(
 function _getDistinctOriginalNames(
   columns: readonly DatasetColumnNames[],
 ): readonly string[] {
-  return [
-    ...new Set(
-      columns.map((column) => {
-        return column.originalName;
-      }),
-    ),
-  ];
+  return [...new Set(columns.map(prop("originalName")))];
 }
 
 function _getOrdinaryMatchForNeededName(
@@ -241,9 +234,7 @@ function _coversAllPhysicalHeaders(
     .filter((column) => {
       return column.dictionaryBindingId === undefined;
     })
-    .map((column) => {
-      return column.originalName;
-    });
+    .map(prop("originalName"));
   return (
     physicalOriginalNames.length > 0 &&
     coversColumns(options.parquetNames, physicalOriginalNames)

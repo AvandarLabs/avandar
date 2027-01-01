@@ -253,7 +253,7 @@ describe("locationCatalog explicit refetch, fetchedAt expiry, and error status",
 });
 
 describe("locationCatalog component getFoundLocationsQuery direct binding transitions", () => {
-  it("handles bindingV1 -> bindingV2, bindingV1 -> null, and repeated stale null -> null online and offline without self-cancelling", async () => {
+  it("returns updated locations for binding changes and empty results for repeated absent bindings online and offline", async () => {
     harness = createLocationCatalogHarness({ staleTime: 0 });
     const bindingV1 = makeCatalogBinding({ countryCode: "gb" });
     const bindingV2 = makeCatalogBinding({ countryCode: "us" });

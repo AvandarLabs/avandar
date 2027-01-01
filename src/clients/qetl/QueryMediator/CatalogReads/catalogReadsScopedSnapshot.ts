@@ -57,7 +57,7 @@ function _readFreshVerifiedSnapshot<Data>(options: FreshSnapshotLookupOptions):
     return {
       hit: true,
       value: proof.snapshotValue as Data,
-      proof: LocationSnapshots.toConsumptionProof(proof),
+      proof: LocationSnapshots.makeConsumptionProofFromSnapshotProof(proof),
     };
   }
   return { hit: false };
@@ -88,7 +88,7 @@ function _assertLiveProofAfterFetch(
   ) {
     throw new LocationReadScopeError("dataset-epoch-mismatch");
   }
-  return LocationSnapshots.toConsumptionProof(liveProof);
+  return LocationSnapshots.makeConsumptionProofFromSnapshotProof(liveProof);
 }
 
 function _restoreSharedBuilderOptions<Data>(

@@ -2,8 +2,10 @@
  * Publishing virtual datasets that read a located dataset: every nested
  * location source must be complete before anything is uploaded.
  */
+
 import "fake-indexeddb/auto";
 import path from "node:path";
+import { prop } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import {
   afterAll,
@@ -148,11 +150,11 @@ describe("publishing virtual datasets over a located dataset", () => {
         `DESCRIBE SELECT latitude, longitude, location_match
          FROM read_parquet('${path.join(harness.dir, "uploaded.parquet")}')`,
       );
-      expect(
-        types.map((row) => {
-          return row.column_type;
-        }),
-      ).toEqual(["DOUBLE", "DOUBLE", "VARCHAR"]);
+      expect(types.map(prop("column_type"))).toEqual([
+        "DOUBLE",
+        "DOUBLE",
+        "VARCHAR",
+      ]);
     });
   });
 

@@ -8,7 +8,7 @@ import {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import { readNullableDatasetById } from "@/clients/qetl/QueryMediator/CatalogReads/readNullableDatasetById";
-import { assertCurrentPrincipalAndScope } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/collectAddressChainsPolicyHelpers";
+import { CollectAddressChainsPolicyHelpers } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/CollectAddressChainsPolicyHelpers";
 import { getDatasetLocationColumns } from "@/clients/qetl/QueryMediator/datasetLocations/getDatasetLocationColumns/getDatasetLocationColumns";
 import { getParquetColumnNamesFromNeeded } from "@/clients/qetl/QueryMediator/getParquetColumnNamesFromNeeded/getParquetColumnNamesFromNeeded";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -50,7 +50,11 @@ async function _readAuthorizedPhysicalDataset(
     datasetId: ticket.datasetId,
     queryClient: AvaQueryClient,
   });
-  assertCurrentPrincipalAndScope({ runnerOptions, auth, ticket });
+  CollectAddressChainsPolicyHelpers.assertCurrentPrincipalAndScope({
+    runnerOptions,
+    auth,
+    ticket,
+  });
   if (
     LocationReadScope.getWorkspaceAuthRevocationEpoch() !==
     workspaceAuthRevocationEpochBefore
@@ -281,7 +285,11 @@ export async function readValidatedCollectorCatalog(
   const allColumns = await CatalogReads.readDatasetColumns([ticket.datasetId], {
     allowStaleFallback: false,
   });
-  assertCurrentPrincipalAndScope({ runnerOptions, auth, ticket });
+  CollectAddressChainsPolicyHelpers.assertCurrentPrincipalAndScope({
+    runnerOptions,
+    auth,
+    ticket,
+  });
   if (allColumns === undefined) {
     throw new Error(
       "Failed to read dataset column catalog for address chain collection",
@@ -289,7 +297,11 @@ export async function readValidatedCollectorCatalog(
   }
   const { binding, proof: bindingProof } =
     await CatalogReads.readGeocodingBindingWithProof(ticket);
-  assertCurrentPrincipalAndScope({ runnerOptions, auth, ticket });
+  CollectAddressChainsPolicyHelpers.assertCurrentPrincipalAndScope({
+    runnerOptions,
+    auth,
+    ticket,
+  });
   const scopedColumns = allColumns.filter((column) => {
     return (
       column.datasetId === ticket.datasetId &&

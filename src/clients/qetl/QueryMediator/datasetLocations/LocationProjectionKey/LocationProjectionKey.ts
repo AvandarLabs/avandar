@@ -160,7 +160,7 @@ function _getExpectedProbeLoadState(
 
 function _fromCatalogForProbe(
   options: BuildProbeProjectionKeysOptions,
-): Readonly<Record<string, string>> | undefined {
+): Record<string, string> | undefined {
   const { columnReplacements, datasetIds, locations, ticketsByDatasetId } =
     options;
   if (columnReplacements === undefined) {

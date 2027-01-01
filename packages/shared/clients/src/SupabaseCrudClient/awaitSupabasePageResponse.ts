@@ -107,6 +107,7 @@ function _getPageQueryPromise<Data>(
   if (typeof candidate.then === "function") {
     return pageQuery as PromiseLike<RawPostgrestResponse<Data>>;
   }
+  // Non-thenable test doubles require throwOnError().
   if (typeof candidate.throwOnError === "function") {
     return candidate.throwOnError();
   }
@@ -114,10 +115,9 @@ function _getPageQueryPromise<Data>(
 }
 
 /**
- * Awaits a PostgREST page query without `.throwOnError()`, preserving numeric
- * HTTP `status` on `PostgrestError` rejections and reconstructing `status: 0`
- * `fetch` rejections so downstream transport classifiers stay accurate. Falls
- * back to `.throwOnError()` only for non-thenable test doubles.
+ * Returns page data from a PostgREST query, for example a CRUD page read.
+ * HTTP errors retain numeric status, and transport failures are reconstructed
+ * so downstream classifiers can distinguish them.
  */
 export async function awaitSupabasePageResponse<Data>(
   pageQuery: SupabasePageQuery<Data>,

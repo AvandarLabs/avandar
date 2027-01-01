@@ -4,6 +4,7 @@
  * uncapped distinct counts.
  */
 
+import { prop } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_CHAINS_PER_JOB } from "$/utils/geocoding/geocoding.constants";
 import {
@@ -113,11 +114,7 @@ describe("collectAddressChains totals and chain selection", () => {
       rowCountByAddressKey: { d: 1 },
     });
     expect(missingLimitOne.rowCountByAddressKey).toEqual({ d: 1 });
-    expect(
-      missingLimitOne.chains.map((chain) => {
-        return chain.addressKey;
-      }),
-    ).toEqual(["d"]);
+    expect(missingLimitOne.chains.map(prop("addressKey"))).toEqual(["d"]);
 
     const missingAll = await collectAddressChains({
       runnerOptions,
@@ -130,11 +127,7 @@ describe("collectAddressChains totals and chain selection", () => {
       missingAddressCount: 2,
       rowCountByAddressKey: { d: 1, e: 2 },
     });
-    expect(
-      missingAll.chains.map((chain) => {
-        return chain.addressKey;
-      }),
-    ).toEqual(["d", "e"]);
+    expect(missingAll.chains.map(prop("addressKey"))).toEqual(["d", "e"]);
 
     const unfilteredAll = await collectAddressChains({
       runnerOptions,
@@ -147,11 +140,13 @@ describe("collectAddressChains totals and chain selection", () => {
       missingAddressCount: 2,
       rowCountByAddressKey: { a: 2, b: 1, c: 3, d: 1, e: 2 },
     });
-    expect(
-      unfilteredAll.chains.map((chain) => {
-        return chain.addressKey;
-      }),
-    ).toEqual(["a", "b", "c", "d", "e"]);
+    expect(unfilteredAll.chains.map(prop("addressKey"))).toEqual([
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+    ]);
 
     const limitZero = await collectAddressChains({
       runnerOptions,
@@ -177,11 +172,7 @@ describe("collectAddressChains totals and chain selection", () => {
       missingAddressCount: 2,
       rowCountByAddressKey: { a: 2 },
     });
-    expect(
-      unfilteredLimitOne.chains.map((chain) => {
-        return chain.addressKey;
-      }),
-    ).toEqual(["a"]);
+    expect(unfilteredLimitOne.chains.map(prop("addressKey"))).toEqual(["a"]);
   });
 
   it("handles all-blank, empty, and all-attempted datasets accurately", async () => {
@@ -290,11 +281,10 @@ describe("collectAddressChains totals and chain selection", () => {
         onlyMissing: false,
       },
     });
-    expect(
-      result.chains.map((chain) => {
-        return chain.addressKey;
-      }),
-    ).toEqual(["__proto__", "york, england"]);
+    expect(result.chains.map(prop("addressKey"))).toEqual([
+      "__proto__",
+      "york, england",
+    ]);
     expect(result.chains[1]?.levels).toEqual([
       { level: 1, text: "York, England, United Kingdom" },
       { level: 2, text: "England, United Kingdom" },
@@ -368,11 +358,10 @@ describe("collectAddressChains totals and chain selection", () => {
       },
     });
 
-    expect(
-      result.chains.map((chain) => {
-        return chain.addressKey;
-      }),
-    ).toEqual([firstKey, secondKey]);
+    expect(result.chains.map(prop("addressKey"))).toEqual([
+      firstKey,
+      secondKey,
+    ]);
     expect(result.rowCountByAddressKey).toEqual(
       Object.fromEntries([
         [firstKey, 2],

@@ -151,12 +151,9 @@ async function _insertLookupRowsFromCsv(
 }
 
 /**
- * Drops and recreates a dataset's private found-location lookup table on the
- * active load connection, staging CSV rows only when `lookupRowCount > 0` and
- * removing the staged CSV file in `finally`.
- *
- * Called by `loadParquetIntoDuckDb` after removing old dependent views and
- * before creating joined views under the dataset's DuckDB lease.
+ * Replaces a dataset's private found-location lookup table on the active load
+ * connection. Called by createJoinedParquetViews after dependent views are
+ * removed and before joined views are created, under the dataset's lease.
  */
 export async function replaceLocationLookup(
   options: Readonly<ReplaceLocationLookupOptions>,

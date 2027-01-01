@@ -20,7 +20,7 @@ import {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotGuards";
 import {
   isConsumptionProofCurrent,
-  toConsumptionProof,
+  makeConsumptionProofFromSnapshotProof,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotProofPromotion";
 import {
   consumeExplicitRefetchForQuery,
@@ -104,7 +104,7 @@ export const LocationSnapshots = {
   /** Returns the stored snapshot proof for a live Query, if any. */
   getProof: getProofForQuery,
   /** Extracts a frozen consumption proof from a live snapshot proof. */
-  toConsumptionProof,
+  makeConsumptionProofFromSnapshotProof,
   /** Reports whether a consumed snapshot proof is still current. */
   isConsumptionProofCurrent,
   /** Reports whether `query` holds a current proof matching `ticket`. */

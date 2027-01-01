@@ -108,7 +108,7 @@ function _rethrowMembershipDenial(
   throw options.error;
 }
 
-function _resolveEffectiveGeneration(
+function _getEffectiveGeneration(
   options: Readonly<{ guard: EpochGuard; userId: User.Id }>,
 ): number {
   const { guard, userId } = options;
@@ -147,7 +147,7 @@ async function _authorizeMembershipStep(
     const userId = await assertMembership({
       workspaceId: authorizeOptions.workspaceId,
     });
-    const effectiveGeneration = _resolveEffectiveGeneration({ guard, userId });
+    const effectiveGeneration = _getEffectiveGeneration({ guard, userId });
     _assertScopeEpochUnchanged({
       ...guard,
       expectedGeneration: effectiveGeneration,

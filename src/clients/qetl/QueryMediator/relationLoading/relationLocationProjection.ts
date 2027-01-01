@@ -54,7 +54,7 @@ type RecordedProjectionKeyOptions = Readonly<{
   locationLoadStatus: DuckDbLocationLoadStatus | undefined;
 }>;
 
-function _resolveProjectionLoadState(
+function _getProjectionLoadState(
   options: Readonly<{
     coveredJoin: CoveredLocationJoin | undefined;
     locationLoadStatus: DuckDbLocationLoadStatus | undefined;
@@ -99,7 +99,7 @@ function _getRecordedProjectionKey(
       stamp: projectionContext.datasetLocations?.stampByDatasetId[datasetId],
       ticket,
       workspaceEpoch,
-      loadState: _resolveProjectionLoadState({
+      loadState: _getProjectionLoadState({
         coveredJoin,
         locationLoadStatus,
       }),

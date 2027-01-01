@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MAX_ADDRESS_KEY_BYTES } from "$/utils/geocoding/geocoding.constants";
 import {
@@ -164,11 +165,7 @@ describe.each([
     const harness = createTestClient({ desktop, pages, pageSize: 2 });
     const rows = await harness.readAll();
     expect(rows).toHaveLength(3);
-    expect(
-      rows.map((row) => {
-        return row.status;
-      }),
-    ).toEqual(["found", "not_found", "found"]);
+    expect(rows.map(prop("status"))).toEqual(["found", "not_found", "found"]);
   });
 
   it.each(INVALID_ROW_CASES)(

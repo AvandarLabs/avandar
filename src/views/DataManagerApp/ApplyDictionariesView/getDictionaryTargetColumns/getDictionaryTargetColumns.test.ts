@@ -5,6 +5,7 @@
  */
 
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { getDictionaryTargetColumns } from "@/views/DataManagerApp/ApplyDictionariesView/getDictionaryTargetColumns/getDictionaryTargetColumns";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
@@ -118,9 +119,7 @@ const UNSORTED_COLUMNS: readonly DatasetColumn.T[] = [
 describe("getDictionaryTargetColumns", () => {
   it("filters bound outputs and kept copies and sorts a fresh array by columnIdx", () => {
     const input = [...UNSORTED_COLUMNS];
-    const snapshotIds = input.map((column) => {
-      return column.id;
-    });
+    const snapshotIds = input.map(prop("id"));
 
     const targets = getDictionaryTargetColumns({
       columns: input,
@@ -128,17 +127,9 @@ describe("getDictionaryTargetColumns", () => {
     });
 
     expect(targets).toBeDefined();
-    expect(
-      targets?.map((column) => {
-        return column.id;
-      }),
-    ).toEqual([STREET_ID, REAL_LATITUDE_ID]);
+    expect(targets?.map(prop("id"))).toEqual([STREET_ID, REAL_LATITUDE_ID]);
     expect(targets).not.toBe(input);
-    expect(
-      input.map((column) => {
-        return column.id;
-      }),
-    ).toEqual(snapshotIds);
+    expect(input.map(prop("id"))).toEqual(snapshotIds);
   });
 
   it("returns undefined while location settings or columns are pending", () => {
@@ -162,11 +153,7 @@ describe("getDictionaryTargetColumns", () => {
       locationSettings: null,
     });
 
-    expect(
-      targets?.map((column) => {
-        return column.id;
-      }),
-    ).toEqual([
+    expect(targets?.map(prop("id"))).toEqual([
       BOUND_LNG_ID,
       STREET_ID,
       BOUND_LAT_ID,

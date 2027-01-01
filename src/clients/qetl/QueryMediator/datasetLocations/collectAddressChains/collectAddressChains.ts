@@ -13,24 +13,18 @@ import {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import { buildCollectAddressChainsResult } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/buildCollectAddressChainsResult";
-import {
-  assertAuthorizedCollectorDataset,
-  assertCurrentPrincipalAndScope,
-  assertValidCollectOptions,
-  assertWorkspaceCollectorPolicy,
-} from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/collectAddressChainsPolicyHelpers";
+import { CollectAddressChainsPolicyHelpers } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/CollectAddressChainsPolicyHelpers";
 import { readValidatedCollectorCatalog } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/readValidatedCollectorCatalog";
 import {
   assertWorkspaceAuthorizationCurrent,
   LocationSnapshotObsoleteError,
   runWithLeasedScopeGuard,
 } from "@/clients/qetl/QueryMediator/queryScopeGuards";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { LocationSnapshotConsumptionProof } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
-import type { ValidatedCollectAddressChainsOptions } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/collectAddressChainsPolicyHelpers";
+import type { ValidatedCollectAddressChainsOptions } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/CollectAddressChainsPolicyHelpers";
 import type { ValidatedCollectorCatalog } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/readValidatedCollectorCatalog";
 import type {
   CollectAddressChainsOptions,
@@ -83,23 +77,6 @@ function _normalizeDuckDbStepError(
     return error;
   }
   return new Error(fallbackMessage);
-}
-
-function _assertLeaseCoversDataset(
-  options: Readonly<{
-    datasetDuckDbLease: DatasetDuckDbLease;
-    datasetId: Dataset.Id;
-  }>,
-): void {
-  const { datasetDuckDbLease, datasetId } = options;
-  if (
-    datasetDuckDbLease === undefined ||
-    datasetDuckDbLease === null ||
-    !(datasetDuckDbLease.datasetIds instanceof Set) ||
-    !datasetDuckDbLease.datasetIds.has(datasetId)
-  ) {
-    throw new Error("DuckDB operation received an insufficient dataset lease");
-  }
 }
 
 function _buildLeasedScopeGuard(context: LeasedCollectionContext) {
@@ -283,7 +260,12 @@ async function _runLeasedCollection(
     context;
   const { addressColumnOriginalNames, countryName, datasetId } =
     validatedOptions;
-  _assertLeaseCoversDataset({ datasetDuckDbLease, datasetId });
+  const {
+    assertAuthorizedCollectorDataset,
+    assertCurrentPrincipalAndScope,
+    assertLeaseCoversDataset,
+  } = CollectAddressChainsPolicyHelpers;
+  assertLeaseCoversDataset({ datasetDuckDbLease, datasetId });
   assertCurrentPrincipalAndScope({ runnerOptions, auth, ticket });
   await assertAuthorizedCollectorDataset({ runnerOptions, auth, datasetId });
   assertCurrentPrincipalAndScope({ runnerOptions, auth, ticket });
@@ -319,24 +301,32 @@ async function _prepareAuthorizedCollection(
   options: CollectAddressChainsInput,
 ) {
   const { runnerOptions, collectOptions } = options;
-  const auth = assertWorkspaceCollectorPolicy(runnerOptions);
+  const auth =
+    CollectAddressChainsPolicyHelpers.assertWorkspaceCollectorPolicy(
+      runnerOptions,
+    );
   const platform = await waitForPlatform();
   assertWorkspaceAuthorizationCurrent(auth);
   LocationReadScope.recordPlatform(platform);
 
-  await assertAuthorizedCollectorDataset({
+  await CollectAddressChainsPolicyHelpers.assertAuthorizedCollectorDataset({
     runnerOptions,
     auth,
     datasetId: collectOptions.datasetId,
   });
-  const validatedOptions = assertValidCollectOptions(collectOptions);
+  const validatedOptions =
+    CollectAddressChainsPolicyHelpers.assertValidCollectOptions(collectOptions);
   const ticket = LocationReadScope.capture({
     userId: auth.userId,
     workspaceId: auth.workspaceId,
     datasetId: validatedOptions.datasetId,
     platform,
   });
-  assertCurrentPrincipalAndScope({ runnerOptions, auth, ticket });
+  CollectAddressChainsPolicyHelpers.assertCurrentPrincipalAndScope({
+    runnerOptions,
+    auth,
+    ticket,
+  });
   return { auth, ticket, validatedOptions };
 }
 
@@ -364,7 +354,11 @@ export async function collectAddressChains(
     (await runnerOptions.getDuckDbLeaseDatasetIds?.([
       validatedOptions.datasetId,
     ])) ?? [];
-  assertCurrentPrincipalAndScope({ runnerOptions, auth, ticket });
+  CollectAddressChainsPolicyHelpers.assertCurrentPrincipalAndScope({
+    runnerOptions,
+    auth,
+    ticket,
+  });
   const leaseDatasetIds = Array.from(
     new Set([...expandedLeaseIds, validatedOptions.datasetId]),
   );

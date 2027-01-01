@@ -19,7 +19,6 @@ import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { useAuth } from "@/hooks/auth/useAuth";
-import { _wireFileRoutes } from "@/routes/__tests__/-passwordUpdate.fixtures";
 import { Route as ProfileRoute } from "@/routes/_auth/$workspaceSlug/profile";
 import { Route as WorkspaceRoute } from "@/routes/_auth/$workspaceSlug/route";
 import { Route as AuthRoute } from "@/routes/_auth/route";
@@ -27,6 +26,7 @@ import { Route as SignInRoute } from "@/routes/signin";
 import { Route as UpdatePasswordRoute } from "@/routes/update-password";
 import { act, cleanup, fireEvent, render, screen } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
+import { _wireFileRoutes } from "@/views/UpdatePasswordView/__tests__/passwordUpdate.fixtures";
 import type { AvaRouterRootContext } from "@/config/AvaRouter";
 
 const authFetch = vi.hoisted(() => {

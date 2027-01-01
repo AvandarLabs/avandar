@@ -275,7 +275,7 @@ describe("AddressChainSql, executed", () => {
     expect(rowCount).toBe(0);
   });
 
-  it("handles embedded quotes in identifiers and values alongside non-ASCII text", async () => {
+  it("groups quoted and non-ASCII addresses into normalized keys with representative values", async () => {
     const { distinctRows, rowCount } = await _collectFromParquet({
       storedSql: `SELECT * FROM (VALUES
         (1, 'The "Grand" Plaza', 'O''Brien''s Lane'),

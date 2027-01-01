@@ -4,6 +4,7 @@
  * QueryObserver gating, desktop mirror reads, and persistence policy.
  */
 
+import { prop } from "@avandar/utils";
 import { dehydrate, QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -88,9 +89,7 @@ describe("locationCatalog integration", () => {
     const keys = harness.queryClient
       .getQueryCache()
       .getAll()
-      .map((q) => {
-        return q.queryKey;
-      });
+      .map(prop("queryKey"));
     expect(keys).toContainEqual(
       DatasetGeocodingBindingClient.QueryKeys.getByDatasetId({
         datasetId: CATALOG_DATASET_1,

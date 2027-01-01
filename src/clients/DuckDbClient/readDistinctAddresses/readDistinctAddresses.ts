@@ -46,11 +46,11 @@ function _toRowCount(value: unknown): number {
   if (typeof value !== "number" && typeof value !== "bigint") {
     throw new Error("Expected a non-negative integer row count from DuckDB");
   }
-  const count = Number(value);
-  if (!Number.isSafeInteger(count) || count < 0) {
+  const rowCount = Number(value);
+  if (!Number.isSafeInteger(rowCount) || rowCount < 0) {
     throw new Error("Expected a non-negative integer row count from DuckDB");
   }
-  return count;
+  return rowCount;
 }
 
 function _toDistinctAddressRow(

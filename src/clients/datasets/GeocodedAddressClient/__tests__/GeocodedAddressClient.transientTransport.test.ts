@@ -242,7 +242,7 @@ describe("GeocodedAddressClient transient transport classification", () => {
     });
   });
 
-  it("handles cyclic error causes without throwing or misclassifying", () => {
+  it("returns no transport or authentication reason for cyclic error causes", () => {
     const cyclic: Record<string, unknown> = { message: "loop" };
     cyclic.cause = cyclic;
     expect(

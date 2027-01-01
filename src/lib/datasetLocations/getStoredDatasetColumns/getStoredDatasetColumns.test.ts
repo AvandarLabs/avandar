@@ -3,6 +3,7 @@
  * bound location output columns across renames, suffixes, and broken bindings.
  */
 
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { getStoredDatasetColumns } from "@/lib/datasetLocations/getStoredDatasetColumns/getStoredDatasetColumns";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
@@ -72,11 +73,12 @@ describe("getStoredDatasetColumns", () => {
       binding,
     });
 
-    expect(
-      stored.map((column) => {
-        return column.id;
-      }),
-    ).toEqual([ID_COL, STREET_COL, CITY_COL, REAL_LAT_COL]);
+    expect(stored.map(prop("id"))).toEqual([
+      ID_COL,
+      STREET_COL,
+      CITY_COL,
+      REAL_LAT_COL,
+    ]);
   });
 
   it("preserves original order and keep-original records for conversion processing", () => {

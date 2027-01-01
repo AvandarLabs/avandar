@@ -4,7 +4,7 @@
  * `LocationReadScope`, and `DatasetDuckDbCoordinator`.
  */
 
-import { MIMEType } from "@avandar/utils";
+import { prop, MIMEType } from "@avandar/utils";
 import {
   afterEach,
   beforeAll,
@@ -263,11 +263,7 @@ describe("QueryMediator.collectAddressChains", () => {
       missingAddressCount: 2,
       rowCountByAddressKey: { d: 1 },
     });
-    expect(
-      result.chains.map((chain) => {
-        return chain.addressKey;
-      }),
-    ).toEqual(["d"]);
+    expect(result.chains.map(prop("addressKey"))).toEqual(["d"]);
     expect(loadParquetMock).toHaveBeenCalledTimes(1);
     expect(settingsGetByDatasetIdMock).toHaveBeenCalledTimes(1);
     expect(foundGetAllMock).toHaveBeenCalledTimes(1);

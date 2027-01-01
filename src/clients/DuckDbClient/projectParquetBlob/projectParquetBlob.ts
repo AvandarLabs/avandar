@@ -1,4 +1,4 @@
-import { MIMEType } from "@avandar/utils";
+import { prop, MIMEType } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { uuid } from "$/lib/uuid";
 import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
@@ -64,9 +64,7 @@ async function _getColumnsInFile(
       [TRUSTED_INTERNAL_SQL]: true,
     },
   );
-  const fileColumnNames = schema.data.map((row) => {
-    return row.column_name;
-  });
+  const fileColumnNames = schema.data.map(prop("column_name"));
   const exactFileColumns = new Set(fileColumnNames);
   const fileColumnsByFoldedName =
     _groupFileColumnsByFoldedName(fileColumnNames);

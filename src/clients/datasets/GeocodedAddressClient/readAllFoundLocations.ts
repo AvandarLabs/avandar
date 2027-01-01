@@ -156,14 +156,15 @@ function _parseAndValidateRow(
   if (typeof rawRow !== "object" || rawRow === null || Array.isArray(rawRow)) {
     throw new Error("Found location row is malformed");
   }
-  let parsedRow: GeocodedAddress.T;
-  try {
-    parsedRow = GeocodedAddressParsers.fromDBReadToModelRead(
-      rawRow as GeocodedAddress.T<"DBRead">,
-    );
-  } catch {
-    throw new Error("Found location row is malformed");
-  }
+  const parsedRow = (() => {
+    try {
+      return GeocodedAddressParsers.fromDBReadToModelRead(
+        rawRow as GeocodedAddress.T<"DBRead">,
+      );
+    } catch {
+      throw new Error("Found location row is malformed");
+    }
+  })();
   _assertValidFoundLocationRow({ row: parsedRow, expectedDatasetId });
   return parsedRow;
 }

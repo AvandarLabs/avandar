@@ -4,6 +4,7 @@
  * binding/auth transports for `locationCatalog` integration suites.
  */
 
+import { prop } from "@avandar/utils";
 import { QueryClient } from "@tanstack/react-query";
 import { expect, vi } from "vitest";
 import {
@@ -282,12 +283,7 @@ function _createHarnessLifecycle(
   return {
     assertNoMarkersInError: (error) => {
       const serialized = `${String(error)}\n${JSON.stringify(error)}`;
-      const keys = queryClient
-        .getQueryCache()
-        .getAll()
-        .map((q) => {
-          return q.queryKey;
-        });
+      const keys = queryClient.getQueryCache().getAll().map(prop("queryKey"));
       spies.assertNoMarkers(
         [
           serialized,

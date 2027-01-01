@@ -1,8 +1,3 @@
-/**
- * Policy, principal, dependency-authorization, and option-shape validation
- * helpers backing `collectAddressChains`.
- */
-
 import { makePrincipalKeyFromWorkspaceSession } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { RelationRef } from "$/models/relations/RelationRef/RelationRef";
 import { MAX_ADDRESS_COLUMNS } from "$/utils/geocoding/geocoding.constants";
@@ -13,6 +8,7 @@ import {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { assertWorkspaceAuthorizationCurrent } from "@/clients/qetl/QueryMediator/queryScopeGuards";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type {
   CollectAddressChainsOptions,
@@ -67,12 +63,7 @@ function _assertMatchingPrincipalKey(
   }
 }
 
-/**
- * Verifies that `runnerOptions` represents an active, verified workspace
- * session with catalog-backed columns and workspace dependency authorization,
- * rejecting public, stored, unverified, or foreign mediators.
- */
-export function assertWorkspaceCollectorPolicy(
+function _assertWorkspaceCollectorPolicy(
   runnerOptions: Readonly<QetlRunnerOptions>,
 ): WorkspaceRunnerAuthorization {
   if (
@@ -108,11 +99,7 @@ export function assertWorkspaceCollectorPolicy(
   return auth;
 }
 
-/**
- * Verifies that `datasetId` belongs to the mediator's authorized workspace
- * through `runnerOptions.assertQueryDependencies` and rechecks session scope.
- */
-export async function assertAuthorizedCollectorDataset(
+async function _assertAuthorizedCollectorDataset(
   options: Readonly<{
     runnerOptions: Readonly<QetlRunnerOptions>;
     auth: WorkspaceRunnerAuthorization;
@@ -175,11 +162,7 @@ function _assertDistinctAddressNames(
   return [...addressColumnOriginalNames];
 }
 
-/**
- * Validates that `collectOptions` specifies 1 to 6 distinct non-empty stored
- * address column names and an optional non-negative integer limit.
- */
-export function assertValidCollectOptions(
+function _assertValidCollectOptions(
   collectOptions: Readonly<CollectAddressChainsOptions>,
 ): ValidatedCollectAddressChainsOptions {
   const { limit } = collectOptions;
@@ -203,11 +186,7 @@ export function assertValidCollectOptions(
   };
 }
 
-/**
- * Rechecks principal binding, active authenticated user, workspace policy,
- * and dataset ticket currentness across async boundaries and before return.
- */
-export function assertCurrentPrincipalAndScope(
+function _assertCurrentPrincipalAndScope(
   options: Readonly<{
     runnerOptions: Readonly<QetlRunnerOptions>;
     auth: WorkspaceRunnerAuthorization;
@@ -219,3 +198,51 @@ export function assertCurrentPrincipalAndScope(
   _assertActiveAuthenticatedUser(auth);
   LocationReadScope.assertCurrent(ticket);
 }
+
+function _assertLeaseCoversDataset(
+  options: Readonly<{
+    datasetDuckDbLease: DatasetDuckDbLease;
+    datasetId: Dataset.Id;
+  }>,
+): void {
+  const { datasetDuckDbLease, datasetId } = options;
+  if (
+    datasetDuckDbLease === undefined ||
+    datasetDuckDbLease === null ||
+    !(datasetDuckDbLease.datasetIds instanceof Set) ||
+    !datasetDuckDbLease.datasetIds.has(datasetId)
+  ) {
+    throw new Error("DuckDB operation received an insufficient dataset lease");
+  }
+}
+
+/**
+ * Checks options and workspace authorization for collectAddressChains.
+ * readValidatedCollectorCatalog uses the same principal and scope checks
+ * when it reads the location catalog.
+ */
+export const CollectAddressChainsPolicyHelpers = {
+  /**
+   * Verifies that `runnerOptions` represents an active, verified workspace
+   * session with catalog-backed columns and workspace dependency authorization,
+   * rejecting public, stored, unverified, or foreign mediators.
+   */
+  assertWorkspaceCollectorPolicy: _assertWorkspaceCollectorPolicy,
+  /**
+   * Verifies that `datasetId` belongs to the mediator's authorized workspace
+   * through `runnerOptions.assertQueryDependencies` and rechecks session scope.
+   */
+  assertAuthorizedCollectorDataset: _assertAuthorizedCollectorDataset,
+  /**
+   * Validates that `collectOptions` specifies 1 to 6 distinct non-empty stored
+   * address column names and an optional non-negative integer limit.
+   */
+  assertValidCollectOptions: _assertValidCollectOptions,
+  /**
+   * Rechecks principal binding, active authenticated user, workspace policy,
+   * and dataset ticket currentness across async boundaries and before return.
+   */
+  assertCurrentPrincipalAndScope: _assertCurrentPrincipalAndScope,
+  /** Verifies that the DuckDB lease covers the dataset being collected. */
+  assertLeaseCoversDataset: _assertLeaseCoversDataset,
+};

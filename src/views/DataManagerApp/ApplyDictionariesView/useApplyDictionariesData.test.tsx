@@ -5,6 +5,7 @@
  */
 
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
@@ -167,11 +168,10 @@ describe("useApplyDictionariesData", () => {
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
     });
-    expect(
-      result.current.columns?.map((column) => {
-        return column.id;
-      }),
-    ).toEqual([APPLY_COLUMN_IDS.street, APPLY_COLUMN_IDS.realLat]);
+    expect(result.current.columns?.map(prop("id"))).toEqual([
+      APPLY_COLUMN_IDS.street,
+      APPLY_COLUMN_IDS.realLat,
+    ]);
   });
 
   it("returns all non-kept-copy columns when location settings are confirmed absent", async () => {
@@ -186,11 +186,7 @@ describe("useApplyDictionariesData", () => {
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
     });
-    expect(
-      result.current.columns?.map((column) => {
-        return column.id;
-      }),
-    ).toEqual([
+    expect(result.current.columns?.map(prop("id"))).toEqual([
       APPLY_COLUMN_IDS.boundLng,
       APPLY_COLUMN_IDS.street,
       APPLY_COLUMN_IDS.boundLat,
@@ -332,11 +328,10 @@ describe("useApplyDictionariesData", () => {
         expect(getBindingMock).toHaveBeenCalledTimes(2);
         expect(result.current.isLoading).toBe(false);
       });
-      expect(
-        result.current.columns?.map((column) => {
-          return column.id;
-        }),
-      ).toEqual([APPLY_COLUMN_IDS.street, APPLY_COLUMN_IDS.realLat]);
+      expect(result.current.columns?.map(prop("id"))).toEqual([
+        APPLY_COLUMN_IDS.street,
+        APPLY_COLUMN_IDS.realLat,
+      ]);
     },
   );
 

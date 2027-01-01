@@ -208,10 +208,10 @@ function _applyAuthenticatedEvent(
   });
 }
 
-function _applyMissingIdentitySync(): Readonly<{
+function _applyMissingIdentitySync(): {
   ownerChanged: boolean;
   sessionGeneration: number;
-}> {
+} {
   const hadOwner =
     scopeState.authenticatedUserId !== undefined || !scopeState.isSignedOut;
   scopeState.authenticatedUserId = undefined;
@@ -271,7 +271,7 @@ export function applyScopeAuthChange(
 /** Syncs an observed session user and invalidates caches on owner switches. */
 export function syncScopeAuthenticatedUser(
   userId: User.Id | string | null | undefined,
-): Readonly<{ ownerChanged: boolean; sessionGeneration: number }> {
+): { ownerChanged: boolean; sessionGeneration: number } {
   const normalizedUserId = normalizeScopeId(userId) as User.Id | undefined;
   if (normalizedUserId === undefined) {
     return _applyMissingIdentitySync();
