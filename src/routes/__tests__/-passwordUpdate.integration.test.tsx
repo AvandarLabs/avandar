@@ -274,13 +274,17 @@ describe("password update navigation", () => {
           return Response.json({ msg: "Sign-in failed" }, { status: 400 });
         };
         await act(async () => {
-          first.response.resolve(status === 200 ? _sessionResponse() : failure());
+          first.response.resolve(
+            status === 200 ? _sessionResponse() : failure(),
+          );
         });
         try {
           expect.soft(visited).not.toContain("/signin");
           expect(JobSession.isTransitioning()).toBe(true);
           expect(JobSession.getSnapshot().scope).toBeUndefined();
-          expect(await screen.findByRole("button", changePassword)).toBeVisible();
+          expect(
+            await screen.findByRole("button", changePassword),
+          ).toBeVisible();
         } finally {
           await act(async () => {
             second.response.resolve(failure());

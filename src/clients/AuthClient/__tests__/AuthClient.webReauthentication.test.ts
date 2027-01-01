@@ -68,7 +68,9 @@ async function _expectGuardAccessOnly(): Promise<void> {
   expect.soft((await AuthClient.getCurrentSession())?.user.id).toBe("user-a");
   expect(JobSession.isTransitioning()).toBe(true);
   expect(JobSession.getSnapshot().scope).toBeUndefined();
-  expect(await AuthClient.readSessionForAuth()).toEqual({ kind: "unavailable" });
+  expect(await AuthClient.readSessionForAuth()).toEqual({
+    kind: "unavailable",
+  });
 }
 
 async function _signInCurrentUser(mock: StatefulGoTrueMock) {
