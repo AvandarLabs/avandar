@@ -312,17 +312,20 @@ settings or matches make the attempt obsolete.
   stored and name their sources. Any other storage failure is logged and
   ignored.
 - That check does not cover a published saved query itself, because the publish
-  runs its SQL directly. So `uploadPreparedSnapshots` also checks, right before
-  the first upload, that access to each published dataset has held since the
-  publish first read them (`PublishAccess.isAccessCurrent`). The check also
-  covers every dataset the published maps read, noted before the maps are
-  compiled, and every source a snapshot query read, such as the ones behind a
-  charted saved query and the saved queries nested under it
-  (`PublishAccess.recordSourcesRead`). `publishDashboard` repeats it right
-  before the map uploads, also for a dashboard with no charts, and right before
-  the commit. It applies with and without publish limits. The repeated check is
-  about access only: a location edited after the first upload stops nothing,
-  since the uploaded rows were current when they were checked.
+  runs its SQL directly. So `loadPublishInputs` notes the session, the access to
+  the workspace, and the access to every dataset before the publish reads
+  anything (`capturePublishAccess`). Right before the first upload,
+  `uploadPreparedSnapshots` checks that none of it has changed for the datasets
+  the publish uses (`PublishAccess.isAccessCurrent`). Those are the charted
+  datasets, every dataset the published maps read, and every dataset a snapshot
+  query loads, such as the ones behind a charted saved query and the saved
+  queries nested under it (`PublishAccess.recordDatasetUsed`, which receives
+  them through `onRelationFetched`). A change to a dataset the publish does not
+  use stops nothing. `publishDashboard` repeats the check right before the map
+  uploads, also for a dashboard with no charts, and right before the commit. It
+  applies with and without publish limits. The check is about access only: a
+  location edited after the first upload stops nothing, since the uploaded rows
+  were current when they were checked.
 - An attempt that turns out obsolete, or loses its scope, drops its virtual
   views under the held lease and discards its pending rows. An obsolete attempt
   is retried once with a new one. Any other failure, including a cancellation,
@@ -369,7 +372,8 @@ sources report too, and a dataset is reported again by a nested query that
 reads the same dataset. A caller that counts progress counts each dataset it
 asked about once, and ignores the rest. A listener that throws is logged and
 ignored, so it cannot fail the query. A crosswalk's combined preview uses it
-to say how many of its datasets are read.
+to say how many of its datasets are read, and a publish uses it to learn which
+datasets its snapshots read.
 
 ## 5. Components, their paths, and their dependencies
 

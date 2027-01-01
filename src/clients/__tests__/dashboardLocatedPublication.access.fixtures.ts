@@ -38,9 +38,37 @@ export async function _endAccess(
   expect(isAccessCurrent()).toBe(false);
 }
 
+/** Has the server answer that the person is not in the workspace any more. */
+export async function _removeMembership(): Promise<void> {
+  const epoch = LocationReadScope.getWorkspaceEpoch(LOCATED_WORKSPACE_ID);
+  mocks.workspaces.mockResolvedValueOnce([]);
+  await expect(
+    WorkspaceQuerySession.runQuery({
+      workspaceId: LOCATED_WORKSPACE_ID,
+      rawSql: "SELECT 1",
+    }),
+  ).rejects.toThrow();
+  expect(LocationReadScope.getWorkspaceEpoch(LOCATED_WORKSPACE_ID)).toBe(
+    epoch + 1,
+  );
+}
+
+/**
+ * The steps of a publish, in order. It reads `map` while it loads what the maps
+ * are compiled from, and `columns` before it reads any chart's rows.
+ */
+type PublishStep =
+  | "map"
+  | "columns"
+  | "mapSalt"
+  | "claim"
+  | "uploadDataset"
+  | "uploadMap"
+  | "reconcile";
+
 /** Runs `change` once, before `step` of the publish does its own work. */
 export function _changeBefore(
-  step: "mapSalt" | "claim" | "uploadDataset" | "uploadMap" | "reconcile",
+  step: PublishStep,
   change: () => Promise<void>,
 ): Mock<() => Promise<void>> {
   const changeOnce = vi.fn(change);

@@ -30,10 +30,12 @@ export type SnapshotDatasetOptions = {
   derivedSnapshotAssertionContext?: PreparedPublishSnapshot["derivedSnapshotAssertionContext"];
   /** Collects the checks to repeat before anything is uploaded. */
   onLocationSourcesRead: LocationSourcesReadListener;
+  onRelationFetched: PublishAccess["recordDatasetUsed"];
 };
 
 /** Options for preparing dashboard publish snapshots. */
 export type PreparePublishSnapshotOptions = {
+  access: PublishAccess;
   dashboard: Dashboard.T;
   settings: PublishSettings.T;
   maps: readonly PublishMap[];

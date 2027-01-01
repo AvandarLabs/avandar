@@ -126,6 +126,14 @@ export function setDatasetEpoch(
   datasetEpochByDatasetId.set(options.datasetId, options.epoch);
 }
 
+/** Notes every dataset's epoch and returns a check that one is unchanged. */
+export function captureDatasetEpochs(): (datasetId: Dataset.Id) => boolean {
+  const noted = new Map(datasetEpochByDatasetId);
+  return (datasetId) => {
+    return datasetEpochByDatasetId.get(datasetId) === noted.get(datasetId);
+  };
+}
+
 /** Returns the current per-workspace revocation epoch. */
 export function getWorkspaceEpoch(workspaceId: Workspace.Id): number {
   return workspaceEpochByWorkspaceId.get(workspaceId) ?? 0;

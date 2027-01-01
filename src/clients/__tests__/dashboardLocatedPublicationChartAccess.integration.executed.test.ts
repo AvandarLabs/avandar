@@ -1,6 +1,6 @@
 /**
  * Publishing a dashboard whose chart shows a saved query, when access to a
- * source that only the saved query reads ends after the chart's rows were read:
+ * source that only the saved query reads ends at any point of the publish:
  * nothing more is uploaded, and nothing is committed.
  */
 
@@ -19,6 +19,7 @@ import {
   _changeBefore,
   _endAccess,
   _expectStopped,
+  _removeMembership,
   LIMITS,
   STATUSES,
 } from "@/clients/__tests__/dashboardLocatedPublication.access.fixtures";
@@ -38,6 +39,7 @@ import {
 } from "@/clients/__tests__/dashboardLocatedPublication.maps.fixtures";
 import { locatedPublicationMocks as mocks } from "@/clients/__tests__/dashboardLocatedPublication.mocks";
 import { _publish } from "@/clients/__tests__/dashboardLocatedPublication.publish.fixtures";
+import { COPIED_SIBLING_SETTINGS } from "@/clients/__tests__/dashboardLocatedPublication.sourceChange.fixtures";
 import {
   FOUND_LOCATION_ID,
   LOCATED_DATASET_ID,
@@ -128,6 +130,58 @@ async function _editFoundLocation(): Promise<void> {
   });
 }
 
+/** Points before any chart's rows, and so their sources, are read. */
+const STEPS_BEFORE_ROWS = [
+  { moment: "before the columns are read", step: "columns" },
+  { moment: "before the publish is claimed", step: "claim" },
+] as const;
+
+describe("access that ends before a chart's rows are read", () => {
+  it.each(
+    REFUSED_SOURCES.flatMap((refusedCase) => {
+      return STEPS_BEFORE_ROWS.map((stepCase) => {
+        return { ...refusedCase, ...stepCase };
+      });
+    }),
+  )(
+    "uploads nothing $limits when a read of $source is answered $status once $moment",
+    async ({ chartedId, settings, sourceId, status, step }) => {
+      await _withNativeDuckDb(async () => {
+        const change = _changeBefore(step, () => {
+          return _endAccess({ datasetId: sourceId, status });
+        });
+
+        await _expectStopped(_publish({ settings, datasetIds: [chartedId] }));
+
+        expect(change).toHaveBeenCalledTimes(1);
+        expect(mocks.uploadDataset).not.toHaveBeenCalled();
+      });
+    },
+  );
+
+  it.each([
+    { chart: "a saved query", chartedId: OUTER_ID },
+    { chart: "a copied file", chartedId: SIBLING_ID },
+  ] as const)(
+    "uploads nothing of $chart when the workspace list once lacks the workspace",
+    async ({ chartedId }) => {
+      await _withNativeDuckDb(async () => {
+        const change = _changeBefore("claim", _removeMembership);
+
+        await _expectStopped(
+          _publish({
+            settings: COPIED_SIBLING_SETTINGS,
+            datasetIds: [chartedId],
+          }),
+        );
+
+        expect(change).toHaveBeenCalledTimes(1);
+        expect(mocks.uploadDataset).not.toHaveBeenCalled();
+      });
+    },
+  );
+});
+
 describe("access that ends after a chart's SQL ran", () => {
   it.each(
     SOURCES.flatMap((sourceCase) => {
@@ -209,6 +263,39 @@ describe("access that ends after a chart's file started uploading", () => {
       });
     },
   );
+});
+
+describe("access that holds before a chart's rows are read", () => {
+  it.each(
+    LIMITS.flatMap((limitsCase) => {
+      return [
+        {
+          event: "the same session's token is refreshed",
+          change: async () => {
+            LocationReadScope.onAuthChange("TOKEN_REFRESHED", LOCATED_USER_ID);
+          },
+        },
+        {
+          event: "a dataset the dashboard does not read loses access",
+          change: () => {
+            return _endAccess({ datasetId: SIBLING_ID, status: 403 });
+          },
+        },
+      ].map((eventCase) => {
+        return { ...limitsCase, ...eventCase };
+      });
+    }),
+  )("publishes $limits when $event", async ({ change, settings }) => {
+    await _withNativeDuckDb(async () => {
+      const changeOnce = _changeBefore("columns", change);
+
+      await _publish({ settings, datasetIds: [OUTER_ID] });
+
+      expect(changeOnce).toHaveBeenCalledTimes(1);
+      expect(mocks.uploadDataset).toHaveBeenCalledTimes(1);
+      expect(mocks.commit).toHaveBeenCalledTimes(1);
+    });
+  });
 });
 
 describe("access that holds after a chart's file started uploading", () => {

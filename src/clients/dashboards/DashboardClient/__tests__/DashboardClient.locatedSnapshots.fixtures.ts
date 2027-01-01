@@ -134,6 +134,10 @@ vi.mock("@/utils/notifications/notify", () => {
   return { notifyError: vi.fn() };
 });
 
+/** Notes a publish's access. Loaded after hoisted client mocks register. */
+export const { capturePublishAccess } =
+  await import("@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/capturePublishAccess");
+
 /** Snapshot publish helpers loaded after hoisted client mocks register. */
 export const { preparePublishSnapshot, uploadPreparedSnapshots } =
   await import("@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots");
@@ -323,6 +327,7 @@ export async function prepareAndUploadSnapshots(
   }>,
 ): Promise<PreparedPublishSnapshot> {
   const prepared = await preparePublishSnapshot({
+    access: capturePublishAccess(options.dashboard.workspaceId),
     dashboard: options.dashboard,
     settings: { version: 1, slices: options.slices },
     maps: [],

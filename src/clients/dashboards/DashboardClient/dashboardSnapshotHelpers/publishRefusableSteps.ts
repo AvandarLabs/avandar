@@ -1,3 +1,4 @@
+import { capturePublishAccess } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/capturePublishAccess";
 import {
   loadPublishDatasetInputs,
   loadPublishMapInputs,
@@ -20,8 +21,11 @@ export async function loadPublishInputs(
     hasLimits: boolean;
     visibility: PublishDashboardParams["visibility"];
   }>,
-): Promise<PublishDatasetInputs> {
-  return await LocationReadScope.runRefusableRead({
+): Promise<
+  PublishDatasetInputs & { access: ReturnType<typeof capturePublishAccess> }
+> {
+  const access = capturePublishAccess(options.dashboard.workspaceId);
+  const inputs = await LocationReadScope.runRefusableRead({
     datasetIds: LocationReadScope.getWorkspaceDatasetIds(
       options.dashboard.workspaceId,
     ),
@@ -31,6 +35,7 @@ export async function loadPublishInputs(
         : loadPublishMapInputs(options);
     },
   });
+  return { ...inputs, access };
 }
 
 /**

@@ -134,6 +134,7 @@ describe("DashboardClient.publishDashboard with publish settings (ordering and f
         returnType: "parquet",
         requireCompleteLocationSources: true,
         onLocationSourcesRead: expect.any(Function),
+        onRelationFetched: expect.any(Function),
       });
       expect(savePublishSettingsMock).not.toHaveBeenCalled();
       expect(persistedVisibilityState.snapshotRevision).toBe(SNAPSHOT_REVISION);

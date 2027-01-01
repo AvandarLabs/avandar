@@ -6,7 +6,7 @@ import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/Pu
 import { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 import {
   assertPublishAccessCurrent,
-  capturePublishDatasetsAccess,
+  getPublishDatasetIds,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/capturePublishAccess";
 import { PublishReads } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/publishSnapshotReads";
 import { planDashboardPublishDatasets } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/planDashboardPublishDatasets";
@@ -54,6 +54,7 @@ async function _runWorkspaceSnapshotQuery(
     returnType: "parquet",
     requireCompleteLocationSources: true,
     onLocationSourcesRead: options.onLocationSourcesRead,
+    onRelationFetched: options.onRelationFetched,
     ...(options.assertQueryRelations
       ? {
           assertQueryRelations: options.assertQueryRelations,
@@ -165,9 +166,10 @@ async function _getSnapshotDatasetBlob(
 async function _getPublishDatasets(
   options: Readonly<PreparePublishSnapshotOptions>,
 ): Promise<PublishDatasets> {
-  const { dashboard } = options;
+  const { access, dashboard } = options;
   const candidateIds = getDatasetIdsFromDashboardConfig(dashboard.config);
-  const access = capturePublishDatasetsAccess({ ...options, candidateIds });
+  const usedIds = getPublishDatasetIds({ ...options, candidateIds });
+  usedIds.forEach(access.recordDatasetUsed);
   const datasets =
     candidateIds.length === 0
       ? []
@@ -275,6 +277,7 @@ async function _materializeDashboardSnapshot({
     workspaceId: options.dashboard.workspaceId,
     derivedSnapshotAssertionContext: options.derivedSnapshotAssertionContext,
     onLocationSourcesRead,
+    onRelationFetched: options.recordDatasetUsed,
   });
   return { datasetId: dataset.id, parquetBlob };
 }
@@ -326,8 +329,7 @@ async function _settleSnapshotSteps<Result>(
 /**
  * Reads every snapshot before writing any of them, so a dataset that cannot
  * be published leaves storage untouched. A snapshot query's own check covers
- * only what its SQL reads, so the publish's own access is checked too. Each
- * query's check is recorded, since access can still end while files upload.
+ * only what its SQL reads, so the publish's own access is checked too.
  */
 async function _uploadDashboardSnapshots(
   options: Readonly<UploadDashboardSnapshotsOptions>,
@@ -340,7 +342,6 @@ async function _uploadDashboardSnapshots(
         dataset,
         onLocationSourcesRead: (assertSourcesCurrent) => {
           sourceAssertions.push(assertSourcesCurrent);
-          options.recordSourcesRead(assertSourcesCurrent);
         },
       });
     }),
@@ -385,7 +386,7 @@ export async function uploadPreparedSnapshots(
       options.prepared.datasetIdsWithColumnReplacements,
     datasets: options.prepared.datasets,
     isAccessCurrent: options.prepared.isAccessCurrent,
-    recordSourcesRead: options.prepared.recordSourcesRead,
+    recordDatasetUsed: options.prepared.recordDatasetUsed,
     logger: options.logger,
     slices: options.prepared.slices,
     plansByDataset: options.prepared.plansByDataset,

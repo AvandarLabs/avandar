@@ -3,58 +3,42 @@ import {
   LocationReadScope,
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
-import { LocationSnapshotObsoleteError } from "@/clients/qetl/QueryMediator/locationSnapshotObsolete";
+import { captureDatasetEpochs } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeStore";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { PublishAccess } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 import type { PreparePublishSnapshotOptions } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots.types";
 
-/** Whether access to everything one snapshot query read still holds. */
-function _isSourceAccessCurrent(assertSourcesCurrent: () => void): boolean {
-  try {
-    assertSourcesCurrent();
-    return true;
-  } catch (error: unknown) {
-    if (error instanceof LocationReadScopeError) {
-      return false;
-    }
-    // A query's check tests access before locations, so this error means that
-    // a location was edited after the rows were read, and access still holds.
-    if (error instanceof LocationSnapshotObsoleteError) {
-      return true;
-    }
-    throw error;
-  }
-}
-
 /**
- * Notes the access to `datasetIds` that a publish begins under. Used while a
- * publish is prepared. Its snapshot queries then add the sources they read,
+ * Notes the access a publish begins under, before `loadPublishInputs` reads
+ * anything. The datasets it uses are added as soon as they become known,
  * such as the ones behind a charted saved query, and the publish checks all of
  * it again before it uploads more or commits.
  */
-export function capturePublishAccess(
-  datasetIds: readonly Dataset.Id[],
-): PublishAccess {
-  const isNotedAccessCurrent =
-    LocationReadScope.captureCurrentCheck(datasetIds);
-  const sourceAssertions: Array<() => void> = [];
+export function capturePublishAccess(workspaceId: Workspace.Id): PublishAccess {
+  const isSessionCurrent = LocationReadScope.captureCurrentCheck([]);
+  const workspaceEpoch = LocationReadScope.getWorkspaceEpoch(workspaceId);
+  const isDatasetCurrent = captureDatasetEpochs();
+  const usedDatasetIds = new Set<Dataset.Id>();
   return {
     isAccessCurrent: () => {
       return (
-        isNotedAccessCurrent() && sourceAssertions.every(_isSourceAccessCurrent)
+        isSessionCurrent() &&
+        LocationReadScope.getWorkspaceEpoch(workspaceId) === workspaceEpoch &&
+        [...usedDatasetIds].every(isDatasetCurrent)
       );
     },
-    recordSourcesRead: (assertSourcesCurrent) => {
-      sourceAssertions.push(assertSourcesCurrent);
+    recordDatasetUsed: (datasetId) => {
+      usedDatasetIds.add(datasetId);
     },
   };
 }
 
 /**
- * Notes the access to the charted datasets, and to every dataset the maps
+ * Gets the ids of the charted datasets, and of every dataset the maps
  * read, directly or through a saved query.
  */
-export function capturePublishDatasetsAccess({
+export function getPublishDatasetIds({
   candidateIds,
   maps,
   derivedDatasets = [],
@@ -63,20 +47,17 @@ export function capturePublishDatasetsAccess({
     PreparePublishSnapshotOptions,
     "maps" | "derivedDatasets"
   >
->): PublishAccess {
+>): Dataset.Id[] {
   const sourceReads = [
     ...maps.flatMap(prop("reads")),
     ...derivedDatasets.flatMap(prop("sourceReads")),
   ];
-  return capturePublishAccess([
-    ...candidateIds,
-    ...sourceReads.map(prop("datasetId")),
-  ]);
+  return [...candidateIds, ...sourceReads.map(prop("datasetId"))];
 }
 
 /**
  * Throws when access to a charted dataset, to one the maps read, or to a
- * source a snapshot query has read is no longer the access it was read under.
+ * source a snapshot query has read is not what it was as the publish began.
  * `uploadPreparedSnapshots` calls it before the first dataset upload, and
  * `publishDashboard` before the map uploads and before the commit.
  */

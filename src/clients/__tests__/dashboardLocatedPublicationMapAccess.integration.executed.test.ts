@@ -11,6 +11,7 @@ import {
   _changeBefore,
   _endAccess,
   _expectStopped,
+  _removeMembership,
   LIMITS,
   STATUSES,
 } from "@/clients/__tests__/dashboardLocatedPublication.access.fixtures";
@@ -66,6 +67,44 @@ beforeEach(async () => {
 afterAll(async () => {
   AvaQueryClient.clear();
   await AvaDexie.DB.delete();
+});
+
+describe("access that ends while the publish loads its inputs", () => {
+  it.each(REFUSED_PUBLICATIONS)(
+    "uploads nothing of $dashboard $limits when a server read is answered $status once",
+    async ({ datasetIds, settings, status }) => {
+      await _withNativeDuckDb(async () => {
+        const change = _changeBefore("map", () => {
+          return _endAccess({ datasetId: LOCATED_DATASET_ID, status });
+        });
+
+        await _expectStopped(
+          _publish({ settings, datasetIds, mapIds: [MAP_ID] }),
+        );
+
+        expect(change).toHaveBeenCalledTimes(1);
+        expect(mocks.uploadDataset).not.toHaveBeenCalled();
+        expect(mocks.uploadMap).not.toHaveBeenCalled();
+      });
+    },
+  );
+
+  it.each(PUBLICATIONS)(
+    "uploads nothing of $dashboard $limits when the workspace list once lacks the workspace",
+    async ({ datasetIds, settings }) => {
+      await _withNativeDuckDb(async () => {
+        const change = _changeBefore("map", _removeMembership);
+
+        await _expectStopped(
+          _publish({ settings, datasetIds, mapIds: [MAP_ID] }),
+        );
+
+        expect(change).toHaveBeenCalledTimes(1);
+        expect(mocks.uploadDataset).not.toHaveBeenCalled();
+        expect(mocks.uploadMap).not.toHaveBeenCalled();
+      });
+    },
+  );
 });
 
 describe("access that ends while a map is published", () => {
@@ -194,12 +233,19 @@ describe("access that ends while a map is published", () => {
 });
 
 describe("access that holds while a map is published", () => {
-  it.each(PUBLICATIONS)(
-    "publishes $dashboard $limits across a token refresh of the same session",
-    async ({ datasetIds, settings }) => {
+  it.each(
+    PUBLICATIONS.flatMap((publication) => {
+      return [
+        { ...publication, moment: "while its inputs load", step: "map" },
+        { ...publication, moment: "before it is claimed", step: "claim" },
+      ] as const;
+    }),
+  )(
+    "publishes $dashboard $limits across a token refresh of the same session $moment",
+    async ({ datasetIds, settings, step }) => {
       await _withNativeDuckDb(async () => {
         const generation = LocationReadScope.getSessionGeneration();
-        _changeBefore("claim", async () => {
+        _changeBefore(step, async () => {
           LocationReadScope.onAuthChange("TOKEN_REFRESHED", LOCATED_USER_ID);
         });
 
@@ -220,11 +266,18 @@ describe("access that holds while a map is published", () => {
     },
   );
 
-  it.each(LIMITS)(
-    "publishes a map $limits when only a dataset it does not read loses access",
-    async ({ settings }) => {
+  it.each(
+    LIMITS.flatMap((limitsCase) => {
+      return [
+        { ...limitsCase, moment: "while its inputs load", step: "map" },
+        { ...limitsCase, moment: "before it is claimed", step: "claim" },
+      ] as const;
+    }),
+  )(
+    "publishes a map $limits when only a dataset it does not read loses access $moment",
+    async ({ settings, step }) => {
       await _withNativeDuckDb(async () => {
-        _changeBefore("claim", () => {
+        _changeBefore(step, () => {
           return _endAccess({ datasetId: OUTER_ID, status: 403 });
         });
 

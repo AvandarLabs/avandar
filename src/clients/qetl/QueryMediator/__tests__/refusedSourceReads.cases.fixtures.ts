@@ -1,6 +1,7 @@
 /** The reads the refused source read tests send, one case per read. */
 
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { capturePublishAccess } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/capturePublishAccess";
 import { preparePublishSnapshot } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots";
 import { getSnapshotReplacementMetadata } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/snapshotReplacementMetadata";
 import { GoogleSheetDatasetProxy } from "@/clients/google/GoogleSheetDatasetProxy/GoogleSheetDatasetProxy";
@@ -59,6 +60,7 @@ function _loadReplacements(): Promise<unknown> {
 
 function _preparePublish(): Promise<unknown> {
   return preparePublishSnapshot({
+    access: capturePublishAccess(DASHBOARD.workspaceId),
     dashboard: DASHBOARD,
     settings: { version: 1, slices: {} },
     maps: [],

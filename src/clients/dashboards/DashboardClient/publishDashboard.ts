@@ -1,8 +1,6 @@
 import { assertIsDefined } from "@avandar/utils";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import {
-  assertPublishAccessCurrent,
-} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/capturePublishAccess";
+import { assertPublishAccessCurrent } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/capturePublishAccess";
 import { uploadMapSnapshots } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
 import {
   preparePublishSnapshot,
@@ -157,6 +155,7 @@ async function _prepareDashboardSnapshots(
   const prepared = await preparePublishSnapshot({
     dashboard,
     settings,
+    access: inputs.access,
     maps: inputs.maps,
     derivedDatasets: inputs.derivedDatasets,
     workspaceDatasets: inputs.datasets,

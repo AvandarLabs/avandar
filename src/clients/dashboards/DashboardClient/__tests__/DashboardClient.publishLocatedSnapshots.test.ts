@@ -2,6 +2,7 @@ import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   bindingGetAllMock,
+  capturePublishAccess,
   datasetColumnGetAllMock,
   datasetGetAllMock,
   downloadDatasetMock,
@@ -221,6 +222,7 @@ describe("publishing located dashboard snapshots", () => {
     ]);
 
     await preparePublishSnapshot({
+      access: capturePublishAccess(OTHER_WORKSPACE_ID),
       dashboard: makeDashboardForQueries({
         queries: [`SELECT * FROM "${datasetId}"`],
         workspaceId: OTHER_WORKSPACE_ID,
@@ -237,6 +239,7 @@ describe("publishing located dashboard snapshots", () => {
 
     geocodingBindingGetAllMock.mockClear();
     const emptyPrepared = await preparePublishSnapshot({
+      access: capturePublishAccess(OTHER_WORKSPACE_ID),
       dashboard: makeDashboardForQueries({
         queries: [],
         workspaceId: OTHER_WORKSPACE_ID,
