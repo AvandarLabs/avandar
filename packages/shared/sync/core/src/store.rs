@@ -663,12 +663,32 @@ impl Core {
     ///
     /// Returns [`SyncError`] if the catalog is invalid, persisted identity metadata
     /// mismatches, or `SQLite` initialization fails.
-    pub fn open(path: &Path, mut catalog: Catalog) -> Result<Self, SyncError> {
+    pub fn open(path: &Path, catalog: Catalog) -> Result<Self, SyncError> {
+        Self::open_with(path, catalog, Flushing::EveryCommit)
+    }
+
+    /// Opens a store like [`Core::open`], but never waits until data has reached
+    /// the disk. Losing power can lose or damage everything in it, so only tests
+    /// that open thousands of stores may use it.
+    ///
+    /// # Errors
+    ///
+    /// Returns the [`SyncError`] of [`Core::open`].
+    #[cfg(feature = "simulation")]
+    pub fn open_without_flushing(path: &Path, catalog: Catalog) -> Result<Self, SyncError> {
+        Self::open_with(path, catalog, Flushing::Never)
+    }
+
+    fn open_with(
+        path: &Path,
+        mut catalog: Catalog,
+        flushing: Flushing,
+    ) -> Result<Self, SyncError> {
         validate_and_normalize_catalog(&mut catalog)?;
         validate_store_scope(&catalog)?;
 
         let mut conn = Connection::open(path)?;
-        configure_connection(&conn)?;
+        configure_connection(&conn, flushing)?;
 
         let change_seq = {
             let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -948,7 +968,20 @@ impl Host for Core {
     }
 }
 
-fn configure_connection(conn: &Connection) -> Result<(), SyncError> {
+/// When `SQLite` waits until its writes have reached the disk.
+#[derive(Clone, Copy)]
+enum Flushing {
+    EveryCommit,
+    #[cfg(feature = "simulation")]
+    Never,
+}
+
+fn configure_connection(conn: &Connection, flushing: Flushing) -> Result<(), SyncError> {
+    let (synchronous, fullfsync) = match flushing {
+        Flushing::EveryCommit => ("FULL", "ON"),
+        #[cfg(feature = "simulation")]
+        Flushing::Never => ("OFF", "OFF"),
+    };
     conn.pragma_update(None, "busy_timeout", 5_000_i64)?;
     let mode: String = conn.query_row("PRAGMA journal_mode = WAL", [], |row| row.get(0))?;
     if !mode.eq_ignore_ascii_case("wal") && !mode.eq_ignore_ascii_case("memory") {
@@ -956,8 +989,8 @@ fn configure_connection(conn: &Connection) -> Result<(), SyncError> {
             detail: format!("failed to enable WAL mode, got {mode}"),
         });
     }
-    conn.pragma_update(None, "synchronous", "FULL")?;
-    conn.pragma_update(None, "fullfsync", "ON")?;
+    conn.pragma_update(None, "synchronous", synchronous)?;
+    conn.pragma_update(None, "fullfsync", fullfsync)?;
     conn.pragma_update(None, "foreign_keys", "ON")?;
     conn.create_collation(RFC3339_UTC_COLLATION, compare_rfc3339_utc)?;
     Ok(())
@@ -2218,38 +2251,43 @@ mod tests {
         )
     }
 
+    /// How a connection stores data: journal mode, `synchronous`, `fullfsync`,
+    /// `foreign_keys` and `busy_timeout`.
+    fn connection_settings(core: &Core) -> (String, [i64; 4]) {
+        let journal_mode = core
+            .conn
+            .pragma_query_value(None, "journal_mode", |row| row.get(0))
+            .expect("query journal_mode");
+        let names = ["synchronous", "fullfsync", "foreign_keys", "busy_timeout"];
+        let values = names.map(|name| {
+            core.conn
+                .pragma_query_value(None, name, |row| row.get(0))
+                .expect("query a setting")
+        });
+        (journal_mode, values)
+    }
+
     #[test]
     fn open_enables_wal_full_synchronous_fullfsync_foreign_keys_and_busy_timeout() {
         let dir = TempDir::new().expect("create tempdir");
         let db_path = dir.path().join("workspace.sqlite");
         let core = Core::open(&db_path, minimal_catalog()).expect("open core");
+        assert_eq!(
+            connection_settings(&core),
+            ("wal".to_owned(), [2, 1, 1, 5_000])
+        );
+    }
 
-        let journal_mode: String = core
-            .conn
-            .pragma_query_value(None, "journal_mode", |row| row.get(0))
-            .expect("query journal_mode");
-        let synchronous: i64 = core
-            .conn
-            .pragma_query_value(None, "synchronous", |row| row.get(0))
-            .expect("query synchronous");
-        let fullfsync: i64 = core
-            .conn
-            .pragma_query_value(None, "fullfsync", |row| row.get(0))
-            .expect("query fullfsync");
-        let foreign_keys: i64 = core
-            .conn
-            .pragma_query_value(None, "foreign_keys", |row| row.get(0))
-            .expect("query foreign_keys");
-        let busy_timeout: i64 = core
-            .conn
-            .pragma_query_value(None, "busy_timeout", |row| row.get(0))
-            .expect("query busy_timeout");
-
-        assert_eq!(journal_mode, "wal");
-        assert_eq!(synchronous, 2);
-        assert_eq!(fullfsync, 1);
-        assert_eq!(foreign_keys, 1);
-        assert_eq!(busy_timeout, 5_000);
+    #[cfg(feature = "simulation")]
+    #[test]
+    fn opening_without_flushing_changes_only_synchronous_and_fullfsync() {
+        let dir = TempDir::new().expect("create tempdir");
+        let db_path = dir.path().join("workspace.sqlite");
+        let core = Core::open_without_flushing(&db_path, minimal_catalog()).expect("open core");
+        assert_eq!(
+            connection_settings(&core),
+            ("wal".to_owned(), [0, 0, 1, 5_000])
+        );
     }
 
     /// A new store with one saved edit.
