@@ -12,6 +12,8 @@ import {
   harness,
   MIDDLE_ID,
   OUTER_ID,
+  SIBLING_ID,
+  sqlById,
 } from "@/clients/__tests__/dashboardLocatedPublication.fixtures";
 import { locatedPublicationMocks as mocks } from "@/clients/__tests__/dashboardLocatedPublication.mocks";
 import {
@@ -67,6 +69,24 @@ async function _getStoredIds(): Promise<string[]> {
     .sort();
 }
 
+/** Runs `rawSql`, failing the one load of `datasetId` into DuckDB. */
+async function _runFailingLoadOf(
+  options: Readonly<{ datasetId: string; rawSql: string }>,
+): Promise<void> {
+  const { datasetId, rawSql } = options;
+  mocks.harness.current = {
+    ...harness,
+    loadParquet: (async (loadOptions) => {
+      if (loadOptions.tableName === datasetId) {
+        throw new Error("engine load failed");
+      }
+      return await harness.loadParquet(loadOptions);
+    }) as typeof harness.loadParquet,
+  };
+  await expect(_run({ rawSql })).rejects.toThrow("engine load failed");
+  mocks.harness.current = harness;
+}
+
 /** Every stored copy, without the time it was last read. */
 async function _getStoredCopies(): Promise<unknown[]> {
   const entries = await AvaDexie.DB.RelationCacheEntry.toArray();
@@ -117,6 +137,27 @@ describe("after a failed run of a nested saved query", () => {
       expect(await _getStoredIds()).toEqual(ALL_STORED);
     });
   });
+
+  it.each([
+    ["another saved query", OUTER_ID, [MIDDLE_ID, OUTER_ID]],
+    ["a plain upload", SIBLING_ID, [MIDDLE_ID]],
+  ])(
+    "a later success stores a saved query read beside %s that failed to load",
+    async (_, otherId, savedQueryIds) => {
+      await _withNativeDuckDb(async () => {
+        sqlById.set(OUTER_ID, `SELECT * FROM "${SIBLING_ID}"`);
+        const rawSql = `SELECT m.row_id FROM "${MIDDLE_ID}" m, "${otherId}" o`;
+        await _runFailingLoadOf({ datasetId: otherId, rawSql });
+        expect(await _getStoredIds()).not.toContain(MIDDLE_ID);
+
+        await _run({ rawSql });
+
+        expect(await _getStoredIds()).toEqual(
+          expect.arrayContaining(savedQueryIds),
+        );
+      });
+    },
+  );
 
   it("keeps the rows stored before it", async () => {
     await _withNativeDuckDb(async () => {

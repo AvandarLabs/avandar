@@ -104,6 +104,14 @@ async function _loadMissingRelations(
   relations.filter(_isVirtual).forEach(({ datasetId }) => {
     options.attempt.provisionalDatasetIds.add(datasetId);
   });
+  // Pending before the load: one that fails must still leave these rows here,
+  // so the views that did load are dropped.
+  options.attempt.pendingWrites.push(
+    ..._getStorableVirtualRelations({
+      datasetColumnSource: options.datasetColumnSource,
+      relations: fetchedRelationBytes,
+    }),
+  );
   const locationStatuses = await RelationLoading.loadRelationBytes({
     columnReplacements: options.catalog.columnReplacements,
     datasetDuckDbLease: options.queryOptions.datasetDuckDbLease,
@@ -118,12 +126,6 @@ async function _loadMissingRelations(
   if (options.queryOptions.requireCompleteLocationSources) {
     assertRequiredLocationJoinsLoaded(locationStatuses);
   }
-  options.attempt.pendingWrites.push(
-    ..._getStorableVirtualRelations({
-      datasetColumnSource: options.datasetColumnSource,
-      relations: fetchedRelationBytes,
-    }),
-  );
 }
 
 type ProbeMissingRelationsOptions = {
