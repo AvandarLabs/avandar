@@ -2,7 +2,7 @@ use std::time::Instant;
 
 use rusqlite::Connection;
 use sync_core::pull::{PullResponse, install, prepare};
-use sync_core::send::claim;
+use sync_core::send::{claim, settle as settle_attempt};
 
 use super::*;
 
@@ -174,6 +174,23 @@ fn removal_during_a_send_drops_the_late_reply() {
         .expect("save");
     let result = send_next(&mut core, &RemoveDuringSend(computer.path));
     assert!(matches!(result, Err(SyncError::StoreRemoved)), "{result:?}");
+}
+
+#[test]
+fn a_reply_that_arrives_after_the_removal_reports_the_removed_store() {
+    let (mut core, server, _computer) = downloaded();
+    core.submit(edit("folders", 1, "title", "sent"))
+        .expect("save");
+    let now = Instant::now();
+    let attempt = claim(&mut core, now).expect("claim");
+    let attempt = attempt.expect("an edit to send");
+    core.prepare_removal(true).expect("discard and remove");
+
+    let reply = json!({"operationId": attempt.operation_id(), "status": "accepted"});
+    let late = settle_attempt(&mut core, attempt, Ok(reply.to_string().into_bytes()), now);
+
+    assert!(matches!(late, Err(SyncError::StoreRemoved)), "{late:?}");
+    assert_removed(&mut core, &server);
 }
 
 #[test]

@@ -375,8 +375,12 @@ fn a_wait_the_server_asked_for_cannot_be_skipped() {
     assert_eq!(next_send_at(&core), Some(now + moment));
 
     // Too long for the clock, so only the ordinary wait is left.
-    fail(&mut core, now + moment, Duration::MAX);
-    assert!(next_send_at(&core) <= Some(now + moment + FIVE_MINUTES));
+    let start = now + moment;
+    fail(&mut core, start, Duration::MAX);
+    assert!(
+        next_send_at(&core).is_some_and(|next| next > start && next <= start + FIVE_MINUTES),
+        "the ordinary wait"
+    );
 }
 
 fn problems(core: &Core) -> Vec<bool> {

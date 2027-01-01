@@ -900,7 +900,7 @@ const fn safe_sync_error_detail(err: &SyncError) -> &'static str {
         SyncError::SendSuperseded => "send attempt is no longer open",
         SyncError::PullSuperseded => "pull was replaced by a newer one",
         SyncError::IncompletePull { .. } => "incomplete pull response",
-        SyncError::Delivery(DeliveryError::NeverSent { .. }) => "upstream request not sent",
+        SyncError::Delivery(DeliveryError::NeverSent { .. }) => "upstream stored nothing",
         SyncError::Delivery(DeliveryError::Unknown { .. }) => "upstream delivery outcome unknown",
         SyncError::InvalidResponse { .. } => "invalid server response",
         SyncError::Storage(_) => "local storage error",
