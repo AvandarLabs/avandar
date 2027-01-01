@@ -55,9 +55,8 @@ function _setStatus(nextStatus: AppUpdateWaitStatus): void {
 
 /**
  * Whether leaving now would lose work that can still finish behind the update
- * screen: an upload, a file that is still being converted, or a map that is
- * still saving. The last two have `beforeunload` guards, and dispatching the
- * event runs those guards without leaving the page.
+ * screen, such as an upload or a job cancellation. Dispatching the event
+ * also checks mounted `beforeunload` guards without leaving the page.
  */
 function _isWorkStillRunning(): boolean {
   if (UploadsInProgress.hasAny()) {

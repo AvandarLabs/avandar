@@ -845,6 +845,11 @@ msgid "The place is removed from its dataset, so it disappears from every map "
 "and chart that uses it."
 msgstr "此地點已從其資料集移除，因此會從所有使用它的地圖和圖表中消失。"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "You are offline, so progress cannot update. Reconnect to the internet to "
+"see the latest progress."
+msgstr "您目前處於離線狀態，因此無法更新進度。請重新連線至網際網路，以查看最新進度。"
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar layout"
 msgstr "側邊欄版面配置"
@@ -1348,6 +1353,11 @@ msgstr "顯示較早的活動"
 msgid "Choose a default status from this list."
 msgstr "從此清單選擇預設狀態。"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations reached today's limit. Locations found so far are "
+"kept. You can continue tomorrow."
+msgstr "尋找地點已達今日上限。目前找到的地點會保留。您可以明天繼續。"
+
 #: src/views/GisApp/useGisAppLayerActions.tsx
 msgid "Layer name"
 msgstr "圖層名稱"
@@ -1455,6 +1465,10 @@ msgstr "開放數據"
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "All fields"
 msgstr "所有欄位"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Cancelling…"
+msgstr "正在取消…"
 
 #: src/views/GisApp/shell/AnnotationTextOverlay/AnnotationTextSelectFrame.tsx
 msgid "Resize annotation text"
@@ -2598,6 +2612,12 @@ msgstr "取代已上傳的檔案"
 msgid "Ask the dashboard's owner to share it with you."
 msgstr "請要求儀表板擁有者與您分享。"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations stopped unexpectedly. Locations found so far are kept. "
+"Start finding locations again from the dataset, and contact support if "
+"it keeps happening."
+msgstr "尋找地點時意外停止。目前找到的地點會保留。請從資料集再次開始尋找地點；如果問題持續發生，請聯絡支援團隊。"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorDataSources.tsx
 msgid "Some data should come from existing datasets"
 msgstr "某些數據應來自現有數據集"
@@ -3046,6 +3066,11 @@ msgstr "此圖表的篩選器"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Align"
 msgstr "對齊"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations stopped after several tries. Locations found so far "
+"are kept. Try again."
+msgstr "尋找地點在多次嘗試後停止。目前找到的地點會保留。請再試一次。"
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutStub/LayoutStamp.tsx
@@ -3652,6 +3677,12 @@ msgstr "比例尺"
 msgid "avg"
 msgstr "平均"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "We could not confirm that this run was cancelled. Progress here will "
+"update if it stopped. If it keeps running, check your internet "
+"connection and select Cancel again."
+msgstr "我們無法確認這次執行是否已取消。如果已停止，此處的進度會更新。如果仍在執行，請檢查網際網路連線，然後再次選取「取消」。"
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem.tsx
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Sync online"
@@ -3811,6 +3842,11 @@ msgstr "檢測到偏見："
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
 msgid "The {pluginId} plugin ran into an error while drawing this chart."
 msgstr "{pluginId} 外掛在繪製此圖表時發生錯誤。"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Found {foundCount} of {totalCount, plural, one {# location} other {# "
+"locations}}"
+msgstr "已找到 {foundCount} 個地點，共 {totalCount, plural, one {# 個地點} other {# 個地點}}"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
 msgid "Body"
@@ -4240,6 +4276,16 @@ msgstr "無法儲存地點。"
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is before"
 msgstr "早於"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Found {foundCount} of {totalCount, plural, one {# location} other {# "
+"locations}}. {remainingCount, plural, one {# address is not located yet "
+"because the workspace has no lookups left this month.} other {# "
+"addresses are not located yet because the workspace has no lookups left "
+"this month.}}"
+msgstr "已找到 {foundCount} 個地點，共 {totalCount, plural, one {# 個地點} other {# "
+"個地點}}。{remainingCount, plural, one {因為工作區本月已無剩餘查詢次數，尚有 # 個地址未找到。} other "
+"{因為工作區本月已無剩餘查詢次數，尚有 # 個地址未找到。}}"
 
 #: src/views/WorkspaceHomeView/WorkspaceHomeNextSteps.tsx
 msgid "Use the Data Explorer to analyze your datasets, create visualizations, "
@@ -4918,6 +4964,7 @@ msgstr "幾何功能正在下載。在網路較慢時可能需要稍等。"
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardPendingButtons.tsx
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeDialog.tsx
 #: src/components/dataDictionaries/ReapplyButton/ReapplyButton.tsx
+#: src/components/JobProgressPanel/JobProgressTitleAction.tsx
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 #: src/components/permissions/ShareResourceModal/openMakePrivateConfirmModal.tsx
 #: src/components/privacy/ConsentModal/ConsentActions.tsx
@@ -5128,6 +5175,12 @@ msgstr "{0, plural, one {# 個資料集} other {# 個資料集}}"
 msgid "Review matches"
 msgstr "檢閱相符項目"
 
+#: src/components/JobProgressPanel/__tests__/JobProgressPanel.rendering.test.tsx
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.test.tsx
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finished."
+msgstr "已完成。"
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineSettings.tsx
 msgid "Combined dataset"
 msgstr "合併的資料集"
@@ -5301,6 +5354,11 @@ msgstr "數據集已刪除。"
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/XlsxParseControls.tsx
 msgid "Sheet name"
 msgstr "工作表名稱"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "The outside service that finds locations did not answer. Locations found "
+"so far are kept. Try again later."
+msgstr "尋找地點的外部服務沒有回應。目前找到的地點會保留。請稍後再試。"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
 msgid "{columns} from {datasets} became {entries}."
@@ -5656,6 +5714,10 @@ msgid "Choose who should own this member’s private dashboards and datasets. Yo
 "will not gain access to them."
 msgstr "選擇要擁有此成員私人儀表板和資料集的人員。您將無法取得這些內容的存取權。"
 
+#: src/components/JobProgressPanel/JobProgressTitleAction.tsx
+msgid "Cancel {title}"
+msgstr "取消 {title}"
+
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendNoDataSwitch.tsx
 msgid "Kept on for a map that will be printed: a reader cannot otherwise tell "
 "an area that reported nothing from an area that reported zero."
@@ -5759,6 +5821,10 @@ msgstr "上次同步時間"
 msgid "It may have been deleted, or you don't have access. Ask the comment's "
 "author to share it."
 msgstr "此內容可能已刪除，或你沒有存取權限。請要求留言作者與你分享。"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Waiting to start…"
+msgstr "等待開始…"
 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Give this code list a name."
@@ -7384,6 +7450,10 @@ msgstr "寬"
 msgid "Loading the map"
 msgstr "正在載入地圖"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations"
+msgstr "尋找地點"
+
 #: src/views/GisApp/panels/LayerInspector/DataSection/BoundarySourceControls/BoundaryColumnFields.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/PointAggregationControls/BoundaryColumnControls.tsx
 msgid "Boundary geometry column"
@@ -8334,6 +8404,11 @@ msgstr "該地圖已不再提供於此工作區。"
 msgid "Celebrate"
 msgstr "慶祝"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Could not cancel. Only the person who started this run, or someone who "
+"can edit this dataset, can cancel it. Ask one of them to cancel it."
+msgstr "無法取消。只有開始這次執行的人員，或能編輯此資料集的人員，才能取消執行。請其中一人取消。"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis label"
 msgstr "Y 軸標籤"
@@ -8964,8 +9039,8 @@ msgstr "分享摘要"
 msgid "Time"
 msgstr "時間"
 
-#. placeholder {0}: entry.label
-#: src/components/JobProgressPanel/JobProgressIndicator.tsx
+#. placeholder {0}: props.title
+#: src/components/JobProgressPanel/JobProgressTitleAction.tsx
 msgid "Dismiss {0}"
 msgstr "關閉 {0}"
 
@@ -9074,6 +9149,10 @@ msgstr "選擇地圖"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntryKindCell.tsx
 msgid "Any value"
 msgstr "任何值"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Cancelled. Locations found before you cancelled are kept."
+msgstr "已取消。取消前找到的地點會保留。"
 
 #: src/routes/update-password.tsx
 #: src/views/RegisterView/useRegistrationForm.ts
@@ -9971,6 +10050,10 @@ msgstr "我們無法載入您選擇要發布的內容。請關閉此視窗後再
 #: src/views/DataManagerApp/DatasetMetaView/DatasetColumnCodes/PinnedNote.tsx
 msgid "Applied version {appliedText}, now version {nowText}"
 msgstr "已套用版本 {appliedText}，目前版本 {nowText}"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "This keeps going if you close the tab."
+msgstr "即使關閉分頁，仍會繼續執行。"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFactsGroup/RecordFactsGroup.tsx
 msgid "Missing from source since"
@@ -13103,6 +13186,11 @@ msgid "Each series is one (X, Y) cloud of points. Add more to compare multiple "
 "metric pairs on the same chart."
 msgstr "每個系列是一個 (X, Y) 點雲。添加更多以在同一圖表上比較多個指標對。"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations is not available right now. Try again later, and "
+"contact support if it keeps happening."
+msgstr "目前無法使用尋找地點功能。請稍後再試；如果問題持續發生，請聯絡支援團隊。"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Kept. Only a dataset admin can delete it."
 msgstr "已保留。只有資料集管理員才能刪除它。"
@@ -14279,6 +14367,11 @@ msgstr "此數據集完全可離線使用"
 msgid "Leave empty when the value has none"
 msgstr "值為空時請留白"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Could not get the latest progress. We will keep trying. If this message "
+"stays, check your internet connection."
+msgstr "無法取得最新進度。我們會繼續嘗試。如果此訊息持續顯示，請檢查網際網路連線。"
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 msgid "Value distribution"
 msgstr "值分布"
@@ -14817,6 +14910,11 @@ msgstr "您處理期間，此轉碼表的合併資料集已變更。請重新載
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Top"
 msgstr "頂端"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "The addresses for this run could not be read. Start finding locations "
+"again from the dataset."
+msgstr "無法讀取這次執行的地址。請從資料集再次開始尋找地點。"
 
 #: src/hooks/dataDictionaries/useReapplyDictionary/useReapplyDictionary.ts
 msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."

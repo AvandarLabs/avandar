@@ -42,6 +42,11 @@
   margin-top: var(--mantine-spacing-xs);
 }
 
+.jobProgressDoneMessage {
+  color: var(--mantine-color-neutral-palette-7);
+  line-height: 1.35;
+}
+
 .jobProgressErrorMessage {
   color: var(--mantine-color-danger-7, var(--mantine-color-red-7));
   line-height: 1.35;

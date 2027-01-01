@@ -1,6 +1,7 @@
 import { callIpc } from "$/platform/ipc/client.ts";
 import { ServerApiContracts } from "$/platform/ipc/contracts/ServerApiContracts.ts";
 import { GeocodeRequestError } from "$/ServerApiClient/GeocodeRequestError.ts";
+import { JobTransport } from "$/ServerApiClient/jobs/JobTransport/JobTransport.ts";
 import type {
   ServerApiClient,
   ServerApiFunctionRequest,
@@ -45,6 +46,51 @@ async function _invokeGeocodeSearch(
   return data;
 }
 
+async function _invokeRpc<TResult = unknown>(
+  name: string,
+  args?: Readonly<Record<string, unknown>>,
+): Promise<TResult> {
+  const reply = await callIpc(ServerApiContracts.rpc, {
+    name,
+    args: args ?? {},
+  });
+  return reply as TResult;
+}
+
+async function _invokeFunction<TResult = unknown>(
+  request: ServerApiFunctionRequest,
+): Promise<TResult> {
+  if (request.route === "jobs/wake") {
+    return (await JobTransport.invokeWake({
+      method: request.method,
+      signal: request.signal,
+      expectedPlatform: "desktop",
+    })) as TResult;
+  }
+  const payload = {
+    route: request.route,
+    method: request.method,
+    pathParams: request.pathParams as
+      | Record<string, string | number>
+      | undefined,
+    queryParams: request.queryParams as Record<string, unknown> | undefined,
+    body: request.body,
+  };
+  if (request.route === "geocode/search") {
+    return (await _invokeGeocodeSearch(() => {
+      return callIpc(
+        ServerApiContracts.invokeFunction,
+        payload,
+        request.signal,
+      );
+    })) as TResult;
+  }
+  const reply = await callIpc(ServerApiContracts.invokeFunction, payload);
+  // The Bun-main handler returns `{ data, status }`. The platform-level
+  // interface narrows the return to `TResult`, matching the web adapter.
+  return reply.data as TResult;
+}
+
 /**
  * Desktop-side {@link ServerApiClient} that forwards every call to the
  * Bun-main `serverApi.*` IPC handlers in
@@ -56,42 +102,7 @@ async function _invokeGeocodeSearch(
  */
 export function createIpcServerApiClient(): ServerApiClient {
   return {
-    async rpc<TResult = unknown>(
-      name: string,
-      args?: Readonly<Record<string, unknown>>,
-    ): Promise<TResult> {
-      const reply = await callIpc(ServerApiContracts.rpc, {
-        name,
-        args: args ?? {},
-      });
-      return reply as TResult;
-    },
-
-    async invokeFunction<TResult = unknown>(
-      request: ServerApiFunctionRequest,
-    ): Promise<TResult> {
-      const payload = {
-        route: request.route,
-        method: request.method,
-        pathParams: request.pathParams as
-          | Record<string, string | number>
-          | undefined,
-        queryParams: request.queryParams as Record<string, unknown> | undefined,
-        body: request.body,
-      };
-      if (request.route === "geocode/search") {
-        return (await _invokeGeocodeSearch(() => {
-          return callIpc(
-            ServerApiContracts.invokeFunction,
-            payload,
-            request.signal,
-          );
-        })) as TResult;
-      }
-      const reply = await callIpc(ServerApiContracts.invokeFunction, payload);
-      // The Bun-main handler returns `{ data, status }`. The platform-level
-      // interface narrows the return to `TResult`, matching the web adapter.
-      return reply.data as TResult;
-    },
+    rpc: _invokeRpc,
+    invokeFunction: _invokeFunction,
   };
 }

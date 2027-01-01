@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo } from "react";
 import { DesktopAuthProvider } from "$/platform/desktop/DesktopAuthProvider";
 import { DesktopDatasetBlobStore } from "$/platform/desktop/DesktopDatasetBlobStore";
 import { DesktopDuckDbClient } from "$/platform/desktop/DesktopDuckDbClient";
+import { isDesktopHost } from "$/platform/waitForPlatform/waitForPlatform";
 import { usePlatformInfo } from "@/hooks/usePlatformInfo/usePlatformInfo";
 import { createWebAuthProvider } from "../createWebAuthProvider";
 import { createWebDatasetBlobStore } from "../createWebDatasetBlobStore";
@@ -25,47 +26,42 @@ export type PlatformImpls = {
   readonly datasetBlobStore: DatasetBlobStore;
 };
 
+type Props = {
+  children: ReactNode;
+};
+
 const PlatformContext = createContext<PlatformImpls | undefined>(undefined);
 
 /**
  * Wraps the React tree with the platform-aware implementations of
- * `DuckDbClient`, `AuthProvider`, and `DatasetBlobStore`. The branch
- * is picked once at mount time from `isDesktop()`. The indicator
- * lives in a `<html data-ava-platform>` dataset set by the Electrobun
- * bun-main process on `dom-ready` (see `apps/desktop/main/index.ts`),
- * so switching shells is one full reload, not a live toggle.
+ * `DuckDbClient`, `AuthProvider`, and `DatasetBlobStore`.
  *
- * Consumers call {@link usePlatform} to read the resolved
- * implementations.
+ * Selects desktop implementations synchronously when `isDesktopHost()` is
+ * already true (including Electrobun pages before `<html data-ava-platform>`
+ * lands) while continuing to observe later marker changes on web via
+ * `usePlatformInfo()`. Consumers call {@link usePlatform} to read them.
  */
-export function PlatformProvider({
-  children,
-}: {
-  children: ReactNode;
-}): JSX.Element {
+export function PlatformProvider({ children }: Props): JSX.Element {
   const platformType = usePlatformInfo();
+  const isDesktopPlatform = platformType === "desktop" || isDesktopHost();
 
   const impls = useMemo<PlatformImpls>(() => {
-    const resolved: PlatformImpls =
-      platformType === "desktop"
-        ? {
-            duckDb: DesktopDuckDbClient,
-            authProvider: DesktopAuthProvider,
-            datasetBlobStore: DesktopDatasetBlobStore,
-          }
-        : {
-            duckDb: createWebDuckDbClient(),
-            authProvider: createWebAuthProvider(),
-            datasetBlobStore: createWebDatasetBlobStore(),
-          };
-    // Publish to the module-level registry so non-React modules
-    // (`src/clients/`, plain TS utilities) can reach the same impls
-    // through `PlatformRegistry.getImpls()`. Synchronous during render so any
-    // descendant component / module that fires on mount sees a
-    // populated registry.
+    const resolved: PlatformImpls = isDesktopPlatform
+      ? {
+          duckDb: DesktopDuckDbClient,
+          authProvider: DesktopAuthProvider,
+          datasetBlobStore: DesktopDatasetBlobStore,
+        }
+      : {
+          duckDb: createWebDuckDbClient(),
+          authProvider: createWebAuthProvider(),
+          datasetBlobStore: createWebDatasetBlobStore(),
+        };
+    // Publish synchronously during render so non-React modules (`src/clients/`)
+    // and descendant effects mounting on first render see a populated registry.
     PlatformRegistry.setImpls(resolved);
     return resolved;
-  }, [platformType]);
+  }, [isDesktopPlatform]);
 
   return (
     <PlatformContext.Provider value={impls}>
@@ -79,13 +75,9 @@ export function PlatformProvider({
  * {@link PlatformProvider}. Throws when called outside a provider so
  * the mistake is loud at first render.
  *
- * The fast-refresh lint rule expects component-only exports from files
- * that also export React components. This hook is intentionally paired
- * with the provider in the same module, so suppress that warning here.
- *
  * @returns The {@link PlatformImpls} resolved at provider mount time.
  */
-// oxlint-disable-next-line react-refresh/only-export-components
+// oxlint-disable-next-line react-refresh/only-export-components -- Paired hook
 export function usePlatform(): PlatformImpls {
   const ctx = useContext(PlatformContext);
   if (ctx === undefined) {

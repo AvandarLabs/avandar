@@ -25,4 +25,8 @@ describe("isAppUpdateWaitEnabled", () => {
     vi.stubGlobal("__electrobunWebviewId", 1);
     expect(isAppUpdateWaitEnabled()).toBe(false);
   });
+  it("disables an early Electrobun page whose webview ID is 0", () => {
+    vi.stubGlobal("__electrobunWebviewId", 0);
+    expect(isAppUpdateWaitEnabled()).toBe(false);
+  });
 });

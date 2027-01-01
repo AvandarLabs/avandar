@@ -2,70 +2,55 @@ import { match } from "ts-pattern";
 import { AuthContracts } from "../../../../../shared/platform/ipc/contracts/AuthContracts";
 import { AuthSessionCommitHelpers } from "./AuthSessionCommitHelpers";
 import { AuthSessionHelpers } from "./AuthSessionHelpers";
+import { AuthSessionRefreshHelpers } from "./AuthSessionRefreshHelpers";
+import type {
+  DesktopSession,
+  Owner,
+} from "../../../../../shared/platform/ipc/contracts/BackgroundJobContracts";
 import type { Keychain } from "../../services/createKeychain/createKeychain";
 import type { IpcServer } from "../createIpcServer/createIpcServer";
-import type { AuthLifecycleHooks } from "./AuthSessionCommitHelpers";
 import type {
-  AuthFetch,
-  AuthTransportContext,
-  KeychainQueueState,
-} from "./AuthSessionHelpers";
+  AuthLifecycleHooks,
+  MutableAuthState,
+} from "./AuthSessionCommitHelpers";
+import type { AuthFetch } from "./AuthSessionHelpers";
+import type {
+  AuthRefreshContext,
+  AuthRefreshControl,
+} from "./AuthSessionRefreshHelpers";
 
 /**
- * Mutable Bun-main auth state shared between the auth IPC handler and
- * the server-api IPC handler. The Supabase access token never leaves
- * this process via persistence: only the refresh token is written to
- * the keychain, and only the (short-lived) access token crosses IPC.
- *
- * Construct one of these at boot via {@link createAuthState} and pass
- * the same instance into both `registerAuthHandlers` and
- * `registerServerApiHandlers`.
+ * Mutable Bun-main auth state shared between `registerAuthHandlers` and
+ * `registerServerApiHandlers`. Only the refresh token persists in the OS
+ * keychain; access tokens stay in memory and mode/generation fence job egress.
  */
-export type AuthState = {
-  accessToken: { token: string; expiresAt: number } | null;
-  user: { id: string; email: string } | null;
+export type AuthState = MutableAuthState;
+
+/**
+ * Main-process job authentication gate returned by `registerAuthHandlers` for
+ * desktop server-api handlers to inspect sessions, refresh, and suspend.
+ */
+export type JobAuth = {
+  /** Returns the current non-secret desktop session snapshot. */
+  snapshot: () => DesktopSession;
+  /**
+   * Forces an online refresh for `expected` when still the active owner and
+   * generation, resolving true only after an online commit lands.
+   */
+  refresh: (expected: Readonly<Owner>) => Promise<boolean>;
+  /**
+   * Marks the active session `offline-cached` when `expected` and
+   * `rejectedToken` match the published credentials, ignoring stale rejections.
+   */
+  suspend: (expected: Readonly<Owner>, rejectedToken: string) => void;
 };
 
-/**
- * Creates a fresh {@link AuthState} object for the desktop boot. The
- * object is mutated in place by the auth IPC handlers; consumers (e.g.
- * the server-api handler) read whichever fields they need at request
- * time.
- */
+/** Creates a fresh {@link AuthState} for desktop boot. */
 export function createAuthState(): AuthState {
-  return { accessToken: null, user: null };
+  return { accessToken: null, user: null, mode: undefined, generation: 0 };
 }
 
-type AuthSessionControl = KeychainQueueState & {
-  generation: number;
-  inFlightSignIn:
-    | Promise<(typeof AuthContracts.signIn)["__response"]>
-    | undefined;
-  inFlightGetSession:
-    | Promise<(typeof AuthContracts.getSession)["__response"]>
-    | undefined;
-  inFlightRefresh:
-    | Promise<(typeof AuthContracts.refreshIfNeeded)["__response"]>
-    | undefined;
-  inFlightSignOut:
-    | Promise<(typeof AuthContracts.signOut)["__response"]>
-    | undefined;
-};
-
-type AuthHandlerContext = AuthTransportContext & {
-  authState: AuthState;
-  sessionControl: AuthSessionControl;
-};
-
-type OnlineSessionResponseFields = Omit<
-  NonNullable<(typeof AuthContracts.getSession)["__response"]["session"]>,
-  "mode"
->;
-
-/**
- * IPC server, keychain, auth state, lifecycle hooks, and optional
- * Supabase transport overrides needed to register desktop auth handlers.
- */
+/** Dependencies, hooks, and overrides for desktop auth IPC handlers. */
 export type RegisterAuthHandlersOptions = {
   server: IpcServer;
   keychain: Keychain;
@@ -78,33 +63,34 @@ export type RegisterAuthHandlersOptions = {
   }>;
 };
 
-function _advanceGeneration(context: Readonly<AuthHandlerContext>): {
+type AuthHandlerInvocation = {
+  context: Readonly<AuthRefreshContext>;
+  hooks: Readonly<AuthLifecycleHooks>;
+};
+
+type RunSignInOptions = AuthHandlerInvocation & {
+  request: Readonly<{ email: string; password: string }>;
+  priorSignOut: Promise<unknown> | undefined;
   isCurrent: () => boolean;
-} {
-  context.sessionControl.generation += 1;
-  const generation = context.sessionControl.generation;
+};
+
+function _readPublishedSessionResponse(
+  authState: Readonly<AuthState>,
+): (typeof AuthContracts.getSession)["__response"] | undefined {
+  const { accessToken, user, mode } = authState;
+  if (accessToken === null || user === null || mode === undefined) {
+    return undefined;
+  }
   return {
-    isCurrent: () => {
-      return context.sessionControl.generation === generation;
+    session: {
+      userId: user.id,
+      email: user.email,
+      accessToken: accessToken.token,
+      accessTokenExpiresAt: accessToken.expiresAt,
+      mode,
     },
   };
 }
-
-function _buildOnlineSessionResponse(
-  options: Readonly<OnlineSessionResponseFields>,
-): (typeof AuthContracts.getSession)["__response"] {
-  return { session: { ...options, mode: "online" } };
-}
-
-type RunSignInOptions = {
-  context: Readonly<AuthHandlerContext>;
-  hooks: Readonly<AuthLifecycleHooks>;
-  request: Readonly<{ email: string; password: string }>;
-  priorSignOut:
-    | Promise<(typeof AuthContracts.signOut)["__response"]>
-    | undefined;
-  isCurrent: () => boolean;
-};
 
 async function _runSignIn(
   options: Readonly<RunSignInOptions>,
@@ -124,92 +110,51 @@ async function _runSignIn(
   if (!isCurrent()) {
     throw new Error("Sign-in superseded");
   }
-  context.authState.accessToken = null;
-  context.authState.user = null;
-  const result = await AuthSessionCommitHelpers.commitAuthenticatedSession({
-    context,
-    hooks,
-    data,
-    isCurrent,
-  });
-  if (!result.committed) {
+  const commitResult =
+    await AuthSessionCommitHelpers.commitAuthenticatedSession({
+      context,
+      hooks,
+      data,
+      isCurrent,
+    });
+  if (!commitResult.committed) {
     throw new Error("Sign-in superseded");
   }
   return {
     userId: data.user.id,
     email: data.user.email,
-    accessToken: result.accessToken,
-    accessTokenExpiresAt: result.expiresAt,
+    accessToken: commitResult.accessToken,
+    accessTokenExpiresAt: commitResult.expiresAt,
   };
 }
 
-async function _signInWithPassword(
-  options: Readonly<{
-    context: Readonly<AuthHandlerContext>;
-    hooks: Readonly<AuthLifecycleHooks>;
-    request: Readonly<{ email: string; password: string }>;
-  }>,
+function _signInWithPassword(
+  options: Readonly<
+    AuthHandlerInvocation & {
+      request: Readonly<{ email: string; password: string }>;
+    }
+  >,
 ): Promise<(typeof AuthContracts.signIn)["__response"]> {
   const { context, hooks, request } = options;
-  const { isCurrent } = _advanceGeneration(context);
-  context.sessionControl.inFlightGetSession = undefined;
-  context.sessionControl.inFlightRefresh = undefined;
+  const { isCurrent } = AuthSessionRefreshHelpers.beginAuthTransition(context);
   const priorSignOut = context.sessionControl.inFlightSignOut;
-  const signInPromise = _runSignIn({
-    context,
-    hooks,
-    request,
-    priorSignOut,
+  return AuthSessionRefreshHelpers.trackAuthTransition({
+    control: context.sessionControl,
+    slot: "inFlightSignIn",
     isCurrent,
-  });
-  context.sessionControl.inFlightSignIn = signInPromise;
-  try {
-    return await signInPromise;
-  } finally {
-    if (context.sessionControl.inFlightSignIn === signInPromise) {
-      context.sessionControl.inFlightSignIn = undefined;
-    }
-  }
-}
-
-async function _commitOkDesktopSession(
-  options: Readonly<{
-    context: Readonly<AuthHandlerContext>;
-    hooks: Readonly<AuthLifecycleHooks>;
-    data: Parameters<
-      typeof AuthSessionCommitHelpers.commitAuthenticatedSession
-    >[0]["data"];
-    isCurrent: () => boolean;
-  }>,
-): Promise<(typeof AuthContracts.getSession)["__response"]> {
-  const { context, hooks, data, isCurrent } = options;
-  const result = await AuthSessionCommitHelpers.commitAuthenticatedSession({
-    context,
-    hooks,
-    data,
-    isCurrent,
-  });
-  if (!result.committed) {
-    return { session: null };
-  }
-  return _buildOnlineSessionResponse({
-    userId: data.user.id,
-    email: data.user.email,
-    accessToken: result.accessToken,
-    accessTokenExpiresAt: result.expiresAt,
+    start: () => {
+      return _runSignIn({ context, hooks, request, priorSignOut, isCurrent });
+    },
   });
 }
 
 async function _runDesktopSessionLookup(
-  options: Readonly<{
-    context: Readonly<AuthHandlerContext>;
-    hooks: Readonly<AuthLifecycleHooks>;
-  }>,
+  options: Readonly<AuthHandlerInvocation>,
 ): Promise<(typeof AuthContracts.getSession)["__response"]> {
   const { context, hooks } = options;
-  const generation = context.sessionControl.generation;
+  const generation = context.authState.generation;
   const isCurrent = () => {
-    return context.sessionControl.generation === generation;
+    return context.authState.generation === generation;
   };
   const exchanged = await AuthSessionHelpers.exchangeStoredRefreshToken({
     context,
@@ -230,58 +175,62 @@ async function _runDesktopSessionLookup(
         isCurrent,
       });
     })
-    .with({ status: "ok" }, ({ data }) => {
-      return _commitOkDesktopSession({ context, hooks, data, isCurrent });
+    .with({ status: "ok" }, async ({ data }) => {
+      const commitResult =
+        await AuthSessionCommitHelpers.commitAuthenticatedSession({
+          context,
+          hooks,
+          data,
+          isCurrent,
+        });
+      return commitResult.committed && isCurrent()
+        ? (_readPublishedSessionResponse(context.authState) ?? {
+            session: null,
+          })
+        : { session: null };
     })
     .exhaustive();
 }
 
 async function _getDesktopSession(
-  options: Readonly<{
-    context: Readonly<AuthHandlerContext>;
-    hooks: Readonly<AuthLifecycleHooks>;
-  }>,
+  options: Readonly<AuthHandlerInvocation>,
 ): Promise<(typeof AuthContracts.getSession)["__response"]> {
   const { context, hooks } = options;
-  // A transition can start in the same turn that the wait resolves.
-  do {
-    const pending =
-      context.sessionControl.inFlightSignOut ??
-      context.sessionControl.inFlightSignIn;
-    await pending?.catch(() => {
-      return undefined;
-    });
-  } while (
-    context.sessionControl.inFlightSignIn !== undefined ||
-    context.sessionControl.inFlightSignOut !== undefined
-  );
-  if (context.authState.accessToken && context.authState.user) {
-    return _buildOnlineSessionResponse({
-      userId: context.authState.user.id,
-      email: context.authState.user.email,
-      accessToken: context.authState.accessToken.token,
-      accessTokenExpiresAt: context.authState.accessToken.expiresAt,
-    });
+  const { authState, sessionControl: control } = context;
+  const token =
+    _readPublishedSessionResponse(authState) === undefined &&
+    !AuthSessionRefreshHelpers.isAuthTransitioning(control)
+      ? {}
+      : undefined;
+  if (token !== undefined) {
+    control.pendingTransition = token;
   }
-  if (context.sessionControl.inFlightGetSession !== undefined) {
-    return context.sessionControl.inFlightGetSession;
-  }
-  const lookupPromise = _runDesktopSessionLookup({ context, hooks });
-  context.sessionControl.inFlightGetSession = lookupPromise;
+  let lookup: AuthRefreshControl["inFlightGetSession"];
   try {
-    return await lookupPromise;
+    await AuthSessionRefreshHelpers.waitForAuthTransitions(control);
+    const published = _readPublishedSessionResponse(authState);
+    if (published !== undefined) {
+      return published;
+    }
+    if (control.inFlightGetSession !== undefined) {
+      AuthSessionRefreshHelpers.clearPendingTransition({ control, token });
+      return await control.inFlightGetSession;
+    }
+    lookup = _runDesktopSessionLookup({ context, hooks });
+    control.inFlightGetSession = lookup;
+    AuthSessionRefreshHelpers.clearPendingTransition({ control, token });
+    return await lookup;
   } finally {
-    if (context.sessionControl.inFlightGetSession === lookupPromise) {
-      context.sessionControl.inFlightGetSession = undefined;
+    AuthSessionRefreshHelpers.clearPendingTransition({ control, token });
+    if (lookup !== undefined && control.inFlightGetSession === lookup) {
+      control.inFlightGetSession = undefined;
     }
   }
 }
 
 async function _executeSignOut(
   options: Readonly<{
-    priorSignOut:
-      | Promise<(typeof AuthContracts.signOut)["__response"]>
-      | undefined;
+    priorSignOut: Promise<unknown> | undefined;
     hooks: Readonly<AuthLifecycleHooks>;
     deleteOutcome: Promise<unknown>;
   }>,
@@ -291,79 +240,86 @@ async function _executeSignOut(
   await priorSignOut?.catch(() => {
     return undefined;
   });
-  if (hooks.onSignedOut) {
-    try {
-      await hooks.onSignedOut();
-    } catch (error) {
-      firstError = error;
-    }
+  try {
+    await hooks.onSignedOut?.();
+  } catch (error) {
+    firstError = error;
   }
   const deleteError = await deleteOutcome;
-  if (firstError === undefined && deleteError !== undefined) {
-    firstError = deleteError;
-  }
-  if (firstError !== undefined) {
-    throw firstError;
+  const finalError = firstError ?? deleteError;
+  if (finalError !== undefined) {
+    throw finalError;
   }
   return { ok: true as const };
 }
 
-async function _signOut(
-  options: Readonly<{
-    context: Readonly<AuthHandlerContext>;
-    hooks: Readonly<AuthLifecycleHooks>;
-  }>,
+function _signOut(
+  options: Readonly<AuthHandlerInvocation>,
 ): Promise<(typeof AuthContracts.signOut)["__response"]> {
   const { context, hooks } = options;
-  _advanceGeneration(context);
-  context.sessionControl.inFlightGetSession = undefined;
-  context.sessionControl.inFlightRefresh = undefined;
-  context.sessionControl.inFlightSignIn = undefined;
-  context.authState.accessToken = null;
-  context.authState.user = null;
-  const priorSignOut = context.sessionControl.inFlightSignOut;
+  const { sessionControl: control } = context;
+  const { isCurrent } = AuthSessionRefreshHelpers.beginAuthTransition(context);
+  control.inFlightSignIn = undefined;
+  const priorSignOut = control.inFlightSignOut;
   const deleteOutcome = AuthSessionHelpers.deleteSessionTokensFromKeychain({
     keychain: context.keychain,
-    queueState: context.sessionControl,
-  }).then(
-    () => {
-      return undefined;
-    },
-    (error: unknown) => {
-      return error;
-    },
-  );
-  const signOutPromise = _executeSignOut({
-    priorSignOut,
-    hooks,
-    deleteOutcome,
+    queueState: control,
+  }).catch((error: unknown) => {
+    return error;
   });
-  context.sessionControl.inFlightSignOut = signOutPromise;
-  try {
-    return await signOutPromise;
-  } finally {
-    if (context.sessionControl.inFlightSignOut === signOutPromise) {
-      context.sessionControl.inFlightSignOut = undefined;
-    }
-  }
+  return AuthSessionRefreshHelpers.trackAuthTransition({
+    control,
+    slot: "inFlightSignOut",
+    isCurrent,
+    start: () => {
+      return _executeSignOut({ priorSignOut, hooks, deleteOutcome });
+    },
+  });
+}
+
+function _buildJobAuth(options: Readonly<AuthHandlerInvocation>): JobAuth {
+  const { context, hooks } = options;
+  return {
+    snapshot: () => {
+      return AuthSessionRefreshHelpers.snapshotDesktopSession(context);
+    },
+    refresh: async (expected) => {
+      const result = await AuthSessionRefreshHelpers.refreshSessionIfNeeded({
+        context,
+        hooks,
+        force: true,
+        expectedOwner: expected,
+      });
+      const sessionSnapshot =
+        AuthSessionRefreshHelpers.snapshotDesktopSession(context);
+      return (
+        result.refreshed &&
+        sessionSnapshot.kind === "session" &&
+        sessionSnapshot.mode === "online" &&
+        sessionSnapshot.owner.userId === expected.userId &&
+        sessionSnapshot.owner.generation === expected.generation
+      );
+    },
+    suspend: (expected, rejectedToken) => {
+      AuthSessionRefreshHelpers.suspendDesktopSession({
+        context,
+        expected,
+        rejectedToken,
+      });
+    },
+  };
 }
 
 /**
  * Wires `auth.*` IPC handlers (`signIn`, `signOut`, `getSession`,
- * `refreshIfNeeded`) into `server`, keeping refresh tokens in the keychain and
- * access tokens in memory.
- *
- * `onPrepareAuthenticatedSession` gates sign-in and all online session
- * commits before best-effort `onAuthenticated`, keychain writes, and
- * publication.
- * `onOfflineSessionRestored` runs on cached fallback. `onSignedOut` runs on
- * sign-out and keychain write rollback.
+ * `refreshIfNeeded`) into `server`, returning a main-only {@link JobAuth} gate
+ * for desktop job admission and recovery.
  */
 export function registerAuthHandlers(
   options: Readonly<RegisterAuthHandlersOptions>,
-): void {
+): JobAuth {
   const { server, keychain, authState, hooks = {}, overrides = {} } = options;
-  const context: AuthHandlerContext = {
+  const context: AuthRefreshContext = {
     supabaseUrl:
       overrides.supabaseUrl ?? process.env.VITE_SUPABASE_API_URL ?? "",
     supabaseAnonKey:
@@ -372,15 +328,14 @@ export function registerAuthHandlers(
     authState,
     fetchFn: overrides.fetchFn ?? fetch,
     sessionControl: {
-      generation: 0,
       inFlightSignIn: undefined,
       inFlightGetSession: undefined,
       inFlightRefresh: undefined,
       inFlightSignOut: undefined,
+      pendingTransition: undefined,
       keychainQueue: Promise.resolve(),
     },
   };
-
   server.handle(AuthContracts.signIn, (request) => {
     return _signInWithPassword({ context, hooks, request });
   });
@@ -391,6 +346,7 @@ export function registerAuthHandlers(
     return _getDesktopSession({ context, hooks });
   });
   server.handle(AuthContracts.refreshIfNeeded, () => {
-    return AuthSessionCommitHelpers.refreshSessionIfNeeded({ context, hooks });
+    return AuthSessionRefreshHelpers.refreshSessionIfNeeded({ context, hooks });
   });
+  return _buildJobAuth({ context, hooks });
 }

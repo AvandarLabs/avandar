@@ -7,7 +7,7 @@
     "outDir": "./build",
     "rootDir": "../..",
     "types": ["bun"],
-    "lib": ["ES2022"],
+    "lib": ["ES2022", "ES2023.Intl"],
     "strict": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
