@@ -1,6 +1,7 @@
 import { camelCaseKeysIfReversible } from "@utils/objects/camelCaseKeysIfReversible/camelCaseKeysIfReversible.ts";
 import { snakeCaseKeysIfReversible } from "@utils/objects/snakeCaseKeysIfReversible/snakeCaseKeysIfReversible.ts";
 import { describe, expect, it } from "vitest";
+import type { Expect, IsEqual } from "@utils/types/testUtilities.types.ts";
 
 describe("camelCaseKeysIfReversible", () => {
   it("renames names that come back unchanged, at every depth", () => {
@@ -32,8 +33,7 @@ describe("camelCaseKeysIfReversible", () => {
 
     const read = camelCaseKeysIfReversible(stored);
 
-    expect(Object.keys(read.nested[0]!)).toEqual([name]);
-    expect(read).toEqual(stored);
+    expect(JSON.stringify(read)).toBe(JSON.stringify(stored));
     expect(snakeCaseKeysIfReversible(read)).toEqual(stored);
   });
 
@@ -53,3 +53,14 @@ describe("camelCaseKeysIfReversible", () => {
     },
   );
 });
+
+const renamedObject = camelCaseKeysIfReversible({
+  raw_sql: "select 1",
+  row_counts: [1],
+});
+
+// @ts-expect-error allow unused variable declaration.
+type TypeTests = [
+  // The names are unknown until the app runs, so no old name can be read.
+  Expect<IsEqual<typeof renamedObject, { [key: string]: string | number[] }>>,
+];

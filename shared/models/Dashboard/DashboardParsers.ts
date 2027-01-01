@@ -3,7 +3,7 @@ import { Model } from "@avandar/models";
 import {
   camelCaseKeysDeep,
   camelCaseKeysIfReversible,
-  excludeNullsExceptInProps,
+  excludeNullsExceptIn,
   nullsToUndefinedDeep,
   snakeCaseKeysDeep,
   snakeCaseKeysIfReversible,
@@ -22,6 +22,7 @@ import type {
 import type { UserId } from "$/models/User/User.types.ts";
 import type { UserProfileId } from "$/models/User/UserProfile.types.ts";
 import type { Workspace } from "$/models/Workspace/Workspace.ts";
+import type { Json } from "$/types/database.types.ts";
 import type { Expect } from "@avandar/utils";
 import type { ZodSchemaEqualsTypes } from "@utils/zod/index.ts";
 
@@ -53,32 +54,24 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
-type DBWrite = DashboardModel["DBInsert"] | DashboardModel["DBUpdate"];
+/** The columns that can be empty. Any other empty column is left out. */
+const NULLABLE_COLUMNS = [
+  "description",
+  "slug",
+  "snapshot_revision",
+  "snapshot_transition_kind",
+  "snapshot_transition_prior_revision",
+  "snapshot_transition_prior_visibility",
+  "snapshot_transition_revision",
+  "snapshot_transition_target_visibility",
+] as const;
 
 /**
- * Converts the columns of a written dashboard, and its page apart from them:
+ * Converts the page of a dashboard for the database, apart from its columns:
  * the page holds names that people choose, such as the columns of their data.
  */
-function _toDBWrite<Row extends DBWrite>(
-  model: Readonly<DashboardModel["Insert"] | DashboardModel["Update"]>,
-): Row {
-  const { config, ...columns } = model;
-  const row = excludeNullsExceptInProps([
-    "description",
-    "slug",
-    "snapshot_revision",
-    "snapshot_transition_kind",
-    "snapshot_transition_prior_revision",
-    "snapshot_transition_prior_visibility",
-    "snapshot_transition_revision",
-    "snapshot_transition_target_visibility",
-  ])(undefinedsToNullsDeep(snakeCaseKeysDeep(columns)));
-  return {
-    ...row,
-    ...("config" in model
-      ? { config: undefinedsToNullsDeep(snakeCaseKeysIfReversible(config)) }
-      : {}),
-  } as Row;
+function _serializeConfig(config: DashboardModel["Read"]["config"]): Json {
+  return undefinedsToNullsDeep(snakeCaseKeysIfReversible(config));
 }
 
 /** Validates dashboard data at the model boundary. */
@@ -97,8 +90,26 @@ export const DashboardParsers = makeParserRegistry<DashboardModel>().build({
       ownerProfileId: obj.ownerProfileId as UserProfileId,
     });
   },
-  fromModelInsertToDBInsert: _toDBWrite<DashboardModel["DBInsert"]>,
-  fromModelUpdateToDBUpdate: _toDBWrite<DashboardModel["DBUpdate"]>,
+  fromModelInsertToDBInsert: (model) => {
+    const { config, ...columns } = model;
+    return {
+      ...excludeNullsExceptIn(
+        undefinedsToNullsDeep(snakeCaseKeysDeep(columns)),
+        NULLABLE_COLUMNS,
+      ),
+      config: _serializeConfig(config),
+    };
+  },
+  fromModelUpdateToDBUpdate: (model) => {
+    const { config, ...columns } = model;
+    return {
+      ...excludeNullsExceptIn(
+        undefinedsToNullsDeep(snakeCaseKeysDeep(columns)),
+        NULLABLE_COLUMNS,
+      ),
+      ...("config" in model ? { config: _serializeConfig(config) } : {}),
+    };
+  },
 });
 
 /** Do not remove these tests! */

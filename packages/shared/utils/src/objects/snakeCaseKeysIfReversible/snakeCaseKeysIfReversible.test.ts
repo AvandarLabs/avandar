@@ -31,8 +31,7 @@ describe("snakeCaseKeysIfReversible", () => {
 
     const stored = snakeCaseKeysIfReversible(edited);
 
-    expect(Object.keys(stored.nested[0]!)).toEqual([name]);
-    expect(stored).toEqual(edited);
+    expect(JSON.stringify(stored)).toBe(JSON.stringify(edited));
     expect(camelCaseKeysIfReversible(stored)).toEqual(edited);
   });
 
