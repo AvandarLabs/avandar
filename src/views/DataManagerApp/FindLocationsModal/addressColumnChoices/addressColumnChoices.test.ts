@@ -10,7 +10,11 @@ import {
   SITE_COLUMN,
   STREET_COLUMN,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
-import { columnIdsToOriginalNames, listAddressColumnChoices, preselectAddressColumns } from "@/views/DataManagerApp/FindLocationsModal/addressColumnChoices/addressColumnChoices";
+import {
+  columnIdsToOriginalNames,
+  listAddressColumnChoices,
+  preselectAddressColumns,
+} from "@/views/DataManagerApp/FindLocationsModal/addressColumnChoices/addressColumnChoices";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 
 function _columnsNamed(names: readonly string[]): DatasetColumn.T[] {
@@ -27,7 +31,12 @@ function _namesOf(columns: readonly DatasetColumn.T[]): string[] {
 
 describe("preselectAddressColumns", () => {
   it("picks address-like columns, most specific first", () => {
-    const columns = _columnsNamed(["City", "site", "street_address", "District"]);
+    const columns = _columnsNamed([
+      "City",
+      "site",
+      "street_address",
+      "District",
+    ]);
 
     expect(_namesOf(preselectAddressColumns(columns))).toEqual([
       "street_address",
@@ -37,7 +46,12 @@ describe("preselectAddressColumns", () => {
   });
 
   it("matches Spanish names with or without accents", () => {
-    const columns = _columnsNamed(["Región", "Dirección", "departamento", "Ciudad"]);
+    const columns = _columnsNamed([
+      "Región",
+      "Dirección",
+      "departamento",
+      "Ciudad",
+    ]);
 
     expect(_namesOf(preselectAddressColumns(columns))).toEqual([
       "Dirección",
@@ -73,7 +87,15 @@ describe("preselectAddressColumns", () => {
   });
 
   it("keeps at most six columns", () => {
-    const columns = _columnsNamed(["street", "zip", "district", "city", "state", "region", "calle"]);
+    const columns = _columnsNamed([
+      "street",
+      "zip",
+      "district",
+      "city",
+      "state",
+      "region",
+      "calle",
+    ]);
 
     expect(_namesOf(preselectAddressColumns(columns))).toEqual([
       "street",
@@ -95,7 +117,16 @@ describe("listAddressColumnChoices", () => {
     });
 
     const choices = listAddressColumnChoices({
-      columns: [CITY_COLUMN, LATITUDE_COLUMN, districtCopy, SITE_COLUMN, STREET_COLUMN, LONGITUDE_COLUMN, DISTRICT_COLUMN, LOCATION_MATCH_COLUMN],
+      columns: [
+        CITY_COLUMN,
+        LATITUDE_COLUMN,
+        districtCopy,
+        SITE_COLUMN,
+        STREET_COLUMN,
+        LONGITUDE_COLUMN,
+        DISTRICT_COLUMN,
+        LOCATION_MATCH_COLUMN,
+      ],
       saved: makeSavedSettings(),
     });
 
@@ -115,7 +146,11 @@ describe("listAddressColumnChoices", () => {
 describe("columnIdsToOriginalNames", () => {
   it("returns stored names in the chosen order and skips unknown ids", () => {
     const names = columnIdsToOriginalNames({
-      columnIds: [DISTRICT_COLUMN.id, makeAddressColumn({ name: "gone", columnIdx: 9 }).id, STREET_COLUMN.id],
+      columnIds: [
+        DISTRICT_COLUMN.id,
+        makeAddressColumn({ name: "gone", columnIdx: 9 }).id,
+        STREET_COLUMN.id,
+      ],
       columns: [SITE_COLUMN, STREET_COLUMN, DISTRICT_COLUMN, CITY_COLUMN],
     });
 

@@ -8,6 +8,7 @@ import { uuid } from "$/lib/uuid";
 import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { publishDashboard } from "@/clients/dashboards/DashboardClient/publishDashboard";
 import { createQueryResult } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
+import { NO_LOADED_QUERY_RELATIONS } from "@/clients/qetl/QueryMediator/__tests__/loadedQueryRelations.fixtures";
 import { withDuckDb } from "../../../tests/integration/queries/executedDuckDb";
 import {
   getMapMock,
@@ -35,7 +36,6 @@ import {
   createConceptPublicationFixture,
   createMapPublicationFixture,
 } from "./mapPublication.fixtures";
-import { NO_LOADED_QUERY_RELATIONS } from "@/clients/qetl/QueryMediator/__tests__/loadedQueryRelations.fixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { DashboardMutationContext } from "@/clients/dashboards/DashboardClient/DashboardClient.types";

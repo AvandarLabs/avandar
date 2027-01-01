@@ -226,9 +226,9 @@ describe("JobTransport start", () => {
     op.chains[0]!.levels.pop();
     await pending;
 
-    expect(
-      JSON.parse(String(fetchImpl.mock.calls[0]![1]?.body)),
-    ).toMatchObject({ p_chains: createStartGeocodeDatasetOpForTest().chains });
+    expect(JSON.parse(String(fetchImpl.mock.calls[0]![1]?.body))).toMatchObject(
+      { p_chains: createStartGeocodeDatasetOpForTest().chains },
+    );
   });
 
   it("routes a desktop start through one IPC request", async () => {

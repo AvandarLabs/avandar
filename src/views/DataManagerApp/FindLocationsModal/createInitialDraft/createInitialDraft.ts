@@ -1,7 +1,10 @@
 import { preselectAddressColumns } from "@/views/DataManagerApp/FindLocationsModal/addressColumnChoices/addressColumnChoices";
 import { languageFromLocale } from "@/views/DataManagerApp/FindLocationsModal/languageOptions/languageOptions";
-import type { AddressSettingsDraft, SavedAddressSettings } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type {
+  AddressSettingsDraft,
+  SavedAddressSettings,
+} from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 
 /**
  * The draft the flow opens with. Saved settings come back as saved, minus

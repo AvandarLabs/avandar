@@ -329,12 +329,13 @@ describe("runBackgroundParquetTranscoding reconciliation", () => {
   });
 
   it.each(
-    (["getDatasetOne", "getColumnsAll", "getBindingByDatasetId"] as const)
-      .flatMap((refusedRead) => {
-        return [401, 403].map((status) => {
-          return { refusedRead, status };
-        });
-      }),
+    (
+      ["getDatasetOne", "getColumnsAll", "getBindingByDatasetId"] as const
+    ).flatMap((refusedRead) => {
+      return [401, 403].map((status) => {
+        return { refusedRead, status };
+      });
+    }),
   )(
     "ends location access when the server answers $status to $refusedRead",
     async ({ refusedRead, status }) => {

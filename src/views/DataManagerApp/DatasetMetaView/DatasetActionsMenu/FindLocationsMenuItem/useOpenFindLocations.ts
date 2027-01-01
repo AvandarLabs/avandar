@@ -14,9 +14,8 @@ export function useOpenFindLocations(): (
   const { t } = useLingui();
   return async (options) => {
     try {
-      const { openFindLocationsModal } = await import(
-        "@/views/DataManagerApp/FindLocationsModal/openFindLocationsModal"
-      );
+      const { openFindLocationsModal } =
+        await import("@/views/DataManagerApp/FindLocationsModal/openFindLocationsModal");
       openFindLocationsModal(options);
     } catch (error) {
       Logger.error("Could not open Find locations", { error });

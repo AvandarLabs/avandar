@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { assertWorkspaceMembership } from "@/clients/qetl/assertWorkspaceMembership/assertWorkspaceMembership";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
+import { NO_LOADED_QUERY_RELATIONS } from "@/clients/qetl/QueryMediator/__tests__/loadedQueryRelations.fixtures";
 import {
   CONCEPT_1,
   createDeferred,
@@ -40,7 +41,6 @@ import { QueryMediatorFactory } from "@/clients/qetl/QueryMediator/QueryMediator
 import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
-import { NO_LOADED_QUERY_RELATIONS } from "@/clients/qetl/QueryMediator/__tests__/loadedQueryRelations.fixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { QueryClient } from "@tanstack/react-query";

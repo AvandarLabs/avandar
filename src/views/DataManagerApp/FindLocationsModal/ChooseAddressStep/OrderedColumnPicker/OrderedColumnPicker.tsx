@@ -34,7 +34,9 @@ function _createRowHandlers(options: {
 }): { onMoveUp: () => void; onMoveDown: () => void; onRemove: () => void } {
   const { index, selectedColumnIds, onBeforeRemove, onChange } = options;
   const moveTo = (toIndex: number): void => {
-    onChange(moveListItem({ items: selectedColumnIds, fromIndex: index, toIndex }));
+    onChange(
+      moveListItem({ items: selectedColumnIds, fromIndex: index, toIndex }),
+    );
   };
   return {
     onMoveUp: () => {
@@ -45,9 +47,11 @@ function _createRowHandlers(options: {
     },
     onRemove: () => {
       onBeforeRemove({ index, selectedColumnIds });
-      onChange(selectedColumnIds.filter((_columnId, columnIndex) => {
-        return columnIndex !== index;
-      }));
+      onChange(
+        selectedColumnIds.filter((_columnId, columnIndex) => {
+          return columnIndex !== index;
+        }),
+      );
     },
   };
 }
@@ -57,7 +61,11 @@ function _createRowHandlers(options: {
  * a select that adds another column. Order matters: each lookup that fails
  * drops the first column and tries the rest.
  */
-export function OrderedColumnPicker({ choices, selectedColumnIds, onChange }: Props): JSX.Element {
+export function OrderedColumnPicker({
+  choices,
+  selectedColumnIds,
+  onChange,
+}: Props): JSX.Element {
   const { t } = useLingui();
   const listLabelId = useId();
   const { addColumnId, getRemoveButtonId, onBeforeRemove } =
@@ -69,7 +77,11 @@ export function OrderedColumnPicker({ choices, selectedColumnIds, onChange }: Pr
   });
   return (
     <Stack gap="xs">
-      <Text id={listLabelId} size="sm" fw={500}>{t`Address columns, most specific first`}</Text>
+      <Text
+        id={listLabelId}
+        size="sm"
+        fw={500}
+      >{t`Address columns, most specific first`}</Text>
       <List type="ordered" aria-labelledby={listLabelId} spacing={4}>
         {selectedColumns.map((column, index) => {
           return (

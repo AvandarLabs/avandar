@@ -22,8 +22,8 @@ import {
   WORKSPACE_ID,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/locatedDatasetRefresh.fixtures";
 import { StartedLocationsRunStore } from "@/views/DataManagerApp/FindLocationsModal/StartedLocationsRunStore/StartedLocationsRunStore";
-import type { User } from "$/models/User/User";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
+import type { User } from "$/models/User/User";
 
 const OTHER_USER_ID = "66666666-6666-4666-8666-666666666666" as User.Id;
 

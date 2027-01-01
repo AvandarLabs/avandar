@@ -1,17 +1,20 @@
-import type {
-  ExpectedGeocodeBinding,
-  StartGeocodeDatasetOptions,
-} from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
-import type { CatalogQuery } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
-import type { CollectAddressChainsOptions, CollectAddressChainsResult } from "@/clients/qetl/QueryMediator/QueryMediator.types";
-import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
-import type { GeocodeChainsRefusal } from "$/utils/geocoding/getRefusalFromGeocodeChains/getRefusalFromGeocodeChains";
-import type { GeocodeCandidate } from "@sbfn/geocode/GeocoderProvider.types";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
+import type { GeocodeChainsRefusal } from "$/utils/geocoding/getRefusalFromGeocodeChains/getRefusalFromGeocodeChains";
+import type {
+  ExpectedGeocodeBinding,
+  StartGeocodeDatasetOptions,
+} from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
+import type { CatalogQuery } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
+import type {
+  CollectAddressChainsOptions,
+  CollectAddressChainsResult,
+} from "@/clients/qetl/QueryMediator/QueryMediator.types";
+import type { GeocodeCandidate } from "@sbfn/geocode/GeocoderProvider.types";
 
 /** The four pages of the flow, in the order the stepper shows them. */
 export type FindLocationsStep =

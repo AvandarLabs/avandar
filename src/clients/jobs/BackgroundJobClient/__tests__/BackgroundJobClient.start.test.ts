@@ -333,9 +333,9 @@ describe("BackgroundJobClient.startGeocodeDataset", () => {
       });
     await initJobTestSession({ callIpcExecute: ipc });
 
-    expect(await BackgroundJobClient.startGeocodeDataset(makeStartOptions())).toBe(
-      JOB_1_ID,
-    );
+    expect(
+      await BackgroundJobClient.startGeocodeDataset(makeStartOptions()),
+    ).toBe(JOB_1_ID);
     expect(ipc).toHaveBeenCalledTimes(1);
     expect(
       await catchRejection(

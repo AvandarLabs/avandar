@@ -84,9 +84,7 @@ describe("when the run may have started", () => {
     press("Check again");
 
     await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "Check again" }),
-      ).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Check again" })).toBeEnabled();
     });
     expect(services.refreshRunningJobs).toHaveBeenCalledTimes(2);
     expect(_getStartButton()).toBeDisabled();

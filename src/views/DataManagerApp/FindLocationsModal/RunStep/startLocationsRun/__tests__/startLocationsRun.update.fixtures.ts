@@ -1,8 +1,8 @@
 import { vi } from "vitest";
 import { createBackgroundJobFixture } from "@/test-utils/createBackgroundJobFixture";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
-import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { User } from "$/models/User/User";
+import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { ConsentAuditEntry } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntry";
 import type { FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 import type { RunStartOutcome } from "@/views/DataManagerApp/FindLocationsModal/RunStep/startLocationsRun/startLocationsRun";

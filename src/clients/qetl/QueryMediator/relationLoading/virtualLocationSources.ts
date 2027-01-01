@@ -153,9 +153,7 @@ export function mergeLocationSources(
     // One read may load fewer columns than another, and so skip the join.
     const isPriorWider =
       prior?.state === "ready" && prior.joinState === "joined";
-    return isPriorWider
-      ? sourceById
-      : sourceById.set(source.datasetId, source);
+    return isPriorWider ? sourceById : sourceById.set(source.datasetId, source);
   }, new Map<string, VirtualLocationSource>());
   return [...merged.values()];
 }

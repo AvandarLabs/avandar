@@ -47,11 +47,11 @@ import {
   USER_B_ID,
 } from "./useBackgroundJob.fixtures";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
-import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts";
 import type { User } from "$/models/User/User";
+import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { JobTestContext } from "./useBackgroundJob.fixtures";
+import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 
 const IDLE_KEY = ["BackgroundJobClient", "idle"] as const;
 const HEX_JOB_LOWER_ID =

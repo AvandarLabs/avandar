@@ -23,8 +23,7 @@ import type {
 } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 
 /** Someone else who signs in on the same page. */
-export const OTHER_USER_ID =
-  "55555555-5555-4555-8555-555555555555" as User.Id;
+export const OTHER_USER_ID = "55555555-5555-4555-8555-555555555555" as User.Id;
 
 /** The settings a person agrees to, for the dataset the window is open for. */
 export const WINDOW_DRAFT = {

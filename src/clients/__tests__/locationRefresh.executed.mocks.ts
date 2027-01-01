@@ -217,10 +217,20 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return { DatasetClient: _cachedGetAll("DatasetClient", datasetGetAllMock) };
 });
 vi.mock("@/clients/datasets/source-datasets/CsvFileDatasetClient", () => {
-  return { CsvFileDatasetClient: _cachedGetAll("CsvFileDatasetClient", csvSourceGetAllMock) };
+  return {
+    CsvFileDatasetClient: _cachedGetAll(
+      "CsvFileDatasetClient",
+      csvSourceGetAllMock,
+    ),
+  };
 });
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
-  return { VirtualDatasetClient: _cachedGetAll("VirtualDatasetClient", virtualSourceGetAllMock) };
+  return {
+    VirtualDatasetClient: _cachedGetAll(
+      "VirtualDatasetClient",
+      virtualSourceGetAllMock,
+    ),
+  };
 });
 vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", async () => {
   return (

@@ -393,5 +393,4 @@ export const FIND_LOCATIONS_ROW_COUNT = 8;
  * Set to `1` to say that this run owns the local stack's job queue: no other
  * job server or worker is connected to it until the run ends.
  */
-export const FIND_LOCATIONS_EXCLUSIVE_QUEUE_ENV =
-  "AVA_E2E_EXCLUSIVE_JOB_QUEUE";
+export const FIND_LOCATIONS_EXCLUSIVE_QUEUE_ENV = "AVA_E2E_EXCLUSIVE_JOB_QUEUE";

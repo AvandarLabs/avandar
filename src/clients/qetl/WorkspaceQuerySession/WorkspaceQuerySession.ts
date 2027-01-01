@@ -137,14 +137,16 @@ function _assertPlatformBoundaryUnchanged(
   }
 }
 
+type AuthorizeWorkspaceSessionEntryOptions = {
+  workspaceId: Workspace.Id;
+  datasetIds: readonly Dataset.Id[];
+  generationBefore: number;
+  signOutSequenceBefore: number;
+  workspaceEpochBefore: number;
+};
+
 async function _authorizeWorkspaceSessionEntry(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    datasetIds: readonly Dataset.Id[];
-    generationBefore: number;
-    signOutSequenceBefore: number;
-    workspaceEpochBefore: number;
-  }>,
+  options: Readonly<AuthorizeWorkspaceSessionEntryOptions>,
 ): Promise<WorkspaceQetlClientOptions> {
   const {
     workspaceId,

@@ -98,7 +98,7 @@ it("keeps every column of a dataset whose needed columns are unknown", () => {
     datasetIds: [UPLOAD_ID],
     neededByDatasetId: {},
   });
-  expect(
-    QueryAttempt.getColumnsToKeep({ attempt, datasetId: UPLOAD_ID }),
-  ).toBe("all");
+  expect(QueryAttempt.getColumnsToKeep({ attempt, datasetId: UPLOAD_ID })).toBe(
+    "all",
+  );
 });

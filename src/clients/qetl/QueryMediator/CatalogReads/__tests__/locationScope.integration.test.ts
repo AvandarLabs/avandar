@@ -10,6 +10,7 @@ import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCo
 import { markLocationLookupTracked } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
+import { NO_LOADED_QUERY_RELATIONS } from "@/clients/qetl/QueryMediator/__tests__/loadedQueryRelations.fixtures";
 import {
   CONCEPT_1,
   createDeferred,
@@ -48,7 +49,6 @@ import { QueryMediatorFactory } from "@/clients/qetl/QueryMediator/QueryMediator
 import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
-import { NO_LOADED_QUERY_RELATIONS } from "@/clients/qetl/QueryMediator/__tests__/loadedQueryRelations.fixtures";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { Platform } from "$/platform/types/Platform.types";
 

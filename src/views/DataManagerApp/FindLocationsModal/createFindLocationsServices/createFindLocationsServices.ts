@@ -65,9 +65,7 @@ type WindowGuards = Readonly<{
   canStillSend: () => boolean;
 
   /** `_runWithAccess` for the access the window was opened with. */
-  runWithAccess: <Result>(
-    options: GuardedOperation<Result>,
-  ) => Promise<Result>;
+  runWithAccess: <Result>(options: GuardedOperation<Result>) => Promise<Result>;
 }>;
 
 type JobServiceName =

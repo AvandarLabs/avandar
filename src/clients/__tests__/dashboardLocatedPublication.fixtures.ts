@@ -9,8 +9,8 @@ import { QueryClient } from "@tanstack/react-query";
 import { expect, vi } from "vitest";
 import { locatedPublicationMocks as mocks } from "@/clients/__tests__/dashboardLocatedPublication.mocks";
 import { createNodeDuckDbHarness } from "@/clients/__tests__/locationRefresh.executed.fixtures";
-import { resetTrackedLocationLookupsForTest } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import { SNAPSHOT_REVISION } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
+import { resetTrackedLocationLookupsForTest } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import {
   FOUND_LOCATION_ID,
   LOCATED_DATASET_ID,

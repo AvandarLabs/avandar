@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { COUNTRY_CODES } from "@/views/DataManagerApp/FindLocationsModal/countryOptions/countryCodes";
-import { buildCountryOptions, countryCodeToName } from "@/views/DataManagerApp/FindLocationsModal/countryOptions/countryOptions";
+import {
+  buildCountryOptions,
+  countryCodeToName,
+} from "@/views/DataManagerApp/FindLocationsModal/countryOptions/countryOptions";
 
 describe("countryCodeToName", () => {
   it("names a country in the given language", () => {
-    expect(countryCodeToName({ countryCode: "pe", language: "es" })).toBe("Perú");
-    expect(countryCodeToName({ countryCode: "pe", language: "en" })).toBe("Peru");
+    expect(countryCodeToName({ countryCode: "pe", language: "es" })).toBe(
+      "Perú",
+    );
+    expect(countryCodeToName({ countryCode: "pe", language: "en" })).toBe(
+      "Peru",
+    );
   });
 });
 

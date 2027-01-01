@@ -29,15 +29,10 @@ import {
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
 import { E2EPreflight } from "./setup/E2EPreflight";
 import { E2E_ONLINE_TAG } from "./setup/ensureE2EViteFeatureFlags/ensureE2EViteFeatureFlags";
+import type { LocationsEdgeCalls } from "./helpers/findLocations/routeLocationsEdgeFunctions";
 import type { GeoapifyStub } from "./helpers/findLocations/startGeoapifyStub";
 import type { E2EJobServer } from "./helpers/findLocations/startJobServerForE2E";
-import type { LocationsEdgeCalls } from "./helpers/findLocations/routeLocationsEdgeFunctions";
-import type {
-  BrowserContext,
-  Locator,
-  Page,
-  Request,
-} from "@playwright/test";
+import type { BrowserContext, Locator, Page, Request } from "@playwright/test";
 
 const DATASET_NAME = "find-locations-addresses.csv";
 const MAP_NAME = "E2E found locations";
@@ -313,18 +308,20 @@ async function _startHarness(
   return { stub, jobServer, calls };
 }
 
+type ImportAddressesOptions = {
+  page: Page;
+  workspaceSlug: string;
+  workspaceId: string;
+  jobServer: E2EJobServer;
+  cleanups: Cleanup[];
+};
+
 /**
  * Uploads the fixture. Its cleanup stops the job server before removing the
  * dataset's runs, ledger rows and usage.
  */
 async function _importAddresses(
-  options: Readonly<{
-    page: Page;
-    workspaceSlug: string;
-    workspaceId: string;
-    jobServer: E2EJobServer;
-    cleanups: Cleanup[];
-  }>,
+  options: Readonly<ImportAddressesOptions>,
 ): Promise<void> {
   const { cleanups, jobServer, page, workspaceId, workspaceSlug } = options;
   const admin = createSupabaseAdminClient();

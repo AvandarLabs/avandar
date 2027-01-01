@@ -106,7 +106,10 @@ describe.each(["queryable", "storage"] as const)(
   "virtual concept validation with a warm %s tier",
   (tier) => {
     it("validates nested contributors before reading or writing virtual bytes", async () => {
-      const query = await createCachedQuery({ tier, virtualSources: MATERIALIZED_SOURCES });
+      const query = await createCachedQuery({
+        tier,
+        virtualSources: MATERIALIZED_SOURCES,
+      });
       const assertQueryRelations = vi.fn(
         ({ conceptRelations: plans }: Readonly<QueryRelationCheck>) => {
           if (
@@ -146,7 +149,10 @@ describe.each(["queryable", "storage"] as const)(
     });
 
     it("materializes the allowed plan and uses its exact bytes on a warm connection", async () => {
-      const query = await createCachedQuery({ tier, virtualSources: MATERIALIZED_SOURCES });
+      const query = await createCachedQuery({
+        tier,
+        virtualSources: MATERIALIZED_SOURCES,
+      });
       const assertQueryRelations = vi.fn();
       const result = await query.runQuery({
         rawSql: OUTER_SQL,
@@ -190,7 +196,10 @@ describe.each(["queryable", "storage"] as const)(
     });
 
     it("serves ordinary queries from the existing cache without nested planning", async () => {
-      const query = await createCachedQuery({ tier, virtualSources: MATERIALIZED_SOURCES });
+      const query = await createCachedQuery({
+        tier,
+        virtualSources: MATERIALIZED_SOURCES,
+      });
       const result = await query.runQuery({ rawSql: OUTER_SQL });
       expect(result.data).toEqual([{ value: "materialized collection" }]);
       expect(query.planConceptRelations).toHaveBeenCalledExactlyOnceWith({
@@ -205,7 +214,10 @@ describe.each(["queryable", "storage"] as const)(
     });
 
     it("retains virtual cache state when nested execution rejects", async () => {
-      const query = await createCachedQuery({ tier, virtualSources: MATERIALIZED_SOURCES });
+      const query = await createCachedQuery({
+        tier,
+        virtualSources: MATERIALIZED_SOURCES,
+      });
       const execute = runRawQueryMock.getMockImplementation()!;
       runRawQueryMock.mockImplementation(
         async (
@@ -234,7 +246,10 @@ describe.each(["queryable", "storage"] as const)(
     });
 
     it("propagates source lookup failures before a guarded cache read", async () => {
-      const query = await createCachedQuery({ tier, virtualSources: MATERIALIZED_SOURCES });
+      const query = await createCachedQuery({
+        tier,
+        virtualSources: MATERIALIZED_SOURCES,
+      });
       datasetGetAllMock.mockRejectedValueOnce(
         new Error("Dataset catalog is unavailable"),
       );
@@ -247,7 +262,10 @@ describe.each(["queryable", "storage"] as const)(
     });
 
     it("requires a readable virtual source before a guarded cache read", async () => {
-      const query = await createCachedQuery({ tier, virtualSources: MATERIALIZED_SOURCES });
+      const query = await createCachedQuery({
+        tier,
+        virtualSources: MATERIALIZED_SOURCES,
+      });
       virtualSourceDatasetGetAllMock.mockResolvedValue([]);
       await expect(
         query.runQuery({ rawSql: OUTER_SQL, assertQueryRelations: vi.fn() }),

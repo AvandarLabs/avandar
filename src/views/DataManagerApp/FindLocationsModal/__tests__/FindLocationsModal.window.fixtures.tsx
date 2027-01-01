@@ -18,8 +18,8 @@ import {
   TEST_QUERY_CLIENT,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.savedSettings.fixtures";
 import { createFakeServices } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.services.fixtures";
-import { signInForJobs } from "@/views/DataManagerApp/FindLocationsModal/__tests__/locatedDatasetRefresh.fixtures";
 import { resetTestWorkspace } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.workspace.fixtures";
+import { signInForJobs } from "@/views/DataManagerApp/FindLocationsModal/__tests__/locatedDatasetRefresh.fixtures";
 import { openFindLocationsModal } from "@/views/DataManagerApp/FindLocationsModal/openFindLocationsModal";
 import type { User } from "$/models/User/User";
 import type { FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";

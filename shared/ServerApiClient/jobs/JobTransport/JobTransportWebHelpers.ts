@@ -169,14 +169,16 @@ async function _sendInitialAndRecover(
   return firstReply;
 }
 
+type ExecuteWebOptions = {
+  op: JobOp;
+  ticket: Readonly<JobTicket>;
+  signal?: AbortSignal;
+  canSend?: () => boolean;
+  deps: Readonly<JobTransportDeps>;
+};
+
 async function _executeWeb(
-  options: Readonly<{
-    op: JobOp;
-    ticket: Readonly<JobTicket>;
-    signal?: AbortSignal;
-    canSend?: () => boolean;
-    deps: Readonly<JobTransportDeps>;
-  }>,
+  options: Readonly<ExecuteWebOptions>,
 ): Promise<JobReply> {
   const { op, ticket, signal, canSend, deps } = options;
   const preFence = JobTransportWebAuthHelpers.checkWebFence({

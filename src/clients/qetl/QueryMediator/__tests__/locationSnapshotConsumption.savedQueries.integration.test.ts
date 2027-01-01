@@ -317,9 +317,9 @@ describe("a nested source that changes after its rows were accepted", () => {
         runRawQueryMock.mockRejectedValueOnce(new Error("The engine failed"));
       },
     };
-    await expect(
-      _runQuery({ assertQueryRelations: vi.fn() }),
-    ).rejects.toThrow("The engine failed");
+    await expect(_runQuery({ assertQueryRelations: vi.fn() })).rejects.toThrow(
+      "The engine failed",
+    );
     expect(QueryableRelationColumns.getColumns(OUTER_ID)).toBeUndefined();
     expect(loadedTables.has(OUTER_ID)).toBe(false);
 

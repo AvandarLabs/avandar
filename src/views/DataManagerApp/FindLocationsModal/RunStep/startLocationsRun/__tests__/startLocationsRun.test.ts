@@ -297,9 +297,7 @@ describe("startLocationsRun", () => {
     it("finishes looking for the run before allowing another press", async () => {
       const search = Promise.withResolvers<void>();
       const services = createFakeServices({
-        startRun: vi.fn(
-          _rejectWith(new BackgroundJobClientError("transient")),
-        ),
+        startRun: vi.fn(_rejectWith(new BackgroundJobClientError("transient"))),
         refreshRunningJobs: vi.fn(() => {
           return search.promise;
         }),
@@ -339,9 +337,7 @@ describe("startLocationsRun", () => {
 
     it("reports the running jobs as not refreshed when looking for the run fails", async () => {
       const services = createFakeServices({
-        startRun: vi.fn(
-          _rejectWith(new BackgroundJobClientError("transient")),
-        ),
+        startRun: vi.fn(_rejectWith(new BackgroundJobClientError("transient"))),
         refreshRunningJobs: vi.fn(_rejectWith(new Error(PRIVATE_SENTINEL))),
       });
 

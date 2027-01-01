@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildLanguageOptions, languageFromLocale } from "@/views/DataManagerApp/FindLocationsModal/languageOptions/languageOptions";
+import {
+  buildLanguageOptions,
+  languageFromLocale,
+} from "@/views/DataManagerApp/FindLocationsModal/languageOptions/languageOptions";
 
 describe("languageFromLocale", () => {
   it("keeps only the language part of a locale", () => {

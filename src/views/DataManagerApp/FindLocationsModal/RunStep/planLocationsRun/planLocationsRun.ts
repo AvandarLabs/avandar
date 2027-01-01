@@ -2,8 +2,8 @@ import {
   countDistinctFirstLookups,
   firstLookupText,
 } from "@/views/DataManagerApp/FindLocationsModal/chainLookups/chainLookups";
-import type { RunSummary } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
+import type { RunSummary } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 
 /** What one press of "Find locations" sends. */
 export type LocationsRunPlan = {
@@ -58,8 +58,7 @@ export function planLocationsRun(
   const allowedChains = isTrimmedByAllowance
     ? _chooseChainsWithinAllowance(summary)
     : summary.chains;
-  const chainsToSend =
-    summary.chainsRefusal === undefined ? allowedChains : [];
+  const chainsToSend = summary.chainsRefusal === undefined ? allowedChains : [];
   return {
     chainsToSend,
     lookupCount: countDistinctFirstLookups(chainsToSend),

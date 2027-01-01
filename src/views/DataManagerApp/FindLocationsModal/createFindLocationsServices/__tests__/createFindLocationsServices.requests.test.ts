@@ -62,10 +62,14 @@ import {
   resetTestWindow,
   WINDOW_DRAFT,
 } from "@/views/DataManagerApp/FindLocationsModal/createFindLocationsServices/__tests__/createFindLocationsServices.fixtures";
-import type { FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 import type { TestWindow } from "@/views/DataManagerApp/FindLocationsModal/createFindLocationsServices/__tests__/createFindLocationsServices.fixtures";
+import type { FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 
-const SEARCH = { text: "San Isidro, Lima, Peru", countryCode: "pe", language: "en" };
+const SEARCH = {
+  text: "San Isidro, Lima, Peru",
+  countryCode: "pe",
+  language: "en",
+};
 const COLLECT = {
   workspaceId: WORKSPACE_ID,
   datasetId: LOCATED_ID,
@@ -340,10 +344,14 @@ describe("saveSettings", () => {
   it("finishes a save already sent when the window closes, so that it can be refreshed", async () => {
     const clients = _spyOnClients();
     allowDatasetRead();
-    const reply = Promise.withResolvers<ReturnType<typeof makeWindowSettings>>();
+    const reply =
+      Promise.withResolvers<ReturnType<typeof makeWindowSettings>>();
     clients.save.mockReturnValue(reply.promise);
     const { closeWindow, queryClient, services } = await openTestWindow();
-    const settings = showQuery({ queryClient, queryKey: LOCATED_KEYS.settings });
+    const settings = showQuery({
+      queryClient,
+      queryKey: LOCATED_KEYS.settings,
+    });
     const save = services.saveSettings(WINDOW_DRAFT);
 
     closeWindow();

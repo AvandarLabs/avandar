@@ -57,9 +57,7 @@ type QueryRun = Readonly<{
 }>;
 
 /** Interrupts one run of a query whose relations are already loaded. */
-function _makeFinalSqlHook(
-  harness: NodeDuckDbHarness,
-): QueryRun["onFinalSql"] {
+function _makeFinalSqlHook(harness: NodeDuckDbHarness): QueryRun["onFinalSql"] {
   const { runRawQuery } = harness;
   const pending: {
     current?: Readonly<{ rawSql: string; step: () => Promise<void> }>;
@@ -145,20 +143,18 @@ describe("an upload read by a query that does not succeed", () => {
   });
 
   it("is stored after a failure, so its file is read once", async () => {
-    await _withUploads(
-      async ({ harness, onFinalSql, read, relationCache }) => {
-        onFinalSql(UPLOAD_SQL, _failTheEngine);
-        await expect(read(UPLOAD_SQL)).rejects.toThrow("The engine failed");
-        await read(UPLOAD_SQL);
-        await read(UPLOAD_SQL);
-        await read(UPLOAD_SQL);
-        expect(relationCache.storedKeys()).toEqual([UPLOAD_KEY]);
+    await _withUploads(async ({ harness, onFinalSql, read, relationCache }) => {
+      onFinalSql(UPLOAD_SQL, _failTheEngine);
+      await expect(read(UPLOAD_SQL)).rejects.toThrow("The engine failed");
+      await read(UPLOAD_SQL);
+      await read(UPLOAD_SQL);
+      await read(UPLOAD_SQL);
+      expect(relationCache.storedKeys()).toEqual([UPLOAD_KEY]);
 
-        await dropQueryableTier(harness);
-        expect(await read(UPLOAD_SQL)).toHaveLength(2);
-        expect(acquireMock).toHaveBeenCalledTimes(1);
-      },
-    );
+      await dropQueryableTier(harness);
+      expect(await read(UPLOAD_SQL)).toHaveLength(2);
+      expect(acquireMock).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("is stored after an abort", async () => {

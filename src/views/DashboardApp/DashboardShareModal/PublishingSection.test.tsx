@@ -178,7 +178,7 @@ describe("PublishingSection", () => {
           layerNames: ["County"],
         }),
       } as const,
-      'The map "Coverage" can\'t be published because we can\'t check which data it uses. Open the map, then choose different data for these layers or remove them, even if they are hidden: County.',
+      "The map \"Coverage\" can't be published because we can't check which data it uses. Open the map, then choose different data for these layers or remove them, even if they are hidden: County.",
     ],
   ])(
     "shows actionable preview feedback for %j",

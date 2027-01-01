@@ -49,9 +49,8 @@ vi.mock(
 );
 
 vi.mock("@/hooks/workspaces/useCurrentWorkspace", async () => {
-  const { useTestWorkspace } = await import(
-    "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.workspace.fixtures"
-  );
+  const { useTestWorkspace } =
+    await import("@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.workspace.fixtures");
   return { useCurrentWorkspace: useTestWorkspace };
 });
 

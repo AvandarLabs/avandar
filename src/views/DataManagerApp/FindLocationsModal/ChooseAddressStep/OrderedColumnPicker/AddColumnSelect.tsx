@@ -1,6 +1,6 @@
-import { MAX_ADDRESS_COLUMNS } from "$/utils/geocoding/geocoding.constants";
 import { Select } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
+import { MAX_ADDRESS_COLUMNS } from "$/utils/geocoding/geocoding.constants";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 
 type Props = Readonly<{

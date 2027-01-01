@@ -15,11 +15,11 @@ import {
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.services.fixtures";
 import { FindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import { useFindLocationsSteps } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/useFindLocationsSteps/useFindLocationsSteps";
-import type { FindLocationsSteps } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/useFindLocationsSteps/useFindLocationsSteps";
 import type {
   AddressSettingsDraft,
   AgreedRunSummary,
 } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
+import type { FindLocationsSteps } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/useFindLocationsSteps/useFindLocationsSteps";
 import type { ReactNode } from "react";
 
 /**
@@ -37,7 +37,11 @@ function _openSteps(
     {
       wrapper: ({ children }: { children: ReactNode }) => {
         const value = createTestContextValue({ services });
-        return createElement(FindLocationsContext.Provider, { value }, children);
+        return createElement(
+          FindLocationsContext.Provider,
+          { value },
+          children,
+        );
       },
     },
   );

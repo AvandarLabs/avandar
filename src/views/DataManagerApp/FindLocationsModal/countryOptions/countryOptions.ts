@@ -1,7 +1,9 @@
 import { COUNTRY_CODES } from "@/views/DataManagerApp/FindLocationsModal/countryOptions/countryCodes";
 import type { SelectOption } from "@avandar/ui";
 
-function _createCountryNamer(language: string): (countryCode: string) => string {
+function _createCountryNamer(
+  language: string,
+): (countryCode: string) => string {
   const displayNames = new Intl.DisplayNames([language], { type: "region" });
   return (countryCode) => {
     const regionCode = countryCode.toUpperCase();

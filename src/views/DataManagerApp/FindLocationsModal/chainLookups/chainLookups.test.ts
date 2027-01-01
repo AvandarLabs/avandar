@@ -3,7 +3,10 @@ import {
   CALLE_FALSA_CHAIN,
   SAN_ISIDRO_CHAIN,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
-import { countDistinctFirstLookups, firstLookupText } from "@/views/DataManagerApp/FindLocationsModal/chainLookups/chainLookups";
+import {
+  countDistinctFirstLookups,
+  firstLookupText,
+} from "@/views/DataManagerApp/FindLocationsModal/chainLookups/chainLookups";
 
 describe("firstLookupText", () => {
   it("is the chain's most specific level", () => {
@@ -25,7 +28,11 @@ describe("countDistinctFirstLookups", () => {
     const twinChain = { ...CALLE_FALSA_CHAIN, addressKey: "twin" };
 
     expect(
-      countDistinctFirstLookups([CALLE_FALSA_CHAIN, twinChain, SAN_ISIDRO_CHAIN]),
+      countDistinctFirstLookups([
+        CALLE_FALSA_CHAIN,
+        twinChain,
+        SAN_ISIDRO_CHAIN,
+      ]),
     ).toBe(2);
   });
 });

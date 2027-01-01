@@ -125,9 +125,10 @@ function _makeHeldSearches() {
     >
   > = [];
   const searchAddress = vi.fn<FindLocationsServices["searchAddress"]>(() => {
-    const search = Promise.withResolvers<
-      Awaited<ReturnType<FindLocationsServices["searchAddress"]>>
-    >();
+    const search =
+      Promise.withResolvers<
+        Awaited<ReturnType<FindLocationsServices["searchAddress"]>>
+      >();
     searches.push(search);
     return search.promise;
   });
@@ -312,7 +313,9 @@ describe("when the agreement ends during the lookups", () => {
     });
 
     expect(screen.queryByText(/late answer/)).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Looking up the examples")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Looking up the examples"),
+    ).toBeInTheDocument();
   });
 
   it("stops the searches when the window closes", () => {

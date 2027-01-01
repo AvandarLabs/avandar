@@ -91,13 +91,13 @@ describe("startRun", () => {
 
     expect(await services.startRun(START)).toBe(TEST_JOB_ID);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
-    expect(
-      JSON.parse(String(fetchImpl.mock.calls[0]![1]?.body)),
-    ).toStrictEqual({
-      p_dataset_id: LOCATED_ID,
-      p_chains: TEST_CHAINS,
-      p_expected_binding: START.expectedBinding,
-    });
+    expect(JSON.parse(String(fetchImpl.mock.calls[0]![1]?.body))).toStrictEqual(
+      {
+        p_dataset_id: LOCATED_ID,
+        p_chains: TEST_CHAINS,
+        p_expected_binding: START.expectedBinding,
+      },
+    );
   });
 
   it.each([
@@ -185,9 +185,11 @@ describe("wake", () => {
       }),
     });
 
-    const failure = await services.wake({ signal: _signal() }).catch((error) => {
-      return error;
-    });
+    const failure = await services
+      .wake({ signal: _signal() })
+      .catch((error) => {
+        return error;
+      });
 
     expect(failure).toBeInstanceOf(JobWakeError);
     expect(failure.status).toBe(503);

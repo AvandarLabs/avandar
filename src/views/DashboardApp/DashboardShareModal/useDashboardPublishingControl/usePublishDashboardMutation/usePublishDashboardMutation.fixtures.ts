@@ -47,7 +47,7 @@ export const PUBLICATION_FAILURE_CASES: ReadonlyArray<[Error, string]> = [
       layerNames: ["County", "Clinics"],
       cause: new Error("Internal query details"),
     }),
-    'The map "Coverage" can\'t be published because we can\'t check which data it uses. Open the map, then choose different data for these layers or remove them, even if they are hidden: County, Clinics. Please try again. The published dashboard has not changed, so your new choices don\'t apply to it yet.',
+    "The map \"Coverage\" can't be published because we can't check which data it uses. Open the map, then choose different data for these layers or remove them, even if they are hidden: County, Clinics. Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.",
   ],
   [
     new PublishBlockedError([

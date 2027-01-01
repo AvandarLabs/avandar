@@ -20,7 +20,10 @@ export function useAddressExamples(
 ): AddressExamplesState {
   const context = useFindLocationsContext();
   const { columns, datasetId, services, userId, workspaceId } = context;
-  const addressColumnOriginalNames = columnIdsToOriginalNames({ columnIds: addressColumnIds, columns });
+  const addressColumnOriginalNames = columnIdsToOriginalNames({
+    columnIds: addressColumnIds,
+    columns,
+  });
   const isEnabled = addressColumnOriginalNames.length > 0;
   const [collected, isLoading, queryResult] = useQuery({
     queryKey: [

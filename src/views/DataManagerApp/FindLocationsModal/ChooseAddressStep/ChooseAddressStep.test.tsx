@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@/test-utils";
-import { getMantineSelectDropdown, pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
+import {
+  getMantineSelectDropdown,
+  pickMantineSelectOption,
+} from "@/test-utils/pickMantineSelectOption";
 import {
   LATITUDE_COLUMN,
   LOCATION_MATCH_COLUMN,
@@ -25,15 +28,24 @@ import {
   createFakeServices,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.services.fixtures";
 import { ChooseAddressStep } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/ChooseAddressStep";
+import type {
+  AddressSettingsDraft,
+  FindLocationsServices,
+} from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 import type { FindLocationsContextValue } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
-import type { AddressSettingsDraft, FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 
 function ChooseAddressHarness(props: {
   initialDraft: AddressSettingsDraft;
   onNext: () => void;
 }): JSX.Element {
   const [draft, setDraft] = useState(props.initialDraft);
-  return <ChooseAddressStep draft={draft} onDraftChange={setDraft} onNext={props.onNext} />;
+  return (
+    <ChooseAddressStep
+      draft={draft}
+      onDraftChange={setDraft}
+      onNext={props.onNext}
+    />
+  );
 }
 
 function _renderStep(
@@ -63,9 +75,11 @@ function _addColumnOptionNames(): string[] {
   fireEvent.click(combobox);
   fireEvent.focus(combobox);
   const dropdown = getMantineSelectDropdown("Add a column");
-  return within(dropdown).queryAllByRole("option", { hidden: true }).map((option) => {
-    return option.textContent ?? "";
-  });
+  return within(dropdown)
+    .queryAllByRole("option", { hidden: true })
+    .map((option) => {
+      return option.textContent ?? "";
+    });
 }
 
 /** The chosen columns' names, in the order shown. */
@@ -76,10 +90,14 @@ function _chosenColumnNames(): string[] {
 }
 
 function _exampleTexts(): string[] {
-  const list = screen.getByRole("list", { name: "Examples from the first rows" });
-  return within(list).getAllByRole("listitem").map((item) => {
-    return item.textContent ?? "";
+  const list = screen.getByRole("list", {
+    name: "Examples from the first rows",
   });
+  return within(list)
+    .getAllByRole("listitem")
+    .map((item) => {
+      return item.textContent ?? "";
+    });
 }
 
 describe("ChooseAddressStep", () => {
@@ -94,7 +112,10 @@ describe("ChooseAddressStep", () => {
       expect(_exampleTexts()[0]).toBe("Calle Falsa 123, Miraflores, Lima");
     });
     expect(services.collectAddressChains).toHaveBeenCalledWith(
-      expect.objectContaining({ workspaceId: TEST_WORKSPACE_ID, onlyMissing: false }),
+      expect.objectContaining({
+        workspaceId: TEST_WORKSPACE_ID,
+        onlyMissing: false,
+      }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Move district up" }));
 
@@ -150,7 +171,9 @@ describe("ChooseAddressStep", () => {
 
   it("adds and removes address columns", () => {
     _renderStep(TEST_DRAFT);
-    const chosenList = screen.getByRole("list", { name: "Address columns, most specific first" });
+    const chosenList = screen.getByRole("list", {
+      name: "Address columns, most specific first",
+    });
 
     pickMantineSelectOption("Add a column", "site");
     expect(within(chosenList).getAllByRole("listitem")).toHaveLength(4);
@@ -160,23 +183,23 @@ describe("ChooseAddressStep", () => {
   });
 
   // A browser drops focus from a button that becomes natively disabled.
-  it.each([
-    { button: "Move district up" },
-    { button: "Move district down" },
-  ])("keeps focus on $button once it can go no further", ({ button }) => {
-    _renderStep(TEST_DRAFT);
-    const moveButton = screen.getByRole("button", { name: button });
-    moveButton.focus();
+  it.each([{ button: "Move district up" }, { button: "Move district down" }])(
+    "keeps focus on $button once it can go no further",
+    ({ button }) => {
+      _renderStep(TEST_DRAFT);
+      const moveButton = screen.getByRole("button", { name: button });
+      moveButton.focus();
 
-    fireEvent.click(moveButton);
-    const orderAtTheEnd = _chosenColumnNames();
-    fireEvent.click(moveButton);
+      fireEvent.click(moveButton);
+      const orderAtTheEnd = _chosenColumnNames();
+      fireEvent.click(moveButton);
 
-    expect(moveButton).toHaveFocus();
-    expect(moveButton).toBeEnabled();
-    expect(moveButton).toHaveAttribute("aria-disabled", "true");
-    expect(_chosenColumnNames()).toEqual(orderAtTheEnd);
-  });
+      expect(moveButton).toHaveFocus();
+      expect(moveButton).toBeEnabled();
+      expect(moveButton).toHaveAttribute("aria-disabled", "true");
+      expect(_chosenColumnNames()).toEqual(orderAtTheEnd);
+    },
+  );
 
   it("moves focus to the nearest column when one is removed", () => {
     _renderStep(TEST_DRAFT);
@@ -193,7 +216,9 @@ describe("ChooseAddressStep", () => {
     remove("city");
     expect(screen.getByRole("button", { name: "Remove street" })).toHaveFocus();
     remove("street");
-    expect(screen.getByRole("combobox", { name: "Add a column" })).toHaveFocus();
+    expect(
+      screen.getByRole("combobox", { name: "Add a column" }),
+    ).toHaveFocus();
   });
 
   it("moves focus to the select when the only column there is was removed", () => {
@@ -204,14 +229,21 @@ describe("ChooseAddressStep", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Remove street" }));
 
-    expect(screen.getByRole("combobox", { name: "Add a column" })).toHaveFocus();
+    expect(
+      screen.getByRole("combobox", { name: "Add a column" }),
+    ).toHaveFocus();
   });
 
   it("never offers the filled latitude, longitude, or location_match columns", () => {
     _renderStep(
       TEST_DRAFT,
       createTestContextValue({
-        columns: [...TEST_COLUMNS, LATITUDE_COLUMN, LONGITUDE_COLUMN, LOCATION_MATCH_COLUMN],
+        columns: [
+          ...TEST_COLUMNS,
+          LATITUDE_COLUMN,
+          LONGITUDE_COLUMN,
+          LOCATION_MATCH_COLUMN,
+        ],
         saved: makeSavedSettings(),
       }),
     );
@@ -237,7 +269,10 @@ describe("ChooseAddressStep", () => {
       <ChooseAddressStep
         draft={{
           ...TEST_DRAFT,
-          addressColumnIds: [LATITUDE_COLUMN.id, ...TEST_DRAFT.addressColumnIds],
+          addressColumnIds: [
+            LATITUDE_COLUMN.id,
+            ...TEST_DRAFT.addressColumnIds,
+          ],
         }}
         onDraftChange={onDraftChange}
         onNext={vi.fn()}

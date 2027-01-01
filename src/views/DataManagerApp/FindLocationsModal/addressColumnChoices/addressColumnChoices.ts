@@ -1,7 +1,7 @@
 import { MAX_ADDRESS_COLUMNS } from "$/utils/geocoding/geocoding.constants";
 import { getStoredDatasetColumns } from "@/lib/datasetLocations/getStoredDatasetColumns/getStoredDatasetColumns";
-import type { SavedAddressSettings } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { SavedAddressSettings } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 
 /**
  * Words that mark a column as an address part, grouped from most to least
@@ -98,7 +98,10 @@ export function preselectAddressColumns(
       return rank === undefined ? [] : [{ column, rank }];
     })
     .toSorted((first, second) => {
-      return first.rank - second.rank || first.column.columnIdx - second.column.columnIdx;
+      return (
+        first.rank - second.rank ||
+        first.column.columnIdx - second.column.columnIdx
+      );
     })
     .slice(0, MAX_ADDRESS_COLUMNS)
     .map((entry) => {

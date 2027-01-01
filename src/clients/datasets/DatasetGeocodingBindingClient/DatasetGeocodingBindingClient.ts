@@ -61,6 +61,14 @@ export const DatasetGeocodingBindingClient = createUsableServiceClient(
       };
     },
     mutations: ({ clientLogger, dbClient, parsers }) => {
+      type SaveOptions = {
+        datasetId: Dataset.Id;
+        addressColumnIds: readonly DatasetColumn.Id[];
+        countryCode: string;
+        language: string;
+        canSend?: (sessionUserId: string) => boolean;
+      };
+
       return {
         /**
          * Saves the dataset's location settings and returns them. The first
@@ -74,13 +82,7 @@ export const DatasetGeocodingBindingClient = createUsableServiceClient(
          * anything when it returns false.
          */
         save: async (
-          params: Readonly<{
-            datasetId: Dataset.Id;
-            addressColumnIds: readonly DatasetColumn.Id[];
-            countryCode: string;
-            language: string;
-            canSend?: (sessionUserId: string) => boolean;
-          }>,
+          params: Readonly<SaveOptions>,
         ): Promise<DatasetGeocodingBinding.T> => {
           const { canSend } = params;
           const logger = clientLogger.appendName("save");

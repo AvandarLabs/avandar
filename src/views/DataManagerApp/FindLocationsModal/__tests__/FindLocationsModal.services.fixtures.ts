@@ -53,7 +53,9 @@ function _chainOfRow(options: {
   return {
     addressKey: addressText.toLowerCase(),
     addressText,
-    levels: [{ level: firstLevel, text: `${addressText}, ${options.countryName}` }],
+    levels: [
+      { level: firstLevel, text: `${addressText}, ${options.countryName}` },
+    ],
   };
 }
 
@@ -102,7 +104,10 @@ type FakeReadServiceName =
   | "collectAddressChains"
   | "searchAddress";
 
-function _createFakeReadServices(): Pick<FindLocationsServices, FakeReadServiceName> {
+function _createFakeReadServices(): Pick<
+  FindLocationsServices,
+  FakeReadServiceName
+> {
   return {
     getDatasetColumns: vi.fn(async () => {
       return TEST_COLUMNS;
@@ -114,7 +119,9 @@ function _createFakeReadServices(): Pick<FindLocationsServices, FakeReadServiceN
       return { monthlyAllowance: 500, usedThisMonth: 0, remaining: 500 };
     }),
     collectAddressChains: vi.fn(
-      async (options: CollectAddressChainsOptions & { workspaceId: Workspace.Id }) => {
+      async (
+        options: CollectAddressChainsOptions & { workspaceId: Workspace.Id },
+      ) => {
         return collectFromTestRows(options);
       },
     ),
@@ -130,15 +137,20 @@ function _createFakeReadServices(): Pick<FindLocationsServices, FakeReadServiceN
   };
 }
 
-function _createFakeWriteServices(): Omit<FindLocationsServices, FakeReadServiceName> {
+function _createFakeWriteServices(): Omit<
+  FindLocationsServices,
+  FakeReadServiceName
+> {
   return {
-    saveSettings: vi.fn(async (draft: Parameters<FindLocationsServices["saveSettings"]>[0]) => {
-      return makeSavedSettings({
-        ...draft,
-        addressColumnIds: [...draft.addressColumnIds],
-        updatedAt: _makeNextSaveTime(),
-      });
-    }),
+    saveSettings: vi.fn(
+      async (draft: Parameters<FindLocationsServices["saveSettings"]>[0]) => {
+        return makeSavedSettings({
+          ...draft,
+          addressColumnIds: [...draft.addressColumnIds],
+          updatedAt: _makeNextSaveTime(),
+        });
+      },
+    ),
     startRun: vi.fn(async () => {
       return TEST_JOB_ID;
     }),
@@ -148,7 +160,7 @@ function _createFakeWriteServices(): Omit<FindLocationsServices, FakeReadService
     cancelRun: vi.fn(async () => {
       return undefined;
     }),
-    isRunCancelled: vi.fn(async () => true),
+    isRunCancelled: vi.fn(async () => {return true}),
     isOwnerCurrent: vi.fn(() => {
       return true;
     }),

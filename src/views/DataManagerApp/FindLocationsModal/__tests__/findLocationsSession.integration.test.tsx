@@ -21,8 +21,8 @@ import {
   signInAgain,
   signInTestPerson,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.window.fixtures";
-import { getJobTicket } from "@/views/DataManagerApp/FindLocationsModal/__tests__/locatedDatasetRefresh.fixtures";
 import { switchTestWorkspace } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.workspace.fixtures";
+import { getJobTicket } from "@/views/DataManagerApp/FindLocationsModal/__tests__/locatedDatasetRefresh.fixtures";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { createFindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/createFindLocationsServices/createFindLocationsServices";
 import type { FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
@@ -50,9 +50,8 @@ vi.mock(
 );
 
 vi.mock("@/hooks/workspaces/useCurrentWorkspace", async () => {
-  const { useTestWorkspace } = await import(
-    "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.workspace.fixtures"
-  );
+  const { useTestWorkspace } =
+    await import("@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.workspace.fixtures");
   return { useCurrentWorkspace: useTestWorkspace };
 });
 

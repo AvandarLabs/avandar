@@ -125,9 +125,7 @@ async function _saveAndReload(
   options: Readonly<AgreementOptions>,
 ): Promise<Outcome> {
   const outcome = await _saveSettings(options);
-  return outcome.kind === "agreed"
-    ? _reloadDataset(outcome.summary)
-    : outcome;
+  return outcome.kind === "agreed" ? _reloadDataset(outcome.summary) : outcome;
 }
 
 /**
@@ -176,9 +174,7 @@ type AgreementStep = {
  * while a step is running does nothing. A new session forgets the steps of
  * the one before it, including one still running.
  */
-function useAgreementProgress(
-  onAgreed: (summary: AgreedRunSummary) => void,
-): {
+function useAgreementProgress(onAgreed: (summary: AgreedRunSummary) => void): {
   progress: Progress;
   runStep: (step: AgreementStep) => Promise<void>;
 } {

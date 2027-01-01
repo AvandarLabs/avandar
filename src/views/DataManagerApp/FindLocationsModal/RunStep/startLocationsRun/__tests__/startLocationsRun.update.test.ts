@@ -321,22 +321,25 @@ describe("startLocationsRun during an automatic app update", () => {
           page.closeWindow();
         },
       },
-    ])("sends one cancel and reports a missing setup when $label", async ({ interrupt }) => {
-      const { outcome, resumeRead } = await _startWithStuckCancel();
-      page.setRunStatus("cancelled");
+    ])(
+      "sends one cancel and reports a missing setup when $label",
+      async ({ interrupt }) => {
+        const { outcome, resumeRead } = await _startWithStuckCancel();
+        page.setRunStatus("cancelled");
 
-      interrupt();
-      await vi.advanceTimersByTimeAsync(FIRST_TRY_MS);
-      await resumeRead();
+        interrupt();
+        await vi.advanceTimersByTimeAsync(FIRST_TRY_MS);
+        await resumeRead();
 
-      expect(await outcome).toStrictEqual({
-        kind: "failed",
-        failure: { kind: "not_set_up" },
-      });
-      expect(page.server.cancel).toHaveBeenCalledTimes(1);
-      expect(page.server.start).toHaveBeenCalledTimes(1);
-      expect(page.UploadsInProgress.hasAny()).toBe(false);
-    });
+        expect(await outcome).toStrictEqual({
+          kind: "failed",
+          failure: { kind: "not_set_up" },
+        });
+        expect(page.server.cancel).toHaveBeenCalledTimes(1);
+        expect(page.server.start).toHaveBeenCalledTimes(1);
+        expect(page.UploadsInProgress.hasAny()).toBe(false);
+      },
+    );
 
     it.each([
       {

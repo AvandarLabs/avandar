@@ -7,7 +7,10 @@ import type { ReactNode } from "react";
 
 type Props = Readonly<{ addressColumnIds: readonly DatasetColumn.Id[] }>;
 
-function ExampleList(props: { labelId: string; examples: readonly string[] }): JSX.Element {
+function ExampleList(props: {
+  labelId: string;
+  examples: readonly string[];
+}): JSX.Element {
   return (
     <List aria-labelledby={props.labelId} size="sm" spacing={2}>
       {props.examples.map((example, index) => {
@@ -26,9 +29,16 @@ export function AddressExamples({ addressColumnIds }: Props): JSX.Element {
   if (isLoading) {
     body = <Loader size="xs" aria-label={t`Reading examples`} />;
   } else if (isError) {
-    body = <Text size="sm" c="danger">{t`The examples could not be read. Close this window and try again.`}</Text>;
+    body = (
+      <Text
+        size="sm"
+        c="danger"
+      >{t`The examples could not be read. Close this window and try again.`}</Text>
+    );
   } else if (addressColumnIds.length === 0) {
-    body = <Text size="sm" c="dimmed">{t`Choose a column to see examples.`}</Text>;
+    body = (
+      <Text size="sm" c="dimmed">{t`Choose a column to see examples.`}</Text>
+    );
   } else if (examples.length === 0) {
     body = (
       <Text size="sm" c="dimmed">
@@ -38,7 +48,11 @@ export function AddressExamples({ addressColumnIds }: Props): JSX.Element {
   }
   return (
     <Stack gap={4}>
-      <Text id={labelId} size="sm" fw={500}>{t`Examples from the first rows`}</Text>
+      <Text
+        id={labelId}
+        size="sm"
+        fw={500}
+      >{t`Examples from the first rows`}</Text>
       {body}
     </Stack>
   );

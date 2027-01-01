@@ -58,7 +58,10 @@ export function makeAddressColumn(options: {
 }
 
 export const SITE_COLUMN = makeAddressColumn({ name: "site", columnIdx: 0 });
-export const STREET_COLUMN = makeAddressColumn({ name: "street", columnIdx: 1 });
+export const STREET_COLUMN = makeAddressColumn({
+  name: "street",
+  columnIdx: 1,
+});
 export const DISTRICT_COLUMN = makeAddressColumn({
   name: "district",
   columnIdx: 2,
@@ -89,9 +92,24 @@ export const LOCATION_MATCH_COLUMN = makeAddressColumn({
 
 /** Made-up rows of the test dataset, keyed by stored column name. */
 export const TEST_ROWS: ReadonlyArray<Readonly<Record<string, string>>> = [
-  { site: "North post", street: "Calle Falsa 123", district: "Miraflores", city: "Lima" },
-  { site: "South post", street: "Avenida Inventada 456", district: "Barranco", city: "Lima" },
-  { site: "East post", street: "Calle Falsa 123", district: "Miraflores", city: "Lima" },
+  {
+    site: "North post",
+    street: "Calle Falsa 123",
+    district: "Miraflores",
+    city: "Lima",
+  },
+  {
+    site: "South post",
+    street: "Avenida Inventada 456",
+    district: "Barranco",
+    city: "Lima",
+  },
+  {
+    site: "East post",
+    street: "Calle Falsa 123",
+    district: "Miraflores",
+    city: "Lima",
+  },
   { site: "West post", street: "", district: "San Isidro", city: "Lima" },
 ];
 
@@ -164,7 +182,9 @@ export const TEST_DRAFT: AddressSettingsDraft = {
 };
 
 /** The summary of a dataset with nothing located yet. */
-export function makeRunSummary(overrides: Partial<RunSummary> = {}): RunSummary {
+export function makeRunSummary(
+  overrides: Partial<RunSummary> = {},
+): RunSummary {
   return {
     countryCode: "pe",
     language: "en",
