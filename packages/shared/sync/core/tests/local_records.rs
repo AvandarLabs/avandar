@@ -124,7 +124,7 @@ fn is_on_disk(file: &Path, text: &str) -> bool {
 fn open_synced_store(file: &Path, person: Uuid) -> Core {
     let bytes = include_bytes!("../../../../../shared/sync/catalog.gen.json");
     let catalog = Catalog::parse(bytes, WORKSPACE_ONE, person).expect("generated catalog");
-    Core::open(file, catalog).expect("open synced store")
+    Core::open(file, catalog.for_workspace()).expect("open synced store")
 }
 
 /// Counts requests and never delivers one.
