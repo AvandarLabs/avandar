@@ -10,12 +10,12 @@ import * as pageTypeClient from "@/clients/dataPages/changeDataPageType/changeDa
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { fireEvent, waitFor, render, screen } from "@/test-utils";
-import { getDataPageOfflineStatus } from "./getDataPageOfflineStatus";
+import { getDataPageOfflineStatus } from "../getDataPageOfflineStatus";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { ReactNode } from "react";
 
 const { mocks } = await import("./DataPageListView.mocks");
-const { DataPageListView } = await import("./DataPageListView");
+const { DataPageListView } = await import("../DataPageListView");
 
 function _makeDataPage(ownerId: string): DataPage.T {
   return {

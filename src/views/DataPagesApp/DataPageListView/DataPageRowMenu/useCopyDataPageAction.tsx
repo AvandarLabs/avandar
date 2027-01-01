@@ -31,11 +31,11 @@ async function _isCopyAuthorSignedIn(
   }
 }
 
-type CopyRequest = Readonly<{
+type CopyRequest = {
   dataPage: DataPage.T;
   expectedAccountId: User.Id;
   slug: string;
-}>;
+};
 
 function useCopyPage(mounted: RefObject<boolean>) {
   const { i18n, t } = useLingui();
@@ -134,7 +134,7 @@ function _refreshLists({
 }
 
 type FinishCopyOptions = {
-  request: CopyRequest;
+  request: Readonly<CopyRequest>;
   result: Extract<
     Awaited<ReturnType<typeof copyStoredDataPage>>,
     { status: "copied" }
@@ -182,7 +182,7 @@ function useCopyAndOpen({
 }: Readonly<{
   currentAccountId: RefObject<User.Id | undefined>;
   mounted: RefObject<boolean>;
-}>): (request: CopyRequest) => Promise<void> {
+}>): (request: Readonly<CopyRequest>) => Promise<void> {
   const { t } = useLingui();
   const finishCopy = useFinishCopy();
   const copyPage = useCopyPage(mounted);
@@ -229,7 +229,7 @@ export function useCopyDataPageAction(): CopyAction {
   const pending = useRef(false);
   const [isCopying, setIsCopying] = useState(false);
 
-  useEffect(() => {
+  useEffect(function trackMountedState() {
     mounted.current = true;
     return () => {
       mounted.current = false;

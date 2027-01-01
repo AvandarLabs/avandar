@@ -1,15 +1,15 @@
 import { isDesktop } from "$/platform/isDesktop";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { UserClient } from "@/clients/UserClient";
-import { DataPageAccessDenials } from "./DataPageAccessDenials/DataPageAccessDenials";
-import { DataPageDraftClient } from "./DataPageDraftClient/DataPageDraftClient";
-import { readMirroredGrants } from "./readMirroredGrants";
+import { DataPageAccessDenials } from "../DataPageAccessDenials/DataPageAccessDenials";
+import { DataPageDraftClient } from "../DataPageDraftClient/DataPageDraftClient";
+import { readMirroredGrants } from "../readMirroredGrants";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type {
   LivePermission,
   MirroredGrantOptions,
-} from "./readMirroredGrants";
+} from "../readMirroredGrants";
 import type { Session } from "@supabase/supabase-js";
 
 type EditorAccess = boolean | "draft-denied";

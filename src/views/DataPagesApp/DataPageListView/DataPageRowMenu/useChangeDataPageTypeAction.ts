@@ -132,7 +132,10 @@ function usePendingTypes() {
   return { pendingIds, pendingTypes, setPendingTypes, finishChange };
 }
 
-/** Keeps selected types visible until the list receives the saved rows. */
+/**
+ * Keeps a selected type visible until the saved row arrives, for example
+ * when someone changes the type from a filtered page list.
+ */
 export function useChangeDataPageTypeAction(
   options: Readonly<{
     rows: readonly DataPageRow[];

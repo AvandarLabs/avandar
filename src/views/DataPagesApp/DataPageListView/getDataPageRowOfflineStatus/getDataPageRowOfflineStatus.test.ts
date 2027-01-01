@@ -18,7 +18,7 @@ const status = ({
   localDatasetIds?: Dataset.Id[];
 }>) => {
   return getDataPageRowOfflineStatus({
-    dataPage: { config } as DataPage.T,
+    dataPage: createPartialDoubleForTest<DataPage.T>({ config }),
     localDraft,
     workspaceDatasetIds: [dataset],
     localDatasetIds: new Set(localDatasetIds),
@@ -82,7 +82,7 @@ it("accounts for each old dataset and map, and pictures do not make missing data
     here,
   }: Readonly<{ value: unknown; here: Dataset.Id[] }>) => {
     return getDataPageRowOfflineStatus({
-      dataPage: { config: value } as DataPage.T,
+      dataPage: createPartialDoubleForTest<DataPage.T>({ config: value }),
       localDraft: undefined,
       workspaceDatasetIds: [a, b],
       localDatasetIds: new Set(here),
@@ -141,7 +141,7 @@ it("counts a chart, map and picture in a new page", () => {
     here,
   }: Readonly<{ blocks: unknown[]; here: Dataset.Id[] }>) => {
     return getDataPageRowOfflineStatus({
-      dataPage: { config: {} } as DataPage.T,
+      dataPage: createPartialDoubleForTest<DataPage.T>({ config: {} }),
       localDraft: { ...document, blocks },
       workspaceDatasetIds: [a],
       localDatasetIds: new Set(here),

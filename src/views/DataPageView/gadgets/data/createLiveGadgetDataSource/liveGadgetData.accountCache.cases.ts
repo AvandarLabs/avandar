@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
-import { getOfflineDatasetColumns } from "@/clients/datasets/offlineColumnCatalog/offlineColumnCatalog";
+import { OfflineColumnCatalog } from "@/clients/datasets/OfflineColumnCatalog/OfflineColumnCatalog";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import {
   mocks,
@@ -31,7 +31,9 @@ it("stops serving cached offline fields and query columns after dataset column i
   await expect(source.getFields(fields)).resolves.toMatchObject({
     datasets: { [A]: [COUNTY_COLUMN.name] },
   });
-  await expect(getOfflineDatasetColumns(ids)).resolves.toEqual([COUNTY_COLUMN]);
+  await expect(OfflineColumnCatalog.getDatasetColumns(ids)).resolves.toEqual([
+    COUNTY_COLUMN,
+  ]);
   await AvaQueryClient.invalidateQueries({
     queryKey: [DatasetColumnClient.getClientName()],
   });
@@ -39,7 +41,9 @@ it("stops serving cached offline fields and query columns after dataset column i
   await expect(source.getFields(fields)).rejects.toThrow(
     "Columns are not available",
   );
-  await expect(getOfflineDatasetColumns(ids)).resolves.toBeUndefined();
+  await expect(
+    OfflineColumnCatalog.getDatasetColumns(ids),
+  ).resolves.toBeUndefined();
   expect(mocks.columns).toHaveBeenCalledOnce();
 });
 
@@ -74,12 +78,16 @@ it.each(["cold", "warm", "invalidated"])(
     await expect(onlineRead).resolves.toMatchObject({
       datasets: { [A]: [COUNTY_COLUMN.name] },
     });
-    await expect(getOfflineDatasetColumns(ids)).resolves.toBeUndefined();
+    await expect(
+      OfflineColumnCatalog.getDatasetColumns(ids),
+    ).resolves.toBeUndefined();
 
     const freshColumn = { ...COUNTY_COLUMN, name: "renamed_county" };
     mocks.columns.mockResolvedValueOnce([freshColumn]);
     await source.getFields(fields);
-    await expect(getOfflineDatasetColumns(ids)).resolves.toEqual([freshColumn]);
+    await expect(OfflineColumnCatalog.getDatasetColumns(ids)).resolves.toEqual([
+      freshColumn,
+    ]);
   },
 );
 

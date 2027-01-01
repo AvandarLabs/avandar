@@ -1,15 +1,15 @@
 import { getIsOnline } from "@avandar/browser-utils";
 import { makeBucketRecord } from "@avandar/utils";
-import { withOfflineColumnAccount } from "@/clients/datasets/offlineColumnCatalog/offlineColumnCatalog";
+import { OfflineColumnCatalog } from "@/clients/datasets/OfflineColumnCatalog/OfflineColumnCatalog";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
-import type { UserId } from "$/models/User/User.types";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { QueryKey } from "@tanstack/react-query";
 
 /** The principal an authorized workspace query ran for. */
 export type WorkspaceDictionaryScope = {
   workspaceId: Workspace.Id;
-  userId: UserId;
+  userId: User.Id;
 };
 
 type ScopedRead<Row, Id> = {
@@ -72,26 +72,28 @@ function _getScopedKey<Row, Id>(
 async function _readOffline<Row, Id>(
   options: Readonly<ScopedRead<Row, Id>>,
 ): Promise<Row[] | undefined> {
-  return withOfflineColumnAccount(async (accountId) => {
-    if (accountId !== options.scope.userId) {
-      return undefined;
-    }
-    const rows: Row[] = [];
-    const hasAllRows = options.ids.every((id) => {
-      const state = AvaQueryClient.getQueryState<ScopedRows<Row>>(
-        _getScopedKey({ readOptions: options, id }),
-      );
-      if (
-        state?.status !== "success" ||
-        state.isInvalidated ||
-        state.data?.rows === undefined
-      ) {
-        return false;
+  return OfflineColumnCatalog.withAccount({
+    run: async (accountId) => {
+      if (accountId !== options.scope.userId) {
+        return undefined;
       }
-      rows.push(...state.data.rows);
-      return true;
-    });
-    return hasAllRows ? rows : undefined;
+      const rows: Row[] = [];
+      const hasAllRows = options.ids.every((id) => {
+        const state = AvaQueryClient.getQueryState<ScopedRows<Row>>(
+          _getScopedKey({ readOptions: options, id }),
+        );
+        if (
+          state?.status !== "success" ||
+          state.isInvalidated ||
+          state.data?.rows === undefined
+        ) {
+          return false;
+        }
+        rows.push(...state.data.rows);
+        return true;
+      });
+      return hasAllRows ? rows : undefined;
+    },
   });
 }
 
@@ -143,8 +145,8 @@ async function _readAndRemember<
   let request: Promise<Row[]> | undefined;
   let startedAt = 0;
   try {
-    await withOfflineColumnAccount(
-      async (accountId) => {
+    await OfflineColumnCatalog.withAccount({
+      run: async (accountId) => {
         if (accountId !== readOptions.scope.userId || getIsOnline() === false) {
           return undefined;
         }
@@ -152,7 +154,7 @@ async function _readAndRemember<
         request = Promise.resolve().then(readOptions.read);
         return await request;
       },
-      (_accountId, rows) => {
+      publish: (_accountId, rows) => {
         if (
           rows === undefined ||
           AvaQueryClient.getQueryState(readKey)?.isInvalidated !== false ||
@@ -166,7 +168,7 @@ async function _readAndRemember<
         }
         _rememberRows({ readOptions, rows, startedAt });
       },
-    );
+    });
   } catch {
     // A failed read still rejects below. Account or cache checks only govern
     // publication of offline evidence and do not change the ordinary read.

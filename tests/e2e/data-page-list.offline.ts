@@ -15,11 +15,11 @@ import type { ListFixtures } from "./data-page-list.fixtures";
 import type { E2EWorkerDb } from "./fixtures/e2e.fixture";
 import type { Browser, Page } from "@playwright/test";
 
-type OfflineFixture = Readonly<{
+type OfflineFixture = {
   page: Page;
   e2eWorkerDb: E2EWorkerDb;
   listFixtures: ListFixtures;
-}>;
+};
 
 type SeededStatisticsPages = {
   readyTitle: string;
@@ -29,20 +29,19 @@ type SeededStatisticsPages = {
   partial: string;
 };
 
-async function _seedStatisticsPages({
-  page,
-  e2eWorkerDb,
-  listFixtures,
-  filePath,
-}: OfflineFixture &
-  Readonly<{ filePath: string }>): Promise<SeededStatisticsPages> {
+type StatisticsFixture = Readonly<OfflineFixture & { filePath: string }>;
+
+async function _seedStatisticsPages(
+  options: StatisticsFixture,
+): Promise<SeededStatisticsPages> {
+  const { page, e2eWorkerDb, listFixtures } = options;
   const readyTitle = "Local clinic statistics";
   const partialTitle = "Cloud clinic statistics";
   const unopenedTitle = "Unopened clinic report";
-  const cloudDataset = await seedCloudDataset(
-    listFixtures,
-    "Cloud clinic visits",
-  );
+  const cloudDataset = await seedCloudDataset({
+    fixtures: listFixtures,
+    name: "Cloud clinic visits",
+  });
 
   await signInToDataPageWorkspace({
     page,
@@ -51,28 +50,30 @@ async function _seedStatisticsPages({
       workspaceSlug: listFixtures.workspaceSlug,
     },
   });
-  const localDataset = await _importLocalDataset({
-    page,
-    fixtures: listFixtures,
-    filePath,
-  });
+  const localDataset = await _importLocalDataset(options);
   // The dataset must exist before its IDs can be written to the pages.
   // No dashboard route has loaded yet.
-  const ready = await seedDraft(listFixtures, {
-    title: readyTitle,
-    document: _makeStatisticsDocument({
+  const ready = await seedDraft({
+    fixtures: listFixtures,
+    seed: {
       title: readyTitle,
-      datasetId: localDataset,
-    }),
+      document: _makeStatisticsDocument({
+        title: readyTitle,
+        datasetId: localDataset,
+      }),
+    },
   });
-  const partial = await seedDraft(listFixtures, {
-    title: partialTitle,
-    document: _makeStatisticsDocument({
+  const partial = await seedDraft({
+    fixtures: listFixtures,
+    seed: {
       title: partialTitle,
-      datasetId: cloudDataset,
-    }),
+      document: _makeStatisticsDocument({
+        title: partialTitle,
+        datasetId: cloudDataset,
+      }),
+    },
   });
-  await seedDraft(listFixtures, { title: unopenedTitle });
+  await seedDraft({ fixtures: listFixtures, seed: { title: unopenedTitle } });
   return { readyTitle, partialTitle, unopenedTitle, ready, partial };
 }
 
@@ -91,10 +92,10 @@ async function _warmPageCopies({
 >): Promise<void> {
   const capture = await _capturePageReads({ page, ids: [ready, partial] });
   await openDashboards(page);
-  await openPageRow(page, partialTitle);
+  await openPageRow({ page, title: partialTitle });
   await expect(page.getByLabel("Page title")).toHaveValue(partialTitle);
   await openDashboards(page);
-  await openPageRow(page, readyTitle);
+  await openPageRow({ page, title: readyTitle });
   await expect(page.getByLabel("Page title")).toHaveValue(readyTitle);
   await expect(
     page.getByRole("img", { name: /North Clinic, visits: 7/i }),
@@ -154,30 +155,25 @@ async function _expectFilteredClinicResults(page: Page): Promise<void> {
   ).toHaveCount(0);
 }
 
-async function _expectOfflineGadgets({
-  page,
-  e2eWorkerDb,
-  listFixtures,
-  filePath,
-}: OfflineFixture & Readonly<{ filePath: string }>): Promise<void> {
-  const { readyTitle, partialTitle, unopenedTitle, ready, partial } =
-    await _seedStatisticsPages({ page, e2eWorkerDb, listFixtures, filePath });
-  await _warmPageCopies({
-    page,
-    listFixtures,
-    ready,
-    partial,
-    readyTitle,
-    partialTitle,
-  });
+async function _expectOfflineGadgets(
+  options: StatisticsFixture,
+): Promise<void> {
+  const { page, listFixtures } = options;
+  const pages = await _seedStatisticsPages(options);
+  const { readyTitle, partialTitle, unopenedTitle } = pages;
+  await _warmPageCopies({ page, listFixtures, ...pages });
   await openDashboards(page);
-  await expect(pageRow(page, readyTitle)).toContainText("Offline ready");
-  await expect(pageRow(page, partialTitle)).toContainText("Partially offline");
-  await expect(pageRow(page, unopenedTitle)).not.toContainText(
+  await expect(pageRow({ page, title: readyTitle })).toContainText(
+    "Offline ready",
+  );
+  await expect(pageRow({ page, title: partialTitle })).toContainText(
+    "Partially offline",
+  );
+  await expect(pageRow({ page, title: unopenedTitle })).not.toContainText(
     /Offline ready|Partially offline/,
   );
   await _goOffline(page);
-  await openPageRow(page, readyTitle);
+  await openPageRow({ page, title: readyTitle });
   await expect(page.getByLabel("Page title")).toHaveValue(readyTitle, {
     timeout: MEDIUM_WAIT,
   });
@@ -224,15 +220,10 @@ async function _openDatasetPreview({
   }
 }
 
-async function _importLocalDataset({
-  page,
-  fixtures,
-  filePath,
-}: Readonly<{
-  page: Page;
-  fixtures: ListFixtures;
-  filePath: string;
-}>): Promise<string> {
+async function _importLocalDataset(
+  options: StatisticsFixture,
+): Promise<string> {
+  const { page, listFixtures: fixtures, filePath } = options;
   await page.getByRole("link", { name: "Data Sources" }).click();
   await page.getByRole("button", { name: "Add new dataset" }).click();
   await _openDatasetPreview({ page, filePath });
@@ -362,11 +353,12 @@ async function _capturePageReads({
  * Checks list badges and fresh offline results after changing a page filter.
  */
 export async function expectOfflineGadgets(
-  options: OfflineFixture &
-    Readonly<{
+  options: Readonly<
+    OfflineFixture & {
       baseURL: string | undefined;
       browser: Browser;
-    }>,
+    }
+  >,
 ): Promise<void> {
   const { browser, baseURL } = options;
   const directory = await mkdtemp(join(tmpdir(), "e2e-clinic-visits-"));

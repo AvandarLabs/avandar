@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { get, update } from "idb-keyval";
 import { Logger } from "@/utils/Logger";
 import type { DataPage } from "$/models/DataPage/DataPage";
@@ -100,9 +101,7 @@ export const OfflineDraftRevisions = {
       })
     ) {
       Logger.warn("The saved data page revision could not be recorded", {
-        errors: results.map((result) => {
-          return result.reason;
-        }),
+        errors: results.map(prop("reason")),
       });
     }
   },

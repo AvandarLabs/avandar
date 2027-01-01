@@ -1,0 +1,9 @@
+.dataPageTableControls {
+  display: flex;
+  gap: var(--mantine-spacing-md);
+  margin-bottom: var(--mantine-spacing-md);
+}
+
+.dataPageTableControls:empty {
+  display: none;
+}

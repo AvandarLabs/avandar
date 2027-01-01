@@ -35,10 +35,13 @@ test("a shared viewer cannot copy the page or change its type", async ({
   listFixtures,
 }) => {
   const title = "A report shared with a viewer";
-  const id = await seedDraft(listFixtures, {
-    title,
-    type: "donor_report",
-    published: true,
+  const id = await seedDraft({
+    fixtures: listFixtures,
+    seed: {
+      title,
+      type: "donor_report",
+      published: true,
+    },
   });
   const { admin, workspaceId } = listFixtures;
   const { viewerUserId } = e2eViewerMembership;
@@ -60,8 +63,12 @@ test("a shared viewer cannot copy the page or change its type", async ({
     .throwOnError();
 
   try {
-    await signInToList(page, listFixtures, e2eWorkerDb.secondaryUser);
-    await pageMenuTrigger(page, title).click();
+    await signInToList({
+      page,
+      fixtures: listFixtures,
+      user: e2eWorkerDb.secondaryUser,
+    });
+    await pageMenuTrigger({ page, title }).click();
     const menu = page.getByRole("menu");
     await expect(
       menu.getByText("You can view this page, not change it"),
@@ -136,13 +143,26 @@ test("the type filter and title order survive opening a page and going back", as
   e2eWorkerDb,
   listFixtures,
 }) => {
-  await seedDraft(listFixtures, { title: "Zulu report", type: "donor_report" });
-  await seedDraft(listFixtures, {
-    title: "Alpha report",
-    type: "donor_report",
+  await seedDraft({
+    fixtures: listFixtures,
+    seed: { title: "Zulu report", type: "donor_report" },
   });
-  await seedDraft(listFixtures, { title: "Beta article", type: "article" });
-  await signInToList(page, listFixtures, e2eWorkerDb.primaryUser);
+  await seedDraft({
+    fixtures: listFixtures,
+    seed: {
+      title: "Alpha report",
+      type: "donor_report",
+    },
+  });
+  await seedDraft({
+    fixtures: listFixtures,
+    seed: { title: "Beta article", type: "article" },
+  });
+  await signInToList({
+    page,
+    fixtures: listFixtures,
+    user: e2eWorkerDb.primaryUser,
+  });
   await filterToDonorReports(page);
   const table = page.getByRole("table");
   const titleHeader = table.getByRole("columnheader", { name: "Title" });
@@ -158,7 +178,7 @@ test("the type filter and title order survive opening a page and going back", as
   };
   const expectedSearch = { type: "donor_report", sort: "title", order: "asc" };
   expect(readSearch()).toMatchObject(expectedSearch);
-  await openPageRow(page, "Alpha report");
+  await openPageRow({ page, title: "Alpha report" });
   await expect(page.getByLabel("Page title")).toHaveValue("Alpha report");
   await page.goBack();
   await expect(page).toHaveURL(filteredUrl);
@@ -180,20 +200,33 @@ test("draft-only title and body saves move their pages to the top with today's d
 }) => {
   const publishedTitle = "Published clinic report";
   const olderTitle = "Older unpublished report";
-  const published = await seedDraft(listFixtures, {
-    title: publishedTitle,
-    published: true,
+  const published = await seedDraft({
+    fixtures: listFixtures,
+    seed: {
+      title: publishedTitle,
+      published: true,
+    },
   });
-  const older = await seedDraft(listFixtures, { title: olderTitle });
-  await seedDraft(listFixtures, { title: "Newer unpublished report" });
-  const initialPageFacts = await readListPageFacts(listFixtures, [
-    published,
-    older,
-  ]);
+  const older = await seedDraft({
+    fixtures: listFixtures,
+    seed: { title: olderTitle },
+  });
+  await seedDraft({
+    fixtures: listFixtures,
+    seed: { title: "Newer unpublished report" },
+  });
+  const initialPageFacts = await readListPageFacts({
+    fixtures: listFixtures,
+    ids: [published, older],
+  });
   expect(initialPageFacts).toContainEqual(
     expect.objectContaining({ id: published, name: publishedTitle }),
   );
-  await signInToList(page, listFixtures, e2eWorkerDb.primaryUser);
+  await signInToList({
+    page,
+    fixtures: listFixtures,
+    user: e2eWorkerDb.primaryUser,
+  });
   const table = page.getByRole("table");
   const editedHeader = table.getByRole("columnheader", { name: "Last edited" });
   await editedHeader.getByRole("button", { name: /^Last edited/ }).click();
@@ -204,40 +237,58 @@ test("draft-only title and body saves move their pages to the top with today's d
     publishedTitle,
   ]);
 
-  await openPageRow(page, publishedTitle);
+  await openPageRow({ page, title: publishedTitle });
   const newTitle = "Working title for the clinic report";
   await page.getByLabel("Page title").fill(newTitle);
   await page.getByLabel("Page title").press("Tab");
-  await expectSavedDraftTitle(listFixtures, published, newTitle);
+  await expectSavedDraftTitle({
+    fixtures: listFixtures,
+    dataPageId: published,
+    title: newTitle,
+  });
   await expectSaved(page);
-  expect(await readListPageFacts(listFixtures, [published, older])).toEqual(
-    initialPageFacts,
-  );
+  expect(
+    await readListPageFacts({
+      fixtures: listFixtures,
+      ids: [published, older],
+    }),
+  ).toEqual(initialPageFacts);
   await page.goBack();
   await expect(table.getByRole("link").first()).toHaveText(newTitle);
   await expect(
-    pageRow(page, newTitle).getByRole("cell", { name: "Today", exact: true }),
+    pageRow({ page, title: newTitle }).getByRole("cell", {
+      name: "Today",
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(
-    pageRow(page, newTitle).getByRole("cell", {
+    pageRow({ page, title: newTitle }).getByRole("cell", {
       name: "Published to workspace",
     }),
   ).toBeVisible();
 
-  await openPageRow(page, olderTitle);
+  await openPageRow({ page, title: olderTitle });
   await page.getByLabel("Page content").click();
   await page.keyboard.insertText("A sentence added to the older draft.");
-  await expectDraftContains(listFixtures, older, [
-    "A sentence added to the older draft.",
-  ]);
+  await expectDraftContains({
+    fixtures: listFixtures,
+    dataPageId: older,
+    phrases: ["A sentence added to the older draft."],
+  });
   await expectSaved(page);
-  expect(await readListPageFacts(listFixtures, [published, older])).toEqual(
-    initialPageFacts,
-  );
+  expect(
+    await readListPageFacts({
+      fixtures: listFixtures,
+      ids: [published, older],
+    }),
+  ).toEqual(initialPageFacts);
   await page.goBack();
   await expect(table.getByRole("link").first()).toHaveText(olderTitle);
   await expect(
-    pageRow(page, olderTitle).getByRole("cell", { name: "Today", exact: true }),
+    pageRow({ page, title: olderTitle }).getByRole("cell", {
+      name: "Today",
+      exact: true,
+    }),
   ).toBeVisible();
 });
 
@@ -248,8 +299,14 @@ test("the 375-pixel Arabic list accepts a type change by keyboard", async ({
   listFixtures,
 }) => {
   const title = "تقرير العيادة";
-  const id = await seedDraft(listFixtures, { title, type: "donor_report" });
-  await seedDraft(listFixtures, { title: "صفحة أخرى", type: "blank" });
+  const id = await seedDraft({
+    fixtures: listFixtures,
+    seed: { title, type: "donor_report" },
+  });
+  await seedDraft({
+    fixtures: listFixtures,
+    seed: { title: "صفحة أخرى", type: "blank" },
+  });
   await page.setViewportSize({ width: 375, height: 800 });
   await page.addInitScript((workspaceId) => {
     localStorage.setItem(`avandar:workspace-language:${workspaceId}`, "ar");
@@ -266,7 +323,7 @@ test("the 375-pixel Arabic list accepts a type change by keyboard", async ({
     browserName === "webkit" && process.platform === "darwin"
       ? "Alt+Tab"
       : "Tab";
-  const trigger = pageRow(page, title).getByRole("button", {
+  const trigger = pageRow({ page, title }).getByRole("button", {
     name: /المزيد من الخيارات/,
   });
   await tabTo({ control: trigger, tabKey: keyboardTab });
@@ -284,7 +341,7 @@ test("the 375-pixel Arabic list accepts a type change by keyboard", async ({
       .getByRole("status")
       .filter({ hasText: /تغيّر النوع إلى.*مقالة أو تدوينة/ }),
   ).toHaveCount(1);
-  expect(await readPageType(listFixtures, id)).toBe("article");
+  expect(await readPageType({ fixtures: listFixtures, id })).toBe("article");
 });
 
 test("an offline-ready page draws its chart, number and filter with data requests blocked", async ({

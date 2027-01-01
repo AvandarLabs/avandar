@@ -8,17 +8,23 @@ const CHANNEL_NAME = "avandar:data-page-offline-copy";
 
 type LocalDraftChange = { accountId: string; dataPageId: string };
 
-function _queryKey(
-  workspaceId: Workspace.Id,
-  accountId: User.Id | undefined,
-): readonly ["local-drafts", Workspace.Id, User.Id | undefined] {
+function _queryKey({
+  workspaceId,
+  accountId,
+}: Readonly<{
+  workspaceId: Workspace.Id;
+  accountId: User.Id | undefined;
+}>): readonly ["local-drafts", Workspace.Id, User.Id | undefined] {
   return ["local-drafts", workspaceId, accountId] as const;
 }
 
-function _invalidate(
-  queryClient: QueryClient,
-  queryKey: ReturnType<typeof _queryKey>,
-): void {
+function _invalidate({
+  queryClient,
+  queryKey,
+}: Readonly<{
+  queryClient: QueryClient;
+  queryKey: ReturnType<typeof _queryKey>;
+}>): void {
   const scope = { queryKey, exact: true };
   void queryClient.cancelQueries(scope);
   void queryClient.invalidateQueries(scope);

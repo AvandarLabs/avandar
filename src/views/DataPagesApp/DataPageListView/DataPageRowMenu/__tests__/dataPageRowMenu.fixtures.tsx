@@ -12,13 +12,13 @@ import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
 import { UserClient } from "@/clients/UserClient";
 import { fireEvent, render, screen } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
-import { DataPageTable } from "../DataPageTable/DataPageTable";
+import { DataPageTable } from "../../DataPageTable/DataPageTable";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { DataPageListSearch } from "../DataPageListSearch";
-import type { DataPageRow } from "../makeDataPageRows/makeDataPageRows";
+import type { DataPageListSearch } from "../../DataPageListSearch/DataPageListSearch";
+import type { DataPageRow } from "../../makeDataPageRows/makeDataPageRows";
 import type { Session } from "@supabase/supabase-js";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 

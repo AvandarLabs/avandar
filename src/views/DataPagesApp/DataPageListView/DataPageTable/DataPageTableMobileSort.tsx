@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { ActionIcon, Select } from "@mantine/core";
 import { IconArrowDown, IconArrowUp } from "@tabler/icons-react";
-import css from "./DataPageTable.module.css";
-import type { DataPageListSearch } from "../DataPageListSearch";
+import css from "./DataPageTableMobileSort.module.css";
+import type { DataPageListSearch } from "../DataPageListSearch/DataPageListSearch";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -33,7 +33,7 @@ export function DataPageTableMobileSort({
   const directionLabel = nextOrder === "asc" ? t`Ascending` : t`Descending`;
   const selectSort = _makeMobileSortHandler(onSearch);
   return (
-    <div className={css.mobileSort}>
+    <div className={css.dataPageTableMobileSort}>
       <Select
         label={t`Sort by`}
         value={search.sort ?? ""}

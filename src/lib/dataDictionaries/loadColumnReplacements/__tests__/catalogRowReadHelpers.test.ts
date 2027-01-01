@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { readWorkspaceDictionaryRows } from "@/lib/dataDictionaries/loadColumnReplacements/catalogRowReadHelpers";
-import type { UserId } from "$/models/User/User.types";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 const account = vi.hoisted(() => {
@@ -19,7 +19,7 @@ vi.mock("@/clients/AuthClient/AuthClient", () => {
 });
 
 const workspaceId = "11111111-1111-4111-8111-111111111111" as Workspace.Id;
-const userId = "22222222-2222-4222-8222-222222222222" as UserId;
+const userId = "22222222-2222-4222-8222-222222222222" as User.Id;
 const row = { id: "A", workspaceId, label: "Current" };
 const read = vi.fn<() => Promise<Array<typeof row>>>();
 const queryPrefix = ["dictionary", "getAll"];
@@ -216,7 +216,7 @@ it.each(["account", "workspace"] as const)(
     const scope = {
       userId:
         changed === "account"
-          ? ("33333333-3333-4333-8333-333333333333" as UserId)
+          ? ("33333333-3333-4333-8333-333333333333" as User.Id)
           : userId,
       workspaceId:
         changed === "workspace"

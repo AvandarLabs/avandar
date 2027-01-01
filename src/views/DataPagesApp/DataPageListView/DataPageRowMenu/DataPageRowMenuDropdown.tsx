@@ -28,19 +28,20 @@ type Props = {
 
 /** Presents the reader link and the available actions for a page. */
 export function DataPageRowMenuDropdown(props: Readonly<Props>): ReactNode {
-  const { row, workspaceSlug, canEdit, canCopy, isChecking, isUnavailable } =
-    props;
+  const { row, isChecking, isUnavailable, canEdit } = props;
   const platform = usePlatformInfo();
   const actionsDisabled = isChecking || isUnavailable;
   const loader = isChecking ? <Loader size={14} /> : null;
+  const showCopy =
+    platform === "web" &&
+    (props.canCopy || (props.canOfferCopy && actionsDisabled));
   return (
     <Menu.Dropdown>
       <DataPageRowOpenItem
-        workspaceSlug={workspaceSlug}
+        workspaceSlug={props.workspaceSlug}
         dataPageId={row.dataPage.id}
       />
-      {platform === "web" &&
-      (canCopy || (props.canOfferCopy && actionsDisabled)) ? (
+      {showCopy ? (
         <Menu.Item
           disabled={actionsDisabled || props.isCopyUnconfirmed}
           leftSection={loader}

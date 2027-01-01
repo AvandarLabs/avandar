@@ -1,5 +1,7 @@
 /** Rows combine page metadata with the draft an editor can read. */
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { makeDataPageRows } from "./makeDataPageRows";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageDraftSummary } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
@@ -15,7 +17,13 @@ const page = ({
   name: string;
   updatedAt: string;
 }>): DataPage.T => {
-  return { id, ownerId, name, updatedAt, pageType: "blank" } as DataPage.T;
+  return createPartialDoubleForTest<DataPage.T>({
+    id,
+    ownerId,
+    name,
+    updatedAt,
+    pageType: "blank",
+  });
 };
 const draft = ({
   dataPageId,
@@ -126,9 +134,5 @@ it("normalizes whitespace-only titles without changing other text", () => {
     ],
     currentUserId: "me" as DataPage.T["ownerId"],
   });
-  expect(
-    rows.map((row) => {
-      return row.title;
-    }),
-  ).toEqual(["", "  Draft  "]);
+  expect(rows.map(prop("title"))).toEqual(["", "  Draft  "]);
 });

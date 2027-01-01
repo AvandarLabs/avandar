@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { copyStoredDataPage } from "@/clients/dataPages/drafts/copyStoredDataPage/copyStoredDataPage";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
@@ -244,7 +245,10 @@ it.each([
       document: DataPageDocument.toJson(document),
     });
     await copyStoredDataPage({
-      dataPage: { id: "page", name: "Reader title" } as DataPage.T,
+      dataPage: createPartialDoubleForTest<DataPage.T>({
+        id: "page",
+        name: "Reader title",
+      }),
       expectedAccountId: auth.id as User.Id,
       translate: (message) => {
         return i18n._(message);

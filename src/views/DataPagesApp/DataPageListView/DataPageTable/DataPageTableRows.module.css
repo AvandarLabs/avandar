@@ -1,0 +1,15 @@
+.dataPageTableRows {
+  --data-page-table-actions-width: calc(
+    1.75rem * var(--mantine-scale) + 2 * var(--mantine-spacing-xs)
+  );
+  --data-page-table-columns: minmax(40%, 1fr) minmax(9rem, 1fr)
+    minmax(7rem, 0.7fr) var(--data-page-table-actions-width);
+
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.dataPageTableRows[data-types="true"] {
+  --data-page-table-columns: minmax(40%, 1fr) minmax(8rem, 0.8fr)
+    minmax(9rem, 1fr) minmax(7rem, 0.7fr) var(--data-page-table-actions-width);
+}

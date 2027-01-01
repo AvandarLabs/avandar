@@ -4,9 +4,9 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { DataPageListEmptyState } from "./DataPageListEmptyState";
 import { DataPageListLoading } from "./DataPageListLoading";
 import { DataPageTable } from "./DataPageTable/DataPageTable";
-import { useDataPageRows } from "./useDataPageRows";
+import { useDataPageRows } from "./useDataPageRows/useDataPageRows";
 import type { DataPage } from "$/models/DataPage/DataPage";
-import type { DataPageListSearch } from "./DataPageListSearch";
+import type { DataPageListSearch } from "./DataPageListSearch/DataPageListSearch";
 import type { ReactNode } from "react";
 
 /** Route inputs shared by the workspace list views. */
@@ -38,7 +38,10 @@ export function NewDataPageList({
   state,
 }: Readonly<DataPageListProps & { state: CreatePageState }>): ReactNode {
   const { id: workspaceId } = useCurrentWorkspace();
-  const { rows, getOfflineStatus } = useDataPageRows(dataPages, workspaceId);
+  const { rows, getOfflineStatus } = useDataPageRows({
+    dataPages,
+    workspaceId,
+  });
   if (isLoading) {
     return <DataPageListLoading />;
   }

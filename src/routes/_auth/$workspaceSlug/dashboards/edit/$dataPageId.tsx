@@ -1,7 +1,7 @@
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect } from "react";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
-import { canEditSavedDataPage } from "@/clients/dataPages/drafts/canEditSavedDataPage";
+import { canEditSavedDataPage } from "@/clients/dataPages/drafts/canEditSavedDataPage/canEditSavedDataPage";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/isNewFormatConfig";
 import { UserClient } from "@/clients/UserClient";

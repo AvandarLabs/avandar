@@ -240,9 +240,8 @@ function useDataPageListViewState(
 
 /** The workspace's data pages, as a grid of cards. */
 export function DataPageListView(props: Readonly<Props>): ReactNode {
-  const { dataPages, workspaceSlug } = props;
   const { t } = useLingui();
-  const state = useDataPageListViewState({ dataPages, workspaceSlug });
+  const state = useDataPageListViewState(props);
 
   return (
     <AppSlate
@@ -258,7 +257,7 @@ export function DataPageListView(props: Readonly<Props>): ReactNode {
     >
       {isFlagEnabled(FeatureFlag.EnableDataPages) ? (
         <NewDataPageList {...props} state={state} />
-      ) : dataPages.length === 0 ? (
+      ) : props.dataPages.length === 0 ? (
         <DataPageListEmptyState
           isCreatePending={state.isCreatePending}
           isCreateDisabled={state.isCreateDisabled}

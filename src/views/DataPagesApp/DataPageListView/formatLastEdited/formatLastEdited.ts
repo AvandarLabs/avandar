@@ -2,11 +2,11 @@ import { msg } from "@lingui/core/macro";
 import type { I18n } from "@lingui/core";
 
 /** Formats a date relative to the person's local calendar day. */
-export function formatLastEdited(
-  value: string,
-  i18n: I18n,
+export function formatLastEdited({
+  value,
+  i18n,
   now = new Date(),
-): string {
+}: Readonly<{ value: string; i18n: I18n; now?: Date }>): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return i18n._(msg`recently`);

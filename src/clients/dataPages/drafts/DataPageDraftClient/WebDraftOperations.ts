@@ -18,10 +18,10 @@ import type {
 import type { PageRequest, RequestContext } from "./webDrafts";
 
 const SUMMARY_PAGE_SIZE = 1_000;
-function _getPreferredDraftUrl(
-  apiUrl: string,
-  dataPageId: DataPage.Id,
-): string {
+function _getPreferredDraftUrl({
+  apiUrl,
+  dataPageId,
+}: Readonly<{ apiUrl: string; dataPageId: DataPage.Id }>): string {
   const base = apiUrl.endsWith("/") ? apiUrl : `${apiUrl}/`;
   const url = new URL("rest/v1/data_pages__drafts", base);
   url.searchParams.set(
@@ -79,12 +79,12 @@ async function _verifyDraftIsCurrent({
   request,
   assertRequestAccount,
 }: Readonly<{
-  data: { data_page_id: string; revision: number } | null;
+  data: { data_page_id: string; revision: number } | undefined;
   dataPageId: DataPage.Id;
   request: PageRequest;
   assertRequestAccount: RequestContext["assertRequestAccount"];
 }>): Promise<void> {
-  if (data !== null && data.data_page_id !== dataPageId) {
+  if (data !== undefined && data.data_page_id !== dataPageId) {
     throw new Error("Draft changed before it could be copied");
   }
   // Draft GETs can fall back to a cached document. HEAD reaches the server.
@@ -93,16 +93,16 @@ async function _verifyDraftIsCurrent({
     .select("data_page_id", { head: true, count: "exact" })
     .eq("data_page_id", dataPageId);
   const { count } = await (
-    data === null ? liveDraft : liveDraft.eq("revision", data.revision)
+    data === undefined ? liveDraft : liveDraft.eq("revision", data.revision)
   )
     .setHeader("Authorization", `Bearer ${request.accessToken}`)
     .retry(false)
     .throwOnError();
   assertRequestAccount(request);
-  if (data === null && count === 1) {
+  if (data === undefined && count === 1) {
     throw new DraftAppearedError();
   }
-  if (count !== (data === null ? 0 : 1)) {
+  if (count !== (data === undefined ? 0 : 1)) {
     throw new Error("Draft changed before it could be copied");
   }
 }
@@ -153,7 +153,7 @@ async function _getDraft(
   assertRequestAccount(request);
   if (verifyCurrent) {
     await _verifyDraftIsCurrent({
-      data,
+      data: data ?? undefined,
       dataPageId,
       request,
       assertRequestAccount,

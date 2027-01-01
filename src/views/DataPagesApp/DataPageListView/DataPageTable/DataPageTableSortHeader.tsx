@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { DataPageListSearch } from "../DataPageListSearch";
+import type { DataPageListSearch } from "../DataPageListSearch/DataPageListSearch";
 import type { ReactNode } from "react";
 
 type Props = {

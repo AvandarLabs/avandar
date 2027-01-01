@@ -2,6 +2,7 @@ import { setupI18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { messages as arabicMessages } from "@/i18n/locales/ar/messages";
 import { messages as swahiliMessages } from "@/i18n/locales/sw/messages";
 import { fireEvent, render, screen, within } from "@/test-utils";
@@ -356,12 +357,12 @@ describe("DataPageTable", () => {
 it.each(["", "   "])(
   "links a cleared or whitespace-only draft as Untitled page",
   (title) => {
-    const dataPage = {
+    const dataPage = createPartialDoubleForTest<DataPage.T>({
       ...rows[0]!.dataPage,
       name: "Reader title",
       updatedAt: "2026-01-01",
       ownerId: "me",
-    } as DataPage.T;
+    });
     const drafts = [
       { dataPageId: dataPage.id, title, updatedAt: "2026-01-02", revision: 1 },
     ] as DataPageDraftSummary[];

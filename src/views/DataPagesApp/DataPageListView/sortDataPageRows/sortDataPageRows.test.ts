@@ -1,5 +1,6 @@
 /** List sorting, filtering, and counts use the row presented to the editor. */
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { makeDataPageRows } from "../makeDataPageRows/makeDataPageRows";
 import { sortDataPagesForList } from "../sortDataPagesForList/sortDataPagesForList";
 import { getDataPageTypeCounts, sortDataPageRows } from "./sortDataPageRows";
@@ -23,13 +24,13 @@ function row({
   pageType = "blank",
 }: Readonly<RowOptions>): DataPageRow {
   return {
-    dataPage: {
+    dataPage: createPartialDoubleForTest<DataPage.T>({
       id,
       ownerId: isMine ? "me" : "other",
       updatedAt: date,
       pageType,
       name: title,
-    } as DataPage.T,
+    }),
     title,
     lastEditedAt: date,
     isMine,
@@ -187,7 +188,7 @@ describe("sortDataPageRows", () => {
     expect(
       sortDataPageRows({ rows, search: { type: "dashboard" }, locale: "en" }),
     ).toEqual([]);
-    expect(getDataPageTypeCounts(rows)).toEqual([
+    expect(getDataPageTypeCounts({ rows })).toEqual([
       { type: "blank", count: 1 },
       { type: "article", count: 2 },
     ]);

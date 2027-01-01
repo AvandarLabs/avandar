@@ -1,0 +1,16 @@
+.dataPageTableEditedCell {
+  color: var(--mantine-color-neutral-8);
+  font-size: 14px;
+  position: relative;
+}
+
+.dataPageTableEditedLink {
+  inset: 0;
+  position: absolute;
+}
+
+@media (width <= 48em) {
+  .dataPageTableEditedCell {
+    display: none;
+  }
+}

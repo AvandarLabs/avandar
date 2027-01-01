@@ -6145,7 +6145,7 @@ msgid "The dictionary failed to load. Please try again later or reach out to "
 "support."
 msgstr "تعذر تحميل القاموس. يرجى المحاولة مرة أخرى لاحقًا أو التواصل مع الدعم."
 
-#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited/formatLastEdited.ts
 msgid "Today"
 msgstr "اليوم"
 
@@ -11066,7 +11066,7 @@ msgid "Next: describe columns"
 msgstr "التالي: وصف الأعمدة"
 
 #: src/views/DataPagesApp/DataPageListView/formatDataPageDate.ts
-#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited/formatLastEdited.ts
 msgid "recently"
 msgstr "مؤخرًا"
 
@@ -17446,7 +17446,7 @@ msgstr "الدعم"
 msgid "+ Condition"
 msgstr "+ شرط"
 
-#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited/formatLastEdited.ts
 msgid "Yesterday"
 msgstr "أمس"
 

@@ -11,7 +11,7 @@ import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/Col
 import { DataDictionaryCodeListClient } from "@/clients/dataDictionaries/DataDictionaryCodeListClient";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
-import { getOfflineDatasetColumns } from "@/clients/datasets/offlineColumnCatalog/offlineColumnCatalog";
+import { OfflineColumnCatalog } from "@/clients/datasets/OfflineColumnCatalog/OfflineColumnCatalog";
 import {
   getColumnReplacementsFromColumns,
   getProjectionKey,
@@ -143,7 +143,7 @@ async function _readColumns(
     if (getIsOnline() === false) {
       const offlineColumns =
         AvaQueryClient.getQueryData<DatasetColumn.T[]>(queryKey) ??
-        (await getOfflineDatasetColumns(datasetIds));
+        (await OfflineColumnCatalog.getDatasetColumns(datasetIds));
       if (offlineColumns !== undefined) {
         return offlineColumns;
       }

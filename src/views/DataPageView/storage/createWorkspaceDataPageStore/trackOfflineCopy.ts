@@ -30,10 +30,10 @@ async function _recordOfflineRevision({
     dataPageId,
     revision: revision,
   });
-  LocalDraftCache.invalidate(
+  LocalDraftCache.invalidate({
     queryClient,
-    LocalDraftCache.queryKey(workspaceId, accountId),
-  );
+    queryKey: LocalDraftCache.queryKey({ workspaceId, accountId }),
+  });
   await recorded;
   LocalDraftCache.announceSave({ accountId, dataPageId });
 }

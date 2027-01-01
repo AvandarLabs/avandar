@@ -1,15 +1,15 @@
 import { TruncatedText } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
 import { Link, linkOptions } from "@tanstack/react-router";
-import css from "./DataPageTable.module.css";
+import css from "./DataPageTableTitleCell.module.css";
 import type { DataPageRow } from "../makeDataPageRows/makeDataPageRows";
 import type { ReactNode } from "react";
 
 type Props = {
   row: DataPageRow;
   workspaceSlug: string;
-  facts: ReadonlyArray<string | null | undefined>;
-  mobileFacts: ReadonlyArray<string | null | undefined>;
+  facts: readonly string[];
+  mobileFacts: readonly string[];
 };
 
 /** Displays the page title and its compact list details. */
@@ -27,16 +27,22 @@ export function DataPageTableTitleCell({
   });
 
   return (
-    <td role="cell" className={css.titleCell}>
-      <Link {...pageLink} className={css.title} data-untitled={!row.title}>
-        <TruncatedText className={css.titleText} inherit>
+    <td role="cell" className={css.dataPageTableTitleCell}>
+      <Link
+        {...pageLink}
+        className={css.dataPageTableTitleLink}
+        data-untitled={!row.title}
+      >
+        <TruncatedText className={css.dataPageTableTitleText} inherit>
           {row.title || t`Untitled page`}
         </TruncatedText>
       </Link>
       {facts.length ? (
-        <div className={css.facts}>{facts.join(" · ")}</div>
+        <div className={css.dataPageTableTitleFacts}>{facts.join(" · ")}</div>
       ) : null}
-      <div className={css.mobileFacts}>{mobileFacts.join(" · ")}</div>
+      <div className={css.dataPageTableTitleMobileFacts}>
+        {mobileFacts.join(" · ")}
+      </div>
     </td>
   );
 }

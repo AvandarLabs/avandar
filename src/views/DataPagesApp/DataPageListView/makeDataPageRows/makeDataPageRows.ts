@@ -1,3 +1,4 @@
+import { makeMap } from "@avandar/utils";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { DataPageDraftSummary } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
@@ -21,11 +22,7 @@ export function makeDataPageRows(options: {
   currentUserId: User.Id | undefined;
 }): DataPageRow[] {
   const { dataPages, drafts, currentUserId } = options;
-  const draftsByPage = new Map(
-    drafts.map((draft) => {
-      return [draft.dataPageId, draft];
-    }),
-  );
+  const draftsByPage = makeMap(drafts, { key: "dataPageId" });
   return dataPages.map((dataPage) => {
     const draft = draftsByPage.get(dataPage.id);
     const isMine =

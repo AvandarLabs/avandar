@@ -1,10 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import { getLabelFromDataPageType } from "@/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType";
-import css from "./DataPageTable.module.css";
+import css from "./DataPageTableControls.module.css";
 import { DataPageTableMobileSort } from "./DataPageTableMobileSort";
 import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
-import type { DataPageListSearch } from "../DataPageListSearch";
+import type { DataPageListSearch } from "../DataPageListSearch/DataPageListSearch";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -13,7 +13,10 @@ type Props = {
   onSearch: (change: Partial<DataPageListSearch>) => void;
 };
 
-/** The address-backed type filter and phone sort controls. */
+/**
+ * Updates list search settings, for example when someone filters by page type
+ * or picks a sort order on a phone.
+ */
 export function DataPageTableControls({
   counts,
   search,
@@ -21,7 +24,7 @@ export function DataPageTableControls({
 }: Readonly<Props>): ReactNode {
   const { t, i18n } = useLingui();
   return (
-    <div className={css.controls}>
+    <div className={css.dataPageTableControls}>
       {counts.length > 1 ? (
         <Select
           label={t`Type`}

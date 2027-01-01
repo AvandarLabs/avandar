@@ -1,0 +1,52 @@
+.dataPageTableTitleCell {
+  overflow: hidden;
+}
+
+.dataPageTableTitleLink {
+  color: var(--mantine-color-neutral-9);
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The positioned title text and date link paint above the stretched link. */
+.dataPageTableTitleLink::before {
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+.dataPageTableTitleLink[data-untitled="true"] {
+  color: var(--mantine-color-neutral-7);
+}
+
+.dataPageTableTitleText {
+  position: relative;
+}
+
+.dataPageTableTitleFacts,
+.dataPageTableTitleMobileFacts {
+  color: var(--mantine-color-neutral-7);
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dataPageTableTitleMobileFacts {
+  display: none;
+}
+
+@media (width <= 48em) {
+  .dataPageTableTitleMobileFacts {
+    display: block;
+  }
+
+  .dataPageTableTitleFacts {
+    display: none;
+  }
+}

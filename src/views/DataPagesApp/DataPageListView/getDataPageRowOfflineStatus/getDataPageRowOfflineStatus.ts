@@ -1,6 +1,6 @@
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/isNewFormatConfig";
-import { getDataPageSources } from "./getDataPageSources";
+import { getDataPageSources } from "../getDataPageSources";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";

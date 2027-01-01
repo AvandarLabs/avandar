@@ -210,10 +210,10 @@ function _refreshDraftWhileClosing(
     return false;
   }
   try {
-    const url = WebDraftOperations.getPreferredDraftUrl(
-      dependencies.getApiUrl(),
+    const url = WebDraftOperations.getPreferredDraftUrl({
+      apiUrl: dependencies.getApiUrl(),
       dataPageId,
-    );
+    });
     void dependencies
       .fetch(url, {
         method: "GET",

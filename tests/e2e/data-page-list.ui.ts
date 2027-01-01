@@ -8,11 +8,15 @@ import type { E2EWorkerCredentials } from "./fixtures/e2e.fixture";
 import type { Locator, Page } from "@playwright/test";
 
 /** Signs in to the fixture workspace and opens the page list. */
-export async function signInToList(
-  page: Page,
-  fixtures: ListFixtures,
-  user: E2EWorkerCredentials,
-): Promise<void> {
+export async function signInToList({
+  page,
+  fixtures,
+  user,
+}: Readonly<{
+  page: Page;
+  fixtures: ListFixtures;
+  user: E2EWorkerCredentials;
+}>): Promise<void> {
   await signInToDataPageWorkspace({
     page,
     options: { ...user, workspaceSlug: fixtures.workspaceSlug },
@@ -21,7 +25,10 @@ export async function signInToList(
 }
 
 /** Finds a list row by its exact page title. */
-export function pageRow(page: Page, title: string): Locator {
+export function pageRow({
+  page,
+  title,
+}: Readonly<{ page: Page; title: string }>): Locator {
   return page
     .getByRole("table")
     .getByRole("row")
@@ -31,15 +38,21 @@ export function pageRow(page: Page, title: string): Locator {
 }
 
 /** Finds the action menu of a page row. */
-export function pageMenuTrigger(page: Page, title: string): Locator {
-  return pageRow(page, title).getByRole("button", {
+export function pageMenuTrigger({
+  page,
+  title,
+}: Readonly<{ page: Page; title: string }>): Locator {
+  return pageRow({ page, title }).getByRole("button", {
     name: `More for ${title}`,
   });
 }
 
 /** Opens the editor from a page link. */
-export async function openPageRow(page: Page, title: string): Promise<void> {
-  await pageRow(page, title)
+export async function openPageRow({
+  page,
+  title,
+}: Readonly<{ page: Page; title: string }>): Promise<void> {
+  await pageRow({ page, title })
     .getByRole("link", { name: title, exact: true })
     .click();
 }
@@ -51,12 +64,16 @@ export async function filterToDonorReports(page: Page): Promise<void> {
 }
 
 /** Copies a page from its row menu and opens the copy. */
-export async function copyFromList(
-  page: Page,
-  fixtures: ListFixtures,
-  title: string,
-): Promise<string> {
-  await pageMenuTrigger(page, title).click();
+export async function copyFromList({
+  page,
+  fixtures,
+  title,
+}: Readonly<{
+  page: Page;
+  fixtures: ListFixtures;
+  title: string;
+}>): Promise<string> {
+  await pageMenuTrigger({ page, title }).click();
   const [response] = await Promise.all([
     page.waitForResponse((reply) => {
       return reply.url().endsWith("/rpc/rpc_data_pages__create_copy");
@@ -79,12 +96,17 @@ export async function copyFromList(
 }
 
 /** Runs an editor interaction in a separate tab. */
-export async function openEditorInNewTab(
-  page: Page,
-  fixtures: ListFixtures,
-  id: string,
-  run: (tab: Page) => Promise<void>,
-): Promise<void> {
+export async function openEditorInNewTab({
+  page,
+  fixtures,
+  id,
+  run,
+}: Readonly<{
+  page: Page;
+  fixtures: ListFixtures;
+  id: string;
+  run: (tab: Page) => Promise<void>;
+}>): Promise<void> {
   const tab = await page.context().newPage();
   try {
     await tab.goto(`/${fixtures.workspaceSlug}/dashboards/edit/${id}`);
@@ -98,7 +120,10 @@ export async function openEditorInNewTab(
 }
 
 /** Waits for the picture to render from stored bytes. */
-export async function expectPicture(page: Page, alt: string): Promise<void> {
+export async function expectPicture({
+  page,
+  alt,
+}: Readonly<{ page: Page; alt: string }>): Promise<void> {
   await expect
     .poll(
       async () => {
@@ -116,10 +141,10 @@ export async function expectPicture(page: Page, alt: string): Promise<void> {
 }
 
 /** Types at the end of a paragraph, even when its text wraps. */
-export async function insertAtParagraphEnd(
-  paragraph: Locator,
-  text: string,
-): Promise<void> {
+export async function insertAtParagraphEnd({
+  paragraph,
+  text,
+}: Readonly<{ paragraph: Locator; text: string }>): Promise<void> {
   await paragraph.click();
   await paragraph.evaluate((element) => {
     const selection = getSelection();
@@ -154,12 +179,12 @@ export async function expectSaved(page: Page): Promise<void> {
 }
 
 /** Changes the page type through the row menu. */
-export async function changeType(
-  page: Page,
-  title: string,
-  type: string,
-): Promise<void> {
-  await pageMenuTrigger(page, title).click();
+export async function changeType({
+  page,
+  title,
+  type,
+}: Readonly<{ page: Page; title: string; type: string }>): Promise<void> {
+  await pageMenuTrigger({ page, title }).click();
   await page.getByRole("menuitem", { name: "Change type" }).click();
   await page.getByRole("menuitemradio", { name: type, exact: true }).click();
   await expect(

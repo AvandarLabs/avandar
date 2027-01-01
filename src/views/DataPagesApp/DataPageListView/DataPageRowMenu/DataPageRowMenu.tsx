@@ -17,8 +17,13 @@ type Props = {
 };
 
 /** Gives DataPageTableRow its reader link and allowed page actions. */
-export function DataPageRowMenu(props: Readonly<Props>): ReactNode {
-  const { row } = props;
+export function DataPageRowMenu({
+  row,
+  workspaceSlug,
+  pageType,
+  isChangingType,
+  onChangeType,
+}: Readonly<Props>): ReactNode {
   const [isOpen, setIsOpen] = useState(false);
   const [isTypeMenuOpen, setIsTypeMenuOpen] = useState(false);
   const permissions = useCanEditDataPage({ row, isOpen });
@@ -38,7 +43,11 @@ export function DataPageRowMenu(props: Readonly<Props>): ReactNode {
     >
       <DataPageRowMenuTrigger title={row.title} isCopying={isCopying} />
       <DataPageRowMenuDropdown
-        {...props}
+        row={row}
+        workspaceSlug={workspaceSlug}
+        pageType={pageType}
+        isChangingType={isChangingType}
+        onChangeType={onChangeType}
         isTypeMenuOpen={isTypeMenuOpen}
         setIsTypeMenuOpen={setIsTypeMenuOpen}
         {...permissions}

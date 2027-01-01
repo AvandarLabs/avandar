@@ -6233,7 +6233,7 @@ msgid "The dictionary failed to load. Please try again later or reach out to "
 msgstr "Kamusi imeshindwa kupakiwa. Tafadhali jaribu tena baadaye au wasiliana "
 "na usaidizi."
 
-#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited/formatLastEdited.ts
 msgid "Today"
 msgstr "Leo"
 
@@ -11206,7 +11206,7 @@ msgid "Next: describe columns"
 msgstr "Inayofuata: eleza safu"
 
 #: src/views/DataPagesApp/DataPageListView/formatDataPageDate.ts
-#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited/formatLastEdited.ts
 msgid "recently"
 msgstr "hivi karibuni"
 
@@ -17665,7 +17665,7 @@ msgstr "Usaidizi"
 msgid "+ Condition"
 msgstr "+ Sharti"
 
-#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited/formatLastEdited.ts
 msgid "Yesterday"
 msgstr "Jana"
 

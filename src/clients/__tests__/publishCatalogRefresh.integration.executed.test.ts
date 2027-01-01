@@ -10,7 +10,7 @@ import { prepareMapSnapshots } from "@/clients/dataPages/DataPageClient/dataPage
 import { publishDataPage } from "@/clients/dataPages/DataPageClient/publishDataPage";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
-import { cacheOfflineColumns } from "@/clients/datasets/offlineColumnCatalog/offlineColumnCatalog";
+import { OfflineColumnCatalog } from "@/clients/datasets/OfflineColumnCatalog/OfflineColumnCatalog";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { getParquetNeededByDatasetId } from "@/clients/qetl/QueryMediator/relationLoading/getParquetNeededByDatasetId";
@@ -288,8 +288,11 @@ it("reads fresh workspace datasets while an earlier dataset list fetch is in fli
 
 it("uses the exact cached dataset columns for offline projections when a page catalog disagrees", async () => {
   const { id: datasetId, workspaceId } = primary.dataset;
-  await cacheOfflineColumns(workspaceId, async () => {
-    return { datasets: [primary.dataset], columns: primary.datasetColumns };
+  await OfflineColumnCatalog.rememberWorkspaceColumns({
+    workspaceId,
+    read: async () => {
+      return { datasets: [primary.dataset], columns: primary.datasetColumns };
+    },
   });
   AvaQueryClient.setQueryData(
     DatasetColumnClient.QueryKeys.getAll(

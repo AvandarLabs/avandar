@@ -1,4 +1,4 @@
-import { isPlainObject } from "@avandar/utils";
+import { isPlainObject, makeMap, prop } from "@avandar/utils";
 import { DRAFT_CACHE_MAX_AGE_SECONDS } from "$/dataPages/draftCache";
 import { OfflineDraftRevisions } from "../OfflineDraftRevisions/OfflineDraftRevisions";
 import {
@@ -108,9 +108,7 @@ function _selectLocalDrafts(
       .filter((entry) => {
         return entry.preferred && !entry.draft;
       })
-      .map((entry) => {
-        return entry.id;
-      }),
+      .map(prop("id")),
   );
   const drafts = valid
     .filter((entry) => {
@@ -123,11 +121,12 @@ function _selectLocalDrafts(
     .sort((a, b) => {
       return a.draft!.revision - b.draft!.revision;
     });
-  return new Map(
-    drafts.map(({ id, draft }) => {
-      return [id, draft!.document];
-    }),
-  );
+  return makeMap(drafts, {
+    key: "id",
+    valueFn: ({ draft }) => {
+      return draft!.document;
+    },
+  });
 }
 
 /** Reads the available draft documents for the pinned web account. */

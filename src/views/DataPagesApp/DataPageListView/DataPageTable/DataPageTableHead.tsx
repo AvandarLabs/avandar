@@ -1,8 +1,8 @@
 import { Trans } from "@lingui/react/macro";
 import { VisuallyHidden } from "@mantine/core";
-import css from "./DataPageTable.module.css";
+import css from "./DataPageTableHead.module.css";
 import { DataPageTableSortHeader } from "./DataPageTableSortHeader";
-import type { DataPageListSearch } from "../DataPageListSearch";
+import type { DataPageListSearch } from "../DataPageListSearch/DataPageListSearch";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -19,7 +19,7 @@ export function DataPageTableHead({
 }: Readonly<Props>): ReactNode {
   return (
     <thead role="rowgroup">
-      <tr role="row" className={css.head}>
+      <tr role="row" className={css.dataPageTableHead}>
         <DataPageTableSortHeader
           sortKey="title"
           search={search}

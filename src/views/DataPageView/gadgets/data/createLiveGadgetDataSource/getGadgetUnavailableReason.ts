@@ -1,4 +1,5 @@
 import { getIsOnline } from "@avandar/browser-utils";
+import { prop } from "@avandar/utils";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { getDatasetIdsFromMapConfig } from "@/clients/maps/getDatasetIdsFromMapConfig/getDatasetIdsFromMapConfig";
 import { getMissingSourceReasons } from "@/clients/workspaces/getMissingSourceReasons/getMissingSourceReasons";
@@ -20,11 +21,7 @@ async function _hasUnavailableMapData({
   });
   if (mapDatasetIds.length > 0) {
     const cachedDatasets = await getDatasets();
-    const cachedIds = new Set(
-      cachedDatasets.map((dataset) => {
-        return dataset.id;
-      }),
-    );
+    const cachedIds = new Set(cachedDatasets.map(prop("id")));
     if (
       mapDatasetIds.some((id) => {
         return !cachedIds.has(id);

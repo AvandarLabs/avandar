@@ -5,11 +5,7 @@ import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
-import {
-  cacheOfflineColumns,
-  getOfflineWorkspaceColumns,
-  withOfflineColumnAccount,
-} from "@/clients/datasets/offlineColumnCatalog/offlineColumnCatalog";
+import { OfflineColumnCatalog } from "@/clients/datasets/OfflineColumnCatalog/OfflineColumnCatalog";
 import { runColumnDistinctValuesQuery } from "@/clients/queries/ColumnDistinctValues/runColumnDistinctValuesQuery/runColumnDistinctValuesQuery";
 import { runStructuredQueryWithMetadata } from "@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -157,14 +153,17 @@ async function _getFieldCatalog({
   workspaceId,
 }: Readonly<{ inWorkspace: WorkspaceFilter; workspaceId: Workspace.Id }>) {
   if (!getIsOnline()) {
-    return getOfflineWorkspaceColumns(workspaceId);
+    return OfflineColumnCatalog.getWorkspaceColumns(workspaceId);
   }
-  return cacheOfflineColumns(workspaceId, async () => {
-    const [rows, columns] = await Promise.all([
-      _getDatasets(inWorkspace),
-      DatasetColumnClient.getAll(inWorkspace),
-    ]);
-    return { datasets: rows, columns };
+  return OfflineColumnCatalog.rememberWorkspaceColumns({
+    workspaceId,
+    read: async () => {
+      const [rows, columns] = await Promise.all([
+        _getDatasets(inWorkspace),
+        DatasetColumnClient.getAll(inWorkspace),
+      ]);
+      return { datasets: rows, columns };
+    },
   });
 }
 
@@ -323,8 +322,10 @@ export function createLiveGadgetDataSource({
       return _getLiveFields({ sources, inWorkspace, workspaceId });
     },
     getFieldValues: async (options) => {
-      return withOfflineColumnAccount(() => {
-        return _getLiveFieldValues({ ...options, inWorkspace, workspaceId });
+      return OfflineColumnCatalog.withAccount({
+        run: () => {
+          return _getLiveFieldValues({ ...options, inWorkspace, workspaceId });
+        },
       });
     },
     getMapSource: (mapId) => {

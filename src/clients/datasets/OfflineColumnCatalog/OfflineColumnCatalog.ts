@@ -21,10 +21,13 @@ function _getAccountCatalogPrefix(accountId: string) {
  * Runs a catalog operation only while its authenticated account stays
  * current.
  */
-export async function withOfflineColumnAccount<T>(
-  run: (accountId: string) => Promise<T>,
-  publish?: (accountId: string, result: T) => void,
-): Promise<T> {
+async function _withAccount<T>({
+  run,
+  publish,
+}: Readonly<{
+  run: (accountId: string) => Promise<T>;
+  publish?: (accountId: string, result: T) => void;
+}>): Promise<T> {
   let changed = false;
   let observed: string | undefined;
   let initialized = false;
@@ -59,14 +62,17 @@ export async function withOfflineColumnAccount<T>(
 }
 
 /** Stores workspace columns for offline page fields and query projections. */
-export async function cacheOfflineColumns(
-  workspaceId: Workspace.Id,
-  read: () => Promise<Catalog>,
-): Promise<Catalog> {
+async function _rememberWorkspaceColumns({
+  workspaceId,
+  read,
+}: Readonly<{
+  workspaceId: Workspace.Id;
+  read: () => Promise<Catalog>;
+}>): Promise<Catalog> {
   let readKey: readonly unknown[] | undefined;
   try {
-    return await withOfflineColumnAccount(
-      (accountId) => {
+    return await _withAccount({
+      run: (accountId) => {
         readKey = [
           ..._getAccountCatalogPrefix(accountId),
           workspaceId,
@@ -81,7 +87,7 @@ export async function cacheOfflineColumns(
         });
         return read();
       },
-      (accountId, catalog) => {
+      publish: (accountId, catalog) => {
         if (
           readKey &&
           AvaQueryClient.getQueryState(readKey)?.isInvalidated === false
@@ -92,7 +98,7 @@ export async function cacheOfflineColumns(
           );
         }
       },
-    );
+    });
   } finally {
     if (readKey) {
       AvaQueryClient.removeQueries({ queryKey: readKey, exact: true });
@@ -101,18 +107,20 @@ export async function cacheOfflineColumns(
 }
 
 /** Reads an account's workspace columns without a network request. */
-export async function getOfflineWorkspaceColumns(
+async function _getWorkspaceColumns(
   workspaceId: Workspace.Id,
 ): Promise<Catalog> {
-  return withOfflineColumnAccount(async (accountId) => {
-    const state = AvaQueryClient.getQueryState<Catalog>([
-      ..._getAccountCatalogPrefix(accountId),
-      workspaceId,
-    ]);
-    if (!state?.data || state.isInvalidated) {
-      throw new Error("Columns are not available on this computer");
-    }
-    return state.data;
+  return _withAccount({
+    run: async (accountId) => {
+      const state = AvaQueryClient.getQueryState<Catalog>([
+        ..._getAccountCatalogPrefix(accountId),
+        workspaceId,
+      ]);
+      if (!state?.data || state.isInvalidated) {
+        throw new Error("Columns are not available on this computer");
+      }
+      return state.data;
+    },
   });
 }
 
@@ -120,29 +128,31 @@ export async function getOfflineWorkspaceColumns(
  * Finds account-bound columns for query datasets whose workspace catalog is
  * cached.
  */
-export async function getOfflineDatasetColumns(
+async function _getDatasetColumns(
   datasetIds: readonly Dataset.Id[],
 ): Promise<DatasetColumn.T[] | undefined> {
   try {
-    return await withOfflineColumnAccount(async (accountId) => {
-      const catalogs = AvaQueryClient.getQueriesData<Catalog>({
-        queryKey: _getAccountCatalogPrefix(accountId),
-      }).flatMap(([key, value]) => {
-        return value &&
-          AvaQueryClient.getQueryState(key)?.isInvalidated === false
-          ? [value]
-          : [];
-      });
-      const catalog = catalogs.find((entry) => {
-        return datasetIds.every((id) => {
-          return entry.datasets.some((dataset) => {
-            return dataset.id === id;
+    return await _withAccount({
+      run: async (accountId) => {
+        const catalogs = AvaQueryClient.getQueriesData<Catalog>({
+          queryKey: _getAccountCatalogPrefix(accountId),
+        }).flatMap(([key, value]) => {
+          return value &&
+            AvaQueryClient.getQueryState(key)?.isInvalidated === false
+            ? [value]
+            : [];
+        });
+        const catalog = catalogs.find((entry) => {
+          return datasetIds.every((id) => {
+            return entry.datasets.some((dataset) => {
+              return dataset.id === id;
+            });
           });
         });
-      });
-      return catalog?.columns.filter((column) => {
-        return datasetIds.includes(column.datasetId);
-      });
+        return catalog?.columns.filter((column) => {
+          return datasetIds.includes(column.datasetId);
+        });
+      },
     });
   } catch (error) {
     if (
@@ -154,3 +164,15 @@ export async function getOfflineDatasetColumns(
     throw error;
   }
 }
+
+/** Keeps workspace columns available for page fields and queries offline. */
+export const OfflineColumnCatalog = {
+  /** Runs an operation while the same authenticated account stays current. */
+  withAccount: _withAccount,
+  /** Stores fresh workspace columns for offline page fields and projections. */
+  rememberWorkspaceColumns: _rememberWorkspaceColumns,
+  /** Reads the columns kept for one workspace. */
+  getWorkspaceColumns: _getWorkspaceColumns,
+  /** Finds cached columns for all the requested datasets. */
+  getDatasetColumns: _getDatasetColumns,
+};

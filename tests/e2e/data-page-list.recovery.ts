@@ -48,10 +48,12 @@ async function _watchConflictNotice(editor: Page): Promise<void> {
 }
 
 /** Records transient conflicts and adds draft transport details on failure. */
-export async function recordDraftRecovery(
-  editor: Page,
-  secondEdit: string,
-): Promise<() => Promise<void>> {
+export async function recordDraftRecovery({
+  editor,
+  secondEdit,
+}: Readonly<{ editor: Page; secondEdit: string }>): Promise<
+  () => Promise<void>
+> {
   const trace: string[] = [];
   editor.on("response", (response) => {
     const detail = _describeRequest({

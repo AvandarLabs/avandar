@@ -12,7 +12,7 @@ import { DataPageTableControls } from "./DataPageTableControls";
 import { DataPageTableEmpty } from "./DataPageTableEmpty";
 import { DataPageTableRows } from "./DataPageTableRows";
 import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
-import type { DataPageListSearch } from "../DataPageListSearch";
+import type { DataPageListSearch } from "../DataPageListSearch/DataPageListSearch";
 import type { DataPageRow } from "../makeDataPageRows/makeDataPageRows";
 import type { ReactNode } from "react";
 
@@ -95,7 +95,7 @@ function useDataPageTableState({
       rows,
       onTypeChanged: announceTypeChange,
     });
-  const counts = getDataPageTypeCounts(rows, displayedTypes);
+  const counts = getDataPageTypeCounts({ rows, displayedTypes });
   const visible = sortDataPageRows({
     rows,
     search,
@@ -138,7 +138,7 @@ export function DataPageTable({
   const state = useDataPageTableState({ rows, search });
   const { typeChange, typeLabel, filterCounts, visible } = state;
   return (
-    <div className={css.root}>
+    <div className={css.dataPageTable}>
       <VisuallyHidden role="status">
         {typeChange && typeLabel !== undefined ? (
           <span key={typeChange.count}>{t`Type changed to ${typeLabel}`}</span>

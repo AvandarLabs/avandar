@@ -2,7 +2,7 @@ import { notifyManager } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
 import { act, fireEvent, screen, waitFor } from "@/test-utils";
-import * as rowMenu from "./DataPageRowMenu";
+import * as rowMenu from "../DataPageRowMenu";
 import {
   ACCOUNT,
   makeDataPageRoles,
@@ -106,10 +106,7 @@ it.each(SOURCE_ROWS)(
     });
     try {
       const copy = screen.getByRole("menuitem", { name: "Make a copy" });
-      expect(screen.getAllByRole("menuitem").slice(0, 2)).toEqual([
-        open,
-        copy,
-      ]);
+      expect(screen.getAllByRole("menuitem").slice(0, 2)).toEqual([open, copy]);
       expect(copy).toBeDisabled();
     } finally {
       await act(() => {
@@ -140,7 +137,9 @@ it.each([
         screen.getByRole("menuitem", { name: "Change type" }),
       ).toBeEnabled();
     });
-    expect(screen.getByRole("menuitem", { name: "Make a copy" })).toBeDisabled();
+    expect(
+      screen.getByRole("menuitem", { name: "Make a copy" }),
+    ).toBeDisabled();
   },
 );
 
@@ -150,7 +149,9 @@ it("shows Copy disabled while the first workspace role request is pending", asyn
   const { trigger } = renderList({ hasCachedRoles: false });
   await openMenu(trigger);
   try {
-    expect(screen.getByRole("menuitem", { name: "Make a copy" })).toBeDisabled();
+    expect(
+      screen.getByRole("menuitem", { name: "Make a copy" }),
+    ).toBeDisabled();
   } finally {
     await act(() => {
       role.resolve(makeDataPageRoles(false));
@@ -226,7 +227,9 @@ it("shows the latest cached grant when a row menu first opens", async () => {
   await openMenu(screen.getByRole("button", { name: "More for Another page" }));
 
   try {
-    expect(screen.getByRole("menuitem", { name: "Make a copy" })).toBeDisabled();
+    expect(
+      screen.getByRole("menuitem", { name: "Make a copy" }),
+    ).toBeDisabled();
     expect(mocks.getMemberRoles).toHaveBeenCalledOnce();
   } finally {
     await act(() => {

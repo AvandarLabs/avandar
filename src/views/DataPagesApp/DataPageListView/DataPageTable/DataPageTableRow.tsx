@@ -2,9 +2,9 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { getLabelFromDataPageType } from "@/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType";
 import { DataPageRowMenu } from "../DataPageRowMenu/DataPageRowMenu";
-import { formatLastEdited } from "../formatLastEdited";
-import css from "./DataPageTable.module.css";
+import { formatLastEdited } from "../formatLastEdited/formatLastEdited";
 import { DataPageTableEditedCell } from "./DataPageTableEditedCell";
+import css from "./DataPageTableRow.module.css";
 import { DataPageTableTitleCell } from "./DataPageTableTitleCell";
 import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { DataPageRow } from "../makeDataPageRows/makeDataPageRows";
@@ -25,7 +25,7 @@ function useRowFacts({
   showType,
   offlineStatus,
   pageType,
-}: Readonly<Props>) {
+}: Readonly<Pick<Props, "row" | "showType" | "offlineStatus" | "pageType">>) {
   const { t, i18n } = useLingui();
   const { dataPage } = row;
   const type = i18n._(getLabelFromDataPageType(pageType));
@@ -42,27 +42,33 @@ function useRowFacts({
         ? i18n._(
             msg({ message: "Partially offline", context: "Data page list" }),
           )
-        : null;
-  const shared = row.isMine ? null : t`Shared with you`;
-  const edited = formatLastEdited(row.lastEditedAt, i18n);
-  const facts = [dataPage.description, shared, offline].filter(Boolean);
+        : undefined;
+  const shared = row.isMine ? undefined : t`Shared with you`;
+  const edited = formatLastEdited({ value: row.lastEditedAt, i18n });
+  const hasText = (fact: string | undefined): fact is string => {
+    return Boolean(fact);
+  };
+  const facts = [dataPage.description, shared, offline].filter(hasText);
   const mobileFacts = [
-    showType ? `${t`Type`}: ${type}` : null,
+    showType ? `${t`Type`}: ${type}` : undefined,
     visibility,
     edited,
     shared,
     offline,
-  ].filter(Boolean);
+  ].filter(hasText);
   return { type, visibility, edited, facts, mobileFacts };
 }
 
 /** A page link and its visibility, edit date and offline facts. */
 export function DataPageTableRow(props: Readonly<Props>): ReactNode {
-  const { row, workspaceSlug, showType, pageType } = props;
-  const { dataPage } = row;
+  const { row, workspaceSlug, showType } = props;
   const { type, visibility, edited, facts, mobileFacts } = useRowFacts(props);
   return (
-    <tr role="row" className={css.row} data-has-facts={facts.length > 0}>
+    <tr
+      role="row"
+      className={css.dataPageTableRow}
+      data-has-facts={facts.length > 0}
+    >
       <DataPageTableTitleCell
         row={row}
         workspaceSlug={workspaceSlug}
@@ -70,24 +76,24 @@ export function DataPageTableRow(props: Readonly<Props>): ReactNode {
         mobileFacts={mobileFacts}
       />
       {showType ? (
-        <td role="cell" className={css.detail}>
+        <td role="cell" className={css.dataPageTableRowDetail}>
           {type}
         </td>
       ) : null}
-      <td role="cell" className={css.detail}>
+      <td role="cell" className={css.dataPageTableRowDetail}>
         {visibility}
       </td>
       <DataPageTableEditedCell
         edited={edited}
         workspaceSlug={workspaceSlug}
-        pageId={dataPage.id}
+        pageId={row.dataPage.id}
         editedAt={row.lastEditedAt}
       />
-      <td role="cell" className={css.actions}>
+      <td role="cell" className={css.dataPageTableRowActions}>
         <DataPageRowMenu
           row={row}
           workspaceSlug={workspaceSlug}
-          pageType={pageType}
+          pageType={props.pageType}
           isChangingType={props.isChangingType}
           onChangeType={props.onChangeType}
         />

@@ -1,7 +1,7 @@
 import { DataPageTypes } from "$/models/DataPage/DataPageType/DataPageType";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
-import type { DataPageListSearch } from "../DataPageListSearch";
+import type { DataPageListSearch } from "../DataPageListSearch/DataPageListSearch";
 import type { DataPageRow } from "../makeDataPageRows/makeDataPageRows";
 
 function _byNewest({
@@ -58,14 +58,17 @@ export function sortDataPageRows(options: {
 }
 
 /** Counts the types available to page list filters in the chooser's order. */
-export function getDataPageTypeCounts(
-  rows: readonly DataPageRow[],
-  displayedTypes?: ReadonlyMap<DataPage.Id, DataPageType>,
-): Array<{ type: DataPageType; count: number }> {
+export function getDataPageTypeCounts({
+  rows,
+  displayedTypes,
+}: Readonly<{
+  rows: readonly DataPageRow[];
+  displayedTypes?: ReadonlyMap<DataPage.Id, DataPageType>;
+}>): Array<{ type: DataPageType; count: number }> {
   return DataPageTypes.flatMap((type) => {
-    const count = rows.filter(({ dataPage }) => {
+    const numPagesOfType = rows.filter(({ dataPage }) => {
       return (displayedTypes?.get(dataPage.id) ?? dataPage.pageType) === type;
     }).length;
-    return count === 0 ? [] : [{ type, count }];
+    return numPagesOfType === 0 ? [] : [{ type, count: numPagesOfType }];
   });
 }

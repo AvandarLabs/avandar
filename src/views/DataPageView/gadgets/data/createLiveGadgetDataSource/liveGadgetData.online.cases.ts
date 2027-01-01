@@ -183,7 +183,7 @@ describe("live gadget data with filters", () => {
     });
   });
 
-  it("runs the filtered text", async () => {
+  it("returns ready data with a Kern filter before the original query", async () => {
     mocks.columns.mockResolvedValue([COUNTY_COLUMN]);
     const sql = `SELECT count(*) AS n FROM "${A}"`;
     const loaded = await source.load(

@@ -1,4 +1,4 @@
-import { isDefined, where } from "@avandar/utils";
+import { isDefined, prop, where } from "@avandar/utils";
 import { DataDictionaryCodeListClient } from "@/clients/dataDictionaries/DataDictionaryCodeListClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import {
@@ -18,9 +18,7 @@ function _getUnpinnedCodeListIds(
         .filter((binding) => {
           return binding.pinnedPairs === undefined;
         })
-        .map((binding) => {
-          return binding.codeListId;
-        })
+        .map(prop("codeListId"))
         .filter(isDefined),
     ),
   ];

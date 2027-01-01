@@ -6256,7 +6256,7 @@ msgid "The dictionary failed to load. Please try again later or reach out to "
 msgstr "No se pudo cargar el diccionario. Vuelva a intentarlo más tarde o "
 "comuníquese con soporte."
 
-#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited/formatLastEdited.ts
 msgid "Today"
 msgstr "Hoy"
 
@@ -11256,7 +11256,7 @@ msgid "Next: describe columns"
 msgstr "Siguiente: describir columnas"
 
 #: src/views/DataPagesApp/DataPageListView/formatDataPageDate.ts
-#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited/formatLastEdited.ts
 msgid "recently"
 msgstr "recientemente"
 
@@ -17754,7 +17754,7 @@ msgstr "Soporte"
 msgid "+ Condition"
 msgstr "+ Condición"
 
-#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited/formatLastEdited.ts
 msgid "Yesterday"
 msgstr "Ayer"
 

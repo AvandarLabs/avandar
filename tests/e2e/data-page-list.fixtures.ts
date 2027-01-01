@@ -63,7 +63,7 @@ export const test = base.extend<{ listFixtures: ListFixtures }>({
       await use(fixtures);
     } finally {
       try {
-        await deletePages(fixtures, [...fixtures.pageIds]);
+        await deletePages({ fixtures, ids: [...fixtures.pageIds] });
       } finally {
         await Promise.all(
           [...fixtures.datasetIds].map((datasetId) => {
@@ -76,15 +76,18 @@ export const test = base.extend<{ listFixtures: ListFixtures }>({
 });
 
 /** Creates a page and its first saved draft. */
-export async function seedDraft(
-  fixtures: ListFixtures,
+export async function seedDraft({
+  fixtures,
+  seed,
+}: Readonly<{
+  fixtures: ListFixtures;
   seed: Readonly<{
     title: string;
     type?: DataPageType;
     document?: DataPageDocument.T;
     published?: boolean;
-  }>,
-): Promise<string> {
+  }>;
+}>): Promise<string> {
   const { admin } = fixtures;
   const id = await seedDataPage({
     ...fixtures,
@@ -139,57 +142,67 @@ async function _uploadReportPictures({
   );
 }
 
-/** Creates a report with a picture and an optional logo. */
-export async function seedIllustratedReport(
-  fixtures: ListFixtures,
-  title: string,
-  withLogo = false,
-): Promise<string> {
-  const picture = { fileId: DataPagePictures.makeFileId("image/png") };
-  const logo = withLogo
+function _makeReportLogo(withLogo: boolean) {
+  return withLogo
     ? {
         picture: { fileId: DataPagePictures.makeFileId("image/png") },
         alt: LOGO_ALT,
       }
     : undefined;
+}
+
+/** Creates a report with a picture and an optional logo. */
+export async function seedIllustratedReport({
+  fixtures,
+  title,
+  withLogo = false,
+}: Readonly<{
+  fixtures: ListFixtures;
+  title: string;
+  withLogo?: boolean;
+}>): Promise<string> {
+  const picture = { fileId: DataPagePictures.makeFileId("image/png") };
+  const logo = _makeReportLogo(withLogo);
   const empty = DataPageDocument.makeEmpty();
-  const id = await seedDraft(fixtures, {
-    title,
-    type: "donor_report",
-    document: {
-      ...empty,
-      header: { title, logo },
-      style: { ...empty.style, width: "narrow" },
-      blocks: [
-        {
-          id: crypto.randomUUID(),
-          type: "paragraph",
-          content: [{ type: "text", text: BODY }],
-        },
-        {
-          id: crypto.randomUUID(),
-          type: "image",
-          picture,
-          alt: PICTURE_ALT,
-          width: 1,
-          height: 1,
-        },
-      ],
+  const id = await seedDraft({
+    fixtures,
+    seed: {
+      title,
+      type: "donor_report",
+      document: {
+        ...empty,
+        header: { title, logo },
+        style: { ...empty.style, width: "narrow" },
+        blocks: [
+          {
+            id: crypto.randomUUID(),
+            type: "paragraph",
+            content: [{ type: "text", text: BODY }],
+          },
+          {
+            id: crypto.randomUUID(),
+            type: "image",
+            picture,
+            alt: PICTURE_ALT,
+            width: 1,
+            height: 1,
+          },
+        ],
+      },
     },
   });
-  await _uploadReportPictures({
-    fixtures,
-    pageId: id,
-    fileIds: [picture.fileId, ...(logo ? [logo.picture.fileId] : [])],
-  });
+  const fileIds = logo
+    ? [picture.fileId, logo.picture.fileId]
+    : [picture.fileId];
+  await _uploadReportPictures({ fixtures, pageId: id, fileIds });
   return id;
 }
 
 /** Removes test pages and their stored pictures. */
-export async function deletePages(
-  fixtures: ListFixtures,
-  ids: string[],
-): Promise<void> {
+export async function deletePages({
+  fixtures,
+  ids,
+}: Readonly<{ fixtures: ListFixtures; ids: string[] }>): Promise<void> {
   const { admin } = fixtures;
   try {
     await Promise.all(
@@ -218,21 +231,25 @@ export async function deletePages(
 }
 
 /** Creates and tracks a workspace dataset. */
-export async function seedCloudDataset(
-  fixtures: ListFixtures,
-  name: string,
-): Promise<string> {
+export async function seedCloudDataset({
+  fixtures,
+  name,
+}: Readonly<{ fixtures: ListFixtures; name: string }>): Promise<string> {
   const dataset = await seedDatasetForMap({ ...fixtures, name });
   fixtures.datasetIds.add(dataset.id);
   return dataset.id;
 }
 
 /** Waits for the draft title to persist. */
-export async function expectSavedDraftTitle(
-  fixtures: ListFixtures,
-  dataPageId: string,
-  title: string,
-): Promise<void> {
+export async function expectSavedDraftTitle({
+  fixtures,
+  dataPageId,
+  title,
+}: Readonly<{
+  fixtures: ListFixtures;
+  dataPageId: string;
+  title: string;
+}>): Promise<void> {
   await expect
     .poll(
       async () => {
@@ -245,11 +262,15 @@ export async function expectSavedDraftTitle(
 }
 
 /** Waits for each expected phrase to reach the stored draft. */
-export async function expectDraftContains(
-  fixtures: ListFixtures,
-  dataPageId: string,
-  phrases: readonly string[],
-): Promise<void> {
+export async function expectDraftContains({
+  fixtures,
+  dataPageId,
+  phrases,
+}: Readonly<{
+  fixtures: ListFixtures;
+  dataPageId: string;
+  phrases: readonly string[];
+}>): Promise<void> {
   await expect
     .poll(
       async () => {
@@ -265,10 +286,12 @@ export async function expectDraftContains(
 }
 
 /** Reads the page-row fields that could otherwise account for list changes. */
-export async function readListPageFacts(
-  fixtures: ListFixtures,
-  ids: string[],
-): Promise<Array<{ id: string; name: string; updated_at: string }>> {
+export async function readListPageFacts({
+  fixtures,
+  ids,
+}: Readonly<{ fixtures: ListFixtures; ids: string[] }>): Promise<
+  Array<{ id: string; name: string; updated_at: string }>
+> {
   const { data } = await fixtures.admin
     .from("data_pages")
     .select("id,name,updated_at")
@@ -279,10 +302,10 @@ export async function readListPageFacts(
 }
 
 /** Reads the persisted page type independently of the editor and list. */
-export async function readPageType(
-  fixtures: ListFixtures,
-  id: string,
-): Promise<DataPageType> {
+export async function readPageType({
+  fixtures,
+  id,
+}: Readonly<{ fixtures: ListFixtures; id: string }>): Promise<DataPageType> {
   const { data } = await fixtures.admin
     .from("data_pages")
     .select("page_type")

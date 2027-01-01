@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
-import { DataPageListSearchSchema } from "@/views/DataPagesApp/DataPageListView/DataPageListSearch";
+import { DataPageListSearchSchema } from "@/views/DataPagesApp/DataPageListView/DataPageListSearch/DataPageListSearch";
 import { DataPageListView } from "@/views/DataPagesApp/DataPageListView/DataPageListView";
 
 /**

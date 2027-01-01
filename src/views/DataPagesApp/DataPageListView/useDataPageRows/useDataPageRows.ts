@@ -1,5 +1,5 @@
 import { useQuery } from "@avandar/query-hooks";
-import { prop, where } from "@avandar/utils";
+import { makeMap, prop, where } from "@avandar/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
@@ -10,11 +10,11 @@ import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalD
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { getDatasetIdsFromMapConfig } from "@/clients/maps/getDatasetIdsFromMapConfig/getDatasetIdsFromMapConfig";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
-import { getDataPageRowOfflineStatus } from "./getDataPageRowOfflineStatus";
-import { makeDataPageRows } from "./makeDataPageRows/makeDataPageRows";
+import { getDataPageRowOfflineStatus } from "../getDataPageRowOfflineStatus/getDataPageRowOfflineStatus";
+import { makeDataPageRows } from "../makeDataPageRows/makeDataPageRows";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
-import type { DataPageRow } from "./makeDataPageRows/makeDataPageRows";
+import type { DataPageRow } from "../makeDataPageRows/makeDataPageRows";
 
 function useCachedDrafts({
   dataPages,
@@ -28,7 +28,7 @@ function useCachedDrafts({
   | Awaited<ReturnType<typeof DataPageDraftClient.getLocalDrafts>>
   | undefined {
   const queryClient = useQueryClient();
-  const queryKey = LocalDraftCache.queryKey(workspaceId, userId);
+  const queryKey = LocalDraftCache.queryKey({ workspaceId, accountId: userId });
   const [cachedDrafts, , { isError, isStale }] = useQuery({
     queryKey,
     queryFn: DataPageDraftClient.getLocalDrafts,
@@ -48,7 +48,7 @@ function useCachedDrafts({
           return page.id === dataPageId;
         })
       ) {
-        LocalDraftCache.invalidate(queryClient, queryKey);
+        LocalDraftCache.invalidate({ queryClient, queryKey });
       }
     },
   );
@@ -94,12 +94,16 @@ function useWorkspaceSources({
 }
 
 /**
- * Joins readable drafts and locally available content to the workspace list.
+ * Joins readable drafts and local content for a workspace list, for example
+ * when the page table displays offline status.
  */
-export function useDataPageRows(
-  dataPages: DataPage.T[],
-  workspaceId: DataPage.T["workspaceId"],
-): {
+export function useDataPageRows({
+  dataPages,
+  workspaceId,
+}: Readonly<{
+  dataPages: DataPage.T[];
+  workspaceId: DataPage.T["workspaceId"];
+}>): {
   rows: DataPageRow[];
   getOfflineStatus: (row: DataPageRow) => "none" | "partial" | "full";
 } {
@@ -116,11 +120,12 @@ export function useDataPageRows(
   const draftIds = new Set(drafts.map(prop("dataPageId")));
   const workspaceDatasetIds = datasets.map(prop("id"));
   const localDatasetIds = new Set(localDatasets.map(prop("datasetId")));
-  const datasetIdsByMap = new Map(
-    maps.map((map) => {
-      return [map.id, getDatasetIdsFromMapConfig(map.config)];
-    }),
-  );
+  const datasetIdsByMap = makeMap(maps, {
+    key: "id",
+    valueFn: ({ config }) => {
+      return getDatasetIdsFromMapConfig(config);
+    },
+  });
   return {
     rows,
     getOfflineStatus: (row) => {

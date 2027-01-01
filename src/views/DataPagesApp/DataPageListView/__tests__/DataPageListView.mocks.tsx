@@ -32,12 +32,12 @@ vi.mock("@/utils/notifications/notify", () => {
 vi.mock("@/utils/Logger", () => {
   return { Logger: { error: mocks.logError } };
 });
-vi.mock("./useDataPageRows", () => {
+vi.mock("../useDataPageRows/useDataPageRows", () => {
   return {
-    useDataPageRows: (pages: DataPage.T[]) => {
+    useDataPageRows: ({ dataPages }: Readonly<{ dataPages: DataPage.T[] }>) => {
       mocks.rowsCalls();
       return {
-        rows: pages.map((dataPage) => {
+        rows: dataPages.map((dataPage) => {
           return {
             dataPage,
             title: mocks.rowTitle ?? dataPage.name,
@@ -52,7 +52,7 @@ vi.mock("./useDataPageRows", () => {
     },
   };
 });
-vi.mock("./DataPageRowMenu/useCanEditDataPage", () => {
+vi.mock("../DataPageRowMenu/useCanEditDataPage", () => {
   return {
     useCanEditDataPage: () => {
       return {

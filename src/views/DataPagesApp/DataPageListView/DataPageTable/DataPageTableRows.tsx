@@ -1,9 +1,9 @@
-import css from "./DataPageTable.module.css";
 import { DataPageTableHead } from "./DataPageTableHead";
 import { DataPageTableRow } from "./DataPageTableRow";
+import css from "./DataPageTableRows.module.css";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
-import type { DataPageListSearch } from "../DataPageListSearch";
+import type { DataPageListSearch } from "../DataPageListSearch/DataPageListSearch";
 import type { DataPageRow } from "../makeDataPageRows/makeDataPageRows";
 import type { ReactNode } from "react";
 
@@ -20,10 +20,19 @@ type Props = {
 };
 
 /** Renders the visible pages with their column headings. */
-export function DataPageTableRows(props: Readonly<Props>): ReactNode {
-  const { visible, workspaceSlug, showType, search, onSearch } = props;
+export function DataPageTableRows({
+  visible,
+  workspaceSlug,
+  search,
+  showType,
+  displayedTypes,
+  pendingTypes,
+  changeType,
+  onSearch,
+  getOfflineStatus,
+}: Readonly<Props>): ReactNode {
   return (
-    <table role="table" className={css.table} data-types={showType}>
+    <table role="table" className={css.dataPageTableRows} data-types={showType}>
       <DataPageTableHead
         search={search}
         onSearch={onSearch}
@@ -37,14 +46,13 @@ export function DataPageTableRows(props: Readonly<Props>): ReactNode {
               row={row}
               workspaceSlug={workspaceSlug}
               showType={showType}
-              offlineStatus={props.getOfflineStatus(row)}
+              offlineStatus={getOfflineStatus(row)}
               pageType={
-                props.displayedTypes.get(row.dataPage.id) ??
-                row.dataPage.pageType
+                displayedTypes.get(row.dataPage.id) ?? row.dataPage.pageType
               }
-              isChangingType={props.pendingTypes.has(row.dataPage.id)}
+              isChangingType={pendingTypes.has(row.dataPage.id)}
               onChangeType={(pageType) => {
-                return props.changeType(row.dataPage, pageType);
+                return changeType(row.dataPage, pageType);
               }}
             />
           );

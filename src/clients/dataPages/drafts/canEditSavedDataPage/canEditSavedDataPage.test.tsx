@@ -63,7 +63,7 @@ vi.mock("@/clients/UserClient", () => {
   };
 });
 
-vi.mock("./DataPageDraftClient/DataPageDraftClient", () => {
+vi.mock("../DataPageDraftClient/DataPageDraftClient", () => {
   return {
     DataPageDraftClient: {
       hasDraft: async () => {

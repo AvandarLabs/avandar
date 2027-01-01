@@ -5966,7 +5966,7 @@ msgid "The dictionary failed to load. Please try again later or reach out to "
 "support."
 msgstr "字典加载失败。请稍后重试，或联系支持团队。"
 
-#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited/formatLastEdited.ts
 msgid "Today"
 msgstr "今天"
 
@@ -10747,7 +10747,7 @@ msgid "Next: describe columns"
 msgstr "下一步：描述列"
 
 #: src/views/DataPagesApp/DataPageListView/formatDataPageDate.ts
-#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited/formatLastEdited.ts
 msgid "recently"
 msgstr "最近"
 
@@ -16934,7 +16934,7 @@ msgstr "支持"
 msgid "+ Condition"
 msgstr "+ 条件"
 
-#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited/formatLastEdited.ts
 msgid "Yesterday"
 msgstr "昨天"
 

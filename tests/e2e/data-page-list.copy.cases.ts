@@ -31,6 +31,7 @@ import { createDataPageWithDataVizBlock } from "./helpers/createDataPageWithData
 import { readDraft } from "./helpers/dataPageHelpers";
 import { openDashboards } from "./helpers/dataPagePictureEditorHelpers";
 import { MEDIUM_WAIT } from "./helpers/timeouts";
+import type { ListFixtures } from "./data-page-list.fixtures";
 import type { Page, Route } from "@playwright/test";
 
 async function _dropNextSaveReply(editor: Page): Promise<{
@@ -57,6 +58,40 @@ async function _dropNextSaveReply(editor: Page): Promise<{
   return { lostSave: lostSave.promise, dropReply };
 }
 
+type ExpectRecoveredDraftOptions = {
+  editor: Page;
+  fixtures: ListFixtures;
+  dataPageId: string;
+  phrases: string[];
+  attachRecoveryTrace: () => Promise<void>;
+};
+
+async function _expectRecoveredDraft({
+  editor,
+  fixtures,
+  dataPageId,
+  phrases,
+  attachRecoveryTrace,
+}: Readonly<ExpectRecoveredDraftOptions>): Promise<void> {
+  try {
+    await expectSaved(editor);
+    await expectDraftContains({
+      fixtures,
+      dataPageId,
+      phrases,
+    });
+    await expect(
+      editor.getByText(/changed in another tab or on another device/),
+    ).toHaveCount(0);
+    expect(
+      await editor.locator("html").getAttribute("data-list-test-conflict"),
+    ).toBeNull();
+  } catch (error) {
+    await attachRecoveryTrace();
+    throw error;
+  }
+}
+
 /** Covers the page list through its menu, editor, URL and offline reads. */
 
 test("a copy keeps the picture, dataset restriction and type", async ({
@@ -65,12 +100,21 @@ test("a copy keeps the picture, dataset restriction and type", async ({
   listFixtures,
 }) => {
   const title = "Clinic donor report";
-  const original = await seedIllustratedReport(listFixtures, title);
-  await seedDraft(listFixtures, {
-    title: "Notes about the clinics",
-    type: "article",
+  const original = await seedIllustratedReport({
+    fixtures: listFixtures,
+    title,
   });
-  const dataset = await seedCloudDataset(listFixtures, "Clinic donations");
+  await seedDraft({
+    fixtures: listFixtures,
+    seed: {
+      title: "Notes about the clinics",
+      type: "article",
+    },
+  });
+  const dataset = await seedCloudDataset({
+    fixtures: listFixtures,
+    name: "Clinic donations",
+  });
   await listFixtures.admin
     .from("dataset_columns")
     .insert({
@@ -102,17 +146,21 @@ test("a copy keeps the picture, dataset restriction and type", async ({
     })
     .throwOnError();
 
-  await signInToList(page, listFixtures, e2eWorkerDb.primaryUser);
+  await signInToList({
+    page,
+    fixtures: listFixtures,
+    user: e2eWorkerDb.primaryUser,
+  });
   await filterToDonorReports(page);
   const filteredUrl = page.url();
-  const copy = await copyFromList(page, listFixtures, title);
+  const copy = await copyFromList({ page, fixtures: listFixtures, title });
   const copyTitle = `${title} (copy)`;
   const titleField = page.getByLabel("Page title");
   await expect(titleField).toHaveValue(copyTitle, { timeout: MEDIUM_WAIT });
   await expect(titleField).toBeFocused();
   await page.keyboard.type(" revised");
   await expect(titleField).toHaveValue(`${copyTitle} revised`);
-  await expectPicture(page, PICTURE_ALT);
+  await expectPicture({ page, alt: PICTURE_ALT });
   const { data: copied } = await listFixtures.admin
     .from("data_pages__publish_settings")
     .select("settings")
@@ -120,7 +168,11 @@ test("a copy keeps the picture, dataset restriction and type", async ({
     .single()
     .throwOnError();
   expect(copied.settings).toEqual(settings);
-  await expectSavedDraftTitle(listFixtures, copy, `${copyTitle} revised`);
+  await expectSavedDraftTitle({
+    fixtures: listFixtures,
+    dataPageId: copy,
+    title: `${copyTitle} revised`,
+  });
 
   await page.goBack();
   await expect(page).toHaveURL(filteredUrl);
@@ -128,7 +180,7 @@ test("a copy keeps the picture, dataset restriction and type", async ({
     page.getByRole("combobox", { name: "Type", exact: true }),
   ).toHaveValue(/^Donor report \(/);
   await expect(
-    pageRow(page, `${copyTitle} revised`).getByRole("cell", {
+    pageRow({ page, title: `${copyTitle} revised` }).getByRole("cell", {
       name: DONOR_REPORT,
       exact: true,
     }),
@@ -145,7 +197,10 @@ test("copies keep their picture, text and legacy charts after the originals are 
 }) => {
   const title = "Clinic outreach";
   const legacyTitle = "Legacy clinic dashboard";
-  const original = await seedIllustratedReport(listFixtures, title);
+  const original = await seedIllustratedReport({
+    fixtures: listFixtures,
+    title,
+  });
   const legacyId = await createDataPageWithDataVizBlock({
     ...listFixtures,
     name: legacyTitle,
@@ -170,20 +225,31 @@ test("copies keep their picture, text and legacy charts after the originals are 
   });
   listFixtures.pageIds.add(legacyId);
 
-  await signInToList(page, listFixtures, e2eWorkerDb.primaryUser);
-  const copy = await copyFromList(page, listFixtures, title);
-  await expectPicture(page, PICTURE_ALT);
-  await deletePages(listFixtures, [original]);
-  expect(await readListPageFacts(listFixtures, [original])).toEqual([]);
-  await openEditorInNewTab(page, listFixtures, copy, async (reopened) => {
-    await expect(reopened.getByLabel("Page content")).toContainText(BODY);
-    await expectPicture(reopened, PICTURE_ALT);
+  await signInToList({
+    page,
+    fixtures: listFixtures,
+    user: e2eWorkerDb.primaryUser,
+  });
+  const copy = await copyFromList({ page, fixtures: listFixtures, title });
+  await expectPicture({ page, alt: PICTURE_ALT });
+  await deletePages({ fixtures: listFixtures, ids: [original] });
+  expect(
+    await readListPageFacts({ fixtures: listFixtures, ids: [original] }),
+  ).toEqual([]);
+  await openEditorInNewTab({
+    page,
+    fixtures: listFixtures,
+    id: copy,
+    run: async (reopened) => {
+      await expect(reopened.getByLabel("Page content")).toContainText(BODY);
+      await expectPicture({ page: reopened, alt: PICTURE_ALT });
+    },
   });
 
   await openDashboards(page);
-  await copyFromList(page, listFixtures, legacyTitle);
+  await copyFromList({ page, fixtures: listFixtures, title: legacyTitle });
   await openDashboards(page);
-  await openPageRow(page, legacyTitle);
+  await openPageRow({ page, title: legacyTitle });
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page
     .getByRole("dialog", { name: "Delete dashboard?" })
@@ -192,7 +258,7 @@ test("copies keep their picture, text and legacy charts after the originals are 
   await expect(
     page.getByRole("link", { name: legacyTitle, exact: true }),
   ).toHaveCount(0);
-  await openPageRow(page, `${legacyTitle} (copy)`);
+  await openPageRow({ page, title: `${legacyTitle} (copy)` });
   const legacyCanvas = page.locator("iframe").first().contentFrame();
   await expect(
     legacyCanvas.getByRole("img", { name: /North Clinic, donations: 7/i }),
@@ -208,64 +274,82 @@ test("the list changes the label while an open editor recovers a lost save reply
   listFixtures,
 }) => {
   const title = "Clinic report in two tabs";
-  const id = await seedIllustratedReport(listFixtures, title, true);
-  await seedDraft(listFixtures, {
-    title: "Another dashboard",
-    type: "dashboard",
+  const id = await seedIllustratedReport({
+    fixtures: listFixtures,
+    title,
+    withLogo: true,
+  });
+  await seedDraft({
+    fixtures: listFixtures,
+    seed: {
+      title: "Another dashboard",
+      type: "dashboard",
+    },
   });
   const before = await readDraft({ admin: listFixtures.admin, dataPageId: id });
-  await signInToList(page, listFixtures, e2eWorkerDb.primaryUser);
-  await changeType(page, title, "Article or blog post");
-  expect(await readPageType(listFixtures, id)).toBe("article");
-  await openPageRow(page, title);
+  await signInToList({
+    page,
+    fixtures: listFixtures,
+    user: e2eWorkerDb.primaryUser,
+  });
+  await changeType({ page, title, type: "Article or blog post" });
+  expect(await readPageType({ fixtures: listFixtures, id })).toBe("article");
+  await openPageRow({ page, title });
   await expect(page.getByLabel("Page content")).toContainText(BODY);
   await expect(page.locator("[data-page-width]")).toHaveAttribute(
     "data-page-width",
     "narrow",
   );
-  await expectPicture(page, LOGO_ALT);
-  await expectPicture(page, PICTURE_ALT);
+  await expectPicture({ page, alt: LOGO_ALT });
+  await expectPicture({ page, alt: PICTURE_ALT });
   expect(
     await readDraft({ admin: listFixtures.admin, dataPageId: id }),
   ).toEqual(before);
 
-  await openEditorInNewTab(page, listFixtures, id, async (editor) => {
-    const { lostSave, dropReply } = await _dropNextSaveReply(editor);
-    const content = editor.getByLabel("Page content");
-    const firstEdit = "The reply was lost.";
-    const secondEdit = "Work continued.";
-    const attachRecoveryTrace = await recordDraftRecovery(editor, secondEdit);
-    await insertAtParagraphEnd(
-      content.getByText(BODY, { exact: true }),
-      ` ${firstEdit}`,
-    );
-    await expect(content).toContainText(firstEdit);
-    expect(await lostSave).toBe(200);
-    await expect(
-      editor.getByRole("paragraph").filter({ hasText: /^Not saved yet$/ }),
-    ).toBeVisible();
-
-    await page.bringToFront();
-    await openDashboards(page);
-    await changeType(page, title, "Dashboard");
-    await editor.bringToFront();
-    await editor.unroute("**/*", dropReply);
-    await insertAtParagraphEnd(content.getByText(firstEdit), ` ${secondEdit}`);
-    await expect(content).toContainText(firstEdit);
-    await expect(content).toContainText(secondEdit);
-    try {
-      await expectSaved(editor);
-      await expectDraftContains(listFixtures, id, [firstEdit, secondEdit]);
+  await openEditorInNewTab({
+    page,
+    fixtures: listFixtures,
+    id,
+    run: async (editor) => {
+      const { lostSave, dropReply } = await _dropNextSaveReply(editor);
+      const content = editor.getByLabel("Page content");
+      const firstEdit = "The reply was lost.";
+      const secondEdit = "Work continued.";
+      const attachRecoveryTrace = await recordDraftRecovery({
+        editor,
+        secondEdit,
+      });
+      await insertAtParagraphEnd({
+        paragraph: content.getByText(BODY, { exact: true }),
+        text: ` ${firstEdit}`,
+      });
+      await expect(content).toContainText(firstEdit);
+      expect(await lostSave).toBe(200);
       await expect(
-        editor.getByText(/changed in another tab or on another device/),
-      ).toHaveCount(0);
-      expect(
-        await editor.locator("html").getAttribute("data-list-test-conflict"),
-      ).toBeNull();
-    } catch (error) {
-      await attachRecoveryTrace();
-      throw error;
-    }
-    expect(await readPageType(listFixtures, id)).toBe("dashboard");
+        editor.getByRole("paragraph").filter({ hasText: /^Not saved yet$/ }),
+      ).toBeVisible();
+
+      await page.bringToFront();
+      await openDashboards(page);
+      await changeType({ page, title, type: "Dashboard" });
+      await editor.bringToFront();
+      await editor.unroute("**/*", dropReply);
+      await insertAtParagraphEnd({
+        paragraph: content.getByText(firstEdit),
+        text: ` ${secondEdit}`,
+      });
+      await expect(content).toContainText(firstEdit);
+      await expect(content).toContainText(secondEdit);
+      await _expectRecoveredDraft({
+        editor,
+        fixtures: listFixtures,
+        dataPageId: id,
+        phrases: [firstEdit, secondEdit],
+        attachRecoveryTrace,
+      });
+      expect(await readPageType({ fixtures: listFixtures, id })).toBe(
+        "dashboard",
+      );
+    },
   });
 });

@@ -98,7 +98,10 @@ it("uses readable draft metadata and does not call a converted page offline read
   };
   const { result, rerender } = renderHook(
     () => {
-      return useDataPageRows([page], "workspace" as DataPage.T["workspaceId"]);
+      return useDataPageRows({
+        dataPages: [page],
+        workspaceId: "workspace" as DataPage.T["workspaceId"],
+      });
     },
     { wrapper },
   );
@@ -138,7 +141,10 @@ it("falls back to the page name and date when draft summaries fail", () => {
   };
   const { result } = renderHook(
     () => {
-      return useDataPageRows([page], "workspace" as DataPage.T["workspaceId"]);
+      return useDataPageRows({
+        dataPages: [page],
+        workspaceId: "workspace" as DataPage.T["workspaceId"],
+      });
     },
     { wrapper },
   );
@@ -167,7 +173,10 @@ it("discards cached draft metadata when its refetch fails", () => {
   };
   const { result } = renderHook(
     () => {
-      return useDataPageRows([page], "workspace" as DataPage.T["workspaceId"]);
+      return useDataPageRows({
+        dataPages: [page],
+        workspaceId: "workspace" as DataPage.T["workspaceId"],
+      });
     },
     { wrapper },
   );
@@ -201,7 +210,10 @@ it("refreshes the offline badge when another tab changes the account's cached dr
   };
   const { result } = renderHook(
     () => {
-      return useDataPageRows([page], "workspace" as DataPage.T["workspaceId"]);
+      return useDataPageRows({
+        dataPages: [page],
+        workspaceId: "workspace" as DataPage.T["workspaceId"],
+      });
     },
     { wrapper },
   );
@@ -281,7 +293,10 @@ it("reads each workspace and local dataset ID once for a page list", () => {
   try {
     const { result } = renderHook(
       () => {
-        return useDataPageRows(pages, "workspace" as DataPage.T["workspaceId"]);
+        return useDataPageRows({
+          dataPages: pages,
+          workspaceId: "workspace" as DataPage.T["workspaceId"],
+        });
       },
       { wrapper },
     );
@@ -325,7 +340,7 @@ it("keeps a badge through focus rescans until its account's scan is invalidated"
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  const queryKey = LocalDraftCache.queryKey(workspaceId, userId);
+  const queryKey = LocalDraftCache.queryKey({ workspaceId, accountId: userId });
   const wrapper = ({ children }: { children: ReactNode }) => {
     return (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -333,7 +348,7 @@ it("keeps a badge through focus rescans until its account's scan is invalidated"
   };
   const { result, rerender, unmount } = renderHook(
     () => {
-      return useDataPageRows([page], workspaceId);
+      return useDataPageRows({ dataPages: [page], workspaceId });
     },
     { wrapper },
   );

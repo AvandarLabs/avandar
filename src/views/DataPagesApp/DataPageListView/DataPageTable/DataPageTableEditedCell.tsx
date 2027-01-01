@@ -1,7 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Link, linkOptions } from "@tanstack/react-router";
-import { clsx } from "clsx";
-import css from "./DataPageTable.module.css";
+import css from "./DataPageTableEditedCell.module.css";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { ReactNode } from "react";
 
@@ -29,7 +28,7 @@ export function DataPageTableEditedCell({
   return (
     <td
       role="cell"
-      className={clsx(css.detail, css.dateCell)}
+      className={css.dataPageTableEditedCell}
       title={
         Number.isNaN(date.getTime())
           ? undefined
@@ -40,7 +39,7 @@ export function DataPageTableEditedCell({
       {/* The date cell shows the timestamp across its pointer target. */}
       <Link
         {...pageLink}
-        className={css.dateLink}
+        className={css.dataPageTableEditedLink}
         aria-hidden="true"
         tabIndex={-1}
       />
