@@ -501,8 +501,10 @@ fn with_change(
     }
 }
 
-/// Returns the records of accepted edits as the server stored them, where a later
-/// edit still covers the record. `seqs` are in the order of the line.
+/// Returns the records of accepted edits as the server stored them, where another
+/// edit covers the record too. That one can have an earlier place in the line: a
+/// blocked edit is sent later than the accepted ones behind it. `seqs` are in the
+/// order of the line.
 ///
 /// Call it before the accepted edits leave the line. A pull that does not bring
 /// such a record says nothing about these values, and a copy needs them if the
@@ -516,9 +518,9 @@ pub(crate) fn load_accepted_records(
         "SELECT k.table_name, k.row_key, o.submitted_at FROM operation_keys k
          JOIN operations o ON o.seq = k.operation_seq
          WHERE k.operation_seq = ?1 AND o.state = 'accepted' AND k.change_kind <> 'delete'
-           AND EXISTS (SELECT 1 FROM operation_keys l JOIN operations later ON later.seq = l.operation_seq
-             WHERE l.table_name = k.table_name AND l.row_key = k.row_key AND later.seq > k.operation_seq
-               AND later.state <> 'refused')",
+           AND EXISTS (SELECT 1 FROM operation_keys l JOIN operations other ON other.seq = l.operation_seq
+             WHERE l.table_name = k.table_name AND l.row_key = k.row_key AND other.seq <> k.operation_seq
+               AND other.state <> 'refused')",
     )?;
     let mut records = BTreeMap::<RecordKey, Row>::new();
     for &seq in seqs {

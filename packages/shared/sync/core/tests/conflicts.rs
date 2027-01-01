@@ -554,26 +554,35 @@ fn a_copy_stays_whole_when_the_record_goes_while_its_edit_is_blocked() {
 }
 
 #[test]
-fn a_copy_from_a_blocked_edit_holds_what_the_server_accepted_before() {
+fn a_copy_from_a_blocked_edit_holds_what_the_server_accepted_meanwhile() {
     let new_book = id(13);
-    let mut computer = Computer::with_books();
-    let create = computer.save(vec![insert_book(new_book)]);
-    computer.refuse_next("conflict", &json!({}));
-    computer.save(vec![rename(BOOK, "Accepted")]);
-    let author = edit_book(BOOK, json!({"author": "Ana"}), json!({"author": "Ben"}));
-    let edit = computer.save(vec![insert_page(id(21), new_book), author]);
-    computer.accept_next();
-    computer.download(&[], &[("books", BOOK)]);
-    let correction = Operation::new(Uuid::new_v4(), Some(WORKSPACE), vec![insert_book(new_book)]);
-    let fix = Resolution::Fix(correction);
-    computer.core().resolve(create, fix).expect("fix");
-    computer.accept_next();
-    let missing = json!([{"change": 1, "reason": "deleted"}]);
-    computer.refuse_next("deleted", &json!({"change": 1, "missing": missing}));
+    for is_blocked_first in [false, true] {
+        let mut computer = Computer::with_books();
+        let create = computer.save(vec![insert_book(new_book)]);
+        computer.refuse_next("conflict", &json!({}));
+        if !is_blocked_first {
+            computer.save(vec![rename(BOOK, "Accepted")]);
+        }
+        let author = edit_book(BOOK, json!({"author": "Ana"}), json!({"author": "Ben"}));
+        let edit = computer.save(vec![insert_page(id(21), new_book), author]);
+        if is_blocked_first {
+            computer.save(vec![rename(BOOK, "Accepted")]);
+        }
+        computer.accept_next();
+        computer.download(&[], &[("books", BOOK)]);
+        let correction =
+            Operation::new(Uuid::new_v4(), Some(WORKSPACE), vec![insert_book(new_book)]);
+        let fix = Resolution::Fix(correction);
+        computer.core().resolve(create, fix).expect("fix");
+        computer.accept_next();
+        let missing = json!([{"change": 1, "reason": "deleted"}]);
+        computer.refuse_next("deleted", &json!({"change": 1, "missing": missing}));
 
-    let mut expected = book(BOOK, "Accepted");
-    expected["author"] = json!("Ana");
-    assert_eq!(copy_of(&computer.drafts(edit)[1]), expected);
+        let mut expected = book(BOOK, "Accepted");
+        expected["author"] = json!("Ana");
+        let drafts = computer.drafts(edit);
+        assert_eq!(copy_of(&drafts[1]), expected, "{is_blocked_first}");
+    }
 }
 
 #[test]
