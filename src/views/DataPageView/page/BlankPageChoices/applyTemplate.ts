@@ -17,7 +17,7 @@ export function applyTemplate(editor: Editor, options: { template: DataPageTempl
     if (header[part]?.trim()) filled[part] = header[part];
   }
   for (const part of ["cover", "logo"] as const) {
-    if (header[part] && (header[part].picture !== null || hasHeaderPictureUpload(editor, part))) filled[part] = header[part];
+    if (header[part] && (header[part].picture !== null || header[part].alt.trim() !== "" || hasHeaderPictureUpload(editor, part))) filled[part] = header[part];
   }
   replaceDataPage(editor, { ...document, header: { ...document.header, ...filled }, style: { ...style, width: document.style.width }, filters: getDataPageAttribute(editor.state, "filters"), fieldLinks: getDataPageAttribute(editor.state, "fieldLinks") }, { pageType: template.type });
 }
