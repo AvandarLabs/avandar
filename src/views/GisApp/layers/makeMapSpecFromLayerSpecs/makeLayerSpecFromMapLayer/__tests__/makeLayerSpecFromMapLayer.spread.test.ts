@@ -29,7 +29,9 @@ function _makeStackedCollection(count: number): GeoJSON.FeatureCollection {
   };
 }
 
-function _makeCircleLayer(spreadsStackedPoints: boolean | undefined): MapLayer.T {
+function _makeCircleLayer(
+  spreadsStackedPoints: boolean | undefined,
+): MapLayer.Standard {
   return { ...MapLayer.makeEmpty("Cases"), spreadsStackedPoints };
 }
 
@@ -159,9 +161,7 @@ describe("makeLayerSpecFromMapLayer spread stacked points", () => {
       })
       .map(prop("id"));
 
-    expect(visibleIds).toEqual([
-      layerIds[drawn as keyof typeof layerIds],
-    ]);
+    expect(visibleIds).toEqual([layerIds[drawn as keyof typeof layerIds]]);
   });
 
   it("clusters true positions and draws the fan-out only past the cluster zoom", () => {
@@ -217,7 +217,7 @@ describe("makeLayerSpecFromMapLayer spread stacked points", () => {
     if (base.symbology.type !== "circle") {
       throw new Error("Expected circle symbology");
     }
-    const layer: MapLayer.T = {
+    const layer: MapLayer.Standard = {
       ...base,
       symbology: { ...base.symbology, radius: 9 },
     };
@@ -231,9 +231,7 @@ describe("makeLayerSpecFromMapLayer spread stacked points", () => {
       cluster: true,
     });
     expect(_getSourceData({ spec, layer })).toBe(featureCollection);
-    expect(
-      spec.sources[MapLayerIds.toSpreadSourceId(layer.id)]?.data,
-    ).toEqual(
+    expect(spec.sources[MapLayerIds.toSpreadSourceId(layer.id)]?.data).toEqual(
       spreadStackedPoints({ featureCollection, symbolRadiusPx: 9 }),
     );
     expect(spec.layers.map(prop("id"))).toContain(
@@ -243,7 +241,7 @@ describe("makeLayerSpecFromMapLayer spread stacked points", () => {
 
   it("spaces a proportional symbol layer's fan-out by its largest radius", () => {
     const featureCollection = _makeStackedCollection(3);
-    const layer: MapLayer.T = {
+    const layer: MapLayer.Standard = {
       ..._makeCircleLayer(true),
       symbology: {
         type: "proportionalSymbol",
@@ -286,12 +284,15 @@ describe("makeLayerSpecFromMapLayer spread stacked points", () => {
       stats: EMPTY_STATS,
     });
 
-    expect(spec.sources[MapLayerIds.toSpreadSourceId(layer.id)]).toBeUndefined();
+    expect(
+      spec.sources[MapLayerIds.toSpreadSourceId(layer.id)],
+    ).toBeUndefined();
     expect(spec.layers).toHaveLength(3);
     expect(
       spec.layers.find((layerSpec) => {
         return (
-          layerSpec.id === MapLayerIds.getUnclusteredLayerIdFromLayerId(layer.id)
+          layerSpec.id ===
+          MapLayerIds.getUnclusteredLayerIdFromLayerId(layer.id)
         );
       })?.maxzoom,
     ).toBeUndefined();

@@ -85,12 +85,14 @@ describe("syncMap fanned-out points", () => {
     const spreadLayerId = MapLayerIds.getSpreadLayerIdFromLayerId(
       CLUSTER_LAYER.id,
     );
-    const sync = (previousSpec: MapSpec, nextSpec: MapSpec): void => {
-      syncMap({ map: asMapLibreMap(map), previousSpec, nextSpec });
+    const sync = (
+      specs: Readonly<{ previousSpec: MapSpec; nextSpec: MapSpec }>,
+    ): void => {
+      syncMap({ map: asMapLibreMap(map), ...specs });
     };
-    sync(emptySpec, plain);
+    sync({ previousSpec: emptySpec, nextSpec: plain });
 
-    sync(plain, spread);
+    sync({ previousSpec: plain, nextSpec: spread });
 
     expect(order).toEqual(spread.layers.map(prop("id")));
     expect(order.indexOf(spreadLayerId)).toBeLessThan(
@@ -98,7 +100,7 @@ describe("syncMap fanned-out points", () => {
     );
     expect(map.getSource(spreadSourceId)).toBeDefined();
 
-    sync(spread, plain);
+    sync({ previousSpec: spread, nextSpec: plain });
 
     expect(order).toEqual(plain.layers.map(prop("id")));
     expect(map.getLayer(spreadLayerId)).toBeUndefined();

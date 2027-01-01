@@ -53,10 +53,10 @@ afterAll(async () => {
 });
 
 /** Runs `change` once, just before `mock` first answers. */
-function _beforeFirstCall(
-  mock: Mock,
-  change: () => Promise<void> | void,
-): void {
+function _beforeFirstCall({
+  mock,
+  change,
+}: Readonly<{ mock: Mock; change: () => Promise<void> | void }>): void {
   const answer = mock.getMockImplementation()!;
   mock.mockImplementationOnce(async (...args: unknown[]) => {
     await change();
@@ -64,15 +64,13 @@ function _beforeFirstCall(
   });
 }
 
-function _expectNothingPublished(
-  options: Readonly<{ hadClaimed: boolean }>,
-): void {
+function _expectNothingPublished(hadClaimed: boolean): void {
   expect(mocks.uploadDataset).not.toHaveBeenCalled();
   expect(mocks.uploadMapObject).not.toHaveBeenCalled();
   expect(mocks.reconcile).not.toHaveBeenCalled();
   expect(mocks.commit).not.toHaveBeenCalled();
-  expect(mocks.claim).toHaveBeenCalledTimes(options.hadClaimed ? 1 : 0);
-  expect(mocks.abort).toHaveBeenCalledTimes(options.hadClaimed ? 1 : 0);
+  expect(mocks.claim).toHaveBeenCalledTimes(hadClaimed ? 1 : 0);
+  expect(mocks.abort).toHaveBeenCalledTimes(hadClaimed ? 1 : 0);
 }
 
 describe.each(POLICIES)(
@@ -94,7 +92,7 @@ describe.each(POLICIES)(
             }),
           ).rejects.toMatchObject({ name: "IncompleteLocationSourcesError" });
         });
-        _expectNothingPublished({ hadClaimed: false });
+        _expectNothingPublished(false);
       },
     );
 
@@ -111,7 +109,7 @@ describe.each(POLICIES)(
           publishPage({ settings, maps: [LOCATED_MAP] }),
         ).rejects.toThrow();
       });
-      _expectNothingPublished({ hadClaimed: false });
+      _expectNothingPublished(false);
     });
 
     it("stops before claiming when a location changes while a second map compiles", async () => {
@@ -128,7 +126,7 @@ describe.each(POLICIES)(
         ).rejects.toMatchObject({ name: "LocationSnapshotObsoleteError" });
       });
       expect(mocks.jitterSalt).toHaveBeenCalledTimes(2);
-      _expectNothingPublished({ hadClaimed: false });
+      _expectNothingPublished(false);
     });
 
     it.each([
@@ -146,13 +144,13 @@ describe.each(POLICIES)(
     ])(
       "withdraws the claim of a map-only page when $change during the claim",
       async ({ applyChange }) => {
-        _beforeFirstCall(mocks.claim, applyChange);
+        _beforeFirstCall({ mock: mocks.claim, change: applyChange });
         await withLocatedDuckDb(async () => {
           await expect(
             publishPage({ settings, maps: [LOCATED_MAP] }),
           ).rejects.toThrow();
         });
-        _expectNothingPublished({ hadClaimed: true });
+        _expectNothingPublished(true);
       },
     );
 
@@ -179,11 +177,11 @@ describe.each(POLICIES)(
         ).rejects.toMatchObject({ name: "LocationSnapshotObsoleteError" });
       });
       expect(readDatasetIds).toContain(SLOW_DATASET_ID);
-      _expectNothingPublished({ hadClaimed: true });
+      _expectNothingPublished(true);
     });
 
     it("uploads nothing when a virtual dataset loses its locations after the map compiled", async () => {
-      _beforeFirstCall(mocks.claim, breakFoundLocations);
+      _beforeFirstCall({ mock: mocks.claim, change: breakFoundLocations });
       await withLocatedDuckDb(async () => {
         await expect(
           publishPage({
@@ -193,7 +191,7 @@ describe.each(POLICIES)(
           }),
         ).rejects.toMatchObject({ name: "IncompleteLocationSourcesError" });
       });
-      _expectNothingPublished({ hadClaimed: true });
+      _expectNothingPublished(true);
     });
 
     it("uploads neither map nor ready dataset when a later dataset cannot be read", async () => {
@@ -214,11 +212,11 @@ describe.each(POLICIES)(
           }),
         ).rejects.toThrow("The file is missing");
       });
-      _expectNothingPublished({ hadClaimed: true });
+      _expectNothingPublished(true);
     });
 
     it("publishes the next attempt from its own location checks", async () => {
-      _beforeFirstCall(mocks.claim, editFoundLocation);
+      _beforeFirstCall({ mock: mocks.claim, change: editFoundLocation });
       await withLocatedDuckDb(async () => {
         const page = { settings, maps: [LOCATED_MAP] };
         await expect(publishPage(page)).rejects.toThrow();
@@ -235,12 +233,12 @@ describe.each(POLICIES)(
 describe("a page whose location settings change after it was planned", () => {
   it("is refused before it is claimed, even though its map compiles", async () => {
     // The salt is read after the page is planned and before the map's query.
-    _beforeFirstCall(mocks.jitterSalt, editLocationSettings);
+    _beforeFirstCall({ mock: mocks.jitterSalt, change: editLocationSettings });
     await withLocatedDuckDb(async () => {
       await expect(
         publishPage({ settings: POLICIES[1]!.settings, maps: [LOCATED_MAP] }),
       ).rejects.toMatchObject({ name: "LocationSnapshotObsoleteError" });
     });
-    _expectNothingPublished({ hadClaimed: false });
+    _expectNothingPublished(false);
   });
 });

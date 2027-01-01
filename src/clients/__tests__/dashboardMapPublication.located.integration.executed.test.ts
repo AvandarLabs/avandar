@@ -60,9 +60,7 @@ const EMPTY_POPUP_MAP: AvaMap.T = {
   ...LOCATED_MAP,
   config: {
     ...LOCATED_MAP.config,
-    layers: [
-      { ...LOCATED_LAYER, popup: { columnIds: [], action: undefined } },
-    ],
+    layers: [{ ...LOCATED_LAYER, popup: { columnIds: [], action: undefined } }],
   },
 };
 

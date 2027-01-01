@@ -17,25 +17,21 @@ import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { MapLayerQueryState } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData";
 
-const {
-  locatedState,
-  placesState,
-  useAvaMapRenderMock,
-  useMapLayersDataMock,
-} = vi.hoisted(() => {
-  return {
-    locatedState: {
-      locatedDatasets: new Map<string, string>(),
-      workspaceIds: [] as string[],
-    },
-    placesState: {
-      placesDatasetIds: new Set<string>(),
-      datasetColumns: [] as unknown[],
-    },
-    useMapLayersDataMock: vi.fn(),
-    useAvaMapRenderMock: vi.fn(),
-  };
-});
+const { locatedState, placesState, useAvaMapRenderMock, useMapLayersDataMock } =
+  vi.hoisted(() => {
+    return {
+      locatedState: {
+        locatedDatasets: new Map<string, string>(),
+        workspaceIds: [] as string[],
+      },
+      placesState: {
+        placesDatasetIds: new Set<string>(),
+        datasetColumns: [] as unknown[],
+      },
+      useMapLayersDataMock: vi.fn(),
+      useAvaMapRenderMock: vi.fn(),
+    };
+  });
 
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
@@ -364,9 +360,7 @@ describe("useMapLayerRendering", () => {
   it("looks up location settings in the map's own workspace", () => {
     _renderRendering(_createLocatedMapConfig());
 
-    expect(new Set(locatedState.workspaceIds)).toEqual(
-      new Set([WORKSPACE_ID]),
-    );
+    expect(new Set(locatedState.workspaceIds)).toEqual(new Set([WORKSPACE_ID]));
   });
 
   it("leaves a dataset without location settings unspread", () => {

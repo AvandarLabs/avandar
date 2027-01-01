@@ -58,7 +58,10 @@ type Filters = Readonly<{
   };
 }>;
 
-function _matchesDataset(filters: Filters | undefined, id: string): boolean {
+function _matchesDataset({
+  filters,
+  id,
+}: Readonly<{ filters: Filters | undefined; id: string }>): boolean {
   const { in: ids, eq } = filters?.where?.dataset_id ?? {};
   return (!ids || ids.includes(id)) && (!eq || eq === id);
 }
@@ -71,17 +74,17 @@ function _resetCatalog(): void {
   });
   mocks.columns.mockImplementation(async (filters?: Filters) => {
     return COLUMNS.filter(({ datasetId }) => {
-      return _matchesDataset(filters, datasetId);
+      return _matchesDataset({ filters, id: datasetId });
     });
   });
   mocks.virtualDatasets.mockImplementation(async (filters?: Filters) => {
-    return _matchesDataset(filters, VIRTUAL_DATASET_ID)
+    return _matchesDataset({ filters, id: VIRTUAL_DATASET_ID })
       ? [{ datasetId: VIRTUAL_DATASET_ID, rawSql: VIRTUAL_SQL }]
       : [];
   });
   mocks.csvSources.mockImplementation(async (filters?: Filters) => {
     return DATASETS.filter(({ id, sourceType }) => {
-      return sourceType === "csv_file" && _matchesDataset(filters, id);
+      return sourceType === "csv_file" && _matchesDataset({ filters, id });
     }).map(({ id }) => {
       return { datasetId: id };
     });

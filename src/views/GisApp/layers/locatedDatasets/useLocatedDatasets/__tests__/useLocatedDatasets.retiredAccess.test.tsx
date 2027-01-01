@@ -303,9 +303,7 @@ describe("useLocatedDatasets retired access", () => {
         makeSettings({ layer, matchColumnId: nextMatchColumnId }),
       );
       await waitFor(() => {
-        expect(result.current.get(getSourceId(layer))).toBe(
-          nextMatchColumnId,
-        );
+        expect(result.current.get(getSourceId(layer))).toBe(nextMatchColumnId);
       });
     },
   );

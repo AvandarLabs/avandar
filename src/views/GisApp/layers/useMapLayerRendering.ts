@@ -56,21 +56,23 @@ type UseMapLayerRenderingOptions = Readonly<{
   hiddenAnnotationFeatureIds?: readonly AvaMapConfig.AnnotationFeatureId[];
 }>;
 
+type UseSavedMapRenderOptions = {
+  mapConfig: AvaMapConfig.T;
+  renderedMapConfig: AvaMapConfig.T;
+  layerQueryStates: ReadonlyMap<MapLayer.Id, MapLayerQueryState>;
+  hiddenAnnotationFeatureIds:
+    | readonly AvaMapConfig.AnnotationFeatureId[]
+    | undefined;
+  jitterSalt: string;
+};
+
 /**
  * Draws `renderedMapConfig` and fingerprints each derived legend for its layer
  * in `mapConfig`, the config the render-only copy was made from. Called only
  * by `useMapLayerRendering`.
  */
 function useSavedMapRender(
-  options: Readonly<{
-    mapConfig: AvaMapConfig.T;
-    renderedMapConfig: AvaMapConfig.T;
-    layerQueryStates: ReadonlyMap<MapLayer.Id, MapLayerQueryState>;
-    hiddenAnnotationFeatureIds:
-      | readonly AvaMapConfig.AnnotationFeatureId[]
-      | undefined;
-    jitterSalt: string;
-  }>,
+  options: Readonly<UseSavedMapRenderOptions>,
 ): AvaMapRender {
   const { mapConfig, renderedMapConfig } = options;
   const rendering = useAvaMapRender({

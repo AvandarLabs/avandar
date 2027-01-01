@@ -18,6 +18,17 @@ type Props = {
   onRetry: () => void;
 };
 
+/** A retry button, for the issues that loading again can clear. */
+function _getRetryControl({ issue, onRetry }: Readonly<Props>): ReactNode {
+  return issue.kind === "chart_data" || issue.kind === "map_data" ? (
+    <Group>
+      <Button variant="light" size="xs" onClick={onRetry}>
+        <Trans>Try again</Trans>
+      </Button>
+    </Group>
+  ) : null;
+}
+
 /** Explains which publication inputs need attention and offers a retry. */
 export function PublishPreviewFailure({
   issue,
@@ -56,13 +67,7 @@ export function PublishPreviewFailure({
       messageSize="sm"
     >
       <PublishPreviewIssueDetails issue={issue} />
-      {issue.kind === "chart_data" || issue.kind === "map_data" ? (
-        <Group>
-          <Button variant="light" size="xs" onClick={onRetry}>
-            <Trans>Try again</Trans>
-          </Button>
-        </Group>
-      ) : null}
+      {_getRetryControl({ issue, onRetry })}
     </Callout>
   );
 }

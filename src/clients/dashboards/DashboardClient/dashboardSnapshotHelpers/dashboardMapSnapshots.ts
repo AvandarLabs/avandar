@@ -14,6 +14,15 @@ import type {
   SnapshotBucketName,
 } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 
+/** What a publish compiles its maps from. */
+export type PrepareMapSnapshotsOptions = {
+  dashboard: Dashboard.T;
+  visibility: PublishedVisibility;
+  inputsByMapId?: ReadonlyMap<AvaMap.Id, LoadedMapQueryInputs>;
+  publishSettings?: PublishSettings.T;
+  onLocationSourcesRead?: LocationSourcesReadListener;
+};
+
 /**
  * Compiles every map a dashboard shows, but only for a public publish. A
  * workspace dashboard renders its maps live for viewers who can open them.
@@ -26,13 +35,7 @@ import type {
  * before a publish, can leave it out.
  */
 export async function prepareMapSnapshots(
-  options: Readonly<{
-    dashboard: Dashboard.T;
-    visibility: PublishedVisibility;
-    inputsByMapId?: ReadonlyMap<AvaMap.Id, LoadedMapQueryInputs>;
-    publishSettings?: PublishSettings.T;
-    onLocationSourcesRead?: LocationSourcesReadListener;
-  }>,
+  options: Readonly<PrepareMapSnapshotsOptions>,
 ): Promise<MapSnapshot[]> {
   if (options.visibility !== "public") {
     return [];

@@ -48,12 +48,12 @@ describe("makeExportMapSpec fanned-out points", () => {
       });
     };
 
-    expect(
-      exportSpec.sources[MapLayerIds.toSourceId(layer.id)]?.data,
-    ).toEqual(beforeDraw);
-    expect(
-      exportSpec.sources[MapLayerIds.toSpreadSourceId(layer.id)],
-    ).toEqual(screenSpec.sources[MapLayerIds.toSpreadSourceId(layer.id)]);
+    expect(exportSpec.sources[MapLayerIds.toSourceId(layer.id)]?.data).toEqual(
+      beforeDraw,
+    );
+    expect(exportSpec.sources[MapLayerIds.toSpreadSourceId(layer.id)]).toEqual(
+      screenSpec.sources[MapLayerIds.toSpreadSourceId(layer.id)],
+    );
     expect(
       exportSpec.sources[MapLayerIds.toSpreadSourceId(layer.id)]?.data,
     ).not.toEqual(beforeDraw);

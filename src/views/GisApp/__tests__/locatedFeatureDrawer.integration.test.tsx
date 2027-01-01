@@ -19,6 +19,7 @@ import {
   TEST_CLUSTER_SELECTION,
 } from "@/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/__tests__/ClusterFeatureTable.testFixtures";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { GisAppState } from "@/views/GisApp/useGisApp/useGisApp";
 
@@ -30,6 +31,14 @@ vi.mock("@/views/GisApp/GisAppExportSurfaces", () => {
     },
   };
 });
+
+/** Place actions of a map with no places dataset, so none are offered. */
+const NO_PLACE_ACTIONS = {
+  placesDatasetIds: new Set<Dataset.Id>(),
+  onEdit: noop,
+  onMove: noop,
+  onDelete: noop,
+};
 
 const NAME_COLUMN = createTextQueryColumn("facility_name");
 const RISK_COLUMN = createTextQueryColumn("risk_group");
@@ -109,7 +118,7 @@ async function _openDrawer(options: DrawerOptions): Promise<AvaMapConfig.T> {
       isFeatureListOpen={false}
       isExportOpen={false}
       setIsExportOpen={noop}
-      placeActions={undefined}
+      placeActions={NO_PLACE_ACTIONS}
     />,
   );
   if (content === "cluster") {

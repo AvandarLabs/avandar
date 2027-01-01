@@ -101,6 +101,20 @@ export const DATASETS: readonly Dataset.T[] = [
   _makeDataset({ id: SLOW_DATASET_ID, sourceType: "csv_file" }),
 ];
 
+/** Keeps the rows with a status, or every row without one. */
+function _makeStatusFilters(
+  options: Readonly<{ columnId: QueryColumn.Id; status: string | undefined }>,
+): MapLayer.Standard["source"]["filters"] {
+  const { columnId, status } = options;
+  return {
+    type: "group",
+    combinator: "AND",
+    rules: status
+      ? [{ type: "rule", columnId, operator: "=", value: status }]
+      : [],
+  };
+}
+
 /** A point layer over a dataset's found locations, listing each street. */
 function _makePointLayer(
   options: Readonly<{ datasetId: Dataset.Id; status?: string }>,
@@ -130,20 +144,7 @@ function _makePointLayer(
       }),
       queryColumns: columns,
       sourceColumns: columns,
-      filters: {
-        type: "group",
-        combinator: "AND",
-        rules: status
-          ? [
-              {
-                type: "rule",
-                columnId: statusColumn!.id,
-                operator: "=",
-                value: status,
-              },
-            ]
-          : [],
-      },
+      filters: _makeStatusFilters({ columnId: statusColumn!.id, status }),
     },
     geoBinding: {
       type: "latLngColumns",

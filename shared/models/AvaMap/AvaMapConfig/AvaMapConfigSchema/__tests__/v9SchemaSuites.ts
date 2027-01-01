@@ -19,9 +19,7 @@ function _createCategories(categoryCount: number): MapLayer.CategoryColor[] {
   });
 }
 
-function _createCategoricalConfig(
-  categoryCount: number,
-): AvaMapConfig.T {
+function _createCategoricalConfig(categoryCount: number): AvaMapConfig.T {
   const layer = MapLayer.makeEmpty("Facilities");
   const categoricalLayer: MapLayer.T = {
     ...layer,

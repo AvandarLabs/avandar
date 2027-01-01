@@ -75,6 +75,28 @@ async function _getJitterSaltForPublish(avaMap: AvaMap.T): Promise<string> {
   return jitterSalt;
 }
 
+/** The captured or loaded map, which must be the requested one. */
+async function _getMapInWorkspace(
+  options: Readonly<{
+    mapId: AvaMap.Id;
+    workspaceId: Workspace.Id;
+    loadedMap?: LoadedMapQueryInputs;
+  }>,
+): Promise<AvaMap.T> {
+  const avaMap =
+    options.loadedMap?.avaMap ??
+    (await MapQueryInputsLoader.getMapForPublish(options));
+  if (
+    avaMap.id !== options.mapId ||
+    avaMap.workspaceId !== options.workspaceId
+  ) {
+    throw new Error(
+      `Cannot publish: map ${options.mapId} is unavailable or outside this workspace.`,
+    );
+  }
+  return avaMap;
+}
+
 /**
  * The query context the GIS app builds for a map at its saved view: the zoom
  * band and simplification latitude come from the saved camera, and jittered
@@ -128,17 +150,7 @@ export async function createMapSnapshotFromMapId(
     requireCompleteLocationSources,
     onLocationSourcesRead,
   } = options;
-  const avaMap =
-    options.loadedMap?.avaMap ??
-    (await MapQueryInputsLoader.getMapForPublish(options));
-  if (
-    avaMap.id !== options.mapId ||
-    avaMap.workspaceId !== options.workspaceId
-  ) {
-    throw new Error(
-      `Cannot publish: map ${options.mapId} is unavailable or outside this workspace.`,
-    );
-  }
+  const avaMap = await _getMapInWorkspace(options);
   const jitterSalt = await _getJitterSaltForPublish(avaMap);
   const inputs =
     options.loadedMap?.inputs ??

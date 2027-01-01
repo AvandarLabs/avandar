@@ -230,7 +230,10 @@ describe("MapViewer display and snapshots", () => {
     const readSettings = vi.spyOn(CatalogReads, "getGeocodingBindingQuery");
     const authorizeRead = vi.spyOn(LocationReadScope, "authorizeDatasetRead");
     const layer = { ...createQueryableLayer(), spreadsStackedPoints: true };
-    const point: GeoJSON.Point = { type: "Point", coordinates: [-73.98, 40.75] };
+    const point: GeoJSON.Point = {
+      type: "Point",
+      coordinates: [-73.98, 40.75],
+    };
     const snapshot = createTestMapSnapshot(layer, point);
     const [published] = snapshot.layers[0]!.featureCollection.features;
     snapshot.layers[0]!.featureCollection.features.push({

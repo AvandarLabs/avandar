@@ -1,10 +1,7 @@
 import { assertIsDefined } from "@avandar/utils";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { loadPublishDatasetInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
-import {
-  prepareMapSnapshots,
-  uploadMapSnapshots,
-} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
+import { uploadMapSnapshots } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
 import {
   preparePublishSnapshot,
   uploadPreparedSnapshots,
@@ -17,6 +14,7 @@ import {
   recoverTransition,
   updateDashboardModelIfUnchanged,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardSnapshotTransitions";
+import { prepareMapSnapshotsWithSourceAssertions } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/prepareMapSnapshotsWithSourceAssertions";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import {
   hasMatchingEffectivePlan,
@@ -173,20 +171,14 @@ async function _prepareDashboardSnapshots({
   }
   // Compiled before the claim, so a map that cannot be published stops the
   // whole publish with nothing staged and nothing to abort.
-  const mapSourceAssertions: Array<() => void> = [];
-  const mapSnapshots = await prepareMapSnapshots({
-    dashboard,
-    visibility,
-    onLocationSourcesRead: (assertSourcesCurrent) => {
-      mapSourceAssertions.push(assertSourcesCurrent);
-    },
-    ...(mapInputs
-      ? { inputsByMapId: mapInputs.inputsByMapId, publishSettings: settings }
-      : {}),
-  });
-  mapSourceAssertions.forEach((assertSourcesCurrent) => {
-    assertSourcesCurrent();
-  });
+  const { mapSnapshots, mapSourceAssertions } =
+    await prepareMapSnapshotsWithSourceAssertions({
+      dashboard,
+      visibility,
+      ...(mapInputs
+        ? { inputsByMapId: mapInputs.inputsByMapId, publishSettings: settings }
+        : {}),
+    });
   return { prepared: { ...prepared, mapSourceAssertions }, mapSnapshots };
 }
 function _assertFreshReviewedConfig({

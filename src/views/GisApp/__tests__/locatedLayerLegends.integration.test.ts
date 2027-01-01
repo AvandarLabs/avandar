@@ -28,9 +28,9 @@ import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { LegendEdit } from "./locatedLayerLegends.fixtures";
 import type { MapLayerQueryState } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData";
 import type { GisAppChrome } from "@/views/GisApp/useGisApp/useGisAppChrome";
-import type { LegendEdit } from "./locatedLayerLegends.fixtures";
 
 const mocks = vi.hoisted(() => {
   return {

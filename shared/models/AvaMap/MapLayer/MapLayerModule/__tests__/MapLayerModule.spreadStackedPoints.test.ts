@@ -11,7 +11,7 @@ const LAT_LNG_BINDING: MapLayer.GeoBinding = {
 };
 
 /** A circle layer drawn from lat/lng columns. */
-function _makePointLayer(): MapLayer.T {
+function _makePointLayer(): MapLayer.Standard {
   return { ...MapLayer.makeEmpty("Cases"), geoBinding: LAT_LNG_BINDING };
 }
 
@@ -66,7 +66,7 @@ describe("MapLayer.canSpreadStackedPoints", () => {
   });
 
   it("allows a proportional symbol layer", () => {
-    const layer: MapLayer.T = {
+    const layer: MapLayer.Standard = {
       ..._makePointLayer(),
       symbology: {
         type: "proportionalSymbol",
@@ -83,7 +83,7 @@ describe("MapLayer.canSpreadStackedPoints", () => {
   });
 
   it("allows a cluster layer drawn from lat/lng columns", () => {
-    const layer: MapLayer.T = {
+    const layer: MapLayer.Standard = {
       ..._makePointLayer(),
       symbology: {
         type: "cluster",
@@ -97,7 +97,7 @@ describe("MapLayer.canSpreadStackedPoints", () => {
   });
 
   it("refuses a heatmap, which draws no marks", () => {
-    const layer: MapLayer.T = {
+    const layer: MapLayer.Standard = {
       ..._makePointLayer(),
       symbology: {
         type: "heatmap",

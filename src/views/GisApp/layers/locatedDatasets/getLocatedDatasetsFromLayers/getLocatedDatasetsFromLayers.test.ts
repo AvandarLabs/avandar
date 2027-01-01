@@ -60,7 +60,7 @@ function _createTwoSources(): {
 }
 
 function _saveLocationSettings(
-  settings: ReadonlyArray<DatasetGeocodingBinding.T>,
+  settings: readonly DatasetGeocodingBinding.T[],
 ): void {
   harness.getBindingMock.mockImplementation(
     async ({ datasetId }: { datasetId: Dataset.Id }) => {

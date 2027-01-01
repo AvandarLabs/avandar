@@ -18,6 +18,7 @@ import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/L
 import { withLocatedDatasetDefaults } from "@/views/GisApp/layers/locatedDatasets/withLocatedDatasetDefaults/withLocatedDatasetDefaults";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { FetchMapLayerFeatureListOptions } from "@/clients/maps/MapLayerFeatureList/MapLayerFeatureList.types";
 import type { GisAppState } from "@/views/GisApp/useGisApp/useGisApp";
@@ -105,6 +106,14 @@ vi.mock("@/clients/maps/MapLayerFeatureList/fetchMapLayerFeatureList", () => {
   };
 });
 
+/** Place actions of a map with no places dataset, so none are offered. */
+const NO_PLACE_ACTIONS = {
+  placesDatasetIds: new Set<Dataset.Id>(),
+  onEdit: noop,
+  onMove: noop,
+  onDelete: noop,
+};
+
 const NAME_COLUMN = createTextQueryColumn("facility_name");
 const RISK_COLUMN = createTextQueryColumn("risk_group");
 
@@ -150,7 +159,7 @@ function FeatureListHarness({
     isInspectorOpen: feature !== undefined,
     categoryValueNames: new Map(),
     mapInstance: { mapRef: { current: undefined } },
-    onMapFeatureClick: (clicked, layerId) => {
+    onMapFeatureClick: (clicked: GeoJSON.Feature, layerId: string) => {
       onMapFeatureClickMock(clicked, layerId);
       setFeature(clicked);
     },
@@ -166,7 +175,7 @@ function FeatureListHarness({
       isFeatureListOpen
       isExportOpen={false}
       setIsExportOpen={noop}
-      placeActions={undefined}
+      placeActions={NO_PLACE_ACTIONS}
     />
   );
 }
