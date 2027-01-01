@@ -24,8 +24,8 @@ import {
   LocationReadScope,
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
-import type { LocationReadScopeEvent } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { Platform } from "$/platform/types/Platform.types";
+import type { LocationReadScopeEvent } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 
 let queryClient: QueryClient;
 

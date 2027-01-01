@@ -40,10 +40,7 @@ type RecordedAuthEvent = Readonly<{
 const activeUnsubscribes: Array<() => void> = [];
 
 function _subscribeForTest(
-  listener: (
-    session: Session | undefined,
-    reason?: AuthChangeReason,
-  ) => void,
+  listener: (session: Session | undefined, reason?: AuthChangeReason) => void,
 ): void {
   activeUnsubscribes.push(DesktopAuthProvider.onAuthChange(listener));
 }

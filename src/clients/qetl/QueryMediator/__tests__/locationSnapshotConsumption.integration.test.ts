@@ -350,9 +350,7 @@ describe("QueryMediator location snapshot consumption proof enforcement", () => 
         await _publishBindingChange(undefined);
       }
       finishStep.resolve();
-      const result = (await queryPromise) as {
-        data: Array<{ loadedState: string }>;
-      };
+      const result = await queryPromise;
       expect(result.data).toEqual([{ loadedState: expectedState }]);
       if (phase !== "acquire") {
         expect(_getDroppedTablesUnderLease(leaseCapture.getLease())).toEqual([

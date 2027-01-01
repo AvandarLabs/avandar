@@ -90,28 +90,27 @@ async function _readGeocodingBindingWithProofAndClient(
   const queryKey = DatasetGeocodingBindingClient.QueryKeys.getByDatasetId({
     datasetId: ticket.datasetId,
   });
-  const snapshot = await readScopedLocationSnapshot<
-    DatasetGeocodingBinding.T | null
-  >({
-    queryClient,
-    queryKey,
-    kind: "binding",
-    ticket,
-    bindingRevision: null,
-    buildDatasetQuery: () => {
-      return _getGeocodingBindingQuery(ticket.datasetId);
-    },
-    executeFetch: (context) => {
-      return executeBindingRead({
-        queryClient: context.client,
-        queryKey,
-        ticket,
-        signal: context.signal,
-        excludeFoundQuery,
-        dependencies: _getExecutorDependencies(),
-      });
-    },
-  });
+  const snapshot =
+    await readScopedLocationSnapshot<DatasetGeocodingBinding.T | null>({
+      queryClient,
+      queryKey,
+      kind: "binding",
+      ticket,
+      bindingRevision: null,
+      buildDatasetQuery: () => {
+        return _getGeocodingBindingQuery(ticket.datasetId);
+      },
+      executeFetch: (context) => {
+        return executeBindingRead({
+          queryClient: context.client,
+          queryKey,
+          ticket,
+          signal: context.signal,
+          excludeFoundQuery,
+          dependencies: _getExecutorDependencies(),
+        });
+      },
+    });
   return { binding: snapshot.value, proof: snapshot.proof };
 }
 

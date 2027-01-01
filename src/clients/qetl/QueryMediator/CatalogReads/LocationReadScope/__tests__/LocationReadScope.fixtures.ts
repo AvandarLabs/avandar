@@ -56,11 +56,7 @@ export const WORKSPACES_KEY = [
 ] as const;
 
 /** Dataset list query key used to verify auth cache invalidation. */
-export const DATASETS_KEY = [
-  "DatasetClient",
-  "getAll",
-  WORKSPACE_ID,
-] as const;
+export const DATASETS_KEY = ["DatasetClient", "getAll", WORKSPACE_ID] as const;
 
 /** Dataset column query key used to verify column cache invalidation. */
 export const COLUMNS_KEY = [
@@ -70,11 +66,7 @@ export const COLUMNS_KEY = [
 ] as const;
 
 /** Concept list query key used to verify auth cache invalidation. */
-export const CONCEPTS_KEY = [
-  "ConceptClient",
-  "getAll",
-  WORKSPACE_ID,
-] as const;
+export const CONCEPTS_KEY = ["ConceptClient", "getAll", WORKSPACE_ID] as const;
 
 /** Deferred promise handle for deterministic async ordering in tests. */
 export type Deferred<T> = Readonly<{

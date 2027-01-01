@@ -29,9 +29,7 @@ export type ScopedLocationSnapshotResult<Data> = Readonly<{
   proof: LocationSnapshotConsumptionProof;
 }>;
 
-function _readFreshVerifiedSnapshot<Data>(
-  options: FreshSnapshotLookupOptions,
-):
+function _readFreshVerifiedSnapshot<Data>(options: FreshSnapshotLookupOptions):
   | Readonly<{
       hit: true;
       value: Data;

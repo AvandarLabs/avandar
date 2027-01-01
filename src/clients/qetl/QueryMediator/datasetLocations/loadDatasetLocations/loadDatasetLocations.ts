@@ -62,7 +62,7 @@ type HandleBoundFoundErrorOptions = Readonly<{
   batchGuard: BatchAbortGuard;
 }>;
 
-function _handleBoundFoundError(
+function _onBoundFoundError(
   options: HandleBoundFoundErrorOptions,
 ): DatasetLocationEntry {
   rethrowIfLocationLoadAborted({
@@ -113,7 +113,7 @@ async function _readFoundAndBuildEntry(
       snapshotProofs,
     });
   } catch (error) {
-    return _handleBoundFoundError({
+    return _onBoundFoundError({
       ...options,
       error,
       snapshotProofs: bindingOnlyProofs,

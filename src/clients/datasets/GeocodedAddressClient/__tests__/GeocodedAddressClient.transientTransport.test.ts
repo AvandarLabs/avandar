@@ -92,7 +92,7 @@ describe("GeocodedAddressClient transient transport classification", () => {
         desktop: false,
         webError: error,
         isOnline: () => {
-          return isOnline;
+          return isOnline as boolean;
         },
       });
       const thrown = await _catchRejection(

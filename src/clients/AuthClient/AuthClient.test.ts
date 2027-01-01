@@ -60,9 +60,7 @@ type FakeAuthProvider = AuthProvider & {
   getListenerCount: () => number;
 };
 
-function _makeFakeSignInSession(
-  credentials: AuthCredentials,
-): PlatformSession {
+function _makeFakeSignInSession(credentials: AuthCredentials): PlatformSession {
   if (credentials.kind !== "password") {
     throw new Error("only password sign-in supported in test");
   }

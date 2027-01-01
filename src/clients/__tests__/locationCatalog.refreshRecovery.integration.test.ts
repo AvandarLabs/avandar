@@ -72,9 +72,7 @@ function _fireSameUserRefresh(trigger: RefreshTrigger): void {
   LocationReadScope.onAuthChange("SIGNED_IN", CATALOG_USER_A);
 }
 
-function _mountBindingAndFoundObservers(
-  activeHarness: LocationCatalogHarness,
-) {
+function _mountBindingAndFoundObservers(activeHarness: LocationCatalogHarness) {
   const bindingObs = new QueryObserver(
     activeHarness.queryClient,
     CatalogReads.getGeocodingBindingQuery(CATALOG_DATASET_1),

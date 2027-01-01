@@ -122,9 +122,7 @@ export async function seedRelationCache(): Promise<InMemoryRelationCache> {
 /** Suspends the next `runRawQueryMock` invocation behind deferred handles. */
 export function suspendNextRawQuery(
   runRawQueryMock: Readonly<{
-    mockImplementationOnce: (
-      fn: () => Promise<StreetQueryResult>,
-    ) => unknown;
+    mockImplementationOnce: (fn: () => Promise<StreetQueryResult>) => unknown;
   }>,
 ): SuspendedRawQuery {
   const queryStarted = createDeferred<void>();

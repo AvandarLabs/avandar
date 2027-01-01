@@ -286,10 +286,7 @@ describe("QueryMediator located view loads and physical coverage", () => {
       ].join(" "),
       neededColumnsByDatasetId: { [LOCATED_DATASET_ID]: ["lat_display"] },
     });
-    expect(acquireMock.mock.calls[0]?.[0]?.columns).toEqual([
-      "city",
-      "street",
-    ]);
+    expect(acquireMock.mock.calls[0]?.[0]?.columns).toEqual(["city", "street"]);
     expect(projectParquetBlobMock).toHaveBeenCalledWith(
       expect.objectContaining({ columns: ["city", "street"] }),
     );

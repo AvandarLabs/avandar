@@ -326,9 +326,10 @@ function _computePublishedSnapshotEpochs<Value extends LocationSnapshotValue>(
       hasMatchingProof: hasMatchingSnapshotProof,
     });
   }
+  const publishedValue: LocationSnapshotValue = snapshotValue;
   const isUnchangedUnboundEmpty =
     bindingRevision === null &&
-    snapshotValue === EMPTY_FOUND_LOCATIONS &&
+    publishedValue === EMPTY_FOUND_LOCATIONS &&
     (token.priorValidProof === undefined ||
       token.priorValidProof.bindingRevision === null);
   if (isUnchangedUnboundEmpty) {

@@ -169,9 +169,7 @@ describe("projectParquetBlob", () => {
       parquetBlob: new Blob(["src"]),
     });
 
-    expect(_getProjectionSql()).toContain(
-      'SELECT "Status" FROM read_parquet',
-    );
+    expect(_getProjectionSql()).toContain('SELECT "Status" FROM read_parquet');
 
     runRawQueryMock.mockClear();
     await projectParquetBlob({

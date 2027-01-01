@@ -20,7 +20,6 @@ import {
   LocationReadScope,
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
-import { LocationSnapshotObsoleteError } from "@/clients/qetl/QueryMediator/queryScopeGuards";
 import {
   createDeferred,
   createStubDuckDbConnection,
@@ -36,6 +35,7 @@ import {
   setupCollectorCatalogMocks,
 } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/__tests__/collectAddressChains.fixtures";
 import { collectAddressChains } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/collectAddressChains";
+import { LocationSnapshotObsoleteError } from "@/clients/qetl/QueryMediator/queryScopeGuards";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { Logger } from "@/utils/Logger";
 import type { RawQueryOptions } from "@/clients/DuckDbClient/duckDbClientOperations";

@@ -37,7 +37,8 @@ const {
   resetLocatedSnapshotMocks,
   runQueryMock,
   uploadDatasetMock,
-} = await import("@/clients/dashboards/DashboardClient/__tests__/DashboardClient.locatedSnapshots.fixtures");
+} =
+  await import("@/clients/dashboards/DashboardClient/__tests__/DashboardClient.locatedSnapshots.fixtures");
 const { DATASET_IDS } =
   await import("@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants");
 

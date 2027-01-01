@@ -259,7 +259,11 @@ describe("getParquetColumnNamesFromNeeded", () => {
         { id: NOTES_ID, name: "notes", originalName: "notes" },
         { id: LAT_ID, name: "latitude", originalName: "latitude" },
         { id: LNG_ID, name: "longitude", originalName: "longitude" },
-        { id: MATCH_ID, name: "location_match", originalName: "location_match" },
+        {
+          id: MATCH_ID,
+          name: "location_match",
+          originalName: "location_match",
+        },
       ],
       locationColumns: {
         addressColumnOriginalNames: ["street"],
