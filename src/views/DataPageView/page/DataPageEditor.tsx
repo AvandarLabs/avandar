@@ -175,9 +175,11 @@ function useEditorSession(
     askToDropHeldVersion,
     isLeaveDialogActive,
   } = options;
+  const titleSelectAllConsumed = useRef(false);
   return useMemo(() => {
     return {
       startInTitle,
+      titleSelectAllConsumed,
       editor,
       widgetHosts,
       interactions,

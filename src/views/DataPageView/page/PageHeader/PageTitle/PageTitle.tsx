@@ -57,21 +57,31 @@ function _onTitleKeyDown(options: {
  */
 export function PageTitle({ input, onEnterBody }: Props): ReactNode {
   const { t } = useLingui();
-  const { editor, isReadOnly, startInTitle } = useDataPageEditorSession();
+  const { editor, isReadOnly, startInTitle, titleSelectAllConsumed } =
+    useDataPageEditorSession();
   const { title } = useDataPageAttribute("header");
   useEffect(
     function focusPageTitle() {
       const field = input.current;
       const isNewPage = editor.isEmpty && !field?.value;
-      if (field && !isReadOnly && (startInTitle || isNewPage)) {
+      const selectAll =
+        startInTitle === "select-all" && !titleSelectAllConsumed.current;
+      if (
+        field &&
+        !isReadOnly &&
+        (startInTitle === true || selectAll || isNewPage)
+      ) {
         field.focus({ preventScroll: true });
         field.setSelectionRange(
-          startInTitle === "select-all" ? 0 : field.value.length,
+          selectAll ? 0 : field.value.length,
           field.value.length,
         );
+        if (selectAll) {
+          titleSelectAllConsumed.current = true;
+        }
       }
     },
-    [editor, input, isReadOnly, startInTitle],
+    [editor, input, isReadOnly, startInTitle, titleSelectAllConsumed],
   );
   return (
     <Textarea
