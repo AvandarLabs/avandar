@@ -767,6 +767,7 @@ impl Core {
         let saved = save_operation(&tx, catalog, &validated, waits_for_file)?;
         let event = record_change(&tx, &find_changed_records(&validated.changes))?;
         tx.commit()?;
+        self.send_line.note_free_space();
 
         let change_seq = event.seq;
         self.publish_change(Some(event));
@@ -2314,6 +2315,21 @@ mod tests {
             .expect("limit the size of the store");
     }
 
+    /// Tries to send the next edit on a disk without room to record the attempt.
+    fn claim_on_a_full_disk(core: &mut Core) {
+        core.conn
+            .execute_batch(
+                "CREATE TABLE progress (data BLOB);
+                 CREATE TRIGGER grow AFTER UPDATE ON operations
+                 BEGIN INSERT INTO progress VALUES (zeroblob(100000)); END",
+            )
+            .expect("make every attempt grow the store");
+        limit_disk(core, 0);
+        let result = claim(core, Instant::now());
+        assert!(matches!(result, Err(SyncError::StorageFull)), "{result:?}");
+        assert_eq!(pause(core), Some(PauseReason::NoSpace));
+    }
+
     fn pause(core: &Core) -> Option<PauseReason> {
         core.status().expect("status").pause
     }
@@ -2350,22 +2366,47 @@ mod tests {
     fn undoing_the_edit_that_a_full_disk_kept_from_being_sent_ends_the_pause() {
         let dir = TempDir::new().expect("create tempdir");
         let (mut core, operation_id) = core_with_one_edit(&dir);
-        // Recording an attempt then needs pages that the full disk does not have.
-        core.conn
-            .execute_batch(
-                "CREATE TABLE progress (data BLOB);
-                 CREATE TRIGGER grow AFTER UPDATE ON operations
-                 BEGIN INSERT INTO progress VALUES (zeroblob(100000)); END",
-            )
-            .expect("make every attempt grow the store");
-        limit_disk(&core, 0);
-        let result = claim(&mut core, Instant::now());
-        assert!(matches!(result, Err(SyncError::StorageFull)), "{result:?}");
-        assert_eq!(pause(&core), Some(PauseReason::NoSpace));
+        claim_on_a_full_disk(&mut core);
 
         core.undo(operation_id, &[]).expect("undo");
 
         assert_eq!(pause(&core), None);
+    }
+
+    #[test]
+    fn only_a_save_that_stores_something_ends_the_pause_for_a_full_disk() {
+        let dir = TempDir::new().expect("create tempdir");
+        let (mut core, _) = core_with_one_edit(&dir);
+        let saved = create_items(&core, Uuid::new_v4(), 1);
+        core.submit(saved.clone()).expect("save");
+        claim_on_a_full_disk(&mut core);
+
+        core.submit(saved).expect("repeat the save");
+        assert_eq!(pause(&core), Some(PauseReason::NoSpace));
+
+        limit_disk(&core, 1000);
+        core.submit(create_items(&core, Uuid::new_v4(), 1))
+            .expect("save");
+        assert_eq!(pause(&core), None);
+    }
+
+    #[test]
+    fn an_outdated_app_stays_paused_after_a_full_disk_has_space_again() {
+        let dir = TempDir::new().expect("create tempdir");
+        let (mut core, operation_id) = core_with_one_edit(&dir);
+        let outdated = json!({"operationId": operation_id, "status": "update_required"});
+        let outdated = Ok(outdated.to_string().into_bytes());
+        let attempt = claim(&mut core, Instant::now()).expect("claim");
+        let attempt = attempt.expect("an edit to send");
+        settle(&mut core, attempt, outdated, Instant::now()).expect_err("the app is outdated");
+        retry_now(&mut core);
+        claim_on_a_full_disk(&mut core);
+
+        limit_disk(&core, 1000);
+        let attempt = claim(&mut core, Instant::now()).expect("claim");
+
+        assert!(attempt.is_some(), "the line asks the server again");
+        assert_eq!(pause(&core), Some(PauseReason::UpdateRequired));
     }
 
     #[test]

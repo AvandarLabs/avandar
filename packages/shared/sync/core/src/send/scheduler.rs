@@ -29,7 +29,10 @@ pub struct SendLine {
     wait_until: Option<Instant>,
     /// The part of the wait that the server asked for.
     server_wait_until: Option<Instant>,
-    pause: Option<PauseReason>,
+    /// Whether the server said that it does not accept this version.
+    needs_update: bool,
+    /// Whether the disk had no room when the store last recorded something.
+    is_disk_full: bool,
 }
 
 impl SendLine {
@@ -84,35 +87,29 @@ impl SendLine {
         self.failed_seq = new_seq.copied().or(self.failed_seq);
     }
 
-    /// Plans the next attempt after `error` kept an edit from being settled. Any
-    /// answer but [`SyncError::UpdateRequired`] shows that the server accepts this
-    /// version again.
+    /// Plans the next attempt after `error` kept an edit from being settled. No
+    /// error ends the pause for an outdated app: a proxy can answer instead of the
+    /// server, and the server can fail before it checks the version.
     pub fn postpone(&mut self, seq: i64, error: &SyncError, now: Instant) {
-        let (is_answered, retry_after) = match error {
+        let retry_after = match error {
             // Nothing answered, so there is no server to spare. The next save,
             // signal or interval of the host tries again.
             SyncError::Delivery(DeliveryError::NeverSent {
                 is_answered: false, ..
             }) => return,
-            SyncError::Delivery(DeliveryError::NeverSent { retry_after, .. }) => {
-                (true, *retry_after)
-            }
-            SyncError::Delivery(DeliveryError::Unknown { retry_after, .. }) => {
-                (retry_after.is_some(), *retry_after)
-            }
-            // The server answered, also if the store could not record it.
-            _ => (true, None),
+            SyncError::Delivery(
+                DeliveryError::NeverSent { retry_after, .. }
+                | DeliveryError::Unknown { retry_after, .. },
+            ) => *retry_after,
+            _ => None,
         };
         if self.failed_seq.replace(seq) != Some(seq) {
             self.failures = 0;
         }
         if matches!(error, SyncError::UpdateRequired) {
-            self.pause = Some(PauseReason::UpdateRequired);
+            self.needs_update = true;
             self.wait_until = Some(now + UPDATE_RETRY);
             return;
-        }
-        if is_answered {
-            self.end_pause(PauseReason::UpdateRequired);
         }
         self.failures = self.failures.saturating_add(1);
         let (_, random) = Uuid::new_v4().as_u64_pair();
@@ -121,19 +118,21 @@ impl SendLine {
             Some(now + retry_delay(self.failures, random)).max(self.server_wait_until);
     }
 
-    /// Ends the pause for a full disk, after the store recorded something again.
-    pub fn note_free_space(&mut self) {
-        self.end_pause(PauseReason::NoSpace);
+    /// Ends the pause for an outdated app, after the server accepted or refused an
+    /// edit of this version.
+    pub const fn note_accepted_version(&mut self) {
+        self.needs_update = false;
     }
 
-    fn end_pause(&mut self, reason: PauseReason) {
-        self.pause.take_if(|current| *current == reason);
+    /// Ends the pause for a full disk, after the store recorded something again.
+    pub const fn note_free_space(&mut self) {
+        self.is_disk_full = false;
     }
 
     /// Pauses the line if `error` means that the disk is full.
     pub const fn note_full_disk(&mut self, error: &SyncError) {
         if matches!(error, SyncError::StorageFull) {
-            self.pause = Some(PauseReason::NoSpace);
+            self.is_disk_full = true;
         }
     }
 
@@ -146,8 +145,16 @@ impl SendLine {
         self.wait_until
     }
 
+    /// Returns why nothing is sent. A full disk comes first, because without space
+    /// the line cannot even ask whether the server accepts this version.
     pub const fn pause(&self) -> Option<PauseReason> {
-        self.pause
+        if self.is_disk_full {
+            Some(PauseReason::NoSpace)
+        } else if self.needs_update {
+            Some(PauseReason::UpdateRequired)
+        } else {
+            None
+        }
     }
 
     /// Returns whether sending this edit keeps failing.

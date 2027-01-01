@@ -274,21 +274,20 @@ fn attempt_of_an_outdated_app(now: Instant) -> (Core, SendAttempt, Computer) {
 }
 
 #[test]
-fn the_pause_of_an_outdated_app_lasts_until_the_server_answers_something_else() {
-    let busy = DeliveryError::unknown("busy").with_retry_after(FIVE_MINUTES);
-    let outdated = Some(PauseReason::UpdateRequired);
-    for (reply, expected) in [
-        (Err(DeliveryError::never_sent("offline")), outdated),
-        (Err(DeliveryError::unknown("timeout")), outdated),
-        (Err(rolled_back()), None),
-        (Err(busy), None),
-        (Ok(b"no JSON".to_vec()), None),
+fn a_failure_never_ends_the_pause_of_an_outdated_app() {
+    for reply in [
+        Err(DeliveryError::never_sent("offline")),
+        Err(DeliveryError::unknown("timeout")),
+        Err(DeliveryError::unknown("busy").with_retry_after(FIVE_MINUTES)),
+        Err(rolled_back()),
+        Ok(b"no JSON".to_vec()),
+        Ok(accepted(REACTION_OPERATION)),
     ] {
         let now = Instant::now();
         let label = format!("{reply:?}");
         let (mut core, attempt, _computer) = attempt_of_an_outdated_app(now);
         settle(&mut core, attempt, reply, now).expect_err("the edit is not settled");
-        assert_eq!(pause(&core), expected, "{label}");
+        assert_eq!(pause(&core), Some(PauseReason::UpdateRequired), "{label}");
     }
 }
 

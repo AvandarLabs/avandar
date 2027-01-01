@@ -190,7 +190,11 @@ pub fn settle(
         return Err(error);
     }
     let failure = match outcome {
-        Outcome::Accepted | Outcome::Refused { .. } => None,
+        Outcome::Accepted | Outcome::Refused { .. } => {
+            // Even if the store could not record the reply.
+            core.send_line.note_accepted_version();
+            None
+        }
         Outcome::NothingStored(error) | Outcome::Unknown(error) => Some(error),
     };
     let line = &mut core.send_line;
