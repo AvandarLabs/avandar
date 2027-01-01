@@ -61,7 +61,7 @@ import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { refreshLocatedDataset } from "@/lib/datasetLocations/refreshLocatedDataset/refreshLocatedDataset";
-import { render, TestProviders, waitFor } from "@/test-utils";
+import { act, render, screen, TestProviders, waitFor } from "@/test-utils";
 import { ColumnSummaryBody } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnSummaryBody";
 import { DatasetSummaryView } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/DatasetSummaryView";
 import { useDatasetMetaData } from "@/views/DataManagerApp/DatasetMetaView/useDatasetMetaData";
@@ -180,5 +180,50 @@ describe("a dataset page opened after a refresh that failed", () => {
     await waitFor(() => {
       expect(countReads()).toBe(2);
     });
+  });
+});
+
+describe("a column summary that cannot be read again", () => {
+  const FAILED = /Could not summarize this column/;
+
+  function _renderColumnSummary(): void {
+    render(
+      <TestProviders>
+        <QueryClientProvider client={queryClient}>
+          <ColumnSummaryBody
+            datasetId={LOCATED_ID}
+            columnName="city"
+            dataType="varchar"
+            totalRows={1}
+          />
+        </QueryClientProvider>
+      </TestProviders>,
+    );
+  }
+
+  it("keeps showing the summary it has", async () => {
+    _renderColumnSummary();
+    await screen.findByText("1 distinct");
+    computeColumnSummaryMock.mockRejectedValue(new Error("unavailable"));
+
+    await act(async () => {
+      await queryClient.invalidateQueries();
+      // The query cache tells its views on the next timer tick.
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
+    });
+
+    expect(computeColumnSummaryMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("1 distinct")).toBeInTheDocument();
+    expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
+  });
+
+  it("says it failed when it has none", async () => {
+    computeColumnSummaryMock.mockRejectedValue(new Error("unavailable"));
+
+    _renderColumnSummary();
+
+    expect(await screen.findByText(FAILED)).toBeInTheDocument();
   });
 });

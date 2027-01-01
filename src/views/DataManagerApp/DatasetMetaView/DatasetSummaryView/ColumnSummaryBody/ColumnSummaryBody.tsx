@@ -46,7 +46,7 @@ function useColumnSummary(props: Readonly<Props>) {
  */
 export function ColumnSummaryBody(props: Props): ReactNode {
   const { dataType, totalRows } = props;
-  const [summary, isLoading, query] = useColumnSummary(props);
+  const [summary, isLoading] = useColumnSummary(props);
 
   if (isLoading) {
     return (
@@ -56,7 +56,7 @@ export function ColumnSummaryBody(props: Props): ReactNode {
       </Stack>
     );
   }
-  if (query.isError || !summary) {
+  if (!summary) {
     return (
       <Text size="sm" c="dimmed" fs="italic">
         <Trans>
