@@ -268,6 +268,9 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
       keysA.columnsKey.slice(0, 2),
       keysA.datasetKey,
       [workspaceId, "mapLayerData"],
+      ["mapLayerFeatureList"],
+      ["mapLayerFeatureCount"],
+      ["mapTimeExtent", workspaceId],
       GeocodingAllowanceClient.QueryKeys.get({ workspaceId }),
     ];
     const done = { job: makeJobModel(endProps), isActive: false };
