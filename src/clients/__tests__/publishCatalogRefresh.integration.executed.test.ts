@@ -1,23 +1,30 @@
 /** Published virtual snapshots read the current workspace catalog. */
 import "fake-indexeddb/auto";
 import { createWebLogger } from "@avandar/logger";
+import { Model } from "@avandar/models";
 import { prop, where } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { dehydrate, hydrate } from "@tanstack/react-query";
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
+import { uuid } from "$/lib/uuid";
 import { DataPageParsers } from "$/models/DataPage/DataPageParsers";
+import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
 import { prepareMapSnapshots } from "@/clients/dataPages/DataPageClient/dataPageSnapshotHelpers/dataPageMapSnapshots";
 import { publishDataPage } from "@/clients/dataPages/DataPageClient/publishDataPage";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
-import { createLiveGadgetDataSource } from "@/views/DataPageView/gadgets/data/createLiveGadgetDataSource/createLiveGadgetDataSource";
-import { makeGadgetDataRequestFromBlock } from "@/views/DataPageView/gadgets/data/makeGadgetDataRequestFromBlock";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
+import { cacheOfflineColumns } from "@/clients/datasets/offlineColumnCatalog/offlineColumnCatalog";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
+import { getParquetNeededByDatasetId } from "@/clients/qetl/QueryMediator/relationLoading/getParquetNeededByDatasetId";
+import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
+import { loadColumnReplacements } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
+import { createLiveGadgetDataSource } from "@/views/DataPageView/gadgets/data/createLiveGadgetDataSource/createLiveGadgetDataSource";
+import { makeGadgetDataRequestFromBlock } from "@/views/DataPageView/gadgets/data/makeGadgetDataRequestFromBlock";
 import { readUploadedNotes } from "./dataPageVirtualChartCache.helpers";
 import { virtualChartCacheMocks as mocks } from "./dataPageVirtualChartCache.mocks";
 import {
@@ -26,6 +33,7 @@ import {
   conceptId,
   intermediate,
   primary,
+  principal,
   readNotes,
   secondary,
   resetCurrentSqlFixture,
@@ -37,6 +45,7 @@ import {
   createConceptPublicationFixture,
   createMapPublicationFixture,
 } from "./mapPublication.fixtures";
+import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 
 beforeEach(async () => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
@@ -284,23 +293,132 @@ it("reads fresh workspace datasets while an earlier dataset list fetch is in fli
   });
 });
 
+it("uses the exact cached dataset columns for offline projections when a page catalog disagrees", async () => {
+  const { id: datasetId, workspaceId } = primary.dataset;
+  await cacheOfflineColumns(workspaceId, async () => {
+    return { datasets: [primary.dataset], columns: primary.datasetColumns };
+  });
+  AvaQueryClient.setQueryData(
+    DatasetColumnClient.QueryKeys.getAll(where("dataset_id", "in", [datasetId])),
+    primary.datasetColumns.map((column) => {
+      return column.name === "notes" ? { ...column, name: "note" } : column;
+    }),
+  );
+  mocks.online = false;
 
-it("serves offline distinct values after an ordinary chart and field read", async () => {
-  const source = createLiveGadgetDataSource({ workspaceId: root.dataset.workspaceId });
-  const ids = [primary.dataset.id, secondary.dataset.id];
-  await withWarmNative({ tier: "queryable", run: async () => {
-    const request = makeGadgetDataRequestFromBlock({
-      id: "chart", type: "gadget", kind: "chart",
-      settings: { query: { sql: `SELECT notes FROM "${ids[0]}" UNION ALL SELECT notes FROM "${ids[1]}"` }, columns: { keyedBy: "columnName", vizConfig: { vizType: "table" } } },
-    });
-    expect((await source.load(request, [])).status).toBe("ready");
-    await source.getFields({ datasetIds: ids, mapIds: [], caseTypeIds: [] });
-    AvaQueryClient.removeQueries({ queryKey: DatasetColumnClient.QueryKeys.getAll(where("dataset_id", "in", [ids[0]])), exact: true });
-    mocks.online = false;
-    mocks.datasets.mockClear().mockRejectedValue(new Error("unexpected live dataset read"));
-    mocks.columns.mockClear().mockRejectedValue(new Error("unexpected live column read"));
-    expect(await source.getFieldValues({ targets: [{ datasetId: ids[0]!, columnName: "notes" }], limit: 10 })).toEqual({ values: ["A note"], hasMore: false });
-    expect(mocks.datasets).not.toHaveBeenCalled();
-    expect(mocks.columns).not.toHaveBeenCalled();
-  } });
+  const parquetColumns = await getParquetNeededByDatasetId({
+    datasetColumnSource: "catalog",
+    datasetIds: [datasetId],
+    neededByDatasetId: { [datasetId]: ["note"] },
+  });
+  const replacements = await loadColumnReplacements([datasetId]);
+  expect.soft(parquetColumns[datasetId]).toEqual(["notes"]);
+  expect.soft(replacements.replacementsByDatasetId[datasetId]).toContainEqual({
+    originalName: "notes",
+    alias: "note",
+  });
+});
+
+it("serves converted offline distinct values from cached bindings and page columns", async () => {
+  const { id: datasetId, workspaceId } = primary.dataset;
+  const otherId = secondary.dataset.id;
+  const source = createLiveGadgetDataSource({ workspaceId });
+  const binding = Model.make("DictionaryBinding", {
+    id: uuid<DictionaryBinding.Id>(),
+    workspaceId,
+    datasetId,
+    datasetColumnId: primary.datasetColumns[2]!.id,
+    dictionaryId: undefined,
+    entryId: undefined,
+    codeListId: undefined,
+    mode: "convert",
+    direction: "decode",
+    appliedDictionaryVersion: 1,
+    createdAt: primary.dataset.createdAt,
+    updatedAt: primary.dataset.updatedAt,
+    keepsOriginal: false,
+    valueOverrides: [],
+    pinnedPairs: [
+      {
+        code: "A note",
+        label: "Mapped note",
+        acceptedSpellings: [],
+        isMissing: false,
+      },
+    ],
+    pinnedIsOrdered: false,
+    replacedDataType: "varchar",
+  });
+  mocks.dictionaryBindings.mockImplementation(async (params) => {
+    return params.where.dataset_id.in.includes(datasetId) ? [binding] : [];
+  });
+  await withWarmNative({
+    tier: "queryable",
+    run: async ({ connection }) => {
+      const physicalRows = await mocks.query(`SELECT * FROM "${datasetId}"`, {
+        returnType: "parquet",
+      });
+      await DexieRelationCache.write({
+        identity: {
+          principal,
+          relation: { kind: "dataset", id: datasetId },
+          definition: undefined,
+          sourceVersion: undefined,
+        },
+        columns: "all",
+        payload: physicalRows,
+        staleAt: undefined,
+      });
+      await connection.run(`DROP TABLE "ava_rows_${datasetId}"`);
+      await connection.run(`DROP TABLE "${datasetId}"`);
+      QueryableRelationColumns.forget(datasetId);
+      const request = makeGadgetDataRequestFromBlock({
+        id: "chart",
+        type: "gadget",
+        kind: "chart",
+        settings: {
+          query: {
+            sql: `SELECT notes FROM "${datasetId}" UNION ALL SELECT notes FROM "${otherId}"`,
+          },
+          columns: { keyedBy: "columnName", vizConfig: { vizType: "table" } },
+        },
+      });
+      expect((await source.load(request, [])).status).toBe("ready");
+      await source.getFields({
+        datasetIds: [datasetId, otherId],
+        mapIds: [],
+        caseTypeIds: [],
+      });
+      const bindingKey = DictionaryBindingClient.QueryKeys.getAll({
+        where: { dataset_id: { in: [datasetId] }, mode: { eq: "convert" } },
+      });
+      const valueRequest = {
+        targets: [{ datasetId, columnName: "notes" }],
+        limit: 10,
+      };
+      const converted = { values: ["Mapped note"], hasMore: false };
+      expect(await source.getFieldValues(valueRequest)).toEqual(converted);
+      expect(AvaQueryClient.getQueryData(bindingKey)).toEqual([binding]);
+      AvaQueryClient.removeQueries({
+        queryKey: DatasetColumnClient.QueryKeys.getAll(
+          where("dataset_id", "in", [datasetId]),
+        ),
+        exact: true,
+      });
+      mocks.online = false;
+      mocks.datasets
+        .mockClear()
+        .mockRejectedValue(new Error("unexpected live dataset read"));
+      mocks.columns
+        .mockClear()
+        .mockRejectedValue(new Error("unexpected live column read"));
+      mocks.dictionaryBindings
+        .mockClear()
+        .mockRejectedValue(new Error("unexpected live dictionary binding read"));
+      expect(await source.getFieldValues(valueRequest)).toEqual(converted);
+      expect(mocks.datasets).not.toHaveBeenCalled();
+      expect(mocks.columns).not.toHaveBeenCalled();
+      expect(mocks.dictionaryBindings).not.toHaveBeenCalled();
+    },
+  });
 });

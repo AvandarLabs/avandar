@@ -161,10 +161,17 @@ async function _readColumns(
 ): Promise<DatasetColumn.T[] | undefined> {
   const params = where("dataset_id", "in", datasetIds);
   try {
-    const offlineColumns = getIsOnline() === false ? await getOfflineDatasetColumns(datasetIds) : undefined;
-    if (offlineColumns) { return offlineColumns; }
+    const queryKey = DatasetColumnClient.QueryKeys.getAll(params);
+    if (getIsOnline() === false) {
+      const offlineColumns =
+        AvaQueryClient.getQueryData<DatasetColumn.T[]>(queryKey) ??
+        (await getOfflineDatasetColumns(datasetIds));
+      if (offlineColumns !== undefined) {
+        return offlineColumns;
+      }
+    }
     return await _fetchOrCached({
-      queryKey: DatasetColumnClient.QueryKeys.getAll(params),
+      queryKey,
       fetch: () => {
         return DatasetColumnClient.withCache(AvaQueryClient)
           .withFetchQuery()

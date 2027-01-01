@@ -6,6 +6,7 @@ import { getParquetColumnNamesFromNeeded } from "@/clients/qetl/QueryMediator/ge
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { readFreshDatasetColumns } from "@/lib/dataDictionaries/loadColumnReplacements/readFreshDatasetColumns";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type {
   DatasetColumnSource,
   NeededColumnsByDatasetId,
@@ -34,17 +35,25 @@ export async function getParquetNeededByDatasetId(
   ) {
     return options.neededByDatasetId;
   }
+  const { datasetIds, freshColumnCatalog } = options;
+  const params = where("dataset_id", "in", datasetIds);
   const cached = DatasetColumnClient.withCache(AvaQueryClient);
-  const columns = options.freshColumnCatalog
-    ? await readFreshDatasetColumns({
-        datasetIds: options.datasetIds,
-        freshCatalog: options.freshColumnCatalog,
-      })
-    : (getIsOnline() === false && await getOfflineDatasetColumns(options.datasetIds)) || await (
-        getIsOnline() === false
-          ? cached.withEnsureQueryData()
-          : cached.withFetchQuery()
-      ).getAll(where("dataset_id", "in", options.datasetIds));
+  let columns: DatasetColumn.T[];
+  if (freshColumnCatalog) {
+    columns = await readFreshDatasetColumns({
+      datasetIds,
+      freshCatalog: freshColumnCatalog,
+    });
+  } else if (getIsOnline() === false) {
+    columns =
+      AvaQueryClient.getQueryData<DatasetColumn.T[]>(
+        DatasetColumnClient.QueryKeys.getAll(params),
+      ) ??
+      (await getOfflineDatasetColumns(datasetIds)) ??
+      (await cached.withEnsureQueryData().getAll(params));
+  } else {
+    columns = await cached.withFetchQuery().getAll(params);
+  }
   const columnsByDatasetId = makeBucketRecord(columns, { key: "datasetId" });
   return makeObject(options.datasetIds, {
     valueFn: (datasetId) => {

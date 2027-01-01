@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => {
     online: true,
     datasets: vi.fn(),
     columns: vi.fn(),
+    dictionaryBindings: vi.fn(),
     virtualDatasets: vi.fn(),
     virtualDataset: vi.fn(),
     attributes: vi.fn(),
@@ -208,21 +209,22 @@ vi.mock("@/clients/ontology/IndividualClient", () => {
 vi.mock("@/clients/ontology/ConceptStatusClient", () => {
   return { ConceptStatusClient: { getAll: virtualChartCacheMocks.statuses } };
 });
-vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", async () => {
-  const { NO_DICTIONARY_BINDINGS_CLIENT_MODULE } =
-    await import("@/lib/dataDictionaries/loadColumnReplacements/__tests__/noDictionaryBindingsClient");
-  return {
-    DictionaryBindingClient: {
-      ...NO_DICTIONARY_BINDINGS_CLIENT_MODULE.DictionaryBindingClient,
-      getClientName: () => {
-        return "DictionaryBindingClient";
-      },
-      getAll: async () => {
-        return [];
-      },
-    },
-  };
-});
+vi.mock(
+  "@/clients/dataDictionaries/DictionaryBindingClient",
+  async (importOriginal) => {
+    const { DictionaryBindingClient: client } =
+      await importOriginal<
+        typeof import("@/clients/dataDictionaries/DictionaryBindingClient")
+      >();
+    const { withQueryHooks } = await import("@avandar/query-hooks");
+    return {
+      DictionaryBindingClient: withQueryHooks(
+        { ...client, getAll: virtualChartCacheMocks.dictionaryBindings },
+        { queryFns: ["getAll"] },
+      ),
+    };
+  },
+);
 vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", () => {
   return {
     AvaMapClient: {
@@ -367,6 +369,7 @@ export function resetVirtualChartCacheMocks(
   _resetDatasetAndVirtualMocks(options);
   _resetPublishTransitionMocks(options.claim);
   const chartMocks = virtualChartCacheMocks;
+  chartMocks.dictionaryBindings.mockResolvedValue([]);
   chartMocks.attributes.mockResolvedValue(
     concept.conceptAttributes.map((attribute) => {
       return { ...attribute, isIdentifier: attribute.name === "lat" };
