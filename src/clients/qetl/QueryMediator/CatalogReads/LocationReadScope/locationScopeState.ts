@@ -299,7 +299,7 @@ export function revokeDatasetScope(
   const obsoleteDatasetEpoch = getDatasetEpoch(datasetId);
   const nextEpoch = obsoleteDatasetEpoch + 1;
   setDatasetEpoch({ datasetId, epoch: nextEpoch });
-  outdatePendingRequestsOnRevocation();
+  outdatePendingRequestsOnRevocation([datasetId]);
   cancelResetAndRemoveLocationQueries({
     queryClient: deps.queryClient,
     datasetId,
@@ -331,8 +331,8 @@ export function revokeWorkspaceScope(
   const obsoleteGeneration = scopeState.sessionGeneration;
   const nextWorkspaceEpoch = advanceWorkspaceEpoch(workspaceId);
   scopeState.workspaceAuthRevocationEpoch += 1;
-  outdatePendingRequestsOnRevocation();
   const workspaceDatasetIds = getWorkspaceDatasetIds(workspaceId);
+  outdatePendingRequestsOnRevocation(workspaceDatasetIds);
   const getObsoleteDatasetEpoch =
     _snapshotAndAdvanceWorkspaceDatasetEpochs(workspaceDatasetIds);
   const workspaceDatasetIdSet = new Set<string>(workspaceDatasetIds);

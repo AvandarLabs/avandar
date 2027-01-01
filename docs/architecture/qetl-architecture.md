@@ -533,9 +533,12 @@ never in the persisted IndexedDB query cache:
   it sends a request, so a 401 is normally final at once. A refusal is not
   final when it answers a request sent before the same session's token was
   refreshed (401 only), or a shared dataset, workspace, or column request sent
-  before access was revoked (`outdatedRefusals.ts`). The reader then asks once
-  more, and that answer counts. A reader whose own access changed while it
-  waited neither asks again nor revokes anything.
+  before access was revoked (`outdatedRefusals.ts`). Ending the session outdates
+  every such request, and ending access to a dataset outdates only those that
+  name it, so separate refusals of several datasets each end access at once.
+  After an outdated refusal the reader asks once more, and a second refusal is
+  always final. A reader whose own access changed while it waited neither asks
+  again nor revokes anything.
 - **Safe errors.** `SANITIZE_RAW_QUERY_ERRORS` redacts DuckDB logs and replaces
   caught errors with a generic message during lookup CSV import, optional
   stored-header reads, and distinct-address collection.

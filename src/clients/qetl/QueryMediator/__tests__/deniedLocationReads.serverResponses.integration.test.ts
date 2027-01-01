@@ -24,6 +24,7 @@ import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/Loc
 import { readNullableDatasetById } from "@/clients/qetl/QueryMediator/CatalogReads/readNullableDatasetById";
 import { OTHER_DATASET_ID } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/__tests__/collectAddressChains.fixtures";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 const { fetchMock } = vi.hoisted(() => {
   return { fetchMock: vi.fn<typeof fetch>() };
@@ -49,11 +50,18 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
 
 const PAST_FRESHNESS_MS = 7 * 60 * 1000;
 const LONGER_THAN_ALL_RETRIES_MS = 60 * 1000;
+const ANSWER_STEP_MS = 10;
 const FORBIDDEN = { status: 403, body: { message: "Forbidden" } };
 const EXPIRED_TOKEN = {
   status: 401,
   body: { code: "PGRST301", message: "JWT expired" },
 };
+const OVERLAPPING_DATASET_IDS = [
+  LOCATED_DATASET_ID,
+  OTHER_DATASET_ID,
+  "88888888-8888-4888-8888-888888888881",
+  "88888888-8888-4888-8888-888888888882",
+] as Dataset.Id[];
 
 function _makeResponse(
   options: Readonly<{ status: number; body: unknown }>,
@@ -71,14 +79,18 @@ async function _settleWithRetries(read: Promise<unknown>): Promise<unknown> {
   return await outcome;
 }
 
-function _readColumns(): Promise<unknown> {
-  return CatalogReads.readDatasetColumns([LOCATED_DATASET_ID]);
+function _readColumns(
+  datasetId: Dataset.Id = LOCATED_DATASET_ID,
+): Promise<unknown> {
+  return CatalogReads.readDatasetColumns([datasetId]);
 }
 
 /** Opens the settings of a dataset whose own row must be read first. */
-function _readSettings(): Promise<unknown> {
+function _readSettings(
+  datasetId: Dataset.Id = LOCATED_DATASET_ID,
+): Promise<unknown> {
   return AvaQueryClient.fetchQuery(
-    CatalogReads.getGeocodingBindingQuery(LOCATED_DATASET_ID),
+    CatalogReads.getGeocodingBindingQuery(datasetId),
   );
 }
 
@@ -215,6 +227,39 @@ describe("catalog requests refused by the server", () => {
       expect(await columns).toEqual([]);
       expect(await settings).toBeUndefined();
       expect(LocationReadScope.isCurrent(newerTicket)).toBe(true);
+    },
+  );
+
+  it.each([
+    ["column", _readColumns],
+    ["dataset", _readSettings],
+  ] as const)(
+    "ends access to every dataset when their overlapping %s requests are each refused once",
+    async (_label, read) => {
+      const tickets = OVERLAPPING_DATASET_IDS.map((datasetId) => {
+        return captureCatalogTestTicket(datasetId);
+      });
+      // Each request waits longer than the one before it, so every refusal
+      // arrives on its own while the later requests are still pending.
+      fetchMock.mockImplementation(async () => {
+        await new Promise((resolve) => {
+          setTimeout(resolve, ANSWER_STEP_MS * fetchMock.mock.calls.length);
+        });
+        return _makeResponse(FORBIDDEN);
+      });
+
+      await _settleWithRetries(
+        Promise.allSettled(
+          OVERLAPPING_DATASET_IDS.map((datasetId) => {
+            return read(datasetId);
+          }),
+        ),
+      );
+
+      expect({
+        requests: fetchMock.mock.calls.length,
+        current: tickets.filter(LocationReadScope.isCurrent),
+      }).toEqual({ requests: OVERLAPPING_DATASET_IDS.length, current: [] });
     },
   );
 

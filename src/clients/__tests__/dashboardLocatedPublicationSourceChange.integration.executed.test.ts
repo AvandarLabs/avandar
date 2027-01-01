@@ -33,9 +33,19 @@ import { LocationSnapshotObsoleteError } from "@/clients/qetl/QueryMediator/loca
 import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 /** Longer than saving the published query's rows takes. */
 const SETTLE_MS = 50;
+
+/** How much longer each refused request takes than the one before it. */
+const ANSWER_STEP_MS = 5;
+
+/** Datasets that no published chart reads. */
+const UNPUBLISHED_IDS = [
+  "22222222-2222-4222-8222-222222222241",
+  "22222222-2222-4222-8222-222222222242",
+] as Dataset.Id[];
 
 const EDITED_MATCH = makeFoundLocationForTest({
   id: FOUND_LOCATION_ID,
@@ -61,6 +71,12 @@ afterAll(async () => {
   AvaQueryClient.clear();
   await AvaDexie.DB.delete();
 });
+
+function _wait(durationMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, durationMs);
+  });
+}
 
 /** Counts writes of the middle query's rows to the storage tier. */
 function _spyOnMiddleWrites() {
@@ -91,6 +107,22 @@ function _changeAfterOuterSql(change: () => Promise<void>): void {
   };
 }
 
+/**
+ * Runs `change` once the located rows are read, saved, and waiting. The sibling
+ * has no locations and is copied whole, so its copy can arrive last.
+ */
+function _changeAfterLocatedRows(change: () => Promise<void>): void {
+  const writes = _spyOnMiddleWrites();
+  mocks.downloadDataset.mockImplementation(async () => {
+    await vi.waitFor(() => {
+      expect(writes.count()).toBe(1);
+    });
+    await _wait(SETTLE_MS);
+    await change();
+    return new Blob(["sibling"]);
+  });
+}
+
 /** Moves one match by hand, leaving every other location answer current. */
 async function _editFoundLocation(): Promise<void> {
   mocks.foundLocations.mockResolvedValue([EDITED_MATCH]);
@@ -109,6 +141,35 @@ async function _refuseSourceColumns(status: 401 | 403): Promise<void> {
     OUTER_ID,
   ]);
   expect(columns).toBeUndefined();
+}
+
+/**
+ * Has the server refuse a separate column request for each dataset, one after
+ * the other, while the later requests are still pending.
+ */
+async function _refuseColumnsInTurn(
+  datasetIds: readonly Dataset.Id[],
+): Promise<void> {
+  let requestCount = 0;
+  mocks.columns.mockImplementation(async () => {
+    requestCount += 1;
+    await _wait(ANSWER_STEP_MS * requestCount);
+    throw Object.assign(new Error("refused"), { status: 403 });
+  });
+  // Kept columns would answer without asking the server.
+  await getScopeDependencies().queryClient.invalidateQueries({
+    queryKey: ["DatasetColumnClient"],
+  });
+  const columns = await Promise.all(
+    datasetIds.map((datasetId) => {
+      return CatalogReads.readDatasetColumns([datasetId]);
+    }),
+  );
+  expect(columns).toEqual(
+    datasetIds.map(() => {
+      return undefined;
+    }),
+  );
 }
 
 /** The bytes the storage tier holds for the middle query. */
@@ -212,24 +273,31 @@ it.each([401, 403] as const)(
   },
 );
 
-it.each([401, 403] as const)(
-  "uploads nothing when the server answers %s after every located row was read",
-  async (status) => {
+it.each([
+  [
+    "401 after every located row was read",
+    () => {
+      return _refuseSourceColumns(401);
+    },
+  ],
+  [
+    "403 after every located row was read",
+    () => {
+      return _refuseSourceColumns(403);
+    },
+  ],
+  [
+    "403 for two other datasets and then for the nested source",
+    () => {
+      return _refuseColumnsInTurn([...UNPUBLISHED_IDS, LOCATED_DATASET_ID]);
+    },
+  ],
+] as const)(
+  "uploads nothing when the server answers %s",
+  async (_label, refuse) => {
     await _withNativeDuckDb(async () => {
-      const writes = _spyOnMiddleWrites();
-      const refuse = vi.fn(_refuseSourceColumns);
-      // The sibling has no locations and is copied whole, so its copy can
-      // arrive last, once the located rows are read, saved, and waiting.
-      mocks.downloadDataset.mockImplementation(async () => {
-        await vi.waitFor(() => {
-          expect(writes.count()).toBe(1);
-        });
-        await new Promise((resolve) => {
-          setTimeout(resolve, SETTLE_MS);
-        });
-        await refuse(status);
-        return new Blob(["sibling"]);
-      });
+      const change = vi.fn(refuse);
+      _changeAfterLocatedRows(change);
 
       await expect(
         _publish({
@@ -240,8 +308,7 @@ it.each([401, 403] as const)(
         }),
       ).rejects.toMatchObject({ name: "LocationReadScopeError" });
 
-      expect(refuse).toHaveBeenCalledTimes(1);
-
+      expect(change).toHaveBeenCalledTimes(1);
       expect(mocks.uploadDataset).not.toHaveBeenCalled();
       expect(mocks.uploadMap).not.toHaveBeenCalled();
       expect(mocks.commit).not.toHaveBeenCalled();

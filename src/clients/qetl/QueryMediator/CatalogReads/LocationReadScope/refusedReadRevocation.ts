@@ -93,9 +93,7 @@ async function _attemptRead<Data>(
     if (isOutdated && canAskAgain && isScopeCurrent()) {
       return await _attemptRead({ ...options, canAskAgain: false });
     }
-    if (!isOutdated) {
-      _revokeAfterRefusal({ ...options, error });
-    }
+    _revokeAfterRefusal({ ...options, error });
     throw error;
   }
 }
@@ -105,11 +103,10 @@ async function _attemptRead<Data>(
  * whole session on HTTP 401, or every dataset it named on HTTP 403, since the
  * refusal does not say which of them it was for. The failure is rethrown.
  *
- * A refusal is final only when it answers a request sent with the access and
- * the token held now. The Supabase client refreshes an expired token before it
- * sends a request, so a 401 is normally final at once. When access was granted
- * again or the token was refreshed while the request was pending, the read
- * runs once more and that answer counts.
+ * The Supabase client refreshes an expired token before it sends a request, so
+ * a refusal is normally final at once. When it answers a request sent before
+ * access was granted again or before the token was refreshed, the read runs
+ * once more, and a second refusal is final whatever changed meanwhile.
  *
  * Used by the settings and found-location readers of `CatalogReads`, by
  * `readDatasetColumnsWithFallback` and `readNullableDatasetById`, by

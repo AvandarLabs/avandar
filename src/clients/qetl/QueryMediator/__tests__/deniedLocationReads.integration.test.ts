@@ -536,6 +536,34 @@ describe("location readers answered 401 after the session's token refreshed", ()
   );
 
   it.each(READERS)(
+    "ends the session once when the token refreshes again before the $refused request of $label is refused twice",
+    async ({ read, refused }) => {
+      const requestMock = _getRequestMock(refused);
+      const answers = [createDeferred<never>(), createDeferred<never>()];
+      requestMock.mockRejectedValue(_makeHttpError(401));
+      answers.forEach(({ promise }) => {
+        requestMock.mockReturnValueOnce(promise);
+      });
+      const generation = LocationReadScope.getSessionGeneration();
+      const outcome = _settle(read());
+
+      for (const [index, answer] of answers.entries()) {
+        await vi.waitFor(() => {
+          expect(requestMock).toHaveBeenCalledTimes(index + 1);
+        });
+        _refreshToken();
+        answer.reject(_makeHttpError(401));
+      }
+      await outcome;
+
+      expect({
+        requests: requestMock.mock.calls.length,
+        sessionsEnded: LocationReadScope.getSessionGeneration() - generation,
+      }).toEqual({ requests: 2, sessionsEnded: 1 });
+    },
+  );
+
+  it.each(READERS)(
     "ends access to the dataset when the $refused request of $label is answered 403 instead",
     async ({ read, refused }) => {
       const requestMock = _getRequestMock(refused);

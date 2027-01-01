@@ -96,8 +96,15 @@ vi.mock("@/clients/WorkspaceClient", () => {
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return { DatasetClient: _cached({ getAll: mocks.datasets }) };
 });
-vi.mock("@/clients/datasets/DatasetColumnClient", () => {
-  return { DatasetColumnClient: _cached({ getAll: mocks.columns }) };
+vi.mock("@/clients/datasets/DatasetColumnClient", async () => {
+  const { buildCachedClientMock } =
+    await import("@/clients/qetl/QueryMediator/__tests__/buildCachedClientMock");
+  return {
+    DatasetColumnClient: buildCachedClientMock({
+      clientName: "DatasetColumnClient",
+      methods: { getAll: mocks.columns },
+    }),
+  };
 });
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
   return {
