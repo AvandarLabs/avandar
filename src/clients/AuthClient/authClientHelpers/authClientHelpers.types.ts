@@ -23,6 +23,8 @@ export type AuthClientState = {
   /** Tail of the serialized web SDK mutation queue. */
   webMutationQueue?: Promise<void>;
   winningWebTarget?: WinningWebTarget;
+  /** Settles when the browser user's latest reauthentication is decided. */
+  webReauthentication?: PromiseWithResolvers<void>;
   /**
    * Whether a superseded web sign-in may have left its session in the SDK, so
    * reads must reconcile or clear it first.

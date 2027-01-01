@@ -65,6 +65,16 @@ async function _startFailedBWithUnavailableReprobe(mock: StatefulGoTrueMock) {
   return { signInA, attemptA };
 }
 
+async function _signInCurrentUser(mock: StatefulGoTrueMock) {
+  const data = makeWebSession("user-a");
+  const credentials = { email: "user-a@example.com", password: "initial" };
+  const initial = mock.queueDeferredSignIn();
+  const attempt = AuthClient.signIn(credentials);
+  initial.finishWith(data);
+  await attempt;
+  return { credentials, data };
+}
+
 describe("AuthClient web session read fencing", () => {
   const published: Array<{
     event: AuthChangeEvent;
@@ -302,6 +312,61 @@ describe("AuthClient web session read fencing", () => {
       signInB.finishWith(dataB);
       await attemptB.catch(() => {});
     }
+  });
+
+  it("rechecks a guard read overtaken by a complete reauthentication", async () => {
+    const mock = _getGoTrue();
+    const { credentials, data } = await _signInCurrentUser(mock);
+
+    const gate = mock.pauseNextGetSession();
+    const pending = AuthClient.getCurrentSession();
+    await vi.waitFor(() => {
+      expect(mock.auth.getSession).toHaveBeenCalledTimes(1);
+    });
+    const next = mock.queueDeferredSignIn();
+    const attempt = AuthClient.signIn(credentials);
+    next.finishWith({
+      user: data.user,
+      session: { ...data.session, access_token: "renewed" },
+    });
+    await attempt;
+    gate.resolve();
+    expect((await pending)?.access_token).toBe("renewed");
+  });
+
+  it("waits for the browser session check after failed reauthentication", async () => {
+    const mock = _getGoTrue();
+    const { credentials } = await _signInCurrentUser(mock);
+
+    const next = mock.queueDeferredSignIn();
+    const attempt = AuthClient.signIn(credentials);
+    const duringSignIn = AuthClient.getCurrentSession();
+    const reprobe = mock.pauseNextGetSession();
+    next.failWith(new Error("sign-in failed"));
+    await expect(attempt).rejects.toThrow("sign-in failed");
+    const duringRecovery = AuthClient.getCurrentSession();
+    expect(await AuthClient.readSessionForAuth()).toEqual({
+      kind: "unavailable",
+    });
+    reprobe.resolve();
+    expect((await duringSignIn)?.user.id).toBe("user-a");
+    expect((await duringRecovery)?.user.id).toBe("user-a");
+  });
+
+  it("releases waiting reads on sign-out before a slow reauthentication returns", async () => {
+    const mock = _getGoTrue();
+    const { credentials, data } = await _signInCurrentUser(mock);
+
+    const next = mock.queueDeferredSignIn();
+    const attempt = AuthClient.signIn(credentials);
+    const pending = AuthClient.getCurrentSession();
+    await AuthClient.signOut();
+    expect(await pending).toBeUndefined();
+    next.finishWith(data);
+    await expect(attempt).rejects.toThrow(/superseded/i);
+    expect(await AuthClient.getCurrentSession()).toBeUndefined();
+    expect(published.at(-1)?.event).toBe("SIGNED_OUT");
+    expect(JobSession.getSnapshot().state).toBe("signedOut");
   });
 
   it("refuses unconfirmed reads while superseded A is still pending after failed B unavailable reprobe", async () => {

@@ -1,0 +1,202 @@
+/**
+ * Exercises the password form and auth guards with the browser auth SDK.
+ * Only the HTTP responses are simulated, so saving emits the real USER_UPDATED
+ * event and useAuth invalidates the router during the follow-up sign-in.
+ */
+import { createClient } from "@supabase/supabase-js";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { useAuth } from "@/hooks/auth/useAuth";
+import { Route as AuthRoute } from "@/routes/_auth/route";
+import { Route as SignInRoute } from "@/routes/signin";
+import { Route as UpdatePasswordRoute } from "@/routes/update-password";
+import { act, cleanup, fireEvent, render, screen } from "@/test-utils";
+import { Logger } from "@/utils/Logger";
+import type { AvaRouterRootContext } from "@/config/AvaRouter";
+
+const authFetch = vi.hoisted(() => {
+  return vi.fn<typeof fetch>();
+});
+
+vi.mock("$/db/supabase/AvaSupabase", () => {
+  const client = createClient("https://api.example.test", "test-key", {
+    global: { fetch: authFetch },
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  return {
+    AvaSupabase: {
+      db: () => {
+        return client;
+      },
+    },
+  };
+});
+
+const USER = {
+  id: "user-a",
+  email: "person@example.test",
+  aud: "authenticated",
+  app_metadata: {},
+  user_metadata: {},
+  created_at: "",
+};
+
+function _sessionResponse(): Response {
+  return Response.json({
+    access_token: crypto.randomUUID(),
+    refresh_token: crypto.randomUUID(),
+    expires_in: 3600,
+    token_type: "bearer",
+    user: USER,
+  });
+}
+
+function _mountRoutes() {
+  const root = createRootRouteWithContext<AvaRouterRootContext>()({
+    component: Outlet,
+  });
+  const getParentRoute = () => {
+    return root;
+  };
+  // Wire the file routes into a memory router without the rest of the app.
+  Object.assign(SignInRoute.options, { path: "/signin", getParentRoute });
+  Object.assign(UpdatePasswordRoute.options, {
+    path: "/update-password",
+    getParentRoute,
+  });
+  Object.assign(AuthRoute.options, { id: "_auth", getParentRoute });
+  const home = createRoute({
+    getParentRoute: () => {
+      return AuthRoute;
+    },
+    path: "/",
+    component: () => {
+      return <div>Home</div>;
+    },
+  });
+  const queryClient = new QueryClient();
+  const history = createMemoryHistory({ initialEntries: ["/update-password"] });
+  const visited: string[] = [];
+  history.subscribe(({ location }) => {
+    visited.push(location.pathname);
+  });
+  const router = createRouter({
+    history,
+    routeTree: root.addChildren([
+      SignInRoute,
+      UpdatePasswordRoute,
+      AuthRoute.addChildren([home]),
+    ]),
+    context: { user: undefined, queryClient },
+  });
+  function App() {
+    const { user } = useAuth(router);
+    return <RouterProvider router={router} context={{ user }} />;
+  }
+  render(
+    <QueryClientProvider client={queryClient}>
+      <App />
+    </QueryClientProvider>,
+  );
+  return visited;
+}
+
+describe("password update navigation", () => {
+  beforeEach(() => {
+    vi.stubEnv("VITE_TURNSTILE_SITE_KEY", "");
+    authFetch.mockImplementation(async (input) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith("/logout")) {
+        return new Response(null, { status: 204 });
+      }
+      if (url.pathname.endsWith("/user")) {
+        return Response.json(USER);
+      }
+      if (url.searchParams.get("grant_type") === "password") {
+        return _sessionResponse();
+      }
+      throw new Error("Unexpected auth request");
+    });
+  });
+
+  afterEach(async () => {
+    cleanup();
+    await AuthClient.signOut();
+    JobSession.__resetForTests();
+    AuthClient.resetManualSignOut();
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    authFetch.mockReset();
+  });
+
+  it.each(["succeeds", "fails"])(
+    "keeps the form until home without visiting sign-in when reauthentication %s",
+    async (outcome) => {
+      await AuthClient.signIn({ email: USER.email, password: "initial" });
+      const visited = _mountRoutes();
+      const submit = await screen.findByRole("button", {
+        name: "Update password",
+      });
+      const started = Promise.withResolvers<void>();
+      const response = Promise.withResolvers<Response>();
+      vi.spyOn(Logger, "warn").mockImplementation(() => {});
+      authFetch
+        .mockResolvedValueOnce(Response.json(USER))
+        .mockImplementationOnce(() => {
+          started.resolve();
+          return response.promise;
+        });
+      fireEvent.change(screen.getByLabelText(/^Password/), {
+        target: { value: "updated" },
+      });
+      fireEvent.change(screen.getByLabelText(/^Confirm Password/), {
+        target: { value: "updated" },
+      });
+
+      await act(async () => {
+        fireEvent.click(submit);
+        await started.promise;
+      });
+      expect(JobSession.isTransitioning()).toBe(true);
+      expect(JobSession.getSnapshot().scope).toBeUndefined();
+      expect.soft(visited).not.toContain("/signin");
+      expect.soft(submit).toBeInTheDocument();
+
+      response.resolve(
+        outcome === "succeeds"
+          ? _sessionResponse()
+          : Response.json({ msg: "Sign-in failed" }, { status: 400 }),
+      );
+      expect(await screen.findByText("Home")).toBeInTheDocument();
+      expect(visited).not.toContain("/signin");
+      expect((await AuthClient.getCurrentSession())?.user.id).toBe(USER.id);
+    },
+  );
+
+  it("redirects signed-out visitors and returns to sign-in on sign-out", async () => {
+    _mountRoutes();
+    const submit = await screen.findByRole("button", { name: "Sign in" });
+    fireEvent.change(screen.getByLabelText(/^Email/), {
+      target: { value: USER.email },
+    });
+    fireEvent.change(screen.getByLabelText(/^Password/), {
+      target: { value: "initial" },
+    });
+    fireEvent.click(submit);
+    expect(await screen.findByText("Home")).toBeInTheDocument();
+    await act(async () => {
+      await AuthClient.signOut();
+    });
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeVisible();
+  });
+});
