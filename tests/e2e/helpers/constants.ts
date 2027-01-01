@@ -375,3 +375,23 @@ export const EXPECTED_CSV_COLUMN_NAMES = [
   "date",
   "daily_new_cases",
 ] as const;
+
+/**
+ * Invented addresses for finding locations: a repeated address, a row with no
+ * street, a row with no city, and a row with neither. See
+ * `find-locations.spec.ts` for what each row is looked up as.
+ */
+export const FIND_LOCATIONS_CSV_PATH = path.join(
+  GIS_DATA_DIR,
+  "find-locations-addresses.csv",
+);
+
+/** Parsed row count of {@link FIND_LOCATIONS_CSV_PATH}. */
+export const FIND_LOCATIONS_ROW_COUNT = 8;
+
+/**
+ * Set to `1` to say that this run owns the local stack's job queue: no other
+ * job server or worker is connected to it until the run ends.
+ */
+export const FIND_LOCATIONS_EXCLUSIVE_QUEUE_ENV =
+  "AVA_E2E_EXCLUSIVE_JOB_QUEUE";
