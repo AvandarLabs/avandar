@@ -59,6 +59,34 @@ test("apply: two different edits of one record both survive", async () => {
   });
 });
 
+test("apply: two people who save one record at once both succeed within five attempts", async (t) => {
+  const { id } = await seedApplyCase();
+  const assignee = ids.get(userId(roles.editor));
+  const makeEdit = (from, data) => ({
+    contract: 1,
+    workspaceId,
+    operationId: randomUUID(),
+    changes: [{ table: "individuals", key: id, kind: "update", from, data }],
+  });
+  const answers = await Promise.all([
+    RestClient.applyUntilSettled(
+      "owner",
+      makeEdit({ name: "Apply record" }, { name: "Renamed" }),
+    ),
+    RestClient.applyUntilSettled(
+      "editor",
+      makeEdit({ assigned_to: null }, { assigned_to: assignee }),
+    ),
+  ]);
+  answers.forEach(({ body }) => assert.equal(body.status, "accepted"));
+  t.diagnostic(
+    `attempts per person: ${answers.map(({ attempts }) => attempts)}`,
+  );
+  const [row] =
+    await db`select name, assigned_to from public.individuals where id=${id}`;
+  assert.deepEqual({ ...row }, { name: "Renamed", assigned_to: assignee });
+});
+
 test("apply: unrelated edits succeed during and after expired-version cleanup", async () => {
   const [held, waiting, late] = await Promise.all([
     seedApplyCase(),
