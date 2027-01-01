@@ -48,6 +48,17 @@ function _getQueryColumnNames(layer: MapLayer.T | undefined): string[] {
   );
 }
 
+/** `layer` drawing one point per group of rows. */
+function _withGroupedRows(layer: MapLayer.T): MapLayer.T {
+  return {
+    ...layer,
+    source: {
+      ...layer.source,
+      aggregations: { [layer.source.queryColumns[0]!.id]: "max" },
+    },
+  };
+}
+
 describe("withLocatedDatasetDefaults", () => {
   it("turns spreading on for a located dataset's point layer that never chose", () => {
     const config = _drawLocated(createQueryableLayer());
@@ -150,17 +161,17 @@ describe("withLocatedDatasetDefaults", () => {
 
   it("does not add location_match to a layer that groups its rows", () => {
     const base = createQueryableLayer();
-    const config = _drawLocated({
-      ...base,
-      source: {
-        ...base.source,
-        aggregations: { [base.source.queryColumns[0]!.id]: "max" },
-      },
-    });
+    const config = _drawLocated(_withGroupedRows(base));
 
     expect(config.layers[0]?.source.queryColumns).toEqual(
       base.source.queryColumns,
     );
+  });
+
+  it("turns spreading on for a layer that groups its rows", () => {
+    const config = _drawLocated(_withGroupedRows(createQueryableLayer()));
+
+    expect(config.layers[0]?.spreadsStackedPoints).toBe(true);
   });
 
   it("leaves an aggregate-only layer of a located dataset unchanged", () => {

@@ -31,6 +31,7 @@ import {
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
+import type { User } from "$/models/User/User";
 import type { CatalogReadsTestHarness } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 
 let harness: CatalogReadsTestHarness;
@@ -102,6 +103,37 @@ describe("useLocatedDatasets retired access", () => {
     act(retire);
 
     expect(result.current.size).toBe(0);
+  });
+
+  it("drops a dataset at once when another user signs in, until their own read verifies it", async () => {
+    const source = createLocatedSource();
+    const { layer, matchColumnId } = source;
+    saveLocationSettings({ harness, sources: [source] });
+    const { result } = renderLocatedDatasets({ harness, layers: [layer] });
+    await waitFor(() => {
+      expect(result.current.size).toBe(1);
+    });
+    const nextRead = createDeferred<DatasetGeocodingBinding.T>();
+    harness.getBindingMock.mockReturnValue(nextRead.promise);
+    const nextUserId = uuid<User.Id>();
+    harness.assertMembershipMock.mockResolvedValue(nextUserId);
+
+    act(() => {
+      LocationReadScope.onAuthChange("SIGNED_IN", nextUserId, {
+        sessionId: "other-session",
+      });
+    });
+
+    expect(result.current.size).toBe(0);
+    await waitFor(() => {
+      expect(harness.getBindingMock).toHaveBeenCalledTimes(2);
+    });
+    await flushReads();
+    expect(result.current.size).toBe(0);
+    nextRead.resolve(makeSettings(source));
+    await waitFor(() => {
+      expect(result.current.get(getSourceId(layer))).toBe(matchColumnId);
+    });
   });
 
   it("drops a dataset when a later read is denied", async () => {
