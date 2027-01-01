@@ -25,13 +25,14 @@
 .actions { position: relative; z-index: 1; text-align: end; }
 .titleCell { overflow: hidden; }
 .title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mantine-color-neutral-9); font-size: 15px; font-weight: 600; text-decoration: none; }
-.title::after { content: ""; position: absolute; inset: 0; }
+/* The positioned title text and date link paint above the stretched link. */
+.title::before { content: ""; position: absolute; inset: 0; }
 .title[data-untitled="true"] { color: var(--mantine-color-neutral-7); }
-.titleText { position: relative; z-index: 1; }
+.titleText { position: relative; }
 .facts, .mobileFacts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mantine-color-neutral-7); font-size: 13px; }
 .detail { color: var(--mantine-color-neutral-8); font-size: 14px; }
 .dateCell { position: relative; }
-.dateLink { position: absolute; z-index: 1; inset: 0; }
+.dateLink { position: absolute; inset: 0; }
 .mobileSort, .mobileFacts, .headLabel { display: none; }
 @media (max-width: 48em) {
   .mobileSort { display: flex; align-items: end; gap: var(--mantine-spacing-xs); }
