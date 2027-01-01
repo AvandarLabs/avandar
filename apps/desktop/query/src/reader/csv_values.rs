@@ -19,6 +19,9 @@ const WIDE_NUMBER: &str = "DECIMAL(38, 15)";
 /// The numbers that a cast to [`WIDE_NUMBER`] can round.
 const ROUNDED_TEXT: &str = "[.][0-9]{15,}[1-9]|[eE]-";
 
+/// The engine's name for the type of moments with a zone.
+const ZONED_MOMENT: &str = "TIMESTAMP WITH TIME ZONE";
+
 /// The texts that a cast to `TIME` reads to their end.
 const TIME_TEXT: &str = r"\s*[0-9]+:[0-9]{1,2}(:([0-9]{1,2}([.][0-9]*)?)?)?\s*";
 
@@ -118,11 +121,13 @@ struct Conversion {
 impl Conversion {
     /// `text` names a column of texts.
     fn new(text: &str, column: &Column, dialect: &CsvDialect) -> Self {
-        let mut data_type = column.data_type.to_uppercase();
-        if data_type == "FLOAT" {
+        let data_type = match column.data_type.to_uppercase().as_str() {
             // It keeps only about seven digits of a number.
-            data_type = "DOUBLE".into();
-        }
+            "FLOAT" => "DOUBLE".into(),
+            // The engine does not know this name.
+            "TIMESTAMP_TZ" => ZONED_MOMENT.into(),
+            data_type => data_type.to_owned(),
+        };
         let cast = |data_type: &str| format!("TRY_CAST({text} AS {data_type})");
         let value = cast(&data_type);
         let (date_format, moment_format) = (&dialect.date_format, &dialect.timestamp_format);
@@ -160,15 +165,15 @@ impl Conversion {
                 // The session is in UTC, so a text with another offset names
                 // another moment.
                 let has_year = has_whole_year(&value, &year_of_cast(text));
-                let zoned = cast("TIMESTAMP WITH TIME ZONE");
+                let zoned = cast(ZONED_MOMENT);
                 let is_same = format!("{value} = {zoned} AND {has_year}");
                 (value, is_same)
             }
-            ("TIMESTAMP_TZ" | "TIMESTAMP WITH TIME ZONE", _, None) => {
+            (ZONED_MOMENT, _, None) => {
                 let has_year = has_whole_year(&value, &year_of_cast(text));
                 (value, has_year)
             }
-            ("TIMESTAMP_TZ" | "TIMESTAMP WITH TIME ZONE", _, Some(format)) => {
+            (ZONED_MOMENT, _, Some(format)) => {
                 // The engine detects a format only for moments without a zone,
                 // so it can be the one of another column.
                 let moment = moment(text, format);

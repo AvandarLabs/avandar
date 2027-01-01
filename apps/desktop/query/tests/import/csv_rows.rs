@@ -320,6 +320,32 @@ fn a_float_column_keeps_every_digit() {
     );
 }
 
+/// The app also has this name for the type, and the engine does not know it.
+#[test]
+fn a_timestamp_tz_column_has_moments_with_a_zone() {
+    for (format, text) in [
+        (None, "2026-07-25T10:00:00+02"),
+        (Some("%d/%m/%Y %H:%M %z"), "25/07/2026 10:00 +0200"),
+    ] {
+        let options = CsvOptions {
+            columns: vec![column("id", "BIGINT"), column("v", "TIMESTAMP_TZ")],
+            timestamp_format: format.map(str::to_owned),
+            ..CsvOptions::default()
+        };
+        let importer = importer();
+        let file = admit_csv(&importer, format!("id,v\n1,{text}\n2,unknown\n"));
+
+        let staged = convert_csv(&importer, file, options).unwrap();
+
+        assert_eq!(staged.columns()[1].data_type, "TIMESTAMP WITH TIME ZONE");
+        assert_eq!(
+            lines(&importer, &staged),
+            [r#"["1","2026-07-25 08:00:00"]"#]
+        );
+        assert_eq!(listed(&staged), listed_as("CAST", &["2,unknown"]));
+    }
+}
+
 /// The engine would leave out every backslash in quotes.
 #[test]
 fn a_backslash_that_escapes_nothing_stays_in_its_cell() {
