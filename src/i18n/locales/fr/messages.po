@@ -5676,14 +5676,6 @@ msgstr "{0, plural, one {# jeu de données} other {# jeux de données}}"
 msgid "Review matches"
 msgstr "Examiner les correspondances"
 
-#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunFailureCallout/AllowanceRefusalCallout.tsx
-msgid "Your workspace does not have enough lookups left this month for this "
-"run. Wait for any other run to finish, then close this window and start "
-"again."
-msgstr "Votre espace de travail n’a pas assez de recherches disponibles ce "
-"mois-ci pour cette exécution. Attendez la fin de toute autre exécution, "
-"puis fermez cette fenêtre et recommencez."
-
 #: src/components/JobProgressPanel/__tests__/JobProgressPanel.rendering.test.tsx
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.test.tsx
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
@@ -17263,6 +17255,14 @@ msgstr "Une valeur que vous avez ajoutée figure déjà dans sa liste de codes, 
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerSearchStatus.tsx
 msgid "Search failed. Try again."
 msgstr "La recherche a échoué. Réessayez."
+
+#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunFailureCallout/AllowanceRefusalCallout.tsx
+msgid "Your workspace does not have enough lookups left this month for this "
+"run. Close this window, then try again when any other runs finish or "
+"next month."
+msgstr "Votre espace de travail n’a pas assez de recherches disponibles ce "
+"mois-ci pour cette exécution. Fermez cette fenêtre, puis réessayez "
+"quand d’autres exécutions se terminent ou le mois prochain."
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useInsertCatalogListing.ts
 msgid "This catalog listing has no column metadata. It cannot be imported yet."

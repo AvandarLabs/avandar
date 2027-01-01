@@ -5520,14 +5520,6 @@ msgstr "{0, plural, one {# مجموعة بيانات} other {# مجموعات ب
 msgid "Review matches"
 msgstr "مراجعة التطابقات"
 
-#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunFailureCallout/AllowanceRefusalCallout.tsx
-msgid "Your workspace does not have enough lookups left this month for this "
-"run. Wait for any other run to finish, then close this window and start "
-"again."
-msgstr "ليس لدى مساحة عملك ما يكفي من عمليات البحث المتبقية هذا الشهر لهذا "
-"التشغيل. انتظر حتى تنتهي أي عملية تشغيل أخرى، ثم أغلق هذه النافذة وابدأ "
-"من جديد."
-
 #: src/components/JobProgressPanel/__tests__/JobProgressPanel.rendering.test.tsx
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.test.tsx
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
@@ -16809,6 +16801,14 @@ msgstr "قيمة أضفتها موجودة بالفعل في قائمة رموز
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerSearchStatus.tsx
 msgid "Search failed. Try again."
 msgstr "فشل البحث. حاول مرة أخرى."
+
+#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunFailureCallout/AllowanceRefusalCallout.tsx
+msgid "Your workspace does not have enough lookups left this month for this "
+"run. Close this window, then try again when any other runs finish or "
+"next month."
+msgstr "ليس لدى مساحة عملك ما يكفي من عمليات البحث المتبقية هذا الشهر لهذا "
+"التشغيل. أغلق هذه النافذة، ثم حاول مرة أخرى عند انتهاء أي عمليات تشغيل "
+"أخرى أو في الشهر المقبل."
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useInsertCatalogListing.ts
 msgid "This catalog listing has no column metadata. It cannot be imported yet."

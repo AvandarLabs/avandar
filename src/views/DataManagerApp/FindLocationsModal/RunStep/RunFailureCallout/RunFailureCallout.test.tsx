@@ -113,7 +113,7 @@ describe("RunFailureCallout", () => {
     {
       remainingLookups: undefined,
       expected:
-        "Your workspace does not have enough lookups left this month for this run. Wait for any other run to finish, then close this window and start again.",
+        "Your workspace does not have enough lookups left this month for this run. Close this window, then try again when any other runs finish or next month.",
     },
   ])(
     "gives advice that fits $remainingLookups lookups left",

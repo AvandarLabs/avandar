@@ -23,7 +23,7 @@ export function AllowanceRefusalCallout(props: Props): JSX.Element {
     return (
       <FindLocationsCallout
         title={title}
-        message={t`Your workspace does not have enough lookups left this month for this run. Wait for any other run to finish, then close this window and start again.`}
+        message={t`Your workspace does not have enough lookups left this month for this run. Close this window, then try again when any other runs finish or next month.`}
       />
     );
   }

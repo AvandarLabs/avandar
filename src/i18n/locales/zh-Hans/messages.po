@@ -5332,12 +5332,6 @@ msgstr "{0, plural, one {# 个数据集} other {# 个数据集}}"
 msgid "Review matches"
 msgstr "审核匹配项"
 
-#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunFailureCallout/AllowanceRefusalCallout.tsx
-msgid "Your workspace does not have enough lookups left this month for this "
-"run. Wait for any other run to finish, then close this window and start "
-"again."
-msgstr "您的工作区本月剩余的查询次数不足以完成本次运行。请等待其他运行结束，然后关闭此窗口并重新开始。"
-
 #: src/components/JobProgressPanel/__tests__/JobProgressPanel.rendering.test.tsx
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.test.tsx
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
@@ -16228,6 +16222,12 @@ msgstr "您添加的值已在其代码列表中，可能只是大小写不同。
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerSearchStatus.tsx
 msgid "Search failed. Try again."
 msgstr "搜索失败。请重试。"
+
+#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunFailureCallout/AllowanceRefusalCallout.tsx
+msgid "Your workspace does not have enough lookups left this month for this "
+"run. Close this window, then try again when any other runs finish or "
+"next month."
+msgstr "您的工作区本月剩余的查询次数不足以完成本次运行。请关闭此窗口，待其他运行结束后或下个月再试。"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useInsertCatalogListing.ts
 msgid "This catalog listing has no column metadata. It cannot be imported yet."

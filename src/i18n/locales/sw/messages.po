@@ -5600,14 +5600,6 @@ msgstr "{0, plural, one {# seti ya data} other {# seti za data}}"
 msgid "Review matches"
 msgstr "Kagua zinazolingana"
 
-#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunFailureCallout/AllowanceRefusalCallout.tsx
-msgid "Your workspace does not have enough lookups left this month for this "
-"run. Wait for any other run to finish, then close this window and start "
-"again."
-msgstr "Nafasi yako ya kazi haina utafutaji wa kutosha uliosalia mwezi huu kwa "
-"uendeshaji huu. Subiri uendeshaji mwingine wowote ukamilike, kisha "
-"ufunge dirisha hili na uanze tena."
-
 #: src/components/JobProgressPanel/__tests__/JobProgressPanel.rendering.test.tsx
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.test.tsx
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
@@ -17024,6 +17016,14 @@ msgstr "Thamani uliyoongeza tayari iko kwenye orodha yake ya misimbo, huenda "
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerSearchStatus.tsx
 msgid "Search failed. Try again."
 msgstr "Utafutaji umeshindwa. Jaribu tena."
+
+#: src/views/DataManagerApp/FindLocationsModal/RunStep/RunFailureCallout/AllowanceRefusalCallout.tsx
+msgid "Your workspace does not have enough lookups left this month for this "
+"run. Close this window, then try again when any other runs finish or "
+"next month."
+msgstr "Nafasi yako ya kazi haina utafutaji wa kutosha uliosalia mwezi huu kwa "
+"mchakato huu. Funga dirisha hili, kisha ujaribu tena michakato mingine "
+"itakapomalizika au mwezi ujao."
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useInsertCatalogListing.ts
 msgid "This catalog listing has no column metadata. It cannot be imported yet."
