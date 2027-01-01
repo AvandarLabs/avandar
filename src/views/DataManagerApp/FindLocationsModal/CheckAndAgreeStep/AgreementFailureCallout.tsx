@@ -2,7 +2,6 @@ import { useLingui } from "@lingui/react/macro";
 import { match } from "ts-pattern";
 import { ReloadFailureCallout } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/ReloadFailureCallout";
 import { FindLocationsCallout } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsCallout";
-import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { AgreementFailure } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/useAgreeAndPreview";
 
 type Props = Readonly<{
@@ -13,7 +12,7 @@ type Props = Readonly<{
 }>;
 
 function useRefusalMessages(): Record<
-  DatasetGeocodingBinding.SaveErrorHint,
+  Extract<AgreementFailure, { kind: "refused" }>["hint"],
   string
 > {
   const { t } = useLingui();
@@ -23,6 +22,8 @@ function useRefusalMessages(): Record<
     dataset_source_unsupported: t`This dataset is made from other datasets. Open the dataset that holds the addresses and find its locations instead.`,
     geocoding_settings_invalid: t`The address columns, country, or language were not accepted. Go back and choose them again.`,
     column_not_in_dataset: t`One of the address columns is no longer in this dataset. Go back and choose the columns again.`,
+    changed: t`The saved settings changed somewhere else while this page was open. Check what will be sent, then select Agree and preview again.`,
+    unread: t`No address was sent. Check your internet connection, then select Agree and preview again.`,
   };
 }
 

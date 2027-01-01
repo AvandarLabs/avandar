@@ -24,6 +24,20 @@ export const TEST_QUERY_CLIENT = new QueryClient({
   defaultOptions: { queries: { retry: false } },
 });
 
+async function _readNothingSaved(): Promise<SavedAddressSettings | null> {
+  return null;
+}
+
+let readServerSettings = _readNothingSaved;
+
+/**
+ * Reads the saved settings from the server behind the newest saved-settings
+ * query, past every cache. Nothing is saved until a test makes a query.
+ */
+export function readSettingsFromServer(): Promise<SavedAddressSettings | null> {
+  return readServerSettings();
+}
+
 /** Signs the test person in and lets them read the test dataset. */
 function _authorizeTestLocationReads(): void {
   LocationReadScope.setDependenciesForTest({
@@ -49,6 +63,7 @@ function _authorizeTestLocationReads(): void {
 export function makeSettingsQueryFromServer(
   readSaved: () => Promise<SavedAddressSettings | null>,
 ): CatalogQuery<DatasetGeocodingBinding.T | null> {
+  readServerSettings = readSaved;
   _authorizeTestLocationReads();
   CatalogReads.setDependenciesForTest({
     queryClient: TEST_QUERY_CLIENT,
@@ -91,6 +106,7 @@ export function makeSavedSettingsQuery(
 export function resetFindLocationsTestState(): void {
   // A page still showing would read again as soon as its data is dropped.
   cleanup();
+  readServerSettings = _readNothingSaved;
   CatalogReads.resetForTest();
   LocationReadScope.resetForTest();
   TEST_QUERY_CLIENT.clear();

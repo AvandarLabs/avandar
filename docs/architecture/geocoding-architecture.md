@@ -217,7 +217,7 @@ has.
 | Page | What happens | Addresses that leave the browser |
 | --- | --- | --- |
 | Address | Ordered address columns, country, and language. Up to three examples are read in the browser with `collectAddressChains`. | None |
-| Check and agree | Counts, the lookups left this month, and up to five sample texts. "Agree and preview" saves the settings, reloads the dataset, and checks its address columns are still there. | None. Only the settings are sent. |
+| Check and agree | Counts, the lookups left this month, and up to five sample texts. "Agree and preview" checks the saved settings are still the ones the page showed, saves the new ones, reloads the dataset, and checks its address columns are still there. | None. Only the settings are sent. |
 | Preview | The first lookup text of the first five addresses goes to `geocode/search`, each distinct text once per agreement. Results are rated with `makeGeocodeOutcomeFromChainAndResults` and matches are pinned on a small `MapCanvas`. | At most five texts, not counted against the allowance. A text over 200 characters is not sent. |
 | Start | `rpc_background_jobs__start_geocode_dataset`, then `jobs/wake`. The modal closes. | The run's addresses |
 
@@ -227,6 +227,16 @@ has.
   modal was opened with. When either ends, the person has to agree again.
   Saved settings are read with `CatalogReads.getGeocodingBindingQuery`, and
   the column choices exclude the three location columns.
+- **Settings saved elsewhere.** A save over other address columns or another
+  country deletes the found locations. So each press of "Agree and preview"
+  first reads the saved settings from the server with `readSavedSettings`,
+  which uses no cache: the cached query can answer with its last copy after a
+  failed read. When the columns, their order, the country, or the language
+  differ from what the page showed, nothing is saved. The page refreshes, warns
+  if agreeing now would delete locations, and waits for a new press. Nothing is
+  saved either when the read fails or the person leaves the page meanwhile. A
+  save that lands between this read and the page's own save is still replaced,
+  because `rpc_datasets__save_geocoding_binding` does not compare versions.
 - **Lookups.** A run needs one lookup per distinct first-level text. When the
   workspace has fewer left, the browser sends only what they cover, starting
   with the addresses shared by the most rows. One run sends at most

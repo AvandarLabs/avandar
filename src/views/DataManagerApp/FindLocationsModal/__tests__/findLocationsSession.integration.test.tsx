@@ -4,6 +4,7 @@ import { uuid } from "$/lib/uuid";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { act, fireEvent, screen, waitFor } from "@/test-utils";
 import {
+  makeSavedSettings,
   TEST_JOB_ID,
   TEST_USER_ID,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
@@ -25,7 +26,10 @@ import { switchTestWorkspace } from "@/views/DataManagerApp/FindLocationsModal/_
 import { getJobTicket } from "@/views/DataManagerApp/FindLocationsModal/__tests__/locatedDatasetRefresh.fixtures";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { createFindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/createFindLocationsServices/createFindLocationsServices";
-import type { FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
+import type {
+  FindLocationsServices,
+  SavedAddressSettings,
+} from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 
 const createServices = vi.hoisted(() => {
   return vi.fn<typeof createFindLocationsServices>();
@@ -95,6 +99,28 @@ describe("when the session of an open window ends", () => {
     expect(screen.queryByText(SHOWN_ADDRESS)).not.toBeInTheDocument();
     expect(createServices).toHaveBeenCalledTimes(creationCount);
     expect(_getLastContext().signal.aborted).toBe(true);
+  });
+
+  it("saves nothing when it ends before the saved settings are checked", async () => {
+    const read = Promise.withResolvers<SavedAddressSettings | null>();
+    const services = createServicesWithSavedSettings({
+      readSavedSettings: vi.fn(() => {
+        return read.promise;
+      }),
+    });
+    _provideServices(services);
+    openTestWindow();
+    await screen.findByRole("row", { name: "Rows 4" });
+    fireEvent.click(screen.getByRole("button", { name: "Agree and preview" }));
+    expect(services.readSavedSettings).toHaveBeenCalledTimes(1);
+
+    signInAgain();
+    await _waitForEnding();
+    await act(async () => {
+      read.resolve(makeSavedSettings());
+    });
+
+    expect(services.saveSettings).not.toHaveBeenCalled();
   });
 
   it("shows no earlier address while the count after starting over never answers", async () => {

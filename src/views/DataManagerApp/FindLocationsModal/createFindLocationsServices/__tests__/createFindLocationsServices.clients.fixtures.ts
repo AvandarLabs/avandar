@@ -51,6 +51,7 @@ export const COLLECT = {
 /** A spy on each client behind the window. */
 export type ClientSpies = {
   columns: MockInstance<typeof DatasetColumnClient.getAll>;
+  settings: MockInstance<typeof DatasetGeocodingBindingClient.getByDatasetId>;
   allowance: MockInstance<typeof GeocodingAllowanceClient.get>;
   chains: MockInstance<typeof WorkspaceQuerySession.collectAddressChains>;
   save: MockInstance<typeof DatasetGeocodingBindingClient.save>;
@@ -64,6 +65,11 @@ export function spyOnClients(): ClientSpies {
       .spyOn(DatasetColumnClient, "getAll")
       .mockImplementation(async () => {
         return [...TEST_COLUMNS];
+      }),
+    settings: vi
+      .spyOn(DatasetGeocodingBindingClient, "getByDatasetId")
+      .mockImplementation(async () => {
+        return makeWindowSettings();
       }),
     allowance: vi
       .spyOn(GeocodingAllowanceClient, "get")
@@ -97,6 +103,9 @@ export const CALLS: Record<
 > = {
   columns: (services) => {
     return services.getDatasetColumns({ datasetId: LOCATED_ID });
+  },
+  settings: (services) => {
+    return services.readSavedSettings();
   },
   allowance: (services) => {
     return services.getAllowance({ workspaceId: WORKSPACE_ID });

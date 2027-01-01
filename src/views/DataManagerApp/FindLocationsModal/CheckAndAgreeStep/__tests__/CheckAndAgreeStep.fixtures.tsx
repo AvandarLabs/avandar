@@ -6,6 +6,7 @@ import {
   createTestContextValue,
   renderInFindLocationsContext,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+import { makeSavedSettingsQuery } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.savedSettings.fixtures";
 import { collectFromTestRows } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.services.fixtures";
 import { CheckAndAgreeStep } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/CheckAndAgreeStep";
 import type { CollectAddressChainsResult } from "@/clients/qetl/QueryMediator/QueryMediator.types";
@@ -29,6 +30,8 @@ export function renderStep(
   contextOverrides: Partial<FindLocationsContextValue> = {},
 ): RenderedStep {
   const contextValue = createTestContextValue(contextOverrides);
+  // The server holds the settings the page shows.
+  makeSavedSettingsQuery(contextValue.saved);
   let agreementCount = 0;
   const beginAgreement = vi.fn(() => {
     agreementCount += 1;

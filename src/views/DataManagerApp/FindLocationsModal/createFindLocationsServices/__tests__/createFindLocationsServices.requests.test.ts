@@ -151,6 +151,53 @@ describe("getSavedSettingsQuery", () => {
   });
 });
 
+describe("readSavedSettings", () => {
+  it("asks the server on every call, also when an answer is cached", async () => {
+    const clients = spyOnClients();
+    const before = makeWindowSettings();
+    const after = makeWindowSettings({ countryCode: "cl" });
+    clients.settings.mockResolvedValueOnce(before).mockResolvedValueOnce(after);
+    const { queryClient, services } = await openTestWindow();
+    queryClient.setQueryData(LOCATED_KEYS.settings, before);
+
+    expect(await services.readSavedSettings()).toEqual(before);
+    expect(await services.readSavedSettings()).toEqual(after);
+
+    expect(clients.settings).toHaveBeenCalledWith({ datasetId: LOCATED_ID });
+  });
+
+  it("returns null when nothing is saved", async () => {
+    spyOnClients().settings.mockResolvedValue(undefined);
+    const { services } = await openTestWindow();
+
+    expect(await services.readSavedSettings()).toBeNull();
+  });
+
+  it("rejects when the server does not answer", async () => {
+    spyOnClients().settings.mockRejectedValue(new TypeError("Failed to fetch"));
+    const { services } = await openTestWindow();
+
+    await expect(services.readSavedSettings()).rejects.toThrow(
+      "Failed to fetch",
+    );
+  });
+
+  it("sends nothing for the dataset once the server refused its settings", async () => {
+    const clients = spyOnClients();
+    clients.settings.mockRejectedValue(
+      Object.assign(new Error("Forbidden"), { status: 403 }),
+    );
+    const { services } = await openTestWindow();
+
+    await expect(CALLS.settings(services)).rejects.toThrow(
+      "access to the dataset ended",
+    );
+    await expect(CALLS.save(services)).rejects.toThrow();
+
+    expect(clients.save).not.toHaveBeenCalled();
+  });
+});
+
 describe("searchAddress", () => {
   it("asks once for the text, country and language and returns the matches", async () => {
     const clients = spyOnClients();

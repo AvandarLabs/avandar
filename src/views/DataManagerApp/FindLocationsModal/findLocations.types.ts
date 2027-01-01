@@ -109,6 +109,8 @@ export type FindLocationsServices = {
   getSavedSettingsQuery: (
     datasetId: Dataset.Id,
   ) => CatalogQuery<SavedAddressSettings | null>;
+  /** Reads the saved settings from the server, past every cache. */
+  readSavedSettings: () => Promise<SavedAddressSettings | null>;
   getAllowance: (options: {
     workspaceId: Workspace.Id;
   }) => Promise<LookupAllowance>;

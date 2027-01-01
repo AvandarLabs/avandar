@@ -55,6 +55,16 @@ function _readDatasetColumns(
   });
 }
 
+async function _readSavedSettings(datasetId: Dataset.Id) {
+  const saved = await LocationReadScope.runRefusableRead({
+    datasetIds: [datasetId],
+    read: () => {
+      return DatasetGeocodingBindingClient.getByDatasetId({ datasetId });
+    },
+  });
+  return saved ?? null;
+}
+
 /** The calls that read the dataset and what the workspace has left. */
 function _createReads({
   context,
@@ -63,6 +73,7 @@ function _createReads({
   FindLocationsServices,
   | "getDatasetColumns"
   | "getSavedSettingsQuery"
+  | "readSavedSettings"
   | "getAllowance"
   | "collectAddressChains"
 > {
@@ -78,6 +89,11 @@ function _createReads({
     },
     getSavedSettingsQuery: (datasetId) => {
       return CatalogReads.getGeocodingBindingQuery(datasetId);
+    },
+    readSavedSettings: () => {
+      return readInWindow(() => {
+        return _readSavedSettings(context.datasetId);
+      });
     },
     getAllowance: async ({ workspaceId }) => {
       guards.assertOpenFor({ workspaceId });

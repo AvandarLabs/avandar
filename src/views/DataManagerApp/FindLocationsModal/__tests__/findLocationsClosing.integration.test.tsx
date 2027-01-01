@@ -1,7 +1,10 @@
 import { noop } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor } from "@/test-utils";
-import { TEST_JOB_ID } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
+import {
+  makeSavedSettings,
+  TEST_JOB_ID,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
 import { TEST_QUERY_CLIENT } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.savedSettings.fixtures";
 import {
   createServicesWithSavedSettings,
@@ -12,7 +15,10 @@ import {
   signInTestPerson,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.window.fixtures";
 import type { createFindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/createFindLocationsServices/createFindLocationsServices";
-import type { FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
+import type {
+  FindLocationsServices,
+  SavedAddressSettings,
+} from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 
 const mocks = vi.hoisted(() => {
   return {
@@ -117,6 +123,27 @@ describe("closing the window", () => {
         queryKey: ["findLocations"],
       }),
     ).toHaveLength(0);
+  });
+
+  it("saves nothing when it closes before the saved settings are checked", async () => {
+    const read = Promise.withResolvers<SavedAddressSettings | null>();
+    const services = _provideServices({
+      readSavedSettings: vi.fn(() => {
+        return read.promise;
+      }),
+    });
+    openTestWindow();
+    await screen.findByRole("row", { name: "Rows 4" });
+    fireEvent.click(screen.getByRole("button", { name: "Agree and preview" }));
+    expect(services.readSavedSettings).toHaveBeenCalledTimes(1);
+
+    _pressEscape();
+    await _waitUntilClosed();
+    await act(async () => {
+      read.resolve(makeSavedSettings());
+    });
+
+    expect(services.saveSettings).not.toHaveBeenCalled();
   });
 
   it("waits until a run being started has an answer", async () => {

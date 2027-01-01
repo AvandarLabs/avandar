@@ -10,7 +10,10 @@ import {
   TEST_JOB_ID,
   TEST_ROWS,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
-import { makeSavedSettingsQuery } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.savedSettings.fixtures";
+import {
+  makeSavedSettingsQuery,
+  readSettingsFromServer,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.savedSettings.fixtures";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
 import type {
@@ -100,6 +103,7 @@ export function collectFromTestRows(
 type FakeReadServiceName =
   | "getDatasetColumns"
   | "getSavedSettingsQuery"
+  | "readSavedSettings"
   | "getAllowance"
   | "collectAddressChains"
   | "searchAddress";
@@ -115,6 +119,7 @@ function _createFakeReadServices(): Pick<
     getSavedSettingsQuery: vi.fn(() => {
       return makeSavedSettingsQuery(null);
     }),
+    readSavedSettings: vi.fn(readSettingsFromServer),
     getAllowance: vi.fn(async () => {
       return { monthlyAllowance: 500, usedThisMonth: 0, remaining: 500 };
     }),

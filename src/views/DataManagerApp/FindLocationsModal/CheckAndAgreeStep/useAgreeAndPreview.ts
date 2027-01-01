@@ -1,8 +1,10 @@
 import { noop } from "@avandar/utils";
 import { useRef, useState } from "react";
 import { createExpectedGeocodeBinding } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
+import { useIsMounted } from "@/lib/hooks/state/useIsMounted";
 import { Logger } from "@/utils/Logger";
 import { getSaveErrorHintFromError } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/getSaveErrorHintFromError";
+import { isChangingAddressSettings } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/isChangingAddressSettings/isChangingAddressSettings";
 import { useFindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import { hasAgreedColumns } from "@/views/DataManagerApp/FindLocationsModal/hasAgreedColumns";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -28,6 +30,7 @@ import type {
  */
 export type AgreementFailure =
   | { kind: "refused"; hint: DatasetGeocodingBinding.SaveErrorHint }
+  | { kind: "refused"; hint: "changed" | "unread" }
   | { kind: "unconfirmed" }
   | { kind: "notReloaded"; agreed: AgreedRunSummary }
   | { kind: "columnRemoved" }
@@ -65,6 +68,8 @@ type AgreementOptions = {
   services: FindLocationsServices;
   datasetId: Dataset.Id;
   draft: AddressSettingsDraft;
+  shown: AddressSettingsDraft | null;
+  isMountedRef: ReturnType<typeof useIsMounted>;
   summary: RunSummary;
   agreementId: string;
 };
@@ -120,10 +125,24 @@ async function _saveSettings(
   }
 }
 
-/** Saves the agreed settings, then reloads the dataset. Never rejects. */
+/** Saves over the settings the page showed, then reloads. Never rejects. */
 async function _saveAndReload(
   options: Readonly<AgreementOptions>,
 ): Promise<Outcome> {
+  const { isMountedRef, services, shown } = options;
+  const saved = await services.readSavedSettings().catch(() => {
+    Logger.warn("Could not read the saved address settings before a save");
+  });
+  if (saved === undefined || !isMountedRef.current) {
+    return { kind: "failed", failure: { kind: "refused", hint: "unread" } };
+  }
+  const isUnchanged =
+    saved?.language === shown?.language &&
+    (shown === null || !isChangingAddressSettings({ draft: shown, saved }));
+  if (!isUnchanged) {
+    void services.refreshLocatedDataset().catch(noop);
+    return { kind: "failed", failure: { kind: "refused", hint: "changed" } };
+  }
   const outcome = await _saveSettings(options);
   return outcome.kind === "agreed" ? _reloadDataset(outcome.summary) : outcome;
 }
@@ -238,7 +257,8 @@ export function useAgreeAndPreview(
   }>,
 ): AgreeAndPreview {
   const { beginAgreement, draft, onAgreed } = options;
-  const { datasetId, services } = useFindLocationsContext();
+  const { datasetId, saved, services } = useFindLocationsContext();
+  const isMountedRef = useIsMounted();
   const { progress, runStep } = useAgreementProgress(onAgreed);
   const { failure } = progress;
   return {
@@ -252,6 +272,8 @@ export function useAgreeAndPreview(
             services,
             datasetId,
             draft,
+            shown: saved,
+            isMountedRef,
             summary,
             agreementId,
           });
