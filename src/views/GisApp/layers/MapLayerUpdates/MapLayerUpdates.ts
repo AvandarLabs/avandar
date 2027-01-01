@@ -7,6 +7,7 @@ import { graduatedColorUpdates } from "./graduatedColorUpdates";
 import { layerMetaUpdates } from "./layerMetaUpdates";
 import { queryPopupUpdates } from "./queryPopupUpdates";
 import { spatialFilterUpdates } from "./spatialFilterUpdates";
+import { spreadStackedPointsUpdates } from "./spreadStackedPointsUpdates";
 import { symbologyPaintUpdates } from "./symbologyPaintUpdates";
 import { symbologyTypeUpdates } from "./symbologyTypeUpdates";
 import { timeColumnUpdates } from "./timeColumnUpdates";
@@ -31,4 +32,5 @@ export const MapLayerUpdates = {
   ...timeColumnUpdates,
   ...disputedStatusUpdates,
   ...spatialFilterUpdates,
+  ...spreadStackedPointsUpdates,
 };
