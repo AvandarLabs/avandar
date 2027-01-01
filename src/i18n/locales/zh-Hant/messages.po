@@ -2929,6 +2929,11 @@ msgstr "Liberty"
 msgid "Nothing picked yet"
 msgstr "尚未選取任何項目"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
+msgctxt "Data page list"
+msgid "Partially offline"
+msgstr ""
+
 #: src/views/DataPageView/gadgets/MapGadget/MapDisplaySwitches.tsx
 msgid "Readers can move it"
 msgstr "讀者可以移動地圖"
@@ -11925,7 +11930,6 @@ msgid "Column types updated"
 msgstr "列類型已更新"
 
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Partially offline"
 msgstr "部分離線"
 
@@ -15626,6 +15630,11 @@ msgstr "淺色背景"
 msgid "Block options"
 msgstr "區塊選項"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
+msgctxt "Data page list"
+msgid "Offline ready"
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogToolbar.tsx
@@ -17967,7 +17976,6 @@ msgid "Added {columnList}"
 msgstr "已新增 {columnList}"
 
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Offline ready"
 msgstr "已準備離線"
 

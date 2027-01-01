@@ -1,7 +1,11 @@
+import { setupI18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
+import { messages as swahiliMessages } from "@/i18n/locales/sw/messages";
 import { fireEvent, render, screen } from "@/test-utils";
 import { DataPageTable } from "./DataPageTable";
+import { BadgeRow } from "../DataPageCard/BadgeRow";
 import { makeDataPageRows } from "../makeDataPageRows/makeDataPageRows";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageDraftSummary } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
@@ -34,6 +38,28 @@ const rows = [
 ] as DataPageRow[];
 
 describe("DataPageTable", () => {
+  it("describes offline availability in Swahili with list-specific wording", () => {
+    const i18n = setupI18n({ locale: "sw", messages: { sw: swahiliMessages } });
+    renderTable(
+      <I18nProvider i18n={i18n}>
+        <DataPageTable
+          rows={rows}
+          workspaceSlug="acme"
+          search={{}}
+          onSearch={vi.fn()}
+          getOfflineStatus={(row) => row.dataPage.id === "a" ? "full" : "partial"}
+        />
+        <BadgeRow dataPage={rows[0]!.dataPage} offlineStatus="full" isOwnedByCurrentUser />
+        <BadgeRow dataPage={rows[1]!.dataPage} offlineStatus="partial" isOwnedByCurrentUser />
+      </I18nProvider>,
+    );
+    const table = screen.getByRole("table");
+    expect(table).toHaveTextContent("Iko tayari kutumika bila intaneti");
+    expect(table).toHaveTextContent("Inapatikana kwa sehemu bila intaneti");
+    expect(screen.getByText("Iko tayari mtandaoni", { exact: true })).toBeInTheDocument();
+    expect(screen.getByText("Sehemu ya mtandaoni", { exact: true })).toBeInTheDocument();
+  });
+
   it("shows links, facts and types and changes sort in the address", () => {
     const onSearch = vi.fn();
     renderTable(<DataPageTable rows={rows} workspaceSlug="acme" search={{}} onSearch={onSearch} getOfflineStatus={() => "none"} />);

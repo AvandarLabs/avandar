@@ -3075,6 +3075,11 @@ msgstr "Liberty"
 msgid "Nothing picked yet"
 msgstr "Aún no se ha seleccionado nada"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
+msgctxt "Data page list"
+msgid "Partially offline"
+msgstr ""
+
 #: src/views/DataPageView/gadgets/MapGadget/MapDisplaySwitches.tsx
 msgid "Readers can move it"
 msgstr "Los lectores pueden moverlo"
@@ -12479,7 +12484,6 @@ msgid "Column types updated"
 msgstr "Tipos de columna actualizados"
 
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Partially offline"
 msgstr "Parcialmente offline"
 
@@ -16374,6 +16378,11 @@ msgstr "Fondo claro"
 msgid "Block options"
 msgstr "Opciones del bloque"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
+msgctxt "Data page list"
+msgid "Offline ready"
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogToolbar.tsx
@@ -18836,7 +18845,6 @@ msgid "Added {columnList}"
 msgstr "Se agregaron {columnList}"
 
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Offline ready"
 msgstr "Listo para uso sin conexión"
 

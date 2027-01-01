@@ -1,4 +1,5 @@
 import { TruncatedText } from "@avandar/ui";
+import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { getLabelFromDataPageType } from "@/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType";
@@ -26,7 +27,11 @@ export function DataPageTableRow(props: Readonly<Props>): ReactNode {
   const { dataPage } = row;
   const type = i18n._(getLabelFromDataPageType(pageType));
   const visibility = dataPage.visibility === "public" ? t`Public` : dataPage.visibility === "workspace" ? t`Published to workspace` : t`Not published`;
-  const offline = offlineStatus === "full" ? t`Offline ready` : offlineStatus === "partial" ? t`Partially offline` : null;
+  const offline = offlineStatus === "full"
+    ? i18n._(msg({ message: "Offline ready", context: "Data page list" }))
+    : offlineStatus === "partial"
+    ? i18n._(msg({ message: "Partially offline", context: "Data page list" }))
+    : null;
   const shared = row.isMine ? null : t`Shared with you`;
   const edited = formatLastEdited(row.lastEditedAt, i18n);
   const facts = [dataPage.description, shared, offline].filter(Boolean);

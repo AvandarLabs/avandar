@@ -3060,6 +3060,11 @@ msgstr "Liberty"
 msgid "Nothing picked yet"
 msgstr "Bado hakuna kilichochaguliwa"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
+msgctxt "Data page list"
+msgid "Partially offline"
+msgstr "Inapatikana kwa sehemu bila intaneti"
+
 #: src/views/DataPageView/gadgets/MapGadget/MapDisplaySwitches.tsx
 msgid "Readers can move it"
 msgstr "Wasomaji wanaweza kuisogeza"
@@ -12429,7 +12434,6 @@ msgid "Column types updated"
 msgstr "Aina za safu zimeboreshwa"
 
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Partially offline"
 msgstr "Sehemu ya mtandaoni"
 
@@ -16292,6 +16296,11 @@ msgstr "Mandharinyuma angavu"
 msgid "Block options"
 msgstr "Chaguo za kizuizi"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
+msgctxt "Data page list"
+msgid "Offline ready"
+msgstr "Iko tayari kutumika bila intaneti"
+
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogToolbar.tsx
@@ -18736,7 +18745,6 @@ msgid "Added {columnList}"
 msgstr "Imeongezwa {columnList}"
 
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Offline ready"
 msgstr "Iko tayari mtandaoni"
 

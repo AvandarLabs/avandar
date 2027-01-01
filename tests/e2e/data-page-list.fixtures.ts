@@ -14,7 +14,7 @@ import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
 import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { E2EWorkerCredentials } from "./fixtures/e2e.fixture";
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, Request } from "@playwright/test";
 
 export { expect };
 
@@ -187,14 +187,6 @@ export async function copyFromList(page: Page, fixtures: ListFixtures, title: st
   return id;
 }
 
-export function editorId(page: Page): string {
-  const id = parseDataPageIdFromEditorUrl(page.url());
-  if (id === undefined) {
-    throw new Error("The editor has no page ID");
-  }
-  return id;
-}
-
 export async function openEditorInNewTab(
   page: Page,
   fixtures: ListFixtures,
@@ -225,6 +217,55 @@ export async function expectSavedDraftTitle(fixtures: ListFixtures, dataPageId: 
   }, { timeout: MEDIUM_WAIT }).toBe(title);
 }
 
+/** Waits for each expected phrase to reach the stored draft. */
+export async function expectDraftContains(fixtures: ListFixtures, dataPageId: string, phrases: readonly string[]): Promise<void> {
+  await expect.poll(async () => {
+    const draft = await readDraft({ admin: fixtures.admin, dataPageId });
+    const text = JSON.stringify(draft);
+    return phrases.filter((phrase) => text.includes(phrase));
+  }, { timeout: MEDIUM_WAIT }).toEqual(phrases);
+}
+
+/** Reads the page-row fields that could otherwise account for list changes. */
+export async function readListPageFacts(fixtures: ListFixtures, ids: string[]) {
+  const { data } = await fixtures.admin.from("data_pages").select("id,name,updated_at")
+    .in("id", ids).order("id").throwOnError();
+  return data;
+}
+
+/** Reads the persisted page type independently of the editor and list. */
+export async function readPageType(fixtures: ListFixtures, id: string): Promise<DataPageType> {
+  const { data } = await fixtures.admin.from("data_pages")
+    .select("page_type").eq("id", id).single().throwOnError();
+  return data.page_type;
+}
+
+/** Types at the end of a paragraph, even when its text wraps. */
+export async function insertAtParagraphEnd(paragraph: Locator, text: string): Promise<void> {
+  await paragraph.click();
+  await paragraph.evaluate((element) => {
+    const selection = getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    range.collapse(false);
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  });
+  await paragraph.page().keyboard.insertText(text);
+}
+
+/** Moves through menu items with ArrowDown until the target receives focus. */
+export async function arrowDownTo(item: Locator): Promise<void> {
+  await expect(item).toBeVisible();
+  await expect(async () => {
+    const focused = await item.evaluate((element) => element === document.activeElement);
+    if (!focused) {
+      await item.page().keyboard.press("ArrowDown");
+    }
+    await expect(item).toBeFocused({ timeout: 100 });
+  }).toPass({ timeout: 2000, intervals: [100] });
+}
+
 export async function expectSaved(page: Page): Promise<void> {
   await expect(page.getByRole("paragraph").filter({ hasText: /^Saved$/ })).toBeVisible({ timeout: MEDIUM_WAIT });
 }
@@ -236,7 +277,33 @@ export async function changeType(page: Page, title: string, type: string): Promi
   await expect(page.getByRole("status").filter({ hasText: `Type changed to ${type}` })).toHaveCount(1);
 }
 
-export async function recordConflicts(editor: Page): Promise<void> {
+/** Records transient conflicts and adds draft transport details on failure. */
+export async function recordDraftRecovery(editor: Page, secondEdit: string): Promise<() => Promise<void>> {
+  const trace: string[] = [];
+  const describeRequest = (request: Request): string | undefined => {
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith("/rpc/rpc_data_pages__save_draft")) {
+      const payload = request.postDataJSON() as { p_expected_revision: number; p_document: unknown };
+      const includesSecondEdit = JSON.stringify(payload.p_document).includes(secondEdit);
+      return `save at revision ${payload.p_expected_revision}, second edit: ${includesSecondEdit}`;
+    }
+    if (path.endsWith("/data_pages__drafts") && request.method() === "GET") {
+      return "draft read";
+    }
+    return undefined;
+  };
+  editor.on("response", (response) => {
+    const detail = describeRequest(response.request());
+    if (detail) {
+      trace.push(`${detail}: HTTP ${response.status()}`);
+    }
+  });
+  editor.on("requestfailed", (request) => {
+    const detail = describeRequest(request);
+    if (detail) {
+      trace.push(`${detail}: ${request.failure()?.errorText ?? "failed"}`);
+    }
+  });
   await editor.evaluate(() => {
     const observer = new MutationObserver(() => {
       if (document.body.innerText.includes("This page was changed in another tab or on another device.")) {
@@ -244,5 +311,9 @@ export async function recordConflicts(editor: Page): Promise<void> {
       }
     });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  return () => test.info().attach("Draft recovery requests", {
+    body: trace.join("\n"),
+    contentType: "text/plain",
   });
 }

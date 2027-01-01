@@ -1,23 +1,27 @@
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import {
   BODY,
+  arrowDownTo,
   changeType,
   copyFromList,
   deletePages,
   DONOR_REPORT,
-  editorId,
   expect,
+  expectDraftContains,
   expectPicture,
   expectSaved,
   expectSavedDraftTitle,
   filterToDonorReports,
+  insertAtParagraphEnd,
   LOGO_ALT,
   openEditorInNewTab,
   openPageRow,
   pageMenuTrigger,
   pageRow,
   PICTURE_ALT,
-  recordConflicts,
+  readListPageFacts,
+  readPageType,
+  recordDraftRecovery,
   seedCloudDataset,
   seedDraft,
   seedIllustratedReport,
@@ -36,7 +40,7 @@ import {
 } from "./helpers/supabase";
 import { tabTo } from "./helpers/tabTo";
 import { MEDIUM_WAIT } from "./helpers/timeouts";
-import type { Locator, Route } from "@playwright/test";
+import type { Route } from "@playwright/test";
 
 /** Covers the page list through its menu, editor, URL and offline reads. */
 
@@ -119,6 +123,7 @@ test("copies keep their picture, text and legacy charts after the originals are 
   const copy = await copyFromList(page, listFixtures, title);
   await expectPicture(page, PICTURE_ALT);
   await deletePages(listFixtures, [original]);
+  expect(await readListPageFacts(listFixtures, [original])).toEqual([]);
   await openEditorInNewTab(page, listFixtures, copy, async (reopened) => {
     await expect(reopened.getByLabel("Page content")).toContainText(BODY);
     await expectPicture(reopened, PICTURE_ALT);
@@ -151,6 +156,7 @@ test("the list changes the label while an open editor recovers a lost save reply
   const before = await readDraft({ admin: listFixtures.admin, dataPageId: id });
   await signInToList(page, listFixtures, e2eWorkerDb.primaryUser);
   await changeType(page, title, "Article or blog post");
+  expect(await readPageType(listFixtures, id)).toBe("article");
   await openPageRow(page, title);
   await expect(page.getByLabel("Page content")).toContainText(BODY);
   await expect(page.locator("[data-page-width]")).toHaveAttribute("data-page-width", "narrow");
@@ -174,27 +180,33 @@ test("the list changes the label while an open editor recovers a lost save reply
       }
     };
     await editor.route("**/*", dropReply);
-    await recordConflicts(editor);
     const content = editor.getByLabel("Page content");
-    await _placeCaretAtEnd(content.getByText(BODY, { exact: true }));
-    await editor.keyboard.insertText(" The reply was lost.");
+    const firstEdit = "The reply was lost.";
+    const secondEdit = "Work continued.";
+    const attachRecoveryTrace = await recordDraftRecovery(editor, secondEdit);
+    await insertAtParagraphEnd(content.getByText(BODY, { exact: true }), ` ${firstEdit}`);
+    await expect(content).toContainText(firstEdit);
     expect(await lostSave.promise).toBe(200);
     await expect(editor.getByRole("paragraph").filter({ hasText: /^Not saved yet$/ })).toBeVisible();
 
+    await page.bringToFront();
     await openDashboards(page);
     await changeType(page, title, "Dashboard");
+    await editor.bringToFront();
     await editor.unroute("**/*", dropReply);
-    await _placeCaretAtEnd(content.getByText(/The reply was lost/));
-    await editor.keyboard.insertText(" Work continued.");
-    await expect.poll(async () => {
-      return JSON.stringify(await readDraft({ admin: listFixtures.admin, dataPageId: id }));
-    }, { timeout: MEDIUM_WAIT }).toContain("The reply was lost. Work continued.");
-    await expectSaved(editor);
-    await expect(editor.getByText(/changed in another tab or on another device/)).toHaveCount(0);
-    expect(await editor.locator("html").getAttribute("data-list-test-conflict")).toBeNull();
-    const { data: saved } = await listFixtures.admin.from("data_pages")
-      .select("page_type").eq("id", id).single().throwOnError();
-    expect(saved.page_type).toBe("dashboard");
+    await insertAtParagraphEnd(content.getByText(firstEdit), ` ${secondEdit}`);
+    await expect(content).toContainText(firstEdit);
+    await expect(content).toContainText(secondEdit);
+    try {
+      await expectSaved(editor);
+      await expectDraftContains(listFixtures, id, [firstEdit, secondEdit]);
+      await expect(editor.getByText(/changed in another tab or on another device/)).toHaveCount(0);
+      expect(await editor.locator("html").getAttribute("data-list-test-conflict")).toBeNull();
+    } catch (error) {
+      await attachRecoveryTrace();
+      throw error;
+    }
+    expect(await readPageType(listFixtures, id)).toBe("dashboard");
   });
 });
 
@@ -275,10 +287,14 @@ test("the type filter and title order survive opening a page and going back", as
   await expect(titleHeader).toHaveAttribute("aria-sort", "ascending");
   await expect(table.getByRole("link")).toHaveText(["Alpha report", "Zulu report"]);
   const filteredUrl = page.url();
+  const readSearch = () => Object.fromEntries(new URL(page.url()).searchParams);
+  const expectedSearch = { type: "donor_report", sort: "title", order: "asc" };
+  expect(readSearch()).toMatchObject(expectedSearch);
   await openPageRow(page, "Alpha report");
   await expect(page.getByLabel("Page title")).toHaveValue("Alpha report");
   await page.goBack();
   await expect(page).toHaveURL(filteredUrl);
+  expect(readSearch()).toMatchObject(expectedSearch);
   await expect(page.getByRole("combobox", { name: "Type", exact: true })).toHaveValue("Donor report (2)");
   await expect(titleHeader).toHaveAttribute("aria-sort", "ascending");
   await expect(table.getByRole("link")).toHaveText(["Alpha report", "Zulu report"]);
@@ -291,9 +307,11 @@ test("draft-only title and body saves move their pages to the top with today's d
 }) => {
   const publishedTitle = "Published clinic report";
   const olderTitle = "Older unpublished report";
-  await seedDraft(listFixtures, { title: publishedTitle, published: true });
+  const published = await seedDraft(listFixtures, { title: publishedTitle, published: true });
   const older = await seedDraft(listFixtures, { title: olderTitle });
   await seedDraft(listFixtures, { title: "Newer unpublished report" });
+  const initialPageFacts = await readListPageFacts(listFixtures, [published, older]);
+  expect(initialPageFacts).toContainEqual(expect.objectContaining({ id: published, name: publishedTitle }));
   await signInToList(page, listFixtures, e2eWorkerDb.primaryUser);
   const table = page.getByRole("table");
   const editedHeader = table.getByRole("columnheader", { name: "Last edited" });
@@ -305,8 +323,9 @@ test("draft-only title and body saves move their pages to the top with today's d
   const newTitle = "Working title for the clinic report";
   await page.getByLabel("Page title").fill(newTitle);
   await page.getByLabel("Page title").press("Tab");
-  await expectSavedDraftTitle(listFixtures, editorId(page), newTitle);
+  await expectSavedDraftTitle(listFixtures, published, newTitle);
   await expectSaved(page);
+  expect(await readListPageFacts(listFixtures, [published, older])).toEqual(initialPageFacts);
   await page.goBack();
   await expect(table.getByRole("link").first()).toHaveText(newTitle);
   await expect(pageRow(page, newTitle).getByRole("cell", { name: "Today", exact: true })).toBeVisible();
@@ -315,10 +334,9 @@ test("draft-only title and body saves move their pages to the top with today's d
   await openPageRow(page, olderTitle);
   await page.getByLabel("Page content").click();
   await page.keyboard.insertText("A sentence added to the older draft.");
-  await expect.poll(async () => {
-    return JSON.stringify(await readDraft({ admin: listFixtures.admin, dataPageId: older }));
-  }, { timeout: MEDIUM_WAIT }).toContain("A sentence added to the older draft.");
+  await expectDraftContains(listFixtures, older, ["A sentence added to the older draft."]);
   await expectSaved(page);
+  expect(await readListPageFacts(listFixtures, [published, older])).toEqual(initialPageFacts);
   await page.goBack();
   await expect(table.getByRole("link").first()).toHaveText(olderTitle);
   await expect(pageRow(page, olderTitle).getByRole("cell", { name: "Today", exact: true })).toBeVisible();
@@ -348,39 +366,23 @@ test("the 375-pixel Arabic list accepts a type change by keyboard", async ({
   await tabTo({ control: trigger, tabKey: keyboardTab });
   await page.keyboard.press("Enter");
 
-  const changeType = page.getByRole("menuitem", { name: "تغيير النوع" });
-  await expect(changeType).toBeEnabled();
-  const open = page.getByRole("menuitem", { name: "فتح", exact: true });
-  await page.keyboard.press("ArrowDown");
-  await expect(open).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("ArrowDown");
-  await expect(changeType).toBeFocused();
+  const typeMenu = page.getByRole("menuitem", { name: "تغيير النوع" });
+  await expect(typeMenu).toBeEnabled();
+  await arrowDownTo(typeMenu);
   await page.keyboard.press("ArrowLeft");
   const article = page.getByRole("menuitemradio", { name: "مقالة أو تدوينة" });
-  await expect(page.getByRole("menuitemradio", { name: "فارغ", exact: true })).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await expect(page.getByRole("menuitemradio", { name: "لوحة المعلومات", exact: true })).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await expect(article).toBeFocused();
+  await arrowDownTo(article);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status").filter({ hasText: /تغيّر النوع إلى.*مقالة أو تدوينة/ })).toHaveCount(1);
-  const { data: saved } = await listFixtures.admin.from("data_pages")
-    .select("page_type").eq("id", id).single().throwOnError();
-  expect(saved.page_type).toBe("article");
+  expect(await readPageType(listFixtures, id)).toBe("article");
 });
 
 test("an offline-ready page draws its chart, number and filter with data requests blocked", async ({
+  baseURL,
+  browser,
   page,
   e2eWorkerDb,
   listFixtures,
 }) => {
-  await expectOfflineGadgets({ page, e2eWorkerDb, listFixtures });
+  await expectOfflineGadgets({ baseURL, browser, page, e2eWorkerDb, listFixtures });
 });
-
-async function _placeCaretAtEnd(paragraph: Locator): Promise<void> {
-  await paragraph.click();
-  await paragraph.evaluate((element) => {
-    getSelection()?.collapse(element, element.childNodes.length);
-  });
-}

@@ -7,6 +7,8 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 
 type Catalog = { datasets: Dataset.T[]; columns: DatasetColumn.T[] };
 
+let nextReadId = 0;
+
 function _getAccountCatalogPrefix(accountId: string) {
   return [...DatasetColumnClient.QueryKeys.getAll(), "offline-page-columns", accountId] as const;
 }
@@ -46,9 +48,25 @@ export async function withOfflineColumnAccount<T>(run: (accountId: string) => Pr
 
 /** Stores workspace columns for offline page fields and query projections. */
 export async function cacheOfflineColumns(workspaceId: Workspace.Id, read: () => Promise<Catalog>): Promise<Catalog> {
-  return withOfflineColumnAccount(() => read(), (accountId, catalog) => {
-    AvaQueryClient.setQueryData([..._getAccountCatalogPrefix(accountId), workspaceId], catalog);
-  });
+  let readKey: readonly unknown[] | undefined;
+  try {
+    return await withOfflineColumnAccount((accountId) => {
+      readKey = [..._getAccountCatalogPrefix(accountId), workspaceId, "pending-read", nextReadId++];
+      // Each read starts with an uninvalidated entry, even if the snapshot
+      // is absent or a previous invalidation already marked it stale.
+      // The entry stays inactive and is removed when the read settles.
+      AvaQueryClient.getQueryCache().build(AvaQueryClient, { queryKey: readKey });
+      return read();
+    }, (accountId, catalog) => {
+      if (readKey && AvaQueryClient.getQueryState(readKey)?.isInvalidated === false) {
+        AvaQueryClient.setQueryData([..._getAccountCatalogPrefix(accountId), workspaceId], catalog);
+      }
+    });
+  } finally {
+    if (readKey) {
+      AvaQueryClient.removeQueries({ queryKey: readKey, exact: true });
+    }
+  }
 }
 
 /** Reads an account's workspace columns without a network request. */

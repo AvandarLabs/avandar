@@ -1,4 +1,8 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { withDataPageContext } from "./dataPagePublicLinkTestHelpers";
 import { expect, openPageRow, pageRow, seedCloudDataset, seedDraft } from "./data-page-list.fixtures";
 import { openDashboards } from "./helpers/dataPagePictureEditorHelpers";
 import { parseDatasetIdFromDataManagerUrl } from "./helpers/manualUploadCloudSyncFlow";
@@ -7,14 +11,32 @@ import { getSupabaseUrlFromEnv } from "./helpers/supabase";
 import { MEDIUM_WAIT } from "./helpers/timeouts";
 import type { ListFixtures } from "./data-page-list.fixtures";
 import type { E2EWorkerDb } from "./fixtures/e2e.fixture";
-import type { Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
+
+type OfflineFixture = Readonly<{
+  page: Page;
+  e2eWorkerDb: E2EWorkerDb;
+  listFixtures: ListFixtures;
+}>;
 
 /** Checks list badges and fresh offline results after changing a page filter. */
-export async function expectOfflineGadgets({
-  page,
-  e2eWorkerDb,
-  listFixtures,
-}: Readonly<{ page: Page; e2eWorkerDb: E2EWorkerDb; listFixtures: ListFixtures }>): Promise<void> {
+export async function expectOfflineGadgets(options: OfflineFixture & Readonly<{
+  baseURL: string | undefined;
+  browser: Browser;
+}>): Promise<void> {
+  const { browser, baseURL } = options;
+  if (browser.browserType().name() === "webkit") {
+    // WebKit needs a persistent profile to keep dataset blobs in IndexedDB.
+    await withDataPageContext({ browser, baseURL, run: async (context) => {
+      const page = context.pages()[0] ?? await context.newPage();
+      await _expectOfflineGadgets({ ...options, page });
+    } });
+    return;
+  }
+  await _expectOfflineGadgets(options);
+}
+
+async function _expectOfflineGadgets({ page, e2eWorkerDb, listFixtures }: OfflineFixture): Promise<void> {
   const readyTitle = "Local clinic statistics";
   const partialTitle = "Cloud clinic statistics";
   const unopenedTitle = "Unopened clinic report";
@@ -78,12 +100,28 @@ export async function expectOfflineGadgets({
 async function _importLocalDataset(page: Page, fixtures: ListFixtures): Promise<string> {
   await page.getByRole("link", { name: "Data Sources" }).click();
   await page.getByRole("button", { name: "Add new dataset" }).click();
-  await page.getByRole("tabpanel", { name: "Upload" }).locator('input[type="file"]').setInputFiles({
-    name: "clinic-visits.csv",
-    mimeType: "text/csv",
-    buffer: Buffer.from("clinic,visits\nNorth Clinic,7\nSouth Clinic,11\n"),
-  });
-  await expect(page.getByRole("heading", { name: "Data preview" })).toBeVisible({ timeout: MEDIUM_WAIT });
+  const directory = await mkdtemp(join(tmpdir(), "e2e-clinic-visits-"));
+  const errors: string[] = [];
+  const onPageError = (error: Error) => { errors.push(error.message); };
+  page.on("pageerror", onPageError);
+  try {
+    const file = join(directory, "clinic-visits.csv");
+    await writeFile(file, "clinic,visits\nNorth Clinic,7\nSouth Clinic,11\n");
+    const [chooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      page.getByRole("tabpanel", { name: "Upload" }).getByRole("button", { name: "Upload a file" }).click(),
+    ]);
+    await chooser.setFiles(file);
+    await expect(page.getByRole("heading", { name: "Data preview" })).toBeVisible({ timeout: MEDIUM_WAIT });
+  } catch (error) {
+    if (errors.length > 0) {
+      throw new Error(`The CSV preview did not open. Browser errors: ${errors.join(", ")}`, { cause: error });
+    }
+    throw error;
+  } finally {
+    page.off("pageerror", onPageError);
+    await rm(directory, { recursive: true, force: true });
+  }
   await page.getByRole("checkbox", { name: /This dataset can be stored in the cloud/i }).uncheck();
   await page.getByRole("button", { name: "Save Dataset" }).click();
   const getDatasetId = () => parseDatasetIdFromDataManagerUrl({

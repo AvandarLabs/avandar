@@ -561,6 +561,34 @@ it("stops serving cached offline fields and query columns after dataset column i
   expect(mocks.columns).toHaveBeenCalledOnce();
 });
 
+it.each(["cold", "warm", "invalidated"])("rejects an offline catalog invalidated mid-read after a %s start", async (start) => {
+  const fields = { datasetIds: [A], mapIds: [], caseTypeIds: [] };
+  const ids = [A as Dataset.Id];
+  const invalidate = () => AvaQueryClient.invalidateQueries({
+    queryKey: [DatasetColumnClient.getClientName()],
+  });
+  mocks.datasets.mockResolvedValue([{ id: A }]);
+  if (start !== "cold") {
+    AvaQueryClient.setQueryData(COLUMN_CACHE_KEY, { datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
+  }
+  if (start === "invalidated") {
+    await invalidate();
+  }
+  const pending = Promise.withResolvers<typeof COUNTY_COLUMN[]>();
+  mocks.columns.mockReturnValueOnce(pending.promise);
+  const onlineRead = source.getFields(fields);
+  await vi.waitFor(() => expect(mocks.columns).toHaveBeenCalledOnce());
+  await invalidate();
+  pending.resolve([COUNTY_COLUMN]);
+  await expect(onlineRead).resolves.toMatchObject({ datasets: { [A]: [COUNTY_COLUMN.name] } });
+  await expect(getOfflineDatasetColumns(ids)).resolves.toBeUndefined();
+
+  const freshColumn = { ...COUNTY_COLUMN, name: "renamed_county" };
+  mocks.columns.mockResolvedValueOnce([freshColumn]);
+  await source.getFields(fields);
+  await expect(getOfflineDatasetColumns(ids)).resolves.toEqual([freshColumn]);
+});
+
 it("does not publish an in-flight column read after an account change", async () => {
   mocks.datasets.mockResolvedValue([{ id: A }]);
   const pending = Promise.withResolvers<typeof COUNTY_COLUMN[]>();
