@@ -73,7 +73,6 @@ impl Transport for ScriptedTransport {
 struct StandardHost {
     stores: Option<Stores>,
     path: PathBuf,
-    workspace_id: Uuid,
     catalog: Catalog,
 }
 
@@ -88,7 +87,6 @@ impl StandardHost {
         let mut host = Self {
             stores: None,
             path: config.db_path,
-            workspace_id: config.workspace_id,
             catalog,
         };
         host.open_stores().map_err(RunError::OpenStore)?;
@@ -98,7 +96,7 @@ impl StandardHost {
     fn open_stores(&mut self) -> Result<(), SyncError> {
         // Close the old connections before the files are opened again.
         drop(self.stores.take());
-        self.stores = Some(Stores::open(&self.path, self.workspace_id, &self.catalog)?);
+        self.stores = Some(Stores::open(&self.path, &self.catalog)?);
         Ok(())
     }
 
@@ -113,14 +111,15 @@ impl StandardHost {
                 serde_json::from_value(request).map_err(|error| error.to_string())?;
             let tables = input.changes.iter().map(|change| change.table.as_str());
             let store = stores.holding(tables);
-            let operation = Operation {
-                operation_id: input.operation_id,
-                workspace_id: input
-                    .workspace_id
-                    .unwrap_or_else(|| self.workspace_id.to_string()),
-                changes: input.changes,
-            };
-            let receipt = with_core(store, |core| core.submit(operation))?;
+            let receipt = with_core(store, |core| {
+                // The account store has no workspace to fill in.
+                let store_id = core.catalog().workspace_id.map(|id| id.to_string());
+                core.submit(Operation {
+                    operation_id: input.operation_id,
+                    workspace_id: input.workspace_id.or(store_id),
+                    changes: input.changes,
+                })
+            })?;
             serde_json::to_value(receipt).map_err(|error| error.to_string())
         } else {
             let input: PageReadInput =

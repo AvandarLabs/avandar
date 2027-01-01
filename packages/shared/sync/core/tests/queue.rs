@@ -1,15 +1,21 @@
 //! The line of saved edits through the public core interface.
 
+#[path = "queue/account.rs"]
+mod account;
 #[path = "queue/order.rs"]
 mod order;
+#[path = "queue/repair.rs"]
+mod repair;
 #[path = "queue/settle.rs"]
 mod settle;
 
+use std::cell::RefCell;
 use std::path::PathBuf;
 use std::time::Instant;
 
 use serde_json::{Value, json};
 use sync_core::send::{SendAttempt, claim};
+use sync_core::store::Resolution;
 use sync_core::{
     Catalog, Change, Core, DeliveryError, Operation, OperationState, Read, Route, Row, Transport,
     pull, send_next,
@@ -85,12 +91,12 @@ fn parse_catalog(json: &str) -> Catalog {
 
 fn insert(operation: Uuid, table: &str, key: Uuid, data: Value) -> Operation {
     let change = Change::insert(table, key, object(data));
-    Operation::new(operation, WORKSPACE, vec![change])
+    Operation::new(operation, Some(WORKSPACE), vec![change])
 }
 
 fn update(table: &str, key: Uuid, data: Value) -> Operation {
     let change = Change::update(table, key, object(data));
-    Operation::new(Uuid::new_v4(), WORKSPACE, vec![change])
+    Operation::new(Uuid::new_v4(), Some(WORKSPACE), vec![change])
 }
 
 fn object(data: Value) -> Row {
@@ -98,8 +104,12 @@ fn object(data: Value) -> Row {
 }
 
 fn insert_comment(key: Uuid) -> Operation {
-    let data = json!({"individual_id": OTHER, "body_text": "Called the family"});
-    insert(COMMENT_OPERATION, "comments", key, data)
+    insert_comment_with(COMMENT_OPERATION, key, "Called the family")
+}
+
+fn insert_comment_with(operation: Uuid, key: Uuid, text: &str) -> Operation {
+    let data = json!({"individual_id": OTHER, "body_text": text});
+    insert(operation, "comments", key, data)
 }
 
 fn insert_reaction(key: Uuid, comment: Uuid) -> Operation {
@@ -167,6 +177,14 @@ fn download(core: &mut Core, changes: &Value) {
     pull(core, &server).expect("download the workspace");
 }
 
+/// Downloads a comment with the ID that this computer gave to its own.
+fn download_comment(core: &mut Core) {
+    let comment = json!({"id": COMMENT, "workspace_id": WORKSPACE, "individual_id": null,
+        "body_text": "on the server"});
+    let changes = json!({"comments": [{"key": COMMENT, "version": "1", "row": comment}]});
+    download(core, &changes);
+}
+
 /// Answers every request from its content.
 struct Answers<F>(F);
 
@@ -199,9 +217,40 @@ fn claimed(core: &mut Core, now: Instant) -> SendAttempt {
     attempt.expect("an edit that may be sent")
 }
 
+fn claim_id(core: &mut Core) -> Option<Uuid> {
+    let attempt = claim(core, Instant::now()).expect("claim");
+    attempt.map(|attempt| attempt.operation_id())
+}
+
+/// Accepts every edit that may be sent and returns their IDs in order.
+fn send_all(core: &mut Core) -> Vec<Uuid> {
+    let sent = RefCell::new(Vec::new());
+    let server = Answers(|request: &Value| {
+        let id = request["operationId"].as_str().expect("an operation ID");
+        sent.borrow_mut().push(Uuid::parse_str(id).expect("a UUID"));
+        Ok(json!({"operationId": id, "status": "accepted", "rows": {}}))
+    });
+    loop {
+        let num_sent = sent.borrow().len();
+        send_next(core, &server).expect("settle the edit");
+        if sent.borrow().len() == num_sent {
+            return sent.into_inner();
+        }
+    }
+}
+
 fn states(core: &Core) -> Vec<OperationState> {
     let operations = core.operations().expect("operations");
     operations.iter().map(|operation| operation.state).collect()
+}
+
+/// The operations that block each edit, in queue order.
+fn blockers(core: &Core) -> Vec<Option<Uuid>> {
+    let operations = core.operations().expect("operations");
+    operations
+        .iter()
+        .map(|operation| operation.blocked_by)
+        .collect()
 }
 
 fn row(core: &Core, table: &str, key: Uuid) -> Option<Row> {

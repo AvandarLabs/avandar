@@ -211,7 +211,7 @@ fn a_refusal_names_the_change_that_the_server_refused() {
         .map(|title| Change::update("notes", NOTE, object(json!({"title": title}))));
     core.submit(Operation::new(
         COMMENT_OPERATION,
-        WORKSPACE,
+        Some(WORKSPACE),
         changes.to_vec(),
     ))
     .expect("save");
@@ -416,6 +416,119 @@ fn the_fifth_failure_marks_the_edit_until_it_settles() {
     settle(&mut core, attempt, Ok(accepted(COMMENT_OPERATION)), now).expect("settle");
     fail_next(&mut core, rolled_back());
     assert_eq!(problems(&core), [false, false], "the count starts over");
+}
+
+#[test]
+fn undoing_the_edit_that_keeps_failing_ends_the_wait_and_the_count() {
+    let (mut core, _computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    core.submit(edit_title(NOTE, "later")).expect("save");
+    for _ in 0..3 {
+        fail_next(&mut core, rolled_back());
+    }
+    let now = Instant::now();
+    let attempt = claimed(&mut core, now);
+    settle(&mut core, attempt, Err(rolled_back()), now).expect_err("rolled back");
+    assert!(next_send_at(&core).is_some_and(|next| next > now));
+
+    core.undo(COMMENT_OPERATION, &[]).expect("undo");
+
+    assert_eq!(next_send_at(&core), None, "another edit need not wait");
+    fail_next(&mut core, rolled_back());
+    assert_eq!(problems(&core), [false]);
+    assert_eq!(pause(&core), None);
+}
+
+#[test]
+fn undoing_an_edit_that_an_outdated_app_sent_ends_the_pause() {
+    let (mut core, _computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    let now = Instant::now();
+    let attempt = claimed(&mut core, now);
+    let outdated = json!({"operationId": COMMENT_OPERATION, "status": "update_required"});
+    let outdated = Ok(outdated.to_string().into_bytes());
+    settle(&mut core, attempt, outdated, now).expect_err("the app is outdated");
+    core.undo(COMMENT_OPERATION, &[]).expect("undo");
+    assert_eq!((pause(&core), next_send_at(&core)), (None, None));
+}
+
+#[test]
+fn undoing_an_edit_keeps_the_wait_that_the_server_asked_for() {
+    let (mut core, _computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    let later = edit_title(NOTE, "later");
+    core.submit(later.clone()).expect("save");
+    let now = Instant::now();
+    let hour = Duration::from_hours(1);
+    let attempt = claimed(&mut core, now);
+    let busy = rolled_back().with_retry_after(hour);
+    settle(&mut core, attempt, Err(busy), now).expect_err("the server is busy");
+
+    let later = Uuid::parse_str(&later.operation_id).expect("a UUID");
+    core.undo(later, &[]).expect("undo");
+    core.undo(COMMENT_OPERATION, &[]).expect("undo");
+
+    assert_eq!(next_send_at(&core), Some(now + hour));
+}
+
+#[test]
+fn undoing_another_edit_keeps_the_count_of_the_failing_one() {
+    let (mut core, _computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    let later = core.submit(edit_title(NOTE, "later")).expect("save");
+    for _ in 0..4 {
+        fail_next(&mut core, rolled_back());
+    }
+    core.undo(later.operation_id, &[]).expect("undo");
+    fail_next(&mut core, rolled_back());
+    assert_eq!(problems(&core), [true]);
+}
+
+#[test]
+fn a_failure_counts_only_for_the_edit_that_failed() {
+    let (mut core, _computer) = downloaded_core();
+    let with_file = edit_title(NOTE, "with file");
+    let with_file = core.submit_waiting_for_file(with_file).expect("save");
+    core.submit(insert_comment(COMMENT)).expect("save");
+    for _ in 0..4 {
+        fail_next(&mut core, rolled_back());
+    }
+    core.file_ready(with_file.operation_id)
+        .expect("the file arrived");
+    fail_next(&mut core, rolled_back());
+    assert_eq!(problems(&core), [false, false]);
+}
+
+#[test]
+fn an_edit_that_cannot_be_read_stops_the_line_and_stays() {
+    for damage in [
+        "UPDATE operations SET operation_id = 'damaged' WHERE seq = 1",
+        "UPDATE operations SET request_bytes = x'00' WHERE seq = 1",
+        "UPDATE operations SET request_bytes = (SELECT request_bytes FROM operations
+           WHERE seq = 2) WHERE seq = 1",
+    ] {
+        let (mut core, computer) = downloaded_core();
+        core.submit(insert_comment(COMMENT)).expect("save");
+        core.submit(edit_title(NOTE, "later")).expect("save");
+        let store = Connection::open(&computer.path).expect("open the store");
+        store.execute(damage, []).expect("damage the first edit");
+
+        for _ in 0..2 {
+            let result = claim(&mut core, Instant::now());
+            assert!(
+                matches!(result, Err(SyncError::CorruptState { .. })),
+                "{damage}: {result:?}"
+            );
+        }
+        let stored: String = store
+            .query_row(
+                "SELECT group_concat(state ORDER BY seq) FROM operations",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read the states");
+        assert_eq!(stored, "waiting,waiting", "{damage}");
+    }
 }
 
 #[test]

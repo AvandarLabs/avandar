@@ -119,7 +119,7 @@ struct PendingOutcomeSummary {
 struct OperationRecordPayload {
     seq: i64,
     operation_id: String,
-    workspace_id: String,
+    workspace_id: Option<String>,
     state: OperationState,
     outcome: &'static str,
     request_bytes: Vec<u8>,
@@ -265,7 +265,7 @@ impl HostState {
     }
 
     /// Sends the waiting edits, then pulls. An edit that cannot be sent keeps
-    /// the workspace from updating, but not the account, which has no edits.
+    /// the workspace from updating, but not the account, whose edits stay here.
     /// The send error is the one reported.
     fn sync_cycle(&self) -> Result<StatusResponsePayload, SyncError> {
         self.sync_in_turn(|| {
@@ -516,8 +516,7 @@ fn run_server(config: ServerConfig) -> Result<(), String> {
             .map_err(|err| err.to_string())?;
     }
 
-    let stores = Stores::open(&config.db_path, config.workspace_id, &catalog)
-        .map_err(|err| err.to_string())?;
+    let stores = Stores::open(&config.db_path, &catalog).map_err(|err| err.to_string())?;
     let mut store_seqs = Vec::new();
     for store in stores.iter() {
         let core = store.lock().map_err(|err| err.to_string())?;
@@ -888,6 +887,10 @@ const fn safe_sync_error_detail(err: &SyncError) -> &'static str {
         SyncError::RowAlreadyExists { .. } => "target row already exists",
         SyncError::RowNotFound { .. } => "target row not found",
         SyncError::OperationIdReused { .. } => "operation ID reused with different request payload",
+        SyncError::DependentsChanged => "the edits that depend on this one have changed",
+        SyncError::NotUndoable => "edit is not waiting to be sent",
+        SyncError::NotRefused => "edit was not refused",
+        SyncError::CorrectionMismatch => "correction changes other records than the refused edit",
         SyncError::UnknownOperationInFlight { .. } => {
             "cannot pull while an operation has an unconfirmed delivery outcome"
         }
@@ -903,6 +906,8 @@ const fn safe_sync_error_detail(err: &SyncError) -> &'static str {
         SyncError::Delivery(DeliveryError::NeverSent { .. }) => "upstream stored nothing",
         SyncError::Delivery(DeliveryError::Unknown { .. }) => "upstream delivery outcome unknown",
         SyncError::InvalidResponse { .. } => "invalid server response",
+        SyncError::StorageFull => "no space left to store data",
+        SyncError::StorageDamaged => "stored data is damaged",
         SyncError::Storage(_) => "local storage error",
         SyncError::Json(_) => "JSON encoding error",
     }
@@ -918,6 +923,8 @@ const fn shared_error_code(err: &SyncError) -> Option<(u16, &'static str)> {
         SyncError::TableBusy { .. } => Some((503, "table_busy")),
         SyncError::RequestTooLarge => Some((413, "request_too_large")),
         SyncError::SendSuperseded => Some((409, "send_superseded")),
+        SyncError::StorageFull => Some((507, "storage_full")),
+        SyncError::StorageDamaged => Some((500, "storage_damaged")),
         _ => None,
     }
 }
@@ -962,16 +969,17 @@ fn handle_page_operation(
     let store = state
         .stores
         .holding(parsed.changes.iter().map(|change| change.table.as_str()));
-    let operation = Operation {
-        operation_id: parsed.operation_id,
-        workspace_id: parsed
-            .workspace_id
-            .filter(|id| !id.trim().is_empty())
-            .unwrap_or_else(|| state.stores.workspace_id.to_string()),
-        changes: parsed.changes,
-    };
     let submit_result = state
-        .with_core(store, |core| core.submit(operation))
+        .with_core(store, |core| {
+            let given_id = parsed.workspace_id.filter(|id| !id.trim().is_empty());
+            // The account store has no workspace to fill in.
+            let store_id = core.catalog().workspace_id.map(|id| id.to_string());
+            core.submit(Operation {
+                operation_id: parsed.operation_id,
+                workspace_id: given_id.or(store_id),
+                changes: parsed.changes,
+            })
+        })
         .and_then(|receipt| {
             Ok(Receipt {
                 change_seq: state.change_seq()?,
@@ -1138,7 +1146,7 @@ fn to_operation_payload(record: OperationRecord) -> OperationRecordPayload {
     OperationRecordPayload {
         seq: record.seq,
         operation_id: record.operation_id.to_string(),
-        workspace_id: record.workspace_id.to_string(),
+        workspace_id: record.workspace_id.map(|id| id.to_string()),
         state: record.state,
         outcome: outcome_for_state(record.state),
         request_bytes: record.request_bytes,

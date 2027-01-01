@@ -3,14 +3,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use rusqlite::{Connection, OptionalExtension, Params, Transaction};
+use serde::de::IgnoredAny;
 use serde_json::Value;
 use uuid::Uuid;
 
 use super::{
-    Catalog, ChangeEvent, Core, OperationRecord, OperationState, Row, SyncError, TableSpec,
-    ValidatedChange, ValidatedOperation, WireApplyRequest, apply_overlay_change,
-    bump_state_change_seq, is_downloaded, load_row_by_pk, load_rows_for_changes, parse_uuid,
-    restore_visible_row_from_base, snapshot_base_row_if_absent,
+    BaseRow, Catalog, ChangeEvent, Core, OperationRecord, OperationState, Row, SyncError,
+    TableSpec, ValidatedChange, ValidatedOperation, WireApplyRequest, apply_overlay_change,
+    bump_state_change_seq, is_downloaded, load_base_row, load_row_by_pk, load_rows_for_changes,
+    parse_uuid, restore_visible_row_from_base, snapshot_base_row_if_absent,
 };
 use crate::ports::{DeliveryError, HostStatus};
 use crate::send::Outcome;
@@ -23,7 +24,7 @@ const SELECT_OPERATIONS: &str = "
     LEFT JOIN operations blocker ON blocker.seq = o.blocked_by_seq";
 
 /// Table name and key of a record, as the queue stores them.
-type RecordKey = (String, String);
+pub(super) type RecordKey = (String, String);
 
 /// Operations to replay by their place in the line, each with the records whose
 /// changes count.
@@ -109,12 +110,31 @@ impl Core {
         })
     }
 
+    /// Ends the wait of an operation from [`Core::submit_waiting_for_file`]. Does
+    /// nothing if it waits for no file any more, for example because it was
+    /// undone.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SyncError::StoreRemoved`] if the workspace was removed, or
+    /// another [`SyncError`] if storage fails.
+    pub fn file_ready(&mut self, id: Uuid) -> Result<(), SyncError> {
+        let (tx, _) = self.write_transaction()?;
+        tx.execute(
+            "UPDATE operations SET waits_for_file = 0 WHERE operation_id = ?1",
+            [id.to_string()],
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+
     /// Records that the next operation is being sent, before any byte leaves.
     pub(crate) fn claim_next_operation(&mut self) -> Result<Option<ClaimedOperation>, SyncError> {
         let (tx, _) = self.write_transaction()?;
         let Some(next) = load_next_operation(&tx)? else {
             return Ok(None);
         };
+        ensure_readable(&next)?;
         tx.execute(
             "UPDATE operations
              SET state = 'sending', attempts = attempts + 1, last_error = NULL
@@ -186,6 +206,7 @@ pub(super) fn enqueue(
     catalog: &Catalog,
     operation: &ValidatedOperation,
     submitted_at: &str,
+    waits_for_file: bool,
 ) -> Result<(i64, OperationState), SyncError> {
     let references = find_references(catalog, &operation.changes);
     let blocked_by_seq = find_blocker(tx, catalog, &operation.changes, &references)?;
@@ -196,15 +217,17 @@ pub(super) fn enqueue(
     };
     tx.execute(
         "INSERT INTO operations
-           (operation_id, workspace_id, state, request_bytes, submitted_at, blocked_by_seq)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+           (operation_id, workspace_id, state, request_bytes, submitted_at, blocked_by_seq,
+            waits_for_file)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         (
             operation.operation_id.to_string(),
-            operation.workspace_id.to_string(),
+            catalog.workspace_id.map(|id| id.to_string()),
             state.as_str(),
             operation.request_bytes.as_slice(),
             submitted_at,
             blocked_by_seq,
+            waits_for_file,
         ),
     )?;
     let seq = tx.last_insert_rowid();
@@ -287,37 +310,63 @@ fn find_blocker(
 
 /// Takes the changes of a refused operation, and of all that depend on it, off
 /// the visible rows.
-///
-/// A waiting operation depends on it if it uses a record that exists only
-/// because of the refused one or of another that depends on it. An operation
-/// can use only what an earlier one created, so one pass finds them all.
 fn revert_refused(
     tx: &Transaction<'_>,
     catalog: &Catalog,
     refused_seq: i64,
 ) -> Result<ChangeEvent, SyncError> {
     let mut hidden = load_changed_records(tx, refused_seq)?;
-    let mut missing = load_missing_records(tx, refused_seq)?;
-    let later_seqs = if missing.is_empty() {
-        Vec::new()
-    } else {
-        load_later_waiting_seqs(tx, refused_seq)?
-    };
-    for seq in later_seqs {
-        if load_used_records(tx, seq)?.is_disjoint(&missing) {
-            continue;
-        }
-        tx.execute(
+    for seq in find_dependents(tx, catalog, &BTreeSet::from([refused_seq]))? {
+        let num_blocked = tx.execute(
             "UPDATE operations
              SET state = 'blocked', blocked_by_seq = ?1, last_error = NULL
-             WHERE seq = ?2",
+             WHERE seq = ?2 AND state = 'waiting'",
             [refused_seq, seq],
         )?;
-        hidden.extend(load_changed_records(tx, seq)?);
-        missing.extend(load_missing_records(tx, seq)?);
+        if num_blocked > 0 {
+            hidden.extend(load_changed_records(tx, seq)?);
+        }
     }
     show_remaining_edits(tx, catalog, &hidden)?;
-    let tables: BTreeSet<_> = hidden.into_iter().map(|(table, _)| table).collect();
+    record_change(tx, &hidden)
+}
+
+/// Returns the later operations that cannot be sent without `roots`, which are
+/// not part of the answer.
+///
+/// An operation depends on another if it uses a record that exists only because
+/// of that one, or of an operation that depends on it. It can use only what an
+/// earlier one created, so one pass finds them all. Those that the server has
+/// answered did not need the roots.
+pub(super) fn find_dependents(
+    conn: &Connection,
+    catalog: &Catalog,
+    roots: &BTreeSet<i64>,
+) -> Result<BTreeSet<i64>, SyncError> {
+    let mut missing = BTreeSet::new();
+    for root in roots {
+        missing.extend(load_missing_records(conn, catalog, *root)?);
+    }
+    let mut dependents = BTreeSet::new();
+    let later_seqs = match roots.first() {
+        Some(first) if !missing.is_empty() => load_later_unsent_seqs(conn, *first)?,
+        Some(_) | None => Vec::new(),
+    };
+    for seq in later_seqs {
+        if !roots.contains(&seq) && !load_used_records(conn, seq)?.is_disjoint(&missing) {
+            dependents.insert(seq);
+            missing.extend(load_missing_records(conn, catalog, seq)?);
+        }
+    }
+    Ok(dependents)
+}
+
+/// Numbers a change of these records, so that it can be announced.
+pub(super) fn record_change(
+    tx: &Transaction<'_>,
+    records: &BTreeSet<RecordKey>,
+) -> Result<ChangeEvent, SyncError> {
+    let tables: BTreeSet<_> = records.iter().map(|(table, _)| table.clone()).collect();
     Ok(ChangeEvent {
         seq: bump_state_change_seq(tx)?,
         tables: tables.into_iter().collect(),
@@ -445,16 +494,27 @@ fn replay_edits(tx: &Transaction<'_>, catalog: &Catalog, edits: &Edits) -> Resul
 }
 
 /// Returns whether reads show a record.
-fn is_visible(
-    tx: &Transaction<'_>,
+fn is_visible(conn: &Connection, catalog: &Catalog, record: &RecordKey) -> Result<bool, SyncError> {
+    let (table_spec, key) = find_table_and_key(catalog, record)?;
+    Ok(load_row_by_pk(conn, table_spec, key)?.is_some())
+}
+
+/// Returns whether the last pull had a record. Without a base row no edit covers
+/// it, so reads show the server's version.
+fn is_on_server(
+    conn: &Connection,
     catalog: &Catalog,
     record: &RecordKey,
 ) -> Result<bool, SyncError> {
     let (table_spec, key) = find_table_and_key(catalog, record)?;
-    Ok(load_row_by_pk(tx, table_spec, key)?.is_some())
+    match load_base_row(conn, table_spec, key)? {
+        BaseRow::Present(_) => Ok(true),
+        BaseRow::Missing => Ok(false),
+        BaseRow::Unedited => is_visible(conn, catalog, record),
+    }
 }
 
-fn find_table_and_key<'a>(
+pub(super) fn find_table_and_key<'a>(
     catalog: &'a Catalog,
     (table_name, row_key): &RecordKey,
 ) -> Result<(&'a TableSpec, Uuid), SyncError> {
@@ -479,21 +539,52 @@ fn error_detail(error: &SyncError) -> String {
 
 /// Loads the operation to send next. One with an unknown delivery goes first,
 /// because its bytes must be repeated before anything else happens.
+///
+/// An operation that waits for a file lets the later ones pass, except those
+/// that use a record that it changes, and those that use a record of these.
 fn load_next_operation(conn: &Connection) -> Result<Option<OperationRecord>, SyncError> {
-    let unknown = load_oldest_operation(conn, OperationState::Sending)?;
+    let unknown = find_operation(conn, "o.state = 'sending' ORDER BY o.seq LIMIT 1", [])?;
     if unknown.is_some() {
         return Ok(unknown);
     }
-    load_oldest_operation(conn, OperationState::Waiting)
+    let mut waiting = conn.prepare_cached(
+        "SELECT seq, waits_for_file FROM operations WHERE state = 'waiting' ORDER BY seq",
+    )?;
+    let mut rows = waiting.query([])?;
+    let mut held = BTreeSet::new();
+    while let Some(row) = rows.next()? {
+        let (seq, waits_for_file): (i64, bool) = (row.get(0)?, row.get(1)?);
+        let is_held =
+            waits_for_file || !held.is_empty() && !load_used_records(conn, seq)?.is_disjoint(&held);
+        if !is_held {
+            return find_operation(conn, "o.seq = ?1", [seq]);
+        }
+        held.extend(load_changed_records(conn, seq)?);
+    }
+    Ok(None)
 }
 
-fn load_oldest_operation(
+/// Fails if the stored bytes are not the request of this operation. Sending them
+/// could not settle it.
+fn ensure_readable(operation: &OperationRecord) -> Result<(), SyncError> {
+    let request = serde_json::from_slice::<WireApplyRequest<IgnoredAny>>(&operation.request_bytes);
+    if request.is_ok_and(|request| request.operation_id == operation.operation_id.to_string()) {
+        return Ok(());
+    }
+    Err(SyncError::CorruptState {
+        detail: format!("operation {} has no readable request", operation.seq),
+    })
+}
+
+/// Loads the operation that a condition on [`SELECT_OPERATIONS`] selects.
+fn find_operation(
     conn: &Connection,
-    state: OperationState,
+    condition: &str,
+    params: impl Params,
 ) -> Result<Option<OperationRecord>, SyncError> {
     conn.query_row(
-        &format!("{SELECT_OPERATIONS} WHERE o.state = ?1 ORDER BY o.seq LIMIT 1"),
-        [state.as_str()],
+        &format!("{SELECT_OPERATIONS} WHERE {condition}"),
+        params,
         |row| Ok(decode_operation_record(row)),
     )
     .optional()?
@@ -501,63 +592,66 @@ fn load_oldest_operation(
 }
 
 pub(super) fn load_operation_by_id(
-    tx: &Transaction<'_>,
+    conn: &Connection,
     operation_id: Uuid,
 ) -> Result<Option<OperationRecord>, SyncError> {
-    tx.query_row(
-        &format!("{SELECT_OPERATIONS} WHERE o.operation_id = ?1"),
-        [operation_id.to_string()],
-        |row| Ok(decode_operation_record(row)),
-    )
-    .optional()?
-    .transpose()
+    find_operation(conn, "o.operation_id = ?1", [operation_id.to_string()])
 }
 
 /// Decodes a row of [`SELECT_OPERATIONS`]. Failures in a row are not stored, so
 /// `has_repeated_failures` is `false` here.
 fn decode_operation_record(row: &rusqlite::Row<'_>) -> Result<OperationRecord, SyncError> {
     let op_id_str: String = row.get(1)?;
-    let ws_id_str: String = row.get(2)?;
+    let ws_id_str: Option<String> = row.get(2)?;
     let state_str: String = row.get(3)?;
     let blocked_by: Option<String> = row.get(9)?;
 
     Ok(OperationRecord {
         seq: row.get(0)?,
-        operation_id: parse_uuid("operation_id", &op_id_str)?,
-        workspace_id: parse_uuid("workspace_id", &ws_id_str)?,
+        operation_id: parse_stored_id(&op_id_str)?,
+        workspace_id: ws_id_str.as_deref().map(parse_stored_id).transpose()?,
         state: OperationState::parse(&state_str)?,
         request_bytes: row.get(4)?,
         attempts: row.get(5)?,
         last_error: row.get(6)?,
         refusal_reason: row.get(7)?,
         refused_change: row.get(8)?,
-        blocked_by: blocked_by
-            .map(|id| parse_uuid("blocked_by", &id))
-            .transpose()?,
+        blocked_by: blocked_by.as_deref().map(parse_stored_id).transpose()?,
         has_repeated_failures: false,
     })
 }
 
+/// Decodes an ID of the queue, which was valid when it was stored.
+pub(super) fn parse_stored_id(raw: &str) -> Result<Uuid, SyncError> {
+    Uuid::parse_str(raw).map_err(|_| SyncError::CorruptState {
+        detail: "the queue holds an invalid ID".to_owned(),
+    })
+}
+
 /// Records that an operation creates or edits.
-fn load_changed_records(tx: &Transaction<'_>, seq: i64) -> Result<BTreeSet<RecordKey>, SyncError> {
+pub(super) fn load_changed_records(
+    conn: &Connection,
+    seq: i64,
+) -> Result<BTreeSet<RecordKey>, SyncError> {
     load_records(
-        tx,
+        conn,
         "SELECT table_name, row_key FROM operation_keys WHERE operation_seq = ?1",
         seq,
     )
 }
 
-/// Records that do not exist without a refused or blocked operation: it creates
-/// them, the server has none, and no other create was accepted or comes first.
-/// A create further down the line is sent too late for the edits before it.
-fn load_missing_records(tx: &Transaction<'_>, seq: i64) -> Result<BTreeSet<RecordKey>, SyncError> {
-    load_records(
-        tx,
+/// Records that do not exist without an operation: it creates them, the server
+/// has none, and no other create was accepted or comes first. A create further
+/// down the line is sent too late for the edits before it.
+fn load_missing_records(
+    conn: &Connection,
+    catalog: &Catalog,
+    seq: i64,
+) -> Result<BTreeSet<RecordKey>, SyncError> {
+    let created = load_records(
+        conn,
         "SELECT k.table_name, k.row_key FROM operation_keys k
          WHERE k.operation_seq = ?1 AND k.change_kind = 'insert'
-           AND NOT EXISTS (
-             SELECT 1 FROM base_rows b
-             WHERE b.table_name = k.table_name AND b.row_key = k.row_key AND b.existed = 1)
            AND NOT EXISTS (
              SELECT 1 FROM operation_keys other
              JOIN operations o ON o.seq = other.operation_seq
@@ -566,13 +660,20 @@ fn load_missing_records(tx: &Transaction<'_>, seq: i64) -> Result<BTreeSet<Recor
                AND (o.state = 'accepted'
                  OR (o.state IN ('sending', 'waiting') AND o.seq < k.operation_seq)))",
         seq,
-    )
+    )?;
+    let mut missing = BTreeSet::new();
+    for record in created {
+        if !is_on_server(conn, catalog, &record)? {
+            missing.insert(record);
+        }
+    }
+    Ok(missing)
 }
 
 /// Records that an operation creates, edits or refers to.
-fn load_used_records(tx: &Transaction<'_>, seq: i64) -> Result<BTreeSet<RecordKey>, SyncError> {
+fn load_used_records(conn: &Connection, seq: i64) -> Result<BTreeSet<RecordKey>, SyncError> {
     load_records(
-        tx,
+        conn,
         "SELECT table_name, row_key FROM operation_keys WHERE operation_seq = ?1
          UNION
          SELECT table_name, row_key FROM operation_references WHERE operation_seq = ?1",
@@ -580,20 +681,18 @@ fn load_used_records(tx: &Transaction<'_>, seq: i64) -> Result<BTreeSet<RecordKe
     )
 }
 
-fn load_records(
-    tx: &Transaction<'_>,
-    sql: &str,
-    seq: i64,
-) -> Result<BTreeSet<RecordKey>, SyncError> {
-    let mut stmt = tx.prepare_cached(sql)?;
+fn load_records(conn: &Connection, sql: &str, seq: i64) -> Result<BTreeSet<RecordKey>, SyncError> {
+    let mut stmt = conn.prepare_cached(sql)?;
     let rows = stmt.query_map([seq], |row| Ok((row.get(0)?, row.get(1)?)))?;
     rows.collect::<Result<_, _>>().map_err(SyncError::from)
 }
 
-fn load_later_waiting_seqs(tx: &Transaction<'_>, after_seq: i64) -> Result<Vec<i64>, SyncError> {
+/// Later operations that the server cannot have.
+fn load_later_unsent_seqs(conn: &Connection, after_seq: i64) -> Result<Vec<i64>, SyncError> {
     load_seqs(
-        tx,
-        "SELECT seq FROM operations WHERE seq > ?1 AND state = 'waiting' ORDER BY seq ASC",
+        conn,
+        "SELECT seq FROM operations
+         WHERE seq > ?1 AND state IN ('waiting', 'blocked') ORDER BY seq",
         [after_seq],
     )
 }
@@ -614,8 +713,12 @@ fn load_active_seqs(
     )
 }
 
-fn load_seqs(tx: &Transaction<'_>, sql: &str, params: impl Params) -> Result<Vec<i64>, SyncError> {
-    let mut stmt = tx.prepare_cached(sql)?;
+pub(super) fn load_seqs(
+    conn: &Connection,
+    sql: &str,
+    params: impl Params,
+) -> Result<Vec<i64>, SyncError> {
+    let mut stmt = conn.prepare_cached(sql)?;
     let rows = stmt.query_map(params, |row| row.get(0))?;
     rows.collect::<Result<_, _>>().map_err(SyncError::from)
 }
@@ -628,5 +731,5 @@ pub fn in_flight_operation_id(conn: &Connection) -> Result<Option<Uuid>, SyncErr
             |row| row.get(0),
         )
         .optional()?;
-    raw.map(|id| parse_uuid("operation_id", &id)).transpose()
+    raw.as_deref().map(parse_stored_id).transpose()
 }

@@ -1,5 +1,6 @@
 //! When a line of edits may send again after a failure.
 
+use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
 use uuid::Uuid;
@@ -22,9 +23,8 @@ const MIN_REPEATED_FAILURES: u32 = 5;
 pub struct SendLine {
     /// The attempt that still waits for its settlement.
     attempt: Option<Uuid>,
-    /// Failures since the server last accepted or refused an edit.
+    /// Failures in a row of the edit that failed last.
     failures: u32,
-    /// The edit that the last failure belongs to.
     failed_seq: Option<i64>,
     wait_until: Option<Instant>,
     /// The part of the wait that the server asked for.
@@ -63,14 +63,25 @@ impl SendLine {
         *self = Self::default();
     }
 
+    /// Starts afresh if the edit that failed last was taken out of the line. Only
+    /// the time that the server asked for remains, because it applies to any edit.
+    pub fn forget(&mut self, removed_seqs: &BTreeSet<i64>) {
+        if self
+            .failed_seq
+            .is_some_and(|seq| removed_seqs.contains(&seq))
+        {
+            *self = Self {
+                attempt: self.attempt,
+                wait_until: self.server_wait_until,
+                server_wait_until: self.server_wait_until,
+                ..Self::default()
+            };
+        }
+    }
+
     /// Plans the next attempt after `error` kept an edit from being settled.
     pub fn postpone(&mut self, seq: i64, error: &SyncError, now: Instant) {
         let retry_after = match error {
-            SyncError::UpdateRequired => {
-                self.pause = Some(PauseReason::UpdateRequired);
-                self.wait_until = Some(now + UPDATE_RETRY);
-                return;
-            }
             // Nothing answered, so there is no server to spare. The next save,
             // signal or interval of the host tries again.
             SyncError::Delivery(DeliveryError::NeverSent {
@@ -82,8 +93,15 @@ impl SendLine {
             ) => *retry_after,
             _ => None,
         };
+        if self.failed_seq.replace(seq) != Some(seq) {
+            self.failures = 0;
+        }
+        if matches!(error, SyncError::UpdateRequired) {
+            self.pause = Some(PauseReason::UpdateRequired);
+            self.wait_until = Some(now + UPDATE_RETRY);
+            return;
+        }
         self.failures = self.failures.saturating_add(1);
-        self.failed_seq = Some(seq);
         let (_, random) = Uuid::new_v4().as_u64_pair();
         self.server_wait_until = retry_after.and_then(|wait| now.checked_add(wait));
         self.wait_until =
@@ -91,10 +109,8 @@ impl SendLine {
     }
 
     /// Pauses the line if `error` means that the disk is full.
-    pub fn note_full_disk(&mut self, error: &SyncError) {
-        if let SyncError::Storage(error) = error
-            && error.sqlite_error_code() == Some(rusqlite::ErrorCode::DiskFull)
-        {
+    pub const fn note_full_disk(&mut self, error: &SyncError) {
+        if matches!(error, SyncError::StorageFull) {
             self.pause = Some(PauseReason::NoSpace);
         }
     }

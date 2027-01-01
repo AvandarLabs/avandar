@@ -90,7 +90,7 @@ fn edit(table: &str, number: u128, column: &str, value: &str) -> Operation {
     let data = Map::from_iter([(column.to_owned(), json!(value))]);
     Operation::new(
         Uuid::new_v4(),
-        uuid(WORKSPACE_ID),
+        Some(uuid(WORKSPACE_ID)),
         vec![Change::update(table, uuid(&id(number)), data)],
     )
 }

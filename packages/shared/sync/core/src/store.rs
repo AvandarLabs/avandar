@@ -6,7 +6,9 @@ use std::str::FromStr;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use rusqlite::types::{Value as SqlValue, ValueRef};
-use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params_from_iter};
+use rusqlite::{
+    Connection, ErrorCode, OptionalExtension, Transaction, TransactionBehavior, params_from_iter,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Number, Value};
 use thiserror::Error;
@@ -24,13 +26,15 @@ use crate::send::scheduler::SendLine;
 pub type Row = Map<String, Value>;
 
 mod queue;
+mod repair;
 mod timestamps;
 
 pub(crate) use queue::{ClaimedOperation, in_flight_operation_id, replay_operations};
 use queue::{
-    enqueue, find_changed_records, load_operation_by_id, load_rows_of_blocked, show_hidden_edits,
-    show_remaining_edits,
+    enqueue, find_changed_records, load_operation_by_id, load_rows_of_blocked, record_change,
+    show_hidden_edits, show_remaining_edits,
 };
+pub use repair::Resolution;
 use timestamps::{compare_rfc3339_utc, format_rfc3339_utc_micros, parse_rfc3339_utc_nanos};
 
 const MAX_RETAINED_CHANGE_EVENTS: usize = 256;
@@ -105,20 +109,21 @@ pub struct Operation {
     /// Pre-assigned UUID identifying this intention across retries.
     #[serde(default)]
     pub operation_id: String,
-    /// Target workspace UUID string.
+    /// Target workspace UUID string, or `None` for an edit of account data.
     #[serde(default)]
-    pub workspace_id: String,
+    pub workspace_id: Option<String>,
     /// Ordered row changes applied together.
     pub changes: Vec<Change>,
 }
 
 impl Operation {
-    /// Builds an operation with pre-assigned UUIDs.
+    /// Builds an operation with pre-assigned UUIDs. An edit of account data has
+    /// no workspace.
     #[must_use]
-    pub fn new(operation_id: Uuid, workspace_id: Uuid, changes: Vec<Change>) -> Self {
+    pub fn new(operation_id: Uuid, workspace_id: Option<Uuid>, changes: Vec<Change>) -> Self {
         Self {
             operation_id: operation_id.to_string(),
-            workspace_id: workspace_id.to_string(),
+            workspace_id: workspace_id.map(|id| id.to_string()),
             changes,
         }
     }
@@ -174,8 +179,8 @@ pub struct OperationRecord {
     pub seq: i64,
     /// Operation UUID.
     pub operation_id: Uuid,
-    /// Workspace UUID.
-    pub workspace_id: Uuid,
+    /// Workspace UUID, or `None` for an edit of account data.
+    pub workspace_id: Option<Uuid>,
     /// Current queue state.
     pub state: OperationState,
     /// Immutable wire request JSON bytes stored at submit time.
@@ -382,10 +387,13 @@ pub enum SyncError {
         detail: String,
     },
     /// Operation workspace ID did not match the open database workspace.
-    #[error("workspace mismatch: expected {expected}, got {actual}")]
+    #[error(
+        "workspace mismatch: expected {}, got {actual}",
+        .expected.map_or_else(|| "none".to_owned(), |id| id.to_string())
+    )]
     WorkspaceMismatch {
-        /// Database workspace UUID.
-        expected: Uuid,
+        /// Database workspace UUID, or `None` for account data.
+        expected: Option<Uuid>,
         /// Provided workspace UUID.
         actual: Uuid,
     },
@@ -475,6 +483,22 @@ pub enum SyncError {
         /// Conflicting operation ID.
         operation_id: Uuid,
     },
+    /// The list of dependent edits is not the current one. Show the person the
+    /// new list before asking again.
+    #[error("the edits that depend on this one have changed")]
+    DependentsChanged,
+    /// Only a waiting edit can be undone. The server may have any other, or has
+    /// answered it.
+    #[error("edit is not waiting to be sent")]
+    NotUndoable,
+    /// Only a refused edit can be corrected, and only a refused or blocked one
+    /// discarded.
+    #[error("edit was not refused")]
+    NotRefused,
+    /// A correction must change the same records in the same way as the refused
+    /// edit.
+    #[error("correction changes other records than the refused edit")]
+    CorrectionMismatch,
     /// Pull cannot install while an operation has an unknown delivery outcome.
     #[error("cannot pull while operation {operation_id} has unknown delivery state")]
     UnknownOperationInFlight {
@@ -527,9 +551,15 @@ pub enum SyncError {
         /// Response validation error detail.
         detail: String,
     },
-    /// Underlying `SQLite` storage error.
+    /// The disk has no space left. Nothing was stored.
+    #[error("no space left to store data")]
+    StorageFull,
+    /// The database file is damaged or is not a database.
+    #[error("stored data is damaged")]
+    StorageDamaged,
+    /// Any other `SQLite` storage error.
     #[error("sqlite storage error ({})", sqlite_error_label(.0))]
-    Storage(#[from] rusqlite::Error),
+    Storage(#[source] rusqlite::Error),
     /// JSON serialization or deserialization error.
     #[error(
         "json encoding error ({:?} at line {}, column {})",
@@ -538,6 +568,16 @@ pub enum SyncError {
         .0.column()
     )]
     Json(#[from] serde_json::Error),
+}
+
+impl From<rusqlite::Error> for SyncError {
+    fn from(error: rusqlite::Error) -> Self {
+        match error.sqlite_error_code() {
+            Some(ErrorCode::DiskFull) => Self::StorageFull,
+            Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase) => Self::StorageDamaged,
+            _ => Self::Storage(error),
+        }
+    }
 }
 
 fn sqlite_error_label(err: &rusqlite::Error) -> String {
@@ -565,7 +605,8 @@ fn sqlite_error_label(err: &rusqlite::Error) -> String {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct WireApplyRequest<Data = Row> {
     pub(crate) contract: u32,
-    pub(crate) workspace_id: String,
+    /// `null` for account data.
+    pub(crate) workspace_id: Option<String>,
     pub(crate) operation_id: String,
     pub(crate) changes: Vec<WireChange<Data>>,
 }
@@ -586,11 +627,18 @@ struct ValidatedChange {
     data: Row,
 }
 
+/// An operation for the store that checked it.
 struct ValidatedOperation {
     operation_id: Uuid,
-    workspace_id: Uuid,
     changes: Vec<ValidatedChange>,
     request_bytes: Vec<u8>,
+}
+
+/// What a new save left at the end of the line.
+struct SavedOperation {
+    seq: i64,
+    state: OperationState,
+    rows: Vec<Row>,
 }
 
 /// Local `SQLite`-backed sync engine owning visible rows and the ordered operation queue.
@@ -657,6 +705,23 @@ impl Core {
     ///
     /// Returns [`SyncError`] if validation fails or the `SQLite` commit rolls back.
     pub fn submit(&mut self, op: Operation) -> Result<Receipt, SyncError> {
+        self.save(op, false)
+    }
+
+    /// Saves an operation like [`Core::submit`], but sends it only after
+    /// [`Core::file_ready`], because it needs a file that is still uploading.
+    ///
+    /// It is shown at once. Later operations that change or refer to a record
+    /// that it changes wait with it, and all others pass it.
+    ///
+    /// # Errors
+    ///
+    /// Returns the [`SyncError`] of [`Core::submit`].
+    pub fn submit_waiting_for_file(&mut self, op: Operation) -> Result<Receipt, SyncError> {
+        self.save(op, true)
+    }
+
+    fn save(&mut self, op: Operation, waits_for_file: bool) -> Result<Receipt, SyncError> {
         let validated = validate_operation(&self.catalog, op)?;
 
         let (tx, catalog) = self.write_transaction()?;
@@ -683,50 +748,18 @@ impl Core {
             });
         }
 
-        ensure_records_are_new(&tx, catalog, &validated.changes)?;
-        let submitted_at = next_submitted_at(&tx)?;
-
-        let (seq, state) = enqueue(&tx, catalog, &validated, &submitted_at)?;
-        let is_blocked = state == OperationState::Blocked;
-        let records = find_changed_records(&validated.changes);
-        if is_blocked {
-            // It can edit records that reads do not show.
-            show_hidden_edits(&tx, catalog, &records, seq - 1)?;
-        }
-
-        let mut affected_tables = BTreeSet::new();
-        for change in &validated.changes {
-            let table_spec =
-                catalog
-                    .table(&change.table)
-                    .ok_or_else(|| SyncError::UnknownTable {
-                        table: change.table.clone(),
-                    })?;
-
-            snapshot_base_row_if_absent(&tx, table_spec, change.key)?;
-            apply_new_change(&tx, table_spec, catalog, change, &submitted_at)?;
-            affected_tables.insert(change.table.clone());
-        }
-
-        let rows = load_rows_for_changes(&tx, catalog, &validated.changes)?;
-        if is_blocked {
-            show_remaining_edits(&tx, catalog, &records)?;
-        }
-        let change_seq = bump_state_change_seq(&tx)?;
+        let saved = save_operation(&tx, catalog, &validated, waits_for_file)?;
+        let event = record_change(&tx, &find_changed_records(&validated.changes))?;
         tx.commit()?;
 
-        self.change_seq = change_seq;
-        self.push_event(ChangeEvent {
-            seq: change_seq,
-            tables: affected_tables.into_iter().collect(),
-        });
-
+        let change_seq = event.seq;
+        self.publish_change(Some(event));
         Ok(Receipt {
             operation_id: validated.operation_id,
-            seq,
-            state,
+            seq: saved.seq,
+            state: saved.state,
             change_seq,
-            rows,
+            rows: saved.rows,
         })
     }
 
@@ -959,7 +992,7 @@ fn initialize_schema(tx: &Transaction<'_>, catalog: &Catalog) -> Result<(), Sync
         CREATE TABLE IF NOT EXISTS operations (
             seq INTEGER PRIMARY KEY AUTOINCREMENT,
             operation_id TEXT NOT NULL UNIQUE,
-            workspace_id TEXT NOT NULL,
+            workspace_id TEXT,
             state TEXT NOT NULL CHECK (state IN ('waiting', 'sending', 'accepted', 'refused', 'blocked')),
             request_bytes BLOB NOT NULL,
             submitted_at TEXT NOT NULL,
@@ -967,7 +1000,8 @@ fn initialize_schema(tx: &Transaction<'_>, catalog: &Catalog) -> Result<(), Sync
             last_error TEXT,
             refusal_reason TEXT,
             refused_change INTEGER,
-            blocked_by_seq INTEGER REFERENCES operations(seq)
+            blocked_by_seq INTEGER REFERENCES operations(seq),
+            waits_for_file INTEGER NOT NULL DEFAULT 0 CHECK (waits_for_file IN (0, 1))
         ) STRICT;
 
         CREATE INDEX IF NOT EXISTS idx_operations__state_seq
@@ -1091,14 +1125,7 @@ pub(crate) fn parse_uuid(field: &str, raw: &str) -> Result<Uuid, SyncError> {
 
 fn validate_operation(catalog: &Catalog, op: Operation) -> Result<ValidatedOperation, SyncError> {
     let operation_id = parse_uuid("operation_id", &op.operation_id)?;
-    let workspace_id = parse_uuid("workspace_id", &op.workspace_id)?;
-
-    if let Some(expected) = catalog.workspace_id.filter(|id| *id != workspace_id) {
-        return Err(SyncError::WorkspaceMismatch {
-            expected,
-            actual: workspace_id,
-        });
-    }
+    ensure_same_workspace(catalog, op.workspace_id.as_deref())?;
     if op.changes.is_empty() {
         return Err(SyncError::EmptyChanges);
     }
@@ -1111,16 +1138,20 @@ fn validate_operation(catalog: &Catalog, op: Operation) -> Result<ValidatedOpera
             .ok_or(SyncError::UnknownTable {
                 table: change.table,
             })?;
-        // Edits are sent for one workspace, which account data does not have.
-        if !table_spec.writable || table_spec.is_account() {
+        if !table_spec.writable {
             return Err(SyncError::TableNotWritable {
                 table: table_spec.name.clone(),
             });
         }
 
         let key = parse_uuid("key", &change.key)?;
-        let normalized_data =
-            validate_change_data(table_spec, workspace_id, key, change.kind, &change.data)?;
+        let normalized_data = validate_change_data(
+            table_spec,
+            catalog.workspace_id,
+            key,
+            change.kind,
+            &change.data,
+        )?;
 
         validated_changes.push(ValidatedChange {
             table: table_spec.name.clone(),
@@ -1132,7 +1163,7 @@ fn validate_operation(catalog: &Catalog, op: Operation) -> Result<ValidatedOpera
 
     let wire_request = WireApplyRequest {
         contract: catalog.contract,
-        workspace_id: workspace_id.to_string(),
+        workspace_id: catalog.workspace_id.map(|id| id.to_string()),
         operation_id: operation_id.to_string(),
         changes: validated_changes
             .iter()
@@ -1149,15 +1180,29 @@ fn validate_operation(catalog: &Catalog, op: Operation) -> Result<ValidatedOpera
 
     Ok(ValidatedOperation {
         operation_id,
-        workspace_id,
         changes: validated_changes,
         request_bytes,
     })
 }
 
+/// Refuses an operation for another workspace than the one of the store. An
+/// operation in the account store names none.
+fn ensure_same_workspace(catalog: &Catalog, workspace_id: Option<&str>) -> Result<(), SyncError> {
+    let expected = catalog.workspace_id;
+    if workspace_id.is_none() && expected.is_none() {
+        return Ok(());
+    }
+    // A missing ID fails here, like an empty one.
+    let actual = parse_uuid("workspace_id", workspace_id.unwrap_or_default())?;
+    if expected != Some(actual) {
+        return Err(SyncError::WorkspaceMismatch { expected, actual });
+    }
+    Ok(())
+}
+
 fn validate_change_data(
     table_spec: &TableSpec,
-    workspace_id: Uuid,
+    workspace_id: Option<Uuid>,
     key: Uuid,
     kind: ChangeKind,
     data: &Row,
@@ -1216,7 +1261,7 @@ fn validate_change_data(
             if table_spec.workspace_column.as_deref() == Some(col_name.as_str()) {
                 let data_ws_str = clean.as_str().unwrap_or_default();
                 let data_ws = parse_uuid(col_name, data_ws_str)?;
-                if data_ws != workspace_id {
+                if workspace_id != Some(data_ws) {
                     return Err(SyncError::WorkspaceMismatch {
                         expected: workspace_id,
                         actual: data_ws,
@@ -1300,9 +1345,9 @@ pub(crate) fn validate_pulled_row(
                 detail: "pulled row missing workspace UUID".to_owned(),
             })?;
         let actual_ws = parse_uuid(ws_col_name, ws_val)?;
-        if let Some(expected) = expected_workspace_id.filter(|id| *id != actual_ws) {
+        if expected_workspace_id.is_some_and(|id| id != actual_ws) {
             return Err(SyncError::WorkspaceMismatch {
-                expected,
+                expected: expected_workspace_id,
                 actual: actual_ws,
             });
         }
@@ -1743,7 +1788,7 @@ fn encode_filter_value(
 }
 
 pub(crate) fn load_row_by_pk(
-    tx: &Transaction<'_>,
+    conn: &Connection,
     table_spec: &TableSpec,
     key: Uuid,
 ) -> Result<Option<Row>, SyncError> {
@@ -1753,7 +1798,7 @@ pub(crate) fn load_row_by_pk(
         table_spec.name,
         table_spec.primary_key
     );
-    let mut stmt = tx.prepare_cached(&sql)?;
+    let mut stmt = conn.prepare_cached(&sql)?;
     let mut rows = stmt.query([key.to_string()])?;
     match rows.next()? {
         Some(raw) => Ok(Some(decode_sql_row(table_spec, raw)?)),
@@ -1804,6 +1849,39 @@ pub(crate) fn store_base_row(
         ),
     )?;
     Ok(())
+}
+
+/// Adds a new operation at the end of the line and makes its changes visible,
+/// unless a refused operation blocks it.
+fn save_operation(
+    tx: &Transaction<'_>,
+    catalog: &Catalog,
+    operation: &ValidatedOperation,
+    waits_for_file: bool,
+) -> Result<SavedOperation, SyncError> {
+    ensure_records_are_new(tx, catalog, &operation.changes)?;
+    let submitted_at = next_submitted_at(tx)?;
+    let (seq, state) = enqueue(tx, catalog, operation, &submitted_at, waits_for_file)?;
+    let is_blocked = state == OperationState::Blocked;
+    let records = find_changed_records(&operation.changes);
+    if is_blocked {
+        // It can edit records that reads do not show.
+        show_hidden_edits(tx, catalog, &records, seq - 1)?;
+    }
+    for change in &operation.changes {
+        let table_spec = catalog
+            .table(&change.table)
+            .ok_or_else(|| SyncError::UnknownTable {
+                table: change.table.clone(),
+            })?;
+        snapshot_base_row_if_absent(tx, table_spec, change.key)?;
+        apply_new_change(tx, table_spec, catalog, change, &submitted_at)?;
+    }
+    let rows = load_rows_for_changes(tx, catalog, &operation.changes)?;
+    if is_blocked {
+        show_remaining_edits(tx, catalog, &records)?;
+    }
+    Ok(SavedOperation { seq, state, rows })
 }
 
 /// Refuses an operation that creates a record which reads show, or creates one
@@ -2008,11 +2086,11 @@ pub(crate) enum BaseRow {
 }
 
 pub(crate) fn load_base_row(
-    tx: &Transaction<'_>,
+    conn: &Connection,
     table_spec: &TableSpec,
     key: Uuid,
 ) -> Result<BaseRow, SyncError> {
-    let base: Option<(bool, Option<String>)> = tx
+    let base: Option<(bool, Option<String>)> = conn
         .query_row(
             "SELECT existed, row_json FROM base_rows WHERE table_name = ?1 AND row_key = ?2",
             (table_spec.name.as_str(), key.to_string()),
@@ -2092,6 +2170,7 @@ pub(crate) fn bump_state_change_seq(tx: &Transaction<'_>) -> Result<u64, SyncErr
 mod tests {
     use std::time::Instant;
 
+    use rusqlite::ffi;
     use serde_json::json;
     use tempfile::TempDir;
     use uuid::Uuid;
@@ -2173,54 +2252,115 @@ mod tests {
         assert_eq!(busy_timeout, 5_000);
     }
 
-    #[test]
-    fn a_full_disk_pauses_the_line_until_an_attempt_can_be_recorded_again() {
-        let dir = TempDir::new().expect("create tempdir");
+    /// A new store with one saved edit.
+    fn core_with_one_edit(dir: &TempDir) -> (Core, Uuid) {
         let catalog = minimal_catalog();
-        let workspace_id = catalog.workspace_id.expect("a workspace store");
         let mut core = Core::open(&dir.path().join("data.sqlite"), catalog).expect("open core");
         let operation_id = Uuid::new_v4();
-        let change = Change::insert("items", Uuid::new_v4(), Row::new());
-        core.submit(Operation::new(operation_id, workspace_id, vec![change]))
+        core.submit(create_items(&core, operation_id, 1))
             .expect("save");
-        // The reason needs pages that the full disk does not have.
-        let refusal = json!({"operationId": operation_id, "status": "refused",
-            "reason": "x".repeat(100_000)});
-        let refusal = refusal.to_string().into_bytes();
-        let pause = |core: &Core| core.status().expect("status").pause;
+        (core, operation_id)
+    }
 
-        let attempt = claim(&mut core, Instant::now()).expect("claim");
+    fn create_items(core: &Core, operation_id: Uuid, count: usize) -> Operation {
+        let create = || Change::insert("items", Uuid::new_v4(), Row::new());
+        let changes = std::iter::repeat_with(create).take(count).collect();
+        Operation::new(operation_id, core.catalog.workspace_id, changes)
+    }
+
+    /// Leaves room for this many pages of data more than the store has now.
+    fn limit_disk(core: &Core, num_free_pages: i64) {
         let num_pages: i64 = core
             .conn
             .pragma_query_value(None, "page_count", |row| row.get(0))
             .expect("query page_count");
-        let set_limit = |core: &Core, limit: i64| {
-            core.conn
-                .pragma_update_and_check(None, "max_page_count", limit, |_| Ok(()))
-                .expect("limit the size of the store");
-        };
-        set_limit(&core, num_pages);
-        let result = settle(
-            &mut core,
-            attempt.expect("an edit to send"),
-            Ok(refusal.clone()),
-            Instant::now(),
-        );
-        assert!(matches!(result, Err(SyncError::Storage(_))), "{result:?}");
+        let limit = num_pages + num_free_pages;
+        core.conn
+            .pragma_update_and_check(None, "max_page_count", limit, |_| Ok(()))
+            .expect("limit the size of the store");
+    }
+
+    fn pause(core: &Core) -> Option<PauseReason> {
+        core.status().expect("status").pause
+    }
+
+    #[test]
+    fn a_full_disk_pauses_the_line_until_an_attempt_can_be_recorded_again() {
+        let dir = TempDir::new().expect("create tempdir");
+        let (mut core, operation_id) = core_with_one_edit(&dir);
+        // The reason needs pages that the full disk does not have.
+        let refusal = json!({"operationId": operation_id, "status": "refused",
+            "reason": "x".repeat(100_000)});
+        let refusal = refusal.to_string().into_bytes();
+
+        let attempt = claim(&mut core, Instant::now()).expect("claim");
+        let attempt = attempt.expect("an edit to send");
+        let bytes = attempt.request_bytes().to_vec();
+        limit_disk(&core, 0);
+        let result = settle(&mut core, attempt, Ok(refusal.clone()), Instant::now());
+        assert!(matches!(result, Err(SyncError::StorageFull)), "{result:?}");
         assert_eq!(pause(&core), Some(PauseReason::NoSpace));
 
-        set_limit(&core, num_pages + 1000);
+        limit_disk(&core, 1000);
         retry_now(&mut core);
         let attempt = claim(&mut core, Instant::now()).expect("claim");
+        let attempt = attempt.expect("the same edit");
+        assert_eq!(attempt.request_bytes(), bytes);
         assert_eq!(pause(&core), None);
-        settle(
-            &mut core,
-            attempt.expect("the same edit"),
-            Ok(refusal),
-            Instant::now(),
-        )
-        .expect("store the refusal");
+        settle(&mut core, attempt, Ok(refusal), Instant::now()).expect("store the refusal");
         let operations = core.operations().expect("operations");
         assert_eq!(operations[0].state, OperationState::Refused);
+    }
+
+    #[test]
+    fn a_save_on_a_full_disk_stores_nothing_and_earlier_edits_can_be_sent() {
+        let dir = TempDir::new().expect("create tempdir");
+        let (mut core, operation_id) = core_with_one_edit(&dir);
+        let before = core.operations().expect("operations");
+        let change_seq = core.change_seq();
+        limit_disk(&core, 0);
+
+        let result = core.submit(create_items(&core, Uuid::new_v4(), 1000));
+
+        assert!(matches!(result, Err(SyncError::StorageFull)), "{result:?}");
+        assert_eq!(core.operations().expect("operations"), before);
+        assert_eq!(core.change_seq(), change_seq);
+        let num_items: i64 = core
+            .conn
+            .query_row("SELECT count(*) FROM items", [], |row| row.get(0))
+            .expect("count the items");
+        assert_eq!(num_items, 1);
+
+        let attempt = claim(&mut core, Instant::now()).expect("claim");
+        let reply = json!({"operationId": operation_id, "status": "accepted"});
+        let reply = Ok(reply.to_string().into_bytes());
+        settle(
+            &mut core,
+            attempt.expect("the earlier edit"),
+            reply,
+            Instant::now(),
+        )
+        .expect("settle");
+        let operations = core.operations().expect("operations");
+        assert_eq!(operations[0].state, OperationState::Accepted);
+    }
+
+    #[test]
+    fn only_a_full_disk_and_a_damaged_file_have_their_own_storage_errors() {
+        let error = |code| {
+            let error = ffi::Error::new(code);
+            SyncError::from(rusqlite::Error::SqliteFailure(error, None))
+        };
+        assert!(matches!(error(ffi::SQLITE_FULL), SyncError::StorageFull));
+        for damaged in [
+            ffi::SQLITE_CORRUPT,
+            ffi::SQLITE_CORRUPT_INDEX,
+            ffi::SQLITE_NOTADB,
+        ] {
+            assert!(matches!(error(damaged), SyncError::StorageDamaged));
+        }
+        for other in [ffi::SQLITE_BUSY, ffi::SQLITE_IOERR, ffi::SQLITE_READONLY] {
+            assert!(matches!(error(other), SyncError::Storage(_)));
+        }
     }
 }

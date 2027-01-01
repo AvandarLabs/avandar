@@ -64,7 +64,7 @@ fn pull_accepts_server_infinity_and_extended_year_timestamps_while_submit_still_
         let data = Map::from_iter([("deleted_at".to_owned(), json!(invalid))]);
         let op = Operation::new(
             Uuid::new_v4(),
-            parse_uuid(WORKSPACE_ID),
+            Some(parse_uuid(WORKSPACE_ID)),
             vec![Change::update("notes", parse_uuid(NOTE_ID), data)],
         );
         assert!(matches!(

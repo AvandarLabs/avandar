@@ -129,7 +129,7 @@ impl<'a> Computer<'a> {
         let edit = Row::from_iter([("description".to_owned(), json!("Edited offline"))]);
         core.submit(Operation::new(
             Uuid::new_v4(),
-            self.server.workspace_id,
+            Some(self.server.workspace_id),
             vec![Change::update("datasets", key, edit)],
         ))
         .expect("save while pulling");

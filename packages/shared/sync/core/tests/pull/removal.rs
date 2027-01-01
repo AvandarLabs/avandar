@@ -61,7 +61,7 @@ fn removal_counts_refused_and_blocked_edits_but_not_accepted_ones() {
     );
     core.submit(Operation::new(
         Uuid::new_v4(),
-        uuid(WORKSPACE_ID),
+        Some(uuid(WORKSPACE_ID)),
         vec![folder],
     ))
     .expect("save");

@@ -87,13 +87,23 @@ fn a_catalog_that_mixes_both_scopes_does_not_open() {
 }
 
 #[test]
-fn a_save_to_an_account_table_fails_and_stores_nothing() {
+fn an_account_edit_is_saved_only_in_the_account_store() {
     let server = ComparisonServer::new(ServerRows::new());
+    let create = |workspace_id| {
+        let data = json!({"name": "New", "slug": "new"});
+        let data = serde_json::from_value(data).expect("column values");
+        let create = Change::insert("workspaces", uuid(&id(1)), data);
+        Operation::new(Uuid::new_v4(), workspace_id, vec![create])
+    };
     let mut core = Computer::new(generated().for_account()).open();
     pull(&mut core, &server).expect("pull the account");
-    let result = core.submit(edit("workspaces", 1, "name", "Renamed"));
+    let receipt = core.submit(create(None)).expect("save");
+    assert_eq!(receipt.rows[0]["name"], "New");
+
+    let mut core = Computer::new(generated().for_workspace()).open();
+    let result = core.submit(create(Some(uuid(WORKSPACE_ID))));
     assert!(
-        matches!(&result, Err(SyncError::TableNotWritable { table }) if table == "workspaces"),
+        matches!(&result, Err(SyncError::UnknownTable { table }) if table == "workspaces"),
         "{result:?}"
     );
     assert!(core.operations().expect("operations").is_empty());
