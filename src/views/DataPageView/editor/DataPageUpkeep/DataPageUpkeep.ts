@@ -1,3 +1,4 @@
+import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import { prop } from "@avandar/utils";
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -144,7 +145,7 @@ function _dropUsedHints(options: {
     const position = mapping.map(oldPosition);
     const node = hintedAt.get(position);
     if (node && !_isBlank(node)) {
-      tr.setNodeAttribute(position, "hint", null);
+      setBlockAttributes(tr, { position, attributes: { hint: null } });
     }
   });
 }

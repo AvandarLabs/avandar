@@ -17,6 +17,7 @@ export function PageCoverPicture({
       fit="cover"
       className={css.pageCoverPictureImage}
       isOptional={isOptional}
+      isWide
     />
   );
 }

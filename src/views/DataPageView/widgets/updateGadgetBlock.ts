@@ -1,4 +1,5 @@
 import { closeHistory } from "@tiptap/pm/history";
+import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import { joinUndoBurst } from "@/views/DataPageView/editor/joinUndoBurst/joinUndoBurst";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { Editor } from "@tiptap/core";
@@ -26,8 +27,13 @@ export function updateGadgetBlock(
   const { tr, doc } = view.state;
   doc.descendants((node, position) => {
     if (node.type.name === "gadget" && node.attrs.id === id) {
-      Object.entries(changes).forEach(([name, value]) => {
-        tr.setNodeAttribute(position, name, value ?? null);
+      setBlockAttributes(tr, {
+        position,
+        attributes: Object.fromEntries(
+          Object.entries(changes).map(([name, value]) => {
+            return [name, value ?? null];
+          }),
+        ),
       });
     }
   });

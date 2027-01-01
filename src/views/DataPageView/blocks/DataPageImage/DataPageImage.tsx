@@ -13,6 +13,7 @@ type Props = {
   fit?: "contain" | "cover";
   className?: string;
   isOptional?: boolean;
+  isWide?: boolean;
   onMissingClick?: () => void;
 };
 
@@ -27,6 +28,7 @@ export function DataPageImage({
   fit = "contain",
   className,
   isOptional = false,
+  isWide = false,
   onMissingClick,
 }: Props): ReactNode {
   const { address, isMissing, onError } = usePictureImage(picture);
@@ -34,19 +36,19 @@ export function DataPageImage({
     "--picture-ratio": width && height ? `${width} / ${height}` : undefined,
     "--picture-width": width ? `${width}px` : undefined,
   } as CSSProperties;
-  if (address === undefined || isMissing) {
-    return (
-      <DataPageImagePlaceholder
-        alt={alt}
-        className={className}
-        style={style}
-        isMissing={isMissing}
-        isOptional={isOptional}
-        onMissingClick={onMissingClick}
-      />
-    );
+  if (isMissing && isOptional && alt.trim() === "") {
+    return null;
   }
-  return (
+  const image = address === undefined || isMissing ? (
+    <DataPageImagePlaceholder
+      alt={alt}
+      className={className}
+      style={style}
+      isMissing={isMissing}
+      isOptional={isOptional}
+      onMissingClick={onMissingClick}
+    />
+  ) : (
     <img
       data-page-picture=""
       className={cx(css.dataPageImagePicture, className)}
@@ -59,4 +61,5 @@ export function DataPageImage({
       onError={onError}
     />
   );
+  return isWide ? <div data-page-wide="">{image}</div> : image;
 }

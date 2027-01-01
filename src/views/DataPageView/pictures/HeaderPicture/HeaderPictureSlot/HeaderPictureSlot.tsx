@@ -33,7 +33,7 @@ export function HeaderPictureSlot({ part, controls }: Props): ReactNode {
   const className =
     part === "cover" ? css.headerPictureSlotCover : css.headerPictureSlotLogo;
   return (
-    <div className={className}>
+    <div className={className} data-page-wide={part === "cover" ? "" : undefined}>
       {value?.picture && (!editable || upload?.status !== "working") ? (
         <HeaderStoredPicture
           part={part}

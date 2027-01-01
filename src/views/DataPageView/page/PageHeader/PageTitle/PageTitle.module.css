@@ -2,7 +2,8 @@
 .pageTitle .pageTitleInput {
   background: transparent;
   border: 0;
-  color: var(--mantine-color-text);
+  color: var(--page-title-color, var(--mantine-color-text));
+  font-family: var(--page-heading-font, inherit);
   font-size: var(--page-title-size);
   font-weight: 650;
   line-height: var(--page-title-line-height);
@@ -16,5 +17,5 @@
 }
 
 .pageTitle .pageTitleInput::placeholder {
-  color: var(--mantine-color-dimmed);
+  color: var(--page-quiet-color, var(--mantine-color-dimmed));
 }

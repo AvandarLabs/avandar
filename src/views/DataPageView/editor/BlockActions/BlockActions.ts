@@ -4,6 +4,7 @@ import { BoxActions } from "@/views/DataPageView/editor/BlockActions/BoxActions"
 import { CanvasActions } from "@/views/DataPageView/editor/BlockActions/CanvasActions";
 import { createBlockAction } from "@/views/DataPageView/editor/BlockActions/createBlockAction";
 import { MoveActions } from "@/views/DataPageView/editor/BlockActions/MoveActions";
+import { WideBlockActions } from "@/views/DataPageView/editor/BlockActions/WideBlockActions";
 import { SizeActions } from "@/views/DataPageView/editor/BlockActions/SizeActions";
 import { blockPlacementAnnouncement } from "@/views/DataPageView/editor/copy/blockPlacementAnnouncement";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
@@ -66,6 +67,7 @@ export const BlockActions = {
     ...MoveActions,
     ...CanvasActions,
     ...SizeActions,
+    ...WideBlockActions,
     ...BoxActions,
     ...COMMON_ACTIONS,
   ].toSorted((first, second) => {

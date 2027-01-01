@@ -1,5 +1,6 @@
 /** Checks the sizes shown and saved by layout changes. */
 import { Editor } from "@tiptap/core";
+import type { DecorationSet } from "@tiptap/pm/view";
 import { describe, expect, it } from "vitest";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles/LayoutStyles";
@@ -7,6 +8,38 @@ import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import type { LayoutChange } from "@/views/DataPageView/layout/LayoutChange.types";
 
 describe("LayoutStyles", () => {
+  it("marks a wide page block and removes the mark when turned off", () => {
+    const doc = LayoutPages.make(["#a"]);
+    const position = LayoutPages.find(doc, "#a");
+    const editor = new Editor({ element: document.createElement("div"), extensions: [...createDataPageNodes(), LayoutStyles.extension], content: doc.toJSON() });
+    try {
+      LayoutStyles.commit(editor.view, { changes: [{ position, attributes: { wide: true } }] });
+      expect(editor.view.nodeDOM(position)).toHaveAttribute("data-page-wide");
+      LayoutStyles.commit(editor.view, { changes: [{ position, attributes: { wide: null } }] });
+      expect(editor.view.nodeDOM(position)).not.toHaveAttribute("data-page-wide");
+    } finally { editor.destroy(); }
+  });
+
+  it("decorates only a wide block directly on the page", () => {
+    const doc = LayoutPages.make(["#a", { row: [["#b"], ["c"]] }]);
+    const editor = new Editor({ element: document.createElement("div"), extensions: [...createDataPageNodes(), LayoutStyles.extension], content: doc.toJSON() });
+    try {
+      const pagePosition = LayoutPages.find(editor.state.doc, "#a");
+      const nestedPosition = LayoutPages.find(editor.state.doc, "#b");
+      LayoutStyles.commit(editor.view, { changes: [
+        { position: pagePosition, attributes: { wide: true } },
+        { position: nestedPosition, attributes: { wide: true } },
+      ] });
+      const plugin = editor.state.plugins.find((candidate) => { return candidate.props.decorations !== undefined; })!;
+      const decorations = plugin.props.decorations!.call(plugin, editor.state)! as DecorationSet;
+      const page = decorations.find(pagePosition, pagePosition + 1);
+      const nested = decorations.find(nestedPosition, nestedPosition + 1);
+      expect(page.some((decoration) => { return (decoration as unknown as { type: { attrs: Record<string, string> } }).type.attrs["data-page-wide"] === ""; })).toBe(true);
+      expect(nested.some((decoration) => { return (decoration as unknown as { type: { attrs: Record<string, string> } }).type.attrs["data-page-wide"] === ""; })).toBe(false);
+      expect(editor.state.doc.nodeAt(nestedPosition)?.attrs.wide).toBe(true);
+    } finally { editor.destroy(); }
+  });
+
   it("previews and saves all attributes at a repeated position in order", () => {
     const doc = LayoutPages.make(["#a"]);
     const position = LayoutPages.find(doc, "#a");

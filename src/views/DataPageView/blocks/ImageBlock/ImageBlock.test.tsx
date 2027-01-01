@@ -55,6 +55,15 @@ it.each([PageCoverPicture, PageLogoPicture])(
   },
 );
 
+it("marks a visible reader cover wide but not a logo", () => {
+  const picture = { picture: { fileId: "missing" }, alt: "A tree" };
+  const cover = _render(<PageCoverPicture picture={picture} />);
+  expect(cover.container.querySelector("[data-page-wide]")).toBeTruthy();
+  cover.unmount();
+  const logo = _render(<PageLogoPicture picture={picture} />);
+  expect(logo.container.querySelector("[data-page-wide]")).toBeNull();
+});
+
 it("does not couple reader blocks to the editor", () => {
   const files = import.meta.glob<string>(
     ["../**/*.{ts,tsx}", "!../**/*.test.{ts,tsx}"],
