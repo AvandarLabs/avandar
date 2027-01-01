@@ -228,9 +228,12 @@ export async function getCoordinatedLeaseIds(
     ? queryDependencies
     : ((await runnerOptions.getDuckDbLeaseDatasetIds?.(queryDependencies)) ??
       queryDependencies);
+  const rebuildsVirtualDatasets =
+    queryOptions.assertQueryRelations !== undefined ||
+    queryOptions.requireCompleteLocationSources === true;
   // Nested virtual queries reuse this lease and may name any workspace concept.
   const nestedConceptIds =
-    queryOptions.assertQueryRelations && !queryOptions.datasetDuckDbLease
+    rebuildsVirtualDatasets && !queryOptions.datasetDuckDbLease
       ? ((await runnerOptions.getDuckDbLeaseConceptIds?.(queryDependencies)) ??
         [])
       : [];
