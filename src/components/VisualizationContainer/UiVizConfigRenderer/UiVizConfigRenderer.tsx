@@ -25,6 +25,7 @@ type Props = Readonly<{
   dateColumns: ReadonlySet<string>;
   /** Column names the table view lists, in order. */
   columnNames: readonly string[];
+  retainPlotSize?: boolean;
 
   /** The period of each per-period column the table view lists, by name. */
   bucketGrains?: Readonly<Record<string, ConceptAttribute.BucketGrain>>;
@@ -44,6 +45,7 @@ type ChartRenderOptions<VType extends BuiltInUiVizConfig["vizType"]> =
     limitedData: UnknownDataFrame;
     dateColumns: ReadonlySet<string>;
     onOpenVizSettings: (() => void) | undefined;
+    retainPlotSize?: boolean;
   }>;
 
 type RenderDataGridOptions = {
@@ -209,6 +211,7 @@ function _renderPieChart(options: ChartRenderOptions<"pie">): JSX.Element {
     return (
       <Box className={css.chartWrapper}>
         <PieChart
+          retainPlotSize={options.retainPlotSize}
           data={limitedData}
           nameKey={validConfig.nameKey}
           valueKey={validConfig.valueKey}
@@ -242,6 +245,7 @@ function _renderFunnelChart(
     return (
       <Box className={css.chartWrapper}>
         <FunnelChart
+          retainPlotSize={options.retainPlotSize}
           data={limitedData}
           nameKey={validConfig.nameKey}
           valueKey={validConfig.valueKey}
@@ -270,6 +274,7 @@ function _renderRadarChart(options: ChartRenderOptions<"radar">): JSX.Element {
     return (
       <Box className={css.chartWrapper}>
         <RadarChart
+          retainPlotSize={options.retainPlotSize}
           data={limitedData}
           nameKey={validConfig.nameKey}
           series={config.series}
@@ -334,6 +339,7 @@ export function UiVizConfigRenderer(props: Props): JSX.Element {
     limitedData,
     dateColumns: props.dateColumns,
     onOpenVizSettings: props.onOpenVizSettings,
+    retainPlotSize: props.retainPlotSize,
   };
   return match(props.uiVizConfig)
     .with({ vizType: "table" }, () => {

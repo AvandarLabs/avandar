@@ -1,6 +1,7 @@
 import { FunnelChart as MantineFunnelChart } from "@mantine/charts";
 import { useMemo } from "react";
 import { CHART_COLORS } from "@/lib/ui/viz/ChartConstants";
+import { MeasuredPlotRoot } from "@/lib/ui/viz/MeasuredPlotRoot";
 import { formatChartNumber } from "@/lib/ui/viz/formatChartNumber/formatChartNumber";
 import type { UnknownDataFrame } from "@avandar/utils";
 
@@ -10,6 +11,7 @@ type Props = {
   valueKey: string;
   seriesColors?: Record<string, string>;
   size?: number;
+  retainPlotSize?: boolean;
 };
 
 /** Renders funnel chart. */
@@ -19,6 +21,7 @@ export function FunnelChart({
   valueKey,
   seriesColors,
   size = 300,
+  retainPlotSize,
 }: Props): JSX.Element {
   const chartData = useMemo(() => {
     return data.map((row, index) => {
@@ -37,6 +40,7 @@ export function FunnelChart({
 
   return (
     <MantineFunnelChart
+      component={retainPlotSize ? MeasuredPlotRoot : undefined}
       data={chartData}
       size={size}
       withLabels
