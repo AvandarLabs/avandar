@@ -17,6 +17,7 @@ import {
   DATASET_ID,
   makeChart,
   makeConfig,
+  makeFilter,
   makeParagraph,
 } from "@/views/DataPageView/conversion/fixtures/makeAvaPageConfigs";
 import { runDryRun } from "./convertDataPagesDryRun";
@@ -102,6 +103,30 @@ describe("data page conversion dry run", () => {
     expect(summary.mismatches).toBe(0);
     expect(report).toContain("### Page 0 (page-0)\n- Outcome: something_lost");
     expect(report).not.toContain("private");
+  });
+
+  it("keeps select filters without changed defaults out of the chart numbers table", async () => {
+    const charts = ["first", "second", "third"].map((id) => {
+      return makeChart({
+        id, version: 0, vizType: "table", vizConfig: { vizType: "table" },
+        rawSql: `SELECT county, sum(cases) AS cases FROM "${DATASET_ID}" GROUP BY county`,
+      });
+    });
+    const config = makeConfig({
+      version: 5,
+      content: [makeFilter({ defaultValue: "" }), ...charts],
+    });
+    await writeFile(exportFile, JSON.stringify(_makeExport(config)));
+
+    const { summary } = await runDryRun({ fromFile: exportFile });
+    const report = await readFile(join(tempFolder, REPORT_NAME), "utf8");
+    const numbersTable = report.split("## Charts whose numbers may change")[1]
+      ?.split("## Charts that stop following a filter")[0]?.trim();
+
+    expect(summary.mismatches).toBe(0);
+    expect(report).toContain("### Page 0 (page-0)\n- Outcome: looks_different");
+    expect(report).toMatch(/ignore spaces around stored values.*export contains no stored values/);
+    expect(numbersTable).toBe("| Page | Chart | Detail |\n| --- | --- | --- |");
   });
 
   it("reports pages after a failed conversion and exits with one", async () => {

@@ -33,7 +33,7 @@ export function reportTextPattern({
   }
 }
 
-/** Reports a change in exact text matching. */
+/** Reports only the select defaults that change when the filter moves. */
 export function reportSelectTextMatching({
   blockId,
   filter,
@@ -43,11 +43,26 @@ export function reportSelectTextMatching({
   filter: LegacyFilter;
   changes: ConversionChange[];
 }>): void {
-  if (filter.mode !== "contains") {
+  if (filter.mode === "contains") {
+    return;
+  }
+  const values = getLegacyFilterValues(filter);
+  const trimsValue = values.some((value) => {
+    const trimmed = value.trim();
+    return trimmed !== "" && trimmed !== value;
+  });
+  const dropsValue = values.some((value) => value.trim() === "");
+  const differences = [
+    ...(trimsValue
+      ? ["removes leading and trailing spaces from its starting choices"]
+      : []),
+    ...(dropsValue ? ["leaves out blank starting choices"] : []),
+  ];
+  if (differences.length) {
     changes.push({
       blockId,
       kind: "filter_text_pattern",
-      detail: `“${filter.record.label}” ignores leading and trailing spaces in choices and text values. That can change which rows match a selection.`,
+      detail: `“${filter.record.label}” ${differences.join(" and ")}.`,
     });
   }
 }

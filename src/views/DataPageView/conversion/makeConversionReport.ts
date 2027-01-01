@@ -109,6 +109,7 @@ export function makeConversionReport(
     [
       `# Conversion report\n\n${pages.length} pages. Generated ${madeAt.toISOString()}.`,
       `Column-name keyed charts are included in this dry run. M23 must not store pages containing them until AVA-1082 is in.`,
+      "On new pages, filters with a list of choices ignore spaces around stored values, and the export contains no stored values to show which charts this affects.",
       order
         .map((outcome) => {
           return `- ${outcome}: ${

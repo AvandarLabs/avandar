@@ -269,13 +269,7 @@ describe("convertFilters", () => {
       changes.filter(({ blockId }) => {
         return blockId === "unreadable";
       }),
-    ).toEqual([
-      {
-        blockId: "unreadable",
-        kind: "filter_text_pattern",
-        detail: expect.stringMatching(/leading and trailing spaces/i),
-      },
-    ]);
+    ).toEqual([]);
   });
 
   it("keeps DuckDB's unnamed row-count predicate in the chart SQL", () => {
