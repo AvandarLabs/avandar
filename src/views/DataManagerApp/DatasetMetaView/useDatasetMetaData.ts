@@ -10,6 +10,7 @@ import { DatasetQueryClient } from "@/clients/datasets/DatasetQueryClient";
 import { useDatasetColumnCodes } from "@/hooks/dataDictionaries/useDatasetColumnCodes/useDatasetColumnCodes";
 import { useLinkedDatasets } from "@/hooks/datasets/useLinkedDatasets/useLinkedDatasets";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { Logger } from "@/utils/Logger";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { useColumnsSectionMeta } from "@/views/DataManagerApp/DatasetMetaView/DatasetColumnCodes/useColumnsSectionMeta";
 import { toColumnsInTableOrder } from "@/views/DataManagerApp/DatasetMetaView/toColumnsInTableOrder/toColumnsInTableOrder";
@@ -116,15 +117,22 @@ function useDatasetMetaQueries(dataset: Dataset.T) {
   };
 }
 
-function useUpdateDatasetMutation() {
+function useUpdateDatasetMutation(
+  onDatasetSaved: (savedDataset: Dataset.T) => void,
+) {
   const { t } = useLingui();
   return DatasetClient.useUpdate({
     queryToInvalidate: DatasetClient.QueryKeys.getAll(),
-    onSuccess: () => {
+    onSuccess: (savedDataset) => {
+      onDatasetSaved(savedDataset);
       notifySuccess(t`Dataset updated successfully!`);
     },
-    onError: (err) => {
-      notifyError(t`There was an error on update: ${err.message}`);
+    onError: (error) => {
+      Logger.error(error, { devMsg: "Updating a dataset failed" });
+      notifyError({
+        title: t`We could not confirm that your change was saved`,
+        message: t`Reload the page to see what was saved, then make the change again if it is missing.`,
+      });
     },
   });
 }
@@ -132,9 +140,16 @@ function useUpdateDatasetMutation() {
 /**
  * Loads the dataset's source record, columns, preview rows, summary metadata,
  * dictionary bindings, linked datasets, and update mutation for
- * `DatasetMetaView`.
+ * `DatasetMetaView`. `onDatasetSaved` receives the record that each save
+ * returns, which the next edit has to name.
  */
-export function useDatasetMetaData(dataset: Dataset.T): DatasetMetaData {
+export function useDatasetMetaData({
+  dataset,
+  onDatasetSaved,
+}: Readonly<{
+  dataset: Dataset.T;
+  onDatasetSaved: (savedDataset: Dataset.T) => void;
+}>): DatasetMetaData {
   const queries = useDatasetMetaQueries(dataset);
   const datasetColumns = useMemo(() => {
     return toColumnsInTableOrder(queries.unorderedDatasetColumns);
@@ -144,7 +159,8 @@ export function useDatasetMetaData(dataset: Dataset.T): DatasetMetaData {
     columns: datasetColumns,
   });
   const { linkedDatasets } = useLinkedDatasets(dataset.id);
-  const [updateDataset, isUpdatePending] = useUpdateDatasetMutation();
+  const [updateDataset, isUpdatePending] =
+    useUpdateDatasetMutation(onDatasetSaved);
   const datasetWithColumnsAndSource = useMemo(() => {
     return { ...dataset, source: queries.source, columns: datasetColumns };
   }, [dataset, datasetColumns, queries.source]);

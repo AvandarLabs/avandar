@@ -25,6 +25,8 @@ type Props = {
   dataset: Dataset.T;
   /** Cloud-sync control for uploaded datasets that support offline-only. */
   cloudSync?: DatasetCloudSyncControl;
+  /** Whether an edit of the dataset is being saved. */
+  isSaving?: boolean;
 };
 
 function useDeleteDatasetAction(dataset: Dataset.T): {
@@ -89,6 +91,7 @@ function useDeleteDatasetAction(dataset: Dataset.T): {
 export function DatasetActionsMenu({
   dataset,
   cloudSync,
+  isSaving = false,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { isLoadingLinkedDatasets, onDelete } = useDeleteDatasetAction(dataset);
@@ -118,7 +121,8 @@ export function DatasetActionsMenu({
           color="danger"
           leftSection={<IconTrash size={16} aria-hidden />}
           // The confirmation names the linked datasets, so it waits for them.
-          disabled={isLoadingLinkedDatasets}
+          // The delete names the record that a running save will return.
+          disabled={isLoadingLinkedDatasets || isSaving}
           onClick={onDelete}
         >
           <Trans>Delete Dataset</Trans>

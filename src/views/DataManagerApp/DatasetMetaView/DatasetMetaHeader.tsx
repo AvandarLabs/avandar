@@ -129,6 +129,7 @@ export function DatasetMetaHeader(props: Readonly<Props>): ReactNode {
         <DatasetMetaHeaderActions
           dataset={dataset}
           cloudSync={props.cloudSync}
+          isSaving={props.isUpdatePending}
         />
       }
     />

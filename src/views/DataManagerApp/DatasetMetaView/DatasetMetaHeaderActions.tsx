@@ -10,6 +10,8 @@ import type { ReactNode } from "react";
 type Props = {
   dataset: Dataset.T;
   cloudSync: DatasetCloudSyncControl | undefined;
+  /** Whether an edit of the dataset is being saved. */
+  isSaving: boolean;
 };
 
 /**
@@ -19,6 +21,7 @@ type Props = {
 export function DatasetMetaHeaderActions({
   dataset,
   cloudSync,
+  isSaving,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const [appRoles] = useUserAppRoles();
@@ -37,7 +40,11 @@ export function DatasetMetaHeaderActions({
           </Badge>
         </Tooltip>
       ) : null}
-      <DatasetActionsMenu dataset={dataset} cloudSync={cloudSync} />
+      <DatasetActionsMenu
+        dataset={dataset}
+        cloudSync={cloudSync}
+        isSaving={isSaving}
+      />
     </>
   );
 }
