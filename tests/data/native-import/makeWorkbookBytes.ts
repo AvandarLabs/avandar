@@ -131,9 +131,7 @@ function _makeManifestXml(sheetPaths: readonly string[]): {
  * Builds a workbook from the XML of its cells, so a sample has exactly what it
  * is about. SheetJS leaves out number formats and the date system.
  */
-export function makeWorkbookBytes(
-  workbook: Readonly<Workbook>,
-): Uint8Array {
+export function makeWorkbookBytes(workbook: Readonly<Workbook>): Uint8Array {
   const sharedTexts: string[] = [];
   const sheets = workbook.sheets.map((sheet, index) => {
     return {

@@ -85,7 +85,12 @@ export const LAYOUT_WORKBOOKS: Readonly<Record<string, Workbook>> = {
           [makeBlankCell(1), makeBlankCell(1)],
           [],
           [undefined, undefined, ...makeHeaderRow("cases", "rate")],
-          [undefined, undefined, makeNumberCell({ value: 1 }), makeNumberCell({ value: 2.5 })],
+          [
+            undefined,
+            undefined,
+            makeNumberCell({ value: 1 }),
+            makeNumberCell({ value: 2.5 }),
+          ],
           [makeBlankCell(1), undefined, makeNumberCell({ value: 2 })],
         ],
       },
@@ -124,7 +129,10 @@ export const LAYOUT_WORKBOOKS: Readonly<Record<string, Workbook>> = {
           [makeTextCell("القاهرة 🦠")],
         ],
       },
-      { name: "R&D <1>", rows: [makeHeaderRow("id"), [makeNumberCell({ value: 3 })]] },
+      {
+        name: "R&D <1>",
+        rows: [makeHeaderRow("id"), [makeNumberCell({ value: 3 })]],
+      },
     ],
   },
   "text-forms": {

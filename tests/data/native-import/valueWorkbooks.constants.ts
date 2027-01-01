@@ -168,13 +168,13 @@ export const VALUE_WORKBOOKS: Readonly<Record<string, Workbook>> = {
           makeHeaderRow("whole", "decimal", "beside_text"),
           ...(
             [
-            ["250.0", "0.1"],
-            ["1E3", "1E-7"],
-            ["-4", "-33.93911"],
-            ["0", "1.7976931348623157E+308"],
-            ["2E+15", "67.709953000000004"],
-            ["7", "0.30000000000000004"],
-            ["100000", "1234567890123456.7"],
+              ["250.0", "0.1"],
+              ["1E3", "1E-7"],
+              ["-4", "-33.93911"],
+              ["0", "1.7976931348623157E+308"],
+              ["2E+15", "67.709953000000004"],
+              ["7", "0.30000000000000004"],
+              ["100000", "1234567890123456.7"],
             ] as const
           ).map(([whole, decimal]) => {
             return [
@@ -183,7 +183,11 @@ export const VALUE_WORKBOOKS: Readonly<Record<string, Workbook>> = {
               makeNumberCell({ value: decimal }),
             ];
           }),
-          [makeNumberCell({ value: 1 }), makeNumberCell({ value: 1 }), makeTextCell("text")],
+          [
+            makeNumberCell({ value: 1 }),
+            makeNumberCell({ value: 1 }),
+            makeTextCell("text"),
+          ],
         ],
       },
     ],
@@ -210,7 +214,11 @@ export const VALUE_WORKBOOKS: Readonly<Record<string, Workbook>> = {
             makeNumberCell({ value: 2134, style: 2 }),
             makeNumberCell({ value: 4 }),
           ],
-          [makeTextCell("12.50"), makeNumberCell({ value: 94_110, style: 2 }), makeNumberCell({ value: 5 })],
+          [
+            makeTextCell("12.50"),
+            makeNumberCell({ value: 94_110, style: 2 }),
+            makeNumberCell({ value: 5 }),
+          ],
         ],
       },
     ],

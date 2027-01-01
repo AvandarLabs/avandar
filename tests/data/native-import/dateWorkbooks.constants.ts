@@ -38,7 +38,10 @@ function _makeDates(isDate1904: boolean): Workbook {
           // 29 February 2000, a quarter past midnight and 250 milliseconds.
           [
             makeNumberCell({ value: 36_585 - offset, style: 1 }),
-            makeNumberCell({ value: 36_585 + 900.25 / 86_400 - offset, style: 2 }),
+            makeNumberCell({
+              value: 36_585 + 900.25 / 86_400 - offset,
+              style: 2,
+            }),
             makeTextCell("29/02/2000"),
           ],
         ],
