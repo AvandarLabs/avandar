@@ -101,6 +101,7 @@ async function _readAndRemember<
   const { readOptions, queryKey } = options;
   const cache = AvaQueryClient.getQueryCache();
   const source = cache.find({ queryKey, exact: true });
+  const startedInvalidated = source?.state.isInvalidated === true;
   let invalidated = false;
   const unsubscribe = cache.subscribe((event) => {
     if (
@@ -119,6 +120,17 @@ async function _readAndRemember<
         if (accountId !== readOptions.scope.userId || getIsOnline() === false) {
           return undefined;
         }
+        if (startedInvalidated) {
+          // Another invalidation of an already invalidated query is silent.
+          // Retire this source's old subsets without certifying its reply.
+          readOptions.ids.forEach((id) => {
+            void AvaQueryClient.invalidateQueries({
+              queryKey: _getScopedKey({ readOptions, id }),
+              exact: true,
+              refetchType: "none",
+            });
+          });
+        }
         startedAt = Date.now();
         request = Promise.resolve().then(readOptions.read);
         return await request;
@@ -126,6 +138,7 @@ async function _readAndRemember<
       (_accountId, rows) => {
         if (
           rows === undefined ||
+          startedInvalidated ||
           invalidated ||
           cache.find({ queryKey, exact: true }) !== source ||
           rows.some((row) => {

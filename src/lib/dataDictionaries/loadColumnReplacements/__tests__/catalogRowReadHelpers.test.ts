@@ -125,6 +125,32 @@ it("does not publish a subset invalidated during its read", async () => {
   ).rejects.toThrow("Network unavailable");
 });
 
+it.each([true, false])(
+  "does not publish a subset after two invalidations when missing rows are complete: %s",
+  async (emptySubsetIsComplete) => {
+    const scopedOptions = { ...options, emptySubsetIsComplete };
+    AvaQueryClient.setQueryData(options.getQueryKey(options.ids), [row]);
+    await AvaQueryClient.invalidateQueries({ queryKey: queryPrefix });
+    const started = Promise.withResolvers<void>();
+    const response = Promise.withResolvers<(typeof row)[]>();
+    read.mockImplementationOnce(() => {
+      started.resolve();
+      return response.promise;
+    });
+    const load = readWorkspaceDictionaryRows(scopedOptions);
+    await started.promise;
+    await AvaQueryClient.invalidateQueries({ queryKey: queryPrefix });
+    response.resolve([row]);
+    await expect(load).resolves.toEqual([row]);
+
+    vi.stubGlobal("navigator", { onLine: false });
+    read.mockRejectedValue(new Error("Network unavailable"));
+    await expect(
+      readWorkspaceDictionaryRows({ ...scopedOptions, ids: ["A"] }),
+    ).rejects.toThrow("Network unavailable");
+  },
+);
+
 it("does not promote the exact fallback after a live read fails", async () => {
   AvaQueryClient.setQueryData(options.getQueryKey(options.ids), [row]);
   await AvaQueryClient.invalidateQueries({ queryKey: queryPrefix });

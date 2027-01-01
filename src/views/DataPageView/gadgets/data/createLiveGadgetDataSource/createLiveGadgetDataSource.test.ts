@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { where } from "@avandar/utils";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { getOfflineDatasetColumns } from "@/clients/datasets/offlineColumnCatalog/offlineColumnCatalog";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
@@ -11,6 +12,7 @@ import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/G
 import { makeGadgetDataRequestFromBlock } from "../makeGadgetDataRequestFromBlock";
 import { createLiveGadgetDataSource } from "./createLiveGadgetDataSource";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 const mocks = vi.hoisted(() => {
@@ -70,6 +72,12 @@ vi.mock(
 const A = "00000000-0000-4000-8000-000000000001";
 const B = "00000000-0000-4000-8000-000000000002";
 const workspaceId = "00000000-0000-4000-8000-000000000003" as Workspace.Id;
+const COLUMN_CACHE_KEY = [
+  ...DatasetColumnClient.QueryKeys.getAll(),
+  "offline-page-columns",
+  "account-a",
+  workspaceId,
+];
 const source = createLiveGadgetDataSource({ workspaceId });
 function _load(
   block: Pick<DataPageDocument.GadgetBlock, "kind" | "settings">,
@@ -426,7 +434,7 @@ describe("offline gadget reads", () => {
     mocks.map.mockRejectedValue(new Error("offline"));
     const filter = where("workspace_id", "eq", workspaceId);
     AvaQueryClient.setQueryData(DatasetClient.QueryKeys.getAll(filter), [{ id: A }]);
-    AvaQueryClient.setQueryData(["offline-page-columns", "account-a", workspaceId], { datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
+    AvaQueryClient.setQueryData(COLUMN_CACHE_KEY, { datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
     AvaQueryClient.setQueryData(AvaMapClient.QueryKeys.getById({ id: A }), { id: A, workspaceId });
     mocks.query.mockResolvedValue({ result: { id: "result", columns: [], data: [{ n: 1 }], numRows: 1 } });
     mocks.distinct.mockResolvedValue({ values: [{ value: "Kern", count: 1 }], hasMore: false });
@@ -482,7 +490,7 @@ it("rejects offline fields and values when requested records are missing from wa
   mocks.online = false;
   const filter = where("workspace_id", "eq", workspaceId);
   AvaQueryClient.setQueryData(DatasetClient.QueryKeys.getAll(filter), [{ id: A }]);
-  AvaQueryClient.setQueryData(["offline-page-columns", "account-a", workspaceId], { datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
+  AvaQueryClient.setQueryData(COLUMN_CACHE_KEY, { datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
   await expect(source.getFields({ datasetIds: [A, B], mapIds: [], caseTypeIds: [] })).rejects.toThrow();
   await expect(source.getFieldValues({ targets: [{ datasetId: B, columnName: "county" }], limit: 10 })).rejects.toThrow();
   await expect(source.getFieldValues({ targets: [{ datasetId: A, columnName: "missing" }], limit: 10 })).rejects.toThrow();
@@ -509,7 +517,7 @@ it.each([true, false])("keeps unsupported filter targets empty while online is %
   if (!online) {
     const filter = where("workspace_id", "eq", workspaceId);
     AvaQueryClient.setQueryData(DatasetClient.QueryKeys.getAll(filter), []);
-    AvaQueryClient.setQueryData(["offline-page-columns", "account-a", workspaceId], { datasets: [], columns: [] });
+    AvaQueryClient.setQueryData(COLUMN_CACHE_KEY, { datasets: [], columns: [] });
   }
   await expect(source.getFieldValues({ targets: [{ caseTypeId: "case", fieldId: "field" }], limit: 10 })).resolves.toEqual({ values: [], hasMore: false });
 });
@@ -518,7 +526,7 @@ it("validates all offline targets before reading distinct values", async () => {
   mocks.online = false;
   const filter = where("workspace_id", "eq", workspaceId);
   AvaQueryClient.setQueryData(DatasetClient.QueryKeys.getAll(filter), [{ id: A }]);
-  AvaQueryClient.setQueryData(["offline-page-columns", "account-a", workspaceId], { datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
+  AvaQueryClient.setQueryData(COLUMN_CACHE_KEY, { datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
   await expect(source.getFieldValues({ targets: [{ datasetId: A, columnName: "county" }, { datasetId: B, columnName: "missing" }], limit: 10 })).rejects.toThrow();
   expect(mocks.distinct).not.toHaveBeenCalled();
   expect(mocks.datasets).not.toHaveBeenCalled();
@@ -530,7 +538,27 @@ it("warms the workspace column cache after an online field read", async () => {
   mocks.datasets.mockResolvedValue([{ id: A }]);
   mocks.columns.mockResolvedValue([COUNTY_COLUMN]);
   await source.getFields({ datasetIds: [A], mapIds: [], caseTypeIds: [] });
-  expect(AvaQueryClient.getQueryData(["offline-page-columns", "account-a", workspaceId])).toEqual({ datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
+  expect(AvaQueryClient.getQueryData(COLUMN_CACHE_KEY)).toEqual({ datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
+});
+
+it("stops serving cached offline fields and query columns after dataset column invalidation", async () => {
+  mocks.datasets.mockResolvedValue([{ id: A }]);
+  mocks.columns.mockResolvedValue([COUNTY_COLUMN]);
+  const fields = { datasetIds: [A], mapIds: [], caseTypeIds: [] };
+  const ids = [A as Dataset.Id];
+  await source.getFields(fields);
+  mocks.online = false;
+  await expect(source.getFields(fields)).resolves.toMatchObject({
+    datasets: { [A]: [COUNTY_COLUMN.name] },
+  });
+  await expect(getOfflineDatasetColumns(ids)).resolves.toEqual([COUNTY_COLUMN]);
+  await AvaQueryClient.invalidateQueries({
+    queryKey: [DatasetColumnClient.getClientName()],
+  });
+
+  await expect(source.getFields(fields)).rejects.toThrow("Columns are not available");
+  await expect(getOfflineDatasetColumns(ids)).resolves.toBeUndefined();
+  expect(mocks.columns).toHaveBeenCalledOnce();
 });
 
 it("does not publish an in-flight column read after an account change", async () => {
@@ -545,12 +573,12 @@ it("does not publish an in-flight column read after an account change", async ()
   mocks.session.mockResolvedValue({ user: { id: "account-b" } });
   pending.resolve([COUNTY_COLUMN]);
   await read.catch(() => undefined);
-  expect(AvaQueryClient.getQueryData(["offline-page-columns", "account-a", workspaceId])).toBeUndefined();
+  expect(AvaQueryClient.getQueryData(COLUMN_CACHE_KEY)).toBeUndefined();
 });
 
 
 it("does not serve another account's cached fields", async () => {
-  AvaQueryClient.setQueryData(["offline-page-columns", "account-a", workspaceId], { datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
+  AvaQueryClient.setQueryData(COLUMN_CACHE_KEY, { datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
   mocks.session.mockResolvedValue({ user: { id: "account-b" } });
   mocks.online = false;
   await expect(source.getFields({ datasetIds: [A], mapIds: [], caseTypeIds: [] })).rejects.toThrow();
@@ -558,7 +586,7 @@ it("does not serve another account's cached fields", async () => {
 });
 
 it("rejects distinct values if the account changes during the query", async () => {
-  AvaQueryClient.setQueryData(["offline-page-columns", "account-a", workspaceId], { datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
+  AvaQueryClient.setQueryData(COLUMN_CACHE_KEY, { datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
   mocks.online = false;
   const pending = Promise.withResolvers<{ values: { value: string; count: number }[]; hasMore: boolean }>();
   mocks.distinct.mockReturnValue(pending.promise);
