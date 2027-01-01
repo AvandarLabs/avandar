@@ -28,6 +28,16 @@ export const MapLayerIds = {
     return `ava-map-layer-${layerId}-count`;
   },
 
+  /** The MapLibre source id for a clustered layer's fanned-out points. */
+  toSpreadSourceId: (layerId: string): string => {
+    return `ava-map-source-${layerId}-spread`;
+  },
+
+  /** The MapLibre layer id for a clustered layer's fanned-out points. */
+  getSpreadLayerIdFromLayerId: (layerId: string): string => {
+    return `ava-map-layer-${layerId}-spread`;
+  },
+
   /** MapLibre id of a layer's dashed disputed-boundary casing. */
   toDisputedCasingLayerId: (layerId: MapLayer.Id): string => {
     return `${MapLayerIds.toLayerId(layerId)}-disputed-casing`;
