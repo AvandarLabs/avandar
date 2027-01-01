@@ -595,8 +595,23 @@ test.describe("reader filters", () => {
 
   (["pointer", "keyboard"] as const).forEach((input) => {
     test(`phone view keeps the chart in frame with ${input} controls`, async ({ browser, baseURL, e2eWorkerDb, browserName }) => {
-      await withPage({ browser, baseURL, e2eWorkerDb, run: async (page) => {
+      await withPage({ browser, baseURL, e2eWorkerDb, run: async (editor, sourcePage) => {
+        const document = await sourcePage.read();
+        const shares = document.blocks.find((block) => "id" in block && block.id === PAGE_FILTER_BLOCK_IDS.shares);
+        const months = document.blocks.find((block) => "id" in block && block.id === PAGE_FILTER_BLOCK_IDS.months);
+        if (!shares || !months) {
+          throw new Error("Missing chart fixtures");
+        }
+        const page = await editor.context().newPage();
         await page.setViewportSize({ width: 1440, height: 900 });
+        await openDevDataPage(page, { e2eWorkerDb, authenticatedTab: editor, blocks: [
+          makeLine({ id: "before-charts", text: "Before the charts" }),
+          { type: "row", id: "preview-row", columns: [
+            { id: "preview-column-1", width: 600, blocks: [shares] },
+            { id: "preview-column-2", width: 600, blocks: [months] },
+          ] },
+          makeLine({ id: "after-charts", text: "After the charts" }),
+        ] });
         const chart = getPageFilterBlock({ page, name: "shares" });
         await chart.scrollIntoViewIfNeeded();
         await expect(chart).toBeInViewport();
@@ -609,7 +624,17 @@ test.describe("reader filters", () => {
         }
         const frame = page.getByRole("region", { name: "Phone view" });
         await expect(frame).toBeVisible({ timeout: MEDIUM_WAIT });
-        await expect(frame.locator(`[data-tile-id="${PAGE_FILTER_BLOCK_IDS.shares}"]`)).toBeInViewport();
+        const first = frame.locator(`[data-tile-id="${PAGE_FILTER_BLOCK_IDS.shares}"]`);
+        const second = frame.locator(`[data-tile-id="${PAGE_FILTER_BLOCK_IDS.months}"]`);
+        await expect(first).toBeInViewport();
+        await expect(second).toBeVisible();
+        const firstBox = await first.boundingBox();
+        const secondBox = await second.boundingBox();
+        expect(firstBox).not.toBeNull();
+        expect(secondBox).not.toBeNull();
+        expect(Math.abs(firstBox!.x - secondBox!.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(firstBox!.width - secondBox!.width)).toBeLessThanOrEqual(1);
+        expect(secondBox!.y).toBeGreaterThanOrEqual(firstBox!.y + firstBox!.height - 1);
         const back = page.getByRole("button", { name: "Back to editing" });
         if (input === "pointer") {
           await back.click();
@@ -799,12 +824,49 @@ test("a person from another workspace cannot find a draft", async ({ browser, ba
   }
 });
 
+async function _expectWideCanvasDrop(
+  page: Page,
+  canvas: ReturnType<typeof createCanvasPage>,
+): Promise<void> {
+  const area = canvas.getBlock("area");
+  const direction = await area.evaluate((element) => getComputedStyle(element).direction);
+  let pointer: { x: number; y: number } | undefined;
+  await dragBlock(page, {
+    block: canvas.getBlock("after"),
+    gripName: direction === "rtl" ? "تحريك وخيارات" : "Move and options",
+    getTarget: async () => {
+      pointer = await getPointIn(area, { x: direction === "rtl" ? 0.35 : 0.65, y: 0.85 });
+      return pointer;
+    },
+  });
+  const items = await canvas.getItems();
+  expect(items).toHaveLength(AREA.items.length + 1);
+  const added = items.find((item) => item.blocks.some((block) => "id" in block && block.id === "after"));
+  expect(added).toBeDefined();
+  const [areaBox, itemBox] = await Promise.all([
+    area.boundingBox(),
+    canvas.getBlock(added!.id).boundingBox(),
+  ]);
+  expect(areaBox).not.toBeNull();
+  expect(itemBox).not.toBeNull();
+  expect(pointer).toBeDefined();
+  const expectedX = direction === "rtl"
+    ? areaBox!.x + areaBox!.width * (1200 - added!.x - added!.width) / 1200
+    : areaBox!.x + areaBox!.width * added!.x / 1200;
+  expect(Math.abs(itemBox!.x - expectedX)).toBeLessThanOrEqual(1);
+  expect(Math.abs(itemBox!.y - (areaBox!.y + added!.y))).toBeLessThanOrEqual(1);
+  expect(Math.abs(itemBox!.width - areaBox!.width * added!.width / 1200)).toBeLessThanOrEqual(1);
+  expect(pointer!.x).toBeGreaterThanOrEqual(itemBox!.x);
+  expect(pointer!.x).toBeLessThanOrEqual(itemBox!.x + itemBox!.width);
+  expect(pointer!.y).toBeGreaterThanOrEqual(itemBox!.y);
+  expect(pointer!.y).toBeLessThanOrEqual(itemBox!.y + itemBox!.height);
+}
+
 test("a canvas accepts drops when wide and keeps them beside it when stacked", async ({ page, e2eWorkerDb }) => {
   const devPage = await openDevDataPage(page, { e2eWorkerDb, blocks: [makeLine({ id: "before", text: "Before" }), AREA, makeLine({ id: "after", text: "After" })] });
   const canvas = createCanvasPage({ page, devPage });
   const area = canvas.getBlock("area");
-  await dragBlock(page, { block: canvas.getBlock("after"), getTarget: () => getPointIn(area, { x: 0.3, y: 0.8 }) });
-  expect(await canvas.getItems()).toHaveLength(AREA.items.length + 1);
+  await _expectWideCanvasDrop(page, canvas);
   await page.keyboard.press("ControlOrMeta+z");
   await narrowCanvasPage({ page, area });
   await dragBlock(page, { block: canvas.getBlock("after"), getTarget: () => getPointIn(area, { x: 0.3, y: 0.25 }) });
@@ -820,4 +882,16 @@ test("a canvas accepts drops when wide and keeps them beside it when stacked", a
   await expect(menu.getByRole("menuitem", { name: "Take off the canvas area" })).toBeVisible();
   await expect(menu.getByRole("menuitem", { name: "Wider", exact: true })).toHaveCount(0);
   await expect(menu.getByRole("menuitem", { name: "Bring forward" })).toHaveCount(0);
+});
+
+
+test("a wide Arabic canvas places a dropped block under the pointer", async ({ page, e2eWorkerDb }) => {
+  const devPage = await openDevDataPage(page, {
+    e2eWorkerDb,
+    language: "ar",
+    blocks: [makeLine({ id: "before", text: "Before" }), AREA, makeLine({ id: "after", text: "After" })],
+  });
+  const canvas = createCanvasPage({ page, devPage });
+  await expect(canvas.getBlock("area")).toHaveCSS("direction", "rtl");
+  await _expectWideCanvasDrop(page, canvas);
 });
