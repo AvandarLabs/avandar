@@ -3,12 +3,12 @@
  * located dataset through the real workspace query session and native DuckDB.
  */
 import { vi } from "vitest";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { NodeDuckDbHarness } from "@/clients/__tests__/locationRefresh.executed.fixtures";
 import type {
   DuckDbLoadParquetOptions,
   RawQueryOptions,
 } from "@/clients/DuckDbClient/duckDbClientOperations";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 const mocks = vi.hoisted(() => {
   return {

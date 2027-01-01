@@ -19,6 +19,7 @@ import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { useAuth } from "@/hooks/auth/useAuth";
+import { _wireFileRoutes } from "@/routes/__tests__/-passwordUpdate.fixtures";
 import { Route as ProfileRoute } from "@/routes/_auth/$workspaceSlug/profile";
 import { Route as WorkspaceRoute } from "@/routes/_auth/$workspaceSlug/route";
 import { Route as AuthRoute } from "@/routes/_auth/route";
@@ -119,28 +120,6 @@ function _getPasswordSignInBodies(): unknown[] {
     return url.searchParams.get("grant_type") === "password"
       ? [JSON.parse(String(init?.body))]
       : [];
-  });
-}
-
-// Wires the file routes into a memory router without the rest of the app.
-function _wireFileRoutes(getParentRoute: () => unknown): void {
-  Object.assign(SignInRoute.options, { path: "/signin", getParentRoute });
-  Object.assign(UpdatePasswordRoute.options, {
-    path: "/update-password",
-    getParentRoute,
-  });
-  Object.assign(AuthRoute.options, { id: "_auth", getParentRoute });
-  Object.assign(WorkspaceRoute.options, {
-    path: "$workspaceSlug",
-    getParentRoute: () => {
-      return AuthRoute;
-    },
-  });
-  Object.assign(ProfileRoute.options, {
-    path: "profile",
-    getParentRoute: () => {
-      return WorkspaceRoute;
-    },
   });
 }
 

@@ -28,7 +28,10 @@ import {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import type { User } from "$/models/User/User";
-import type { QetlRunnerOptions } from "@/clients/qetl/QueryMediator/QueryMediator.types";
+import type {
+  QetlRunnerOptions,
+  RunQetlQueryOptions as QetlRunQueryOptions,
+} from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 
 const OTHER_USER_ID = "00000000-0000-4000-8000-000000000002" as User.Id;
@@ -57,7 +60,7 @@ function _getQueriedSql(): string[] {
 }
 
 async function _createMediator(
-  overrides: Partial<QetlRunnerOptions> = {},
+  overrides: Partial<Omit<QetlRunnerOptions, "relationCache">> = {},
 ): ReturnType<typeof createLocatedWorkspaceMediator> {
   return await createLocatedWorkspaceMediator({
     relationCache,
@@ -74,6 +77,22 @@ async function _createMediator(
     },
     ...overrides,
   });
+}
+
+/** Each branch names one `returnType`, which picks a `runQuery` overload. */
+async function _runOuterQuery({
+  mediator,
+  returnType,
+  assertQueryRelations,
+}: Readonly<{
+  mediator: Awaited<ReturnType<typeof createLocatedWorkspaceMediator>>;
+  returnType: "js" | "parquet";
+  assertQueryRelations: QetlRunQueryOptions["assertQueryRelations"];
+}>): Promise<unknown> {
+  const query = { rawSql: OUTER_SQL, assertQueryRelations };
+  return returnType === "parquet"
+    ? await mediator.runQuery({ ...query, returnType })
+    : await mediator.runQuery({ ...query, returnType });
 }
 
 async function _warmVirtualRelation(
@@ -142,8 +161,8 @@ describe.each(["queryable", "storage"] as const)(
         const write = vi.spyOn(relationCache, "write");
 
         await expect(
-          mediator.runQuery({
-            rawSql: OUTER_SQL,
+          _runOuterQuery({
+            mediator,
             returnType,
             assertQueryRelations: async ({ isNested }) => {
               if (isNested) {
@@ -178,15 +197,13 @@ describe.each(["queryable", "storage"] as const)(
           };
         });
 
-        const pending = mediator
-          .runQuery({
-            rawSql: OUTER_SQL,
-            returnType,
-            assertQueryRelations: vi.fn(),
-          })
-          .catch((error: unknown) => {
-            return error;
-          });
+        const pending = _runOuterQuery({
+          mediator,
+          returnType,
+          assertQueryRelations: vi.fn(),
+        }).catch((error: unknown) => {
+          return error;
+        });
         await started.promise;
         _changeAccount();
         finish.resolve();
@@ -286,8 +303,9 @@ describe.each([
             ]
           : [];
       },
-      assertQueryDependencies: async () => {
+      assertQueryDependencies: async (datasetIds) => {
         await pauseAt("expanded authorization");
+        return [...datasetIds];
       },
     });
 

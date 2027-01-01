@@ -1,44 +1,29 @@
-import {
-  makeBucketRecord,
-  makeIdLookupMap,
-  prop,
-  propEq,
-} from "@avandar/utils";
-import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
+import { makeIdLookupMap, prop, propEq } from "@avandar/utils";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import {
   assertCompleteLocationCatalog,
   assertRequiredLocationJoinsLoaded,
 } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
-import {
-  loadDatasetLocations,
-  NO_DATASET_LOCATIONS,
-} from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/loadDatasetLocations";
 import { LocationProjectionKey } from "@/clients/qetl/QueryMediator/datasetLocations/LocationProjectionKey/LocationProjectionKey";
-import { getNeededColumnsFromQuery } from "@/clients/qetl/QueryMediator/getNeededColumnsFromQuery/getNeededColumnsFromQuery";
-import { getParquetColumnNamesFromNeeded } from "@/clients/qetl/QueryMediator/getParquetColumnNamesFromNeeded/getParquetColumnNamesFromNeeded";
 import {
   getRelationSources,
   probeRelationCache,
 } from "@/clients/qetl/QueryMediator/getRelationSources";
 import { notifyRelationFetched } from "@/clients/qetl/QueryMediator/notifyRelationFetched/notifyRelationFetched";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
+import {
+  buildLeasedScopeGuard,
+  getNeededParquetColumnsForQuery,
+  readQueryCatalog,
+} from "@/clients/qetl/QueryMediator/queryRunnerCatalog";
 import { runWithLeasedScopeGuard } from "@/clients/qetl/QueryMediator/queryScopeGuards";
-import { getVirtualRelationDefinitions } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
 import { RelationLoading } from "@/clients/qetl/QueryMediator/relationLoading/RelationLoading";
-import { loadColumnReplacements } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { LogicalDefinition } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
-import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
-import type {
-  DatasetLocationsCatalog,
-  DatasetLocationSnapshotProofs,
-} from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/loadDatasetLocations";
+import type { DatasetLocationSnapshotProofs } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/loadDatasetLocations";
 import type {
   AcquiredRelationBytes,
   DatasetColumnSource,
-  LoadedColumnReplacements,
   NeededColumnsByDatasetId,
   QetlRunnerOptions,
   QetlRunQuery,
@@ -46,18 +31,10 @@ import type {
   RelationSource,
   RunLeasedQueryOptions,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
-import type { RetireObsoleteDatasetsOptions } from "@/clients/qetl/QueryMediator/queryScopeGuards";
-
-/** What a query reads from the dataset catalog before it loads relations. */
-type QueryCatalog = Readonly<{
-  columns: readonly DatasetColumn.T[] | undefined;
-  /** Undefined for a `stored` session and for a query that names no dataset. */
-  columnReplacements: LoadedColumnReplacements | undefined;
-  /** Each virtual dataset's definition, its storage entries' key. */
-  definitionByDatasetId: Readonly<Record<string, LogicalDefinition>>;
-  locations: DatasetLocationsCatalog;
-  ticketsByDatasetId: Readonly<Record<string, LocationReadScopeTicket>>;
-}>;
+import type {
+  DependencyScopeGuard,
+  QueryCatalog,
+} from "@/clients/qetl/QueryMediator/queryRunnerCatalog";
 
 /** Sources resolved up front for a query that validates its relations. */
 type GuardedRelationSources = {
@@ -73,139 +50,6 @@ type AcquireRelationsOptions = GuardedRelationSources & {
   runQuery: QetlRunQuery;
   runnerOptions: QetlRunnerOptions;
 };
-
-type DependencyScopeGuard = RetireObsoleteDatasetsOptions &
-  Readonly<{
-    ticketsByDatasetId: Readonly<Record<string, LocationReadScopeTicket>>;
-  }>;
-
-const EMPTY_QUERY_CATALOG: QueryCatalog = Object.freeze({
-  columns: undefined,
-  columnReplacements: undefined,
-  definitionByDatasetId: Object.freeze({}),
-  locations: NO_DATASET_LOCATIONS,
-  ticketsByDatasetId: Object.freeze({}),
-});
-
-function _buildLeasedScopeGuard(
-  options: Readonly<{
-    datasetColumnSource: DatasetColumnSource;
-    queryOptions: RunLeasedQueryOptions;
-    runnerOptions: QetlRunnerOptions;
-  }>,
-): DependencyScopeGuard {
-  const { datasetColumnSource, queryOptions, runnerOptions } = options;
-  const rawTickets = queryOptions.locationReadScopeTicketsByDatasetId;
-  const ticketsByDatasetId =
-    datasetColumnSource === "stored" ||
-    queryOptions.queryDependencies.length === 0 ||
-    rawTickets === undefined
-      ? {}
-      : Object.fromEntries(
-          queryOptions.queryDependencies.flatMap((datasetId) => {
-            const ticket = rawTickets[datasetId];
-            return ticket === undefined ? [] : [[datasetId, ticket] as const];
-          }),
-        );
-  return {
-    workspaceAuthorization: runnerOptions.workspaceAuthorization,
-    ticketsByDatasetId,
-    datasetIds: queryOptions.queryDependencies,
-    datasetDuckDbLease: queryOptions.datasetDuckDbLease,
-  };
-}
-
-/**
- * Reads dataset columns once, resolves authorized location settings and found
- * rows, computes column replacements over stored columns, and preserves virtual
- * definitions. Skips all catalog and location work for `stored` sessions and
- * queries with zero dependencies.
- */
-async function _readQueryCatalog(
-  options: Readonly<{
-    datasetColumnSource: DatasetColumnSource;
-    queryDependencies: readonly Dataset.Id[];
-    scopeGuard: DependencyScopeGuard;
-  }>,
-): Promise<QueryCatalog> {
-  return await runWithLeasedScopeGuard({
-    ...options.scopeGuard,
-    operation: async () => {
-      if (
-        options.datasetColumnSource === "stored" ||
-        options.queryDependencies.length === 0
-      ) {
-        return EMPTY_QUERY_CATALOG;
-      }
-      const [columns, definitionByDatasetId] = await Promise.all([
-        CatalogReads.readDatasetColumns(options.queryDependencies),
-        getVirtualRelationDefinitions(options.queryDependencies),
-      ]);
-      const locations = await loadDatasetLocations({
-        tickets: options.scopeGuard.ticketsByDatasetId,
-        columns,
-      });
-      const columnReplacements = await loadColumnReplacements(
-        options.queryDependencies,
-        { columns, locations },
-      );
-      return {
-        columns,
-        columnReplacements,
-        definitionByDatasetId,
-        locations,
-        ticketsByDatasetId: options.scopeGuard.ticketsByDatasetId,
-      };
-    },
-  });
-}
-
-/**
- * Maps query-facing needed column names to physical Parquet headers using the
- * already-read catalog and location definitions, without re-reading columns.
- */
-function _getNeededParquetColumnsForQuery(
-  options: Readonly<{
-    catalog: QueryCatalog;
-    datasetColumnSource: DatasetColumnSource;
-    queryOptions: RunLeasedQueryOptions;
-  }>,
-): NeededColumnsByDatasetId {
-  const { catalog, datasetColumnSource, queryOptions } = options;
-  if (queryOptions.queryDependencies.length === 0) {
-    return {};
-  }
-  const inferred = getNeededColumnsFromQuery({
-    conceptRelations: queryOptions.conceptRelations,
-    datasetIds: queryOptions.queryDependencies,
-    rawSql: queryOptions.rawSql,
-  });
-  const requestedByDatasetId: NeededColumnsByDatasetId = {
-    ...inferred,
-    ...queryOptions.neededColumnsByDatasetId,
-  };
-  if (datasetColumnSource === "stored") {
-    return requestedByDatasetId;
-  }
-  const columnsByDatasetId = makeBucketRecord(catalog.columns ?? [], {
-    key: "datasetId",
-  });
-  return Object.fromEntries(
-    queryOptions.queryDependencies.map((datasetId) => {
-      return [
-        datasetId,
-        getParquetColumnNamesFromNeeded({
-          datasetColumns: columnsByDatasetId[datasetId] ?? [],
-          needed: requestedByDatasetId[datasetId] ?? "all",
-          locationColumns:
-            catalog.locations.locationColumnsByDatasetId[datasetId],
-          locationBinding: catalog.locations.bindingByDatasetId[datasetId],
-          locationState: catalog.locations.stateByDatasetId[datasetId],
-        }),
-      ];
-    }),
-  );
-}
 
 /**
  * Tells the caller each of these datasets is in hand, leaving out
@@ -241,10 +85,7 @@ async function _getGuardedRelationSources(
   const isGuarded =
     queryOptions.assertQueryRelations !== undefined ||
     queryOptions.requireCompleteLocationSources === true;
-  if (
-    !isGuarded ||
-    queryOptions.queryDependencies.length === 0
-  ) {
+  if (!isGuarded || queryOptions.queryDependencies.length === 0) {
     return {
       guardedVirtualSources: [],
       prefetchedSourcesByDatasetId: new Map(),
@@ -438,25 +279,23 @@ async function _probeMissingRelations(
 }
 
 /**
- * Loads each query dataset into DuckDB from the queryable tier, the storage
- * tier, or a source acquire, reading catalog and location metadata first so
- * physical column coverage and view projections share one validated snapshot.
+ * Reads the catalog for one query, rejects incomplete location sources when
+ * the query requires them, and maps the needed columns to Parquet headers.
  */
-export async function loadQueryRelations(
+async function _prepareQueryCatalog(
   options: Readonly<{
     queryOptions: RunLeasedQueryOptions;
-    runQuery: QetlRunQuery;
     runnerOptions: QetlRunnerOptions;
   }>,
-): Promise<Readonly<Record<string, DatasetLocationSnapshotProofs>>> {
+) {
   const { queryOptions, runnerOptions } = options;
   const datasetColumnSource = runnerOptions.datasetColumnSource ?? "catalog";
-  const scopeGuard = _buildLeasedScopeGuard({
+  const scopeGuard = buildLeasedScopeGuard({
     datasetColumnSource,
     queryOptions,
     runnerOptions,
   });
-  const catalog = await _readQueryCatalog({
+  const catalog = await readQueryCatalog({
     datasetColumnSource,
     queryDependencies: queryOptions.queryDependencies,
     scopeGuard,
@@ -470,11 +309,29 @@ export async function loadQueryRelations(
       locations: catalog.locations,
     });
   }
-  const neededByDatasetId = _getNeededParquetColumnsForQuery({
+  const neededByDatasetId = getNeededParquetColumnsForQuery({
     catalog,
     datasetColumnSource,
     queryOptions,
   });
+  return { catalog, datasetColumnSource, neededByDatasetId, scopeGuard };
+}
+
+/**
+ * Loads each query dataset into DuckDB from the queryable tier, the storage
+ * tier, or a source acquire, reading catalog and location metadata first so
+ * physical column coverage and view projections share one validated snapshot.
+ */
+export async function loadQueryRelations(
+  options: Readonly<{
+    queryOptions: RunLeasedQueryOptions;
+    runQuery: QetlRunQuery;
+    runnerOptions: QetlRunnerOptions;
+  }>,
+): Promise<Readonly<Record<string, DatasetLocationSnapshotProofs>>> {
+  const { queryOptions, runnerOptions } = options;
+  const { catalog, datasetColumnSource, neededByDatasetId, scopeGuard } =
+    await _prepareQueryCatalog({ queryOptions, runnerOptions });
   const guardedSources = await runWithLeasedScopeGuard({
     ...scopeGuard,
     snapshotProofsByDatasetId: catalog.locations.snapshotProofsByDatasetId,

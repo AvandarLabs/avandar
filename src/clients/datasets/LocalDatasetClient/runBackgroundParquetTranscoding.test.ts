@@ -1,5 +1,4 @@
 import "fake-indexeddb/auto";
-import { Model } from "@avandar/models";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getReconcilableColumnsByOriginalName,
@@ -7,15 +6,19 @@ import {
   runBackgroundParquetTranscoding,
 } from "@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding";
 import {
+  DATASET_ID,
+  WORKSPACE_ID,
+  USER_ID,
+  DICT_ID,
+  COL_ID,
+  _makeColumn,
+  _makeLocationBinding,
+  _makeLocatedFixture,
+} from "@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.fixtures";
+import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,
 } from "@/db/dexie/dexieVersions/dexieVersions";
-import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
-import type { User } from "$/models/User/User";
-import type { Workspace } from "$/models/Workspace/Workspace";
 import type { LocalDataset } from "@/models/LocalDataset/LocalDataset.types";
 
 const mocks = vi.hoisted(() => {
@@ -64,97 +67,6 @@ vi.mock(
 );
 
 const db = AvaDexieVersionManager.getVersion(CURRENT_AVA_DEXIE_VERSION);
-
-const DATASET_ID = "77777777-7777-4777-8777-777777777777" as Dataset.Id;
-const WORKSPACE_ID = "22222222-2222-4222-8222-222222222222" as Workspace.Id;
-const USER_ID = "33333333-3333-4333-8333-333333333333" as User.Id;
-const DICT_ID = "55555555-5555-4555-8555-555555555555" as DictionaryBinding.Id;
-const LOC_ID =
-  "66666666-6666-4666-8666-666666666666" as DatasetGeocodingBinding.Id;
-const COL_ID = {
-  id: "11111111-1111-4111-8111-111111111111" as DatasetColumn.Id,
-  realLat: "11111111-1111-4111-8111-111111111112" as DatasetColumn.Id,
-  keptCopy: "11111111-1111-4111-8111-111111111113" as DatasetColumn.Id,
-  boundLat: "11111111-1111-4111-8111-111111111114" as DatasetColumn.Id,
-  boundLng: "11111111-1111-4111-8111-111111111115" as DatasetColumn.Id,
-  boundMatch: "11111111-1111-4111-8111-111111111116" as DatasetColumn.Id,
-};
-
-function _makeColumn(
-  options: Readonly<{
-    id?: DatasetColumn.Id;
-    name: string;
-    originalName?: string;
-    dictionaryBindingId?: DictionaryBinding.Id;
-  }>,
-): DatasetColumn.T {
-  return Model.make("DatasetColumn", {
-    id: options.id ?? (`${options.name}-id` as DatasetColumn.Id),
-    datasetId: DATASET_ID,
-    workspaceId: WORKSPACE_ID,
-    createdAt: "2026-11-13T00:00:00.000Z",
-    updatedAt: "2026-11-13T00:00:00.000Z",
-    name: options.name,
-    originalName: options.originalName ?? options.name,
-    originalDataType: "VARCHAR",
-    detectedDataType: "VARCHAR",
-    dataType: "varchar",
-    description: undefined,
-    columnIdx: 0,
-    dictionaryBindingId: options.dictionaryBindingId,
-  });
-}
-
-function _makeLocationBinding(): DatasetGeocodingBinding.T {
-  return Model.make("DatasetGeocodingBinding", {
-    id: LOC_ID,
-    datasetId: DATASET_ID,
-    workspaceId: WORKSPACE_ID,
-    addressColumnIds: [COL_ID.id],
-    latitudeColumnId: COL_ID.boundLat,
-    longitudeColumnId: COL_ID.boundLng,
-    matchColumnId: COL_ID.boundMatch,
-    countryCode: "us",
-    language: "en",
-    consentedAt: "2026-11-13T00:00:00.000Z",
-    consentedBy: USER_ID,
-    createdAt: "2026-11-13T00:00:00.000Z",
-    updatedAt: "2026-11-13T00:00:00.000Z",
-  });
-}
-
-function _makeLocatedFixture(
-  boundLatOriginalName = "location_latitude_2",
-): Readonly<{
-  idCol: DatasetColumn.T;
-  realLat: DatasetColumn.T;
-  columns: readonly DatasetColumn.T[];
-}> {
-  const idCol = _makeColumn({ id: COL_ID.id, name: "id" });
-  const realLat = _makeColumn({ id: COL_ID.realLat, name: "latitude" });
-  const columns = [
-    idCol,
-    realLat,
-    _makeColumn({
-      id: COL_ID.keptCopy,
-      name: "latitude_original",
-      originalName: "latitude",
-      dictionaryBindingId: DICT_ID,
-    }),
-    _makeColumn({
-      id: COL_ID.boundLat,
-      name: "location_latitude_2",
-      originalName: boundLatOriginalName,
-    }),
-    _makeColumn({
-      id: COL_ID.boundLng,
-      name: "renamed_lng",
-      originalName: "longitude",
-    }),
-    _makeColumn({ id: COL_ID.boundMatch, name: "location_match" }),
-  ];
-  return { idCol, realLat, columns };
-}
 
 async function _seedParsingRow(
   overrides?: Partial<LocalDataset>,

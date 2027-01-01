@@ -7,15 +7,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DesktopAuthProvider } from "$/platform/desktop/DesktopAuthProvider";
 import { __setIpcBridgeForTests } from "$/platform/ipc/client";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import {
+  _makeSession,
+  _createFakeProvider,
+  _installProvider,
+} from "@/clients/AuthClient/__tests__/AuthClient.desktop.fixtures";
 import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
 import { AuthClient } from "../AuthClient";
-import type {
-  AuthChangeReason,
-  AuthProvider,
-  Session as PlatformSession,
-} from "$/platform/types/AuthProvider.types";
-import type { PlatformImpls } from "@/config/platform/PlatformProvider/PlatformProvider";
+import type { Session as PlatformSession } from "$/platform/types/AuthProvider.types";
+import type { FakeAuthProvider } from "@/clients/AuthClient/__tests__/AuthClient.desktop.fixtures";
 
 const platformState = vi.hoisted(() => {
   return { isDesktop: true };
@@ -49,86 +49,6 @@ vi.mock("$/platform/isDesktop", () => {
     },
   };
 });
-
-function _makeSession(options: {
-  email: string;
-  userId?: string;
-  accessToken?: string;
-}): PlatformSession {
-  const { email, userId = "user-1", accessToken = "access-1" } = options;
-  return {
-    userId,
-    email,
-    accessToken,
-    accessTokenExpiresAt: Date.now() + 3_600_000,
-    mode: "online",
-  };
-}
-
-type FakeAuthProvider = AuthProvider & {
-  emitAuthChange: (
-    options: Readonly<{
-      session: PlatformSession | undefined;
-      reason?: AuthChangeReason;
-    }>,
-  ) => void;
-  getListenerCount: () => number;
-  unsubscribeSpy: ReturnType<typeof vi.fn>;
-};
-
-function _createFakeProvider(
-  session: PlatformSession | undefined,
-): FakeAuthProvider {
-  const listeners = new Set<
-    (
-      nextSession: PlatformSession | undefined,
-      reason?: AuthChangeReason,
-    ) => void
-  >();
-  const unsubscribeSpy = vi.fn();
-  let current = session;
-  const emitAuthChange: FakeAuthProvider["emitAuthChange"] = (options) => {
-    current = options.session;
-    listeners.forEach((cb) => {
-      cb(options.session, options.reason);
-    });
-  };
-  return {
-    emitAuthChange,
-    getListenerCount: () => {
-      return listeners.size;
-    },
-    unsubscribeSpy,
-    getSession: vi.fn(async () => {
-      return current;
-    }),
-    signIn: vi.fn(async (credentials) => {
-      if (credentials.kind !== "password") {
-        throw new Error("only password sign-in supported in test");
-      }
-      const nextSession = _makeSession({ email: credentials.email });
-      emitAuthChange({ session: nextSession, reason: "signed-in" });
-      return nextSession;
-    }),
-    signOut: vi.fn(async () => {
-      emitAuthChange({ session: undefined, reason: "signed-out" });
-    }),
-    refreshIfNeeded: vi.fn(async () => {}),
-    onAuthChange: (callback) => {
-      listeners.add(callback);
-      return () => {
-        listeners.delete(callback);
-        unsubscribeSpy();
-      };
-    },
-  };
-}
-
-function _installProvider(authProvider: AuthProvider): void {
-  PlatformRegistry.setImpls(
-    createPartialDoubleForTest<PlatformImpls>({ authProvider }),
-  );
-}
 
 describe("AuthClient desktop routing", () => {
   beforeEach(() => {

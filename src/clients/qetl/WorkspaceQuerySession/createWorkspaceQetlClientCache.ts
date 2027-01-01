@@ -24,6 +24,7 @@ import type {
   ConceptSpineRestriction,
 } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator";
+import type { QetlRunnerOptions } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
 /** Verified workspace and user identity used to key a cached QETL client. */
 export type WorkspaceQetlClientOptions = {
@@ -192,6 +193,27 @@ async function _getWorkspaceDuckDbLeaseConceptIds(
     : [];
 }
 
+/** Authorizes the datasets a query names, then the ones it expands to. */
+function _makeDependencyPolicy(
+  workspaceId: Workspace.Id,
+): Pick<QetlRunnerOptions, "getQueryDependencies" | "assertQueryDependencies"> {
+  return {
+    getQueryDependencies: async (rawSql) => {
+      return await assertWorkspaceRelations({
+        workspaceId,
+        referencedDatasetIds:
+          DuckDbSqlAnalyzer.getReadDatasetIdsFromSql(rawSql),
+      });
+    },
+    assertQueryDependencies: async (datasetIds) => {
+      return await assertWorkspaceRelations({
+        workspaceId,
+        referencedDatasetIds: datasetIds,
+      });
+    },
+  };
+}
+
 function _createWorkspaceQetlClient(
   options: Readonly<WorkspaceQetlClientOptions>,
 ): IQueryMediator {
@@ -204,19 +226,7 @@ function _createWorkspaceQetlClient(
         sessionGeneration: options.sessionGeneration,
         workspaceEpoch: options.workspaceEpoch,
       }),
-      getQueryDependencies: async (rawSql) => {
-        return await assertWorkspaceRelations({
-          workspaceId: options.workspaceId,
-          referencedDatasetIds:
-            DuckDbSqlAnalyzer.getReadDatasetIdsFromSql(rawSql),
-        });
-      },
-      assertQueryDependencies: async (datasetIds) => {
-        return await assertWorkspaceRelations({
-          workspaceId: options.workspaceId,
-          referencedDatasetIds: datasetIds,
-        });
-      },
+      ..._makeDependencyPolicy(options.workspaceId),
       planConceptRelations: async ({ rawSql, conceptSpineRestrictions }) => {
         return await _planWorkspaceConceptRelations({
           clientOptions: options,

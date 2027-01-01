@@ -231,33 +231,33 @@ function _createInitialSessionLookup(lookupState: {
   };
 }
 
-function _subscribeToAuthSession(options: AuthSessionOptions): () => void {
-  const { router, pendingRedirectRef, onUserChange } = options;
-  const lifecycleState: AuthSessionLifecycleState = {
-    cancelled: false,
-    eventSequence: 0,
-    hasPendingUnavailableBootstrap: false,
-  };
-
-  const runInitialLookup = _createInitialSessionLookup({
-    lifecycleState,
-    onUserChange,
-  });
-
-  const detachRoot = JobSession.attachRoot({
-    onBootstrapRetry: runInitialLookup,
-  });
-
+/** Records the host platform and rechecks location access on reconnect. */
+function _attachLocationScopeHost(): () => void {
   // A desktop page that is still loading must not be recorded as web.
   LocationReadScope.recordPlatform(isDesktopHost() ? "desktop" : "web");
   const onOnline = () => {
     LocationReadScope.onReconnect();
   };
   globalThis.window?.addEventListener("online", onOnline);
+  return () => {
+    globalThis.window?.removeEventListener("online", onOnline);
+  };
+}
 
-  // Subscribe before reading so no auth event can be missed or overwritten by
-  // a slower initial session lookup.
-  const subscription = AuthClient.onAuthStateChange((event, newSession) => {
+function _createAuthStateListener(
+  options: AuthSessionOptions & {
+    lifecycleState: AuthSessionLifecycleState;
+    runInitialLookup: () => Promise<void>;
+  },
+): Parameters<typeof AuthClient.onAuthStateChange>[0] {
+  const {
+    lifecycleState,
+    runInitialLookup,
+    router,
+    pendingRedirectRef,
+    onUserChange,
+  } = options;
+  return (event, newSession) => {
     if (lifecycleState.cancelled) {
       return;
     }
@@ -280,13 +280,45 @@ function _subscribeToAuthSession(options: AuthSessionOptions): () => void {
       pendingRedirectRef,
       onUserChange,
     });
+  };
+}
+
+function _subscribeToAuthSession(options: AuthSessionOptions): () => void {
+  const { router, pendingRedirectRef, onUserChange } = options;
+  const lifecycleState: AuthSessionLifecycleState = {
+    cancelled: false,
+    eventSequence: 0,
+    hasPendingUnavailableBootstrap: false,
+  };
+
+  const runInitialLookup = _createInitialSessionLookup({
+    lifecycleState,
+    onUserChange,
   });
+
+  const detachRoot = JobSession.attachRoot({
+    onBootstrapRetry: runInitialLookup,
+  });
+
+  const detachLocationScopeHost = _attachLocationScopeHost();
+
+  // Subscribe before reading so no auth event can be missed or overwritten by
+  // a slower initial session lookup.
+  const subscription = AuthClient.onAuthStateChange(
+    _createAuthStateListener({
+      lifecycleState,
+      runInitialLookup,
+      router,
+      pendingRedirectRef,
+      onUserChange,
+    }),
+  );
 
   void runInitialLookup();
 
   return () => {
     lifecycleState.cancelled = true;
-    globalThis.window?.removeEventListener("online", onOnline);
+    detachLocationScopeHost();
     subscription.unsubscribe();
     detachRoot();
   };

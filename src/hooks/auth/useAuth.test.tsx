@@ -14,9 +14,17 @@ import {
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { useAuth } from "@/hooks/auth/useAuth";
+import {
+  _makeSession,
+  _makeJwtSession,
+  SESSION_A,
+  SESSION_B,
+  _knownSession,
+  _setOnline,
+  _settleAndFlush,
+} from "@/hooks/auth/useAuth.fixtures";
 import { act, renderHook } from "@/test-utils";
 import type { AuthSessionReadResult } from "@/clients/AuthClient/authClientHelpers/authClientHelpers";
-import type { User } from "$/models/User/User";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import type { AnyRouter } from "@tanstack/react-router";
 
@@ -75,66 +83,6 @@ vi.mock("@/clients/WorkspaceClient", () => {
     },
   };
 });
-
-function _toBase64Url(value: unknown): string {
-  return btoa(JSON.stringify(value))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/g, "");
-}
-
-function _makeSession(
-  options: Readonly<{
-    userId: User.Id;
-    accessToken?: string;
-    refreshToken?: string;
-  }>,
-): Session {
-  const { userId, accessToken = "token", refreshToken = "refresh" } = options;
-  return {
-    access_token: accessToken,
-    refresh_token: refreshToken,
-    expires_in: 3600,
-    token_type: "bearer",
-    user: {
-      id: userId,
-      email: `${userId}@example.com`,
-      app_metadata: {},
-      user_metadata: {},
-      aud: "authenticated",
-      created_at: "",
-    },
-  } as Session;
-}
-
-function _makeJwtSession(sessionId: string): Session {
-  const header = _toBase64Url({ alg: "HS256", typ: "JWT" });
-  const payload = _toBase64Url({ sub: USER_A, session_id: sessionId });
-  const accessToken = `${header}.${payload}.sig`;
-  return _makeSession({ userId: USER_A, accessToken });
-}
-
-const SESSION_A = _makeSession({ userId: USER_A });
-const SESSION_B = _makeSession({ userId: USER_B });
-
-function _knownSession(session: Session): AuthSessionReadResult {
-  return { kind: "known", session };
-}
-
-function _setOnline(value: boolean): void {
-  Object.defineProperty(window.navigator, "onLine", {
-    configurable: true,
-    value,
-  });
-}
-
-async function _settleAndFlush(settle?: () => void): Promise<void> {
-  await act(async () => {
-    settle?.();
-    await Promise.resolve();
-    await Promise.resolve();
-  });
-}
 
 async function _mountUseAuth() {
   const router = createPartialDoubleForTest<AnyRouter>({

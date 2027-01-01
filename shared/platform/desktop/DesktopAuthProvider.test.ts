@@ -5,140 +5,20 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  COMMITTED_SESSION,
+  SECOND_USER_SESSION,
+  activeUnsubscribes,
+  _subscribeForTest,
+  _recordAuthEvents,
+  _makeSignInReply,
+  _createDeferred,
+  _installFakeIpcBridge,
+} from "$/platform/desktop/DesktopAuthProvider.fixtures.ts";
 import { DesktopAuthProvider } from "$/platform/desktop/DesktopAuthProvider.ts";
 import { __setIpcBridgeForTests } from "$/platform/ipc/client.ts";
 import { AuthContracts } from "$/platform/ipc/contracts/AuthContracts.ts";
-import type { IpcBridge } from "$/platform/ipc/client.ts";
-import type {
-  AuthChangeReason,
-  Session,
-} from "$/platform/types/AuthProvider.types.ts";
-
-const COMMITTED_SESSION: Session = {
-  userId: "11111111-1111-4111-8111-111111111111",
-  email: "desktop@avandarlabs.com",
-  accessToken: "fresh-access-token",
-  accessTokenExpiresAt: 1_900_000_000_000,
-  mode: "online",
-};
-
-const SECOND_USER_SESSION: Session = {
-  userId: "22222222-2222-4222-8222-222222222222",
-  email: "second@avandarlabs.com",
-  accessToken: "second-access-token",
-  accessTokenExpiresAt: 1_900_000_000_000,
-  mode: "online",
-};
-
-type FakeIpcHandlers = Readonly<Record<string, (payload: unknown) => unknown>>;
-
-type RecordedAuthEvent = Readonly<{
-  session: Session | undefined;
-  reason: AuthChangeReason | undefined;
-}>;
-
-const activeUnsubscribes: Array<() => void> = [];
-
-function _subscribeForTest(
-  listener: (session: Session | undefined, reason?: AuthChangeReason) => void,
-): void {
-  activeUnsubscribes.push(DesktopAuthProvider.onAuthChange(listener));
-}
-
-function _recordAuthEvents(): RecordedAuthEvent[] {
-  const events: RecordedAuthEvent[] = [];
-  _subscribeForTest((session, reason) => {
-    events.push({ session, reason });
-  });
-  return events;
-}
-
-function _makeSignInReply(session: Session) {
-  return {
-    userId: session.userId,
-    email: session.email,
-    accessToken: session.accessToken,
-    accessTokenExpiresAt: session.accessTokenExpiresAt,
-  };
-}
-
-function _createDeferred<T>(): Readonly<{
-  promise: Promise<T>;
-  resolve: (value: T) => void;
-}> {
-  let resolveFn: ((value: T) => void) | undefined;
-  const promise = new Promise<T>((resolve) => {
-    resolveFn = resolve;
-  });
-  return {
-    promise,
-    resolve: (value: T) => {
-      resolveFn?.(value);
-    },
-  };
-}
-
-function _dispatchFakeIpcMessage(
-  options: Readonly<{
-    channel: string;
-    message: unknown;
-    handlers: FakeIpcHandlers;
-    replyCallbacks: Map<string, (message: unknown) => void>;
-  }>,
-): void {
-  const { channel, message, handlers, replyCallbacks } = options;
-  const envelope = message as { id: string; payload: unknown };
-  const key = `${channel}.reply:${envelope.id}`;
-  const replyCb = replyCallbacks.get(key);
-  if (replyCb === undefined) {
-    return;
-  }
-  replyCallbacks.delete(key);
-  const handler = handlers[channel];
-  if (handler === undefined) {
-    replyCb({
-      id: envelope.id,
-      ok: false,
-      error: `Unhandled IPC channel ${channel}`,
-    });
-    return;
-  }
-  void Promise.resolve()
-    .then(() => {
-      return handler(envelope.payload);
-    })
-    .then(
-      (result) => {
-        replyCb({ id: envelope.id, ok: true, result });
-      },
-      (error: unknown) => {
-        const msg = error instanceof Error ? error.message : String(error);
-        replyCb({ id: envelope.id, ok: false, error: msg });
-      },
-    );
-}
-
-function _installFakeIpcBridge(handlers: FakeIpcHandlers): {
-  sentChannels: string[];
-} {
-  const sentChannels: string[] = [];
-  const replyCallbacks = new Map<string, (message: unknown) => void>();
-  const bridge: IpcBridge = {
-    once: (channel, callback, requestId) => {
-      const key = `${channel}:${requestId ?? ""}`;
-      replyCallbacks.set(key, callback);
-      return () => {
-        replyCallbacks.delete(key);
-      };
-    },
-    send: (channel, message) => {
-      sentChannels.push(channel);
-      _dispatchFakeIpcMessage({ channel, message, handlers, replyCallbacks });
-    },
-  };
-  __setIpcBridgeForTests(bridge);
-  return { sentChannels };
-}
+import type { Session } from "$/platform/types/AuthProvider.types.ts";
 
 beforeEach(() => {
   // Auth IPC waits for the desktop platform marker as well as the bridge.
