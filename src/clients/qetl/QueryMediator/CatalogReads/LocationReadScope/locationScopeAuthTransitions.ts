@@ -13,6 +13,7 @@ import {
   getWorkspaceEpoch,
   normalizeScopeId,
   refreshDesktopLocationMirror,
+  restartStrandedLocationQueries,
   scopeState,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
 import { isTicketCurrent } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeTicketHelpers";
@@ -93,6 +94,7 @@ function _applySameUserSignedIn(
       queryClient: getScopeDependencies().queryClient,
       isTicketCurrent,
     });
+    restartStrandedLocationQueries();
     return;
   }
   scopeState.authenticatedSessionId = normalizedSessionId;
@@ -139,6 +141,7 @@ function _applySameUserTokenRefresh(
   if (previousSessionId === undefined && normalizedSessionId !== undefined) {
     scopeState.authenticatedSessionId = normalizedSessionId;
   }
+  restartStrandedLocationQueries();
 }
 
 type AuthenticatedDispatchOptions = Readonly<{

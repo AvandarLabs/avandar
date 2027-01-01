@@ -330,8 +330,30 @@ export function evictUnownedLocationEntry(
 }
 
 /**
- * Purges location queries whose scope record is stale or missing, sparing empty
- * active in-flight queries when no scope change occurred.
+ * Lists mounted location queries that hold no data and are not fetching, such
+ * as after a failed read or a revocation. `restartStrandedLocationQueries`
+ * refetches them, because TanStack never does so while they stay mounted.
+ */
+export function findStrandedLocationQueryKeys(
+  queryClient: QueryClient,
+): QueryKey[] {
+  return _findLocationQueries(queryClient)
+    .filter((query) => {
+      return (
+        query.isActive() &&
+        query.state.fetchStatus === "idle" &&
+        query.state.data === undefined
+      );
+    })
+    .map((query) => {
+      return query.queryKey;
+    });
+}
+
+/**
+ * Purges location queries whose scope record is stale or missing. Queries that
+ * have neither a record nor data are spared: there is nothing to purge, and
+ * resetting them would hide their error and mark loaded views for reload.
  */
 export function purgeUnownedLocationQueries(
   options: Readonly<{
@@ -344,9 +366,7 @@ export function purgeUnownedLocationQueries(
     predicate: (query) => {
       const record = getLocationQueryScope(query);
       if (record === undefined) {
-        return (
-          query.state.data !== undefined || query.state.fetchStatus === "idle"
-        );
+        return query.state.data !== undefined;
       }
       return (
         record.dataUpdateCount !== query.state.dataUpdateCount ||

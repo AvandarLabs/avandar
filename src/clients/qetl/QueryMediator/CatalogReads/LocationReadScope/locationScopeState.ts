@@ -15,6 +15,7 @@ import {
   cancelAndInvalidateAuthAndColumnQueries,
   cancelAndInvalidateWorkspaceAuthQueries,
   cancelResetAndRemoveLocationQueries,
+  findStrandedLocationQueryKeys,
   getLocationQueryScope,
   invalidateCatalogQueriesOnReconnect,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationQueryCacheCleanup";
@@ -191,6 +192,22 @@ export function advanceSessionGeneration(
     queryKeys: activeLocationKeys,
   });
   return scopeState.sessionGeneration;
+}
+
+/**
+ * Refetches mounted location queries that an earlier failure or revocation
+ * left empty and idle, without advancing the session generation or touching
+ * loaded and in-flight queries. `applyScopeAuthChange` runs it when an auth
+ * event repeats the current session.
+ */
+export function restartStrandedLocationQueries(): void {
+  _restartActiveLocationQueries({
+    isSameUserRefresh: true,
+    expectedGeneration: scopeState.sessionGeneration,
+    queryKeys: findStrandedLocationQueryKeys(
+      getScopeDependencies().queryClient,
+    ),
+  });
 }
 
 /**
