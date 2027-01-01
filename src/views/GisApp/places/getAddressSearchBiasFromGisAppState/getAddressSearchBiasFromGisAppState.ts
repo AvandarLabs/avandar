@@ -40,8 +40,12 @@ function _getEligibleStyleLayers({
           app.layerViewStates.get(layer.id)?.status === "ready"
         );
       })
-      .map((layer) => {
-        return MapLayerIds.toSourceId(layer.id);
+      .flatMap((layer) => {
+        // Past the cluster zoom, fanned-out points draw from their own source.
+        return [
+          MapLayerIds.toSourceId(layer.id),
+          MapLayerIds.toSpreadSourceId(layer.id),
+        ];
       }),
   );
   if (sourceIds.size === 0) {
