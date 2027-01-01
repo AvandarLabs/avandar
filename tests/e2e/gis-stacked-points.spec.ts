@@ -10,7 +10,7 @@ import {
   getWorkspaceIdBySlug,
 } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT } from "./helpers/timeouts";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 const DATASET_NAME = "stacked-points.csv";
 const CSV_PATH = path.join(process.cwd(), "tests/data/gis", DATASET_NAME);
@@ -44,23 +44,28 @@ const SCENARIOS: readonly Scenario[] = [
     sites: ["R1", "R2"],
   },
   {
-    // At this zoom the two locations are a few pixels apart, so the click
-    // between them is off every center and only the symbols' size covers it.
-    title: "Sized symbols list every row covering a pixel between centers",
+    // R1 and R2 share [10, 10] and R3 is about 28 px away at this zoom, so
+    // the click is about 14 px from both spots. Symbols sized by `cases`
+    // reach it for R2 (radius 18) and R3 (radius 24). R1 (radius 4) does
+    // not, and neither would a default circle (radius 6).
+    title: "Sized symbols list the rows whose size covers the click",
     mapName: "E2E GIS stacked sized",
     style: "Sized",
-    zoom: 2,
+    zoom: 3.8,
     coordinate: [10.5, 10.5],
-    sites: ["R1", "R2", "R3"],
+    sites: ["R2", "R3"],
   },
 ];
 
-/** The site IDs of the layer symbols drawn under the scenario's coordinate. */
+/**
+ * The site IDs of the layer symbols drawn under the scenario's coordinate,
+ * counting only symbols painted in the scenario's style.
+ */
 async function _getSitesUnderCoordinate(
   page: Page,
   scenario: Scenario,
 ): Promise<string[]> {
-  return page.evaluate(({ coordinate, zoom }) => {
+  return page.evaluate(({ coordinate, zoom, style }) => {
     const map = window.__avandarE2EMap;
     if (!map || !map.loaded() || map.getZoom() !== zoom) {
       return [];
@@ -68,8 +73,18 @@ async function _getSitesUnderCoordinate(
     const pixel = map.project([coordinate[0], coordinate[1]]);
     const siteIds = map
       .queryRenderedFeatures(pixel)
-      .filter((feature) => {
-        return feature.layer.id.startsWith("ava-map-layer-");
+      .filter(({ layer }) => {
+        if (!layer.id.startsWith("ava-map-layer-")) {
+          return false;
+        }
+        if (style === "Cluster") {
+          return layer.id.endsWith("-unclustered");
+        }
+        // A sized symbol's radius is computed from the `cases` column.
+        const radius = JSON.stringify(
+          map.getPaintProperty(layer.id, "circle-radius"),
+        );
+        return style !== "Sized" || radius.includes('"cases"');
       })
       .map((feature) => {
         return String(feature.properties.site_id);
@@ -104,6 +119,33 @@ async function _clickStack(page: Page, scenario: Scenario): Promise<void> {
   await page.mouse.click(bounds.x + pixel.x, bounds.y + pixel.y);
 }
 
+/** Switches the open layer to a style and waits for its controls. */
+async function _applyStyle(
+  inspector: Locator,
+  style: "Cluster" | "Sized",
+): Promise<void> {
+  await inspector.getByRole("button", { name: style, exact: true }).click();
+  if (style === "Cluster") {
+    await expect(
+      inspector.getByRole("textbox", { name: "Cluster radius" }),
+    ).toBeVisible();
+    return;
+  }
+  const sizeBy = inspector.getByRole("combobox", { name: "Size by" });
+  await sizeBy.click();
+  await inspector
+    .page()
+    .getByRole("option", { name: "cases", exact: true })
+    .click();
+  await expect(sizeBy).toHaveValue("cases");
+  // A converted circle keeps its radius as the largest, which is too small
+  // for any symbol to out-reach a default circle.
+  const largest = inspector.getByRole("textbox", { name: "Largest radius" });
+  await largest.fill("24");
+  await largest.blur();
+  await expect(largest).toHaveValue("24 px");
+}
+
 /** Adds the fixture as a layer of the open map, in the scenario's style. */
 async function _addStackedLayer(
   page: Page,
@@ -127,9 +169,7 @@ async function _addStackedLayer(
     timeout: LONG_WAIT,
   });
   if (scenario.style) {
-    await inspector
-      .getByRole("button", { name: scenario.style, exact: true })
-      .click();
+    await _applyStyle(inspector, scenario.style);
   }
 }
 

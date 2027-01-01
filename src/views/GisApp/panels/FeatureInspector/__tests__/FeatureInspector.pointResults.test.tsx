@@ -137,41 +137,63 @@ beforeEach(() => {
 });
 
 describe("FeatureInspector point results", () => {
-  it("shows separate column sets and independently paged results", () => {
-    const { rerender } = render(
-      _makeInspector({ pointResults: _makeStack(1) }),
-    );
+  it("counts every row of every layer in the title", () => {
+    render(_makeInspector({ pointResults: _makeStack(1) }));
 
     expect(
       screen.getByRole("region", { name: "Points here (102)" }),
     ).toBeInTheDocument();
+  });
+
+  it("gives each layer a table of only its own columns", () => {
+    render(_makeInspector({ pointResults: _makeStack(1) }));
+
     const [requests, schools] = _getGroups();
     expect(requests).toHaveAccessibleName("Requests (51)");
     expect(schools).toHaveAccessibleName("Schools (51)");
-    [requests!, schools!].forEach((group) => {
+    expect(
+      within(schools!).queryByRole("columnheader", { name: "request" }),
+    ).toBeNull();
+  });
+
+  it("shows 50 rows of each layer per page", () => {
+    render(_makeInspector({ pointResults: _makeStack(1) }));
+
+    _getGroups().forEach((group) => {
       expect(
         within(group).getAllByRole("button", { name: /^View details for / }),
       ).toHaveLength(50);
     });
-    expect(
-      within(schools!).queryByRole("columnheader", { name: "request" }),
-    ).toBeNull();
+  });
 
-    fireEvent.click(within(schools!).getByRole("button", { name: "2" }));
+  it("asks to change the page of only the paged layer", () => {
+    render(_makeInspector({ pointResults: _makeStack(1) }));
+
+    const schools = _getGroups()[1]!;
+    fireEvent.click(within(schools).getByRole("button", { name: "2" }));
+
     expect(onPageChange).toHaveBeenCalledWith({
       layerId: SCHOOLS.id,
       page: 2,
     });
+  });
 
-    rerender(_makeInspector({ pointResults: _makeStack(2) }));
-    expect(screen.getByText("R0")).toBeInTheDocument();
+  it("views a row on a later page with its owning layer", () => {
+    render(_makeInspector({ pointResults: _makeStack(2) }));
+
     fireEvent.click(
       screen.getByRole("button", { name: "View details for S50" }),
     );
+
     expect(onView).toHaveBeenCalledWith({
       layerId: SCHOOLS.id,
       feature: SCHOOL_ROWS[50],
     });
+  });
+
+  it("neither fetches leaves nor offers to zoom for plain points", () => {
+    render(_makeInspector({ pointResults: _makeStack(1) }));
+
     expect(getSource).not.toHaveBeenCalled();
     expect(
       screen.queryByRole("button", { name: "Zoom to cluster" }),
@@ -193,25 +215,40 @@ describe("FeatureInspector point results", () => {
     expect(within(schools).getByRole("table")).toBeInTheDocument();
   });
 
-  it("opens the lower owner's action and returns to its page", () => {
-    const { rerender } = render(
-      _makeInspector({
-        pointResults: _makeStack(2),
-        feature: SCHOOL_ROWS[50],
-        layer: SCHOOLS,
-      }),
+  /** The drawer with S50, the lower layer's last row, opened. */
+  const detail = {
+    pointResults: _makeStack(2),
+    feature: SCHOOL_ROWS[50],
+    layer: SCHOOLS,
+  };
+
+  it("offers the lower owner's action for its opened row", () => {
+    render(_makeInspector(detail));
+
+    expect(screen.getByRole("link", { name: "Open school" })).toHaveAttribute(
+      "href",
+      "https://example.test/schools/S50",
     );
+  });
 
-    expect(
-      screen.getByRole("link", { name: "Open school" }),
-    ).toHaveAttribute("href", "https://example.test/schools/S50");
+  it("offers the way back from an opened row to the results", () => {
+    render(_makeInspector(detail));
+
     fireEvent.click(screen.getByRole("button", { name: "Back to results" }));
-    expect(onBackToTable).toHaveBeenCalledOnce();
 
-    rerender(_makeInspector({ pointResults: _makeStack(2) }));
+    expect(onBackToTable).toHaveBeenCalledOnce();
+  });
+
+  it("shows the retained page once the opened row is closed", () => {
+    const { rerender } = render(_makeInspector(detail));
+
+    rerender(_makeInspector({ pointResults: detail.pointResults }));
+
     expect(screen.getByText("S50")).toBeInTheDocument();
   });
 });
+
+const PAINT_NAME = [...PAINT_PROPERTY_NAMES][0]!;
 
 /** A places layer that also queries `place_id` under the name `identifier`. */
 function _makePlacesLayer(datasetId: Dataset.Id): MapLayer.T {
@@ -237,6 +274,9 @@ function _makePlacesLayer(datasetId: Dataset.Id): MapLayer.T {
       queryColumns: [
         _makeColumn("school"),
         { ..._makeColumn("place_id"), outputAlias: "identifier" },
+        // Queried, so only the drawer's hiding rules keep them out of view.
+        _makeColumn("category_key"),
+        _makeColumn(PAINT_NAME),
       ],
     },
   };
@@ -259,13 +299,12 @@ describe("FeatureInspector point results hidden fields", () => {
   const ordinaryRows = ["a", "b"].map((place_id) => {
     return _makePoint({ place_id });
   });
-  const paintName = [...PAINT_PROPERTY_NAMES][0]!;
   const school = _makePoint({
     school: "Lakeside",
     place_id: "p1",
     identifier: "p1",
     category_key: "p1",
-    [paintName]: "p1",
+    [PAINT_NAME]: "p1",
   });
   const onEdit = vi.fn();
   const shared: Partial<Props> = {
@@ -281,31 +320,51 @@ describe("FeatureInspector point results hidden fields", () => {
       { layer: places, features: [school], page: 1 },
     ]),
   };
-  const hidden = new RegExp(`^(place_id|identifier|p1|category_key)$`);
+  const hidden = /^(place_id|identifier|p1|category_key)$/;
+  const detail = { ...shared, feature: school, layer: places };
 
-  it("keeps internal IDs hidden only on the places layer", () => {
-    const { rerender } = render(_makeInspector(shared));
+  it("keeps internal fields out of the places layer's table", () => {
+    render(_makeInspector(shared));
 
-    const [requests, schools] = _getGroups();
-    expect(within(requests!).getByText("place_id")).toBeInTheDocument();
-    expect(within(schools!).queryByText(hidden)).toBeNull();
-    expect(within(schools!).queryByText(paintName)).toBeNull();
-    expect(within(schools!).getByRole("table")).toBeInTheDocument();
-    within(requests!)
+    const schools = _getGroups()[1]!;
+    expect(within(schools).getByText("Lakeside")).toBeInTheDocument();
+    expect(within(schools).queryByText(hidden)).toBeNull();
+    expect(within(schools).queryByText(PAINT_NAME)).toBeNull();
+  });
+
+  it("shows another layer's own place_id column", () => {
+    render(_makeInspector(shared));
+
+    const requests = _getGroups()[0]!;
+    expect(within(requests).getByText("place_id")).toBeInTheDocument();
+  });
+
+  it("views the exact feature of each row that has no ID", () => {
+    render(_makeInspector(shared));
+
+    within(_getGroups()[0]!)
       .getAllByRole("row")
       .slice(1)
       .forEach((row) => {
         fireEvent.click(row);
       });
-    expect(onView.mock.calls.map(([call]) => call.feature)).toEqual(
-      ordinaryRows,
-    );
-    expect(onView.mock.calls[1]![0].feature).toBe(ordinaryRows[1]);
 
-    rerender(_makeInspector({ ...shared, feature: school, layer: places }));
+    expect(onView.mock.calls[0]![0].feature).toBe(ordinaryRows[0]);
+    expect(onView.mock.calls[1]![0].feature).toBe(ordinaryRows[1]);
+  });
+
+  it("keeps internal fields out of an opened place's details", () => {
+    render(_makeInspector(detail));
+
     expect(screen.queryByText(hidden)).toBeNull();
-    expect(screen.queryByText(paintName)).toBeNull();
+    expect(screen.queryByText(PAINT_NAME)).toBeNull();
+  });
+
+  it("edits the place an opened row's hidden place_id names", () => {
+    render(_makeInspector(detail));
+
     fireEvent.click(screen.getByRole("button", { name: "Edit place" }));
+
     expect(onEdit).toHaveBeenCalledWith({ datasetId, placeId: "p1" });
   });
 });

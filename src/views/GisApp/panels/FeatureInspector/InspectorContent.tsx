@@ -1,0 +1,200 @@
+import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
+import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
+import { ClusterFeatureTable } from "@/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTable";
+import { PAINT_PROPERTY_NAMES } from "@/views/GisApp/panels/FeatureInspector/FeatureInspector.constants";
+import { FeatureInspectorSingleView } from "@/views/GisApp/panels/FeatureInspector/FeatureInspectorSingleView";
+import {
+  getHiddenColumnNamesFromLayer,
+  getPlaceIdNamesFromLayer,
+  NO_PLACES_DATASETS,
+} from "@/views/GisApp/panels/FeatureInspector/hiddenColumnHelpers";
+import { PointResultsTables } from "@/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsTables";
+import { useSeenCategoryValueNames } from "@/views/GisApp/panels/FeatureInspector/useSeenCategoryValueNames";
+import { getPlacesLayerDatasetId } from "@/views/GisApp/places/getPlacesLayerDatasetId/getPlacesLayerDatasetId";
+import { PLACE_ID_COLUMN_NAME } from "@/views/GisApp/places/withPlaceIdColumn/withPlaceIdColumn";
+import type {
+  PlaceFeatureActionHandlers,
+  PlaceFeatureTarget,
+} from "@/views/GisApp/places/PlaceTool.types";
+import type { ReactNode } from "react";
+import type { Props } from "@/views/GisApp/panels/FeatureInspector/FeatureInspector.types";
+
+/**
+ * What a query computes for a boundary or a grid cell, such as why its value
+ * is suppressed. A popup's list of columns cannot name these, so the drawer
+ * shows them whatever the list says.
+ */
+const COMPUTED_PROPERTY_NAMES: readonly string[] = [
+  MapLayerSpatialFeatureProperties.boundaryKey,
+  MapLayerSpatialFeatureProperties.boundaryName,
+  MapLayerSpatialFeatureProperties.contributorCount,
+  MapLayerSpatialFeatureProperties.featureId,
+  MapLayerSpatialFeatureProperties.state,
+  MapLayerSpatialFeatureProperties.value,
+];
+
+/**
+ * The names a feature may show: the layer's popup fields and what its query
+ * computed. An open drawer keeps the feature it was opened with, so the
+ * feature can still have a field that the author has since removed.
+ */
+function _getShownNames(
+  options: Readonly<{
+    layer: MapLayer.T;
+    properties: Record<string, unknown>;
+  }>,
+): ReadonlySet<string> | "all" {
+  const popupColumnNames = MapLayer.toPopupColumnNames(options.layer);
+  // A buffer ring's one property is its source's label, and the ring's own
+  // popup cannot list that column, so a ring shows every property it carries.
+  if (
+    popupColumnNames === "all" ||
+    options.layer.geoBinding?.type === "bufferOfLayer"
+  ) {
+    return "all";
+  }
+  // A source column can also be called `point_count`. Only a cell that DuckDB
+  // counted has the abbreviated count beside it.
+  const isCountedCell =
+    PointAggregateProperties.abbreviated in options.properties;
+  return new Set([
+    ...popupColumnNames,
+    ...COMPUTED_PROPERTY_NAMES,
+    ...(isCountedCell ? [PointAggregateProperties.pointCount] : []),
+  ]);
+}
+
+/**
+ * Drops the properties only paint reads and every field the popup does not
+ * show. Without a layer, only the paint properties are known.
+ */
+function _filterPopupProperties(
+  options: Readonly<{
+    layer: MapLayer.T | undefined;
+    properties: Record<string, unknown>;
+    seenCategoryNames: ReadonlySet<string>;
+  }>,
+): Record<string, unknown> {
+  const { layer, properties, seenCategoryNames } = options;
+  const shownNames = layer ? _getShownNames({ layer, properties }) : "all";
+  return Object.fromEntries(
+    Object.entries(properties).filter(([key]) => {
+      return (
+        !PAINT_PROPERTY_NAMES.has(key) &&
+        !seenCategoryNames.has(key) &&
+        (shownNames === "all" || shownNames.has(key))
+      );
+    }),
+  );
+}
+
+/**
+ * The clicked place and the fields it shows. A place's `place_id` only
+ * identifies the row for Edit, Move, and Delete, so it is never shown under
+ * any name.
+ * `visibleProperties` leaves out what the popup should not show, while
+ * `properties` stays intact for the popup link and place actions.
+ */
+function _getPlaceView(
+  options: Readonly<{
+    layer: MapLayer.T | undefined;
+    properties: Record<string, unknown>;
+    placeActions?: PlaceFeatureActionHandlers;
+    seenCategoryNames: ReadonlySet<string>;
+  }>,
+): {
+  placeTarget: PlaceFeatureTarget | undefined;
+  visibleProperties: Record<string, unknown>;
+} {
+  const { layer, properties, seenCategoryNames } = options;
+  const visibleProperties = _filterPopupProperties({
+    layer,
+    properties,
+    seenCategoryNames,
+  });
+  const datasetId = getPlacesLayerDatasetId(
+    layer,
+    options.placeActions?.placesDatasetIds ?? NO_PLACES_DATASETS,
+  );
+  if (!layer || !datasetId) {
+    return { placeTarget: undefined, visibleProperties };
+  }
+  const placeId = properties[PLACE_ID_COLUMN_NAME];
+  const placeIdNames = getPlaceIdNamesFromLayer(layer);
+  return {
+    placeTarget:
+      typeof placeId === "string" ? { datasetId, placeId } : undefined,
+    visibleProperties: Object.fromEntries(
+      Object.entries(visibleProperties).filter(([key]) => {
+        return !placeIdNames.includes(key);
+      }),
+    ),
+  };
+}
+
+/**
+ * The open feature's fields, the columns a cluster's table leaves out, and
+ * the category names the grouped tables must hide.
+ */
+function useInspectorFields(props: Readonly<Props>): ReturnType<
+  typeof _getPlaceView
+> & {
+  properties: Record<string, unknown>;
+  hiddenColumnNames: readonly string[] | undefined;
+  seenCategoryNames: ReadonlySet<string>;
+} {
+  const seenCategoryNames = useSeenCategoryValueNames(props.categoryValueNames);
+  const properties: Record<string, unknown> = props.feature?.properties ?? {};
+  return {
+    ..._getPlaceView({ ...props, properties, seenCategoryNames }),
+    properties,
+    seenCategoryNames,
+    hiddenColumnNames: getHiddenColumnNamesFromLayer({
+      ...props,
+      seenCategoryNames,
+    }),
+  };
+}
+
+/**
+ * The body `FeatureInspector` shows under its heading: a cluster's table, the
+ * tables of points sharing a click, or one feature's fields.
+ */
+export function InspectorContent(props: Readonly<Props>): ReactNode {
+  const { feature, cluster, pointResults } = props;
+  const fields = useInspectorFields(props);
+  if (feature === undefined && cluster !== undefined) {
+    return (
+      <ClusterFeatureTable
+        cluster={cluster}
+        layer={props.layer}
+        mapRef={props.mapRef}
+        onRowClick={props.onRowClick}
+        hiddenColumnNames={fields.hiddenColumnNames}
+      />
+    );
+  }
+  if (feature === undefined && pointResults !== undefined) {
+    return (
+      <PointResultsTables
+        results={pointResults}
+        placeActions={props.placeActions}
+        seenCategoryNames={fields.seenCategoryNames}
+      />
+    );
+  }
+  const hasTable = cluster !== undefined || pointResults !== undefined;
+  return (
+    <FeatureInspectorSingleView
+      showBackToTable={hasTable && feature !== undefined}
+      onBackToTable={props.onBackToTable}
+      onBackToList={props.onBackToList}
+      visibleProperties={fields.visibleProperties}
+      properties={fields.properties}
+      action={props.layer?.popup?.action}
+      placeTarget={fields.placeTarget}
+      placeActions={props.placeActions}
+    />
+  );
+}

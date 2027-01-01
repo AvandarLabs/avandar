@@ -33,7 +33,7 @@ export function getPlaceIdNamesFromLayer(
  * `place_id` and any category value a query computed. `undefined` when there
  * are none.
  */
-export function getHiddenColumnNames({
+export function getHiddenColumnNamesFromLayer({
   layer,
   placeActions,
   seenCategoryNames,

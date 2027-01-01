@@ -5290,7 +5290,7 @@ msgstr "{0, plural, one {# dataset} other {# datasets}}"
 msgid "Review matches"
 msgstr "Review matches"
 
-#: src/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsTables.tsx
+#: src/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsGroup.tsx
 msgid "{layerName} ({count})"
 msgstr "{layerName} ({count})"
 

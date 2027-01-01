@@ -5384,7 +5384,7 @@ msgstr "{0, plural, one {# conjunto de dados} other {# conjuntos de dados}}"
 msgid "Review matches"
 msgstr "Revisar correspondências"
 
-#: src/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsTables.tsx
+#: src/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsGroup.tsx
 msgid "{layerName} ({count})"
 msgstr ""
 

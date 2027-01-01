@@ -5133,7 +5133,7 @@ msgstr "{0, plural, one {# 个数据集} other {# 个数据集}}"
 msgid "Review matches"
 msgstr "审核匹配项"
 
-#: src/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsTables.tsx
+#: src/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsGroup.tsx
 msgid "{layerName} ({count})"
 msgstr ""
 

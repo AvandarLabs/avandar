@@ -5371,7 +5371,7 @@ msgstr "{0, plural, one {# seti ya data} other {# seti za data}}"
 msgid "Review matches"
 msgstr "Kagua zinazolingana"
 
-#: src/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsTables.tsx
+#: src/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsGroup.tsx
 msgid "{layerName} ({count})"
 msgstr ""
 

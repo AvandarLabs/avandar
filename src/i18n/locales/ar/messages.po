@@ -5292,7 +5292,7 @@ msgstr "{0, plural, one {# مجموعة بيانات} other {# مجموعات ب
 msgid "Review matches"
 msgstr "مراجعة التطابقات"
 
-#: src/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsTables.tsx
+#: src/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsGroup.tsx
 msgid "{layerName} ({count})"
 msgstr ""
 
