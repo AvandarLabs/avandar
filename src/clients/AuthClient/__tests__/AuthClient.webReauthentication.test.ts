@@ -46,6 +46,24 @@ function _getGoTrue(): StatefulGoTrueMock {
   return goTrue.instance;
 }
 
+function _startSignIn(userId: "user-a" | "user-b") {
+  const deferred = _getGoTrue().queueDeferredSignIn();
+  const attempt = AuthClient.signIn({
+    email: `${userId}@example.com`,
+    password: crypto.randomUUID(),
+  });
+  return { ...deferred, attempt };
+}
+
+async function _holdGuardRead(mock: StatefulGoTrueMock) {
+  const gate = mock.pauseNextGetSession();
+  const pending = AuthClient.getCurrentSession();
+  await vi.waitFor(() => {
+    expect(mock.auth.getSession).toHaveBeenCalledTimes(1);
+  });
+  return { gate, pending };
+}
+
 async function _signInCurrentUser(mock: StatefulGoTrueMock) {
   const data = makeWebSession("user-a");
   const credentials = { email: "user-a@example.com", password: "initial" };
@@ -157,6 +175,54 @@ describe("AuthClient web reads during reauthentication", () => {
       expect(published.at(-1)?.event).toBe("SIGNED_OUT");
     },
   );
+
+  it("discards a held guard read when a different account starts signing in", async () => {
+    const mock = _getGoTrue();
+    const { data } = await _signInCurrentUser(mock);
+    const own = _startSignIn("user-a");
+    const { gate, pending } = await _holdGuardRead(mock);
+    const other = _startSignIn("user-b");
+    gate.resolve();
+    expect(await pending).toBeUndefined();
+
+    other.finishWith(makeWebSession("user-b"));
+    await other.attempt;
+    own.finishWith(data);
+    await expect(own.attempt).rejects.toThrow(/superseded/i);
+  });
+
+  it("discards a held guard read when recovery finds no session", async () => {
+    const mock = _getGoTrue();
+    await _signInCurrentUser(mock);
+    const own = _startSignIn("user-a");
+    const { gate, pending } = await _holdGuardRead(mock);
+    mock.auth.getSession.mockResolvedValueOnce({
+      data: { session: null },
+      error: null,
+    });
+    own.failWith(new Error("sign-in failed"));
+    await expect(own.attempt).rejects.toThrow("sign-in failed");
+    await vi.waitFor(() => {
+      expect(JobSession.getSnapshot().state).toBe("signedOut");
+    });
+    gate.resolve();
+    expect(await pending).toBeUndefined();
+  });
+
+  it("discards a held guard read when an older sign-in for another user lands", async () => {
+    const mock = _getGoTrue();
+    const other = _startSignIn("user-b");
+    const { data } = await _signInCurrentUser(mock);
+    const own = _startSignIn("user-a");
+    const { gate, pending } = await _holdGuardRead(mock);
+    other.finishWith(makeWebSession("user-b"));
+    await expect(other.attempt).rejects.toThrow(/superseded/i);
+    gate.resolve();
+    expect(await pending).toBeUndefined();
+
+    own.finishWith(data);
+    await own.attempt;
+  });
 
   it("rejects another browser user during same-user reauthentication", async () => {
     const mock = _getGoTrue();
