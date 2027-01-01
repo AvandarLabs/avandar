@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { clsx } from "clsx";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { MapCanvasSurface } from "@/views/GisApp/MapCanvas/MapCanvasSurface/MapCanvasSurface";
 import { useMapCanvas } from "@/views/GisApp/MapCanvas/useMapCanvas";
 import { getMapViewerPopupFromClick } from "@/views/GisApp/MapViewer/getMapViewerPopupFromClick/getMapViewerPopupFromClick";
@@ -12,6 +12,7 @@ import {
 } from "@/views/GisApp/MapViewer/MapViewerLegend";
 import { MapViewerPopupCard } from "@/views/GisApp/MapViewer/MapViewerPopupCard";
 import { useMapInteractionMode } from "@/views/GisApp/MapViewer/useMapInteractionMode/useMapInteractionMode";
+import { ReaderMapInteractionContext } from "./ReaderMapInteractionContext";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { AvaMapRender } from "@/views/GisApp/layers/useAvaMapRender/useAvaMapRender";
@@ -73,7 +74,15 @@ function useMapViewerCanvas(props: Props): {
   closePopup: () => void;
 } {
   const { config, display, rendering } = props;
-  const [popup, setPopup] = useState<MapViewerPopup | undefined>();
+  const reader = useContext(ReaderMapInteractionContext);
+  const [localPopup, setLocalPopup] = useState<MapViewerPopup>();
+  const setPopup = (popup: MapViewerPopup | undefined): void => {
+    if (reader) {
+      reader.update({ popup });
+    } else {
+      setLocalPopup(popup);
+    }
+  };
   const { containerRef, mapInstance } = useMapCanvas({
     basemap: config.basemap,
     view: props.initialView,
@@ -98,7 +107,7 @@ function useMapViewerCanvas(props: Props): {
   useMapInteractionMode({ mapInstance, isInteractive: display.isInteractive });
   return {
     containerRef,
-    popup,
+    popup: reader ? reader.interaction.popup : localPopup,
     closePopup: () => {
       setPopup(undefined);
     },

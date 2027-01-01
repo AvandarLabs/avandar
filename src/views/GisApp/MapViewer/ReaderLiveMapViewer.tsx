@@ -32,9 +32,6 @@ export function ReaderLiveMapViewer({
   if (!userId) {
     return render({ kind: "noAccess" });
   }
-  if (rolesQuery.isFetching) {
-    return render({ kind: "loading" });
-  }
   const scope = JSON.stringify([
     userId,
     source.workspaceId,
@@ -46,6 +43,7 @@ export function ReaderLiveMapViewer({
       key={scope}
       source={source}
       userId={userId}
+      checkingRoles={rolesQuery.isFetching}
       render={render}
     />
   );

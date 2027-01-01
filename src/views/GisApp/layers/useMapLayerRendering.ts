@@ -11,6 +11,7 @@ import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AvaMapRender } from "@/views/GisApp/layers/useAvaMapRender/useAvaMapRender";
 import type { MapLayerQueryState } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData";
@@ -37,6 +38,7 @@ function _getSpatialFeatureCollections(
 export type MapLayerMetadata = {
   datasets: readonly Dataset.T[];
   datasetColumns?: DatasetColumn.T[];
+  conceptAttributes?: ConceptAttribute.T[];
 };
 
 type UseMapLayerRenderingOptions = Readonly<{

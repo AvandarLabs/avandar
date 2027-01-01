@@ -6,14 +6,24 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import {
+  createConceptPublicationFixture,
+  createMapLayerWithContributor,
+  createMapPublicationFixture,
+} from "@/clients/__tests__/mapPublication.fixtures";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { createResolvedFixture } from "@/clients/maps/MapLayerSpatialQuery/getResolvedMapLayerMetadata/__tests__/getResolvedMapLayerMetadata.fixtures";
-import { createSpatialEnvelopeResult } from "@/views/GisApp/layers/useMapLayersData/__tests__/useMapLayersData.testHelpers";
+import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
+import { createSpatialEnvelopeResult, mockPointLayerQueries } from "@/views/GisApp/layers/useMapLayersData/__tests__/useMapLayersData.testHelpers";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
-import { createTestViewerMap } from "@/views/GisApp/MapViewer/__tests__/MapViewer.testFixtures";
+import {
+  createTestViewerMap,
+  createTestViewerRendering,
+} from "@/views/GisApp/MapViewer/__tests__/MapViewer.testFixtures";
 import { createLiveGadgetDataSource } from "../../gadgets/data/createLiveGadgetDataSource/createLiveGadgetDataSource";
 import { GadgetFrame } from "../../gadgets/GadgetFrame/GadgetFrame";
 import { DataPageReader } from "../DataPageReader";
@@ -21,18 +31,22 @@ import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { MapCanvasOptions } from "@/views/GisApp/MapCanvas/useMapCanvas";
 import type { ReactElement, ReactNode } from "react";
 
 const mock = vi.hoisted(() => {
   return {
+    startLayerQueries: vi.fn(),
     getMap: vi.fn(),
     getSalt: vi.fn(),
     getDatasets: vi.fn(),
     getColumns: vi.fn(),
+    getAttributes: vi.fn(),
+    getMappings: vi.fn(),
+    canvas: vi.fn<(options: MapCanvasOptions) => void>(),
     runQuery: vi.fn(),
     useRoles: vi.fn(),
     user: { id: "map-reader" as User.Id } as { id: User.Id } | undefined,
-    startLayerQueries: vi.fn(),
   };
 });
 
@@ -74,6 +88,19 @@ vi.mock("@/clients/datasets/DatasetColumnClient", async () => {
     ),
   };
 });
+vi.mock("@/clients/ontology/ConceptAttributeClient", async () => {
+  const { createServiceClient } = await import("@avandar/clients");
+  const { withQueryHooks } = await import("@avandar/query-hooks");
+  return {
+    ConceptAttributeClient: withQueryHooks(
+      { ...createServiceClient("ConceptAttributeClient"), getAll: mock.getAttributes },
+      { queryFns: ["getAll"] },
+    ),
+  };
+});
+vi.mock("@/clients/ontology/DatasetColumnMappingClient", () => {
+  return { DatasetColumnMappingClient: { getAll: mock.getMappings } };
+});
 vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => {
   return { WorkspaceQuerySession: { runQuery: mock.runQuery } };
 });
@@ -98,10 +125,14 @@ vi.mock("@/views/GisApp/MapViewer/useLiveMapViewerState", async (importOriginal)
     useLiveMapViewerState: mock.startLayerQueries,
   };
 });
-vi.mock("@/views/GisApp/MapViewer/MapViewerFrame", () => {
+vi.mock("@/views/GisApp/MapCanvas/useMapCanvas", () => {
   return {
-    MapViewerFrame: () => {
-      return <div data-testid="map-viewer" />;
+    useMapCanvas: (options: MapCanvasOptions) => {
+      mock.canvas(options);
+      return {
+        containerRef: { current: null },
+        mapInstance: { mapRef: { current: undefined } },
+      };
     },
   };
 });
@@ -113,6 +144,7 @@ const DATASET_QUERY_KEY = DatasetClient.QueryKeys.getAll(
   where("workspace_id", "eq", WORKSPACE_ID),
 );
 const AUTHOR_TITLE = "Private clinic locations";
+const DRAWING = { name: "Map of Coverage risk" };
 const MAP = {
   type: "gadget",
   kind: "map",
@@ -142,9 +174,27 @@ beforeEach(() => {
   mock.getMap.mockResolvedValue(LIVE_MAP);
   mock.getSalt.mockResolvedValue("test-salt");
   mock.getDatasets.mockResolvedValue(DATASETS);
+  mock.getColumns.mockResolvedValue([]);
+  mock.getAttributes.mockResolvedValue([]);
+  mock.getMappings.mockResolvedValue([]);
   mock.useRoles.mockReturnValue([{ data_sources: "viewer" }, false, {}]);
-  mock.startLayerQueries.mockReturnValue({});
+  mock.startLayerQueries.mockImplementation(({ avaMap }: { avaMap: AvaMap.T }) => {
+    return {
+      config: avaMap.config,
+      rendering: createTestViewerRendering(),
+      initialView: avaMap.config.view,
+      onViewChange: noop,
+      placesDatasetIds: new Set(),
+    };
+  });
 });
+
+async function _useRealMapRendering(): Promise<void> {
+  const { useLiveMapViewerState } = await vi.importActual<
+    typeof import("@/views/GisApp/MapViewer/useLiveMapViewerState")
+  >("@/views/GisApp/MapViewer/useLiveMapViewerState");
+  mock.startLayerQueries.mockImplementation(useLiveMapViewerState);
+}
 
 function _makeQueryClient(): QueryClient {
   return new QueryClient({
@@ -197,7 +247,7 @@ it.each(["map", "dataset"] as const)("retries a settled %s access failure", asyn
   expect(mock.startLayerQueries).not.toHaveBeenCalled();
   fireEvent.click(retry);
   expect(await screen.findByRole("region", { name: AUTHOR_TITLE })).toContainElement(
-    screen.getByTestId("map-viewer"),
+    screen.getByRole("region", DRAWING),
   );
   expect(mock.getDatasets).toHaveBeenCalledTimes(check === "dataset" ? 2 : 1);
   expect(mock.getMap).toHaveBeenCalledTimes(check === "map" ? 2 : 1);
@@ -252,7 +302,7 @@ it.each([
 
 it("shows the title and draws the map when every layer is readable", async () => {
   _renderWithQueries(_makeReader({ mode: "read" })());
-  expect(await screen.findByRole("region", { name: AUTHOR_TITLE })).toContainElement(screen.getByTestId("map-viewer"));
+  expect(await screen.findByRole("region", { name: AUTHOR_TITLE })).toContainElement(screen.getByRole("region", DRAWING));
   expect(screen.getByText(AUTHOR_TITLE)).toBeVisible();
   expect(mock.startLayerQueries).toHaveBeenCalled();
   expect(mock.getDatasets).toHaveBeenCalledOnce();
@@ -263,7 +313,7 @@ it("keeps the fallback jitter salt when the same map widget rerenders", async ()
   mock.getSalt.mockResolvedValue(undefined);
   const reader = _makeReader({ mode: "read" });
   const { rerender } = _renderWithQueries(reader());
-  await screen.findByTestId("map-viewer");
+  await screen.findByRole("region", DRAWING);
   const jitterSalt = mock.startLayerQueries.mock.lastCall?.[0]?.jitterSalt;
   expect(jitterSalt).toBeTruthy();
   mock.startLayerQueries.mockClear();
@@ -276,10 +326,7 @@ it("keeps the fallback jitter salt when the same map widget rerenders", async ()
 });
 
 it("queries a newly readable boundary despite stale workspace metadata", async () => {
-  const { useLiveMapViewerState } = await vi.importActual<
-    typeof import("@/views/GisApp/MapViewer/useLiveMapViewerState")
-  >("@/views/GisApp/MapViewer/useLiveMapViewerState");
-  mock.startLayerQueries.mockImplementation(useLiveMapViewerState);
+  await _useRealMapRendering();
   const fixture = createResolvedFixture();
   const sourceColumns = [fixture.sourceKeyColumn, fixture.measureDatasetColumn];
   const columnKey = DatasetColumnClient.QueryKeys.getAll(
@@ -297,7 +344,7 @@ it("queries a newly readable boundary despite stale workspace metadata", async (
   mock.runQuery.mockResolvedValue(createSpatialEnvelopeResult([]));
 
   _renderWithQueries(_makeReader({ mode: "read" })(), client);
-  await screen.findByTestId("map-viewer");
+  await screen.findByRole("region", DRAWING);
   await waitFor(() => {
     const errors = client.getQueryCache().getAll().flatMap(({ state }) => {
       return state.error ? [state.error] : [];
@@ -329,7 +376,7 @@ it("retries only the failed boundary column lookup before drawing", async () => 
   expect(mock.startLayerQueries).not.toHaveBeenCalled();
   fireEvent.click(retry);
   expect(await screen.findByRole("region", { name: AUTHOR_TITLE })).toContainElement(
-    screen.getByTestId("map-viewer"),
+    screen.getByRole("region", DRAWING),
   );
   expect(mock.getColumns).toHaveBeenCalledTimes(2);
   expect(mock.getMap).toHaveBeenCalledOnce();
@@ -352,7 +399,7 @@ it("updates an initially denied map immediately when dataset access changes", as
     await client.invalidateQueries({ queryKey: DATASET_QUERY_KEY });
   });
   expect(await screen.findByRole("region", { name: AUTHOR_TITLE })).toBe(region);
-  expect(region).toContainElement(screen.getByTestId("map-viewer"));
+  expect(region).toContainElement(screen.getByRole("region", DRAWING));
   expect(screen.getByText(AUTHOR_TITLE)).toBeVisible();
   expect(mock.startLayerQueries).toHaveBeenCalled();
 
@@ -363,7 +410,7 @@ it("updates an initially denied map immediately when dataset access changes", as
   });
   expect(await screen.findByRole("region", { name: "Not available" })).toBe(region);
   expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
-  expect(screen.queryByTestId("map-viewer")).not.toBeInTheDocument();
+  expect(screen.queryByRole("region", DRAWING)).not.toBeInTheDocument();
   expect(mock.startLayerQueries).not.toHaveBeenCalled();
   expect(mock.getMap).toHaveBeenCalledOnce();
   expect(mock.getDatasets).toHaveBeenCalledTimes(3);
@@ -411,7 +458,7 @@ it.each(["read", "print"] as const)("keeps the title and queries behind access t
     await client.invalidateQueries({ queryKey: MAP_QUERY_KEY });
   });
   expect(await screen.findByRole("region", { name: AUTHOR_TITLE })).toContainElement(
-    screen.getByTestId("map-viewer"),
+    screen.getByRole("region", DRAWING),
   );
   expect(mock.startLayerQueries).toHaveBeenLastCalledWith(
     expect.objectContaining({ avaMap: LIVE_MAP }),
@@ -424,7 +471,7 @@ it.each(["read", "print"] as const)("keeps the title and queries behind access t
   });
   expect(await screen.findByRole("region", { name: "Not available" })).toBeVisible();
   expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
-  expect(screen.queryByTestId("map-viewer")).not.toBeInTheDocument();
+  expect(screen.queryByRole("region", DRAWING)).not.toBeInTheDocument();
   expect(mock.startLayerQueries).not.toHaveBeenCalled();
 });
 
@@ -436,7 +483,7 @@ it("checks access for a reader even after the editor drew the same map", async (
   };
   const { container, rerender } = _renderWithQueries(<GadgetFrame {...props} mode="edit" />);
   expect(screen.getByRole("region", { name: AUTHOR_TITLE })).toBeVisible();
-  expect(await screen.findByTestId("map-viewer")).toBeVisible();
+  expect(await screen.findByRole("region", DRAWING)).toBeVisible();
   expect(mock.getMap).toHaveBeenCalledTimes(2);
   expect(mock.getDatasets).toHaveBeenCalledOnce();
   mock.startLayerQueries.mockClear();
@@ -444,7 +491,7 @@ it("checks access for a reader even after the editor drew the same map", async (
   mock.getDatasets.mockResolvedValue(DATASETS.slice(0, 1));
   rerender(<GadgetFrame {...props} mode="read" />);
   expect(screen.getByRole("region", { name: "Map" })).toBeVisible();
-  expect(screen.queryByTestId("map-viewer")).not.toBeInTheDocument();
+  expect(screen.queryByRole("region", DRAWING)).not.toBeInTheDocument();
   expect(await screen.findByRole("region", { name: "Not available" })).toBeVisible();
   expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
   expect(mock.startLayerQueries).not.toHaveBeenCalled();
@@ -478,7 +525,7 @@ it.each(["account", "workspace", "role"] as const)(
     });
     expect(screen.getByRole("region", { name: "Map" })).toBeVisible();
     expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
-    expect(screen.queryByTestId("map-viewer")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", DRAWING)).not.toBeInTheDocument();
     expect(mock.startLayerQueries).not.toHaveBeenCalled();
 
     access.resolve(DATASETS.slice(0, 1));
@@ -486,3 +533,311 @@ it.each(["account", "workspace", "role"] as const)(
     expect(mock.startLayerQueries).not.toHaveBeenCalled();
   },
 );
+
+it.each(["join", "subqueryJoin", "nested"] as const)(
+  "withholds every layer until the secondary dataset in a %s is readable",
+  async (kind) => {
+    await _useRealMapRendering();
+    const primary = createMapPublicationFixture();
+    const secondary = createMapPublicationFixture({ columnNames: ["group_id", "lon", "notes"] });
+    const other = createMapPublicationFixture();
+    const layer = createMapLayerWithContributor({
+      layer: primary.layer,
+      tableName: secondary.dataset.id,
+      kind,
+    });
+    mock.getMap.mockResolvedValue({
+      ...LIVE_MAP,
+      config: { ...LIVE_MAP.config, layers: [layer, other.layer] },
+    });
+    mock.getDatasets.mockResolvedValue([primary.dataset, other.dataset]);
+    mock.getColumns.mockResolvedValue([
+      ...primary.datasetColumns,
+      ...other.datasetColumns,
+      ...secondary.datasetColumns,
+    ]);
+    const { getDataSql } = mockPointLayerQueries({
+      runSpatialQueryMock: mock.runQuery,
+      mappableRowCount: 1,
+    });
+    const client = _makeQueryClient();
+    const { container } = _renderWithQueries(_makeReader({ mode: "read" })(), client);
+
+    await screen.findByRole("region", { name: "Not available" });
+    expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+    expect(mock.canvas).not.toHaveBeenCalled();
+    expect(mock.runQuery).not.toHaveBeenCalled();
+
+    mock.getDatasets.mockResolvedValue([primary.dataset, secondary.dataset, other.dataset]);
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: DATASET_QUERY_KEY });
+    });
+    expect(await screen.findByRole("region", { name: AUTHOR_TITLE })).toContainElement(
+      screen.getByRole("region", DRAWING),
+    );
+    await waitFor(() => {
+      expect(getDataSql()).toHaveLength(2);
+    });
+    expect(getDataSql()).toContainEqual(expect.stringContaining(secondary.dataset.id));
+    expect(getDataSql()).toContainEqual(expect.stringContaining(other.dataset.id));
+  },
+);
+
+it("withholds a map whose nested layer has an unidentified table", async () => {
+  const layer = createMapLayerWithContributor({
+    layer: LAYERS[0]!,
+    tableName: "districts",
+    kind: "nested",
+  });
+  mock.getMap.mockResolvedValue({
+    ...LIVE_MAP,
+    config: { ...LIVE_MAP.config, layers: [layer, LAYERS[1]!] },
+  });
+  const { container } = _renderWithQueries(_makeReader({ mode: "print" })());
+  await screen.findByRole("region", { name: "Not available" });
+  expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+  expect(mock.startLayerQueries).not.toHaveBeenCalled();
+});
+
+it.each(["direct", "joined"] as const)(
+  "withholds a %s case type until every mapped dataset is readable",
+  async (source) => {
+    const fixture = createMapPublicationFixture();
+    const concept = createConceptPublicationFixture(fixture);
+    const layer = source === "direct"
+      ? concept.layer
+      : createMapLayerWithContributor({
+          layer: LAYERS[1]!,
+          kind: "join",
+          tableName: `concept_${concept.conceptAttributes[0]!.conceptId}`,
+        });
+    mock.getMap.mockResolvedValue({
+      ...LIVE_MAP,
+      config: { ...LIVE_MAP.config, layers: [layer, LAYERS[0]!] },
+    });
+    mock.getAttributes.mockResolvedValue(concept.conceptAttributes);
+    mock.getMappings.mockResolvedValue(concept.datasetColumnMappings);
+    const client = _makeQueryClient();
+    const { container } = _renderWithQueries(_makeReader({ mode: "read" })(), client);
+    await screen.findByRole("region", { name: "Not available" });
+    expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+    expect(mock.startLayerQueries).not.toHaveBeenCalled();
+
+    mock.getDatasets.mockResolvedValue([...DATASETS, fixture.dataset]);
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: DATASET_QUERY_KEY });
+    });
+    expect(await screen.findByRole("region", { name: AUTHOR_TITLE })).toContainElement(
+      screen.getByRole("region", DRAWING),
+    );
+  },
+);
+
+it("keeps a saved point layer WHERE when the shared cache lacks its columns", async () => {
+  await _useRealMapRendering();
+  const { layer, dataset, datasetColumns } = createMapPublicationFixture();
+  const sourceColumns = datasetColumns.map(QueryColumn.makeFromDatasetColumn);
+  const columnKey = DatasetColumnClient.QueryKeys.getAll(
+    where("workspace_id", "eq", WORKSPACE_ID),
+  );
+  const client = _makeQueryClient();
+  client.setQueryData(columnKey, []);
+  mock.getMap.mockResolvedValue({
+    ...LIVE_MAP,
+    config: {
+      ...LIVE_MAP.config,
+      layers: [{
+        ...layer,
+        source: {
+          ...layer.source,
+          sourceColumns,
+          filters: {
+            type: "group",
+            combinator: "AND",
+            rules: [{ type: "rule", columnId: sourceColumns[2]!.id, operator: "=", value: "Open" }],
+          },
+        },
+      }],
+    },
+  });
+  mock.getDatasets.mockResolvedValue([dataset]);
+  mock.getColumns.mockResolvedValue(datasetColumns);
+  const { getDataSql } = mockPointLayerQueries({
+    runSpatialQueryMock: mock.runQuery,
+    mappableRowCount: 1,
+  });
+
+  _renderWithQueries(_makeReader({ mode: "read" })(), client);
+  await waitFor(() => {
+    expect(getDataSql()).toHaveLength(1);
+  });
+  expect(getDataSql()[0]).toContain(`where lower("notes") = lower('Open')`);
+  expect(client.getQueryData(columnKey)).toEqual([]);
+});
+
+function _moveMapAndOpenDetails() {
+  const moved = { center: [-73, 41] as [number, number], zoom: 12 };
+  const canvas = mock.canvas.mock.lastCall![0];
+  act(() => {
+    canvas.onViewChange?.(moved);
+    canvas.onFeatureClick(
+      {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: moved.center },
+        properties: { name: "Clinic A" },
+      },
+      MapLayerIds.toLayerId(LAYERS[0]!.id),
+    );
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Expand the legend" }));
+  expect(screen.getByText("Clinic A")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Collapse the legend" })).toBeVisible();
+  return moved;
+}
+
+it.each(["map", "dataset", "roles", "focus", "reconnect"] as const)(
+  "restores the camera, popup and legend after an unchanged %s recheck",
+  async (check) => {
+    await _useRealMapRendering();
+    mockPointLayerQueries({
+      runSpatialQueryMock: mock.runQuery,
+      mappableRowCount: 1,
+    });
+    const reader = _makeReader({ mode: "read" });
+    const client = _makeQueryClient();
+    const { container, rerender } = _renderWithQueries(reader(), client);
+    await screen.findByRole("region", { name: AUTHOR_TITLE });
+    const moved = _moveMapAndOpenDetails();
+    await waitFor(() => {
+      expect(client.isFetching()).toBe(0);
+    });
+
+    const checkComplete = Promise.withResolvers<void>();
+    mock.startLayerQueries.mockClear();
+    mock.runQuery.mockClear();
+    if (check === "roles") {
+      mock.useRoles.mockReturnValue([{ data_sources: "viewer" }, false, { isFetching: true }]);
+      rerender(reader());
+    } else {
+      const queryKey = check === "map" ? MAP_QUERY_KEY : DATASET_QUERY_KEY;
+      mock.getDatasets.mockImplementation(async () => {
+        await checkComplete.promise;
+        return DATASETS;
+      });
+      if (check === "focus") {
+        client.getQueryCache().onFocus();
+      } else if (check === "reconnect") {
+        client.getQueryCache().onOnline();
+      } else {
+        void client.invalidateQueries({ queryKey });
+      }
+    }
+    await screen.findByRole("region", { name: "Map" });
+    expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+    expect(screen.queryByRole("region", DRAWING)).not.toBeInTheDocument();
+    expect(screen.queryByText("Clinic A")).not.toBeInTheDocument();
+    expect(mock.startLayerQueries).not.toHaveBeenCalled();
+    expect(mock.runQuery).not.toHaveBeenCalled();
+
+    checkComplete.resolve();
+    if (check === "roles") {
+      mock.useRoles.mockReturnValue([{ data_sources: "viewer" }, false, {}]);
+      rerender(reader());
+    }
+    await screen.findByRole("region", { name: AUTHOR_TITLE });
+    expect(mock.canvas.mock.lastCall![0].view).toEqual(moved);
+    expect(screen.getByText("Clinic A")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Collapse the legend" })).toBeVisible();
+  },
+);
+
+it.each([
+  "denial",
+  "configuration change",
+  "account change",
+  "workspace change",
+  "role change",
+] as const)(
+  "discards the previous map's interactions on %s",
+  async (change) => {
+    await _useRealMapRendering();
+    mockPointLayerQueries({
+      runSpatialQueryMock: mock.runQuery,
+      mappableRowCount: 1,
+    });
+    const reader = _makeReader({ mode: "read" });
+    const client = _makeQueryClient();
+    const { rerender } = _renderWithQueries(reader(), client);
+    await screen.findByRole("region", { name: AUTHOR_TITLE });
+    _moveMapAndOpenDetails();
+    if (change === "denial") {
+      mock.getDatasets.mockResolvedValueOnce([]);
+      await act(async () => {
+        await client.invalidateQueries({ queryKey: DATASET_QUERY_KEY });
+      });
+      await screen.findByRole("region", { name: "Not available" });
+      await act(async () => {
+        await client.invalidateQueries({ queryKey: DATASET_QUERY_KEY });
+      });
+    } else if (change === "configuration change") {
+      mock.getMap.mockResolvedValue({
+        ...LIVE_MAP,
+        config: { ...LIVE_MAP.config, layers: [LAYERS[0]!] },
+      });
+      await act(async () => {
+        await client.invalidateQueries({ queryKey: MAP_QUERY_KEY });
+      });
+    } else if (change === "workspace change") {
+      const workspaceId = uuid<Workspace.Id>();
+      mock.getMap.mockResolvedValue({ ...LIVE_MAP, workspaceId });
+      rerender(_makeReader({ mode: "read", workspaceId })());
+    } else {
+      if (change === "account change") {
+        mock.user = { id: uuid<User.Id>() };
+      } else {
+        mock.useRoles.mockReturnValue([{ data_sources: "editor" }, false, {}]);
+      }
+      rerender(reader());
+    }
+    await screen.findByRole("region", { name: AUTHOR_TITLE });
+    expect(mock.canvas.mock.lastCall![0].view).toEqual(LIVE_MAP.config.view);
+    expect(screen.queryByText("Clinic A")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Expand the legend" })).toBeVisible();
+  },
+);
+
+it("withholds a case type when its attributes cannot be identified", async () => {
+  const fixture = createMapPublicationFixture();
+  const concept = createConceptPublicationFixture(fixture);
+  mock.getMap.mockResolvedValue({
+    ...LIVE_MAP,
+    config: { ...LIVE_MAP.config, layers: [concept.layer] },
+  });
+  mock.getDatasets.mockResolvedValue([fixture.dataset]);
+  mock.getMappings.mockResolvedValue(concept.datasetColumnMappings);
+  const { container } = _renderWithQueries(_makeReader({ mode: "read" })());
+  await screen.findByRole("region", { name: "Not available" });
+  expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+  expect(mock.startLayerQueries).not.toHaveBeenCalled();
+});
+
+it("waits for a successful retry when the concept mapping request fails", async () => {
+  const fixture = createMapPublicationFixture();
+  const concept = createConceptPublicationFixture(fixture);
+  mock.getMap.mockResolvedValue({
+    ...LIVE_MAP,
+    config: { ...LIVE_MAP.config, layers: [concept.layer] },
+  });
+  mock.getDatasets.mockResolvedValue([fixture.dataset]);
+  mock.getAttributes.mockResolvedValue(concept.conceptAttributes);
+  mock.getMappings.mockRejectedValueOnce(new Error("Check failed"))
+    .mockResolvedValue(concept.datasetColumnMappings);
+  const { container } = _renderWithQueries(_makeReader({ mode: "read" })());
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+  expect(mock.startLayerQueries).not.toHaveBeenCalled();
+  fireEvent.click(retry);
+  await screen.findByRole("region", { name: AUTHOR_TITLE });
+  expect(mock.getMappings).toHaveBeenCalledTimes(2);
+  expect(mock.getMap).toHaveBeenCalledOnce();
+});

@@ -1,5 +1,5 @@
 import { where } from "@avandar/utils";
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { getDatasetIdsFromMapConfig } from "@/clients/maps/getDatasetIdsFromMapConfig/getDatasetIdsFromMapConfig";
 import { VirtualPlacesStore } from "@/clients/places/VirtualPlacesStore/VirtualPlacesStore";
@@ -9,6 +9,7 @@ import { useMapLayerRendering } from "@/views/GisApp/layers/useMapLayerRendering
 import { mapViewerCameraToViewState } from "@/views/GisApp/MapViewer/mapViewerCameraToViewState/mapViewerCameraToViewState";
 import { useHydratedMapConfig } from "@/views/GisApp/useGisApp/MapSourceHydration/useHydratedMapSources/useHydratedMapConfig";
 import { useRequestSpatialExtension } from "@/views/GisApp/useRequestSpatialExtension/useRequestSpatialExtension";
+import { ReaderMapInteractionContext } from "./ReaderMapInteractionContext";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -62,16 +63,18 @@ export function useLiveMapViewerState(
   const initialView = useMemo(() => {
     return mapViewerCameraToViewState({ camera, config: avaMap.config });
   }, [camera, avaMap.config]);
+  const reader = useContext(ReaderMapInteractionContext);
   const [currentView, setCurrentView] = useState(initialView);
   const hydration = useHydratedMapConfig({
     config: avaMap.config,
     columns: options.metadata?.datasetColumns,
+    attributes: options.metadata?.conceptAttributes,
     workspaceId: avaMap.workspaceId,
   });
   const rendering = useMapLayerRendering({
     mapConfig: hydration.config,
     workspaceId: avaMap.workspaceId,
-    view: currentView,
+    view: reader?.interaction.view ?? currentView,
     jitterSalt: options.jitterSalt,
     metadata: options.metadata,
   });
@@ -84,8 +87,14 @@ export function useLiveMapViewerState(
   return {
     config,
     rendering,
-    initialView,
-    onViewChange: setCurrentView,
+    initialView: reader?.interaction.view ?? initialView,
+    onViewChange: (view) => {
+      if (reader) {
+        reader.update({ view });
+      } else {
+        setCurrentView(view);
+      }
+    },
     placesDatasetIds: VirtualPlacesStore.usePlacesDatasetIds(
       avaMap.workspaceId,
     ),

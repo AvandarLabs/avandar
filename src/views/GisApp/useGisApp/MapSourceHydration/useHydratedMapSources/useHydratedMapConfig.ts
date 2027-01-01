@@ -20,12 +20,14 @@ type HydrationOptions = {
   config: AvaMapConfig.T;
   workspaceId: Workspace.Id;
   columns?: DatasetColumn.T[];
+  attributes?: ConceptAttribute.T[];
 };
 
 function useReadyMapMetadata({
   config,
   workspaceId,
   columns,
+  attributes,
 }: Readonly<HydrationOptions>): {
   readyColumns: DatasetColumn.T[] | undefined;
   readyAttributes: ConceptAttribute.T[] | undefined;
@@ -37,15 +39,17 @@ function useReadyMapMetadata({
   const [conceptAttributes, , conceptQuery] = ConceptAttributeClient.useGetAll({
     ...where("workspace_id", "eq", workspaceId),
     useQueryOptions: {
-      enabled: config.layers.some((layer) => {
-        return layer.source.dataSource?.__type === "Concept";
-      }),
+      enabled:
+        attributes === undefined &&
+        config.layers.some((layer) => {
+          return layer.source.dataSource?.__type === "Concept";
+        }),
     },
   });
-  const readyColumns = columns ?? (datasetQuery?.isSuccess ? datasetColumns : undefined);
-  const readyAttributes = conceptQuery?.isSuccess
-    ? conceptAttributes
-    : undefined;
+  const readyColumns =
+    columns ?? (datasetQuery?.isSuccess ? datasetColumns : undefined);
+  const readyAttributes =
+    attributes ?? (conceptQuery?.isSuccess ? conceptAttributes : undefined);
   return { readyColumns, readyAttributes };
 }
 
