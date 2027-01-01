@@ -7,6 +7,7 @@ import type {
   SavedAddressSettings,
 } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 import type { PreviewOutcome } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/lookUpPreviewExamples";
+import type { RunStartFailure } from "@/views/DataManagerApp/FindLocationsModal/RunStep/useStartLocationsRun";
 import type { RefObject } from "react";
 
 /**
@@ -14,7 +15,8 @@ import type { RefObject } from "react";
  *
  * - `notAgreed`: nobody agreed in this session. The session an earlier
  *   agreement was made in has ended.
- * - `settingsChanged`: the address settings were saved again elsewhere.
+ * - `settingsChanged`: the address settings were saved again or removed
+ *   elsewhere, or the server refused a start for that.
  */
 type AgreementEnding = { status: "notAgreed" } | { status: "settingsChanged" };
 
@@ -30,15 +32,20 @@ type PreviewAnswer = {
   outcome: PreviewOutcome | AgreementEnding;
 };
 
-/** Undefined while `agreed` still holds in the session of `services`. */
+/**
+ * Undefined while `agreed` still holds in the session of `services`. This is
+ * the one decision for both pages that act on an agreement.
+ */
 function _getAgreementEnding(
   options: Readonly<{
     agreed: AgreedRunSummary | undefined;
     saved: SavedAddressSettings | null;
     services: FindLocationsServices;
+    newestSeenAt: string | undefined;
+    startFailure: RunStartFailure["kind"] | undefined;
   }>,
 ): AgreementEnding | undefined {
-  const { agreed, saved, services } = options;
+  const { agreed, saved, services, newestSeenAt = "", startFailure } = options;
   if (agreed === undefined || agreed.services !== services) {
     return { status: "notAgreed" };
   }
@@ -46,7 +53,11 @@ function _getAgreementEnding(
   // moment, and those are older. Both times are the server's own UTC text,
   // which sorts by time. A `Date` would drop the microseconds that tell two
   // quick saves apart.
-  return saved !== null && saved.updatedAt > agreed.expectedBinding.updatedAt
+  const agreedAt = agreed.expectedBinding.updatedAt;
+  return startFailure === "geocoding_settings_changed" ||
+    startFailure === "no_binding" ||
+    newestSeenAt > agreedAt ||
+    (saved === null && newestSeenAt === agreedAt)
     ? { status: "settingsChanged" }
     : undefined;
 }
@@ -62,7 +73,7 @@ async function _lookUpOnce(
   const { agreed, lastSentAgreementIdRef, signal } = options;
   const { agreementId, services } = agreed;
   if (lastSentAgreementIdRef.current === agreementId) {
-    // Newer settings ended the agreement. Removing them does not revive it.
+    // Only an ended agreement could ask again, and it sends nothing.
     return { agreementId, outcome: { status: "settingsChanged" } };
   }
   lastSentAgreementIdRef.current = agreementId;
@@ -79,19 +90,32 @@ async function _lookUpOnce(
  * agreement. Call it from the component that stays mounted while the pages
  * change, so coming back from the run shows the same matches and sends
  * nothing. Pass undefined while there is no agreement: that stops lookups
- * still open and forgets their matches. So does unmounting, and so does a
- * session other than the one the person agreed in.
+ * still open and forgets their matches. So does unmounting, and so does the
+ * agreement ending. Pass why the last start failed, which can end it.
  *
  * It uses component state instead of a query, because the query cache would
  * keep the addresses after the window closes.
  */
 export function usePreviewLookups(
   agreed: AgreedRunSummary | undefined,
+  startFailure?: RunStartFailure["kind"],
 ): PreviewLookupsState {
   const { saved, services } = useFindLocationsContext();
   const [answer, setAnswer] = useState<PreviewAnswer | undefined>(undefined);
   const lastSentAgreementIdRef = useRef<string | undefined>(undefined);
-  const ending = _getAgreementEnding({ agreed, saved, services });
+  // The newest save a completed read showed. It is kept, so settings removed
+  // or replaced by older ones later do not revive an agreement.
+  const [newestSeenAt, setNewestSeenAt] = useState(saved?.updatedAt);
+  if (saved !== null && saved.updatedAt > (newestSeenAt ?? "")) {
+    setNewestSeenAt(saved.updatedAt);
+  }
+  const ending = _getAgreementEnding({
+    agreed,
+    saved,
+    services,
+    newestSeenAt,
+    startFailure,
+  });
   const agreementId = ending === undefined ? agreed?.agreementId : undefined;
 
   const startLookups = useEffectEvent(async (signal: AbortSignal) => {

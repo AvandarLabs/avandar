@@ -17,6 +17,7 @@ import {
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.services.fixtures";
 import { useFindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import { useFindLocationsSteps } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/useFindLocationsSteps/useFindLocationsSteps";
+import { usePreviewLookups } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/usePreviewLookups";
 import { RunStep } from "@/views/DataManagerApp/FindLocationsModal/RunStep/RunStep";
 import { useStartLocationsRun } from "@/views/DataManagerApp/FindLocationsModal/RunStep/useStartLocationsRun";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
@@ -36,14 +37,15 @@ function RunWindow(props: { agreed: Partial<AgreedRunSummary> }): JSX.Element {
     initialStep: "checkAndAgree",
   });
   const { page } = steps;
-  const starter = useStartLocationsRun(
-    "summary" in page ? page.summary : undefined,
-  );
+  const agreed = "summary" in page ? page.summary : undefined;
+  const starter = useStartLocationsRun(agreed);
+  const lookups = usePreviewLookups(agreed, starter.failure?.kind);
   if (page.step === "run") {
     return (
       <RunStep
         summary={page.summary}
         starter={starter}
+        hasAgreementEnded={lookups.status === "settingsChanged"}
         onBack={steps.goBackToPreview}
       />
     );

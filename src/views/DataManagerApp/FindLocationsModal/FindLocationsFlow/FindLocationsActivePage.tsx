@@ -55,6 +55,7 @@ export function FindLocationsActivePage(props: Props): JSX.Element {
         <RunStep
           summary={summary}
           starter={starter}
+          hasAgreementEnded={lookups.status === "settingsChanged"}
           onBack={steps.goBackToPreview}
         />
       );

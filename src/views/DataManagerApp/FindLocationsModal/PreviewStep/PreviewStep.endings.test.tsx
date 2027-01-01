@@ -117,6 +117,27 @@ describe("when the agreement ends during the lookups", () => {
     expect(services.searchAddress).toHaveBeenCalledTimes(3);
   });
 
+  it("stops the searches once the shown settings are removed", () => {
+    const { getSignals, searchAddress } = makeHeldSearches();
+    const { changeContext } = openPreview({ services: { searchAddress } });
+
+    changeContext({
+      saved: makeSavedSettings({
+        updatedAt: "2026-12-20T11:00:00.000001+00:00",
+      }),
+    });
+    changeContext({ saved: null });
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The address settings changed",
+    );
+    expect(
+      getSignals().every((signal) => {
+        return signal?.aborted;
+      }),
+    ).toBe(true);
+  });
+
   it("goes on while the settings read before the save are still shown", async () => {
     const { changeContext } = openPreview();
 

@@ -46,8 +46,8 @@ export function FindLocationsSteps(props: Props): JSX.Element {
   const { initialStep, modalId } = props;
   const steps = useStepsFromSavedSettings(initialStep);
   const agreed = "summary" in steps.page ? steps.page.summary : undefined;
-  const lookups = usePreviewLookups(agreed);
   const starter = useStartLocationsRun(agreed);
+  const lookups = usePreviewLookups(agreed, starter.failure?.kind);
   useKeepModalOpenWhile(starter.isStarting, modalId);
   return (
     <FindLocationsStepper activeStep={steps.page.step}>
