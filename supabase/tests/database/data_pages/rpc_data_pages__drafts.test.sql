@@ -108,7 +108,26 @@ exception when others then
 end;
 $$;
 
-select plan(42);
+select plan(56);
+
+select is_empty(
+  $$select id from public.data_pages
+    where 'dashboard'::public.data_page_type is distinct from page_type
+      and workspace_id = 'dd001001-0000-4000-8000-000000000001'$$,
+  'all existing page fixtures have the dashboard type'
+);
+select is(
+  (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname = 'rpc_data_pages__create'),
+  1::bigint, 'page creation has exactly one function signature'
+);
+select is(
+  (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname = 'rpc_data_pages__save_draft'),
+  1::bigint, 'draft saving has exactly one function signature'
+);
+select is(
+  (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname = 'rpc_data_pages__create_copy'),
+  1::bigint, 'page copying has exactly one function signature'
+);
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"dd000001-0000-4000-8000-000000000001"}', true);
@@ -124,12 +143,35 @@ select results_eq(
     '{"version":1}'::jsonb, 1::bigint, null::jsonb)$$,
   'creating a page trims its name and stores an owned private first draft'
 );
+select is(
+  (select page_type::text from public.data_pages where id = (select id from saved_results where label = 'created')),
+  'blank', 'creating a page without a type makes it blank'
+);
+insert into public.data_pages (id, workspace_id, owner_profile_id, name, config)
+values (
+  'dd005006-0000-4000-8000-000000000006', 'dd001001-0000-4000-8000-000000000001',
+  'dd003001-0000-4000-8000-000000000001', 'Old-style creation', '{}'
+);
+select is(
+  (select page_type::text from public.data_pages where id = 'dd005006-0000-4000-8000-000000000006'),
+  'dashboard', 'a direct insert without a type defaults to dashboard'
+);
 select throws_ok(
   $$select public.rpc_data_pages__create('dd001001-0000-4000-8000-000000000001', 'Invalid document', '[]')$$,
   '22023', 'A page draft must be a JSON object', 'invalid content refuses the whole creation'
 );
 select is((select count(*) from public.data_pages where name = 'Invalid document'), 0::bigint,
   'a failed first draft leaves no page');
+
+select set_config('request.jwt.claims', '{"sub":"dd000008-0000-4000-8000-000000000008"}', true);
+insert into saved_results (label, id)
+values ('donor_report', public.rpc_data_pages__create(
+  'dd001001-0000-4000-8000-000000000001', 'Donor report', '{"version":1}', 'donor_report'::public.data_page_type
+));
+select is(
+  (select page_type::text from public.data_pages where id = (select id from saved_results where label = 'donor_report')),
+  'donor_report', 'creating a page with a type stores that type'
+);
 
 select set_config('request.jwt.claims', '{"sub":"dd000005-0000-4000-8000-000000000005"}', true);
 select throws_ok(
@@ -145,6 +187,8 @@ select is(
 reset role;
 select is((select count(*) from public.data_pages where name in ('Viewer creation', 'Other workspace creation')), 0::bigint,
   'unauthorized creation leaves no page');
+update public.data_pages set page_type = 'donor_report'
+where id = 'dd005002-0000-4000-8000-000000000002';
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"dd000004-0000-4000-8000-000000000004"}', true);
@@ -166,6 +210,8 @@ select is(
 );
 select is(public.rpc_data_pages__save_draft('dd005002-0000-4000-8000-000000000002', 1, '{"version":1,"header":{"title":" New title "}}'),
   2::bigint, 'a save from the current revision advances exactly once');
+select is((select page_type::text from public.data_pages where id = 'dd005002-0000-4000-8000-000000000002'),
+  'donor_report', 'a draft save without a type leaves the current type alone');
 select is((select name from public.data_pages where id = 'dd005002-0000-4000-8000-000000000002'),
   'New title', 'an unpublished page follows its trimmed draft title');
 select is(
@@ -179,10 +225,22 @@ select results_eq(
   $$values ('New title'::text, '{"version":1,"header":{"title":" New title "}}'::jsonb, 2::bigint)$$,
   'a stale save leaves the accepted name and document intact'
 );
-select is(public.rpc_data_pages__save_draft('dd005002-0000-4000-8000-000000000002', 2, '{"version":1,"header":{"title":"   "}}'),
+select is(public.rpc_data_pages__save_draft(
+    'dd005002-0000-4000-8000-000000000002', 2, '{"version":1,"header":{"title":"   "}}', 'article'::public.data_page_type
+  ),
   3::bigint, 'a blank title still saves the next draft revision');
 select is((select name from public.data_pages where id = 'dd005002-0000-4000-8000-000000000002'),
   'New title', 'a blank draft title does not empty the page name');
+select is((select page_type::text from public.data_pages where id = 'dd005002-0000-4000-8000-000000000002'),
+  'article', 'an editor by share can change the type while saving');
+select is(
+  pg_temp.util__call_error($$select public.rpc_data_pages__save_draft(
+    'dd005002-0000-4000-8000-000000000002', 1, '{"version":1}', 'dashboard'::public.data_page_type
+  )$$),
+  '23514:stale_draft:This page was changed by someone else', 'a stale save with a different type reports stale_draft'
+);
+select is((select page_type::text from public.data_pages where id = 'dd005002-0000-4000-8000-000000000002'),
+  'article', 'a stale save cannot overwrite the type');
 
 -- Whole-row snapshots catch writes even when now() is constant in this test.
 reset role;
@@ -200,7 +258,9 @@ insert into saved_results (label, value)
 select 'published', to_jsonb(p) || jsonb_build_object('row_version', p.ctid::text)
 from public.data_pages p where id = 'dd005002-0000-4000-8000-000000000002';
 set local role authenticated;
-select is(public.rpc_data_pages__save_draft('dd005002-0000-4000-8000-000000000002', 3, '{"version":1,"header":{"title":"Other"}}'),
+select is(public.rpc_data_pages__save_draft(
+    'dd005002-0000-4000-8000-000000000002', 3, '{"version":1,"header":{"title":"Other"}}', 'article'::public.data_page_type
+  ),
   4::bigint, 'a published page accepts a new private draft revision');
 select is(
   (select to_jsonb(p) || jsonb_build_object('row_version', p.ctid::text) from public.data_pages p
@@ -223,8 +283,12 @@ insert into saved_results (label, value)
 select 'claimed', to_jsonb(p) || jsonb_build_object('row_version', p.ctid::text)
 from public.data_pages p where id = 'dd005002-0000-4000-8000-000000000002';
 set local role authenticated;
-select is(public.rpc_data_pages__save_draft('dd005002-0000-4000-8000-000000000002', 4, '{"version":1,"header":{"title":"During publication"}}'),
+select is(public.rpc_data_pages__save_draft(
+    'dd005002-0000-4000-8000-000000000002', 4, '{"version":1,"header":{"title":"During publication"}}', 'wrapup'::public.data_page_type
+  ),
   5::bigint, 'a shared editor can save while publication is claimed');
+select is((select document from public.data_pages__drafts where data_page_id = 'dd005002-0000-4000-8000-000000000002'),
+  '{"version":1,"header":{"title":"During publication"}}'::jsonb, 'the new draft is stored during a publish claim');
 select is(
   (select to_jsonb(p) || jsonb_build_object('row_version', p.ctid::text) from public.data_pages p
     where id = 'dd005002-0000-4000-8000-000000000002'),
@@ -272,11 +336,17 @@ select is((select count(*) from public.data_pages where name = 'Unauthorized cop
 
 select set_config('request.jwt.claims', '{}', true);
 set local role anon;
-select throws_ok($$select public.rpc_data_pages__create('dd001001-0000-4000-8000-000000000001', 'Visitor', '{"version":1}')$$,
+select throws_ok($$select public.rpc_data_pages__create(
+    'dd001001-0000-4000-8000-000000000001', 'Visitor', '{"version":1}', 'article'::public.data_page_type
+  )$$,
   '42501', 'permission denied for function rpc_data_pages__create', 'visitors cannot call page creation');
-select throws_ok($$select public.rpc_data_pages__save_draft('dd005005-0000-4000-8000-000000000005', 1, '{"version":1}')$$,
+select throws_ok($$select public.rpc_data_pages__save_draft(
+    'dd005005-0000-4000-8000-000000000005', 1, '{"version":1}', 'article'::public.data_page_type
+  )$$,
   '42501', 'permission denied for function rpc_data_pages__save_draft', 'visitors cannot call draft saving');
-select throws_ok($$select public.rpc_data_pages__create_copy('dd005005-0000-4000-8000-000000000005', 'Visitor', '{"version":1}')$$,
+select throws_ok($$select public.rpc_data_pages__create_copy(
+    'dd005005-0000-4000-8000-000000000005', 'Visitor', '{"version":1}', 'article'::public.data_page_type
+  )$$,
   '42501', 'permission denied for function rpc_data_pages__create_copy', 'visitors cannot call page copying');
 
 reset role;
@@ -311,6 +381,18 @@ select results_eq(
     'dd000004-0000-4000-8000-000000000004'::uuid, 'dd003004-0000-4000-8000-000000000004'::uuid,
     'draft'::text, '{}'::jsonb, '{"version":1,"header":{"title":"Meals (copy)"}}'::jsonb, 1::bigint, null::jsonb)$$,
   'a copy belongs to the caller with its supplied document and a private first draft'
+);
+select is(
+  (select page_type::text from public.data_pages where id = (select id from saved_results where label = 'copy')),
+  'article', 'a copy without a type keeps the source type'
+);
+insert into saved_results (label, id)
+values ('blank_copy', public.rpc_data_pages__create_copy(
+  'dd005002-0000-4000-8000-000000000002', 'Blank copy', '{"version":1}', 'blank'::public.data_page_type
+));
+select is(
+  (select page_type::text from public.data_pages where id = (select id from saved_results where label = 'blank_copy')),
+  'blank', 'a copy with an explicit type uses that type'
 );
 select is(
   (select settings from public.data_pages__publish_settings where data_page_id = (select id from saved_results where label = 'copy')),

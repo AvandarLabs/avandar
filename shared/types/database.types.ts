@@ -1641,6 +1641,7 @@ export type Database = {
           name: string
           owner_id: string
           owner_profile_id: string
+          page_type: Database["public"]["Enums"]["data_page_type"]
           slug: string | null
           snapshot_revision: string | null
           snapshot_transition_kind:
@@ -1668,6 +1669,7 @@ export type Database = {
           name: string
           owner_id?: string
           owner_profile_id: string
+          page_type?: Database["public"]["Enums"]["data_page_type"]
           slug?: string | null
           snapshot_revision?: string | null
           snapshot_transition_kind?:
@@ -1695,6 +1697,7 @@ export type Database = {
           name?: string
           owner_id?: string
           owner_profile_id?: string
+          page_type?: Database["public"]["Enums"]["data_page_type"]
           slug?: string | null
           snapshot_revision?: string | null
           snapshot_transition_kind?:
@@ -4832,13 +4835,19 @@ export type Database = {
         Returns: number
       }
       rpc_data_pages__create: {
-        Args: { p_document: Json; p_name: string; p_workspace_id: string }
+        Args: {
+          p_document: Json
+          p_name: string
+          p_page_type?: Database["public"]["Enums"]["data_page_type"]
+          p_workspace_id: string
+        }
         Returns: string
       }
       rpc_data_pages__create_copy: {
         Args: {
           p_document?: Json
           p_name: string
+          p_page_type?: Database["public"]["Enums"]["data_page_type"]
           p_source_data_page_id: string
         }
         Returns: string
@@ -4848,6 +4857,7 @@ export type Database = {
           p_data_page_id: string
           p_document: Json
           p_expected_revision: number
+          p_page_type?: Database["public"]["Enums"]["data_page_type"]
         }
         Returns: number
       }
@@ -5678,6 +5688,12 @@ export type Database = {
         | "abort_publish"
         | "unpublish"
         | "delete"
+      data_page_type:
+        | "blank"
+        | "dashboard"
+        | "article"
+        | "wrapup"
+        | "donor_report"
       data_page_visibility: "draft" | "workspace" | "public"
       dataset_columns__binding_direction: "decode" | "encode"
       dataset_columns__binding_mode: "reference" | "convert"
@@ -6020,6 +6036,13 @@ export const Constants = {
         "abort_publish",
         "unpublish",
         "delete",
+      ],
+      data_page_type: [
+        "blank",
+        "dashboard",
+        "article",
+        "wrapup",
+        "donor_report",
       ],
       data_page_visibility: ["draft", "workspace", "public"],
       dataset_columns__binding_direction: ["decode", "encode"],

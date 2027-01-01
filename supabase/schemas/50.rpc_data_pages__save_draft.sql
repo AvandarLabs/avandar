@@ -9,7 +9,8 @@
 create or replace function public.rpc_data_pages__save_draft (
   p_data_page_id uuid,
   p_expected_revision bigint,
-  p_document jsonb
+  p_document jsonb,
+  p_page_type public.data_page_type default null
 ) returns bigint language plpgsql security invoker
 set
   search_path = '' as $$
@@ -74,12 +75,23 @@ begin
     end if;
   end if;
 
+  -- Null leaves the type alone, so an editor that did not change it never undoes
+  -- a change made in the list. While the page is being published its row is left
+  -- alone too: publishing stops when the row changed in between.
+  update public.data_pages p
+  set page_type = p_page_type
+  where
+    p.id = p_data_page_id and
+    p_page_type is not null and
+    p.snapshot_transition_kind is null and
+    p.page_type <> p_page_type;
+
   return v_revision;
 end;
 $$;
 
 revoke
-execute on function public.rpc_data_pages__save_draft (uuid, bigint, jsonb)
+execute on function public.rpc_data_pages__save_draft (uuid, bigint, jsonb, public.data_page_type)
 from
   public,
   anon,
@@ -87,4 +99,4 @@ from
   service_role;
 
 grant
-execute on function public.rpc_data_pages__save_draft (uuid, bigint, jsonb) to authenticated;
+execute on function public.rpc_data_pages__save_draft (uuid, bigint, jsonb, public.data_page_type) to authenticated;

@@ -5,12 +5,13 @@
  * Pictures are files, which the caller copies afterwards.
  *
  * `p_document` is the copy's content. Null copies `config` for an old-format
- * page without a draft.
+ * page without a draft. A null type keeps the source page's type.
  */
 create or replace function public.rpc_data_pages__create_copy (
   p_source_data_page_id uuid,
   p_name text,
-  p_document jsonb default null
+  p_document jsonb default null,
+  p_page_type public.data_page_type default null
 ) returns uuid language plpgsql security invoker
 set
   search_path = '' as $$
@@ -79,12 +80,13 @@ begin
   end if;
 
   insert into public.data_pages (
-    id, workspace_id, owner_id, owner_profile_id, name, description, is_restricted, config
+    id, workspace_id, owner_id, owner_profile_id, name, description, is_restricted, config, page_type
   )
   values (
     v_data_page_id, v_source.workspace_id, (select auth.uid()), v_profile_id, btrim(p_name),
     v_source.description, v_source.is_restricted,
-    case when p_document is null then v_source.config else '{}'::jsonb end
+    case when p_document is null then v_source.config else '{}'::jsonb end,
+    coalesce(p_page_type, v_source.page_type)
   );
 
   if p_document is not null then
@@ -102,7 +104,7 @@ end;
 $$;
 
 revoke
-execute on function public.rpc_data_pages__create_copy (uuid, text, jsonb)
+execute on function public.rpc_data_pages__create_copy (uuid, text, jsonb, public.data_page_type)
 from
   public,
   anon,
@@ -110,4 +112,4 @@ from
   service_role;
 
 grant
-execute on function public.rpc_data_pages__create_copy (uuid, text, jsonb) to authenticated;
+execute on function public.rpc_data_pages__create_copy (uuid, text, jsonb, public.data_page_type) to authenticated;
