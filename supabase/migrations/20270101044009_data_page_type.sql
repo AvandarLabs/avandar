@@ -146,6 +146,7 @@ declare
   v_revision bigint;
   v_title text := btrim(p_document -> 'header' ->> 'title');
   v_rename_required boolean;
+  v_type_change_required boolean;
 begin
   if not (
     public.util__auth_user_can_update_resource ('data_page'::public.resource_type, p_data_page_id) and
@@ -162,8 +163,11 @@ begin
     p.visibility = 'draft'::public.data_page_visibility and
     p.snapshot_transition_kind is null and
     v_title <> '' and
-    p.name is distinct from v_title
-  into v_rename_required
+    p.name is distinct from v_title,
+    p_page_type is not null and
+    p.snapshot_transition_kind is null and
+    p.page_type <> p_page_type
+  into v_rename_required, v_type_change_required
   from public.data_pages p
   where p.id = p_data_page_id
   for no key update;
@@ -203,16 +207,16 @@ begin
     end if;
   end if;
 
-  -- Null leaves the type alone, so an editor that did not change it never undoes
-  -- a change made in the list. While the page is being published its row is left
-  -- alone too: publishing stops when the row changed in between.
-  update public.data_pages p
-  set page_type = p_page_type
-  where
-    p.id = p_data_page_id and
-    p_page_type is not null and
-    p.snapshot_transition_kind is null and
-    p.page_type <> p_page_type;
+  if v_type_change_required then
+    update public.data_pages p
+    set page_type = p_page_type
+    where p.id = p_data_page_id;
+
+    if not found then
+      raise exception 'You cannot edit this page'
+        using errcode = 'insufficient_privilege', hint = 'data_page_not_editable';
+    end if;
+  end if;
 
   return v_revision;
 end;

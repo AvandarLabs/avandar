@@ -1,4 +1,4 @@
--- Generated from supabase/migrations/20270101041301_data_page_type.sql by
+-- Generated from supabase/migrations/20270101044009_data_page_type.sql by
 -- apps/desktop/scripts/gen-sqlite-migrations/. Do not edit by hand
 -- unless the matching `needs hand-edit` warning calls for it.
 -- Schema-shape statements emitted: 1
