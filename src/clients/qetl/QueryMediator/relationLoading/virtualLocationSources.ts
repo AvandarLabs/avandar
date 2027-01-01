@@ -14,7 +14,7 @@ import type { LocationJoinState } from "@/clients/qetl/QueryMediator/QueryableRe
 
 /**
  * Reads what the given sources are now, by dataset id, leaving out any that
- * cannot be verified. Throws when one may no longer be read.
+ * cannot be verified, including ones no longer available to the person.
  */
 export type ReadCurrentLocationSources = (
   sources: readonly VirtualLocationSource[],

@@ -340,8 +340,11 @@ the rows,
 [virtualLocationSources.ts](../../src/clients/qetl/QueryMediator/relationLoading/virtualLocationSources.ts)
 compares that list with the current catalog. It needs only the recorded ids, so
 neither the nested SQL nor its concepts are planned. Sources the query does not
-name are authorized and ticketed first, so a revoked one fails the query instead
-of serving the copy. A changed, unverifiable, or missing source is a miss. Rows
+name are authorized and ticketed first. One that is no longer available to the
+person, such as a deleted dataset, is a miss: the copy is never served, and the
+current SQL runs and is authorized on what it names now, so it is refused only
+if it still names that dataset. Any other authorization failure fails the
+query. A changed, unverifiable, or missing source is a miss. Rows
 read while a source was unverifiable serve only the query that read them and are
 never stored. A guarded read (`assertQueryRelations` or
 `requireCompleteLocationSources`) skips both tiers for virtual datasets and

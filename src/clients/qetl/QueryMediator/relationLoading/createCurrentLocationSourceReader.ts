@@ -1,4 +1,5 @@
 import { prop, propEq } from "@avandar/utils";
+import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import {
   loadDatasetLocations,
@@ -33,7 +34,16 @@ async function _readUnnamedSources(
   if (datasetIds.length === 0) {
     return NO_DATASET_LOCATIONS;
   }
-  await runnerOptions.assertQueryDependencies?.(datasetIds);
+  try {
+    await runnerOptions.assertQueryDependencies?.(datasetIds);
+  } catch (error: unknown) {
+    // A dataset no longer available leaves the copy unverifiable, so a miss.
+    // The current SQL is then authorized on what it names now.
+    if (error instanceof WorkspaceRelationsDeniedError) {
+      return NO_DATASET_LOCATIONS;
+    }
+    throw error;
+  }
   const tickets = captureDependencyTickets({
     workspaceAuthorization: runnerOptions.workspaceAuthorization,
     datasetColumnSource: runnerOptions.datasetColumnSource,
