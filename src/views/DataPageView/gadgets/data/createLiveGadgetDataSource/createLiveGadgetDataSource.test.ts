@@ -8,6 +8,10 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 
 const mocks = vi.hoisted(() => {
   return {
+    online: true,
+    cachedDatasets: vi.fn(),
+    cachedColumns: vi.fn(),
+    cachedMap: vi.fn(),
     datasets: vi.fn(),
     columns: vi.fn(),
     map: vi.fn(),
@@ -16,6 +20,9 @@ const mocks = vi.hoisted(() => {
     distinct: vi.fn(),
     logError: vi.fn(),
   };
+});
+vi.mock("@avandar/browser-utils", async (importOriginal) => {
+  return { ...await importOriginal<typeof import("@avandar/browser-utils")>(), getIsOnline: () => mocks.online };
 });
 vi.mock(
   "@/clients/queries/ColumnDistinctValues/runColumnDistinctValuesQuery/runColumnDistinctValuesQuery",
@@ -28,17 +35,17 @@ vi.mock("@/utils/Logger", () => {
 });
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
-    DatasetClient: { getAll: mocks.datasets },
+    DatasetClient: { getAll: mocks.datasets, withCache: () => ({ withEnsureQueryData: () => ({ getAll: mocks.cachedDatasets }) }) },
   };
 });
 vi.mock("@/clients/datasets/DatasetColumnClient", () => {
   return {
-    DatasetColumnClient: { getAll: mocks.columns },
+    DatasetColumnClient: { getAll: mocks.columns, withCache: () => ({ withEnsureQueryData: () => ({ getAll: mocks.cachedColumns }) }) },
   };
 });
 vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", () => {
   return {
-    AvaMapClient: { getById: mocks.map },
+    AvaMapClient: { getById: mocks.map, withCache: () => ({ withEnsureQueryData: () => ({ getById: mocks.cachedMap }) }) },
   };
 });
 vi.mock(
@@ -88,6 +95,7 @@ function _map(): DataPageDocument.GadgetBlock {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.online = true;
   mocks.datasets.mockResolvedValue([]);
   mocks.columns.mockResolvedValue([]);
   mocks.reasons.mockResolvedValue(new Map());
@@ -396,5 +404,36 @@ describe("live gadget data with filters", () => {
       }),
     ).toEqual({ values: [], hasMore: false });
     expect(mocks.distinct).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("offline gadget reads", () => {
+  it("uses cached datasets, columns and maps for all three reads", async () => {
+    mocks.online = false;
+    mocks.datasets.mockRejectedValue(new Error("offline"));
+    mocks.columns.mockRejectedValue(new Error("offline"));
+    mocks.map.mockRejectedValue(new Error("offline"));
+    mocks.cachedDatasets.mockResolvedValue([{ id: A }]);
+    mocks.cachedColumns.mockResolvedValue([COUNTY_COLUMN]);
+    mocks.cachedMap.mockResolvedValue({ id: A, workspaceId });
+    mocks.query.mockResolvedValue({ result: { id: "result", columns: [], data: [{ n: 1 }], numRows: 1 } });
+    mocks.distinct.mockResolvedValue({ values: [{ value: "Kern", count: 1 }], hasMore: false });
+    expect((await source.load(makeGadgetDataRequestFromBlock(_chart(`SELECT * FROM "${A}"`)), [KERN])).status).toBe("ready");
+    expect((await _load({ id: "number", type: "gadget", kind: "number", settings: { query: { sql: `SELECT count(*) FROM "${A}"` } } })).status).toBe("ready");
+    expect((await _load(_map())).status).toBe("ready");
+    expect(await source.getFields({ datasetIds: [A], mapIds: [], caseTypeIds: [] })).toEqual({ datasets: { [A]: ["county"] }, caseTypes: {} });
+    expect(await source.getFieldValues({ targets: [{ datasetId: A, columnName: "county" }], limit: 10 })).toEqual({ values: ["Kern"], hasMore: false });
+    expect(mocks.datasets).not.toHaveBeenCalled();
+    expect(mocks.columns).not.toHaveBeenCalled();
+    expect(mocks.map).not.toHaveBeenCalled();
+  });
+  it("fails without asking the server when a dataset is missing locally", async () => {
+    mocks.online = false;
+    mocks.cachedDatasets.mockResolvedValue([]);
+    expect(await _load(_chart(`SELECT * FROM "${A}"`))).toEqual({ status: "unavailable", reason: "failed" });
+    expect(mocks.datasets).not.toHaveBeenCalled();
+    expect(mocks.reasons).not.toHaveBeenCalled();
+    expect(mocks.query).not.toHaveBeenCalled();
   });
 });

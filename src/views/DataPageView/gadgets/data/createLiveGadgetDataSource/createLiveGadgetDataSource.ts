@@ -1,3 +1,4 @@
+import { getIsOnline } from "@avandar/browser-utils";
 import { where } from "@avandar/utils";
 import { applyFiltersToSql } from "$/models/DataPage/filters/applyFiltersToSql/applyFiltersToSql";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
@@ -8,6 +9,7 @@ import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { runColumnDistinctValuesQuery } from "@/clients/queries/ColumnDistinctValues/runColumnDistinctValuesQuery/runColumnDistinctValuesQuery";
 import { runStructuredQueryWithMetadata } from "@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata";
 import { getMissingSourceReasons } from "@/clients/workspaces/getMissingSourceReasons/getMissingSourceReasons";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { Logger } from "@/utils/Logger";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { OpenedGadgetDescriptor } from "$/models/DataPage/gadgets/defineGadgetDescriptor/defineGadgetDescriptor";
@@ -27,10 +29,10 @@ async function _getUnavailableReason({
   workspaceId: Workspace.Id;
   inWorkspace: WorkspaceFilter;
   sources: OpenedGadgetDescriptor["sources"];
-}): Promise<"deleted" | "restricted" | undefined> {
+}): Promise<"deleted" | "restricted" | "failed" | undefined> {
   const { datasetIds, mapIds } = sources;
   const datasets = datasetIds.length
-    ? await DatasetClient.getAll(inWorkspace)
+    ? await _getDatasets(inWorkspace)
     : [];
   const readable = new Set(
     datasets.map((dataset) => {
@@ -42,13 +44,16 @@ async function _getUnavailableReason({
   });
   const maps = await Promise.all(
     mapIds.map(async (id) => {
-      return AvaMapClient.getById({ id: id as AvaMap.Id });
+      return getIsOnline()
+        ? AvaMapClient.getById({ id: id as AvaMap.Id })
+        : AvaMapClient.withCache(AvaQueryClient).withEnsureQueryData().getById({ id: id as AvaMap.Id });
     }),
   );
   const missingMaps = mapIds.filter((_, index) => {
     return !maps[index] || maps[index]?.workspaceId !== workspaceId;
   });
   if (missingDatasets.length || missingMaps.length) {
+    if (!getIsOnline()) { return "failed"; }
     const reasons = await getMissingSourceReasons({
       workspaceId,
       datasetIds: missingDatasets,
@@ -165,6 +170,14 @@ async function _loadGadget({
   }
 }
 
+function _getDatasets(inWorkspace: WorkspaceFilter) {
+  return getIsOnline() ? DatasetClient.getAll(inWorkspace) : DatasetClient.withCache(AvaQueryClient).withEnsureQueryData().getAll(inWorkspace);
+}
+
+function _getColumns(inWorkspace: WorkspaceFilter) {
+  return getIsOnline() ? DatasetColumnClient.getAll(inWorkspace) : DatasetColumnClient.withCache(AvaQueryClient).withEnsureQueryData().getAll(inWorkspace);
+}
+
 async function _getLiveFields({
   sources,
   inWorkspace,
@@ -173,8 +186,8 @@ async function _getLiveFields({
   inWorkspace: WorkspaceFilter;
 }): ReturnType<GadgetDataSource["getFields"]> {
   const [datasets, columns] = await Promise.all([
-    DatasetClient.getAll(inWorkspace),
-    DatasetColumnClient.getAll(inWorkspace),
+    _getDatasets(inWorkspace),
+    _getColumns(inWorkspace),
   ]);
   const readable = new Set(
     datasets.map((dataset) => {
@@ -205,8 +218,8 @@ async function _getValueLists({
   inWorkspace,
 }: Parameters<typeof _getLiveFieldValues>[0]) {
   const [datasets, columns] = await Promise.all([
-    DatasetClient.getAll(inWorkspace),
-    DatasetColumnClient.getAll(inWorkspace),
+    _getDatasets(inWorkspace),
+    _getColumns(inWorkspace),
   ]);
   return Promise.all(
     targets.flatMap((target) => {
