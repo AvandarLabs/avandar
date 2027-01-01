@@ -6,7 +6,7 @@ import {
   richTextToPlainText,
 } from "$/models/RichTextDocument/RichTextDocument";
 import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
-import { isSameStoredValue } from "@/components/ChatPanel/isSameStoredValue";
+import { isSameStoredValue } from "@/lib/utils/objects/isSameStoredValue";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
 import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 import type { Intention } from "@avandar/utils";

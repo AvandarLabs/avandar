@@ -2,7 +2,7 @@ import { pick, prop } from "@avandar/utils";
 import { HostedUserMessage } from "$/agent/HostedUserMessage/HostedUserMessage";
 import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
-import { isSameStoredValue } from "@/components/ChatPanel/isSameStoredValue";
+import { isSameStoredValue } from "@/lib/utils/objects/isSameStoredValue";
 import type {
   ChatClarifyRequest,
   ChatProposedCaseType,

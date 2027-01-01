@@ -9,7 +9,7 @@ import {
   parseChatSessionIndex,
 } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
-import { isSameStoredValue } from "@/components/ChatPanel/isSameStoredValue";
+import { isSameStoredValue } from "@/lib/utils/objects/isSameStoredValue";
 import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 import type {
   ChatSessionIndex,

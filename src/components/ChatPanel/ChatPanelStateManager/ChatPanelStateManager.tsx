@@ -1,6 +1,6 @@
 import { MAX_ATTACHED_GADGETS } from "$/agent/mentions/AgentGadgetContext";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
-import { isSameStoredValue } from "@/components/ChatPanel/isSameStoredValue";
+import { isSameStoredValue } from "@/lib/utils/objects/isSameStoredValue";
 import { createAppStateManager } from "@/lib/utils/state/createAppStateManager/createAppStateManager";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type {

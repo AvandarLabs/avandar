@@ -6,9 +6,9 @@ import {
   RICH_TEXT_MAX_TEXT_LENGTH,
   richTextToPlainText,
 } from "$/models/RichTextDocument/RichTextDocument";
-import { isSameStoredValue } from "@/components/ChatPanel/isSameStoredValue";
 import { createRichTextExtensions } from "@/components/RichText/createRichTextExtensions";
 import { createMentionMenuSuggestion } from "@/components/RichText/MentionMenu/createMentionMenuSuggestion";
+import { isSameStoredValue } from "@/lib/utils/objects/isSameStoredValue";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
 import type { MentionCandidate } from "@/components/RichText/UserMention/filterMentionCandidates";
 import type { Editor } from "@tiptap/core";
