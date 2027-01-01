@@ -3483,6 +3483,7 @@ export type Database = {
         Row: {
           app: Database["public"]["Enums"]["app_type"] | null
           app_version: string | null
+          build_id: string | null
           client: Database["public"]["Enums"]["usage_analytics_events__client"]
           created_at: string
           event_category: Database["public"]["Enums"]["usage_analytics_events__category"]
@@ -3495,6 +3496,7 @@ export type Database = {
         Insert: {
           app?: Database["public"]["Enums"]["app_type"] | null
           app_version?: string | null
+          build_id?: string | null
           client?: Database["public"]["Enums"]["usage_analytics_events__client"]
           created_at?: string
           event_category?: Database["public"]["Enums"]["usage_analytics_events__category"]
@@ -3507,6 +3509,7 @@ export type Database = {
         Update: {
           app?: Database["public"]["Enums"]["app_type"] | null
           app_version?: string | null
+          build_id?: string | null
           client?: Database["public"]["Enums"]["usage_analytics_events__client"]
           created_at?: string
           event_category?: Database["public"]["Enums"]["usage_analytics_events__category"]
