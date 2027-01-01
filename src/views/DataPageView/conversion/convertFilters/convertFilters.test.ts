@@ -403,6 +403,53 @@ describe("convertFilters", () => {
     expect(chartChanges.get("c")).toMatchObject({ name: "Place: KERN", hideName: undefined });
   });
 
+  it("keeps an unlabeled bound local filter and names it after the result column", () => {
+    const { block, props } = _chartWithGlobalTarget(
+      { kind: "unresolved", columnName: "county", reason: "missing" },
+      "County of residence",
+    );
+    const { chartChanges } = _convert([], [{
+      block,
+      props: { ...props, localFilters: [{
+        id: "local-county", label: "", columnId: "county-id" as QueryColumn.Id,
+        mode: "select_single", optionsRaw: "", defaultValue: "Kern",
+      }] },
+    }]);
+
+    expect(chartChanges.get(block.id)?.ownFilters).toEqual([
+      { id: "local-county", label: "County of residence", targets: [CASES_COUNTY],
+        mode: "select_single", options: [], defaults: ["Kern"] },
+    ]);
+  });
+
+  it("keeps an unlabeled computed local predicate and names it after the result column", () => {
+    const { chartChanges, changes } = _convert([], [
+      _chart({
+        name: "Cases by county",
+        sql: `SELECT upper(county) AS "County upper" FROM "${A}"`,
+        localFilters: [_own({ label: "", columnName: "County upper", defaultValue: "KERN" })],
+      }),
+    ]);
+
+    expect(chartChanges.get("c")).toMatchObject({
+      name: "Cases by county (County upper: KERN)", hideName: undefined,
+      settings: { query: { sql: expect.stringContaining(`"County upper" = 'KERN'`) } },
+    });
+    expect(changes).toContainEqual({
+      blockId: "c", kind: "filter_kept_in_query", detail: expect.stringContaining("County upper: KERN"),
+    });
+  });
+
+  it("ignores a page filter with an empty label even when it has a starting value", () => {
+    const { filters, chartChanges, changes } = _convert([_filter({ label: "", defaultValue: "Kern" })]);
+
+    expect(filters).toEqual([]);
+    expect(chartChanges.size).toBe(0);
+    expect(changes).toEqual([
+      { blockId: "block-", kind: "filter_removed", detail: expect.stringContaining("never configured") },
+    ]);
+  });
+
   it("drops computed filters at All, missing fields and unconfigured blocks", () => {
     const { chartChanges, changes, filters } = _convert(
       [

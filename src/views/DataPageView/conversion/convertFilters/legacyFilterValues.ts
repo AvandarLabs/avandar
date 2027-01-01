@@ -13,23 +13,29 @@ export type LegacyFilter = {
 
 export type DatasetField = Extract<DataPageDocument.FieldTarget, { datasetId: string }>;
 
-/** Reads a page or chart filter and its legacy starting predicate. */
+/** Reads the starting predicate of a legacy page or chart filter. */
 export function readLegacyFilter(
   props: unknown,
   blockId: string,
   columnName: string,
+  scope: "page" | "local",
 ): LegacyFilter | undefined {
   if (!isPlainObject(props)) {
     return undefined;
   }
-  const { mode, label } = props;
+  const { mode } = props;
   const id = props.filterId ?? props.id;
   if (
-    typeof id !== "string" || !id || typeof label !== "string" || !label ||
+    typeof id !== "string" || !id ||
     (mode !== "select_single" && mode !== "select_multi" && mode !== "contains")
   ) {
     return undefined;
   }
+  const savedLabel = typeof props.label === "string" ? props.label : "";
+  if (scope === "page" && !savedLabel) {
+    return undefined;
+  }
+  const label = scope === "local" && !savedLabel.trim() ? columnName || id : savedLabel;
   const defaultValue = typeof props.defaultValue === "string" ? props.defaultValue : "";
   const record = DataVizFilters.localFilterToRecord({
     filter: { id, label, columnName, mode, optionsRaw: "", defaultValue },

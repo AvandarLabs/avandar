@@ -59,7 +59,7 @@ function _readPageFilters(filterBlocks: readonly GenericBlock[], changes: Conver
   filterBlocks.forEach(({ props }) => {
     const blockId = props.id;
     const filter = typeof props.filterId === "string" && typeof props.columnName === "string" && props.columnName
-      ? readLegacyFilter(props, blockId, props.columnName)
+      ? readLegacyFilter(props, blockId, props.columnName, "page")
       : undefined;
     if (!filter) {
       changes.push({ blockId, kind: "filter_removed", detail: "A filter was left out because it was never configured." });
@@ -134,7 +134,7 @@ function _inspectChart(input: ChartInput, page: readonly LegacyFilter[], fields:
       return;
     }
     const columnName = effects.getResultName(reference) ?? ("columnName" in reference ? reference.columnName : "");
-    const filter = readLegacyFilter(local, block.id, columnName);
+    const filter = readLegacyFilter(local, block.id, columnName, "local");
     if (filter && effects.isListResult(reference)) {
       changes.push({
         blockId: block.id, kind: "filter_removed",
