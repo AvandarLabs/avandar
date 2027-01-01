@@ -10,8 +10,8 @@ import {
   getDataPageAttribute,
   setDataPageAttribute,
 } from "@/views/DataPageView/editor/dataPageAttributes";
-import { DataPageTemplates } from "@/views/DataPageView/templates/DataPageTemplates/DataPageTemplates";
 import { applyTemplate } from "@/views/DataPageView/page/BlankPageChoices/applyTemplate/applyTemplate";
+import { DataPageTemplates } from "@/views/DataPageView/templates/DataPageTemplates/DataPageTemplates";
 
 afterEach(cleanupHeaderPicturesFixtures);
 

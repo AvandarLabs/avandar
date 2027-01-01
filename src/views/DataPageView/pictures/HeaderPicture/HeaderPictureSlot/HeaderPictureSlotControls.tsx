@@ -2,8 +2,8 @@ import { Trans } from "@lingui/react/macro";
 import { Button } from "@mantine/core";
 import { PictureDescription } from "@/views/DataPageView/pictures/PictureDescription/PictureDescription";
 import { HeaderPictureUploadError } from "../HeaderPictureUploadError/HeaderPictureUploadError";
-import type { ReactNode } from "react";
 import type { useHeaderPicture } from "../useHeaderPicture";
+import type { ReactNode } from "react";
 
 type Props = {
   controls: ReturnType<typeof useHeaderPicture>;
