@@ -28,7 +28,10 @@ const OUTER_SQL = `SELECT row_id, city FROM "${OUTER_ID}"`;
 const FAILING_SQL = `SELECT CAST(city AS INTEGER) AS c FROM "${OUTER_ID}"`;
 const ALL_STORED = [LOCATED_DATASET_ID, MIDDLE_ID, OUTER_ID].sort();
 
-async function _run(rawSql: string, signal?: AbortSignal): Promise<unknown> {
+async function _run(
+  options: Readonly<{ rawSql: string; signal?: AbortSignal }>,
+): Promise<unknown> {
+  const { rawSql, signal } = options;
   return await WorkspaceQuerySession.runQuery({
     workspaceId: LOCATED_WORKSPACE_ID,
     rawSql,
@@ -49,9 +52,9 @@ async function _runCancelledAt(cancelledSql: string): Promise<void> {
       return await harness.runRawQuery(sql, options);
     }) as typeof harness.runRawQuery,
   };
-  await expect(_run(OUTER_SQL, controller.signal)).rejects.toThrow(
-    "left the page",
-  );
+  await expect(
+    _run({ rawSql: OUTER_SQL, signal: controller.signal }),
+  ).rejects.toThrow("left the page");
   mocks.harness.current = harness;
 }
 
@@ -84,15 +87,24 @@ afterAll(async () => {
 
 describe("after a failed run of a nested saved query", () => {
   it.each([
-    ["cancelled at its final SQL", () => _runCancelledAt(OUTER_SQL)],
+    [
+      "cancelled at its final SQL",
+      () => {
+        return _runCancelledAt(OUTER_SQL);
+      },
+    ],
     [
       "cancelled at the outer saved query's SQL",
-      () => _runCancelledAt(`SELECT * FROM "${MIDDLE_ID}"`),
+      () => {
+        return _runCancelledAt(`SELECT * FROM "${MIDDLE_ID}"`);
+      },
     ],
     [
       "failed on a value it cannot convert",
       async () => {
-        await expect(_run(FAILING_SQL)).rejects.toThrow("Conversion Error");
+        await expect(_run({ rawSql: FAILING_SQL })).rejects.toThrow(
+          "Conversion Error",
+        );
       },
     ],
   ])("a later success stores every copy when it %s", async (_, fail) => {
@@ -100,7 +112,7 @@ describe("after a failed run of a nested saved query", () => {
       await fail();
       expect(await _getStoredIds()).toEqual([LOCATED_DATASET_ID]);
 
-      await _run(OUTER_SQL);
+      await _run({ rawSql: OUTER_SQL });
 
       expect(await _getStoredIds()).toEqual(ALL_STORED);
     });
@@ -108,7 +120,7 @@ describe("after a failed run of a nested saved query", () => {
 
   it("keeps the rows stored before it", async () => {
     await _withNativeDuckDb(async () => {
-      await _run(OUTER_SQL);
+      await _run({ rawSql: OUTER_SQL });
       const storedBefore = await _getStoredCopies();
       // A moved location makes the stored copies stale, so they are rebuilt.
       mocks.foundLocations.mockResolvedValue([
@@ -124,7 +136,9 @@ describe("after a failed run of a nested saved query", () => {
       ]);
       _dropCachedAnswers();
 
-      await expect(_run(FAILING_SQL)).rejects.toThrow("Conversion Error");
+      await expect(_run({ rawSql: FAILING_SQL })).rejects.toThrow(
+        "Conversion Error",
+      );
 
       expect(await _getStoredCopies()).toEqual(storedBefore);
     });

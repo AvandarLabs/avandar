@@ -62,9 +62,12 @@ type TestServer = { saved: SavedAddressSettings | null; isDown: boolean };
  * the refresh the app runs.
  */
 function _createWindowServices(
-  server: TestServer,
-  overrides: Partial<FindLocationsServices> = {},
+  options: Readonly<{
+    server: TestServer;
+    overrides?: Partial<FindLocationsServices>;
+  }>,
 ): FindLocationsServices {
+  const { server, overrides = {} } = options;
   const savedQuery = makeSettingsQueryFromServer(async () => {
     if (server.isDown) {
       throw new Error("Made-up outage");
@@ -138,9 +141,9 @@ afterEach(() => {
 describe("agreeing over settings another window saved", () => {
   it("keeps the other window's settings until the person agrees to replace them", async () => {
     const server: TestServer = { saved: makeSavedSettings(), isDown: false };
-    const services = _createWindowServices(server);
+    const services = _createWindowServices({ server });
     await _openAgreement(services);
-    await _createWindowServices(server).saveSettings({
+    await _createWindowServices({ server }).saveSettings({
       datasetId: TEST_DATASET_ID,
       addressColumnIds: TEST_DRAFT.addressColumnIds,
       countryCode: "cl",
@@ -194,7 +197,7 @@ describe("agreeing over settings another window saved", () => {
     "asks for a new agreement after $change",
     async ({ saved, isDiscarding }) => {
       const server: TestServer = { saved: makeSavedSettings(), isDown: false };
-      const services = _createWindowServices(server);
+      const services = _createWindowServices({ server });
       await _openAgreement(services);
       server.saved = saved;
 
@@ -223,7 +226,7 @@ describe("agreeing over settings another window saved", () => {
     "asks for a new agreement once $as settings appeared",
     async ({ saved, isDiscarding }) => {
       const server: TestServer = { saved: null, isDown: false };
-      const services = _createWindowServices(server);
+      const services = _createWindowServices({ server });
       renderFlow({ services });
       await goToAgreement();
       server.saved = saved;
@@ -244,7 +247,7 @@ describe("agreeing over settings another window saved", () => {
 
   it("saves at once when only the save time changed, and starts with its own save", async () => {
     const server: TestServer = { saved: makeSavedSettings(), isDown: false };
-    const services = _createWindowServices(server);
+    const services = _createWindowServices({ server });
     await _openAgreement(services);
     server.saved = makeSavedSettings({ updatedAt: SAVED_LATER });
 
@@ -271,7 +274,7 @@ describe("agreeing over settings another window saved", () => {
 describe("when the saved settings cannot be checked", () => {
   it("says nothing was saved, and saves on the next press that can check", async () => {
     const server: TestServer = { saved: makeSavedSettings(), isDown: false };
-    const services = _createWindowServices(server);
+    const services = _createWindowServices({ server });
     await _openAgreement(services);
     server.isDown = true;
 
@@ -290,7 +293,7 @@ describe("when the saved settings cannot be checked", () => {
 
   it("needs no extra agreement after a save that went through unanswered", async () => {
     const server: TestServer = { saved: null, isDown: false };
-    const services = _createWindowServices(server);
+    const services = _createWindowServices({ server });
     const save = vi.mocked(services.saveSettings).getMockImplementation()!;
     vi.mocked(services.saveSettings).mockImplementationOnce(async (draft) => {
       await save(draft);
@@ -328,14 +331,14 @@ describe("leaving while the saved settings are checked", () => {
     },
   ])("saves nothing when the person $way", async ({ leave }) => {
     const read = Promise.withResolvers<SavedAddressSettings | null>();
-    const services = _createWindowServices(
-      { saved: makeSavedSettings(), isDown: false },
-      {
+    const services = _createWindowServices({
+      server: { saved: makeSavedSettings(), isDown: false },
+      overrides: {
         readSavedSettings: vi.fn(() => {
           return read.promise;
         }),
       },
-    );
+    });
     await _openAgreement(services);
     _pressAgree();
     expect(services.readSavedSettings).toHaveBeenCalledTimes(1);

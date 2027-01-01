@@ -32,18 +32,20 @@ type PreviewAnswer = {
   outcome: PreviewOutcome | AgreementEnding;
 };
 
+type GetAgreementEndingOptions = {
+  agreed: AgreedRunSummary | undefined;
+  saved: SavedAddressSettings | null;
+  services: FindLocationsServices;
+  newestSeenAt: string | undefined;
+  startFailure: RunStartFailure["kind"] | undefined;
+};
+
 /**
  * Undefined while `agreed` still holds in the session of `services`. This is
  * the one decision for both pages that act on an agreement.
  */
 function _getAgreementEnding(
-  options: Readonly<{
-    agreed: AgreedRunSummary | undefined;
-    saved: SavedAddressSettings | null;
-    services: FindLocationsServices;
-    newestSeenAt: string | undefined;
-    startFailure: RunStartFailure["kind"] | undefined;
-  }>,
+  options: Readonly<GetAgreementEndingOptions>,
 ): AgreementEnding | undefined {
   const { agreed, saved, services, newestSeenAt = "", startFailure } = options;
   if (agreed === undefined || agreed.services !== services) {
@@ -60,6 +62,30 @@ function _getAgreementEnding(
     (saved === null && newestSeenAt === agreedAt)
     ? { status: "settingsChanged" }
     : undefined;
+}
+
+/** Why `agreed` no longer holds, from what this component has seen. */
+function useAgreementEnding(
+  options: Readonly<{
+    agreed: AgreedRunSummary | undefined;
+    startFailure: RunStartFailure["kind"] | undefined;
+  }>,
+): AgreementEnding | undefined {
+  const { agreed, startFailure } = options;
+  const { saved, services } = useFindLocationsContext();
+  // The newest save a completed read showed. It is kept, so settings removed
+  // or replaced by older ones later do not revive an agreement.
+  const [newestSeenAt, setNewestSeenAt] = useState(saved?.updatedAt);
+  if (saved !== null && saved.updatedAt > (newestSeenAt ?? "")) {
+    setNewestSeenAt(saved.updatedAt);
+  }
+  return _getAgreementEnding({
+    agreed,
+    saved,
+    services,
+    newestSeenAt,
+    startFailure,
+  });
 }
 
 /** Looks the examples up, or sends nothing when this agreement already did. */
@@ -100,22 +126,9 @@ export function usePreviewLookups(
   agreed: AgreedRunSummary | undefined,
   startFailure?: RunStartFailure["kind"],
 ): PreviewLookupsState {
-  const { saved, services } = useFindLocationsContext();
   const [answer, setAnswer] = useState<PreviewAnswer | undefined>(undefined);
   const lastSentAgreementIdRef = useRef<string | undefined>(undefined);
-  // The newest save a completed read showed. It is kept, so settings removed
-  // or replaced by older ones later do not revive an agreement.
-  const [newestSeenAt, setNewestSeenAt] = useState(saved?.updatedAt);
-  if (saved !== null && saved.updatedAt > (newestSeenAt ?? "")) {
-    setNewestSeenAt(saved.updatedAt);
-  }
-  const ending = _getAgreementEnding({
-    agreed,
-    saved,
-    services,
-    newestSeenAt,
-    startFailure,
-  });
+  const ending = useAgreementEnding({ agreed, startFailure });
   const agreementId = ending === undefined ? agreed?.agreementId : undefined;
 
   const startLookups = useEffectEvent(async (signal: AbortSignal) => {

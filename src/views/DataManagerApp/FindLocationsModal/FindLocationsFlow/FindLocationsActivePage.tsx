@@ -15,21 +15,33 @@ type Props = Readonly<{
   starter: LocationsRunStarter;
 }>;
 
+/** The "Choose address" page, or why the setup it needs could not be read. */
+function _renderChooseAddress(
+  options: Readonly<{
+    steps: FindLocationsSteps;
+    setupStatus: string;
+    readSetupAgain: () => void;
+  }>,
+): JSX.Element {
+  const { readSetupAgain, setupStatus, steps } = options;
+  return setupStatus === "failed" ? (
+    <SetupFailureCallout onRetry={readSetupAgain} />
+  ) : (
+    <ChooseAddressStep
+      draft={steps.draft}
+      onDraftChange={steps.changeDraft}
+      onNext={steps.goToCheckAndAgree}
+    />
+  );
+}
+
 /** The page of the current step, wired to the moves between steps. */
 export function FindLocationsActivePage(props: Props): JSX.Element {
   const { lookups, starter, steps } = props;
   const { readSetupAgain, setupStatus } = useFindLocationsContext();
   return match(steps.page)
     .with({ step: "chooseAddress" }, () => {
-      return setupStatus === "failed" ? (
-        <SetupFailureCallout onRetry={readSetupAgain} />
-      ) : (
-        <ChooseAddressStep
-          draft={steps.draft}
-          onDraftChange={steps.changeDraft}
-          onNext={steps.goToCheckAndAgree}
-        />
-      );
+      return _renderChooseAddress({ steps, setupStatus, readSetupAgain });
     })
     .with({ step: "checkAndAgree" }, () => {
       return (

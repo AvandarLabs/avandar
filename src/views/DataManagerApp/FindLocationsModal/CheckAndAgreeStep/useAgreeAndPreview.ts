@@ -236,6 +236,27 @@ function useAgreementProgress(onAgreed: (summary: AgreedRunSummary) => void): {
   };
 }
 
+/** Reloads the dataset again, when that is the step that failed. */
+function _retryReload(
+  options: Readonly<{
+    failure: AgreementFailure | undefined;
+    services: FindLocationsServices;
+    runStep: (step: AgreementStep) => Promise<void>;
+  }>,
+): void {
+  const { failure, runStep, services } = options;
+  if (failure?.kind === "notReloaded") {
+    const { agreed } = failure;
+    void runStep({
+      services,
+      agreedSummary: agreed,
+      work: () => {
+        return _reloadDataset(agreed);
+      },
+    });
+  }
+}
+
 /**
  * Saves the address settings when the person agrees, which records who
  * agreed and adds the dataset's three location columns, then hands over the
@@ -281,16 +302,7 @@ export function useAgreeAndPreview(
       });
     },
     retryReload: () => {
-      if (failure?.kind === "notReloaded") {
-        const { agreed } = failure;
-        void runStep({
-          services,
-          agreedSummary: agreed,
-          work: () => {
-            return _reloadDataset(agreed);
-          },
-        });
-      }
+      _retryReload({ failure, services, runStep });
     },
     isWorking: progress.isWorking,
     failure,

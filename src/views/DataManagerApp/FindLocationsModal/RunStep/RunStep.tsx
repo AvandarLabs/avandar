@@ -29,12 +29,11 @@ type Props = Readonly<{
 }>;
 
 /**
- * Page 4 of Find locations: what the run sends and uses, any limit that
- * shortens it, and the button that starts it and closes the window.
+ * What the run would send, and the notice to show once the agreement has
+ * ended.
  */
-export function RunStep(props: Props): JSX.Element {
-  const { summary, starter, hasAgreementEnded, onBack } = props;
-  const { t } = useLingui();
+function useRunStepContent(props: Props) {
+  const { summary, starter, hasAgreementEnded } = props;
   const { failure, isStarting } = starter;
   const remainingLookups = starter.remainingLookups ?? summary.remainingLookups;
   const plan = useMemo(() => {
@@ -49,6 +48,24 @@ export function RunStep(props: Props): JSX.Element {
     !isStarting &&
     failure?.kind !== "geocoding_settings_changed" &&
     failure?.kind !== "no_binding";
+  return {
+    plan,
+    remainingLookups,
+    startLabel,
+    endedNotice: showsEnded ? ended : undefined,
+  };
+}
+
+/**
+ * Page 4 of Find locations: what the run sends and uses, any limit that
+ * shortens it, and the button that starts it and closes the window.
+ */
+export function RunStep(props: Props): JSX.Element {
+  const { starter, hasAgreementEnded, onBack } = props;
+  const { t } = useLingui();
+  const { failure, isStarting } = starter;
+  const { plan, remainingLookups, startLabel, endedNotice } =
+    useRunStepContent(props);
   const hasAddressesToSend = plan.chainsToSend.length > 0;
   return (
     <Stack gap="md">
@@ -67,7 +84,9 @@ export function RunStep(props: Props): JSX.Element {
           onCheckRunningJobs={starter.checkRunningJobs}
         />
       )}
-      {showsEnded ? <FindLocationsCallout {...ended} /> : null}
+      {endedNotice === undefined ? null : (
+        <FindLocationsCallout {...endedNotice} />
+      )}
       <FindLocationsFooter onBack={onBack} isBackDisabled={isStarting}>
         <Button
           disabled={
