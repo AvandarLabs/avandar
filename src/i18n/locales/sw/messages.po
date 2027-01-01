@@ -7305,7 +7305,7 @@ msgstr "Sasisha seti ya data iliyounganishwa"
 #: src/views/GisApp/panels/LayerInspector/StyleSection/SpreadStackedPointsSwitch/SpreadStackedPointsSwitch.tsx
 msgid "Points at the same location fan out around it on the map. Their saved "
 "locations do not change."
-msgstr "Alama zilizo mahali pamoja husambaa kulizunguka eneo hilo kwenye "
+msgstr "Nukta zilizo mahali pamoja husambaa kulizunguka eneo hilo kwenye "
 "ramani. Mahali pao palipohifadhiwa hapabadiliki."
 
 #: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
@@ -16929,7 +16929,7 @@ msgstr "Nukuu"
 
 #: src/views/GisApp/panels/LayerInspector/StyleSection/SpreadStackedPointsSwitch/SpreadStackedPointsSwitch.tsx
 msgid "Spread points that share a location"
-msgstr "Tawanya alama zilizo mahali pamoja"
+msgstr "Tawanya nukta zilizo mahali pamoja"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListNav.tsx
 msgid "New code list"

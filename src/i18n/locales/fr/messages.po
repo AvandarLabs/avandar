@@ -17164,7 +17164,7 @@ msgstr "Citation"
 
 #: src/views/GisApp/panels/LayerInspector/StyleSection/SpreadStackedPointsSwitch/SpreadStackedPointsSwitch.tsx
 msgid "Spread points that share a location"
-msgstr "Écarter les points qui partagent un emplacement"
+msgstr "Déployer les points qui partagent un emplacement"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListNav.tsx
 msgid "New code list"
