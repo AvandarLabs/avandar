@@ -38,6 +38,29 @@
   padding-inline: var(--mantine-spacing-md);
 }
 
+.line[data-variant="draft"] {
+  background: var(--mantine-color-blue-0);
+  color: var(--mantine-color-neutral-palette-8);
+  padding-block: var(--mantine-spacing-xxs);
+}
+
+.line[data-variant="draft"] > span {
+  align-items: center;
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+}
+
+.line[data-variant="draft"] svg {
+  color: var(--mantine-color-blue-7);
+  flex-shrink: 0;
+}
+
+@media (pointer: coarse) {
+  .line[data-variant="draft"] > a {
+    min-block-size: 40px;
+  }
+}
+
 .back {
   flex-shrink: 1;
   height: auto;

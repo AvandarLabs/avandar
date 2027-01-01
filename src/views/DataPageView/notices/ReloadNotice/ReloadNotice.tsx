@@ -1,3 +1,4 @@
+import { Paper } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
 import { Box, Group, Text } from "@mantine/core";
 import { useRef, useState } from "react";
@@ -9,7 +10,7 @@ import css from "./ReloadNotice.module.css";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { ReactNode } from "react";
 
-type Props = { dataPageId?: DataPage.Id; canRead?: boolean };
+type Props = { dataPageId?: DataPage.Id; canRead?: boolean; withPaper?: boolean };
 
 /** Coordinates a safe reload and reports when the browser is offline. */
 export function usePageReload(dataPageId: DataPage.Id | undefined): {
@@ -53,6 +54,7 @@ export function usePageReload(dataPageId: DataPage.Id | undefined): {
 export function ReloadNotice({
   dataPageId,
   canRead = false,
+  withPaper = false,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { alreadyTried, isReloading, isOffline, onReload } =
@@ -70,14 +72,17 @@ export function ReloadNotice({
       onReload={onReload}
     />
   );
-  return canRead ? (
-    <Box className={css.reloadNoticeBand} px="lg" py="sm">
-      <Group justify="space-between" gap="sm">
-        <Text size="sm">{message}</Text>
-        {action}
-      </Group>
-    </Box>
-  ) : (
+  if (canRead) {
+    return (
+      <Box className={css.reloadNoticeBand} px="lg" py="sm">
+        <Group justify="space-between" gap="sm">
+          <Text size="sm">{message}</Text>
+          {action}
+        </Group>
+      </Box>
+    );
+  }
+  const notice = (
     <AppSlateEmptyState
       className={css.reloadNotice}
       title={alreadyTried ? message : t`Reload to open this page`}
@@ -86,7 +91,13 @@ export function ReloadNotice({
           ? t`This page was made with a newer version of Avandar.`
           : message
       }
+      messageColor={withPaper ? "neutral.7" : undefined}
       action={action}
     />
   );
+  return withPaper ? (
+    <Paper maw={720} mx="auto" p={0}>
+      {notice}
+    </Paper>
+  ) : notice;
 }

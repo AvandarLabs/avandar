@@ -1,9 +1,9 @@
 import { isDesktop } from "$/platform/isDesktop";
-import { createServerApiClient } from "$/ServerApiClient/createServerApiClient";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { UserClient } from "@/clients/UserClient";
 import { DataPageAccessDenials } from "./DataPageAccessDenials/DataPageAccessDenials";
 import { DataPageDraftClient } from "./DataPageDraftClient/DataPageDraftClient";
+import { hasLiveDataPageDraftGrant } from "./hasLiveDataPageDraftGrant";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { Session } from "@supabase/supabase-js";
@@ -51,13 +51,7 @@ async function _readLivePermission(
       minRole: "editor",
     });
     if (allowed && mirroredDraft) {
-      const server = createServerApiClient();
-      const args = { p_data_page_id: dataPageId };
-      const [mayReadPage, hasDraftGrant] = await Promise.all([
-        server.rpc<boolean>("util__auth_user_may_select_data_page", args),
-        server.rpc<boolean>("data_pages__auth_user_has_draft_grant", args),
-      ]);
-      allowed = mayReadPage === true && hasDraftGrant === true;
+      allowed = await hasLiveDataPageDraftGrant(dataPageId);
     }
     return { kind: "checked", allowed };
   } catch (error) {

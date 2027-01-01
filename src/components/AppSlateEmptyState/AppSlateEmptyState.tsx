@@ -1,11 +1,13 @@
 import { Stack, Text, ThemeIcon, Title } from "@mantine/core";
 import { clsx } from "clsx";
 import css from "@/components/AppSlateEmptyState/AppSlateEmptyState.module.css";
+import type { MantineColor } from "@mantine/core";
 import type { ReactNode } from "react";
 
 type Props = {
   title: ReactNode;
   message: ReactNode;
+  messageColor?: MantineColor;
   icon?: ReactNode;
   action?: ReactNode;
   className?: string;
@@ -24,6 +26,7 @@ type Props = {
 export function AppSlateEmptyState({
   title,
   message,
+  messageColor = "dimmed",
   icon,
   action,
   className,
@@ -47,7 +50,7 @@ export function AppSlateEmptyState({
         <Title order={2} fw={650}>
           {title}
         </Title>
-        <Text c="dimmed">{message}</Text>
+        <Text c={messageColor}>{message}</Text>
       </Stack>
       {action}
     </Stack>

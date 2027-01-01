@@ -292,17 +292,34 @@ describe("DataPageViewerView", () => {
   });
 });
 
-it.each(["preview", "published"] as const)(
-  "shows a reload notice for empty config on the %s viewer",
-  (mode) => {
+it.each([
+  ["preview", "draft"],
+  ["published", "public"],
+  ["published", "workspace"],
+] as const)(
+  "shows the reload notice on a raised surface in %s mode with %s visibility",
+  (mode, visibility) => {
     puckRenderMock.mockClear();
     _renderViewer({
-      dataPage: { ..._createDataPage({ visibility: "public" }), config: {} },
+      dataPage: { ..._createDataPage({ visibility }), config: {} },
       mode,
     });
-    expect(
-      screen.getByRole("heading", { name: "Reload to open this page" }),
-    ).toBeTruthy();
+    const heading = screen.getByRole("heading", {
+      name: "Reload to open this page",
+    });
+    const sentence = screen.getByText(
+      "This page was made with a newer version of Avandar.",
+    );
+    const surface = heading.closest(".mantine-Paper-root");
+    expect(surface).toContainElement(sentence);
+    expect(surface).toHaveAttribute(
+      "style",
+      expect.stringContaining("var(--ava-surface-raised)"),
+    );
+    expect(sentence).toHaveAttribute(
+      "style",
+      expect.stringContaining("var(--mantine-color-neutral-palette-7)"),
+    );
     expect(puckRenderMock).not.toHaveBeenCalled();
   },
 );
