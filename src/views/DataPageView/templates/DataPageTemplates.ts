@@ -5,7 +5,7 @@ import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { MessageDescriptor } from "@lingui/core";
 import { templateBlocks } from "./templateBlocks";
 
-type DataPageTemplate = {
+export type DataPageTemplate = {
   type: DataPageType;
   description: MessageDescriptor;
   makeDocument: (translate: (message: MessageDescriptor) => string) => DataPageDocument.T;

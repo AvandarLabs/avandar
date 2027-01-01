@@ -41,13 +41,8 @@ describe("InsertItems", () => {
     expect(_find("chart")).toContain("chart");
   });
 
-  it("offers pictures in search but not as an empty-page suggestion", () => {
+  it("offers pictures in search", () => {
     expect(_find("photo")).toContain("picture");
-    expect(
-      InsertItems.suggested.map(({ id }) => {
-        return id;
-      }),
-    ).not.toContain("picture");
     expect(
       InsertItems.all
         .find(({ id }) => {

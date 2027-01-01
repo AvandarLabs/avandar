@@ -91,7 +91,6 @@ export const RowTemplates: readonly RowTemplate[] = [
     label: msg`Four numbers`,
     icon: IconLayoutColumns,
     keywords: msg`figures totals row layout columns`,
-    isSuggested: true,
     makeBlock: () => {
       return _makeRow(
         Array.from({ length: 4 }, () => {
@@ -107,7 +106,6 @@ export const RowTemplates: readonly RowTemplate[] = [
     label: msg`Map and two charts`,
     icon: IconLayoutBoardSplit,
     keywords: msg`stacked graphs row layout columns`,
-    isSuggested: true,
     makeBlock: () => {
       const map = { kind: "map", height: TALL_MAP_HEIGHT };
       const chart = { kind: "chart", height: SIDE_CHART_HEIGHT };

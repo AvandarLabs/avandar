@@ -18,7 +18,6 @@ const GADGET_ITEMS: readonly InsertItem[] = GadgetViews.all
       label,
       icon,
       keywords: keywords ?? label,
-      isSuggested: true,
       makeBlock: () => {
         return { type: "gadget", id: uuid(), kind, settings: defaultSettings };
       },
@@ -77,17 +76,11 @@ function _getRank(options: {
 }
 
 /**
- * Everything people can add to a page, for the add menu and the buttons on an
- * empty page. To offer something new, add its item to a list above.
+ * Everything people can add to a page, for the add menu. To offer something new, add its item to a list above.
  */
 export const InsertItems = {
   /** Every item, group by group. */
   all: ALL_ITEMS,
-
-  /** What an empty page offers as buttons, at most six. */
-  suggested: ALL_ITEMS.filter(({ isSuggested }) => {
-    return isSuggested === true;
-  }).slice(0, 6),
 
   /** The buttons of an open spot or a canvas area: text first, no layouts. */
   forSpots: ALL_ITEMS.filter(({ id, group }) => {

@@ -23,6 +23,11 @@ export type HeaderPicturePart = "cover" | "logo";
 
 export const HEADER_UPLOAD_KEYS = { cover: Symbol("cover"), logo: Symbol("logo") };
 
+/** Reports an in-flight or failed header upload so template replacement retains its slot. */
+export function hasHeaderPictureUpload(editor: Editor, part: HeaderPicturePart): boolean {
+  return editor.storage.pictureFiles?.uploads.get(HEADER_UPLOAD_KEYS[part]) !== undefined;
+}
+
 type HeaderPictureFile = {
   upload: PictureUpload | undefined;
   unavailable: "desktop" | "workspace" | undefined;
