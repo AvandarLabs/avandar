@@ -1,6 +1,7 @@
 import { act, cleanup, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import {
+  emitSavedPageAuth,
   makeLocalDraftClient,
   makeLocalDraftDatabase,
 } from "./savedPageAccessFixture";
@@ -11,6 +12,7 @@ import {
   mocks,
   openSavedPage,
   OTHER_ACCOUNT_ID,
+  USER_ID,
   WORKSPACE_ID,
 } from "./savedPageOpeningFixture";
 
@@ -117,7 +119,15 @@ it("shows the notice for mixed saved page results", async () => {
   }
 });
 
-it("uses the later saved page result after a temporary session lookup failure", async () => {
+it.each([
+  ["one lookup in the same session", false, false],
+  ["two lookups in the same session", true, false],
+  ["two lookups before a new session", true, true],
+] as const)("uses the later saved page result: %s", async (
+  _case,
+  secondLookupUnavailable,
+  signInAgain,
+) => {
   document.documentElement.dataset.avaPlatform = "desktop";
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   try {
@@ -138,18 +148,29 @@ it("uses the later saved page result after a temporary session lookup failure", 
     await screen.findByDisplayValue("Meals");
 
     mocks.getCurrentSession.mockResolvedValueOnce(undefined);
+    if (secondLookupUnavailable) {
+      mocks.getCurrentSession.mockResolvedValueOnce(undefined);
+    }
     await act(async () => {
       laterCheck.resolve(false);
     });
 
     cleanup();
+    if (signInAgain) {
+      emitSavedPageAuth({ event: "SIGNED_OUT", accountId: undefined });
+      emitSavedPageAuth({ event: "SIGNED_IN", accountId: USER_ID });
+    }
     draftFixtureState.offline = true;
     serverDraftAccess.rpc.mockRejectedValue(
       new Error("Connection unavailable"),
     );
     await openSavedPage();
-    await screen.findByText("You need access");
-    expect(screen.queryByDisplayValue("Meals")).toBeNull();
+    if (signInAgain) {
+      await screen.findByDisplayValue("Meals");
+    } else {
+      await screen.findByText("You need access");
+      expect(screen.queryByDisplayValue("Meals")).toBeNull();
+    }
   } finally {
     vi.useRealTimers();
     cleanup();

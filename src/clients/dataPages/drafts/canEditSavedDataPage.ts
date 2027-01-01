@@ -19,6 +19,60 @@ type DraftAccessOptions = {
   assertCurrentAccount: (session: Session | undefined) => void;
 };
 
+type PendingResult = (session?: Session) => void;
+
+const pendingResults = new Map<string, Set<PendingResult>>();
+
+function _getResultKey(accountPage: DraftAccessOptions["accountPage"]): string {
+  return `${accountPage.accountId}:${accountPage.dataPageId}`;
+}
+
+function _rememberLateResult(
+  options: Readonly<{
+    accountPage: DraftAccessOptions["accountPage"];
+    accountTransition: AbortSignal;
+  }>,
+): Promise<void> {
+  const { accountPage, accountTransition } = options;
+  if (accountTransition.aborted) {
+    return Promise.resolve();
+  }
+
+  const key = _getResultKey(accountPage);
+  const results = pendingResults.get(key) ?? new Set<PendingResult>();
+  const completed = Promise.withResolvers<void>();
+  const settle = (session?: Session) => {
+    if (!results.delete(settle)) {
+      return;
+    }
+    if (results.size === 0) {
+      pendingResults.delete(key);
+    }
+    accountTransition.removeEventListener("abort", onTransition);
+    completed.resolve();
+    if (session?.user.id === accountPage.accountId) {
+      DataPageAccessDenials.record(accountPage);
+    }
+  };
+  const onTransition = () => {
+    settle();
+  };
+  results.add(settle);
+  pendingResults.set(key, results);
+  accountTransition.addEventListener("abort", onTransition, { once: true });
+
+  // A subsequent opening can confirm the account if this lookup is unavailable.
+  const recheckSession = async () => {
+    const currentSession = await AuthClient.getCurrentSession();
+    const session = currentSession ?? (await AuthClient.getCurrentSession());
+    if (session !== undefined) {
+      settle(session);
+    }
+  };
+  void recheckSession().catch(() => {});
+  return completed.promise;
+}
+
 async function _canUseOfflineDraft(
   options: Readonly<{
     accountPage: Readonly<{ accountId: User.Id; dataPageId: DataPage.Id }>;
@@ -153,11 +207,17 @@ async function _wasDraftCreatedHere(
 async function _checkDraftAccess(
   options: Readonly<
     DraftAccessOptions & {
+      accountTransition: AbortSignal;
       keepWatchingUntil: (completed: Promise<unknown>) => void;
     }
   >,
 ): Promise<EditorAccess> {
-  const { accountPage, assertCurrentAccount, keepWatchingUntil } = options;
+  const {
+    accountPage,
+    accountTransition,
+    assertCurrentAccount,
+    keepWatchingUntil,
+  } = options;
   const { dataPageId } = accountPage;
   const observedDenial = DataPageAccessDenials.capture(accountPage);
   const desktop = isDesktop();
@@ -172,16 +232,8 @@ async function _checkDraftAccess(
     dataPageId,
     mirroredDraft: isLocalDraft,
     keepWatchingUntil,
-    rememberLateResult: async () => {
-      try {
-        const currentSession = await AuthClient.getCurrentSession();
-        assertCurrentAccount(
-          currentSession ?? (await AuthClient.getCurrentSession()),
-        );
-      } catch {
-        return;
-      }
-      DataPageAccessDenials.record(accountPage);
+    rememberLateResult: () => {
+      return _rememberLateResult({ accountPage, accountTransition });
     },
   });
   assertCurrentAccount(await AuthClient.getCurrentSession());
@@ -221,7 +273,7 @@ export async function canEditSavedDataPage(
   let observedAccountId: string | undefined;
   let hasObservedSession = false;
   let hasCapturedAccount = false;
-  let accountChanged = false;
+  const accountTransition = new AbortController();
   let watchUntil: Promise<unknown> | undefined;
   let stopWatchingLateCheck: (() => void) | undefined;
   const subscription = AuthClient.onAuthStateChange((event, session) => {
@@ -231,7 +283,7 @@ export async function canEditSavedDataPage(
       (event === "SIGNED_IN" && !hasCapturedAccount) ||
       (hasObservedSession && observedAccountId !== nextAccountId)
     ) {
-      accountChanged = true;
+      accountTransition.abort();
       stopWatchingLateCheck?.();
     }
     hasObservedSession = true;
@@ -240,7 +292,7 @@ export async function canEditSavedDataPage(
   try {
     const session = await AuthClient.getCurrentSession();
     if (
-      accountChanged ||
+      accountTransition.signal.aborted ||
       (hasObservedSession && observedAccountId !== session?.user.id)
     ) {
       throw new Error("The account changed during the draft request");
@@ -254,25 +306,35 @@ export async function canEditSavedDataPage(
     hasObservedSession = true;
     observedAccountId = accountId;
     const assertCurrentAccount = (currentSession: Session | undefined) => {
-      if (accountChanged || currentSession?.user.id !== accountId) {
+      if (
+        accountTransition.signal.aborted ||
+        currentSession?.user.id !== accountId
+      ) {
         throw new Error("The account changed during the draft request");
       }
+      pendingResults.get(_getResultKey(accountPage))?.forEach((settle) => {
+        settle(currentSession);
+      });
     };
+    assertCurrentAccount(session);
 
     return await _checkDraftAccess({
       accountPage,
+      accountTransition: accountTransition.signal,
       assertCurrentAccount,
       keepWatchingUntil: (completed) => {
         watchUntil = completed;
       },
     });
   } finally {
-    if (watchUntil === undefined || accountChanged) {
+    if (watchUntil === undefined || accountTransition.signal.aborted) {
       subscription.unsubscribe();
     } else {
       stopWatchingLateCheck = () => {
-        subscription.unsubscribe();
-        stopWatchingLateCheck = undefined;
+        if (stopWatchingLateCheck !== undefined) {
+          stopWatchingLateCheck = undefined;
+          subscription.unsubscribe();
+        }
       };
       void watchUntil.then(stopWatchingLateCheck, stopWatchingLateCheck);
     }
