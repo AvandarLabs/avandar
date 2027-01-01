@@ -1,6 +1,10 @@
 /** Filter values, scope, and conflicts when a dashboard becomes a data page. */
 import { describe, expect, it } from "vitest";
+import { GadgetSql } from "$/models/DataPage/gadgets/GadgetSql/GadgetSql";
+import { makeSqlExpressionKeyFromColumnExpression } from "$/models/queries/QueryResultColumnBindings/makeSqlExpressionKeyFromColumnExpression";
 import { convertFilters } from "./convertFilters";
+import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import type { DataPageFilterTarget } from "@/views/DataPagesApp/DataPageFilterStateManager/makeColumnBindingsFromDataPageFilters/makeColumnBindingsFromDataPageFilters";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { Props as DataVizPBlockProps } from "@/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizPBlock";
 import type {
@@ -77,6 +81,63 @@ function _chart({
   };
 }
 
+function _chartWithGlobalTarget(
+  target: DataPageFilterTarget,
+  columnName: string,
+  id = "bound-chart",
+) {
+  const sql = `SELECT county AS "${columnName}" FROM "${A}"`;
+  const { block, props } = _chart({ id, sql });
+  return {
+    block,
+    props: {
+      ...props,
+      columnBindingVersion: 1 as const,
+      columnBindings: {
+        version: 1 as const,
+        scopeKey: id,
+        sqlKey: sql,
+        columns: [
+          { id: "county-id" as QueryColumn.Id, name: columnName, dataType: "varchar" as const },
+        ],
+      },
+      globalFilterTargets: { county: target },
+      localFilters: [],
+    },
+  };
+}
+
+function _chartWithStaleTarget({
+  target,
+  oldColumn = "county",
+  currentSql,
+  hasExpression = true,
+}: {
+  target: DataPageFilterTarget;
+  oldColumn?: "county" | "month";
+  currentSql: string;
+  hasExpression?: boolean;
+}) {
+  const { props } = _chartWithGlobalTarget(target, "place");
+  const { block } = _chart({ id: "stale-chart", sql: currentSql });
+  const key = makeSqlExpressionKeyFromColumnExpression({ table: A, column: oldColumn });
+  return {
+    block,
+    props: {
+      ...props,
+      nlQuery: { ...props.nlQuery, rawSql: currentSql },
+      columnBindings: {
+        ...props.columnBindings,
+        sqlKey: `SELECT ${oldColumn} AS "place" FROM "${A}"`,
+        columns: props.columnBindings.columns.map((column) => ({
+          ...column,
+          ...(hasExpression ? { expressionKey: key, sqlExpressionKey: key } : {}),
+        })),
+      },
+    },
+  };
+}
+
 function _convert(filterBlocks: GenericBlock[], charts = [_chart()]) {
   return convertFilters({ filterBlocks, charts, fields: FIELDS });
 }
@@ -100,6 +161,223 @@ describe("convertFilters", () => {
       [_chart({ sql: `SELECT "county" AS "Place", count(*) FROM "${A}" GROUP BY 1` })],
     );
     expect(filters).toMatchObject([{ targets: [CASES_COUNTY] }]);
+  });
+
+  it("reports a lost page predicate when its other target gives a local filter precedence", () => {
+    const { changes } = _convert([_filter({ columnName: "place", defaultValue: "Kern" })], [
+      _chart({
+        id: "by-county", sql: `SELECT county AS place, month FROM "${A}"`,
+        localFilters: [_own({ label: "Local month", columnName: "month", defaultValue: "Kern" })],
+      }),
+      _chart({ id: "by-month", sql: `SELECT month AS place FROM "${A}"` }),
+    ]);
+    expect(changes).toContainEqual({ blockId: "by-county", kind: "numbers_may_change", detail: expect.stringContaining("County") });
+  });
+
+  it("follows a persisted global target ID after its result column is renamed", () => {
+    const { filters, chartChanges } = _convert(
+      [_filter({ columnName: "County", defaultValue: "Kern" })],
+      [_chartWithGlobalTarget({
+        kind: "columnId",
+        columnId: "county-id" as QueryColumn.Id,
+        authoringColumnName: "County",
+      }, "place")],
+    );
+    expect(filters).toMatchObject([{ targets: [CASES_COUNTY] }]);
+    expect(chartChanges.get("bound-chart")).toBeUndefined();
+  });
+
+  it("honors a persisted unresolved target while its authored column is unchanged", () => {
+    const { chartChanges, changes } = _convert(
+      [_filter({ defaultValue: "Kern" })],
+      [
+        _chart(),
+        _chartWithGlobalTarget({ kind: "unresolved", columnName: "county", reason: "missing" }, "county"),
+      ],
+    );
+    expect(chartChanges.get("bound-chart")?.pageFilters).toEqual({ except: ["county"] });
+    expect(changes).toContainEqual({ blockId: "bound-chart", kind: "filter_turned_off", detail: expect.any(String) });
+  });
+
+  it("retries an unresolved authored name after the saved query changes", () => {
+    const input = _chartWithStaleTarget({
+      target: { kind: "unresolved", columnName: "County", reason: "missing" },
+      oldColumn: "month",
+      currentSql: `SELECT county FROM "${A}"`,
+    });
+    const { filters } = _convert([_filter({ columnName: "County", defaultValue: "Kern" })], [input]);
+    expect(filters).toMatchObject([{ targets: [CASES_COUNTY], defaults: ["Kern"] }]);
+  });
+
+  it("follows a stale saved column ID across a verified expression's rename", () => {
+    const input = _chartWithStaleTarget({
+      target: { kind: "columnId", columnId: "county-id" as QueryColumn.Id, authoringColumnName: "County" },
+      currentSql: `SELECT county AS region FROM "${A}"`,
+    });
+    const { filters, changes } = _convert([_filter({ columnName: "County", defaultValue: "Kern" })], [input]);
+    expect(filters).toMatchObject([{ targets: [CASES_COUNTY], defaults: ["Kern"] }]);
+    expect(changes.some(({ blockId, kind }) => blockId === input.block.id && kind === "numbers_may_change")).toBe(false);
+  });
+
+  it("turns off a stale ID when the old alias now selects a different expression", () => {
+    const input = _chartWithStaleTarget({
+      target: { kind: "columnId", columnId: "county-id" as QueryColumn.Id, authoringColumnName: "County" },
+      currentSql: `SELECT month AS place FROM "${A}"`,
+    });
+    const { filters, chartChanges, changes } = _convert(
+      [_filter({ columnName: "County", defaultValue: "Kern" })],
+      [_chart(), input],
+    );
+    expect(filters).toMatchObject([{ targets: [CASES_COUNTY] }]);
+    expect(chartChanges.get(input.block.id)?.pageFilters).toEqual({ except: ["county"] });
+    expect(changes).toContainEqual({ blockId: input.block.id, kind: "filter_turned_off", detail: expect.any(String) });
+  });
+
+  it("reports a stale saved ID without expression evidence even when its old alias exists", () => {
+    const input = _chartWithStaleTarget({
+      target: { kind: "columnId", columnId: "county-id" as QueryColumn.Id, authoringColumnName: "County" },
+      currentSql: `SELECT month AS place FROM "${A}"`,
+      hasExpression: false,
+    });
+    const { filters, changes } = _convert([_filter({ columnName: "County", defaultValue: "Kern" })], [input]);
+    expect(filters).toEqual([]);
+    expect(changes).toContainEqual({
+      blockId: input.block.id, kind: "numbers_may_change", detail: expect.stringMatching(/result columns/i),
+    });
+  });
+
+  it("binds the new authored column after a filter name changes", () => {
+    const { filters } = _convert(
+      [_filter({ columnName: "place" })],
+      [_chartWithGlobalTarget({
+        kind: "unresolved", columnName: "county", reason: "missing",
+      }, "place")],
+    );
+    expect(filters).toMatchObject([{ targets: [CASES_COUNTY] }]);
+  });
+
+  it("turns off a converted alias on a fallback chart whose known result never had that alias", () => {
+    const { filters, chartChanges, changes } = _convert(
+      [_filter({ columnName: "place", defaultValue: "Kern" })],
+      [
+        _chart({ id: "follows", sql: `SELECT county AS place FROM "${A}"` }),
+        _chart({ id: "qualified", sql: `SELECT county FROM main."${A}"` }),
+      ],
+    );
+    expect(filters).toMatchObject([{ targets: [CASES_COUNTY] }]);
+    expect(chartChanges.get("qualified")?.pageFilters).toEqual({ except: ["county"] });
+    expect(changes).toContainEqual({ blockId: "qualified", kind: "filter_turned_off", detail: expect.any(String) });
+  });
+
+  it("reports when an alias may reach an unreadable fallback chart", () => {
+    const { chartChanges, changes } = _convert(
+      [_filter({ columnName: "place", defaultValue: "Kern" })],
+      [
+        _chart({ id: "follows", sql: `SELECT county AS place FROM "${A}"` }),
+        _chart({ id: "unreadable", sql: `UNPARSABLE FROM "${A}"` }),
+      ],
+    );
+    expect(chartChanges.get("unreadable")?.pageFilters).toBeUndefined();
+    expect(changes).toContainEqual({ blockId: "unreadable", kind: "numbers_may_change", detail: expect.stringMatching(/result columns/i) });
+  });
+
+  it("reports an additional possible target when an unreadable fallback chart already follows a filter", () => {
+    const { filters, chartChanges, changes } = convertFilters({
+      filterBlocks: [_filter({ defaultValue: "Kern" })],
+      charts: [
+        _chart({ id: "unreadable", sql: `SELECT * EXCLUDE ("id") FROM "${A}"` }),
+        _chart({ id: "renamed", sql: `SELECT other_county AS county FROM "${A}"` }),
+      ],
+      fields: { datasets: { [A]: ["county", "other_county", "id"] }, caseTypes: {} },
+    });
+    expect(filters).toMatchObject([{ targets: [CASES_COUNTY, { datasetId: A, columnName: "other_county" }] }]);
+    expect(chartChanges.get("unreadable")?.pageFilters).toBeUndefined();
+    expect(changes).toContainEqual({
+      blockId: "unreadable", kind: "numbers_may_change", detail: expect.stringMatching(/may also filter.*other_county/i),
+    });
+  });
+
+  it("reports that a fallback chart may start following a renamed filter once a choice is made", () => {
+    const { changes } = _convert(
+      [_filter({ columnName: "place" })],
+      [
+        _chart({ id: "follows", sql: `SELECT county AS place FROM "${A}"` }),
+        _chart({ id: "unreadable", sql: `UNPARSABLE FROM "${A}"` }),
+      ],
+    );
+    expect(changes).toContainEqual({
+      blockId: "unreadable", kind: "numbers_may_change", detail: expect.stringMatching(/result columns/i),
+    });
+  });
+
+  it("does not turn off a filter for a fallback result column known to be a list", () => {
+    const sql = `SELECT county FROM main."${A}"`;
+    const { block } = _chart({ id: "list", sql });
+    const { props } = _chartWithGlobalTarget({ kind: "columnName", columnName: "place" }, "county");
+    const listChart = {
+      block,
+      props: {
+        ...props,
+        nlQuery: { ...props.nlQuery, rawSql: sql },
+        columnBindings: {
+          ...props.columnBindings,
+          sqlKey: sql,
+          columns: props.columnBindings.columns.map((column) => ({ ...column, isArray: true })),
+        },
+      },
+    };
+    const { chartChanges, changes } = _convert(
+      [_filter({ columnName: "place" })],
+      [_chart({ sql: `SELECT county AS place FROM "${A}"` }), listChart],
+    );
+    expect(chartChanges.get("list")?.pageFilters).toBeUndefined();
+    expect(changes.filter(({ blockId }) => blockId === "list")).toEqual([]);
+  });
+
+  it("leaves an unreadable chart to the live result when the original and converted names match", () => {
+    const { chartChanges, changes } = _convert(
+      [_filter({ defaultValue: "Kern" })],
+      [_chart(), _chart({ id: "unreadable", sql: `UNPARSABLE FROM "${A}"` })],
+    );
+    expect(chartChanges.get("unreadable")?.pageFilters).toBeUndefined();
+    expect(changes.filter(({ blockId }) => blockId === "unreadable")).toEqual([
+      { blockId: "unreadable", kind: "filter_text_pattern", detail: expect.stringMatching(/leading and trailing spaces/i) },
+    ]);
+  });
+
+  it("keeps DuckDB's unnamed row-count predicate in the chart SQL", () => {
+    const { chartChanges, changes } = _convert(
+      [_filter({ label: "Count", columnName: "count_star()", defaultValue: "2" })],
+      [_chart({ sql: `SELECT county, count(*) FROM "${A}" GROUP BY county` })],
+    );
+    expect(chartChanges.get("c")?.settings).toMatchObject({
+      query: { sql: expect.stringContaining(`"count_star()" = '2'`) },
+    });
+    expect(changes).toContainEqual({ blockId: "c", kind: "filter_kept_in_query", detail: expect.any(String) });
+  });
+
+  it("reports an active predicate when an unnamed computed column cannot be verified", () => {
+    const { chartChanges, changes } = _convert(
+      [_filter({ label: "Upper county", columnName: "upper(county)", defaultValue: "KERN" })],
+      [_chart({ sql: `SELECT county, upper(county) FROM "${A}"` })],
+    );
+    expect(chartChanges.get("c")).toBeUndefined();
+    expect(changes).toContainEqual({
+      blockId: "c", kind: "numbers_may_change", detail: expect.stringMatching(/result columns/i),
+    });
+  });
+
+  it("keeps a result-filtered CTE chart on the result after fixing a computed value", () => {
+    const sql = `WITH "${A}" AS (SELECT * FROM "${A}") SELECT county, row_number() OVER () AS n, 'Observed' AS tag FROM "${A}"`;
+    const { filters, chartChanges } = _convert(
+      [_filter({ defaultValue: "Kern" })],
+      [_chart({ sql, localFilters: [_own({ label: "Tag", columnName: "tag", defaultValue: "Observed" })] })],
+    );
+    expect(filters).toMatchObject([{ targets: [CASES_COUNTY] }]);
+    const settings = chartChanges.get("c")?.settings as { query: { sql: string } };
+    expect(settings.query.sql).toContain(`"tag" = 'Observed'`);
+    expect(GadgetSql.canFilterSourceRows(settings.query.sql)).toBe(false);
+    expect(chartChanges.get("c")?.pageFilters).toBeUndefined();
   });
 
   it("keeps computed defaults in the query and shows the chart question and each value", () => {
@@ -281,6 +559,13 @@ describe("convertFilters", () => {
       { id: "a", targets: [{ datasetId: B, columnName: "County" }] },
       { id: "b", targets: [CASES_COUNTY] },
     ]);
+  });
+
+  it("reports when a text predicate loses leading and trailing spaces", () => {
+    const { changes } = _convert([_filter({ mode: "contains", defaultValue: " Kern " })]);
+    expect(changes).toContainEqual({
+      kind: "filter_text_pattern", detail: expect.stringMatching(/(?=.* Kern )(?=.*spaces)/),
+    });
   });
 
   it("reports wildcard defaults that become literal text", () => {
