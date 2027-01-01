@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
+import { Logger } from "@/utils/Logger";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
@@ -53,6 +54,10 @@ describe("createDictionaryFromDraft", () => {
     getByIdMock.mockResolvedValue(undefined);
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("creates the dictionary with its sources, then saves its contents into it", async () => {
     saveContentsMock.mockResolvedValue(2);
     await expect(createDictionaryFromDraft(OPTIONS)).resolves.toMatchObject({
@@ -79,9 +84,11 @@ describe("createDictionaryFromDraft", () => {
     });
   });
 
-  it("names the dictionary it could not remove when the delete is rejected", async () => {
+  it("names the dictionary it could not remove and logs why when the delete is rejected", async () => {
+    const logError = vi.spyOn(Logger, "error").mockImplementation(() => {});
+    const refusal = new Error("delete refused");
     saveContentsMock.mockRejectedValue(new Error("save refused"));
-    deleteMock.mockRejectedValue(new Error("delete refused"));
+    deleteMock.mockRejectedValue(refusal);
     const error = await createDictionaryFromDraft(OPTIONS).catch(
       (caught: unknown) => {
         return caught;
@@ -89,6 +96,9 @@ describe("createDictionaryFromDraft", () => {
     );
     expect(error).toBeInstanceOf(DictionaryLeftBehindError);
     expect(error).toMatchObject({ dictionaryName: "Kings codes" });
+    expect(logError).toHaveBeenCalledWith(refusal, {
+      devMsg: "Removing the empty dictionary failed",
+    });
   });
 
   it("names the dictionary when the delete reports success but the row is still there", async () => {

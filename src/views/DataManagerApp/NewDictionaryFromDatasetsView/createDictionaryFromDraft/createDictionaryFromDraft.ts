@@ -1,6 +1,7 @@
 import { Model } from "@avandar/models";
 import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import { DataDictionaryClient } from "@/clients/dataDictionaries/DataDictionaryClient/DataDictionaryClient";
+import { Logger } from "@/utils/Logger";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -21,9 +22,9 @@ export class DictionaryLeftBehindError extends Error {
 }
 
 /**
- * Removes a dictionary and confirms it is gone: a delete that matches no row
- * reports no error, for example when row access refuses it, so the row is
- * read back. Resolves true when the dictionary is gone.
+ * Removes a dictionary, then reads it back to confirm that it is gone. Resolves
+ * true only when it is. A refused delete or a failed read is logged and
+ * resolves false, so the caller can report the error that came first.
  */
 async function _deleteAndConfirm(
   dictionary: DataDictionary.T,
@@ -32,7 +33,8 @@ async function _deleteAndConfirm(
     await DataDictionaryClient.delete({ from: dictionary });
     const remaining = await DataDictionaryClient.getById({ id: dictionary.id });
     return remaining === undefined;
-  } catch {
+  } catch (error) {
+    Logger.error(error, { devMsg: "Removing the empty dictionary failed" });
     return false;
   }
 }
