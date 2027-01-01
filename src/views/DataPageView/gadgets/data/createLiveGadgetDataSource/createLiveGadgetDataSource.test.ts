@@ -506,3 +506,14 @@ it.each([true, false])("keeps unsupported filter targets empty while online is %
   }
   await expect(source.getFieldValues({ targets: [{ caseTypeId: "case", fieldId: "field" }], limit: 10 })).resolves.toEqual({ values: [], hasMore: false });
 });
+
+it("validates all offline targets before reading distinct values", async () => {
+  mocks.online = false;
+  const filter = where("workspace_id", "eq", workspaceId);
+  AvaQueryClient.setQueryData(DatasetClient.QueryKeys.getAll(filter), [{ id: A }]);
+  AvaQueryClient.setQueryData(DatasetColumnClient.QueryKeys.getAll(filter), [COUNTY_COLUMN]);
+  await expect(source.getFieldValues({ targets: [{ datasetId: A, columnName: "county" }, { datasetId: B, columnName: "missing" }], limit: 10 })).rejects.toThrow();
+  expect(mocks.distinct).not.toHaveBeenCalled();
+  expect(mocks.datasets).not.toHaveBeenCalled();
+  expect(mocks.columns).not.toHaveBeenCalled();
+});

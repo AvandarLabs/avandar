@@ -247,6 +247,18 @@ async function _getValueLists({
     _getDatasets(inWorkspace),
     _getColumns(inWorkspace),
   ]);
+  if (!getIsOnline()) {
+    targets.forEach((target) => {
+      if (!("datasetId" in target)) { return; }
+      const dataset = datasets.find(({ id }) => id === target.datasetId);
+      const column = columns.find(({ datasetId, name }) => {
+        return datasetId === target.datasetId && name === target.columnName;
+      });
+      if (!dataset || !column) {
+        throw new Error("A requested field is not available on this computer");
+      }
+    });
+  }
   return Promise.all(
     targets.flatMap((target) => {
       if (!("datasetId" in target)) {
@@ -258,9 +270,6 @@ async function _getValueLists({
       const column = columns.find(({ datasetId, name }) => {
         return datasetId === target.datasetId && name === target.columnName;
       });
-      if (!getIsOnline() && (!dataset || !column)) {
-        throw new Error("A requested field is not available on this computer");
-      }
       return dataset && column
         ? [
             runColumnDistinctValuesQuery({
