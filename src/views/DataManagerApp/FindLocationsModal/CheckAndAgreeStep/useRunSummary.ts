@@ -140,6 +140,8 @@ export function useRunSummary(
       "summary",
       { userId, workspaceId, datasetId, savedAt: saved?.updatedAt },
       request,
+      // The services are functions, which the key's hash leaves out.
+      services,
     ],
     queryFn: async () => {
       if (request === undefined) {
