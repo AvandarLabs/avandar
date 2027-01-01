@@ -20,9 +20,6 @@ pub(super) const MOST_ROW_BYTES: usize = 2_000_000;
 
 const BYTE_ORDER_MARK: &[u8] = "\u{feff}".as_bytes();
 
-/// What a note starts with, in a file where nobody chose a comment mark.
-pub(super) const NOTE: u8 = b'#';
-
 /// The characters that divide a text into rows and cells.
 pub(super) struct Marks {
     delimiter: Vec<u8>,
@@ -121,8 +118,6 @@ pub(super) struct Row {
     /// Whether the row has more text than a row can have. Its cells are not
     /// complete then.
     pub(super) is_too_long: bool,
-    /// Whether the row starts with [`NOTE`].
-    pub(super) is_note: bool,
 }
 
 /// Asks whether the import goes on, before each piece of the file.
@@ -153,8 +148,6 @@ pub(super) struct Rows<'a> {
     is_too_long: bool,
     /// How many escapes in the quoted cells of the row are text.
     num_kept_escapes: usize,
-    /// The first byte of the row, unless that is a line end.
-    first_byte: Option<u8>,
     /// The text of all cells of the row, and where each one ends.
     text: Vec<u8>,
     ends: Vec<usize>,
@@ -182,7 +175,6 @@ impl<'a> Rows<'a> {
             is_blank: true,
             is_too_long: false,
             num_kept_escapes: 0,
-            first_byte: None,
             text: Vec::new(),
             ends: Vec::new(),
         }
@@ -216,7 +208,6 @@ impl<'a> Rows<'a> {
             let end = self.offset;
             self.step();
             if !matches!(byte, b'\n' | b'\r') {
-                self.first_byte.get_or_insert(byte);
                 self.take(byte)?;
                 self.is_blank &= byte == b' ';
             } else if let Some(row) = self.take_line_end(byte, end)? {
@@ -247,26 +238,6 @@ impl<'a> Rows<'a> {
             }
         }
         Ok(())
-    }
-
-    /// Leaves out the next lines that start with [`NOTE`], whatever they hold,
-    /// and the empty ones between and after them. Returns how many these are, and
-    /// how many of them are above the last note.
-    pub(super) fn skip_notes(&mut self) -> Result<(u32, u32), ImportError> {
-        let (mut num_lines, mut num_above_last) = (0, 0);
-        loop {
-            if self.is_after_return && self.peek()? == Some(b'\n') {
-                self.step();
-            }
-            self.is_after_return = false;
-            match self.peek()? {
-                Some(NOTE) => num_above_last = num_lines,
-                Some(b'\n' | b'\r') => {}
-                _ => return Ok((num_lines, num_above_last)),
-            }
-            self.skip_lines(1)?;
-            num_lines += 1;
-        }
     }
 
     /// The cells of the row that was read last.
@@ -341,7 +312,6 @@ impl<'a> Rows<'a> {
         self.is_blank = true;
         self.is_too_long = false;
         self.num_kept_escapes = 0;
-        self.first_byte = None;
         self.text.clear();
         self.ends.clear();
     }
@@ -437,7 +407,6 @@ impl<'a> Rows<'a> {
             },
             bytes: self.row_offset..end,
             is_too_long: self.is_too_long,
-            is_note: self.first_byte == Some(NOTE),
         }))
     }
 
@@ -894,7 +863,6 @@ mod tests {
                     lines: RowLines { first, last: line },
                     bytes: start as u64..text.len() as u64,
                     is_too_long: false,
-                    is_note: false,
                 });
                 last_end = if is_mixed {
                     random.one(&LINE_ENDS)

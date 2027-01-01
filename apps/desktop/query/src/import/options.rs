@@ -26,8 +26,8 @@ pub struct CsvOptions {
     /// detection, and means the quote that is in use.
     pub escape: Option<String>,
     /// What a line starts with that is no row. It is never detected, so a blank
-    /// text means that there is none. Notes above the table that start with `#`
-    /// are then left out all the same, unless `skip_rows` is chosen.
+    /// text means that there is none. Rows that start with `#` are then rows like
+    /// any other.
     pub comment: Option<String>,
     /// Whether the first row names the columns. It does by default.
     pub has_header: Option<bool>,

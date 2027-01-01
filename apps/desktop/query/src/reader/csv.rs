@@ -25,7 +25,7 @@ use super::{
         SAMPLE_ROWS, Sniffed, dialect_from_options, has_zero_byte, is_known_type, merged,
         sniff_arguments,
     },
-    csv_rows::{MOST_ROW_BYTES, Marks, NOTE, Row, RowLines, Rows},
+    csv_rows::{MOST_ROW_BYTES, Marks, Row, RowLines, Rows},
     csv_values::{Statements, TEXTS_TABLE},
     group_rows, not_kept,
     parquet::table_of,
@@ -75,16 +75,17 @@ fn are_valid_columns(columns: &[Column]) -> bool {
 }
 
 /// Which rows at the start of a file the engine gets to detect its options.
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy)]
 enum SampleRows {
     All,
-    /// Without the rows that start with [`NOTE`]. Only the last one of those above
-    /// the table stays, because it can be the header.
-    LastNote,
-    /// Without any row that starts with [`NOTE`].
+    /// Without the rows that start with `#`.
     NoNotes,
-    /// Only rows with as many cells as the first one that is not empty.
-    SameWidth,
+    /// Only rows with this number of cells, from a row of the file on. Without a
+    /// number it is that of the first row that is not empty.
+    SameWidth {
+        first: u32,
+        width: Option<usize>,
+    },
 }
 
 /// What is known about a file before its rows are read.
@@ -93,42 +94,22 @@ struct Detected {
     dialect: CsvDialect,
     /// The names of the columns in the file, whatever the person chose.
     names: Vec<String>,
-    sample_rows: SampleRows,
-    /// How many lines at the start of the file are not in the sample, because
-    /// they are notes or empty.
-    num_note_lines: u32,
-    /// How many rows of the sample the engine left out above the header.
+    /// How many rows of the file are above the table, whether or not they were
+    /// in the sample.
     num_rows_above: u32,
+    /// Whether the table starts at the first row of the sample.
+    is_whole_sample: bool,
 }
 
 impl Detected {
-    /// Reports whether the row is a note that the engine did not get.
-    fn is_unseen(&self, row: &Row) -> bool {
-        row.is_note
-            && match self.sample_rows {
-                SampleRows::All | SampleRows::SameWidth => false,
-                SampleRows::LastNote => row.lines.first != u64::from(self.num_note_lines) + 1,
-                SampleRows::NoNotes => true,
-            }
-    }
-
-    /// Reports whether the header itself starts with [`NOTE`]. No other note can
-    /// be the header then.
-    fn has_note_as_header(&self) -> bool {
-        let name = self.names.first();
-        name.is_some_and(|name| name.as_bytes().first() == Some(&NOTE))
-    }
-
-    /// Checks the row that was read last, which is above the header. A note that
-    /// can be the header, or have it in a quoted cell, refuses the file. The
-    /// engine then took a row below it for the header.
-    fn check_note(&self, row: &Row, rows: &Rows<'_>) -> Result<(), ImportError> {
-        let has_many_lines = row.lines.first < row.lines.last;
-        let can_have_header = has_many_lines || rows.num_cells() == self.names.len();
-        if row.is_note && can_have_header && !self.has_note_as_header() {
-            return Err(ImportError::BrokenFile);
+    /// Returns what the person chose, with the marks that divide this table.
+    fn with_marks(&self, chosen: &CsvDialect) -> CsvDialect {
+        CsvDialect {
+            delimiter: self.dialect.delimiter.clone(),
+            quote: self.dialect.quote.clone(),
+            escape: self.dialect.escape.clone(),
+            ..chosen.clone()
         }
-        Ok(())
     }
 }
 
@@ -137,6 +118,8 @@ struct Attempt {
     result: Result<Detected, Failure>,
     /// Whether a broken quotation mark ended the sample.
     is_cut: bool,
+    /// Whether rows that start with `#` are not in the sample.
+    has_notes: bool,
 }
 
 impl Attempt {
@@ -221,57 +204,70 @@ impl CsvFile<'_> {
 
     /// Detects what `chosen` leaves out.
     fn detect_with(&self, chosen: &CsvDialect) -> Attempt {
-        let mut attempt = self.sniff(chosen, SampleRows::All);
         if self.options.skip_rows.is_some() {
-            return self.detect_from_first_row(chosen, attempt);
+            return self.detect_from_first_row(chosen);
         }
-        if chosen.comment.is_none() {
-            // Notes have other cells than the rows of the table. The ones below
-            // its header are rows that do not fit, so the person sees them.
-            for sample_rows in [SampleRows::LastNote, SampleRows::NoNotes] {
-                if !attempt.is_undetected() {
-                    break;
-                }
-                let without_notes = self.sniff(chosen, sample_rows);
-                if !without_notes.is_undetected() {
-                    attempt = without_notes;
-                }
-            }
+        if chosen.comment.is_some() {
+            return self.sniff(chosen, SampleRows::All);
         }
-        attempt
+        // Notes have other cells than the table, so they do not help to find it.
+        let without_notes = self.sniff(chosen, SampleRows::NoNotes);
+        if !without_notes.has_notes {
+            return without_notes;
+        }
+        if without_notes.is_undetected() {
+            return self.sniff(chosen, SampleRows::All);
+        }
+        let Ok(detected) = &without_notes.result else {
+            return without_notes;
+        };
+        let marks = detected.with_marks(chosen);
+        let width = detected.names.len();
+        match self.first_like(&marks, detected.num_rows_above, width) {
+            // The rows of the table that start with `#` count for its types.
+            Ok(first) => self.detect_table(&marks, without_notes, first, Some(width)),
+            Err(_) => without_notes,
+        }
     }
 
     /// Detects the table that starts where the person says. The engine looks for
-    /// a start of its own when later rows have more cells, so it then gets only
-    /// the rows that are like the first one. The others are listed later.
-    fn detect_from_first_row(&self, chosen: &CsvDialect, attempt: Attempt) -> Attempt {
-        let marks = match &attempt.result {
-            Ok(Detected {
-                dialect,
-                num_rows_above: 1..,
-                ..
-            }) => CsvDialect {
-                delimiter: dialect.delimiter.clone(),
-                quote: dialect.quote.clone(),
-                escape: dialect.escape.clone(),
-                ..chosen.clone()
-            },
-            Err(_) if attempt.is_undetected() => chosen.clone(),
-            _ => return attempt,
+    /// a start of its own when later rows have more cells.
+    fn detect_from_first_row(&self, chosen: &CsvDialect) -> Attempt {
+        let all = self.sniff(chosen, SampleRows::All);
+        let marks = match &all.result {
+            Ok(detected) if !detected.is_whole_sample => detected.with_marks(chosen),
+            Err(_) if all.is_undetected() => chosen.clone(),
+            _ => return all,
         };
-        let from_first_row = self.sniff(&marks, SampleRows::SameWidth);
-        let starts_there = matches!(
-            from_first_row.result,
-            Ok(Detected {
-                num_rows_above: 0,
-                ..
-            })
-        );
-        if starts_there {
-            from_first_row
-        } else {
-            attempt
+        self.detect_table(&marks, all, 0, None)
+    }
+
+    /// Detects the table that starts at row `first`, with only the rows that are
+    /// as wide. The others are listed later. Returns `found` when there is none.
+    fn detect_table(
+        &self,
+        marks: &CsvDialect,
+        found: Attempt,
+        first: u32,
+        width: Option<usize>,
+    ) -> Attempt {
+        let table = self.sniff(marks, SampleRows::SameWidth { first, width });
+        let starts_there = matches!(&table.result, Ok(detected) if detected.is_whole_sample);
+        if starts_there { table } else { found }
+    }
+
+    /// Returns the first of the rows directly above row `table` that have `width`
+    /// cells too, or `table` when there is none. They belong to the table: a
+    /// header can start with `#`.
+    fn first_like(&self, marks: &CsvDialect, table: u32, width: usize) -> Result<u32, ImportError> {
+        let mut rows = self.rows(marks)?;
+        let mut first = None;
+        for number in 0..table {
+            let is_like =
+                rows.next()?.is_some_and(|row| !row.bytes.is_empty()) && rows.num_cells() == width;
+            first = is_like.then(|| first.unwrap_or(number));
         }
+        Ok(first.unwrap_or(table))
     }
 
     /// Follows `sniffCsvWithDuckDb`, with a sample of the file.
@@ -281,10 +277,12 @@ impl CsvFile<'_> {
             Ok(sample) => Attempt {
                 result: self.sniff_sample(chosen, sample_rows, &sample, &path),
                 is_cut: sample.is_cut,
+                has_notes: sample.has_notes,
             },
             Err(error) => Attempt {
                 result: Err(error.into()),
                 is_cut: false,
+                has_notes: false,
             },
         };
         // The rest of the scratch folder goes later in any case.
@@ -299,9 +297,14 @@ impl CsvFile<'_> {
         sample: &Sample,
         path: &Path,
     ) -> Result<Detected, Failure> {
-        if sample_rows == SampleRows::SameWidth && sample.num_rows < 2 {
-            // The first row is a title, and no row of a table is like it.
-            return Err(ImportError::InvalidOptions.into());
+        let least_rows = match sample_rows {
+            SampleRows::All => 0,
+            SampleRows::NoNotes => usize::from(sample.has_notes),
+            // One row alone is a title.
+            SampleRows::SameWidth { .. } => 2,
+        };
+        if sample.num_full_rows < least_rows {
+            return Err(duckdb::Error::QueryReturnedNoRows.into());
         }
         let sniffed = self.reader.value::<String>(&format!(
             "SELECT to_json(sniffed)::VARCHAR FROM sniff_csv({}, {}) sniffed",
@@ -311,11 +314,11 @@ impl CsvFile<'_> {
         let sniffed: Sniffed =
             serde_json::from_str(&sniffed).map_err(|_| ImportError::BrokenFile)?;
         self.reader.check_columns(sniffed.num_columns())?;
+        let first_row = sample.rows.get(sniffed.num_rows_above() as usize);
         Ok(Detected {
             names: sniffed.names(),
-            sample_rows,
-            num_note_lines: sample.num_note_lines,
-            num_rows_above: sniffed.num_rows_above(),
+            num_rows_above: first_row.copied().unwrap_or(0),
+            is_whole_sample: sniffed.num_rows_above() == 0,
             dialect: CsvDialect {
                 newline_delimiter: self.line_end_at(sample.first_row_end)?,
                 ..merged(self.options, sniffed)
@@ -338,17 +341,12 @@ impl CsvFile<'_> {
         let mut rows = self.rows(chosen)?;
         rows.skip_lines(chosen.skip_rows)?;
         let mut sample = Sample::default();
-        if matches!(sample_rows, SampleRows::LastNote | SampleRows::NoNotes) {
-            let (num_lines, num_above_last) = rows.skip_notes()?;
-            sample.num_note_lines = num_lines;
-            if sample_rows == SampleRows::LastNote {
-                sample.num_note_lines = num_above_last;
-                rows = self.rows(chosen)?;
-                rows.skip_lines(num_above_last)?;
-            }
-        }
         let mut text = self.text.read()?;
-        let (mut first_width, mut num_bytes) = (None, 0);
+        let mut width = match sample_rows {
+            SampleRows::SameWidth { width, .. } => width,
+            _ => None,
+        };
+        let mut num_bytes = 0;
         // The engine looks at half of them, so it knows that more follow.
         for number in 0..2 * SAMPLE_ROWS {
             let row = match rows.next() {
@@ -374,10 +372,14 @@ impl CsvFile<'_> {
             let num_cells = rows.num_cells();
             let is_in_sample = match sample_rows {
                 SampleRows::All => true,
-                SampleRows::LastNote => !row.is_note || number == 0,
-                SampleRows::NoNotes => !row.is_note,
-                SampleRows::SameWidth => {
-                    length > 0 && *first_width.get_or_insert(num_cells) == num_cells
+                SampleRows::NoNotes => {
+                    let first_cell = rows.cells().next();
+                    let is_note = first_cell.is_some_and(|cell| cell.starts_with(b"#"));
+                    sample.has_notes |= is_note;
+                    !is_note
+                }
+                SampleRows::SameWidth { first, .. } => {
+                    length > 0 && number >= first && *width.get_or_insert(num_cells) == num_cells
                 }
             };
             if !is_in_sample {
@@ -394,7 +396,8 @@ impl CsvFile<'_> {
                 io::copy(&mut row, &mut file).map_err(unwritable)?;
             }
             file.write_all(b"\n").map_err(unwritable)?;
-            sample.num_rows += 1;
+            sample.rows.push(number);
+            sample.num_full_rows += usize::from(length > 0);
             num_bytes += length + 1;
             if num_bytes >= MOST_PART_BYTES as u64 {
                 break;
@@ -402,28 +405,6 @@ impl CsvFile<'_> {
         }
         file.flush().map_err(unwritable)?;
         Ok(sample)
-    }
-
-    /// Checks the lines at the start of the file that are not in the sample. One
-    /// with a broken quotation mark is a note like any other.
-    fn check_first_notes(&self, detected: &Detected) -> Result<(), ImportError> {
-        if detected.has_note_as_header() {
-            return Ok(());
-        }
-        let mut rows = self.rows(&detected.dialect)?;
-        // A row with more than one line does not pass.
-        for line in 1..=detected.num_note_lines {
-            match rows.next() {
-                Ok(Some(row)) => detected.check_note(&row, &rows)?,
-                Ok(None) => break,
-                Err(ImportError::BrokenLine { .. }) => {
-                    rows = self.rows(&detected.dialect)?;
-                    rows.skip_lines(line)?;
-                }
-                Err(error) => return Err(error),
-            }
-        }
-        Ok(())
     }
 
     /// Reads the file from its first byte.
@@ -473,10 +454,13 @@ impl CsvFile<'_> {
 /// What writing a sample found out about the file.
 #[derive(Default)]
 struct Sample {
-    num_note_lines: u32,
-    num_rows: u32,
+    /// The numbers of its rows in the file, counted from zero.
+    rows: Vec<u32>,
+    /// How many of them are not empty.
+    num_full_rows: usize,
     /// Whether a broken quotation mark ended it.
     is_cut: bool,
+    has_notes: bool,
     /// Where the first row of the sample ends in the file.
     first_row_end: u64,
 }
@@ -521,9 +505,6 @@ impl<'a> Table<'a> {
         let mut rows = file.rows(dialect)?;
         if file.options.skip_rows.is_some() {
             rows.skip_lines(dialect.skip_rows)?;
-        } else {
-            file.check_first_notes(detected)?;
-            rows.skip_lines(detected.num_note_lines)?;
         }
         let mut table = Self {
             file,
@@ -547,20 +528,14 @@ impl<'a> Table<'a> {
         Ok(table)
     }
 
-    /// Lists the rows that the engine left out above the header, such as a title
-    /// or the first rows of a table that got more columns later. Notes and empty
-    /// lines are no rows.
+    /// Lists the rows above the header, such as a title, a note, or the first
+    /// rows of a table that got more columns later. Empty lines are no rows.
     fn skip_rows_above(&mut self, detected: &Detected) -> Result<(), ImportError> {
-        let mut num_left = detected.num_rows_above;
-        while num_left > 0
-            && let Some(row) = self.rows.next()?
-        {
-            detected.check_note(&row, &self.rows)?;
-            if detected.is_unseen(&row) {
-                continue;
-            }
-            num_left -= 1;
-            if !row.is_note && !row.bytes.is_empty() {
+        for _ in 0..detected.num_rows_above {
+            let Some(row) = self.rows.next()? else {
+                break;
+            };
+            if !row.bytes.is_empty() {
                 self.num_rows_above += 1;
                 self.list_row(row, "ABOVE HEADER", None)?;
             }
@@ -578,10 +553,6 @@ impl<'a> Table<'a> {
         let header = loop {
             match self.rows.next()? {
                 Some(row) if row.bytes.is_empty() && !is_unnamed => {}
-                Some(row) if detected.is_unseen(&row) => {
-                    detected.check_note(&row, &self.rows)?;
-                    self.num_lines_above = self.rows.num_lines();
-                }
                 row => break row,
             }
         };
@@ -871,4 +842,107 @@ fn is_refused_option(error: &duckdb::Error) -> bool {
     // too.
     is_refused
         && !message_of(error).starts_with("Invalid Input Error: The CSV Parser state machine")
+}
+
+#[cfg(test)]
+mod tests {
+    use std::iter;
+
+    use avandar_query::{ImportOptions, Limits, wire::STAGED_FILE};
+
+    use super::*;
+    use crate::engine::Engine;
+
+    /// Imports the file at `source`, and returns everything that a person gets to
+    /// see of it: the names, the rows and the list.
+    fn import_and_show(
+        engine: &Engine,
+        source: &Path,
+        options: CsvOptions,
+    ) -> Result<String, ImportError> {
+        // A session has one import. The one before can have left these.
+        for table in [TEXTS_TABLE, REJECTS_TABLE] {
+            let drop = format!("DROP TABLE IF EXISTS temp.main.{table}");
+            engine.connection().execute_batch(&drop).unwrap();
+        }
+        for entry in fs::read_dir(engine.scratch()).unwrap() {
+            fs::remove_file(entry.unwrap().path()).unwrap();
+        }
+        let task = ImportTask {
+            action: ImportAction::Convert,
+            source: source.to_path_buf(),
+            options: ImportOptions::Csv(options),
+        };
+        let imported = super::super::import(engine, &task, &|| false)?;
+        let names = imported.columns.into_iter().map(|column| column.name);
+        let staged = engine.scratch().join(STAGED_FILE);
+        let texts = [
+            format!("'{}'", staged.display()),
+            format!("temp.main.{REJECTS_TABLE}"),
+        ];
+        let texts = texts.map(|table| {
+            let select = format!("SELECT string_agg(row::VARCHAR, ' ') FROM {table} row");
+            let text = engine.connection().query_row(&select, [], |row| row.get(0));
+            text.map(Option::<String>::unwrap_or_default).unwrap()
+        });
+        Ok(names.chain(texts).collect::<Vec<_>>().join(" "))
+    }
+
+    /// Each row has a number of its own, so one that is missing is found.
+    #[test]
+    fn every_row_is_kept_or_listed_or_the_file_is_refused() {
+        let folder = tempfile::tempdir().unwrap();
+        let folder = fs::canonicalize(folder.path()).unwrap();
+        let (source, scratch) = (folder.join("table.csv"), folder.join("scratch"));
+        fs::create_dir(&scratch).unwrap();
+        fs::write(&source, "").unwrap();
+        let files = [source.clone()];
+        let engine = Engine::open(&files, &scratch, Limits::default(), None).unwrap();
+        let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut below = |limit: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            usize::try_from((state >> 11) % limit as u64).unwrap()
+        };
+        let mut num_imported = 0;
+        for _ in 0..1_000 {
+            let mut one = |texts: &[&'static str]| texts[below(texts.len())];
+            let delimiter = one(&[",", ",", ";", "#", "||"]);
+            let quote = one(&["", "", "\"", "#", "'"]);
+            let skip_rows = one(&["", "", "0"]).parse().ok();
+            let end = one(&["\n", "\r\n"]);
+            let width = 1 + below(3);
+            let numbers = 7_001..7_004 + below(8);
+            let rows = numbers.clone().map(|number| {
+                let mut one = |texts: &[&'static str]| texts[below(texts.len())];
+                let start = one(&["", "", "", "#", "# ", "# \"", "\n"]);
+                let first = format!("{start}{number}{}", one(&["", "", "", " x", "\""]));
+                let num_others = if below(4) == 0 { below(5) } else { width };
+                let mut one = |texts: &[&'static str]| texts[below(texts.len())];
+                let others = iter::repeat_with(|| one(&["5", "a", "", "#b", "\"c\"", "'d'"]));
+                let cells = iter::once(first).chain(others.take(num_others).map(str::to_owned));
+                cells.collect::<Vec<_>>().join(delimiter)
+            });
+            let text = rows.collect::<Vec<_>>().join(end);
+            fs::write(&source, &text).unwrap();
+            let options = CsvOptions {
+                delimiter: Some(delimiter.into()),
+                quote: Some(quote.into()),
+                skip_rows,
+                ..CsvOptions::default()
+            };
+
+            let Ok(shown) = import_and_show(&engine, &source, options) else {
+                continue;
+            };
+
+            num_imported += 1;
+            for number in numbers {
+                let is_shown = shown.contains(&number.to_string());
+                assert!(is_shown, "{number} of {text:?}, {delimiter:?}, {quote:?}");
+            }
+        }
+        assert!(num_imported >= 300, "{num_imported} files");
+    }
 }
