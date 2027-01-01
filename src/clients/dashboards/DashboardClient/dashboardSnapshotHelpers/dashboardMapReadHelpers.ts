@@ -244,12 +244,8 @@ async function _loadPublishInputs({
   visibility,
   includeCharts,
   metadata: suppliedMetadata,
-}: Readonly<{
-  metadata?: WorkspaceMapQueryMetadata;
-  dashboard: Dashboard.T;
-  visibility: PublishedVisibility;
-  includeCharts: boolean;
-}>): Promise<PublishDatasetInputs> {
+}: Parameters<typeof loadPublishMapInputs>[0] &
+  Readonly<{ includeCharts: boolean }>): Promise<PublishDatasetInputs> {
   const mapIds =
     visibility === "public"
       ? DashboardMapBlocks.getMapIds(dashboard.config)

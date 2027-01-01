@@ -1,10 +1,14 @@
-import { assertIsDefined, makeIdLookupMap, prop, where } from "@avandar/utils";
+import { assertIsDefined, makeIdLookupMap, prop } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { match } from "ts-pattern";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
-import { capturePublishAccess } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/capturePublishAccess";
+import {
+  assertPublishAccessCurrent,
+  capturePublishDatasetsAccess,
+} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/capturePublishAccess";
+import { PublishReads } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/publishSnapshotReads";
 import { planDashboardPublishDatasets } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/planDashboardPublishDatasets";
 import { createDerivedDatasetQueryAssertion } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishQueryAssertionHelpers";
 import { getSnapshotReplacementMetadata } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/snapshotReplacementMetadata";
@@ -12,19 +16,10 @@ import { INCOMPLETE_LOCATION_SOURCES_MESSAGE } from "@/clients/dashboards/Dashbo
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { getDatasetIdsFromDashboardConfig } from "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig";
-import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
-import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
-import { OpenDataDatasetClient } from "@/clients/datasets/source-datasets/OpenDataDatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
-import {
-  LocationReadScope,
-  LocationReadScopeError,
-} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
-import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
-import { OpenDatasetParquetStorageClient } from "@/clients/storage/OpenDatasetParquetStorageClient/OpenDatasetParquetStorageClient";
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { Logger } from "@/utils/Logger";
@@ -40,7 +35,6 @@ import type {
 } from "./dashboardPublishSnapshots.types";
 import type {
   PreparedPublishSnapshot,
-  PublishAccess,
   PublishDatasets,
   StagePublishSnapshotOptions,
 } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
@@ -76,36 +70,18 @@ async function _downloadOpenDataSnapshot(
   if (localDataset?.parseStatus === "ready" && localDataset.parquetData) {
     return localDataset.parquetData;
   }
-  const openDataDataset = await LocationReadScope.runRefusableRead({
-    datasetIds: [dataset.id],
-    read: () => {
-      return OpenDataDatasetClient.getOne(
-        where("dataset_id", "eq", dataset.id),
-      );
-    },
-  });
+  const openDataDataset = await PublishReads.getOpenData(dataset.id);
   assertIsDefined(openDataDataset, { name: "openDataDataset" });
-  return await LocationReadScope.runRefusableRead({
-    datasetIds: [dataset.id],
-    read: () => {
-      return OpenDatasetParquetStorageClient.download({
-        catalogListingId: openDataDataset.catalogListingId,
-      });
-    },
+  return await PublishReads.downloadOpenData({
+    datasetId: dataset.id,
+    catalogListingId: openDataDataset.catalogListingId,
   });
 }
 
 async function _getVirtualDatasetSnapshotBlob(
   options: Readonly<SnapshotDatasetOptions>,
 ): Promise<Blob> {
-  const virtualDataset = await LocationReadScope.runRefusableRead({
-    datasetIds: [options.dataset.id],
-    read: () => {
-      return VirtualDatasetClient.getOne(
-        where("dataset_id", "eq", options.dataset.id),
-      );
-    },
-  });
+  const virtualDataset = await PublishReads.getVirtual(options.dataset.id);
   assertIsDefined(virtualDataset, { name: "virtualDataset" });
   return await _runWorkspaceSnapshotQuery({
     ...options,
@@ -167,15 +143,9 @@ async function _getSnapshotDatasetBlob(
       // A whole-dataset slice with no replaced, converted, or filled columns
       // is copied from the stored upload parquet; anything else is queried.
       return canCopyStoredParquet
-        ? LocationReadScope.runRefusableRead({
-            datasetIds: [dataset.id],
-            read: () => {
-              return DatasetParquetStorageClient.downloadDataset({
-                workspaceId: options.workspaceId,
-                datasetId: dataset.id,
-                throwIfNotFound: true,
-              });
-            },
+        ? PublishReads.downloadStoredDataset({
+            datasetId: dataset.id,
+            workspaceId: options.workspaceId,
           })
         : _queryDatasetSnapshotBlob(options);
     })
@@ -192,33 +162,18 @@ async function _getSnapshotDatasetBlob(
  * Loads the charted datasets, and notes the access that they and every dataset
  * the maps read, directly or through a saved query, are published under.
  */
-async function _getPublishDatasets({
-  dashboard,
-  maps,
-  derivedDatasets = [],
-}: Readonly<PreparePublishSnapshotOptions>): Promise<PublishDatasets> {
+async function _getPublishDatasets(
+  options: Readonly<PreparePublishSnapshotOptions>,
+): Promise<PublishDatasets> {
+  const { dashboard } = options;
   const candidateIds = getDatasetIdsFromDashboardConfig(dashboard.config);
-  const sourceReads = [
-    ...maps.flatMap(prop("reads")),
-    ...derivedDatasets.flatMap(prop("sourceReads")),
-  ];
-  const access = capturePublishAccess([
-    ...candidateIds,
-    ...sourceReads.map(prop("datasetId")),
-  ]);
+  const access = capturePublishDatasetsAccess({ ...options, candidateIds });
   const datasets =
     candidateIds.length === 0
       ? []
-      : await LocationReadScope.runRefusableRead({
+      : await PublishReads.getDatasets({
           datasetIds: candidateIds,
-          read: () => {
-            return DatasetClient.getAll({
-              where: {
-                id: { in: candidateIds },
-                workspace_id: { eq: dashboard.workspaceId },
-              },
-            });
-          },
+          workspaceId: dashboard.workspaceId,
         });
   const datasetIds = datasets.map(prop("id"));
   const resolvedIds = new Set(datasetIds);
@@ -243,17 +198,7 @@ async function _getPublishDatasetColumns({
   if (datasetIds.length === 0) {
     return [];
   }
-  return await LocationReadScope.runRefusableRead({
-    datasetIds,
-    read: () => {
-      return DatasetColumnClient.getAll({
-        where: {
-          dataset_id: { in: [...datasetIds] },
-          workspace_id: { eq: workspaceId },
-        },
-      });
-    },
-  });
+  return await PublishReads.getColumns({ datasetIds, workspaceId });
 }
 
 /** Validates the dataset files required by a dashboard publication. */
@@ -376,20 +321,6 @@ async function _settleSnapshotSteps<Result>(
   return settled.flatMap((result) => {
     return result.status === "fulfilled" ? [result.value] : [];
   });
-}
-
-/**
- * Throws when access to a charted dataset, to one the maps read, or to a
- * source a snapshot query has read is no longer the access it was read under.
- * `uploadPreparedSnapshots` calls it before the first dataset upload, and
- * `publishDashboard` before the map uploads and before the commit.
- */
-export function assertPublishAccessCurrent({
-  isAccessCurrent,
-}: Readonly<Pick<PublishAccess, "isAccessCurrent">>): void {
-  if (!isAccessCurrent()) {
-    throw new LocationReadScopeError("dataset-epoch-mismatch");
-  }
 }
 
 /**

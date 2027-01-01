@@ -14,7 +14,9 @@ type MapDependencyInputs = Readonly<{
   datasetColumnMappings: readonly DatasetColumnMapping.T[];
 }>;
 
-/** Whether every dataset one layer reads, through saved queries too, is known. */
+/**
+ * Whether every dataset one layer reads, through saved queries too, is known.
+ */
 function _canTraceLayer(
   options: MapDependencyInputs &
     Readonly<{ layer: MapLayer.T; loadedMap: LoadedMapQueryInputs }>,

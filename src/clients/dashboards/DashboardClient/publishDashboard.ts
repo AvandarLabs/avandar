@@ -1,15 +1,10 @@
 import { assertIsDefined } from "@avandar/utils";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import {
-  loadPublishDatasetInputs,
-  loadPublishMapInputs,
-} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
-import {
-  prepareMapSnapshots,
-  uploadMapSnapshots,
-} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
-import {
   assertPublishAccessCurrent,
+} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/capturePublishAccess";
+import { uploadMapSnapshots } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
+import {
   preparePublishSnapshot,
   uploadPreparedSnapshots,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots";
@@ -21,6 +16,10 @@ import {
   recoverTransition,
   updateDashboardModelIfUnchanged,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardSnapshotTransitions";
+import {
+  loadPublishInputs,
+  prepareRefusableMapSnapshots,
+} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishRefusableSteps";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import {
   hasMatchingEffectivePlan,
@@ -29,7 +28,6 @@ import {
 import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
 import { DashboardSnapshotTransition } from "@/clients/dashboards/DashboardSnapshotTransition/DashboardSnapshotTransition";
 import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
-import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
@@ -39,7 +37,6 @@ import type {
   PublishDashboardParams,
   StagePublishSnapshotOptions,
 } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
-import type { PublishDatasetInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 import type { ILogger } from "@avandar/logger";
@@ -143,43 +140,6 @@ async function _getPublishSettings({
   }
   return settings;
 }
-/**
- * Reads what the maps are compiled from and, for a limited publish, what the
- * charts are planned from. Its lists cover the whole workspace, so a 403 ends
- * access to every dataset in it.
- */
-async function _loadPublishInputs(
-  options: Readonly<{
-    dashboard: Dashboard.T;
-    hasLimits: boolean;
-    visibility: PublishDashboardParams["visibility"];
-  }>,
-): Promise<PublishDatasetInputs> {
-  return await LocationReadScope.runRefusableRead({
-    datasetIds: LocationReadScope.getWorkspaceDatasetIds(
-      options.dashboard.workspaceId,
-    ),
-    read: () => {
-      return options.hasLimits
-        ? loadPublishDatasetInputs(options)
-        : loadPublishMapInputs(options);
-    },
-  });
-}
-/**
- * Compiles the dashboard's maps. Each layer's query ends access to its own
- * datasets, so a refusal judged here can only end the session.
- */
-async function _prepareMapSnapshots(
-  options: Parameters<typeof prepareMapSnapshots>[0],
-): Promise<MapSnapshot[]> {
-  return await LocationReadScope.runRefusableRead({
-    datasetIds: [],
-    read: () => {
-      return prepareMapSnapshots(options);
-    },
-  });
-}
 async function _prepareDashboardSnapshots(
   options: Readonly<{
     dashboard: Dashboard.T;
@@ -193,7 +153,7 @@ async function _prepareDashboardSnapshots(
 }> {
   const { dashboard, settings, visibility } = options;
   const hasLimits = PublishSettings.hasLimits(settings);
-  const inputs = await _loadPublishInputs({ dashboard, hasLimits, visibility });
+  const inputs = await loadPublishInputs({ dashboard, hasLimits, visibility });
   const prepared = await preparePublishSnapshot({
     dashboard,
     settings,
@@ -213,7 +173,7 @@ async function _prepareDashboardSnapshots(
   }
   // Compiled before the claim, so a map that cannot be published stops the
   // whole publish with nothing staged and nothing to abort.
-  const mapSnapshots = await _prepareMapSnapshots({
+  const mapSnapshots = await prepareRefusableMapSnapshots({
     dashboard,
     visibility,
     inputsByMapId: inputs.inputsByMapId,

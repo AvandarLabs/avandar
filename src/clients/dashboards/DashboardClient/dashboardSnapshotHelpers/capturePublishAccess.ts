@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   LocationReadScope,
   LocationReadScopeError,
@@ -5,6 +6,7 @@ import {
 import { LocationSnapshotObsoleteError } from "@/clients/qetl/QueryMediator/locationSnapshotObsolete";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { PublishAccess } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
+import type { PreparePublishSnapshotOptions } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots.types";
 
 /** Whether access to everything one snapshot query read still holds. */
 function _isSourceAccessCurrent(assertSourcesCurrent: () => void): boolean {
@@ -46,4 +48,42 @@ export function capturePublishAccess(
       sourceAssertions.push(assertSourcesCurrent);
     },
   };
+}
+
+/**
+ * Notes the access to the charted datasets, and to every dataset the maps
+ * read, directly or through a saved query.
+ */
+export function capturePublishDatasetsAccess({
+  candidateIds,
+  maps,
+  derivedDatasets = [],
+}: Readonly<
+  { candidateIds: readonly Dataset.Id[] } & Pick<
+    PreparePublishSnapshotOptions,
+    "maps" | "derivedDatasets"
+  >
+>): PublishAccess {
+  const sourceReads = [
+    ...maps.flatMap(prop("reads")),
+    ...derivedDatasets.flatMap(prop("sourceReads")),
+  ];
+  return capturePublishAccess([
+    ...candidateIds,
+    ...sourceReads.map(prop("datasetId")),
+  ]);
+}
+
+/**
+ * Throws when access to a charted dataset, to one the maps read, or to a
+ * source a snapshot query has read is no longer the access it was read under.
+ * `uploadPreparedSnapshots` calls it before the first dataset upload, and
+ * `publishDashboard` before the map uploads and before the commit.
+ */
+export function assertPublishAccessCurrent({
+  isAccessCurrent,
+}: Readonly<Pick<PublishAccess, "isAccessCurrent">>): void {
+  if (!isAccessCurrent()) {
+    throw new LocationReadScopeError("dataset-epoch-mismatch");
+  }
 }
